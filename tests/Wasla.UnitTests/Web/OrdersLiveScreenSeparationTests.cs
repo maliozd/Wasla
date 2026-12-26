@@ -69,7 +69,7 @@ public sealed class OrdersLiveScreenSeparationTests
         var historyIndex = controller.IndexOf("public IActionResult History(", StringComparison.Ordinal);
         Assert.True(historyIndex > 0, "History redirect action was not found.");
 
-        var block = controller.Substring(historyIndex, controller.IndexOf("[HttpGet(\"sync-settings\")]", StringComparison.Ordinal) - historyIndex);
+        var block = controller.Substring(historyIndex, controller.IndexOf("[HttpGet(\"order-settings\")]", StringComparison.Ordinal) - historyIndex);
         foreach (var key in new[] { "platform", "status", "startDate", "endDate", "search", "sortBy", "sortDirection", "page", "pageSize" })
         {
             Assert.Contains($"new(\"{key}\"", block, StringComparison.Ordinal);
@@ -105,12 +105,14 @@ public sealed class OrdersLiveScreenSeparationTests
         Assert.Contains("endDate, search,", indexBlock, StringComparison.Ordinal);
 
         Assert.Contains("name=\"search\"", ordersView, StringComparison.Ordinal);
-        Assert.Contains("name=\"pageSize\"", ordersView, StringComparison.Ordinal);
+        // WAS-322: the page size sits with the pages (in the refreshed fragment) and still belongs to the filter form.
+        var pagination = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderListPagination.cshtml");
+        Assert.Contains("name=\"pageSize\" form=\"ordersFilterForm\"", pagination, StringComparison.Ordinal);
 
         // Live operational behaviour is gone from the management page.
         Assert.DoesNotContain("pollingIntervalMs", ordersView, StringComparison.Ordinal);
         Assert.DoesNotContain("orders-automation-status.js", ordersView, StringComparison.Ordinal);
-        Assert.DoesNotContain("automationStatusSync", ordersView, StringComparison.Ordinal);
+        Assert.DoesNotContain("automationStatusAutoApprove", ordersView, StringComparison.Ordinal);
         Assert.DoesNotContain("Orders.ManageSettings", ordersView, StringComparison.Ordinal);
         Assert.DoesNotContain("initPolling", pageJs, StringComparison.Ordinal);
     }
@@ -198,7 +200,8 @@ public sealed class OrdersLiveScreenSeparationTests
         Assert.DoesNotContain("BackFromHistory", details, StringComparison.Ordinal);
         Assert.DoesNotContain("BackFromHistory", detailVm, StringComparison.Ordinal);
         Assert.DoesNotContain("IsHistoryPage", listVm, StringComparison.Ordinal);
-        Assert.Contains("BackUrl = \"/orders\",", controller, StringComparison.Ordinal);
+        Assert.Contains("BackUrl = OrderListUrlHelper.ListPath,", controller, StringComparison.Ordinal);
+        Assert.Contains("vm.BackUrl = OrderListUrlHelper.ResolveReturnUrl(returnUrl);", controller, StringComparison.Ordinal);
 
         foreach (var culture in LocalizedCultures)
         {
@@ -225,7 +228,6 @@ public sealed class OrdersLiveScreenSeparationTests
     {
         var liveView = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "LiveDisplay.cshtml");
 
-        Assert.Contains("automationStatusSync", liveView, StringComparison.Ordinal);
         Assert.Contains("automationStatusAutoApprove", liveView, StringComparison.Ordinal);
         Assert.Contains("automationStatusReceipt", liveView, StringComparison.Ordinal);
         Assert.Contains("orders-automation-status.js", liveView, StringComparison.Ordinal);

@@ -58,27 +58,15 @@ public sealed class PlatformMenuQueryTests : IDisposable
 
     // ---- Checks before any provider call -------------------------------------------------------------------------
 
-    [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public async Task OutsideTheGate_NothingIsOpened_AndNothingIsRead(bool enabled, bool listed)
+    [Fact]
+    public async Task ATenantNotOnOrders_IsNotAvailable_NothingIsOpened_AndNothingIsRead()
     {
-        var query = Query(Gate(enabled, listed ? [Tenant] : [OtherTenant], [Tenant, OtherTenant]));
+        var query = Query(Gate([OtherTenant]));
 
         var result = await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
 
         Assert.Equal(PlatformMenuReadAnswer.NotAvailable, result.Answer);
         Assert.Null(result.Menu);
-        Assert.Empty(_databases.Opened);
-        Assert.Equal(0, _menu.Reads);
-    }
-
-    [Fact]
-    public async Task ATenantNotOnOrders_IsNotAvailable_AndNothingIsRead()
-    {
-        var query = Query(Gate(true, [Tenant], ordersTenants: []));
-
-        Assert.Equal(PlatformMenuReadAnswer.NotAvailable, (await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct)).Answer);
         Assert.Empty(_databases.Opened);
         Assert.Equal(0, _menu.Reads);
     }
@@ -249,7 +237,7 @@ public sealed class PlatformMenuQueryTests : IDisposable
     [Fact]
     public async Task ACommandVerifiedDuringASlowRead_IsNotUndoneByIt_AndDoesNotLookLikeDrift()
     {
-        var gate = Gate(true, [Tenant], [Tenant]);
+        var gate = Gate([Tenant]);
         var slow = true;
         _menu.OnRead = async connection =>
         {
@@ -417,7 +405,7 @@ public sealed class PlatformMenuQueryTests : IDisposable
         var yemeksepeti = Connection(FoodPlatform.Yemeksepeti, storeId: "YS-1");
         _databases.Seed(Tenant, db => db.PlatformConnections.Add(yemeksepeti));
         var yemeksepetiMenu = new ScriptedMenuClient(ProviderPlatform.Yemeksepeti);
-        var gate = Gate(true, [Tenant, OtherTenant], [Tenant, OtherTenant]);
+        var gate = Gate([Tenant, OtherTenant]);
         var query = Query(gate, [_menu, yemeksepetiMenu]);
         var commands = Commands(gate, [_menu, yemeksepetiMenu]);
 
@@ -714,7 +702,7 @@ public sealed class PlatformMenuQueryTests : IDisposable
     [Fact]
     public async Task ACommand_MakesTheNextRefreshAskTheProvider_WithinTheInterval()
     {
-        var gate = Gate(true, [Tenant, OtherTenant], [Tenant, OtherTenant]);
+        var gate = Gate([Tenant, OtherTenant]);
         var query = Query(gate);
         await query.ReadMenuAsync(new PlatformMenuReadRequest(Tenant, _connectionId), Ct);
         _clock.Advance(TimeSpan.FromSeconds(5));
@@ -1198,7 +1186,7 @@ public sealed class PlatformMenuQueryTests : IDisposable
         ILogger<PlatformMenuQuery>? logger = null,
         PlatformMenuReadCache? cache = null) =>
         new(
-            gate ?? Gate(true, [Tenant, OtherTenant], [Tenant, OtherTenant]),
+            gate ?? Gate([Tenant, OtherTenant]),
             _databases,
             menus ?? [_menu],
             recorder ?? new PlatformTargetObservationRecorder(_databases, _clock, NullLogger<PlatformTargetObservationRecorder>.Instance),

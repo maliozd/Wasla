@@ -67,6 +67,7 @@ else
                         <div class="orders-card-badges">
                             <div class="orders-card-platform">
                                 @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)o.Platform, DisplayName: (string?)null))
+                                @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(o.FulfillmentMode))
                             </div>
                             @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(o.Status, StatusLabel(o.Status)))
                             <span class="badge text-bg-primary d-none wasla-orders-new-badge" data-new-badge>@L["Orders.StatusNewBadge"]</span>
@@ -119,6 +120,7 @@ else
                             Platform = o.Platform,
                             CanManageOrders = canManageOrders,
                             AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
+                            FulfillmentMode = o.FulfillmentMode,
                             ButtonSizeClass = "btn-lg"
                         })
                         @* Detail markup is fetched on demand, so cards stay light. *@

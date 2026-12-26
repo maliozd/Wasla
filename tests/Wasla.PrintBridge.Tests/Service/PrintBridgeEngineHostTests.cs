@@ -139,8 +139,10 @@ public sealed class PrintBridgeEngineHostTests : IAsyncDisposable
         var service = await StartServiceAsync();
         var app = await ConnectAsync(service);
 
-        var first = await app.QueryPrintHistoryAsync(PrintHistoryDateFilter.Today, null, 0, 20, Ct);
-        var last = await app.QueryPrintHistoryAsync(PrintHistoryDateFilter.Today, null, 99, 20, Ct);
+        // Today starts at local midnight, so jobs from the last 24 minutes are not all "today" just after midnight.
+        // The last 7 days hold all 25 jobs at any hour.
+        var first = await app.QueryPrintHistoryAsync(PrintHistoryDateFilter.Last7Days, null, 0, 20, Ct);
+        var last = await app.QueryPrintHistoryAsync(PrintHistoryDateFilter.Last7Days, null, 99, 20, Ct);
 
         Assert.Equal(25, first.Total);
         Assert.Equal(20, first.Rows.Count);

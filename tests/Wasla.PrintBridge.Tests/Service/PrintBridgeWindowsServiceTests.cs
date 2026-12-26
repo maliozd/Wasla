@@ -218,7 +218,8 @@ public sealed class PrintBridgeWindowsServiceTests : IAsyncDisposable
         Assert.True(app.Settings.HasSavedToken);
         var servicePrinters = await app.ListPrintersAsync(Ct);
         Assert.Contains(servicePrinters, p => string.Equals(p, printer, StringComparison.OrdinalIgnoreCase));
-        var history = await app.QueryPrintHistoryAsync(PrintHistoryDateFilter.Today, null, 0, 20, Ct);
+        // The last 7 days still hold the earlier job if local midnight passes while the service is being set up.
+        var history = await app.QueryPrintHistoryAsync(PrintHistoryDateFilter.Last7Days, null, 0, 20, Ct);
         Assert.Contains(history.Rows, r => r.JobId == earlierJob);
         var first = _server.AddJob();
         await _server.JobFinished(first).WaitAsync(Wait, Ct);

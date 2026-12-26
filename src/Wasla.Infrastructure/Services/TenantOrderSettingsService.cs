@@ -70,7 +70,6 @@ public sealed class TenantOrderSettingsService : ITenantOrderSettingsService
             row = new TenantOperationalSettings
             {
                 Id = SingletonId,
-                OrderSyncEnabled = true,
                 AutoApproveNewOrders = command.AutoApproveNewOrders,
                 AutoPrintReceiptOnAutoApprove = command.AutoPrintReceiptOnAutoApprove,
                 ReceiptPrintCopyCount = command.ReceiptPrintCopyCount,

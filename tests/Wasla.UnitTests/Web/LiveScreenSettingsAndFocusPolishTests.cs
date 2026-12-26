@@ -23,7 +23,7 @@ public sealed class LiveScreenSettingsAndFocusPolishTests
         Assert.Contains("id=\"ordersLiveSettingsNotificationsHeading\">@L[\"Notification.Notifications\"]", live);
         var automation = live.IndexOf("ordersLiveSettingsAutomationHeading\">", StringComparison.Ordinal);
         var notifications = live.IndexOf("ordersLiveSettingsNotificationsHeading\">", StringComparison.Ordinal);
-        foreach (var id in new[] { "automationStatusSync", "automationStatusAutoApprove", "automationStatusReceipt", "automationPendingSetupHint" })
+        foreach (var id in new[] { "automationStatusAutoApprove", "automationStatusReceipt", "automationPendingSetupHint" })
         {
             var at = live.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
             Assert.InRange(at, automation, notifications);

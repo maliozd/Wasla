@@ -6,8 +6,6 @@ const status = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-automati
 
 // Localized copy comes from the page's messages; the test uses markers so it never depends on a culture.
 const MESSAGES = {
-  automationStatusSyncActive: "[sync on]",
-  automationStatusSyncDisabled: "[sync off]",
   automationStatusAutoApproveActive: "[approve on]",
   automationStatusAutoApproveDisabled: "[approve off]",
   automationStatusReceiptPrintingActive: "[receipt on]",
@@ -35,11 +33,10 @@ function element(id, className) {
   };
 }
 
-/** The settings menu as LiveDisplay.cshtml renders it: three muted indicators showing "…" and a hidden explanation. */
+/** The settings menu as LiveDisplay.cshtml renders it: two muted indicators showing "…" and a hidden explanation. */
 function settingsMenu() {
   const muted = "wasla-live-settings-menu__value wasla-orders-status-chip--muted";
   const els = {
-    automationStatusSync: element("automationStatusSync", muted),
     automationStatusAutoApprove: element("automationStatusAutoApprove", muted),
     automationStatusReceipt: element("automationStatusReceipt", muted),
     automationPendingSetupHint: element("automationPendingSetupHint", "wasla-live-settings-menu__hint")
@@ -62,11 +59,9 @@ function chipClass(el) {
 
 test("configured on in Setup: a pending indicator with its own words and look, described by the visible explanation", () => {
   const doc = settingsMenu();
-  assert.equal(status.apply(doc, { orderSync: "Active", autoApprove: "PendingSetup", autoReceipt: "Off" }, message), true);
+  assert.equal(status.apply(doc, { autoApprove: "PendingSetup", autoReceipt: "Off" }, message), true);
 
-  const { automationStatusSync: sync, automationStatusAutoApprove: approve, automationStatusReceipt: receipt, automationPendingSetupHint: hint } = doc.els;
-  assert.equal(sync.textContent, "[sync on]");
-  assert.deepEqual(chipClass(sync), ["wasla-orders-status-chip--active"], "Setup does not make synchronization look disabled");
+  const { automationStatusAutoApprove: approve, automationStatusReceipt: receipt, automationPendingSetupHint: hint } = doc.els;
   assert.equal(approve.textContent, "[after setup]");
   assert.deepEqual(chipClass(approve), ["wasla-orders-status-chip--pending"], "neither the green Active nor the Off look");
   assert.notEqual(approve.textContent, "[approve on]");
@@ -75,16 +70,15 @@ test("configured on in Setup: a pending indicator with its own words and look, d
   assert.equal(receipt.textContent, "[receipt off]");
   assert.deepEqual(chipClass(receipt), ["wasla-orders-status-chip--muted"], "configured off stays Off");
   assert.equal(receipt.getAttribute("aria-describedby"), null);
-  assert.equal(sync.getAttribute("aria-describedby"), null);
   assert.equal(hint.hidden, false, "the explanation is visible text, not only a tooltip or a color");
 });
 
 test("configured on and Live: Active, and the explanation goes away", () => {
   const doc = settingsMenu();
-  status.apply(doc, { orderSync: "Active", autoApprove: "PendingSetup", autoReceipt: "PendingSetup" }, message);
+  status.apply(doc, { autoApprove: "PendingSetup", autoReceipt: "PendingSetup" }, message);
   const approve = doc.els.automationStatusAutoApprove;
 
-  status.apply(doc, { orderSync: "Active", autoApprove: "Active", autoReceipt: "Active" }, message);
+  status.apply(doc, { autoApprove: "Active", autoReceipt: "Active" }, message);
 
   assert.equal(doc.els.automationStatusAutoApprove, approve, "the same element is updated, nothing is rebuilt");
   assert.equal(approve.textContent, "[approve on]");
@@ -97,11 +91,10 @@ test("configured on and Live: Active, and the explanation goes away", () => {
 test("configured off: Off in Setup and in Live, never pending", () => {
   for (const mode of ["Setup", "Live"]) {
     const doc = settingsMenu();
-    status.apply(doc, { orderSync: "Off", autoApprove: "Off", autoReceipt: "Off" }, message);
-    assert.equal(doc.els.automationStatusSync.textContent, "[sync off]", mode);
+    status.apply(doc, { autoApprove: "Off", autoReceipt: "Off" }, message);
     assert.equal(doc.els.automationStatusAutoApprove.textContent, "[approve off]", mode);
     assert.equal(doc.els.automationStatusReceipt.textContent, "[receipt off]", mode);
-    for (const id of ["automationStatusSync", "automationStatusAutoApprove", "automationStatusReceipt"])
+    for (const id of ["automationStatusAutoApprove", "automationStatusReceipt"])
       assert.deepEqual(chipClass(doc.els[id]), ["wasla-orders-status-chip--muted"], mode);
     assert.equal(doc.els.automationPendingSetupHint.hidden, true, mode);
   }
@@ -111,7 +104,7 @@ test("a snapshot without an automation section (the status could not be read) ch
   const doc = settingsMenu();
   assert.equal(status.apply(doc, null, message), false);
   assert.equal(status.apply(doc, undefined, message), false);
-  for (const id of ["automationStatusSync", "automationStatusAutoApprove", "automationStatusReceipt"]) {
+  for (const id of ["automationStatusAutoApprove", "automationStatusReceipt"]) {
     assert.equal(doc.els[id].textContent, "…");
     assert.deepEqual(chipClass(doc.els[id]), ["wasla-orders-status-chip--muted"]);
   }
@@ -120,9 +113,8 @@ test("a snapshot without an automation section (the status could not be read) ch
 
 test("an unknown state leaves that indicator as it is", () => {
   const doc = settingsMenu();
-  status.apply(doc, { orderSync: "Active", autoApprove: "Active", autoReceipt: "Active" }, message);
-  status.apply(doc, { orderSync: "Paused", autoApprove: "", autoReceipt: 1 }, message);
-  assert.equal(doc.els.automationStatusSync.textContent, "[sync on]");
+  status.apply(doc, { autoApprove: "Active", autoReceipt: "Active" }, message);
+  status.apply(doc, { autoApprove: "", autoReceipt: 1 }, message);
   assert.equal(doc.els.automationStatusAutoApprove.textContent, "[approve on]");
   assert.equal(doc.els.automationStatusReceipt.textContent, "[receipt on]");
   assert.equal(status.stateView("Paused", { active: "a", off: "o", pending: "p" }), null);
@@ -131,11 +123,11 @@ test("an unknown state leaves that indicator as it is", () => {
 test("each poll's rendered snapshot updates the indicators: Setup → Live in another tab shows without a reload", () => {
   const doc = settingsMenu();
   status.boot(doc, { getMessage: message });
-  doc.dispatch("wasla:live-rendered", { orders: [], training: null, automation: { orderSync: "Active", autoApprove: "PendingSetup", autoReceipt: "PendingSetup" } });
+  doc.dispatch("wasla:live-rendered", { orders: [], training: null, automation: { autoApprove: "PendingSetup", autoReceipt: "PendingSetup" } });
   assert.equal(doc.els.automationStatusAutoApprove.textContent, "[after setup]");
   assert.equal(doc.els.automationPendingSetupHint.hidden, false);
 
-  doc.dispatch("wasla:live-rendered", { orders: [], training: null, automation: { orderSync: "Active", autoApprove: "Active", autoReceipt: "Active" } });
+  doc.dispatch("wasla:live-rendered", { orders: [], training: null, automation: { autoApprove: "Active", autoReceipt: "Active" } });
   assert.equal(doc.els.automationStatusAutoApprove.textContent, "[approve on]");
   assert.equal(doc.els.automationStatusReceipt.textContent, "[receipt on]");
   assert.equal(doc.els.automationPendingSetupHint.hidden, true);

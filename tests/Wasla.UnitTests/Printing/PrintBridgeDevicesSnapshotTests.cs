@@ -337,6 +337,9 @@ public sealed class PrintBridgeDevicesSnapshotTests
         public Task<IReadOnlyList<PrintJobHistoryItemDto>> GetRecentReceiptJobsAsync(Guid tenantId, int limit, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<PrintJobHistoryItemDto>>([]);
 
+        public Task<IReadOnlyList<OrderReceiptJobDto>> GetOrderReceiptJobsAsync(Guid tenantId, Guid orderId, int limit, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<OrderReceiptJobDto>>([]);
+
         public Task<ReprintReceiptResult> CreateReprintAsync(Guid tenantId, Guid printJobId, string? tenantDisplayName, CancellationToken ct) =>
             throw new InvalidOperationException("The Devices page refresh must not reprint.");
     }

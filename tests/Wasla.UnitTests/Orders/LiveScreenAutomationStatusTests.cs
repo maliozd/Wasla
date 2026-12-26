@@ -43,29 +43,24 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
     // The rule -----------------------------------------------------------------------------------------------------
 
     [Theory]
-    // mode, sync, approve, receipt → sync, approve, receipt
-    [InlineData(TenantOperationalMode.Setup, true, false, false, AutomationState.Active, AutomationState.Off, AutomationState.Off)]
-    [InlineData(TenantOperationalMode.Setup, false, false, false, AutomationState.Off, AutomationState.Off, AutomationState.Off)]
-    [InlineData(TenantOperationalMode.Setup, true, true, false, AutomationState.Active, AutomationState.PendingSetup, AutomationState.Off)]
-    [InlineData(TenantOperationalMode.Setup, true, false, true, AutomationState.Active, AutomationState.Off, AutomationState.PendingSetup)]
-    [InlineData(TenantOperationalMode.Setup, true, true, true, AutomationState.Active, AutomationState.PendingSetup, AutomationState.PendingSetup)]
-    [InlineData(TenantOperationalMode.Setup, false, true, true, AutomationState.Off, AutomationState.PendingSetup, AutomationState.PendingSetup)]
-    [InlineData(TenantOperationalMode.Live, true, true, true, AutomationState.Active, AutomationState.Active, AutomationState.Active)]
-    [InlineData(TenantOperationalMode.Live, true, false, false, AutomationState.Active, AutomationState.Off, AutomationState.Off)]
-    [InlineData(TenantOperationalMode.Live, false, true, false, AutomationState.Off, AutomationState.Active, AutomationState.Off)]
+    // mode, approve, receipt → approve, receipt
+    [InlineData(TenantOperationalMode.Setup, false, false, AutomationState.Off, AutomationState.Off)]
+    [InlineData(TenantOperationalMode.Setup, true, false, AutomationState.PendingSetup, AutomationState.Off)]
+    [InlineData(TenantOperationalMode.Setup, false, true, AutomationState.Off, AutomationState.PendingSetup)]
+    [InlineData(TenantOperationalMode.Setup, true, true, AutomationState.PendingSetup, AutomationState.PendingSetup)]
+    [InlineData(TenantOperationalMode.Live, true, true, AutomationState.Active, AutomationState.Active)]
+    [InlineData(TenantOperationalMode.Live, false, false, AutomationState.Off, AutomationState.Off)]
+    [InlineData(TenantOperationalMode.Live, true, false, AutomationState.Active, AutomationState.Off)]
     public void ConfiguredVersusEffective(
-        TenantOperationalMode mode, bool sync, bool approve, bool receipt,
-        AutomationState expectedSync, AutomationState expectedApprove, AutomationState expectedReceipt)
+        TenantOperationalMode mode, bool approve, bool receipt,
+        AutomationState expectedApprove, AutomationState expectedReceipt)
     {
-        var status = new TenantAutomationStatus(mode, sync, approve, receipt);
+        var status = new TenantAutomationStatus(mode, approve, receipt);
 
-        Assert.Equal(expectedSync, status.OrderSync);
         Assert.Equal(expectedApprove, status.AutoApprove);
         Assert.Equal(expectedReceipt, status.AutoReceipt);
-        // Order synchronization is never "pending": Setup does not stop ingestion.
-        Assert.NotEqual(AutomationState.PendingSetup, status.OrderSync);
         // The configured values are kept as they are.
-        Assert.Equal((sync, approve, receipt), (status.OrderSyncConfigured, status.AutoApproveConfigured, status.AutoReceiptConfigured));
+        Assert.Equal((approve, receipt), (status.AutoApproveConfigured, status.AutoReceiptConfigured));
     }
 
     // The read ------------------------------------------------------------------------------------------------------
@@ -77,12 +72,11 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
 
         Assert.Equal(TenantAutomationStatus.WithoutSettings, status);
         Assert.Equal(TenantOperationalMode.Live, status.Mode);
-        Assert.Equal(AutomationState.Active, status.OrderSync);
         Assert.Equal(AutomationState.Off, status.AutoApprove);
         Assert.Equal(AutomationState.Off, status.AutoReceipt);
 
         var snapshot = await LiveDataAsync(UserRole.Manager);
-        Assert.Equal(new LiveScreenAutomationStatus(AutomationState.Active, AutomationState.Off, AutomationState.Off), snapshot.Automation);
+        Assert.Equal(new LiveScreenAutomationStatus(AutomationState.Off, AutomationState.Off), snapshot.Automation);
         var settings = await OrderSettingsJsonAsync();
         Assert.Equal("Off", settings.GetProperty("effective").GetProperty("autoApprove").GetString());
         Assert.Equal("Off", settings.GetProperty("effective").GetProperty("autoReceipt").GetString());
@@ -115,7 +109,7 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
     [InlineData(UserRole.Kitchen)]
     [InlineData(UserRole.Cashier)]
     [InlineData(UserRole.Viewer)]
-    public async Task InSetup_TheSnapshotShowsSyncActive_AndConfiguredAutomationPending(UserRole role)
+    public async Task InSetup_TheSnapshotShowsConfiguredAutomationPending(UserRole role)
     {
         await NewSetupTenantAsync(autoApprove: true, autoPrint: false);
 
@@ -123,10 +117,9 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(snapshot, Web));
         var automation = json.RootElement.GetProperty("automation");
 
-        Assert.Equal("Active", automation.GetProperty("orderSync").GetString());
         Assert.Equal("PendingSetup", automation.GetProperty("autoApprove").GetString());
         Assert.Equal("Off", automation.GetProperty("autoReceipt").GetString());
-        Assert.Equal(["autoApprove", "autoReceipt", "orderSync"], automation.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["autoApprove", "autoReceipt"], automation.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
     }
 
     [Theory]
@@ -148,7 +141,7 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
         Assert.Equal(GuidedSetupOutcome.Applied, result.Outcome);
 
         var after = await LiveDataAsync(UserRole.Manager);
-        Assert.Equal(new LiveScreenAutomationStatus(AutomationState.Active, AutomationState.Active, AutomationState.Active), after.Automation);
+        Assert.Equal(new LiveScreenAutomationStatus(AutomationState.Active, AutomationState.Active), after.Automation);
         var settings = await OrderSettingsJsonAsync();
         Assert.Equal("Active", settings.GetProperty("effective").GetProperty("autoApprove").GetString());
         Assert.Equal("Active", settings.GetProperty("effective").GetProperty("autoReceipt").GetString());
@@ -196,18 +189,18 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
 
         Assert.Contains(first.Orders, o => o.Id == order);
         Assert.Contains(second.Orders, o => o.Id == order);
-        Assert.Equal(new LiveScreenAutomationStatus(AutomationState.Active, AutomationState.PendingSetup, AutomationState.Off), first.Automation);
+        Assert.Equal(new LiveScreenAutomationStatus(AutomationState.PendingSetup, AutomationState.Off), first.Automation);
         Assert.NotNull(second.Automation);
         Assert.Equal([_tenant], modes.ReadTenants);
 
-        // Only the three effective states travel: no saved flag, mode, copy count or any other configuration value.
+        // Only the two effective states travel: no saved flag, mode, copy count or any other configuration value.
         var json = JsonSerializer.Serialize(first, Web);
         using var document = JsonDocument.Parse(json);
-        Assert.Equal(["autoApprove", "autoReceipt", "orderSync"],
+        Assert.Equal(["autoApprove", "autoReceipt"],
             document.RootElement.GetProperty("automation").EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
         foreach (var forbidden in new[]
                  {
-                     "autoApproveNewOrders", "autoPrintReceiptOnAutoApprove", "orderSyncEnabled", "receiptPrintCopyCount",
+                     "autoApproveNewOrders", "autoPrintReceiptOnAutoApprove", "receiptPrintCopyCount",
                      "operationalMode", "Configured", "token", "secret", "password", "connection"
                  })
             Assert.DoesNotContain(forbidden, json, StringComparison.OrdinalIgnoreCase);
@@ -224,11 +217,11 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
             statuses.Add((await LiveDataAsync(role)).Automation);
 
         Assert.All(statuses, status =>
-            Assert.Equal(new LiveScreenAutomationStatus(AutomationState.Active, AutomationState.Off, AutomationState.PendingSetup), status));
+            Assert.Equal(new LiveScreenAutomationStatus(AutomationState.Off, AutomationState.PendingSetup), status));
     }
 
     /// <summary>
-    /// The settings stay protected: reading or changing order synchronization, order automation or the receipt printer
+    /// The settings stay protected: reading or changing order automation or the receipt printer
     /// settings needs Manager/Owner (receipt printer: Owner), exactly as before. Evaluated with the policies Program.cs
     /// registers, combining the controller's and the action's [Authorize] like MVC does.
     /// </summary>
@@ -240,11 +233,7 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
     [InlineData(UserRole.Viewer, false, false)]
     public async Task OnlyManagersAndOwners_MayOpenOrChangeTheSettings(UserRole role, bool orderSettings, bool receiptPrinterSettings)
     {
-        foreach (var action in new[]
-                 {
-                     nameof(OrdersController.GetOrderSyncSettings), nameof(OrdersController.UpdateOrderSyncSettings),
-                     nameof(OrdersController.GetOrderSettings), nameof(OrdersController.UpdateOrderSettings)
-                 })
+        foreach (var action in new[] { nameof(OrdersController.GetOrderSettings), nameof(OrdersController.UpdateOrderSettings) })
             Assert.Equal(orderSettings, await AllowedAsync(role, typeof(OrdersController), action));
         Assert.Equal(orderSettings, await AllowedAsync(role, typeof(OrderSettingsController), nameof(OrderSettingsController.Index)));
         foreach (var action in new[]
@@ -263,11 +252,7 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
     public void TheLiveScreenKeepsItsPolicy_AndTheSettingsKeepTheirs()
     {
         Assert.Equal([TenantPolicies.CanViewOrders, TenantPolicies.CanViewLiveScreen], PoliciesOf(typeof(OrdersController), nameof(OrdersController.LiveData)));
-        foreach (var action in new[]
-                 {
-                     nameof(OrdersController.GetOrderSyncSettings), nameof(OrdersController.UpdateOrderSyncSettings),
-                     nameof(OrdersController.GetOrderSettings), nameof(OrdersController.UpdateOrderSettings)
-                 })
+        foreach (var action in new[] { nameof(OrdersController.GetOrderSettings), nameof(OrdersController.UpdateOrderSettings) })
             Assert.Equal([TenantPolicies.CanViewOrders, TenantPolicies.TenantManagerOrOwner], PoliciesOf(typeof(OrdersController), action));
     }
 
@@ -324,11 +309,11 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
         await _tenants.SeedUserAsync(_tenant, _owner);
     }
 
-    private async Task<(TenantOperationalMode, bool, bool, bool, int, DateTime)> SettingsRowAsync()
+    private async Task<(TenantOperationalMode, bool, bool, int, DateTime)> SettingsRowAsync()
     {
         await using var db = await _tenants.CreateAsync(_tenant, Ct);
         var row = await db.TenantOperationalSettings.AsNoTracking().SingleAsync(Ct);
-        return (row.OperationalMode, row.OrderSyncEnabled, row.AutoApproveNewOrders, row.AutoPrintReceiptOnAutoApprove, row.ReceiptPrintCopyCount, row.UpdatedAt);
+        return (row.OperationalMode, row.AutoApproveNewOrders, row.AutoPrintReceiptOnAutoApprove, row.ReceiptPrintCopyCount, row.UpdatedAt);
     }
 
     private async Task<LiveScreenSnapshotResult> LiveDataAsync(UserRole role, Guid? tenantId = null, ITenantOperationalModeService? modes = null)
@@ -338,7 +323,7 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
             new TenantNavigationAuthorizationService(RealPolicies(tenant)), new FakeSetupStatus(), new FakeDemos(),
             new FakePrintBridgeDevices(), new CapturingLogger());
         var ok = Assert.IsType<OkObjectResult>(
-            await Controller(role, tenant).LiveData(coordinator, modes ?? new TenantOperationalModeService(_tenants), new PlatformConnectionService(_tenants, null!, null!), Ct));
+            await Controller(role, tenant).LiveData(coordinator, modes ?? new TenantOperationalModeService(_tenants), new PlatformConnectionService(_tenants, null!, null!), new FakeLiveScreenPrintStatus(), Ct));
         return Assert.IsType<LiveScreenSnapshotResult>(ok.Value);
     }
 
@@ -353,10 +338,10 @@ public sealed class LiveScreenAutomationStatusTests : IDisposable
             new FixedTenant(tenantId),
             new OrderReadService(_tenants, TimeProvider.System, NullLogger<OrderReadService>.Instance),
             actions: null!,
-            orderSyncSettings: null!,
             orderSettings: new TenantOrderSettingsService(_tenants, null!, NullLogger<TenantOrderSettingsService>.Instance),
             receiptCreation: null!,
             manualPrint: null!,
+            receiptTemplateSettings: null!,
             demos: new FakeDemos(),
             authorization: RealPolicies(tenantId),
             orderSettingsValidator: null!,

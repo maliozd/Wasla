@@ -1,5 +1,5 @@
 // Live Screen header: platform synchronization status. Each Live Screen snapshot carries the server's reading of the
-// tenant's platform connection records (NotConnected, SyncDisabled, Live or Issue, each platform's state and the oldest
+// tenant's platform connection records (NotConnected, Live or Issue, each platform's state and the oldest
 // last successful sync); this script only shows it. An open page or a working poll is never shown as "Live": a snapshot
 // without the section, or a poll that fails, shows a connection issue. No request is sent and nothing is inferred.
 (function (root, factory) {
@@ -25,7 +25,7 @@
   };
 
   /**
-   * Words, look and icon for a snapshot's sync section. Anything that is not one of the server's four states (a
+   * Words, look and icon for a snapshot's sync section. Anything that is not one of the server's three states (a
    * missing section included) is a connection issue: the page never claims "Live" without the backend saying so.
    * Each state has its own words, so the meaning never depends on color or icon.
    */
@@ -33,7 +33,6 @@
     var state = sync && typeof sync === "object" ? sync.state : null;
     if (state === "Live") return { key: "live", modifier: null, icon: null, text: message("syncStatusLive") };
     if (state === "NotConnected") return { key: "not-connected", modifier: "off", icon: "bi-plug", text: message("syncStatusNotConnected") };
-    if (state === "SyncDisabled") return { key: "sync-disabled", modifier: "off", icon: "bi-pause-circle", text: message("syncStatusSyncDisabled") };
 
     var names = [];
     var platforms = sync && Array.isArray(sync.platforms) ? sync.platforms : [];

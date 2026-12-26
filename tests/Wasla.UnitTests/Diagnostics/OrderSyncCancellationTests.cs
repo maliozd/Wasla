@@ -87,8 +87,7 @@ public sealed class OrderSyncCancellationTests : IDisposable
         });
         db.TenantOperationalSettings.Add(new TenantOperationalSettings
         {
-            Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-            OrderSyncEnabled = true
+            Id = Guid.Parse("00000000-0000-0000-0000-000000000001")
         });
         await db.SaveChangesAsync(ct);
     }

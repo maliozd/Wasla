@@ -344,7 +344,13 @@
     if (state.writing || !form || !region.contains(button)) return;
 
     const fields = new URLSearchParams(new FormData(form));
-    fields.set("targetStatus", button.getAttribute("data-target-status") || "");
+    const targetStatus = button.getAttribute("data-target-status") || "";
+    fields.set("targetStatus", targetStatus);
+    // The close's reason and duration (WAS-334) go with a close only.
+    if (targetStatus !== "Closed") {
+      fields.delete("closeReason");
+      fields.delete("closeDuration");
+    }
     state.writing = true;
     // A read that is still out was started before this command; its answer is no longer shown, so it ends here.
     state.seq++;
@@ -409,6 +415,20 @@
     return branch ? format(messages.closeTitle, [platform, branch]) : format(messages.closeTitlePlatform, [platform]);
   }
 
+  function selectedText(card, selector) {
+    const select = card.querySelector(selector);
+    const option = select && select.selectedOptions && select.selectedOptions[0];
+    return option ? option.textContent.trim() : "";
+  }
+
+  // A platform whose close takes a reason and a duration (WAS-334): the confirmation names the ones chosen on the card.
+  function closeBody(card) {
+    const reason = selectedText(card, "[data-branch-close-reason]");
+    const duration = selectedText(card, "[data-branch-close-duration]");
+    if (!reason || !duration || !messages.closeDetails) return messages.closeBody;
+    return messages.closeBody + " " + format(messages.closeDetails, [reason, duration]);
+  }
+
   async function confirmClose(card) {
     const state = stateOf(card);
     const confirm = global.WaslaConfirm;
@@ -419,7 +439,7 @@
     try {
       confirmed = await confirm.ask({
         title: closeTitle(card),
-        body: messages.closeBody,
+        body: closeBody(card),
         confirmLabel: messages.closeConfirm,
         confirmClass: "btn-danger",
         identity: { platform: card.querySelector(".platform-badge"), primary: branchName(card) },

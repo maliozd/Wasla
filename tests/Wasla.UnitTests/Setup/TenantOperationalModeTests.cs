@@ -61,7 +61,8 @@ public sealed class TenantOperationalModeTests : IDisposable
     public async Task ASettingsRowCreatedLaterForAnExistingTenant_IsLive()
     {
         // Any settings page can create the row for a tenant that never had one; that must not stop the restaurant.
-        await new OrderSyncSettingsService(_tenants).UpdateAsync(_tenantA, enabled: true, Ct);
+        await new TenantOrderSettingsService(_tenants, new Wasla.Application.Orders.UpdateTenantOrderSettingsCommandValidator(), Microsoft.Extensions.Logging.Abstractions.NullLogger<TenantOrderSettingsService>.Instance)
+            .UpdateAsync(_tenantA, new Wasla.Application.Abstractions.Orders.UpdateTenantOrderSettingsCommand(false, false, 1), Ct);
 
         await using var db = await _tenants.CreateAsync(_tenantA, Ct);
         Assert.Equal(TenantOperationalMode.Live, (await db.TenantOperationalSettings.SingleAsync(Ct)).OperationalMode);
@@ -78,7 +79,6 @@ public sealed class TenantOperationalModeTests : IDisposable
         await using var check = await _tenants.CreateAsync(_tenantA, Ct);
         var settings = await check.TenantOperationalSettings.SingleAsync(Ct);
         Assert.Equal(TenantOperationalModes.SettingsId, settings.Id);
-        Assert.True(settings.OrderSyncEnabled);
         Assert.False(settings.AutoApproveNewOrders);
         Assert.False(settings.AutoPrintReceiptOnAutoApprove);
         Assert.Equal(1, settings.ReceiptPrintCopyCount);

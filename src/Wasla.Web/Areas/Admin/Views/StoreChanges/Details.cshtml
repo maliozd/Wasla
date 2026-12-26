@@ -1,0 +1,150 @@
+@model AdminStoreChangeDetailViewModel
+@using System.Globalization
+@using Wasla.Application.PlatformConnections
+@using Wasla.Web.Areas.Admin.Controllers
+@using Wasla.Web.Ui
+@{
+    var r = Model.Request;
+    var title = L["Admin.StoreChanges.DetailTitle", r.TenantName].Value;
+    ViewData["Title"] = title;
+    var status = StoreChangePresentation.AdminStatus(r.Status);
+    static string Utc(DateTime value) => value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
+    static string Iso(DateTime value) => value.ToString("O", CultureInfo.InvariantCulture);
+}
+
+@*
+    One store change request for the Wasla team (WAS-347): the restaurant, the current and the requested store, its reason,
+    and while it is open, apply or turn down with a note the restaurant sees. The server checks the request again.
+*@
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="/admin/store-change-requests">@L["Admin.StoreChanges.Title"]</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@r.TenantName</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+    <h1 class="h4 mb-0">@title</h1>
+    <span class="badge @status.BadgeCss" data-store-change-status="@r.Status">@L[status.LabelKey]</span>
+</div>
+<p class="text-muted small mb-4">@L["Admin.StoreChanges.Intro"]</p>
+
+@if (TempData[StoreChangesController.SuccessKey] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData[StoreChangesController.ErrorKey] is string error)
+{
+    <div class="alert alert-warning" role="alert">@error</div>
+}
+
+<section class="mb-4" aria-labelledby="scRequestTitle">
+    <h2 class="h6 mb-2" id="scRequestTitle">@L["Admin.StoreChanges.RequestTitle"]</h2>
+    <div class="card border-0 shadow-sm">
+        <dl class="card-body mb-0 row gy-2" data-store-change-detail>
+            <dt class="col-sm-4 text-muted fw-normal">@L["Admin.StoreChanges.Restaurant"]</dt>
+            <dd class="col-sm-8 mb-0">@r.TenantName <span class="text-muted small" dir="ltr">(@r.TenantSlug)</span></dd>
+
+            <dt class="col-sm-4 text-muted fw-normal">@L["Admin.StoreChanges.Platform"]</dt>
+            <dd class="col-sm-8 mb-0">@L[PlatformConnectionListPresentation.NameKey(r.Platform)]</dd>
+
+            @if (Model.IsYemeksepeti)
+            {
+                <dt class="col-sm-4 text-muted fw-normal">@L["Admin.StoreChanges.CurrentStore"]</dt>
+                <dd class="col-sm-8 mb-0 text-break"><span dir="ltr">@(r.CurrentReference ?? "-")</span> <span class="text-muted small">· @L["Admin.Yemeksepeti.RemoteId"] <code dir="ltr">@r.CurrentStoreId</code></span></dd>
+
+                <dt class="col-sm-4 text-muted fw-normal">@L["Admin.StoreChanges.RequestedStore"]</dt>
+                <dd class="col-sm-8 mb-0 text-break"><span dir="ltr" data-store-change-requested>@r.RequestedReference</span> <span class="text-muted small">· @L["Admin.Yemeksepeti.VendorCode"] <code dir="ltr">@r.RequestedStoreId</code></span></dd>
+            }
+            else
+            {
+                <dt class="col-sm-4 text-muted fw-normal">@L["Admin.StoreChanges.CurrentStore"]</dt>
+                <dd class="col-sm-8 mb-0">
+                    @L["PlatformConnections.StoreId"] <code dir="ltr">@r.CurrentStoreId</code>
+                    @if (!string.IsNullOrEmpty(r.CurrentSupplierId))
+                    {
+                        <span class="text-muted small">· @L["PlatformConnections.SupplierId"] <code dir="ltr">@r.CurrentSupplierId</code></span>
+                    }
+                </dd>
+
+                <dt class="col-sm-4 text-muted fw-normal">@L["Admin.StoreChanges.RequestedStore"]</dt>
+                <dd class="col-sm-8 mb-0" data-store-change-requested>
+                    @L["PlatformConnections.StoreId"] <code dir="ltr">@r.RequestedStoreId</code>
+                    <span class="text-muted small">· @L["PlatformConnections.SupplierId"]
+                        @if (string.IsNullOrEmpty(r.RequestedSupplierId))
+                        {
+                            @L["Admin.StoreChanges.SupplierKept"]
+                        }
+                        else
+                        {
+                            <code dir="ltr">@r.RequestedSupplierId</code>
+                        }
+                    </span>
+                </dd>
+            }
+
+            <dt class="col-sm-4 text-muted fw-normal">@L["Admin.StoreChanges.Reason"]</dt>
+            <dd class="col-sm-8 mb-0 text-break" dir="auto">@r.Reason</dd>
+
+            <dt class="col-sm-4 text-muted fw-normal">@L["Admin.StoreChanges.RequestedAt"]</dt>
+            <dd class="col-sm-8 mb-0"><time datetime="@Iso(r.RequestedAtUtc)">@Utc(r.RequestedAtUtc)</time></dd>
+
+            @if (r.DecidedAtUtc is { } decided)
+            {
+                <dt class="col-sm-4 text-muted fw-normal">@L["Admin.StoreChanges.DecidedAt"]</dt>
+                <dd class="col-sm-8 mb-0"><time datetime="@Iso(decided)">@Utc(decided)</time></dd>
+            }
+            @if (r.WithdrawnAtUtc is { } withdrawn)
+            {
+                <dt class="col-sm-4 text-muted fw-normal">@L["Admin.StoreChanges.WithdrawnAt"]</dt>
+                <dd class="col-sm-8 mb-0"><time datetime="@Iso(withdrawn)">@Utc(withdrawn)</time></dd>
+            }
+            @if (!string.IsNullOrEmpty(r.DecisionNote))
+            {
+                <dt class="col-sm-4 text-muted fw-normal">@L["Admin.StoreChanges.Note"]</dt>
+                <dd class="col-sm-8 mb-0 text-break" dir="auto">@r.DecisionNote</dd>
+            }
+        </dl>
+    </div>
+</section>
+
+@if (Model.IsYemeksepeti && r.Status == Wasla.Domain.Enums.StoreChangeRequestStatus.Applied)
+{
+    <p class="small mb-4"><a href="/admin/yemeksepeti">@L["Admin.StoreChanges.OpenYemeksepetiSetups"]</a></p>
+}
+
+@if (Model.IsOpen)
+{
+    <section class="mb-4" aria-labelledby="scApplyTitle">
+        <h2 class="h6 mb-2" id="scApplyTitle">@L["Admin.StoreChanges.ApplyTitle"]</h2>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <p class="small mb-3">@L[Model.IsYemeksepeti ? "Admin.StoreChanges.ApplyBodyYemeksepeti" : "Admin.StoreChanges.ApplyBody"]</p>
+                <form method="post" action="/admin/store-change-requests/@r.Id/apply" class="m-0" data-store-change-apply>
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-primary">@L["Admin.StoreChanges.Apply"]</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-4" aria-labelledby="scDeclineTitle">
+        <h2 class="h6 mb-2" id="scDeclineTitle">@L["Admin.StoreChanges.DeclineTitle"]</h2>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <form method="post" action="/admin/store-change-requests/@r.Id/decline" class="m-0" data-store-change-decline>
+                    @Html.AntiForgeryToken()
+                    <label class="form-label" for="scDeclineNote">@L["Admin.StoreChanges.DeclineNote"]</label>
+                    <textarea class="form-control mb-1" id="scDeclineNote" name="note" rows="3" dir="auto"
+                              maxlength="@StoreChangeRequestRules.DecisionNoteMaxLength" aria-describedby="scDeclineNoteHelp">@Model.DeclineNote</textarea>
+                    <div class="form-text mb-2" id="scDeclineNoteHelp">@L["Admin.StoreChanges.DeclineNoteHelp"]</div>
+                    @if (ViewData.ModelState.TryGetValue("note", out var noteState) && noteState.Errors.Count > 0)
+                    {
+                        <div class="text-danger small mb-2" role="alert">@noteState.Errors[0].ErrorMessage</div>
+                    }
+                    <button type="submit" class="btn btn-outline-danger">@L["Admin.StoreChanges.Decline"]</button>
+                </form>
+            </div>
+        </div>
+    </section>
+}

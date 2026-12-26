@@ -4,6 +4,75 @@ namespace Wasla.Web.Models.Orders;
 
 public static class OrderListUrlHelper
 {
+    /// <summary>The Orders list. "Back to orders" on an order's details only ever leads here.</summary>
+    public const string ListPath = "/orders";
+
+    private const int MaxReturnUrlLength = 2048;
+    private const string RowAnchorPrefix = "order-";
+
+    /// <summary>The id of an order's row on the list, which a return link names as its fragment.</summary>
+    public static string RowAnchor(Guid orderId) => RowAnchorPrefix + orderId.ToString("D");
+
+    /// <summary>
+    /// The details link of a list row. It carries the list's own address (filters, search, sort, page and page size)
+    /// and the row's anchor, so the details page can lead back to the same list at the same row.
+    /// </summary>
+    public static string BuildDetailsHref(string basePath, OrderFilterViewModel filters, Guid orderId)
+    {
+        var returnUrl = Build(basePath, filters) + "#" + RowAnchor(orderId);
+        return $"/orders/details/{orderId:D}?returnUrl={Uri.EscapeDataString(returnUrl)}";
+    }
+
+    /// <summary>
+    /// The "Back to orders" target of an order's details: the given address only when it is the local Orders list
+    /// (<c>/orders</c>, optionally with a query and a row anchor), otherwise <c>/orders</c>. The path is fixed, so no
+    /// other page or host can be reached through it; the query only selects filters the list validates itself, and a
+    /// fragment is kept only when it names an order row.
+    /// </summary>
+    public static string ResolveReturnUrl(string? returnUrl)
+    {
+        if (string.IsNullOrEmpty(returnUrl) || returnUrl.Length > MaxReturnUrlLength)
+            return ListPath;
+
+        var hash = returnUrl.IndexOf('#');
+        var pathAndQuery = hash < 0 ? returnUrl : returnUrl[..hash];
+        var fragment = hash < 0 ? null : returnUrl[(hash + 1)..];
+
+        if (!string.Equals(pathAndQuery, ListPath, StringComparison.Ordinal)
+            && !pathAndQuery.StartsWith(ListPath + "?", StringComparison.Ordinal))
+            return ListPath;
+
+        foreach (var c in pathAndQuery)
+        {
+            if (char.IsControl(c) || char.IsWhiteSpace(c) || c == '\\')
+                return ListPath;
+        }
+
+        var keepFragment = fragment is not null
+            && fragment.StartsWith(RowAnchorPrefix, StringComparison.Ordinal)
+            && Guid.TryParseExact(fragment[RowAnchorPrefix.Length..], "D", out _);
+
+        return keepFragment ? pathAndQuery + "#" + fragment : pathAndQuery;
+    }
+
+    /// <summary>The list with another status filter (null for every status), back on page 1.</summary>
+    public static string BuildWithStatus(string basePath, OrderFilterViewModel filters, Domain.Enums.OrderStatus? status)
+    {
+        var copy = new OrderFilterViewModel
+        {
+            Platform = filters.Platform,
+            Status = status,
+            StartDate = filters.StartDate,
+            EndDate = filters.EndDate,
+            Search = filters.Search,
+            SortBy = filters.SortBy,
+            SortDirection = filters.SortDirection,
+            Page = 1,
+            PageSize = filters.PageSize
+        };
+        return Build(basePath, copy);
+    }
+
     public static string Build(
         string basePath,
         OrderFilterViewModel filters,

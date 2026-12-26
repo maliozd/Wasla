@@ -148,7 +148,6 @@ public sealed class TenantOperationalHealthReaderTests : IDisposable
 
         Assert.Equal(mode, health.Automation!.Mode);
         Assert.Equal(expectedAutoApprove, health.Automation.AutoApprove);
-        Assert.Equal(AutomationState.Active, health.Automation.OrderSync);
     }
 
     [Fact]
@@ -161,21 +160,6 @@ public sealed class TenantOperationalHealthReaderTests : IDisposable
         Assert.Equal(TenantAutomationStatus.WithoutSettings, health.Automation);
         Assert.Empty(health.Connections!);
         Assert.Null(health.Orders!.LatestReceivedAtUtc);
-    }
-
-    [Fact]
-    public async Task TenantSyncOff_MarksConnectionsSyncOff()
-    {
-        _tenants.CreateTenantDatabase(_tenantId);
-        _tenants.Seed(_tenantId, db =>
-        {
-            TenantSeed.HealthyTenant(db, DateTime.UtcNow);
-            db.TenantOperationalSettings.Local.Single().OrderSyncEnabled = false;
-        });
-
-        var health = await Reader().ReadAsync(_tenantId, CancellationToken.None);
-
-        Assert.Equal(ProviderConnectionHealthState.SyncOff, health.Connections!.Single().State);
     }
 
     [Fact]

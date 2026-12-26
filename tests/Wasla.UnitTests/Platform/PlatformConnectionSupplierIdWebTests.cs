@@ -144,10 +144,8 @@ public sealed class PlatformConnectionSupplierIdWebTests : IAsyncLifetime
         ["Platform"] = nameof(FoodPlatform.TrendyolYemek),
         ["StoreId"] = "TY-STORE-1",
         ["SupplierId"] = supplierId,
-        ["ExecutorEmail"] = "ops@alpha.test",
         ["ApiKey"] = "typed-key",
-        ["ApiSecret"] = "typed-secret",
-        ["IsActive"] = "true"
+        ["ApiSecret"] = "typed-secret"
     };
 
     private static Dictionary<string, string> EditForm(string supplierId) => new()
@@ -155,10 +153,8 @@ public sealed class PlatformConnectionSupplierIdWebTests : IAsyncLifetime
         ["Platform"] = nameof(FoodPlatform.TrendyolYemek),
         ["StoreId"] = "TY-STORE-2",
         ["SupplierId"] = supplierId,
-        ["ExecutorEmail"] = "new@alpha.test",
         ["ApiKey"] = "typed-key",
-        ["ApiSecret"] = "typed-secret",
-        ["IsActive"] = "false"
+        ["ApiSecret"] = "typed-secret"
     };
 
     private PlatformConnection Read()

@@ -27,11 +27,13 @@
     return template.replace("{id}", encodeURIComponent(orderId));
   }
 
-  function toast(message, type) {
+  // Every print toast shows a receipt (WAS-351): "receiptx" when nothing was queued, the info tone when a receipt waits
+  // in the queue (queued is never "printed").
+  function toast(message, type, icon, tone) {
     if (global.WaslaToast) {
       const fn = global.WaslaToast[type];
       if (typeof fn === "function") {
-        fn(message, { key: "order-print" });
+        fn(message, { key: "order-print", icon: icon || "receipt", tone: tone });
         return;
       }
     }
@@ -128,14 +130,14 @@
 
       // A redirect is the sign-in page answering for an ended session, not this endpoint.
       if (resp.ok && !resp.redirected) {
-        toast(message || localize("orderPrintQueued"), "success");
+        toast(message || localize("orderPrintQueued"), "success", "receipt", "info");
         applyQueuedState(btn);
         return;
       }
 
       // 409: a receipt is already Pending/Printing for this order; no second job was created.
       if (resp.status === 409) {
-        toast(message || localize("orderPrintAlreadyQueued"), "warning");
+        toast(message || localize("orderPrintAlreadyQueued"), "warning", "receipt", "info");
         applyQueuedState(btn);
         return;
       }
@@ -143,14 +145,14 @@
       // 412: this button still offered a first print, but a receipt has finished since. Nothing was created; the read
       // below shows Reprint, which asks.
       if (resp.status === 412) {
-        toast(message || localize("orderPrintFailed"), "warning");
+        toast(message || localize("orderPrintFailed"), "warning", "receiptx");
         restore(btn, "reprint");
         return;
       }
 
       // A timeout or server error is not proof of failure: the job may be queued. The read below shows what the server has.
       if (resp.redirected || resp.status >= 500 || resp.status === 408) toast(localize("orderPrintUnverified"), "warning");
-      else toast(message || localize("orderPrintFailed"), "error");
+      else toast(message || localize("orderPrintFailed"), "error", "receiptx");
       restore(btn, previousMode);
     } catch (error) {
       toast(localize("orderPrintUnverified"), "warning");

@@ -604,7 +604,7 @@
     // The demo's completion step has nothing left to skip; its primary action closes the training.
     skip.hidden = last && !waitsForAction && !!session.config.finishUrl;
     next.hidden = waitsForAction && !hasPrimary;
-    next.disabled = currentLaunchBusy();
+    next.disabled = false;
     next.textContent = hasPrimary
       ? (step.primaryLabel || session.config.copy.continueLabel)
       : (last ? session.config.copy.finish : session.config.copy.continueLabel);
@@ -644,11 +644,6 @@
         else next.focus({ preventScroll: true });
       }
     }
-  }
-
-  function currentLaunchBusy() {
-    var form = document.querySelector(".wasla-demo-launch");
-    return !!form && form.getAttribute("aria-busy") === "true";
   }
 
   function show(session, index) {
@@ -702,11 +697,8 @@
     dialog.querySelector("[data-tour-next]").addEventListener("click", function () {
       if (!active) return;
       var current = active.steps[active.index];
-      if (current && current.primaryAction === "demo-start") {
-        var form = document.querySelector(".wasla-demo-launch");
-        if (form && typeof form.requestSubmit === "function") form.requestSubmit();
-        return;
-      }
+      // No page renders the demo launcher any more, so the demo's start step has nothing to start.
+      if (current && current.primaryAction === "demo-start") return;
       if (active.index >= active.steps.length - 1) finish(active, true);
       else show(active, active.index + 1);
     });
@@ -722,7 +714,6 @@
     window.addEventListener("scroll", onLayout, true);
     document.addEventListener("wasla:order-action-completed", onTourEvent);
     document.addEventListener("wasla:demo-order-started", onTourEvent);
-    document.addEventListener("wasla:demo-launch-state", onLayout);
     document.addEventListener("wasla:live-rendered", function () {
       if (active && active.waiting)
         active.rendersWithoutDemo = demoOnScreen(active) ? 0 : (active.rendersWithoutDemo || 0) + 1;

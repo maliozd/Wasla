@@ -14,6 +14,10 @@ public sealed class OrderListResult
         int Quantity,
         string? Notes);
 
+    /// <param name="ShortOrderCode">
+    /// The platform's short order code (WAS-353); null when there is none apart from <paramref name="ExternalOrderCode"/>
+    /// (<see cref="Wasla.Application.Orders.ShortOrderCodes"/>).
+    /// </param>
     public sealed record Row(
         Guid Id,
         FoodPlatform Platform,
@@ -29,5 +33,7 @@ public sealed class OrderListResult
         int ItemCount,
         string? FirstProductName,
         IReadOnlyList<LineItem> LineItems,
-        bool AutoApproveUnconfirmed = false);
+        bool AutoApproveUnconfirmed = false,
+        OrderFulfillmentMode? FulfillmentMode = null,
+        string? ShortOrderCode = null);
 }

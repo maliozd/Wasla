@@ -323,3 +323,40 @@ test("a server state is written into the print action with the labels the server
   printStatus.applyToRoot(root, { orderId: ORDER, version: 3, mode: "reprint", outcome: "failed" });
   assert.equal(outcome.textWrites, writes);
 });
+
+test("a receipt not printed because its order was cancelled is shown in a neutral tone, then a new print clears it", function () {
+  const root = element({ "data-print-action-for": ORDER, "data-print-version": "1" });
+  const button = element({
+    "data-order-print": ORDER,
+    "data-print-mode": "queued",
+    "data-label-print": "Print",
+    "data-label-queued": "In print queue"
+  });
+  const label = element({ "data-print-label": "" });
+  label._text = "In print queue";
+  const outcome = element({
+    "data-print-outcome": "none",
+    "data-label-printed": "Receipt sent to the printer",
+    "data-label-failed": "Receipt could not be printed",
+    "data-label-cancelled": "Receipt not printed: the order was cancelled"
+  });
+  button.children.push(label);
+  root.children.push(button, outcome);
+
+  assert.equal(printStatus.isValidState({ orderId: ORDER, version: 2, mode: "print", outcome: "cancelled" }), true);
+
+  printStatus.applyToRoot(root, { orderId: ORDER, version: 2, mode: "print", outcome: "cancelled" });
+  assert.equal(button.disabled, false);
+  assert.equal(label.textContent, "Print");
+  assert.equal(outcome.textContent, "Receipt not printed: the order was cancelled");
+  assert.equal(outcome.getAttribute("data-print-outcome"), "cancelled");
+  assert.equal(outcome.classes.has("text-body-secondary"), true);
+  assert.equal(outcome.classes.has("text-success-emphasis"), false);
+  assert.equal(outcome.classes.has("text-danger-emphasis"), false);
+
+  // The operator prints it on purpose; while that receipt waits, the earlier outcome is gone.
+  printStatus.applyToRoot(root, { orderId: ORDER, version: 3, mode: "queued", outcome: "none" });
+  assert.equal(button.disabled, true);
+  assert.equal(outcome.textContent, "");
+  assert.equal(outcome.classes.has("text-body-secondary"), false);
+});

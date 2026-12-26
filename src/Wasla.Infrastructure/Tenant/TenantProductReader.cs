@@ -21,4 +21,13 @@ public sealed class TenantProductReader(CentralDbContext central) : ITenantProdu
             .ActiveOrdersTenants()
             .AnyAsync(ct)
             .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<Guid>> ListActiveOrdersTenantIdsAsync(CancellationToken ct) =>
+        await central.Tenants
+            .AsNoTracking()
+            .ActiveOrdersTenants()
+            .OrderBy(t => t.Id)
+            .Select(t => t.Id)
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
 }

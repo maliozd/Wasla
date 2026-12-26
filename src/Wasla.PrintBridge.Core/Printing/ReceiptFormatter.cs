@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Wasla.Application.Abstractions.Printing;
+using Wasla.Application.Orders;
 using Wasla.Application.Printing;
 
 namespace Wasla.PrintBridge.Printing;
@@ -44,8 +45,9 @@ public sealed class ReceiptFormatter
         if (!string.IsNullOrWhiteSpace(header))
             AppendSeparator(sb);
 
-        if (ShouldShow(template, useTemplate, t => t.ShowPlatformName) && !string.IsNullOrWhiteSpace(payload.Platform))
-            AppendLine(sb, L(ReceiptLabelLocalizer.Platform), payload.Platform);
+        // WAS-327: the platform's name alone, centred on its own line, with no label (owner decision 2026-12-24).
+        if (ShouldShow(template, useTemplate, t => t.ShowPlatformName))
+            AppendCentered(sb, ResolvePlatformName(payload));
 
         if (!string.IsNullOrWhiteSpace(payload.ExternalOrderCode))
             AppendLine(sb, L(ReceiptLabelLocalizer.Order), payload.ExternalOrderCode);
@@ -89,7 +91,7 @@ public sealed class ReceiptFormatter
                     {
                         // Invariant like every other amount here, whatever the culture of the PC that prints.
                         var price = opt.Price > 0 ? $" ({opt.Price.ToString("0.00", CultureInfo.InvariantCulture)})" : string.Empty;
-                        AppendWrapped(sb, "  +", $"{opt.Name}{price}");
+                        AppendWrapped(sb, "  " + OrderItemOptionText.Sign(opt.Name), $"{opt.Name}{price}");
                     }
                 }
             }
@@ -146,6 +148,19 @@ public sealed class ReceiptFormatter
         }
 
         return string.IsNullOrWhiteSpace(payload.TenantDisplayName) ? null : payload.TenantDisplayName.Trim();
+    }
+
+    /// <summary>
+    /// The server's name for the platform (<c>platformDisplayName</c>, WAS-327). A payload from a server before WAS-327
+    /// has only the enum name: it prints the name <see cref="ReceiptPlatformNames"/> gives it, or the value as it is.
+    /// </summary>
+    private static string? ResolvePlatformName(ReceiptPayload payload)
+    {
+        if (!string.IsNullOrWhiteSpace(payload.PlatformDisplayName))
+            return payload.PlatformDisplayName.Trim();
+        if (string.IsNullOrWhiteSpace(payload.Platform))
+            return null;
+        return ReceiptPlatformNames.Find(payload.Platform) ?? payload.Platform.Trim();
     }
 
     private static string? ResolveFooter(ReceiptPayload payload, ReceiptTemplatePayload? template, bool useTemplate)
@@ -245,6 +260,7 @@ public sealed class ReceiptFormatter
     {
         public string? TenantDisplayName { get; set; }
         public string? Platform { get; set; }
+        public string? PlatformDisplayName { get; set; }
         public string? ExternalOrderId { get; set; }
         public string? ExternalOrderCode { get; set; }
         public DateTime ReceivedAtUtc { get; set; }

@@ -369,8 +369,8 @@ test("an automation status change alone never moves, resets or announces trainin
   const title = p.q("[data-training-title]").textContent;
   const announced = p.announcements.slice();
 
-  const pending = { orderSync: "Active", autoApprove: "PendingSetup", autoReceipt: "PendingSetup" };
-  const active = { orderSync: "Active", autoApprove: "Active", autoReceipt: "Active" };
+  const pending = { autoApprove: "PendingSetup", autoReceipt: "PendingSetup" };
+  const active = { autoApprove: "Active", autoReceipt: "Active" };
   for (const automation of [pending, active, null, active]) {
     p.doc.dispatch("wasla:live-rendered", { detail: { orders, training: null, automation } });
     p.flush();

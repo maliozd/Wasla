@@ -2,6 +2,9 @@
 @using Wasla.Domain.Enums
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Localization
+@using Wasla.Application.Orders
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Models.Reports
 @using Wasla.Web.Models.Ui
 @using Wasla.Web.Security
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
@@ -9,22 +12,79 @@
 
 @{
     var canManageOrders = (await AuthorizationService.AuthorizeAsync(User, TenantPolicies.CanManageOrders)).Succeeded;
+    var f = Model.Filters;
+    var today = Model.TurkeyLocalToday;
+
+    // WAS-322: the list's context in one line (period, platform, status) and its sort, from the filters it was built with.
+    string period;
+    if (f.StartDate == today && f.EndDate == today)
+        period = L["Orders.Today"].Value;
+    else if (f.StartDate.HasValue && f.EndDate.HasValue && f.StartDate == f.EndDate)
+        period = f.StartDate.Value.ToString("d");
+    else
+        period = $"{f.StartDate?.ToString("d")} – {f.EndDate?.ToString("d")}";
+    var platformContext = f.Platform.HasValue ? L[ReportFormat.PlatformKey(f.Platform.Value)].Value : L["Common.AllPlatforms"].Value;
+    var statusContext = f.Status.HasValue ? L[$"OrderStatus.{f.Status.Value}"].Value : L["Common.AllStatuses"].Value;
+
+    var sortIsTime = f.SortBy is OrderListSort.OrderedAt or OrderListSort.ReceivedAt;
+    var sortColumn = f.SortBy switch
+    {
+        "platform" => L["Orders.Platform"].Value,
+        "status" => L["Orders.Status"].Value,
+        "totalAmount" => L["Orders.TotalAmount"].Value,
+        _ => L["Orders.OrderTime"].Value
+    };
+    var ascending = string.Equals(f.SortDirection, "asc", StringComparison.OrdinalIgnoreCase);
+    var sortDirection = sortIsTime
+        ? L[ascending ? "Orders.List.SortOldestFirst" : "Orders.List.SortNewestFirst"].Value
+        : L[ascending ? "Orders.List.SortAscending" : "Orders.List.SortDescending"].Value;
 }
 
-<div class="orders-table-meta d-none" data-total-count="@Model.TotalCount"></div>
+@{
+    // WAS-322: the status chips' counts travel with the refreshed fragment, so a lifecycle action updates them too.
+    string? statusCountsJson = null;
+    if (Model.StatusCounts is not null)
+    {
+        var chipCounts = new Dictionary<string, int> { ["All"] = Model.AllStatusesCount ?? 0 };
+        foreach (var s in Enum.GetValues<OrderStatus>())
+            chipCounts[s.ToString()] = Model.StatusCount(s) ?? 0;
+        statusCountsJson = System.Text.Json.JsonSerializer.Serialize(chipCounts);
+    }
+}
+<div class="orders-table-meta d-none" data-total-count="@Model.TotalCount" data-status-counts="@statusCountsJson"></div>
 
-@* Shared tenant table (wasla-table): sortable headers are server-side links; on phones rows stack with cell labels. *@
+<div class="wasla-orders-summary">
+    <h2 class="wasla-orders-summary__count">@L["Orders.List.ResultCount", Model.TotalCount]</h2>
+    <p class="wasla-orders-summary__context">
+        <span>@period</span>
+        <span aria-hidden="true">·</span>
+        <span>@platformContext</span>
+        <span aria-hidden="true">·</span>
+        <span>@statusContext</span>
+        @if (!string.IsNullOrWhiteSpace(f.Search))
+        {
+            <span aria-hidden="true">·</span>
+            <bdi>“@f.Search”</bdi>
+        }
+    </p>
+    <p class="wasla-orders-summary__sort">@L["Orders.List.SortSummary", sortColumn, sortDirection]</p>
+</div>
+
+@* Shared tenant table (wasla-table): sortable headers are server-side links. Every row opens the order's details: the
+   order code is the real link and stretches over the row; the lifecycle buttons sit above it. On narrower screens rows
+   become cards (wasla-theme.css, Orders list). *@
 <div class="wasla-table-wrap">
     <table class="wasla-table wasla-table--stack wasla-table--stack-lg wasla-table--sortable wasla-orders-table">
         <caption class="visually-hidden">@L["Orders.Title"]</caption>
         <thead>
         <tr>
-            @await Html.PartialAsync("_OrderListSortHeaderLink", new OrderListSortHeaderModel(Model.ListBasePath, Model.Filters, "platform", L["Orders.Platform"].Value))
             <th scope="col">@L["Orders.OrderCode"]</th>
-            @await Html.PartialAsync("_OrderListSortHeaderLink", new OrderListSortHeaderModel(Model.ListBasePath, Model.Filters, "customerName", L["Orders.Customer"].Value))
+            @await Html.PartialAsync("_OrderListSortHeaderLink", new OrderListSortHeaderModel(Model.ListBasePath, Model.Filters, "platform", L["Orders.Platform"].Value))
             @await Html.PartialAsync("_OrderListSortHeaderLink", new OrderListSortHeaderModel(Model.ListBasePath, Model.Filters, "status", L["Orders.Status"].Value))
+            @* The order's contents, not the customer (WAS-322): not sortable. *@
+            <th scope="col">@L["Orders.List.OrderContents"]</th>
+            @await Html.PartialAsync("_OrderListSortHeaderLink", new OrderListSortHeaderModel(Model.ListBasePath, Model.Filters, OrderListSort.OrderedAt, L["Orders.OrderTime"].Value, IsNumeric: true))
             @await Html.PartialAsync("_OrderListSortHeaderLink", new OrderListSortHeaderModel(Model.ListBasePath, Model.Filters, "totalAmount", L["Orders.TotalAmount"].Value, IsNumeric: true))
-            @await Html.PartialAsync("_OrderListSortHeaderLink", new OrderListSortHeaderModel(Model.ListBasePath, Model.Filters, Wasla.Application.Orders.OrderListSort.OrderedAt, L["Orders.OrderTime"].Value, IsNumeric: true))
             <th scope="col" class="wasla-table__actions">@L["Orders.Actions"]</th>
         </tr>
         </thead>
@@ -45,57 +105,78 @@
             @foreach (var o in Model.Orders)
             {
                 <tr data-order-id="@o.Id"
+                    id="@OrderListUrlHelper.RowAnchor(o.Id)"
+                    class="wasla-orders-row"
                     data-order-status="@o.Status"
                     data-received-at="@o.ReceivedAtUtc.ToString("O")"
                     data-ordered-at="@o.OrderedAtUtc.ToString("O")"
                     data-display-image="@o.DisplayImageUrl"
                     data-item-count="@o.ItemCount"
                     data-first-product="@o.FirstProductName">
-                    <td>
-                        <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.Platform"]</span>
-                        @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)o.Platform, DisplayName: (string?)null))
-                    </td>
-                    <td class="wasla-table__primary">
+                    <td class="wasla-table__primary wasla-orders-row__code">
                         <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.OrderCode"]</span>
                         <span>
-                            <a class="wasla-table__link" href="/orders/details/@o.Id">@o.ExternalOrderCode</a>
+                            <a class="wasla-table__link wasla-orders-row__link" href="@OrderListUrlHelper.BuildDetailsHref(Model.ListBasePath, f, o.Id)">@o.ExternalOrderCode</a>
                             <span class="order-sound-indicator d-none" data-order-speaker="@o.Id" title="@L["Orders.SoundPlayingTitle"]">
                                 <i class="bi bi-volume-up"></i>
                             </span>
                         </span>
                     </td>
-                    <td class="wasla-table__truncate">
-                        <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.Customer"]</span>
-                        <span dir="auto" title="@o.CustomerName">@o.CustomerName</span>
+                    <td class="wasla-orders-row__platform">
+                        <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.Platform"]</span>
+                        @* The shared platform logo, frameless on this list (wasla-theme.css, Orders list); its name is the label. *@
+                        @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)o.Platform, DisplayName: (string?)L[ReportFormat.PlatformKey(o.Platform)].Value))
+                        @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(o.FulfillmentMode))
                     </td>
-                    <td>
+                    <td class="wasla-orders-row__status">
                         <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.Status"]</span>
                         <span class="wasla-table__status">
                             @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(o.Status))
                             <span class="badge text-bg-primary d-none wasla-orders-new-badge" data-new-badge>@L["Orders.StatusNewBadge"]</span>
                         </span>
                     </td>
-                    <td class="wasla-table__num wasla-table__amount">
-                        <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.TotalAmount"]</span>
-                        <span>@OrderUiHelper.FormatMoney(o.TotalAmount)</span>
+                    <td class="wasla-orders-row__contents">
+                        <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.List.OrderContents"]</span>
+                        @* WAS-322: the first line item and how many other lines follow (lines, not quantities). The name may
+                           be cut short on screen; the whole text stays in the tooltip and is read in full. *@
+                        @if (o.ItemCount == 0 || string.IsNullOrWhiteSpace(o.FirstProductName))
+                        {
+                            <span class="wasla-orders-contents wasla-orders-contents--empty" title="@L["Orders.List.NoItems"]"><span aria-hidden="true">—</span><span class="visually-hidden">@L["Orders.List.NoItems"]</span></span>
+                        }
+                        else
+                        {
+                            var more = o.ItemCount > 1 ? L["Orders.List.MoreItems", o.ItemCount - 1].Value : null;
+                            var whole = more is null ? o.FirstProductName : o.FirstProductName + " " + more;
+                            <span class="wasla-orders-contents" title="@whole">
+                                <span class="wasla-orders-contents__item" dir="auto">@o.FirstProductName</span>
+                                @if (more is not null)
+                                {
+                                    <span class="wasla-orders-contents__more">@more</span>
+                                }
+                            </span>
+                        }
                     </td>
-                    <td class="wasla-table__num wasla-table__muted wasla-table__datetime">
+                    <td class="wasla-table__num wasla-table__muted wasla-table__datetime wasla-orders-row__time">
                         <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.OrderTime"]</span>
                         @* WAS-125: the provider's order time. Without one, the import time stands in under its own label;
                            a much later import (recovery) is shown under the order time. *@
                         <span class="wasla-order-time">
-                            @await Html.PartialAsync("_ReceivedAtTime", new ReceivedAtTimeModel(o.OrderedAtUtc, o.OrderedAtLocal, Model.TurkeyLocalToday))
+                            <bdi>@await Html.PartialAsync("_ReceivedAtTime", new ReceivedAtTimeModel(o.OrderedAtUtc, o.OrderedAtLocal, Model.TurkeyLocalToday))</bdi>
                             @if (!o.OrderedAtIsFromPlatform)
                             {
                                 <span class="wasla-order-time__source" title="@L["Orders.OrderTimeFallbackHint"]">@L["Orders.ReceivedAt"]</span>
                             }
                             else if (o.ShowReceivedSeparately)
                             {
-                                <span class="wasla-order-time__source">@L["Orders.ReceivedAt"]: @await Html.PartialAsync("_ReceivedAtTime", new ReceivedAtTimeModel(o.ReceivedAtUtc, o.ReceivedAtLocal, Model.TurkeyLocalToday))</span>
+                                <span class="wasla-order-time__source">@L["Orders.ReceivedAt"]: <bdi>@await Html.PartialAsync("_ReceivedAtTime", new ReceivedAtTimeModel(o.ReceivedAtUtc, o.ReceivedAtLocal, Model.TurkeyLocalToday))</bdi></span>
                             }
                         </span>
                     </td>
-                    <td class="wasla-table__actions">
+                    <td class="wasla-table__num wasla-table__amount wasla-orders-row__total">
+                        <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.TotalAmount"]</span>
+                        <span>@OrderUiHelper.FormatMoney(o.TotalAmount)</span>
+                    </td>
+                    <td class="wasla-table__actions wasla-orders-row__actions">
                         @await Html.PartialAsync("_OrderLifecycleActions", new Wasla.Web.Models.Orders.OrderLifecycleActionsModel
                         {
                             OrderId = o.Id,
@@ -105,8 +186,10 @@
                             OrderTotal = OrderUiHelper.FormatMoney(o.TotalAmount),
                             CanManageOrders = canManageOrders,
                             AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
+                            FulfillmentMode = o.FulfillmentMode,
                             ButtonSizeClass = "btn-sm"
                         })
+                        <i class="bi bi-chevron-right wasla-orders-row__chevron" aria-hidden="true"></i>
                     </td>
                 </tr>
             }

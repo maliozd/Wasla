@@ -130,7 +130,6 @@ public sealed class TenantOperationsRulesTests
     public void ProviderHealth_PrefersTheMostSpecificCause()
     {
         Assert.Equal(ProviderConnectionHealthState.Disabled, Classify(isActive: false, circuitOpenUntil: Now.AddMinutes(1)));
-        Assert.Equal(ProviderConnectionHealthState.SyncOff, Classify(syncEnabled: false, failures: 3));
         Assert.Equal(ProviderConnectionHealthState.CircuitOpen, Classify(failures: 5, circuitOpenUntil: Now.AddMinutes(4)));
         Assert.Equal(ProviderConnectionHealthState.Failing, Classify(failures: 5, circuitOpenUntil: Now.AddSeconds(-1)));
         Assert.Equal(ProviderConnectionHealthState.NeverSynced, Classify(lastSuccess: null));
@@ -189,7 +188,7 @@ public sealed class TenantOperationsRulesTests
     {
         var health = Health(
             migrations: new TenantMigrationStatus(TenantMigrationState.Pending, 1, 2, 1, "A", "B"),
-            automation: new TenantAutomationStatus(TenantOperationalMode.Setup, true, true, true),
+            automation: new TenantAutomationStatus(TenantOperationalMode.Setup, true, true),
             printJobs: new TenantPrintJobSummary(Queued: 2, FailedLast24Hours: 0));
 
         var guidance = TenantOperationsGuidanceBuilder.Build(Detail(devices: [Device(PrintBridgeConnectionStatus.Disconnected)]), health);
@@ -249,11 +248,10 @@ public sealed class TenantOperationsRulesTests
 
     private static ProviderConnectionHealthState Classify(
         bool isActive = true,
-        bool syncEnabled = true,
         DateTime? lastSuccess = null,
         int failures = 0,
         DateTime? circuitOpenUntil = null) =>
-        ProviderConnectionHealthRules.Classify(isActive, syncEnabled, lastSuccess, failures, circuitOpenUntil, Now);
+        ProviderConnectionHealthRules.Classify(isActive, lastSuccess, failures, circuitOpenUntil, Now);
 
     private static TenantPrintBridgeDeviceSummary Device(PrintBridgeConnectionStatus status) =>
         new("Kitchen", true, Now, "1.0.0", status);
@@ -278,7 +276,7 @@ public sealed class TenantOperationsRulesTests
         new(
             TenantDatabaseState.Reachable,
             migrations ?? new TenantMigrationStatus(TenantMigrationState.Current, 2, 2, 0, "B", "B"),
-            automation ?? new TenantAutomationStatus(TenantOperationalMode.Live, true, true, true),
+            automation ?? new TenantAutomationStatus(TenantOperationalMode.Live, true, true),
             new TenantGuidedSetupSummary(0, 1, 0),
             new TenantUserSummary(2, 1),
             TenantProviderMode.Mock,

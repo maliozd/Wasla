@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Wasla.Application.Abstractions.Dashboard;
 using Wasla.Application.Abstractions.Reports;
+using Wasla.Application.Orders;
 using Wasla.Application.Reports;
 using Wasla.Application.Time;
 using Wasla.Domain.Enums;
@@ -45,6 +46,7 @@ public sealed class DashboardService : IDashboardService
                 o.Platform,
                 o.ExternalOrderId,
                 o.ExternalOrderCode,
+                o.ShortOrderCode,
                 o.InternalStatus,
                 o.PlatformStatus,
                 o.CustomerName,
@@ -78,6 +80,7 @@ public sealed class DashboardService : IDashboardService
                     o.CreatedAtPlatform != null)
                 {
                     ExternalOrderId = o.ExternalOrderId,
+                    ShortOrderCode = ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
                     PlatformStatus = o.PlatformStatus,
                     CreatedAtPlatformUtc = o.CreatedAtPlatform,
                     ReceivedAtUtc = o.ReceivedAt

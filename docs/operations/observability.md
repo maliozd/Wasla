@@ -226,7 +226,7 @@ and status codes only: no provider body, header value or credential.
 | Information | `Platform command recorded.` | Web | A command was recorded; `CommandId`, `ConnectionId`, `TargetKind`, `TargetStatus` |
 | Information | `Platform command verified.` | Web | The request's own read-back showed the target |
 | Warning | `Platform command ended {Status}: {Outcome} ({Detail}).` | Web | The command ended `Unknown`, `Failed` or `Cancelled`, with `ProviderStatusCode` and `ReadBackStatus` |
-| Information | `Platform command refused: ...` | Web | The gate, the platform's capability or a held connection lock refused the request. Nothing was recorded |
+| Information | `Platform command refused: ...` | Web | The tenant check (not an active Orders tenant), the platform's capability or a held connection lock refused the request. Nothing was recorded |
 | Information | `Platform command not needed: the provider already shows the target.` | Web | The stored state was already in sync with the target and a check read confirmed it. No command was recorded and nothing was sent |
 | Warning | `Platform command cancelled before sending`, `... write refused by the client before sending` | Web | Nothing was sent |
 | Warning | `Platform command write ended with an exception; its result is read back.` | Web | The write's outcome is unknown, and the read-back follows |
@@ -237,7 +237,7 @@ and status codes only: no provider body, header value or credential.
 | Information | `Platform target drifted: ...` | Web or Worker | A change made outside Wasla. Wasla does not re-apply its request |
 | Warning | `Platform branch read failed.`, `Platform menu read failed.` | Web | The menu screen's provider read failed, or the branch card's read threw; the branch card's other failed reads show only in the provider request's warning (below). Nothing is recorded |
 | Warning | `Branch observation failed ...`, `Branch observation read failed: ...` | Worker | The 5-minute observation failed; the next one is due in 5 minutes |
-| Information | `Platform command worker idle: no tenant is inside the platform management gate ...` | Worker | The gate is off or lists no tenant, so no command is verified |
+| Information | `Platform command worker started. ...` | Worker | Logged once when the worker starts. Every round it visits every active Orders tenant; it has no idle state |
 
 A failed provider request itself logs a warning with provider, operation, connection id, endpoint family, status,
 outcome and duration ([../integrations/food-platforms.md](../integrations/food-platforms.md#branch-and-menu-capability-was-266)).
@@ -254,9 +254,9 @@ decision record ([Unknown resolution window](../integrations/platform-store-mana
    current state, but it never turns the old command into `Verified`.
 4. **Press again only if the platform does not show the wanted state.** A press is a new command. The old command
    stays `Unknown` once its window has ended; only one whose window is still open becomes `Superseded`.
-5. **If every command ends uncertain,** check that Wasla.Worker is running and that the tenant is inside the gate
-   (`Wasla:PlatformManagement`). Look for the idle message above. Without the Worker, a write that takes effect after
-   the request's read-back can never be verified.
+5. **If every command ends uncertain,** check that Wasla.Worker is running (its start message above) and that the
+   tenant is active and assigned to Orders. Without the Worker, a write that takes effect after the request's read-back
+   can never be verified.
 
 ## Explicit gaps
 

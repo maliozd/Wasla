@@ -93,7 +93,7 @@ Recommendation:
 
 1. Yemeksepeti approves the integrator and sends the plugin credentials encrypted to Wasla's PGP key: the plugin username and password, and the plugin secret that signs the middleware's JWT.
 2. Wasla publishes its plugin base URL, `https://api.wasla.tr/webhooks/yemeksepeti` ([Public receiver address](#public-receiver-address-was-305)).
-3. Each restaurant gets a Remote ID. Wasla maps it to one tenant in `YemeksepetiDirect:Vendors`, and that tenant's Yemeksepeti connection holds the same Remote ID as its store id, with the plugin username and password as its credentials.
+3. Each restaurant gets a Remote ID that Wasla generates when the restaurant connects with its Yemeksepeti link or code (WAS-328). Its setup in CentralDb maps it to one tenant, and that tenant's Yemeksepeti connection holds the same Remote ID as its store id and no credential: the plugin username and password are Wasla's, in the server's secrets.
 4. The middleware pushes each new order (`POST /order/{remoteId}`) and later status changes to Wasla. Wasla sends accept and reject to the middleware, after logging in at `/v2/login`.
 
 The flow, settings and limits are in [yemeksepeti-direct.md](yemeksepeti-direct.md). The middleware client replaced the Local Shops Partner API client, so Wasla has no client for Local Shops. A staging test order, the middleware's IP allow-list and the production host are not yet verified.

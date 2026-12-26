@@ -348,7 +348,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
     private const string RepresentativeOrderReceipt =
         "           Print Test\r\n" +
         "--------------------------------\r\n" +
-        "Platform: Yemeksepeti\r\n" +
+        "          Yemeksepeti\r\n" +
         "Siparis: YS-ORDER-10001\r\n" +
         "--------------------------------\r\n" +
         "1x Mengen Pilavi\r\n" +

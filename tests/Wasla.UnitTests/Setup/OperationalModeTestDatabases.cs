@@ -73,7 +73,6 @@ internal sealed class OperationalModeTestDatabases : ITenantDbContextFactory, ID
         {
             Id = TenantOperationalModes.SettingsId,
             OperationalMode = mode,
-            OrderSyncEnabled = true,
             AutoApproveNewOrders = autoApprove,
             AutoPrintReceiptOnAutoApprove = autoPrint,
             ReceiptPrintCopyCount = 1,

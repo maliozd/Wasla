@@ -1,0 +1,62 @@
+@model Wasla.Web.Models.PlatformConnections.StoreChangeCardModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Domain.Enums
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    var latest = Model.Latest;
+    var open = latest is { IsOpen: true };
+}
+
+@*
+    The store change card (WAS-347), shown once the connection's store is locked: the latest request's status, and either
+    the way to ask the Wasla team for another store or, while a request is open, its withdrawal. Withdrawal is a real form
+    with the antiforgery token; the server checks the request is still open.
+*@
+<section class="wasla-settings-group" aria-labelledby="pcStoreChangeTitle" data-store-change-card>
+    <div class="wasla-settings-group__header">
+        <h2 class="wasla-settings-group__title" id="pcStoreChangeTitle">@L["PlatformConnections.StoreChange.Group"]</h2>
+        <p class="wasla-settings-group__description">@L["PlatformConnections.StoreChange.Description"]</p>
+    </div>
+    <div class="wasla-settings-panel">
+        @if (latest is not null && !open)
+        {
+            var decision = StoreChangePresentation.LastDecision(latest.Status);
+            <p class="wasla-pc-next" data-tone="@decision.Tone" data-store-change-status="@latest.Status" role="status">
+                <i class="bi @(latest.Status == StoreChangeRequestStatus.Applied ? "bi-check2-circle" : latest.Status == StoreChangeRequestStatus.Declined ? "bi-x-circle" : "bi-arrow-counterclockwise")" aria-hidden="true"></i>
+                <span>@(latest.Status == StoreChangeRequestStatus.Declined ? L[decision.Key, latest.DecisionNote ?? string.Empty] : L[decision.Key])</span>
+            </p>
+        }
+
+        @if (open)
+        {
+            <div class="wasla-settings-row" data-store-change-status="@latest!.Status">
+                <div class="wasla-settings-row__text">
+                    <h3 class="wasla-settings-row__title">@L["PlatformConnections.StoreChange.OpenTitle"]</h3>
+                    <p class="wasla-settings-row__description">@L["PlatformConnections.StoreChange.RequestedStore"]: <bdi dir="ltr" data-store-change-requested>@latest.RequestedStore</bdi></p>
+                    @if (Model.RequestedAt is not null)
+                    {
+                        <p class="wasla-settings-row__description">@L["PlatformConnections.StoreChange.SentAt"] @await Html.PartialAsync("_ReceivedAtTime", Model.RequestedAt)</p>
+                    }
+                </div>
+                <div class="wasla-settings-row__control">
+                    <form method="post" action="@StoreChangePresentation.WithdrawUrl(Model.ConnectionId)" class="m-0" data-store-change-withdraw>
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="wasla-settings-action">@L["PlatformConnections.StoreChange.Withdraw"]</button>
+                    </form>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="wasla-settings-row">
+                <div class="wasla-settings-row__text">
+                    <h3 class="wasla-settings-row__title">@L["PlatformConnections.StoreChange.RequestTitle"]</h3>
+                    <p class="wasla-settings-row__description">@L["PlatformConnections.StoreChange.RequestBody"]</p>
+                </div>
+                <div class="wasla-settings-row__control">
+                    <a class="wasla-settings-action" href="@StoreChangePresentation.RequestUrl(Model.ConnectionId)" data-store-change-request>@L["PlatformConnections.StoreChange.RequestAction"]</a>
+                </div>
+            </div>
+        }
+    </div>
+</section>

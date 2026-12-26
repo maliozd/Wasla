@@ -36,11 +36,8 @@ public sealed record OrderSyncTenantResult(
     int UnchangedCount,
     int FailedConnections)
 {
-    /// <summary>Per-connection summaries. Empty when sync was disabled or no connections were due.</summary>
+    /// <summary>Per-connection summaries. Empty when no connections were due.</summary>
     public IReadOnlyList<OrderSyncConnectionSummary> Connections { get; init; } = [];
-
-    /// <summary>True when the sync was skipped because the tenant has disabled order sync.</summary>
-    public bool WasSyncDisabled { get; init; }
 
     /// <summary>
     /// True when the pass did not start, or stopped before a connection, because the tenant is no longer assigned to

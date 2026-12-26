@@ -33,6 +33,8 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.Property(o => o.ExternalOrderId).IsRequired().HasMaxLength(128);
         builder.Property(o => o.ExternalOrderCode).HasMaxLength(128);
+        // WAS-353: no index and no uniqueness. Codes repeat over time, and the only search by it is the Orders list's.
+        builder.Property(o => o.ShortOrderCode).HasMaxLength(OrderFieldLimits.ShortOrderCode);
         builder.Property(o => o.IdempotencyKey).IsRequired().HasMaxLength(88); // base64 of sha256
         builder.Property(o => o.PlatformStatus).HasMaxLength(64);
 
@@ -45,6 +47,10 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.CustomerPhone).HasMaxLength(50);
         builder.Property(o => o.CustomerAddress).HasMaxLength(1000);
         builder.Property(o => o.CustomerNote).HasMaxLength(2000);
+        // WAS-330: optional; ingestion trims, drops blanks and cuts longer values to these lengths.
+        builder.Property(o => o.CustomerAddressDirections).HasMaxLength(OrderFieldLimits.AddressDirections);
+        builder.Property(o => o.CustomerCallCode).HasMaxLength(OrderFieldLimits.CallCode);
+        builder.Property(o => o.PickupCode).HasMaxLength(64);
         builder.Property(o => o.ChangeVersion).IsRequired();
 
         // Stored so the Orders list, Dashboard and Live Screen can sort, filter and count by it through an index.

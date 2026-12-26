@@ -1,0 +1,162 @@
+using Wasla.Application.Abstractions.Printing;
+using Wasla.Domain.Enums;
+using Wasla.Web.Models.Orders;
+using Xunit;
+
+namespace Wasla.UnitTests.Web;
+
+/// <summary>
+/// The steps and history of the order details page (WAS-348), built from what the order stores (owner's decision of
+/// 2026-12-24, option A: a time only where the order has one) and who reports each step after Ready
+/// (<c>OrderDeliveryPolicy</c>).
+/// </summary>
+public sealed class OrderDetailTimelineTests
+{
+    private static readonly DateTime Placed = new(2026, 12, 24, 11, 32, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void ANewCourierOrder_WaitsForApproval_AndEndsAtTheCourierPickupThePlatformReports()
+    {
+        var steps = OrderDetailTimeline.Steps(Order(OrderStatus.New));
+
+        Assert.Equal(
+            [OrderDetailStepKind.Placed, OrderDetailStepKind.Received, OrderDetailStepKind.Approval, OrderDetailStepKind.Preparing, OrderDetailStepKind.Ready, OrderDetailStepKind.HandedToCourier],
+            steps.Select(s => s.Kind));
+        Assert.Equal((OrderDetailStepState.Done, Placed), (steps[0].State, steps[0].AtUtc!.Value));
+        Assert.Equal((OrderDetailStepState.Current, OrderDetailStepNote.Now), (steps[2].State, steps[2].Note));
+        Assert.Null(steps[2].AtUtc);
+        // Approving starts preparation, so Ready is not yet the restaurant's next step.
+        Assert.Equal(OrderDetailStepNote.None, steps[4].Note);
+        Assert.Equal((OrderDetailStepState.Upcoming, OrderDetailStepNote.PlatformReports), (steps[5].State, steps[5].Note));
+        Assert.Equal(OrderDetailIdleReason.None, OrderDetailTimeline.IdleReason(Order(OrderStatus.New)));
+    }
+
+    [Fact]
+    public void APreparingOrder_ShowsTheStoredAcceptTime_AndNoTimeForPreparing()
+    {
+        var order = Order(OrderStatus.Preparing);
+        var steps = OrderDetailTimeline.Steps(order);
+
+        var approval = steps.Single(s => s.Kind == OrderDetailStepKind.Approval);
+        Assert.Equal((OrderDetailStepState.Done, order.AcceptedAtUtc), (approval.State, approval.AtUtc));
+        var preparing = steps.Single(s => s.Kind == OrderDetailStepKind.Preparing);
+        Assert.Equal((OrderDetailStepState.Current, (DateTime?)null), (preparing.State, preparing.AtUtc));
+        Assert.Equal(OrderDetailStepNote.YouMark, steps.Single(s => s.Kind == OrderDetailStepKind.Ready).Note);
+    }
+
+    [Fact]
+    public void AnOrderOnTheWay_IsReportedByThePlatform_AndListsDeliveryNext()
+    {
+        var order = Order(OrderStatus.OnTheWay);
+        var steps = OrderDetailTimeline.Steps(order);
+
+        Assert.Equal((OrderDetailStepState.Done, (DateTime?)null), (steps.Single(s => s.Kind == OrderDetailStepKind.Ready).State, steps.Single(s => s.Kind == OrderDetailStepKind.Ready).AtUtc));
+        var courier = steps.Single(s => s.Kind == OrderDetailStepKind.HandedToCourier);
+        Assert.Equal((OrderDetailStepState.Current, OrderDetailStepNote.PlatformReported), (courier.State, courier.Note));
+        var delivered = steps.Single(s => s.Kind == OrderDetailStepKind.Delivered);
+        Assert.Equal((OrderDetailStepState.Upcoming, OrderDetailStepNote.PlatformReports), (delivered.State, delivered.Note));
+        Assert.Equal(OrderDetailIdleReason.PlatformReportsCourier, OrderDetailTimeline.IdleReason(order));
+    }
+
+    [Fact]
+    public void ADeliveredOrder_HasNoCurrentStep_AndShowsTheStoredDeliveryTime()
+    {
+        var order = Order(OrderStatus.Delivered);
+        order.DeliveredAtUtc = Placed.AddMinutes(35);
+        var steps = OrderDetailTimeline.Steps(order);
+
+        Assert.All(steps, s => Assert.Equal(OrderDetailStepState.Done, s.State));
+        Assert.Equal(order.DeliveredAtUtc, steps[^1].AtUtc);
+        Assert.Null(OrderDetailTimeline.Current(steps));
+        Assert.Equal(OrderDetailIdleReason.Delivered, OrderDetailTimeline.IdleReason(order));
+    }
+
+    // Both current platforms take the restaurant's pickup completion (WAS-320, WAS-315).
+    [Theory]
+    [InlineData(FoodPlatform.TrendyolYemek)]
+    [InlineData(FoodPlatform.Yemeksepeti)]
+    public void AReadyPickup_WaitsForTheCustomer_AndTheRestaurantMarksTheHandover(FoodPlatform platform)
+    {
+        var order = Order(OrderStatus.ReadyForPickup, platform);
+        order.FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
+        var steps = OrderDetailTimeline.Steps(order);
+
+        Assert.DoesNotContain(steps, s => s.Kind is OrderDetailStepKind.HandedToCourier or OrderDetailStepKind.Delivered);
+        var ready = steps.Single(s => s.Kind == OrderDetailStepKind.Ready);
+        Assert.Equal((OrderDetailStepState.Current, OrderDetailStepNote.WaitingForCustomer), (ready.State, ready.Note));
+        Assert.Equal(OrderDetailStepNote.YouMark, steps[^1].Note);
+        Assert.Equal(OrderDetailStepKind.HandedToCustomer, steps[^1].Kind);
+        Assert.Equal(OrderDetailIdleReason.None, OrderDetailTimeline.IdleReason(order));
+    }
+
+    [Fact]
+    public void ACancelledOrder_ListsOnlyWhatItReached_ThenTheCancellationWithItsTime()
+    {
+        var order = Order(OrderStatus.Cancelled);
+        order.CancelledAtUtc = Placed.AddMinutes(8);
+        var steps = OrderDetailTimeline.Steps(order);
+
+        Assert.Equal([OrderDetailStepKind.Placed, OrderDetailStepKind.Received, OrderDetailStepKind.Approval, OrderDetailStepKind.Cancelled], steps.Select(s => s.Kind));
+        Assert.Equal((OrderDetailStepState.Ended, order.CancelledAtUtc), (steps[^1].State, steps[^1].AtUtc));
+        Assert.Equal(steps[^1], OrderDetailTimeline.Current(steps));
+        Assert.Equal(OrderDetailIdleReason.Cancelled, OrderDetailTimeline.IdleReason(order));
+
+        // Rejected before approval: no Approval step.
+        order.AcceptedAtUtc = null;
+        Assert.DoesNotContain(OrderDetailTimeline.Steps(order), s => s.Kind == OrderDetailStepKind.Approval);
+    }
+
+    [Fact]
+    public void WithoutAPlatformTime_ThePlacedStepSaysTheTimeWasNotSent()
+    {
+        var order = Order(OrderStatus.New);
+        order.CreatedAtPlatformUtc = null;
+        var placed = OrderDetailTimeline.Steps(order)[0];
+
+        Assert.Null(placed.AtUtc);
+        Assert.Equal(OrderDetailStepNote.NotProvidedByPlatform, placed.Note);
+    }
+
+    [Fact]
+    public void History_MergesTimedStepsAndReceipts_NewestFirst_AndLeavesUntimedStepsOut()
+    {
+        var order = Order(OrderStatus.Preparing);
+        var receipts = new[]
+        {
+            new OrderReceiptJobDto(Guid.NewGuid(), PrintJobStatus.Printed, Placed.AddMinutes(4), Placed.AddMinutes(5), Placed.AddMinutes(5)),
+            new OrderReceiptJobDto(Guid.NewGuid(), PrintJobStatus.Failed, Placed.AddMinutes(2), Placed.AddMinutes(3), null)
+        };
+
+        var history = OrderDetailTimeline.History(OrderDetailTimeline.Steps(order), receipts);
+
+        Assert.Equal(
+            [(OrderDetailHistoryKind.Receipt, Placed.AddMinutes(5)), (OrderDetailHistoryKind.Receipt, Placed.AddMinutes(3)), (OrderDetailHistoryKind.Order, Placed.AddMinutes(1)), (OrderDetailHistoryKind.Order, Placed.AddSeconds(15)), (OrderDetailHistoryKind.Order, Placed)],
+            history.Select(h => (h.Kind, h.AtUtc)));
+        Assert.DoesNotContain(history, h => h.Step is OrderDetailStepKind.Preparing or OrderDetailStepKind.Ready);
+    }
+
+    [Theory]
+    [InlineData(PrintJobStatus.Pending, 0)]
+    [InlineData(PrintJobStatus.Printing, 2)]
+    [InlineData(PrintJobStatus.Printed, 3)]
+    [InlineData(PrintJobStatus.Failed, 2)]
+    [InlineData(PrintJobStatus.Cancelled, 2)]
+    public void AReceiptIsDatedWhenItReachedItsStatus(PrintJobStatus status, int minutes)
+    {
+        var job = new OrderReceiptJobDto(Guid.NewGuid(), status, Placed, Placed.AddMinutes(2), status == PrintJobStatus.Printed ? Placed.AddMinutes(3) : null);
+
+        Assert.Equal(Placed.AddMinutes(minutes), OrderDetailTimeline.ReceiptTime(job));
+    }
+
+    private static OrderDetailViewModel Order(OrderStatus status, FoodPlatform platform = FoodPlatform.TrendyolYemek) => new()
+    {
+        Id = Guid.NewGuid(),
+        Platform = platform,
+        Status = status,
+        FulfillmentMode = OrderFulfillmentMode.PlatformCourier,
+        CreatedAtPlatformUtc = Placed,
+        OrderedAtUtc = Placed,
+        ReceivedAtUtc = Placed.AddSeconds(15),
+        AcceptedAtUtc = status == OrderStatus.New ? null : Placed.AddMinutes(1)
+    };
+}

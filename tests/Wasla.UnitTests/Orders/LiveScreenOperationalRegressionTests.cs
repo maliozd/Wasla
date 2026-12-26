@@ -430,9 +430,11 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
         Assert.Contains("data-order-action=\"mark-ready\"", actions, StringComparison.Ordinal);
         // Approving starts preparation (WAS-185): there is no separate start-preparing action.
         Assert.DoesNotContain("start-preparing", actions, StringComparison.Ordinal);
-        // The platform courier reports pickup and delivery; no view may offer those actions.
+        // The platform courier reports pickup and delivery; no view may offer the courier handover. Delivered is offered
+        // only behind the per-order policy (WAS-320): a customer pickup whose completion Wasla reports to its platform.
         Assert.DoesNotContain("hand-to-courier", actions, StringComparison.Ordinal);
-        Assert.DoesNotContain("mark-delivered", actions, StringComparison.Ordinal);
+        Assert.Contains("Model.Status == OrderStatus.ReadyForPickup && Model.CanCompletePickup", actions, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(actions, "data-order-action=\"mark-delivered\""));
     }
 
     private OrderActionService CreateActions(RecordingPlatformClient client) =>
@@ -464,7 +466,6 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-                OrderSyncEnabled = true,
                 AutoApproveNewOrders = false,
                 AutoPrintReceiptOnAutoApprove = autoPrintOnAccepted,
                 ReceiptPrintCopyCount = copyCount,

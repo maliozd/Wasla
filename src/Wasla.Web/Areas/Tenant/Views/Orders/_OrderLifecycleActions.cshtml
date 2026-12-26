@@ -53,5 +53,20 @@ else if (Model.CanManageOrders && Model.Status == OrderStatus.Preparing)
         </button>
     </div>
 }
-@* The restaurant's last action is Mark ready. The platform courier reports OnTheWay and Delivered
+else if (Model.CanManageOrders && Model.Status == OrderStatus.ReadyForPickup && Model.CanCompletePickup)
+{
+    @* WAS-320: a customer pickup is complete when the customer collects it; the restaurant reports it, and Wasla tells the
+       platform. Same markup as orders-live-store.js. *@
+    <div class="wasla-orders-actions" role="group" aria-label="@L["Orders.Actions"]">
+        <button type="button"
+                class="btn btn-primary @sizeClass"
+                data-order-action="mark-delivered"
+                data-order-id="@Model.OrderId"
+                data-order-code="@Model.OrderCode"
+                data-order-total="@Model.OrderTotal">
+            @L["Orders.MarkPickedUp"]
+        </button>
+    </div>
+}
+@* Otherwise Mark ready is the restaurant's last action. The platform courier reports OnTheWay and Delivered
    through provider sync (OrderDeliveryPolicy), so ReadyForPickup and OnTheWay have no action. *@

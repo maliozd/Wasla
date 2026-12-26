@@ -90,7 +90,6 @@ public static class AdminOperationsPresenter
     {
         ProviderConnectionHealthState.Healthy => Ok("Admin.Ops.Connection.Healthy"),
         ProviderConnectionHealthState.Disabled => Muted("Admin.Ops.Connection.Disabled"),
-        ProviderConnectionHealthState.SyncOff => Muted("Admin.Ops.Connection.SyncOff"),
         ProviderConnectionHealthState.CircuitOpen => Bad("Admin.Ops.Connection.CircuitOpen"),
         ProviderConnectionHealthState.Failing => Warn("Admin.Ops.Connection.Failing"),
         ProviderConnectionHealthState.NeverSynced => Note("Admin.Ops.Connection.NeverSynced"),

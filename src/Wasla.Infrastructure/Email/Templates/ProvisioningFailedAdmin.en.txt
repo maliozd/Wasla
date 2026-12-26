@@ -1,4 +1,4 @@
-Restaurant provisioning failed.
+Business provisioning failed.
 
 Registration ID: {{RegistrationId}}
 Business: {{BusinessName}}

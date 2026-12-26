@@ -192,7 +192,7 @@ public abstract class PlatformMenuOverlapScenarios
         var databases = Databases(() => NewContext(instance, interceptor));
         var loggers = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(_logs));
         return new PlatformMenuQuery(
-            Gate(enabled: true, [Tenant], [Tenant]),
+            Gate([Tenant]),
             databases,
             [Provider],
             new PlatformTargetObservationRecorder(databases, Clock, loggers.CreateLogger<PlatformTargetObservationRecorder>()),
@@ -394,7 +394,7 @@ public sealed class PlatformMenuOverlapSqlServerTests : PlatformMenuOverlapScena
             reading = Task.Run(() => Query("menu").ReadMenuAsync(new PlatformMenuReadRequest(Tenant, ConnectionId), Ct), Ct);
             await WaitUntilBlockedAsync(reading, waiter: "menu", holder: "command");
         });
-        var commands = NewService(Databases(() => NewContext("command", beforeTheRow)), Gate(enabled: true, [Tenant], [Tenant]), Clock, [], [provider]);
+        var commands = NewService(Databases(() => NewContext("command", beforeTheRow)), Gate([Tenant]), Clock, [], [provider]);
 
         var sent = await commands.SetProductSaleStatusAsync(
             new PlatformProductCommandRequest(Tenant, ConnectionId, WorkerSeed.User, "101", PlatformTargetStatus.Passive, "press-1"), Ct).WaitAsync(Deadline, Ct);

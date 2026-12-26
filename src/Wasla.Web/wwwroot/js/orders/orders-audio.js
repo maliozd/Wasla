@@ -174,7 +174,7 @@
     unlockPromptShown = true;
     const message = O.getMessage("enableNotificationSound") || O.getMessage("soundUnlockHint");
     if (global.WaslaToast && typeof global.WaslaToast.info === "function") {
-      global.WaslaToast.info(message, { key: "sound-unlock-hint", durationMs: 8000 });
+      global.WaslaToast.info(message, { key: "sound-unlock-hint", durationMs: 8000, icon: "bell" });
       return;
     }
     O.showMessage(message, "info");
@@ -473,7 +473,7 @@
       stopCurrentPreviewSound();
       handlePlayRejection(error);
       if ((!error || error.name !== "NotAllowedError") && global.WaslaToast) {
-        global.WaslaToast.warning(O.getMessage("soundCouldNotPlay"));
+        global.WaslaToast.warning(O.getMessage("soundCouldNotPlay"), { icon: "soundoff" });
       } else if ((!error || error.name !== "NotAllowedError") && O.notificationSettings && typeof O.notificationSettings.showModalWarning === "function") {
         O.notificationSettings.showModalWarning(O.getMessage("soundCouldNotPlay"));
       }

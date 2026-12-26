@@ -9,8 +9,10 @@ namespace Wasla.UnitTests.Web;
 /// <summary>
 /// WAS-301 Order settings through the populated tenant application (<see cref="TenantVisualWebHost"/>: real controllers,
 /// views, role policies and Infrastructure services on fake SQLite data). The first paint already shows the saved
-/// order-flow settings: the switches, the notice while Order Sync is off and the "not yet, still in setup" notes; the
-/// receipt row reports the saved choice and only the Owner, who may open Receipt and printer settings, gets the link.
+/// order-flow settings: the switches and the "not yet, still in setup" notes; the receipt row reports the saved choice
+/// and only the Owner, who may open Receipt and printer settings, gets the link. Order intake is not a setting (WAS-343):
+/// its row says that a connected platform always delivers its orders, and leads to Store status only where the user may
+/// open it.
 /// </summary>
 public sealed class OrderSettingsPageWebTests
 {
@@ -21,10 +23,8 @@ public sealed class OrderSettingsPageWebTests
         await using var host = await TenantVisualWebHost.StartAsync();
         var html = await PageAsync(host, null, ct);
 
-        // Seeded: sync on, Auto Approve off, receipts when an order is approved, the tenant Live.
-        Assert.True(Checked(html, "orderSyncToggle"));
+        // Seeded: Auto Approve off, receipts when an order is approved, the tenant Live.
         Assert.False(Checked(html, "autoApproveToggle"));
-        Assert.True(Hidden(html, "orderSyncOffNotice"));
         Assert.True(Hidden(html, "autoApprovePendingSetup"));
         Assert.True(Hidden(html, "receiptAutomationPendingSetup"));
         Assert.Contains(string.Format(Resource("tr-TR", "Settings.AutomaticReceipt.Current"), Resource("tr-TR", "Settings.ReceiptCreation.OnAccepted")),
@@ -33,9 +33,14 @@ public sealed class OrderSettingsPageWebTests
         Assert.Matches("<a class=\"wasla-btn wasla-settings-link\" href=\"/settings/receipt-printer\">", html);
         Assert.DoesNotContain(Resource("tr-TR", "Settings.AutomaticReceipt.OwnerOnly"), WebUtility.HtmlDecode(html), StringComparison.Ordinal);
 
-        // Turning sync off asks first; the scope of each group is named.
-        Assert.Matches("id=\"orderSyncToggle\"[^>]*data-confirm-off", html);
+        // Order intake has no switch: the row says how to stop orders, and leads the Owner to Store status, which every
+        // Orders restaurant has.
         var text = WebUtility.HtmlDecode(html);
+        Assert.Contains("data-order-intake-row", html, StringComparison.Ordinal);
+        Assert.Contains(Resource("tr-TR", "Settings.OrderIntake.Description"), text, StringComparison.Ordinal);
+        Assert.Contains("data-order-intake-store-status", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("sync-settings", html, StringComparison.Ordinal);
+        // The scope of each group is named.
         Assert.Contains(Resource("tr-TR", "Settings.Scope.Restaurant"), text, StringComparison.Ordinal);
         Assert.Contains(Resource("tr-TR", "Settings.Scope.OnlyYou"), text, StringComparison.Ordinal);
         Assert.Null(host.ServerErrors);
@@ -51,26 +56,38 @@ public sealed class OrderSettingsPageWebTests
         Assert.DoesNotContain("/settings/receipt-printer", html, StringComparison.Ordinal);
         Assert.Contains(Resource("tr-TR", "Settings.AutomaticReceipt.OwnerOnly"), WebUtility.HtmlDecode(html), StringComparison.Ordinal);
         // The same order flow and the same personal row as the Owner's.
-        Assert.True(Checked(html, "orderSyncToggle"));
+        Assert.Contains("data-order-intake-row", html, StringComparison.Ordinal);
         Assert.Contains("data-order-action-preference", html, StringComparison.Ordinal);
         Assert.Null(host.ServerErrors);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("manager")]
+    public async Task TheOrderIntakeRow_LeadsOwnerAndManagerToStoreStatus(string? signInAs)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        var html = await PageAsync(host, signInAs, ct);
+
+        var row = Regex.Match(html, "<div class=\"wasla-settings-row\" data-order-intake-row>[\\s\\S]*?</a>").Value;
+        Assert.Contains("href=\"/platform-management\"", row, StringComparison.Ordinal);
+        Assert.Contains(Resource("tr-TR", "Layout.PlatformManagement"), WebUtility.HtmlDecode(row), StringComparison.Ordinal);
+        Assert.Null(host.ServerErrors);
+    }
+
     [Fact]
-    public async Task SyncOff_AndATenantInSetup_ArePaintedBeforeAnyScriptRuns()
+    public async Task ATenantInSetup_IsPaintedBeforeAnyScriptRuns()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync(tenantInSetup: true, seed: (db, _) =>
         {
             var settings = db.Set<TenantOperationalSettings>().Single();
-            settings.OrderSyncEnabled = false;
             settings.AutoApproveNewOrders = true;
             settings.AutoPrintReceiptOnAutoApprove = false;
         });
         var html = await PageAsync(host, null, ct);
 
-        Assert.False(Checked(html, "orderSyncToggle"));
-        Assert.False(Hidden(html, "orderSyncOffNotice"));
         Assert.True(Checked(html, "autoApproveToggle"));
         // Saved on, not running until setup ends: the note explains and the switch stays a normal control.
         Assert.False(Hidden(html, "autoApprovePendingSetup"));
@@ -93,7 +110,7 @@ public sealed class OrderSettingsPageWebTests
         using var response = await client.GetAsync("/settings/orders", ct);
 
         Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
-        Assert.DoesNotContain("orderSyncToggle", await response.Content.ReadAsStringAsync(ct), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-order-intake-row", await response.Content.ReadAsStringAsync(ct), StringComparison.Ordinal);
     }
 
     private static HttpClient Client(TenantVisualWebHost host) =>

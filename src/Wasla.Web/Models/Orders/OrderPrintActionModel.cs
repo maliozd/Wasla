@@ -22,6 +22,12 @@ public sealed class OrderPrintActionModel
 
     public string ButtonSizeClass { get; set; } = "btn-sm";
 
+    /// <summary>
+    /// Which part this rendering shows. The Live Screen shows both together; the order's details page puts the button in
+    /// its action bar and the outcome in its receipt line (WAS-348).
+    /// </summary>
+    public OrderPrintActionPart Part { get; set; } = OrderPrintActionPart.Both;
+
     /// <summary>Order code and formatted total, shown in the reprint confirmation.</summary>
     public string OrderCode { get; set; } = string.Empty;
 
@@ -34,7 +40,8 @@ public sealed class OrderPrintActionModel
 
     /// <summary>
     /// What became of the newest finished receipt: <c>printed</c> (Print Bridge reported it sent to the printer),
-    /// <c>failed</c>, or <c>none</c> while a job is active or when there is none.
+    /// <c>failed</c>, <c>cancelled</c> (not printed because the order was cancelled while it waited, WAS-341), or
+    /// <c>none</c> while a job is active or when there is none.
     /// </summary>
     public string Outcome => InProgress
         ? "none"
@@ -42,6 +49,7 @@ public sealed class OrderPrintActionModel
         {
             PrintJobStatus.Printed => "printed",
             PrintJobStatus.Failed => "failed",
+            PrintJobStatus.Cancelled => "cancelled",
             _ => "none"
         };
 
@@ -53,4 +61,16 @@ public sealed class OrderPrintActionModel
         LatestStatus = state.LatestStatus,
         Version = state.Version
     };
+}
+
+public enum OrderPrintActionPart
+{
+    /// <summary>The print button and the newest receipt's outcome together.</summary>
+    Both,
+
+    /// <summary>The print button only.</summary>
+    Button,
+
+    /// <summary>The newest receipt's outcome only.</summary>
+    Outcome
 }

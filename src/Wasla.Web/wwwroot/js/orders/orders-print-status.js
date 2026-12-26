@@ -59,7 +59,7 @@
   // Same limit as the Live Screen snapshot request.
   const REQUEST_TIMEOUT_MS = 15000;
   const MODES = ["print", "reprint", "queued", "printing"];
-  const OUTCOMES = ["none", "printed", "failed"];
+  const OUTCOMES = ["none", "printed", "failed", "cancelled"];
 
   function isValidState(state) {
     return !!state
@@ -256,7 +256,8 @@
       const text = state.outcome === "none" ? "" : (outcome.getAttribute("data-label-" + state.outcome) || "");
       outcome.setAttribute("data-print-outcome", state.outcome);
       outcome.classList.toggle("text-danger-emphasis", state.outcome === "failed");
-      outcome.classList.toggle("text-success-emphasis", state.outcome !== "failed");
+      outcome.classList.toggle("text-body-secondary", state.outcome === "cancelled");
+      outcome.classList.toggle("text-success-emphasis", state.outcome !== "failed" && state.outcome !== "cancelled");
       // Written only when it changes, so the status region announces real changes once.
       if (outcome.textContent !== text) outcome.textContent = text;
     }

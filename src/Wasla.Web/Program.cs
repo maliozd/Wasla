@@ -193,6 +193,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+// Only the marketing site belongs in search results; every other host answers with X-Robots-Tag: noindex.
+app.UseMiddleware<SearchIndexingMiddleware>();
+
 app.UseStaticFiles();
 
 var locOptions = app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>();

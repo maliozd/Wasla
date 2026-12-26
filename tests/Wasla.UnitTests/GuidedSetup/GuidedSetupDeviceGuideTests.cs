@@ -515,6 +515,9 @@ public sealed partial class GuidedSetupDeviceGuideTests
         public Task<IReadOnlyList<PrintJobHistoryItemDto>> GetRecentReceiptJobsAsync(Guid tenantId, int limit, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<PrintJobHistoryItemDto>>([]);
 
+        public Task<IReadOnlyList<OrderReceiptJobDto>> GetOrderReceiptJobsAsync(Guid tenantId, Guid orderId, int limit, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<OrderReceiptJobDto>>([]);
+
         public Task<ReprintReceiptResult> CreateReprintAsync(Guid tenantId, Guid printJobId, string? tenantDisplayName, CancellationToken ct) =>
             throw new InvalidOperationException("The device guide must not reprint.");
     }

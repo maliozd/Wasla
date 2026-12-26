@@ -80,11 +80,10 @@ The mode never changes the saved order settings. Screens show both what is confi
 
 | Saved setting | Tenant in Setup | Tenant Live |
 | --- | --- | --- |
-| Order sync on | Active (Setup does not stop ingestion) | Active |
 | Auto-approve or automatic receipts off | Off | Off |
 | Auto-approve or automatic receipts on | PendingSetup: “active once setup is complete” | Active |
 
-Completing or skipping guided setup makes a PendingSetup automation Active by itself, with nothing to change in settings. It applies only to triggers after that moment (see [../orders/synchronization.md](../orders/synchronization.md#operational-mode-setup)). The Live Screen shows the effective states and refreshes them on every poll ([../orders/live-screen.md](../orders/live-screen.md)); the order and receipt settings pages show the saved controls with a pending note.
+Order intake is not a setting: a connected platform delivers its orders in Setup too (WAS-343). Completing or skipping guided setup makes a PendingSetup automation Active by itself, with nothing to change in settings. It applies only to triggers after that moment (see [../orders/synchronization.md](../orders/synchronization.md#operational-mode-setup)). The Live Screen shows the effective states and refreshes them on every poll ([../orders/live-screen.md](../orders/live-screen.md)); the order and receipt settings pages show the saved controls with a pending note.
 
 `ITenantOperationalModeService.GetAutomationStatusAsync` reads the mode and the saved flags from the settings row in one query and has no write. Its consumer is the Live Screen poll. The order-settings endpoints already read that row through `ITenantOrderSettingsService`, which returns the mode with the saved values, so they apply the same rule without a second query.
 

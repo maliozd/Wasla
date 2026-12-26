@@ -139,7 +139,7 @@
     <value>Wasla hesabı oluştur</value>
   </data>
   <data name="Signup.Subtitle" xml:space="preserve">
-    <value>Restoranınızı online sipariş platformlarına bağlayın ve tek yerden yönetin.</value>
+    <value>İşletmenizi online sipariş platformlarına bağlayın ve tek yerden yönetin.</value>
   </data>
   <data name="Signup.StepPlan" xml:space="preserve">
     <value>Plan</value>
@@ -148,7 +148,7 @@
     <value>{0} Paketi</value>
   </data>
   <data name="Signup.StepBusiness" xml:space="preserve">
-    <value>Restoran</value>
+    <value>İşletme</value>
   </data>
   <data name="Signup.StepOwner" xml:space="preserve">
     <value>Yetkili hesabı</value>
@@ -169,10 +169,10 @@
     <value>Ödeme entegrasyonu henüz aktif değil. Bir sonraki ekranda ödeme akışı simüle edilecek.</value>
   </data>
   <data name="Signup.BillingNoteAwaitingPayment" xml:space="preserve">
-    <value>Çevrim içi kayıt sırasında ödeme alınmaz. Gönderdikten sonra kaydınız ödeme bekler; restoran paneliniz yalnızca ödeme alındıktan sonra hazırlanır.</value>
+    <value>Çevrim içi kayıt sırasında ödeme alınmaz. Gönderdikten sonra kaydınız ödeme bekler; işletme paneliniz yalnızca ödeme alındıktan sonra hazırlanır.</value>
   </data>
   <data name="Signup.BusinessName" xml:space="preserve">
-    <value>İşletme / restoran adı</value>
+    <value>İşletme adı</value>
   </data>
   <data name="Signup.BusinessType" xml:space="preserve">
     <value>İşletme türü</value>
@@ -241,10 +241,10 @@
     <value>İşletme e-postası</value>
   </data>
   <data name="Signup.BusinessEmailPlaceholder" xml:space="preserve">
-    <value>info@restoraniniz.com</value>
+    <value>info@isletmeniz.com</value>
   </data>
   <data name="Signup.BusinessEmailHelp" xml:space="preserve">
-    <value>Varsa restoranınızın genel iletişim e-postasını ekleyebilirsiniz.</value>
+    <value>Varsa işletmenizin genel iletişim e-postasını ekleyebilirsiniz.</value>
   </data>
   <data name="Signup.District" xml:space="preserve">
     <value>İlçe</value>
@@ -280,7 +280,7 @@
     <value>https://maps.app.goo.gl/...</value>
   </data>
   <data name="Signup.LocationUrlHelp" xml:space="preserve">
-    <value>Varsa restoranınızın Google Maps konum bağlantısını ekleyebilirsiniz.</value>
+    <value>Varsa işletmenizin Google Maps konum bağlantısını ekleyebilirsiniz.</value>
   </data>
   <data name="Signup.NeighborhoodManualHint" xml:space="preserve">
     <value>Listede yoksa mahalle adını elle yazabilirsiniz.</value>
@@ -307,7 +307,7 @@
     <value>Bilgilerinizi aldık. Devam etmek için ödeme adımını tamamlayın.</value>
   </data>
   <data name="Signup.PendingSubtitleAwaitingPayment" xml:space="preserve">
-    <value>Bilgileriniz kayıtlı. Restoran panelinizin hazırlanabilmesi için ödeme adımının tamamlanması gerekiyor.</value>
+    <value>Bilgileriniz kayıtlı. İşletme panelinizin hazırlanabilmesi için ödeme adımının tamamlanması gerekiyor.</value>
   </data>
   <data name="Signup.PendingBackHome" xml:space="preserve">
     <value>Ana sayfaya dön</value>
@@ -328,7 +328,7 @@
     <value>Paneliniz hazır</value>
   </data>
   <data name="Signup.PanelReadyBody" xml:space="preserve">
-    <value>Restoran paneliniz başarıyla oluşturuldu. Artık size özel Wasla adresinizden giriş yapabilirsiniz.</value>
+    <value>İşletme paneliniz başarıyla oluşturuldu. Artık size özel Wasla adresinizden giriş yapabilirsiniz.</value>
   </data>
   <data name="Signup.GoToPanel" xml:space="preserve">
     <value>Panele git</value>
@@ -337,7 +337,7 @@
     <value>Ödemeniz alındı</value>
   </data>
   <data name="Signup.PaymentReceivedPreparingMessage" xml:space="preserve">
-    <value>Ödemeniz alındı. Restoran paneliniz hazırlanıyor.</value>
+    <value>Ödemeniz alındı. İşletme paneliniz hazırlanıyor.</value>
   </data>
   <data name="Signup.PendingLabelBusinessPhone" xml:space="preserve">
     <value>İşletme telefonu</value>
@@ -443,13 +443,13 @@
     <value>Kayıt özeti</value>
   </data>
   <data name="Checkout.ReviewSubtitle" xml:space="preserve">
-    <value>Seçtiğiniz paketi ve restoran bilgilerinizi kontrol edin. Bu test ortamında ödeme sonucu simüle edilecektir.</value>
+    <value>Seçtiğiniz paketi ve işletme bilgilerinizi kontrol edin. Bu test ortamında ödeme sonucu simüle edilecektir.</value>
   </data>
   <data name="Checkout.ReviewSubtitleAwaitingPayment" xml:space="preserve">
     <value>İşletme ve hesap bilgilerinizi kontrol edin. Seçtiğiniz plan ve güncel tutar kayıt özetinde yer alıyor.</value>
   </data>
   <data name="Checkout.SectionRestaurantInfo" xml:space="preserve">
-    <value>Restoran bilgileri</value>
+    <value>İşletme bilgileri</value>
   </data>
   <data name="Checkout.SectionAccountOwner" xml:space="preserve">
     <value>Hesap sahibi</value>
@@ -482,16 +482,16 @@
     <value>Ödeme başarılı olarak simüle edildi.</value>
   </data>
   <data name="Checkout.SuccessNextPhase" xml:space="preserve">
-    <value>Bir sonraki adımda restoran paneliniz hazırlanacak.</value>
+    <value>Bir sonraki adımda işletme paneliniz hazırlanacak.</value>
   </data>
   <data name="Checkout.PanelReadyMessage" xml:space="preserve">
-    <value>Ödemeniz tamamlandı ve restoran paneliniz oluşturuldu.</value>
+    <value>Ödemeniz tamamlandı ve işletme paneliniz oluşturuldu.</value>
   </data>
   <data name="Checkout.GoToPanel" xml:space="preserve">
-    <value>Restoran paneline git</value>
+    <value>İşletme paneline git</value>
   </data>
   <data name="Checkout.PaymentReceivedPreparingMessage" xml:space="preserve">
-    <value>Ödemeniz alındı. Restoran paneliniz hazırlanıyor.</value>
+    <value>Ödemeniz alındı. İşletme paneliniz hazırlanıyor.</value>
   </data>
   <data name="Checkout.FailedTitle" xml:space="preserve">
     <value>Ödeme başarısız olarak simüle edildi</value>
@@ -500,7 +500,7 @@
     <value>Ödeme başarısız olarak simüle edildi.</value>
   </data>
   <data name="Checkout.FailedNoWorkspace" xml:space="preserve">
-    <value>Restoran paneliniz oluşturulmadı. İsterseniz ödeme adımını tekrar deneyebilirsiniz.</value>
+    <value>İşletme paneliniz oluşturulmadı. İsterseniz ödeme adımını tekrar deneyebilirsiniz.</value>
   </data>
   <data name="Checkout.StatusPaymentReceived" xml:space="preserve">
     <value>Bu kayıt için ödeme alındı.</value>
@@ -509,7 +509,7 @@
     <value>Ödeme tamamlanmadı</value>
   </data>
   <data name="Checkout.PaymentNotCompletedMessage" xml:space="preserve">
-    <value>Bu kayıt için ödeme tamamlanmadı, bu nedenle restoran paneliniz oluşturulmadı.</value>
+    <value>Bu kayıt için ödeme tamamlanmadı, bu nedenle işletme paneliniz oluşturulmadı.</value>
   </data>
   <data name="Checkout.CancelledTitle" xml:space="preserve">
     <value>Kaydınız iptal edildi</value>
@@ -689,16 +689,16 @@
     <value>Bu Wasla adresi henüz aktif değil</value>
   </data>
   <data name="TenantNotFound.Description" xml:space="preserve">
-    <value>Bu adres için aktif bir restoran paneli bulunamadı. Kayıt işlemini tamamlamadıysanız kayıt sayfasına dönebilirsiniz.</value>
+    <value>Bu adres için aktif bir işletme paneli bulunamadı. Kayıt işlemini tamamlamadıysanız kayıt sayfasına dönebilirsiniz.</value>
   </data>
   <data name="TenantNotFound.InfoLine1" xml:space="preserve">
     <value>Bu Wasla adresi henüz aktif değil.</value>
   </data>
   <data name="TenantNotFound.InfoLine2" xml:space="preserve">
-    <value>Bu alan adı için aktif restoran paneli bulunamadı.</value>
+    <value>Bu alan adı için aktif işletme paneli bulunamadı.</value>
   </data>
   <data name="TenantNotFound.InfoLine3" xml:space="preserve">
-    <value>Ödeme ve hesap hazırlama adımı tamamlandıktan sonra restoran paneli açılacaktır.</value>
+    <value>Ödeme ve hesap hazırlama adımı tamamlandıktan sonra işletme paneli açılacaktır.</value>
   </data>
   <data name="TenantNotFound.HostLabel" xml:space="preserve">
     <value>Kontrol edilen adres: {0}</value>
@@ -707,13 +707,13 @@
     <value>Kayıt sayfasına dön</value>
   </data>
   <data name="TenantAddressRequired.PageTitle" xml:space="preserve">
-    <value>Restoran paneli adresi gerekli</value>
+    <value>İşletme paneli adresi gerekli</value>
   </data>
   <data name="TenantAddressRequired.Title" xml:space="preserve">
-    <value>Restoran paneli adresi gerekli</value>
+    <value>İşletme paneli adresi gerekli</value>
   </data>
   <data name="TenantAddressRequired.Description" xml:space="preserve">
-    <value>Panel girişi için restoranınıza özel Wasla adresini kullanmalısınız.</value>
+    <value>Panel girişi için işletmenize özel Wasla adresini kullanmalısınız.</value>
   </data>
   <data name="TenantAddressRequired.Example" xml:space="preserve">
     <value>Örnek: {0}</value>
@@ -723,7 +723,7 @@
   </data>
   <data name="PrintBridge.Auto.SectionTitle" xml:space="preserve"><value>Wasla Print Bridge Kurulumu</value></data>
   <data name="PrintBridge.Auto.RecommendedBadge" xml:space="preserve"><value>Önerilen</value></data>
-  <data name="PrintBridge.Auto.Intro" xml:space="preserve"><value>Print Bridge'i bu restorana otomatik bağlayın.</value></data>
+  <data name="PrintBridge.Auto.Intro" xml:space="preserve"><value>Print Bridge'i bu işletmeye otomatik bağlayın.</value></data>
   <data name="PrintBridge.Auto.OpenButton" xml:space="preserve"><value>Wasla Print Bridge'i aç ve bağlan</value></data>
   <data name="PrintBridge.Auto.ReconnectOpenButton" xml:space="preserve"><value>Wasla Print Bridge'i yeniden bağla</value></data>
   <data name="PrintBridge.Auto.Starting" xml:space="preserve"><value>Wasla Print Bridge açılıyor…</value></data>
@@ -732,7 +732,7 @@
   <data name="PrintBridge.Auto.SavedUnverified" xml:space="preserve"><value>Ayarlar kaydedildi ancak bağlantı henüz doğrulanamadı.</value></data>
   <data name="PrintBridge.Auto.Failed" xml:space="preserve"><value>Kurulum tamamlanamadı. Tekrar deneyin veya manuel kurulumu kullanın.</value></data>
   <data name="PrintBridge.Auto.InstallationAlreadyRegistered" xml:space="preserve"><value>Bu bilgisayardaki Print Bridge zaten aktif bir cihaz olarak kayıtlı. Yeni cihaz kurmak yerine "Mevcut cihazı yeniden bağla" seçeneğini kullanın veya önce eski cihaz kaydını kaldırın.</value></data>
-  <data name="PrintBridge.Auto.InstallationRegisteredToAnotherTenant" xml:space="preserve"><value>Bu bilgisayardaki Print Bridge hâlâ başka bir restorana bağlı. Buraya taşımak için Print Bridge o restorana bağlıyken bu kurulum bağlantısını o bilgisayarda açın ve değişikliği Print Bridge'de onaylayın. Diğer restoranla bağlantısı artık çalışmıyorsa o restoranın cihazı önce kendi Print Bridge cihazları sayfasından kaldırması gerekir.</value></data>
+  <data name="PrintBridge.Auto.InstallationRegisteredToAnotherTenant" xml:space="preserve"><value>Bu bilgisayardaki Print Bridge hâlâ başka bir işletmeye bağlı. Buraya taşımak için Print Bridge o işletmeye bağlıyken bu kurulum bağlantısını o bilgisayarda açın ve değişikliği Print Bridge'de onaylayın. Diğer işletmeyle bağlantısı artık çalışmıyorsa o işletmenin cihazı önce kendi Print Bridge cihazları sayfasından kaldırması gerekir.</value></data>
   <data name="PrintBridge.Auto.Expired" xml:space="preserve"><value>Bu kurulum bağlantısının süresi doldu. Yeni bir bağlantı oluşturun.</value></data>
   <data name="PrintBridge.Auto.SessionError" xml:space="preserve"><value>Kurulum başlatılamadı. Lütfen tekrar deneyin.</value></data>
   <data name="PrintBridge.Auto.TryAgain" xml:space="preserve"><value>Yeniden açmayı dene</value></data>
@@ -806,7 +806,7 @@
   <data name="PrintBridge.Auto.ReconnectTokenWarning" xml:space="preserve"><value>Yeniden bağlama seçilen cihaz için yeni token oluşturur ve o cihazın eski token'ını geçersiz kılar.</value></data>
   <data name="PrintBridge.Auto.SelectReconnectDevice" xml:space="preserve"><value>Devam etmek için yeniden bağlanacak cihazı seçin.</value></data>
   <data name="PrintBridge.Auto.DeviceSelectionRequired" xml:space="preserve"><value>Mevcut cihazı yeniden bağlamak için cihaz seçimi zorunludur.</value></data>
-  <data name="PrintBridge.Auto.SelectedDeviceInvalid" xml:space="preserve"><value>Seçilen cihaz bu restorana ait değil veya bulunamadı.</value></data>
+  <data name="PrintBridge.Auto.SelectedDeviceInvalid" xml:space="preserve"><value>Seçilen cihaz bu işletmeye ait değil veya bulunamadı.</value></data>
   <data name="PrintBridge.Auto.SetupModeRequired" xml:space="preserve"><value>Geçerli bir kurulum türü seçin.</value></data>
   <data name="PrintBridge.SetupNewDeviceAction" xml:space="preserve"><value>Yeni cihaz kur</value></data>
   <data name="PrintBridge.DeviceDetailsTitle" xml:space="preserve"><value>Cihaz detayları</value></data>
@@ -900,7 +900,7 @@
   <data name="Auth.Login.TooManyAttempts" xml:space="preserve"><value>Çok fazla giriş denemesi yapıldı. Lütfen birkaç dakika bekleyip tekrar deneyin.</value></data>
   <data name="Signup.TooManyAttempts" xml:space="preserve"><value>Çok fazla kayıt denemesi yapıldı. Lütfen daha sonra tekrar deneyin veya daha önce başlattığınız kaydı tamamlayın.</value></data>
   <data name="Signup.UnavailableTitle" xml:space="preserve"><value>Online kayıt henüz açık değil</value></data>
-  <data name="Signup.UnavailableBody" xml:space="preserve"><value>Wasla'ya şu anda bu sayfadan kayıt olunamıyor. Restoranınızda Wasla'yı kullanmaya başlamak isterseniz bize ulaşın; başlamanız için size yardımcı olalım.</value></data>
+  <data name="Signup.UnavailableBody" xml:space="preserve"><value>Wasla'ya şu anda bu sayfadan kayıt olunamıyor. İşletmenizde Wasla'yı kullanmaya başlamak isterseniz bize ulaşın; başlamanız için size yardımcı olalım.</value></data>
   <data name="Checkout.TooManyAttempts" xml:space="preserve"><value>Bu kayıt için çok fazla istek yapıldı. Lütfen birkaç dakika bekleyip tekrar deneyin.</value></data>
   <data name="Auth.ResetPassword.Title" xml:space="preserve"><value>Şifreyi sıfırla</value></data>
   <data name="Auth.ResetPassword.NewPassword" xml:space="preserve"><value>Yeni şifre</value></data>
@@ -917,9 +917,9 @@
   <data name="Navigation.UserSettings" xml:space="preserve"><value>Kullanıcılar</value></data>
   <data name="Layout.OpenNavigation" xml:space="preserve"><value>Menüyü aç</value></data>
   <data name="Layout.CloseNavigation" xml:space="preserve"><value>Menüyü kapat</value></data>
-  <data name="Layout.TenantNavigation" xml:space="preserve"><value>Restoran menüsü</value></data>
+  <data name="Layout.TenantNavigation" xml:space="preserve"><value>İşletme menüsü</value></data>
   <data name="TenantUsers.Title" xml:space="preserve"><value>Ekip ve Yetkiler</value></data>
-  <data name="TenantUsers.Subtitle" xml:space="preserve"><value>Restoran ekibinin rollerini ve erişim durumunu yönetin.</value></data>
+  <data name="TenantUsers.Subtitle" xml:space="preserve"><value>İşletme ekibinin rollerini ve erişim durumunu yönetin.</value></data>
   <data name="TenantUsers.AddUser" xml:space="preserve"><value>Kullanıcı ekle</value></data>
   <data name="TenantUsers.CreationDeferred" xml:space="preserve"><value>Güvenli davet/şifre belirleme akışı eklenene kadar yeni kullanıcı oluşturma devre dışıdır.</value></data>
   <data name="TenantUsers.Details" xml:space="preserve"><value>Detaylar</value></data>
@@ -927,7 +927,7 @@
   <data name="TenantUsers.Edit" xml:space="preserve"><value>Düzenle</value></data>
   <data name="TenantUsers.EditTitle" xml:space="preserve"><value>Kullanıcıyı düzenle</value></data>
   <data name="TenantUsers.CreateTitle" xml:space="preserve"><value>Kullanıcı oluştur</value></data>
-  <data name="TenantUsers.CreateSubtitle" xml:space="preserve"><value>Bu restoran için yeni kullanıcı oluşturun.</value></data>
+  <data name="TenantUsers.CreateSubtitle" xml:space="preserve"><value>Bu işletme için yeni kullanıcı oluşturun.</value></data>
   <data name="TenantUsers.CreateUser" xml:space="preserve"><value>Kullanıcı oluştur</value></data>
   <data name="TenantUsers.BackToUsers" xml:space="preserve"><value>Kullanıcılara dön</value></data>
   <data name="TenantUsers.Name" xml:space="preserve"><value>Ad</value></data>
@@ -990,7 +990,7 @@
   <data name="TenantUsers.FilterPlaceholder" xml:space="preserve"><value>Ad veya e-posta</value></data>
   <data name="TenantUsers.AllRoles" xml:space="preserve"><value>Tüm roller</value></data>
   <data name="TenantUsers.EmptyTitle" xml:space="preserve"><value>Henüz kullanıcı yok</value></data>
-  <data name="TenantUsers.EmptyDescription" xml:space="preserve"><value>İlk restoran kullanıcısını ekleyerek başlayın.</value></data>
+  <data name="TenantUsers.EmptyDescription" xml:space="preserve"><value>İlk işletme kullanıcısını ekleyerek başlayın.</value></data>
   <data name="TenantUsers.NoResultsTitle" xml:space="preserve"><value>Eşleşen kullanıcı bulunamadı</value></data>
   <data name="TenantUsers.NoResultsDescription" xml:space="preserve"><value>Arama veya filtreleri değiştirip yeniden deneyin.</value></data>
   <data name="TenantUsers.LastLoginNotRecorded" xml:space="preserve"><value>Kayıt yok</value></data>
@@ -999,10 +999,9 @@
   <data name="Notification.SoundMayBeOffDescription" xml:space="preserve"><value>Yeni sipariş seslerini duymak için bildirim sesini etkinleştirin.</value></data>
   <data name="Notification.SoundActive" xml:space="preserve"><value>Bildirim sesi aktif</value></data>
   <data name="Notification.StopSoundButton" xml:space="preserve"><value>Sesi durdur</value></data>
-  <data name="PlatformConnections.NoteRole" xml:space="preserve"><value>Bu restorana bağlı sipariş platformlarını yönetin.</value></data>
+  <data name="PlatformConnections.NoteRole" xml:space="preserve"><value>Bu işletmeye bağlı sipariş platformlarını yönetin.</value></data>
   <data name="Orders.LiveDisplay.LiveStatus" xml:space="preserve"><value>Canlı</value></data>
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve"><value>Platform bağlı değil</value></data>
-  <data name="Orders.LiveDisplay.SyncStatus.SyncDisabled" xml:space="preserve"><value>Senkronizasyon kapalı</value></data>
   <data name="Orders.LiveDisplay.SyncStatus.Issue" xml:space="preserve"><value>Bağlantı sorunu</value></data>
   <data name="Orders.LiveDisplay.SyncStatus.IssueWithPlatforms" xml:space="preserve"><value>Bağlantı sorunu: {0}</value></data>
   <data name="Orders.LiveDisplay.LastSync" xml:space="preserve"><value>Son başarılı senkronizasyon</value></data>
@@ -1097,11 +1096,11 @@
   <data name="Setup.StartSetup" xml:space="preserve"><value>Kuruluma başla</value></data>
   <data name="Setup.BrowsePanel" xml:space="preserve"><value>Panele göz at</value></data>
   <data name="Setup.ChecklistSummary" xml:space="preserve"><value>Kurulum adımlarını göster</value></data>
-  <data name="Setup.Restaurant.Title" xml:space="preserve"><value>Restoran bilgilerini kontrol et</value></data>
+  <data name="Setup.Restaurant.Title" xml:space="preserve"><value>İşletme bilgilerini kontrol et</value></data>
   <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>İşletme adı, telefon veya konum bilgisi eksik.</value></data>
   <data name="Setup.Restaurant.Action" xml:space="preserve"><value>Bilgileri aç</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>Sipariş platformunu bağla</value></data>
-  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Trendyol GO veya Yemeksepeti siparişlerinizi Wasla'ya aktarın.</value></data>
+  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Trendyol Go by Uber Eats veya Yemeksepeti siparişlerinizi Wasla'ya aktarın.</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Platform bağla</value></data>
   <data name="Setup.Platform.ConnectedOne" xml:space="preserve"><value>{0} bağlı</value></data>
   <data name="Setup.Platform.ConnectedMany" xml:space="preserve"><value>{0} platform bağlı</value></data>
@@ -1122,7 +1121,7 @@
   <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>Live Screen'i aç</value></data>
   <data name="Setup.LiveScreen.Status" xml:space="preserve"><value>Açılış kaydı tutulmuyor</value></data>
   <data name="PlatformConnections.DuplicateError" xml:space="preserve"><value>Bu platform için zaten bir bağlantı mevcut.</value></data>
-  <data name="Validation.SupplierIdMaxLength" xml:space="preserve"><value>Supplier Id en fazla 64 karakter olabilir.</value></data>
+  <data name="Validation.SupplierIdMaxLength" xml:space="preserve"><value>Cari numarası en fazla 64 karakter olabilir.</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>Devamı detaylarda</value></data>
   <data name="Tour.Skip" xml:space="preserve"><value>Geç</value></data>
   <data name="Tour.Back" xml:space="preserve"><value>Geri</value></data>
@@ -1234,7 +1233,7 @@
   <data name="GuidedSetup.Panel.Continue" xml:space="preserve"><value>Devam et</value></data>
   <data name="GuidedSetup.Panel.Next" xml:space="preserve"><value>Sıradaki: {0}</value></data>
   <data name="GuidedSetup.Platform.Title" xml:space="preserve"><value>Sipariş platformlarınızı bağlayın</value></data>
-  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>Wasla, Trendyol GO ve Yemeksepeti siparişlerini tek ekranda toplar. Gerçek siparişlerin Wasla'ya gelmesi için en az bir etkin platform bağlantısı gerekir.</value></data>
+  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>Wasla, Trendyol Go by Uber Eats ve Yemeksepeti siparişlerini tek ekranda toplar. Gerçek siparişlerin Wasla'ya gelmesi için en az bir etkin platform bağlantısı gerekir.</value></data>
   <data name="GuidedSetup.Platform.Where" xml:space="preserve"><value>Yeni bağlantıyı "{0}" düğmesiyle ekleyin; mağaza kimliğini ve platformdan aldığınız API bilgilerini girin. Mevcut bağlantıları aşağıdaki tablodan düzenleyebilir, etkinleştirebilir veya kapatabilirsiniz.</value></data>
   <data name="GuidedSetup.Platform.Check" xml:space="preserve"><value>Bağlantının çalıştığını, yeni siparişler geldikçe güncellenen son başarılı eşitleme zamanından anlayabilirsiniz.</value></data>
   <data name="GuidedSetup.Platform.Later" xml:space="preserve"><value>Mağaza ve API bilgileriniz henüz hazır değilse bu adımı daha sonra tamamlayabilirsiniz.</value></data>
@@ -1266,19 +1265,25 @@
   <data name="Help.Group.Printing" xml:space="preserve"><value>Yazdırma</value></data>
   <data name="Help.Group.Orders" xml:space="preserve"><value>Siparişler ve Canlı Ekran</value></data>
   <data name="Help.Group.Support" xml:space="preserve"><value>Sorun giderme ve destek</value></data>
-  <data name="Help.Trendyol.Title" xml:space="preserve"><value>Trendyol GO'yu bağlama</value></data>
-  <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Başlamadan önce Trendyol GO satıcı panelinizden mağaza kimliğinizi ve API bilgilerinizi (API anahtarı ve gizli anahtar) alın.</value></data>
-  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>Platform Bağlantıları sayfasında "{0}" düğmesine basın ve platform olarak Trendyol GO'yu seçin.</value></data>
-  <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Mağaza kimliğini (Store Id), API anahtarını ve API gizli anahtarını girin. Tedarikçi kimliği (Supplier Id) boş bırakılırsa mağaza kimliği kullanılır.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Trendyol GO isteklerinde kullanılan işlem yapan kullanıcının e-posta adresini (Executor email) girin, bağlantıyı etkin bırakın ve kaydedin.</value></data>
+  <data name="Help.Trendyol.Title" xml:space="preserve"><value>Trendyol Go by Uber Eats'i bağlama</value></data>
+  <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Başlamadan önce Trendyol Go by Uber Eats satıcı panelinizden mağaza kimliğinizi ve API bilgilerinizi (API anahtarı ve gizli anahtar) alın.</value></data>
+  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>Platform bağlantıları sayfasında Trendyol Go by Uber Eats satırındaki "{0}" düğmesine basın.</value></data>
+  <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Mağaza kodunu, API anahtarını ve API gizli anahtarını girin. Cari numarası boş bırakılırsa mağaza kodu kullanılır.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Bağlantıyı etkin bırakın ve kaydedin.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Yemeksepeti'ni bağlama</value></data>
-  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Başlamadan önce Yemeksepeti iş ortağı entegrasyon bilgilerinizi alın: zincir kimliği (chain id), şube kimliği (vendor id), istemci kimliği (client id) ve istemci gizli anahtarı (client secret).</value></data>
-  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>Platform Bağlantıları sayfasında "{0}" düğmesine basın ve platform olarak Yemeksepeti'ni seçin.</value></data>
-  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Zincir kimliğini Supplier Id alanına, şube kimliğini Store Id alanına girin.</value></data>
-  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>İstemci kimliğini API anahtarı alanına, istemci gizli anahtarını API gizli anahtarı alanına girin ve kaydedin.</value></data>
+  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Yemeksepeti'ni bağlamak için yalnızca işletmenizin Yemeksepeti bağlantısı veya kodu yeterlidir. API anahtarı, Remote ID ya da tablet onayı gerekmez; bağlantıyı Wasla ekibi kurar.</value></data>
+  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>Platform bağlantıları sayfasında Yemeksepeti satırındaki "{0}" düğmesine basın.</value></data>
+  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>İşletmenizin Yemeksepeti sayfasının adresini veya Yemeksepeti kodunu girip "{0}" düğmesine basın.</value></data>
+  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Wasla, işletmenizi Yemeksepeti ile eşler. İlk Yemeksepeti siparişiniz Wasla'ya ulaşınca durum "{0}" olur; kurulumu Yemeksepeti bağlantısı sayfasından izleyebilirsiniz.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Bağlantıları test etme ve yönetme</value></data>
-  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>Platform Bağlantıları tablosunda her bağlantının durumunu görebilirsiniz. Anahtarla bağlantıyı etkinleştirip kapatabilir, düzenleme ile mağaza ve API bilgilerini güncelleyebilirsiniz. Her platform için yalnızca bir bağlantı eklenebilir.</value></data>
-  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Bağlantıyı test etmek için "{0}" sütununa bakın: yeni siparişler eşitlendikçe bu zaman güncellenir. Hata sayısı veya geçici durdurma uyarısı görürseniz API bilgilerinizi kontrol edin.</value></data>
+  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>Platform bağlantıları sayfasında her bağlantının durumunu bir rozet gösterir. Her platform için yalnızca bir bağlantı eklenebilir.</value></data>
+  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Rozetin altındaki saat, "{0}" durumunda son denemenin, "{1}" ve "{2}" durumlarında son başarılı eşitlemenin saatidir. Bağlantının çalıştığını, sayfayı yenilediğinizde bu saatin ilerlemesinden anlarsınız.</value></data>
+  <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: bağlantı açık ve son eşitleme başarılı.</value></data>
+  <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: son denemeler başarısız oldu. "{1}" düğmesine basıp mağaza ve API bilgilerinizi kontrol edin.</value></data>
+  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: bağlantı durduruldu; Wasla bu platformdan yeni sipariş almıyor.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: bağlantı kaydedildi, ilk eşitleme henüz yapılmadı. Bu durumda saat görünmez.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Düzenleme ekranını "{0}" düğmesiyle açın; mağaza ve API bilgilerini oradan güncellersiniz. Bağlı bir platformun siparişleri her zaman Wasla'ya gelir. Sipariş almak istemiyorsanız mağazanızı platformda kapatın.</value></data>
+  <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>Aynı ekrandaki "{0}" düğmesi, onayınızdan sonra bağlantıyı ve kayıtlı bilgilerini siler. Daha önce alınan siparişler Wasla'da kalır.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>Print Bridge'i kurma ve bağlama</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge, fişleri yazıcınıza gönderen Windows uygulamasıdır. Kurulumu yazıcının bağlı olduğu bilgisayarda yapın.</value></data>
   <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>Fiş yazıcınızın bağlı olduğu Windows bilgisayarında Print Bridge kurulum sayfasını açın ve Print Bridge kurulumunu indirin.</value></data>
@@ -1318,7 +1323,7 @@
   <data name="Help.Prepare.Title" xml:space="preserve"><value>Hazırlık</value></data>
   <data name="Help.Prepare.Body" xml:space="preserve"><value>Onaylanan sipariş, ekibiniz hazırlarken "{0}" olarak görünür. Hazırlığı başlatmak için ayrı bir adım yoktur; sipariş hazır olduğunda "{1}" düğmesine basın.</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>Siparişi hazır işaretleme</value></data>
-  <data name="Help.Ready.Body" xml:space="preserve"><value>Sipariş hazır olduğunda "{0}" düğmesine basın. Bu, restoranın siparişte yaptığı son işlemdir; bilgi platforma iletilir.</value></data>
+  <data name="Help.Ready.Body" xml:space="preserve"><value>Sipariş hazır olduğunda "{0}" düğmesine basın. Bu, işletmenin siparişte yaptığı son işlemdir; bilgi platforma iletilir.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Kuryenin siparişi alması</value></data>
   <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Siparişi platformun kuryesi alır. Kurye siparişi teslim aldığında platform bunu bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir. Wasla'da ayrıca bir işlem yapmanız gerekmez.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Teslimatın tamamlanması</value></data>
@@ -1331,9 +1336,9 @@
   <data name="Help.Troubleshooting.NoOrders" xml:space="preserve"><value>Siparişler gelmiyorsa: Platform Bağlantıları'nda bağlantının etkin olduğunu ve son başarılı eşitleme zamanını kontrol edin.</value></data>
   <data name="Help.Troubleshooting.NoPrint" xml:space="preserve"><value>Fiş yazdırılmıyorsa: Print Bridge cihazının bağlı göründüğünü ve uygulamada doğru yazıcının seçili olduğunu kontrol edin; Print Bridge sayfasında son yazdırma işlerine bakın.</value></data>
   <data name="Help.Troubleshooting.NoSound" xml:space="preserve"><value>Yeni sipariş sesi çalmıyorsa: Canlı Ekran'da ses ayarının açık olduğunu ve tarayıcının ses çalmaya izin verdiğini kontrol edin.</value></data>
-  <data name="Help.Troubleshooting.MissingPage" xml:space="preserve"><value>Bir sayfayı veya düğmeyi göremiyorsanız rolünüz bu işlem için yetkili olmayabilir; restoran sahibinden yardım isteyin.</value></data>
+  <data name="Help.Troubleshooting.MissingPage" xml:space="preserve"><value>Bir sayfayı veya düğmeyi göremiyorsanız rolünüz bu işlem için yetkili olmayabilir; işletme sahibinden yardım isteyin.</value></data>
   <data name="Help.Troubleshooting.Support" xml:space="preserve"><value>Sorun devam ederse destek ekibine ulaşın. Bir hata sayfası gördüyseniz üzerindeki referans kodunu paylaşmanız sorunun bulunmasını hızlandırır.</value></data>
-  <data name="Help.NeedsPermission" xml:space="preserve"><value>Bu sayfayı açma yetkiniz yok; gerekirse restoran sahibinden yardım isteyin.</value></data>
+  <data name="Help.NeedsPermission" xml:space="preserve"><value>Bu sayfayı açma yetkiniz yok; gerekirse işletme sahibinden yardım isteyin.</value></data>
   <data name="Help.Action.OpenPlatformConnections" xml:space="preserve"><value>Platform bağlantılarını aç</value></data>
   <data name="Help.Action.OpenPrintBridgeSetup" xml:space="preserve"><value>Print Bridge kurulumunu aç</value></data>
   <data name="Help.Action.OpenPrintBridgeDevices" xml:space="preserve"><value>Print Bridge cihazlarını aç</value></data>
@@ -1343,11 +1348,11 @@
   <data name="GuidedSetup.Next.Open" xml:space="preserve"><value>Sipariş eğitimini aç</value></data>
   <data name="GuidedSetup.Training.Progress" xml:space="preserve"><value>Adım {0}/{1}</value></data>
   <data name="GuidedSetup.Training.Step.Intro.Title" xml:space="preserve"><value>Sipariş eğitimi: Canlı Ekran</value></data>
-  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>Yeni siparişler burada kart olarak görünür ve üzerinde çalıştıkça ilerler. Akışı denemek için bir deneme siparişi başlatın. Deneme siparişi {6} olarak işaretlidir ve yalnızca siz görürsünüz: Trendyol GO'ya veya Yemeksepeti'ne gönderilmez, yazdırılmaz, siparişlerinize ve raporlarınıza sayılmaz.</value></data>
+  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>Yeni siparişler burada kart olarak görünür ve üzerinde çalıştıkça ilerler. Akışı denemek için bir deneme siparişi başlatın. Deneme siparişi {6} olarak işaretlidir ve yalnızca siz görürsünüz: Trendyol Go by Uber Eats'e veya Yemeksepeti'ne gönderilmez, yazdırılmaz, siparişlerinize ve raporlarınıza sayılmaz.</value></data>
   <data name="GuidedSetup.Training.Step.New.Title" xml:space="preserve"><value>Deneme siparişi geldi</value></data>
   <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>{6} olarak işaretli deneme siparişi yeni sipariş olarak bekliyor. Kartındaki {1} düğmesiyle onaylayın; sipariş doğrudan {2} durumuna geçer.</value></data>
   <data name="GuidedSetup.Training.Step.Preparing.Title" xml:space="preserve"><value>Siparişi hazır işaretleyin</value></data>
-  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>Sipariş onaylandı ve {2} durumunda. Paketlendiğinde {3} düğmesine basın. Bu, restoranın son adımıdır.</value></data>
+  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>Sipariş onaylandı ve {2} durumunda. Paketlendiğinde {3} düğmesine basın. Bu, işletmenin son adımıdır.</value></data>
   <data name="GuidedSetup.Training.Step.Ready.Title" xml:space="preserve"><value>Kurye siparişi teslim alıyor</value></data>
   <data name="GuidedSetup.Training.Step.Ready.Body" xml:space="preserve"><value>Başka bir düğmeye basmanız gerekmez. Platformun kuryesi siparişi teslim alır ve durumu kendiliğinden {4} olarak güncellenir.</value></data>
   <data name="GuidedSetup.Training.Step.OnTheWay.Title" xml:space="preserve"><value>Sipariş yolda</value></data>
@@ -1360,7 +1365,7 @@
   <data name="GuidedSetup.Training.Hide" xml:space="preserve"><value>Rehberi gizle</value></data>
   <data name="GuidedSetup.Training.Reopen" xml:space="preserve"><value>Sipariş eğitimini göster</value></data>
   <data name="GuidedSetup.Training.Waiting" xml:space="preserve"><value>Hâlâ bekliyor musunuz? Kurye güncellemeleri Wasla'nın arka plan hizmetinden gelir. Hizmet durmuşsa deneme siparişi, hizmet yeniden çalışana kadar bu adımda güvenle bekler.</value></data>
-  <data name="GuidedSetup.Training.CourierNote" xml:space="preserve"><value>Sipariş hazır olduktan sonra restoran onu artık güncellemez: teslim alma ve teslimatı platformun kuryesi kendiliğinden bildirir.</value></data>
+  <data name="GuidedSetup.Training.CourierNote" xml:space="preserve"><value>Sipariş hazır olduktan sonra işletme onu artık güncellemez: teslim alma ve teslimatı platformun kuryesi kendiliğinden bildirir.</value></data>
   <data name="GuidedSetup.Training.HelpNote" xml:space="preserve"><value>Nasıl yapılır rehberlerine her zaman şuradan ulaşabilirsiniz:</value></data>
   <data name="GuidedSetup.Training.Completed" xml:space="preserve"><value>Sipariş eğitimi tamamlandı ve rehberli kurulum bitti. Nasıl yapılır rehberleri Yardım ve Rehberler'de kalmaya devam ediyor.</value></data>
   <data name="GuidedSetup.Training.PracticeFailed" xml:space="preserve"><value>Deneme siparişi başlatılamadı. Lütfen tekrar deneyin.</value></data>
@@ -1396,10 +1401,10 @@
   <data name="Orders.LiveSettings.AutomationGroup" xml:space="preserve"><value>Otomasyon</value></data>
   <data name="Notification.Notifications" xml:space="preserve"><value>Bildirimler</value></data>
   <data name="Admin.Ops.OverviewTitle" xml:space="preserve"><value>Operasyon özeti</value></data>
-  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>Merkezi kayıttan restoran, kayıt ve Print Bridge durumu.</value></data>
-  <data name="Admin.Ops.OverviewCentralOnlyNote" xml:space="preserve"><value>Bu sayfa yalnızca merkezi veritabanını okur. Bir restoranın veritabanı, senkronizasyon ve sipariş durumu yalnızca o restoranın operasyon sayfasında kontrol edilir.</value></data>
+  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>Merkezi kayıttan işletme, kayıt ve Print Bridge durumu.</value></data>
+  <data name="Admin.Ops.OverviewCentralOnlyNote" xml:space="preserve"><value>Bu sayfa yalnızca merkezi veritabanını okur. Bir işletmenin veritabanı, senkronizasyon ve sipariş durumu yalnızca o işletmenin operasyon sayfasında kontrol edilir.</value></data>
   <data name="Admin.Ops.ReadAt" xml:space="preserve"><value>Okunma zamanı</value></data>
-  <data name="Admin.Ops.Section.Tenants" xml:space="preserve"><value>Restoranlar</value></data>
+  <data name="Admin.Ops.Section.Tenants" xml:space="preserve"><value>İşletmeler</value></data>
   <data name="Admin.Ops.Section.Signup" xml:space="preserve"><value>Kayıt ve hesap oluşturma</value></data>
   <data name="Admin.Ops.Section.PrintBridgeFleet" xml:space="preserve"><value>Print Bridge cihazları</value></data>
   <data name="Admin.Ops.Metric.MigrationFailed" xml:space="preserve"><value>Son geçiş başarısız</value></data>
@@ -1414,11 +1419,11 @@
   <data name="Admin.Ops.PrintBridge.NeverConnected" xml:space="preserve"><value>Hiç bağlanmadı</value></data>
   <data name="Admin.Ops.PrintBridge.Disabled" xml:space="preserve"><value>Pasif</value></data>
   <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>Çevrimiçi: son sinyal en fazla 60 saniye önce. Gecikmeli: en fazla 5 dakika önce. Çevrimdışı: daha eski.</value></data>
-  <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>Son eklenen restoranlar</value></data>
+  <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>Son eklenen işletmeler</value></data>
   <data name="Admin.Ops.LoadError.Title" xml:space="preserve"><value>Merkezi veriler okunamadı</value></data>
   <data name="Admin.Ops.LoadError.Body" xml:space="preserve"><value>Merkezi veritabanına şu anda ulaşılamıyor. Birkaç dakika sonra sayfayı yenileyin; sorun sürerse sunucu kayıtlarını kontrol edin.</value></data>
-  <data name="Admin.Ops.List.Subtitle" xml:space="preserve"><value>Merkezi kayıttaki restoranlar. Veritabanı durumu yalnızca restoranın operasyon sayfasında okunur.</value></data>
-  <data name="Admin.Ops.List.FiltersLabel" xml:space="preserve"><value>Restoranları ara ve filtrele</value></data>
+  <data name="Admin.Ops.List.Subtitle" xml:space="preserve"><value>Merkezi kayıttaki işletmeler. Veritabanı durumu yalnızca işletmenin operasyon sayfasında okunur.</value></data>
+  <data name="Admin.Ops.List.FiltersLabel" xml:space="preserve"><value>İşletmeleri ara ve filtrele</value></data>
   <data name="Admin.Ops.List.SearchPlaceholder" xml:space="preserve"><value>Ad, kısa ad veya alan adı</value></data>
   <data name="Admin.Ops.List.MigrationRecord" xml:space="preserve"><value>Geçiş kaydı</value></data>
   <data name="Admin.Ops.List.AnyMigrationRecord" xml:space="preserve"><value>Tüm kayıtlar</value></data>
@@ -1426,13 +1431,13 @@
   <data name="Admin.Ops.List.NoPlan" xml:space="preserve"><value>Üyelik yok</value></data>
   <data name="Admin.Ops.List.PageSize" xml:space="preserve"><value>Sayfa başına</value></data>
   <data name="Admin.Ops.List.ClearFilters" xml:space="preserve"><value>Filtreleri temizle</value></data>
-  <data name="Admin.Ops.List.NoMatches" xml:space="preserve"><value>Bu filtrelerle eşleşen restoran yok.</value></data>
-  <data name="Admin.Ops.List.Showing" xml:space="preserve"><value>{2} restorandan {0}–{1} arası gösteriliyor</value></data>
+  <data name="Admin.Ops.List.NoMatches" xml:space="preserve"><value>Bu filtrelerle eşleşen işletme yok.</value></data>
+  <data name="Admin.Ops.List.Showing" xml:space="preserve"><value>{2} işletmeden {0}–{1} arası gösteriliyor</value></data>
   <data name="Admin.Ops.List.PrintBridge" xml:space="preserve"><value>Print Bridge</value></data>
   <data name="Admin.Ops.List.NoDevices" xml:space="preserve"><value>Cihaz yok</value></data>
   <data name="Admin.Ops.List.DevicesOnline" xml:space="preserve"><value>{0}/{1} çevrimiçi</value></data>
   <data name="Admin.Ops.List.Operations" xml:space="preserve"><value>Operasyon</value></data>
-  <data name="Admin.Ops.List.Pagination" xml:space="preserve"><value>Restoran listesi sayfaları</value></data>
+  <data name="Admin.Ops.List.Pagination" xml:space="preserve"><value>İşletme listesi sayfaları</value></data>
   <data name="Admin.Ops.List.PreviousPage" xml:space="preserve"><value>Önceki sayfa</value></data>
   <data name="Admin.Ops.List.NextPage" xml:space="preserve"><value>Sonraki sayfa</value></data>
   <data name="Admin.Ops.List.PageNumber" xml:space="preserve"><value>Sayfa {0}</value></data>
@@ -1446,7 +1451,7 @@
   <data name="Admin.Ops.Database.TimedOut" xml:space="preserve"><value>Zaman aşımı</value></data>
   <data name="Admin.Ops.Database.ConfigurationUnreadable" xml:space="preserve"><value>Bağlantı bilgisi okunamadı</value></data>
   <data name="Admin.Ops.Database.Connection" xml:space="preserve"><value>Veritabanı</value></data>
-  <data name="Admin.Ops.Database.UnavailablePanelTitle" xml:space="preserve"><value>Restoran veritabanı okunamadı</value></data>
+  <data name="Admin.Ops.Database.UnavailablePanelTitle" xml:space="preserve"><value>İşletme veritabanı okunamadı</value></data>
   <data name="Admin.Ops.Database.UnavailablePanelBody" xml:space="preserve"><value>Veritabanı, geçiş, mod, bağlantı ve sipariş bilgileri gösterilemiyor. Kimlik, hesap oluşturma ve Print Bridge bilgileri merkezi kayıttan gelir ve bu sayfada yer alır. Ayrıntılar sunucu kayıtlarındadır.</value></data>
   <data name="Admin.Ops.Migrations.Title" xml:space="preserve"><value>Geçişler</value></data>
   <data name="Admin.Ops.Migrations.Current" xml:space="preserve"><value>Güncel</value></data>
@@ -1464,7 +1469,6 @@
   <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>POS'a geçiyor</value></data>
   <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>Orders'a dönüyor</value></data>
   <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>Kurulum</value></data>
-  <data name="Admin.Ops.Automation.OrderSync" xml:space="preserve"><value>Sipariş senkronizasyonu</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>Otomatik onay</value></data>
   <data name="Admin.Ops.Automation.AutoReceipt" xml:space="preserve"><value>Otomatik fiş</value></data>
   <data name="Admin.Ops.Automation.Active" xml:space="preserve"><value>Etkin</value></data>
@@ -1476,7 +1480,7 @@
   <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>Aktif kullanıcı: {0} · Aktif sahip: {1}</value></data>
   <data name="Admin.Ops.SectionUnavailable" xml:space="preserve"><value>Bu bölüm okunamadı.</value></data>
   <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>Sıradaki adımlar</value></data>
-  <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>Restoran</value></data>
+  <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>İşletme</value></data>
   <data name="Admin.Ops.Section.Provisioning" xml:space="preserve"><value>Hesap oluşturma</value></data>
   <data name="Admin.Ops.Section.Database" xml:space="preserve"><value>Veritabanı ve geçişler</value></data>
   <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>Çalışma modu ve otomasyon</value></data>
@@ -1514,10 +1518,9 @@
   <data name="Admin.Ops.Providers.PausedUntil" xml:space="preserve"><value>Duraklatma bitişi</value></data>
   <data name="Admin.Ops.Providers.Enabled" xml:space="preserve"><value>Etkin</value></data>
   <data name="Admin.Ops.Providers.DisabledLabel" xml:space="preserve"><value>Devre dışı</value></data>
-  <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>Kimlik bilgileri ve hata metinleri gösterilmez. Bağlantıları restoran sahibi kendi panelinden yönetir.</value></data>
+  <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>Kimlik bilgileri ve hata metinleri gösterilmez. Bağlantıları işletme sahibi kendi panelinden yönetir.</value></data>
   <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>Sağlıklı</value></data>
   <data name="Admin.Ops.Connection.Disabled" xml:space="preserve"><value>Devre dışı</value></data>
-  <data name="Admin.Ops.Connection.SyncOff" xml:space="preserve"><value>Senkronizasyon kapalı</value></data>
   <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>Tekrarlanan hatalar nedeniyle duraklatıldı</value></data>
   <data name="Admin.Ops.Connection.Failing" xml:space="preserve"><value>Hata veriyor</value></data>
   <data name="Admin.Ops.Connection.NeverSynced" xml:space="preserve"><value>Henüz senkronize edilmedi</value></data>
@@ -1539,22 +1542,21 @@
   <data name="Admin.Ops.Age.Minutes" xml:space="preserve"><value>{0} dk önce</value></data>
   <data name="Admin.Ops.Age.Hours" xml:space="preserve"><value>{0} sa önce</value></data>
   <data name="Admin.Ops.Age.Days" xml:space="preserve"><value>{0} gün önce</value></data>
-  <data name="Admin.Ops.BackToTenants" xml:space="preserve"><value>Restoran listesine dön</value></data>
-  <data name="Admin.Ops.Guidance.TenantInactive" xml:space="preserve"><value>Restoran pasif: kullanıcılar giriş yapamaz ve Worker siparişlerini senkronize etmez. Bilinçli değilse, etkinleştirmeden önce sahiple teyit edin.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseNotConfigured" xml:space="preserve"><value>Bu restoranın veritabanı için bağlantı bilgisi kayıtlı değil. Hesap oluşturma büyük olasılıkla tamamlanmadı; başvuruyu ve CLI çıktısını kontrol edin.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseUnreachable" xml:space="preserve"><value>Restoran veritabanına ulaşılamadı. SQL Server&apos;ın çalıştığını ve veritabanının var olduğunu kontrol edin, ardından CLI ile migration-status çalıştırın.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseTimedOut" xml:space="preserve"><value>Restoran veritabanı birkaç saniye içinde yanıt vermedi. SQL Server&apos;ın çalıştığını, bu veritabanının var olduğunu ve yapılandırılmış girişi kabul ettiğini kontrol edip sayfayı yenileyin.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseConfigurationUnreadable" xml:space="preserve"><value>Kayıtlı bağlantı bilgisi çözülemedi. Bu sunucunun, restoranı oluşturan sunucuyla aynı ENCRYPTION_MASTER_KEY değerini kullandığını kontrol edin.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseReadFailed" xml:space="preserve"><value>Beklenmeyen bir hata nedeniyle restoran veritabanı kontrol edilemedi. Bu restoran için sunucu kayıtlarına bakın.</value></data>
-  <data name="Admin.Ops.Guidance.MigrationsPending" xml:space="preserve"><value>Restoran veritabanında bu sürümün ihtiyaç duyduğu geçişler eksik. Yayın sürecine uyarak CLI ile uygulayın (migrate-tenant veya migrate-all-tenants); o zamana kadar yeni sütunları kullanan özellikler hata verebilir.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication" xml:space="preserve"><value>Restoran veritabanında bu uygulama sürümünün bilmediği geçişler var. Daha yeni bir sürüm geçiş yapmış olabilir; hangi sürümün yayında olduğunu kontrol edin.</value></data>
-  <data name="Admin.Ops.Guidance.LastMigrationFailed" xml:space="preserve"><value>Bu restoran için kaydedilen son geçiş başarısız oldu. CLI ile migration-status çalıştırın ve bu restoranın geçişini yeniden deneyin.</value></data>
+  <data name="Admin.Ops.BackToTenants" xml:space="preserve"><value>İşletme listesine dön</value></data>
+  <data name="Admin.Ops.Guidance.TenantInactive" xml:space="preserve"><value>İşletme pasif: kullanıcılar giriş yapamaz ve Worker siparişlerini senkronize etmez. Bilinçli değilse, etkinleştirmeden önce sahiple teyit edin.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseNotConfigured" xml:space="preserve"><value>Bu işletmenin veritabanı için bağlantı bilgisi kayıtlı değil. Hesap oluşturma büyük olasılıkla tamamlanmadı; başvuruyu ve CLI çıktısını kontrol edin.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseUnreachable" xml:space="preserve"><value>İşletme veritabanına ulaşılamadı. SQL Server&apos;ın çalıştığını ve veritabanının var olduğunu kontrol edin, ardından CLI ile migration-status çalıştırın.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseTimedOut" xml:space="preserve"><value>İşletme veritabanı birkaç saniye içinde yanıt vermedi. SQL Server&apos;ın çalıştığını, bu veritabanının var olduğunu ve yapılandırılmış girişi kabul ettiğini kontrol edip sayfayı yenileyin.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseConfigurationUnreadable" xml:space="preserve"><value>Kayıtlı bağlantı bilgisi çözülemedi. Bu sunucunun, işletmeyi oluşturan sunucuyla aynı ENCRYPTION_MASTER_KEY değerini kullandığını kontrol edin.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseReadFailed" xml:space="preserve"><value>Beklenmeyen bir hata nedeniyle işletme veritabanı kontrol edilemedi. Bu işletme için sunucu kayıtlarına bakın.</value></data>
+  <data name="Admin.Ops.Guidance.MigrationsPending" xml:space="preserve"><value>İşletme veritabanında bu sürümün ihtiyaç duyduğu geçişler eksik. Yayın sürecine uyarak CLI ile uygulayın (migrate-tenant veya migrate-all-tenants); o zamana kadar yeni sütunları kullanan özellikler hata verebilir.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication" xml:space="preserve"><value>İşletme veritabanında bu uygulama sürümünün bilmediği geçişler var. Daha yeni bir sürüm geçiş yapmış olabilir; hangi sürümün yayında olduğunu kontrol edin.</value></data>
+  <data name="Admin.Ops.Guidance.LastMigrationFailed" xml:space="preserve"><value>Bu işletme için kaydedilen son geçiş başarısız oldu. CLI ile migration-status çalıştırın ve bu işletmenin geçişini yeniden deneyin.</value></data>
   <data name="Admin.Ops.Guidance.HealthReadIncomplete" xml:space="preserve"><value>Bazı bölümler okunamadı. Genellikle bekleyen bir geçiş neden olur; sunucu kayıtlarına bakın.</value></data>
-  <data name="Admin.Ops.Guidance.TenantInSetup" xml:space="preserve"><value>Restoran hâlâ Kurulum modunda: siparişler senkronize edilir ancak bir sahip rehberli kurulumu tamamlayana veya atlayana kadar hiçbir şey otomatik onaylanmaz veya yazdırılmaz.</value></data>
-  <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>Restoranın aktif sahibi yok. Ayarları, bağlantıları ve cihazları yalnızca sahip yönetebilir; gerekirse CLI ile (seed-tenant-admin) bir sahip ekleyin.</value></data>
+  <data name="Admin.Ops.Guidance.TenantInSetup" xml:space="preserve"><value>İşletme hâlâ Kurulum modunda: siparişler senkronize edilir ancak bir sahip rehberli kurulumu tamamlayana veya atlayana kadar hiçbir şey otomatik onaylanmaz veya yazdırılmaz.</value></data>
+  <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>İşletmenin aktif sahibi yok. Ayarları, bağlantıları ve cihazları yalnızca sahip yönetebilir; gerekirse CLI ile (seed-tenant-admin) bir sahip ekleyin.</value></data>
   <data name="Admin.Ops.Guidance.NoPlatformConnections" xml:space="preserve"><value>Bağlı teslimat platformu yok, bu nedenle sipariş gelemez. Sahip, Platform bağlantıları bölümünden bağlantı ekler.</value></data>
   <data name="Admin.Ops.Guidance.AllConnectionsDisabled" xml:space="preserve"><value>Tüm platform bağlantıları devre dışı, bu nedenle sipariş alınmıyor. Bunun bilinçli olup olmadığını sahiple teyit edin.</value></data>
-  <data name="Admin.Ops.Guidance.OrderSyncDisabled" xml:space="preserve"><value>Restoran ayarlarında sipariş senkronizasyonu kapalı; Worker bu restoranı atlar. Mevcut siparişler görünür kalır.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionCircuitOpen" xml:space="preserve"><value>Bir platform bağlantısı tekrarlanan hatalardan sonra duraklatıldı. Platformun durumunu kontrol edin ve sahipten bağlantı bilgilerini doğrulamasını isteyin.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionFailing" xml:space="preserve"><value>Bir platform bağlantısının son senkronizasyon denemeleri başarısız oldu. Sürerse platform durumunu ve bağlantı bilgilerini kontrol edin.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionStale" xml:space="preserve"><value>Bir platform bağlantısı 10 dakikadan uzun süredir başarılı senkronize olmadı. Worker&apos;ın çalıştığını kontrol edin.</value></data>
@@ -1562,18 +1564,18 @@
   <data name="Admin.Ops.Guidance.NoRecentOrders" xml:space="preserve"><value>Bağlantılar senkronize oluyor ancak son 7 günde sipariş gelmedi. Mağazanın platformlarda açık olduğunu sahiple teyit edin.</value></data>
   <data name="Admin.Ops.Guidance.NoPrintBridgeDevice" xml:space="preserve"><value>Kayıtlı Print Bridge cihazı yok; fişler ancak bir cihaz kurulduktan sonra yazdırılabilir.</value></data>
   <data name="Admin.Ops.Guidance.AutoReceiptWithoutDevice" xml:space="preserve"><value>Otomatik fiş etkin ancak kayıtlı Print Bridge cihazı yok. Sahip bir cihaz kurana kadar fişler kuyrukta bekler.</value></data>
-  <data name="Admin.Ops.Guidance.PrintBridgeOffline" xml:space="preserve"><value>Çevrimiçi aktif Print Bridge cihazı yok. Restorandan Print Bridge bilgisayarının açık ve bağlı olduğunu kontrol etmesini isteyin.</value></data>
+  <data name="Admin.Ops.Guidance.PrintBridgeOffline" xml:space="preserve"><value>Çevrimiçi aktif Print Bridge cihazı yok. İşletmeden Print Bridge bilgisayarının açık ve bağlı olduğunu kontrol etmesini isteyin.</value></data>
   <data name="Admin.Ops.Guidance.PrintJobsQueuedWithoutOnlineDevice" xml:space="preserve"><value>Çevrimiçi cihaz yokken yazdırma işleri bekliyor; bir cihaz yeniden bağlandığında onları alır.</value></data>
   <data name="Admin.Ops.Guidance.PrintJobsFailed" xml:space="preserve"><value>Son 24 saatte bazı yazdırma işleri başarısız oldu. Sahip, Print Bridge bilgisayarındaki yazıcıyı kontrol edebilir.</value></data>
   <data name="Admin.Ops.Guidance.RegistrationNotProvisioned" xml:space="preserve"><value>Bağlı kayıt başvurusu oluşturuldu olarak işaretli değil. Durumunu incelemek için açın; elle değiştirmeyin.</value></data>
   <data name="Admin.Ops.Guidance.AllClear" xml:space="preserve"><value>Şu anda dikkat gerektiren bir şey yok.</value></data>
   <data name="Settings.ReceiptContent.RequiredFieldsDescription" xml:space="preserve"><value>Fişlerde her zaman yer alır.</value></data>
-  <data name="Settings.RestaurantLogo.Title" xml:space="preserve"><value>Restoran logosu</value></data>
-  <data name="Settings.RestaurantLogo.Description" xml:space="preserve"><value>Logo, Canlı Ekran başlığında restoran adının yanında gösterilir. Logo yoksa varsayılan mağaza simgesi kullanılır.</value></data>
+  <data name="Settings.RestaurantLogo.Title" xml:space="preserve"><value>İşletme logosu</value></data>
+  <data name="Settings.RestaurantLogo.Description" xml:space="preserve"><value>Logo, Canlı Ekran başlığında işletme adının yanında gösterilir. Logo yoksa varsayılan mağaza simgesi kullanılır.</value></data>
   <data name="Settings.RestaurantLogo.Current" xml:space="preserve"><value>Mevcut logo</value></data>
   <data name="Settings.RestaurantLogo.None" xml:space="preserve"><value>Logo yüklenmedi</value></data>
   <data name="Settings.RestaurantLogo.Preview" xml:space="preserve"><value>Önizleme — henüz kaydedilmedi</value></data>
-  <data name="Settings.RestaurantLogo.CurrentAlt" xml:space="preserve"><value>Mevcut restoran logosu</value></data>
+  <data name="Settings.RestaurantLogo.CurrentAlt" xml:space="preserve"><value>Mevcut işletme logosu</value></data>
   <data name="Settings.RestaurantLogo.PreviewAlt" xml:space="preserve"><value>Seçilen logonun önizlemesi</value></data>
   <data name="Settings.RestaurantLogo.Requirements" xml:space="preserve"><value>PNG, JPEG veya WebP; en fazla {0} MB ve {1} × {1} piksel. En iyi sonuç için şeffaf arka planlı (PNG veya WebP), kare ve sade bir simge kullanın.</value></data>
   <data name="Settings.RestaurantLogo.Upload" xml:space="preserve"><value>Logoyu kaydet</value></data>
@@ -1855,7 +1857,10 @@
   <data name="PlatformMenu.Empty" xml:space="preserve"><value>Platform hiç ürün bildirmedi.</value></data>
   <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>Menüsü gösterilen platform</value></data>
   <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>Menüsü açılabilecek bir platform bağlantısı yok</value></data>
-  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Menü ve ürünler, menü yönetimi sunan bir platformun etkin bağlantısı için gösterilir. Restoran sahibi bağlantıları Platform Bağlantıları sayfasından yönetir.</value></data>
+  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Menü ve ürünler, menü yönetimi sunan bir platformun etkin bağlantısı için gösterilir. İşletme sahibi bağlantıları Platform Bağlantıları sayfasından yönetir.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Title" xml:space="preserve"><value>Yemeksepeti menünüz Partner panelinde</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Body" xml:space="preserve"><value>Yemeksepeti'de menü ve ürün değişiklikleri Yemeksepeti Partner paneli üzerinden yapılıyor. Ürünü satışa açıp kapatmak, fiyat güncellemek ya da yeni ürün eklemek için Partner panelini kullanabilirsiniz. Yemeksepeti siparişleriniz her zamanki gibi Wasla'ya gelmeye devam eder.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Note" xml:space="preserve"><value>Yemeksepeti menünüzü Yemeksepeti Partner panelinden düzenleyebilirsiniz.</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>Diğer ürünler</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>Adsız bölüm</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>Adsız ürün</value></data>
@@ -1910,6 +1915,34 @@
   <data name="PlatformConnections.AlreadyRemoved" xml:space="preserve">
     <value>Bu platform bağlantısı artık yok. Hiçbir şey değiştirilmedi.</value>
   </data>
+  <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
+  <data name="PlatformConnections.ListIntro" xml:space="preserve"><value>Sipariş aldığınız platformlar. Her platforma işletmenizin tek mağazası bağlanır.</value></data>
+  <data name="PlatformConnections.ConnectedGroup" xml:space="preserve"><value>Bağlı platformlar</value></data>
+  <data name="PlatformConnections.ConnectableGroup" xml:space="preserve"><value>Bağlanabilecek platformlar</value></data>
+  <data name="PlatformConnections.ConnectableEmptyHint" xml:space="preserve"><value>Henüz bağlı platform yok. Siparişlerini almak istediğiniz platformu bağlayın.</value></data>
+  <data name="PlatformConnections.NotConnected" xml:space="preserve"><value>Henüz bağlı değil.</value></data>
+  <data name="PlatformConnections.Connect" xml:space="preserve"><value>Bağlan</value></data>
+  <data name="PlatformConnections.SecurityNote" xml:space="preserve"><value>Hesap bilgileri şifreli saklanır ve burada gösterilmez. Bir bağlantıyı kaldırdığınızda önceki siparişler Wasla'da kalır.</value></data>
+  <data name="PlatformConnections.Status.Ready" xml:space="preserve"><value>Hazır</value></data>
+  <data name="PlatformConnections.Status.Error" xml:space="preserve"><value>Hata</value></data>
+  <data name="PlatformConnections.Status.Paused" xml:space="preserve"><value>Duraklatıldı</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstSync" xml:space="preserve"><value>İlk eşitleme bekleniyor</value></data>
+  <data name="PlatformConnections.Sentence.Ready" xml:space="preserve"><value>Siparişler bu mağazadan geliyor: {0}</value></data>
+  <data name="PlatformConnections.Sentence.Error" xml:space="preserve"><value>Son denemeler başarısız oldu.</value></data>
+  <data name="PlatformConnections.NextStep.Error" xml:space="preserve"><value>Bağlantı bilgilerini kontrol edin.</value></data>
+  <data name="PlatformConnections.Sentence.Paused" xml:space="preserve"><value>Wasla bu platformdan sipariş çekmiyor.</value></data>
+  <data name="PlatformConnections.Sentence.AwaitingFirstSync" xml:space="preserve"><value>Bağlantı kaydedildi; ilk eşitleme henüz yapılmadı.</value></data>
+  <data name="PlatformConnections.Time.LastSync" xml:space="preserve"><value>Son eşitleme</value></data>
+  <data name="PlatformConnections.Time.LastAttempt" xml:space="preserve"><value>Son deneme</value></data>
+  <data name="PlatformConnections.FixDetails" xml:space="preserve"><value>Bilgileri düzelt</value></data>
+  <data name="PlatformConnections.EditTitle" xml:space="preserve"><value>{0} bağlantısı</value></data>
+  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>Hesap bilgilerini buradan yönetin. Aynı platforma ikinci mağaza eklenmez; mağaza değişikliği bu bağlantı üzerinden yapılır.</value></data>
+  <data name="PlatformConnections.AccountGroup" xml:space="preserve"><value>Hesap bilgileri</value></data>
+  <data name="PlatformConnections.AccountGroupDescription" xml:space="preserve"><value>Kayıtlı API bilgileri hiçbir zaman gösterilmez. Değiştirmek istemediğiniz alanı boş bırakın.</value></data>
+  <data name="PlatformConnections.SaveChanges" xml:space="preserve"><value>Değişiklikleri kaydet</value></data>
+  <data name="PlatformConnections.RemoveGroup" xml:space="preserve"><value>Bağlantıyı kaldır</value></data>
+  <data name="PlatformConnections.RemoveRowTitle" xml:space="preserve"><value>Bu bağlantıyı kaldır</value></data>
+  <data name="PlatformConnections.RemoveRowBody" xml:space="preserve"><value>Wasla bu mağazanın siparişlerini artık çekmez. Daha önce alınan siparişler Wasla'da kalır; bu platformu daha sonra yeniden bağlayabilirsiniz.</value></data>
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} ürün daha</value>
   </data>
@@ -1959,7 +1992,7 @@
     <value>Kabul doğrulanamadı</value>
   </data>
   <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
-    <value>Otomatik kabulün sonucu belli değil. Wasla bu sipariş için platforma yeni istek göndermez. Siparişin durumunu platformun kendi panelinden kontrol edin; Wasla platformdaki durumu bir sonraki senkronda alır.</value>
+    <value>Otomatik kabulün sonucu belli değil. Wasla bu sipariş için platforma yeni istek göndermez. Siparişin durumunu platformun kendi panelinden ya da destek hattından kontrol edin. Platform siparişin yeni durumunu Wasla'ya bildirdiğinde sipariş burada da güncellenir.</value>
   </data>
   <data name="Orders.LiveScreen.LoadFailed" xml:space="preserve"><value>Siparişler yüklenemedi</value></data>
   <data name="Orders.LiveScreen.LoadFailedDescription" xml:space="preserve"><value>Ekran otomatik olarak yeniden denemeye devam ediyor. İnternet bağlantısını kontrol edin veya şimdi yeniden deneyin.</value></data>
@@ -1981,17 +2014,17 @@
   <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>Birden fazla şube veya özel entegrasyon mu gerekiyor?</value></data>
   <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>Enterprise için teklif isteyin</value></data>
   <data name="Signup.Flow.ToRestaurant" xml:space="preserve"><value>İşletme bilgilerine geç</value></data>
-  <data name="Signup.Flow.RestaurantTitle" xml:space="preserve"><value>Restoranınız</value></data>
+  <data name="Signup.Flow.RestaurantTitle" xml:space="preserve"><value>İşletmeniz</value></data>
   <data name="Signup.Flow.RestaurantLead" xml:space="preserve"><value>Panel adresinizi oluşturalım ve işletmenize nasıl ulaşacağımızı bilelim. Platform bağlantılarını ödemeden sonra panelden kurarsınız.</value></data>
   <data name="Signup.Flow.SectionBusiness" xml:space="preserve"><value>İşletme</value></data>
   <data name="Signup.Flow.SubtypesFor" xml:space="preserve"><value>{0} için alt tür</value></data>
   <data name="Signup.Flow.SectionPanelAddress" xml:space="preserve"><value>Panel adresi</value></data>
-  <data name="Signup.Flow.PanelAddressHint" xml:space="preserve"><value>Restoran panelinize bu adresten giriş yapacaksınız.</value></data>
+  <data name="Signup.Flow.PanelAddressHint" xml:space="preserve"><value>İşletme panelinize bu adresten giriş yapacaksınız.</value></data>
   <data name="Signup.Flow.SlugRules" xml:space="preserve"><value>Küçük harf (a-z), rakam, tire (-) ve alt çizgi (_) kullanabilirsiniz.</value></data>
   <data name="Signup.Flow.AddressHint" xml:space="preserve"><value>Şimdilik Türkiye'deki işletmeler kayıt olabilir.</value></data>
   <data name="Signup.Flow.AddressMore" xml:space="preserve"><value>Adres notu ve harita bağlantısı ekle</value></data>
   <data name="Signup.Flow.ToOwner" xml:space="preserve"><value>Yetkili hesabına geç</value></data>
-  <data name="Signup.Flow.OwnerLead" xml:space="preserve"><value>Restoran panelinize ilk giriş yapacak kişi sizsiniz. Cep telefonunuzu sonraki adımda SMS ile doğrulayacağız; çalışanlarınızı kurulumdan sonra panelden ekleyebilirsiniz.</value></data>
+  <data name="Signup.Flow.OwnerLead" xml:space="preserve"><value>İşletme panelinize ilk giriş yapacak kişi sizsiniz. Cep telefonunuzu sonraki adımda SMS ile doğrulayacağız; çalışanlarınızı kurulumdan sonra panelden ekleyebilirsiniz.</value></data>
   <data name="Signup.Flow.SectionPerson" xml:space="preserve"><value>Kişi bilgileri</value></data>
   <data name="Signup.Flow.OwnerEmailHelp" xml:space="preserve"><value>Panele bu e-posta adresiyle giriş yapacaksınız. Panel hazır olduğunda bilgilendirme de bu adrese gönderilir.</value></data>
   <data name="Signup.Flow.OwnerMobile" xml:space="preserve"><value>Cep telefonu</value></data>
@@ -2215,12 +2248,12 @@
   <data name="Reports.Ending.KnownRejected" xml:space="preserve"><value>Bilinen ret</value></data>
   <data name="Reports.Ending.KnownRejectedHint" xml:space="preserve"><value>Wasla üzerinden reddedildi.</value></data>
   <data name="Reports.Ending.KnownCancelled" xml:space="preserve"><value>Bilinen iptal</value></data>
-  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Wasla üzerinden iptal edildi ya da platform iptalin restorandan kaynaklanmadığını bildirdi.</value></data>
+  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Wasla üzerinden iptal edildi ya da platform iptalin işletmeden kaynaklanmadığını bildirdi.</value></data>
   <data name="Reports.Ending.Unknown" xml:space="preserve"><value>Ret mi iptal mi bilinmiyor</value></data>
   <data name="Reports.Ending.UnknownHint" xml:space="preserve"><value>Bu siparişlerin reddedildiği mi iptal edildiği mi bilinmiyor.</value></data>
-  <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>Restoran platformda sonlandırdı</value></data>
+  <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>İşletme platformda sonlandırdı</value></data>
   <data name="Reports.Ending.NoOrigin" xml:space="preserve"><value>Kaynak bilgisi yok</value></data>
-  <data name="Reports.Ending.OriginNote" xml:space="preserve"><value>Kaynağın bilinmesi işlemin de bilindiği anlamına gelmez: Restoranın platformda sonlandırdığı bir sipariş reddedilmiş de iptal edilmiş de olabilir.</value></data>
+  <data name="Reports.Ending.OriginNote" xml:space="preserve"><value>Kaynağın bilinmesi işlemin de bilindiği anlamına gelmez: İşletmenin platformda sonlandırdığı bir sipariş reddedilmiş de iptal edilmiş de olabilir.</value></data>
   <data name="Reports.Ending.ShareNote" xml:space="preserve"><value>Yüzdeler bu seçimdeki tüm iptal veya ret siparişlerine göredir.</value></data>
   <data name="Reports.Ending.ByPlatform" xml:space="preserve"><value>Platforma göre</value></data>
   <data name="Reports.Reasons.Title" xml:space="preserve"><value>Neden dağılımı</value></data>
@@ -2298,7 +2331,7 @@
   <data name="Reports.Export.UnknownFormat" xml:space="preserve"><value>CSV, PDF veya Excel (.xlsx) seçin.</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Dışa aktarma, rapor yüklendiğinde kullanılabilir.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Sipariş raporu</value></data>
-  <data name="Reports.Export.Restaurant" xml:space="preserve"><value>Restoran</value></data>
+  <data name="Reports.Export.Restaurant" xml:space="preserve"><value>İşletme</value></data>
   <data name="Reports.Export.Selection" xml:space="preserve"><value>Seçilen dönem</value></data>
   <data name="Reports.Export.FirstDay" xml:space="preserve"><value>İlk gün</value></data>
   <data name="Reports.Export.LastDay" xml:space="preserve"><value>Son gün</value></data>
@@ -2355,6 +2388,13 @@
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>Sonuç doğrulanamadı. Sipariş hâlâ işlem bekliyor; tekrar denemeden önce platform panelini kontrol edin.</value></data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>Sonuç doğrulanamadı. Sipariş durumunu kontrol edin.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>Yazdırma isteği doğrulanamadı. Tekrar denemeden önce fiş durumunu kontrol edin.</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge bağlı değil</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Basılamayan fiş: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>Yazdırmada takılan fiş: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>Bekleyen fiş: {0}</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>Fiş bekliyor</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>Fiş takıldı</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>Fiş basılamadı</value></data>
   <data name="Orders.Print.ReprintConfirmationRequired" xml:space="preserve"><value>Bu siparişin fiş durumu değişti; yeni fiş oluşturulmadı. Başka bir kopya için Tekrar yazdır'ı kullanın.</value></data>
   <data name="Orders.ConfirmStale" xml:space="preserve"><value>Sipariş başka bir işlemle güncellendi ve artık {0}. Bu işlem yapılamaz.</value></data>
   <data name="Orders.ConfirmGone" xml:space="preserve"><value>Sipariş artık listede değil. Bu işlem yapılamaz.</value></data>
@@ -2468,13 +2508,13 @@
     <value>Panel hazırlığı bekleniyor</value>
   </data>
   <data name="RegistrationStatus.StepPanelWaitingBody" xml:space="preserve">
-    <value>Restoran paneliniz henüz hazır değil.</value>
+    <value>İşletme paneliniz henüz hazır değil.</value>
   </data>
   <data name="RegistrationStatus.StepPanelReadyBody" xml:space="preserve">
     <value>Hazırlık tamamlanınca giriş düğmesi görünür.</value>
   </data>
   <data name="RegistrationStatus.StepPaymentNotCompletedBody" xml:space="preserve">
-    <value>Restoran paneli oluşturulmadı.</value>
+    <value>İşletme paneli oluşturulmadı.</value>
   </data>
   <data name="RegistrationStatus.StateNotCompleted" xml:space="preserve">
     <value>tamamlanmadı</value>
@@ -2489,7 +2529,7 @@
     <value>Kayıt durumu</value>
   </data>
   <data name="RegistrationStatus.PaymentReceivedLead" xml:space="preserve">
-    <value>Restoran panelinizin hazırlanması bekleniyor.</value>
+    <value>İşletme panelinizin hazırlanması bekleniyor.</value>
   </data>
   <data name="RegistrationStatus.LoginAddress" xml:space="preserve">
     <value>Giriş adresiniz</value>
@@ -2525,7 +2565,7 @@
     <value>İletişim bilgileri</value>
   </data>
   <data name="RegistrationStatus.CardRestaurant" xml:space="preserve">
-    <value>Restoran</value>
+    <value>İşletme</value>
   </data>
   <data name="RegistrationStatus.BusinessLabel" xml:space="preserve">
     <value>İşletme</value>
@@ -2534,7 +2574,7 @@
     <value>Paneliniz hazır olduğunda bu adresten giriş yapabilirsiniz.</value>
   </data>
   <data name="RegistrationStatus.AddressHelpReady" xml:space="preserve">
-    <value>Restoran panelinizin giriş adresi.</value>
+    <value>İşletme panelinizin giriş adresi.</value>
   </data>
   <data name="RegistrationStatus.ExpiredTitle" xml:space="preserve">
     <value>Kaydın süresi doldu</value>
@@ -2575,17 +2615,17 @@
   <data name="Marketing.ComingSoonPage.BecomePilot" xml:space="preserve"><value>Pilot restoran olun</value></data>
   <data name="Marketing.ComingSoonPage.ContactUs" xml:space="preserve"><value>Bize ulaşın</value></data>
   <data name="Marketing.ComingSoonPage.MetaTitle" xml:space="preserve"><value>Wasla — Restoranlar için sipariş ve satış yazılımları | Çok yakında</value></data>
-  <data name="Pilot.MetaTitle" xml:space="preserve"><value>Pilot restoran olun · Wasla</value></data>
-  <data name="Pilot.MetaTitleWithErrors" xml:space="preserve"><value>Hata: Pilot restoran başvurusu · Wasla</value></data>
+  <data name="Pilot.MetaTitle" xml:space="preserve"><value>Pilot işletme olun · Wasla</value></data>
+  <data name="Pilot.MetaTitleWithErrors" xml:space="preserve"><value>Hata: Pilot işletme başvurusu · Wasla</value></data>
   <data name="Pilot.MetaTitleSent" xml:space="preserve"><value>Başvurunuz alındı · Wasla</value></data>
-  <data name="Pilot.MetaDescription" xml:space="preserve"><value>Wasla’yı ilk kullanan restoranlardan biri olmak için pilot başvurusu yapın.</value></data>
+  <data name="Pilot.MetaDescription" xml:space="preserve"><value>Wasla’yı ilk kullanan işletmelerden biri olmak için pilot başvurusu yapın.</value></data>
   <data name="Pilot.Eyebrow" xml:space="preserve"><value>Pilot başvurusu</value></data>
-  <data name="Pilot.Title" xml:space="preserve"><value>Pilot restoran olun.</value></data>
-  <data name="Pilot.Lead" xml:space="preserve"><value>Wasla’yı ilk kullanan restoranlardan biri olmak için başvurun. Ekibimiz başvurunuzu inceler ve görüşmek için sizinle iletişime geçer.</value></data>
+  <data name="Pilot.Title" xml:space="preserve"><value>Pilot işletme olun.</value></data>
+  <data name="Pilot.Lead" xml:space="preserve"><value>Wasla’yı ilk kullanan işletmelerden biri olmak için başvurun. Ekibimiz başvurunuzu inceler ve görüşmek için sizinle iletişime geçer.</value></data>
   <data name="Pilot.StepsHeading" xml:space="preserve"><value>Nasıl ilerler?</value></data>
   <data name="Pilot.NextStepsHeading" xml:space="preserve"><value>Sonraki adımlar</value></data>
   <data name="Pilot.Step1.Title" xml:space="preserve"><value>Başvurunuzu gönderin</value></data>
-  <data name="Pilot.Step1.Text" xml:space="preserve"><value>Restoranınızı ve size nasıl ulaşacağımızı yazın.</value></data>
+  <data name="Pilot.Step1.Text" xml:space="preserve"><value>İşletmenizi ve size nasıl ulaşacağımızı yazın.</value></data>
   <data name="Pilot.Step1.DoneTitle" xml:space="preserve"><value>Başvurunuz alındı</value></data>
   <data name="Pilot.Step1.DoneText" xml:space="preserve"><value>Ekibimiz başvurunuzu inceleyecek.</value></data>
   <data name="Pilot.Step2.Title" xml:space="preserve"><value>Sizinle görüşelim</value></data>
@@ -2595,9 +2635,9 @@
   <data name="Pilot.Home" xml:space="preserve"><value>Ana sayfa</value></data>
   <data name="Pilot.Form.Title" xml:space="preserve"><value>Başvuru formu</value></data>
   <data name="Pilot.Form.RequiredHint" xml:space="preserve"><value>Not dışındaki alanlar zorunludur.</value></data>
-  <data name="Pilot.Form.RestaurantLegend" xml:space="preserve"><value>Restoran</value></data>
+  <data name="Pilot.Form.RestaurantLegend" xml:space="preserve"><value>İşletme</value></data>
   <data name="Pilot.Form.ContactLegend" xml:space="preserve"><value>İletişim</value></data>
-  <data name="Pilot.Form.RestaurantName" xml:space="preserve"><value>Restoran adı</value></data>
+  <data name="Pilot.Form.RestaurantName" xml:space="preserve"><value>İşletme adı</value></data>
   <data name="Pilot.Form.RestaurantNamePlaceholder" xml:space="preserve"><value>Örn. Lezzet Ocakbaşı</value></data>
   <data name="Pilot.Form.City" xml:space="preserve"><value>Şehir</value></data>
   <data name="Pilot.Form.CityPlaceholder" xml:space="preserve"><value>Şehir seçin</value></data>
@@ -2606,7 +2646,7 @@
   <data name="Pilot.Form.Phone" xml:space="preserve"><value>Telefon</value></data>
   <data name="Pilot.Form.PhoneHint" xml:space="preserve"><value>Görüşme için size ulaşabileceğimiz numara.</value></data>
   <data name="Pilot.Form.Email" xml:space="preserve"><value>E-posta</value></data>
-  <data name="Pilot.Form.EmailPlaceholder" xml:space="preserve"><value>ornek@restoraniniz.com</value></data>
+  <data name="Pilot.Form.EmailPlaceholder" xml:space="preserve"><value>ornek@isletmeniz.com</value></data>
   <data name="Pilot.Form.Note" xml:space="preserve"><value>Not (isteğe bağlı)</value></data>
   <data name="Pilot.Form.NotePlaceholder" xml:space="preserve"><value>Örneğin kullandığınız sipariş platformları ya da sizi aramamız için uygun saatler.</value></data>
   <data name="Pilot.Form.PrivacyTitle" xml:space="preserve"><value>Kişisel verileriniz</value></data>
@@ -2639,7 +2679,7 @@
   <data name="PilotPrivacy.ControllerAddress" xml:space="preserve"><value>Adres</value></data>
   <data name="PilotPrivacy.ControllerContact" xml:space="preserve"><value>İletişim</value></data>
   <data name="PilotPrivacy.DataHeading" xml:space="preserve"><value>2. Hangi kişisel verileri işliyoruz?</value></data>
-  <data name="PilotPrivacy.DataText" xml:space="preserve"><value>Pilot başvuru formunda paylaştığınız restoran adı ve şehir; yetkili kişinin adı soyadı, telefon numarası ve e-posta adresi; isteğe bağlı notunuz. Başvurunun tarihi ve formu kullandığınız dil de kaydedilir.</value></data>
+  <data name="PilotPrivacy.DataText" xml:space="preserve"><value>Pilot başvuru formunda paylaştığınız işletme adı ve şehir; yetkili kişinin adı soyadı, telefon numarası ve e-posta adresi; isteğe bağlı notunuz. Başvurunun tarihi ve formu kullandığınız dil de kaydedilir.</value></data>
   <data name="PilotPrivacy.PurposesHeading" xml:space="preserve"><value>3. Hangi amaçlarla işliyoruz?</value></data>
   <data name="PilotPrivacy.Purpose1" xml:space="preserve"><value>Pilot başvurunuzu değerlendirmek.</value></data>
   <data name="PilotPrivacy.Purpose2" xml:space="preserve"><value>Görüşme için sizinle telefonla ya da e-postayla iletişime geçmek.</value></data>
@@ -2681,7 +2721,7 @@
   <data name="Admin.Pilot.RetentionHelp" xml:space="preserve"><value>Saklama süresi son işlemden (başvurunun alınması, durum değişikliği veya kaydedilen bir görüşme) {0} gün sonra dolar; kişisel verileri ondan sonraki ilk planlı saklama temizliği siler.</value></data>
   <data name="Admin.Pilot.SetStatus" xml:space="preserve"><value>Durumu kaydet</value></data>
   <data name="Admin.Pilot.RecordContact" xml:space="preserve"><value>Görüşme kaydet</value></data>
-  <data name="Admin.Pilot.RecordContactHelp" xml:space="preserve"><value>Restoranla bir arama veya e-postadan sonra kullanın: {0} günlük süre şimdiden yeniden başlar.</value></data>
+  <data name="Admin.Pilot.RecordContactHelp" xml:space="preserve"><value>İşletmeyle bir arama veya e-postadan sonra kullanın: {0} günlük süre şimdiden yeniden başlar.</value></data>
   <data name="Admin.Pilot.StatusSaved" xml:space="preserve"><value>Durum kaydedildi. Saklama süresi şimdiden yeniden başlıyor.</value></data>
   <data name="Admin.Pilot.StatusUnchanged" xml:space="preserve"><value>Başvuru zaten bu durumda.</value></data>
   <data name="Admin.Pilot.ContactRecorded" xml:space="preserve"><value>Görüşme kaydedildi. Saklama süresi şimdiden yeniden başlıyor.</value></data>
@@ -2708,7 +2748,7 @@
   <data name="Admin.Pilot.FindLink" xml:space="preserve"><value>Kişinin başvurusunu bul</value></data>
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Kaydet</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Vazgeç</value></data>
-  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Başvurunuzun saklama süresi, sizinle son anlamlı iletişimimizden veya başvuru durumundaki son değişiklikten {0} gün sonra dolar; başvurunuz bu tarihten sonraki ilk planlı temizlikte silinir. Restoranınız pilota katılırsa, bundan sonra gereken veriler ayrı müşteri süreci ve onun saklama kuralları kapsamında işlenir.</value></data>
+  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Başvurunuzun saklama süresi, sizinle son anlamlı iletişimimizden veya başvuru durumundaki son değişiklikten {0} gün sonra dolar; başvurunuz bu tarihten sonraki ilk planlı temizlikte silinir. İşletmeniz pilota katılırsa, bundan sonra gereken veriler ayrı müşteri süreci ve onun saklama kuralları kapsamında işlenir.</value></data>
   <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>Bu şubede başka bir işlem sürüyor. Biraz sonra yeniden deneyin.</value></data>
   <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>Bu platform bağlantısı pasif; hiçbir değişiklik gönderilmedi.</value></data>
   <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla bu işlemi bu platform için henüz sunmuyor.</value></data>
@@ -2746,9 +2786,11 @@
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Başarısız</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Desteklenmiyor</value></data>
   <data name="Layout.PlatformManagement" xml:space="preserve"><value>Mağaza durumu</value></data>
+  <data name="Settings.OrderIntake.Title" xml:space="preserve"><value>Sipariş alma</value></data>
+  <data name="Settings.OrderIntake.Description" xml:space="preserve"><value>Bağlı platformların siparişleri her zaman Wasla'ya gelir. Sipariş almak istemiyorsanız mağazanızı platformda kapatın.</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>Mağaza durumu</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Platformdaki şubenizi açıp kapatın ve durumunu görün. Wasla her değişikliği platformdan geri okuyarak doğrular; doğrulanmayan bir değişiklik yapılmış gibi gösterilmez.</value></data>
-  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Henüz bir platform bağlantısı yok. Restoran sahibi platform bağlantısını Platform Bağlantıları sayfasından ekleyebilir.</value></data>
+  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Henüz bir platform bağlantısı yok. İşletme sahibi platform bağlantısını Platform Bağlantıları sayfasından ekleyebilir.</value></data>
   <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>Şube yönetimine şu anda ulaşılamıyor. Sayfayı yeniden yükleyin.</value></data>
   <data name="PlatformManagement.Branch.ConnectionInactive" xml:space="preserve"><value>Bu platform bağlantısı pasif. Şube yönetimi için bağlantının aktif olması gerekir.</value></data>
   <data name="PlatformManagement.Branch.NotOffered" xml:space="preserve"><value>Wasla bu platformda şube yönetimini henüz sunmuyor.</value></data>
@@ -2771,7 +2813,7 @@
   <data name="PlatformManagement.Branch.ReadFailed.NotSupported" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: platform bu şube için durum okumayı sunmuyor.</value></data>
   <data name="PlatformManagement.Branch.ReadFailed.Throttled" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: platform şu anda çok fazla istek alıyor. Biraz sonra yenileyin.</value></data>
   <data name="PlatformManagement.Branch.ReadFailed.Rejected" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: platform okuma isteğini reddetti.</value></data>
-  <data name="PlatformManagement.Branch.ReadFailed.NotConfigured" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: platform bağlantısında şube işlemleri için gereken bir ayar eksik (ör. tedarikçi kimliği). Restoran sahibi bunu Platform Bağlantıları sayfasından tamamlayabilir.</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfigured" xml:space="preserve"><value>Şubenin güncel durumu okunamadı: platform bağlantısında şube işlemleri için gereken bir ayar eksik (ör. tedarikçi kimliği). İşletme sahibi bunu Platform Bağlantıları sayfasından tamamlayabilir.</value></data>
   <data name="PlatformManagement.Branch.LastRequest" xml:space="preserve"><value>Son istek</value></data>
   <data name="PlatformManagement.Branch.RequestOpen" xml:space="preserve"><value>Açılması istendi</value></data>
   <data name="PlatformManagement.Branch.RequestClose" xml:space="preserve"><value>Kapatılması istendi</value></data>
@@ -2840,7 +2882,7 @@
     <value>Hesabınızı oluşturun ya da sorularınız için bize yazın.</value>
   </data>
   <data name="Marketing.Home.TrendyolGoLink" xml:space="preserve">
-    <value>Trendyol GO entegrasyonu nasıl çalışır</value>
+    <value>Trendyol Go by Uber Eats entegrasyonu nasıl çalışır</value>
   </data>
   <data name="Marketing.Home.ReceiptPrintingLink" xml:space="preserve">
     <value>Fiş yazdırmayı inceleyin</value>
@@ -2849,25 +2891,25 @@
     <value>Sipariş yönetimini inceleyin</value>
   </data>
   <data name="Marketing.TrendyolGoPage.MetaTitle" xml:space="preserve">
-    <value>Trendyol GO Yemek Entegrasyonu: Sipariş ve Fiş | Wasla</value>
+    <value>Trendyol Go by Uber Eats Entegrasyonu: Sipariş ve Fiş | Wasla</value>
   </data>
   <data name="Marketing.TrendyolGoPage.MetaDescription" xml:space="preserve">
-    <value>Trendyol GO Yemek siparişlerinizi Wasla Orders’ta görün, onaylayın ya da gerekçesiyle reddedin; hazır bildirin, fişi mutfak yazıcısına gönderin.</value>
+    <value>Trendyol Go by Uber Eats siparişlerinizi Wasla Orders’ta görün, onaylayın ya da gerekçesiyle reddedin; hazır bildirin, fişi mutfak yazıcısına gönderin.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Name" xml:space="preserve">
-    <value>Trendyol GO Yemek entegrasyonu</value>
+    <value>Trendyol Go by Uber Eats entegrasyonu</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Title" xml:space="preserve">
-    <value>Trendyol GO Yemek siparişleri, tek ekranda.</value>
+    <value>Trendyol Go by Uber Eats siparişleri, tek ekranda.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Lead" xml:space="preserve">
-    <value>Trendyol GO Yemek’ten gelen siparişler Wasla Orders’ın Canlı Ekran’ına düşer. Onayı, reddi ve “hazır” bildirimini aynı ekrandan yaparsınız; Wasla bu adımları Trendyol GO’ya iletir. İsterseniz onaylanan siparişin fişi mutfak yazıcısından kendiliğinden çıkar.</value>
+    <value>Trendyol Go by Uber Eats’ten gelen siparişler Wasla Orders’ın Canlı Ekran’ına düşer. Onayı, reddi ve “hazır” bildirimini aynı ekrandan yaparsınız; Wasla bu adımları Trendyol Go by Uber Eats’e iletir. İsterseniz onaylanan siparişin fişi mutfak yazıcısından kendiliğinden çıkar.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step1Title" xml:space="preserve">
     <value>Bağlayın</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step1Text" xml:space="preserve">
-    <value>Trendyol GO satıcı panelinden aldığınız tedarikçi numarasını ve API bilgilerinizi Wasla’da Platform Bağlantıları sayfasına girersiniz. Bilgiler şifrelenerek saklanır.</value>
+    <value>Trendyol Go by Uber Eats satıcı panelinden aldığınız tedarikçi numarasını ve API bilgilerinizi Wasla’da Platform Bağlantıları sayfasına girersiniz. Bilgiler şifrelenerek saklanır.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step2Title" xml:space="preserve">
     <value>Sipariş düşer</value>
@@ -2879,13 +2921,13 @@
     <value>Onaylayın ya da reddedin</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step3Text" xml:space="preserve">
-    <value>Onaylanan sipariş hazırlığa geçer ve Trendyol GO’ya bildirilir. Reddederken Trendyol GO’nun restoranlar için tanımladığı gerekçelerden birini seçersiniz: tedarik problemi, mağaza kapalı, sipariş hazırlanamıyor ya da sipariş karışıklığı.</value>
+    <value>Onaylanan sipariş hazırlığa geçer ve Trendyol Go by Uber Eats’e bildirilir. Reddederken Trendyol Go by Uber Eats’in restoranlar için tanımladığı gerekçelerden birini seçersiniz: tedarik problemi, mağaza kapalı, sipariş hazırlanamıyor ya da sipariş karışıklığı.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step4Title" xml:space="preserve">
     <value>Hazır bildirin</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step4Text" xml:space="preserve">
-    <value>Sipariş hazır olduğunda “Hazır”a basarsınız. Kuryenin siparişi alması ve teslimat Trendyol GO’dan gelir ve ekranda kendiliğinden güncellenir.</value>
+    <value>Sipariş hazır olduğunda “Hazır”a basarsınız. Kuryenin siparişi alması ve teslimat Trendyol Go by Uber Eats’ten gelir ve ekranda kendiliğinden güncellenir.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Feature1" xml:space="preserve">
     <value>Uygun siparişleri otomatik onaylatmak (ayarlardan açılır, kapanır)</value>
@@ -2897,31 +2939,31 @@
     <value>Siparişi platform panelinden onaylarsanız Wasla bunu sonraki kontrolde görür ve fiş ayarınıza göre davranır</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Feature4" xml:space="preserve">
-    <value>Trendyol GO siparişlerini diğer günlerin siparişleriyle birlikte arayıp raporlamak</value>
+    <value>Trendyol Go by Uber Eats siparişlerini diğer günlerin siparişleriyle birlikte arayıp raporlamak</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Setup" xml:space="preserve">
-    <value>Bir restoran hesabına bir Trendyol GO mağazası bağlanır. Mağaza bilgileri sonradan aynı bağlantı üzerinden güncellenir. Eski siparişler yeni mağazaya taşınmaz.</value>
+    <value>Bir restoran hesabına bir Trendyol Go by Uber Eats mağazası bağlanır. Mağaza bilgileri sonradan aynı bağlantı üzerinden güncellenir. Eski siparişler yeni mağazaya taşınmaz.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq1Question" xml:space="preserve">
     <value>Siparişler ne kadar sürede düşer?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq1Answer" xml:space="preserve">
-    <value>Wasla bağlantıyı varsayılan olarak 30 saniyede bir kontrol eder. Trendyol GO’dan anlık bildirim (webhook) almıyoruz.</value>
+    <value>Wasla bağlantıyı varsayılan olarak 30 saniyede bir kontrol eder. Trendyol Go by Uber Eats’ten anlık bildirim (webhook) almıyoruz.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Question" xml:space="preserve">
     <value>Kendi kuryemle teslim ediyorum, kullanabilir miyim?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
-    <value>Şu an yalnızca Trendyol GO kuryesiyle teslim edilen siparişleri destekliyoruz.</value>
+    <value>Şu an yalnızca Trendyol Go by Uber Eats kuryesiyle teslim edilen siparişleri destekliyoruz.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
-    <value>Birden fazla Trendyol GO mağazam var.</value>
+    <value>Birden fazla Trendyol Go by Uber Eats mağazam var.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Answer" xml:space="preserve">
     <value>Her restoran hesabına bir mağaza bağlanır. Her şube kendi Wasla hesabını kullanır.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq4Question" xml:space="preserve">
-    <value>Reddettiğim siparişin gerekçesi Trendyol GO’ya gider mi?</value>
+    <value>Reddettiğim siparişin gerekçesi Trendyol Go by Uber Eats’e gider mi?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq4Answer" xml:space="preserve">
     <value>Evet, seçtiğiniz gerekçeyle gider. Gerekçe seçmeden ret gönderilmez.</value>
@@ -3041,7 +3083,7 @@
     <value>Bağlayın</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step1Text" xml:space="preserve">
-    <value>Platform bağlantınızı kurarsınız (Trendyol GO Yemek ve Yemeksepeti).</value>
+    <value>Platform bağlantınızı kurarsınız (Trendyol Go by Uber Eats ve Yemeksepeti).</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step2Title" xml:space="preserve">
     <value>Takip edin</value>
@@ -3074,7 +3116,7 @@
     <value>Ekibe rol vermek: Sahip, Yönetici, Mutfak, Kasiyer, Görüntüleyici</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature5" xml:space="preserve">
-    <value>Sipariş senkronizasyonunu, otomatik onayı ve otomatik fişi birbirinden bağımsız açıp kapatmak</value>
+    <value>Otomatik onayı ve otomatik fişi birbirinden bağımsız açıp kapatmak</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature6" xml:space="preserve">
     <value>Arayüzü Türkçe, İngilizce, Arapça ya da Rusça kullanmak</value>
@@ -3086,7 +3128,7 @@
     <value>Hangi platformlar bağlanıyor?</value>
   </data>
   <data name="Marketing.OrderManagementPage.Faq1Answer" xml:space="preserve">
-    <value>Trendyol GO Yemek ve Yemeksepeti.</value>
+    <value>Trendyol Go by Uber Eats ve Yemeksepeti.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Faq2Question" xml:space="preserve">
     <value>Birden fazla şubem var.</value>
@@ -3155,7 +3197,7 @@
     <value>Fiş ayarınız açıksa onaylanan siparişin fişi Print Bridge ile yazıcıya gönderilir.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Feature1" xml:space="preserve">
-    <value>Yemeksepeti ve Trendyol GO siparişlerini aynı ekranda görmek; her kart siparişin hangi platformdan geldiğini gösterir</value>
+    <value>Yemeksepeti ve Trendyol Go by Uber Eats siparişlerini aynı ekranda görmek; her kart siparişin hangi platformdan geldiğini gösterir</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Feature2" xml:space="preserve">
     <value>Yemeksepeti siparişlerini diğer siparişlerle aynı geçmişte aramak ve raporlarda görmek</value>
@@ -3170,7 +3212,7 @@
     <value>Bir restoran hesabına bir Yemeksepeti mağazası bağlanır. Mağaza bilgilerini sonradan aynı bağlantı üzerinden güncellersiniz. Birden fazla şubeniz varsa her şube kendi Wasla hesabını kullanır.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq1Question" xml:space="preserve">
-    <value>Yemeksepeti ve Trendyol GO siparişlerini aynı ekranda görebilir miyim?</value>
+    <value>Yemeksepeti ve Trendyol Go by Uber Eats siparişlerini aynı ekranda görebilir miyim?</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq1Answer" xml:space="preserve">
     <value>Evet. İki platformun siparişleri aynı Canlı Ekran’da, aynı sütunlarda akar; kartta platformun adı yazar.</value>
@@ -3239,7 +3281,7 @@
     <value>Fiş ayarınız açıksa onaylanan siparişin fişi Print Bridge ile yazıcıya gönderilir.</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Feature1" xml:space="preserve">
-    <value>Migros Yemek, Trendyol GO ve Yemeksepeti siparişlerini aynı ekranda görmek; her kart siparişin hangi platformdan geldiğini gösterir</value>
+    <value>Migros Yemek, Trendyol Go by Uber Eats ve Yemeksepeti siparişlerini aynı ekranda görmek; her kart siparişin hangi platformdan geldiğini gösterir</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Feature2" xml:space="preserve">
     <value>Migros Yemek siparişlerini diğer siparişlerle aynı geçmişte aramak ve raporlarda görmek</value>
@@ -3257,7 +3299,7 @@
     <value>Migros Yemek siparişlerini diğer platformlarla aynı ekranda görebilir miyim?</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Faq1Answer" xml:space="preserve">
-    <value>Evet. Migros Yemek, Trendyol GO ve Yemeksepeti siparişleri aynı Canlı Ekran’da, aynı sütunlarda akar; kartta platformun adı yazar.</value>
+    <value>Evet. Migros Yemek, Trendyol Go by Uber Eats ve Yemeksepeti siparişleri aynı Canlı Ekran’da, aynı sütunlarda akar; kartta platformun adı yazar.</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Faq2Question" xml:space="preserve">
     <value>Migros Yemek siparişinin fişi nasıl yazdırılır?</value>
@@ -3284,7 +3326,7 @@
     <value>Tıkla Gelsin Entegrasyonu: Sipariş Yönetimi ve Fiş | Wasla</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.MetaDescription" xml:space="preserve">
-    <value>Tıkla Gelsin siparişlerinizi Trendyol GO ve Yemeksepeti siparişlerinizle aynı ekranda toplayın. Wasla Orders ile onaylayın, hazırlayın, fişi mutfak yazıcısından alın.</value>
+    <value>Tıkla Gelsin siparişlerinizi Trendyol Go by Uber Eats ve Yemeksepeti siparişlerinizle aynı ekranda toplayın. Wasla Orders ile onaylayın, hazırlayın, fişi mutfak yazıcısından alın.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Name" xml:space="preserve">
     <value>Tıkla Gelsin entegrasyonu</value>
@@ -3320,7 +3362,7 @@
     <value>Fiş ayarınız açıksa onaylanan siparişin fişi Print Bridge ile yazıcıya gönderilir.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Feature1" xml:space="preserve">
-    <value>Tıkla Gelsin, Trendyol GO ve Yemeksepeti siparişlerini aynı ekranda görmek; her kart siparişin hangi platformdan geldiğini gösterir</value>
+    <value>Tıkla Gelsin, Trendyol Go by Uber Eats ve Yemeksepeti siparişlerini aynı ekranda görmek; her kart siparişin hangi platformdan geldiğini gösterir</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Feature2" xml:space="preserve">
     <value>Tıkla Gelsin siparişlerini diğer siparişlerle aynı geçmişte aramak ve raporlarda görmek</value>
@@ -3338,7 +3380,7 @@
     <value>Tıkla Gelsin siparişlerini diğer platformlarla aynı ekranda görebilir miyim?</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Faq1Answer" xml:space="preserve">
-    <value>Evet. Tıkla Gelsin, Trendyol GO ve Yemeksepeti siparişleri aynı Canlı Ekran’da, aynı sütunlarda akar; kartta platformun adı yazar.</value>
+    <value>Evet. Tıkla Gelsin, Trendyol Go by Uber Eats ve Yemeksepeti siparişleri aynı Canlı Ekran’da, aynı sütunlarda akar; kartta platformun adı yazar.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Faq2Question" xml:space="preserve">
     <value>Tıkla Gelsin siparişinin fişi nasıl yazdırılır?</value>
@@ -3462,34 +3504,13 @@
     <value>Sipariş akışı</value>
   </data>
   <data name="Settings.OrderSettings.OrderFlow.Description" xml:space="preserve">
-    <value>Siparişlerin platformlardan nasıl geldiğini ve onaylandığını belirler. Restorandaki herkes için geçerlidir.</value>
+    <value>Siparişlerin platformlardan nasıl geldiğini ve onaylandığını belirler. İşletmedeki herkes için geçerlidir.</value>
   </data>
   <data name="Settings.Scope.Restaurant" xml:space="preserve">
-    <value>Restoran geneli</value>
+    <value>İşletme geneli</value>
   </data>
   <data name="Settings.Scope.OnlyYou" xml:space="preserve">
     <value>Yalnızca siz</value>
-  </data>
-  <data name="Settings.OrderSynchronization.Hint" xml:space="preserve">
-    <value>Kapalıyken yeni siparişler alınmaz; mevcut siparişler listede kalır.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.OffNotice.Title" xml:space="preserve">
-    <value>Sipariş senkronizasyonu kapalı</value>
-  </data>
-  <data name="Settings.OrderSynchronization.OffNotice.Body" xml:space="preserve">
-    <value>Yeni siparişler platformlardan Wasla'ya gelmiyor. Mevcut siparişler Siparişler ve Canlı Ekran'da görünmeye devam eder. Platformdaki mağazanız açık kalır.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Title" xml:space="preserve">
-    <value>Sipariş senkronizasyonu kapatılsın mı?</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Body" xml:space="preserve">
-    <value>Kapattığınızda bağlı platformlardan Wasla'ya yeni sipariş gelmez; sesli uyarı ve otomatik onay da çalışmaz.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Hint" xml:space="preserve">
-    <value>Platformdaki mağazanız açık kalır ve müşteriler sipariş vermeye devam edebilir. Bu siparişleri platformun kendi panelinden takip etmeniz gerekir. Mevcut siparişler Wasla'da görünmeye devam eder.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Confirm" xml:space="preserve">
-    <value>Senkronizasyonu kapat</value>
   </data>
   <data name="Settings.AutomaticReceipt.Title" xml:space="preserve">
     <value>Otomatik fiş</value>
@@ -3501,7 +3522,7 @@
     <value>Şu an: {0}</value>
   </data>
   <data name="Settings.AutomaticReceipt.OwnerOnly" xml:space="preserve">
-    <value>Fiş ve yazıcı ayarlarını restoran sahibi değiştirir.</value>
+    <value>Fiş ve yazıcı ayarlarını işletme sahibi değiştirir.</value>
   </data>
   <data name="Settings.Notifications.GroupDescription" xml:space="preserve">
     <value>Yeni sipariş geldiğinde nasıl uyarılacağınız. Kalıcı ayar: kullanıcı hesabınıza kaydedilir.</value>
@@ -3540,7 +3561,7 @@
     <value>Tercihler</value>
   </data>
   <data name="Settings.AccountSettings.Section.Restaurant" xml:space="preserve">
-    <value>Restoran</value>
+    <value>İşletme</value>
   </data>
   <data name="Settings.Profile.Title" xml:space="preserve">
     <value>Profiliniz</value>
@@ -3594,13 +3615,13 @@
     <value>Sipariş ayarlarına git</value>
   </data>
   <data name="Settings.Restaurant.Title" xml:space="preserve">
-    <value>Restoran</value>
+    <value>İşletme</value>
   </data>
   <data name="Settings.Restaurant.Description" xml:space="preserve">
-    <value>Canlı Ekran'da görünen restoran kimliği. Yalnızca restoran sahibi değiştirebilir.</value>
+    <value>Canlı Ekran'da görünen işletme kimliği. Yalnızca işletme sahibi değiştirebilir.</value>
   </data>
   <data name="Settings.Restaurant.Name.Title" xml:space="preserve">
-    <value>Restoran adı</value>
+    <value>İşletme adı</value>
   </data>
   <data name="Settings.Restaurant.Name.Description" xml:space="preserve">
     <value>Kayıtta verilen ad. Panelden değiştirilemez.</value>
@@ -3677,7 +3698,7 @@
   <data name="Signup.Invitation.Invalid" xml:space="preserve"><value>Bu davet bağlantısı geçerli değil. Bağlantıyı eksiksiz kopyaladığınızdan emin olun.</value></data>
   <data name="Signup.Invitation.Expired" xml:space="preserve"><value>Bu davet bağlantısının süresi doldu.</value></data>
   <data name="Signup.Invitation.Used" xml:space="preserve"><value>Bu davet bağlantısı daha önce kullanıldı. Hesabınızı oluşturduysanız panelinize giriş yapabilirsiniz.</value></data>
-  <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Restoran paneliniz henüz hazır değil. Lütfen biraz sonra tekrar deneyin.</value></data>
+  <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>İşletme paneliniz henüz hazır değil. Lütfen biraz sonra tekrar deneyin.</value></data>
   <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>Bu davet artık geçerli değil</value></data>
   <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>Bu adres davetinize bağlıdır ve değiştirilemez.</value></data>
   <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Pilot</value></data>
@@ -3711,7 +3732,7 @@
     <value>Pilot daveti</value>
   </data>
   <data name="PilotInvite.Welcome.Ticket.Restaurant" xml:space="preserve">
-    <value>Restoran</value>
+    <value>İşletme</value>
   </data>
   <data name="PilotInvite.Welcome.Ticket.Location" xml:space="preserve">
     <value>Konum</value>
@@ -3731,7 +3752,7 @@
   <data name="Signup.Pilot.SummaryTitle" xml:space="preserve"><value>Kayıt özeti</value></data>
   <data name="Signup.Pilot.ToReview" xml:space="preserve"><value>Kontrole geç</value></data>
   <data name="Signup.Pilot.RestaurantLead" xml:space="preserve"><value>Davetinizdeki bilgileri kontrol edin; değiştirmek istediğiniz alanı düzeltebilirsiniz. Panel adresiniz davetinize bağlıdır.</value></data>
-  <data name="Signup.Pilot.OwnerLead" xml:space="preserve"><value>Restoran panelinize ilk giriş yapacak kişi sizsiniz. Çalışanlarınızı kurulumdan sonra panelden ekleyebilirsiniz.</value></data>
+  <data name="Signup.Pilot.OwnerLead" xml:space="preserve"><value>İşletme panelinize ilk giriş yapacak kişi sizsiniz. Çalışanlarınızı kurulumdan sonra panelden ekleyebilirsiniz.</value></data>
   <data name="Signup.Pilot.OwnerPhoneHelp" xml:space="preserve"><value>Numaranızı panel hesabınıza kaydederiz. Bu davette SMS doğrulaması yapılmaz.</value></data>
   <data name="Signup.Pilot.ReviewTitle" xml:space="preserve"><value>Kontrol edin ve panelinizi açın</value></data>
   <data name="Signup.Pilot.ReviewLeadBefore" xml:space="preserve"><value>Bilgileriniz doğruysa hesabınızı etkinleştirin.</value></data>
@@ -3746,7 +3767,7 @@
   <data name="Signup.Pilot.SignInInstead" xml:space="preserve"><value>Panel açılmazsa giriş ekranına gidin</value></data>
   <data name="Signup.Pilot.WaitingTitle" xml:space="preserve"><value>Panelde sizi bekleyenler</value></data>
   <data name="Signup.Pilot.WaitingPlatformsTitle" xml:space="preserve"><value>Platform bağlantıları</value></data>
-  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Trendyol GO ve Yemeksepeti mağazanızı panelden bağlayın.</value></data>
+  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Trendyol Go by Uber Eats ve Yemeksepeti mağazanızı panelden bağlayın.</value></data>
   <data name="Signup.Pilot.WaitingPrinterTitle" xml:space="preserve"><value>Fiş yazıcısı</value></data>
   <data name="Signup.Pilot.WaitingPrinterBody" xml:space="preserve"><value>Wasla Print Bridge'i Windows bilgisayarınıza kurun ve yazıcınızı seçin.</value></data>
   <data name="Signup.Pilot.WaitingSetupTitle" xml:space="preserve"><value>Kurulum listesi</value></data>
@@ -3755,4 +3776,287 @@
   <data name="Signup.Invitation.NewInviteTitle" xml:space="preserve"><value>Yeni davet</value></data>
   <data name="Signup.Invitation.NewInviteBody" xml:space="preserve"><value>{0} adresine yazın; size yeni bir davet bağlantısı gönderelim.</value></data>
   <data name="Signup.Invitation.ContactUs" xml:space="preserve"><value>Bize ulaşın</value></data>
+  <data name="Orders.Details.AddressDirections" xml:space="preserve">
+    <value>Adres tarifi</value>
+  </data>
+  <data name="Orders.Details.CallNumber" xml:space="preserve">
+    <value>Arama</value>
+  </data>
+  <data name="Orders.Details.CallCode" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="Orders.List.ResultCount" xml:space="preserve"><value>{0} sipariş</value></data>
+  <data name="Orders.List.AllStatuses" xml:space="preserve"><value>Tümü</value></data>
+  <data name="Orders.List.SortSummary" xml:space="preserve"><value>Sıralama: {0}, {1}</value></data>
+  <data name="Orders.List.SortNewestFirst" xml:space="preserve"><value>yeni önce</value></data>
+  <data name="Orders.List.SortOldestFirst" xml:space="preserve"><value>eski önce</value></data>
+  <data name="Orders.List.SortAscending" xml:space="preserve"><value>artan</value></data>
+  <data name="Orders.List.SortDescending" xml:space="preserve"><value>azalan</value></data>
+  <data name="Orders.List.RangeIndicator" xml:space="preserve"><value>{0}–{1} / {2} sipariş</value></data>
+  <data name="Orders.History.SearchPlaceholderCodeOnly" xml:space="preserve"><value>Sipariş kodu</value></data>
+  <data name="Orders.List.OrderContents" xml:space="preserve"><value>Sipariş içeriği</value></data>
+  <data name="Orders.List.MoreItems" xml:space="preserve"><value>+{0} ürün</value></data>
+  <data name="Orders.List.NoItems" xml:space="preserve"><value>Ürün yok</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfiguredChainCode" xml:space="preserve"><value>Yemeksepeti mağaza durumu okunamadı: bağlantıda Yemeksepeti'nin verdiği zincir kodu kayıtlı değil. Bu kodu Wasla ekibi ekler; Wasla destek ekibine yazın.</value></data>
+  <data name="PlatformManagement.Branch.HintNotChangeable" xml:space="preserve"><value>Platform bu durumu şu an Wasla'dan değiştirmenize izin vermiyor. Platformun kendi panelini kullanın ya da platformun destek ekibine yazın.</value></data>
+  <data name="PlatformManagement.Branch.HintCloseNeedsRead" xml:space="preserve"><value>Kapatma nedenleri ve süreleri platformdan okununca kapatabilirsiniz: Durumu yenile'ye basın.</value></data>
+  <data name="PlatformManagement.Branch.HintCloseNotOffered" xml:space="preserve"><value>Platform bu mağaza için Wasla'dan kapatma seçeneği sunmuyor.</value></data>
+  <data name="PlatformManagement.Branch.CloseReasonLabel" xml:space="preserve"><value>Kapatma nedeni</value></data>
+  <data name="PlatformManagement.Branch.CloseDurationLabel" xml:space="preserve"><value>Ne kadar süre</value></data>
+  <data name="PlatformManagement.Branch.ClosedReason" xml:space="preserve"><value>Neden: {0}</value></data>
+  <data name="PlatformManagement.Branch.ClosedUntil" xml:space="preserve"><value>Yeniden açılış:</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmDetails" xml:space="preserve"><value>Neden: {0}. Süre: {1}.</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.BusyKitchen" xml:space="preserve"><value>Mutfak çok yoğun</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.NoCouriers" xml:space="preserve"><value>Kurye yok</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.MenuUpdate" xml:space="preserve"><value>Menü güncelleniyor</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.TechnicalProblem" xml:space="preserve"><value>Teknik sorun</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Closed" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Other" xml:space="preserve"><value>Diğer</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Unreachable" xml:space="preserve"><value>Ulaşılamıyor</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.TooManyRejectedOrders" xml:space="preserve"><value>Çok fazla reddedilen sipariş</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.SpecialDay" xml:space="preserve"><value>Tatil veya özel gün</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Unrecognized" xml:space="preserve"><value>Platformun bildirdiği başka bir neden</value></data>
+  <data name="PlatformManagement.Branch.Closing.UntilReopened" xml:space="preserve"><value>Siz yeniden açana kadar</value></data>
+  <data name="PlatformManagement.Branch.Closing.ForToday" xml:space="preserve"><value>Gün sonuna kadar</value></data>
+  <data name="PlatformManagement.Branch.Closing.ForMinutes" xml:space="preserve"><value>{0} dakika</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>Yemeksepeti, işletmenizin Yemeksepeti bağlantısı veya koduyla bağlanır; API anahtarı gerekmez.</value></data>
+  <data name="PlatformConnections.Status.AwaitingApproval" xml:space="preserve"><value>Onay bekliyor</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstOrder" xml:space="preserve"><value>Sipariş bekleniyor</value></data>
+  <data name="PlatformConnections.Time.LastOrder" xml:space="preserve"><value>Son sipariş</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectTitle" xml:space="preserve"><value>Yemeksepeti bağla</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectIntro" xml:space="preserve"><value>İşletmenizi bize gösterin; bağlantıyı Wasla ekibi kurar.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectTitle" xml:space="preserve"><value>Yemeksepeti bağlantısını düzelt</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectIntro" xml:space="preserve"><value>İşletmenizin Yemeksepeti bağlantısını veya kodunu kontrol edip yeniden gönderin.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantGroup" xml:space="preserve"><value>İşletmeniz</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceLabel" xml:space="preserve"><value>İşletmenizin Yemeksepeti bağlantısı veya kodu</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceHelp" xml:space="preserve"><value>İşletmenizin Yemeksepeti sayfasını açıp adresini yapıştırın. Yalnızca kodu da yazabilirsiniz (örnek: ab12).</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Submit" xml:space="preserve"><value>Bağlan</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Resubmit" xml:space="preserve"><value>Yeniden gönder</value></data>
+  <data name="PlatformConnections.Yemeksepeti.WhatNext" xml:space="preserve"><value>Sonra ne olur?</value></data>
+  <data name="PlatformConnections.Yemeksepeti.PageTitle" xml:space="preserve"><value>Yemeksepeti bağlantısı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.SetupGroup" xml:space="preserve"><value>Kurulum durumu</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestGroup" xml:space="preserve"><value>Talep</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectionGroup" xml:space="preserve"><value>Bağlantı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantRow" xml:space="preserve"><value>Yemeksepeti bağlantısı veya kodu</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestedAtRow" xml:space="preserve"><value>Talep zamanı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.NoOrderYet" xml:space="preserve"><value>Henüz sipariş yok</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Change" xml:space="preserve"><value>Değiştir</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Fix" xml:space="preserve"><value>Bağlantıyı düzelt</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.WaslaTeam" xml:space="preserve"><value>Wasla ekibi</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Wasla" xml:space="preserve"><value>Wasla</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Title" xml:space="preserve"><value>Talep alındı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Body" xml:space="preserve"><value>İşletme bilginiz bize ulaştı.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Open" xml:space="preserve"><value>Yemeksepeti tanımlıyor</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Done" xml:space="preserve"><value>Yemeksepeti tanımladı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Open" xml:space="preserve"><value>Wasla, işletmenizi Yemeksepeti ile eşliyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Done" xml:space="preserve"><value>Wasla, işletmenizi Yemeksepeti ile eşledi.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Open" xml:space="preserve"><value>İlk sipariş bekleniyor</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>İlk sipariş alındı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Open" xml:space="preserve"><value>İlk Yemeksepeti siparişiniz Wasla'ya ulaşınca bağlantı tamamlanır.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>İlk Yemeksepeti siparişiniz Wasla'ya ulaştı.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Title" xml:space="preserve"><value>Bağlı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Body" xml:space="preserve"><value>Yemeksepeti siparişleri Wasla'ya gelir.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Pending" xml:space="preserve"><value>Sırada</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Current" xml:space="preserve"><value>Sürüyor</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Done" xml:space="preserve"><value>Tamamlandı</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Problem" xml:space="preserve"><value>Sorun var</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti bu bağlantıyla bir işletme bulamadı.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Yemeksepeti bağlantısını kontrol edip yeniden gönderin.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>İlk siparişiniz Wasla'ya ulaşamadı.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>Wasla ekibi eşlemeyi Yemeksepeti ile düzeltiyor; sizden bir işlem beklenmiyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingApproval" xml:space="preserve"><value>Kurulum sürüyor. Sizden bir işlem beklenmiyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>Yemeksepeti işletmenizi tanımladı. İlk siparişiniz gelince bağlantı tamamlanır.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Connected" xml:space="preserve"><value>Yemeksepeti siparişleri Wasla'ya geliyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Problem" xml:space="preserve"><value>Kurulum durdu. Bu platformdan henüz sipariş alınmıyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>Bağlantı durduruldu; Wasla bu platformdan yeni sipariş almıyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Legacy" xml:space="preserve"><value>Bu bağlantı eski yöntemle kuruldu. Wasla ekibi onu yeni kuruluma taşıyacak; sizden bir işlem beklenmiyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Sentence.Paused" xml:space="preserve"><value>Wasla bu platformdan sipariş almıyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>Talebiniz alındı. Wasla, işletmenizi Yemeksepeti ile eşliyor.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Corrected" xml:space="preserve"><value>Bağlantınız güncellendi. Wasla ekibi bilgileri Yemeksepeti'ne yeniden gönderecek.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.Required" xml:space="preserve"><value>İşletmenizin Yemeksepeti bağlantısını veya kodunu girin.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.TooLong" xml:space="preserve"><value>Bu bağlantı çok uzun. İşletmenizin Yemeksepeti sayfasının adresini yapıştırın.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotRecognised" xml:space="preserve"><value>Bu bir Yemeksepeti işletme bağlantısı veya kodu değil. Örnek: yemeksepeti.com/restaurant/ab12/... ya da ab12.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotCorrectable" xml:space="preserve"><value>Yemeksepeti işletmenizi tanımladığı için bağlantı buradan değiştirilemez.</value></data>
+  <data name="Help.PlatformManage.AwaitingApproval" xml:space="preserve"><value>{0}: Yemeksepeti bağlantınız alındı; Wasla, işletmenizi Yemeksepeti ile eşliyor.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstOrder" xml:space="preserve"><value>{0}: Yemeksepeti işletmenizi tanımladı; ilk siparişiniz gelince bağlantı tamamlanır.</value></data>
+  <data name="Admin.Yemeksepeti.Title" xml:space="preserve"><value>Yemeksepeti kurulumları</value></data>
+  <data name="Admin.Yemeksepeti.Intro" xml:space="preserve"><value>İşletmeleri Yemeksepeti'ye bağlayın: bilgileri Yemeksepeti'ye gönderin, eşlendiğinde işaretleyin. Sunucu ayarı veya yeniden başlatma gerekmez.</value></data>
+  <data name="Admin.Yemeksepeti.SetupsTitle" xml:space="preserve"><value>Kurulumlar</value></data>
+  <data name="Admin.Yemeksepeti.NoSetups" xml:space="preserve"><value>Henüz Yemeksepeti kurulum talebi yok.</value></data>
+  <data name="Admin.Yemeksepeti.Restaurant" xml:space="preserve"><value>İşletme</value></data>
+  <data name="Admin.Yemeksepeti.RemoteId" xml:space="preserve"><value>Remote ID</value></data>
+  <data name="Admin.Yemeksepeti.VendorCode" xml:space="preserve"><value>Yemeksepeti kodu</value></data>
+  <data name="Admin.Yemeksepeti.Status" xml:space="preserve"><value>Durum</value></data>
+  <data name="Admin.Yemeksepeti.RequestedAt" xml:space="preserve"><value>Talep zamanı</value></data>
+  <data name="Admin.Yemeksepeti.Open" xml:space="preserve"><value>Aç</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedTitle" xml:space="preserve"><value>Tanınmayan Remote ID ile gelen siparişler</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedIntro" xml:space="preserve"><value>Hiçbir işletmeye ait olmadığı için alınmayan siparişler. Yalnızca kimlikleri tutulur; müşteri bilgisi tutulmaz.</value></data>
+  <data name="Admin.Yemeksepeti.NoUnrouted" xml:space="preserve"><value>Tanınmayan Remote ID ile gelen sipariş yok.</value></data>
+  <data name="Admin.Yemeksepeti.OrderCode" xml:space="preserve"><value>Sipariş kodu</value></data>
+  <data name="Admin.Yemeksepeti.PossibleRestaurant" xml:space="preserve"><value>Kodu eşleşen işletme</value></data>
+  <data name="Admin.Yemeksepeti.LastReceived" xml:space="preserve"><value>Son geliş</value></data>
+  <data name="Admin.Yemeksepeti.Attempts" xml:space="preserve"><value>Deneme</value></data>
+  <data name="Admin.Yemeksepeti.Test" xml:space="preserve"><value>Test</value></data>
+  <data name="Admin.Yemeksepeti.DetailTitle" xml:space="preserve"><value>Yemeksepeti kurulumu · {0}</value></data>
+  <data name="Admin.Yemeksepeti.Retired" xml:space="preserve"><value>Kaldırıldı</value></data>
+  <data name="Admin.Yemeksepeti.OperatorsOnly" xml:space="preserve"><value>Yalnızca Wasla operatörleri görür.</value></data>
+  <data name="Admin.Yemeksepeti.DetailsToSend" xml:space="preserve"><value>Yemeksepeti'ye gönderilecek bilgiler</value></data>
+  <data name="Admin.Yemeksepeti.SentDetails" xml:space="preserve"><value>Yemeksepeti'ye gönderilen bilgiler</value></data>
+  <data name="Admin.Yemeksepeti.GeneratedByWasla" xml:space="preserve"><value>Wasla oluşturdu</value></data>
+  <data name="Admin.Yemeksepeti.Country" xml:space="preserve"><value>Ülke</value></data>
+  <data name="Admin.Yemeksepeti.CountryTurkey" xml:space="preserve"><value>Türkiye</value></data>
+  <data name="Admin.Yemeksepeti.Flow" xml:space="preserve"><value>Akış</value></data>
+  <data name="Admin.Yemeksepeti.RestaurantLink" xml:space="preserve"><value>İşletmenin verdiği bağlantı</value></data>
+  <data name="Admin.Yemeksepeti.StepsTitle" xml:space="preserve"><value>Kurulum</value></data>
+  <data name="Admin.Yemeksepeti.Tag.Operator" xml:space="preserve"><value>Operatör</value></data>
+  <data name="Admin.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Tag.OperatorWatches" xml:space="preserve"><value>Operatör izler</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Title.Open" xml:space="preserve"><value>Bilgileri Yemeksepeti'ye gönderin</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Title.Done" xml:space="preserve"><value>Bilgiler Yemeksepeti'ye gönderildi</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Open" xml:space="preserve"><value>İşletmenin Yemeksepeti kodunu, ülkeyi, Remote ID'yi ve akışı Yemeksepeti'ye gönderip gönderildi olarak işaretleyin.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Done" xml:space="preserve"><value>Operatör işaretledi.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Title" xml:space="preserve"><value>Yemeksepeti işletmeyi eşledi</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Body.Open" xml:space="preserve"><value>Yemeksepeti'den onay gelince eşlendi olarak işaretleyin.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Body.Done" xml:space="preserve"><value>Operatör işaretledi.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Pending" xml:space="preserve"><value>İlk sipariş</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Pending" xml:space="preserve"><value>Eşleme tamamlanınca ilk sipariş beklenir.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Awaiting" xml:space="preserve"><value>İlk sipariş bekleniyor</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Awaiting" xml:space="preserve"><value>Henüz sipariş gelmedi. İlk siparişi izleyin; eşleme hatası ancak o zaman görünür.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>İlk sipariş geldi</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>Bağlantı kendiliğinden tamamlandı.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Problem" xml:space="preserve"><value>İlk siparişte sorun</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti bu bağlantıyla bir işletme bulamadı.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>İşletme bağlantısını düzeltince bilgileri yeniden gönderin.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>Sipariş tanınmayan bir Remote ID ile geldi ve alınamadı.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>Eşlemeyi Yemeksepeti ile düzeltip bilgileri yeniden gönderin.</value></data>
+  <data name="Admin.Yemeksepeti.Status.Requested" xml:space="preserve"><value>Gönderilecek</value></data>
+  <data name="Admin.Yemeksepeti.Status.SentToProvider" xml:space="preserve"><value>Onay bekliyor</value></data>
+  <data name="Admin.Yemeksepeti.Status.AwaitingFirstOrder" xml:space="preserve"><value>Sipariş bekleniyor</value></data>
+  <data name="Admin.Yemeksepeti.Status.Connected" xml:space="preserve"><value>Hazır</value></data>
+  <data name="Admin.Yemeksepeti.Status.Problem" xml:space="preserve"><value>Hata</value></data>
+  <data name="Admin.Yemeksepeti.MarkSent" xml:space="preserve"><value>Gönderildi olarak işaretle</value></data>
+  <data name="Admin.Yemeksepeti.Resend" xml:space="preserve"><value>Bilgileri yeniden gönder</value></data>
+  <data name="Admin.Yemeksepeti.MarkMapped" xml:space="preserve"><value>Eşlendi olarak işaretle</value></data>
+  <data name="Admin.Yemeksepeti.ReportProblem" xml:space="preserve"><value>Sorun bildir</value></data>
+  <data name="Admin.Yemeksepeti.Done.Sent" xml:space="preserve"><value>Bilgilerin Yemeksepeti'ye gönderildiği kaydedildi.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Mapped" xml:space="preserve"><value>İşletme eşlendi olarak işaretlendi; ilk sipariş bekleniyor.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Problem" xml:space="preserve"><value>Sorun kaydedildi; işletme de kendi sayfasında görür.</value></data>
+  <data name="Admin.Yemeksepeti.NotAllowed" xml:space="preserve"><value>Kurulum bu sırada değişti; sayfadaki güncel duruma bakın.</value></data>
+  <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Gel Al</value></data>
+  <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>Müşteri siparişi işletmeden teslim alır</value></data>
+  <data name="Orders.MarkPickedUp" xml:space="preserve"><value>Müşteriye teslim edildi</value></data>
+  <data name="Orders.MarkPickedUpConfirmTitle" xml:space="preserve"><value>Sipariş müşteriye teslim edildi mi?</value></data>
+  <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>Sipariş tamamlanır ve platforma müşterinin siparişi teslim aldığı bildirilir.</value></data>
+  <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Teslim edildi</value></data>
+  <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Teslim ediliyor…</value></data>
+  <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>Bu adım platforma gönderildi ancak sonucu doğrulanamadı. Wasla adımı tekrar göndermeyecek; siparişi platformun panelinden kontrol edin.</value></data>
+  <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Teslim alma kodu</value></data>
+  <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Teslim alma zamanı</value></data>
+  <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Teslim alma</value></data>
+  <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Onay bekleniyor</value></data>
+  <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Kuryeye teslim</value></data>
+  <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Müşteriye teslim</value></data>
+  <data name="Orders.Details.Step.Now" xml:space="preserve"><value>Şu an</value></data>
+  <data name="Orders.Details.Step.PlatformReports" xml:space="preserve"><value>Platform bildirir</value></data>
+  <data name="Orders.Details.Step.PlatformReported" xml:space="preserve"><value>Platform bildirdi</value></data>
+  <data name="Orders.Details.Step.YouMark" xml:space="preserve"><value>Siz işaretlersiniz</value></data>
+  <data name="Orders.Details.Step.WaitingForCustomer" xml:space="preserve"><value>Müşteri bekleniyor</value></data>
+  <data name="Orders.Details.Step.StateDone" xml:space="preserve"><value>Tamamlandı</value></data>
+  <data name="Orders.Details.Step.StateUpcoming" xml:space="preserve"><value>Sırada</value></data>
+  <data name="Orders.Details.StepsTitle" xml:space="preserve"><value>Sipariş durumu</value></data>
+  <data name="Orders.Details.CustomerAndDelivery" xml:space="preserve"><value>Müşteri ve teslimat</value></data>
+  <data name="Orders.Details.OpenReceiptHistory" xml:space="preserve"><value>Fiş geçmişini aç</value></data>
+  <data name="Orders.Details.OpenHistory" xml:space="preserve"><value>Geçmişi aç</value></data>
+  <data name="Orders.Details.ReceiptNone" xml:space="preserve"><value>Henüz fiş yazdırılmadı</value></data>
+  <data name="Orders.Details.HistoryTitle" xml:space="preserve"><value>Geçmiş</value></data>
+  <data name="Orders.Details.HistorySubtitle" xml:space="preserve"><value>{0} · en yeni üstte</value></data>
+  <data name="Orders.Details.HistoryFilterLabel" xml:space="preserve"><value>Geçmişi süz</value></data>
+  <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>Tümü</value></data>
+  <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>Sipariş</value></data>
+  <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>Fiş</value></data>
+  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>{0} kayıt</value></data>
+  <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>Fiş satırları Print Bridge'in bildirdiği durumu gösterir. Yazıcıya gönderilmesi, kâğıdın çıktığını garanti etmez.</value></data>
+  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>{0} önce</value></data>
+  <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>İptal {0}</value></data>
+  <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Teslim {0}</value></data>
+  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>Sipariş iptal edildi · {0}</value></data>
+  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Sipariş iptal edildi</value></data>
+  <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>İşlem yok · sipariş iptal edildi</value></data>
+  <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>İşlem yok · sipariş teslim edildi</value></data>
+  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>İşletmenin işlemi yok · kurye adımlarını platform bildirir</value></data>
+  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>İşletmenin işlemi yok · teslimi platform bildirir</value></data>
+  <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve"><value>Basılmadı (sipariş iptal)</value></data>
+  <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>Sipariş bilgisi yenilenemedi. Sayfayı yenileyin.</value></data>
+  <data name="PlatformConnections.StoreLocked" xml:space="preserve"><value>Bağlantı ilk kez çalıştıktan sonra mağaza kodu ve cari numarası değiştirilemez. Başka bir mağaza için Wasla ekibine talep gönderin.</value></data>
+  <data name="PlatformConnections.StoreLockedHelp" xml:space="preserve"><value>Mağaza ilk bağlantıdan sonra kilitlenir. Değiştirmek için aşağıdan Wasla ekibine talep gönderin.</value></data>
+  <data name="PlatformConnections.StoreChange.Group" xml:space="preserve"><value>Mağaza değişikliği</value></data>
+  <data name="PlatformConnections.StoreChange.Description" xml:space="preserve"><value>Bağlı mağaza ilk bağlantıdan sonra kilitlenir. Başka bir mağazaya geçmek için Wasla ekibine talep gönderin.</value></data>
+  <data name="PlatformConnections.StoreChange.RequestTitle" xml:space="preserve"><value>Mağaza değişikliği talep et</value></data>
+  <data name="PlatformConnections.StoreChange.RequestBody" xml:space="preserve"><value>Yeni mağazayı ve kısa bir neden yazın. Wasla ekibi inceler; uygular ya da bir notla yanıtlar.</value></data>
+  <data name="PlatformConnections.StoreChange.RequestAction" xml:space="preserve"><value>Talep et</value></data>
+  <data name="PlatformConnections.StoreChange.OpenTitle" xml:space="preserve"><value>Talebiniz Wasla ekibinde</value></data>
+  <data name="PlatformConnections.StoreChange.RequestedStore" xml:space="preserve"><value>İstenen mağaza</value></data>
+  <data name="PlatformConnections.StoreChange.SentAt" xml:space="preserve"><value>Gönderildi</value></data>
+  <data name="PlatformConnections.StoreChange.Withdraw" xml:space="preserve"><value>Talebi geri çek</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Applied" xml:space="preserve"><value>Son talebiniz uygulandı.</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Declined" xml:space="preserve"><value>Son talebiniz reddedildi. Wasla ekibinin notu: {0}</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Withdrawn" xml:space="preserve"><value>Son talebinizi geri çektiniz.</value></data>
+  <data name="PlatformConnections.StoreChange.FormTitle" xml:space="preserve"><value>Mağaza değişikliği talebi</value></data>
+  <data name="PlatformConnections.StoreChange.FormIntro" xml:space="preserve"><value>Wasla ekibi talebinizi inceler. Uygulanana kadar bağlantı şimdiki mağazayla çalışmaya devam eder.</value></data>
+  <data name="PlatformConnections.StoreChange.CurrentStore" xml:space="preserve"><value>Şimdiki mağaza</value></data>
+  <data name="PlatformConnections.StoreChange.NewStoreGroup" xml:space="preserve"><value>İstenen mağaza</value></data>
+  <data name="PlatformConnections.StoreChange.NewStoreId" xml:space="preserve"><value>Yeni mağaza kodu</value></data>
+  <data name="PlatformConnections.StoreChange.NewSupplierId" xml:space="preserve"><value>Yeni cari numarası</value></data>
+  <data name="PlatformConnections.StoreChange.SupplierHelp" xml:space="preserve"><value>Değişmeyecekse boş bırakın.</value></data>
+  <data name="PlatformConnections.StoreChange.NewReference" xml:space="preserve"><value>Yeni Yemeksepeti işletme bağlantısı veya kodu</value></data>
+  <data name="PlatformConnections.StoreChange.Reason" xml:space="preserve"><value>Neden</value></data>
+  <data name="PlatformConnections.StoreChange.ReasonHelp" xml:space="preserve"><value>Kısaca yazın, örneğin: şubemiz taşındı.</value></data>
+  <data name="PlatformConnections.StoreChange.Submit" xml:space="preserve"><value>Talebi gönder</value></data>
+  <data name="PlatformConnections.StoreChange.Sent" xml:space="preserve"><value>Talebiniz Wasla ekibine gönderildi.</value></data>
+  <data name="PlatformConnections.StoreChange.Withdrawn" xml:space="preserve"><value>Talebiniz geri çekildi.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.NotOpen" xml:space="preserve"><value>Bu bağlantının açık talebi yok. Wasla ekibi bu arada yanıtlamış olabilir.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.AlreadyOpen" xml:space="preserve"><value>Bu bağlantının zaten açık bir talebi var.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.SameStore" xml:space="preserve"><value>Bu mağaza zaten bağlı. Farklı bir mağaza yazın.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.NotLocked" xml:space="preserve"><value>Bu bağlantının mağazası henüz kilitli değil; bağlantı sayfasında kendiniz değiştirebilirsiniz.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.ReasonRequired" xml:space="preserve"><value>Kısa bir neden yazın.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.ReasonTooLong" xml:space="preserve"><value>Neden en fazla 500 karakter olabilir.</value></data>
+  <data name="Admin.StoreChanges.Title" xml:space="preserve"><value>Mağaza değişiklikleri</value></data>
+  <data name="Admin.StoreChanges.Intro" xml:space="preserve"><value>İşletmelerin bağlantı mağazası değişikliği talepleri; açık olanlar en üstte. Uygulamadan önce yeni mağazanın işletmeye ait olduğunu doğrulayın.</value></data>
+  <data name="Admin.StoreChanges.Empty" xml:space="preserve"><value>Henüz talep yok.</value></data>
+  <data name="Admin.StoreChanges.Restaurant" xml:space="preserve"><value>İşletme</value></data>
+  <data name="Admin.StoreChanges.Platform" xml:space="preserve"><value>Platform</value></data>
+  <data name="Admin.StoreChanges.RequestedStore" xml:space="preserve"><value>İstenen mağaza</value></data>
+  <data name="Admin.StoreChanges.CurrentStore" xml:space="preserve"><value>Şimdiki mağaza</value></data>
+  <data name="Admin.StoreChanges.Status" xml:space="preserve"><value>Durum</value></data>
+  <data name="Admin.StoreChanges.RequestedAt" xml:space="preserve"><value>Gönderildi</value></data>
+  <data name="Admin.StoreChanges.DecidedAt" xml:space="preserve"><value>Karar</value></data>
+  <data name="Admin.StoreChanges.WithdrawnAt" xml:space="preserve"><value>Geri çekildi</value></data>
+  <data name="Admin.StoreChanges.Open" xml:space="preserve"><value>Aç</value></data>
+  <data name="Admin.StoreChanges.DetailTitle" xml:space="preserve"><value>{0}: mağaza değişikliği</value></data>
+  <data name="Admin.StoreChanges.RequestTitle" xml:space="preserve"><value>Talep</value></data>
+  <data name="Admin.StoreChanges.Reason" xml:space="preserve"><value>Neden</value></data>
+  <data name="Admin.StoreChanges.Note" xml:space="preserve"><value>İşletmeye not</value></data>
+  <data name="Admin.StoreChanges.SupplierKept" xml:space="preserve"><value>değişmez</value></data>
+  <data name="Admin.StoreChanges.ApplyTitle" xml:space="preserve"><value>Uygula</value></data>
+  <data name="Admin.StoreChanges.ApplyBody" xml:space="preserve"><value>Bağlantının mağaza kodu (ve istendiyse cari numarası) istenen mağazayla değişir. Bağlantının API bilgileri ve geçmişi kalır. Önceki siparişler kendi mağazasında kalır; Wasla onlar için platforma işlem göndermez, işletme onları platformun panelinden bitirir.</value></data>
+  <data name="Admin.StoreChanges.ApplyBodyYemeksepeti" xml:space="preserve"><value>Kurulum yeni bağlantı veya kod için yeni bir Remote ID ile yeniden başlar; eski Remote ID artık sipariş almaz. Sonra Yemeksepeti kurulumları sayfasında bilgileri Yemeksepeti'ye gönderip eşleşti olarak işaretleyin. Önceki siparişler kendi mağazasında kalır.</value></data>
+  <data name="Admin.StoreChanges.Apply" xml:space="preserve"><value>Değişikliği uygula</value></data>
+  <data name="Admin.StoreChanges.DeclineTitle" xml:space="preserve"><value>Reddet</value></data>
+  <data name="Admin.StoreChanges.DeclineNote" xml:space="preserve"><value>İşletmeye not</value></data>
+  <data name="Admin.StoreChanges.DeclineNoteHelp" xml:space="preserve"><value>İşletme bu notu bağlantı sayfasında görür. En fazla 500 karakter.</value></data>
+  <data name="Admin.StoreChanges.Decline" xml:space="preserve"><value>Talebi reddet</value></data>
+  <data name="Admin.StoreChanges.OpenYemeksepetiSetups" xml:space="preserve"><value>Yemeksepeti kurulumlarını aç</value></data>
+  <data name="Admin.StoreChanges.Status.Open" xml:space="preserve"><value>Açık</value></data>
+  <data name="Admin.StoreChanges.Status.Applied" xml:space="preserve"><value>Uygulandı</value></data>
+  <data name="Admin.StoreChanges.Status.Declined" xml:space="preserve"><value>Reddedildi</value></data>
+  <data name="Admin.StoreChanges.Status.Withdrawn" xml:space="preserve"><value>Geri çekildi</value></data>
+  <data name="Admin.StoreChanges.Done.Applied" xml:space="preserve"><value>Değişiklik uygulandı.</value></data>
+  <data name="Admin.StoreChanges.Done.AppliedYemeksepeti" xml:space="preserve"><value>Değişiklik uygulandı. Yeni kurulumu Yemeksepeti kurulumları sayfasından tamamlayın.</value></data>
+  <data name="Admin.StoreChanges.Done.Declined" xml:space="preserve"><value>Talep reddedildi.</value></data>
+  <data name="Admin.StoreChanges.Error.NotOpen" xml:space="preserve"><value>Talep artık açık değil; bu arada yanıtlanmış ya da geri çekilmiş.</value></data>
+  <data name="Admin.StoreChanges.Error.ConnectionGone" xml:space="preserve"><value>İşletmenin bu bağlantısı artık yok (kaldırılmış ya da yeniden kurulmuş). Talebi reddedin.</value></data>
+  <data name="Admin.StoreChanges.Error.StoreMoved" xml:space="preserve"><value>Bağlantının mağazası talep gönderildikten sonra değişmiş. Talebi reddedin ya da işletmeyle görüşün.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Reddetmek için işletmeye bir not yazın.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>Not en fazla 500 karakter olabilir.</value></data>
 </root>

@@ -205,7 +205,7 @@
     <value>Живой экран</value>
   </data>
   <data name="Layout.PlatformConnections" xml:space="preserve">
-    <value>Соединения платформы</value>
+    <value>Подключения к платформам</value>
   </data>
   <data name="Layout.Branches" xml:space="preserve">
     <value>Сведения о филиале</value>
@@ -256,7 +256,7 @@
     <value>Wasla Панель администратора</value>
   </data>
   <data name="Layout.Restaurants" xml:space="preserve">
-    <value>Рестораны</value>
+    <value>Заведения</value>
   </data>
   <data name="Layout.PublicSite" xml:space="preserve">
     <value>Публичный сайт</value>
@@ -277,7 +277,7 @@
     <value>Закрыть меню</value>
   </data>
   <data name="Layout.TenantNavigation" xml:space="preserve">
-    <value>Меню ресторана</value>
+    <value>Меню заведения</value>
   </data>
   <data name="Brand.LogoAlt" xml:space="preserve">
     <value>Wasla</value>
@@ -316,7 +316,7 @@
     <value>Пожалуйста, проверьте свои данные.</value>
   </data>
   <data name="Auth.TenantContextMissing" xml:space="preserve">
-    <value>Контекст ресторана отсутствует. Откройте ссылку для входа в предоставленный вам домен ресторана.</value>
+    <value>Контекст заведения отсутствует. Откройте ссылку для входа в предоставленный вам домен заведения.</value>
   </data>
   <data name="Auth.Logout" xml:space="preserve">
     <value>Выйти</value>
@@ -681,9 +681,6 @@
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve">
     <value>Платформа не подключена</value>
   </data>
-  <data name="Orders.LiveDisplay.SyncStatus.SyncDisabled" xml:space="preserve">
-    <value>Синхронизация выключена</value>
-  </data>
   <data name="Orders.LiveDisplay.SyncStatus.Issue" xml:space="preserve">
     <value>Проблема с подключением</value>
   </data>
@@ -753,35 +750,20 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>Адрес</value>
   </data>
-  <data name="Orders.Details.Delivery" xml:space="preserve">
-    <value>Доставка</value>
+  <data name="Orders.Details.AddressDirections" xml:space="preserve">
+    <value>Указания к адресу</value>
   </data>
-  <data name="Orders.Details.Summary" xml:space="preserve">
-    <value>Краткое содержание</value>
+  <data name="Orders.Details.CallNumber" xml:space="preserve">
+    <value>Звонок</value>
+  </data>
+  <data name="Orders.Details.CallCode" xml:space="preserve">
+    <value>Код</value>
   </data>
   <data name="Orders.Details.Items" xml:space="preserve">
     <value>Предметы</value>
   </data>
-  <data name="Orders.Details.Product" xml:space="preserve">
-    <value>Продукт</value>
-  </data>
-  <data name="Orders.Details.Quantity" xml:space="preserve">
-    <value>Кол-во</value>
-  </data>
-  <data name="Orders.Details.Unit" xml:space="preserve">
-    <value>Единица</value>
-  </data>
   <data name="Orders.Details.Total" xml:space="preserve">
     <value>Общий</value>
-  </data>
-  <data name="Orders.Details.Platform" xml:space="preserve">
-    <value>Платформа</value>
-  </data>
-  <data name="Orders.Details.Code" xml:space="preserve">
-    <value>Код заказа</value>
-  </data>
-  <data name="Orders.Details.Status" xml:space="preserve">
-    <value>Статус</value>
   </data>
   <data name="Orders.Details.Received" xml:space="preserve">
     <value>Получен в Wasla</value>
@@ -792,9 +774,6 @@
   <data name="Orders.Details.PaymentMethod" xml:space="preserve">
     <value>Способ оплаты</value>
   </data>
-  <data name="Orders.Details.OrderMetadata" xml:space="preserve">
-    <value>Информация о заказе</value>
-  </data>
   <data name="Orders.Details.NoItemsFound" xml:space="preserve">
     <value>Для этого заказа товаров не найдено.</value>
   </data>
@@ -802,7 +781,7 @@
     <value>Вернуться к заказам</value>
   </data>
   <data name="Orders.Details.AcceptedAt" xml:space="preserve">
-    <value>Принял</value>
+    <value>Принят</value>
   </data>
   <data name="Orders.Details.DeliveryFee" xml:space="preserve">
     <value>Стоимость доставки</value>
@@ -907,7 +886,7 @@
     <value>Просмотр в реальном времени по умолчанию</value>
   </data>
   <data name="PlatformConnections.Title" xml:space="preserve">
-    <value>Соединения платформы</value>
+    <value>Подключения к платформам</value>
   </data>
   <data name="PlatformConnections.Create" xml:space="preserve">
     <value>Новое соединение</value>
@@ -936,14 +915,8 @@
   <data name="PlatformConnections.Back" xml:space="preserve">
     <value>Назад</value>
   </data>
-  <data name="PlatformConnections.Deactivate" xml:space="preserve">
-    <value>Деактивировать</value>
-  </data>
-  <data name="PlatformConnections.Activate" xml:space="preserve">
-    <value>Активировать</value>
-  </data>
   <data name="PlatformConnections.NoteRole" xml:space="preserve">
-    <value>Управляйте платформами заказов, подключёнными к этому ресторану.</value>
+    <value>Управляйте платформами заказов, подключёнными к этому заведению.</value>
   </data>
   <data name="Branches.Title" xml:space="preserve">
     <value>Филиалы</value>
@@ -1240,22 +1213,22 @@
     <value>Центральное управление</value>
   </data>
   <data name="Admin.Restaurants" xml:space="preserve">
-    <value>Рестораны</value>
+    <value>Заведения</value>
   </data>
   <data name="Admin.TotalRestaurants" xml:space="preserve">
-    <value>Всего ресторанов</value>
+    <value>Всего заведений</value>
   </data>
   <data name="Admin.ActiveRestaurants" xml:space="preserve">
-    <value>Активные рестораны</value>
+    <value>Активные заведения</value>
   </data>
   <data name="Admin.InactiveRestaurants" xml:space="preserve">
-    <value>Неактивные рестораны</value>
+    <value>Неактивные заведения</value>
   </data>
   <data name="Admin.RecentRestaurants" xml:space="preserve">
-    <value>Недавние рестораны</value>
+    <value>Недавние заведения</value>
   </data>
   <data name="Admin.ViewAllRestaurants" xml:space="preserve">
-    <value>Посмотреть все рестораны</value>
+    <value>Посмотреть все заведения</value>
   </data>
   <data name="Admin.GeneralInfo" xml:space="preserve">
     <value>Общая информация</value>
@@ -1264,7 +1237,7 @@
     <value>Информация о системе</value>
   </data>
   <data name="Admin.RestaurantDetails" xml:space="preserve">
-    <value>Подробности о ресторане</value>
+    <value>Подробности о заведении</value>
   </data>
   <data name="Admin.Name" xml:space="preserve">
     <value>Имя</value>
@@ -1309,7 +1282,7 @@
     <value>Неверный адрес электронной почты или пароль.</value>
   </data>
   <data name="Admin.BackToDashboard" xml:space="preserve">
-    <value>Вернуться к списку ресторанов</value>
+    <value>Вернуться к списку заведений</value>
   </data>
   <data name="Admin.PublicSite" xml:space="preserve">
     <value>Публичный сайт</value>
@@ -1318,13 +1291,13 @@
     <value>Wasla Панель администратора</value>
   </data>
   <data name="Admin.RestaurantNotFound" xml:space="preserve">
-    <value>Ресторан не найден.</value>
+    <value>Заведение не найдено.</value>
   </data>
   <data name="Admin.NoRestaurants" xml:space="preserve">
     <value>Данных пока нет</value>
   </data>
   <data name="Admin.NoRestaurantsHint" xml:space="preserve">
-    <value>Ни один ресторан пока не зарегистрирован.</value>
+    <value>Ни одно заведение пока не зарегистрировано.</value>
   </data>
   <data name="Admin.StatusActive" xml:space="preserve">
     <value>Активный</value>
@@ -1333,7 +1306,7 @@
     <value>Неактивный</value>
   </data>
   <data name="Admin.InactiveWarning" xml:space="preserve">
-    <value>Этот ресторан неактивен. Его панель не будет доступна до повторной активации.</value>
+    <value>Это заведение неактивно. Его панель не будет доступна до повторной активации.</value>
   </data>
   <data name="Admin.UpdatedAt" xml:space="preserve">
     <value>Последнее обновление</value>
@@ -1426,7 +1399,7 @@
     <value>Принятие не подтверждено</value>
   </data>
   <data name="Orders.AutoApproveUnconfirmed" xml:space="preserve">
-    <value>Результат автоматического принятия неизвестен. Wasla больше не отправляет платформе запросы по этому заказу. Проверьте статус заказа в панели самой платформы; Wasla получит его при следующей синхронизации.</value>
+    <value>Результат автоматического принятия неизвестен. Wasla больше не отправляет платформе запросы по этому заказу. Проверьте статус заказа в панели самой платформы или в её службе поддержки. Когда платформа сообщит Wasla новый статус заказа, он обновится и здесь.</value>
   </data>
   <data name="Orders.MarkReady" xml:space="preserve">
     <value>Отметить готовность</value>
@@ -1503,9 +1476,6 @@
   <data name="Orders.OrderSettingsUpdateFailed" xml:space="preserve">
     <value>Не удалось сохранить настройки заказа.</value>
   </data>
-  <data name="Orders.OrderSync" xml:space="preserve">
-    <value>Синхронизация заказов</value>
-  </data>
   <data name="Orders.OrderSyncActive" xml:space="preserve">
     <value>Активный</value>
   </data>
@@ -1517,24 +1487,6 @@
   </data>
   <data name="Orders.Passive" xml:space="preserve">
     <value>Пассивный</value>
-  </data>
-  <data name="Orders.OrderSyncEnabledMessage" xml:space="preserve">
-    <value>Синхронизация заказов включена.</value>
-  </data>
-  <data name="Orders.OrderSyncDisabledMessage" xml:space="preserve">
-    <value>Синхронизация заказов отключена.</value>
-  </data>
-  <data name="Orders.OrderSyncUpdateFailed" xml:space="preserve">
-    <value>Не удалось обновить настройки синхронизации заказов.</value>
-  </data>
-  <data name="Orders.OrderSyncToggleAriaLabel" xml:space="preserve">
-    <value>Переключить синхронизацию заказов</value>
-  </data>
-  <data name="Orders.AutomationStatus.SyncActive" xml:space="preserve">
-    <value>Синхронизация активна</value>
-  </data>
-  <data name="Orders.AutomationStatus.SyncDisabled" xml:space="preserve">
-    <value>Синхронизация отключена</value>
   </data>
   <data name="Orders.AutomationStatus.AutoApproveActive" xml:space="preserve">
     <value>Автоматическое одобрение активно</value>
@@ -1555,16 +1507,7 @@
     <value>Настройки заказа</value>
   </data>
   <data name="Settings.OrderSettings.Subtitle" xml:space="preserve">
-    <value>Управляйте синхронизацией заказов, автоматическим утверждением и уведомлениями.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.Title" xml:space="preserve">
-    <value>Синхронизация заказов</value>
-  </data>
-  <data name="Settings.OrderSynchronization.Description" xml:space="preserve">
-    <value>Контролируйте, должен ли Wasla получать и синхронизировать заказы с подключенных платформ.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.EnableOrderSync" xml:space="preserve">
-    <value>Включить синхронизацию заказов</value>
+    <value>Управляйте автоматическим утверждением и уведомлениями.</value>
   </data>
   <data name="Settings.AutoApproval.Title" xml:space="preserve">
     <value>Автоматическое одобрение</value>
@@ -1696,7 +1639,7 @@
     <value>Информация о заказе</value>
   </data>
   <data name="Settings.ReceiptContent.OrderInformationDescription" xml:space="preserve">
-    <value>Поля ресторана, платформы и времени заказа.</value>
+    <value>Поля заведения, платформы и времени заказа.</value>
   </data>
   <data name="Settings.ReceiptContent.CustomerDelivery" xml:space="preserve">
     <value>Клиент и доставка</value>
@@ -1726,7 +1669,7 @@
     <value>Это поле будет поддерживаться позже.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowRestaurantNameHint" xml:space="preserve">
-    <value>Показывает название ресторана вверху чека.</value>
+    <value>Показывает название заведения вверху чека.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowPlatformNameHint" xml:space="preserve">
     <value>Показывает, с какой платформы поступил заказ.</value>
@@ -1783,7 +1726,7 @@
     <value>общий итог</value>
   </data>
   <data name="Settings.ReceiptContent.ShowRestaurantName" xml:space="preserve">
-    <value>Название ресторана</value>
+    <value>Название заведения</value>
   </data>
   <data name="Settings.ReceiptContent.ShowPlatformName" xml:space="preserve">
     <value>Название платформы</value>
@@ -1837,7 +1780,7 @@
     <value>Заголовок квитанции</value>
   </data>
   <data name="Settings.ReceiptMessages.HeaderHint" xml:space="preserve">
-    <value>Необязательный пользовательский заголовок. Если поле пусто, используется настройка названия ресторана.</value>
+    <value>Необязательный пользовательский заголовок. Если поле пусто, используется настройка названия заведения.</value>
   </data>
   <data name="Settings.ReceiptMessages.Footer" xml:space="preserve">
     <value>Сообщение в нижнем колонтитуле</value>
@@ -1865,9 +1808,6 @@
   </data>
   <data name="Settings.ReceiptPreview.PreviewLabel" xml:space="preserve">
     <value>Предварительный просмотр</value>
-  </data>
-  <data name="Settings.ReceiptPreview.SamplePlatform" xml:space="preserve">
-    <value>Трендьол Йемек</value>
   </data>
   <data name="Settings.ReceiptPreview.SampleOrder" xml:space="preserve">
     <value>TY-45821</value>
@@ -1906,7 +1846,7 @@
     <value>Уведомления</value>
   </data>
   <data name="Settings.Notifications.Description" xml:space="preserve">
-    <value>Настройте способ оповещения веб-панели ресторана о новых заказах.</value>
+    <value>Настройте способ оповещения веб-панели заведения о новых заказах.</value>
   </data>
   <data name="Settings.Notifications.ManageNotificationSettings" xml:space="preserve">
     <value>Управление настройками уведомлений</value>
@@ -1933,10 +1873,10 @@
     <value>Управление настройками учетной записи и профиля.</value>
   </data>
   <data name="Settings.RestaurantLogo.Title" xml:space="preserve">
-    <value>Логотип ресторана</value>
+    <value>Логотип заведения</value>
   </data>
   <data name="Settings.RestaurantLogo.Description" xml:space="preserve">
-    <value>Логотип показывается рядом с названием ресторана в заголовке экрана «Живой экран». Без логотипа показывается стандартный значок магазина.</value>
+    <value>Логотип показывается рядом с названием заведения в заголовке экрана «Живой экран». Без логотипа показывается стандартный значок магазина.</value>
   </data>
   <data name="Settings.RestaurantLogo.Current" xml:space="preserve">
     <value>Текущий логотип</value>
@@ -1948,7 +1888,7 @@
     <value>Предпросмотр — ещё не сохранено</value>
   </data>
   <data name="Settings.RestaurantLogo.CurrentAlt" xml:space="preserve">
-    <value>Текущий логотип ресторана</value>
+    <value>Текущий логотип заведения</value>
   </data>
   <data name="Settings.RestaurantLogo.PreviewAlt" xml:space="preserve">
     <value>Предпросмотр выбранного логотипа</value>
@@ -2041,13 +1981,14 @@
     <value>Yemeksepeti</value>
   </data>
   <data name="Orders.PlatformTrendyolYemek" xml:space="preserve">
-    <value>TrendyolYemek</value>
+    <value>Trendyol Go by Uber Eats</value>
   </data>
   <data name="Orders.PlatformTrendyolGo" xml:space="preserve">
-    <value>Trendyol GO</value>
+    <value>Trendyol Go by Uber Eats</value>
   </data>
+  <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
-    <value>Restoran ID (идентификатор ресторана) в панели Trendyol GO. Для операций с меню заполните оба поля. Если поле «Идентификатор поставщика» оставить пустым, Wasla также использует это значение как идентификатор поставщика.</value>
+    <value>Restoran ID (идентификатор ресторана) в панели Trendyol Go by Uber Eats. Для операций с меню заполните оба поля. Если номер контрагента оставить пустым, Wasla также использует это значение как идентификатор поставщика.</value>
   </data>
   <data name="PlatformConnections.Actions" xml:space="preserve">
     <value>Действия</value>
@@ -2069,15 +2010,6 @@
   </data>
   <data name="PlatformConnections.Inactive" xml:space="preserve">
     <value>Неактивный</value>
-  </data>
-  <data name="PlatformConnections.Activated" xml:space="preserve">
-    <value>Соединение с платформой активировано.</value>
-  </data>
-  <data name="PlatformConnections.Deactivated" xml:space="preserve">
-    <value>Соединение с платформой деактивировано.</value>
-  </data>
-  <data name="PlatformConnections.ToggleFailed" xml:space="preserve">
-    <value>Статус подключения платформы не удалось изменить.</value>
   </data>
   <data name="PlatformConnections.ManagePermissionRequired" xml:space="preserve">
     <value>Для управления подключениями к платформе необходима роль владельца или менеджера.</value>
@@ -2101,10 +2033,7 @@
     <value>В целях безопасности введённые учётные данные API очищены, и ничего не сохранено. Введите их снова.</value>
   </data>
   <data name="PlatformConnections.SupplierId" xml:space="preserve">
-    <value>Идентификатор поставщика</value>
-  </data>
-  <data name="PlatformConnections.ExecutorEmail" xml:space="preserve">
-    <value>Электронная почта исполнителя</value>
+    <value>Номер контрагента</value>
   </data>
   <data name="PlatformConnections.SyncIntervalSeconds" xml:space="preserve">
     <value>Интервал синхронизации (сек)</value>
@@ -2119,25 +2048,16 @@
     <value>Максимальная длина ApiSecret — 500.</value>
   </data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
-    <value>Максимальная длина идентификатора поставщика — 64 символа.</value>
-  </data>
-  <data name="Validation.ExecutorEmailMaxLength" xml:space="preserve">
-    <value>Максимальная длина электронного письма исполнителя — 200.</value>
-  </data>
-  <data name="Validation.ExecutorEmailInvalid" xml:space="preserve">
-    <value>Введите действительный адрес электронной почты.</value>
+    <value>Номер контрагента может содержать не более 64 символов.</value>
   </data>
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
-    <value>Cari numarası (номер контрагента) в панели Trendyol GO. Используется для чтения списка филиалов.</value>
-  </data>
-  <data name="PlatformConnections.ExecutorEmailHelp" xml:space="preserve">
-    <value>Требуется для реальных запросов Trendyol GO API в качестве заголовка x-executor-user.</value>
+    <value>Номер контрагента (Cari numarası) в панели Trendyol Go by Uber Eats. Используется для чтения списка филиалов.</value>
   </data>
   <data name="PrintBridge.Title" xml:space="preserve">
     <value>Wasla Print Bridge</value>
   </data>
   <data name="PrintBridge.Intro" xml:space="preserve">
-    <value>Wasla Print Bridge — это локальное приложение для Windows на компьютере в ресторане. Он опрашивает Wasla API на предмет заданий на печать чеков и отправляет их на термопринтер USB.</value>
+    <value>Wasla Print Bridge — это локальное приложение для Windows на компьютере в заведении. Он опрашивает Wasla API на предмет заданий на печать чеков и отправляет их на термопринтер USB.</value>
   </data>
   <data name="PrintBridge.RequirementsTitle" xml:space="preserve">
     <value>Требования к установке</value>
@@ -2149,7 +2069,7 @@
     <value>USB-термопринтер чеков, установленный в Windows (например, Zilang 80 мм)</value>
   </data>
   <data name="PrintBridge.RequirementLocalApp" xml:space="preserve">
-    <value>Приложение Wasla Print Bridge Tray, работающее на ПК в ресторане</value>
+    <value>Приложение Wasla Print Bridge Tray, работающее на ПК в заведении</value>
   </data>
   <data name="PrintBridge.SetupTitle" xml:space="preserve">
     <value>Шаги настройки</value>
@@ -2185,10 +2105,10 @@
     <value>Не удалось создать токен Print Bridge.</value>
   </data>
   <data name="PrintBridge.ApiHint" xml:space="preserve">
-    <value>Print Bridge вызывает конечные точки Wasla API с заголовком X-PrintBridge-Token. Идентификатор ресторана не отправляется в запросах.</value>
+    <value>Print Bridge вызывает конечные точки Wasla API с заголовком X-PrintBridge-Token. Идентификатор заведения не отправляется в запросах.</value>
   </data>
   <data name="PrintBridge.Description" xml:space="preserve">
-    <value>Управляйте локальным приложением Print Bridge на компьютере в ресторане для автоматической печати чеков через USB.</value>
+    <value>Управляйте локальным приложением Print Bridge на компьютере в заведении для автоматической печати чеков через USB.</value>
   </data>
   <data name="PrintBridge.OverviewTitle" xml:space="preserve">
     <value>Обзор состояния</value>
@@ -2221,7 +2141,7 @@
     <value>Устройства и токен</value>
   </data>
   <data name="PrintBridge.DevicesHelp" xml:space="preserve">
-    <value>Создайте по одному устройству на каждый компьютер ресторана. Токен отображается только при создании или регенерации.</value>
+    <value>Создайте по одному устройству на каждый компьютер заведения. Токен отображается только при создании или регенерации.</value>
   </data>
   <data name="PrintBridge.CreateDevice" xml:space="preserve">
     <value>Создать устройство</value>
@@ -2629,7 +2549,7 @@
     <value>Настройка Wasla Print Bridge</value>
   </data>
   <data name="PrintBridge.DownloadDescription" xml:space="preserve">
-    <value>Wasla Print Bridge — это приложение Windows на вашем компьютере в ресторане для автоматической печати чеков через USB.</value>
+    <value>Wasla Print Bridge — это приложение Windows на вашем компьютере в заведении для автоматической печати чеков через USB.</value>
   </data>
   <data name="PrintBridge.DownloadRunsOnWindowsPc" xml:space="preserve">
     <value>Он работает в системном трее в фоновом режиме. Откройте окно по значку в трее. Браузер не обязательно должен оставаться открытым.</value>
@@ -2683,7 +2603,7 @@
     <value>Последние задания на печать чеков</value>
   </data>
   <data name="PrintBridge.PrintJobsDescription" xml:space="preserve">
-    <value>Недавние попытки распечатать чек для этого ресторана. Используйте повторную печать, чтобы поставить в очередь новое задание на печать.</value>
+    <value>Недавние попытки распечатать чек для этого заведения. Используйте повторную печать, чтобы поставить в очередь новое задание на печать.</value>
   </data>
   <data name="PrintBridge.NoPrintJobs" xml:space="preserve">
     <value>Заданий на печать чеков пока нет.</value>
@@ -2725,7 +2645,7 @@
     <value>Неуспешный</value>
   </data>
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
-    <value>Отменено</value>
+    <value>Не напечатано (заказ отменён)</value>
   </data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>Отправлено</value>
@@ -2800,7 +2720,7 @@
     <value>Токен устройства</value>
   </data>
   <data name="PrintBridge.ServerUrlUnavailable" xml:space="preserve">
-    <value>Сервер URL не удалось определить. Откройте эту страницу из домена своего ресторана или обратитесь к своему администратору.</value>
+    <value>Сервер URL не удалось определить. Откройте эту страницу из домена своего заведения или обратитесь к своему администратору.</value>
   </data>
   <data name="PrintBridge.TokenPendingHint" xml:space="preserve">
     <value>Добавьте устройство выше или заново создайте существующий токен устройства, чтобы просмотреть токен устройства здесь.</value>
@@ -2974,7 +2894,7 @@
     <value>Создайте свою учетную запись Wasla</value>
   </data>
   <data name="Signup.Subtitle" xml:space="preserve">
-    <value>Подключите свой ресторан к платформам онлайн-заказов и управляйте всем в одном месте.</value>
+    <value>Подключите своё заведение к платформам онлайн-заказов и управляйте всем в одном месте.</value>
   </data>
   <data name="Signup.StepPlan" xml:space="preserve">
     <value>План</value>
@@ -2983,7 +2903,7 @@
     <value>Пакет {0}</value>
   </data>
   <data name="Signup.StepBusiness" xml:space="preserve">
-    <value>Ресторан</value>
+    <value>Заведение</value>
   </data>
   <data name="Signup.StepOwner" xml:space="preserve">
     <value>Аккаунт владельца</value>
@@ -3004,10 +2924,10 @@
     <value>Интеграция платежей еще не активна. Поток платежей будет смоделирован на следующем экране.</value>
   </data>
   <data name="Signup.BillingNoteAwaitingPayment" xml:space="preserve">
-    <value>Оплата не принимается при онлайн-регистрации. После отправки регистрация ожидает оплаты, а панель ресторана готовится только после получения оплаты.</value>
+    <value>Оплата не принимается при онлайн-регистрации. После отправки регистрация ожидает оплаты, а панель заведения готовится только после получения оплаты.</value>
   </data>
   <data name="Signup.BusinessName" xml:space="preserve">
-    <value>Название компании/ресторана</value>
+    <value>Название заведения</value>
   </data>
   <data name="Signup.BusinessType" xml:space="preserve">
     <value>Тип бизнеса</value>
@@ -3049,10 +2969,10 @@
     <value>Деловая электронная почта</value>
   </data>
   <data name="Signup.BusinessEmailPlaceholder" xml:space="preserve">
-    <value>info@yourrestaurant.com</value>
+    <value>info@yourbusiness.com</value>
   </data>
   <data name="Signup.BusinessEmailHelp" xml:space="preserve">
-    <value>Если доступно, вы можете добавить общий контактный адрес электронной почты вашего ресторана.</value>
+    <value>Если доступно, вы можете добавить общий контактный адрес электронной почты вашего заведения.</value>
   </data>
   <data name="Signup.Phone" xml:space="preserve">
     <value>Телефон</value>
@@ -3097,7 +3017,7 @@
     <value>https://maps.app.goo.gl/...</value>
   </data>
   <data name="Signup.LocationUrlHelp" xml:space="preserve">
-    <value>Если доступно, вы можете добавить ссылку на местоположение вашего ресторана на Картах Google.</value>
+    <value>Если доступно, вы можете добавить ссылку на местоположение вашего заведения на Картах Google.</value>
   </data>
   <data name="Signup.NeighborhoodManualHint" xml:space="preserve">
     <value>Если его нет в списке, вы можете ввести название района вручную.</value>
@@ -3151,7 +3071,7 @@
     <value>Мы получили ваши данные. Завершите шаг оплаты, чтобы продолжить.</value>
   </data>
   <data name="Signup.PendingSubtitleAwaitingPayment" xml:space="preserve">
-    <value>Ваши данные сохранены. Чтобы подготовить панель ресторана, нужно завершить шаг оплаты.</value>
+    <value>Ваши данные сохранены. Чтобы подготовить панель заведения, нужно завершить шаг оплаты.</value>
   </data>
   <data name="Signup.PendingBackHome" xml:space="preserve">
     <value>Вернуться на главную страницу</value>
@@ -3172,7 +3092,7 @@
     <value>Ваша панель готова</value>
   </data>
   <data name="Signup.PanelReadyBody" xml:space="preserve">
-    <value>Панель вашего ресторана создана. Теперь вы можете войти в систему со своего выделенного адреса Wasla.</value>
+    <value>Панель вашего заведения создана. Теперь вы можете войти в систему со своего выделенного адреса Wasla.</value>
   </data>
   <data name="Signup.GoToPanel" xml:space="preserve">
     <value>Перейти на панель</value>
@@ -3181,7 +3101,7 @@
     <value>Платеж получен</value>
   </data>
   <data name="Signup.PaymentReceivedPreparingMessage" xml:space="preserve">
-    <value>Ваш платеж был получен. Готовится ваша ресторанная панель.</value>
+    <value>Ваш платеж был получен. Готовится панель вашего заведения.</value>
   </data>
   <data name="Signup.PendingLabelBusinessPhone" xml:space="preserve">
     <value>Рабочий телефон</value>
@@ -3223,7 +3143,7 @@
     <value>Сводка регистрации</value>
   </data>
   <data name="Checkout.ReviewSubtitle" xml:space="preserve">
-    <value>Просмотрите выбранный пакет и информацию о ресторане. В этой тестовой среде будет смоделирован результат платежа.</value>
+    <value>Просмотрите выбранный пакет и информацию о заведении. В этой тестовой среде будет смоделирован результат платежа.</value>
   </data>
   <data name="Checkout.ReviewSubtitleAwaitingPayment" xml:space="preserve">
     <value>Проверьте данные заведения и аккаунта. Выбранный тариф и его текущая цена указаны в сводке регистрации.</value>
@@ -3232,7 +3152,7 @@
     <value>Интеграция реальных платежей еще не активна. На этом экране моделируется результат платежа.</value>
   </data>
   <data name="Checkout.SectionRestaurantInfo" xml:space="preserve">
-    <value>Подробности о ресторане</value>
+    <value>Подробности о заведении</value>
   </data>
   <data name="Checkout.SectionAccountOwner" xml:space="preserve">
     <value>Владелец аккаунта</value>
@@ -3274,16 +3194,16 @@
     <value>Платеж был смоделирован как успешный.</value>
   </data>
   <data name="Checkout.SuccessNextPhase" xml:space="preserve">
-    <value>Панель вашего ресторана будет подготовлена ​​на следующем этапе.</value>
+    <value>Панель вашего заведения будет подготовлена ​​на следующем этапе.</value>
   </data>
   <data name="Checkout.PanelReadyMessage" xml:space="preserve">
-    <value>Ваш платеж завершен, и панель вашего ресторана создана.</value>
+    <value>Ваш платеж завершен, и панель вашего заведения создана.</value>
   </data>
   <data name="Checkout.GoToPanel" xml:space="preserve">
-    <value>Перейти на панель ресторана</value>
+    <value>Перейти на панель заведения</value>
   </data>
   <data name="Checkout.PaymentReceivedPreparingMessage" xml:space="preserve">
-    <value>Ваш платеж был получен. Готовится ваша ресторанная панель.</value>
+    <value>Ваш платеж был получен. Готовится панель вашего заведения.</value>
   </data>
   <data name="Checkout.FailedTitle" xml:space="preserve">
     <value>Платеж смоделирован как неудавшийся</value>
@@ -3292,13 +3212,13 @@
     <value>Платеж был смоделирован как неудавшийся.</value>
   </data>
   <data name="Checkout.FailedNoWorkspace" xml:space="preserve">
-    <value>Панель ресторана не создана. При желании вы можете попробовать выполнить платеж еще раз.</value>
+    <value>Панель заведения не создана. При желании вы можете попробовать выполнить платеж еще раз.</value>
   </data>
   <data name="Checkout.PaymentNotCompletedTitle" xml:space="preserve">
     <value>Оплата не завершена</value>
   </data>
   <data name="Checkout.PaymentNotCompletedMessage" xml:space="preserve">
-    <value>Оплата по этой регистрации не завершена, поэтому панель ресторана не создана.</value>
+    <value>Оплата по этой регистрации не завершена, поэтому панель заведения не создана.</value>
   </data>
   <data name="Checkout.CancelledTitle" xml:space="preserve">
     <value>Ваша регистрация отменена</value>
@@ -3325,7 +3245,7 @@
     <value>Данная регистрация отменена.</value>
   </data>
   <data name="Checkout.StatusProvisioned" xml:space="preserve">
-    <value>Панно ресторана для этой регистрации уже подготовлено.</value>
+    <value>Панель заведения для этой регистрации уже подготовлена.</value>
   </data>
   <data name="Checkout.StatusExpired" xml:space="preserve">
     <value>Срок действия этой регистрации истек. Пожалуйста, зарегистрируйтесь еще раз.</value>
@@ -3349,7 +3269,7 @@
     <value>Пожалуйста, свяжитесь с нами для получения плана Enterprise.</value>
   </data>
   <data name="Validation.BusinessNameRequired" xml:space="preserve">
-    <value>Укажите название компании.</value>
+    <value>Укажите название заведения.</value>
   </data>
   <data name="Validation.BusinessTypeRequired" xml:space="preserve">
     <value>Выберите хотя бы один тип бизнеса.</value>
@@ -3454,16 +3374,16 @@
     <value>Этот адрес Wasla еще не активен.</value>
   </data>
   <data name="TenantNotFound.Description" xml:space="preserve">
-    <value>По этому адресу не найдено ни одной активной панели ресторана. Если вы не завершили регистрацию, вы можете вернуться на страницу регистрации.</value>
+    <value>По этому адресу не найдено ни одной активной панели заведения. Если вы не завершили регистрацию, вы можете вернуться на страницу регистрации.</value>
   </data>
   <data name="TenantNotFound.InfoLine1" xml:space="preserve">
     <value>Этот адрес Wasla еще не активен.</value>
   </data>
   <data name="TenantNotFound.InfoLine2" xml:space="preserve">
-    <value>Для этого домена не найдено ни одной активной панели ресторана.</value>
+    <value>Для этого домена не найдено ни одной активной панели заведения.</value>
   </data>
   <data name="TenantNotFound.InfoLine3" xml:space="preserve">
-    <value>Панель вашего ресторана откроется после завершения оплаты и настройки аккаунта.</value>
+    <value>Панель вашего заведения откроется после завершения оплаты и настройки аккаунта.</value>
   </data>
   <data name="TenantNotFound.HostLabel" xml:space="preserve">
     <value>Адрес проверен: {0}</value>
@@ -3472,13 +3392,13 @@
     <value>Вернуться к регистрации</value>
   </data>
   <data name="TenantAddressRequired.PageTitle" xml:space="preserve">
-    <value>Требуется адрес панели ресторана</value>
+    <value>Требуется адрес панели заведения</value>
   </data>
   <data name="TenantAddressRequired.Title" xml:space="preserve">
-    <value>Требуется адрес панели ресторана</value>
+    <value>Требуется адрес панели заведения</value>
   </data>
   <data name="TenantAddressRequired.Description" xml:space="preserve">
-    <value>Чтобы войти в свою панель, используйте специальный адрес Wasla вашего ресторана.</value>
+    <value>Чтобы войти в свою панель, используйте специальный адрес Wasla вашего заведения.</value>
   </data>
   <data name="TenantAddressRequired.Example" xml:space="preserve">
     <value>Пример: {0}</value>
@@ -3488,7 +3408,7 @@
   </data>
   <data name="PrintBridge.Auto.SectionTitle" xml:space="preserve"><value>Настройка Wasla Print Bridge</value></data>
   <data name="PrintBridge.Auto.RecommendedBadge" xml:space="preserve"><value>Рекомендуется</value></data>
-  <data name="PrintBridge.Auto.Intro" xml:space="preserve"><value>Подключите Print Bridge к этому ресторану автоматически.</value></data>
+  <data name="PrintBridge.Auto.Intro" xml:space="preserve"><value>Подключите Print Bridge к этому заведению автоматически.</value></data>
   <data name="PrintBridge.Auto.OpenButton" xml:space="preserve"><value>Открыть и подключить Wasla Print Bridge</value></data>
   <data name="PrintBridge.Auto.ReconnectOpenButton" xml:space="preserve"><value>Повторно подключить Wasla Print Bridge</value></data>
   <data name="PrintBridge.Auto.Starting" xml:space="preserve"><value>Открытие Wasla Print Bridge…</value></data>
@@ -3497,7 +3417,7 @@
   <data name="PrintBridge.Auto.SavedUnverified" xml:space="preserve"><value>Настройки сохранены, но соединение пока не удалось проверить.</value></data>
   <data name="PrintBridge.Auto.Failed" xml:space="preserve"><value>Не удалось завершить настройку. Повторите попытку или используйте ручную настройку.</value></data>
   <data name="PrintBridge.Auto.InstallationAlreadyRegistered" xml:space="preserve"><value>Print Bridge на этом компьютере уже зарегистрирован как активное устройство. Используйте вариант "Повторно подключить существующее устройство" вместо настройки нового устройства или сначала удалите старую запись устройства.</value></data>
-  <data name="PrintBridge.Auto.InstallationRegisteredToAnotherTenant" xml:space="preserve"><value>Print Bridge на этом компьютере всё ещё подключён к другому ресторану. Чтобы перенести его сюда, откройте эту ссылку настройки на том компьютере, пока Print Bridge ещё подключён, и подтвердите изменение в Print Bridge. Если подключение к другому ресторану больше не работает, этот ресторан должен сначала удалить устройство на своей странице устройств Print Bridge.</value></data>
+  <data name="PrintBridge.Auto.InstallationRegisteredToAnotherTenant" xml:space="preserve"><value>Print Bridge на этом компьютере всё ещё подключён к другому заведению. Чтобы перенести его сюда, откройте эту ссылку настройки на том компьютере, пока Print Bridge ещё подключён, и подтвердите изменение в Print Bridge. Если подключение к другому заведению больше не работает, это заведение должно сначала удалить устройство на своей странице устройств Print Bridge.</value></data>
   <data name="PrintBridge.Auto.Expired" xml:space="preserve"><value>Срок действия ссылки настройки истёк. Создайте новую.</value></data>
   <data name="PrintBridge.Auto.SessionError" xml:space="preserve"><value>Не удалось начать настройку. Повторите попытку.</value></data>
   <data name="PrintBridge.Auto.TryAgain" xml:space="preserve"><value>Попробовать открыть снова</value></data>
@@ -3570,7 +3490,7 @@
   <data name="PrintBridge.Auto.ReconnectTokenWarning" xml:space="preserve"><value>Повторное подключение создает новый токен для выбранного устройства и делает предыдущий токен этого устройства недействительным.</value></data>
   <data name="PrintBridge.Auto.SelectReconnectDevice" xml:space="preserve"><value>Выберите устройство для повторного подключения, чтобы продолжить.</value></data>
   <data name="PrintBridge.Auto.DeviceSelectionRequired" xml:space="preserve"><value>Для повторного подключения существующего устройства необходимо выбрать устройство.</value></data>
-  <data name="PrintBridge.Auto.SelectedDeviceInvalid" xml:space="preserve"><value>Выбранное устройство не найдено для этого ресторана.</value></data>
+  <data name="PrintBridge.Auto.SelectedDeviceInvalid" xml:space="preserve"><value>Выбранное устройство не найдено для этого заведения.</value></data>
   <data name="PrintBridge.Auto.SetupModeRequired" xml:space="preserve"><value>Выберите допустимый режим настройки.</value></data>
   <data name="PrintBridge.SetupNewDeviceAction" xml:space="preserve"><value>Настроить новое устройство</value></data>
   <data name="PrintBridge.DeviceDetailsTitle" xml:space="preserve"><value>Сведения об устройстве</value></data>
@@ -3663,7 +3583,7 @@
   <data name="Auth.Login.TooManyAttempts" xml:space="preserve"><value>Слишком много попыток входа. Подождите несколько минут и повторите попытку.</value></data>
   <data name="Signup.TooManyAttempts" xml:space="preserve"><value>Слишком много попыток регистрации. Повторите попытку позже или завершите уже начатую регистрацию.</value></data>
   <data name="Signup.UnavailableTitle" xml:space="preserve"><value>Онлайн-регистрация пока недоступна</value></data>
-  <data name="Signup.UnavailableBody" xml:space="preserve"><value>Сейчас зарегистрироваться в Wasla на этой странице нельзя. Если вы хотите начать использовать Wasla в своём ресторане, свяжитесь с нами, и мы поможем вам начать работу.</value></data>
+  <data name="Signup.UnavailableBody" xml:space="preserve"><value>Сейчас зарегистрироваться в Wasla на этой странице нельзя. Если вы хотите начать использовать Wasla в своём заведении, свяжитесь с нами, и мы поможем вам начать работу.</value></data>
   <data name="Checkout.TooManyAttempts" xml:space="preserve"><value>Слишком много запросов для этой регистрации. Подождите несколько минут и повторите попытку.</value></data>
   <data name="Auth.ResetPassword.Title" xml:space="preserve"><value>Сброс пароля</value></data>
   <data name="Auth.ResetPassword.NewPassword" xml:space="preserve"><value>Новый пароль</value></data>
@@ -3679,7 +3599,7 @@
   <data name="Auth.Logout.TryAgain" xml:space="preserve"><value>Повторить</value></data>
   <data name="Navigation.UserSettings" xml:space="preserve"><value>Пользователи</value></data>
   <data name="TenantUsers.Title" xml:space="preserve"><value>Команда и права доступа</value></data>
-  <data name="TenantUsers.Subtitle" xml:space="preserve"><value>Управляйте ролями команды ресторана и статусом доступа.</value></data>
+  <data name="TenantUsers.Subtitle" xml:space="preserve"><value>Управляйте ролями команды заведения и статусом доступа.</value></data>
   <data name="TenantUsers.AddUser" xml:space="preserve"><value>Добавить пользователя</value></data>
   <data name="TenantUsers.CreationDeferred" xml:space="preserve"><value>Создание новых пользователей отключено до добавления безопасного приглашения/настройки пароля.</value></data>
   <data name="TenantUsers.Details" xml:space="preserve"><value>Подробнее</value></data>
@@ -3687,7 +3607,7 @@
   <data name="TenantUsers.Edit" xml:space="preserve"><value>Редактировать</value></data>
   <data name="TenantUsers.EditTitle" xml:space="preserve"><value>Редактировать пользователя</value></data>
   <data name="TenantUsers.CreateTitle" xml:space="preserve"><value>Создать пользователя</value></data>
-  <data name="TenantUsers.CreateSubtitle" xml:space="preserve"><value>Создайте нового пользователя для этого ресторана.</value></data>
+  <data name="TenantUsers.CreateSubtitle" xml:space="preserve"><value>Создайте нового пользователя для этого заведения.</value></data>
   <data name="TenantUsers.CreateUser" xml:space="preserve"><value>Создать пользователя</value></data>
   <data name="TenantUsers.BackToUsers" xml:space="preserve"><value>Назад к пользователям</value></data>
   <data name="TenantUsers.Name" xml:space="preserve"><value>Имя</value></data>
@@ -3732,7 +3652,7 @@
   <data name="TenantUsers.FilterPlaceholder" xml:space="preserve"><value>Имя или эл. почта</value></data>
   <data name="TenantUsers.AllRoles" xml:space="preserve"><value>Все роли</value></data>
   <data name="TenantUsers.EmptyTitle" xml:space="preserve"><value>Пока нет пользователей</value></data>
-  <data name="TenantUsers.EmptyDescription" xml:space="preserve"><value>Начните с добавления первого пользователя ресторана.</value></data>
+  <data name="TenantUsers.EmptyDescription" xml:space="preserve"><value>Начните с добавления первого пользователя заведения.</value></data>
   <data name="TenantUsers.NoResultsTitle" xml:space="preserve"><value>Нет подходящих пользователей</value></data>
   <data name="TenantUsers.NoResultsDescription" xml:space="preserve"><value>Измените поиск или фильтры и попробуйте снова.</value></data>
   <data name="TenantUsers.LastLoginNotRecorded" xml:space="preserve"><value>Не записано</value></data>
@@ -3820,11 +3740,11 @@
   <data name="Setup.StartSetup" xml:space="preserve"><value>Начать настройку</value></data>
   <data name="Setup.BrowsePanel" xml:space="preserve"><value>Открыть панель</value></data>
   <data name="Setup.ChecklistSummary" xml:space="preserve"><value>Показать шаги настройки</value></data>
-  <data name="Setup.Restaurant.Title" xml:space="preserve"><value>Проверьте данные ресторана</value></data>
+  <data name="Setup.Restaurant.Title" xml:space="preserve"><value>Проверьте данные заведения</value></data>
   <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>Не хватает названия, телефона или местоположения.</value></data>
   <data name="Setup.Restaurant.Action" xml:space="preserve"><value>Открыть данные</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>Подключите платформу заказов</value></data>
-  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Передавайте заказы Trendyol GO или Yemeksepeti в Wasla.</value></data>
+  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Передавайте заказы Trendyol Go by Uber Eats или Yemeksepeti в Wasla.</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Подключить платформу</value></data>
   <data name="Setup.Platform.ConnectedOne" xml:space="preserve"><value>{0} подключена</value></data>
   <data name="Setup.Platform.ConnectedMany" xml:space="preserve"><value>Подключено платформ: {0}</value></data>
@@ -3955,7 +3875,7 @@
   <data name="GuidedSetup.Panel.Continue" xml:space="preserve"><value>Продолжить</value></data>
   <data name="GuidedSetup.Panel.Next" xml:space="preserve"><value>Далее: {0}</value></data>
   <data name="GuidedSetup.Platform.Title" xml:space="preserve"><value>Подключите платформы заказов</value></data>
-  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>Wasla собирает заказы Trendyol GO и Yemeksepeti на одном экране. Реальные заказы начнут поступать только после того, как будет активно хотя бы одно подключение к платформе.</value></data>
+  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>Wasla собирает заказы Trendyol Go by Uber Eats и Yemeksepeti на одном экране. Реальные заказы начнут поступать только после того, как будет активно хотя бы одно подключение к платформе.</value></data>
   <data name="GuidedSetup.Platform.Where" xml:space="preserve"><value>Добавьте подключение кнопкой «{0}» и введите ID магазина и данные API, полученные на платформе. Существующие подключения можно изменить, включить или отключить в таблице ниже.</value></data>
   <data name="GuidedSetup.Platform.Check" xml:space="preserve"><value>Подключение работает, если время последней успешной синхронизации обновляется по мере поступления новых заказов.</value></data>
   <data name="GuidedSetup.Platform.Later" xml:space="preserve"><value>Если данные магазина и API ещё не готовы, этот шаг можно завершить позже.</value></data>
@@ -3987,19 +3907,25 @@
   <data name="Help.Group.Printing" xml:space="preserve"><value>Печать</value></data>
   <data name="Help.Group.Orders" xml:space="preserve"><value>Заказы и живой экран</value></data>
   <data name="Help.Group.Support" xml:space="preserve"><value>Устранение неполадок и поддержка</value></data>
-  <data name="Help.Trendyol.Title" xml:space="preserve"><value>Подключение Trendyol GO</value></data>
-  <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Прежде чем начать, получите ID магазина и данные API (ключ и секрет) в панели продавца Trendyol GO.</value></data>
-  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» и выберите платформу Trendyol GO.</value></data>
-  <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Введите Store Id, ключ API и секрет API. Если Supplier Id не указан, используется Store Id.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Укажите email исполнителя (Executor email), который Trendyol GO использует в запросах, оставьте подключение активным и сохраните.</value></data>
+  <data name="Help.Trendyol.Title" xml:space="preserve"><value>Подключение Trendyol Go by Uber Eats</value></data>
+  <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Прежде чем начать, получите ID магазина и данные API (ключ и секрет) в панели продавца Trendyol Go by Uber Eats.</value></data>
+  <data name="Help.Trendyol.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» в строке Trendyol Go by Uber Eats.</value></data>
+  <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Введите идентификатор магазина, ключ API и секрет API. Если номер контрагента не указан, используется идентификатор магазина.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Оставьте подключение активным и сохраните.</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Подключение Yemeksepeti</value></data>
-  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Прежде чем начать, получите данные партнёрской интеграции Yemeksepeti: ID сети, ID филиала, client ID и client secret.</value></data>
-  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» и выберите платформу Yemeksepeti.</value></data>
-  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Введите ID сети в поле Supplier Id, а ID филиала — в поле Store Id.</value></data>
-  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Введите client ID в поле ключа API, а client secret — в поле секрета API, затем сохраните.</value></data>
+  <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Чтобы подключить Yemeksepeti, достаточно ссылки или кода вашего заведения на Yemeksepeti. Ключ API, Remote ID и подтверждение на планшете не нужны — подключение настроит команда Wasla.</value></data>
+  <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» в строке Yemeksepeti.</value></data>
+  <data name="Help.Yemeksepeti.Step2" xml:space="preserve"><value>Введите адрес страницы вашего заведения на Yemeksepeti или его код и нажмите «{0}».</value></data>
+  <data name="Help.Yemeksepeti.Step3" xml:space="preserve"><value>Wasla сопоставит ваше заведение с Yemeksepeti. Когда первый заказ с Yemeksepeti поступит в Wasla, статус станет «{0}»; ход настройки виден на странице подключения Yemeksepeti.</value></data>
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Проверка подключений и управление ими</value></data>
-  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>В таблице подключений к платформам виден статус каждого подключения. Переключателем подключение включается и отключается, а при редактировании обновляются данные магазина и API. Для каждой платформы можно добавить только одно подключение.</value></data>
-  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Чтобы проверить подключение, посмотрите столбец «{0}»: время обновляется при синхронизации новых заказов. Если видите счётчик ошибок или предупреждение о временной паузе, проверьте данные API.</value></data>
+  <data name="Help.PlatformManage.Body" xml:space="preserve"><value>На странице подключений к платформам статус каждого подключения показывает значок. Для каждой платформы можно добавить только одно подключение.</value></data>
+  <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Время под значком — это последняя попытка для статуса «{0}» и последняя успешная синхронизация для статусов «{1}» и «{2}». Подключение работает, если после обновления страницы это время меняется на более позднее.</value></data>
+  <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: подключение включено, последняя синхронизация прошла успешно.</value></data>
+  <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: последние попытки не удались. Нажмите «{1}» и проверьте данные магазина и API.</value></data>
+  <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: подключение остановлено; Wasla не принимает новые заказы с этой платформы.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: подключение сохранено, первая синхронизация ещё не выполнялась. Время в этом статусе не показывается.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Откройте страницу изменения кнопкой «{0}», чтобы обновить данные магазина и API. Заказы с подключённой платформы всегда поступают в Wasla. Если вы не хотите принимать заказы, закройте магазин на платформе.</value></data>
+  <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>Кнопка «{0}» на той же странице удаляет подключение и его сохранённые данные после вашего подтверждения. Ранее полученные заказы остаются в Wasla.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>Установка и подключение Print Bridge</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge — приложение Windows, которое отправляет чеки на принтер. Установите его на компьютер, к которому подключён принтер.</value></data>
   <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>На компьютере с Windows, к которому подключён принтер чеков, откройте страницу настройки Print Bridge и скачайте программу установки Print Bridge.</value></data>
@@ -4039,7 +3965,7 @@
   <data name="Help.Prepare.Title" xml:space="preserve"><value>Приготовление</value></data>
   <data name="Help.Prepare.Body" xml:space="preserve"><value>Пока команда готовит подтверждённый заказ, он отображается со статусом «{0}». Отдельного шага для начала приготовления нет; когда заказ готов, нажмите «{1}».</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>Отметка о готовности заказа</value></data>
-  <data name="Help.Ready.Body" xml:space="preserve"><value>Когда заказ готов, нажмите «{0}». Это последнее действие ресторана по заказу; платформа получит уведомление.</value></data>
+  <data name="Help.Ready.Body" xml:space="preserve"><value>Когда заказ готов, нажмите «{0}». Это последнее действие заведения по заказу; платформа получит уведомление.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Передача заказа курьеру</value></data>
   <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Заказ забирает курьер платформы. Когда курьер забирает заказ, платформа сообщает об этом, и Wasla автоматически переводит заказ в статус «{0}». Ничего делать в Wasla не нужно.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Завершение доставки</value></data>
@@ -4052,9 +3978,9 @@
   <data name="Help.Troubleshooting.NoOrders" xml:space="preserve"><value>Заказы не поступают: проверьте на странице подключений, что подключение активно, и посмотрите время последней успешной синхронизации.</value></data>
   <data name="Help.Troubleshooting.NoPrint" xml:space="preserve"><value>Чеки не печатаются: убедитесь, что устройство Print Bridge отображается как подключённое и в приложении выбран нужный принтер, затем посмотрите последние задания печати на странице Print Bridge.</value></data>
   <data name="Help.Troubleshooting.NoSound" xml:space="preserve"><value>Нет звука нового заказа: проверьте, что звук на живом экране включён и браузер разрешает воспроизведение.</value></data>
-  <data name="Help.Troubleshooting.MissingPage" xml:space="preserve"><value>Если вы не видите страницу или кнопку, у вашей роли может не быть прав; обратитесь к владельцу ресторана.</value></data>
+  <data name="Help.Troubleshooting.MissingPage" xml:space="preserve"><value>Если вы не видите страницу или кнопку, у вашей роли может не быть прав; обратитесь к владельцу заведения.</value></data>
   <data name="Help.Troubleshooting.Support" xml:space="preserve"><value>Если проблема не исчезает, обратитесь в поддержку. Если вы видели страницу ошибки, сообщите указанный на ней код — это ускорит поиск причины.</value></data>
-  <data name="Help.NeedsPermission" xml:space="preserve"><value>У вас нет прав на эту страницу; при необходимости обратитесь к владельцу ресторана.</value></data>
+  <data name="Help.NeedsPermission" xml:space="preserve"><value>У вас нет прав на эту страницу; при необходимости обратитесь к владельцу заведения.</value></data>
   <data name="Help.Action.OpenPlatformConnections" xml:space="preserve"><value>Открыть подключения к платформам</value></data>
   <data name="Help.Action.OpenPrintBridgeSetup" xml:space="preserve"><value>Открыть настройку Print Bridge</value></data>
   <data name="Help.Action.OpenPrintBridgeDevices" xml:space="preserve"><value>Открыть устройства Print Bridge</value></data>
@@ -4064,11 +3990,11 @@
   <data name="GuidedSetup.Next.Open" xml:space="preserve"><value>Открыть обучение работе с заказами</value></data>
   <data name="GuidedSetup.Training.Progress" xml:space="preserve"><value>Шаг {0} из {1}</value></data>
   <data name="GuidedSetup.Training.Step.Intro.Title" xml:space="preserve"><value>Обучение работе с заказами на живом экране</value></data>
-  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>Новые заказы появляются здесь в виде карточек и переходят дальше по мере работы с ними. Запустите тренировочный заказ, чтобы попробовать весь процесс. Он помечен как «{6}» и виден только вам: он не отправляется в Trendyol GO или Yemeksepeti, не печатается и не учитывается в ваших заказах и отчётах.</value></data>
+  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>Новые заказы появляются здесь в виде карточек и переходят дальше по мере работы с ними. Запустите тренировочный заказ, чтобы попробовать весь процесс. Он помечен как «{6}» и виден только вам: он не отправляется в Trendyol Go by Uber Eats или Yemeksepeti, не печатается и не учитывается в ваших заказах и отчётах.</value></data>
   <data name="GuidedSetup.Training.Step.New.Title" xml:space="preserve"><value>Пришёл тренировочный заказ</value></data>
   <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>Тренировочный заказ с пометкой «{6}» ждёт как новый заказ. Подтвердите его кнопкой «{1}» на карточке — он сразу перейдёт в статус «{2}».</value></data>
   <data name="GuidedSetup.Training.Step.Preparing.Title" xml:space="preserve"><value>Отметьте готовность заказа</value></data>
-  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>Заказ подтверждён и находится в статусе «{2}». Когда заказ упакован, нажмите «{3}». Это последний шаг ресторана.</value></data>
+  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>Заказ подтверждён и находится в статусе «{2}». Когда заказ упакован, нажмите «{3}». Это последний шаг заведения.</value></data>
   <data name="GuidedSetup.Training.Step.Ready.Title" xml:space="preserve"><value>Курьер забирает заказ</value></data>
   <data name="GuidedSetup.Training.Step.Ready.Body" xml:space="preserve"><value>Больше ничего нажимать не нужно. Курьер платформы забирает заказ, и его статус автоматически меняется на «{4}».</value></data>
   <data name="GuidedSetup.Training.Step.OnTheWay.Title" xml:space="preserve"><value>Заказ в пути</value></data>
@@ -4081,7 +4007,7 @@
   <data name="GuidedSetup.Training.Hide" xml:space="preserve"><value>Скрыть подсказку</value></data>
   <data name="GuidedSetup.Training.Reopen" xml:space="preserve"><value>Показать обучение</value></data>
   <data name="GuidedSetup.Training.Waiting" xml:space="preserve"><value>Всё ещё ждёте? Обновления от курьера приходят из фоновой службы Wasla. Если она приостановлена, тренировочный заказ спокойно остаётся на этом шаге, пока служба снова не заработает.</value></data>
-  <data name="GuidedSetup.Training.CourierNote" xml:space="preserve"><value>После готовности ресторан больше не меняет статус заказа: получение и доставку курьер платформы отмечает автоматически.</value></data>
+  <data name="GuidedSetup.Training.CourierNote" xml:space="preserve"><value>После готовности заведение больше не меняет статус заказа: получение и доставку курьер платформы отмечает автоматически.</value></data>
   <data name="GuidedSetup.Training.HelpNote" xml:space="preserve"><value>Руководства всегда доступны в разделе</value></data>
   <data name="GuidedSetup.Training.Completed" xml:space="preserve"><value>Обучение работе с заказами пройдено, пошаговая настройка завершена. Руководства по-прежнему доступны в разделе «Помощь и руководства».</value></data>
   <data name="GuidedSetup.Training.PracticeFailed" xml:space="preserve"><value>Не удалось запустить тренировочный заказ. Попробуйте ещё раз.</value></data>
@@ -4111,10 +4037,10 @@
   <data name="DevelopmentTools.Reset.Partial" xml:space="preserve"><value>Сброс выполнен лишь частично: устройства Print Bridge удалены, но остальные изменения отменены. Запустите сброс ещё раз, чтобы завершить его.</value></data>
   <data name="Orders.LiveSettings.AutomationGroup" xml:space="preserve"><value>Автоматизация</value></data>
   <data name="Admin.Ops.OverviewTitle" xml:space="preserve"><value>Обзор операций</value></data>
-  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>Состояние ресторанов, регистраций и Print Bridge по центральному реестру.</value></data>
-  <data name="Admin.Ops.OverviewCentralOnlyNote" xml:space="preserve"><value>Эта страница читает только центральную базу данных. База данных ресторана, синхронизация и заказы проверяются только на странице операций этого ресторана.</value></data>
+  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>Состояние заведений, регистраций и Print Bridge по центральному реестру.</value></data>
+  <data name="Admin.Ops.OverviewCentralOnlyNote" xml:space="preserve"><value>Эта страница читает только центральную базу данных. База данных заведения, синхронизация и заказы проверяются только на странице операций этого заведения.</value></data>
   <data name="Admin.Ops.ReadAt" xml:space="preserve"><value>Время чтения</value></data>
-  <data name="Admin.Ops.Section.Tenants" xml:space="preserve"><value>Рестораны</value></data>
+  <data name="Admin.Ops.Section.Tenants" xml:space="preserve"><value>Заведения</value></data>
   <data name="Admin.Ops.Section.Signup" xml:space="preserve"><value>Регистрация и подготовка</value></data>
   <data name="Admin.Ops.Section.PrintBridgeFleet" xml:space="preserve"><value>Устройства Print Bridge</value></data>
   <data name="Admin.Ops.Metric.MigrationFailed" xml:space="preserve"><value>Последняя миграция не удалась</value></data>
@@ -4129,11 +4055,11 @@
   <data name="Admin.Ops.PrintBridge.NeverConnected" xml:space="preserve"><value>Ни разу не подключалось</value></data>
   <data name="Admin.Ops.PrintBridge.Disabled" xml:space="preserve"><value>Отключено</value></data>
   <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>В сети: последний сигнал не более 60 секунд назад. Сигнал устарел: не более 5 минут назад. Не в сети: давнее.</value></data>
-  <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>Недавно добавленные рестораны</value></data>
+  <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>Недавно добавленные заведения</value></data>
   <data name="Admin.Ops.LoadError.Title" xml:space="preserve"><value>Не удалось прочитать центральные данные</value></data>
   <data name="Admin.Ops.LoadError.Body" xml:space="preserve"><value>Центральная база данных сейчас недоступна. Обновите страницу через несколько минут; если проблема сохранится, проверьте журналы сервера.</value></data>
-  <data name="Admin.Ops.List.Subtitle" xml:space="preserve"><value>Рестораны в центральном реестре. Состояние базы данных читается только на странице операций ресторана.</value></data>
-  <data name="Admin.Ops.List.FiltersLabel" xml:space="preserve"><value>Поиск и фильтрация ресторанов</value></data>
+  <data name="Admin.Ops.List.Subtitle" xml:space="preserve"><value>Заведения в центральном реестре. Состояние базы данных читается только на странице операций заведения.</value></data>
+  <data name="Admin.Ops.List.FiltersLabel" xml:space="preserve"><value>Поиск и фильтрация заведений</value></data>
   <data name="Admin.Ops.List.SearchPlaceholder" xml:space="preserve"><value>Название, слаг или домен</value></data>
   <data name="Admin.Ops.List.MigrationRecord" xml:space="preserve"><value>Запись о миграции</value></data>
   <data name="Admin.Ops.List.AnyMigrationRecord" xml:space="preserve"><value>Любая запись</value></data>
@@ -4141,13 +4067,13 @@
   <data name="Admin.Ops.List.NoPlan" xml:space="preserve"><value>Нет подписки</value></data>
   <data name="Admin.Ops.List.PageSize" xml:space="preserve"><value>На странице</value></data>
   <data name="Admin.Ops.List.ClearFilters" xml:space="preserve"><value>Сбросить фильтры</value></data>
-  <data name="Admin.Ops.List.NoMatches" xml:space="preserve"><value>Нет ресторанов, соответствующих этим фильтрам.</value></data>
-  <data name="Admin.Ops.List.Showing" xml:space="preserve"><value>Показаны {0}–{1} из {2} ресторанов</value></data>
+  <data name="Admin.Ops.List.NoMatches" xml:space="preserve"><value>Нет заведений, соответствующих этим фильтрам.</value></data>
+  <data name="Admin.Ops.List.Showing" xml:space="preserve"><value>Показаны {0}–{1} из {2} заведений</value></data>
   <data name="Admin.Ops.List.PrintBridge" xml:space="preserve"><value>Print Bridge</value></data>
   <data name="Admin.Ops.List.NoDevices" xml:space="preserve"><value>Нет устройств</value></data>
   <data name="Admin.Ops.List.DevicesOnline" xml:space="preserve"><value>{0} из {1} в сети</value></data>
   <data name="Admin.Ops.List.Operations" xml:space="preserve"><value>Операции</value></data>
-  <data name="Admin.Ops.List.Pagination" xml:space="preserve"><value>Страницы списка ресторанов</value></data>
+  <data name="Admin.Ops.List.Pagination" xml:space="preserve"><value>Страницы списка заведений</value></data>
   <data name="Admin.Ops.List.PreviousPage" xml:space="preserve"><value>Предыдущая страница</value></data>
   <data name="Admin.Ops.List.NextPage" xml:space="preserve"><value>Следующая страница</value></data>
   <data name="Admin.Ops.List.PageNumber" xml:space="preserve"><value>Страница {0}</value></data>
@@ -4161,8 +4087,8 @@
   <data name="Admin.Ops.Database.TimedOut" xml:space="preserve"><value>Превышено время ожидания</value></data>
   <data name="Admin.Ops.Database.ConfigurationUnreadable" xml:space="preserve"><value>Данные подключения не читаются</value></data>
   <data name="Admin.Ops.Database.Connection" xml:space="preserve"><value>База данных</value></data>
-  <data name="Admin.Ops.Database.UnavailablePanelTitle" xml:space="preserve"><value>Не удалось прочитать базу данных ресторана</value></data>
-  <data name="Admin.Ops.Database.UnavailablePanelBody" xml:space="preserve"><value>Сведения о базе данных, миграциях, режиме, подключениях и заказах показать нельзя. Данные о ресторане, подготовке и Print Bridge берутся из центрального реестра и показаны на этой странице. Подробности — в журналах сервера.</value></data>
+  <data name="Admin.Ops.Database.UnavailablePanelTitle" xml:space="preserve"><value>Не удалось прочитать базу данных заведения</value></data>
+  <data name="Admin.Ops.Database.UnavailablePanelBody" xml:space="preserve"><value>Сведения о базе данных, миграциях, режиме, подключениях и заказах показать нельзя. Данные о заведении, подготовке и Print Bridge берутся из центрального реестра и показаны на этой странице. Подробности — в журналах сервера.</value></data>
   <data name="Admin.Ops.Migrations.Title" xml:space="preserve"><value>Миграции</value></data>
   <data name="Admin.Ops.Migrations.Current" xml:space="preserve"><value>Актуальны</value></data>
   <data name="Admin.Ops.Migrations.Pending" xml:space="preserve"><value>Есть ожидающие миграции</value></data>
@@ -4179,7 +4105,6 @@
   <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>Переход на POS</value></data>
   <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>Возврат в Orders</value></data>
   <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>Настройка</value></data>
-  <data name="Admin.Ops.Automation.OrderSync" xml:space="preserve"><value>Синхронизация заказов</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>Автопринятие</value></data>
   <data name="Admin.Ops.Automation.AutoReceipt" xml:space="preserve"><value>Автоматические чеки</value></data>
   <data name="Admin.Ops.Automation.Active" xml:space="preserve"><value>Активно</value></data>
@@ -4191,7 +4116,7 @@
   <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>Активных пользователей: {0} · Активных владельцев: {1}</value></data>
   <data name="Admin.Ops.SectionUnavailable" xml:space="preserve"><value>Этот раздел не удалось прочитать.</value></data>
   <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>Следующие шаги</value></data>
-  <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>Ресторан</value></data>
+  <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>Заведение</value></data>
   <data name="Admin.Ops.Section.Provisioning" xml:space="preserve"><value>Подготовка</value></data>
   <data name="Admin.Ops.Section.Database" xml:space="preserve"><value>База данных и миграции</value></data>
   <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>Режим работы и автоматизация</value></data>
@@ -4229,10 +4154,9 @@
   <data name="Admin.Ops.Providers.PausedUntil" xml:space="preserve"><value>Приостановлено до</value></data>
   <data name="Admin.Ops.Providers.Enabled" xml:space="preserve"><value>Включено</value></data>
   <data name="Admin.Ops.Providers.DisabledLabel" xml:space="preserve"><value>Отключено</value></data>
-  <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>Учётные данные и тексты ошибок не показываются. Подключениями управляет владелец ресторана в своей панели.</value></data>
+  <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>Учётные данные и тексты ошибок не показываются. Подключениями управляет владелец заведения в своей панели.</value></data>
   <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>Исправно</value></data>
   <data name="Admin.Ops.Connection.Disabled" xml:space="preserve"><value>Отключено</value></data>
-  <data name="Admin.Ops.Connection.SyncOff" xml:space="preserve"><value>Синхронизация выключена</value></data>
   <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>Приостановлено после повторных ошибок</value></data>
   <data name="Admin.Ops.Connection.Failing" xml:space="preserve"><value>Ошибки</value></data>
   <data name="Admin.Ops.Connection.NeverSynced" xml:space="preserve"><value>Ещё не синхронизировано</value></data>
@@ -4254,22 +4178,21 @@
   <data name="Admin.Ops.Age.Minutes" xml:space="preserve"><value>{0} мин назад</value></data>
   <data name="Admin.Ops.Age.Hours" xml:space="preserve"><value>{0} ч назад</value></data>
   <data name="Admin.Ops.Age.Days" xml:space="preserve"><value>{0} дн. назад</value></data>
-  <data name="Admin.Ops.BackToTenants" xml:space="preserve"><value>К списку ресторанов</value></data>
-  <data name="Admin.Ops.Guidance.TenantInactive" xml:space="preserve"><value>Ресторан неактивен: пользователи не могут войти, а Worker не синхронизирует его заказы. Если это не задумано, уточните у владельца перед активацией.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseNotConfigured" xml:space="preserve"><value>Для базы данных этого ресторана не сохранены данные подключения. Скорее всего, подготовка не завершилась; проверьте заявку и вывод CLI подготовки.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseUnreachable" xml:space="preserve"><value>Не удалось подключиться к базе данных ресторана. Проверьте, что SQL Server работает и база существует, затем выполните migration-status через CLI.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseTimedOut" xml:space="preserve"><value>База данных ресторана не ответила за несколько секунд. Проверьте, что SQL Server работает, а эта база существует и принимает настроенный вход, затем обновите страницу.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseConfigurationUnreadable" xml:space="preserve"><value>Не удалось расшифровать сохранённые данные подключения. Проверьте, что сервер использует тот же ENCRYPTION_MASTER_KEY, с которым ресторан был подготовлен.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseReadFailed" xml:space="preserve"><value>Базу данных ресторана не удалось проверить из-за непредвиденной ошибки. Смотрите журналы сервера для этого ресторана.</value></data>
-  <data name="Admin.Ops.Guidance.MigrationsPending" xml:space="preserve"><value>В базе данных ресторана нет миграций, нужных этой версии. Примените их через CLI (migrate-tenant или migrate-all-tenants) по процедуре выпуска; до этого функции, использующие новые столбцы, могут не работать.</value></data>
-  <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication" xml:space="preserve"><value>В базе данных ресторана есть миграции, неизвестные этой версии приложения. Возможно, её обновила более новая версия; проверьте, какая версия развёрнута.</value></data>
-  <data name="Admin.Ops.Guidance.LastMigrationFailed" xml:space="preserve"><value>Последняя записанная миграция для этого ресторана не удалась. Выполните migration-status через CLI и повторите миграцию для этого ресторана.</value></data>
+  <data name="Admin.Ops.BackToTenants" xml:space="preserve"><value>К списку заведений</value></data>
+  <data name="Admin.Ops.Guidance.TenantInactive" xml:space="preserve"><value>Заведение неактивно: пользователи не могут войти, а Worker не синхронизирует его заказы. Если это не задумано, уточните у владельца перед активацией.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseNotConfigured" xml:space="preserve"><value>Для базы данных этого заведения не сохранены данные подключения. Скорее всего, подготовка не завершилась; проверьте заявку и вывод CLI подготовки.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseUnreachable" xml:space="preserve"><value>Не удалось подключиться к базе данных заведения. Проверьте, что SQL Server работает и база существует, затем выполните migration-status через CLI.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseTimedOut" xml:space="preserve"><value>База данных заведения не ответила за несколько секунд. Проверьте, что SQL Server работает, а эта база существует и принимает настроенный вход, затем обновите страницу.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseConfigurationUnreadable" xml:space="preserve"><value>Не удалось расшифровать сохранённые данные подключения. Проверьте, что сервер использует тот же ENCRYPTION_MASTER_KEY, с которым заведение было подготовлено.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseReadFailed" xml:space="preserve"><value>Базу данных заведения не удалось проверить из-за непредвиденной ошибки. Смотрите журналы сервера для этого заведения.</value></data>
+  <data name="Admin.Ops.Guidance.MigrationsPending" xml:space="preserve"><value>В базе данных заведения нет миграций, нужных этой версии. Примените их через CLI (migrate-tenant или migrate-all-tenants) по процедуре выпуска; до этого функции, использующие новые столбцы, могут не работать.</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication" xml:space="preserve"><value>В базе данных заведения есть миграции, неизвестные этой версии приложения. Возможно, её обновила более новая версия; проверьте, какая версия развёрнута.</value></data>
+  <data name="Admin.Ops.Guidance.LastMigrationFailed" xml:space="preserve"><value>Последняя записанная миграция для этого заведения не удалась. Выполните migration-status через CLI и повторите миграцию для этого заведения.</value></data>
   <data name="Admin.Ops.Guidance.HealthReadIncomplete" xml:space="preserve"><value>Некоторые разделы не удалось прочитать. Обычно причина — ожидающая миграция; смотрите журналы сервера.</value></data>
-  <data name="Admin.Ops.Guidance.TenantInSetup" xml:space="preserve"><value>Ресторан всё ещё в режиме настройки: заказы синхронизируются, но ничего не принимается и не печатается автоматически, пока владелец не завершит или не пропустит пошаговую настройку.</value></data>
-  <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>У ресторана нет активного владельца. Только владелец управляет настройками, подключениями и устройствами; при необходимости добавьте владельца через CLI (seed-tenant-admin).</value></data>
+  <data name="Admin.Ops.Guidance.TenantInSetup" xml:space="preserve"><value>Заведение всё ещё в режиме настройки: заказы синхронизируются, но ничего не принимается и не печатается автоматически, пока владелец не завершит или не пропустит пошаговую настройку.</value></data>
+  <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>У заведения нет активного владельца. Только владелец управляет настройками, подключениями и устройствами; при необходимости добавьте владельца через CLI (seed-tenant-admin).</value></data>
   <data name="Admin.Ops.Guidance.NoPlatformConnections" xml:space="preserve"><value>Не подключена ни одна платформа доставки, поэтому заказы не поступают. Владелец добавляет подключение в разделе «Подключения к платформам».</value></data>
   <data name="Admin.Ops.Guidance.AllConnectionsDisabled" xml:space="preserve"><value>Все подключения к платформам отключены, поэтому заказы не загружаются. Уточните у владельца, задумано ли это.</value></data>
-  <data name="Admin.Ops.Guidance.OrderSyncDisabled" xml:space="preserve"><value>Синхронизация заказов выключена в настройках ресторана; Worker его пропускает. Существующие заказы остаются видимыми.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionCircuitOpen" xml:space="preserve"><value>Подключение к платформе приостановлено после повторных ошибок. Проверьте состояние платформы и попросите владельца проверить учётные данные подключения.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionFailing" xml:space="preserve"><value>Последние попытки синхронизации подключения к платформе не удались. Если это продолжится, проверьте состояние платформы и учётные данные.</value></data>
   <data name="Admin.Ops.Guidance.ConnectionStale" xml:space="preserve"><value>Подключение к платформе не синхронизировалось успешно более 10 минут. Проверьте, что Worker запущен.</value></data>
@@ -4277,7 +4200,7 @@
   <data name="Admin.Ops.Guidance.NoRecentOrders" xml:space="preserve"><value>Подключения синхронизируются, но за последние 7 дней не пришло ни одного заказа. Уточните у владельца, открыт ли магазин на платформах.</value></data>
   <data name="Admin.Ops.Guidance.NoPrintBridgeDevice" xml:space="preserve"><value>Нет зарегистрированного устройства Print Bridge; чеки можно будет печатать только после его настройки.</value></data>
   <data name="Admin.Ops.Guidance.AutoReceiptWithoutDevice" xml:space="preserve"><value>Автоматические чеки включены, но нет зарегистрированного устройства Print Bridge. Чеки ждут в очереди, пока владелец не настроит устройство.</value></data>
-  <data name="Admin.Ops.Guidance.PrintBridgeOffline" xml:space="preserve"><value>Нет ни одного активного устройства Print Bridge в сети. Попросите ресторан проверить, что компьютер с Print Bridge включён и подключён.</value></data>
+  <data name="Admin.Ops.Guidance.PrintBridgeOffline" xml:space="preserve"><value>Нет ни одного активного устройства Print Bridge в сети. Попросите заведение проверить, что компьютер с Print Bridge включён и подключён.</value></data>
   <data name="Admin.Ops.Guidance.PrintJobsQueuedWithoutOnlineDevice" xml:space="preserve"><value>Задания печати ждут, а ни одно устройство не в сети; устройство заберёт их после повторного подключения.</value></data>
   <data name="Admin.Ops.Guidance.PrintJobsFailed" xml:space="preserve"><value>За последние 24 часа часть заданий печати завершилась ошибкой. Владелец может проверить принтер на компьютере с Print Bridge.</value></data>
   <data name="Admin.Ops.Guidance.RegistrationNotProvisioned" xml:space="preserve"><value>Связанная заявка на регистрацию не отмечена как подготовленная. Откройте её, чтобы проверить состояние; не меняйте её вручную.</value></data>
@@ -4351,7 +4274,7 @@
   <data name="Marketing.Home.HeroTitleLine1" xml:space="preserve"><value>Заказ пришёл.</value></data>
   <data name="Marketing.Home.HeroTitleLine2" xml:space="preserve"><value>Остальное —</value></data>
   <data name="Marketing.Home.HeroLead" xml:space="preserve"><value>Собирайте онлайн-заказы с платформ на одном экране и следите за их статусами. Каждый подтверждённый заказ автоматически отправляется на кухонный принтер.</value></data>
-  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>Интеграции с Trendyol GO, Yemeksepeti, Migros Yemek и Tıkla Gelsin запускаются поэтапно; пока работают не все подключения к платформам.</value></data>
+  <data name="Marketing.Home.IntegrationsNote" xml:space="preserve"><value>Интеграции с Trendyol Go by Uber Eats, Yemeksepeti, Migros Yemek и Tıkla Gelsin запускаются поэтапно; пока работают не все подключения к платформам.</value></data>
   <data name="Marketing.Home.LiveCaption" xml:space="preserve"><value>Упрощённая визуализация продукта · Примеры заказов</value></data>
   <data name="Marketing.Home.LiveEyebrow" xml:space="preserve"><value>Wasla Orders · Живой экран</value></data>
   <data name="Marketing.Home.LiveFeature1Text" xml:space="preserve"><value>Три вида под то, как работает ваша команда.</value></data>
@@ -4680,7 +4603,10 @@
   <data name="PlatformMenu.Empty" xml:space="preserve"><value>Платформа не сообщила ни одного товара.</value></data>
   <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>Платформа, меню которой показано</value></data>
   <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>Нет подключения к платформе, меню которого можно открыть</value></data>
-  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Меню и товары показываются для активного подключения к платформе, которая поддерживает управление меню. Владелец ресторана управляет подключениями на странице «Подключения к платформам».</value></data>
+  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Меню и товары показываются для активного подключения к платформе, которая поддерживает управление меню. Владелец заведения управляет подключениями на странице «Подключения к платформам».</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Title" xml:space="preserve"><value>Ваше меню Yemeksepeti — в панели Partner</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Body" xml:space="preserve"><value>Меню и товары на Yemeksepeti изменяются в панели Yemeksepeti Partner. Чтобы вернуть товар в продажу или снять его с продажи, изменить цену или добавить новый товар, вы можете воспользоваться панелью Partner. Заказы с Yemeksepeti по-прежнему поступают в Wasla.</value></data>
+  <data name="PlatformMenu.YemeksepetiPartnerPanel.Note" xml:space="preserve"><value>Меню Yemeksepeti можно изменить в панели Yemeksepeti Partner.</value></data>
   <data name="PlatformMenu.OtherProducts" xml:space="preserve"><value>Другие товары</value></data>
   <data name="PlatformMenu.SectionUnnamed" xml:space="preserve"><value>Раздел без названия</value></data>
   <data name="PlatformMenu.ProductUnnamed" xml:space="preserve"><value>Товар без названия</value></data>
@@ -4735,6 +4661,33 @@
   <data name="PlatformConnections.AlreadyRemoved" xml:space="preserve">
     <value>Этого соединения с платформой больше нет. Ничего не изменено.</value>
   </data>
+  <data name="PlatformConnections.ListIntro" xml:space="preserve"><value>Платформы, с которых вы принимаете заказы. К каждой платформе подключается один магазин вашего заведения.</value></data>
+  <data name="PlatformConnections.ConnectedGroup" xml:space="preserve"><value>Подключённые платформы</value></data>
+  <data name="PlatformConnections.ConnectableGroup" xml:space="preserve"><value>Платформы, которые можно подключить</value></data>
+  <data name="PlatformConnections.ConnectableEmptyHint" xml:space="preserve"><value>Пока ни одна платформа не подключена. Подключите платформу, с которой хотите принимать заказы.</value></data>
+  <data name="PlatformConnections.NotConnected" xml:space="preserve"><value>Пока не подключена.</value></data>
+  <data name="PlatformConnections.Connect" xml:space="preserve"><value>Подключить</value></data>
+  <data name="PlatformConnections.SecurityNote" xml:space="preserve"><value>Данные учётной записи хранятся в зашифрованном виде и здесь не показываются. Если удалить подключение, прежние заказы останутся в Wasla.</value></data>
+  <data name="PlatformConnections.Status.Ready" xml:space="preserve"><value>Готово</value></data>
+  <data name="PlatformConnections.Status.Error" xml:space="preserve"><value>Ошибка</value></data>
+  <data name="PlatformConnections.Status.Paused" xml:space="preserve"><value>Приостановлено</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstSync" xml:space="preserve"><value>Ожидает первой синхронизации</value></data>
+  <data name="PlatformConnections.Sentence.Ready" xml:space="preserve"><value>Заказы поступают из этого магазина: {0}</value></data>
+  <data name="PlatformConnections.Sentence.Error" xml:space="preserve"><value>Последние попытки не удались.</value></data>
+  <data name="PlatformConnections.NextStep.Error" xml:space="preserve"><value>Проверьте данные подключения.</value></data>
+  <data name="PlatformConnections.Sentence.Paused" xml:space="preserve"><value>Wasla не получает заказы с этой платформы.</value></data>
+  <data name="PlatformConnections.Sentence.AwaitingFirstSync" xml:space="preserve"><value>Подключение сохранено; первая синхронизация ещё не выполнялась.</value></data>
+  <data name="PlatformConnections.Time.LastSync" xml:space="preserve"><value>Последняя синхронизация</value></data>
+  <data name="PlatformConnections.Time.LastAttempt" xml:space="preserve"><value>Последняя попытка</value></data>
+  <data name="PlatformConnections.FixDetails" xml:space="preserve"><value>Исправить данные</value></data>
+  <data name="PlatformConnections.EditTitle" xml:space="preserve"><value>Подключение {0}</value></data>
+  <data name="PlatformConnections.EditIntro" xml:space="preserve"><value>Здесь можно управлять данными учётной записи. Второй магазин к той же платформе не добавляется; магазин меняется в этом подключении.</value></data>
+  <data name="PlatformConnections.AccountGroup" xml:space="preserve"><value>Данные учётной записи</value></data>
+  <data name="PlatformConnections.AccountGroupDescription" xml:space="preserve"><value>Сохранённые данные API никогда не показываются. Оставьте пустым поле, которое не хотите менять.</value></data>
+  <data name="PlatformConnections.SaveChanges" xml:space="preserve"><value>Сохранить изменения</value></data>
+  <data name="PlatformConnections.RemoveGroup" xml:space="preserve"><value>Удаление подключения</value></data>
+  <data name="PlatformConnections.RemoveRowTitle" xml:space="preserve"><value>Удалить это подключение</value></data>
+  <data name="PlatformConnections.RemoveRowBody" xml:space="preserve"><value>Wasla больше не будет получать заказы этого магазина. Полученные заказы останутся в Wasla; эту платформу можно подключить снова позже.</value></data>
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} ещё</value>
   </data>
@@ -4788,7 +4741,7 @@
   <data name="Admin.ContactMessages.Empty" xml:space="preserve"><value>Сообщений пока нет.</value></data>
   <data name="Admin.ContactMessages.Received" xml:space="preserve"><value>Получено</value></data>
   <data name="Admin.ContactMessages.Sender" xml:space="preserve"><value>Отправитель</value></data>
-  <data name="Admin.ContactMessages.Restaurant" xml:space="preserve"><value>Ресторан</value></data>
+  <data name="Admin.ContactMessages.Restaurant" xml:space="preserve"><value>Заведение</value></data>
   <data name="Admin.ContactMessages.Topic" xml:space="preserve"><value>Тема</value></data>
   <data name="Admin.ContactMessages.EmailNotification" xml:space="preserve"><value>Уведомление по почте</value></data>
   <data name="Admin.ContactMessages.Status.Pending" xml:space="preserve"><value>Ожидает</value></data>
@@ -4821,17 +4774,17 @@
   <data name="Signup.Flow.EnterpriseQuestion" xml:space="preserve"><value>Нужно несколько точек или индивидуальная интеграция?</value></data>
   <data name="Signup.Flow.EnterpriseLink" xml:space="preserve"><value>Запросить предложение Enterprise</value></data>
   <data name="Signup.Flow.ToRestaurant" xml:space="preserve"><value>Перейти к данным заведения</value></data>
-  <data name="Signup.Flow.RestaurantTitle" xml:space="preserve"><value>Ваш ресторан</value></data>
+  <data name="Signup.Flow.RestaurantTitle" xml:space="preserve"><value>Ваше заведение</value></data>
   <data name="Signup.Flow.RestaurantLead" xml:space="preserve"><value>Создадим адрес вашей панели и узнаем, как связаться с заведением. Подключение платформ вы настроите в панели после оплаты.</value></data>
   <data name="Signup.Flow.SectionBusiness" xml:space="preserve"><value>Заведение</value></data>
   <data name="Signup.Flow.SubtypesFor" xml:space="preserve"><value>Подтипы: {0}</value></data>
   <data name="Signup.Flow.SectionPanelAddress" xml:space="preserve"><value>Адрес панели</value></data>
-  <data name="Signup.Flow.PanelAddressHint" xml:space="preserve"><value>По этому адресу вы будете входить в панель ресторана.</value></data>
+  <data name="Signup.Flow.PanelAddressHint" xml:space="preserve"><value>По этому адресу вы будете входить в панель заведения.</value></data>
   <data name="Signup.Flow.SlugRules" xml:space="preserve"><value>Можно использовать строчные буквы (a-z), цифры, дефис (-) и подчёркивание (_).</value></data>
   <data name="Signup.Flow.AddressHint" xml:space="preserve"><value>Пока зарегистрироваться могут только заведения в Турции.</value></data>
   <data name="Signup.Flow.AddressMore" xml:space="preserve"><value>Добавить примечание к адресу и ссылку на карту</value></data>
   <data name="Signup.Flow.ToOwner" xml:space="preserve"><value>Перейти к аккаунту владельца</value></data>
-  <data name="Signup.Flow.OwnerLead" xml:space="preserve"><value>Вы первым войдёте в панель ресторана. На следующем шаге мы подтвердим ваш мобильный телефон по SMS; сотрудников можно добавить в панели после настройки.</value></data>
+  <data name="Signup.Flow.OwnerLead" xml:space="preserve"><value>Вы первым войдёте в панель заведения. На следующем шаге мы подтвердим ваш мобильный телефон по SMS; сотрудников можно добавить в панели после настройки.</value></data>
   <data name="Signup.Flow.SectionPerson" xml:space="preserve"><value>Ваши данные</value></data>
   <data name="Signup.Flow.OwnerEmailHelp" xml:space="preserve"><value>С этим адресом вы будете входить в панель. На него же придёт уведомление, когда панель будет готова.</value></data>
   <data name="Signup.Flow.OwnerMobile" xml:space="preserve"><value>Мобильный телефон</value></data>
@@ -5125,7 +5078,7 @@
   <data name="Reports.Export.UnknownFormat" xml:space="preserve"><value>Выберите CSV, PDF или Excel (.xlsx).</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Экспорт доступен после загрузки отчёта.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Отчёт по заказам</value></data>
-  <data name="Reports.Export.Restaurant" xml:space="preserve"><value>Ресторан</value></data>
+  <data name="Reports.Export.Restaurant" xml:space="preserve"><value>Заведение</value></data>
   <data name="Reports.Export.Selection" xml:space="preserve"><value>Выбранный период</value></data>
   <data name="Reports.Export.FirstDay" xml:space="preserve"><value>Первый день</value></data>
   <data name="Reports.Export.LastDay" xml:space="preserve"><value>Последний день</value></data>
@@ -5182,6 +5135,13 @@
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>Не удалось подтвердить результат. Заказ всё ещё ожидает; перед повторной попыткой проверьте панель платформы.</value></data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>Не удалось подтвердить результат. Проверьте статус заказа.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>Не удалось подтвердить запрос на печать. Проверьте статус чека, прежде чем повторить попытку.</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge не подключён</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Ненапечатанные чеки: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>Чеки, зависшие при печати: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>Чеки в ожидании печати: {0}</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>Чек ожидает печати</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>Чек завис</value></data>
+  <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>Чек не напечатан</value></data>
   <data name="Orders.Print.ReprintConfirmationRequired" xml:space="preserve"><value>Статус чека этого заказа изменился, новый чек не создан. Чтобы запросить ещё одну копию, используйте «Перепечатка».</value></data>
   <data name="Orders.ConfirmStale" xml:space="preserve"><value>Заказ обновлён другим действием и теперь имеет статус «{0}». Это действие больше недоступно.</value></data>
   <data name="Orders.ConfirmGone" xml:space="preserve"><value>Этого заказа больше нет на экране. Это действие больше недоступно.</value></data>
@@ -5294,13 +5254,13 @@
     <value>Ожидается подготовка панели</value>
   </data>
   <data name="RegistrationStatus.StepPanelWaitingBody" xml:space="preserve">
-    <value>Панель ресторана ещё не готова.</value>
+    <value>Панель заведения ещё не готова.</value>
   </data>
   <data name="RegistrationStatus.StepPanelReadyBody" xml:space="preserve">
     <value>Кнопка входа появится, когда подготовка завершится.</value>
   </data>
   <data name="RegistrationStatus.StepPaymentNotCompletedBody" xml:space="preserve">
-    <value>Панель ресторана не создана.</value>
+    <value>Панель заведения не создана.</value>
   </data>
   <data name="RegistrationStatus.StateNotCompleted" xml:space="preserve">
     <value>не завершено</value>
@@ -5315,7 +5275,7 @@
     <value>Статус</value>
   </data>
   <data name="RegistrationStatus.PaymentReceivedLead" xml:space="preserve">
-    <value>Панель ресторана ожидает подготовки.</value>
+    <value>Панель заведения ожидает подготовки.</value>
   </data>
   <data name="RegistrationStatus.LoginAddress" xml:space="preserve">
     <value>Ваш адрес для входа</value>
@@ -5351,7 +5311,7 @@
     <value>Контактные данные</value>
   </data>
   <data name="RegistrationStatus.CardRestaurant" xml:space="preserve">
-    <value>Ресторан</value>
+    <value>Заведение</value>
   </data>
   <data name="RegistrationStatus.BusinessLabel" xml:space="preserve">
     <value>Заведение</value>
@@ -5360,7 +5320,7 @@
     <value>Когда панель будет готова, входите по этому адресу.</value>
   </data>
   <data name="RegistrationStatus.AddressHelpReady" xml:space="preserve">
-    <value>Адрес входа в панель ресторана.</value>
+    <value>Адрес входа в панель заведения.</value>
   </data>
   <data name="RegistrationStatus.ExpiredTitle" xml:space="preserve">
     <value>Срок регистрации истёк</value>
@@ -5400,29 +5360,29 @@
   <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>Показаны устройства {0}–{1} из {2}</value></data>
   <data name="Marketing.ComingSoonPage.BecomePilot" xml:space="preserve"><value>Станьте пилотным рестораном</value></data>
   <data name="Marketing.ComingSoonPage.ContactUs" xml:space="preserve"><value>Свяжитесь с нами</value></data>
-  <data name="Pilot.MetaTitle" xml:space="preserve"><value>Станьте пилотным рестораном · Wasla</value></data>
+  <data name="Pilot.MetaTitle" xml:space="preserve"><value>Станьте пилотным заведением · Wasla</value></data>
   <data name="Pilot.MetaTitleWithErrors" xml:space="preserve"><value>Ошибка: заявка на участие в пилоте · Wasla</value></data>
   <data name="Pilot.MetaTitleSent" xml:space="preserve"><value>Заявка получена · Wasla</value></data>
   <data name="Pilot.MetaDescription" xml:space="preserve"><value>Подайте заявку, чтобы одним из первых начать работать с Wasla.</value></data>
   <data name="Pilot.Eyebrow" xml:space="preserve"><value>Пилотная программа</value></data>
-  <data name="Pilot.Title" xml:space="preserve"><value>Станьте пилотным рестораном.</value></data>
+  <data name="Pilot.Title" xml:space="preserve"><value>Станьте пилотным заведением.</value></data>
   <data name="Pilot.Lead" xml:space="preserve"><value>Подайте заявку, чтобы одним из первых начать работать с Wasla. Наша команда рассмотрит её и свяжется с вами, чтобы договориться о разговоре.</value></data>
   <data name="Pilot.StepsHeading" xml:space="preserve"><value>Как это работает?</value></data>
   <data name="Pilot.NextStepsHeading" xml:space="preserve"><value>Следующие шаги</value></data>
   <data name="Pilot.Step1.Title" xml:space="preserve"><value>Отправьте заявку</value></data>
-  <data name="Pilot.Step1.Text" xml:space="preserve"><value>Расскажите о ресторане и о том, как с вами связаться.</value></data>
+  <data name="Pilot.Step1.Text" xml:space="preserve"><value>Расскажите о заведении и о том, как с вами связаться.</value></data>
   <data name="Pilot.Step1.DoneTitle" xml:space="preserve"><value>Заявка получена</value></data>
   <data name="Pilot.Step1.DoneText" xml:space="preserve"><value>Наша команда рассмотрит вашу заявку.</value></data>
   <data name="Pilot.Step2.Title" xml:space="preserve"><value>Поговорим с вами</value></data>
-  <data name="Pilot.Step2.Text" xml:space="preserve"><value>Наша команда свяжется с вами по телефону или почте, и мы обсудим, как работает ваш ресторан.</value></data>
+  <data name="Pilot.Step2.Text" xml:space="preserve"><value>Наша команда свяжется с вами по телефону или почте, и мы обсудим, как работает ваше заведение.</value></data>
   <data name="Pilot.Step3.Title" xml:space="preserve"><value>Вместе спланируем пилот</value></data>
   <data name="Pilot.Step3.Text" xml:space="preserve"><value>Об участии в пилоте мы договоримся вместе после разговора.</value></data>
   <data name="Pilot.Home" xml:space="preserve"><value>Главная</value></data>
   <data name="Pilot.Form.Title" xml:space="preserve"><value>Форма заявки</value></data>
   <data name="Pilot.Form.RequiredHint" xml:space="preserve"><value>Все поля, кроме примечания, обязательны.</value></data>
-  <data name="Pilot.Form.RestaurantLegend" xml:space="preserve"><value>Ресторан</value></data>
+  <data name="Pilot.Form.RestaurantLegend" xml:space="preserve"><value>Заведение</value></data>
   <data name="Pilot.Form.ContactLegend" xml:space="preserve"><value>Контакты</value></data>
-  <data name="Pilot.Form.RestaurantName" xml:space="preserve"><value>Название ресторана</value></data>
+  <data name="Pilot.Form.RestaurantName" xml:space="preserve"><value>Название заведения</value></data>
   <data name="Pilot.Form.RestaurantNamePlaceholder" xml:space="preserve"><value>Например, Lezzet Ocakbaşı</value></data>
   <data name="Pilot.Form.City" xml:space="preserve"><value>Город</value></data>
   <data name="Pilot.Form.CityPlaceholder" xml:space="preserve"><value>Выберите город</value></data>
@@ -5431,7 +5391,7 @@
   <data name="Pilot.Form.Phone" xml:space="preserve"><value>Телефон</value></data>
   <data name="Pilot.Form.PhoneHint" xml:space="preserve"><value>Номер, по которому мы сможем с вами связаться.</value></data>
   <data name="Pilot.Form.Email" xml:space="preserve"><value>Эл. почта</value></data>
-  <data name="Pilot.Form.EmailPlaceholder" xml:space="preserve"><value>name@yourrestaurant.com</value></data>
+  <data name="Pilot.Form.EmailPlaceholder" xml:space="preserve"><value>name@yourbusiness.com</value></data>
   <data name="Pilot.Form.Note" xml:space="preserve"><value>Примечание (необязательно)</value></data>
   <data name="Pilot.Form.NotePlaceholder" xml:space="preserve"><value>Например, какими платформами заказов вы пользуетесь или когда вам удобно ответить на звонок.</value></data>
   <data name="Pilot.Form.PrivacyTitle" xml:space="preserve"><value>Ваши персональные данные</value></data>
@@ -5464,7 +5424,7 @@
   <data name="PilotPrivacy.ControllerAddress" xml:space="preserve"><value>Адрес</value></data>
   <data name="PilotPrivacy.ControllerContact" xml:space="preserve"><value>Контакты</value></data>
   <data name="PilotPrivacy.DataHeading" xml:space="preserve"><value>2. Какие персональные данные мы обрабатываем</value></data>
-  <data name="PilotPrivacy.DataText" xml:space="preserve"><value>Название ресторана и город, имя и фамилия контактного лица, номер телефона и адрес электронной почты, а также ваше необязательное примечание, указанные в форме пилотной заявки. Также сохраняются дата заявки и язык формы.</value></data>
+  <data name="PilotPrivacy.DataText" xml:space="preserve"><value>Название заведения и город, имя и фамилия контактного лица, номер телефона и адрес электронной почты, а также ваше необязательное примечание, указанные в форме пилотной заявки. Также сохраняются дата заявки и язык формы.</value></data>
   <data name="PilotPrivacy.PurposesHeading" xml:space="preserve"><value>3. Цели обработки</value></data>
   <data name="PilotPrivacy.Purpose1" xml:space="preserve"><value>Рассмотреть вашу заявку на участие в пилоте.</value></data>
   <data name="PilotPrivacy.Purpose2" xml:space="preserve"><value>Связаться с вами по телефону или почте, чтобы договориться о разговоре.</value></data>
@@ -5506,7 +5466,7 @@
   <data name="Admin.Pilot.RetentionHelp" xml:space="preserve"><value>Срок хранения истекает через {0} дней после последнего действия (получение заявки, смена статуса или записанный контакт); после этого персональные данные удаляет ближайшая плановая очистка.</value></data>
   <data name="Admin.Pilot.SetStatus" xml:space="preserve"><value>Сохранить статус</value></data>
   <data name="Admin.Pilot.RecordContact" xml:space="preserve"><value>Записать контакт</value></data>
-  <data name="Admin.Pilot.RecordContactHelp" xml:space="preserve"><value>Используйте после звонка или письма ресторану: срок {0} дней начнётся заново с этого момента.</value></data>
+  <data name="Admin.Pilot.RecordContactHelp" xml:space="preserve"><value>Используйте после звонка или письма заведению: срок {0} дней начнётся заново с этого момента.</value></data>
   <data name="Admin.Pilot.StatusSaved" xml:space="preserve"><value>Статус сохранён. Срок хранения отсчитывается заново с этого момента.</value></data>
   <data name="Admin.Pilot.StatusUnchanged" xml:space="preserve"><value>У заявки уже этот статус.</value></data>
   <data name="Admin.Pilot.ContactRecorded" xml:space="preserve"><value>Контакт записан. Срок хранения отсчитывается заново с этого момента.</value></data>
@@ -5533,7 +5493,7 @@
   <data name="Admin.Pilot.FindLink" xml:space="preserve"><value>Найти заявку человека</value></data>
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Сохранить</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Отмена</value></data>
-  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Срок хранения вашей заявки истекает через {0} дней после нашего последнего содержательного контакта с вами или последнего изменения её статуса; затем заявка удаляется при ближайшей плановой очистке. Если ваш ресторан участвует в пилоте, нужные с этого момента данные обрабатываются в отдельном клиентском процессе по его собственным правилам хранения.</value></data>
+  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Срок хранения вашей заявки истекает через {0} дней после нашего последнего содержательного контакта с вами или последнего изменения её статуса; затем заявка удаляется при ближайшей плановой очистке. Если ваше заведение участвует в пилоте, нужные с этого момента данные обрабатываются в отдельном клиентском процессе по его собственным правилам хранения.</value></data>
   <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>С этим филиалом уже выполняется другая операция. Повторите попытку чуть позже.</value></data>
   <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>Это подключение к платформе неактивно; изменение не отправлено.</value></data>
   <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla пока не поддерживает эту операцию для этой платформы.</value></data>
@@ -5571,9 +5531,11 @@
   <data name="PlatformManagement.Command.Badge.Failed" xml:space="preserve"><value>Не выполнено</value></data>
   <data name="PlatformManagement.Command.Badge.NotSupported" xml:space="preserve"><value>Не поддерживается</value></data>
   <data name="Layout.PlatformManagement" xml:space="preserve"><value>Статус магазина</value></data>
+  <data name="Settings.OrderIntake.Title" xml:space="preserve"><value>Приём заказов</value></data>
+  <data name="Settings.OrderIntake.Description" xml:space="preserve"><value>Заказы с подключённых платформ всегда поступают в Wasla. Если вы не хотите принимать заказы, закройте магазин на платформе.</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>Статус магазина</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Открывайте и закрывайте филиал на платформе и следите за его статусом. Wasla проверяет каждое изменение, повторно читая данные платформы; неподтверждённое изменение никогда не показывается как выполненное.</value></data>
-  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Подключений к платформам пока нет. Владелец ресторана может добавить подключение на странице «Подключения к платформам».</value></data>
+  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Подключений к платформам пока нет. Владелец заведения может добавить подключение на странице «Подключения к платформам».</value></data>
   <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>Управление филиалом сейчас недоступно. Перезагрузите страницу.</value></data>
   <data name="PlatformManagement.Branch.ConnectionInactive" xml:space="preserve"><value>Это подключение к платформе неактивно. Для управления филиалом нужно активное подключение.</value></data>
   <data name="PlatformManagement.Branch.NotOffered" xml:space="preserve"><value>Wasla пока не поддерживает управление филиалом для этой платформы.</value></data>
@@ -5596,7 +5558,7 @@
   <data name="PlatformManagement.Branch.ReadFailed.NotSupported" xml:space="preserve"><value>Не удалось прочитать текущий статус филиала: платформа не предоставляет статус этого филиала.</value></data>
   <data name="PlatformManagement.Branch.ReadFailed.Throttled" xml:space="preserve"><value>Не удалось прочитать текущий статус филиала: платформа сейчас получает слишком много запросов. Обновите чуть позже.</value></data>
   <data name="PlatformManagement.Branch.ReadFailed.Rejected" xml:space="preserve"><value>Не удалось прочитать текущий статус филиала: платформа отклонила запрос на чтение.</value></data>
-  <data name="PlatformManagement.Branch.ReadFailed.NotConfigured" xml:space="preserve"><value>Не удалось прочитать текущий статус филиала: в подключении к платформе не хватает настройки, нужной для операций с филиалом, например идентификатора поставщика. Владелец ресторана может дополнить её на странице «Подключения к платформам».</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfigured" xml:space="preserve"><value>Не удалось прочитать текущий статус филиала: в подключении к платформе не хватает настройки, нужной для операций с филиалом, например идентификатора поставщика. Владелец заведения может дополнить её на странице «Подключения к платформам».</value></data>
   <data name="PlatformManagement.Branch.LastRequest" xml:space="preserve"><value>Последний запрос</value></data>
   <data name="PlatformManagement.Branch.RequestOpen" xml:space="preserve"><value>Запрошено открытие</value></data>
   <data name="PlatformManagement.Branch.RequestClose" xml:space="preserve"><value>Запрошено закрытие</value></data>
@@ -5665,7 +5627,7 @@
     <value>Создайте аккаунт или напишите нам, если остались вопросы.</value>
   </data>
   <data name="Marketing.Home.TrendyolGoLink" xml:space="preserve">
-    <value>Как работает интеграция с Trendyol GO</value>
+    <value>Как работает интеграция с Trendyol Go by Uber Eats</value>
   </data>
   <data name="Marketing.Home.ReceiptPrintingLink" xml:space="preserve">
     <value>Подробнее о печати чеков</value>
@@ -5674,25 +5636,25 @@
     <value>Подробнее об управлении заказами</value>
   </data>
   <data name="Marketing.TrendyolGoPage.MetaTitle" xml:space="preserve">
-    <value>Интеграция с Trendyol GO Yemek: заказы и чеки | Wasla</value>
+    <value>Интеграция с Trendyol Go by Uber Eats: заказы и чеки | Wasla</value>
   </data>
   <data name="Marketing.TrendyolGoPage.MetaDescription" xml:space="preserve">
-    <value>Смотрите заказы Trendyol GO Yemek в Wasla Orders, подтверждайте их или отклоняйте с причиной, отмечайте готовность и отправляйте чек на кухонный принтер.</value>
+    <value>Смотрите заказы Trendyol Go by Uber Eats в Wasla Orders, подтверждайте их или отклоняйте с причиной, отмечайте готовность и отправляйте чек на кухонный принтер.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Name" xml:space="preserve">
-    <value>Интеграция с Trendyol GO Yemek</value>
+    <value>Интеграция с Trendyol Go by Uber Eats</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Title" xml:space="preserve">
-    <value>Заказы Trendyol GO Yemek на одном экране.</value>
+    <value>Заказы Trendyol Go by Uber Eats на одном экране.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Lead" xml:space="preserve">
-    <value>Заказы из Trendyol GO Yemek попадают на живой экран Wasla Orders. Подтверждение, отклонение и отметка о готовности делаются на одном экране, а Wasla передаёт эти шаги в Trendyol GO. При желании чек подтверждённого заказа сам выходит из кухонного принтера.</value>
+    <value>Заказы из Trendyol Go by Uber Eats попадают на живой экран Wasla Orders. Подтверждение, отклонение и отметка о готовности делаются на одном экране, а Wasla передаёт эти шаги в Trendyol Go by Uber Eats. При желании чек подтверждённого заказа сам выходит из кухонного принтера.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step1Title" xml:space="preserve">
     <value>Подключите</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step1Text" xml:space="preserve">
-    <value>Введите номер поставщика и данные API из панели продавца Trendyol GO на странице «Соединения платформы» в Wasla. Они хранятся в зашифрованном виде.</value>
+    <value>Введите номер поставщика и данные API из панели продавца Trendyol Go by Uber Eats на странице «Соединения платформы» в Wasla. Они хранятся в зашифрованном виде.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step2Title" xml:space="preserve">
     <value>Заказ поступает</value>
@@ -5704,13 +5666,13 @@
     <value>Подтвердите или отклоните</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step3Text" xml:space="preserve">
-    <value>Подтверждённый заказ переходит в подготовку, и Trendyol GO получает об этом уведомление. При отклонении вы выбираете одну из причин, которые Trendyol GO задаёт для ресторанов: проблема с поставкой, магазин закрыт, заказ невозможно приготовить или путаница с заказом.</value>
+    <value>Подтверждённый заказ переходит в подготовку, и Trendyol Go by Uber Eats получает об этом уведомление. При отклонении вы выбираете одну из причин, которые Trendyol Go by Uber Eats задаёт для ресторанов: проблема с поставкой, магазин закрыт, заказ невозможно приготовить или путаница с заказом.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step4Title" xml:space="preserve">
     <value>Отметьте готовность</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Step4Text" xml:space="preserve">
-    <value>Когда заказ готов, вы нажимаете «Отметить готовность». Получение заказа курьером и доставка приходят из Trendyol GO и обновляются на экране сами.</value>
+    <value>Когда заказ готов, вы нажимаете «Отметить готовность». Получение заказа курьером и доставка приходят из Trendyol Go by Uber Eats и обновляются на экране сами.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Feature1" xml:space="preserve">
     <value>Автоматически подтверждать подходящие заказы (включается и выключается в настройках)</value>
@@ -5722,31 +5684,31 @@
     <value>Если вы подтвердите заказ в панели платформы, Wasla увидит это при следующей проверке и поступит по вашей настройке чека</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Feature4" xml:space="preserve">
-    <value>Искать заказы Trendyol GO и строить по ним отчёты вместе с заказами за другие дни</value>
+    <value>Искать заказы Trendyol Go by Uber Eats и строить по ним отчёты вместе с заказами за другие дни</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Setup" xml:space="preserve">
-    <value>К одному аккаунту ресторана подключается один магазин Trendyol GO. Данные магазина потом обновляются в том же соединении. Прежние заказы в новый магазин не переносятся.</value>
+    <value>К одному аккаунту ресторана подключается один магазин Trendyol Go by Uber Eats. Данные магазина потом обновляются в том же соединении. Прежние заказы в новый магазин не переносятся.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq1Question" xml:space="preserve">
     <value>Как быстро поступают заказы?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq1Answer" xml:space="preserve">
-    <value>По умолчанию Wasla проверяет соединение каждые 30 секунд. Мгновенных уведомлений (webhook) от Trendyol GO мы не получаем.</value>
+    <value>По умолчанию Wasla проверяет соединение каждые 30 секунд. Мгновенных уведомлений (webhook) от Trendyol Go by Uber Eats мы не получаем.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Question" xml:space="preserve">
     <value>Я доставляю своими курьерами. Подойдёт ли это мне?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
-    <value>Пока мы поддерживаем только заказы, которые доставляют курьеры Trendyol GO.</value>
+    <value>Пока мы поддерживаем только заказы, которые доставляют курьеры Trendyol Go by Uber Eats.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
-    <value>У меня несколько магазинов Trendyol GO.</value>
+    <value>У меня несколько магазинов Trendyol Go by Uber Eats.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Answer" xml:space="preserve">
     <value>К каждому аккаунту ресторана подключается один магазин. Каждый филиал работает в своём аккаунте Wasla.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq4Question" xml:space="preserve">
-    <value>Получает ли Trendyol GO причину отклонения заказа?</value>
+    <value>Получает ли Trendyol Go by Uber Eats причину отклонения заказа?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq4Answer" xml:space="preserve">
     <value>Да, вместе с выбранной причиной. Отклонение без причины не отправляется.</value>
@@ -5866,7 +5828,7 @@
     <value>Подключите</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step1Text" xml:space="preserve">
-    <value>Настройте соединение с платформой (Trendyol GO Yemek и Yemeksepeti).</value>
+    <value>Настройте соединение с платформой (Trendyol Go by Uber Eats и Yemeksepeti).</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step2Title" xml:space="preserve">
     <value>Следите</value>
@@ -5899,7 +5861,7 @@
     <value>Назначать команде роли: владелец, менеджер, кухня, кассир, наблюдатель</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature5" xml:space="preserve">
-    <value>Включать и выключать синхронизацию заказов, автоподтверждение и автоматический чек независимо друг от друга</value>
+    <value>Включать и выключать автоподтверждение и автоматический чек независимо друг от друга</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature6" xml:space="preserve">
     <value>Пользоваться интерфейсом на турецком, английском, арабском или русском</value>
@@ -5911,7 +5873,7 @@
     <value>Какие платформы можно подключить?</value>
   </data>
   <data name="Marketing.OrderManagementPage.Faq1Answer" xml:space="preserve">
-    <value>Trendyol GO Yemek и Yemeksepeti.</value>
+    <value>Trendyol Go by Uber Eats и Yemeksepeti.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Faq2Question" xml:space="preserve">
     <value>У меня несколько филиалов.</value>
@@ -5980,7 +5942,7 @@
     <value>Если настройка чека включена, чек подтверждённого заказа отправляется на принтер через Print Bridge.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Feature1" xml:space="preserve">
-    <value>Видеть заказы Yemeksepeti и Trendyol GO на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
+    <value>Видеть заказы Yemeksepeti и Trendyol Go by Uber Eats на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Feature2" xml:space="preserve">
     <value>Искать заказы Yemeksepeti в общей истории с другими заказами и видеть их в отчётах</value>
@@ -5995,7 +5957,7 @@
     <value>К одному аккаунту ресторана подключается один магазин Yemeksepeti. Данные магазина потом обновляются в том же соединении. Если у вас несколько филиалов, каждый работает в своём аккаунте Wasla.</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq1Question" xml:space="preserve">
-    <value>Можно ли видеть заказы Yemeksepeti и Trendyol GO на одном экране?</value>
+    <value>Можно ли видеть заказы Yemeksepeti и Trendyol Go by Uber Eats на одном экране?</value>
   </data>
   <data name="Marketing.YemeksepetiPage.Faq1Answer" xml:space="preserve">
     <value>Да. Заказы обеих платформ идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
@@ -6064,7 +6026,7 @@
     <value>Если настройка чека включена, чек подтверждённого заказа отправляется на принтер через Print Bridge.</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Feature1" xml:space="preserve">
-    <value>Видеть заказы Migros Yemek, Trendyol GO и Yemeksepeti на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
+    <value>Видеть заказы Migros Yemek, Trendyol Go by Uber Eats и Yemeksepeti на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Feature2" xml:space="preserve">
     <value>Искать заказы Migros Yemek в общей истории с другими заказами и видеть их в отчётах</value>
@@ -6082,7 +6044,7 @@
     <value>Можно ли видеть заказы Migros Yemek на одном экране с другими платформами?</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Faq1Answer" xml:space="preserve">
-    <value>Да. Заказы Migros Yemek, Trendyol GO и Yemeksepeti идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
+    <value>Да. Заказы Migros Yemek, Trendyol Go by Uber Eats и Yemeksepeti идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
   </data>
   <data name="Marketing.MigrosYemekPage.Faq2Question" xml:space="preserve">
     <value>Как печатается чек заказа Migros Yemek?</value>
@@ -6109,7 +6071,7 @@
     <value>Интеграция с Tıkla Gelsin: управление заказами и чеки | Wasla</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.MetaDescription" xml:space="preserve">
-    <value>Собирайте заказы Tıkla Gelsin на одном экране с заказами Trendyol GO и Yemeksepeti. Подтверждайте и готовьте их в Wasla Orders и получайте чек на кухонном принтере.</value>
+    <value>Собирайте заказы Tıkla Gelsin на одном экране с заказами Trendyol Go by Uber Eats и Yemeksepeti. Подтверждайте и готовьте их в Wasla Orders и получайте чек на кухонном принтере.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Name" xml:space="preserve">
     <value>Интеграция с Tıkla Gelsin</value>
@@ -6145,7 +6107,7 @@
     <value>Если настройка чека включена, чек подтверждённого заказа отправляется на принтер через Print Bridge.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Feature1" xml:space="preserve">
-    <value>Видеть заказы Tıkla Gelsin, Trendyol GO и Yemeksepeti на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
+    <value>Видеть заказы Tıkla Gelsin, Trendyol Go by Uber Eats и Yemeksepeti на одном экране; на каждой карточке указано, с какой платформы пришёл заказ</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Feature2" xml:space="preserve">
     <value>Искать заказы Tıkla Gelsin в общей истории с другими заказами и видеть их в отчётах</value>
@@ -6163,7 +6125,7 @@
     <value>Можно ли видеть заказы Tıkla Gelsin на одном экране с другими платформами?</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Faq1Answer" xml:space="preserve">
-    <value>Да. Заказы Tıkla Gelsin, Trendyol GO и Yemeksepeti идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
+    <value>Да. Заказы Tıkla Gelsin, Trendyol Go by Uber Eats и Yemeksepeti идут по одним и тем же колонкам одного живого экрана, а на карточке указано название платформы.</value>
   </data>
   <data name="Marketing.TiklaGelsinPage.Faq2Question" xml:space="preserve">
     <value>Как печатается чек заказа Tıkla Gelsin?</value>
@@ -6248,34 +6210,13 @@
     <value>Поток заказов</value>
   </data>
   <data name="Settings.OrderSettings.OrderFlow.Description" xml:space="preserve">
-    <value>Определяет, как заказы поступают с платформ и как они подтверждаются. Действует для всех в ресторане.</value>
+    <value>Определяет, как заказы поступают с платформ и как они подтверждаются. Действует для всех в заведении.</value>
   </data>
   <data name="Settings.Scope.Restaurant" xml:space="preserve">
-    <value>Весь ресторан</value>
+    <value>Всё заведение</value>
   </data>
   <data name="Settings.Scope.OnlyYou" xml:space="preserve">
     <value>Только вы</value>
-  </data>
-  <data name="Settings.OrderSynchronization.Hint" xml:space="preserve">
-    <value>Пока она выключена, новые заказы не поступают; имеющиеся заказы остаются в списке.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.OffNotice.Title" xml:space="preserve">
-    <value>Синхронизация заказов выключена</value>
-  </data>
-  <data name="Settings.OrderSynchronization.OffNotice.Body" xml:space="preserve">
-    <value>Новые заказы с платформ в Wasla не поступают. Имеющиеся заказы остаются видны в разделе «Заказы» и на «Живом экране». Ваш магазин на платформах остаётся открытым.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Title" xml:space="preserve">
-    <value>Выключить синхронизацию заказов?</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Body" xml:space="preserve">
-    <value>После выключения новые заказы с подключённых платформ в Wasla не поступают, поэтому звуковые оповещения и автоматическое одобрение тоже не работают.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Hint" xml:space="preserve">
-    <value>Ваш магазин на платформе остаётся открытым, и покупатели могут продолжать заказывать. Эти заказы нужно отслеживать в собственной панели платформы. Имеющиеся заказы остаются видны в Wasla.</value>
-  </data>
-  <data name="Settings.OrderSynchronization.ConfirmOff.Confirm" xml:space="preserve">
-    <value>Выключить синхронизацию</value>
   </data>
   <data name="Settings.AutomaticReceipt.Title" xml:space="preserve">
     <value>Автоматическая квитанция</value>
@@ -6287,7 +6228,7 @@
     <value>Сейчас: {0}</value>
   </data>
   <data name="Settings.AutomaticReceipt.OwnerOnly" xml:space="preserve">
-    <value>Настройки квитанции и принтера меняет владелец ресторана.</value>
+    <value>Настройки квитанции и принтера меняет владелец заведения.</value>
   </data>
   <data name="Settings.Notifications.GroupDescription" xml:space="preserve">
     <value>Как вас оповещать о новом заказе. Сохраняется в вашей учётной записи.</value>
@@ -6326,7 +6267,7 @@
     <value>Предпочтения</value>
   </data>
   <data name="Settings.AccountSettings.Section.Restaurant" xml:space="preserve">
-    <value>Ресторан</value>
+    <value>Заведение</value>
   </data>
   <data name="Settings.Profile.Title" xml:space="preserve">
     <value>Ваш профиль</value>
@@ -6380,13 +6321,13 @@
     <value>Перейти к настройкам заказа</value>
   </data>
   <data name="Settings.Restaurant.Title" xml:space="preserve">
-    <value>Ресторан</value>
+    <value>Заведение</value>
   </data>
   <data name="Settings.Restaurant.Description" xml:space="preserve">
-    <value>Данные ресторана, которые видны на экране «Живой экран». Изменить их может только владелец ресторана.</value>
+    <value>Данные заведения, которые видны на экране «Живой экран». Изменить их может только владелец заведения.</value>
   </data>
   <data name="Settings.Restaurant.Name.Title" xml:space="preserve">
-    <value>Название ресторана</value>
+    <value>Название заведения</value>
   </data>
   <data name="Settings.Restaurant.Name.Description" xml:space="preserve">
     <value>Название, указанное при регистрации. Его нельзя изменить в панели.</value>
@@ -6463,7 +6404,7 @@
   <data name="Signup.Invitation.Invalid" xml:space="preserve"><value>Эта ссылка-приглашение недействительна. Убедитесь, что скопировали ссылку полностью.</value></data>
   <data name="Signup.Invitation.Expired" xml:space="preserve"><value>Срок действия этой ссылки-приглашения истёк.</value></data>
   <data name="Signup.Invitation.Used" xml:space="preserve"><value>Эта ссылка-приглашение уже использована. Если вы создали аккаунт, войдите в свою панель.</value></data>
-  <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Панель вашего ресторана ещё не готова. Попробуйте немного позже.</value></data>
+  <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Панель вашего заведения ещё не готова. Попробуйте немного позже.</value></data>
   <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>Это приглашение больше не действует</value></data>
   <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>Этот адрес привязан к вашему приглашению и не может быть изменён.</value></data>
   <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Пилот</value></data>
@@ -6497,7 +6438,7 @@
     <value>Приглашение в пилот</value>
   </data>
   <data name="PilotInvite.Welcome.Ticket.Restaurant" xml:space="preserve">
-    <value>Ресторан</value>
+    <value>Заведение</value>
   </data>
   <data name="PilotInvite.Welcome.Ticket.Location" xml:space="preserve">
     <value>Расположение</value>
@@ -6517,7 +6458,7 @@
   <data name="Signup.Pilot.SummaryTitle" xml:space="preserve"><value>Сводка регистрации</value></data>
   <data name="Signup.Pilot.ToReview" xml:space="preserve"><value>Перейти к проверке</value></data>
   <data name="Signup.Pilot.RestaurantLead" xml:space="preserve"><value>Проверьте данные из приглашения и исправьте поля, которые хотите изменить. Адрес панели привязан к вашему приглашению.</value></data>
-  <data name="Signup.Pilot.OwnerLead" xml:space="preserve"><value>Вы первым войдёте в панель ресторана. Сотрудников можно добавить в панели после настройки.</value></data>
+  <data name="Signup.Pilot.OwnerLead" xml:space="preserve"><value>Вы первым войдёте в панель заведения. Сотрудников можно добавить в панели после настройки.</value></data>
   <data name="Signup.Pilot.OwnerPhoneHelp" xml:space="preserve"><value>Мы сохраним номер в аккаунте панели. Для этого приглашения SMS-подтверждение не требуется.</value></data>
   <data name="Signup.Pilot.ReviewTitle" xml:space="preserve"><value>Проверьте данные и откройте панель</value></data>
   <data name="Signup.Pilot.ReviewLeadBefore" xml:space="preserve"><value>Если данные верны, активируйте аккаунт. Вы перейдёте в панель</value></data>
@@ -6532,7 +6473,7 @@
   <data name="Signup.Pilot.SignInInstead" xml:space="preserve"><value>Если панель не откроется, перейдите на страницу входа</value></data>
   <data name="Signup.Pilot.WaitingTitle" xml:space="preserve"><value>Что ждёт вас в панели</value></data>
   <data name="Signup.Pilot.WaitingPlatformsTitle" xml:space="preserve"><value>Подключения платформ</value></data>
-  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Подключите магазины Trendyol GO и Yemeksepeti в панели.</value></data>
+  <data name="Signup.Pilot.WaitingPlatformsBody" xml:space="preserve"><value>Подключите магазины Trendyol Go by Uber Eats и Yemeksepeti в панели.</value></data>
   <data name="Signup.Pilot.WaitingPrinterTitle" xml:space="preserve"><value>Принтер чеков</value></data>
   <data name="Signup.Pilot.WaitingPrinterBody" xml:space="preserve"><value>Установите Wasla Print Bridge на компьютер с Windows и выберите принтер.</value></data>
   <data name="Signup.Pilot.WaitingSetupTitle" xml:space="preserve"><value>Список настройки</value></data>
@@ -6541,4 +6482,277 @@
   <data name="Signup.Invitation.NewInviteTitle" xml:space="preserve"><value>Новое приглашение</value></data>
   <data name="Signup.Invitation.NewInviteBody" xml:space="preserve"><value>Напишите на {0}, и мы отправим вам новую ссылку-приглашение.</value></data>
   <data name="Signup.Invitation.ContactUs" xml:space="preserve"><value>Связаться с нами</value></data>
+  <data name="Orders.List.ResultCount" xml:space="preserve"><value>Заказов: {0}</value></data>
+  <data name="Orders.List.AllStatuses" xml:space="preserve"><value>Все</value></data>
+  <data name="Orders.List.SortSummary" xml:space="preserve"><value>Сортировка: {0}, {1}</value></data>
+  <data name="Orders.List.SortNewestFirst" xml:space="preserve"><value>сначала новые</value></data>
+  <data name="Orders.List.SortOldestFirst" xml:space="preserve"><value>сначала старые</value></data>
+  <data name="Orders.List.SortAscending" xml:space="preserve"><value>по возрастанию</value></data>
+  <data name="Orders.List.SortDescending" xml:space="preserve"><value>по убыванию</value></data>
+  <data name="Orders.List.RangeIndicator" xml:space="preserve"><value>{0}–{1} из {2}</value></data>
+  <data name="Orders.History.SearchPlaceholderCodeOnly" xml:space="preserve"><value>Код заказа</value></data>
+  <data name="Orders.List.OrderContents" xml:space="preserve"><value>Состав заказа</value></data>
+  <data name="Orders.List.MoreItems" xml:space="preserve"><value>ещё {0}</value></data>
+  <data name="Orders.List.NoItems" xml:space="preserve"><value>Нет позиций</value></data>
+  <data name="PlatformManagement.Branch.ReadFailed.NotConfiguredChainCode" xml:space="preserve"><value>Не удалось прочитать статус магазина Yemeksepeti: в подключении нет кода сети, выданного Yemeksepeti. Его добавляет команда Wasla; обратитесь в поддержку Wasla.</value></data>
+  <data name="PlatformManagement.Branch.HintNotChangeable" xml:space="preserve"><value>Сейчас платформа не позволяет изменить этот статус из Wasla. Воспользуйтесь панелью самой платформы или обратитесь в её поддержку.</value></data>
+  <data name="PlatformManagement.Branch.HintCloseNeedsRead" xml:space="preserve"><value>Закрыть можно, когда причины и сроки закрытия прочитаны с платформы: нажмите «Обновить статус».</value></data>
+  <data name="PlatformManagement.Branch.HintCloseNotOffered" xml:space="preserve"><value>Платформа не позволяет закрыть этот магазин из Wasla.</value></data>
+  <data name="PlatformManagement.Branch.CloseReasonLabel" xml:space="preserve"><value>Причина закрытия</value></data>
+  <data name="PlatformManagement.Branch.CloseDurationLabel" xml:space="preserve"><value>На какой срок</value></data>
+  <data name="PlatformManagement.Branch.ClosedReason" xml:space="preserve"><value>Причина: {0}</value></data>
+  <data name="PlatformManagement.Branch.ClosedUntil" xml:space="preserve"><value>Откроется снова:</value></data>
+  <data name="PlatformManagement.Branch.CloseConfirmDetails" xml:space="preserve"><value>Причина: {0}. Срок: {1}.</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.BusyKitchen" xml:space="preserve"><value>Кухня перегружена</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.NoCouriers" xml:space="preserve"><value>Нет курьеров</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.MenuUpdate" xml:space="preserve"><value>Обновление меню</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.TechnicalProblem" xml:space="preserve"><value>Техническая проблема</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Closed" xml:space="preserve"><value>Закрыто</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Other" xml:space="preserve"><value>Другое</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Unreachable" xml:space="preserve"><value>Недоступен</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.TooManyRejectedOrders" xml:space="preserve"><value>Слишком много отклонённых заказов</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.SpecialDay" xml:space="preserve"><value>Праздник или особый день</value></data>
+  <data name="PlatformManagement.Branch.CloseReason.Unrecognized" xml:space="preserve"><value>Другая причина, указанная платформой</value></data>
+  <data name="PlatformManagement.Branch.Closing.UntilReopened" xml:space="preserve"><value>Пока вы не откроете снова</value></data>
+  <data name="PlatformManagement.Branch.Closing.ForToday" xml:space="preserve"><value>До конца дня</value></data>
+  <data name="PlatformManagement.Branch.Closing.ForMinutes" xml:space="preserve"><value>{0} мин.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectsByLink" xml:space="preserve"><value>Yemeksepeti подключается по ссылке или коду вашего заведения на Yemeksepeti; ключ API не нужен.</value></data>
+  <data name="PlatformConnections.Status.AwaitingApproval" xml:space="preserve"><value>Ожидает подтверждения</value></data>
+  <data name="PlatformConnections.Status.AwaitingFirstOrder" xml:space="preserve"><value>Ожидается первый заказ</value></data>
+  <data name="PlatformConnections.Time.LastOrder" xml:space="preserve"><value>Последний заказ</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectTitle" xml:space="preserve"><value>Подключить Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectIntro" xml:space="preserve"><value>Покажите нам своё заведение — подключение настроит команда Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectTitle" xml:space="preserve"><value>Исправить ссылку на Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.CorrectIntro" xml:space="preserve"><value>Проверьте ссылку или код вашего заведения на Yemeksepeti и отправьте ещё раз.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantGroup" xml:space="preserve"><value>Ваше заведение</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceLabel" xml:space="preserve"><value>Ссылка или код вашего заведения на Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ReferenceHelp" xml:space="preserve"><value>Откройте страницу вашего заведения на Yemeksepeti и вставьте её адрес. Можно ввести и только код (например, ab12).</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Submit" xml:space="preserve"><value>Подключить</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Resubmit" xml:space="preserve"><value>Отправить ещё раз</value></data>
+  <data name="PlatformConnections.Yemeksepeti.WhatNext" xml:space="preserve"><value>Что будет дальше?</value></data>
+  <data name="PlatformConnections.Yemeksepeti.PageTitle" xml:space="preserve"><value>Подключение Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.SetupGroup" xml:space="preserve"><value>Ход настройки</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestGroup" xml:space="preserve"><value>Заявка</value></data>
+  <data name="PlatformConnections.Yemeksepeti.ConnectionGroup" xml:space="preserve"><value>Подключение</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RestaurantRow" xml:space="preserve"><value>Ссылка или код Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.RequestedAtRow" xml:space="preserve"><value>Время заявки</value></data>
+  <data name="PlatformConnections.Yemeksepeti.NoOrderYet" xml:space="preserve"><value>Заказов пока нет</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Change" xml:space="preserve"><value>Изменить</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Fix" xml:space="preserve"><value>Исправить ссылку</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.WaslaTeam" xml:space="preserve"><value>Команда Wasla</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Tag.Wasla" xml:space="preserve"><value>Wasla</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Title" xml:space="preserve"><value>Заявка получена</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Requested.Body" xml:space="preserve"><value>Данные вашего заведения получены.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Open" xml:space="preserve"><value>Yemeksepeti выполняет настройку</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Title.Done" xml:space="preserve"><value>Yemeksepeti выполнил настройку</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Open" xml:space="preserve"><value>Wasla сопоставляет ваше заведение с Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Mapping.Body.Done" xml:space="preserve"><value>Wasla сопоставила ваше заведение с Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Open" xml:space="preserve"><value>Ожидается первый заказ</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>Первый заказ получен</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Open" xml:space="preserve"><value>Подключение завершится, когда ваш первый заказ с Yemeksepeti поступит в Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>Ваш первый заказ с Yemeksepeti поступил в Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Title" xml:space="preserve"><value>Подключено</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Step.Connected.Body" xml:space="preserve"><value>Заказы с Yemeksepeti поступают в Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Pending" xml:space="preserve"><value>Не начато</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Current" xml:space="preserve"><value>Выполняется</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Done" xml:space="preserve"><value>Выполнено</value></data>
+  <data name="PlatformConnections.Yemeksepeti.StepState.Problem" xml:space="preserve"><value>Есть проблема</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti не нашёл заведение по этой ссылке.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Проверьте ссылку на Yemeksepeti и отправьте её ещё раз.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>Ваш первый заказ не смог поступить в Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>Команда Wasla исправляет сопоставление с Yemeksepeti; от вас ничего не требуется.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingApproval" xml:space="preserve"><value>Идёт настройка. От вас ничего не требуется.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.AwaitingFirstOrder" xml:space="preserve"><value>Yemeksepeti настроил ваше заведение. Подключение завершится с первым заказом.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Connected" xml:space="preserve"><value>Заказы с Yemeksepeti поступают в Wasla.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Problem" xml:space="preserve"><value>Настройка остановлена. Заказы с этой платформы пока не принимаются.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Paused" xml:space="preserve"><value>Подключение остановлено; Wasla не принимает новые заказы с этой платформы.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Subtitle.Legacy" xml:space="preserve"><value>Это подключение настроено прежним способом. Команда Wasla перенесёт его на новую настройку; от вас ничего не требуется.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Sentence.Paused" xml:space="preserve"><value>Wasla не принимает заказы с этой платформы.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Requested" xml:space="preserve"><value>Заявка получена. Wasla сопоставляет ваше заведение с Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Corrected" xml:space="preserve"><value>Ссылка обновлена. Команда Wasla снова отправит данные в Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.Required" xml:space="preserve"><value>Введите ссылку или код вашего заведения на Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.TooLong" xml:space="preserve"><value>Ссылка слишком длинная. Вставьте адрес страницы вашего заведения на Yemeksepeti.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotRecognised" xml:space="preserve"><value>Это не ссылка и не код заведения на Yemeksepeti. Например: yemeksepeti.com/restaurant/ab12/... или ab12.</value></data>
+  <data name="PlatformConnections.Yemeksepeti.Error.NotCorrectable" xml:space="preserve"><value>Yemeksepeti уже настроил ваше заведение, поэтому ссылку здесь изменить нельзя.</value></data>
+  <data name="Help.PlatformManage.AwaitingApproval" xml:space="preserve"><value>{0}: ваша ссылка на Yemeksepeti получена; Wasla сопоставляет ваше заведение с Yemeksepeti.</value></data>
+  <data name="Help.PlatformManage.AwaitingFirstOrder" xml:space="preserve"><value>{0}: Yemeksepeti настроил ваше заведение; подключение завершится с первым заказом.</value></data>
+  <data name="Admin.Yemeksepeti.Title" xml:space="preserve"><value>Настройки Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Intro" xml:space="preserve"><value>Подключайте заведения к Yemeksepeti: отправьте данные в Yemeksepeti и отметьте заведение после сопоставления. Настройки сервера и перезапуск не нужны.</value></data>
+  <data name="Admin.Yemeksepeti.SetupsTitle" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Admin.Yemeksepeti.NoSetups" xml:space="preserve"><value>Заявок на настройку Yemeksepeti пока нет.</value></data>
+  <data name="Admin.Yemeksepeti.Restaurant" xml:space="preserve"><value>Заведение</value></data>
+  <data name="Admin.Yemeksepeti.RemoteId" xml:space="preserve"><value>Remote ID</value></data>
+  <data name="Admin.Yemeksepeti.VendorCode" xml:space="preserve"><value>Код Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Status" xml:space="preserve"><value>Статус</value></data>
+  <data name="Admin.Yemeksepeti.RequestedAt" xml:space="preserve"><value>Время заявки</value></data>
+  <data name="Admin.Yemeksepeti.Open" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedTitle" xml:space="preserve"><value>Заказы с неизвестным Remote ID</value></data>
+  <data name="Admin.Yemeksepeti.UnroutedIntro" xml:space="preserve"><value>Заказы, отклонённые, так как не относятся ни к одному заведению. Хранятся только идентификаторы, без данных клиентов.</value></data>
+  <data name="Admin.Yemeksepeti.NoUnrouted" xml:space="preserve"><value>Заказов с неизвестным Remote ID нет.</value></data>
+  <data name="Admin.Yemeksepeti.OrderCode" xml:space="preserve"><value>Код заказа</value></data>
+  <data name="Admin.Yemeksepeti.PossibleRestaurant" xml:space="preserve"><value>Заведение с этим кодом</value></data>
+  <data name="Admin.Yemeksepeti.LastReceived" xml:space="preserve"><value>Последнее поступление</value></data>
+  <data name="Admin.Yemeksepeti.Attempts" xml:space="preserve"><value>Попытки</value></data>
+  <data name="Admin.Yemeksepeti.Test" xml:space="preserve"><value>Тест</value></data>
+  <data name="Admin.Yemeksepeti.DetailTitle" xml:space="preserve"><value>Настройка Yemeksepeti · {0}</value></data>
+  <data name="Admin.Yemeksepeti.Retired" xml:space="preserve"><value>Удалено</value></data>
+  <data name="Admin.Yemeksepeti.OperatorsOnly" xml:space="preserve"><value>Видят только операторы Wasla.</value></data>
+  <data name="Admin.Yemeksepeti.DetailsToSend" xml:space="preserve"><value>Данные для отправки в Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.SentDetails" xml:space="preserve"><value>Данные, отправленные в Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.GeneratedByWasla" xml:space="preserve"><value>создан Wasla</value></data>
+  <data name="Admin.Yemeksepeti.Country" xml:space="preserve"><value>Страна</value></data>
+  <data name="Admin.Yemeksepeti.CountryTurkey" xml:space="preserve"><value>Турция</value></data>
+  <data name="Admin.Yemeksepeti.Flow" xml:space="preserve"><value>Схема</value></data>
+  <data name="Admin.Yemeksepeti.RestaurantLink" xml:space="preserve"><value>Ссылка от заведения</value></data>
+  <data name="Admin.Yemeksepeti.StepsTitle" xml:space="preserve"><value>Настройка</value></data>
+  <data name="Admin.Yemeksepeti.Tag.Operator" xml:space="preserve"><value>Оператор</value></data>
+  <data name="Admin.Yemeksepeti.Tag.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Tag.OperatorWatches" xml:space="preserve"><value>Следит оператор</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Title.Open" xml:space="preserve"><value>Отправьте данные в Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Title.Done" xml:space="preserve"><value>Данные отправлены в Yemeksepeti</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Open" xml:space="preserve"><value>Отправьте в Yemeksepeti код заведения на Yemeksepeti, страну, Remote ID и схему, затем отметьте как отправленные.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Sent.Body.Done" xml:space="preserve"><value>Отмечено оператором.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Title" xml:space="preserve"><value>Yemeksepeti сопоставил заведение</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Body.Open" xml:space="preserve"><value>Отметьте сопоставление, когда Yemeksepeti подтвердит.</value></data>
+  <data name="Admin.Yemeksepeti.Step.Mapped.Body.Done" xml:space="preserve"><value>Отмечено оператором.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Pending" xml:space="preserve"><value>Первый заказ</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Pending" xml:space="preserve"><value>После сопоставления ожидается первый заказ.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Awaiting" xml:space="preserve"><value>Ожидается первый заказ</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Awaiting" xml:space="preserve"><value>Заказов пока нет. Следите за первым: ошибка сопоставления проявится только тогда.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Done" xml:space="preserve"><value>Первый заказ поступил</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Body.Done" xml:space="preserve"><value>Подключение завершилось автоматически.</value></data>
+  <data name="Admin.Yemeksepeti.Step.FirstOrder.Title.Problem" xml:space="preserve"><value>Проблема с первым заказом</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound" xml:space="preserve"><value>Yemeksepeti не нашёл заведение по этой ссылке.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.RestaurantNotFound.Action" xml:space="preserve"><value>Отправьте данные ещё раз, когда заведение исправит ссылку.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted" xml:space="preserve"><value>Заказ пришёл с неизвестным Remote ID и не был принят.</value></data>
+  <data name="Admin.Yemeksepeti.Problem.FirstOrderNotRouted.Action" xml:space="preserve"><value>Исправьте сопоставление с Yemeksepeti и отправьте данные ещё раз.</value></data>
+  <data name="Admin.Yemeksepeti.Status.Requested" xml:space="preserve"><value>К отправке</value></data>
+  <data name="Admin.Yemeksepeti.Status.SentToProvider" xml:space="preserve"><value>Ожидает подтверждения</value></data>
+  <data name="Admin.Yemeksepeti.Status.AwaitingFirstOrder" xml:space="preserve"><value>Ожидается первый заказ</value></data>
+  <data name="Admin.Yemeksepeti.Status.Connected" xml:space="preserve"><value>Готово</value></data>
+  <data name="Admin.Yemeksepeti.Status.Problem" xml:space="preserve"><value>Ошибка</value></data>
+  <data name="Admin.Yemeksepeti.MarkSent" xml:space="preserve"><value>Отметить как отправленное</value></data>
+  <data name="Admin.Yemeksepeti.Resend" xml:space="preserve"><value>Отправить данные ещё раз</value></data>
+  <data name="Admin.Yemeksepeti.MarkMapped" xml:space="preserve"><value>Отметить как сопоставленное</value></data>
+  <data name="Admin.Yemeksepeti.ReportProblem" xml:space="preserve"><value>Сообщить о проблеме</value></data>
+  <data name="Admin.Yemeksepeti.Done.Sent" xml:space="preserve"><value>Отправка данных в Yemeksepeti записана.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Mapped" xml:space="preserve"><value>Заведение отмечено как сопоставленное; ожидается первый заказ.</value></data>
+  <data name="Admin.Yemeksepeti.Done.Problem" xml:space="preserve"><value>Проблема записана; заведение увидит её на своей странице.</value></data>
+  <data name="Admin.Yemeksepeti.NotAllowed" xml:space="preserve"><value>Настройка тем временем изменилась; посмотрите её текущее состояние на этой странице.</value></data>
+  <data name="Orders.Fulfillment.Pickup" xml:space="preserve"><value>Самовывоз</value></data>
+  <data name="Orders.Fulfillment.PickupHint" xml:space="preserve"><value>Клиент заберёт заказ в заведении</value></data>
+  <data name="Orders.MarkPickedUp" xml:space="preserve"><value>Выдан клиенту</value></data>
+  <data name="Orders.MarkPickedUpConfirmTitle" xml:space="preserve"><value>Клиент забрал этот заказ?</value></data>
+  <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>Заказ будет завершён, а платформа получит уведомление, что клиент его забрал.</value></data>
+  <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>Выдан</value></data>
+  <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>Отмечаем выдачу…</value></data>
+  <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>Этот шаг отправлен на платформу, но его результат не удалось подтвердить. Wasla не отправит его повторно; проверьте заказ в панели платформы.</value></data>
+  <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Код выдачи</value></data>
+  <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Время выдачи</value></data>
+  <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Выдача заказа</value></data>
+  <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Ожидает подтверждения</value></data>
+  <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Передача курьеру</value></data>
+  <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Выдача клиенту</value></data>
+  <data name="Orders.Details.Step.Now" xml:space="preserve"><value>Сейчас</value></data>
+  <data name="Orders.Details.Step.PlatformReports" xml:space="preserve"><value>Сообщает платформа</value></data>
+  <data name="Orders.Details.Step.PlatformReported" xml:space="preserve"><value>Сообщила платформа</value></data>
+  <data name="Orders.Details.Step.YouMark" xml:space="preserve"><value>Отмечаете вы</value></data>
+  <data name="Orders.Details.Step.WaitingForCustomer" xml:space="preserve"><value>Ждём клиента</value></data>
+  <data name="Orders.Details.Step.StateDone" xml:space="preserve"><value>Выполнено</value></data>
+  <data name="Orders.Details.Step.StateUpcoming" xml:space="preserve"><value>Ещё впереди</value></data>
+  <data name="Orders.Details.StepsTitle" xml:space="preserve"><value>Статус заказа</value></data>
+  <data name="Orders.Details.CustomerAndDelivery" xml:space="preserve"><value>Клиент и доставка</value></data>
+  <data name="Orders.Details.OpenReceiptHistory" xml:space="preserve"><value>Открыть историю чеков</value></data>
+  <data name="Orders.Details.OpenHistory" xml:space="preserve"><value>Открыть историю</value></data>
+  <data name="Orders.Details.ReceiptNone" xml:space="preserve"><value>Чек ещё не напечатан</value></data>
+  <data name="Orders.Details.HistoryTitle" xml:space="preserve"><value>История</value></data>
+  <data name="Orders.Details.HistorySubtitle" xml:space="preserve"><value>{0} · сначала новые</value></data>
+  <data name="Orders.Details.HistoryFilterLabel" xml:space="preserve"><value>Фильтр истории</value></data>
+  <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>Все</value></data>
+  <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>Заказ</value></data>
+  <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>Чек</value></data>
+  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>Записей: {0}</value></data>
+  <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>Записи о чеках показывают то, что сообщил Print Bridge. Отправка на принтер не гарантирует, что бумага вышла.</value></data>
+  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>{0} назад</value></data>
+  <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>Отменён {0}</value></data>
+  <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Выдан {0}</value></data>
+  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>Заказ отменён · {0}</value></data>
+  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Заказ отменён</value></data>
+  <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>Действий нет · заказ отменён</value></data>
+  <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>Действий нет · заказ выдан</value></data>
+  <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Заведению ничего делать не нужно · шаги курьера сообщает платформа</value></data>
+  <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>Заведению ничего делать не нужно · выдачу сообщает платформа</value></data>
+  <data name="Orders.Details.RefreshFailed" xml:space="preserve"><value>Не удалось обновить заказ. Перезагрузите страницу.</value></data>
+  <data name="PlatformConnections.StoreLocked" xml:space="preserve"><value>После первой успешной работы подключения идентификатор магазина и номер контрагента изменить нельзя. Чтобы выбрать другой магазин, отправьте запрос команде Wasla.</value></data>
+  <data name="PlatformConnections.StoreLockedHelp" xml:space="preserve"><value>После первого подключения магазин закреплён. Чтобы изменить его, отправьте запрос команде Wasla ниже.</value></data>
+  <data name="PlatformConnections.StoreChange.Group" xml:space="preserve"><value>Смена магазина</value></data>
+  <data name="PlatformConnections.StoreChange.Description" xml:space="preserve"><value>После первого подключения подключённый магазин закреплён. Чтобы перейти на другой магазин, отправьте запрос команде Wasla.</value></data>
+  <data name="PlatformConnections.StoreChange.RequestTitle" xml:space="preserve"><value>Запросить смену магазина</value></data>
+  <data name="PlatformConnections.StoreChange.RequestBody" xml:space="preserve"><value>Укажите новый магазин и коротко причину. Команда Wasla рассмотрит запрос и применит его или ответит комментарием.</value></data>
+  <data name="PlatformConnections.StoreChange.RequestAction" xml:space="preserve"><value>Запросить</value></data>
+  <data name="PlatformConnections.StoreChange.OpenTitle" xml:space="preserve"><value>Ваш запрос у команды Wasla</value></data>
+  <data name="PlatformConnections.StoreChange.RequestedStore" xml:space="preserve"><value>Запрошенный магазин</value></data>
+  <data name="PlatformConnections.StoreChange.SentAt" xml:space="preserve"><value>Отправлен</value></data>
+  <data name="PlatformConnections.StoreChange.Withdraw" xml:space="preserve"><value>Отозвать запрос</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Applied" xml:space="preserve"><value>Ваш последний запрос применён.</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Declined" xml:space="preserve"><value>Ваш последний запрос отклонён. Комментарий команды Wasla: {0}</value></data>
+  <data name="PlatformConnections.StoreChange.Last.Withdrawn" xml:space="preserve"><value>Вы отозвали свой последний запрос.</value></data>
+  <data name="PlatformConnections.StoreChange.FormTitle" xml:space="preserve"><value>Запрос на смену магазина</value></data>
+  <data name="PlatformConnections.StoreChange.FormIntro" xml:space="preserve"><value>Команда Wasla рассмотрит ваш запрос. Пока он не применён, подключение работает с текущим магазином.</value></data>
+  <data name="PlatformConnections.StoreChange.CurrentStore" xml:space="preserve"><value>Текущий магазин</value></data>
+  <data name="PlatformConnections.StoreChange.NewStoreGroup" xml:space="preserve"><value>Запрошенный магазин</value></data>
+  <data name="PlatformConnections.StoreChange.NewStoreId" xml:space="preserve"><value>Новый идентификатор магазина</value></data>
+  <data name="PlatformConnections.StoreChange.NewSupplierId" xml:space="preserve"><value>Новый номер контрагента</value></data>
+  <data name="PlatformConnections.StoreChange.SupplierHelp" xml:space="preserve"><value>Оставьте пустым, если он не меняется.</value></data>
+  <data name="PlatformConnections.StoreChange.NewReference" xml:space="preserve"><value>Новая ссылка или код заведения на Yemeksepeti</value></data>
+  <data name="PlatformConnections.StoreChange.Reason" xml:space="preserve"><value>Причина</value></data>
+  <data name="PlatformConnections.StoreChange.ReasonHelp" xml:space="preserve"><value>Коротко, например: наш филиал переехал.</value></data>
+  <data name="PlatformConnections.StoreChange.Submit" xml:space="preserve"><value>Отправить запрос</value></data>
+  <data name="PlatformConnections.StoreChange.Sent" xml:space="preserve"><value>Ваш запрос отправлен команде Wasla.</value></data>
+  <data name="PlatformConnections.StoreChange.Withdrawn" xml:space="preserve"><value>Ваш запрос отозван.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.NotOpen" xml:space="preserve"><value>У этого подключения нет открытого запроса. Возможно, команда Wasla уже ответила на него.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.AlreadyOpen" xml:space="preserve"><value>У этого подключения уже есть открытый запрос.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.SameStore" xml:space="preserve"><value>Этот магазин уже подключён. Укажите другой магазин.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.NotLocked" xml:space="preserve"><value>Магазин этого подключения ещё не закреплён; вы можете изменить его сами на странице подключения.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.ReasonRequired" xml:space="preserve"><value>Укажите краткую причину.</value></data>
+  <data name="PlatformConnections.StoreChange.Error.ReasonTooLong" xml:space="preserve"><value>Причина может содержать не более 500 символов.</value></data>
+  <data name="Admin.StoreChanges.Title" xml:space="preserve"><value>Смены магазинов</value></data>
+  <data name="Admin.StoreChanges.Intro" xml:space="preserve"><value>Запросы заведений на смену магазина подключения, открытые — первыми. Перед применением убедитесь, что новый магазин принадлежит заведению.</value></data>
+  <data name="Admin.StoreChanges.Empty" xml:space="preserve"><value>Запросов пока нет.</value></data>
+  <data name="Admin.StoreChanges.Restaurant" xml:space="preserve"><value>Заведение</value></data>
+  <data name="Admin.StoreChanges.Platform" xml:space="preserve"><value>Платформа</value></data>
+  <data name="Admin.StoreChanges.RequestedStore" xml:space="preserve"><value>Запрошенный магазин</value></data>
+  <data name="Admin.StoreChanges.CurrentStore" xml:space="preserve"><value>Текущий магазин</value></data>
+  <data name="Admin.StoreChanges.Status" xml:space="preserve"><value>Статус</value></data>
+  <data name="Admin.StoreChanges.RequestedAt" xml:space="preserve"><value>Отправлен</value></data>
+  <data name="Admin.StoreChanges.DecidedAt" xml:space="preserve"><value>Решение</value></data>
+  <data name="Admin.StoreChanges.WithdrawnAt" xml:space="preserve"><value>Отозван</value></data>
+  <data name="Admin.StoreChanges.Open" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Admin.StoreChanges.DetailTitle" xml:space="preserve"><value>{0}: смена магазина</value></data>
+  <data name="Admin.StoreChanges.RequestTitle" xml:space="preserve"><value>Запрос</value></data>
+  <data name="Admin.StoreChanges.Reason" xml:space="preserve"><value>Причина</value></data>
+  <data name="Admin.StoreChanges.Note" xml:space="preserve"><value>Комментарий для заведения</value></data>
+  <data name="Admin.StoreChanges.SupplierKept" xml:space="preserve"><value>без изменений</value></data>
+  <data name="Admin.StoreChanges.ApplyTitle" xml:space="preserve"><value>Применить</value></data>
+  <data name="Admin.StoreChanges.ApplyBody" xml:space="preserve"><value>Идентификатор магазина подключения (и номер контрагента, если он запрошен) меняется на запрошенный. Данные API и история сохраняются. Прежние заказы остаются за своим магазином: Wasla не отправляет по ним действий на платформу, и заведение завершает их в панели платформы.</value></data>
+  <data name="Admin.StoreChanges.ApplyBodyYemeksepeti" xml:space="preserve"><value>Настройка начинается заново для новой ссылки или кода с новым Remote ID; старый Remote ID больше не получает заказы. Затем отправьте данные в Yemeksepeti и отметьте сопоставление на странице настроек Yemeksepeti. Прежние заказы остаются за своим магазином.</value></data>
+  <data name="Admin.StoreChanges.Apply" xml:space="preserve"><value>Применить изменение</value></data>
+  <data name="Admin.StoreChanges.DeclineTitle" xml:space="preserve"><value>Отклонить</value></data>
+  <data name="Admin.StoreChanges.DeclineNote" xml:space="preserve"><value>Комментарий для заведения</value></data>
+  <data name="Admin.StoreChanges.DeclineNoteHelp" xml:space="preserve"><value>Заведение увидит этот комментарий на странице подключения. Не более 500 символов.</value></data>
+  <data name="Admin.StoreChanges.Decline" xml:space="preserve"><value>Отклонить запрос</value></data>
+  <data name="Admin.StoreChanges.OpenYemeksepetiSetups" xml:space="preserve"><value>Открыть настройки Yemeksepeti</value></data>
+  <data name="Admin.StoreChanges.Status.Open" xml:space="preserve"><value>Открыт</value></data>
+  <data name="Admin.StoreChanges.Status.Applied" xml:space="preserve"><value>Применён</value></data>
+  <data name="Admin.StoreChanges.Status.Declined" xml:space="preserve"><value>Отклонён</value></data>
+  <data name="Admin.StoreChanges.Status.Withdrawn" xml:space="preserve"><value>Отозван</value></data>
+  <data name="Admin.StoreChanges.Done.Applied" xml:space="preserve"><value>Изменение применено.</value></data>
+  <data name="Admin.StoreChanges.Done.AppliedYemeksepeti" xml:space="preserve"><value>Изменение применено. Завершите новую настройку на странице настроек Yemeksepeti.</value></data>
+  <data name="Admin.StoreChanges.Done.Declined" xml:space="preserve"><value>Запрос отклонён.</value></data>
+  <data name="Admin.StoreChanges.Error.NotOpen" xml:space="preserve"><value>Запрос больше не открыт: на него уже ответили или его отозвали.</value></data>
+  <data name="Admin.StoreChanges.Error.ConnectionGone" xml:space="preserve"><value>У заведения больше нет этого подключения (удалено или создано заново). Отклоните запрос.</value></data>
+  <data name="Admin.StoreChanges.Error.StoreMoved" xml:space="preserve"><value>Магазин подключения изменился после отправки запроса. Отклоните запрос или свяжитесь с заведением.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteRequired" xml:space="preserve"><value>Чтобы отклонить запрос, напишите комментарий для заведения.</value></data>
+  <data name="Admin.StoreChanges.Error.NoteTooLong" xml:space="preserve"><value>Комментарий может содержать не более 500 символов.</value></data>
 </root>

@@ -28,8 +28,9 @@ namespace Wasla.UnitTests.Platform;
 
 /// <summary>
 /// When provider clients resolve a connection's stored credentials, and what each operation hands them (WAS-231):
-/// Trendyol GO decrypts for every request, Yemeksepeti and the mock clients once per fetch, an operation keeps the
-/// credentials of the connection it loaded even when they are edited meanwhile, the Yemeksepeti lifecycle stays
+/// Trendyol GO decrypts for every request, the mock clients once per fetch (a Yemeksepeti connection never: its
+/// credentials are Wasla's server-side plugin credentials, WAS-328), an operation keeps the credentials of the connection
+/// it loaded even when they are edited meanwhile, the Yemeksepeti lifecycle stays
 /// unsupported, and sync and order actions pass the loaded connection's values and the stored order's provider id and
 /// payload. Written against the code before the client contract changed, so the same assertions hold after it; only the
 /// construction and call helpers at the end follow the contract. Loopback fakes, fake credentials and SQLite only:
@@ -105,9 +106,11 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
     public static TheoryData<string, string> UnsupportedYemeksepetiOperations => new()
     {
         { "accept", "Yemeksepeti orders are accepted with their stored order (callback address and times)." },
-        { "invoiced", "Yemeksepeti preparation-completed is not implemented (WAS-284)." },
+        // WAS-338: marking ready is sent with the stored order; by the order id alone it stays unsupported.
+        { "invoiced", "Yemeksepeti orders are marked ready with their stored order (order type and callback address)." },
         { "shipped", "Yemeksepeti MarkShipped is not implemented." },
-        { "delivered", "Yemeksepeti MarkDelivered is not implemented." }
+        // WAS-320: the handover is sent with the stored order; by the order id alone it stays unsupported.
+        { "delivered", "Yemeksepeti handovers are reported with their stored order (callback address and order type)." }
     };
 
     [Theory]
@@ -220,6 +223,10 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
         Assert.Empty(_secrets.Decrypted);
     }
 
+    /// <summary>
+    /// A Yemeksepeti connection's stored columns are never decrypted (WAS-328): the mock resolves Wasla's server-side
+    /// plugin credentials instead, which involve no stored value.
+    /// </summary>
     [Theory]
     [InlineData(FoodPlatform.TrendyolYemek)]
     [InlineData(FoodPlatform.Yemeksepeti)]
@@ -243,7 +250,9 @@ public sealed class ProviderCredentialResolutionTests : IDisposable
             }
         }
 
-        Assert.Equal(StoredPairs(KeyCipher, SecretCipher, times: 1), _secrets.Decrypted);
+        Assert.Equal(
+            platform == FoodPlatform.Yemeksepeti ? [] : StoredPairs(KeyCipher, SecretCipher, times: 1),
+            _secrets.Decrypted);
 
         _secrets.Clear();
         var externalOrderId = "mock-" + Guid.NewGuid().ToString("N");

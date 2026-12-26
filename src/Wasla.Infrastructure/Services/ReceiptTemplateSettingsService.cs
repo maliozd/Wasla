@@ -70,7 +70,6 @@ public sealed class ReceiptTemplateSettingsService : IReceiptTemplateSettingsSer
             row = new TenantOperationalSettings
             {
                 Id = SingletonId,
-                OrderSyncEnabled = true,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
                 ReceiptTemplateSettingsJson = Serialize(settings)
