@@ -271,7 +271,7 @@ This section is kept as a dated record. Its Yemeksepeti statements describe the 
 
 - `DefaultOrderStatusMapper` maps Trendyol GO `Created` → New, `Shipped` → OnTheWay, `Delivered` → Delivered, and `Cancelled`/`UnSupplied` → Cancelled. That covers the webhook events `created`, `shipped`, `delivered`, `cancelled` and `unsupplied` without a new status. `courierNearby` and `pickupEtaCalculated` have no Wasla status; they are information, not lifecycle steps.
 - The Yemeksepeti mapping (`RECEIVED`, `READY_FOR_PICKUP`, `DISPATCHED`, `DELIVERED`, `CANCELLED`) is Local Shops vocabulary [Y3]. The archived restaurant model uses `ORDER_CANCELLED`, `ORDER_PICKED_UP` and so on, and has no delivered status [Y7].
-- `docs/orders/lifecycle.md` and `OrderDeliveryPolicy` give Yemeksepeti `DISPATCHED` as the pickup example and assume Delivered arrives through synchronization. Both are unconfirmed for Yemeksepeti restaurants.
+- Yemeksepeti restaurants report no delivery: the order ends in Wasla alone (Yemeksepeti's answer of 2026-12-26, [lifecycle.md](../orders/lifecycle.md#a-delivery-no-platform-reports-was-319)).
 - Order times: the `created` event replaces `packageCreationDate` with `timestamp` and omits `packageModificationDate` [T2]. A webhook insert would therefore have no `PlatformModifiedAt` until the next poll, which the existing "keep stored values" rule tolerates ([Order times](../orders/lifecycle.md#order-times-was-125)). Whether the `timestamp` of a status event may date `DeliveredAt` or `CancelledAt` depends on its undocumented meaning. Until Trendyol GO defines it, the existing [milestone rule](../orders/lifecycle.md#milestone-times) (observation time, live windows only) is the safe default.
 
 ### Idempotency and tenant boundaries

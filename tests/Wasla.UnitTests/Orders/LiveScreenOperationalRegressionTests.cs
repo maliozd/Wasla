@@ -430,11 +430,14 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
         Assert.Contains("data-order-action=\"mark-ready\"", actions, StringComparison.Ordinal);
         // Approving starts preparation (WAS-185): there is no separate start-preparing action.
         Assert.DoesNotContain("start-preparing", actions, StringComparison.Ordinal);
-        // The platform courier reports pickup and delivery; no view may offer the courier handover. Delivered is offered
-        // only behind the per-order policy (WAS-320): a customer pickup whose completion Wasla reports to its platform.
-        Assert.DoesNotContain("hand-to-courier", actions, StringComparison.Ordinal);
+        // The steps after Ready are offered only behind the per-order policy: a pickup's completion (WAS-320), and the
+        // restaurant's own courier and a delivery no platform reports (WAS-319), which the screen must also opt in to.
         Assert.Contains("Model.Status == OrderStatus.ReadyForPickup && Model.CanCompletePickup", actions, StringComparison.Ordinal);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(actions, "data-order-action=\"mark-delivered\""));
+        Assert.Contains("Model.Status == OrderStatus.ReadyForPickup && Model.CanReportOnTheWay", actions, StringComparison.Ordinal);
+        Assert.Contains("Model.Status == OrderStatus.OnTheWay && Model.CanCompleteDelivery", actions, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(actions, "data-order-action=\"hand-to-courier\""));
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(actions, "data-order-action=\"mark-delivered\"").Count);
+        Assert.DoesNotContain("OffersCourierSteps", cards, StringComparison.Ordinal);
     }
 
     private OrderActionService CreateActions(RecordingPlatformClient client) =>

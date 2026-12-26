@@ -15,6 +15,7 @@ namespace Wasla.UnitTests.Platform;
 /// Razor views, create validator and service over SQLite). The column holds 64 characters. Both forms limit the input to
 /// that, a create or edit of 64 characters is stored, and one of 65 is refused with the localized message and changes
 /// nothing. SQLite does not enforce the column length, so a refused value that got through would be stored here.
+/// The StoreId limit of an edit (100 characters, as on create) is checked the same way.
 /// </summary>
 public sealed class PlatformConnectionSupplierIdWebTests : IAsyncLifetime
 {
@@ -98,6 +99,44 @@ public sealed class PlatformConnectionSupplierIdWebTests : IAsyncLifetime
         Assert.Equivalent(before, Read(), strict: true);
     }
 
+    [Fact]
+    public async Task Edit_RefusesAStoreIdOf101Characters_WithTheLocalizedMessage_AndChangesNoField()
+    {
+        var id = Seed();
+        using var owner = await OwnerAsync();
+        Assert.Contains("maxlength=\"100\"", Input(await HtmlAsync(owner, $"/platform-connections/{id}/edit"), "StoreId"));
+        var before = Read();
+        var form = EditForm("5502");
+        form["StoreId"] = new string('7', 101);
+        form["__RequestVerificationToken"] = await owner.AntiforgeryTokenAsync($"/platform-connections/{id}/edit");
+
+        var response = await owner.PostFormAsync($"/platform-connections/{id}/edit", form);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains(WebUtility.HtmlEncode(Resource("en-US", "Validation.StoreIdMaxLength")), html);
+        Assert.Equivalent(before, Read(), strict: true);
+    }
+
+    // A number stored before the limit applied to edits: the page's script checks maxlength, so the input keeps room for it.
+    [Fact]
+    public async Task Edit_WithAStoredStoreIdOver100Characters_LeavesRoomForIt_AndSavesNewCredentials()
+    {
+        var stored = new string('7', 110);
+        var id = Seed(stored);
+        using var owner = await OwnerAsync();
+        Assert.Contains("maxlength=\"110\"", Input(await HtmlAsync(owner, $"/platform-connections/{id}/edit"), "StoreId"));
+        var form = EditForm("5501");
+        form["StoreId"] = stored;
+        form["__RequestVerificationToken"] = await owner.AntiforgeryTokenAsync($"/platform-connections/{id}/edit");
+
+        AssertRedirectsTo(await owner.PostFormAsync($"/platform-connections/{id}/edit", form), "/platform-connections");
+
+        var after = Read();
+        Assert.Equal(stored, after.StoreId);
+        Assert.NotEqual("stored-key", after.EncryptedApiKey);
+    }
+
     [Theory]
     [InlineData("SharedResource.resx")]
     [InlineData("SharedResource.tr-TR.resx")]
@@ -112,12 +151,12 @@ public sealed class PlatformConnectionSupplierIdWebTests : IAsyncLifetime
         Assert.Matches(@"(?<!\d)64(?!\d)", message);
     }
 
-    private Guid Seed()
+    private Guid Seed(string storeId = "TY-STORE-1")
     {
         var connection = new PlatformConnection
         {
             Platform = FoodPlatform.TrendyolYemek,
-            StoreId = "TY-STORE-1",
+            StoreId = storeId,
             SupplierId = "5501",
             ExecutorEmail = "ops@alpha.test",
             EncryptedApiKey = "stored-key",

@@ -730,38 +730,169 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(OrderStatus.Delivered, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
     }
 
+    // ── The restaurant's own courier (WAS-319) ──────────────────────────────────
+
     /// <summary>
-    /// The restaurant completes only a pickup. A vendor-delivery order (restaurant courier, WAS-319) and an Own Delivery
-    /// order (a Delivery Hero rider) are refused before any request, whatever their status.
+    /// A vendor-delivery order is carried by the restaurant's own courier: "on the way" sends <c>order_picked_up</c>, and
+    /// "delivered" then ends the order in Wasla alone, because Yemeksepeti takes no delivered report. The end needs no
+    /// connection: it works after the connection was closed.
     /// </summary>
     [Fact]
-    public async Task CourierOrders_AreNotCompletedByTheRestaurant()
+    public async Task AnOwnCourierOrder_LeavesWithOrderPickedUp_AndIsCompletedInWaslaAlone()
     {
         await StartAsync(real: true);
-        var vendorDelivery = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-vendor"), Token(Secret))));
-        var ownDelivery = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, OwnDeliveryOrder("ys-tok-rider"), Token(Secret))));
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-own"), Token(Secret))));
+        Assert.Equal(OrderFulfillmentMode.RestaurantCourier, Assert.Single(await OrdersAsync(_web.AlphaId)).FulfillmentMode);
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
 
         await using var scope = _api.Services.CreateAsyncScope();
         var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
-        var results = new List<OrderActionResult>();
-        foreach (var status in new[] { OrderStatus.ReadyForPickup, OrderStatus.OnTheWay })
+        var tooEarly = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+        var left = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+        var leftAgain = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.InvalidStatusForAction", tooEarly.MessageKey);
+        Assert.Equal(new OrderActionResult(true, "Orders.HandToCourierSuccess"), left);
+        Assert.Equal("Orders.InvalidStatusForAction", leftAgain.MessageKey);
+        var requests = _middleware.Requests.ToArray();
+        Assert.Equal(["POST /v2/login", "POST /v2/order/status/ys-tok-own"], requests.Select(r => $"{r.Method} {r.Path}"));
+        using (var body = JsonDocument.Parse(requests[1].Body))
+            Assert.Equal("""{"status":"order_picked_up"}""", JsonSerializer.Serialize(body.RootElement));
+        var onTheWay = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderStatus.OnTheWay, onTheWay.InternalStatus);
+        Assert.Null(onTheWay.DeliveredAt);
+        Assert.Null(onTheWay.ProviderCallTarget);
+        Assert.Null(onTheWay.ProviderCallStartedAt);
+
+        await using (var db = Tenant(_web.AlphaId))
+            await db.PlatformConnections.ExecuteUpdateAsync(s => s.SetProperty(c => c.IsActive, false), TestContext.Current.CancellationToken);
+        var delivered = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+        var deliveredAgain = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal(new OrderActionResult(true, "Orders.MarkDeliveredSuccess"), delivered);
+        Assert.Equal("Orders.InvalidStatusForAction", deliveredAgain.MessageKey);
+        Assert.Equal(2, _middleware.Requests.Count);
+        var order = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderStatus.Delivered, order.InternalStatus);
+        Assert.NotNull(order.DeliveredAt);
+        Assert.True(order.ChangeVersion > onTheWay.ChangeVersion);
+    }
+
+    /// <summary>
+    /// A Delivery Hero rider's pickup is reported by the platform, so "on the way" is refused before any request. The
+    /// delivery is reported by nobody, so the restaurant may complete the order once it is on the way, in Wasla alone.
+    /// </summary>
+    [Fact]
+    public async Task ARidersOrder_RefusesOnTheWay_AndIsCompletedInWaslaAloneOnceItLeft()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, OwnDeliveryOrder("ys-tok-rider"), Token(Secret))));
+        Assert.Equal(OrderFulfillmentMode.PlatformCourier, Assert.Single(await OrdersAsync(_web.AlphaId)).FulfillmentMode);
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var left = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+        var tooEarly = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+        Assert.Equal(OrderStatus.ReadyForPickup, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
+        Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, orderId.ToString(), "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+        var delivered = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal(OrderDeliveryPolicy.UserPickupNotAllowedKey, left.MessageKey);
+        Assert.Equal("Orders.InvalidStatusForAction", tooEarly.MessageKey);
+        Assert.True(delivered.Succeeded, delivered.MessageKey);
+        Assert.Empty(_middleware.Requests);
+        Assert.Equal(OrderStatus.Delivered, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
+    }
+
+    /// <summary>
+    /// "On the way" whose answer is lost may have reached Delivery Hero: Wasla never sends it again, and the order stays
+    /// Ready until the middleware's own <c>ORDER_PICKED_UP</c> settles it.
+    /// </summary>
+    [Fact]
+    public async Task AnOwnCourierDepartureWithALostAnswer_IsNeverSentAgain_AndTheMiddlewaresPickedUpSettlesIt()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-ownlost"), Token(Secret))));
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+        _middleware.FailStatusUpdates = true;
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var first = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+        _middleware.FailStatusUpdates = false;
+        var retry = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.ProviderStepUnconfirmed", first.MessageKey);
+        Assert.Equal("Orders.ProviderStepUnconfirmed", retry.MessageKey);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-ownlost");
+        var waiting = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderStatus.ReadyForPickup, waiting.InternalStatus);
+        Assert.Equal(OrderStatus.OnTheWay, waiting.ProviderCallTarget);
+
+        Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, orderId.ToString(), "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+
+        Assert.Equal(OrderStatus.OnTheWay, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-ownlost");
+    }
+
+    /// <summary>A refused authentication (401) did not report anything: the step is cleared and may be tried again.</summary>
+    [Fact]
+    public async Task AnOwnCourierDepartureRefusedForItsToken_CanBeTriedAgain()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-own401"), Token(Secret))));
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+        _middleware.StatusUpdateAnswer = HttpStatusCode.Unauthorized;
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var refused = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+        var afterRefusal = Assert.Single(await OrdersAsync(_web.AlphaId));
+        _middleware.StatusUpdateAnswer = HttpStatusCode.OK;
+        var retried = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.OrderActionFailed", refused.MessageKey);
+        Assert.Equal(OrderStatus.ReadyForPickup, afterRefusal.InternalStatus);
+        Assert.Null(afterRefusal.ProviderCallTarget);
+        Assert.True(retried.Succeeded, retried.MessageKey);
+        Assert.Equal(OrderStatus.OnTheWay, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
+    }
+
+    /// <summary>
+    /// The end of a Yemeksepeti delivery is Wasla's own record, so Yemeksepeti's later cancellation wins over it and the
+    /// order stops being a delivered one, whether the restaurant or Wasla ended it. A pickup's end was reported to the
+    /// platform and stays. A late <c>ORDER_PICKED_UP</c> moves neither back.
+    /// </summary>
+    [Fact]
+    public async Task ACancellationAfterADeliveryOnlyWaslaRecorded_Wins_AndAPickupStaysDelivered()
+    {
+        await StartAsync(real: true);
+        var delivery = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-late"), Token(Secret))));
+        var pickup = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-latep"), Token(Secret))));
+        await SetStatusAsync(delivery, OrderStatus.OnTheWay);
+        await SetStatusAsync(pickup, OrderStatus.ReadyForPickup);
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        Assert.True((await actions.MarkDeliveredAsync(_web.AlphaId, delivery, CancellationToken.None)).Succeeded);
+        Assert.True((await actions.MarkDeliveredAsync(_web.AlphaId, pickup, CancellationToken.None)).Succeeded);
+
+        foreach (var id in new[] { delivery, pickup })
         {
-            foreach (var id in new[] { vendorDelivery, ownDelivery })
-            {
-                await SetStatusAsync(id, status);
-                results.Add(await actions.MarkDeliveredAsync(_web.AlphaId, id, CancellationToken.None));
-            }
+            Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, id.ToString(), "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+            Assert.Equal(OrderStatus.Delivered, (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == id).InternalStatus);
+            Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, id.ToString(), "ORDER_CANCELLED", Token(Secret))).StatusCode);
         }
 
-        Assert.All(results, r => Assert.False(r.Succeeded));
-        Assert.Equal(
-            ["Orders.InvalidStatusForAction", "Orders.InvalidStatusForAction", OrderDeliveryPolicy.UserDeliveryNotAllowedKey, OrderDeliveryPolicy.UserDeliveryNotAllowedKey],
-            results.Select(r => r.MessageKey));
-        Assert.Empty(_middleware.Requests);
         var orders = await OrdersAsync(_web.AlphaId);
-        Assert.Equal(OrderFulfillmentMode.RestaurantCourier, orders.Single(o => o.Id == vendorDelivery).FulfillmentMode);
-        Assert.Equal(OrderFulfillmentMode.PlatformCourier, orders.Single(o => o.Id == ownDelivery).FulfillmentMode);
-        Assert.All(orders, o => Assert.Equal(OrderStatus.OnTheWay, o.InternalStatus));
+        var cancelled = orders.Single(o => o.Id == delivery);
+        Assert.Equal(OrderStatus.Cancelled, cancelled.InternalStatus);
+        Assert.NotNull(cancelled.CancelledAt);
+        Assert.Null(cancelled.DeliveredAt);
+        var kept = orders.Single(o => o.Id == pickup);
+        Assert.Equal(OrderStatus.Delivered, kept.InternalStatus);
+        Assert.NotNull(kept.DeliveredAt);
+        Assert.Null(kept.CancelledAt);
     }
 
     /// <summary>

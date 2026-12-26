@@ -2166,8 +2166,8 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   min-width: 4.5rem;
 }
 
-.wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn[data-order-action="approve"],
-.wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn[data-order-action="mark-ready"] {
+.wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn:is([data-order-action="approve"], [data-order-action="mark-ready"],
+  [data-order-action="hand-to-courier"], [data-order-action="mark-delivered"]) {
   min-width: 5rem;
 }
 
@@ -2439,8 +2439,8 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
     min-width: 5.25rem;
   }
 
-  .wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn[data-order-action="approve"],
-  .wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn[data-order-action="mark-ready"] {
+  .wasla-orders-page .wasla-orders-table .wasla-orders-actions .btn:is([data-order-action="approve"], [data-order-action="mark-ready"],
+    [data-order-action="hand-to-courier"], [data-order-action="mark-delivered"]) {
     min-width: 6rem;
   }
 

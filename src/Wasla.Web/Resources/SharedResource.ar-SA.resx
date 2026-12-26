@@ -1408,7 +1408,7 @@
     <value>جاهز</value>
   </data>
   <data name="Orders.HandToCourier" xml:space="preserve">
-    <value>تسليم للساعي</value>
+    <value>خرج للتوصيل</value>
   </data>
   <data name="Orders.MarkDelivered" xml:space="preserve">
     <value>تم التسليم</value>
@@ -1420,22 +1420,22 @@
     <value>سيُعلَّم الطلب كجاهز على المنصة.</value>
   </data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve">
-    <value>هل تريد تسليم الطلب للساعي؟</value>
+    <value>هل خرج المندوب بهذا الطلب؟</value>
   </data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve">
-    <value>سيتم وضع الطلب في الطريق إلى العميل.</value>
+    <value>سيُعلَّم الطلب كفي الطريق وتُبلَّغ المنصة بخروجه.</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve">
-    <value>هل تريد وضع الطلب كمُسلَّم؟</value>
+    <value>هل سُلّم هذا الطلب إلى العميل؟</value>
   </data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve">
-    <value>سيتم وضع الطلب كمكتمل.</value>
+    <value>سيُكتمل الطلب وتُبلَّغ المنصة بتسليمه.</value>
   </data>
   <data name="Orders.MarkReadySuccess" xml:space="preserve">
     <value>تم وضع الطلب كجاهز.</value>
   </data>
   <data name="Orders.HandToCourierSuccess" xml:space="preserve">
-    <value>تم تسليم الطلب للساعي.</value>
+    <value>تم تعليم الطلب كفي الطريق.</value>
   </data>
   <data name="Orders.MarkDeliveredSuccess" xml:space="preserve">
     <value>تم وضع الطلب كمُسلَّم.</value>
@@ -3309,7 +3309,7 @@
   <data name="Setup.ProgressCaption" xml:space="preserve"><value>يحتسب التقدم خطوتين مطلوبتين: منصة طلبات و Wasla Print Bridge. الخطوات الأخرى اختيارية.</value></data>
   <data name="Setup.ReadyTitle" xml:space="preserve"><value>Wasla جاهزة</value></data>
   <data name="Setup.ReadyBody" xml:space="preserve"><value>منصة الطلبات و Wasla Print Bridge متصلان، وشاشة العمليات جاهزة للاستخدام.</value></data>
-  <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>افتح Live Screen</value></data>
+  <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>افتح الشاشة المباشرة</value></data>
   <data name="Setup.AddTeamMember" xml:space="preserve"><value>أضف عضو فريق</value></data>
   <data name="Setup.FinishSetup" xml:space="preserve"><value>إنهاء الإعداد</value></data>
   <data name="Setup.GuidanceCompleted" xml:space="preserve"><value>تم إنهاء إرشاد الإعداد.</value></data>
@@ -3346,9 +3346,9 @@
   <data name="Setup.Printing.Title" xml:space="preserve"><value>اربط طابعة الإيصالات</value></data>
   <data name="Setup.Printing.Complete" xml:space="preserve"><value>الطابعة متصلة</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>ربط الطابعة</value></data>
-  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>راجع Live Screen</value></data>
+  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>راجع الشاشة المباشرة</value></data>
   <data name="Setup.LiveScreen.Detail" xml:space="preserve"><value>افتح شاشة العمليات وراجع عرض الطلبات الجديدة.</value></data>
-  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>افتح Live Screen</value></data>
+  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>افتح الشاشة المباشرة</value></data>
   <data name="Setup.LiveScreen.Status" xml:space="preserve"><value>لا يُحفظ سجل الفتح</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>المزيد من العناصر في التفاصيل</value></data>
   <data name="Tour.Skip" xml:space="preserve"><value>تخطي</value></data>
@@ -3553,9 +3553,9 @@
   <data name="Help.Ready.Title" xml:space="preserve"><value>وضع علامة جاهز على الطلب</value></data>
   <data name="Help.Ready.Body" xml:space="preserve"><value>عندما يصبح الطلب جاهزًا اضغط "{0}". هذا آخر إجراء يقوم به النشاط التجاري على الطلب، ويتم إبلاغ المنصة.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>استلام المندوب للطلب</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>يستلم مندوب المنصة الطلب. عند استلامه تُبلغ المنصة بذلك وينقل Wasla الطلب تلقائيًا إلى حالة "{0}". لا حاجة لأي إجراء منك في Wasla.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>عندما يستلم مندوب المنصة الطلب تُبلغ المنصة بذلك وينقل Wasla الطلب تلقائيًا إلى حالة "{0}"، ولا حاجة لأي إجراء منك. وإذا كان مندوبك أنت من يوصل الطلب فاضغط "{1}" في صفحة "{2}" عند خروجه.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>اكتمال التسليم</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>تُبلغ المنصة عن التسليم أيضًا. عندما يسلّم المندوب الطلب ينقله Wasla تلقائيًا إلى حالة "{0}".</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>تُبلغ Trendyol Go by Uber Eats عن تسليم مندوبها وينقل Wasla الطلب تلقائيًا إلى حالة "{0}". وإذا سلّم مندوبك أنت الطلب فاضغط "{1}" في صفحة "{2}". لا تُبلغ Yemeksepeti عن التسليم: يمكنك الضغط على "{1}"، وإن لم تفعل يكتمل الطلب تلقائيًا بعد ساعة واحدة من خروجه.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>مدة بقاء الطلبات المسلَّمة على الشاشة المباشرة</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>يبقى الطلب المكتمل ظاهرًا مؤقتًا قبل انتقاله إلى سجل الطلبات. المدة بالدقائق: {0}.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>العثور على الطلبات المكتملة</value></data>
@@ -6233,6 +6233,11 @@
   <data name="Orders.MarkPickedUpConfirmMessage" xml:space="preserve"><value>سيُكتمل الطلب وتُبلَّغ المنصة بأن العميل استلمه.</value></data>
   <data name="Orders.MarkPickedUpConfirmAction" xml:space="preserve"><value>تم الاستلام</value></data>
   <data name="Orders.MarkingPickedUp" xml:space="preserve"><value>جارٍ تسجيل الاستلام…</value></data>
+  <data name="Orders.HandToCourierConfirmAction" xml:space="preserve"><value>خرج للتوصيل</value></data>
+  <data name="Orders.HandingToCourier" xml:space="preserve"><value>جارٍ تسجيل الخروج للتوصيل…</value></data>
+  <data name="Orders.MarkDeliveredConfirmAction" xml:space="preserve"><value>تم التسليم</value></data>
+  <data name="Orders.MarkDeliveredInWaslaConfirmMessage" xml:space="preserve"><value>سيُكتمل الطلب في Wasla فقط. لا يُرسل شيء إلى المنصة.</value></data>
+  <data name="Orders.MarkingDelivered" xml:space="preserve"><value>جارٍ تسجيل التسليم…</value></data>
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>أُرسلت هذه الخطوة إلى المنصة، لكن تعذّر تأكيد نتيجتها. لن يرسلها Wasla مرة أخرى؛ تحقّق من الطلب في لوحة المنصة.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>رمز الاستلام</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>وقت الاستلام</value></data>

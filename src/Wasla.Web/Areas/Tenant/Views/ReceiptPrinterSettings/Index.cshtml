@@ -194,7 +194,7 @@
                             <dd class="mb-0">
                                 @if (status.LastSeenAtUtc.HasValue)
                                 {
-                                    @status.LastSeenAtUtc.Value.ToLocalTime().ToString("g")
+                                    @UtcTimestampPresentation.ToTurkeyDisplay(status.LastSeenAtUtc.Value)
                                 }
                                 else
                                 {
@@ -272,7 +272,7 @@
                 deliveryFee: "15.00",
                 vat: "12.00",
                 total: "147.00",
-                receivedAt: @Html.Raw(JsonSerializer.Serialize(DateTime.Now.ToString("g")))
+                receivedAt: @Html.Raw(JsonSerializer.Serialize(UtcTimestampPresentation.ToTurkeyDisplay(DateTime.UtcNow)))
             },
             messages: @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>
             {

@@ -194,7 +194,8 @@ public sealed class PrintBridgeController : BaseController
                 MachineName = d.MachineName,
                 IsActive = d.IsActive,
                 ConnectionStatusLabelKey = d.ConnectionStatusLabelKey,
-                LastSeenAtUtc = d.LastSeenAtUtc
+                // The page's script reads it: without the UTC kind it would take the stored time for the browser's own.
+                LastSeenAtUtc = PrintBridgeDeviceSnapshot.AsUtc(d.LastSeenAtUtc)
             }).ToList(),
             IsDevelopment = _environment.IsDevelopment()
         });
