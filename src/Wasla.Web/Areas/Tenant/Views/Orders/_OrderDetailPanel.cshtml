@@ -1,6 +1,7 @@
 @model Wasla.Web.Models.Orders.OrderDetailViewModel
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Localization
+@using Wasla.Application.Orders
 @using Wasla.Web.Models.Orders
 @using Wasla.Web.Models.Ui
 @using Wasla.Web.Security
@@ -87,7 +88,7 @@
                                         @foreach (var o in i.Options)
                                         {
                                             <li>
-                                                @o.Name
+                                                @(OrderItemOptionText.IsRemoved(o.Name) ? $"{OrderItemOptionText.Sign(o.Name)} {o.Name}" : o.Name)
                                                 @if (o.Price > 0)
                                                 {
                                                     <span class="wasla-live-detail__surcharge" data-money="@InvariantAmount(o.Price)" data-money-wrap="surcharge">(+@OrderUiHelper.FormatAmount(o.Price))</span>

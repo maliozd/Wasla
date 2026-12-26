@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Wasla.Application.Abstractions.Printing;
+using Wasla.Application.Orders;
 using Wasla.Application.Printing;
 
 namespace Wasla.PrintBridge.Printing;
@@ -90,7 +91,7 @@ public sealed class ReceiptFormatter
                     {
                         // Invariant like every other amount here, whatever the culture of the PC that prints.
                         var price = opt.Price > 0 ? $" ({opt.Price.ToString("0.00", CultureInfo.InvariantCulture)})" : string.Empty;
-                        AppendWrapped(sb, "  +", $"{opt.Name}{price}");
+                        AppendWrapped(sb, "  " + OrderItemOptionText.Sign(opt.Name), $"{opt.Name}{price}");
                     }
                 }
             }

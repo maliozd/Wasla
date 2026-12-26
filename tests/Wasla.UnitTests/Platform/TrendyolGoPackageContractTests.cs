@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.Options;
+using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Integrations.Platform.Dtos;
@@ -198,6 +200,238 @@ public sealed class TrendyolGoPackageContractTests
                 Assert.Equal(20m, ayran.TotalPrice);
                 Assert.Empty(ayran.Options);
             });
+    }
+
+    // WAS-352. The packages documentation shows the ingredient lists only empty, on the line and on its modifier choices.
+    // Stage packages showed the line-level entries on 2026-12-26 (StageLine below); the modifier level's shape is still an
+    // assumption, taken from ingredientOptions of the Stage test-order request.
+    private const string ModifierLineLists = "\"extraIngredients\": [], \"removedIngredients\": []\n        },\n        {";
+    private const string PlainLineLists = "\"modifierProducts\": [], \"extraIngredients\": [], \"removedIngredients\": []\n        }\n      ],";
+
+    [Fact]
+    public async Task Fetch_LineWithItsOwnIngredientsAndNoModifiers_MapsThemToOptions()
+    {
+        var order = Assert.Single(await FetchAsync(PageWithLineIngredients(
+            PlainLineLists,
+            """[ { "id": 5001, "name": "Nane", "price": 7.5 }, { "id": 5002, "name": "Limon", "price": 0 } ]""",
+            """[ { "id": 5003, "name": "Tuz" } ]""")));
+
+        var ayran = order.Items.Last();
+        Assert.Equal(
+            [
+                new ExternalOrderItemOptionDto("Nane", 7.5m),
+                new ExternalOrderItemOptionDto("Limon", 0m),
+                new ExternalOrderItemOptionDto("Tuz (çıkarıldı)", 0m)
+            ],
+            ayran.Options);
+
+        // The extras change no amount: whether unitSellingPrice already includes them is not documented.
+        Assert.Equal(20m, ayran.UnitPrice);
+        Assert.Equal(20m, ayran.TotalPrice);
+        Assert.Equal(320m, order.Subtotal);
+        Assert.Equal(320m, order.Total);
+
+        // The stored payload keeps both lists as they came.
+        using var payload = JsonDocument.Parse(order.RawPayloadJson);
+        var line = payload.RootElement.GetProperty("lines")[1];
+        Assert.Equal(5001, line.GetProperty("extraIngredients")[0].GetProperty("id").GetInt32());
+        Assert.Equal("Tuz", line.GetProperty("removedIngredients")[0].GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task Fetch_LineWithBothLevels_ListsItsOwnIngredientsBeforeTheModifiers()
+    {
+        var order = Assert.Single(await FetchAsync(PageWithLineIngredients(
+            ModifierLineLists,
+            """[ { "id": 5001, "name": "Turşu", "price": 5 } ]""",
+            """[ { "id": 5002, "name": "Domates" } ]""")));
+
+        var menu = order.Items.First();
+        Assert.Equal(
+            [
+                new ExternalOrderItemOptionDto("Turşu", 5m),
+                new ExternalOrderItemOptionDto("Domates (çıkarıldı)", 0m),
+                new ExternalOrderItemOptionDto("Burger > Acılı", 0m),
+                new ExternalOrderItemOptionDto("Burger > Cheddar", 10m),
+                new ExternalOrderItemOptionDto("Burger > Soğan (çıkarıldı)", 0m),
+                new ExternalOrderItemOptionDto("Kola", 0m)
+            ],
+            menu.Options);
+        Assert.Equal(300m, menu.TotalPrice);
+        Assert.Empty(order.Items.Last().Options);
+    }
+
+    /// <summary>
+    /// The line of a Stage test order as the packages call returned it on 2026-12-26: a removed ingredient has no price,
+    /// and <c>unitSellingPrice</c> already includes the paid extra that <c>price</c> leaves out.
+    /// </summary>
+    private const string StageLine = """
+        {
+          "price": 250.0, "unitSellingPrice": 275.0,
+          "items": [ { "packageItemId": "1000009035687", "lineItemId": 1000008481167, "isCancelled": false, "coupon": null, "promotions": [] } ],
+          "productId": 19101, "name": "Wasla Test Tavuk Burger", "description": "", "isClaimRateExceeded": false,
+          "modifierProducts": [],
+          "extraIngredients": [ { "id": 3174, "name": "Cheddar", "price": 25.0 } ],
+          "removedIngredients": [ { "id": 3175, "name": "Soğan" } ]
+        }
+        """;
+
+    [Fact]
+    public async Task Fetch_StageLineWithAPaidExtra_CountsTheExtraOnce()
+    {
+        var order = Assert.Single(await FetchAsync(
+            "{ \"totalPages\": 1, \"content\": [ { \"id\": \"" + PackageId + "\", \"packageStatus\": \"Created\", \"totalPrice\": 275.0, \"lines\": [ " + StageLine + " ] } ] }"));
+
+        var item = Assert.Single(order.Items);
+        Assert.Equal((1, 275m, 275m), (item.Quantity, item.UnitPrice, item.TotalPrice));
+        Assert.Equal([new ExternalOrderItemOptionDto("Cheddar", 25m), new ExternalOrderItemOptionDto("Soğan (çıkarıldı)", 0m)], item.Options);
+        Assert.Equal(275m, order.Total);
+    }
+
+    /// <summary>The screens and the receipt know a removed ingredient by the mark the client writes, at both levels.</summary>
+    [Fact]
+    public async Task Fetch_RemovedIngredients_CarryTheMarkTheScreensLookFor()
+    {
+        var order = Assert.Single(await FetchAsync(PageWithLineIngredients(
+            ModifierLineLists, """[ { "id": 5001, "name": "Turşu", "price": 5 } ]""", """[ { "id": 5002, "name": "Domates" } ]""")));
+
+        Assert.Equal(
+            ["Domates (çıkarıldı)", "Burger > Soğan (çıkarıldı)"],
+            order.Items.First().Options.Where(o => OrderItemOptionText.IsRemoved(o.Name)).Select(o => o.Name));
+    }
+
+    /// <summary>
+    /// A modifier choice or its ingredient without a usable price reads as 0, and a null entry is left out. Before, one
+    /// such order failed the page, and every other order on it with it.
+    /// </summary>
+    [Theory]
+    [InlineData("null")]
+    [InlineData("\"10\"")]
+    [InlineData("{ \"amount\": 10 }")]
+    [InlineData("1e30")]
+    public async Task Fetch_ModifierPriceOfAnotherShape_ReadsAsZero(string price)
+    {
+        var page = Page
+            .Replace("\"name\": \"Cheddar\", \"price\": 10 }", $"\"name\": \"Cheddar\", \"price\": {price} }}, null", StringComparison.Ordinal)
+            .Replace("\"name\": \"Kola\", \"price\": 0,", $"\"name\": \"Kola\", \"price\": {price},", StringComparison.Ordinal);
+        Assert.Equal(3, page.Split($"\"price\": {price}").Length);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(
+            [
+                new ExternalOrderItemOptionDto("Burger > Acılı", 0m),
+                new ExternalOrderItemOptionDto("Burger > Cheddar", 0m),
+                new ExternalOrderItemOptionDto("Burger > Soğan (çıkarıldı)", 0m),
+                new ExternalOrderItemOptionDto("Kola", 0m)
+            ],
+            order.Items.First().Options);
+        Assert.Equal(300m, order.Items.First().TotalPrice);
+    }
+
+    /// <summary>
+    /// A line whose lists are empty, null or absent maps as before and adds nothing to the stored payload
+    /// (<see cref="Fetch_MapsTheDocumentedPackageShape"/> checks the empty lists' options).
+    /// </summary>
+    [Theory]
+    [InlineData("\"extraIngredients\": [], \"removedIngredients\": []")]
+    [InlineData("\"extraIngredients\": null, \"removedIngredients\": null")]
+    [InlineData("\"unreadField\": 1")]
+    public async Task Fetch_LineWithoutItsOwnIngredients_IsUnchanged(string lists)
+    {
+        var page = Page.ReplaceLineEndings("\n").Replace(
+            PlainLineLists,
+            PlainLineLists.Replace("\"extraIngredients\": [], \"removedIngredients\": []", lists, StringComparison.Ordinal),
+            StringComparison.Ordinal);
+        Assert.Contains($"\"modifierProducts\": [], {lists}\n", page, StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Empty(order.Items.Last().Options);
+        using var payload = JsonDocument.Parse(order.RawPayloadJson);
+        Assert.All(
+            payload.RootElement.GetProperty("lines").EnumerateArray(),
+            line => Assert.Equal(["name", "unitSellingPrice", "items", "modifierProducts"], line.EnumerateObject().Select(p => p.Name)));
+        Assert.DoesNotContain(_clientLog.Entries, e => e.Message.Contains("ingredients", StringComparison.Ordinal));
+    }
+
+    /// <summary>An unexpected shape in the undocumented entries costs only that entry, with a warning, never the page.</summary>
+    [Theory]
+    [InlineData("""[ { "name": "Nane", "price": null }, { "name": "Limon", "price": "3" } ]""", new[] { "Nane", "Limon" }, 0)]
+    [InlineData("""[ null, "Limon", { "id": 1 }, { "name": "  " }, { "name": 5 }, { "name": " Nane " } ]""", new[] { "Nane" }, 5)]
+    [InlineData("""{ "name": "Nane" }""", new string[0], 1)]
+    [InlineData("\"Nane\"", new string[0], 1)]
+    public async Task Fetch_LineIngredientsOfAnotherShape_DoNotFailThePage(string extras, string[] expected, int leftOut)
+    {
+        var order = Assert.Single(await FetchAsync(PageWithLineIngredients(PlainLineLists, extras, "[]")));
+
+        Assert.Equal(expected.Select(name => new ExternalOrderItemOptionDto(name, 0m)), order.Items.Last().Options);
+        var warnings = _clientLog.Entries.Where(e => e.Message.Contains("ingredients", StringComparison.Ordinal)).ToList();
+        if (leftOut == 0)
+            Assert.Empty(warnings);
+        else
+            Assert.Contains($"Count={leftOut}", Assert.Single(warnings).Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// An option's name column holds 200 characters: a longer name is cut to it, the same way on every fetch, and a removed
+    /// ingredient keeps its whole mark. A name that just fits is kept. A cut never leaves half of a surrogate pair.
+    /// </summary>
+    [Fact]
+    public async Task Fetch_OverlongLineIngredientNames_AreCutToWhatAnOptionStores()
+    {
+        const string mark = " (çıkarıldı)";
+        var fits = new string('a', 200);
+        var emoji = new string('c', 199) + "\U0001F9C5";
+        var removedFits = new string('d', 200 - mark.Length);
+        var page = PageWithLineIngredients(
+            PlainLineLists,
+            $$"""[ { "name": "{{fits}}", "price": 1 }, { "name": "{{fits}}b", "price": 2 }, { "name": "{{emoji}}", "price": 3 } ]""",
+            $$"""[ { "name": "{{removedFits}}" }, { "name": "{{removedFits}}e" } ]""");
+
+        var options = Assert.Single(await FetchAsync(page)).Items.Last().Options;
+
+        Assert.Equal(
+            [
+                new ExternalOrderItemOptionDto(fits, 1m),
+                new ExternalOrderItemOptionDto(fits, 2m),
+                new ExternalOrderItemOptionDto(new string('c', 199), 3m),
+                new ExternalOrderItemOptionDto(removedFits + mark, 0m),
+                new ExternalOrderItemOptionDto(removedFits + mark, 0m)
+            ],
+            options);
+        Assert.All(options, o => Assert.True(o.Name.Length <= TrendyolGoFoodPlatformClient.MaxOptionNameLength));
+        Assert.Equal(options, Assert.Single(await FetchAsync(page)).Items.Last().Options);
+    }
+
+    /// <summary>A price an option's decimal(18,2) column cannot hold reads as 0, like any other unreadable price.</summary>
+    [Theory]
+    [InlineData("9999999999999999.99", "9999999999999999.99")]
+    [InlineData("9999999999999999.995", "0")]
+    [InlineData("10000000000000000", "0")]
+    [InlineData("-10000000000000000", "0")]
+    [InlineData("1e40", "0")]
+    public async Task Fetch_LineIngredientPriceAnOptionCannotStore_ReadsAsZero(string price, string expected)
+    {
+        var order = Assert.Single(await FetchAsync(PageWithLineIngredients(
+            PlainLineLists, $$"""[ { "name": "Nane", "price": {{price}} } ]""", "[]")));
+
+        Assert.Equal(
+            new ExternalOrderItemOptionDto("Nane", decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture)),
+            Assert.Single(order.Items.Last().Options));
+    }
+
+    private static string PageWithLineIngredients(string lineLists, string extras, string removed)
+    {
+        var page = Page.ReplaceLineEndings("\n");
+        Assert.Equal(2, page.Split(lineLists).Length);
+        return page.Replace(
+            lineLists,
+            lineLists.Replace(
+                "\"extraIngredients\": [], \"removedIngredients\": []",
+                $"\"extraIngredients\": {extras}, \"removedIngredients\": {removed}",
+                StringComparison.Ordinal),
+            StringComparison.Ordinal);
     }
 
     /// <summary>

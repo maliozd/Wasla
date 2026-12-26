@@ -274,6 +274,11 @@ body.wasla-tenant.wasla-app .wasla-od-head__code {
   font-size: 0.95rem;
 }
 
+/* A removed ingredient never shares a line with what was added. */
+.wasla-od-item__option--removed {
+  flex-basis: 100%;
+}
+
 .wasla-od-item__note {
   flex-basis: 100%;
   margin: 0.15rem 0 0;
