@@ -39,7 +39,7 @@
                 </dd>
 
                 <dt class="col-sm-3">@L["TenantUsers.CreatedAt"]</dt>
-                <dd class="col-sm-9">@Model.CreatedAt.ToString("g")</dd>
+                <dd class="col-sm-9">@UtcTimestampPresentation.ToTurkeyDisplay(Model.CreatedAt)</dd>
 
                 <dt class="col-sm-3">@L["TenantUsers.LastLogin"]</dt>
                 <dd class="col-sm-9"><partial name="_LastLogin" model="Model.LastLoginAt" /></dd>
