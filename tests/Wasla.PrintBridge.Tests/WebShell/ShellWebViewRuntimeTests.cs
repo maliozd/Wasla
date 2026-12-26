@@ -789,12 +789,22 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await EvalAsync(core, "document.getElementById('receipt-settings-retry').click(); 'again'");
             await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('receipt-settings-form').hidden)") == "false");
 
-            // A failed save keeps what was typed.
+            // Whether it was saved is not known: the section says so instead of showing what may be old, and reads it again on demand.
             source.ReceiptSettingsFailure = new IOException("network");
+            await EvalAsync(core, Tick("subtotal"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-settings-message').textContent") == localizer["Shell.ReceiptSettings.Unknown"]);
+            Assert.Equal("true false", await EvalAsync(core, "document.getElementById('receipt-settings-form').hidden + ' ' + document.getElementById('receipt-settings-retry').hidden"));
+            source.ReceiptSettingsFailure = null;
+            await EvalAsync(core, "document.getElementById('receipt-settings-retry').click(); 'again'");
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('receipt-settings-form').hidden)") == "false");
+
+            // A save that did not reach the server keeps what was typed.
+            source.ReceiptSettingsAnswerLost = new IOException("network");
+            source.ReceiptSettingsSavedAnyway = false;
             await EvalAsync(core, "(e => { e.value = 'Lale'; e.dispatchEvent(new Event('input')); })(document.getElementById('receipt-header')); document.getElementById('receipt-texts-save').click(); 'typed'");
             await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('toast-text').textContent") == localizer["Shell.Op.Failed"]);
             Assert.Equal("Lale false", await EvalAsync(core, "document.getElementById('receipt-header').value + ' ' + document.getElementById('receipt-texts-save').getAttribute('aria-disabled')"));
-            source.ReceiptSettingsFailure = null;
+            source.ReceiptSettingsAnswerLost = null;
 
             var web = source.ReceiptSettings with { Version = "web", Fields = source.ReceiptSettings.Fields.ToDictionary(f => f.Key, f => f.Key != "customerName") };
             source.ReceiptSettings = web;

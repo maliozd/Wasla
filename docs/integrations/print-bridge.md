@@ -376,6 +376,7 @@ The section (WAS-363) has the choices of the web panel's receipt settings: the o
 
 - **Who may change it.** In the panel, users who may manage settings. The owner asked for changing it from the app too (2026-12-26); the app has no user sign-in, so there anyone at the computer can: the device token authorizes it, for the device's own restaurant only. That includes printing the customer's name, phone and address. The server logs which device changed the settings, without their content.
 - **Two places at once.** The section is read from the server each time it opens. A change names the `version` it started from (a hash of the settings); when they have changed since, nothing is saved and the current settings are shown with a message. The server compares and then saves in two steps, so two changes within the same moment are last-write-wins, as in the panel.
+- **A lost answer.** After a save that was not clearly refused (no answer, a server error) the app reads the settings again: it says saved, changed elsewhere or not saved after what the server has. When that read fails too, the section says that it is not known whether the change was saved and offers to read it again; it never shows the old settings as if they were current.
 - **Texts.** The header and the message are saved with their button, a tick and the language at once. Another language also brings its default message, unless the restaurant wrote its own.
 - **Versions.** `PUT` sends only the parts this Print Bridge knows; a part that is missing keeps its value, so an older app does not switch off a newer one. An unknown part or language changes nothing. With a server from before this change (404) the section says that the content can be changed only in Wasla Web.
 
@@ -495,7 +496,7 @@ Messages are JSON strings `{ "version": 8, "type": "…", "payload": { … } }`,
 | host → page | `operation.result` | `{ "requestId", "operation", "outcome", "message" }`; outcome `succeeded`, `failed`, `busy`, `rejected` or `cancelled` (a repeated request id gets no second answer). A setup-link result arrives as `connection.openSetup` with `requestId: null` |
 | host → page | `history.result` | `{ "requestId", "history" }`; the rows from the newest to the end of the asked block (or of the last one there is), their days with the number of all receipts of each, the total with its text, and why the list is empty when it is |
 | host → page | `receipt.content` | `{ "requestId", "itemRef", "text" }`; `text` is the printed text, or null when it cannot be read now |
-| host → page | `receiptSettings.result` | `{ "requestId", "outcome", "message", "settings", "defaultFooters" }`; outcome `loaded`, `saved`, `changed` (not saved, somebody else changed them) or `failed` (`settings` is null) |
+| host → page | `receiptSettings.result` | `{ "requestId", "outcome", "message", "settings", "defaultFooters" }`; outcome `loaded`, `saved`, `changed` (not saved, somebody else changed them) `failed` (nothing saved or read) or `unknown` (not known whether it was saved); the last two have `settings` null |
 | host → page | `ui.navigate` | `{ "tab" }`; `receipts` or `settings` (tray entries, or Settings after connecting without a printer) |
 
 Request ids match `^[A-Za-z0-9][A-Za-z0-9-]{7,63}$`; the page uses `crypto.randomUUID()`.

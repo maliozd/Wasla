@@ -21,7 +21,7 @@ public sealed record ShellReceiptSettings(
 /// <summary>Reply to <c>receiptSettings.load</c> and <c>receiptSettings.save</c>.</summary>
 /// <param name="Outcome">One of <see cref="ShellReceiptSettingsOutcomes"/>.</param>
 /// <param name="Message">Localized; empty when there is nothing to say.</param>
-/// <param name="Settings">The current settings on the server; null only when they could not be read.</param>
+/// <param name="Settings">The current settings on the server; null when they could not be read or nothing was saved.</param>
 /// <param name="DefaultFooters">The footer Wasla starts with in each receipt language.</param>
 public sealed record ShellReceiptSettingsResult(
     string RequestId,
@@ -42,7 +42,11 @@ public static class ShellReceiptSettingsOutcomes
     /// <summary>Not saved: the settings were changed somewhere else meanwhile. The reply carries the current ones.</summary>
     public const string Changed = "changed";
 
+    /// <summary>Not saved, or not read.</summary>
     public const string Failed = "failed";
+
+    /// <summary>The answer to a save was lost and the settings could not be read again: nobody here knows whether it was saved.</summary>
+    public const string Unknown = "unknown";
 }
 
 /// <summary>
@@ -66,10 +70,53 @@ public sealed class ShellReceiptCommands(IPrintBridgeEngine engine, ShellHistory
             settings.Language,
             settings.HeaderText,
             settings.FooterText);
-        var update = await engine.SaveReceiptSettingsAsync(change, ct).ConfigureAwait(true);
+        PrintBridgeReceiptSettingsUpdate update;
+        try
+        {
+            update = await engine.SaveReceiptSettingsAsync(change, ct).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is not PrintBridgeConnectionException { StatusCode: >= 400 and < 500 })
+        {
+            // Only a clear refusal says that nothing was saved. After anything else the server may have saved it and only
+            // its answer was lost, so what it has now decides.
+            if (await ReadBackAsync(requestId, settings).ConfigureAwait(true) is { } known)
+                return known;
+            throw;
+        }
+
         return update.Saved
             ? Result(requestId, ShellReceiptSettingsOutcomes.Saved, localizer["Shell.ReceiptSettings.Saved"], update.Settings)
             : Result(requestId, ShellReceiptSettingsOutcomes.Changed, localizer["Shell.ReceiptSettings.Changed"], update.Settings);
+    }
+
+    /// <summary>Null when the server still has the settings the change started from: it was not saved.</summary>
+    private async Task<ShellReceiptSettingsResult?> ReadBackAsync(string requestId, ShellReceiptSettings wanted)
+    {
+        PrintBridgeReceiptSettings now;
+        try
+        {
+            // The save may have used up its own time.
+            using var timeout = new CancellationTokenSource(ShellOperations.DefaultTimeout);
+            now = await engine.GetReceiptSettingsAsync(timeout.Token).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return new ShellReceiptSettingsResult(
+                requestId,
+                ShellReceiptSettingsOutcomes.Unknown,
+                localizer["Shell.ReceiptSettings.Unknown"],
+                null,
+                ReceiptLabelLocalizer.GetDefaultFooters());
+        }
+
+        if (now.Version == wanted.Version)
+            return null;
+
+        var saved = Result(requestId, ShellReceiptSettingsOutcomes.Saved, localizer["Shell.ReceiptSettings.Saved"], now);
+        return saved.Settings!.Shown.ToHashSet(StringComparer.Ordinal).SetEquals(wanted.Shown)
+               && (saved.Settings.Language, saved.Settings.HeaderText, saved.Settings.FooterText) == (wanted.Language, wanted.HeaderText, wanted.FooterText)
+            ? saved
+            : Result(requestId, ShellReceiptSettingsOutcomes.Changed, localizer["Shell.ReceiptSettings.Changed"], now);
     }
 
     private static ShellReceiptSettingsResult Result(string requestId, string outcome, string message, PrintBridgeReceiptSettings settings) =>

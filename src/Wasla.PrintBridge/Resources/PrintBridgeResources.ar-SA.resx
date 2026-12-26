@@ -805,6 +805,9 @@
   <data name="Shell.ReceiptSettings.Changed" xml:space="preserve">
     <value>تغيّر محتوى الإيصال في مكان آخر في هذه الأثناء. تُعرض الإعدادات الحالية؛ أجرِ تغييرك مرة أخرى.</value>
   </data>
+  <data name="Shell.ReceiptSettings.Unknown" xml:space="preserve">
+    <value>انقطع الاتصال؛ لا يُعرف ما إذا كان التغيير قد حُفظ.</value>
+  </data>
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>لا يمكن تغيير محتوى الإيصال حاليًا إلا من Wasla Web.</value>
   </data>

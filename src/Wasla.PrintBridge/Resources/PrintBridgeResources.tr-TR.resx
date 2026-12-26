@@ -805,6 +805,9 @@
   <data name="Shell.ReceiptSettings.Changed" xml:space="preserve">
     <value>Fiş içeriği bu arada başka bir yerde değişti. Şimdiki hâli gösteriliyor; değişikliğinizi yeniden yapın.</value>
   </data>
+  <data name="Shell.ReceiptSettings.Unknown" xml:space="preserve">
+    <value>Bağlantı koptu; değişikliğin kaydedilip kaydedilmediği bilinmiyor.</value>
+  </data>
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>Fiş içeriği şimdilik yalnızca Wasla Web'den değiştirilebilir.</value>
   </data>

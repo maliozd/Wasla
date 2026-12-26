@@ -155,8 +155,10 @@ test('accepts a receipt with and without content, and the receipt settings', () 
 
   assert.equal(answer().kind, 'receiptSettings');
   assert.equal(answer({ outcome: 'failed', message: 'Olmadı.', settings: null }).kind, 'receiptSettings');
+  assert.equal(answer({ outcome: 'unknown', message: 'Bilinmiyor.', settings: null }).kind, 'receiptSettings');
   for (const wrong of [
     { settings: null },
+    { outcome: 'unknown' },
     { outcome: 'failed' },
     { outcome: 'maybe' },
     { settings: receiptSettings({ version: '' }) },

@@ -104,6 +104,22 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
         Assert.Equal("ar", (await _panel.GetAsync(_tenant, "QA", null, Ct)).ReceiptLanguage);
     }
 
+    /// <summary>The app clears a text by sending it empty; that reaches the settings as an empty text and not as "nothing sent".</summary>
+    [Fact]
+    public async Task AnEmptyText_ClearsTheStoredOne()
+    {
+        await _panel.UpdateAsync(_tenant, "QA", Command(phone: true, language: "tr", header: "Panel"), Ct);
+        var read = await ReadAsync(_tenant, api: false);
+
+        var saved = await SaveAsync(_tenant, api: false, new(read.Version, null, null, "", ""));
+
+        Assert.Equal((true, null, null), (saved.Saved, saved.Settings.HeaderText, saved.Settings.FooterText));
+        var panel = new StoredSettings();
+        var service = new PrintBridgeReceiptService(_tenants, panel);
+        await service.UpdateSettingsAsync(_tenant, "QA", new((await service.GetSettingsAsync(_tenant, "QA", Ct)).Version, null, null, "", ""), Ct);
+        Assert.Equal(("", ""), (panel.Saved!.ReceiptHeaderText, panel.Saved.ReceiptFooterText));
+    }
+
     /// <summary>The discount row, on in the panel, stays on after a save from an app that does not know it, and is part of the version.</summary>
     [Fact]
     public async Task TheDiscountChoice_StaysOn_WhenTheAppDoesNotSendIt()

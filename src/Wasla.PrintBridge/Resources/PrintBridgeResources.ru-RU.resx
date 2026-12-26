@@ -805,6 +805,9 @@
   <data name="Shell.ReceiptSettings.Changed" xml:space="preserve">
     <value>Содержание чека тем временем изменили в другом месте. Показаны текущие настройки; внесите изменение ещё раз.</value>
   </data>
+  <data name="Shell.ReceiptSettings.Unknown" xml:space="preserve">
+    <value>Связь прервалась; неизвестно, сохранилось ли изменение.</value>
+  </data>
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>Пока содержание чека можно изменить только в Wasla Web.</value>
   </data>

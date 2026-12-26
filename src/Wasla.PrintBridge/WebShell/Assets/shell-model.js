@@ -71,7 +71,7 @@
     'deliveryAddress', 'productNotes', 'productOptions', 'subtotal', 'discount', 'deliveryFee', 'footerMessage'];
   var RECEIPT_LANGUAGES = ['tr', 'en', 'ar', 'ru'];
   var RECEIPT_TEXT_LIMITS = { header: 60, footer: 160 };
-  var RECEIPT_SETTINGS_OUTCOMES = ['loaded', 'saved', 'changed', 'failed'];
+  var RECEIPT_SETTINGS_OUTCOMES = ['loaded', 'saved', 'changed', 'failed', 'unknown'];
   var OUTCOMES = ['succeeded', 'failed', 'busy', 'duplicate', 'rejected', 'cancelled'];
   var ACTION_FLAGS = ['start', 'stop', 'testPrint', 'checkConnection', 'reconnect', 'configurePrinter', 'resetConnection'];
   var BUSY_FLAGS = ['engine', 'connectionTest', 'connectionReset', 'printersRefresh', 'printerSave', 'testPrint', 'reprint',
@@ -293,8 +293,8 @@
       && isString(value.requestId)
       && RECEIPT_SETTINGS_OUTCOMES.indexOf(value.outcome) >= 0
       && isString(value.message)
-      // Only a failure comes without the settings.
-      && (value.outcome === 'failed' ? value.settings === null : isReceiptSettings(value.settings))
+      // Only a failure and a lost answer come without the settings.
+      && (value.outcome === 'failed' || value.outcome === 'unknown' ? value.settings === null : isReceiptSettings(value.settings))
       && isStringMap(value.defaultFooters);
   }
 

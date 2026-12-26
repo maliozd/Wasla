@@ -411,6 +411,12 @@ internal sealed class FakeStatusSource : IPrintBridgeEngine
 
     public Exception? ReceiptSettingsFailure { get; set; }
 
+    /// <summary>The server saves (or not) and its answer is lost: thrown after the save was handled.</summary>
+    public Exception? ReceiptSettingsAnswerLost { get; set; }
+
+    /// <summary>False: the lost save never reached the server.</summary>
+    public bool ReceiptSettingsSavedAnyway { get; set; } = true;
+
     /// <summary>When set, saving the receipt settings waits for this gate.</summary>
     public TaskCompletionSource? ReceiptSettingsGate { get; set; }
 
@@ -424,10 +430,14 @@ internal sealed class FakeStatusSource : IPrintBridgeEngine
             await gate.Task.WaitAsync(ct);
         if (ReceiptSettingsFailure is not null)
             throw ReceiptSettingsFailure;
+        if (ReceiptSettingsAnswerLost is not null && !ReceiptSettingsSavedAnyway)
+            throw ReceiptSettingsAnswerLost;
         if (change.Version != ReceiptSettings.Version)
             return new PrintBridgeReceiptSettingsUpdate(false, ReceiptSettings);
         ReceiptSettings = new PrintBridgeReceiptSettings(
             "v" + (ReceiptSettingsChanges.Count + 1), change.Fields!, change.Language!, change.HeaderText, change.FooterText);
+        if (ReceiptSettingsAnswerLost is not null)
+            throw ReceiptSettingsAnswerLost;
         return new PrintBridgeReceiptSettingsUpdate(true, ReceiptSettings);
     }
 

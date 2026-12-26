@@ -152,6 +152,48 @@ public sealed class ShellBridgeCommandTests : IDisposable
         Assert.DoesNotContain("secret", string.Concat(_rig.Host.Sent), StringComparison.Ordinal);
     }
 
+    private const string SaveReceiptSettings =
+        "\"version\":\"v1\",\"shown\":[\"subtotal\"],\"language\":\"en\",\"headerText\":\"\",\"footerText\":\"Bye\"";
+
+    /// <summary>A save whose answer is lost is read again: what the server has decides what the page is told.</summary>
+    [Theory]
+    [InlineData(true, false, "saved", "Shell.ReceiptSettings.Saved")]
+    [InlineData(false, false, "failed", "Shell.Op.Failed")]
+    [InlineData(true, true, "changed", "Shell.ReceiptSettings.Changed")]
+    public async Task AReceiptSettingsSaveWithoutAnAnswer_IsReadAgain(bool saved, bool changedAfterwards, string outcome, string messageKey)
+    {
+        _rig.Engine.ReceiptSettingsAnswerLost = new IOException("the answer was lost");
+        _rig.Engine.ReceiptSettingsSavedAnyway = saved;
+        if (changedAfterwards)
+        {
+            _rig.Engine.ReceiptSettingsSavedAnyway = false;
+            _rig.Engine.ReceiptSettings = _rig.Engine.ReceiptSettings with { Version = "web", Language = "ru" };
+        }
+
+        Send(Tracked("receiptSettings.save", SaveReceiptSettings));
+        await WaitForAsync(() => _rig.Messages(ShellMessageContract.ReceiptSettingsResult).Count == 1);
+
+        var answer = _rig.Messages(ShellMessageContract.ReceiptSettingsResult)[0].GetProperty("payload");
+        Assert.Equal((outcome, _localizer[messageKey]), (answer.GetProperty("outcome").GetString(), answer.GetProperty("message").GetString()));
+        Assert.Equal(outcome == "failed", answer.GetProperty("settings").ValueKind == JsonValueKind.Null);
+        Assert.Single(_rig.Engine.ReceiptSettingsChanges);
+    }
+
+    [Fact]
+    public async Task AReceiptSettingsSaveThatNobodyCanAnswer_IsNotCalledFailed_ButARefusalIs()
+    {
+        _rig.Engine.ReceiptSettingsFailure = new IOException("no connection");
+        Send(Tracked("receiptSettings.save", SaveReceiptSettings));
+        await WaitForAsync(() => _rig.Messages(ShellMessageContract.ReceiptSettingsResult).Count == 1);
+        _rig.Engine.ReceiptSettingsFailure = PrintBridgeConnectionException.FromResponse("api/print-bridge/receipt-settings", SentinelServerUrl, 400, null);
+        Send(Tracked("receiptSettings.save", SaveReceiptSettings));
+        await WaitForAsync(() => _rig.Messages(ShellMessageContract.ReceiptSettingsResult).Count == 2);
+
+        var answers = _rig.Messages(ShellMessageContract.ReceiptSettingsResult).Select(m => m.GetProperty("payload")).ToArray();
+        Assert.Equal(["unknown", "failed"], answers.Select(a => a.GetProperty("outcome").GetString()));
+        Assert.Equal(_localizer["Shell.ReceiptSettings.Unknown"], answers[0].GetProperty("message").GetString());
+    }
+
     [Fact]
     public async Task Reprint_FromThePage_UsesTheOpaqueRowHandle()
     {

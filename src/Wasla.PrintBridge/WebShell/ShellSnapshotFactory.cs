@@ -135,6 +135,7 @@ public sealed class ShellSnapshotFactory
         "Shell.Diagnostics.Unavailable",
         "Shell.ReceiptSettings.Saved",
         "Shell.ReceiptSettings.Changed",
+        "Shell.ReceiptSettings.Unknown",
         "Shell.ReceiptSettings.OldServer",
         .. ShellPrinting.ResourceKeys,
         .. ShellReceipts.ResourceKeys,

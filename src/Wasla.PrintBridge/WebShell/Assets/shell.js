@@ -630,9 +630,13 @@
     }
     if (answer.outcome === 'changed') {
       receiptSettings.texts = null;
-    } else if (answer.outcome === 'failed' && sent !== null && receiptSettings.texts === null) {
+    } else if ((answer.outcome === 'failed' || answer.outcome === 'unknown') && sent !== null && receiptSettings.texts === null) {
       // What the user typed is not lost with the save.
       receiptSettings.texts = { header: sent.headerText, footer: sent.footerText };
+    }
+    if (answer.outcome === 'unknown') {
+      // What was read before may not be what the server has any more: the section says so and offers to read it again.
+      receiptSettings.saved = null;
     }
     if (receiptSettings.texts !== null && receiptSettings.saved !== null
       && model.sameReceiptTexts(typedReceiptTexts(), receiptSettings.saved)) {
