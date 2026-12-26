@@ -36,6 +36,15 @@ public sealed class OrderRemovedIngredientBrowserTests : IAsyncLifetime
         })()
         """;
 
+    /// <summary>For a failure message: tells an answer still awaited, a failed load and a window that never opened apart.</summary>
+    private const string DetailModalState = """
+        (() => {
+          const modal = document.getElementById('ordersLiveDetailModal'), body = document.getElementById('ordersLiveDetailModalBody');
+          return (modal?.classList.contains('show') ? 'open' : 'not open') + (window.bootstrap ? '' : ', Bootstrap script missing')
+            + ', text "' + (body?.innerText ?? '').replace(/\s+/g, ' ').trim().slice(0, 300) + '"';
+        })()
+        """;
+
     [Theory]
     [InlineData("tr-TR", 1440, 900)]
     [InlineData("ar-SA", 1440, 900)]
@@ -71,9 +80,10 @@ public sealed class OrderRemovedIngredientBrowserTests : IAsyncLifetime
         await SaveScreenshotAsync(browser, $"removed-board-{width}-{culture}", ct);
 
         await browser.EvaluateAsync<bool>($"(() => {{ window.WaslaOrders.liveDetailModal.open('{OrderId}', null); return true; }})()", ct);
-        Assert.True(await browser.WaitForAsync(
-            "!!document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail__options > li')", TimeSpan.FromSeconds(10), ct),
-            (_host.ServerErrors ?? "") + " The detail modal did not open.");
+        // As long as the driver gives a page to load: in one slow CI run the options were not there after 10 seconds.
+        var opened = await browser.WaitForAsync(
+            "!!document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail__options > li')", HeadlessChromium.NavigationTimeout, ct);
+        Assert.True(opened, $"{_host.ServerErrors} The detail modal did not show the order's options: {await browser.EvaluateAsync<string>(DetailModalState, ct)}");
         var panel = await browser.EvaluateAsync<JsonElement>(Lines("#ordersLiveDetailModal .wasla-live-detail__options > li"), ct);
         Assert.Equal(["- Soğan (çıkarıldı)", "- Turşu (çıkarıldı)", "Kola"], Texts(panel)[1..]);
         AssertLayout(panel, $"panel {culture} {width}px");
