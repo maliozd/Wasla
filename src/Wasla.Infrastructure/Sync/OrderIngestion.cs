@@ -1116,8 +1116,9 @@ internal sealed class OrderIngestion
     };
 
     /// <summary>
-    /// Sets the milestone a sync-observed status change reaches, once, to <paramref name="nowUtc"/> when the change was
-    /// observed live (<see cref="OrderSyncService.MilestoneObservationLimit"/>); otherwise leaves it null: the time is unknown.
+    /// Sets the milestone a sync-observed status change reaches, once and with its source (WAS-201), to
+    /// <paramref name="nowUtc"/> when the change was observed live (<see cref="OrderSyncService.MilestoneObservationLimit"/>);
+    /// otherwise leaves both null: the time is unknown.
     /// </summary>
     private static void ApplyStatusTransitionTimestamps(
         Order order,
@@ -1132,12 +1133,23 @@ internal sealed class OrderIngestion
         {
             case OrderStatus.Preparing when order.AcceptedAt is null && IsAcceptance(oldStatus, newStatus):
                 order.AcceptedAt = nowUtc;
+                order.AcceptedAtSource = OrderMilestoneSource.ObservedBySync;
+                break;
+            case OrderStatus.ReadyForPickup when order.ReadyAt is null:
+                order.ReadyAt = nowUtc;
+                order.ReadyAtSource = OrderMilestoneSource.ObservedBySync;
+                break;
+            case OrderStatus.OnTheWay when order.OnTheWayAt is null:
+                order.OnTheWayAt = nowUtc;
+                order.OnTheWayAtSource = OrderMilestoneSource.ObservedBySync;
                 break;
             case OrderStatus.Delivered when order.DeliveredAt is null:
                 order.DeliveredAt = nowUtc;
+                order.DeliveredAtSource = OrderMilestoneSource.ObservedBySync;
                 break;
             case OrderStatus.Cancelled when order.CancelledAt is null:
                 order.CancelledAt = nowUtc;
+                order.CancelledAtSource = OrderMilestoneSource.ObservedBySync;
                 break;
         }
     }
@@ -1149,7 +1161,10 @@ internal sealed class OrderIngestion
     private static void WithdrawAssumedDelivery(Order order, OrderStatus oldStatus, OrderStatus newStatus)
     {
         if (oldStatus == OrderStatus.Delivered && newStatus == OrderStatus.Cancelled)
+        {
             order.DeliveredAt = null;
+            order.DeliveredAtSource = null;
+        }
     }
 
     /// <summary>

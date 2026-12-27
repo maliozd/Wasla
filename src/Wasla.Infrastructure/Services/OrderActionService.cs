@@ -271,7 +271,7 @@ public sealed class OrderActionService : IOrderActionService
             return new OrderActionResult(false, OrderAutoApprovePolicy.UnconfirmedKey);
         }
 
-        if (await CommitTransitionAsync(db, orderId, OrderStatus.New, OrderStatus.Preparing, CancellationToken.None) is not { } version)
+        if (await CommitTransitionAsync(db, orderId, OrderStatus.New, OrderStatus.Preparing, CancellationToken.None, milestoneSource: OrderMilestoneSource.AutomaticApproval) is not { } version)
             return StatusChangedAfterProviderCall(orderId, order.Platform, OrderStatus.New, OrderStatus.Preparing);
 
         await PublishChangedAsync(tenantId, orderId, version);
@@ -618,7 +618,8 @@ public sealed class OrderActionService : IOrderActionService
     /// <c>ChangeVersion</c> in one short transaction (provider calls happen before it), and returns the new version.
     /// The update only applies while the order is still in <paramref name="requiredCurrent"/>, so of simultaneous
     /// writers exactly one changes it, and a status Worker sync applied meanwhile is never overwritten. Null when the
-    /// order was no longer in that status; then nothing is committed. The transition's timestamp is set only if empty;
+    /// order was no longer in that status; then nothing is committed. The transition's timestamp is set only if empty,
+    /// and <paramref name="milestoneSource"/> is stored only with a time this write sets (WAS-201);
     /// entering Preparing is the acceptance and sets <c>AcceptedAt</c>. <paramref name="cancellation"/> is written by the
     /// same statement as a Cancelled status, so the two cannot differ; without it the origin stays unknown. Every
     /// transition clears a recorded provider call (WAS-320): the step it recorded is now settled.
@@ -629,12 +630,14 @@ public sealed class OrderActionService : IOrderActionService
         OrderStatus requiredCurrent,
         OrderStatus nextStatus,
         CancellationToken ct,
-        RecordedCancellation? cancellation = null)
+        RecordedCancellation? cancellation = null,
+        OrderMilestoneSource milestoneSource = OrderMilestoneSource.OperatorAction)
     {
         var nowUtc = DateTime.UtcNow;
         OrderCancellationOrigin? origin = cancellation?.Origin;
         FoodPlatform? reasonPlatform = cancellation?.ReasonPlatform;
         int? reasonCode = cancellation?.ReasonCode;
+        OrderMilestoneSource? source = milestoneSource;
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var claimed = db.Orders.Where(o => o.Id == orderId && o.InternalStatus == requiredCurrent);
         // Leaving New ends any pending automatic approval in the same statement (WAS-178): the state exists only on a New order.
@@ -643,6 +646,7 @@ public sealed class OrderActionService : IOrderActionService
             OrderStatus.Preparing => await claimed.ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.InternalStatus, nextStatus)
                 .SetProperty(o => o.AcceptedAt, o => o.AcceptedAt ?? nowUtc)
+                .SetProperty(o => o.AcceptedAtSource, o => o.AcceptedAt == null ? source : o.AcceptedAtSource)
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
                 .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)null)
@@ -651,6 +655,7 @@ public sealed class OrderActionService : IOrderActionService
             OrderStatus.Cancelled => await claimed.ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.InternalStatus, nextStatus)
                 .SetProperty(o => o.CancelledAt, o => o.CancelledAt ?? nowUtc)
+                .SetProperty(o => o.CancelledAtSource, o => o.CancelledAt == null ? source : o.CancelledAtSource)
                 .SetProperty(o => o.CancellationOrigin, origin)
                 .SetProperty(o => o.CancellationReasonPlatform, reasonPlatform)
                 .SetProperty(o => o.CancellationReasonCode, reasonCode)
@@ -659,9 +664,28 @@ public sealed class OrderActionService : IOrderActionService
                 .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)null)
                 .SetProperty(o => o.ProviderCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.UpdatedAt, nowUtc), ct),
+            OrderStatus.ReadyForPickup => await claimed.ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.InternalStatus, nextStatus)
+                .SetProperty(o => o.ReadyAt, o => o.ReadyAt ?? nowUtc)
+                .SetProperty(o => o.ReadyAtSource, o => o.ReadyAt == null ? source : o.ReadyAtSource)
+                .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
+                .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
+                .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)null)
+                .SetProperty(o => o.ProviderCallStartedAt, (DateTime?)null)
+                .SetProperty(o => o.UpdatedAt, nowUtc), ct),
+            OrderStatus.OnTheWay => await claimed.ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.InternalStatus, nextStatus)
+                .SetProperty(o => o.OnTheWayAt, o => o.OnTheWayAt ?? nowUtc)
+                .SetProperty(o => o.OnTheWayAtSource, o => o.OnTheWayAt == null ? source : o.OnTheWayAtSource)
+                .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
+                .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
+                .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)null)
+                .SetProperty(o => o.ProviderCallStartedAt, (DateTime?)null)
+                .SetProperty(o => o.UpdatedAt, nowUtc), ct),
             OrderStatus.Delivered => await claimed.ExecuteUpdateAsync(s => s
                 .SetProperty(o => o.InternalStatus, nextStatus)
                 .SetProperty(o => o.DeliveredAt, o => o.DeliveredAt ?? nowUtc)
+                .SetProperty(o => o.DeliveredAtSource, o => o.DeliveredAt == null ? source : o.DeliveredAtSource)
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
                 .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)null)

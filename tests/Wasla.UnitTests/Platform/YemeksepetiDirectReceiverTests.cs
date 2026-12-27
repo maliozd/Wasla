@@ -897,6 +897,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(OrderStatus.Cancelled, cancelled.InternalStatus);
         Assert.NotNull(cancelled.CancelledAt);
         Assert.Null(cancelled.DeliveredAt);
+        Assert.Null(cancelled.DeliveredAtSource);
         var kept = orders.Single(o => o.Id == pickup);
         Assert.Equal(OrderStatus.Delivered, kept.InternalStatus);
         Assert.NotNull(kept.DeliveredAt);
