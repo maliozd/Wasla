@@ -16,6 +16,7 @@ public sealed class OrderDurationReportService(ITenantDbContextFactory dbFactory
 {
     private const int NotMeasured = -1;
     private const int Implausible = -2;
+    private const int Apart = -3;
 
     public async Task<IReadOnlyList<OrderStageDuration>> GetDurationsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct)
     {
@@ -37,10 +38,13 @@ public sealed class OrderDurationReportService(ITenantDbContextFactory dbFactory
         /// <summary>Both sources are ones the stage may use.</summary>
         public bool Allowed { get; init; }
         public bool Noted { get; init; }
+        /// <summary>Counted beside the stage and part of neither its orders nor its times.</summary>
+        public bool Apart { get; init; }
         public DateTime? Start { get; init; }
         public DateTime? End { get; init; }
     }
 
+    // Only what a person approved: an automatic approval takes seconds and would make the restaurant look faster than it is.
     // The platform's own order time only: without one, Wasla knows when it received the order, not when it was placed.
     private static IQueryable<Interval> Acceptance(IQueryable<Order> orders) => orders
         .Where(o => o.AcceptedAt != null
@@ -48,8 +52,9 @@ public sealed class OrderDurationReportService(ITenantDbContextFactory dbFactory
                     || o.InternalStatus == OrderStatus.OnTheWay || o.InternalStatus == OrderStatus.Delivered)
         .Select(o => new Interval
         {
-            Allowed = o.AcceptedAtSource == OrderMilestoneSource.OperatorAction || o.AcceptedAtSource == OrderMilestoneSource.AutomaticApproval,
-            Noted = o.AcceptedAtSource == OrderMilestoneSource.AutomaticApproval,
+            Allowed = o.AcceptedAtSource == OrderMilestoneSource.OperatorAction,
+            Noted = false,
+            Apart = o.AcceptedAtSource == OrderMilestoneSource.AutomaticApproval,
             Start = o.CreatedAtPlatform,
             End = o.AcceptedAt
         });
@@ -62,6 +67,7 @@ public sealed class OrderDurationReportService(ITenantDbContextFactory dbFactory
             Allowed = (o.AcceptedAtSource == OrderMilestoneSource.OperatorAction || o.AcceptedAtSource == OrderMilestoneSource.AutomaticApproval)
                       && o.ReadyAtSource == OrderMilestoneSource.OperatorAction,
             Noted = false,
+            Apart = false,
             Start = o.AcceptedAt,
             End = o.ReadyAt
         });
@@ -75,6 +81,7 @@ public sealed class OrderDurationReportService(ITenantDbContextFactory dbFactory
             Allowed = o.ReadyAtSource == OrderMilestoneSource.OperatorAction
                       && (o.OnTheWayAtSource == OrderMilestoneSource.OperatorAction || o.OnTheWayAtSource == OrderMilestoneSource.ObservedBySync),
             Noted = o.OnTheWayAtSource == OrderMilestoneSource.ObservedBySync,
+            Apart = false,
             Start = o.ReadyAt,
             End = o.OnTheWayAt
         });
@@ -86,7 +93,7 @@ public sealed class OrderDurationReportService(ITenantDbContextFactory dbFactory
             .Select(i => new
             {
                 i.Noted,
-                Seconds = !i.Allowed || i.Start == null || i.End == null
+                Seconds = i.Apart ? Apart : !i.Allowed || i.Start == null || i.End == null
                     ? NotMeasured
                     : i.End < i.Start || i.End > i.Start.Value.AddSeconds(longest)
                         ? Implausible
@@ -102,10 +109,10 @@ public sealed class OrderDurationReportService(ITenantDbContextFactory dbFactory
         var enough = count >= OrderDurations.MinimumSample;
         return new OrderStageDuration(
             stage,
-            groups.Sum(g => g.Orders),
+            groups.Where(g => g.Seconds != Apart).Sum(g => g.Orders),
             count,
             groups.Where(g => g.Seconds == Implausible).Sum(g => g.Orders),
-            measured.Where(g => g.Noted).Sum(g => g.Orders),
+            groups.Where(g => g.Seconds == Apart || (g.Seconds >= 0 && g.Noted)).Sum(g => g.Orders),
             enough ? OrderDurations.Percentile(perSecond, 0.5m) : null,
             enough ? OrderDurations.Percentile(perSecond, 0.9m) : null);
     }

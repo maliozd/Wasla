@@ -4170,7 +4170,8 @@
   <data name="Reports.Durations.TooFew" xml:space="preserve"><value>Недостаточно измерений</value></data>
   <data name="Reports.Durations.TooFewHint" xml:space="preserve"><value>Время показывается, если измерено не меньше {0} заказов.</value></data>
   <data name="Reports.Durations.NoOrders" xml:space="preserve"><value>Ни один заказ не прошёл этот этап</value></data>
-  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>Из них подтверждено автоматически: {0}.</value></data>
+  <data name="Reports.Durations.OnlyAutomatic" xml:space="preserve"><value>Нет заказов, подтверждённых вручную</value></data>
+  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>Подтверждено автоматически и не входит в это время: {0}.</value></data>
   <data name="Reports.Durations.ObservedNote" xml:space="preserve"><value>Для {0} заказов время выезда — это момент, когда изменение стало видно на платформе; на самом деле ожидание чуть короче.</value></data>
   <data name="Reports.Durations.ImplausibleNote" xml:space="preserve"><value>Не учтено заказов: {0} — этап длился больше 4 часов или время противоречиво.</value></data>
   <data name="Reports.Durations.SourceNote" xml:space="preserve"><value>Время подтверждения и готовности берётся только из действий в Wasla. Для действий в кабинете платформы точное время неизвестно, поэтому они не измеряются.</value></data>

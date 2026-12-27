@@ -3794,7 +3794,8 @@
   <data name="Reports.Durations.TooFew" xml:space="preserve"><value>Not enough measurements</value></data>
   <data name="Reports.Durations.TooFewHint" xml:space="preserve"><value>Times are shown from {0} measured orders on.</value></data>
   <data name="Reports.Durations.NoOrders" xml:space="preserve"><value>No order went through this stage</value></data>
-  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>{0} of them were approved automatically.</value></data>
+  <data name="Reports.Durations.OnlyAutomatic" xml:space="preserve"><value>No order was approved by hand</value></data>
+  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>{0} orders were approved automatically and are not part of this time.</value></data>
   <data name="Reports.Durations.ObservedNote" xml:space="preserve"><value>For {0} orders, the departure is when Wasla saw it on the platform; the real time is a little shorter.</value></data>
   <data name="Reports.Durations.ImplausibleNote" xml:space="preserve"><value>{0} orders were left out because they took more than 4 hours or their times contradict each other.</value></data>
   <data name="Reports.Durations.SourceNote" xml:space="preserve"><value>Approval and ready times come only from steps taken in Wasla. Steps taken on a platform's own panel have no exact time, so they are not measured.</value></data>

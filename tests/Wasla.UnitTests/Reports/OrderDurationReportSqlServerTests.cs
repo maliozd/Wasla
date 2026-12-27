@@ -37,7 +37,7 @@ public sealed class OrderDurationReportSqlServerTests(SqlServerTenantDatabase da
         await SeedAsync(
             // Measured in every stage; its courier was the platform's, so the departure is one Wasla saw.
             O(accepted: (60, Operator), ready: (660, Operator), left: (900, Sync)),
-            // Approved automatically, the restaurant's own courier.
+            // Approved automatically: apart from the approval stage, but it starts the preparation. The restaurant's own courier.
             O(accepted: (5, Automatic), ready: (605, Operator), left: (700, Operator)),
             // Accepted and ready on the platform's panel: seen, not exact.
             O(accepted: (60, Sync), ready: (660, Sync), left: (900, Sync)),
@@ -62,7 +62,7 @@ public sealed class OrderDurationReportSqlServerTests(SqlServerTenantDatabase da
 
         Assert.Equal(
             [
-                new OrderStageDuration(OrderDurationStage.Acceptance, 9, 6, 0, 1, null, null),
+                new OrderStageDuration(OrderDurationStage.Acceptance, 8, 5, 0, 1, null, null),
                 new OrderStageDuration(OrderDurationStage.Preparation, 7, 3, 2, 0, null, null),
                 new OrderStageDuration(OrderDurationStage.CourierWait, 6, 4, 0, 3, null, null)
             ],
@@ -100,6 +100,19 @@ public sealed class OrderDurationReportSqlServerTests(SqlServerTenantDatabase da
 
         Assert.Equal((19, 19), (stage.EligibleCount, stage.MeasuredCount));
         Assert.Equal((null, null), (stage.Median, stage.Percentile90));
+    }
+
+    /// <summary>A restaurant with automatic approval on: its own approval time and coverage come only from what a person approved.</summary>
+    [Fact]
+    public async Task AutomaticApprovals_NeverChangeTheApprovalTime()
+    {
+        await SeedAsync(Enumerable.Range(0, 20).Select(_ => O(accepted: (120, Operator), ready: null, left: null, OrderStatus.Preparing))
+            .Concat(Enumerable.Range(0, 200).Select(_ => O(accepted: (3, Automatic), ready: null, left: null, OrderStatus.Preparing))).ToArray());
+        var twoMinutes = TimeSpan.FromMinutes(2);
+        Assert.Equal(new OrderStageDuration(OrderDurationStage.Acceptance, 20, 20, 0, 200, twoMinutes, twoMinutes), (await Service().GetDurationsAsync(_tenantId, Filter(), Ct))[0]);
+
+        await SeedAsync(Enumerable.Range(0, 30).Select(_ => O(accepted: (3, Automatic), ready: null, left: null, OrderStatus.Preparing)).ToArray());
+        Assert.Equal(new OrderStageDuration(OrderDurationStage.Acceptance, 0, 0, 0, 30, null, null), (await Service().GetDurationsAsync(_tenantId, Filter(), Ct))[0]);
     }
 
     /// <summary>A stage across a local midnight belongs to the day the order was placed; the other tenant sees its own orders.</summary>

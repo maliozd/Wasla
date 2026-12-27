@@ -14,7 +14,7 @@ public interface IOrderDurationReportService
 
 public enum OrderDurationStage
 {
-    /// <summary>From the platform's order time until the order was accepted in Wasla.</summary>
+    /// <summary>From the platform's order time until an operator accepted the order in Wasla. Automatic approvals are counted apart.</summary>
     Acceptance,
 
     /// <summary>From the acceptance until an operator marked the order ready.</summary>
@@ -28,8 +28,9 @@ public enum OrderDurationStage
 /// <param name="MeasuredCount">Those with both times, allowed sources and a plausible interval.</param>
 /// <param name="ImplausibleCount">Those with both times but a negative interval or one above <see cref="OrderDurations.LongestPlausible"/>. Never part of the times.</param>
 /// <param name="NotedCount">
-/// The measured orders a reader should know about: accepted automatically (<see cref="OrderDurationStage.Acceptance"/>), or
-/// whose departure Wasla saw on the platform instead of recording the step itself (<see cref="OrderDurationStage.CourierWait"/>).
+/// Orders a reader should know about. <see cref="OrderDurationStage.Acceptance"/>: those approved automatically, which are in
+/// no other figure of the stage. <see cref="OrderDurationStage.CourierWait"/>: the measured ones whose departure Wasla saw on
+/// the platform instead of recording the step itself.
 /// </param>
 /// <param name="Median">Half of the measured orders took at most this long. Null below <see cref="OrderDurations.MinimumSample"/>.</param>
 /// <param name="Percentile90">Nine in ten of them took at most this long. Null below the minimum sample.</param>

@@ -529,7 +529,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         }
 
         var acceptance = Stage("Acceptance");
-        foreach (var text in new[] { "1 min 35 sec", "4 min", "160 of 200 orders measured (80.0%)", "40 of them were approved automatically." })
+        foreach (var text in new[] { "1 min 35 sec", "4 min", "160 of 200 orders measured (80.0%)", "40 orders were approved automatically and are not part of this time." })
             Assert.Contains(text, acceptance, StringComparison.Ordinal);
         var preparation = Stage("Preparation");
         foreach (var text in new[] { "Not enough measurements", "from 20 measured orders on", "12 of 180 orders measured", "3 orders were left out" })
@@ -538,6 +538,25 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         var courier = Stage("CourierWait");
         Assert.Contains("Nothing is estimated for older orders", courier, StringComparison.Ordinal);
         Assert.DoesNotContain("Typical time", courier, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Durations_WithOnlyAutomaticApprovals_SayThatNobodyApprovedByHand()
+    {
+        Reset();
+        var stages = hosts.Durations.Stages;
+        try
+        {
+            hosts.Durations.Stages = [new(OrderDurationStage.Acceptance, 0, 0, 0, 30, null, null)];
+            var html = await PageAsync("/reports?preset=yesterday&section=durations");
+            Assert.Contains("No order was approved by hand", html, StringComparison.Ordinal);
+            Assert.Contains("30 orders were approved automatically", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("orders measured", html, StringComparison.Ordinal);
+        }
+        finally
+        {
+            hosts.Durations.Stages = stages;
+        }
     }
 
     /// <summary>

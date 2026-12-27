@@ -2108,7 +2108,8 @@
   <data name="Reports.Durations.TooFew" xml:space="preserve"><value>Yeterli ölçüm yok</value></data>
   <data name="Reports.Durations.TooFewHint" xml:space="preserve"><value>Süre göstermek için en az {0} ölçülmüş sipariş gerekir.</value></data>
   <data name="Reports.Durations.NoOrders" xml:space="preserve"><value>Bu aşamadan geçen sipariş yok</value></data>
-  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>{0} tanesi otomatik onaylandı.</value></data>
+  <data name="Reports.Durations.OnlyAutomatic" xml:space="preserve"><value>Elle onaylanan sipariş yok</value></data>
+  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>{0} sipariş otomatik onaylandı, bu süreye katılmadı.</value></data>
   <data name="Reports.Durations.ObservedNote" xml:space="preserve"><value>{0} siparişte çıkış saati, değişikliğin platformda görüldüğü andır; gerçek süre biraz daha kısadır.</value></data>
   <data name="Reports.Durations.ImplausibleNote" xml:space="preserve"><value>{0} sipariş, süresi 4 saati aştığı veya saatleri tutarsız olduğu için hesaba katılmadı.</value></data>
   <data name="Reports.Durations.SourceNote" xml:space="preserve"><value>Onay ve hazır saatleri yalnızca Wasla'da yapılan işlemlerden alınır. Platformun kendi panelinde yapılan işlemlerin saati kesin bilinmediği için ölçülmez.</value></data>

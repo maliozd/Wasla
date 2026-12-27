@@ -118,13 +118,13 @@ Reason rows exist for the whole report and per platform, not per day; the missin
 
 | Stage | From | Until | Sources that count | Orders of the stage |
 | --- | --- | --- | --- | --- |
-| Waiting for approval | `CreatedAtPlatform` | `AcceptedAt` | `OperatorAction`, `AutomaticApproval` | Accepted: `AcceptedAt` set, or any status from `Preparing` to `Delivered` |
-| Preparation | `AcceptedAt` | `ReadyAt` | Accepted as above, ready by `OperatorAction` | Ready: `ReadyAt` set, or `ReadyForPickup`, `OnTheWay`, `Delivered` |
+| Waiting for approval | `CreatedAtPlatform` | `AcceptedAt` | `OperatorAction` | Accepted: `AcceptedAt` set, or any status from `Preparing` to `Delivered`; no automatic approvals |
+| Preparation | `AcceptedAt` | `ReadyAt` | Accepted by `OperatorAction` or `AutomaticApproval`, ready by `OperatorAction` | Ready: `ReadyAt` set, or `ReadyForPickup`, `OnTheWay`, `Delivered` |
 | Waiting for the courier | `ReadyAt` | `OnTheWayAt` | Ready by `OperatorAction`; left by `OperatorAction` or `ObservedBySync` | Left with a courier: `OnTheWayAt` set, or `OnTheWay`, `Delivered`; no customer pickups |
 
 - **Unknown sources never count**, so orders stored before WAS-201 ran are not measured and nothing is estimated for them. The approval stage needs the platform's own order time: without one, Wasla knows only when it received the order.
 - **Observed times** (`ObservedBySync`) are later than the change itself. Approval and ready times seen on the platform are left out. A platform courier's departure can only be seen there, so it counts, and the page says for how many orders it is such a time and that the real wait was a little shorter.
-- **Automatic approvals** count in the approval stage, because they are exact, and the page says how many there were.
+- **Automatic approvals** are in neither the times nor the coverage of the approval stage (owner's decision of 2026-12-27): they take seconds and would make the restaurant look faster than its people are. The page names their number beside the stage. They are exact, so they do start the preparation stage.
 - **Pre-orders** are left out of every stage: they wait for their hour, not for the kitchen.
 - **Implausible intervals**, negative or longer than 4 hours (a forgotten button), are not part of the times. They are counted and shown.
 - **Coverage:** every stage shows measured orders out of all orders of the stage, and the share.

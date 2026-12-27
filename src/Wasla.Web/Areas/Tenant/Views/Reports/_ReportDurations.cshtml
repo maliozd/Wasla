@@ -33,6 +33,7 @@
                 {
                     var (title, hint) = stage switch
                     {
+                        { EligibleCount: 0, NotedCount: > 0 } => (L["Reports.Durations.OnlyAutomatic"].Value, ""),
                         { EligibleCount: 0 } => (L["Reports.Durations.NoOrders"].Value, ""),
                         { MeasuredCount: 0 } => (L["Reports.Durations.NotMeasured"].Value, L["Reports.Durations.NotMeasuredHint"].Value),
                         _ => (L["Reports.Durations.TooFew"].Value, L["Reports.Durations.TooFewHint", ReportFormat.Count(OrderDurations.MinimumSample)].Value)

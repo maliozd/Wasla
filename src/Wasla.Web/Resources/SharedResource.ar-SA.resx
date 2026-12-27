@@ -3794,7 +3794,8 @@
   <data name="Reports.Durations.TooFew" xml:space="preserve"><value>القياسات غير كافية</value></data>
   <data name="Reports.Durations.TooFewHint" xml:space="preserve"><value>تظهر المدد عند توفر {0} طلبًا مقيسًا على الأقل.</value></data>
   <data name="Reports.Durations.NoOrders" xml:space="preserve"><value>لم يمر أي طلب بهذه المرحلة</value></data>
-  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>تمت الموافقة تلقائيًا على {0} منها.</value></data>
+  <data name="Reports.Durations.OnlyAutomatic" xml:space="preserve"><value>لا توجد طلبات تمت الموافقة عليها يدويًا</value></data>
+  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>الطلبات التي تمت الموافقة عليها تلقائيًا ولا تدخل في هذه المدة: {0}.</value></data>
   <data name="Reports.Durations.ObservedNote" xml:space="preserve"><value>في {0} من الطلبات، وقت الخروج هو لحظة رصده على المنصة؛ والمدة الفعلية أقصر قليلًا.</value></data>
   <data name="Reports.Durations.ImplausibleNote" xml:space="preserve"><value>استُبعد {0} من الطلبات لأن مدتها تجاوزت 4 ساعات أو لأن أوقاتها متناقضة.</value></data>
   <data name="Reports.Durations.SourceNote" xml:space="preserve"><value>تُؤخذ أوقات الموافقة والجاهزية من الخطوات المنفذة في Wasla فقط. الخطوات المنفذة في لوحة المنصة ليس لها وقت دقيق، لذلك لا تُقاس.</value></data>
