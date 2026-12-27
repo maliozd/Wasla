@@ -322,12 +322,22 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         await SendAndEnsureSuccessAsync(req, "AcceptOrder", externalOrderId, ct);
     }
 
+    /// <summary>
+    /// The time a step is reported with, in Unix milliseconds: a little in the past. Trendyol GO refuses a time ahead of its
+    /// own clock (HTTP 400 <c>actualDate.invalid</c>, stage API, 2026-12-28, with a clock 0.45 s ahead), so the exact time
+    /// fails whenever this server's clock runs slightly ahead. It took a time before the accept.
+    /// </summary>
+    private long ActualDate() => (_time.GetUtcNow() - ActualDateMargin).ToUnixTimeMilliseconds();
+
+    /// <summary>How far this server's clock may run ahead without a step being refused.</summary>
+    internal static readonly TimeSpan ActualDateMargin = TimeSpan.FromSeconds(2);
+
     public async Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
     {
         var supplierId = EnsureSupplierAndExecutor(connection);
         var path = $"/integrator/order/meal/suppliers/{supplierId}/packages/invoiced";
         using var req = await BuildRequestAsync(HttpMethod.Put, path, connection, supplierId, ct);
-        req.Content = JsonContent.Create(new { packageId = externalOrderId, actualDate = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }, options: JsonOptions);
+        req.Content = JsonContent.Create(new { packageId = externalOrderId, actualDate = ActualDate() }, options: JsonOptions);
         await SendAndEnsureSuccessAsync(req, "MarkInvoiced", externalOrderId, ct);
     }
 
@@ -336,7 +346,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         var supplierId = EnsureSupplierAndExecutor(connection);
         var path = $"/integrator/order/meal/suppliers/{supplierId}/packages/{externalOrderId}/manual-shipped";
         using var req = await BuildRequestAsync(HttpMethod.Put, path, connection, supplierId, ct);
-        req.Content = JsonContent.Create(new { actualDate = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }, options: JsonOptions);
+        req.Content = JsonContent.Create(new { actualDate = ActualDate() }, options: JsonOptions);
         await SendAndEnsureSuccessAsync(req, "MarkShipped", externalOrderId, ct);
     }
 
@@ -345,7 +355,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         var supplierId = EnsureSupplierAndExecutor(connection);
         var path = $"/integrator/order/meal/suppliers/{supplierId}/packages/{externalOrderId}/manual-delivered";
         using var req = await BuildRequestAsync(HttpMethod.Put, path, connection, supplierId, ct);
-        req.Content = JsonContent.Create(new { actualDate = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }, options: JsonOptions);
+        req.Content = JsonContent.Create(new { actualDate = ActualDate() }, options: JsonOptions);
         await SendAndEnsureSuccessAsync(req, "MarkDelivered", externalOrderId, ct);
     }
 
