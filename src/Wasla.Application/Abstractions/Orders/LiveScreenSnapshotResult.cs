@@ -218,6 +218,12 @@ public sealed partial record LiveScreenOrderDto(
 
     /// <summary>The code to type or the name to ring at the customer's door; null when none. The List card shows it under the address.</summary>
     public string? CustomerDoorCode { get; init; }
+
+    /// <summary>
+    /// When the platform cancels this New order because nobody accepted it, with the moments the screen warns and rings
+    /// (WAS-367, <see cref="OrderAcceptDeadline"/>); null for any other order and for a practice order.
+    /// </summary>
+    public OrderAcceptDeadline? AcceptDeadline { get; init; }
 }
 
 /// <summary>

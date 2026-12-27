@@ -471,8 +471,26 @@
   <data name="Orders.LiveDisplay.Title" xml:space="preserve">
     <value>Canlı Ekran</value>
   </data>
-  <data name="Orders.LiveScreen.Late" xml:space="preserve">
-    <value>Gecikti</value>
+  <data name="Orders.LiveScreen.AcceptDeadline.Left" xml:space="preserve">
+    <value>{0} dk içinde onaylanmazsa iptal olur</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.LeftShort" xml:space="preserve">
+    <value>{0} dk kaldı</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.Over" xml:space="preserve">
+    <value>Süre doldu, iptal edilmiş olabilir</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.OverShort" xml:space="preserve">
+    <value>Süre doldu</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.Announcement" xml:space="preserve">
+    <value>Sipariş {0}: {1}</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.GoToOrder" xml:space="preserve">
+    <value>Siparişe git</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.MoreOrders" xml:space="preserve">
+    <value>{0} sipariş daha</value>
   </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} dk</value>

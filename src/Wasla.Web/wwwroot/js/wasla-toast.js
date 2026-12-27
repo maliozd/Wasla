@@ -224,6 +224,8 @@
     warning: function (message, options) { show("warning", message, options); },
     info: function (message, options) { show("info", message, options); },
     // The place of the toasts, for a notice that must stand with them and not over or under them (wasla-requests.js).
-    region: ensureContainer
+    region: ensureContainer,
+    // One of the toast icons as markup, for the Live Screen's toast that stays (orders-accept-toast.js).
+    icon: function (name) { return has(GLYPHS, name) ? iconMarkup(name) : ""; }
   };
 })(window);
