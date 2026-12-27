@@ -212,6 +212,12 @@
                 ["orderDetailsRefreshFailed"] = L["Orders.Details.RefreshFailed"].Value,
                 ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
                 ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
+                ["courierExpected"] = L["Orders.CourierArrival.Expected"].Value,
+                ["courierSoon"] = L["Orders.CourierArrival.Soon"].Value,
+                ["courierNotAssigned"] = L["Orders.CourierArrival.NotAssigned"].Value,
+                ["courierNearby"] = L["Orders.CourierArrival.Nearby"].Value,
+                ["courierAtRestaurant"] = L["Orders.CourierArrival.AtRestaurant"].Value,
+                ["courierWaiting"] = L["Orders.CourierArrival.Waiting"].Value,
                 ["orderPrintAction"] = L["Orders.Print.Action"].Value,
                 ["orderPrintReprint"] = L["PrintBridge.Reprint"].Value,
                 ["orderPrintInQueue"] = L["Orders.Print.InQueue"].Value,
@@ -282,6 +288,7 @@
     </script>
     <script src="~/js/orders/orders-core.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-table.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-courier-arrival.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-sheet.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-detail-modal.js" asp-append-version="true"></script>

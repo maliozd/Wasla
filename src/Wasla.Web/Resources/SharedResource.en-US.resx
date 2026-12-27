@@ -492,6 +492,30 @@
   <data name="Orders.LiveScreen.AcceptDeadline.MoreOrders" xml:space="preserve">
     <value>{0} more</value>
   </data>
+  <data name="Orders.CourierArrival.Expected" xml:space="preserve">
+    <value>Courier in about {0}</value>
+  </data>
+  <data name="Orders.CourierArrival.ExpectedShort" xml:space="preserve">
+    <value>Courier ~{0}</value>
+  </data>
+  <data name="Orders.CourierArrival.Soon" xml:space="preserve">
+    <value>Courier is about to arrive</value>
+  </data>
+  <data name="Orders.CourierArrival.NotAssigned" xml:space="preserve">
+    <value>No courier assigned yet</value>
+  </data>
+  <data name="Orders.CourierArrival.Nearby" xml:space="preserve">
+    <value>Courier is nearby</value>
+  </data>
+  <data name="Orders.CourierArrival.AtRestaurant" xml:space="preserve">
+    <value>Courier has arrived</value>
+  </data>
+  <data name="Orders.CourierArrival.Waiting" xml:space="preserve">
+    <value>Courier is waiting at the restaurant</value>
+  </data>
+  <data name="Orders.CourierArrival.WaitingShort" xml:space="preserve">
+    <value>Courier here, waiting</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} min</value>
   </data>
@@ -680,6 +704,9 @@
   </data>
   <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve">
     <value>{0} mobile at the door</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
+    <value>{0} at the door</value>
   </data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Online Payment ({0})</value>

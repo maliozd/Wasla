@@ -109,6 +109,29 @@ public class Order : BaseEntity
     public DateTime? CourierPickupAt { get; set; }
 
     /// <summary>
+    /// What the platform last said about its courier's way to the restaurant (WAS-357, Trendyol GO <c>pickupEtaState</c>;
+    /// WAS-376, <c>isCourierNearby</c> and Yemeksepeti's courier notices).
+    /// Null when it said nothing usable, and for an order the platform's courier does not collect. An estimate only: shown
+    /// to people through <c>OrderCourierArrival</c>, and no status, sound, receipt or automation reads it.
+    /// </summary>
+    public OrderCourierArrivalState? CourierArrivalState { get; set; }
+
+    /// <summary>
+    /// The earliest expected arrival (UTC), set exactly with <see cref="OrderCourierArrivalState.Estimated"/>. It may lie up
+    /// to a minute from the platform's newest estimate, because smaller shifts are not written.
+    /// </summary>
+    public DateTime? CourierArrivalEarliestAt { get; set; }
+
+    /// <summary>The latest expected arrival (UTC), set with <see cref="CourierArrivalEarliestAt"/>.</summary>
+    public DateTime? CourierArrivalLatestAt { get; set; }
+
+    /// <summary>
+    /// When the newest applied notice about the waiting courier happened (UTC, WAS-376, Yemeksepeti <c>occurredAt</c>), so an
+    /// older one that arrives late does not undo it. Null when none stated its time.
+    /// </summary>
+    public DateTime? CourierWaitingNoticeAt { get; set; }
+
+    /// <summary>
     /// The status an operator's lifecycle step was moving the order to when its provider call started, while the call's
     /// result is not recorded (WAS-320). Written, and committed on its own, before the call; cleared by the write that
     /// records the step, and when the call certainly did not reach the provider. While it names the step the order is
@@ -247,7 +270,7 @@ public class Order : BaseEntity
     /// </summary>
     public MealCardBrand? MealCardBrand { get; set; }
 
-    /// <summary>What the customer shows at the door, beside <see cref="MealCardBrand"/>; null for an online payment.</summary>
+    /// <summary>What the customer shows at the door, beside <see cref="MealCardBrand"/>; null for an online payment and when the platform did not say.</summary>
     public MealCardForm? MealCardForm { get; set; }
 
     // --- Timestamps (all UTC) ---

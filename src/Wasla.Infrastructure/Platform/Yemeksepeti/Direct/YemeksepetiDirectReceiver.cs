@@ -97,6 +97,10 @@ public sealed class YemeksepetiDirectReceiver(
             orderId,
             external.ExternalOrderId,
             result.Inserted);
+        // Only for a new order, so a dispatch delivered again does not repeat it.
+        if (result.Inserted && YemeksepetiDispatchMapper.UnrecognisedPaymentType(json) is { } paymentType)
+            logger.LogWarning("Unknown words in a Yemeksepeti payment.type. PaymentType={PaymentType}", paymentType);
+
         // The automatic approval runs after this answer (WAS-339, YemeksepetiDispatchAutomation).
         return YemeksepetiDispatchResult.Acknowledged(orderId.ToString("D")) with { Order = new YemeksepetiDispatchedOrder(vendor.TenantId, orderId, vendor.LinkId) };
     }
@@ -104,7 +108,8 @@ public sealed class YemeksepetiDirectReceiver(
     /// <summary>
     /// The middleware's notice about an order Wasla acknowledged. <c>ORDER_CANCELLED</c> cancels it (unless it is already
     /// final). <c>ORDER_PICKED_UP</c> means the order left the restaurant: a customer pickup is then complete (Delivered,
-    /// WAS-320), any other order is on the way. Neither moves an order back from a later or final status. Other statuses
+    /// WAS-320), any other order is on the way. Neither moves an order back from a later or final status. The three courier
+    /// notices change only what is said about the courier of an order it has not collected yet (WAS-376). Other statuses
     /// are acknowledged and change nothing. An inactive connection still gets them (WAS-343): its open orders follow
     /// the platform.
     /// </summary>
@@ -115,6 +120,7 @@ public sealed class YemeksepetiDirectReceiver(
             return YemeksepetiStatusResult.NotFound;
 
         string? status;
+        DateTime? occurredAtUtc = null;
         try
         {
             using var document = JsonDocument.Parse(body);
@@ -123,6 +129,14 @@ public sealed class YemeksepetiDirectReceiver(
                      && value.ValueKind == JsonValueKind.String
                 ? value.GetString()
                 : null;
+            // Stated for the two waiting notices only; without a readable time they count in the order they arrive.
+            if (status is not null
+                && document.RootElement.TryGetProperty("occurredAt", out var occurredAt)
+                && occurredAt.ValueKind == JsonValueKind.String
+                && occurredAt.TryGetDateTimeOffset(out var at))
+            {
+                occurredAtUtc = at.UtcDateTime;
+            }
         }
         catch (JsonException)
         {
@@ -155,12 +169,22 @@ public sealed class YemeksepetiDirectReceiver(
             _ => null
         };
 
+        CourierNotice? courierNotice = status switch
+        {
+            "COURIER_ARRIVED_AT_VENDOR" => CourierNotice.Arrived,
+            "SHOW_RIDER_WAITING_WARNING" => CourierNotice.WaitingStarted,
+            "HIDE_RIDER_WAITING_WARNING" => CourierNotice.WaitingEnded,
+            _ => null
+        };
+        var noticeApplied = courierNotice is { } notice
+            && await sync.ApplyCourierNoticeAsync(vendor.TenantId, orderId, notice, occurredAtUtc, ct);
+
         logger.LogInformation(
             "Yemeksepeti order status received. TenantId={TenantId} OrderId={OrderId} Status={Status} Applied={Applied}",
             vendor.TenantId,
             orderId,
             status.Length <= 64 ? status : status[..64],
-            observation is not null);
+            observation is not null || noticeApplied);
 
         if (observation is not null)
             await sync.ApplyStatusObservationAsync(vendor.TenantId, vendor.ConnectionId, observation, milestonesObservedLive: true, ct);

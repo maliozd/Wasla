@@ -4,7 +4,7 @@ namespace Wasla.Integrations.Platform;
 /// The meal card an order is paid with, as a provider client reads it from the platform's payload (WAS-354).
 /// </summary>
 /// <param name="Brand">Whose card or code it is.</param>
-/// <param name="Form">What the customer shows at the door; null for an online payment, which needs nothing there.</param>
+/// <param name="Form">What the customer shows at the door; null for an online payment, which needs nothing there, and when the platform does not say.</param>
 public sealed record ProviderMealCard(ProviderMealCardBrand Brand, ProviderMealCardForm? Form = null);
 
 /// <summary>

@@ -16,7 +16,7 @@ namespace Wasla.UnitTests.Platform;
 /// <summary>
 /// The real Trendyol GO client against one packages page shaped like the official "Sipariş Paketlerini Çekme" Model 1
 /// response (developers.tgoapps.com, checked 2026-10-16): the same field names and nesting, including fields Wasla does
-/// not read (<c>pickupEtaState</c>, <c>userInformation</c>), empty discounts and no delivery fee, a 5-character
+/// not read (<c>userInformation</c>), empty discounts and no delivery fee, a 5-character
 /// <c>orderCode</c> and a masked <c>apartmentNumber</c> from the Uber Eats transition). Every value is synthetic. This
 /// proves the request Wasla sends and how it maps that shape, not the real provider's behaviour.
 /// <para>
@@ -470,6 +470,64 @@ public sealed class TrendyolGoPackageContractTests
     }
 
     /// <summary>
+    /// The workplace the customer named (WAS-377) stands in the address after address1, unless it is a placeholder or the
+    /// address already says the same: as a part, or as a piece of address1. It is in the address text and nowhere else.
+    /// </summary>
+    [Theory]
+    [InlineData("\"Örnek Teknoloji\"", "Örnek Teknoloji")]
+    [InlineData("\"  Örnek Teknoloji \"", "Örnek Teknoloji")]
+    [InlineData("\"Kontrat\"", "Kontrat")]
+    [InlineData("\"KONTRAT SOKAK 1\"", null)]
+    [InlineData("\"moda\"", null)]
+    [InlineData("\"KADIKÖY\"", null)]
+    [InlineData("\"istanbul\"", null)]
+    [InlineData("\"TGO Yemek\"", null)]
+    [InlineData("\"2TGO Yemek\"", null)]
+    [InlineData("\"Uber Eats Trendyol Go - Meal\"", null)]
+    [InlineData("\"   \"", null)]
+    [InlineData("null", null)]
+    [InlineData("{ \"name\": \"Örnek\" }", null)]
+    public async Task Fetch_TheWorkplace_StandsInTheAddress_AndNeverTwice(string company, string? shown)
+    {
+        var page = Page.Replace("\"company\": \"\"", $"\"company\": {company}", StringComparison.Ordinal);
+        Assert.NotEqual(Page, page);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(shown is null ? "Kontrat Sokak 1, 9 kat 2 daire, Moda, İstanbul" : $"Kontrat Sokak 1, 9 kat 2 daire, {shown}, Moda, İstanbul", order.CustomerAddress);
+        Assert.DoesNotContain("company", order.RawPayloadJson, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(Assert.Single(await FetchAsync()).AddressParts, order.AddressParts);
+    }
+
+    /// <summary>Nothing is delivered to a workplace by the restaurant on these: the platform's courier, a pickup, a placeholder address.</summary>
+    [Theory]
+    [InlineData("GO", false, "Kontrat Sokak 1, 9 kat 2 daire", "")]
+    [InlineData("STORE", true, "Kontrat Sokak 1, 9 kat 2 daire", "Kontrat Sokak 1, 9 kat 2 daire, Moda, İstanbul")]
+    [InlineData("STORE", true, "Uber Eats Trendyol Go - Yemek", "")]
+    [InlineData("STORE", false, "TGO Yemek", "")]
+    public async Task Fetch_TheWorkplace_IsOnlyForAnAddressTheRestaurantDeliversTo(string deliveryType, bool storePickup, string address1, string expected)
+    {
+        var page = Page
+            .Replace("\"company\": \"\"", "\"company\": \"Örnek Teknoloji\"", StringComparison.Ordinal)
+            .Replace("\"deliveryType\": \"STORE\"", $"\"deliveryType\": \"{deliveryType}\"", StringComparison.Ordinal)
+            .Replace("\"storePickupSelected\": false", $"\"storePickupSelected\": {(storePickup ? "true" : "false")}", StringComparison.Ordinal)
+            .Replace("\"address1\": \"Kontrat Sokak 1, 9 kat 2 daire\"", $"\"address1\": \"{address1}\"", StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(expected, order.CustomerAddress);
+        Assert.DoesNotContain("rnek Teknoloji", JsonSerializer.Serialize(order), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Fetch_AnOverlongWorkplace_IsCut()
+    {
+        var page = Page.Replace("\"company\": \"\"", $"\"company\": \"{new string('x', 5000)}\"", StringComparison.Ordinal);
+
+        Assert.Equal($"Kontrat Sokak 1, 9 kat 2 daire, {new string('x', 200)}, Moda, İstanbul", Assert.Single(await FetchAsync(page)).CustomerAddress);
+    }
+
+    /// <summary>
     /// The documented Model 1 example (deliveryType STORE, the restaurant's courier; Get Order Packages, checked
     /// 2026-12-21): <c>addressDescription</c> holds the directions and <c>pinCode</c> the code to enter after dialling the
     /// call-centre number in <c>phone</c> (WAS-330).
@@ -824,6 +882,135 @@ public sealed class TrendyolGoPackageContractTests
         Assert.Null(order.ProviderCancellationReasonCode);
         Assert.DoesNotContain("cancelInfo", order.RawPayloadJson, StringComparison.Ordinal);
     }
+
+    // WAS-357. The documentation shows the courier fields only empty; the filled values below follow its description. When
+    // Trendyol GO fills them has not been seen.
+    private const long CourierFrom = 1792142640000;
+    private const long CourierTo = 1792142940000;
+
+    private static string PageWithCourier(string deliveryType, string state, string from, string to, bool pickup = false)
+    {
+        var page = Page
+            .Replace("\"deliveryType\": \"STORE\"", $"\"deliveryType\": \"{deliveryType}\"", StringComparison.Ordinal)
+            .Replace("\"storePickupSelected\": false", $"\"storePickupSelected\": {(pickup ? "true" : "false")}", StringComparison.Ordinal)
+            .Replace("\"pickupEtaState\": \"\"", $"\"pickupEtaState\": {state}", StringComparison.Ordinal)
+            .Replace("\"estimatedPickupTimeMin\": 0", $"\"estimatedPickupTimeMin\": {from}", StringComparison.Ordinal)
+            .Replace("\"estimatedPickupTimeMax\": 0", $"\"estimatedPickupTimeMax\": {to}", StringComparison.Ordinal);
+        Assert.Contains($"\"pickupEtaState\": {state}", page, StringComparison.Ordinal);
+        Assert.Contains($"\"estimatedPickupTimeMax\": {to}", page, StringComparison.Ordinal);
+        return page;
+    }
+
+    [Theory]
+    [InlineData("\"SUCCESS\"")]
+    [InlineData("\" success \"")]
+    public async Task CourierArrival_IsTheEstimateOfThePlatformsCourier(string state)
+    {
+        var order = Assert.Single(await FetchAsync(PageWithCourier("GO", state, $"{CourierFrom}", $"{CourierTo}")));
+
+        Assert.Equal(
+            new ProviderCourierArrival(
+                ProviderCourierArrivalState.Estimated,
+                DateTimeOffset.FromUnixTimeMilliseconds(CourierFrom).UtcDateTime,
+                DateTimeOffset.FromUnixTimeMilliseconds(CourierTo).UtcDateTime),
+            order.CourierArrival);
+        Assert.Contains($"\"estimatedPickupTimeMin\":{CourierFrom}", order.RawPayloadJson, StringComparison.Ordinal);
+        Assert.Empty(CourierWarnings());
+    }
+
+    /// <summary>FAILED has no times, whatever the package still holds in them.</summary>
+    [Theory]
+    [InlineData("0", "0")]
+    [InlineData("1792142640000", "1792142940000")]
+    public async Task CourierArrival_SaysThatNoCourierIsAssigned(string from, string to)
+    {
+        var order = Assert.Single(await FetchAsync(PageWithCourier("GO", "\"FAILED\"", from, to)));
+
+        Assert.Equal(new ProviderCourierArrival(ProviderCourierArrivalState.NotAssigned), order.CourierArrival);
+    }
+
+    /// <summary>The documented empty values, and shapes nobody documented, are no estimate and never fail the page.</summary>
+    [Theory]
+    [InlineData("\"\"", "0", "0")]
+    [InlineData("null", "null", "null")]
+    [InlineData("\"\"", "1792142640000", "1792142940000")]
+    [InlineData("\"SUCCESS\"", "0", "0")]
+    [InlineData("\"SUCCESS\"", "0", "1792142940000")]
+    [InlineData("\"SUCCESS\"", "1792142640000", "0")]
+    [InlineData("\"SUCCESS\"", "1792142940000", "1792142640000")]
+    [InlineData("\"SUCCESS\"", "\"1792142640000\"", "1792142940000")]
+    [InlineData("\"SUCCESS\"", "1792142640000.5", "1e30")]
+    [InlineData("\"SUCCESS\"", "{ \"at\": 1 }", "[]")]
+    [InlineData("{ \"value\": \"SUCCESS\" }", "1792142640000", "1792142940000")]
+    public async Task CourierArrival_WithoutAUsableEstimate_IsNone(string state, string from, string to)
+    {
+        var order = Assert.Single(await FetchAsync(PageWithCourier("GO", state, from, to)));
+
+        Assert.Null(order.CourierArrival);
+        Assert.Equal(320m, order.Total);
+        Assert.Empty(CourierWarnings());
+    }
+
+    [Fact]
+    public async Task CourierArrival_WithAnUnknownState_IsNone_AndLogsTheStateAlone()
+    {
+        var order = Assert.Single(await FetchAsync(PageWithCourier("GO", "\"SEARCHING\"", $"{CourierFrom}", $"{CourierTo}")));
+
+        Assert.Null(order.CourierArrival);
+        Assert.EndsWith("State=SEARCHING", Assert.Single(CourierWarnings()), StringComparison.Ordinal);
+    }
+
+    /// <summary>The restaurant's own courier, a pickup (also of a GO seller) and an unknown mode have no platform courier.</summary>
+    [Theory]
+    [InlineData("STORE", false)]
+    [InlineData("GO", true)]
+    [InlineData("OTHER", false)]
+    public async Task CourierArrival_IsOnlyForThePlatformsCourier(string deliveryType, bool pickup)
+    {
+        foreach (var state in new[] { "\"SUCCESS\"", "\"FAILED\"" })
+        {
+            var order = Assert.Single(await FetchAsync(PageWithCourier(deliveryType, state, $"{CourierFrom}", $"{CourierTo}", pickup)));
+            Assert.Null(order.CourierArrival);
+        }
+    }
+
+    /// <summary>WAS-376: only a JSON true says that the courier is near; it then replaces the estimate and a missing courier.</summary>
+    [Theory]
+    [InlineData("true", "SUCCESS", "GO", ProviderCourierArrivalState.Nearby)]
+    [InlineData("true", "FAILED", "GO", ProviderCourierArrivalState.Nearby)]
+    [InlineData("true", "", "GO", ProviderCourierArrivalState.Nearby)]
+    [InlineData("true", "SUCCESS", "STORE", null)]
+    [InlineData("false", "SUCCESS", "GO", ProviderCourierArrivalState.Estimated)]
+    [InlineData("null", "", "GO", null)]
+    [InlineData("\"true\"", "", "GO", null)]
+    [InlineData("1", "", "GO", null)]
+    [InlineData("{ \"near\": true }", "", "GO", null)]
+    public async Task CourierNearby_OnlyAClearTrueCounts(string nearby, string state, string deliveryType, ProviderCourierArrivalState? expected)
+    {
+        var page = PageWithCourier(deliveryType, $"\"{state}\"", $"{CourierFrom}", $"{CourierTo}")
+            .Replace("\"isCourierNearby\": false", $"\"isCourierNearby\": {nearby}", StringComparison.Ordinal);
+        Assert.Contains($"\"isCourierNearby\": {nearby}", page, StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(expected, order.CourierArrival?.State);
+        if (expected == ProviderCourierArrivalState.Nearby)
+            Assert.Equal(new ProviderCourierArrival(ProviderCourierArrivalState.Nearby), order.CourierArrival);
+        Assert.Equal(nearby == "true", order.RawPayloadJson.Contains("isCourierNearby", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task CourierArrival_Empty_LeavesTheStoredPayloadAsBefore()
+    {
+        var order = Assert.Single(await FetchAsync());
+
+        Assert.Null(order.CourierArrival);
+        foreach (var name in new[] { "pickupEtaState", "estimatedPickupTimeMin", "estimatedPickupTimeMax" })
+            Assert.DoesNotContain(name, order.RawPayloadJson, StringComparison.Ordinal);
+    }
+
+    private IEnumerable<string> CourierWarnings() =>
+        _clientLog.Entries.Select(e => e.Message).Where(m => m.Contains("courier assignment", StringComparison.Ordinal));
 
     private async Task<IReadOnlyCollection<ExternalOrderDto>> FetchAsync(string? page = null)
     {

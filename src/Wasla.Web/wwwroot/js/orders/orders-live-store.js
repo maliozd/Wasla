@@ -349,6 +349,11 @@
       if (order.requestedTime != null && (!isTimestamp(order.requestedTime.atUtc) || typeof order.requestedTime.kind !== "string")) return { ok: false, reason: "requestedTime" };
       if (order.customerDoorCode != null && typeof order.customerDoorCode !== "string") return { ok: false, reason: "doorCode" };
       if (order.acceptDeadline != null && !(isTimestamp(order.acceptDeadline.dueAtUtc) && isTimestamp(order.acceptDeadline.warnAtUtc) && isTimestamp(order.acceptDeadline.ringAtUtc))) return { ok: false, reason: "acceptDeadline" };
+      if (order.courierArrival != null) {
+        const arrival = order.courierArrival;
+        const estimated = arrival.state === "Estimated";
+        if (typeof arrival.state !== "string" || estimated && !(isTimestamp(arrival.earliestAtUtc) && isTimestamp(arrival.latestAtUtc))) return { ok: false, reason: "courierArrival" };
+      }
       if (!Array.isArray(order.items)) return { ok: false, reason: "items" };
       for (let n = 0; n < order.items.length; n++) {
         const item = order.items[n];
@@ -1159,6 +1164,54 @@ function attachBrowser(O, global, api) {
     } else if (layout === "list") {
       syncDeadlineLine(card, card.querySelector(".wasla-live-list-row__identity"), order);
     }
+  }
+
+  // WAS-357: when the platform's courier is expected, from the snapshot's courierArrival. orders-courier-arrival.js counts
+  // on between two snapshots; it is no part of the order's signature, so a new estimate rebuilds no card and reads no panel.
+  function courierTimes(arrival) {
+    if (!arrival || !arrival.earliestAtUtc || !arrival.latestAtUtc) return "";
+    ensureDateFormatters();
+    const from = timeFormat.format(new Date(arrival.earliestAtUtc));
+    const to = timeFormat.format(new Date(arrival.latestAtUtc));
+    return from === to ? from : from + "-" + to;
+  }
+
+  function showCourier(host, order, serverTimeUtc, short) {
+    if (O.courierArrival) O.courierArrival.show(host, order.courierArrival, serverTimeUtc, courierTimes(order.courierArrival), short);
+  }
+
+  /** On the Board a line across the card under its number, in the List a chip among the row's markers; no element without one. */
+  function syncCardCourier(card, order, serverTimeUtc) {
+    const list = card.getAttribute("data-live-layout") === "list";
+    let host = card.querySelector("[data-courier-host]");
+    if (!order.courierArrival || order.isDemo) {
+      if (host) {
+        if (O.courierArrival) O.courierArrival.hide(host);
+        host.remove();
+      }
+      return;
+    }
+    if (!host) {
+      const place = card.querySelector(list ? ".wasla-live-list-row__marks" : ".orders-card-body");
+      if (!place) return;
+      host = document.createElement(list ? "span" : "p");
+      host.className = "wasla-courier-arrival" + (list ? " wasla-courier-arrival--chip" : "");
+      host.setAttribute("data-courier-host", "");
+      place.insertBefore(host, list ? null : place.querySelector(".wasla-live-board-items"));
+    }
+    showCourier(host, order, serverTimeUtc, list);
+  }
+
+  /** The line the server rendered in the Focus panel or in the open dialog, kept in step with the snapshot. */
+  function syncOpenCourier(root, order, serverTimeUtc) {
+    const host = root ? root.querySelector("[data-courier-host]") : null;
+    if (host) showCourier(host, order, serverTimeUtc, false);
+  }
+
+  function syncDialogCourier() {
+    const sheet = document.querySelector("#ordersLiveDetailModalBody [data-od-sheet]");
+    const order = sheet && renderedSnapshot ? findOrder(sheet.getAttribute("data-order-id")) : null;
+    if (order) syncOpenCourier(sheet, order, renderedSnapshot.serverTimeUtc);
   }
 
   /** A Focus line's time: how long the order waits or, once that is what counts, how long is left to accept it. */
@@ -2370,6 +2423,11 @@ function attachBrowser(O, global, api) {
       if (typeof O.debugWarn === "function") O.debugWarn("orderNoteAttention", error);
     }
     try {
+      syncDialogCourier();
+    } catch (error) {
+      if (typeof O.debugWarn === "function") O.debugWarn("courierArrival", error);
+    }
+    try {
       if (toast) toast.sync();
     } catch (error) {
       if (typeof O.debugWarn === "function") O.debugWarn("acceptToast", error);
@@ -3098,6 +3156,7 @@ function attachBrowser(O, global, api) {
     const elapsedEl = panel.querySelector("[data-elapsed]");
     if (elapsedEl && elapsedEl.textContent !== elapsed) elapsedEl.textContent = elapsed;
     syncDeadlineLine(panel, panel.querySelector(".wasla-focus-order__head"), order);
+    syncOpenCourier(panel, order, serverTimeUtc);
     if (typeof order.totalAmount === "number" && isFinite(order.totalAmount)) {
       const totalEl = panel.querySelector(".wasla-live-detail__grand dd");
       const total = formatMoney(order.totalAmount);
@@ -3657,6 +3716,7 @@ function attachBrowser(O, global, api) {
       }
       syncCardReceipt(card, order);
       syncCardDeadline(card, order);
+      if (kind !== "board-summary") syncCardCourier(card, order, serverTimeUtc);
       const list = lists[key];
       const anchor = anchors[key];
       const expected = anchor ? anchor.nextElementSibling : list.firstElementChild;

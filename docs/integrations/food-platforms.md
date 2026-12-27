@@ -468,7 +468,7 @@ Trendyol GO package requests share one process-wide limit of 40 requests per rol
 
 ### Trendyol GO customer address
 
-Wasla builds the order customer's address from the package's `address1`, `neighborhood` and `city`. `address1` is the full address as free text and is used as one text, never parsed. Trendyol GO writes placeholder texts into the address fields when it has no delivery address to show: "TGO Yemek" for Model 2 sellers (`deliveryType` `GO`, the platform's courier; the documentation's text calls it "Uber Eats Trendyol Go - Meal"), "Uber Eats Trendyol Go - Yemek" for an in-store pickup (`storePickupSelected`, reported as Model 1), and the earlier "Trendyol Yemek". All four are placeholders. A placeholder in `address1` leaves the address empty; a placeholder in another part is left out and the real parts stay. Matching ignores case and surrounding spaces (WAS-313, `TrendyolGoPackageContractTests`). A package with `deliveryType` `GO` stores no address and no directions, whatever its address fields hold (WAS-330). An empty address shows no address on the order detail and prints no address line on the receipt. A stored order changes only when a sync fetches it again. Pickup orders are identified by their fulfillment mode (next section).
+Wasla builds the order customer's address from the package's `address1`, `company` (below), `neighborhood` and `city`. `address1` is the full address as free text and is used as one text, never parsed. Trendyol GO writes placeholder texts into the address fields when it has no delivery address to show: "TGO Yemek" for Model 2 sellers (`deliveryType` `GO`, the platform's courier; the documentation's text calls it "Uber Eats Trendyol Go - Meal"), "Uber Eats Trendyol Go - Yemek" for an in-store pickup (`storePickupSelected`, reported as Model 1), and the earlier "Trendyol Yemek". All four are placeholders. A placeholder in `address1` leaves the address empty; a placeholder in another part is left out and the real parts stay. Matching ignores case and surrounding spaces (WAS-313, `TrendyolGoPackageContractTests`). A package with `deliveryType` `GO` stores no address and no directions, whatever its address fields hold (WAS-330). An empty address shows no address on the order detail and prints no address line on the receipt. A stored order changes only when a sync fetches it again. Pickup orders are identified by their fulfillment mode (next section).
 
 **Address directions and call code (WAS-330).** Checked against Get Order Packages (Model 1 and Model 2 examples) and the Uber Eats transition's Meal changes on 2026-12-21:
 
@@ -477,6 +477,12 @@ Wasla builds the order customer's address from the package's `address1`, `neighb
 - The order details page and the Live Screen detail show a Trendyol GO phone as "Call: … · Code: …" (`Orders.Details.CallNumber`, `Orders.Details.CallCode`), and the directions under the address (`Orders.Details.AddressDirections`). The Live Screen List row shows the directions under the address; the snapshot carries neither phone nor code.
 - The receipt prints the call code under the phone, under its `ShowCustomerPhone` setting, the directions under the address, under `ShowDeliveryAddress`, and the order note above the products ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)). A Print Bridge that does not know `customerCallCode` skips it and prints the phone without the code.
 - Not yet verified with a Stage order of either model.
+
+**Workplace name (WAS-377).** `address.company` is the workplace the customer named. It stands in the address between `address1` and the neighbourhood, so it shows and prints wherever the address does. It is left out when it is blank, when it is or contains a placeholder, and when the address already says the same: as the neighbourhood, district or city, or as a piece of `address1` between commas, ignoring case. A name over 200 characters is cut. A package with `deliveryType` `GO`, a pickup and any package without an address store none.
+
+- It is personal data. It is stored only inside `Order.CustomerAddress` and in the address of that order's receipts (`PrintJob.PayloadJson`): no column of its own, and it is not written to the stored raw payload.
+- A stored order gets it when a poll next fetches it: one new `ChangeVersion`, no approval and no receipt.
+- Not verified: the documentation's example leaves the field empty, and no order with a workplace name has been seen.
 
 **Address parts and location (WAS-365).** Beside the address text, Wasla stores `neighborhood`, `district`, `city`, `postalCode`, `latitude` and `longitude` (strings in the example), and `apartmentNumber`, `floor` and `doorNumber` as the building, floor and flat ([the fields and rules](../orders/lifecycle.md#address-parts-and-location-was-365)). Checked against Get Order Packages on 2026-12-27:
 
@@ -562,6 +568,26 @@ Every order records who takes it to the order customer: the platform's courier, 
 - `YemeksepetiOrderType.FulfillmentMode` (`Wasla.Integrations`) reads the stored dispatch body; the Direct-flow mapper sets the mode from it ([yemeksepeti-direct.md](yemeksepeti-direct.md#storing-an-order)).
 - Everything here is documented or stage-observed shape with synthetic test data. No real Trendyol GO pickup has passed through Wasla. The first real Yemeksepeti orders (2026-12-21 and 2026-12-22) had the shapes of a Vendor Delivery Order and a pickup order.
 - Which steps each mode lets the restaurant report, and on which platforms Wasla sends a pickup's completion or the own courier's steps, is decided in Orders (`OrderDeliveryPolicy`).
+
+### Trendyol GO courier's expected arrival (WAS-357)
+
+For an order the platform's courier collects (`deliveryType` `GO`, not an in-store pickup) the package says when that courier is expected at the restaurant. Checked against Get Order Packages ("Tahmini Kurye Atama Bilgileri") on 2026-12-27.
+
+| `pickupEtaState` | `estimatedPickupTimeMin`, `estimatedPickupTimeMax` (epoch milliseconds) | `ExternalOrderDto.CourierArrival` |
+| --- | --- | --- |
+| `SUCCESS` | Both above 0, the latest not before the earliest | `Estimated` with the two times |
+| `SUCCESS` | Missing, 0, or in the wrong order | None |
+| `FAILED`: no courier within 23 minutes | Not read | `NotAssigned`; the documentation says a later assignment turns it into `SUCCESS` |
+| Empty | Not read | None |
+| Anything else | Not read | None, and a warning with the state alone |
+
+- A value of another JSON type is no estimate and never fails the page. The stored raw payload keeps the filled fields and leaves the documented empty values ("" and 0) out.
+- `isCourierNearby` `true` says that the courier is near and replaces the estimate (`Nearby`, "Kurye yaklaştı", WAS-376). The packages page has the field without a description; the webhook event `courierNearby` is documented as the courier approaching the restaurant, so it is never shown as an arrival. Only a JSON `true` counts, and once it is no longer true the estimate is back. It has only been seen `false`. The webhook events `pickupEtaCalculated` and `courierNearby` stay Ignored ([the pilot](trendyol-go-meal-webhook-stage-pilot.md)).
+- How it is stored, compared and shown: [../orders/lifecycle.md](../orders/lifecycle.md#the-platform-couriers-expected-arrival-was-357).
+- **Not verified**, because no filled field has been seen, real or Stage:
+  - **When the fields are filled.** The stage API seems to simulate no courier: the pilot's two orders stayed `Invoiced` for over 30 minutes without a courier event, and the one `GO` package read there on 2026-12-26 was `Picking` with "", 0 and 0. A real order for Trendyol's own courier has to show it.
+  - **Whether a new estimate changes `packageModificationDate`.** Polling asks for packages by that time. If it does not change, a new estimate reaches Wasla only with the package's next other change, and the screens go on counting down the old one until its latest time has passed.
+  - How often an estimate moves.
 
 ### Trendyol GO pickup completion (WAS-315)
 

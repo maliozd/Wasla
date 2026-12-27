@@ -929,6 +929,71 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(OrderStatus.OnTheWay, orders.Single(o => o.Id == Guid.Parse(courier)).InternalStatus);
     }
 
+    // ── The courier at the restaurant (WAS-376) ─────────────────────────────────
+
+    /// <summary>
+    /// The rider's notices change what is said about the courier and nothing else: not the status, no receipt. A warning
+    /// that comes late does not undo a newer one, and after the pickup none brings anything back.
+    /// </summary>
+    [Fact]
+    public async Task RiderNotices_SayWhereTheCourierIs_UntilTheOrderLeaves()
+    {
+        await StartAsync();
+        var order = OwnDeliveryOrder("ys-tok-rider-notice");
+        var id = await RemoteOrderIdAsync(await DispatchAsync(RemoteId, order, Token(Secret)));
+        var now = DateTime.UtcNow;
+
+        await NoticeAsync("COURIER_ARRIVED_AT_VENDOR", null, OrderCourierArrivalState.AtRestaurant);
+        await NoticeAsync("SHOW_RIDER_WAITING_WARNING", now.AddMinutes(-5), OrderCourierArrivalState.Waiting);
+        var version = (await StoredAsync()).ChangeVersion;
+        await NoticeAsync("SHOW_RIDER_WAITING_WARNING", now.AddMinutes(-5), OrderCourierArrivalState.Waiting);
+        await NoticeAsync("COURIER_ARRIVED_AT_VENDOR", null, OrderCourierArrivalState.Waiting);
+        Assert.Equal(version, (await StoredAsync()).ChangeVersion);
+
+        // The same order delivered again says nothing about a courier.
+        Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, order, Token(Secret))).StatusCode);
+        Assert.Equal(OrderCourierArrivalState.Waiting, (await StoredAsync()).CourierArrivalState);
+
+        await NoticeAsync("HIDE_RIDER_WAITING_WARNING", now.AddMinutes(-2), OrderCourierArrivalState.AtRestaurant);
+        await NoticeAsync("SHOW_RIDER_WAITING_WARNING", now.AddMinutes(-3), OrderCourierArrivalState.AtRestaurant);
+        await NoticeAsync("SHOW_RIDER_WAITING_WARNING", now.AddMinutes(-1), OrderCourierArrivalState.Waiting);
+        Assert.Equal(OrderStatus.New, (await StoredAsync()).InternalStatus);
+
+        Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, id, "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+        var left = await StoredAsync();
+        await NoticeAsync("HIDE_RIDER_WAITING_WARNING", now, OrderCourierArrivalState.Waiting);
+        await NoticeAsync("COURIER_ARRIVED_AT_VENDOR", null, OrderCourierArrivalState.Waiting);
+        var after = await StoredAsync();
+        Assert.Equal((OrderStatus.OnTheWay, left.ChangeVersion), (after.InternalStatus, after.ChangeVersion));
+        Assert.Null(OrderCourierArrival.For(after.FulfillmentMode, after.InternalStatus, after.CourierArrivalState, null, null, now));
+
+        async Task NoticeAsync(string status, DateTime? occurredAt, OrderCourierArrivalState expected)
+        {
+            var time = occurredAt is { } at ? $",\"occurredAt\":\"{at:yyyy-MM-ddTHH:mm:ss.fffZ}\"" : string.Empty;
+            var answer = await SendAsync(HttpMethod.Put, $"/webhooks/yemeksepeti/remoteId/{RemoteId}/remoteOrder/{id}/posOrderStatus",
+                $"{{\"status\":\"{status}\",\"message\":\"\"{time}}}", Token(Secret));
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+            Assert.Equal(expected, (await StoredAsync()).CourierArrivalState);
+        }
+
+        async Task<Order> StoredAsync() => Assert.Single(await OrdersAsync(_web.AlphaId));
+    }
+
+    /// <summary>A pickup and an order the restaurant delivers have no platform courier: the notices are answered and dropped.</summary>
+    [Fact]
+    public async Task RiderNotices_ForAnOrderWithoutAPlatformCourier_ChangeNothing()
+    {
+        await StartAsync();
+        foreach (var order in new[] { Order("ys-tok-own"), PickupOrder("ys-tok-gelal") })
+        {
+            var id = await RemoteOrderIdAsync(await DispatchAsync(RemoteId, order, Token(Secret)));
+            foreach (var status in new[] { "COURIER_ARRIVED_AT_VENDOR", "SHOW_RIDER_WAITING_WARNING" })
+                Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, id, status, Token(Secret))).StatusCode);
+        }
+
+        Assert.All(await OrdersAsync(_web.AlphaId), o => Assert.Null(o.CourierArrivalState));
+    }
+
     // ── Mark ready (WAS-338) ────────────────────────────────────────────────────
 
     /// <summary>
@@ -1202,6 +1267,31 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
     }
 
     private DateTime? FailureOf(string remoteId) => Setups().Single(s => s.RemoteId == remoteId).LastOrderFailureAtUtc;
+    /// <summary>
+    /// WAS-378: a payment text with a word Wasla does not know is logged when the order is new, alone and with its digits
+    /// hidden, and not again when the order is delivered again. A known text is not logged.
+    /// </summary>
+    [Fact]
+    public async Task AnUnknownPaymentText_IsLoggedOnce_AndAlone()
+    {
+        await StartAsync();
+        string Paid(string token, string type) => Order(token).Replace("{ \"status\": \"paid\", \"type\": \"online\" }", $"{{ \"status\": \"pending\", \"type\": \"{type}\" }}", StringComparison.Ordinal);
+
+        for (var time = 0; time < 2; time++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, Paid("ys-pay-1", "Örnekpay 5555 4444"), Token(Secret))).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, Paid("ys-pay-2", "Multinet Kartı"), Token(Secret))).StatusCode);
+        }
+
+        var orders = await OrdersAsync(_web.AlphaId);
+        Assert.Equal(PaymentMethod.Unknown, orders.Single(o => o.ExternalOrderId == "ys-pay-1").PaymentMethod);
+        var card = orders.Single(o => o.ExternalOrderId == "ys-pay-2");
+        Assert.Equal((PaymentMethod.MealCard, MealCardBrand.Multinet, MealCardForm.Card), (card.PaymentMethod, card.MealCardBrand, card.MealCardForm));
+        var entry = Assert.Single(_api.Logs.Entries, e => e.Contains("payment.type", StringComparison.Ordinal));
+        Assert.Contains("PaymentType=Örnekpay #### ####", entry, StringComparison.Ordinal);
+        foreach (var other in new[] { "ys-pay-1", "hb54", "Müşteri", "5555", orders[0].Id.ToString() })
+            Assert.DoesNotContain(other, entry, StringComparison.Ordinal);
+    }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 

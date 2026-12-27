@@ -433,6 +433,16 @@ public sealed class OrderSyncService : IOrderSyncService
     }
 
     /// <summary>
+    /// Applies a platform's notice about its courier at the restaurant to an order Wasla has
+    /// (<see cref="OrderIngestion.ApplyCourierNoticeAsync"/>, WAS-376).
+    /// </summary>
+    internal async Task<bool> ApplyCourierNoticeAsync(Guid tenantId, Guid orderId, CourierNotice notice, DateTime? occurredAtUtc, CancellationToken ct)
+    {
+        await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        return await _ingestion.ApplyCourierNoticeAsync(tenantId, db, orderId, notice, occurredAtUtc, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Stores one order a provider pushed to Wasla (Yemeksepeti Direct flow, WAS-306) through the same ingestion as
     /// polling: the Platform + ExternalOrderId idempotency, the connection check, automation and receipts. A repeated
     /// delivery of the same order updates or leaves the existing order; it never creates a second one. A new order's

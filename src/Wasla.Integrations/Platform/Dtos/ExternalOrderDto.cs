@@ -81,7 +81,8 @@ public sealed record ExternalOrderDto(
 
     /// <summary>
     /// The meal card <see cref="PaymentMethod"/> is about (WAS-354): always with <see cref="ProviderPaymentMethod.MealCard"/>
-    /// from Trendyol GO, and with an online payment whose payload names a known brand. It belongs to the payment method: an
+    /// from Trendyol GO, from Yemeksepeti only when its text names one brand (WAS-378), and with an online payment whose
+    /// payload names a known brand. It belongs to the payment method: an
     /// observation without it clears the stored one.
     /// </summary>
     public ProviderMealCard? MealCard { get; init; }
@@ -91,6 +92,12 @@ public sealed record ExternalOrderDto(
     /// ingestion then keeps the mode it has stored, and never replaces a known mode with an unknown one.
     /// </summary>
     public ProviderFulfillmentMode? FulfillmentMode { get; init; }
+
+    /// <summary>
+    /// When the platform's courier is expected at the restaurant, or that none is assigned (WAS-357), as the payload states
+    /// it now: an observation without it clears the stored one. Null for every order another courier or the customer takes.
+    /// </summary>
+    public ProviderCourierArrival? CourierArrival { get; init; }
 
     /// <summary>
     /// The code the customer gives to collect a pickup order (WAS-320), when the payload has a non-empty one; at most 64

@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -50,8 +51,8 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     internal const int MaxOptionNameLength = 200;
     internal const decimal MaxOptionPrice = 9999999999999999.99m;
 
-    /// <summary>Longer than any documented payment type; a longer value is cut in the log.</summary>
-    private const int MaxLoggedPaymentValueLength = 40;
+    /// <summary>Longer than any documented payment type or state; a longer value is cut in the log.</summary>
+    private const int MaxLoggedValueLength = 40;
 
     private const string RemovedMark = " (çıkarıldı)";
 
@@ -421,10 +422,10 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         // A Model 2 package (deliveryType GO) is delivered by the platform's courier and carries no delivery address:
         // nothing from its address fields is stored, whatever text they hold.
         var platformCourier = string.Equals(package.DeliveryType?.Trim(), PlatformCourierDeliveryType, StringComparison.OrdinalIgnoreCase);
-        var address = platformCourier ? string.Empty : BuildAddress(package.Address);
+        var fulfillmentMode = FulfillmentMode(package);
+        var address = platformCourier ? string.Empty : BuildAddress(package.Address, withWorkplace: fulfillmentMode != ProviderFulfillmentMode.CustomerPickup);
         // Directions belong to an address: a package without one has none to show.
         var directions = address.Length == 0 ? null : WithoutPlaceholder(package.Address?.AddressDescription);
-        var fulfillmentMode = FulfillmentMode(package);
         // So do the parts and the location (WAS-365), and a pickup has none whatever its address fields hold.
         var addressParts = address.Length == 0 || fulfillmentMode == ProviderFulfillmentMode.CustomerPickup ? null : package.Address?.Parts();
 
@@ -472,6 +473,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             CustomerCallCode = callCode,
             AddressParts = addressParts,
             FulfillmentMode = fulfillmentMode,
+            CourierArrival = CourierArrival(package, fulfillmentMode),
             MealCard = mealCard,
             DiscountAmount = Discount(package)
         };
@@ -528,6 +530,43 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             return;
 
         _logger.LogWarning("Unknown Trendyol status '{ExternalStatus}', defaulting to New", status);
+    }
+
+    /// <summary>
+    /// When the platform's courier is expected at the restaurant (WAS-357), only for an order that courier collects. The
+    /// documentation gives <c>pickupEtaState</c> three values: <c>SUCCESS</c> with the two times, <c>FAILED</c> when no
+    /// courier was assigned within 23 minutes, which a later assignment replaces, and empty. An empty or unknown state, a
+    /// missing or 0 time and a latest time before the earliest are no estimate. An unknown state is logged by itself.
+    /// <c>isCourierNearby</c> true replaces all of it (WAS-376).
+    /// </summary>
+    private ProviderCourierArrival? CourierArrival(TrendyolGoPackage package, ProviderFulfillmentMode? fulfillmentMode)
+    {
+        if (fulfillmentMode != ProviderFulfillmentMode.PlatformCourier)
+            return null;
+
+        if (package.IsCourierNearby == true)
+            return new ProviderCourierArrival(ProviderCourierArrivalState.Nearby);
+
+        var state = package.PickupEtaState?.Trim() ?? string.Empty;
+        switch (state.ToUpperInvariant())
+        {
+            case "":
+                return null;
+
+            case "FAILED":
+                return new ProviderCourierArrival(ProviderCourierArrivalState.NotAssigned);
+
+            case "SUCCESS":
+                var earliest = FromEpochMilliseconds(package.EstimatedPickupTimeMin);
+                var latest = FromEpochMilliseconds(package.EstimatedPickupTimeMax);
+                return earliest is not null && latest >= earliest
+                    ? new ProviderCourierArrival(ProviderCourierArrivalState.Estimated, earliest, latest)
+                    : null;
+
+            default:
+                _logger.LogWarning("Unknown Trendyol GO courier assignment state. State={PickupEtaState}", Cut(state, MaxLoggedValueLength));
+                return null;
+        }
     }
 
     private static DateTime? FromEpochMilliseconds(long? value)
@@ -730,7 +769,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         void WarnIfStated(string field, string value)
         {
             if (value.Length > 0)
-                _logger.LogWarning("Unknown Trendyol GO payment value. Field={PaymentField}, Value={PaymentValue}", field, Cut(value, MaxLoggedPaymentValueLength));
+                _logger.LogWarning("Unknown Trendyol GO payment value. Field={PaymentField}, Value={PaymentValue}", field, Cut(value, MaxLoggedValueLength));
         }
     }
 
@@ -754,14 +793,18 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     private static bool IsAddressPlaceholder(string value) =>
         AddressPlaceholders.Any(placeholder => string.Equals(value.Trim(), placeholder, StringComparison.OrdinalIgnoreCase));
 
-    private static string BuildAddress(TrendyolGoAddress? a)
+    /// <summary>
+    /// The address as one text: the full address, the workplace the customer named (WAS-377; nothing is delivered on a
+    /// pickup, so it has none), the neighbourhood and the city.
+    /// </summary>
+    private static string BuildAddress(TrendyolGoAddress? a, bool withWorkplace)
     {
         if (a is null) return string.Empty;
         // A placeholder street means the package has no delivery address: a neighbourhood or city alone is not one.
         if (a.Address1 is not null && IsAddressPlaceholder(a.Address1)) return string.Empty;
 
         var parts = new List<string>();
-        foreach (var part in new[] { a.Address1, a.Neighborhood, a.City })
+        foreach (var part in new[] { a.Address1, withWorkplace ? a.Workplace() : null, a.Neighborhood, a.City })
         {
             if (!string.IsNullOrWhiteSpace(part) && !IsAddressPlaceholder(part))
                 parts.Add(part);
@@ -816,6 +859,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     private sealed class TrendyolGoPackage
     {
+        private string? _pickupEtaState;
         private JsonElement? _totalDeliveryPrice;
         private JsonElement? _coupon;
         private JsonElement? _promotions;
@@ -883,6 +927,35 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         public bool? StorePickupSelected { get; set; }
 
         /// <summary>
+        /// <c>pickupEtaState</c> and the courier's earliest and latest expected arrival in epoch milliseconds (WAS-357). When
+        /// they are filled has not been seen, so a value of another JSON type reads as none and cannot fail the page. The
+        /// documented empty values, "" and 0, read as none too and are not written to the stored raw payload.
+        /// </summary>
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? PickupEtaState
+        {
+            get => _pickupEtaState;
+            set => _pickupEtaState = string.IsNullOrWhiteSpace(value) ? null : value;
+        }
+
+        [JsonConverter(typeof(EpochOrNullConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? EstimatedPickupTimeMin { get; set; }
+
+        [JsonConverter(typeof(EpochOrNullConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? EstimatedPickupTimeMax { get; set; }
+
+        /// <summary>
+        /// <c>isCourierNearby</c> (WAS-376). The packages page shows it without a description; the webhook event
+        /// <c>courierNearby</c> is documented as the courier approaching the restaurant. Only a JSON <c>true</c> counts.
+        /// </summary>
+        [JsonConverter(typeof(TrueOrNullConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? IsCourierNearby { get; set; }
+
+        /// <summary>
         /// <c>cancelInfo.reasonCode</c>, the only part of that object read. The Meal packages documentation has the field
         /// and shows it as <c>null</c>; the object's contents are documented on the Meal webhook payloads. Only this code
         /// is written back to the stored raw payload.
@@ -891,6 +964,42 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         [JsonConverter(typeof(CancelInfoReasonCodeConverter))]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int? CancellationReasonCode { get; set; }
+    }
+
+    /// <summary>A JSON <c>true</c>; anything else, <c>false</c> included, reads as null.</summary>
+    private sealed class TrueOrNullConverter : JsonConverter<bool?>
+    {
+        public override bool? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.True)
+                return true;
+
+            reader.Skip();
+            return null;
+        }
+
+        public override void Write(Utf8JsonWriter writer, bool? value, JsonSerializerOptions options) => writer.WriteBooleanValue(value == true);
+    }
+
+    /// <summary>A whole JSON number above 0; anything else, the documented empty 0 included, reads as null.</summary>
+    private sealed class EpochOrNullConverter : JsonConverter<long?>
+    {
+        public override long? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Number)
+                return reader.TryGetInt64(out var value) && value > 0 ? value : null;
+
+            reader.Skip();
+            return null;
+        }
+
+        public override void Write(Utf8JsonWriter writer, long? value, JsonSerializerOptions options)
+        {
+            if (value is { } epoch)
+                writer.WriteNumberValue(epoch);
+            else
+                writer.WriteNullValue();
+        }
     }
 
     private sealed class CancelInfoReasonCodeConverter : JsonConverter<int?>
@@ -960,6 +1069,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         private string? _postalCode;
         private string? _latitude;
         private string? _longitude;
+        private string? _company;
 
         public string? Phone { get; set; }
         public string? Address1 { get; set; }
@@ -976,8 +1086,8 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         [JsonConverter(typeof(TextOrNumberConverter))]
         public string? PinCode { get; set; }
 
-        // Read for Parts only. They have no getter, so they are never written to the stored raw payload: the location of
-        // a placeholder address must not be stored there either (WAS-365).
+        // Read for Parts and Workplace only. They have no getter, so they are never written to the stored raw payload: the
+        // location of a placeholder address must not be stored there either (WAS-365).
 
         [JsonConverter(typeof(TextOrNumberConverter))]
         public string? ApartmentNumber { set => _apartmentNumber = value; }
@@ -999,6 +1109,29 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
         [JsonConverter(typeof(TextOrNumberConverter))]
         public string? Longitude { set => _longitude = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? Company { set => _company = value; }
+
+        /// <summary>
+        /// The workplace the customer named (<c>company</c>, WAS-377); null for a blank or placeholder text and when another
+        /// part of the address, or a piece of <see cref="Address1"/> between commas, already says the same.
+        /// </summary>
+        public string? Workplace()
+        {
+            if (string.IsNullOrWhiteSpace(_company) || Part(_company) is not { } name)
+                return null;
+
+            name = Cut(name.Trim(), MaxWorkplaceLength);
+            return (Address1 ?? string.Empty).Split(',').Append(Neighborhood).Append(_district).Append(City).Any(part => SameText(part, name)) ? null : name;
+        }
+
+        /// <summary>A longer name is cut: the address column holds 1000 characters, and a name never refuses an order.</summary>
+        private const int MaxWorkplaceLength = 200;
+
+        /// <summary>The same words whatever their case, with the Turkish i and ı.</summary>
+        private static bool SameText(string? left, string right) =>
+            string.Compare(left?.Trim(), right, CultureInfo.GetCultureInfo("tr-TR"), CompareOptions.IgnoreCase) == 0;
 
         /// <summary>
         /// The address parts and the location (WAS-365). <see cref="Address1"/> is the whole address as one text that the

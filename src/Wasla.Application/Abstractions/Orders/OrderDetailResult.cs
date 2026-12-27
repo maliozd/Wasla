@@ -81,6 +81,9 @@ public sealed class OrderDetailResult
     /// <summary>The time the platform stated for the order, of a pre-order and a normal order alike; null when none.</summary>
     public OrderRequestedTime? RequestedTime { get; init; }
 
+    /// <summary>The platform courier's expected arrival (WAS-357); null when there is none to show.</summary>
+    public OrderCourierArrival? CourierArrival { get; init; }
+
     /// <summary>The provider's creation time; null when it sent none (WAS-125).</summary>
     public required DateTime? CreatedAtPlatformUtc { get; init; }
 

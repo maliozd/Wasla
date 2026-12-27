@@ -2,7 +2,7 @@ namespace Wasla.Domain.Enums;
 
 /// <summary>
 /// How a meal card is used at the door (WAS-354), stored on <c>Order.MealCardForm</c>: it decides whether the courier
-/// needs the brand's terminal. Null for an online payment. Numbers are stored and never reused.
+/// needs the brand's terminal. Null for an online payment and when the platform did not say. Numbers are stored and never reused.
 /// </summary>
 public enum MealCardForm
 {

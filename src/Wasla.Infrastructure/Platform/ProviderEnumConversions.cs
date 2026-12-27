@@ -10,10 +10,11 @@ namespace Wasla.Infrastructure.Platform;
 /// <summary>
 /// Orders' boundary with the provider library's enums (WAS-233). <c>Wasla.Integrations</c> owns
 /// <see cref="ProviderPlatform"/>, <see cref="ProviderPaymentMethod"/>, <see cref="ProviderPaymentStatus"/>,
-/// <see cref="ProviderMealCardBrand"/>, <see cref="ProviderMealCardForm"/>, <see cref="ProviderFulfillmentMode"/> and
-/// <see cref="ProviderItemUnavailabilityHandling"/>; they mirror <see cref="FoodPlatform"/>, <see cref="PaymentMethod"/>,
-/// <see cref="PaymentStatus"/>, <see cref="MealCardBrand"/>, <see cref="MealCardForm"/>, <see cref="OrderFulfillmentMode"/>
-/// and <see cref="OrderItemUnavailabilityHandling"/> member for member, with the same names and numeric values (<c>ProviderEnumParityTests</c>). A conversion keeps the numeric value, so the value Orders
+/// <see cref="ProviderMealCardBrand"/>, <see cref="ProviderMealCardForm"/>, <see cref="ProviderFulfillmentMode"/>,
+/// <see cref="ProviderCourierArrivalState"/> and <see cref="ProviderItemUnavailabilityHandling"/>; they mirror
+/// <see cref="FoodPlatform"/>, <see cref="PaymentMethod"/>,
+/// <see cref="PaymentStatus"/>, <see cref="MealCardBrand"/>, <see cref="MealCardForm"/>, <see cref="OrderFulfillmentMode"/>,
+/// <see cref="OrderCourierArrivalState"/> and <see cref="OrderItemUnavailabilityHandling"/> member for member, with the same names and numeric values (<c>ProviderEnumParityTests</c>). A conversion keeps the numeric value, so the value Orders
 /// stores and the name it shows or writes to JSON mean the same on both sides of the boundary. The branch closure enums
 /// of WAS-334 (<c>PlatformBranchCloseReason</c>, <c>PlatformBranchClosingKind</c>) are mirrored the same way between
 /// the library and Application.
@@ -35,6 +36,8 @@ internal static class ProviderEnumConversions
     public static MealCardBrand ToMealCardBrand(this ProviderMealCardBrand brand) => (MealCardBrand)(int)brand;
 
     public static MealCardForm ToMealCardForm(this ProviderMealCardForm form) => (MealCardForm)(int)form;
+
+    public static OrderCourierArrivalState ToOrderCourierArrivalState(this ProviderCourierArrivalState state) => (OrderCourierArrivalState)(int)state;
 
     public static AppCloseReason ToAppCloseReason(this ProviderCloseReason reason) => (AppCloseReason)(int)reason;
 

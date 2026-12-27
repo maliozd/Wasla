@@ -492,6 +492,30 @@
   <data name="Orders.LiveScreen.AcceptDeadline.MoreOrders" xml:space="preserve">
     <value>طلبات أخرى: {0}</value>
   </data>
+  <data name="Orders.CourierArrival.Expected" xml:space="preserve">
+    <value>المندوب بعد {0} تقريبًا</value>
+  </data>
+  <data name="Orders.CourierArrival.ExpectedShort" xml:space="preserve">
+    <value>المندوب ~{0}</value>
+  </data>
+  <data name="Orders.CourierArrival.Soon" xml:space="preserve">
+    <value>المندوب على وشك الوصول</value>
+  </data>
+  <data name="Orders.CourierArrival.NotAssigned" xml:space="preserve">
+    <value>لم يُعيَّن مندوب بعد</value>
+  </data>
+  <data name="Orders.CourierArrival.Nearby" xml:space="preserve">
+    <value>المندوب قريب</value>
+  </data>
+  <data name="Orders.CourierArrival.AtRestaurant" xml:space="preserve">
+    <value>وصل المندوب</value>
+  </data>
+  <data name="Orders.CourierArrival.Waiting" xml:space="preserve">
+    <value>المندوب ينتظر في المطعم</value>
+  </data>
+  <data name="Orders.CourierArrival.WaitingShort" xml:space="preserve">
+    <value>المندوب ينتظر في المطعم</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} د</value>
   </data>
@@ -680,6 +704,9 @@
   </data>
   <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve">
     <value>تطبيق {0} عند الباب</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
+    <value>{0} عند الباب</value>
   </data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>دفع إلكتروني ({0})</value>

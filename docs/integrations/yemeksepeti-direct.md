@@ -97,10 +97,25 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | Unavailable item | `products[].itemUnavailabilityHandling`: `REMOVE`, `REDUCE_QUANTITY`, `CALL_CUSTOMER_AND_REPLACE` or `CANCEL_ORDER`. The contract expects more values; an unknown one is left out |
 | Fulfillment mode (WAS-318) | The plugin API's order type (`YemeksepetiOrderType`): `expeditionType` `pickup` → customer pickup; `delivery` with a `delivery.riderPickupTime` (Own Delivery Order, a Delivery Hero rider) → platform courier; `delivery` with `riderPickupTime` null (Vendor Delivery Order) → restaurant courier; any other shape → unknown ([food-platforms.md](food-platforms.md#fulfillment-mode-was-318)) |
 | Money | `price.grandTotal` (total), the sum of `price.deliveryFees`, `price.subTotal` or the sum of the items |
-| Payment | `payment.status` `paid` → Paid and online payment; otherwise `pending`, and the method from clear words in the free-text `payment.type` (cash/nakit, card/kart, online), else Unknown |
+| Payment | `payment.status` `paid` → Paid and online payment; otherwise `pending`, and the method from clear words in the free-text `payment.type` (cash/nakit, card/kart, online), else Unknown. Meal cards: [below](#meal-cards-in-paymenttype-was-378) |
 | Items | `products`: `name`, `quantity`, `unitPrice`, `paidPrice`, `comment`; `selectedToppings` and their `children` as options |
 | Status | `RECEIVED` (New) |
 | Raw payload | the whole body; accept and reject read the callback addresses and times from it |
+
+### Meal cards in payment.type (WAS-378)
+
+A meal card must not show as "Kredi Kartı". **The words are Wasla's guess:** the contract calls `payment.type` free text that "may change" and lists no value, no public document names a meal card there, and no real Yemeksepeti meal card order has been seen. The two orders captured with a payment at the door both say "Kapıda Kredi/Banka Kartı". `YemeksepetiPaymentText` reads whole words, in either case and with I, İ, ı and i as one letter:
+
+| `payment.type` | `pending` | `paid` |
+| --- | --- | --- |
+| One known brand | `MealCard` with the brand, and the form only when the text also says kart/card, kod/code or mobil/mobile: "Kapıda Multinet", "Kapıda Multinet kartı" | `OnlinePayment` with the brand: "Online Ödeme (Multinet)" |
+| "Yemek Kartı", "Meal Card", or two brands | `MealCard` without a brand: "Kapıda yemek kartı" | `OnlinePayment` |
+| "Kapıda Kredi/Banka Kartı", cash, online | As before | `OnlinePayment` |
+| Nothing Wasla knows | `Unknown`: the screens show "—" and the receipt has no payment line | `OnlinePayment` |
+
+- **Brands:** Multinet, Pluxee or Sodexo, Edenred or "Ticket Restaurant" ("Ticket" alone is none), Setcard, Metropol, Paye or Payekart, Tokenflex, iWallet. A card in the brand's own name ("Setcard") is not a form.
+- **Learning the real words.** A text with a word Wasla does not know is logged once, for a new order only, as the warning `Unknown words in a Yemeksepeti payment.type`, also when the method was read from its other words ("Kapıda Falan Kart" is still `CreditCard`). The log has the text alone: at most 40 characters, with every digit as `#`. The text is never shown to a user.
+- Storage and texts are those of Trendyol GO's meal cards ([food-platforms.md](food-platforms.md#trendyol-go-payment-and-meal-cards-was-354)). An order stored before this is corrected only when Yemeksepeti delivers it again.
 
 The short code, the pre-order flag, the planned times, the door code, the workplace, the VAT, the discount and the unavailable-item wish are information: a missing, blank or unreadable value leaves the order without it and never refuses the order. How they are stored and shown: [../orders/lifecycle.md](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items). Not read: a removed-ingredient marker, because the contract has none.
 
@@ -154,7 +169,16 @@ The Worker fetches nothing from Yemeksepeti, so its pass cannot say whether orde
 - `ORDER_CANCELLED` applies a Cancelled observation.
 - `ORDER_PICKED_UP` means the order left the restaurant. On a customer pickup it applies a Delivered observation (`DELIVERED`, with `DeliveredAt`): the customer has the order (WAS-320). On any other order, an unknown mode included, it applies an on-the-way observation (`DISPATCHED`), as before.
 - Neither moves an order back from a later or final status.
-- Other statuses (modification results, rider warnings) are acknowledged and change nothing.
+- **The rider at the restaurant (WAS-376).** Only for an order the platform's rider collects that has not left yet; for any other order they are acknowledged and change nothing. They change only what the screens say about the courier ([../orders/lifecycle.md](../orders/lifecycle.md#the-platform-couriers-expected-arrival-was-357)), never the status, a sound or a receipt. Read in the POS Plugin API (`OrderStatusUpdated`) on 2026-12-27:
+
+  | Status | Said |
+  | --- | --- |
+  | `COURIER_ARRIVED_AT_VENDOR` | "Kurye geldi" |
+  | `SHOW_RIDER_WAITING_WARNING` | "Kurye restoranda bekliyor" |
+  | `HIDE_RIDER_WAITING_WARNING` | "Kurye geldi" again: the contract has no notice that a rider left |
+
+  The two waiting notices carry `occurredAt`. The newest counts (`Order.CourierWaitingNoticeAt`), so one that arrives late undoes nothing. `riderWaitingWarnings` (`waitingStartsAt`, and `waitingFeeAppliesAt`, from when a waiting fee applies) is not read; the contract does not say who pays it or how much. **Not verified:** none of the three has been seen, on staging or in production.
+- Other statuses (modification results) are acknowledged and change nothing.
 - They are applied even when the tenant's Yemeksepeti connection is inactive (an internal state; no restaurant switch sets it, WAS-343): the order already exists, so a cancellation or a pickup is never answered `404` and lost. A new order on an inactive connection is refused.
 
 ## Connecting a restaurant (WAS-328)

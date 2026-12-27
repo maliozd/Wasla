@@ -492,6 +492,30 @@
   <data name="Orders.LiveScreen.AcceptDeadline.MoreOrders" xml:space="preserve">
     <value>{0} sipariş daha</value>
   </data>
+  <data name="Orders.CourierArrival.Expected" xml:space="preserve">
+    <value>Kurye yaklaşık {0} sonra</value>
+  </data>
+  <data name="Orders.CourierArrival.ExpectedShort" xml:space="preserve">
+    <value>Kurye ~{0}</value>
+  </data>
+  <data name="Orders.CourierArrival.Soon" xml:space="preserve">
+    <value>Kurye gelmek üzere</value>
+  </data>
+  <data name="Orders.CourierArrival.NotAssigned" xml:space="preserve">
+    <value>Kurye henüz atanmadı</value>
+  </data>
+  <data name="Orders.CourierArrival.Nearby" xml:space="preserve">
+    <value>Kurye yaklaştı</value>
+  </data>
+  <data name="Orders.CourierArrival.AtRestaurant" xml:space="preserve">
+    <value>Kurye geldi</value>
+  </data>
+  <data name="Orders.CourierArrival.Waiting" xml:space="preserve">
+    <value>Kurye restoranda bekliyor</value>
+  </data>
+  <data name="Orders.CourierArrival.WaitingShort" xml:space="preserve">
+    <value>Kurye restoranda bekliyor</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} dk</value>
   </data>
@@ -680,6 +704,9 @@
   </data>
   <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve">
     <value>Kapıda {0} mobil</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
+    <value>Kapıda {0}</value>
   </data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Online Ödeme ({0})</value>

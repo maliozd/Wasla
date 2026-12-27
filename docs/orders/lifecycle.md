@@ -149,6 +149,24 @@ What a platform may state beyond the order itself. Yemeksepeti states them ([yem
 
 Tests: `Platform/YemeksepetiOrderFieldsMapperTests` (each field present, missing and malformed), `Platform/YemeksepetiDirectReceiverTests` (a dispatched order end to end and repeated), `Orders/OrderSyncUnchangedShortCircuitTests` (stored once, no rewrite, stated changes), `Orders/OrderRequestedTimeAndVatTests`, `Orders/OrderDetailFieldsReadTests`, `Web/OrderPaymentBrowserTests` (the fee inside and outside the total), `Orders/OrderAutomationAgeTests` (approved and printed at once), `Orders/YemeksepetiOrderDetailsMigrationSqlServerTests`, `Orders/live-screen-coordinator.test.js` and `Web/OrderDetailFieldsBrowserTests`. For the receipt: `Orders/ReceiptPayloadPreOrderTests` and `ReceiptPreOrderTests` in Print Bridge.
 
+### The platform courier's expected arrival (WAS-357)
+
+`OrderCourierArrival` says when the platform's own courier is expected at the restaurant, that none is assigned yet, or that it is near, has arrived or waits (WAS-376). No status, sound, receipt, report or automation reads it. Trendyol GO states the estimate, the missing courier and that it is near ([food-platforms.md](../integrations/food-platforms.md#trendyol-go-couriers-expected-arrival-was-357)); Yemeksepeti that it has arrived and waits ([yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md#status-updates)).
+
+| Field | Meaning |
+| --- | --- |
+| `Order.CourierArrivalState` | `Estimated`, `NotAssigned`, `Nearby`, `AtRestaurant`, `Waiting`, or null when the platform said nothing usable |
+| `Order.CourierArrivalEarliestAt`, `CourierArrivalLatestAt` | The two times of an estimate, UTC; null otherwise |
+| `Order.CourierWaitingNoticeAt` | When the newest applied waiting notice happened, UTC (WAS-376) |
+
+- **Shown** (`OrderCourierArrival.For`) only for an order with the fulfillment mode `PlatformCourier`, only while it is Preparing or Ready, and an estimate only until the latest time has passed.
+- **Arrived and waiting** come from notices of their own (`OrderIngestion.ApplyCourierNoticeAsync`), decided under the row lock and only while the order has not left: a late or repeated one brings nothing back after the pickup. An order's own payload never clears them.
+- **Written** when the state changes or one of the times moves by at least a minute (`OrderIngestion.CourierArrivalTolerance`), measured against what is stored. A smaller shift writes nothing and notifies nobody, also when `PlatformModifiedAt` moved with it; that time alone is a change only without such a shift. Any other change of the order brings the newest estimate with it.
+- **A package without an estimate clears the stored one**, unlike the optional fields above: the package says what holds now.
+- **Rollout.** The tenant migrations `AddOrderCourierArrival` and `AddOrderCourierWaitingNotice` (WAS-376) add three and one nullable columns to `Orders` and read no stored payload. Reverting them drops the values. Apply them only with the owner's approval. An order stored before it gets the values when a poll next fetches it. The Api's answers are unchanged.
+
+Tests: `Platform/TrendyolGoPackageContractTests` (each state and malformed values), `Orders/OrderCourierArrivalTests` (the rule and the reads), `Orders/OrderSyncUnchangedShortCircuitTests` (what is written), `Orders/OrderCourierArrivalMigrationSqlServerTests`, `Platform/YemeksepetiDirectReceiverTests` (the courier notices), `Orders/live-screen-courier-arrival.test.js` (the countdown) and `Web/OrderCourierArrivalBrowserTests`.
+
 ### Wasla's own order number (WAS-358)
 
 Every new order gets the restaurant's own number, whatever platform it came from. It is the large code on every screen and on the receipt, with the platform's codes below it (`47`, then `10000032505 · 1E1`). Platforms and couriers do not know it, so it is never shown without the platform's codes.
@@ -448,7 +466,7 @@ Behavior when `IsSemanticallyUnchanged` returns true:
 
 Real field/item changes still take the existing update path above (which does rewrite `RawPayloadJson`).
 
-Compared fields include merged internal status, platform status, order code, the short order code (when the payload states it), customer fields (with the address directions and call code, compared as stored: trimmed, blank as null, cut to their columns, and with every [address part](#address-parts-and-location-was-365)), note, money, payment fields (with the [meal card](../integrations/food-platforms.md#trendyol-go-payment-and-meal-cards-was-354)), `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
+Compared fields include merged internal status, platform status, order code, the short order code (when the payload states it), customer fields (with the address directions and call code, compared as stored: trimmed, blank as null, cut to their columns, and with every [address part](#address-parts-and-location-was-365)), note, money, payment fields (with the [meal card](../integrations/food-platforms.md#trendyol-go-payment-and-meal-cards-was-354)), `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), the [courier's expected arrival](#the-platform-couriers-expected-arrival-was-357) (by state and whole minutes), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
 
 ### Platform connections
 

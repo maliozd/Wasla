@@ -245,7 +245,19 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("bigint");
 
+                    b.Property<DateTime?>("CourierArrivalEarliestAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CourierArrivalLatestAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CourierArrivalState")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("CourierPickupAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CourierWaitingNoticeAt")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("CreatedAt")
