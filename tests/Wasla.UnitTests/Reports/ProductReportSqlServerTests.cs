@@ -53,16 +53,12 @@ public sealed class ProductReportSqlServerTests(SqlServerTenantDatabase database
         var report = await Service().GetProductsAsync(_tenantId, Filter(), Ct);
 
         Assert.Equal(
-            ["Lahmacun 7 680.00 @12", "Ayran 2 60.10 @12", "Köfte 1 250.00 @0", "Kofte 1 1.00 @0"],
-            Rows(report.Total));
-        Assert.Equal((11, 991.10m), (report.Total.Quantity, report.Total.Amount));
-        Assert.Equal([0, 12, 19, 23], report.Total.Hours.Select(h => h.Hour));
-        Assert.Equal([2, 5, 2, 2], report.Total.Hours.Select(h => h.Quantity));
-
-        // The database compares names without case; a platform's list still keeps every spelling apart.
-        Assert.Equal([FoodPlatform.TrendyolYemek, FoodPlatform.Yemeksepeti], report.Platforms.Select(p => p.Platform!.Value));
-        Assert.Equal(["Lahmacun 4 379.80 @12", "Ayran 2 60.10 @12", "LAHMACUN 1 100.00 @19"], Rows(report.Platforms[0]));
-        Assert.Equal(["lahmacun 2 200.20 @23", "Köfte 1 250.00 @0", "Kofte 1 1.00 @0"], Rows(report.Platforms[1]));
+            ["Lahmacun 7 680.00", "Ayran 2 60.10", "Köfte 1 250.00", "Kofte 1 1.00"],
+            Rows(report));
+        Assert.Equal([new(FoodPlatform.Yemeksepeti, 2, 200.20m), new(FoodPlatform.TrendyolYemek, 5, 479.80m)], report.Products[0].Platforms);
+        Assert.Equal((11, 991.10m), (report.Quantity, report.Amount));
+        Assert.Equal([0, 12, 19, 23], report.Hours.Select(h => h.Hour));
+        Assert.Equal([2, 5, 2, 2], report.Hours.Select(h => h.Quantity));
     }
 
     [Fact]
@@ -70,10 +66,9 @@ public sealed class ProductReportSqlServerTests(SqlServerTenantDatabase database
     {
         await SeedKnownAsync();
 
-        var report = await Service().GetProductsAsync(_tenantId, Filter(platform: "Yemeksepeti"), Ct);
-
-        Assert.Equal(4, report.Total.Quantity);
-        Assert.Equal(FoodPlatform.Yemeksepeti, Assert.Single(report.Platforms).Platform);
+        // The database compares names without case; a platform's list still keeps every spelling apart.
+        Assert.Equal(["lahmacun 2 200.20", "Köfte 1 250.00", "Kofte 1 1.00"], Rows(await Service().GetProductsAsync(_tenantId, Filter(platform: "Yemeksepeti"), Ct)));
+        Assert.Equal(["Lahmacun 4 379.80", "Ayran 2 60.10", "LAHMACUN 1 100.00"], Rows(await Service().GetProductsAsync(_tenantId, Filter(platform: "TrendyolYemek"), Ct)));
     }
 
     [Fact]
@@ -85,7 +80,7 @@ public sealed class ProductReportSqlServerTests(SqlServerTenantDatabase database
 
         var report = await Service().GetProductsAsync(_tenantId, Filter(), Ct);
 
-        Assert.Equal(["Adana", "Adana Kebap"], report.Total.Products.Select(p => p.Name).Order());
+        Assert.Equal(["Adana", "Adana Kebap"], report.Products.Select(p => p.Name).Order());
     }
 
     [Fact]
@@ -102,7 +97,7 @@ public sealed class ProductReportSqlServerTests(SqlServerTenantDatabase database
         Assert.Equal(["A12", "A19", "B12", "D12", "D19"], groups.Select(g => $"{g.Name}{g.Hour}").Order());
         var report = ProductReportService.Build(Filter(), groups, maxProducts: 2);
         Assert.True(report.IsLimited);
-        Assert.Equal(["A 6 6.00 @12", "D 5 5.00 @19"], Rows(report.Total));
+        Assert.Equal(["A 6 6.00", "D 5 5.00"], Rows(report));
     }
 
     [Fact]
@@ -117,13 +112,13 @@ public sealed class ProductReportSqlServerTests(SqlServerTenantDatabase database
             new Dictionary<Guid, string> { [_tenantId] = database.ConnectionString("products"), [otherTenant] = other.ConnectionString("products-b") },
             new Recorder(statements)));
 
-        Assert.Equal(11, (await service.GetProductsAsync(_tenantId, Filter(), Ct)).Total.Quantity);
+        Assert.Equal(11, (await service.GetProductsAsync(_tenantId, Filter(), Ct)).Quantity);
         var sql = Assert.Single(statements);
         Assert.Contains("GROUP BY", sql, StringComparison.OrdinalIgnoreCase);
         foreach (var column in new[] { "CustomerName", "CustomerPhone", "CustomerAddress", "CustomerNote", "RawPayloadJson", "Notes" })
             Assert.DoesNotContain(column, sql, StringComparison.Ordinal);
 
-        Assert.Empty((await service.GetProductsAsync(otherTenant, Filter(), Ct)).Total.Products);
+        Assert.Empty((await service.GetProductsAsync(otherTenant, Filter(), Ct)).Products);
     }
 
     /// <summary>
@@ -184,8 +179,8 @@ public sealed class ProductReportSqlServerTests(SqlServerTenantDatabase database
 
     private ProductReportService Service() => new(database.Instance("products"));
 
-    private static List<string> Rows(ProductReportList list) =>
-        list.Products.Select(p => FormattableString.Invariant($"{p.Name} {p.Quantity} {p.Amount:0.00} @{p.BusiestHour}")).ToList();
+    private static List<string> Rows(ProductReport report) =>
+        report.Products.Select(p => FormattableString.Invariant($"{p.Name} {p.Quantity} {p.Amount:0.00}")).ToList();
 
     private static DateTime Utc(int day, int hour, int minute = 0) => new(2026, 11, day, hour, minute, 0, DateTimeKind.Utc);
 

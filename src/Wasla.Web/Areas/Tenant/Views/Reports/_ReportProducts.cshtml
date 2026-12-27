@@ -3,7 +3,6 @@
 @using Wasla.Web.Models.Reports
 @{
     var products = Model.Products!;
-    var total = products.Total;
     var filtered = products.Filter.Platform;
     string Name(string name) => name.Length == 0 ? L["Reports.Products.Unnamed"].Value : name;
 }
@@ -18,7 +17,7 @@
     </div>
 }
 
-@if (total.Products.Count == 0)
+@if (products.Products.Count == 0)
 {
     <div class="rpt-panel rpt-state">
         <span class="rpt-state__icon" aria-hidden="true"><i class="bi bi-basket"></i></span>
@@ -29,10 +28,10 @@
 }
 
 @{
-    var best = total.Products[0];
-    var highest = total.Products.MaxBy(p => p.Amount)!;
-    // With one platform there is one list: the names as that platform sent them.
-    var showTotal = filtered is null;
+    var best = products.Products[0];
+    var highest = products.Products.MaxBy(p => p.Amount)!;
+    // One chosen platform: its own names, its own colour, and nothing to divide.
+    var group = filtered is null ? "total" : "one";
 }
 
 <section class="rpt-panel" aria-label="@L["Reports.Highlights"]">
@@ -49,8 +48,8 @@
         </div>
         <div class="rpt-fact">
             <dt>@L["Reports.Products.Sold"]</dt>
-            <dd class="rpt-fact__value">@L["Reports.Products.QuantityValue", ReportFormat.Count(total.Quantity)]</dd>
-            <dd class="rpt-muted">@L["Reports.Products.DifferentProducts", ReportFormat.Count(showTotal ? total.Products.Count : products.Platforms[0].Products.Count)]</dd>
+            <dd class="rpt-fact__value">@L["Reports.Products.QuantityValue", ReportFormat.Count(products.Quantity)]</dd>
+            <dd class="rpt-muted">@L["Reports.Products.DifferentProducts", ReportFormat.Count(products.Products.Count)]</dd>
         </div>
     </dl>
 </section>
@@ -62,67 +61,30 @@
     </div>
 }
 
-<div data-rpt-products data-rpt-products-limit="@ReportPresenter.ProductRowsShown">
-    <section class="rpt-panel" aria-labelledby="rptProductsTitle">
+<div class="rpt-products" data-rpt-products data-rpt-products-limit="@ReportPresenter.ProductRowsShown">
+    <section class="rpt-panel" aria-labelledby="rptProductsTitle" data-rpt-ranked data-group="@group" data-sort="quantity">
         <div class="rpt-panel__head">
-            <div>
-                <h2 class="rpt-panel__title" id="rptProductsTitle">@L["Reports.Products.Title"]</h2>
-                <p class="rpt-muted mb-0">@L["Reports.Products.Hint"]</p>
-            </div>
+            <h2 class="rpt-panel__title" id="rptProductsTitle">@L["Reports.Products.Title"]</h2>
             <div class="rpt-products__controls">
-                @if (showTotal)
+                @if (filtered is null)
                 {
-                    <div class="rpt-segmented" role="group" aria-label="@L["Reports.Products.GroupLabel"]">
-                        <button type="button" class="rpt-segmented__btn" data-rpt-products-show="total" aria-pressed="true">@L["Reports.Products.GroupTotal"]</button>
-                        <button type="button" class="rpt-segmented__btn" data-rpt-products-show="platforms" aria-pressed="false">@L["Reports.Products.GroupPlatforms"]</button>
-                    </div>
+                    @await Html.PartialAsync("_ReportGroupToggle")
                 }
                 <div class="rpt-segmented" role="group" aria-label="@L["Reports.Products.SortLabel"]">
                     <button type="button" class="rpt-segmented__btn" data-rpt-products-sort="quantity" aria-pressed="true">@L["Reports.Products.SortQuantity"]</button>
                     <button type="button" class="rpt-segmented__btn" data-rpt-products-sort="amount" aria-pressed="false">@L["Reports.Products.SortAmount"]</button>
                 </div>
-                <div class="rpt-products__search">
-                    <input type="search" class="form-control form-control-sm" data-rpt-products-search autocomplete="off"
-                           aria-label="@L["Reports.Products.Search"]" placeholder="@L["Reports.Products.Search"]" />
-                </div>
             </div>
         </div>
-
-        @if (showTotal)
-        {
-            <div data-rpt-products-group="total">
-                @await Html.PartialAsync("_ReportProductList", total)
-                <p class="rpt-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.Products.TotalNote"] @L["Reports.Products.RenameNote"]</span></p>
-            </div>
-        }
-        <div data-rpt-products-group="platforms" hidden="@showTotal">
-            @foreach (var list in products.Platforms)
-            {
-                <div class="rpt-products__platform">
-                    @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)list.Platform, DisplayName: (string?)null))
-                    @await Html.PartialAsync("_ReportProductList", list)
-                </div>
-            }
-            <p class="rpt-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.Products.PlatformNote"] @L["Reports.Products.RenameNote"]</span></p>
-        </div>
-        <p class="rpt-note">@L["Reports.Products.AmountNote"]</p>
+        <input type="search" class="form-control form-control-sm rpt-products__search" data-rpt-products-search autocomplete="off"
+               aria-label="@L["Reports.Products.Search"]" placeholder="@L["Reports.Products.Search"]" />
+        @await Html.PartialAsync("_ReportProductList", products.Products)
     </section>
 
     <section class="rpt-panel" aria-labelledby="rptProductHoursTitle">
         <h2 class="rpt-panel__title" id="rptProductHoursTitle">@L["Reports.Products.HoursTitle"]</h2>
-        <p class="rpt-muted">@L["Reports.Products.HoursHint"]</p>
-        @if (showTotal)
-        {
-            <div data-rpt-products-group="total">@await Html.PartialAsync("_ReportProductHours", total)</div>
-        }
-        <div data-rpt-products-group="platforms" hidden="@showTotal">
-            @foreach (var list in products.Platforms)
-            {
-                <div class="rpt-products__platform">
-                    @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)list.Platform, DisplayName: (string?)null))
-                    @await Html.PartialAsync("_ReportProductHours", list)
-                </div>
-            }
-        </div>
+        <p class="rpt-muted">@L["Reports.Products.HoursPick"]</p>
+        @await Html.PartialAsync("_ReportProductHours", products.Hours)
     </section>
 </div>
+<p class="rpt-note">@L[filtered is null ? "Reports.Products.Note" : "Reports.Products.OnePlatformNote"] @L["Reports.Products.AmountNote"]</p>

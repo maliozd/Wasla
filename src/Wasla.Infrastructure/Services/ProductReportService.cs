@@ -9,8 +9,8 @@ namespace Wasla.Infrastructure.Services;
 
 /// <summary>
 /// The product report (WAS-198, docs/orders/reporting.md). One SQL statement groups the items of the filter's delivered
-/// orders by platform, exact stored name and local hour, for at most <see cref="ProductReport.MaxProducts"/> products; both
-/// lists and their hours are summed from those rows, so they always agree. No order row, note or payload is loaded.
+/// orders by platform, exact stored name and local hour, for at most <see cref="ProductReport.MaxProducts"/> products; the
+/// list, its platforms and its hours are summed from those rows, so they always agree. No order row, note or payload is loaded.
 /// </summary>
 public sealed class ProductReportService(ITenantDbContextFactory dbFactory) : IProductReportService
 {
@@ -155,41 +155,31 @@ public sealed class ProductReportService(ITenantDbContextFactory dbFactory) : IP
             .OrderByDescending(p => p.Sum(g => g.Quantity)).ThenBy(p => p.Key.Name, StringComparer.Ordinal).ThenBy(p => p.Key.Platform)
             .ToList();
         var listed = products.Take(maxProducts).SelectMany(p => p).ToList();
-
-        return new ProductReport(
-            filter,
-            List(null, listed, g => ProductNames.Fold(g.Name)),
-            listed.GroupBy(g => g.Platform)
-                .Select(p => List(p.Key, p.ToList(), g => g.Name))
-                .OrderByDescending(p => p.Quantity).ThenBy(p => p.Platform)
-                .ToList(),
-            products.Count > maxProducts);
-    }
-
-    private static ProductReportList List(FoodPlatform? platform, IReadOnlyList<Group> groups, Func<Group, string> product)
-    {
-        var rows = groups
-            .GroupBy(product, StringComparer.Ordinal)
-            .Select(p => new ProductReportRow(
-                p.GroupBy(g => g.Name.Trim(), StringComparer.Ordinal)
-                    .OrderByDescending(n => n.Sum(g => g.Quantity)).ThenBy(n => n.Key, StringComparer.Ordinal).First().Key,
-                p.Sum(g => g.Quantity),
-                p.Sum(g => g.Amount),
-                p.GroupBy(g => g.Platform).ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity)),
-                Enumerable.Range(0, 24).Select(hour => p.Where(g => g.Hour == hour).Sum(g => g.Quantity)).ToList()))
-            .OrderByDescending(r => r.Quantity).ThenByDescending(r => r.Amount).ThenBy(r => r.Name, StringComparer.Ordinal)
+        // One platform's list keeps every name as that platform sent it; over all platforms one name is one product.
+        var rows = listed
+            .GroupBy(g => filter.Platform is null ? ProductNames.Fold(g.Name) : g.Name, StringComparer.Ordinal)
+            .Select(p => (
+                Row: new ProductReportRow(
+                    p.GroupBy(g => g.Name.Trim(), StringComparer.Ordinal)
+                        .OrderByDescending(n => n.Sum(g => g.Quantity)).ThenBy(n => n.Key, StringComparer.Ordinal).First().Key,
+                    p.Sum(g => g.Quantity),
+                    p.Sum(g => g.Amount),
+                    p.GroupBy(g => g.Platform).OrderBy(g => g.Key)
+                        .Select(g => new ProductReportShare(g.Key, g.Sum(x => x.Quantity), g.Sum(x => x.Amount))).ToList()),
+                Hours: p.ToLookup(g => g.Hour, g => g.Quantity)))
+            .OrderByDescending(p => p.Row.Quantity).ThenByDescending(p => p.Row.Amount).ThenBy(p => p.Row.Name, StringComparer.Ordinal)
             .ToList();
-        var hours = Enumerable.Range(0, 24)
-            .Select(hour => new ProductReportHour(
-                hour,
-                rows.Sum(r => r.HourQuantities[hour]),
-                rows.Where(r => r.HourQuantities[hour] > 0)
-                    .OrderByDescending(r => r.HourQuantities[hour])
+        var hours = listed
+            .GroupBy(g => g.Hour).OrderBy(h => h.Key)
+            .Select(h => new ProductReportHour(
+                h.Key,
+                h.Sum(g => g.Quantity),
+                rows.Select(p => new ProductReportHourTop(p.Row.Name, p.Hours[h.Key].Sum()))
+                    .Where(p => p.Quantity > 0)
+                    .OrderByDescending(p => p.Quantity)
                     .Take(ProductReportHour.TopCount)
-                    .Select(r => new ProductReportHourTop(r.Name, r.HourQuantities[hour]))
                     .ToList()))
-            .Where(h => h.Quantity > 0)
             .ToList();
-        return new ProductReportList(platform, rows, hours);
+        return new ProductReport(filter, rows.Select(p => p.Row).ToList(), hours, products.Count > maxProducts);
     }
 }

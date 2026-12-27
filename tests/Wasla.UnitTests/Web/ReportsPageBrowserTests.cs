@@ -464,61 +464,102 @@ public sealed class ReportsPageBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// The products section (WAS-198) in the browser: list, order and search are choices about the same rows, they stay
-    /// when a filter brings a new result, and the keyboard keeps its place when "Show all" goes away.
+    /// The products section (WAS-198) in the browser: colours, order, search and hour are choices about the same rows, they
+    /// stay when a filter brings a new result, and the keyboard keeps its place when "Show all" goes away.
     /// </summary>
     [Theory]
-    [InlineData("tr-TR", 1280, false)]
-    [InlineData("ar-SA", 390, true)]
-    public async Task Products_ListOrderAndSearch_StayWhenTheFilterChanges(string culture, int width, bool mobile)
+    [InlineData("tr-TR", 1280, false, "light")]
+    [InlineData("ar-SA", 390, true, "dark")]
+    public async Task Products_ListOrderSearchAndHour_StayWhenTheFilterChanges(string culture, int width, bool mobile, string scheme)
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, now) => db.Orders.AddRange(Enumerable.Range(1, 25).Select(n => ProductOrder(n, now.AddDays(-1)))));
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, now) => db.Orders.AddRange(Enumerable.Range(1, 25).Select(n => ProductOrder(n, now.AddDays(-1).Date.AddHours(n % 3 == 0 ? 9 : 16)))));
         await using var browser = await host.BrowserAsync(culture, width, 900, mobile, ct);
         if (browser is null)
             Assert.Skip("No Chromium browser is installed.");
+        await browser.NavigateAsync(new Uri(host.BaseAddress, "/css/site.css"), ct);
+        await browser.EvaluateAsync<bool>($"(localStorage.setItem('{TenantDarkModeBrowserTests.TenantKey}', '{scheme}'), true)", ct);
         await browser.NavigateAsync(new Uri(host.BaseAddress, "/reports?section=products"), ct);
         Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-rpt-products]')", TimeSpan.FromSeconds(15), ct), host.ServerErrors);
 
-        const string Visible = "[...document.querySelectorAll('[data-rpt-products-group]:not([hidden]) [data-rpt-products-list] tbody tr:not([hidden])')]";
+        const string Visible = "[...document.querySelectorAll('[data-rpt-products-rows] > li:not([hidden])')]";
         Task<string> NamesAsync() => browser.EvaluateAsync<string>($"{Visible}.map(r => r.dataset.name).join('|')", ct);
         Task<int> CountAsync() => browser.EvaluateAsync<int>($"{Visible}.length", ct);
         Task ClickAsync(string selector) => browser.EvaluateAsync<bool>($"(document.querySelector('{selector}').click(), true)", ct);
         Task SearchAsync(string text) => browser.EvaluateAsync<bool>($"(() => {{ const s = document.querySelector('[data-rpt-products-search]'); s.value = {JsonSerializer.Serialize(text)}; s.dispatchEvent(new Event('input', {{ bubbles: true }})); return true; }})()", ct);
+        Task<string> PressedHourAsync() => browser.EvaluateAsync<string>("[...document.querySelectorAll('[data-rpt-product-hour][aria-pressed=true]')].map(b => b.dataset.rptProductHour).join() + ' ' + [...document.querySelectorAll('[data-rpt-product-hour-list]:not([hidden])')].map(l => l.dataset.rptProductHourList).join()", ct);
+        async Task SettleAsync() => Assert.True(await browser.WaitForAsync("document.getElementById('rptResult').getAttribute('aria-busy') === 'false'", TimeSpan.FromSeconds(15), ct));
 
-        Assert.Equal(20, await CountAsync());
+        // One bar per row: plain in the total, in the platforms' own colours once asked for, 3:1 or more against the card.
+        Task<JsonElement> BarsAsync() => browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const rows = {{Visible}}.map(row => {
+                const bar = row.querySelector('.rpt-rank__bar'), parts = [...bar.children];
+                const colour = e => getComputedStyle(e).backgroundColor;
+                return { width: bar.getBoundingClientRect().width, bar: colour(bar), parts: parts.map(colour), dots: getComputedStyle(row.querySelector('.rpt-rank__dot')).display };
+              });
+              const card = parse(getComputedStyle(document.querySelector('.rpt-panel')).backgroundColor);
+              const painted = rows.flatMap(r => [r.bar, ...r.parts]).map(parse).filter(c => c && (c[3] === undefined || c[3] > 0));
+              return { widest: rows.every(r => r.width <= rows[0].width + 1), dots: rows[0].dots, colours: new Set(rows.flatMap(r => r.parts)).size, contrast: Math.min(...painted.map(c => ratio(c, card))) };
+            })()
+            """, ct);
+
+        Assert.Equal(8, await CountAsync());
         Assert.StartsWith("Ürün 25|", await NamesAsync());
+        var total = await BarsAsync();
+        Assert.True(total.GetProperty("widest").GetBoolean(), total.ToString());
+        Assert.Equal((1, "none"), (total.GetProperty("colours").GetInt32(), total.GetProperty("dots").GetString()));
+        Assert.True(total.GetProperty("contrast").GetDouble() >= 3, total.ToString());
+
         await ClickAsync("[data-rpt-products-sort=amount]");
         Assert.StartsWith("Ürün 1|", await NamesAsync());
-        await browser.EvaluateAsync<bool>("(document.querySelector('[data-rpt-products-group=total] [data-rpt-products-all]').focus(), true)", ct);
-        await ClickAsync("[data-rpt-products-group=total] [data-rpt-products-all]");
+        await browser.EvaluateAsync<bool>("(document.querySelector('[data-rpt-products-all]').focus(), true)", ct);
+        await ClickAsync("[data-rpt-products-all]");
         Assert.True(await CountAsync() >= 25);
         Assert.True(await browser.EvaluateAsync<bool>("document.activeElement.matches('[data-rpt-products-list]')", ct));
 
         await SearchAsync("ürün 1");
         Assert.Equal(11, await CountAsync());
-        await ClickAsync("[data-rpt-products-show=platforms]");
+        await ClickAsync("[data-rpt-rank-show=platforms]");
         Assert.Equal(11, await CountAsync());
+        var divided = await BarsAsync();
+        Assert.True(divided.GetProperty("contrast").GetDouble() >= 3, divided.ToString());
+        Assert.Equal((2, "inline-block"), (divided.GetProperty("colours").GetInt32(), divided.GetProperty("dots").GetString()));
         await SearchAsync("ÜRÜN 25");
         Assert.Equal("Ürün 25", await NamesAsync());
 
+        // 16:00 UTC is 19:00 in Türkiye and sold most. The arrow key follows the screen and shows the hour before it at once.
+        Assert.Equal("19 19", await PressedHourAsync());
+        var before = await browser.EvaluateAsync<string>("document.querySelector('[data-rpt-product-hour=\"19\"]').previousElementSibling.dataset.rptProductHour", ct);
+        await browser.EvaluateAsync<bool>("(document.querySelector('[data-rpt-product-hour=\"19\"]').focus(), true)", ct);
+        await browser.EvaluateAsync<bool>($"(document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {{ key: '{(culture == "ar-SA" ? "ArrowRight" : "ArrowLeft")}', bubbles: true, cancelable: true }})), true)", ct);
+        Assert.Equal($"{before} {before}", await PressedHourAsync());
+        Assert.Equal(before, await browser.EvaluateAsync<string>("document.activeElement.dataset.rptProductHour", ct));
+        await ClickAsync("[data-rpt-product-hour=\"12\"]");
+        Assert.Equal("12 12", await PressedHourAsync());
+        Assert.Contains("12:00-13:00", await browser.EvaluateAsync<string>("document.querySelector('[data-rpt-product-hour-list]:not([hidden]) h3').textContent", ct), StringComparison.Ordinal);
+
         await browser.EvaluateAsync<bool>("(document.querySelector('a[data-rpt-section=platforms]').click(), true)", ct);
-        Assert.True(await browser.WaitForAsync("!document.querySelector('[data-rpt-products]') && document.getElementById('rptResult').getAttribute('aria-busy') === 'false'", TimeSpan.FromSeconds(15), ct));
+        Assert.True(await browser.WaitForAsync("!document.querySelector('[data-rpt-products]')", TimeSpan.FromSeconds(15), ct));
+        await SettleAsync();
         await browser.EvaluateAsync<bool>("(document.querySelector('a[data-rpt-section=products]').click(), true)", ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-rpt-products]') && document.getElementById('rptResult').getAttribute('aria-busy') === 'false'", TimeSpan.FromSeconds(15), ct));
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-rpt-products]')", TimeSpan.FromSeconds(15), ct));
+        await SettleAsync();
         Assert.Equal("Ürün 25", await NamesAsync());
-        Assert.True(await browser.EvaluateAsync<bool>("document.querySelector('[data-rpt-products-show=platforms]').getAttribute('aria-pressed') === 'true'", ct));
+        Assert.Equal("12 12", await PressedHourAsync());
+        Assert.True(await browser.EvaluateAsync<bool>("document.querySelector('[data-rpt-rank-show=platforms]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-rpt-ranked]').dataset.group === 'platforms'", ct));
 
         await SearchAsync("yok böyle bir ürün");
         Assert.Equal(0, await CountAsync());
-        Assert.True(await browser.EvaluateAsync<bool>("[...document.querySelectorAll('[data-rpt-products-group=platforms] [data-rpt-products-none]')].every(e => !e.hidden)", ct));
+        Assert.False(await browser.EvaluateAsync<bool>("document.querySelector('[data-rpt-products-none]').hidden", ct));
         Assert.False(await browser.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1", ct));
     }
 
-    /// <summary>Product n: n sold, with an amount that falls as n grows.</summary>
+    /// <summary>Product n: n + 5 sold, with an amount that falls as n grows, on one of two platforms.</summary>
     private static Wasla.Domain.Entities.TenantDb.Order ProductOrder(int n, DateTime placed) => new()
     {
-        Platform = Wasla.Domain.Enums.FoodPlatform.TrendyolYemek,
+        Platform = n % 2 == 0 ? Wasla.Domain.Enums.FoodPlatform.TrendyolYemek : Wasla.Domain.Enums.FoodPlatform.Yemeksepeti,
         ExternalOrderId = $"product-{n}",
         ExternalOrderCode = $"product-{n}",
         IdempotencyKey = $"product-{n}",

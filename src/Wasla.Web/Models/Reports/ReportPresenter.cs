@@ -25,11 +25,19 @@ public sealed class ReportPresenter(IStringLocalizer localizer)
     public const string SeriesKnownCancelled = "known-cancelled";
     public const string SeriesUnknownEnding = "unknown";
 
+    /// <summary>
+    /// The colour of a platform, the same in every report: <c>--rpt-{series}</c> in wasla-reports.css and
+    /// <c>SeriesColor</c> in the PDF. A platform without its own colour gets the neutral one.
+    /// </summary>
     public static string PlatformSeries(FoodPlatform platform) => platform switch
     {
+        FoodPlatform.TrendyolYemek => "ty",
         FoodPlatform.Yemeksepeti => "ys",
-        _ => "ty"
+        _ => "platform"
     };
+
+    /// <summary>The place of a platform inside a divided bar and its names, the same in every row.</summary>
+    public static int PlatformOrder(FoodPlatform platform) => platform == FoodPlatform.TrendyolYemek ? 0 : (int)platform;
 
     public static int OtherCount(OrderReportFigures f) => f.OrderCount - f.CompletedOrderCount;
 
@@ -159,7 +167,28 @@ public sealed class ReportPresenter(IStringLocalizer localizer)
     }
 
     /// <summary>Products a list shows before "Show all" (WAS-198).</summary>
-    public const int ProductRowsShown = 20;
+    public const int ProductRowsShown = 8;
+
+    /// <summary>
+    /// The hours with sales in the order of a business day: they start after the longest quiet stretch, so the hour after
+    /// midnight follows 23:00 instead of standing far from its evening.
+    /// </summary>
+    public static IReadOnlyList<ProductReportHour> BusinessDay(IReadOnlyList<ProductReportHour> hours)
+    {
+        if (hours.Count == 0)
+            return hours;
+        var start = Enumerable.Range(0, hours.Count)
+            .MaxBy(i => (hours[i].Hour - hours[(i + hours.Count - 1) % hours.Count].Hour + 23) % 24);
+        return hours.Skip(start).Concat(hours.Take(start)).ToList();
+    }
+
+    /// <summary>The bar of a product: as long as its share of the longest one, and divided over the platforms that sold it.</summary>
+    public static ReportPlatformBar ProductBar(ProductReportRow row, int mostQuantity, decimal mostAmount) => new(
+        Height(row.Quantity, mostQuantity),
+        Height(row.Amount, mostAmount),
+        row.Platforms.OrderBy(p => PlatformOrder(p.Platform))
+            .Select(p => new ReportPlatformPart(p.Platform, p.Quantity, (double)p.Amount, ReportFormat.Count(p.Quantity), ReportFormat.Money(p.Amount)))
+            .ToList());
 
     /// <summary>
     /// The day's hours in order as the busy hours map draws them (WAS-197): every hour with an order on its own, and each

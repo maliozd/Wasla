@@ -3804,7 +3804,6 @@
   <data name="Reports.Durations.Seconds" xml:space="preserve"><value>{0} sec</value></data>
   <data name="Reports.Section.Products" xml:space="preserve"><value>Products</value></data>
   <data name="Reports.Products.Title" xml:space="preserve"><value>Best selling products</value></data>
-  <data name="Reports.Products.Hint" xml:space="preserve"><value>Products of delivered orders</value></data>
   <data name="Reports.Products.GroupLabel" xml:space="preserve"><value>List</value></data>
   <data name="Reports.Products.GroupTotal" xml:space="preserve"><value>Total</value></data>
   <data name="Reports.Products.GroupPlatforms" xml:space="preserve"><value>By platform</value></data>
@@ -3813,10 +3812,6 @@
   <data name="Reports.Products.SortAmount" xml:space="preserve"><value>Amount</value></data>
   <data name="Reports.Products.Search" xml:space="preserve"><value>Search products</value></data>
   <data name="Reports.Products.Product" xml:space="preserve"><value>Product</value></data>
-  <data name="Reports.Products.Rank" xml:space="preserve"><value>Rank</value></data>
-  <data name="Reports.Products.Quantity" xml:space="preserve"><value>Quantity</value></data>
-  <data name="Reports.Products.Amount" xml:space="preserve"><value>Item amount</value></data>
-  <data name="Reports.Products.BusiestHour" xml:space="preserve"><value>Sells most at</value></data>
   <data name="Reports.Products.QuantityValue" xml:space="preserve"><value>{0} sold</value></data>
   <data name="Reports.Products.TopQuantity" xml:space="preserve"><value>Best seller</value></data>
   <data name="Reports.Products.TopAmount" xml:space="preserve"><value>Highest item amount</value></data>
@@ -3825,12 +3820,12 @@
   <data name="Reports.Products.ShowAll" xml:space="preserve"><value>Show all ({0})</value></data>
   <data name="Reports.Products.NoMatch" xml:space="preserve"><value>No product matches your search.</value></data>
   <data name="Reports.Products.HoursTitle" xml:space="preserve"><value>What sells at which hour</value></data>
-  <data name="Reports.Products.HoursHint" xml:space="preserve"><value>By order time, in Türkiye time. The three best sellers of each hour. Hours without sales are not listed.</value></data>
-  <data name="Reports.Products.TopOfHour" xml:space="preserve"><value>Best sellers</value></data>
-  <data name="Reports.Products.TotalNote" xml:space="preserve"><value>The total list joins products with the same name on every platform, whatever the letter case or surrounding spaces. Products whose names are written differently stay separate.</value></data>
   <data name="Reports.Products.PlatformNote" xml:space="preserve"><value>The platform lists count each product under the exact name the platform sent.</value></data>
-  <data name="Reports.Products.RenameNote" xml:space="preserve"><value>A renamed product appears as a new product.</value></data>
-  <data name="Reports.Products.AmountNote" xml:space="preserve"><value>The item amount adds up product lines only. Order values can include delivery fees, discounts and other amounts, so the two may differ.</value></data>
+  <data name="Reports.Products.AmountNote" xml:space="preserve"><value>The item amount adds up product lines only, so it can differ from the order value.</value></data>
+  <data name="Reports.Products.HoursPick" xml:space="preserve"><value>Press an hour to see its best sellers. By order time, in Türkiye time.</value></data>
+  <data name="Reports.Products.HourSold" xml:space="preserve"><value>{0} items sold</value></data>
+  <data name="Reports.Products.Note" xml:space="preserve"><value>Delivered orders count. Products with the same name are joined across platforms; a product written differently or renamed is listed separately.</value></data>
+  <data name="Reports.Products.OnePlatformNote" xml:space="preserve"><value>Delivered orders count. Products are listed under the exact name the platform sent; a renamed product is listed separately.</value></data>
   <data name="Reports.Products.LimitedNote" xml:space="preserve"><value>This period has more than {0} products; the {0} best sellers are shown.</value></data>
   <data name="Reports.Products.NoneTitle" xml:space="preserve"><value>No products sold in this period</value></data>
   <data name="Reports.Products.NoneText" xml:space="preserve"><value>There is no delivered order for the selected period and platform.</value></data>

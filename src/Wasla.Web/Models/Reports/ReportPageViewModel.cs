@@ -139,3 +139,11 @@ public sealed record ReportHourSlot(int First, int Last, bool IsEmpty);
 public sealed record ReportHeatStep(int Level, int From, int To);
 
 public sealed record ReportReasonRow(string Label, int Code, int Count, decimal? Share, double BarPercent);
+
+/// <summary>
+/// One bar of a ranked list (WAS-198): its length by quantity and by amount in percent of the longest one, and its parts,
+/// always in <see cref="ReportPresenter.PlatformOrder"/>. A list with one measure leaves the amounts out.
+/// </summary>
+public sealed record ReportPlatformBar(double QuantityPercent, double? AmountPercent, IReadOnlyList<ReportPlatformPart> Parts);
+
+public sealed record ReportPlatformPart(FoodPlatform Platform, double Quantity, double? Amount, string QuantityText, string? AmountText);

@@ -454,26 +454,36 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     }
 
     /// <summary>
-    /// Products (WAS-198): the total joins one name over the platforms, each platform keeps its own spelling, item amounts
+    /// Products (WAS-198): one list joins a name over the platforms and says each one's part, a chosen platform keeps its own spelling, item amounts
     /// are never called order values, and a stored name is only ever text.
     /// </summary>
     [Fact]
-    public async Task Products_ShowTheTotalAndEachPlatform_WithTheirHours()
+    public async Task Products_ShowOneList_WithEachPlatformsPart_AndTheHours()
     {
         Reset();
         var html = await RawAsync("/reports?preset=yesterday&section=products");
 
         Assert.Equal(hosts.AlphaId, Assert.Single(hosts.Reports.ProductCalls).TenantId);
-        var total = html[html.IndexOf("data-rpt-products-group=\"total\"", StringComparison.Ordinal)..html.IndexOf("data-rpt-products-group=\"platforms\"", StringComparison.Ordinal)];
-        Assert.Matches("data-name=\"Lahmacun\" data-rank-quantity=\"1\" data-rank-amount=\"2\"", total);
-        Assert.Contains("<bdi>12</bdi>", total, StringComparison.Ordinal);
-        Assert.DoesNotContain("LAHMACUN", total, StringComparison.Ordinal);
-        Assert.Contains("Product without a name", total, StringComparison.Ordinal);
-        Assert.Contains("data-name=\"LAHMACUN\"", html, StringComparison.Ordinal);
+        Assert.Matches("data-name=\"Lahmacun\" data-rank-quantity=\"1\" data-rank-amount=\"2\"", html);
+        Assert.Contains("data-group=\"total\" data-sort=\"quantity\"", html, StringComparison.Ordinal);
+        Assert.Contains("12 sold", html, StringComparison.Ordinal);
+        var parts = html[html.IndexOf("data-name=\"Lahmacun\"", StringComparison.Ordinal)..];
+        Assert.True(parts.IndexOf("Trendyol Go", StringComparison.Ordinal) < parts.IndexOf("Yemeksepeti", StringComparison.Ordinal));
+        Assert.Contains("<bdi class=\"rpt-by-quantity\">7</bdi><bdi class=\"rpt-by-amount\">₺665.00</bdi>", WebUtility.HtmlDecode(parts), StringComparison.Ordinal);
+        Assert.DoesNotContain("LAHMACUN", html, StringComparison.Ordinal);
+        Assert.Contains("Product without a name", html, StringComparison.Ordinal);
+        // The busiest hour, 12:00 with 7 items, is the pressed one, and only its products are shown.
+        Assert.Matches("data-rpt-product-hour=\"12\" aria-pressed=\"true\" tabindex=\"0\"", html);
+        Assert.Equal(["12", "19", "21"], Regex.Matches(html, "data-rpt-product-hour=\"(\\d+)\"").Select(m => m.Groups[1].Value));
+        Assert.Equal(["19", "21"], Regex.Matches(html, "data-rpt-product-hour-list=\"(\\d+)\" hidden").Select(m => m.Groups[1].Value));
         Assert.DoesNotContain("<b>K", html, StringComparison.Ordinal);
         Assert.Contains("The item amount adds up product lines only", html, StringComparison.Ordinal);
-        Assert.Contains("A renamed product appears as a new product", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-rpt-products-group=\"total\"", await RawAsync("/reports?preset=yesterday&platform=Yemeksepeti&section=products"), StringComparison.Ordinal);
+        Assert.Contains("a product written differently or renamed is listed separately", html, StringComparison.Ordinal);
+
+        var one = await RawAsync("/reports?preset=yesterday&platform=Yemeksepeti&section=products");
+        Assert.Contains("data-name=\"LAHMACUN\"", one, StringComparison.Ordinal);
+        Assert.Contains("data-group=\"one\"", one, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-rpt-rank-show", one, StringComparison.Ordinal);
 
         Reset(ReportMode.NoneCompleted);
         Assert.Contains("No products sold in this period", await RawAsync("/reports?preset=yesterday&section=products"), StringComparison.Ordinal);

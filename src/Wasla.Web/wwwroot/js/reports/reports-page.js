@@ -259,7 +259,7 @@
     const pageUrl = root.dataset.pageUrl;
     const contentUrl = root.dataset.contentUrl;
     const viewModes = new Map();
-    const products = { group: "total", sort: "quantity", search: "", all: false };
+    const products = { group: "total", sort: "quantity", search: "", all: false, hour: "" };
 
     const firstAnswer = result.querySelector("[data-rpt-result-root]");
     const openedBare = !global.location.search;
@@ -446,38 +446,58 @@
       applyProducts(scope);
     }
 
-    /** Puts the products section in the chosen list, order and search; a new result keeps the choices. */
+    /** Puts the ranked lists in the chosen colours, order, search and hour; a new result keeps the choices. */
     function applyProducts(scope) {
+      scope.querySelectorAll("[data-rpt-ranked]").forEach(function (ranked) {
+        const groups = Array.from(ranked.querySelectorAll("[data-rpt-rank-show]"));
+        if (groups.length > 0) ranked.dataset.group = products.group;
+        press(groups, "rptRankShow", products.group);
+      });
+
       const section = scope.querySelector("[data-rpt-products]");
       if (!section) return;
-      const groups = Array.from(section.querySelectorAll("[data-rpt-products-group]"));
-      const group = groups.some(function (g) { return g.dataset.rptProductsGroup === products.group; }) ? products.group : groups[0].dataset.rptProductsGroup;
-      groups.forEach(function (element) { element.hidden = element.dataset.rptProductsGroup !== group; });
-      section.querySelectorAll("[data-rpt-products-show]").forEach(function (button) {
-        button.setAttribute("aria-pressed", button.dataset.rptProductsShow === group ? "true" : "false");
-      });
-      section.querySelectorAll("[data-rpt-products-sort]").forEach(function (button) {
-        button.setAttribute("aria-pressed", button.dataset.rptProductsSort === products.sort ? "true" : "false");
-      });
+      section.querySelector("[data-rpt-ranked]").dataset.sort = products.sort;
+      press(section.querySelectorAll("[data-rpt-products-sort]"), "rptProductsSort", products.sort);
       const search = section.querySelector("[data-rpt-products-search]");
       if (search.value !== products.search) search.value = products.search;
 
-      section.querySelectorAll("[data-rpt-products-list]").forEach(function (list) {
-        const body = list.querySelector("tbody");
-        const rows = Array.from(body.rows).map(function (element) {
-          return { element, name: element.dataset.name, ranks: { quantity: Number(element.dataset.rankQuantity), amount: Number(element.dataset.rankAmount) } };
-        });
-        const chosen = chooseProducts(rows, products, Number(section.dataset.rptProductsLimit));
-        rows.forEach(function (row) { row.element.hidden = true; });
-        chosen.shown.forEach(function (row) {
-          row.element.hidden = false;
-          row.element.querySelector("[data-rpt-products-rank]").textContent = row.element.dataset["rankText" + (products.sort === "amount" ? "Amount" : "Quantity")];
-          body.appendChild(row.element);
-        });
-        list.querySelector("[data-rpt-products-table]").hidden = chosen.found === 0;
-        list.querySelector("[data-rpt-products-none]").hidden = chosen.found > 0;
-        list.querySelector("[data-rpt-products-all]").hidden = chosen.shown.length === chosen.found;
+      const list = section.querySelector("[data-rpt-products-rows]");
+      const rows = Array.from(list.children).map(function (element) {
+        return { element, name: element.dataset.name, ranks: { quantity: Number(element.dataset.rankQuantity), amount: Number(element.dataset.rankAmount) } };
       });
+      const chosen = chooseProducts(rows, products, Number(section.dataset.rptProductsLimit));
+      rows.forEach(function (row) { row.element.hidden = true; });
+      chosen.shown.forEach(function (row) {
+        row.element.hidden = false;
+        row.element.dataset.top = String(row.ranks[products.sort] <= 3);
+        row.element.querySelector("[data-rpt-products-rank]").textContent = row.element.dataset["rankText" + (products.sort === "amount" ? "Amount" : "Quantity")];
+        list.appendChild(row.element);
+      });
+      section.querySelector("[data-rpt-products-none]").hidden = chosen.found > 0;
+      section.querySelector("[data-rpt-products-all]").hidden = chosen.shown.length === chosen.found;
+
+      // Without sales in the hour chosen before, the server's choice stays: the busiest one.
+      if (section.querySelector("[data-rpt-product-hour='" + products.hour + "']")) showHour(section, products.hour);
+    }
+
+    function press(buttons, name, value) {
+      buttons.forEach(function (button) {
+        button.setAttribute("aria-pressed", button.dataset[name] === value ? "true" : "false");
+      });
+    }
+
+    function showHour(section, hour) {
+      const buttons = section.querySelectorAll("[data-rpt-product-hour]");
+      press(buttons, "rptProductHour", hour);
+      buttons.forEach(function (button) { button.tabIndex = button.dataset.rptProductHour === hour ? 0 : -1; });
+      section.querySelectorAll("[data-rpt-product-hour-list]").forEach(function (list) {
+        list.hidden = list.dataset.rptProductHourList !== hour;
+      });
+    }
+
+    function chooseHour(button) {
+      products.hour = button.dataset.rptProductHour;
+      showHour(button.closest("[data-rpt-products]"), products.hour);
     }
 
     function setPanelView(panel, view) {
@@ -618,14 +638,20 @@
         return;
       }
 
-      const productButton = event.target.closest("[data-rpt-products-show], [data-rpt-products-sort], [data-rpt-products-all]");
+      const productButton = event.target.closest("[data-rpt-rank-show], [data-rpt-products-sort], [data-rpt-products-all]");
       if (productButton) {
-        if (productButton.dataset.rptProductsShow) products.group = productButton.dataset.rptProductsShow;
+        if (productButton.dataset.rptRankShow) products.group = productButton.dataset.rptRankShow;
         else if (productButton.dataset.rptProductsSort) products.sort = productButton.dataset.rptProductsSort;
         else products.all = true;
         applyProducts(result);
         // The button that showed the rest is gone now: the keyboard goes on from its list.
         if (productButton.hidden) productButton.closest("[data-rpt-products-list]").focus({ preventScroll: true });
+        return;
+      }
+
+      const hourButton = event.target.closest("[data-rpt-product-hour]");
+      if (hourButton) {
+        chooseHour(hourButton);
         return;
       }
 
@@ -803,9 +829,9 @@
         hideTip();
         return;
       }
-      const column = event.target.closest("[data-rpt-col]");
+      const column = event.target.closest("[data-rpt-col], [data-rpt-product-hour]");
       if (!column) return;
-      const columns = Array.from(column.parentElement.querySelectorAll("[data-rpt-col]"));
+      const columns = Array.from(column.parentElement.querySelectorAll("[data-rpt-col], [data-rpt-product-hour]"));
       const isRtl = global.getComputedStyle(column.parentElement).direction === "rtl";
       const index = nextColumnIndex(event.key, columns.indexOf(column), columns.length, isRtl);
       if (index === null) return;
@@ -814,7 +840,8 @@
         item.tabIndex = i === index ? 0 : -1;
       });
       columns[index].focus();
-      showTip(columns[index]);
+      if (columns[index].matches("[data-rpt-product-hour]")) columns[index].click();
+      else showTip(columns[index]);
     });
   }
 
