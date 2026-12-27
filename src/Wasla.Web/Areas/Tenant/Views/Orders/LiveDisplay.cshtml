@@ -218,6 +218,26 @@
         </div>
     </header>
 
+    @* The order about to be cancelled because nobody accepted it (WAS-367, orders-accept-toast.js): a toast that stays until
+       the order is answered or out of time. It lies under the bar and moves nothing; it is no live region, because the
+       warning is read out once from #ordersLiveAcceptDeadline. *@
+    <div id="ordersLiveAcceptToast" class="wasla-accept-toast" role="group" aria-labelledby="ordersLiveAcceptToastTitle" hidden>
+        <span class="wasla-accept-toast__icon" aria-hidden="true" data-accept-toast-icon></span>
+        <div class="wasla-accept-toast__text">
+            <p class="wasla-accept-toast__title" id="ordersLiveAcceptToastTitle">
+                <bdi class="wasla-accept-toast__code" dir="ltr" data-accept-toast-code></bdi>
+                <span class="wasla-accept-toast__platform" data-accept-toast-platform></span>
+                <span class="wasla-accept-toast__more" aria-hidden="true" data-accept-toast-more></span>
+                <span class="visually-hidden" data-accept-toast-more-words></span>
+            </p>
+            <p class="wasla-accept-toast__left" id="ordersLiveAcceptToastLeft" data-accept-toast-left></p>
+        </div>
+        <button type="button" class="wasla-accept-toast__go" data-accept-toast-go aria-describedby="ordersLiveAcceptToastTitle ordersLiveAcceptToastLeft">@L["Orders.LiveScreen.AcceptDeadline.GoToOrder"]</button>
+        <button type="button" class="wasla-accept-toast__close" data-accept-toast-close aria-label="@L["Common.Close"]">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    </div>
+
     @* Today's figures on one line, each as icon, count and label; read-only, not a control. The board's columns carry
        the per-status counts. orders-live-store.js writes the counts in the page culture's number format and marks a 0
        with is-zero (quiet colours); active and cancelled show … until the first snapshot, so a screen whose first read failed
@@ -271,6 +291,8 @@
     <div id="ordersLiveScreenHost" class="wasla-live-screen-host wasla-live-screen-host--board" data-live-screen-view="board" data-tour="live-orders" tabindex="-1" role="region" aria-label="@L["Orders.LiveDisplay.Title"]">
         <p data-live-loading role="status" class="text-muted p-3">@L["Common.Loading"]</p>
     </div>
+    @* Read aloud once per order when its time to be accepted runs out (WAS-367, orders-accept-deadline.js). *@
+    <div id="ordersLiveAcceptDeadline" class="visually-hidden" role="status" aria-live="polite"></div>
 </div>
 
 @* Order detail (Figma 3091:6871): the sheet of the Orders list's side window in a dialog; a phone gives it the whole
@@ -475,7 +497,12 @@
                 ["itemNote"] = L["Orders.LiveScreen.ItemNote"].Value,
                 ["orderNote"] = L["Orders.LiveScreen.OrderNote"].Value,
                 ["addressDirections"] = L["Orders.Details.AddressDirections"].Value,
-                ["lateLabel"] = L["Orders.LiveScreen.Late"].Value,
+                ["acceptDeadlineLeft"] = L["Orders.LiveScreen.AcceptDeadline.Left"].Value,
+                ["acceptDeadlineLeftShort"] = L["Orders.LiveScreen.AcceptDeadline.LeftShort"].Value,
+                ["acceptDeadlineOver"] = L["Orders.LiveScreen.AcceptDeadline.Over"].Value,
+                ["acceptDeadlineOverShort"] = L["Orders.LiveScreen.AcceptDeadline.OverShort"].Value,
+                ["acceptDeadlineAnnouncement"] = L["Orders.LiveScreen.AcceptDeadline.Announcement"].Value,
+                ["acceptDeadlineMoreOrders"] = L["Orders.LiveScreen.AcceptDeadline.MoreOrders"].Value,
                 ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
                 ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
                 ["liveScreenStale"] = L["Orders.LiveScreen.ConnectionStale"].Value,
@@ -538,6 +565,8 @@
     <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-sheet.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-detail-modal.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-accept-deadline.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-accept-toast.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-store.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-realtime.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-display-page.js" asp-append-version="true"></script>
