@@ -14,9 +14,10 @@ Implemented:
 - **Live Screen invalidation (WAS-24).** When an order is stored or changed (provider ingestion, an operator's lifecycle
   action, automatic approval), open Live Screens read their snapshot (`/orders/live-data`) at once instead of waiting
   for the next poll. Polling stays, at a lower rate while connected ([../orders/live-screen.md](../orders/live-screen.md)).
-- **Print Bridge device hub (WAS-364), server side.** When a receipt job is created, the restaurant's connected devices
-  are told that receipts are waiting. No Print Bridge version connects to it yet; the contract the app is written against
-  is [Print Bridge device hub](#print-bridge-device-hub-was-364).
+- **Print Bridge device hub (WAS-364).** When a receipt job is created, the restaurant's connected devices are told that
+  receipts are waiting. The contract is [Print Bridge device hub](#print-bridge-device-hub-was-364); what the app does with
+  it is in [../integrations/print-bridge.md](../integrations/print-bridge.md#live-notices-was-364). Versions of Print Bridge
+  from before it only poll.
 
 Not covered: practice orders of order training, the rows of the Orders list, the Print Bridge devices page (it
 refreshes on its own, [../integrations/print-bridge.md](../integrations/print-bridge.md#devices-page-presence-web-panel)),
@@ -484,6 +485,8 @@ endpoint.
 
 ## Tests
 
+- WAS-364, the app: `PrintBridgeNoticeChannelTests.cs` runs Print Bridge's own connection code against the real hub;
+  `PrintBridgeNoticeTests.cs` (Wasla.PrintBridge.Tests) runs the real engine with notices under the test's control.
 - WAS-364: `PrintBridgeHubTests.cs`: the real Web pipeline with a real .NET SignalR client and, for the wire format, a
   plain WebSocket. Every device of a restaurant hears about its receipts and no other restaurant's does, also on another
   restaurant's host; the exact frames; reprints, Worker receipts through the loopback listener; nothing for duplicates, a

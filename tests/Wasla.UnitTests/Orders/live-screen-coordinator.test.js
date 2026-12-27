@@ -1054,6 +1054,8 @@ function boardHarness(canManageOrders = true, extras) {
     liveView: { getView: () => view },
     getMessage: options.getMessage || (key => key),
     liveDetailModal: options.liveDetailModal,
+    acceptDeadline: options.acceptDeadline,
+    acceptToast: options.acceptToast,
     audio: options.audio
   }, options.global || {}, store);
   return { doc, host, browser,
@@ -3974,43 +3976,353 @@ test("On the way and Completed are summaries: a heading button with the live cou
   } finally { reopened.restore(); }
 });
 
-test("Late is shown with a warning icon and text only when a limit exists; the product has none yet", () => {
-  const order = { status: "New", placedAtUtc: "2026-09-23T07:50:00Z", receivedAtUtc: "2026-09-23T07:50:00Z" };
-  assert.equal(store.isLate(order, "2026-09-23T08:00:00Z", undefined), false);
-  assert.equal(store.isLate(order, "2026-09-23T08:00:00Z", { Preparing: 5 }), false);
-  assert.equal(store.isLate(order, "2026-09-23T08:00:00Z", { New: 10 }), true);
-  assert.equal(store.isLate(order, "2026-09-23T07:59:00Z", { New: 10 }), false);
-  assert.equal(store.isLate(order, "2026-09-23T08:00:00Z", { New: 0 }), false);
+// WAS-367: a New order its platform cancels when nobody accepts it. The deadline itself is live-screen-accept-deadline.test.js.
+const acceptDeadline = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-accept-deadline.js");
+const acceptToastScript = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-accept-toast.js");
+const deadlineMessages = key => ({
+  acceptDeadlineLeft: "{0} min or cancelled",
+  acceptDeadlineLeftShort: "{0} min left",
+  acceptDeadlineOver: "Time is up, it may be cancelled",
+  acceptDeadlineOverShort: "Time is up",
+  acceptDeadlineAnnouncement: "Order {0}: {1}",
+  acceptDeadlineMoreOrders: "{0} more",
+  elapsedMinutes: "{0} min",
+  groupShowing: "Showing {0} of {1}"
+})[key] || key;
 
-  const off = boardHarness();
+function withDeadline(order, serverTimeUtc, minutesLeft) {
+  const due = Date.parse(serverTimeUtc) + minutesLeft * 60000;
+  const at = minutes => new Date(due - minutes * 60000).toISOString();
+  return Object.assign(order, { platform: "Yemeksepeti", acceptDeadline: { dueAtUtc: at(0), warnAtUtc: at(4), ringAtUtc: at(2) } });
+}
+
+function deadlineHarness(extras) {
+  let now = 1000;
+  const h = boardHarness(true, Object.assign({
+    getMessage: deadlineMessages, acceptDeadline, acceptToast: acceptToastScript,
+    global: { performance: { now: () => now }, setTimeout: () => 0, clearTimeout: () => {} }
+  }, extras));
+  h.advance = minutes => { now += minutes * 60000; };
+  h.entry = id => h.host.querySelector('.wasla-live-focus-entry[data-order-id="' + id + '"]');
+  return h;
+}
+
+test("the time left is drawn on Board, List and Focus, in a line that is there before the warning", () => {
+  const h = deadlineHarness();
   try {
-    off.browser.renderSnapshot(snapshot([guid(1)]));
-    const wait = off.card(guid(1)).querySelector("[data-wait]");
-    assert.equal(wait.getAttribute("data-late"), "false");
-    assert.equal(wait.querySelector("[data-late-label]").hidden, true);
-    assert.equal(wait.querySelector("[data-wait-icon]").className.includes("bi-clock"), true);
-  } finally { off.restore(); }
+    const body = snapshot([guid(1), guid(2)]);
+    withDeadline(body.orders[0], body.serverTimeUtc, 5);
+    body.orders[0].customerNote = "Ring the bell";
+    body.orders[0].waslaOrderNumber = 151;
+    h.browser.renderSnapshot(body);
+    const card = h.card(guid(1));
+    const line = card.querySelector("[data-accept-deadline]");
+    assert.equal(card.getAttribute("data-accept-phase"), "waiting");
+    assert.ok(line, "the line takes its room from the start");
+    const order = card.querySelector(".orders-card-body").children.map(c => c.className);
+    assert.deepEqual(order.slice(-3), ["wasla-live-board-order-note", "wasla-accept-deadline", "wasla-live-card__footer"]);
+    assert.equal(h.card(guid(2)).querySelector("[data-accept-deadline]"), null, "a platform without a limit has none");
+    assert.equal(h.card(guid(2)).getAttribute("data-accept-phase"), null);
+    assert.ok(card.querySelector("[data-wait-icon]").className.includes("bi-clock"));
 
-  const h = boardHarness(true, { opts: { liveLateAfterMinutes: { New: 61 } }, getMessage: key => (key === "lateLabel" ? "Late" : key) });
+    h.advance(1.5);
+    h.browser.renderSnapshot(body);
+    assert.equal(h.card(guid(1)), card, "the card is not built again");
+    assert.equal(card.querySelector("[data-accept-deadline]"), line);
+    assert.equal(card.getAttribute("data-accept-phase"), "warning");
+    assert.equal(line.querySelector("[data-accept-left]").textContent, "4 min or cancelled");
+    assert.ok(card.querySelector("[data-wait-icon]").className.includes("bi-exclamation-circle-fill"));
+
+    // A note that comes later still goes above the line.
+    delete body.orders[0].customerNote;
+    h.browser.renderSnapshot(body);
+    body.orders[0].customerNote = "Again";
+    h.browser.renderSnapshot(body);
+    assert.deepEqual(card.querySelector(".orders-card-body").children.map(c => c.className).slice(-3), order.slice(-3));
+
+    h.view("list");
+    h.advance(1);
+    h.browser.renderSnapshot(body);
+    const row = h.card(guid(1));
+    assert.equal(row.querySelector(".wasla-live-list-row__identity").children.at(-1).querySelector("[data-accept-left]").textContent, "3 min or cancelled");
+
+    h.view("focus");
+    h.advance(1);
+    h.browser.renderSnapshot(body);
+    const entry = h.entry(guid(1));
+    assert.equal(entry.getAttribute("data-accept-phase"), "urgent");
+    assert.equal(entry.querySelector("[data-elapsed]").textContent, "2 min left");
+    assert.equal(entry.querySelector("[data-elapsed]").title, "2 min or cancelled");
+    assert.equal(entry.querySelector("[data-accept-deadline]").textContent, "2 min or cancelled", "read aloud with the line");
+    h.advance(3);
+    h.browser.renderSnapshot(body);
+    assert.equal(entry.getAttribute("data-accept-phase"), "over");
+    assert.equal(entry.querySelector("[data-elapsed]").textContent, "Time is up");
+
+    // Approved: the order keeps nothing of it.
+    body.orders[0].status = "Preparing";
+    body.orders[0].acceptDeadline = null;
+    const answered = Object.assign({}, body);
+    h.browser.renderSnapshot(answered);
+    assert.equal(h.entry(guid(1)).getAttribute("data-accept-phase"), null);
+    assert.equal(h.entry(guid(1)).querySelector("[data-accept-deadline]"), null);
+    assert.equal(h.entry(guid(1)).querySelector("[data-elapsed]").textContent, "60 min", "it says how long the order waits again");
+    h.view("board");
+    h.browser.renderSnapshot(answered);
+    assert.equal(h.card(guid(1)).querySelector("[data-accept-deadline]"), null);
+  } finally { h.restore(); }
+});
+
+test("the page draws the warning at its moment, but not into an action that is being sent", () => {
+  let page = null;
+  const h = deadlineHarness({ acceptDeadline: { createController: options => { page = options; return acceptDeadline.createController(options); } } });
   try {
     const body = snapshot([guid(1)]);
+    withDeadline(body.orders[0], body.serverTimeUtc, 5);
     h.browser.renderSnapshot(body);
-    const wait = h.card(guid(1)).querySelector("[data-wait]");
-    assert.equal(wait.getAttribute("data-late"), "false");
-    body.serverTimeUtc = "2026-09-23T08:01:00Z";
-    h.browser.renderSnapshot(body);
-    assert.equal(wait.getAttribute("data-late"), "true", "the minute that crosses the limit marks it");
-    assert.equal(wait.querySelector("[data-late-label]").hidden, false);
-    assert.equal(wait.querySelector("[data-late-label]").textContent, "Late");
-    assert.equal(wait.querySelector("[data-wait-icon]").className.includes("bi-exclamation-circle-fill"), true);
-    assert.equal(wait.querySelector("[data-wait-icon]").getAttribute("aria-hidden"), "true");
+    const phase = () => h.card(guid(1)).getAttribute("data-accept-phase");
+    h.advance(1.5);
+    page.changed();
+    assert.equal(phase(), "warning", "without a new snapshot");
+    h.browser.beginMutation();
+    h.advance(2);
+    page.changed();
+    assert.equal(phase(), "warning", "the refresh after the action draws it, and gives the keyboard focus back");
   } finally { h.restore(); }
+});
 
+/** The toast as LiveDisplay.cshtml has it. */
+function acceptToast(doc) {
+  const toast = doc.createElement("div");
+  toast.id = "ordersLiveAcceptToast";
+  toast.hidden = true;
+  for (const part of ["icon", "code", "platform", "more", "more-words", "left"]) {
+    const span = doc.createElement("span");
+    span.setAttribute("data-accept-toast-" + part, "");
+    toast.appendChild(span);
+  }
+  for (const part of ["go", "close"]) {
+    const button = doc.createElement("button");
+    button.setAttribute("data-accept-toast-" + part, "");
+    toast.appendChild(button);
+  }
+  doc.body.appendChild(toast);
+  toast.text = part => toast.querySelector("[data-accept-toast-" + part + "]").textContent;
+  toast.button = part => toast.querySelector("[data-accept-toast-" + part + "]");
+  return toast;
+}
+
+test("one toast names the warned order with the least time, says how many more there are, and goes on to the next", () => {
+  const h = deadlineHarness();
+  try {
+    const toast = acceptToast(h.doc);
+    const body = snapshot([guid(1), guid(2), guid(3)]);
+    withDeadline(body.orders[0], body.serverTimeUtc, 5);
+    withDeadline(body.orders[1], body.serverTimeUtc, 4.5);
+    body.orders[0].waslaOrderNumber = 152;
+    body.orders[1].waslaOrderNumber = 151;
+    h.browser.renderSnapshot(body);
+    assert.equal(toast.hidden, true, "nothing before a warning");
+
+    h.advance(1.2);
+    for (const view of ["board", "list", "focus"]) {
+      h.view(view);
+      h.browser.renderSnapshot(body);
+      assert.deepEqual([toast.hidden, toast.text("code"), toast.text("platform"), toast.text("left"), toast.text("more"), toast.text("more-words"), toast.getAttribute("data-accept-phase"), toast.getAttribute("data-accept-toast-order")],
+        [false, "151", "platformYemeksepeti", "4 min or cancelled", "+1", ", 1 more", "warning", guid(2)], view);
+    }
+    h.advance(1.5);
+    h.browser.renderSnapshot(body);
+    assert.deepEqual([toast.text("code"), toast.text("left"), toast.getAttribute("data-accept-phase")], ["151", "2 min or cancelled", "urgent"]);
+
+    // The first is answered: the toast goes to the other one.
+    body.orders[1].status = "Preparing";
+    body.orders[1].acceptDeadline = null;
+    h.browser.renderSnapshot(Object.assign({}, body));
+    assert.deepEqual([toast.text("code"), toast.text("left"), toast.text("more"), toast.text("more-words"), toast.getAttribute("data-accept-phase")], ["152", "3 min or cancelled", "", "", "warning"]);
+
+    // Its time is over: the toast is gone and hands on the keyboard focus it had.
+    toast.button("go").focus();
+    h.advance(3);
+    h.browser.renderSnapshot(body);
+    assert.equal(toast.hidden, true);
+    assert.equal(h.doc.activeElement, h.host);
+  } finally { h.restore(); }
+});
+
+test("a closed toast comes back at the second bell or for another order, and not before", () => {
+  const h = deadlineHarness();
+  try {
+    const toast = acceptToast(h.doc);
+    const body = snapshot([guid(1), guid(2)]);
+    withDeadline(body.orders[0], body.serverTimeUtc, 3.9);
+    withDeadline(body.orders[1], body.serverTimeUtc, 5);
+    h.browser.renderSnapshot(body);
+    assert.equal(toast.hidden, false);
+    h.browser.closeAcceptToast();
+    assert.equal(toast.hidden, true);
+    h.advance(.5);
+    h.browser.renderSnapshot(Object.assign({}, body, { serverTimeUtc: "2026-09-23T08:00:30Z" }));
+    assert.equal(toast.hidden, true, "a new read does not open it again");
+    h.advance(.6);
+    h.browser.renderSnapshot(renderedAgain(body, "2026-09-23T08:01:06Z"));
+    assert.deepEqual([toast.hidden, toast.text("more")], [false, "+1"], "the second order's warning opens it");
+    h.browser.closeAcceptToast();
+    assert.equal(toast.hidden, true);
+    h.advance(1);
+    h.browser.renderSnapshot(renderedAgain(body, "2026-09-23T08:02:06Z"));
+    assert.deepEqual([toast.hidden, toast.getAttribute("data-accept-phase")], [false, "urgent"], "and so does two minutes left");
+    h.browser.closeAcceptToast();
+    h.advance(.5);
+    h.browser.renderSnapshot(renderedAgain(body, "2026-09-23T08:02:36Z"));
+    assert.equal(toast.hidden, true, "closed there it stays closed for that order");
+  } finally { h.restore(); }
+});
+
+function renderedAgain(body, serverTimeUtc) {
+  return Object.assign({}, body, { serverTimeUtc });
+}
+
+test("the toast leads to the order without pressing anything, also beyond the group's page", () => {
+  const scrolls = [];
+  const h = deadlineHarness();
+  try {
+    const toast = acceptToast(h.doc);
+    toast.getBoundingClientRect = () => ({ top: 74, bottom: 130, height: 56, left: 1000, right: 1424 });
+    const body = largeBody(150, 0);
+    withDeadline(body.orders[149], body.serverTimeUtc, 3);
+    h.browser.renderSnapshot(body);
+    const card = h.card(guid(150));
+    const at = (top, height, left = 0, right = 300) => { card.getBoundingClientRect = () => ({ top, bottom: top + height, height, left, right }); };
+    card.scrollIntoView = options => { scrolls.push(options); };
+    h.doc.documentElement.clientHeight = 900;
+    h.doc.documentElement.clientWidth = 1440;
+    assert.equal(toast.getAttribute("data-accept-toast-order"), guid(150));
+    at(5000, 300);
+    h.browser.goToOrder(guid(150));
+    assert.equal(h.doc.activeElement, card, "the card itself, not Approve");
+    assert.deepEqual(scrolls, [{ block: "center", inline: "nearest", behavior: "smooth" }]);
+    assert.ok(card.classList.contains("is-pointed-out"));
+
+    // On the screen already: it is only pointed out. Under the toast it is not on the screen.
+    at(100, 300);
+    h.browser.goToOrder(guid(150));
+    assert.equal(scrolls.length, 1);
+    at(100, 300, 0, 1400);
+    h.browser.goToOrder(guid(150));
+    assert.equal(scrolls.length, 2);
+    // Higher than the screen: its end is shown, where Approve is.
+    at(200, 1300);
+    h.browser.goToOrder(guid(150));
+    assert.equal(scrolls[2].block, "end");
+    h.browser.goToOrder(guid(9999));
+    assert.equal(h.doc.activeElement, card, "an order that is gone changes nothing");
+  } finally { h.restore(); }
+});
+
+test("an order about to be lost is not left behind Show more, but an old one is", () => {
+  const h = deadlineHarness();
+  try {
+    const body = largeBody(150, 0);
+    withDeadline(body.orders[148], body.serverTimeUtc, 3);
+    withDeadline(body.orders[149], body.serverTimeUtc, -1);
+    h.browser.renderSnapshot(body);
+    assert.ok(h.card(guid(149)));
+    assert.equal(h.card(guid(150)), null, "its time is over, and an outage can leave thousands of those");
+    assert.equal(h.host.querySelector("[data-live-more-status]").textContent, "Showing 101 of 150");
+  } finally { h.restore(); }
+});
+
+test("a snapshot whose deadline is not three times is refused", () => {
+  const body = snapshot([guid(1)]);
+  withDeadline(body.orders[0], body.serverTimeUtc, 5);
+  assert.equal(store.validateSnapshot(body).ok, true);
+  for (const bad of ["soon", { dueAtUtc: body.serverTimeUtc }, { dueAtUtc: "x", warnAtUtc: "x", ringAtUtc: "x" }]) {
+    body.orders[0].acceptDeadline = bad;
+    assert.equal(store.validateSnapshot(body).reason, "acceptDeadline");
+  }
+});
+
+for (const sound of [true, false]) {
+  test("the bell is the user's own new-order sound" + (sound ? "" : ", and none when that is off"), async () => {
+    const time = clock();
+    const http = deferredFetch();
+    const previousDocument = globalThis.document;
+    const previousFetch = globalThis.fetch;
+    const doc = fakeDocument();
+    const host = doc.createElement("div");
+    host.id = "ordersLiveScreenHost";
+    const region = doc.createElement("div");
+    region.id = "ordersLiveAcceptDeadline";
+    doc.body.appendChild(host);
+    doc.body.appendChild(region);
+    globalThis.document = doc;
+    globalThis.fetch = http.fetch;
+    let now = 0;
+    const played = [];
+    let notifications = 0;
+    const respond = body => http.pending.resolve({
+      ok: true, status: 200, redirected: false, headers: { get: () => "application/json" }, text: async () => JSON.stringify(body)
+    });
+    const advance = async ms => { now += ms; await time.advance(ms); };
+    try {
+      const browser = store.attachBrowser({
+        opts: { displayCulture: "tr-TR", timeZoneId: "Europe/Istanbul", pollingIntervalMs: 600000 },
+        state: { notificationSettings: { newOrderSoundEnabled: sound, newOrderSoundName: "bell3", newOrderSoundRepeatCount: 2, newOrderSoundVolumePercent: 40, showBrowserNotification: true } },
+        getMessage: deadlineMessages, acceptDeadline,
+        audio: { playSoundNow: async settings => { played.push(settings); }, showBrowserNotificationIfAllowed: () => { notifications += 1; } }
+      }, { setTimeout: time.setTimeout, clearTimeout: time.clearTimeout, performance: { now: () => now } }, store);
+      const body = snapshot([guid(1)]);
+      withDeadline(body.orders[0], body.serverTimeUtc, 3);
+      const started = browser.start();
+      await flush();
+      respond(body);
+      await started;
+      await flush();
+      assert.equal(region.textContent, "Order TY: 3 min or cancelled", "the warning is said when the page finds it");
+
+      await advance(60001);
+      assert.equal(http.calls, 2, "the page reads again at the bell's moment");
+      assert.deepEqual(played, [], "nothing rings before the answer");
+      respond(Object.assign({}, body, { serverTimeUtc: "2026-09-23T08:01:00Z" }));
+      await flush();
+      await flush();
+      assert.equal(played.length, sound ? 1 : 0);
+      if (sound) {
+        assert.deepEqual([played[0].newOrderSoundName, played[0].newOrderSoundRepeatCount, played[0].newOrderSoundVolumePercent], ["bell3", 2, 40]);
+      }
+      assert.equal(notifications, 0, "the browser notification says that a new order came, which is not so");
+
+      // A new order in the same read as a bell: one sound.
+      const both = snapshot([guid(1), guid(2), guid(3)], { serverTimeUtc: "2026-09-23T08:01:30Z" });
+      withDeadline(both.orders[0], "2026-09-23T08:00:00Z", 3);
+      withDeadline(both.orders[1], both.serverTimeUtc, 1);
+      withDeadline(both.orders[2], both.serverTimeUtc, 2.05);
+      await advance(29000);
+      const arrival = browser.requestRefresh();
+      await flush();
+      respond(both);
+      await arrival;
+      await flush();
+      await advance(20000);
+      assert.equal(played.length, sound ? 2 : 0);
+    } finally {
+      globalThis.document = previousDocument;
+      globalThis.fetch = previousFetch;
+    }
+  });
+}
+
+test("the page gives the script its words and loads it before the store", () => {
   const fs = require("fs");
   const path = require("path");
-  const view = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/Areas/Tenant/Views/Orders/LiveDisplay.cshtml"), "utf8");
-  assert.equal(view.includes("liveLateAfterMinutes"), false, "no lateness limit is configured until the product decides one");
-  assert.match(view, /\["lateLabel"\] = L\["Orders\.LiveScreen\.Late"\]\.Value/);
+  const read = file => fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web", file), "utf8");
+  const view = read("Areas/Tenant/Views/Orders/LiveDisplay.cshtml");
+  for (const key of ["Left", "LeftShort", "Over", "OverShort", "Announcement", "MoreOrders"])
+    assert.ok(view.includes('["acceptDeadline' + key + '"] = L["Orders.LiveScreen.AcceptDeadline.' + key + '"].Value'), key);
+  assert.ok(view.indexOf("js/orders/orders-accept-deadline.js") > 0 && view.indexOf("js/orders/orders-accept-deadline.js") < view.indexOf("js/orders/orders-live-store.js"));
+  assert.ok(view.indexOf("js/orders/orders-accept-toast.js") > 0 && view.indexOf("js/orders/orders-accept-toast.js") < view.indexOf("js/orders/orders-live-store.js"));
+  assert.match(view, /id="ordersLiveAcceptDeadline" class="visually-hidden" role="status"/);
 });
 
 test("new-order tones: the default amber is the stylesheet's, and any other colour keeps the card's text legible", () => {

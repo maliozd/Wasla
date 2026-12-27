@@ -36,4 +36,10 @@
     <ProjectReference Include="..\..\src\Wasla.Web\Wasla.Web.csproj" />
   </ItemGroup>
 
+  <!-- Print Bridge's side of the device hub, against the real hub (WAS-364). Its project targets Windows, so this one file
+       is compiled here instead of being referenced. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\Wasla.PrintBridge.Core\Services\PrintBridgeNoticeChannel.cs" Link="Realtime\PrintBridgeNoticeChannel.cs" />
+  </ItemGroup>
+
 </Project>

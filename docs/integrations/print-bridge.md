@@ -151,7 +151,16 @@ Source: `PrintBridgeOptions` defaults.
 | Error poll | 15 seconds |
 | Max jobs per poll | 3 |
 
-A reprint asked for in the app ends the pause before the next poll, so it prints at once. Receipts created elsewhere (the panel, automatic printing) are found at the next poll.
+A reprint asked for in the app ends the pause before the next poll, so it prints at once. Receipts created elsewhere (the panel, automatic printing) are found at the next poll, which a live notice brings forward.
+
+### Live notices (WAS-364)
+
+While it prints, the engine keeps one WebSocket to `{ServerUrl}/hubs/print-bridge` (`PrintBridgeNoticeListener`, `SignalRPrintBridgeNoticeChannel`; the contract is in [../architecture/realtime.md](../architecture/realtime.md#print-bridge-device-hub-was-364)). A notice only ends the pause before the next poll. Receipts are still read, claimed and reported over HTTP, so a lost notice delays a receipt and never loses it.
+
+- **The pause.** While the server announces receipts, an idle engine polls every 30 seconds, or at the idle interval of the settings when that is longer. Otherwise the intervals above apply: not connected, after a poll that found jobs or failed, while the printer is not ready, and while the print journal has a receipt to follow or report.
+- **A poll at once** when the connection is ready, on every notice, and when a ready connection is lost. A notice during a poll brings one more poll after it.
+- **Connecting.** It starts after the server has accepted the device's health check and ends when printing stops. Another server, token or installation id opens a new connection. After a failure or a loss the engine connects again after 2, 5, 10 and then every 30 seconds, plus up to half as much at random; after a 404 or a redirect (a server without the hub) after 5 minutes. Redirects are not followed.
+- **It decides nothing else.** The connection state is not shown in the app, and a refused connection neither clears the token nor stops printing; the answers of the device API do. The log names a failure by its type or HTTP status, once until it changes, and the SignalR client has no logger, so the token cannot be written.
 
 Client clamps `MaxJobsPerPoll` to 1–10 when building the pending-jobs request.
 

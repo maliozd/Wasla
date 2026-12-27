@@ -96,6 +96,7 @@ public static class PrintBridgeAppServices
         services.AddSingleton<IPrintSpooler, WindowsPrintSpooler>();
         AddWaslaApiClient(services, appVersion);
         services.AddSingleton<PrintBridgeDeviceMetadataSync>();
+        services.AddSingleton<IPrintBridgeNoticeChannel>(new SignalRPrintBridgeNoticeChannel(appVersion.HeaderValue));
         services.AddSingleton(sp => new PrintBridgeRuntime(
             sp.GetRequiredService<WaslaPrintBridgeClient>(),
             sp.GetRequiredService<ReceiptFormatter>(),
@@ -106,7 +107,8 @@ public static class PrintBridgeAppServices
             sp.GetRequiredService<LocalPrintJobHistoryStore>(),
             sp.GetRequiredService<AppVersionInfo>(),
             sp.GetRequiredService<ILogger<PrintBridgeRuntime>>(),
-            sp.GetRequiredService<PrintBridgeJobJournal>()));
+            sp.GetRequiredService<PrintBridgeJobJournal>(),
+            sp.GetRequiredService<IPrintBridgeNoticeChannel>()));
         services.AddSingleton<IPrintBridgeConnectionGuard>(sp => sp.GetRequiredService<PrintBridgeRuntime>());
         // Release builds trust only HTTPS Wasla hosts for setup links; Debug builds also the local development hosts.
         services.AddSingleton(Wasla.PrintBridge.Setup.PrintBridgeServerTrustPolicy.ForCurrentBuild());

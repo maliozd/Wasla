@@ -247,6 +247,33 @@ public sealed class LiveScreenSnapshotTests : IDisposable
     }
 
     /// <summary>
+    /// WAS-367: the times the page warns and rings at come with the order, from the values the order was stored with
+    /// (<see cref="OrderAcceptDeadlineTests"/> has the rule itself).
+    /// </summary>
+    [Fact]
+    public async Task Snapshot_CarriesTheAcceptDeadline_OfOrdersThatWaitForAnAnswer()
+    {
+        var waiting = await SeedAsync(_tenantId, OrderStatus.New, NowUtc.AddMinutes(-5), code: "YS-W", platform: FoodPlatform.Yemeksepeti);
+        var unconfirmed = await SeedAsync(_tenantId, OrderStatus.New, NowUtc.AddMinutes(-5), code: "YS-U", platform: FoodPlatform.Yemeksepeti);
+        var preOrder = await SeedAsync(_tenantId, OrderStatus.New, NowUtc.AddMinutes(-1), code: "YS-O", platform: FoodPlatform.Yemeksepeti);
+        var accepted = await SeedAsync(_tenantId, OrderStatus.Preparing, NowUtc.AddMinutes(-5), code: "YS-A", platform: FoodPlatform.Yemeksepeti);
+        var trendyol = await SeedAsync(_tenantId, OrderStatus.New, NowUtc.AddMinutes(-5), code: "TY-W");
+        await using (var db = await _databases.CreateAsync(_tenantId, CancellationToken.None))
+        {
+            await db.Orders.Where(o => o.Id == unconfirmed).ExecuteUpdateAsync(s => s.SetProperty(o => o.AutoApproveState, OrderAutoApproveState.Unconfirmed));
+            await db.Orders.Where(o => o.Id == preOrder).ExecuteUpdateAsync(s => s.SetProperty(o => o.IsPreOrder, true).SetProperty(o => o.CreatedAtPlatform, NowUtc.AddHours(-3)));
+        }
+
+        var snapshot = await ReadAsync(_tenantId);
+        using var document = JsonDocument.Parse(JsonSerializer.Serialize(snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var deadlines = document.RootElement.GetProperty("orders").EnumerateArray().ToDictionary(o => o.GetProperty("id").GetGuid(), o => o.GetProperty("acceptDeadline"));
+
+        Assert.Equal("""{"dueAtUtc":"2026-09-23T08:05:00Z","warnAtUtc":"2026-09-23T08:01:00Z","ringAtUtc":"2026-09-23T08:03:00Z"}""", deadlines[waiting].GetRawText());
+        Assert.Equal("2026-09-23T08:09:00Z", deadlines[preOrder].GetProperty("dueAtUtc").GetString());
+        Assert.All([unconfirmed, accepted, trendyol], id => Assert.Equal(JsonValueKind.Null, deadlines[id].ValueKind));
+    }
+
+    /// <summary>
     /// WAS-319: who reports the courier's departure and the delivery is decided on the server for each order, and the Live
     /// Screen only shows it. An unknown mode never counts as the restaurant's own courier.
     /// </summary>
