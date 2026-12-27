@@ -13,9 +13,9 @@ using Wasla.UnitTests.Admin;
 namespace Wasla.UnitTests.Orders;
 
 /// <summary>
-/// A meal card in the reads and on the receipt (WAS-354). The receipt's words are the order screens' words, and the server
-/// writes them into the payload's existing <c>paymentMethod</c>, so a Print Bridge that never heard of meal cards prints
-/// them too. The other payment methods reach the receipt as before.
+/// A meal card in the reads (WAS-354) and every payment method on the receipt (WAS-377). The receipt's words are the order
+/// screens' words, and the server writes them into the payload's existing <c>paymentMethod</c>, so every Print Bridge
+/// prints them.
 /// </summary>
 public sealed class MealCardPaymentTests
 {
@@ -38,12 +38,20 @@ public sealed class MealCardPaymentTests
             }
         }
 
-        Assert.Equal(Screen("PaymentMethod.MealCard"), ReceiptPaymentTexts.For(PaymentMethod.MealCard, null, null, language));
+        // Every method the screens know, a later one too: none may reach the paper as its enum name.
+        foreach (var method in Enum.GetValues<PaymentMethod>().Where(m => m != PaymentMethod.Unknown))
+            Assert.Equal(Screen($"PaymentMethod.{method}"), ReceiptPaymentTexts.For(method, null, null, language));
+
+        // The brand without a form, as Yemeksepeti can name it (WAS-378).
+        foreach (var (method, brand) in Enum.GetValues<MealCardBrand>().SelectMany(b => new[] { (PaymentMethod.OnlinePayment, b), (PaymentMethod.MealCard, b) }))
+            Assert.Equal(
+                string.Format(CultureInfo.InvariantCulture, Screen($"PaymentMethod.{method}.Brand"), MealCardNames.Get(brand)),
+                ReceiptPaymentTexts.For(method, brand, null, language));
     }
 
     /// <summary>
-    /// A Print Bridge from before WAS-354 cuts the payment line at the paper's 32 characters: in Turkish nothing is lost, in
-    /// the other languages at most the words after the brand.
+    /// A Print Bridge from before WAS-354 cuts the payment line at the paper's 32 characters. Of a card at the door nothing is
+    /// lost in Turkish, and in the other languages at most the words after the brand.
     /// </summary>
     [Fact]
     public void AnOlderPrintBridge_LosesNeitherTheBrandNorTheTurkishText()
@@ -51,8 +59,16 @@ public sealed class MealCardPaymentTests
         foreach (var language in ReceiptLanguageCodes.Supported)
         {
             var room = ReceiptPreOrderBlock.ReceiptWidth - (ReceiptLabelLocalizer.GetLabel(language, ReceiptLabelLocalizer.Payment) + ": ").Length;
+            foreach (var method in new[] { PaymentMethod.Cash, PaymentMethod.CreditCard, PaymentMethod.OnlinePayment })
+                Assert.True(ReceiptPaymentTexts.For(method, null, null, language)!.Length <= room, $"{language} {method}");
+
             foreach (var brand in Enum.GetValues<MealCardBrand>())
             {
+                // Paid online, so no terminal depends on it: of a long name the first seven letters are enough.
+                var online = ReceiptPaymentTexts.For(PaymentMethod.OnlinePayment, brand, null, language)!;
+                var name = MealCardNames.Get(brand);
+                Assert.Contains("(" + name[..Math.Min(7, name.Length)], online[..Math.Min(room, online.Length)], StringComparison.Ordinal);
+
                 foreach (var form in Enum.GetValues<MealCardForm>())
                 {
                     var text = ReceiptPaymentTexts.For(PaymentMethod.MealCard, brand, form, language)!;
@@ -68,11 +84,12 @@ public sealed class MealCardPaymentTests
     [InlineData(PaymentMethod.MealCard, MealCardBrand.Multinet, MealCardForm.Card, "tr", "Kapıda Multinet kartı")]
     [InlineData(PaymentMethod.MealCard, MealCardBrand.IWallet, MealCardForm.Code, "tr", "Kapıda iWallet kodu")]
     [InlineData(PaymentMethod.MealCard, MealCardBrand.Tokenflex, MealCardForm.Mobile, "en", "Tokenflex mobile at the door")]
-    // Unchanged: the enum name, as every Print Bridge printed it before. An online payment does not name the card there.
-    [InlineData(PaymentMethod.Cash, null, null, "tr", "Cash")]
-    [InlineData(PaymentMethod.CreditCard, null, null, "tr", "CreditCard")]
-    [InlineData(PaymentMethod.OnlinePayment, null, null, "tr", "OnlinePayment")]
-    [InlineData(PaymentMethod.OnlinePayment, MealCardBrand.Edenred, null, "tr", "OnlinePayment")]
+    [InlineData(PaymentMethod.MealCard, MealCardBrand.Multinet, null, "tr", "Kapıda Multinet")]
+    [InlineData(PaymentMethod.MealCard, null, null, "tr", "Kapıda yemek kartı")]
+    [InlineData(PaymentMethod.Cash, null, null, "tr", "Nakit")]
+    [InlineData(PaymentMethod.CreditCard, null, null, "tr", "Kredi Kartı")]
+    [InlineData(PaymentMethod.OnlinePayment, null, null, "ru", "Онлайн оплата")]
+    [InlineData(PaymentMethod.OnlinePayment, MealCardBrand.Edenred, null, "tr", "Online Ödeme (Edenred)")]
     [InlineData(PaymentMethod.Unknown, null, null, "tr", null)]
     public void ThePayload_CarriesTheTextInItsExistingProperty(PaymentMethod method, MealCardBrand? brand, MealCardForm? form, string language, string? expected)
     {

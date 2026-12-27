@@ -9,7 +9,7 @@ namespace Wasla.Contracts.Orders;
 /// Whose meal card pays the order (WAS-354), for example <c>Multinet</c>: with <c>MealCard</c>, or with <c>OnlinePayment</c>
 /// when the platform named it. Otherwise null.
 /// </param>
-/// <param name="MealCardForm"><c>Card</c>, <c>Code</c> or <c>Mobile</c>, with <c>MealCard</c> only.</param>
+/// <param name="MealCardForm"><c>Card</c>, <c>Code</c> or <c>Mobile</c>, with <c>MealCard</c> only, and null when the platform did not say.</param>
 public record OrderDetailDto(
     Guid Id,
     FoodPlatformDto Platform,

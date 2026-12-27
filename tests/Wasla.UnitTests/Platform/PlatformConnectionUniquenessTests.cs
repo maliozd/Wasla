@@ -377,6 +377,52 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
         Assert.Equal(new string('7', 100), (await db.PlatformConnections.SingleAsync(ct)).StoreId);
     }
 
+    // WAS-374: a space or a line break copied along with a credential would be sent to the platform as part of it.
+    [Fact]
+    public async Task Credentials_AreStoredWithoutTheSpacesAroundThem_OnCreateAndEdit()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var created = await _service.CreateAsync(
+            _tenantId,
+            Command(FoodPlatform.TrendyolYemek, "ty") with { ApiKey = "  first key\r\n", ApiSecret = "\tfirst-secret " },
+            ct);
+        Assert.True(created.Succeeded, created.ErrorMessage);
+        await using (var db = CreateContext())
+        {
+            var row = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+            Assert.Equal(("first key", "first-secret"), (row.EncryptedApiKey, row.EncryptedApiSecret));
+        }
+
+        var updated = await _service.UpdateAsync(
+            _tenantId,
+            created.Id!.Value,
+            Update(FoodPlatform.TrendyolYemek, "ty") with { ApiKey = "   ", ApiSecret = " second-secret\u00a0" },
+            ct);
+        Assert.True(updated.Succeeded, updated.ErrorMessage);
+        await using (var db = CreateContext())
+        {
+            var row = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+            // Spaces alone still mean "keep the stored one".
+            Assert.Equal(("first key", "second-secret"), (row.EncryptedApiKey, row.EncryptedApiSecret));
+        }
+    }
+
+    // WAS-374: only a credential that is typed again is written, so one stored with its spaces before stays as it is.
+    [Fact]
+    public async Task Edit_WithoutNewCredentials_LeavesTheStoredOnesAsTheyAre()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var connection = Connection(FoodPlatform.TrendyolYemek, "ty");
+        connection.EncryptedApiKey = " key ";
+        await SeedAsync(connection, ct);
+
+        Assert.True((await _service.UpdateAsync(_tenantId, connection.Id, Update(FoodPlatform.TrendyolYemek, "ty-2"), ct)).Succeeded);
+
+        await using var db = CreateContext();
+        var row = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+        Assert.Equal((" key ", "secret"), (row.EncryptedApiKey, row.EncryptedApiSecret));
+    }
+
     // The column holds 128 characters: 101 would still fit, 129 would fail while saving on SQL Server.
     [Theory]
     [InlineData(101)]

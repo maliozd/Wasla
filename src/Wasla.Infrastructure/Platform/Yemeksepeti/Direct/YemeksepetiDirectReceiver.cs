@@ -97,6 +97,10 @@ public sealed class YemeksepetiDirectReceiver(
             orderId,
             external.ExternalOrderId,
             result.Inserted);
+        // Only for a new order, so a dispatch delivered again does not repeat it.
+        if (result.Inserted && YemeksepetiDispatchMapper.UnrecognisedPaymentType(json) is { } paymentType)
+            logger.LogWarning("Unknown words in a Yemeksepeti payment.type. PaymentType={PaymentType}", paymentType);
+
         // The automatic approval runs after this answer (WAS-339, YemeksepetiDispatchAutomation).
         return YemeksepetiDispatchResult.Acknowledged(orderId.ToString("D")) with { Order = new YemeksepetiDispatchedOrder(vendor.TenantId, orderId, vendor.LinkId) };
     }

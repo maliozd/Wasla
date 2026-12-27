@@ -7,17 +7,19 @@ namespace Wasla.PrintBridge.Tests;
 
 /// <summary>
 /// The delivery fee's place (WAS-355) and the payment line of the text receipt (WAS-354). Print Bridge prints the payload's <c>paymentMethod</c> as it comes: the
-/// server writes a meal card in words (<see cref="ReceiptPaymentTexts"/>) and the other methods as before. Synthetic payloads.
+/// server writes every method in words (<see cref="ReceiptPaymentTexts"/>, WAS-377). Synthetic payloads.
 /// </summary>
 public sealed class ReceiptPaymentTests
 {
     private const int LineWidth = 32;
 
-    /// <summary>A payload from before meal cards, and one from a server that knows them.</summary>
+    /// <summary>A receipt stored before WAS-377, with an enum name, and one the server wrote in words.</summary>
     [Theory]
     [InlineData("Cash", "Ödeme: Cash")]
     [InlineData("CreditCard", "Ödeme: CreditCard")]
     [InlineData("OnlinePayment", "Ödeme: OnlinePayment")]
+    [InlineData("Nakit", "Ödeme: Nakit")]
+    [InlineData("Online Ödeme (Tokenflex)", "Ödeme: Online Ödeme (Tokenflex)")]
     [InlineData("Kapıda Multinet kartı", "Ödeme: Kapıda Multinet kartı")]
     [InlineData("Kapıda MetropolCard kartı", "Ödeme: Kapıda MetropolCard kartı")]
     public void ThePaymentLine_StandsUnderTheTotal_AsTheServerWroteIt(string paymentMethod, string line)

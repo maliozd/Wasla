@@ -1,4 +1,6 @@
-﻿namespace Wasla.Cli;
+﻿using Wasla.Application.Orders;
+
+namespace Wasla.Cli;
 
 internal static class CliHelpPrinter
 {
@@ -54,7 +56,8 @@ internal static class CliHelpPrinter
 
     private static readonly string[] DataProtectionCommands =
     [
-        "pilot-applications-retention"
+        "pilot-applications-retention",
+        "count-order-customer-data"
     ];
 
     private static readonly HashSet<string> AllCommands = new(
@@ -110,6 +113,7 @@ internal static class CliHelpPrinter
 
         Console.WriteLine("Data protection commands:");
         Console.WriteLine("  pilot-applications-retention Delete pilot applications 90 days after their last activity; --dry-run lists them only.");
+        Console.WriteLine("  count-order-customer-data Count the orders whose customer data is due for removal, per tenant; changes nothing.");
         Console.WriteLine();
 
         Console.WriteLine("Utility commands:");
@@ -434,6 +438,18 @@ internal static class CliHelpPrinter
                 Console.WriteLine();
                 Console.WriteLine("Usage:");
                 Console.WriteLine("  pilot-applications-retention [--dry-run] [--batch-size <1-1000>]");
+                return;
+
+            case "count-order-customer-data":
+                Console.WriteLine("count-order-customer-data");
+                Console.WriteLine();
+                Console.WriteLine($"Counts, for every tenant on Wasla Orders (inactive ones too), the orders that ended {OrderCustomerDataRetention.PeriodDays} days or more ago and");
+                Console.WriteLine("still hold the customer's data, their stored receipts, the provider notices of that age, and, apart from them, the orders");
+                Console.WriteLine("of that age that never ended and so keep their data. Prints counts only and changes nothing. The removal itself runs");
+                Console.WriteLine("in Wasla.Worker while OrderCustomerDataRemoval:Enabled is true. Exit code 1 when a tenant could not be counted.");
+                Console.WriteLine();
+                Console.WriteLine("Usage:");
+                Console.WriteLine("  count-order-customer-data");
                 return;
 
             case "meal-webhook-inbox":

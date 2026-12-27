@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Branches;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Web.Controllers;
@@ -18,12 +19,18 @@ public sealed class BranchesController : BaseController
     private readonly ICurrentTenantService _currentTenant;
     private readonly IBranchService _branches;
     private readonly IValidator<CreateBranchCommand> _createValidator;
+    private readonly IStringLocalizer<Wasla.Web.SharedResource> _localizer;
 
-    public BranchesController(ICurrentTenantService currentTenant, IBranchService branches, IValidator<CreateBranchCommand> createValidator)
+    public BranchesController(
+        ICurrentTenantService currentTenant,
+        IBranchService branches,
+        IValidator<CreateBranchCommand> createValidator,
+        IStringLocalizer<Wasla.Web.SharedResource> localizer)
     {
         _currentTenant = currentTenant;
         _branches = branches;
         _createValidator = createValidator;
+        _localizer = localizer;
     }
 
     [HttpGet("")]
@@ -70,7 +77,7 @@ public sealed class BranchesController : BaseController
 
         await _branches.CreateAsync(tenant.Id, cmd, ct);
 
-        TempData["Success"] = "Şube oluşturuldu.";
+        TempData["Success"] = _localizer["Branches.Created"].Value;
         return RedirectToAction("Index");
     }
 }

@@ -200,6 +200,8 @@ internal sealed class OrderIngestion
                 existing.Platform);
         }
 
+        external = WithoutRemovedCustomerData(existing, external);
+
         // Read child rows before any transaction. An unchanged order must not open the
         // mutation transaction, delete children, or call SaveChanges for the order.
         var persistedItems = await LoadPersistedItemSnapshotsAsync(db, existing.Id, ct).ConfigureAwait(false);
@@ -212,6 +214,7 @@ internal sealed class OrderIngestion
         // An operator action or another Worker may have committed a status or items since the reads above (WAS-123):
         // the comparison and the merge below start from the row and items read again under the row lock.
         nowUtc = await LockAndRereadOrderAsync(db, existing, nowUtc, ct).ConfigureAwait(false);
+        external = WithoutRemovedCustomerData(existing, external);
         persistedItems = await LoadPersistedItemSnapshotsAsync(db, existing.Id, ct).ConfigureAwait(false);
 
         // Another caller may have moved the order to this package meanwhile, or ended it.
@@ -1399,6 +1402,29 @@ internal sealed class OrderIngestion
 
         return order;
     }
+
+    /// <summary>
+    /// An order whose customer data Wasla removed (WAS-369) never gets it back from a later payload. The observation is
+    /// compared and stored as if the platform had sent the order without its customer, so its status, amounts and times
+    /// still apply and a payload that only repeats the customer changes nothing.
+    /// </summary>
+    private static ExternalOrderDto WithoutRemovedCustomerData(Order existing, ExternalOrderDto external) =>
+        existing.CustomerDataRemovedAt is null
+            ? external
+            : external with
+            {
+                CustomerName = string.Empty,
+                CustomerPhone = string.Empty,
+                CustomerCallCode = null,
+                CustomerAddress = string.Empty,
+                CustomerAddressDirections = null,
+                AddressParts = null,
+                CustomerDoorCode = null,
+                CustomerNote = null,
+                PickupCode = null,
+                RawPayloadJson = string.Empty,
+                Items = [.. external.Items.Select(item => item with { Notes = null })]
+            };
 
     /// <summary>
     /// Writes every address part as the payload has it, together with the address text (WAS-365): a part the payload lacks

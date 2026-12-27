@@ -115,12 +115,6 @@
   <data name="Settings.ServerUrl" xml:space="preserve">
     <value>رابط لوحة Wasla Web</value>
   </data>
-  <data name="Settings.ServerUrlHelp" xml:space="preserve">
-    <value>انسخ هذا من صفحة إعداد Print Bridge في لوحة Wasla Web.</value>
-  </data>
-  <data name="Settings.AgentTokenHelp" xml:space="preserve">
-    <value>الصق رمز الجهاز الذي تم إنشاؤه من لوحة Wasla Web.</value>
-  </data>
   <data name="Settings.AgentTokenPasteGuard" xml:space="preserve">
     <value>هذا الحقل مخصص لرمز الجهاز. لا تلصق رمز الإعداد أو رابط wasla-printbridge هنا. استخدم صفحة إعداد Print Bridge في لوحة Wasla Web للاتصال.</value>
   </data>
@@ -244,12 +238,10 @@
   <data name="Auto.Failed" xml:space="preserve"><value>تعذّر إكمال الإعداد التلقائي.</value></data>
   <data name="Auto.PrintingInProgress" xml:space="preserve"><value>لا تزال مهمة طباعة إيصال قيد الإكمال. لم يتم تغيير الاتصال؛ ستكتمل طباعة الإيصال عبر الاتصال المحفوظ. افتح رابط الإعداد مرة أخرى بعد انتهاء الطباعة.</value></data>
   <data name="Auto.Transfer.Title" xml:space="preserve"><value>هل تريد الاتصال بمطعم آخر؟</value></data>
-  <data name="Auto.Transfer.Message" xml:space="preserve"><value>هذا التطبيق متصل حاليًا بـ {0}. إذا تابعت، فسيتوقف هذا الكمبيوتر عن طباعة طلبات {0} وسيتصل بـ {1}.</value></data>
+  <data name="Auto.Transfer.Message" xml:space="preserve"><value>إذا تابعت، فسيتوقف هذا الكمبيوتر عن طباعة طلبات {0} وسيطبع إيصالات {1}.</value></data>
   <data name="Auto.Transfer.Confirm" xml:space="preserve"><value>الاتصال بالمطعم الجديد</value></data>
-  <data name="Auto.Transfer.CurrentRestaurant" xml:space="preserve"><value>المطعم الحالي</value></data>
-  <data name="Auto.Transfer.CurrentServer" xml:space="preserve"><value>الخادم الحالي</value></data>
-  <data name="Auto.Transfer.NewRestaurant" xml:space="preserve"><value>المطعم الجديد</value></data>
-  <data name="Auto.Transfer.NewServer" xml:space="preserve"><value>الخادم الجديد</value></data>
+  <data name="Auto.Transfer.CurrentRestaurant" xml:space="preserve"><value>الحالي</value></data>
+  <data name="Auto.Transfer.NewRestaurant" xml:space="preserve"><value>الجديد</value></data>
   <data name="Auto.Transfer.UnknownRestaurant" xml:space="preserve"><value>مطعم بدون اسم</value></data>
   <data name="Auto.Cancelled" xml:space="preserve"><value>لم يتم تغيير الاتصال. لا يزال Print Bridge متصلًا بالمطعم الحالي.</value></data>
   <data name="Auto.CurrentConnectionUnverified" xml:space="preserve"><value>تعذّر على Print Bridge التحقق من اتصاله الحالي مع خادم Wasla، لذلك لم يُطبَّق رابط الإعداد. لم يتغير شيء. تحقّق من اتصال الإنترنت ثم افتح رابط الإعداد مرة أخرى. للاتصال بخادم مختلف بدلًا من ذلك، أعد تعيين الاتصال من الإعدادات أولًا.</value></data>
@@ -376,7 +368,7 @@
     <value>تم فتح مجلد السجلات.</value>
   </data>
   <data name="Shell.Action.Connect" xml:space="preserve">
-    <value>الاتصال بـ Wasla</value>
+    <value>الاتصال يدويًا</value>
   </data>
   <data name="Shell.Action.ChangeConnection" xml:space="preserve">
     <value>تغيير الاتصال</value>
@@ -418,7 +410,7 @@
     <value>تفعيل وضع الاختبار</value>
   </data>
   <data name="Shell.Setup.Title.First" xml:space="preserve">
-    <value>الاتصال بـ Wasla</value>
+    <value>الاتصال يدويًا</value>
   </data>
   <data name="Shell.Setup.Title.Reconnect" xml:space="preserve">
     <value>إعادة الاتصال بـ Wasla</value>
@@ -427,19 +419,46 @@
     <value>تغيير اتصال Wasla</value>
   </data>
   <data name="Shell.Setup.Intro.First" xml:space="preserve">
-    <value>افتح صفحة إعداد Print Bridge في لوحة Wasla Web. الصق أدناه عنوان اللوحة ورمز الجهاز الذي أُنشئ لهذا الكمبيوتر.</value>
+    <value>انسخ القيمتين من صفحة «إعداد Print Bridge» في اللوحة.</value>
   </data>
   <data name="Shell.Setup.Intro.Reconnect" xml:space="preserve">
     <value>لم يعد رمز هذا الجهاز صالحًا. أعد ربط الجهاز في Wasla Web والصق رمز الجهاز الجديد.</value>
   </data>
   <data name="Shell.Setup.Intro.Change" xml:space="preserve">
-    <value>غيّر عنوان اللوحة أو رمز الجهاز. يُفحص الاتصال قبل حفظ أي شيء.</value>
+    <value>غيّر عنوان اللوحة أو رمز الجهاز.</value>
   </data>
   <data name="Shell.Setup.TokenKeepHint" xml:space="preserve">
     <value>يوجد رمز محفوظ على هذا الكمبيوتر ولا يمكن عرضه. اترك الحقل فارغًا للاحتفاظ به، أو الصق رمزًا جديدًا.</value>
   </data>
   <data name="Shell.Setup.Connect" xml:space="preserve">
     <value>الاتصال والحفظ</value>
+  </data>
+  <data name="Shell.Setup.Page.Title" xml:space="preserve">
+    <value>وصّل هذا الكمبيوتر بـ Wasla</value>
+  </data>
+  <data name="Shell.Setup.Page.Help" xml:space="preserve">
+    <value>ستُطبع الإيصالات على الطابعة المتصلة بهذا الكمبيوتر.</value>
+  </data>
+  <data name="Shell.Setup.Page.Step1" xml:space="preserve">
+    <value>افتح لوحة Wasla على هذا الكمبيوتر وانتقل إلى صفحة «إعداد Print Bridge».</value>
+  </data>
+  <data name="Shell.Setup.Page.Step2" xml:space="preserve">
+    <value>اضغط على «افتح Print Bridge واتصل». تنتقل هذه الشاشة إلى الخطوة التالية تلقائيًا.</value>
+  </data>
+  <data name="Shell.Setup.Page.ManualHint" xml:space="preserve">
+    <value>ألم يفتح الزر التطبيق؟</value>
+  </data>
+  <data name="Shell.Setup.Printer.Title" xml:space="preserve">
+    <value>اختر طابعة الإيصالات</value>
+  </data>
+  <data name="Shell.Setup.Printer.Help" xml:space="preserve">
+    <value>تم الاتصال. هذه هي الخطوة الأخيرة.</value>
+  </data>
+  <data name="Shell.Setup.Finish" xml:space="preserve">
+    <value>إنهاء</value>
+  </data>
+  <data name="Shell.Setup.CheckNote" xml:space="preserve">
+    <value>يُفحص الاتصال قبل الحفظ.</value>
   </data>
   <data name="Shell.Setup.Checking" xml:space="preserve">
     <value>جارٍ فحص الاتصال…</value>
@@ -472,22 +491,31 @@
     <value>هذه القيمة أطول من أن تكون رمز جهاز. انسخ الرمز من Wasla Web مرة أخرى.</value>
   </data>
   <data name="RuntimeNotice.Title" xml:space="preserve">
-    <value>مطلوب WebView2 Runtime</value>
+    <value>تعذّر فتح نافذة Print Bridge</value>
   </data>
   <data name="RuntimeNotice.Message" xml:space="preserve">
-    <value>تحتاج نافذة Print Bridge إلى Microsoft Edge WebView2 Runtime، وهو غير مثبت أو لا يمكن استخدامه على هذا الكمبيوتر. تستمر طباعة الإيصالات في الخلفية. شغّل برنامج إعداد Wasla Print Bridge (نزّله من صفحة Print Bridge في Wasla)، فهو يثبّت هذا المكوّن. ثم افتح Print Bridge مرة أخرى.</value>
+    <value>تحتاج النافذة إلى Microsoft Edge WebView2 Runtime، وهو غير موجود على هذا الكمبيوتر أو لا يمكن استخدامه. تستمر طباعة الإيصالات في الخلفية.
+
+نزّل برنامج الإعداد من صفحة Print Bridge في لوحة Wasla وشغّله، فهو يثبّت الجزء الناقص. ثم افتح Print Bridge مرة أخرى.</value>
   </data>
   <data name="RuntimeNotice.Close" xml:space="preserve">
     <value>إغلاق</value>
   </data>
   <data name="RuntimeNotice.MessageRepair" xml:space="preserve">
-    <value>تحتاج نافذة Print Bridge إلى Microsoft Edge WebView2 Runtime، وهو غير مثبت أو لا يمكن استخدامه على هذا الكمبيوتر. تستمر طباعة الإيصالات في الخلفية. اختر «إصلاح» لتشغيل برنامج إعداد Wasla Print Bridge مرة أخرى، فهو يثبّت هذا المكوّن. يتطلب ذلك إذن المسؤول واتصالًا بالإنترنت. ثم افتح Print Bridge مرة أخرى.</value>
+    <value>تحتاج النافذة إلى Microsoft Edge WebView2 Runtime، وهو غير موجود على هذا الكمبيوتر أو لا يمكن استخدامه. تستمر طباعة الإيصالات في الخلفية.
+
+اضغط على «إصلاح» لتثبيت الجزء الناقص. يتطلب ذلك إذن المسؤول واتصالًا بالإنترنت. ثم افتح Print Bridge مرة أخرى.</value>
   </data>
   <data name="RuntimeNotice.Repair" xml:space="preserve">
     <value>إصلاح</value>
   </data>
+  <data name="RuntimeNotice.RepairFailedTitle" xml:space="preserve">
+    <value>تعذّر بدء الإصلاح</value>
+  </data>
   <data name="RuntimeNotice.RepairFailed" xml:space="preserve">
-    <value>تعذّر بدء برنامج الإعداد. في إعدادات Windows &gt; التطبيقات &gt; التطبيقات المثبتة، اختر «تعديل» لـ Wasla Print Bridge ثم «إصلاح»، أو شغّل برنامج إعداد Wasla Print Bridge مرة أخرى. تستمر طباعة الإيصالات في الخلفية.</value>
+    <value>في إعدادات Windows، افتح «التطبيقات» ثم «التطبيقات المثبتة». اختر «تعديل» لـ Wasla Print Bridge ثم «إصلاح».
+
+تستمر طباعة الإيصالات في الخلفية.</value>
   </data>
   <data name="RuntimeIssue.ServiceUnavailable.Title" xml:space="preserve">
     <value>خدمة Print Bridge لا تعمل</value>

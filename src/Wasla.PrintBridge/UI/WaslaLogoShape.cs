@@ -1,102 +1,13 @@
 using System.Drawing.Drawing2D;
 using System.Globalization;
-using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Wasla.PrintBridge.UI;
 
 /// <summary>
-/// The canonical Wasla logo in the native windows. It fills the vector paths of the embedded
-/// <c>wasla-logo.svg</c> (the file Wasla Web serves and the WebView2 page shows), so it is sharp at every DPI,
-/// keeps the logo's aspect ratio and colours, and is never redrawn or approximated by hand.
-/// </summary>
-internal sealed class WaslaLogo : Control
-{
-    private const uint LayoutRtl = 0x00000001;
-
-    /// <param name="height">Logical height at 96 DPI; the width follows the logo's aspect ratio.</param>
-    public WaslaLogo(int height)
-    {
-        SetStyle(
-            ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw
-            | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor,
-            true);
-        SetStyle(ControlStyles.Selectable, false);
-        TabStop = false;
-        BackColor = Color.Transparent;
-        Size = new Size((int)Math.Round(height * WaslaLogoShape.AspectRatio), height);
-        AccessibleRole = AccessibleRole.Graphic;
-        AccessibleName = "Wasla";
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        base.OnPaint(e);
-        Draw(e.Graphics, ClientSize);
-    }
-
-    /// <summary>Draws the logo centred in <paramref name="size"/>, scaled uniformly so it is never stretched.</summary>
-    internal static void Draw(Graphics g, Size size)
-    {
-        var shape = WaslaLogoShape.Instance;
-        if (shape is null || size.Width <= 0 || size.Height <= 0)
-            return;
-
-        var mirrored = IsDeviceContextMirrored(g);
-        var state = g.Save();
-        try
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-
-            // In a right-to-left window (RightToLeftLayout) Windows mirrors the drawing surface; undo that so the
-            // wordmark is never shown back to front. The control's position is still mirrored by its parent.
-            if (mirrored)
-            {
-                g.TranslateTransform(size.Width, 0);
-                g.ScaleTransform(-1, 1);
-            }
-
-            var viewBox = shape.ViewBox;
-            var scale = Math.Min(size.Width / viewBox.Width, size.Height / viewBox.Height);
-            g.TranslateTransform((size.Width - viewBox.Width * scale) / 2, (size.Height - viewBox.Height * scale) / 2);
-            g.ScaleTransform(scale, scale);
-            g.TranslateTransform(-viewBox.X, -viewBox.Y);
-
-            foreach (var part in shape.Parts)
-            {
-                using var brush = new SolidBrush(part.Fill);
-                using var path = part.CreatePath();
-                g.FillPath(brush, path);
-            }
-        }
-        finally
-        {
-            g.Restore(state);
-        }
-    }
-
-    private static bool IsDeviceContextMirrored(Graphics g)
-    {
-        var hdc = g.GetHdc();
-        try
-        {
-            return (GetLayout(hdc) & LayoutRtl) != 0;
-        }
-        finally
-        {
-            g.ReleaseHdc(hdc);
-        }
-    }
-
-    [DllImport("gdi32.dll")]
-    private static extern uint GetLayout(IntPtr hdc);
-}
-
-/// <summary>
 /// One filled path of the logo. It keeps the path's points, not a <see cref="GraphicsPath"/>: GDI+ objects are not
-/// thread-safe, and the embedded logo is shared by the whole process (the native windows, the window icon, tests running
+/// thread-safe, and the embedded logo is shared by the whole process (the window icon, tests running
 /// in parallel). Every caller draws with its own path from <see cref="CreatePath"/>, so no mutable GDI+ object is shared
 /// between threads (WAS-176).
 /// </summary>

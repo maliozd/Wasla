@@ -403,7 +403,7 @@
     <value>Фильтр</value>
   </data>
   <data name="Orders.Clear" xml:space="preserve">
-    <value>Прозрачный</value>
+    <value>Сбросить</value>
   </data>
   <data name="Orders.History.Search" xml:space="preserve">
     <value>Поиск</value>
@@ -633,6 +633,7 @@
   <data name="Orders.Details.Title" xml:space="preserve">
     <value>Детали заказа</value>
   </data>
+  <data name="Orders.CustomerDataRemoved" xml:space="preserve"><value>Данные клиента удалены через {0} дней.</value></data>
   <data name="Orders.Details.Customer" xml:space="preserve">
     <value>Клиент</value>
   </data>
@@ -704,6 +705,9 @@
   </data>
   <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve">
     <value>Приложение {0} при получении</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
+    <value>{0} при получении</value>
   </data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Онлайн оплата ({0})</value>
@@ -800,6 +804,9 @@
   </data>
   <data name="Branches.NoBranchesFound" xml:space="preserve">
     <value>Филиалов пока не добавлено.</value>
+  </data>
+  <data name="Branches.Created" xml:space="preserve">
+    <value>Филиал создан.</value>
   </data>
   <data name="Notification.Settings" xml:space="preserve">
     <value>Настройки уведомлений</value>
@@ -1033,10 +1040,10 @@
     <value>Требуется идентификатор магазина.</value>
   </data>
   <data name="Validation.ApiKeyRequired" xml:space="preserve">
-    <value>Требуется ключ API.</value>
+    <value>Требуется API Ключ.</value>
   </data>
   <data name="Validation.ApiSecretRequired" xml:space="preserve">
-    <value>Требуется секретный ключ API.</value>
+    <value>Требуется API Секрет.</value>
   </data>
   <data name="PlatformConnections.CreateFailed" xml:space="preserve">
     <value>Не удалось создать соединение с платформой.</value>
@@ -1851,13 +1858,13 @@
     <value>Номер контрагента</value>
   </data>
   <data name="Validation.StoreIdMaxLength" xml:space="preserve">
-    <value>Максимальная длина StoreId — 100.</value>
+    <value>Идентификатор магазина может содержать не более 100 символов.</value>
   </data>
   <data name="Validation.ApiKeyMaxLength" xml:space="preserve">
-    <value>Максимальная длина ApiKey — 500.</value>
+    <value>API Ключ может содержать не более 500 символов.</value>
   </data>
   <data name="Validation.ApiSecretMaxLength" xml:space="preserve">
-    <value>Максимальная длина ApiSecret — 500.</value>
+    <value>API Секрет может содержать не более 500 символов.</value>
   </data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
     <value>Номер контрагента может содержать не более 64 символов.</value>
@@ -2007,13 +2014,13 @@
     <value>Создайте токен устройства и скопируйте его.</value>
   </data>
   <data name="PrintBridge.SetupStep4" xml:space="preserve">
-    <value>В Print Bridge нажмите «Подключить к Wasla» (в разделе «Настройки», «Подключение к Wasla») и вставьте Wasla Веб-панель URL и токен устройства.</value>
+    <value>В Print Bridge нажмите «Подключить вручную» и вставьте Wasla Веб-панель URL и токен устройства.</value>
   </data>
   <data name="PrintBridge.SetupStep5" xml:space="preserve">
     <value>Нажмите «Подключить и сохранить». Print Bridge проверяет подключение перед сохранением.</value>
   </data>
   <data name="PrintBridge.SetupStep6" xml:space="preserve">
-    <value>Выберите принтер и сохраните.</value>
+    <value>Выберите принтер и нажмите «Готово».</value>
   </data>
   <data name="PrintBridge.Requirement1" xml:space="preserve">
     <value>Windows 10 или Windows 11</value>
@@ -2790,7 +2797,7 @@
   <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>Вы сами вводите Wasla Веб-панель URL и токен устройства в «Настройках» Print Bridge. Используйте этот способ, если приложение не открывается автоматически.</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Выберите способ подключения</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Выберите и проверьте принтер</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Тестовый чек».</value></data>
+  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge выберите свой принтер в списке: он сохраняется сразу после выбора. Проверьте его кнопкой «Тестовый чек», затем нажмите «Готово».</value></data>
   <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>Когда Wasla подтвердит подключение, панель пошаговой настройки вверху страницы покажет «{0}». Дальше — знакомство с устройством, затем обучение работе с заказами.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Веб-панель URL и токен устройства</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>Используйте этот способ, если Print Bridge не открывается с этой страницы. На экране «Настройки» Print Bridge нужны именно эти два значения.</value></data>
@@ -2808,7 +2815,7 @@
   <data name="PrintBridge.Manual.ShowToken" xml:space="preserve"><value>Показать токен</value></data>
   <data name="PrintBridge.Manual.HideToken" xml:space="preserve"><value>Скрыть токен</value></data>
   <data name="PrintBridge.Manual.DeviceTokenCopied" xml:space="preserve"><value>Токен устройства скопирован.</value></data>
-  <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>Теперь откройте Print Bridge и нажмите «Подключить к Wasla» (в разделе «Настройки», «Подключение к Wasla»), вставьте оба значения в поля с такими же названиями, затем нажмите «Подключить и сохранить».</value></data>
+  <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>Теперь откройте Print Bridge и нажмите «Подключить вручную», вставьте оба значения в поля с такими же названиями, затем нажмите «Подключить и сохранить».</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>Создание или копирование токена не подключает Print Bridge. Подключение засчитывается только после того, как Wasla подтвердит соединение от Print Bridge.</value></data>
   <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>Wasla подтвердил подключение Print Bridge. Продолжить можно на панели пошаговой настройки вверху этой страницы.</value></data>
   <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla ещё не подтвердил подключение. Откройте Print Bridge: если на экране «Чеки» указана проблема, выполните предложенный там шаг. Затем перезагрузите эту страницу, чтобы проверить снова.</value></data>
@@ -3217,7 +3224,7 @@
   <data name="GuidedSetup.PrintBridge.Body" xml:space="preserve"><value>Wasla Print Bridge — приложение Windows для компьютера, к которому подключён принтер. Оно печатает чеки заказов, созданные в Wasla, на выбранном вами принтере.</value></data>
   <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>Скачайте ниже программу установки Print Bridge, запустите её и откройте Print Bridge; затем подключите его кнопкой «{0}» или вручную.</value></data>
   <data name="GuidedSetup.PrintBridge.Secure" xml:space="preserve"><value>Если открыть Print Bridge с этой страницы, он подключится к этой учётной записи автоматически и безопасно. Если приложение не открылось, подключите его вручную: создайте здесь токен устройства и вставьте его вместе с Wasla Веб-панель URL в «Настройки» Print Bridge.</value></data>
-  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Затем выберите принтер в настройках Print Bridge и нажмите «Тестовый чек».</value></data>
+  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Затем выберите принтер в Print Bridge, нажмите «Тестовый чек», чтобы напечатать пробный чек, и нажмите «Готово».</value></data>
   <data name="GuidedSetup.PrintBridge.Later" xml:space="preserve"><value>Если принтер или компьютер ещё не готовы, этот шаг можно завершить позже.</value></data>
   <data name="GuidedSetup.PrintBridge.Ready" xml:space="preserve"><value>Устройство Print Bridge подключено.</value></data>
   <data name="GuidedSetup.PrintBridge.NotReady" xml:space="preserve"><value>Подключённых устройств Print Bridge пока нет.</value></data>
@@ -3263,7 +3270,7 @@
   <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>Запустите файл установки. Windows запросит права администратора; программа установки установит Print Bridge и его службу печати, а также Microsoft Edge WebView2 Runtime, если его нет.</value></data>
   <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>Когда установка завершится, откройте Wasla Print Bridge (кнопка «Launch» на последнем экране установки или меню «Пуск»). Он запускается сам при каждом входе в Windows.</value></data>
   <data name="Help.PrintBridge.Step4" xml:space="preserve"><value>На странице настройки выберите способ подключения: «{0}» откроет приложение и подключит его автоматически (рекомендуется), или подключите вручную, вставив токен устройства и Wasla Веб-панель URL в «Настройки» Print Bridge. Никому не сообщайте токен устройства.</value></data>
-  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>В Print Bridge откройте «Настройки» и выберите свой принтер в списке «Принтер чеков»: он сохраняется сразу после выбора. Затем нажмите «Тестовый чек».</value></data>
+  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>В Print Bridge выберите свой принтер в списке: он сохраняется сразу после выбора. Проверьте его кнопкой «Тестовый чек», затем нажмите «Готово».</value></data>
   <data name="Help.PrintBridge.Step6" xml:space="preserve"><value>Когда Wasla подтвердит подключение, познакомьтесь с устройством: на его странице видно подключение, там же можно восстановить токен или удалить устройство. Подробнее — в разделе «{0}» ниже.</value></data>
   <data name="Help.PrintBridgeDevices.Title" xml:space="preserve"><value>Управление устройствами Print Bridge</value></data>
   <data name="Help.PrintBridgeDevices.Intro" xml:space="preserve"><value>Каждая установка Print Bridge отображается как устройство в списке устройств Print Bridge. Откройте сведения об устройстве, чтобы переименовать его, проверить подключение, восстановить токен или удалить устройство.</value></data>

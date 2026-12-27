@@ -727,6 +727,33 @@
     return next === undefined || next < 0 || next >= count ? -1 : next;
   }
 
+  /**
+   * The step of the first setup to show, or null for the app itself. The host's state decides; `shown` is the step on the
+   * page now. A printer is saved as soon as it is chosen, so that step stays until the user finishes it (test receipt,
+   * automatic cutting, another choice). Anything that needs the printer's own message ends it.
+   */
+  function setupStep(snapshot, shown) {
+    var state = snapshot.printing.state;
+    if (state === 'notConnected') {
+      return 'connect';
+    }
+    if (state === 'printerNotChosen') {
+      return 'printer';
+    }
+    return shown === 'printer' && ['reconnect', 'disabled', 'updating', 'service'].indexOf(state) < 0 ? 'printer' : null;
+  }
+
+  /** What keeps the printer step from working, in the words of the printer row in Settings, or an empty text. */
+  function setupPrinterProblem(snapshot) {
+    var help = printerHelp(snapshot, null, false);
+    return help.tone === 'warning' ? help.text : '';
+  }
+
+  /** Whether the printer step can be finished: a printer is saved. */
+  function setupCanFinish(snapshot) {
+    return snapshot.printing.state !== 'printerNotChosen' && snapshot.printer.name !== null;
+  }
+
   /** The label of the button that opens the native connection dialog, matching what the dialog will do. */
   function setupLabelKey(snapshot) {
     if (snapshot.connection.state === 'notConfigured') {
@@ -900,6 +927,9 @@
     dayGroups: dayGroups,
     nextRowIndex: nextRowIndex,
     setupLabelKey: setupLabelKey,
+    setupStep: setupStep,
+    setupPrinterProblem: setupPrinterProblem,
+    setupCanFinish: setupCanFinish,
     printerHelp: printerHelp,
     savedPrinterMissing: savedPrinterMissing,
     printerListHelp: printerListHelp,

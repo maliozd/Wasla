@@ -4,9 +4,9 @@ using Wasla.PrintBridge.UI;
 namespace Wasla.PrintBridge.Tests;
 
 /// <summary>
-/// WAS-176: the process-wide embedded logo is used from many threads at once (the native windows' paint, the window
+/// WAS-176: the process-wide embedded logo is used from many threads at once (the window
 /// icon, and tests running in parallel). GDI+ objects are not thread-safe, so the logo shares no mutable path between
-/// callers: drawing the wordmark and building the icon at the same moment must never throw "Object is currently in use
+/// callers: building the icon on several threads at the same moment must never throw "Object is currently in use
 /// elsewhere", and the shared icon must still be there afterwards.
 /// </summary>
 public sealed class WaslaLogoConcurrencyTests
@@ -15,7 +15,7 @@ public sealed class WaslaLogoConcurrencyTests
     private const int Rounds = 40;
 
     [Fact]
-    public void TheEmbeddedLogo_DrawsAndBuildsIcons_OnManyThreadsAtOnce()
+    public void TheEmbeddedLogo_BuildsIcons_OnManyThreadsAtOnce()
     {
         var shape = WaslaLogoShape.Instance;
         Assert.NotNull(shape);
@@ -31,16 +31,7 @@ public sealed class WaslaLogoConcurrencyTests
                 icons.Add(WaslaAppIcon.Instance);
                 for (var round = 0; round < Rounds; round++)
                 {
-                    if (index % 2 == 0)
-                    {
-                        using var bitmap = new Bitmap(180, 68);
-                        using var g = Graphics.FromImage(bitmap);
-                        WaslaLogo.Draw(g, bitmap.Size);
-                    }
-                    else
-                    {
-                        Assert.NotEmpty(WaslaAppIcon.Render(shape, 32));
-                    }
+                    Assert.NotEmpty(WaslaAppIcon.Render(shape, index % 2 == 0 ? 32 : 48));
                 }
             }
             catch (Exception ex)

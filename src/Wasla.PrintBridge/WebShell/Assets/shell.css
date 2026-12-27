@@ -164,11 +164,11 @@ dd {
   block-size: 100vh;
 }
 
-/* Opening: until the host's first state the logo waits alone in the middle of the window; then it moves to its place in the
-   header while the sections and the content fade in. The page turns right-to-left only with that first state, so the way
+/* Opening: until the host's first state the logo waits in the middle of the window over a small turning ring; then it moves
+   to its place in the header while the sections and the content fade in. The page turns right-to-left only with that first state, so the way
    back is an animation, which starts at the middle in both reading directions, and not a transition. That state arrives
-   before the window has painted for the first time, so the logo rests in the middle first; without the rest it is never
-   seen there. The content is drawn (too transparent to see) during the rest, so that drawing it does not stop the movement.
+   before the window has painted for the first time, so the logo and the ring rest there for two seconds first; without
+   the rest they are never seen. The content is drawn (too transparent to see) during the rest, so that drawing it does not stop the movement.
    With reduced motion (below) nothing moves: the finished page takes the logo's place. */
 .pb-app[aria-busy="true"] > * {
   visibility: hidden;
@@ -180,12 +180,52 @@ dd {
 }
 
 .pb-app[aria-busy="false"] .pb-brand-logo {
-  animation: pb-settle 650ms cubic-bezier(0.5, 0, 0.2, 1) 850ms backwards;
+  animation: pb-settle 650ms cubic-bezier(0.5, 0, 0.2, 1) 2000ms backwards;
 }
 
 .pb-app[aria-busy="false"] .pb-tabs,
 .pb-app[aria-busy="false"] .pb-main {
-  animation: pb-appear 300ms ease-out 1200ms backwards;
+  animation: pb-appear 300ms ease-out 2350ms backwards;
+}
+
+/* The ring is decorative. Its own style is transparent, so it is gone when the rest ends. */
+.pb-app::after {
+  content: "";
+  position: fixed;
+  inset-block-start: calc(50vh + 3.25rem);
+  inset-inline-start: calc(50vw - 0.625rem);
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border: 2px solid var(--wasla-text-secondary);
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pb-app[aria-busy="true"]::after {
+  opacity: 1;
+  animation: pb-spin 0.8s linear infinite;
+}
+
+.pb-app[aria-busy="false"]::after {
+  animation: pb-rest 2000ms linear;
+}
+
+@keyframes pb-rest {
+  from {
+    opacity: 1;
+  }
+
+  90% {
+    opacity: 1;
+  }
+
+  to {
+    /* Two and a half turns in two seconds: the pace of pb-spin. */
+    opacity: 0;
+    transform: rotate(900deg);
+  }
 }
 
 @keyframes pb-settle {
@@ -984,6 +1024,144 @@ dd {
   --pb-tone: var(--wasla-danger);
 }
 
+/* First setup: the logo in the middle, one thing to do under it. */
+
+.pb-app[data-setup="true"] .pb-header {
+  justify-content: center;
+  padding-block: 1.75rem 0;
+}
+
+.pb-app[data-setup="true"] .pb-title {
+  margin-inline-end: 0;
+}
+
+.pb-app[data-setup="true"] .pb-brand-logo {
+  /* The logo's own place is already in the middle; it only moves up. 2.8125rem: the middle of its place in the header. */
+  --pb-opening: translateY(calc(50vh - 2.8125rem)) scale(1.988);
+  block-size: 2.125rem;
+}
+
+.pb-setup {
+  max-inline-size: 28.75rem;
+  margin-inline: auto;
+  padding-block: 1.25rem 2rem;
+}
+
+.pb-setup-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 2.1875rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pb-setup-title:focus {
+  outline: none;
+}
+
+.pb-setup-intro {
+  margin-block: 0.375rem 1.25rem;
+  color: var(--wasla-text-secondary);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.pb-setup-intro > bdi + span::before {
+  content: "\a0\b7  ";
+}
+
+.pb-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pb-step;
+}
+
+.pb-step {
+  display: flex;
+  align-items: center;
+  gap: var(--wasla-space-4);
+  padding: 1.125rem var(--wasla-space-5);
+}
+
+.pb-step + .pb-step,
+.pb-choice + .pb-choice,
+.pb-choices:not([hidden]) ~ .pb-row {
+  border-block-start: 1px solid var(--wasla-border);
+}
+
+.pb-step::before {
+  content: counter(pb-step);
+  counter-increment: pb-step;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  background: var(--pb-selected);
+  font-weight: 600;
+}
+
+/* Many printers scroll in their own list, so the buttons below stay in sight. */
+.pb-choices {
+  max-block-size: 15rem;
+  overflow-y: auto;
+}
+
+.pb-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-block-size: 3rem;
+  padding: 0.5rem var(--wasla-space-5);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.pb-choice:has(:checked) {
+  font-weight: 600;
+}
+
+.pb-choice bdi {
+  min-inline-size: 0;
+}
+
+.pb-choice input {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  accent-color: var(--wasla-action);
+  cursor: inherit;
+}
+
+.pb-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  margin-block-start: 1.25rem;
+}
+
+.pb-setup-actions--center {
+  justify-content: center;
+}
+
+.pb-setup-actions > .pb-button--quiet {
+  margin-inline-end: auto;
+}
+
+.pb-setup-hint {
+  color: var(--wasla-text-secondary);
+}
+
+.pb-setup .pb-button {
+  border-radius: 0.5rem;
+}
+
 /* Settings: groups of rows. A row is a title with one line of help and its control at the end; it wraps when narrow. */
 
 .pb-settings {
@@ -1676,6 +1854,11 @@ dd {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+
+  /* A ring that does not turn says nothing. */
+  .pb-app::after {
+    content: none;
   }
 }
 

@@ -334,6 +334,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<DateTime?>("CustomerDataRemovedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("CustomerDoorCode")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
@@ -571,6 +574,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_Orders_WaslaOrderNumber")
                         .HasFilter("[WaslaOrderNumber] IS NOT NULL");
+
+                    b.HasIndex(new[] { "OrderedAt" }, "IX_Orders_OrderedAt_CustomerDataKept")
+                        .HasFilter("[CustomerDataRemovedAt] IS NULL");
 
                     b.ToTable("Orders", null, t =>
                         {

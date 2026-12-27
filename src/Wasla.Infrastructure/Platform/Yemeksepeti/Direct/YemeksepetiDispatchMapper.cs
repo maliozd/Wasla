@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Dtos;
@@ -110,6 +111,7 @@ internal static class YemeksepetiDispatchMapper
             var pickup = root.TryGetProperty("pickup", out var pickupElement) && pickupElement.ValueKind == JsonValueKind.Object ? pickupElement : default;
             var delivery = Child(root, "delivery");
             var fulfillmentMode = YemeksepetiOrderType.FulfillmentMode(root);
+            var payment = PaymentText(root);
 
             return new ExternalOrderDto(
                 ProviderPlatform.Yemeksepeti,
@@ -123,7 +125,7 @@ internal static class YemeksepetiDispatchMapper
                 deliveryFee,
                 0m,
                 total,
-                PaymentMethod(root),
+                payment.Method,
                 PaymentStatus(root),
                 ReceivedStatus,
                 json,
@@ -134,6 +136,7 @@ internal static class YemeksepetiDispatchMapper
                 CustomerAddressDirections = Bound(Directions(root), 500),
                 AddressParts = AddressParts(Child(delivery, "address"), fulfillmentMode),
                 FulfillmentMode = fulfillmentMode,
+                MealCard = payment.MealCard,
                 // WAS-320: the pickup object (pluginOrder.yaml "Pickup"): an optional code, empty by default, and the time
                 // the order should be ready for the customer (null: as soon as possible).
                 PickupCode = pickup.ValueKind == JsonValueKind.Object && Bound(Text(pickup, "pickupCode"), 64) is { Length: > 0 } pickupCode ? pickupCode : null,
@@ -383,27 +386,24 @@ internal static class YemeksepetiDispatchMapper
         };
     }
 
-    /// <summary>
-    /// The payment type is the platform's free text and "may change", so only clear words are read: paid online, cash,
-    /// or a card at the door. Anything else is Unknown.
-    /// </summary>
-    private static ProviderPaymentMethod PaymentMethod(JsonElement root)
-    {
-        if (string.Equals(Payment(root, "status"), "paid", StringComparison.OrdinalIgnoreCase))
-            return ProviderPaymentMethod.OnlinePayment;
+    private static YemeksepetiPaymentText PaymentText(JsonElement root) =>
+        YemeksepetiPaymentText.Read(Payment(root, "type"), paid: PaymentStatus(root) == ProviderPaymentStatus.Paid);
 
-        var type = Payment(root, "type")?.ToLowerInvariant() ?? string.Empty;
-        if (type.Contains("cash", StringComparison.Ordinal) || type.Contains("nakit", StringComparison.Ordinal))
-            return ProviderPaymentMethod.Cash;
-        if (type.Contains("card", StringComparison.Ordinal) || type.Contains("kart", StringComparison.Ordinal))
-            return ProviderPaymentMethod.CreditCard;
-        if (type.Contains("online", StringComparison.Ordinal))
-            return ProviderPaymentMethod.OnlinePayment;
-        return ProviderPaymentMethod.Unknown;
+    /// <summary>
+    /// <c>payment.type</c> when Wasla does not know all of its words (WAS-378), for the log: it is the only way to learn
+    /// what the platform really sends. The text alone, on one line, at most 40 characters and with every digit as #: free
+    /// text could hold the number of a card.
+    /// </summary>
+    public static string? UnrecognisedPaymentType(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        if (PaymentText(document.RootElement).IsRecognised || Payment(document.RootElement, "type")?.Trim() is not { Length: > 0 } type)
+            return null;
+
+        return string.Concat(type.EnumerateRunes().Take(40).Select(rune => Rune.IsDigit(rune) ? "#" : Rune.IsControl(rune) ? " " : rune.ToString()));
     }
 
-    private static string? Payment(JsonElement root, string name) =>
-        root.TryGetProperty("payment", out var payment) && payment.ValueKind == JsonValueKind.Object ? Text(payment, name) : null;
+    private static string? Payment(JsonElement root, string name) => Readable(Child(root, "payment"), name);
 
     private static string? Text(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;

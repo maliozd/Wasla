@@ -233,6 +233,14 @@ public class Order : BaseEntity
     /// </summary>
     public string? CustomerNote { get; set; }
 
+    /// <summary>
+    /// When Wasla removed the order's personal data for good (WAS-369): the fields above, the pickup code, the item notes,
+    /// <see cref="RawPayloadJson"/> and the same data in the order's stored receipts. Null while the order still has what
+    /// the platform sent. Once set it stays: no later observation of the platform brings the data back, and the screens say
+    /// that it was removed instead of showing an order without a customer.
+    /// </summary>
+    public DateTime? CustomerDataRemovedAt { get; set; }
+
     // --- Money ---
 
     public decimal TotalAmount { get; set; }
@@ -270,7 +278,7 @@ public class Order : BaseEntity
     /// </summary>
     public MealCardBrand? MealCardBrand { get; set; }
 
-    /// <summary>What the customer shows at the door, beside <see cref="MealCardBrand"/>; null for an online payment.</summary>
+    /// <summary>What the customer shows at the door, beside <see cref="MealCardBrand"/>; null for an online payment and when the platform did not say.</summary>
     public MealCardForm? MealCardForm { get; set; }
 
     // --- Timestamps (all UTC) ---

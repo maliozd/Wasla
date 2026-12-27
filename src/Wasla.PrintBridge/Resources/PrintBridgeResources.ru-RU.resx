@@ -115,12 +115,6 @@
   <data name="Settings.ServerUrl" xml:space="preserve">
     <value>Wasla Веб-панель URL</value>
   </data>
-  <data name="Settings.ServerUrlHelp" xml:space="preserve">
-    <value>Скопируйте это со страницы настройки Wasla Web Print Bridge.</value>
-  </data>
-  <data name="Settings.AgentTokenHelp" xml:space="preserve">
-    <value>Вставьте токен устройства, сгенерированный на веб-панели Wasla.</value>
-  </data>
   <data name="Settings.AgentTokenPasteGuard" xml:space="preserve">
     <value>Это поле предназначено для токена устройства. Не вставляйте сюда код настройки или ссылку wasla-printbridge. Для подключения используйте страницу настройки Print Bridge в веб-панели Wasla.</value>
   </data>
@@ -244,12 +238,10 @@
   <data name="Auto.Failed" xml:space="preserve"><value>Не удалось завершить автоматическую настройку.</value></data>
   <data name="Auto.PrintingInProgress" xml:space="preserve"><value>Задание печати чека ещё выполняется. Подключение не изменено; чек завершается через сохранённое подключение. Откройте ссылку настройки ещё раз, когда печать закончится.</value></data>
   <data name="Auto.Transfer.Title" xml:space="preserve"><value>Подключиться к другому ресторану?</value></data>
-  <data name="Auto.Transfer.Message" xml:space="preserve"><value>Это приложение сейчас подключено к ресторану {0}. Если продолжить, этот компьютер перестанет печатать заказы {0} и подключится к ресторану {1}.</value></data>
+  <data name="Auto.Transfer.Message" xml:space="preserve"><value>Если продолжить, этот компьютер перестанет печатать заказы ресторана {0} и будет печатать чеки ресторана {1}.</value></data>
   <data name="Auto.Transfer.Confirm" xml:space="preserve"><value>Подключиться к новому ресторану</value></data>
-  <data name="Auto.Transfer.CurrentRestaurant" xml:space="preserve"><value>Текущий ресторан</value></data>
-  <data name="Auto.Transfer.CurrentServer" xml:space="preserve"><value>Текущий сервер</value></data>
-  <data name="Auto.Transfer.NewRestaurant" xml:space="preserve"><value>Новый ресторан</value></data>
-  <data name="Auto.Transfer.NewServer" xml:space="preserve"><value>Новый сервер</value></data>
+  <data name="Auto.Transfer.CurrentRestaurant" xml:space="preserve"><value>Сейчас</value></data>
+  <data name="Auto.Transfer.NewRestaurant" xml:space="preserve"><value>Новый</value></data>
   <data name="Auto.Transfer.UnknownRestaurant" xml:space="preserve"><value>Ресторан без названия</value></data>
   <data name="Auto.Cancelled" xml:space="preserve"><value>Подключение не изменено. Print Bridge по-прежнему подключён к текущему ресторану.</value></data>
   <data name="Auto.CurrentConnectionUnverified" xml:space="preserve"><value>Print Bridge не смог подтвердить текущее подключение на сервере Wasla, поэтому ссылка настройки не применена. Ничего не изменено. Проверьте подключение к интернету и откройте ссылку настройки ещё раз. Чтобы вместо этого подключиться к другому серверу, сначала сбросьте подключение в настройках.</value></data>
@@ -376,7 +368,7 @@
     <value>Папка журналов открыта.</value>
   </data>
   <data name="Shell.Action.Connect" xml:space="preserve">
-    <value>Подключить к Wasla</value>
+    <value>Подключить вручную</value>
   </data>
   <data name="Shell.Action.ChangeConnection" xml:space="preserve">
     <value>Изменить подключение</value>
@@ -418,7 +410,7 @@
     <value>Включить тестовый режим</value>
   </data>
   <data name="Shell.Setup.Title.First" xml:space="preserve">
-    <value>Подключение к Wasla</value>
+    <value>Подключить вручную</value>
   </data>
   <data name="Shell.Setup.Title.Reconnect" xml:space="preserve">
     <value>Повторное подключение к Wasla</value>
@@ -427,19 +419,46 @@
     <value>Изменение подключения к Wasla</value>
   </data>
   <data name="Shell.Setup.Intro.First" xml:space="preserve">
-    <value>Откройте страницу настройки Print Bridge в веб-панели Wasla. Вставьте ниже адрес панели и токен устройства, созданный для этого компьютера.</value>
+    <value>Скопируйте оба значения со страницы «Настройка моста печати» в панели.</value>
   </data>
   <data name="Shell.Setup.Intro.Reconnect" xml:space="preserve">
     <value>Токен этого устройства больше не действует. Переподключите устройство в Wasla Web и вставьте новый токен устройства.</value>
   </data>
   <data name="Shell.Setup.Intro.Change" xml:space="preserve">
-    <value>Измените адрес панели или токен устройства. Подключение проверяется до того, как что-либо будет сохранено.</value>
+    <value>Измените адрес панели или токен устройства.</value>
   </data>
   <data name="Shell.Setup.TokenKeepHint" xml:space="preserve">
     <value>На этом компьютере сохранён токен, и показать его нельзя. Оставьте поле пустым, чтобы сохранить его, или вставьте новый токен.</value>
   </data>
   <data name="Shell.Setup.Connect" xml:space="preserve">
     <value>Подключить и сохранить</value>
+  </data>
+  <data name="Shell.Setup.Page.Title" xml:space="preserve">
+    <value>Подключите этот компьютер к Wasla</value>
+  </data>
+  <data name="Shell.Setup.Page.Help" xml:space="preserve">
+    <value>Чеки будут печататься на принтере, подключённом к этому компьютеру.</value>
+  </data>
+  <data name="Shell.Setup.Page.Step1" xml:space="preserve">
+    <value>На этом компьютере откройте панель Wasla и перейдите на страницу «Настройка моста печати».</value>
+  </data>
+  <data name="Shell.Setup.Page.Step2" xml:space="preserve">
+    <value>Нажмите «Открыть Print Bridge и подключить». Этот экран перейдёт дальше сам.</value>
+  </data>
+  <data name="Shell.Setup.Page.ManualHint" xml:space="preserve">
+    <value>Кнопка не открыла приложение?</value>
+  </data>
+  <data name="Shell.Setup.Printer.Title" xml:space="preserve">
+    <value>Выберите принтер для чеков</value>
+  </data>
+  <data name="Shell.Setup.Printer.Help" xml:space="preserve">
+    <value>Подключено. Это последний шаг.</value>
+  </data>
+  <data name="Shell.Setup.Finish" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Shell.Setup.CheckNote" xml:space="preserve">
+    <value>Сначала проверка.</value>
   </data>
   <data name="Shell.Setup.Checking" xml:space="preserve">
     <value>Проверка подключения…</value>
@@ -472,22 +491,31 @@
     <value>Это значение слишком длинное для токена устройства. Скопируйте токен из Wasla Web ещё раз.</value>
   </data>
   <data name="RuntimeNotice.Title" xml:space="preserve">
-    <value>Требуется WebView2 Runtime</value>
+    <value>Окно Print Bridge не открывается</value>
   </data>
   <data name="RuntimeNotice.Message" xml:space="preserve">
-    <value>Для окна Print Bridge нужен Microsoft Edge WebView2 Runtime, но на этом компьютере он не установлен или не может быть использован. Печать чеков продолжается в фоновом режиме. Запустите программу установки Wasla Print Bridge (скачайте её на странице Print Bridge в Wasla): она установит этот компонент. Затем снова откройте Print Bridge.</value>
+    <value>Для окна нужен Microsoft Edge WebView2 Runtime, но на этом компьютере его нет или его нельзя использовать. Печать чеков продолжается в фоновом режиме.
+
+Скачайте программу установки на странице Print Bridge в панели Wasla и запустите её: она установит недостающую часть. Затем снова откройте Print Bridge.</value>
   </data>
   <data name="RuntimeNotice.Close" xml:space="preserve">
     <value>Закрыть</value>
   </data>
   <data name="RuntimeNotice.MessageRepair" xml:space="preserve">
-    <value>Для окна Print Bridge нужен Microsoft Edge WebView2 Runtime, но на этом компьютере он не установлен или не может быть использован. Печать чеков продолжается в фоновом режиме. Нажмите «Восстановить», чтобы снова запустить программу установки Wasla Print Bridge: она установит этот компонент. Нужны права администратора и подключение к интернету. Затем снова откройте Print Bridge.</value>
+    <value>Для окна нужен Microsoft Edge WebView2 Runtime, но на этом компьютере его нет или его нельзя использовать. Печать чеков продолжается в фоновом режиме.
+
+Нажмите «Восстановить», чтобы установить недостающую часть. Нужны права администратора и подключение к интернету. Затем снова откройте Print Bridge.</value>
   </data>
   <data name="RuntimeNotice.Repair" xml:space="preserve">
     <value>Восстановить</value>
   </data>
+  <data name="RuntimeNotice.RepairFailedTitle" xml:space="preserve">
+    <value>Не удалось начать восстановление</value>
+  </data>
   <data name="RuntimeNotice.RepairFailed" xml:space="preserve">
-    <value>Не удалось запустить программу установки. В параметрах Windows откройте «Приложения» &gt; «Установленные приложения», выберите «Изменить» для Wasla Print Bridge, затем «Восстановить», или снова запустите программу установки Wasla Print Bridge. Печать чеков продолжается в фоновом режиме.</value>
+    <value>В параметрах Windows откройте «Приложения», затем «Установленные приложения». Для Wasla Print Bridge выберите «Изменить», затем «Восстановить».
+
+Печать чеков продолжается в фоновом режиме.</value>
   </data>
   <data name="RuntimeIssue.ServiceUnavailable.Title" xml:space="preserve">
     <value>Служба Print Bridge не запущена</value>

@@ -429,6 +429,26 @@ test("both copy buttons copy the exact value, show it on the button and announce
   assert.equal(p.panelState(), "not-ready");
 });
 
+test("a double press on a copy button shows \"Copied\" and then the button's own look again", async () => {
+  const p = page();
+  await p.issueToken();
+  for (const button of [p.els.pbSetupCopyServerUrlBtn, p.els.pbManualCopyTokenBtn]) {
+    button.innerHTML = "<i></i>";
+    button.className = "btn btn-outline-secondary";
+
+    button.click();
+    button.click();
+    await p.settle();
+    assert.match(button.innerHTML, /Copied/);
+    assert.equal(button.className, "btn btn-success");
+
+    await p.runPageTimers(1800);
+    assert.equal(button.innerHTML, "<i></i>");
+    assert.equal(button.className, "btn btn-outline-secondary");
+  }
+  assert.deepEqual(p.clipboard, [WEB_PANEL_URL, WEB_PANEL_URL, TOKEN, TOKEN]);
+});
+
 test("the automatic flow still opens the app through a setup session and connects the panel only after a verified completion", async () => {
   const verified = page({
     statuses: [{ success: true, status: "Pending" }, { success: true, status: "Completed", connectionVerified: true }],

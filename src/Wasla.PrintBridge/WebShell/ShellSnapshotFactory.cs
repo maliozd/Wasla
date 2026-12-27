@@ -42,6 +42,14 @@ public sealed class ShellSnapshotFactory
         "Shell.History.Printed",
         "Shell.History.NotPrinted",
         "Shell.Action.Connect",
+        "Shell.Setup.Page.Title",
+        "Shell.Setup.Page.Help",
+        "Shell.Setup.Page.Step1",
+        "Shell.Setup.Page.Step2",
+        "Shell.Setup.Page.ManualHint",
+        "Shell.Setup.Printer.Title",
+        "Shell.Setup.Printer.Help",
+        "Shell.Setup.Finish",
         "Shell.Action.ChangeConnection",
         "Shell.Action.Reconnect",
         "Shell.Action.Working",
@@ -269,7 +277,7 @@ public sealed class ShellSnapshotFactory
             TestPrint: status.PrinterHealthStatus == PrinterHealthStatus.Ready,
             CheckConnection: configured && !requiresReconnect,
             Reconnect: requiresReconnect,
-            ConfigurePrinter: status.PrinterHealthStatus is PrinterHealthStatus.NotConfigured or PrinterHealthStatus.NotFound,
+            ConfigurePrinter: ShellPrinting.IsPrinterNotChosen(status) || status.PrinterHealthStatus == PrinterHealthStatus.NotFound,
             ResetConnection: hasToken);
     }
 
