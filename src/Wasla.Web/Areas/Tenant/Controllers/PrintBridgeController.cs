@@ -289,15 +289,21 @@ public sealed class PrintBridgeController : BaseController
     /// the existing device service and returns its raw token once, in this response body only. Only the token's
     /// hash is stored, so it can never be shown again; replacing it later uses the device's regenerate action.
     /// Creating a token does not connect Print Bridge: readiness still comes from the device's own heartbeat.
+    /// However often one setup attempt is sent, it has one device; a repeat gets a new token for it.
     /// </summary>
+    /// <param name="setupAttemptId">Random, made by the page and sent again with every repeat of the same attempt.</param>
     [ValidateAntiForgeryToken]
     [HttpPost("setup/manual-device")]
     [Authorize(Policy = TenantPolicies.CanManageDeviceSecurity)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None, Duration = 0)]
-    public async Task<IActionResult> CreateManualDevice(CancellationToken ct)
+    public async Task<IActionResult> CreateManualDevice([FromForm] Guid? setupAttemptId, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
+
+        // Without it a repeat could not be told from a new setup and would add a second device.
+        if (setupAttemptId is not { } attemptId || attemptId == Guid.Empty)
+            return BadRequest(new { success = false, message = _localizer["PrintBridge.Auto.ManualTokenFailed"].Value });
 
         // The token is useless without the Web Panel URL the app needs next to it.
         if (string.IsNullOrWhiteSpace(ResolveTenantWebBaseUrl()))
@@ -306,7 +312,7 @@ public sealed class PrintBridgeController : BaseController
         try
         {
             // An empty name gets the same default as a device created by the automatic setup.
-            var created = await _devices.CreateDeviceAsync(tenant.Id, string.Empty, ct).ConfigureAwait(false);
+            var created = await _devices.CreateDeviceAsync(tenant.Id, string.Empty, attemptId, ct).ConfigureAwait(false);
 
             return Ok(new
             {
@@ -317,6 +323,11 @@ public sealed class PrintBridgeController : BaseController
                 detailsUrl = Url.Action(nameof(DeviceDetails), "PrintBridge", new { area = AreaNames.Tenant, id = created.DeviceId })
                     ?? $"/print-bridge/devices/{created.DeviceId}"
             });
+        }
+        catch (PrintBridgeSetupAttemptClosedException)
+        {
+            // The page starts a new attempt by itself.
+            return Conflict(new { success = false, attemptClosed = true, message = _localizer["PrintBridge.Auto.ManualTokenFailed"].Value });
         }
         catch (InvalidOperationException)
         {

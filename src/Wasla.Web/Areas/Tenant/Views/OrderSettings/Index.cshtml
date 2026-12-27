@@ -54,7 +54,8 @@
                     <span class="wasla-settings-row__feedback" role="status" hidden data-settings-feedback
                           data-label-saving="@L["Orders.ActionPreference.Saving"]"
                           data-label-saved="@L["Common.Saved"]"
-                          data-label-failed="@L["Orders.ActionPreference.SaveFailed"]"></span>
+                          data-label-failed="@L["Orders.ActionPreference.SaveFailed"]"
+                          data-label-unknown="@L["Settings.SaveUnknown"]"></span>
                     <div class="form-check form-switch wasla-settings-switch">
                         <input class="form-check-input" type="checkbox" role="switch" id="autoApproveToggle"
                                checked="@Model.AutoApproveEnabled"
@@ -75,7 +76,8 @@
                         <span class="wasla-settings-row__feedback" role="status" hidden data-settings-feedback
                               data-label-saving="@L["Orders.ActionPreference.Saving"]"
                               data-label-saved="@L["Common.Saved"]"
-                              data-label-failed="@L["Orders.ActionPreference.SaveFailed"]"></span>
+                              data-label-failed="@L["Orders.ActionPreference.SaveFailed"]"
+                              data-label-unknown="@L["Settings.SaveUnknown"]"></span>
                     </div>
                     <p class="wasla-settings-row__description" id="orderNumberingDescription">@L["Settings.OrderNumbering.Description"]</p>
                 </div>
@@ -223,6 +225,8 @@
                 ["ordersPassive"] = L["Settings.Passive"].Value,
                 ["orderSettingsSaved"] = L["Settings.SavedSuccessfully"].Value,
                 ["orderSettingsUpdateFailed"] = L["Settings.SaveFailed"].Value,
+                ["settingsSaveUnknown"] = L["Settings.SaveUnknown"].Value,
+                ["settingsLoadFailed"] = L["Settings.LoadFailed"].Value,
                 ["settingsSaving"] = L["Settings.Saving"].Value,
                 ["receiptPrintCopyCountOutOfRange"] = L["Orders.ReceiptPrintCopyCountOutOfRange"].Value,
                 ["autoReceiptCurrent"] = L["Settings.AutomaticReceipt.Current"].Value,

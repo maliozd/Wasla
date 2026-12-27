@@ -114,6 +114,57 @@ public sealed class OrdersDateFilterBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
+    /// <summary>
+    /// WAS-324: a real click on "Last 7 days" loads the list with both dates in the address and in the inputs, and the
+    /// shortcuts stay in view.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "ltr", 1440)]
+    [InlineData("tr-TR", "ltr", 390)]
+    [InlineData("ar-SA", "rtl", 390)]
+    [InlineData("ru-RU", "ltr", 1280)]
+    public async Task DateShortcut_LoadsItsRange_AndStaysInView(string culture, string direction, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await _host.BrowserAsync(culture, width, 860, mobile: width < 992, ct);
+        if (browser is null)
+            Assert.Skip($"No Chromium browser found; set {HeadlessChromium.BrowserVariable} to run the real-browser Orders checks.");
+        await LoadAsync(browser, "/orders", ct);
+
+        var link = await browser.EvaluateAsync<JsonElement>("""
+            new Promise(resolve => {
+              const last = [...document.querySelectorAll('.wasla-orders-filters__shortcuts a')].at(-1);
+              last.scrollIntoView({ block: 'center', behavior: 'instant' });
+              requestAnimationFrame(() => requestAnimationFrame(() => {
+                const r = last.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+                const hit = document.elementFromPoint(x, y);
+                const query = new URL(last.href).searchParams;
+                resolve({ x, y, onLink: !!hit && hit.closest('a') === last, start: query.get('startDate'), end: query.get('endDate') });
+              }));
+            })
+            """, ct);
+        Assert.True(link.GetProperty("onLink").GetBoolean(), $"{culture} {width}px: the shortcut is covered at its centre");
+        var (start, end) = (link.GetProperty("start").GetString(), link.GetProperty("end").GetString());
+        await browser.ClickAtAsync(link.GetProperty("x").GetDouble(), link.GetProperty("y").GetDouble(), ct);
+        Assert.True(await WaitAfterNavigationAsync(browser,
+                $"location.search.includes('startDate={start}&endDate={end}') && document.readyState === 'complete' && !!document.getElementById('ordersStartDate')", ct),
+            $"{culture}: the shortcut did not load its range. {_host.ServerErrors}");
+
+        var applied = await FilterStateAsync(browser, ct);
+        Assert.Equal(start, applied.GetProperty("start").GetString());
+        Assert.Equal(end, applied.GetProperty("end").GetString());
+        AssertLayout(applied, culture, direction, width);
+
+        Assert.True(await browser.EvaluateAsync<bool>("""
+            (() => {
+              const shortcuts = [...document.querySelectorAll('.wasla-orders-filters__shortcuts a')];
+              return shortcuts.length === 3 && shortcuts.at(-1).getAttribute('aria-current') === 'true'
+                && shortcuts.every(a => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= document.documentElement.clientWidth; });
+            })()
+            """, ct), $"{culture} {width}px: a date shortcut leaves the viewport or the chosen one is not marked");
+        Assert.Null(_host.ServerErrors);
+    }
+
     [Theory]
     [InlineData("ar-SA", 390)]
     [InlineData("ar-SA", 1280)]
@@ -153,6 +204,41 @@ public sealed class OrdersDateFilterBrowserTests : IAsyncLifetime
         Assert.Equal(culture == "ar-SA" ? "rtl" : "ltr", shown.GetProperty("dir").GetString());
         Assert.False(shown.GetProperty("overflow").GetBoolean(), $"{culture} {width}px: the Live Screen overflows horizontally");
         TestContext.Current.TestOutputHelper?.WriteLine($"{culture}: browser default calendar {shown.GetProperty("browserDefault").GetString()}, shown '{text}'");
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>WAS-325: every chosen filter chip's text keeps 4.5:1 on its painted ground in both themes.</summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, "light")]
+    [InlineData("tr-TR", 390, "dark")]
+    [InlineData("ar-SA", 390, "light")]
+    [InlineData("ru-RU", 1280, "dark")]
+    public async Task ChosenChips_KeepTheirTextContrast_InBothThemes(string culture, int width, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await _host.BrowserAsync(culture, width, 860, mobile: width < 992, ct);
+        if (browser is null)
+            Assert.Skip($"No Chromium browser found; set {HeadlessChromium.BrowserVariable} to run the real-browser Orders checks.");
+        await browser.SetSystemColorSchemeAsync(theme, ct);
+        await browser.NavigateAsync(new Uri(_host.BaseAddress, "/css/site.css"), ct);
+        await browser.EvaluateAsync<bool>($"(() => {{ localStorage.setItem('Wasla.tenant.theme', '{theme}'); return true; }})()", ct);
+        await LoadAsync(browser, "/orders?status=New", ct);
+
+        var chips = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const chosen = [...document.querySelectorAll('.wasla-orders-chip.is-selected')];
+              return {
+                theme: document.documentElement.getAttribute('data-bs-theme') || 'light',
+                chosen: chosen.length,
+                contrast: Math.min(...chosen.map(c => ratio(parse(getComputedStyle(c).color), behind(c))))
+              };
+            })()
+            """, ct);
+        Assert.Equal(theme, chips.GetProperty("theme").GetString());
+        Assert.True(chips.GetProperty("chosen").GetInt32() >= 1, $"{culture}: no chosen chip");
+        Assert.True(chips.GetProperty("contrast").GetDouble() >= 4.5, $"{culture} {theme}: a chosen chip's text is below 4.5:1: {chips}");
+        TestContext.Current.TestOutputHelper?.WriteLine($"{culture} {width}px {theme}: chosen chip contrast {chips.GetProperty("contrast").GetDouble():0.00}:1");
         Assert.Null(_host.ServerErrors);
     }
 

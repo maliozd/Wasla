@@ -457,15 +457,16 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
-   The last action, the same on Board, List and Focus (owner, 2026-12-26): Mark ready and "Picked up by customer" are
-   black in light mode and the night orange in dark mode. The order dialog has the same pair (--od-primary-action).
+   The next action from Preparing on, the same on Board, List and Focus (owner, 2026-12-26): Mark ready, "Picked up by
+   customer", "Courier left" and "Mark delivered" are black in light mode and the night orange in dark mode. The order
+   dialog has the same pair (--od-primary-action).
    --------------------------------------------------------------------------------------------------------------- */
-.wasla-live-screen-page :is(.wasla-live-board, .wasla-live-groups, .wasla-live-focus) .wasla-orders-actions .btn-primary:is([data-order-action="mark-ready"], [data-order-action="mark-delivered"]) {
+.wasla-live-screen-page :is(.wasla-live-board, .wasla-live-groups, .wasla-live-focus) .wasla-orders-actions .btn-primary[data-order-action] {
   border-color: var(--lv-ready);
   background: var(--lv-ready);
   color: var(--lv-ready-ink);
 }
-.wasla-live-screen-page :is(.wasla-live-board, .wasla-live-groups, .wasla-live-focus) .wasla-orders-actions .btn-primary:is([data-order-action="mark-ready"], [data-order-action="mark-delivered"]):hover {
+.wasla-live-screen-page :is(.wasla-live-board, .wasla-live-groups, .wasla-live-focus) .wasla-orders-actions .btn-primary[data-order-action]:hover {
   border-color: var(--lv-ready-hover);
   background: var(--lv-ready-hover);
   color: var(--lv-ready-ink);
@@ -824,8 +825,8 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
 .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__details:disabled { min-height: 2.75rem; }
 .wasla-live-screen-page .wasla-live-board .wasla-orders-actions [data-order-action="approve"] { flex: 1 1 auto; min-width: 0; }
 .wasla-live-screen-page .wasla-live-board .wasla-orders-actions [data-order-action="reject"] { flex: 0 0 auto; }
-/* Mark ready is compact and sits at the end of the line, with the same 44 px target. */
-.wasla-live-screen-page .wasla-live-board .wasla-orders-actions [data-order-action="mark-ready"] {
+/* Mark ready and "Courier left" are compact and sit at the end of the line, with the same 44 px target. */
+.wasla-live-screen-page .wasla-live-board .wasla-orders-actions :is([data-order-action="mark-ready"], [data-order-action="hand-to-courier"]) {
   flex: 0 0 auto;
   min-width: 7rem;
 }
@@ -1872,7 +1873,7 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
   border-color: var(--lv-approve-hover);
   background: var(--lv-approve-hover);
 }
-.wasla-live-screen-page .wasla-live-focus .wasla-focus-order__actions .btn-primary[data-order-action="mark-delivered"] { min-width: 220px; }
+.wasla-live-screen-page .wasla-live-focus .wasla-focus-order__actions .btn-primary[data-order-action="mark-delivered"]:not([data-order-variant]) { min-width: 220px; }
 .wasla-focus-order__actions .wasla-orders-actions-note { max-width: 26rem; }
 
 /* The order's steps: one dot each, the line up to the current one in the done colour. */
@@ -2617,7 +2618,7 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   --od-faint: var(--color-text-muted, #6c6c6c);
   --od-accent-ink: #c2410c;
   --od-accent-soft: var(--color-accent-soft, rgba(255, 107, 53, .12));
-  /* Mark ready and "Picked up by customer", the dialog's only primary actions: as on the Live Screen (--lv-ready). */
+  /* The dialog's primary actions, Mark ready and the steps after it: as on the Live Screen (--lv-ready). */
   --od-primary-action: #2a2a28;
   --od-primary-action-hover: #3d3d3a;
   --od-danger: #b02a37;
@@ -2675,7 +2676,9 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
 .wasla-order-detail-modal .wasla-live-detail__fact--payment dt::before,
 .wasla-order-detail-modal [data-order-action="approve"]::before,
 .wasla-order-detail-modal [data-order-action="reject"]::before,
-.wasla-order-detail-modal [data-order-action="mark-ready"]::before {
+.wasla-order-detail-modal [data-order-action="mark-ready"]::before,
+.wasla-order-detail-modal [data-order-action="hand-to-courier"]::before,
+.wasla-order-detail-modal [data-order-action="mark-delivered"][data-order-variant]::before {
   content: "";
   flex: none;
   display: inline-block;
@@ -3278,7 +3281,7 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
 
 .wasla-order-detail-modal [data-order-action="reject"] { order: 1; --od-icon: var(--od-icon-x); }
 .wasla-order-detail-modal [data-order-action="approve"] { order: 2; --od-icon: var(--od-icon-check); }
-.wasla-order-detail-modal [data-order-action="mark-ready"] { --od-icon: var(--od-icon-check); }
+.wasla-order-detail-modal :is([data-order-action="mark-ready"], [data-order-action="hand-to-courier"], [data-order-action="mark-delivered"][data-order-variant]) { --od-icon: var(--od-icon-check); }
 
 .wasla-order-detail-modal .wasla-live-detail__actions .btn {
   display: inline-flex;

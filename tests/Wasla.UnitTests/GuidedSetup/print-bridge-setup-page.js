@@ -23,6 +23,9 @@ const MESSAGES = {
   copied: "Copied",
   copyFailed: "Copy failed",
   manualTokenFailed: "The token action could not be completed.",
+  manualTokenNoAnswer: "No answer was received. No second device will be created.",
+  expired: "This setup link has expired.",
+  failed: "Setup failed.",
   tokenRegenerateTitle: "Regenerate this device's token?",
   tokenRegenerateMessage: "The old token stops working immediately.",
   tokenRegenerateAction: "Regenerate token",
@@ -128,14 +131,16 @@ function guidedPanel() {
  */
 function page({
   readiness = [], statuses = [], issue = null, confirm = () => true, devices = [], canManageDevices = true,
-  guidedFirstInstall = false, packageAvailable = true, navigator = WINDOWS, session = null, hash = ""
+  guidedFirstInstall = false, packageAvailable = true, navigator = WINDOWS, session = null, hash = "",
+  // The browser tab's own storage: pass one page's to another page to stand for a reload.
+  tabStorage = new Map()
 } = {}) {
   const focused = [];
   const ids = [
     "printBridgeSetupMessageHost", "pbSetupServerUrl", "pbSetupCopyServerUrlBtn", "pbManualTokenActionBtn", "pbManualTokenActionText",
     "pbManualTokenResult", "pbManualTokenTitle", "pbManualTokenWarning", "pbManualTokenValue", "pbManualTokenToggleBtn",
     "pbManualTokenToggleText", "pbManualTokenToggleIcon", "pbManualCopyTokenBtn",
-    "pbManualConnectionStatus", "pbManualCopyStatus", "pbAutoOpenBtn", "pbAutoOpenBtnText", "pbAutoRetryBtn",
+    "pbManualTokenError", "pbManualConnectionStatus", "pbManualCopyStatus", "pbAutoOpenBtn", "pbAutoOpenBtnText", "pbAutoRetryBtn",
     "pbAutoStatus", "pbAutoStatusText", "pbAutoSpinner", "pbAutoFallback", "pbManualSetupCollapse", "pbAutoUseManualLink"
   ];
   const firstInstallIds = [
@@ -215,8 +220,8 @@ function page({
   const fetch = (url, init = {}) => {
     requests.push({ url, method: init.method || "GET", headers: init.headers || {}, body: init.body ? String(init.body) : "" });
     if (url === NEW_DEVICE_URL || url === REGENERATE_URL) {
-      const result = issue ? issue(url) : { ok: true, body: { success: true, deviceId: "dev-1", deviceName: "Print Bridge", token: TOKEN, detailsUrl: "/print-bridge/devices/dev-1" } };
-      return reply(result.ok, result.body);
+      const result = issue ? issue(url, String(init.body || "")) : { ok: true, body: { success: true, deviceId: "dev-1", deviceName: "Print Bridge", token: TOKEN, detailsUrl: "/print-bridge/devices/dev-1" } };
+      return result instanceof Error ? Promise.reject(result) : reply(result.ok, result.body, result.status);
     }
     if (url === READINESS_URL) {
       const next = readiness.length ? readiness.shift() : { current: true, ready: false };
@@ -226,6 +231,7 @@ function page({
       const result = session ? session() : { ok: true, body: { success: true, protocolUrl: PROTOCOL_URL, statusUrl: STATUS_URL } };
       return reply(result.ok, result.body);
     }
+    if (typeof statuses === "function") return reply(true, statuses(url));
     if (url === STATUS_URL) return reply(true, statuses.length ? statuses.shift() : { success: true, status: "Pending" });
     throw new Error("unexpected request " + url);
   };
@@ -239,6 +245,12 @@ function page({
   const asked = (options) => options.identity && options.identity.primary ? options.title + " | " + options.identity.primary : options.title;
   const win = {
     location: { hash, href: "" },
+    crypto: globalThis.crypto,
+    sessionStorage: {
+      getItem: (key) => (tabStorage.has(key) ? tabStorage.get(key) : null),
+      setItem: (key, value) => { tabStorage.set(key, String(value)); },
+      removeItem: (key) => { tabStorage.delete(key); }
+    },
     // Stands in for the shared dialog: records what was asked and answers with the test's choice. The real dialog is
     // covered by OrderActionConfirmBrowserTests.
     WaslaConfirm: {
@@ -263,6 +275,7 @@ function page({
     clearInterval: (id) => intervals.delete(id),
     setTimeout: (fn, ms) => { pageTimers.push({ fn, ms }); return pageTimers.length; },
     clearTimeout: () => {},
+    Uint8Array,
     navigator: { clipboard: { writeText: (text) => { clipboard.push(text); return Promise.resolve(); } } }
   });
   guided.watchPanels(doc, win);
@@ -291,6 +304,10 @@ function page({
     visible: () => panel.parts.filter((p) => !p.hidden).map((p) => p.label),
     status: () => els.pbManualConnectionStatus.textContent,
     message: () => els.printBridgeSetupMessageHost.innerHTML,
+    manualError: () => els.pbManualTokenError.textContent,
+    /** The setup attempt id of every token request, in order. */
+    attempts: () => requests.filter((r) => r.url === NEW_DEVICE_URL).map((r) => new URLSearchParams(r.body).get("setupAttemptId")),
+    tabStorage,
     settle
   };
 }

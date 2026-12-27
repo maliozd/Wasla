@@ -106,12 +106,12 @@ test("a page opened before Auto Approve was turned off elsewhere does not turn i
   assert.deepEqual(Object.keys(p.posts[0]), ["orderNumbering"]);
   assert.equal(p.toggle.checked, false);
 
-  // The next save of another setting starts from the answer, not from what the page showed when it was opened.
+  // The next save of another setting sends that setting alone.
   p.toggle.checked = true;
   p.toggle.change();
   await settle();
   await settle();
-  assert.deepEqual(p.posts[1], { autoApproveNewOrders: "true", autoPrintReceiptOnAutoApprove: "true", receiptPrintCopyCount: "2" });
+  assert.deepEqual(p.posts[1], { autoApproveNewOrders: "true" });
   assert.equal(p.urls[1], "/orders/order-settings");
 });
 

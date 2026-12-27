@@ -1,3 +1,7 @@
+// Receipt and printer settings: the receipt's content, language and texts, with their preview.
+// The settings can be changed and saved only once the saved ones are shown: a load that failed says so and offers to try
+// again, and this script's defaults are never shown as saved. A save sends only what was changed on the page. Its answer
+// brings the current values of the other settings, and what was typed meanwhile stays.
 (function (global) {
   "use strict";
 
@@ -64,6 +68,8 @@
   }
 
   let currentTemplate = defaultTemplate();
+  // The settings as the server last answered them; null until it has.
+  let savedTemplate = null;
 
   function msg(key, fallback) {
     return (opts.messages && opts.messages[key]) || fallback || key;
@@ -190,15 +196,20 @@
     if (footerWrap) footerWrap.classList.toggle("wasla-receipt-message-field--muted", !enabled);
   }
 
-  function applyTemplateToUi(template) {
-    const merged = Object.assign(defaultTemplate(), template || {});
-    if (template && typeof template.showRestaurantName === "boolean") {
-      merged.showRestaurantName = template.showRestaurantName;
-    }
-    if (template && template.receiptLanguage) {
-      merged.receiptLanguage = normalizeLanguage(template.receiptLanguage);
-    }
-    currentTemplate = merged;
+  // The server's answer in the form the controls hold it.
+  function fromAnswer(data) {
+    if (!data || typeof data !== "object") throw new Error("Not a receipt settings answer.");
+    const template = Object.assign(defaultTemplate(), data);
+    template.receiptLanguage = normalizeLanguage(template.receiptLanguage);
+    template.receiptHeaderText = template.receiptHeaderText || "";
+    template.receiptFooterText = template.receiptFooterText || "";
+    return template;
+  }
+
+  // keepTexts: the text fields typed in since the values were taken; they keep exactly what is in them.
+  function applyTemplateToUi(template, keepTexts) {
+    const keep = keepTexts || {};
+    currentTemplate = template;
     document.querySelectorAll(".wasla-receipt-template-toggle").forEach(function (el) {
       const key = el.getAttribute("data-setting");
       if (!key) return;
@@ -207,8 +218,8 @@
 
     const headerEl = document.getElementById("receiptHeaderText");
     const footerEl = document.getElementById("receiptFooterText");
-    if (headerEl) headerEl.value = currentTemplate.receiptHeaderText || "";
-    if (footerEl) footerEl.value = currentTemplate.receiptFooterText || "";
+    if (headerEl && !keep.receiptHeaderText) headerEl.value = currentTemplate.receiptHeaderText;
+    if (footerEl && !keep.receiptFooterText) footerEl.value = currentTemplate.receiptFooterText;
     syncReceiptLanguageUi(currentTemplate);
     syncMessageFieldsState(currentTemplate);
     updateAccordionEnabledCounts(currentTemplate);
@@ -225,12 +236,77 @@
     return null;
   }
 
-  async function loadTemplate() {
+  async function readSaved() {
     const url = opts.templateSettingsUrl || "/settings/receipt-printer/template-settings";
-    const resp = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+    const resp = await fetch(url, { cache: "no-store", headers: { "X-Requested-With": "XMLHttpRequest" } });
     if (!resp.ok) throw new Error("HTTP " + resp.status);
-    const data = await resp.json();
-    applyTemplateToUi(data);
+    return fromAnswer(await resp.json());
+  }
+
+  // "loading" and "failed" keep the controls closed: until the saved settings are here they would show something else.
+  function setLoadState(state) {
+    document.querySelectorAll("[data-receipt-template-part]").forEach(function (part) {
+      part.hidden = state === "failed";
+      part.inert = state !== "ready";
+      part.classList.toggle("opacity-50", state !== "ready");
+      if (state === "loading") part.setAttribute("aria-busy", "true");
+      else part.removeAttribute("aria-busy");
+    });
+    const saveBtn = document.getElementById("saveReceiptTemplateBtn");
+    if (saveBtn) saveBtn.disabled = state !== "ready";
+    const failed = document.getElementById("settingsLoadFailed");
+    if (failed && state === "failed") failed.hidden = false;
+  }
+
+  async function loadTemplate() {
+    setLoadState("loading");
+    try {
+      savedTemplate = await readSaved();
+    } catch (_) {
+      setLoadState("failed");
+      return;
+    }
+    applyTemplateToUi(savedTemplate);
+    setLoadState("ready");
+  }
+
+  function textValues() {
+    const headerEl = document.getElementById("receiptHeaderText");
+    const footerEl = document.getElementById("receiptFooterText");
+    return { receiptHeaderText: headerEl ? headerEl.value : "", receiptFooterText: footerEl ? footerEl.value : "" };
+  }
+
+  function changedKeys(from, to) {
+    return Object.keys(defaultTemplate()).filter(function (key) { return from[key] !== to[key]; });
+  }
+
+  // The footer as the server stores it: each line on its own, without empty ones.
+  function storedFooter(value) {
+    const max = opts.footerMaxLength || 160;
+    return String(value || "").split(/\r?\n/)
+      .map(function (line) { return normalizeSingleLine(line, max); })
+      .filter(Boolean).join("\n").slice(0, max);
+  }
+
+  function isSavedAs(answer, changes) {
+    return Object.keys(changes).every(function (key) {
+      return key === "receiptFooterText" ? storedFooter(changes[key]) === answer[key] : changes[key] === answer[key];
+    });
+  }
+
+  // Shows the server's answer, except for what the page keeps: "kept" (changes that were not saved) and everything the
+  // person changed since the values and texts were taken.
+  function showAnswer(answer, takenValues, takenTexts, kept) {
+    const now = readTemplateFromUi();
+    const texts = textValues();
+    const shown = Object.assign({}, answer, kept);
+    const keepTexts = {};
+    changedKeys(takenValues, now).forEach(function (key) { shown[key] = now[key]; });
+    Object.keys(texts).forEach(function (key) {
+      if (texts[key] !== takenTexts[key] || (kept && key in kept)) keepTexts[key] = true;
+    });
+    savedTemplate = answer;
+    applyTemplateToUi(shown, keepTexts);
   }
 
   function setSaveButtonBusy(busy) {
@@ -252,7 +328,10 @@
   }
 
   async function saveTemplate() {
+    // Without the saved settings the page does not know what was changed.
+    if (!savedTemplate) return;
     const next = readTemplateFromUi();
+    const texts = textValues();
     const validationError = validateTemplate(next);
     if (validationError) {
       showSaveToast(validationError, "error");
@@ -267,43 +346,49 @@
     };
     if (token) headers["RequestVerificationToken"] = token;
 
+    // Only what was changed here; an emptied text goes as "". With no change the answer still brings the current values.
+    const changes = {};
+    changedKeys(savedTemplate, next).forEach(function (key) { changes[key] = next[key]; });
+
     setSaveButtonBusy(true);
     try {
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: headers,
-        body: JSON.stringify({
-          showRestaurantName: next.showRestaurantName,
-          showPlatformName: next.showPlatformName,
-          showReceivedTime: next.showReceivedTime,
-          showCustomerName: next.showCustomerName,
-          showCustomerPhone: next.showCustomerPhone,
-          showDeliveryAddress: next.showDeliveryAddress,
-          showProductNotes: next.showProductNotes,
-          showProductOptions: next.showProductOptions,
-          showSubtotal: next.showSubtotal,
-          showDiscount: next.showDiscount,
-          showDeliveryFee: next.showDeliveryFee,
-          showPaymentMethod: next.showPaymentMethod,
-          showFooterMessage: next.showFooterMessage,
-          receiptLanguage: next.receiptLanguage,
-          receiptHeaderText: next.receiptHeaderText || null,
-          receiptFooterText: next.receiptFooterText || null
-        })
-      });
+      let resp = null;
+      let answer = null;
+      try {
+        resp = await fetch(url, { method: "POST", headers: headers, body: JSON.stringify(changes) });
+        if (resp.ok && !resp.redirected) answer = fromAnswer(await resp.json());
+      } catch (_) {
+        // No answer, or one that cannot be read: the settings may have been saved.
+      }
 
-      if (!resp.ok) {
-        let message = msg("saveFailed", "Save failed.");
+      if (answer) {
+        showAnswer(answer, next, texts);
+        showSaveToast(msg("saved", "Saved."), "success");
+        return;
+      }
+
+      // Sent on to the sign-in page, or turned down: nothing was saved, and the page keeps the changes.
+      if (resp && (resp.redirected || (resp.status >= 400 && resp.status < 500))) {
+        let message = null;
         try {
           const err = await resp.json();
           if (err && err.message) message = err.message;
-        } catch (_) { /* ignore */ }
-        throw new Error(message);
+        } catch (_) { /* no message of its own */ }
+        showSaveToast(message || msg("saveFailed", "Save failed."), "error");
+        return;
       }
 
-      const data = await resp.json();
-      applyTemplateToUi(data);
-      showSaveToast(msg("saved", "Saved."), "success");
+      try {
+        answer = await readSaved();
+      } catch (_) {
+        showSaveToast(msg("saveUnknown", "It is not known whether this was saved."), "error");
+        return;
+      }
+
+      const saved = isSavedAs(answer, changes);
+      showAnswer(answer, next, texts, saved ? null : changes);
+      if (saved) showSaveToast(msg("saved", "Saved."), "success");
+      else showSaveToast(msg("saveFailed", "Save failed."), "error");
     } finally {
       setSaveButtonBusy(false);
     }
@@ -426,18 +511,23 @@
     const saveBtn = document.getElementById("saveReceiptTemplateBtn");
     if (saveBtn) {
       saveBtn.addEventListener("click", function () {
-        saveTemplate().catch(function (e) {
-          showSaveToast(e && e.message ? e.message : msg("saveFailed", "Save failed."), "error");
-        });
+        saveTemplate();
+      });
+    }
+
+    const retryBtn = document.getElementById("settingsLoadRetryBtn");
+    if (retryBtn) {
+      retryBtn.addEventListener("click", function () {
+        document.getElementById("settingsLoadFailed").hidden = true;
+        // The receipt timing and the copy count come from a read of their own (orders-order-settings.js).
+        if (O && O.orderSettings) O.orderSettings.reload();
+        if (!savedTemplate) loadTemplate();
       });
     }
   }
 
   document.addEventListener("DOMContentLoaded", function () {
     bind();
-    loadTemplate().catch(function () {
-      applyTemplateToUi(defaultTemplate());
-      showSaveToast(msg("saveFailed", "Could not load settings."), "error");
-    });
+    loadTemplate();
   });
 })(window);

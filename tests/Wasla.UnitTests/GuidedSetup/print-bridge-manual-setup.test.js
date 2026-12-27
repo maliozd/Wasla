@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 // The page harness (real setup script + real guided panel logic) is shared with print-bridge-first-install.test.js.
 const {
   guided, page, FakeEvent, MESSAGES,
-  WEB_PANEL_URL, TOKEN, NEW_DEVICE_URL, REGENERATE_URL, READINESS_URL, SESSION_URL
+  WEB_PANEL_URL, TOKEN, NEW_DEVICE_URL, REGENERATE_URL, READINESS_URL, SESSION_URL, PROTOCOL_URL
 } = require("./print-bridge-setup-page.js");
 
 test.afterEach(() => { guided.stopWatches(); });
@@ -19,7 +19,7 @@ test("the manual connection shows the Web Panel URL and a newly issued token onc
   const posts = p.requests.filter((r) => r.method === "POST");
   assert.deepEqual(posts.map((r) => r.url), [NEW_DEVICE_URL]);
   assert.equal(posts[0].headers.RequestVerificationToken, "antiforgery");
-  assert.equal(posts[0].body, "__RequestVerificationToken=antiforgery");
+  assert.match(posts[0].body, /^__RequestVerificationToken=antiforgery&setupAttemptId=[0-9a-f-]{36}$/, "no tenant or device is named");
   // Both values the app asks for are on the page; the token only in its read-only field.
   assert.equal(p.els.pbSetupServerUrl.value, WEB_PANEL_URL);
   assert.equal(p.els.pbManualTokenValue.value, TOKEN);
@@ -76,14 +76,130 @@ test("a failed token request shows the error, issues nothing and watches nothing
 
   await p.issueToken();
 
-  assert.match(p.message(), /alert-danger/);
-  assert.match(p.message(), /Your plan includes 3 active devices\./);
+  assert.equal(p.manualError(), "Your plan includes 3 active devices.", "beside the button that was pressed");
   assert.equal(p.els.pbManualTokenResult.classList.contains("d-none"), true);
   assert.equal(p.els.pbManualTokenValue.value, "");
   assert.equal(p.els.pbManualTokenActionBtn.disabled, false, "the user can try again");
   assert.equal(p.els.pbManualTokenActionBtn.classList.contains("d-none"), false);
   assert.equal(p.readinessReads(), 0);
   assert.equal(p.panelState(), "not-ready");
+});
+
+const issued = { ok: true, body: { success: true, deviceId: "dev-1", deviceName: "Print Bridge", token: TOKEN } };
+
+test("a token whose answer was lost is asked for again as the same setup attempt, also after a reload", async () => {
+  let answers = [new TypeError("Failed to fetch"), new TypeError("Failed to fetch")];
+  const first = page({ issue: () => answers.shift() });
+  await first.issueToken();
+  assert.equal(first.manualError(), MESSAGES.manualTokenNoAnswer, "never the browser's own error text");
+  assert.equal(first.message(), "");
+  await first.issueToken();
+
+  const reloaded = page({ issue: () => issued, tabStorage: first.tabStorage });
+  await reloaded.issueToken();
+  const attempts = [...first.attempts(), ...reloaded.attempts()];
+  assert.equal(attempts.length, 3);
+  assert.match(attempts[0], /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+  assert.equal(new Set(attempts).size, 1, "one attempt, so one device");
+  assert.equal(reloaded.els.pbManualTokenValue.value, TOKEN);
+  assert.equal(reloaded.manualError(), "");
+
+  // The token arrived: the next one is for another computer.
+  const next = page({ issue: () => issued, tabStorage: reloaded.tabStorage });
+  await next.issueToken();
+  assert.notEqual(next.attempts()[0], attempts[0]);
+});
+
+test("a second press before the first answer sends nothing, and the button is gone once the token is shown", async () => {
+  const p = page({ issue: () => issued });
+  p.els.pbManualTokenActionBtn.click();
+  p.els.pbManualTokenActionBtn.click();
+  await p.settle();
+  assert.equal(p.attempts().length, 1);
+
+  assert.equal(p.els.pbManualTokenActionBtn.classList.contains("d-none"), true);
+  await p.issueToken();
+  assert.equal(p.attempts().length, 1, "the same button never makes another device");
+});
+
+test("two tabs of the page are two attempts", async () => {
+  const lost = () => new TypeError("Failed to fetch");
+  const [one, other] = [page({ issue: lost }), page({ issue: lost })];
+  await one.issueToken();
+  await other.issueToken();
+  assert.notEqual(one.attempts()[0], other.attempts()[0]);
+});
+
+test("an attempt whose device was used or removed meanwhile is replaced by a new one, with one press", async () => {
+  const closed = { ok: false, status: 409, body: { success: false, attemptClosed: true, message: "closed" } };
+  const answers = [closed, issued];
+  const p = page({ issue: () => answers.shift() });
+  await p.issueToken();
+
+  const [first, second] = p.attempts();
+  assert.notEqual(first, second);
+  assert.equal(p.els.pbManualTokenValue.value, TOKEN);
+
+  // A server that keeps refusing is not asked without end.
+  const refused = page({ issue: () => closed });
+  await refused.issueToken();
+  assert.equal(refused.attempts().length, 2);
+  assert.equal(refused.manualError(), "closed");
+});
+
+test("a double click on Open and connect starts one setup", async () => {
+  const p = page();
+  p.els.pbAutoOpenBtn.click();
+  p.els.pbAutoOpenBtn.click();
+  await p.settle();
+  // The answer is here already, and the second click of a slow double click comes now.
+  p.els.pbAutoOpenBtn.click();
+  await p.settle();
+  assert.equal(p.requests.filter((r) => r.url === SESSION_URL).length, 1);
+
+  // Once "Try again" is offered, a press starts another setup.
+  await p.runPageTimers(6000);
+  p.els.pbAutoRetryBtn.click();
+  await p.settle();
+  assert.equal(p.requests.filter((r) => r.url === SESSION_URL).length, 2);
+});
+
+test("a setup that connects wins over another one of the same page that runs out", async () => {
+  for (const connects of ["s1", "s2"]) {
+    const states = { s1: "Pending", s2: "Pending" };
+    let started = 0;
+    const p = page({
+      session: () => ({ ok: true, body: { success: true, protocolUrl: PROTOCOL_URL, statusUrl: "/status/s" + (++started) } }),
+      statuses: (url) => ({ success: true, status: states[url.slice(-2)], connectionVerified: true })
+    });
+    p.els.pbAutoOpenBtn.click();
+    await p.settle();
+    await p.runPageTimers(6000);
+    p.els.pbAutoRetryBtn.click();
+    await p.settle();
+
+    states[connects === "s1" ? "s2" : "s1"] = "Expired";
+    await p.tickIntervals();
+    states[connects] = "Completed";
+    await p.tickIntervals();
+    await p.tickIntervals();
+
+    assert.equal(p.els.pbAutoStatusText.textContent, MESSAGES.connected, connects);
+    assert.match(p.message(), /alert-success/, connects);
+    assert.equal(p.events.filter((e) => e.type === "wasla:print-bridge-setup-completed").length, 1, connects);
+  }
+});
+
+test("a setup that runs out on its own says so and offers to try again", async () => {
+  const p = page({ statuses: [{ success: true, status: "Expired" }] });
+  p.els.pbAutoOpenBtn.click();
+  await p.settle();
+  await p.tickIntervals();
+  assert.equal(p.els.pbAutoStatusText.textContent, MESSAGES.expired);
+  assert.equal(p.els.pbAutoFallback.classList.contains("d-none"), false);
+  const reads = p.requests.length;
+  await p.tickIntervals();
+  assert.equal(p.requests.length, reads, "nothing is read after the end");
 });
 
 test("an unverified connection leaves the panel unconnected, and the bounded watch ends with a hint", async () => {

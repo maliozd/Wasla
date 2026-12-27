@@ -1063,6 +1063,50 @@ function boardHarness(canManageOrders = true, extras) {
   };
 }
 
+// WAS-319: after Ready a card offers what the server says the restaurant reports: its own courier's departure, then the
+// delivery. The delivered button names the question it asks: whether the platform is told, or the order ends in Wasla.
+test("the courier steps follow the server's answer for each order, and a practice order has none", () => {
+  const h = boardHarness();
+  const own = { restaurantReportsCourierSteps: true, restaurantCompletesDelivery: true };
+  const inWasla = { restaurantCompletesDelivery: true, deliveryIsKnownOnlyToWasla: true };
+  const ids = [1, 2, 3, 4, 5, 6, 7].map(guid);
+  const statuses = ["ReadyForPickup", "ReadyForPickup", "OnTheWay", "OnTheWay", "OnTheWay", "ReadyForPickup", "OnTheWay"];
+  const read = answers => {
+    const body = snapshot(ids);
+    body.orders.forEach((order, i) => Object.assign(order, { status: statuses[i], isDemo: i > 4 }, answers[i]));
+    return body;
+  };
+  const steps = () => ids.map(id => h.host.querySelector('[data-order-id="' + id + '"]').querySelectorAll("[data-order-action]")
+    .map(b => [b.getAttribute("data-order-action"), b.getAttribute("data-order-variant"), b.textContent].filter(Boolean).join("/")).join());
+  const left = "hand-to-courier/ordersHandToCourier";
+  const told = "mark-delivered/delivery/ordersMarkDelivered";
+  const waslaOnly = "mark-delivered/delivery-in-wasla/ordersMarkDelivered";
+  try {
+    h.view("list");
+    h.browser.renderSnapshot(read([own, inWasla, own, inWasla, {}, own, own]));
+    assert.deepEqual(steps(), [left, "", told, waslaOnly, "", "", ""]);
+
+    // The same statuses with another answer from the server: the cards follow it.
+    h.browser.renderSnapshot(read([{}, own, inWasla, {}, own, own, own]));
+    assert.deepEqual(steps(), ["", left, waslaOnly, "", told, "", ""]);
+
+    // The Board's On the way box has one line per order, which opens the order: the step is in its window.
+    h.view("board");
+    h.browser.renderSnapshot(read([own, inWasla, own, inWasla, {}, own, own]));
+    assert.deepEqual(steps(), [left, "", "", "", "", "", ""]);
+  } finally { h.restore(); }
+});
+
+test("a snapshot whose courier steps are not yes or no is refused", () => {
+  for (const field of ["restaurantReportsCourierSteps", "restaurantCompletesDelivery", "deliveryIsKnownOnlyToWasla"]) {
+    const body = snapshot([guid(1)]);
+    body.orders[0][field] = "true";
+    assert.deepEqual(store.validateSnapshot(body), { ok: false, reason: field });
+    body.orders[0][field] = true;
+    assert.equal(store.validateSnapshot(body).ok, true);
+  }
+});
+
 test("demo cards never change operational column counts or new-order notifications in any view", () => {
   const h = boardHarness();
   try {
@@ -3822,7 +3866,7 @@ test("the bottom row reads the total, Details, then the action; Approve comes be
 
   const rules = cssRules(liveBoardSection());
   const rule = suffix => rules.find(r => r.selector === ".wasla-live-screen-page .wasla-live-board " + suffix);
-  assert.match(rule('.wasla-orders-actions [data-order-action="mark-ready"]').body, /flex: 0 0 auto;/);
+  assert.match(rule('.wasla-orders-actions :is([data-order-action="mark-ready"], [data-order-action="hand-to-courier"])').body, /flex: 0 0 auto;/);
   const buttons = rules.find(r => r.selector.includes(".wasla-orders-actions .btn,") && r.selector.includes(".wasla-live-screen-card__details"));
   assert.match(buttons.body, /min-height: 2\.75rem;/, "every button keeps a 44 px target");
   assert.match(rule(".wasla-live-screen-card__details").body, /font-size: \.875rem;/, "Details is 14 px text");
