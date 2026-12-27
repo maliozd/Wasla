@@ -49,13 +49,12 @@ internal static class ReceiptPayloadBuilder
             CustomerCallCode = NullIfEmpty(order.CustomerCallCode),
             CustomerNote = NullIfEmpty(order.CustomerNote),
             Subtotal = subtotal > 0 ? subtotal : null,
-            DeliveryFee = order.DeliveryFee > 0 ? order.DeliveryFee : null,
+            DeliveryFee = order.DeliveryFee > 0 && !totalRows.DeliveryFeeOutsideTotal ? order.DeliveryFee : null,
+            DeliveryFeeOutsideTotal = totalRows.DeliveryFeeOutsideTotal ? order.DeliveryFee : null,
             DiscountAmount = totalRows.Discount,
             VatAmount = totalRows.Vat,
             TotalAmount = order.TotalAmount,
-            PaymentMethod = order.PaymentMethod == Domain.Enums.PaymentMethod.Unknown
-                ? null
-                : order.PaymentMethod.ToString(),
+            PaymentMethod = ReceiptPaymentTexts.For(order.PaymentMethod, order.MealCardBrand, order.MealCardForm, template?.ReceiptLanguage),
             Template = template is null ? null : MapTemplate(template),
             Items = order.Items.Select(item => new ReceiptItemSnapshot
             {
@@ -200,6 +199,13 @@ internal static class ReceiptPayloadBuilder
         public decimal? DeliveryFee { get; init; }
 
         /// <summary>
+        /// WAS-355: the delivery fee of an order whose total does not contain it (<see cref="OrderTotalRows"/>), instead of
+        /// <see cref="DeliveryFee"/>: Print Bridge prints it below the total and says so. Follows <c>ShowDeliveryFee</c>. A
+        /// Print Bridge that does not know this property skips it, so its lines still add up to the total.
+        /// </summary>
+        public decimal? DeliveryFeeOutsideTotal { get; init; }
+
+        /// <summary>
         /// The discount row the screens show above the total (<see cref="OrderTotalRows"/>), a positive amount that Print
         /// Bridge prints with a minus; left out when they show none. Follows <c>ShowDiscount</c>. A Print Bridge that does
         /// not know this property skips it and prints no discount.
@@ -210,7 +216,10 @@ internal static class ReceiptPayloadBuilder
         public decimal? VatAmount { get; init; }
 
         public decimal TotalAmount { get; init; }
+
+        /// <summary>What the payment line prints, as it is, in every Print Bridge version (<see cref="ReceiptPaymentTexts"/>).</summary>
         public string? PaymentMethod { get; init; }
+
         public ReceiptTemplatePayload? Template { get; init; }
         public List<ReceiptItemSnapshot> Items { get; init; } = [];
     }

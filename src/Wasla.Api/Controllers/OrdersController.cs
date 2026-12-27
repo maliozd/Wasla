@@ -108,7 +108,9 @@ public sealed class OrdersController : ControllerBase
             items,
             order.OrderedAtUtc,
             order.PlatformModifiedAtUtc,
-            order.WaslaOrderNumber));
+            order.WaslaOrderNumber,
+            order.MealCardBrand?.ToString(),
+            order.MealCardForm?.ToString()));
     }
 }
 

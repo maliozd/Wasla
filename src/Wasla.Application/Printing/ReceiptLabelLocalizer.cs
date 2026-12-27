@@ -33,6 +33,8 @@ public static class ReceiptLabelLocalizer
     public const string Note = "note";
     public const string Subtotal = "subtotal";
     public const string Delivery = "delivery";
+    /// <summary>A delivery fee the total does not contain, below the total (WAS-355).</summary>
+    public const string DeliveryOutsideTotal = "deliveryOutsideTotal";
     public const string Discount = "discount";
     public const string Vat = "vat";
     public const string Total = "total";
@@ -61,6 +63,7 @@ public static class ReceiptLabelLocalizer
                 [Note] = "Not",
                 [Subtotal] = "Ara Toplam",
                 [Delivery] = "Teslimat",
+                [DeliveryOutsideTotal] = "Teslimat (toplam dışı)",
                 [Discount] = "İndirim",
                 [Vat] = "KDV",
                 [Total] = "TOPLAM",
@@ -86,6 +89,7 @@ public static class ReceiptLabelLocalizer
                 [Note] = "Note",
                 [Subtotal] = "Subtotal",
                 [Delivery] = "Delivery",
+                [DeliveryOutsideTotal] = "Delivery (not in total)",
                 [Discount] = "Discount",
                 [Vat] = "VAT",
                 [Total] = "TOTAL",
@@ -111,6 +115,7 @@ public static class ReceiptLabelLocalizer
                 [Note] = "ملاحظة",
                 [Subtotal] = "المجموع الفرعي",
                 [Delivery] = "رسوم التوصيل",
+                [DeliveryOutsideTotal] = "التوصيل (خارج الإجمالي)",
                 [Discount] = "الخصم",
                 [Vat] = "ضريبة القيمة المضافة",
                 [Total] = "الإجمالي",
@@ -136,6 +141,7 @@ public static class ReceiptLabelLocalizer
                 [Note] = "Примечание",
                 [Subtotal] = "Промежуточный итог",
                 [Delivery] = "Доставка",
+                [DeliveryOutsideTotal] = "Доставка (вне итога)",
                 [Discount] = "Скидка",
                 [Vat] = "НДС",
                 [Total] = "ИТОГО",

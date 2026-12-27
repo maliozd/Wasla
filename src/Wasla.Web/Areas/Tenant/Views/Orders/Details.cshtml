@@ -115,7 +115,7 @@
             <dl class="wasla-od-order__foot">
                 <div class="wasla-od-order__payment">
                     <dt class="visually-hidden">@L["Orders.Details.PaymentMethod"]</dt>
-                    <dd data-order-payment>@OrderUiHelper.PaymentMethodLabel(Model.PaymentMethod, L)</dd>
+                    <dd data-order-payment>@OrderUiHelper.PaymentMethodLabel(Model, L)</dd>
                 </div>
                 <partial name="_OrderDetailFees" model="Model" />
                 <div class="wasla-od-total__grand">
