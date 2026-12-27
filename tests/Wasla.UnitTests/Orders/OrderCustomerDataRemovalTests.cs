@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -11,6 +12,7 @@ using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.CustomerData;
+using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Printing;
@@ -396,6 +398,26 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
 
         Assert.Contains(log.Lines, l => l.Contains("OrderCustomerDataRemoval:Enabled", StringComparison.Ordinal));
         Assert.False(IsRemoved(id));
+    }
+
+    /// <summary>The Worker's own registration: one hosted service, on only when its key says so.</summary>
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("false", false)]
+    [InlineData("true", true)]
+    public void TheSwitch_IsReadFromItsConfigurationKey(string? value, bool enabled)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(value is null ? [] : [new("OrderCustomerDataRemoval:Enabled", value)])
+            .Build();
+        using var services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<TimeProvider>(_clock)
+            .AddOrderCustomerDataWorker(configuration)
+            .BuildServiceProvider();
+
+        Assert.Equal(enabled, services.GetRequiredService<IOptions<OrderCustomerDataOptions>>().Value.Enabled);
+        Assert.IsType<OrderCustomerDataWorker>(Assert.Single(services.GetServices<IHostedService>()));
     }
 
     [Fact]
