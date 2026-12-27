@@ -218,6 +218,10 @@ public sealed class OrderIngestionTests : IDisposable
     [InlineData(OrderStatus.Cancelled, "Picking", OrderStatus.Cancelled)]
     [InlineData(OrderStatus.Delivered, "Created", OrderStatus.Delivered)]
     [InlineData(OrderStatus.Failed, "Picking", OrderStatus.Failed)]
+    // Failed is Wasla's own end of an undelivered order (WAS-373), so the platform's end wins over it.
+    [InlineData(OrderStatus.Failed, "Shipped", OrderStatus.Failed)]
+    [InlineData(OrderStatus.Failed, "Cancelled", OrderStatus.Cancelled)]
+    [InlineData(OrderStatus.Failed, "Delivered", OrderStatus.Delivered)]
     public async Task ProviderStatusOnAStoredOrder_FollowsTheMerge(OrderStatus stored, string providerStatus, OrderStatus expected)
     {
         await SeedTenantAsync(_tenantId, storeId: "900002", supplierId: "900001");

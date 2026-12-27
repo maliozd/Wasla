@@ -51,6 +51,17 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         {
             await before.OrderNumberCounters.ExecuteUpdateAsync(set => set.SetProperty(c => c.LastNumber, 47), CancellationToken.None);
             before.OrderNumberCounters.Add(new OrderNumberCounter { Sequence = 20261225, LastNumber = 12 });
+            var courier = new Courier { Name = "Emre Örnek" };
+            var trip = new DeliveryTrip { CourierId = courier.Id };
+            var delivery = new Delivery
+            {
+                OrderId = await before.Orders.Select(o => o.Id).FirstAsync(CancellationToken.None),
+                CourierId = courier.Id,
+                TripId = trip.Id,
+                Attempt = 1,
+                Status = DeliveryStatus.OnTheWay
+            };
+            before.AddRange(courier, trip, delivery, new DeliveryEvent { DeliveryId = delivery.Id, Kind = DeliveryEventKind.Departed, ActorKind = DeliveryActorKind.Courier });
             await before.SaveChangesAsync(CancellationToken.None);
         }
 
@@ -67,6 +78,10 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         await using var db = await _tenants.CreateAsync(_tenantA, CancellationToken.None);
         var ct = TestContext.Current.CancellationToken;
         Assert.Equal(0, await db.Orders.CountAsync(ct));
+        Assert.Equal(0, await db.Couriers.CountAsync(ct));
+        Assert.Equal(0, await db.DeliveryTrips.CountAsync(ct));
+        Assert.Equal(0, await db.Deliveries.CountAsync(ct));
+        Assert.Equal(0, await db.DeliveryEvents.CountAsync(ct));
         Assert.Equal(0, await db.OrderItems.CountAsync(ct));
         Assert.Equal(0, await db.OrderItemOptions.CountAsync(ct));
         Assert.Equal(0, await db.PrintJobs.CountAsync(ct));

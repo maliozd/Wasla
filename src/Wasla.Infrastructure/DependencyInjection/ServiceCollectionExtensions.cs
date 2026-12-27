@@ -10,6 +10,7 @@ using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Billing;
 using Wasla.Application.Abstractions.Branches;
 using Wasla.Application.Abstractions.Dashboard;
+using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.DevelopmentTools;
 using Wasla.Application.Abstractions.Notifications;
 using Wasla.Application.Abstractions.Orders;
@@ -30,6 +31,7 @@ using Wasla.Application.Abstractions.GuidedSetup;
 using Wasla.Application.Abstractions.Signup;
 using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Tenant;
+using Wasla.Infrastructure.Deliveries;
 using Wasla.Infrastructure.Diagnostics;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Plans;
@@ -147,7 +149,12 @@ public static class ServiceCollectionExtensions
         // (AddYemeksepetiWebhookCheck); elsewhere it stays empty.
         services.AddSingleton<YemeksepetiWebhookCheckState>();
         services.AddScoped<IYemeksepetiOrderIntakeReader, YemeksepetiOrderIntakeReader>();
-        services.AddScoped<IOrderActionService, OrderActionService>();
+        services.AddScoped<OrderActionService>();
+        services.AddScoped<IOrderActionService>(sp => sp.GetRequiredService<OrderActionService>());
+        // Orders the restaurant's own couriers carry (WAS-373). Closed for every tenant until the courier package exists.
+        services.AddSingleton<ICourierModuleGate, ClosedCourierModuleGate>();
+        services.AddScoped<IDeliveryOrderSteps>(sp => sp.GetRequiredService<OrderActionService>());
+        services.AddScoped<IDeliveryService, DeliveryService>();
         services.AddScoped<ITenantOrderSettingsService, TenantOrderSettingsService>();
         services.AddScoped<IReceiptTemplateSettingsService, ReceiptTemplateSettingsService>();
         services.AddScoped<IRestaurantLogoService, RestaurantLogoService>();

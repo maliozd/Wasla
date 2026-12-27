@@ -57,6 +57,8 @@ The local CLI command `create-user` assigns the same five roles by name and appl
 
 Obsolete `Staff` is not listed in any of these policies.
 
+**Couriers are not a role** (WAS-373). A courier has no `AppUser`, no session and no panel access. When the courier module gets screens, giving an order to a courier and the restaurant's other delivery steps need `CanManageOrders`; adding couriers and choosing the package are the Owner's. See [../orders/lifecycle.md](../orders/lifecycle.md#courier-deliveries-was-373).
+
 ## Surface mapping (server-side)
 
 These are the primary Web surfaces that apply the policies (not an exhaustive action list):

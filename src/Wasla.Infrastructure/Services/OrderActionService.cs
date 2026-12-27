@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Platform;
 using Wasla.Integrations.Platform;
@@ -8,6 +9,7 @@ using Wasla.Application.Abstractions.Security;
 using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Deliveries;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform;
 using Wasla.Infrastructure.Platform.Yemeksepeti;
@@ -16,7 +18,7 @@ using Wasla.Application.Abstractions.Tenant;
 
 namespace Wasla.Infrastructure.Services;
 
-public sealed class OrderActionService : IOrderActionService
+public sealed class OrderActionService : IOrderActionService, IDeliveryOrderSteps
 {
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly ILogger<OrderActionService> _logger;
@@ -416,6 +418,18 @@ public sealed class OrderActionService : IOrderActionService
     // sync, so every other order is refused before any provider call. The client gets the stored order (Yemeksepeti reads
     // its callback address and order type), and the call is recorded before it is made (WAS-320).
     public Task<OrderActionResult> MarkOnTheWayAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
+        LeaveAsync(tenantId, orderId, departure: null, ct);
+
+    Task<OrderActionResult> IDeliveryOrderSteps.DepartAsync(Guid tenantId, Guid orderId, Guid deliveryId, DeliveryActor actor, CancellationToken ct) =>
+        LeaveAsync(tenantId, orderId, new CourierDeparture(deliveryId, actor), ct);
+
+    Task<OrderActionResult> IDeliveryOrderSteps.CompleteAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
+        MarkDeliveredAsync(tenantId, orderId, ct);
+
+    /// <summary>The courier's delivery an "on the way" step is taken for (WAS-373), and who takes it.</summary>
+    private sealed record CourierDeparture(Guid DeliveryId, DeliveryActor Actor);
+
+    private Task<OrderActionResult> LeaveAsync(Guid tenantId, Guid orderId, CourierDeparture? departure, CancellationToken ct) =>
         TransitionLifecycleAsync(
             tenantId,
             orderId,
@@ -426,7 +440,8 @@ public sealed class OrderActionService : IOrderActionService
             successKey: "Orders.HandToCourierSuccess",
             ct,
             refuseUserCommand: static order => OrderDeliveryPolicy.RefuseCourierPickup(order.Platform, order.FulfillmentMode),
-            recordsCall: static _ => true);
+            recordsCall: static _ => true,
+            departure: departure);
 
     // User command only. Provider sync applies Delivered through its own merge, which this guard does not touch. The
     // policy decides per order (WAS-318): a customer pickup the restaurant completes starts from ReadyForPickup, with no
@@ -468,7 +483,8 @@ public sealed class OrderActionService : IOrderActionService
         Func<Order, string?>? refuseUserCommand = null,
         Func<Order, OrderStatus?>? requiredCurrentFor = null,
         Func<Order, bool>? recordsCall = null,
-        Func<Order, bool>? endsInWaslaAlone = null)
+        Func<Order, bool>? endsInWaslaAlone = null,
+        CourierDeparture? departure = null)
     {
         if (await RefusesTenantAsync(tenantId, orderId, ct))
             return new OrderActionResult(false, "Orders.ActionFailed");
@@ -490,6 +506,16 @@ public sealed class OrderActionService : IOrderActionService
         var refusal = refuseUserCommand?.Invoke(order);
         if (refusal is not null)
             return new OrderActionResult(false, refusal);
+
+        // WAS-373: a courier leaves only with a package that is still assigned to them. Taking an assignment back or
+        // refusing it needs this claim too, so it cannot happen between here and the write below.
+        if (departure is not null
+            && !await db.Deliveries.AnyAsync(d => d.Id == departure.DeliveryId && d.OrderId == orderId && d.Status == DeliveryStatus.Assigned, ct))
+        {
+            return new OrderActionResult(false, "Orders.InvalidStatusForAction");
+        }
+
+        var actor = departure?.Actor ?? DeliveryActor.UnnamedRestaurant;
 
         // WAS-319: a step no platform knows calls no provider, so it needs no connection either: an order whose connection
         // was removed or changed its store can still be completed.
@@ -526,7 +552,12 @@ public sealed class OrderActionService : IOrderActionService
         if (recorded)
         {
             if (order.ProviderCallTarget == nextStatus)
+            {
+                // The process that sent the step may have stopped before it recorded that the courier left.
+                if (nextStatus == OrderStatus.OnTheWay)
+                    await LeaveWithoutAnswerAsync(tenantId, db, orderId, actor);
                 return RefuseUnconfirmedStep(order, nextStatus);
+            }
 
             var startedAtUtc = DateTime.UtcNow;
             var marked = await db.Orders
@@ -555,6 +586,8 @@ public sealed class OrderActionService : IOrderActionService
                 order.Platform,
                 requiredCurrent,
                 nextStatus);
+            if (nextStatus == OrderStatus.OnTheWay)
+                await LeaveWithoutAnswerAsync(tenantId, db, orderId, actor);
             return new OrderActionResult(false, ProviderStepUnconfirmedKey);
         }
         catch (Exception ex)
@@ -568,14 +601,73 @@ public sealed class OrderActionService : IOrderActionService
                 order.Platform,
                 requiredCurrent,
                 nextStatus);
+            if (nextStatus == OrderStatus.OnTheWay)
+                await RecordRefusedDepartureAsync(tenantId, db, orderId);
             return new OrderActionResult(false, "Orders.OrderActionFailed");
         }
 
-        if (await CommitTransitionAsync(db, orderId, requiredCurrent, nextStatus, CancellationToken.None) is not { } version)
+        if (await CommitTransitionAsync(db, orderId, requiredCurrent, nextStatus, CancellationToken.None, actor: actor) is not { } version)
             return StatusChangedAfterProviderCall(orderId, order.Platform, requiredCurrent, nextStatus);
 
         await PublishChangedAsync(tenantId, orderId, version);
         return new OrderActionResult(true, successKey);
+    }
+
+    /// <summary>
+    /// WAS-373: the departure was sent and its answer is missing. The order stays ready (WAS-320), but its courier goes, so
+    /// an assigned delivery becomes on the way. An order without one is left exactly as it is.
+    /// </summary>
+    private Task LeaveWithoutAnswerAsync(Guid tenantId, TenantDbContext db, Guid orderId, DeliveryActor actor) =>
+        WriteAssignedDeliveryAsync(
+            tenantId,
+            db,
+            orderId,
+            db.Orders.Where(o => o.Id == orderId && o.InternalStatus == OrderStatus.ReadyForPickup && o.ProviderCallTarget == OrderStatus.OnTheWay),
+            (delivery, nowUtc) => DeliveryRecords.DepartAsync(db, delivery, actor, nowUtc, CancellationToken.None));
+
+    /// <summary>WAS-373: the platform certainly refused the departure, so an assigned delivery stays and says so.</summary>
+    private Task RecordRefusedDepartureAsync(Guid tenantId, TenantDbContext db, Guid orderId) =>
+        WriteAssignedDeliveryAsync(
+            tenantId,
+            db,
+            orderId,
+            db.Orders.Where(o => o.Id == orderId && o.InternalStatus == OrderStatus.ReadyForPickup),
+            (delivery, nowUtc) => DeliveryRecords.RecordRefusedDepartureAsync(db, delivery, nowUtc, CancellationToken.None));
+
+    /// <summary>
+    /// Writes what became of an assigned delivery after the provider call, with the order's new <c>ChangeVersion</c> and
+    /// its notification. A failure is logged and never changes the action's answer, which the provider has already
+    /// decided: the delivery then stays assigned, and the courier's next try records it without a second call.
+    /// </summary>
+    private async Task WriteAssignedDeliveryAsync(
+        Guid tenantId,
+        TenantDbContext db,
+        Guid orderId,
+        IQueryable<Order> stillWaiting,
+        Func<Delivery, DateTime, Task> write)
+    {
+        try
+        {
+            if (!await db.Deliveries.AnyAsync(d => d.OrderId == orderId, CancellationToken.None))
+                return;
+
+            await using var tx = await db.Database.BeginTransactionAsync(CancellationToken.None);
+            if (await stillWaiting.ExecuteUpdateAsync(s => s.SetProperty(o => o.ChangeVersion, o => o.ChangeVersion + 1), CancellationToken.None) <= 0
+                || await DeliveryRecords.OpenAsync(db, orderId, CancellationToken.None) is not { Status: DeliveryStatus.Assigned } delivery)
+            {
+                await tx.RollbackAsync(CancellationToken.None);
+                return;
+            }
+
+            await write(delivery, DateTime.UtcNow);
+            var version = await db.Orders.AsNoTracking().Where(o => o.Id == orderId).Select(o => o.ChangeVersion).SingleAsync(CancellationToken.None);
+            await tx.CommitAsync(CancellationToken.None);
+            await PublishChangedAsync(tenantId, orderId, version);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "The courier delivery of an order was not updated after its provider call. OrderId={OrderId}", orderId);
+        }
     }
 
     /// <summary>
@@ -622,7 +714,8 @@ public sealed class OrderActionService : IOrderActionService
     /// and <paramref name="milestoneSource"/> is stored only with a time this write sets (WAS-201);
     /// entering Preparing is the acceptance and sets <c>AcceptedAt</c>. <paramref name="cancellation"/> is written by the
     /// same statement as a Cancelled status, so the two cannot differ; without it the origin stays unknown. Every
-    /// transition clears a recorded provider call (WAS-320): the step it recorded is now settled.
+    /// transition clears a recorded provider call (WAS-320): the step it recorded is now settled. The order's courier
+    /// delivery, when it has one, follows in the same transaction (WAS-373); <paramref name="actor"/> took the step.
     /// </summary>
     private static async Task<long?> CommitTransitionAsync(
         TenantDbContext db,
@@ -631,7 +724,8 @@ public sealed class OrderActionService : IOrderActionService
         OrderStatus nextStatus,
         CancellationToken ct,
         RecordedCancellation? cancellation = null,
-        OrderMilestoneSource milestoneSource = OrderMilestoneSource.OperatorAction)
+        OrderMilestoneSource milestoneSource = OrderMilestoneSource.OperatorAction,
+        DeliveryActor? actor = null)
     {
         var nowUtc = DateTime.UtcNow;
         OrderCancellationOrigin? origin = cancellation?.Origin;
@@ -705,6 +799,7 @@ public sealed class OrderActionService : IOrderActionService
             return null;
         }
 
+        await DeliveryRecords.FollowOrderAsync(db, orderId, nextStatus, actor ?? DeliveryActor.UnnamedRestaurant, nowUtc, ct);
         var version = await OrderChangeVersions.NextAsync(db, orderId, ct);
         await tx.CommitAsync(ct);
         return version;
