@@ -4042,4 +4042,11 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>{0} ürün</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>Ödeme</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>İptal edildi</value></data>
+  <data name="Branches.Created" xml:space="preserve"><value>Şube oluşturuldu.</value></data>
+  <data name="Validation.StoreIdRequired" xml:space="preserve"><value>Mağaza kodu gerekli.</value></data>
+  <data name="Validation.ApiKeyRequired" xml:space="preserve"><value>API anahtarı gerekli.</value></data>
+  <data name="Validation.ApiSecretRequired" xml:space="preserve"><value>API gizli anahtarı gerekli.</value></data>
+  <data name="Validation.StoreIdMaxLength" xml:space="preserve"><value>Mağaza kodu en fazla 100 karakter olabilir.</value></data>
+  <data name="Validation.ApiKeyMaxLength" xml:space="preserve"><value>API anahtarı en fazla 500 karakter olabilir.</value></data>
+  <data name="Validation.ApiSecretMaxLength" xml:space="preserve"><value>API gizli anahtarı en fazla 500 karakter olabilir.</value></data>
 </root>

@@ -8,20 +8,45 @@
     return;
   }
 
+  // The filter form's fields by their name in the address.
+  const FILTER_FIELDS = { search: "ordersSearch", startDate: "ordersStartDate", endDate: "ordersEndDate", platform: "platformSelect" };
+
+  // The address with what is written in the filter form, sent or not, back on page 1 (WAS-374): a typed search or a
+  // chosen date goes along with the next choice instead of being lost.
+  function withWrittenFilters(address, names) {
+    const url = new URL(address, global.location.href);
+    names.forEach(function (name) {
+      const field = document.getElementById(FILTER_FIELDS[name]);
+      // A date with a part missing is no date yet: the applied one stays.
+      if (!field || field.validity.badInput) return;
+      const value = field.value.trim();
+      if (value) url.searchParams.set(name, value);
+      else url.searchParams.delete(name);
+    });
+    url.searchParams.set("page", "1");
+    url.hash = "";
+    return url.toString();
+  }
+
   function initFilters() {
     const platformSelect = document.getElementById("platformSelect");
     if (platformSelect) {
       platformSelect.addEventListener("change", function () {
-        const url = new URL(global.location.href);
-        if (platformSelect.value) url.searchParams.set("platform", platformSelect.value);
-        else url.searchParams.delete("platform");
-        url.searchParams.set("page", "1");
-        url.hash = "";
-        global.location.href = url.toString();
+        global.location.href = withWrittenFilters(global.location.href, Object.keys(FILTER_FIELDS));
       });
     }
 
-    // Status is a row of chip links (Index.cshtml); they keep every other filter, so no script is needed.
+    // Status and the date shortcuts are chip links (Index.cshtml) that keep every applied filter; a pressed one also takes
+    // what is written in the form. A shortcut's own dates replace the written ones.
+    const form = document.getElementById("ordersFilterForm");
+    if (form) {
+      form.addEventListener("click", function (event) {
+        const chip = event.target.closest("a.wasla-orders-chip");
+        if (!chip) return;
+        const isShortcut = !!chip.closest(".wasla-orders-filters__shortcuts");
+        chip.href = withWrittenFilters(chip.href, isShortcut ? ["search", "platform"] : Object.keys(FILTER_FIELDS));
+      });
+    }
 
     // The page size sits under the table, inside the refreshed fragment, so the listener is delegated.
     document.addEventListener("change", function (event) {

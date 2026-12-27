@@ -82,21 +82,31 @@
         if (error) error.textContent = text || "";
     }
 
+    // The copy buttons that show "Copied" now: each one's own look and the timer that brings it back.
+    var copiedButtons = new Map();
+
+    function showCopied(button, label) {
+        var own = copiedButtons.get(button);
+        // A second press only shows it longer; it never takes "Copied" for the button's own look.
+        if (own) clearTimeout(own.timer);
+        else own = { html: button.innerHTML, className: button.className };
+        copiedButtons.set(button, own);
+        button.innerHTML = '<i class="bi bi-check2 me-1" aria-hidden="true"></i>' + escapeHtml(label);
+        button.classList.add("btn-success");
+        button.classList.remove("btn-outline-secondary");
+        own.timer = setTimeout(function () {
+            button.innerHTML = own.html;
+            button.className = own.className;
+            copiedButtons.delete(button);
+        }, 1800);
+    }
+
     function copyText(text, button, successMessage, announcement) {
         if (!text) return Promise.reject(new Error("empty"));
 
         function onSuccess() {
             announceCopy(announcement);
-            if (!button) return;
-            var original = button.innerHTML;
-            var originalClass = button.className;
-            button.innerHTML = '<i class="bi bi-check2 me-1" aria-hidden="true"></i>' + escapeHtml(successMessage || messages.copied || "Copied");
-            button.classList.add("btn-success");
-            button.classList.remove("btn-outline-secondary");
-            setTimeout(function () {
-                button.innerHTML = original;
-                button.className = originalClass;
-            }, 1800);
+            if (button) showCopied(button, successMessage || messages.copied || "Copied");
         }
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
