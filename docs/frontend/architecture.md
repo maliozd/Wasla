@@ -72,7 +72,7 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `orders-live-detail-modal.js` | Lazy detail fetch, the one detail client of the Live Screen and the side window |
 | `orders-detail-view.js` | What the side window and the order-path page share: the history filter, the elapsed minutes, noticing a newer receipt, and restoring the focused control after a fresh read |
 | `orders-window.js` | The side window of the Orders list: opening and closing, the address and Back, focus, and its re-read after an action (`O.orderWindow`) |
-| `orders-detail-page.js` | The order-path page: its re-read after a lifecycle action (`O.detailPage`, used by `orders-actions.js`) and its history panel after a receipt change |
+| `orders-detail-page.js` | The order-path page: its re-read after a lifecycle action (`O.detailPage`, used by `orders-actions.js`), its history panel after a receipt change, and Back to the Orders list after its side window was reloaded, also while the page still loads |
 | `orders-live-display-page.js` | Live Display bootstrap |
 
 ### Fetch and antiforgery
