@@ -352,13 +352,17 @@
 
     setSaveButtonBusy(true);
     try {
-      let resp = null;
+      const requests = global.WaslaRequests;
+      requests.clearProblem();
+      const sent = await requests.send(url, { method: "POST", headers: headers, body: JSON.stringify(changes) });
+      // No internet or no session: said there, nothing was saved, and the page keeps the changes.
+      if (requests.showProblem(sent.problem, { change: true })) return;
+      const resp = sent.response;
       let answer = null;
       try {
-        resp = await fetch(url, { method: "POST", headers: headers, body: JSON.stringify(changes) });
-        if (resp.ok && !resp.redirected) answer = fromAnswer(await resp.json());
+        if (resp && resp.ok && !resp.redirected) answer = fromAnswer(await resp.json());
       } catch (_) {
-        // No answer, or one that cannot be read: the settings may have been saved.
+        // An answer that cannot be read: the settings may have been saved.
       }
 
       if (answer) {
@@ -367,8 +371,8 @@
         return;
       }
 
-      // Sent on to the sign-in page, or turned down: nothing was saved, and the page keeps the changes.
-      if (resp && (resp.redirected || (resp.status >= 400 && resp.status < 500))) {
+      // Turned down: nothing was saved, and the page keeps the changes.
+      if (resp && requests.isRefusal(resp)) {
         let message = null;
         try {
           const err = await resp.json();

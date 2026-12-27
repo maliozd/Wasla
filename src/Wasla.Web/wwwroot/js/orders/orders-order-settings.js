@@ -222,7 +222,8 @@
 
   // Sends one changed setting and nothing else: a page that has been open for a while must not put back what was changed
   // elsewhere. The numbering has a save of its own (WAS-358).
-  // Resolves to "saved", "refused" (with the server's message, if it sent one) or "unclear": the server may have saved it.
+  // Resolves to "saved", "refused" (with the server's message, if it sent one), "told" (not saved: no internet or no
+  // session, which the shared notice says) or "unclear": the server may have saved it.
   async function update(change) {
     const url = "orderNumbering" in change
       ? O.opts.orderNumberingUrl || "/orders/order-settings/numbering"
@@ -238,22 +239,29 @@
       if (name !== "receiptCreationTiming") body.set(name, String(change[name]));
     });
 
-    let resp;
-    try {
-      resp = await fetch(url, { method: "POST", headers: headers, body: body });
-      if (resp.ok && !resp.redirected) {
+    const requests = global.WaslaRequests;
+    requests.clearProblem();
+    const answer = await requests.send(url, { method: "POST", headers: headers, body: body });
+    if (requests.showProblem(answer.problem, { change: true })) return { result: "told" };
+    if (answer.problem) {
+      if (O.isDebugEnabled()) O.debugWarn("Order settings update got no answer", answer.error);
+      return { result: "unclear" };
+    }
+
+    const resp = answer.response;
+    if (resp.ok && !resp.redirected) {
+      try {
         const data = await resp.json();
         serverAnswered = true;
         setUi(data);
         return { result: "saved" };
+      } catch (e) {
+        if (O.isDebugEnabled()) O.debugWarn("Order settings answer could not be read", e);
+        return { result: "unclear" };
       }
-    } catch (e) {
-      if (O.isDebugEnabled()) O.debugWarn("Order settings update got no answer", e);
-      return { result: "unclear" };
     }
 
-    // Sent on to the sign-in page, or turned down: nothing was saved. Any other error may have come after the save.
-    if (!resp.redirected && !(resp.status >= 400 && resp.status < 500)) return { result: "unclear" };
+    if (!requests.isRefusal(resp)) return { result: "unclear" };
     let message = null;
     try {
       const err = await resp.json();
@@ -319,9 +327,9 @@
           feedback(control, await readBack(change));
           return;
         }
-        if (answer.result === "refused") {
+        if (answer.result === "refused" || answer.result === "told") {
           if (revertTo) setUi(revertTo);
-          feedback(control, "failed", answer.message);
+          feedback(control, answer.result === "told" ? "" : "failed", answer.message);
           // The saved settings are still unknown (the page read was set aside for this save): read them again.
           if (!revertTo) loadCurrent();
           return;

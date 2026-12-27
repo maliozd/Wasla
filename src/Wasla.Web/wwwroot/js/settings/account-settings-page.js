@@ -204,13 +204,14 @@
         }
 
         // One save at a time: a second click while the page is on its way is ignored. A page restored from the back-forward
-        // cache can save again.
+        // cache can save again, and so can one whose save the user stopped in the browser.
         form.addEventListener('submit', function (event) {
             if (submitting) {
                 event.preventDefault();
                 return;
             }
             submitting = true;
+            if (window.WaslaRequests) window.WaslaRequests.submissionStopped(function () { submitting = false; });
         });
         window.addEventListener('pageshow', function () { submitting = false; });
 
