@@ -499,9 +499,19 @@ public sealed class PrintBridgeAutoSetupCoordinator
         PrintBridgeSettingsStore.AppSettingsDocument document;
         lock (_holder.ChangeLock)
         {
-            document = _store.Load();
-            document.Wasla.ServerUrl = config.ServerUrl.Trim();
-            document.Wasla.AgentToken = config.DeviceToken.Trim();
+            // The running settings, as every other save uses: the code is used up now, so nothing here may depend on
+            // reading the file, which another program may hold.
+            var (_, bridge, ui) = _holder.Snapshot();
+            document = new PrintBridgeSettingsStore.AppSettingsDocument
+            {
+                Wasla = new WaslaOptions
+                {
+                    ServerUrl = config.ServerUrl.Trim(),
+                    AgentToken = config.DeviceToken.Trim()
+                },
+                PrintBridge = bridge.Clone(),
+                Ui = ui
+            };
             document.PrintBridge.TenantName = string.Empty;
 
             if (!string.IsNullOrWhiteSpace(config.DeviceName))
