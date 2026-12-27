@@ -356,7 +356,7 @@ public sealed partial class PrintBridgeFirstInstallTests
         var desktop = LoadResx(Path.Combine(Root(), "src", "Wasla.PrintBridge", "Resources", $"PrintBridgeResources{culture}.resx"));
 
         foreach (var key in new[] { "PrintBridge.FirstInstall.Printer.Body", "Help.PrintBridge.Step5" })
-        foreach (var label in new[] { desktop["Tab.Settings"], desktop["Shell.Printer.Title"], desktop["Shell.Action.TestReceipt"] })
+        foreach (var label in new[] { desktop["Shell.Action.TestReceipt"], desktop["Shell.Setup.Finish"] })
             Assert.Contains(label, copy[key], StringComparison.Ordinal);
         foreach (var key in new[] { "GuidedSetup.PrintBridge.Printer", "Help.TestPrint.Body" })
             Assert.Contains(desktop["Shell.Action.TestReceipt"], copy[key], StringComparison.Ordinal);

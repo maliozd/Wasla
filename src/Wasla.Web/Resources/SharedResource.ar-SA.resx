@@ -1885,13 +1885,13 @@
     <value>أنشئ رمز الجهاز وانسخه.</value>
   </data>
   <data name="PrintBridge.SetupStep4" xml:space="preserve">
-    <value>في Print Bridge انقر على "الاتصال بـ Wasla" (في الإعدادات، ضمن اتصال Wasla) والصق رابط لوحة Wasla Web ورمز الجهاز.</value>
+    <value>في Print Bridge انقر على "الاتصال يدويًا" والصق رابط لوحة Wasla Web ورمز الجهاز.</value>
   </data>
   <data name="PrintBridge.SetupStep5" xml:space="preserve">
     <value>انقر على "الاتصال والحفظ". يتحقق Print Bridge من الاتصال قبل حفظه.</value>
   </data>
   <data name="PrintBridge.SetupStep6" xml:space="preserve">
-    <value>اختر الطابعة واحفظ الإعدادات.</value>
+    <value>اختر الطابعة وانقر على "إنهاء".</value>
   </data>
   <data name="PrintBridge.Requirement1" xml:space="preserve">
     <value>Windows 10 أو Windows 11</value>
@@ -2292,7 +2292,7 @@
   <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>تُدخل بنفسك رابط لوحة Wasla Web ورمز جهاز في الإعدادات في Print Bridge. استخدم هذا إذا لم يُفتح التطبيق تلقائيًا.</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>اختر طريقة الاتصال</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>اختر طابعتك واختبرها</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>في Print Bridge افتح الإعدادات واختر طابعتك من قائمة "طابعة الإيصالات"، وتُحفظ فور اختيارها. ثم انقر على "طباعة إيصال تجريبي".</value></data>
+  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>في Print Bridge اختر طابعتك من القائمة، وتُحفظ فور اختيارها. جرّبها بزر "طباعة إيصال تجريبي" ثم انقر على "إنهاء".</value></data>
   <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>عندما يتحقق Wasla من الاتصال، تعرض لوحة الإعداد الموجّه أعلى هذه الصفحة "{0}". يلي ذلك دليل الجهاز ثم التدريب على الطلبات.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>رابط لوحة Wasla Web ورمز الجهاز</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>استخدم هذا إذا لم يُفتح Print Bridge من هذه الصفحة. تطلب شاشة الإعدادات في Print Bridge هاتين القيمتين تحديدًا.</value></data>
@@ -2310,7 +2310,7 @@
   <data name="PrintBridge.Manual.ShowToken" xml:space="preserve"><value>إظهار الرمز</value></data>
   <data name="PrintBridge.Manual.HideToken" xml:space="preserve"><value>إخفاء الرمز</value></data>
   <data name="PrintBridge.Manual.DeviceTokenCopied" xml:space="preserve"><value>تم نسخ رمز الجهاز.</value></data>
-  <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>افتح الآن Print Bridge وانقر على "الاتصال بـ Wasla" (في الإعدادات، ضمن اتصال Wasla)، والصق القيمتين في الحقلين اللذين يحملان الاسم نفسه، ثم انقر على "الاتصال والحفظ".</value></data>
+  <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>افتح الآن Print Bridge وانقر على "الاتصال يدويًا"، والصق القيمتين في الحقلين اللذين يحملان الاسم نفسه، ثم انقر على "الاتصال والحفظ".</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>إنشاء الرمز أو نسخه لا يربط Print Bridge. لا يُعدّ متصلًا إلا بعد أن يتحقق Wasla من الاتصال القادم من Print Bridge.</value></data>
   <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>تحقق Wasla من اتصال Print Bridge. يمكنك المتابعة من لوحة الإعداد الموجّه أعلى هذه الصفحة.</value></data>
   <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>لم يتحقق Wasla من الاتصال بعد. افتح Print Bridge، وإذا ظهرت مشكلة في شاشة الإيصالات فاتبع الخطوة المذكورة هناك. ثم أعد تحميل هذه الصفحة للتحقق مرة أخرى.</value></data>
@@ -2719,7 +2719,7 @@
   <data name="GuidedSetup.PrintBridge.Body" xml:space="preserve"><value>Wasla Print Bridge تطبيق Windows يُثبَّت على الحاسوب المتصل بالطابعة. يطبع إيصالات الطلبات التي ينشئها Wasla على الطابعة التي تختارها.</value></data>
   <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>نزّل برنامج إعداد Print Bridge أدناه وشغّله ثم افتح Print Bridge؛ ثم اتصل عبر "{0}" أو يدويًا.</value></data>
   <data name="GuidedSetup.PrintBridge.Secure" xml:space="preserve"><value>عند فتح Print Bridge من هذه الصفحة يتصل بهذا الحساب تلقائيًا وبأمان. إذا لم يُفتح فاتصل يدويًا: أنشئ رمز جهاز هنا والصقه مع رابط لوحة Wasla Web في إعدادات Print Bridge.</value></data>
-  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>بعد ذلك اختر طابعتك من إعدادات Print Bridge واستخدم "طباعة إيصال تجريبي" لطباعة إيصال تجريبي.</value></data>
+  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>بعد ذلك اختر طابعتك في Print Bridge، واستخدم "طباعة إيصال تجريبي" لطباعة إيصال تجريبي، ثم انقر على "إنهاء".</value></data>
   <data name="GuidedSetup.PrintBridge.Later" xml:space="preserve"><value>إذا لم تكن الطابعة أو الحاسوب جاهزين بعد، يمكنك إكمال هذه الخطوة لاحقًا.</value></data>
   <data name="GuidedSetup.PrintBridge.Ready" xml:space="preserve"><value>يوجد جهاز Print Bridge متصل.</value></data>
   <data name="GuidedSetup.PrintBridge.NotReady" xml:space="preserve"><value>لا يوجد جهاز Print Bridge متصل بعد.</value></data>
@@ -2765,7 +2765,7 @@
   <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>شغّل ملف الإعداد. يطلب Windows إذن المسؤول، ويثبّت برنامج الإعداد Print Bridge وخدمة الطباعة الخاصة به، وMicrosoft Edge WebView2 Runtime إذا لم يكن موجودًا.</value></data>
   <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>عند انتهاء الإعداد، افتح Wasla Print Bridge (زر «Launch» في الشاشة الأخيرة للإعداد أو قائمة ابدأ). يبدأ تلقائيًا كلما سجّل أحد الدخول إلى Windows.</value></data>
   <data name="Help.PrintBridge.Step4" xml:space="preserve"><value>في صفحة الإعداد اختر طريقة الاتصال: "{0}" يفتح التطبيق ويربطه تلقائيًا (موصى به)، أو اتصل يدويًا بلصق رمز جهاز ورابط لوحة Wasla Web في الإعدادات في Print Bridge. لا تشارك رمز الجهاز مع أحد.</value></data>
-  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>في Print Bridge افتح الإعدادات واختر طابعتك من قائمة "طابعة الإيصالات"، وتُحفظ فور اختيارها. ثم انقر على "طباعة إيصال تجريبي".</value></data>
+  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>في Print Bridge اختر طابعتك من القائمة، وتُحفظ فور اختيارها. جرّبها بزر "طباعة إيصال تجريبي" ثم انقر على "إنهاء".</value></data>
   <data name="Help.PrintBridge.Step6" xml:space="preserve"><value>بعد أن يتحقق Wasla من الاتصال، تعرّف على جهازك: تعرض صفحته الاتصال، ومنها تُعيد توليد رمزه أو تزيله. راجع "{0}" أدناه.</value></data>
   <data name="Help.PrintBridgeDevices.Title" xml:space="preserve"><value>إدارة أجهزة Print Bridge</value></data>
   <data name="Help.PrintBridgeDevices.Intro" xml:space="preserve"><value>يظهر كل تثبيت لـ Print Bridge كجهاز في قائمة أجهزة Print Bridge. افتح تفاصيل الجهاز لإعادة تسميته أو التحقق من اتصاله أو إعادة توليد رمزه أو إزالته.</value></data>

@@ -1,5 +1,4 @@
 using System.Drawing.Drawing2D;
-using Wasla.PrintBridge.UI;
 
 namespace Wasla.PrintBridge.WebShell;
 
@@ -7,7 +6,10 @@ internal enum ShellButtonKind
 {
     Secondary,
     Primary,
-    Danger
+    Danger,
+
+    /// <summary>Words only, inside a field.</summary>
+    Link
 }
 
 /// <summary>
@@ -131,7 +133,8 @@ internal sealed class ShellDialogButton : Button
         var hover = _hover && !_inactive;
         var colors = _kind switch
         {
-            ShellButtonKind.Primary => (hover ? _palette.AccentHover : _palette.Accent, hover ? _palette.AccentHover : _palette.Accent, _palette.AccentText),
+            ShellButtonKind.Primary => (hover ? _palette.ActionHover : _palette.Action, hover ? _palette.ActionHover : _palette.Action, _palette.AccentText),
+            ShellButtonKind.Link => (hover ? _palette.SurfaceMuted : _palette.Surface, hover ? _palette.SurfaceMuted : _palette.Surface, _palette.AccentHover),
             ShellButtonKind.Danger => (hover ? _palette.DangerSoft : _palette.Surface, _palette.Danger, _palette.Danger),
             _ => (hover ? _palette.SurfaceMuted : _palette.Surface, hover ? _palette.Accent : _palette.BorderStrong, _palette.Text)
         };
@@ -150,20 +153,23 @@ internal sealed class ShellDialogButton : Button
 
 /// <summary>
 /// The frame of an app-style text input: a rounded border that turns accent while the field has focus and danger
-/// while it holds an error. The hosted <see cref="TextBox"/> has no border of its own.
+/// while it holds an error. The hosted <see cref="TextBox"/> has no border of its own. A button that belongs to the field
+/// (show or hide the token) stands inside the frame, at its end.
 /// </summary>
 internal sealed class ShellInputFrame : Panel
 {
+    private readonly ShellDialogButton? _button;
     private ShellPalette _palette;
     private bool _invalid;
 
-    public ShellInputFrame(TextBox input, ShellPalette palette)
+    public ShellInputFrame(TextBox input, ShellPalette palette, ShellDialogButton? button = null)
     {
         Input = input;
         _palette = palette;
-        Padding = new Padding(10, 7, 10, 7);
+        // The one-line text box keeps its own height; the padding puts it in the middle.
+        Padding = new Padding(12, 10, 12, 10);
         Margin = new Padding(0, 2, 0, 2);
-        Height = 36;
+        Height = 40;
         BackColor = palette.Surface;
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
 
@@ -174,12 +180,42 @@ internal sealed class ShellInputFrame : Panel
         input.GotFocus += (_, _) => Invalidate();
         input.LostFocus += (_, _) => Invalidate();
         Controls.Add(input);
+        if (button is not null)
+        {
+            // Drawn over the frame's end, not docked: docking would push it down to the text's line.
+            // As high as the inside of the frame, so the border around it stays whole.
+            button.MinimumSize = new Size(0, 30);
+            button.MaximumSize = new Size(200, 30);
+            button.Padding = new Padding(8, 2, 8, 2);
+            button.Margin = Padding.Empty;
+            Controls.Add(button);
+            button.BringToFront();
+            _button = button;
+        }
 
         // Clicking the padding focuses the field, as clicking anywhere in an <input> does.
         Click += (_, _) => input.Focus();
     }
 
     public TextBox Input { get; }
+
+    /// <summary>What assistive technology reads with the field; an error is put before it.</summary>
+    public string Help { get; set; } = string.Empty;
+
+    protected override void OnLayout(LayoutEventArgs levent)
+    {
+        if (_button is { } button)
+        {
+            var edge = (int)Math.Round(4 * DeviceDpi / 96F);
+            // The text ends where the button starts; the button's width follows its words.
+            var end = button.Width + 2 * edge;
+            if (Padding.Right != end)
+                Padding = Padding with { Right = end };
+            button.Location = new Point(ClientSize.Width - button.Width - edge, (ClientSize.Height - button.Height) / 2);
+        }
+
+        base.OnLayout(levent);
+    }
 
     public bool Invalid
     {
@@ -232,6 +268,15 @@ internal static class ShellDialogPaint
         return path;
     }
 
-    /// <summary>The app's brand mark: the canonical Wasla logo, as in the page header.</summary>
-    public static WaslaLogo BrandMark() => new(24) { Margin = new Padding(0, 0, 10, 0) };
+    /// <summary>A window's heading. Its title bar only names the app.</summary>
+    public static Label Heading(string text, int width, ShellPalette palette) => new()
+    {
+        Text = text,
+        AutoSize = true,
+        UseMnemonic = false,
+        MaximumSize = new Size(width, 0),
+        Font = ShellWindowTheme.StrongFont(13F),
+        ForeColor = palette.Text,
+        Margin = new Padding(0, 0, 0, 6)
+    };
 }

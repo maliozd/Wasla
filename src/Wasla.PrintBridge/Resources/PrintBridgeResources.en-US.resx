@@ -117,12 +117,6 @@
   <data name="Settings.ServerUrl" xml:space="preserve">
     <value>Wasla Web Panel URL</value>
   </data>
-  <data name="Settings.ServerUrlHelp" xml:space="preserve">
-    <value>Copy this from the Wasla Web Print Bridge setup page.</value>
-  </data>
-  <data name="Settings.AgentTokenHelp" xml:space="preserve">
-    <value>Paste the device token generated from the Wasla Web panel.</value>
-  </data>
   <data name="Settings.AgentTokenPasteGuard" xml:space="preserve">
     <value>This field is for the device token. Do not paste a setup code or wasla-printbridge link here. Use the Print Bridge setup page in the Wasla Web panel to connect.</value>
   </data>
@@ -248,12 +242,10 @@
   <data name="Auto.Failed" xml:space="preserve"><value>Automatic setup could not be completed.</value></data>
   <data name="Auto.PrintingInProgress" xml:space="preserve"><value>A receipt print job is still being completed. The connection was not changed; the receipt finishes on the saved connection. Open the setup link again when printing has finished.</value></data>
   <data name="Auto.Transfer.Title" xml:space="preserve"><value>Connect to another restaurant?</value></data>
-  <data name="Auto.Transfer.Message" xml:space="preserve"><value>This application is currently connected to {0}. If you continue, this computer will stop printing {0}'s orders and connect to {1}.</value></data>
+  <data name="Auto.Transfer.Message" xml:space="preserve"><value>If you continue, this computer stops printing orders of {0} and prints receipts of {1}.</value></data>
   <data name="Auto.Transfer.Confirm" xml:space="preserve"><value>Connect to the new restaurant</value></data>
-  <data name="Auto.Transfer.CurrentRestaurant" xml:space="preserve"><value>Current restaurant</value></data>
-  <data name="Auto.Transfer.CurrentServer" xml:space="preserve"><value>Current server</value></data>
-  <data name="Auto.Transfer.NewRestaurant" xml:space="preserve"><value>New restaurant</value></data>
-  <data name="Auto.Transfer.NewServer" xml:space="preserve"><value>New server</value></data>
+  <data name="Auto.Transfer.CurrentRestaurant" xml:space="preserve"><value>Current</value></data>
+  <data name="Auto.Transfer.NewRestaurant" xml:space="preserve"><value>New</value></data>
   <data name="Auto.Transfer.UnknownRestaurant" xml:space="preserve"><value>Unnamed restaurant</value></data>
   <data name="Auto.Cancelled" xml:space="preserve"><value>The connection was not changed. Print Bridge is still connected to the current restaurant.</value></data>
   <data name="Auto.CurrentConnectionUnverified" xml:space="preserve"><value>Print Bridge could not confirm its current connection with its Wasla server, so the setup link was not applied. Nothing was changed. Check the internet connection and open the setup link again. To connect to a different server instead, reset the connection in Settings first.</value></data>
@@ -380,7 +372,7 @@
     <value>Logs folder opened.</value>
   </data>
   <data name="Shell.Action.Connect" xml:space="preserve">
-    <value>Connect to Wasla</value>
+    <value>Connect manually</value>
   </data>
   <data name="Shell.Action.ChangeConnection" xml:space="preserve">
     <value>Change connection</value>
@@ -422,7 +414,7 @@
     <value>Turn on test mode</value>
   </data>
   <data name="Shell.Setup.Title.First" xml:space="preserve">
-    <value>Connect to Wasla</value>
+    <value>Connect manually</value>
   </data>
   <data name="Shell.Setup.Title.Reconnect" xml:space="preserve">
     <value>Reconnect to Wasla</value>
@@ -431,19 +423,46 @@
     <value>Change the Wasla connection</value>
   </data>
   <data name="Shell.Setup.Intro.First" xml:space="preserve">
-    <value>In the Wasla Web panel, open the Print Bridge setup page. Paste the panel address and the device token created for this computer below.</value>
+    <value>Copy both values from the “Print Bridge setup” page in the panel.</value>
   </data>
   <data name="Shell.Setup.Intro.Reconnect" xml:space="preserve">
     <value>This device's token is no longer valid. Reconnect the device in Wasla Web and paste the new device token.</value>
   </data>
   <data name="Shell.Setup.Intro.Change" xml:space="preserve">
-    <value>Change the panel address or the device token. The connection is checked before anything is saved.</value>
+    <value>Change the panel address or the device token.</value>
   </data>
   <data name="Shell.Setup.TokenKeepHint" xml:space="preserve">
     <value>A token is saved on this computer and cannot be shown. Leave this empty to keep it, or paste a new token.</value>
   </data>
   <data name="Shell.Setup.Connect" xml:space="preserve">
     <value>Connect and save</value>
+  </data>
+  <data name="Shell.Setup.Page.Title" xml:space="preserve">
+    <value>Connect this computer to Wasla</value>
+  </data>
+  <data name="Shell.Setup.Page.Help" xml:space="preserve">
+    <value>Receipts will print on the printer connected to this computer.</value>
+  </data>
+  <data name="Shell.Setup.Page.Step1" xml:space="preserve">
+    <value>On this computer, open the Wasla panel and go to the “Print Bridge setup” page.</value>
+  </data>
+  <data name="Shell.Setup.Page.Step2" xml:space="preserve">
+    <value>Press “Open Print Bridge and connect”. This screen moves on by itself.</value>
+  </data>
+  <data name="Shell.Setup.Page.ManualHint" xml:space="preserve">
+    <value>The button did not open the app?</value>
+  </data>
+  <data name="Shell.Setup.Printer.Title" xml:space="preserve">
+    <value>Choose your receipt printer</value>
+  </data>
+  <data name="Shell.Setup.Printer.Help" xml:space="preserve">
+    <value>Connected. This is the last step.</value>
+  </data>
+  <data name="Shell.Setup.Finish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="Shell.Setup.CheckNote" xml:space="preserve">
+    <value>Checked before it is saved.</value>
   </data>
   <data name="Shell.Setup.Checking" xml:space="preserve">
     <value>Checking the connection…</value>
@@ -476,22 +495,31 @@
     <value>This value is too long for a device token. Copy the token from Wasla Web again.</value>
   </data>
   <data name="RuntimeNotice.Title" xml:space="preserve">
-    <value>WebView2 Runtime required</value>
+    <value>The Print Bridge window cannot open</value>
   </data>
   <data name="RuntimeNotice.Message" xml:space="preserve">
-    <value>The Print Bridge window needs the Microsoft Edge WebView2 Runtime, which is missing or cannot be used on this computer. Receipt printing continues in the background. Run Wasla Print Bridge setup (download it from the Print Bridge page in Wasla): it installs the runtime. Then open Print Bridge again.</value>
+    <value>The Microsoft Edge WebView2 Runtime, which the window needs, is missing or cannot be used on this computer. Receipt printing continues in the background.
+
+Download the setup from the Print Bridge page in the Wasla panel and run it; it installs the missing part. Then open Print Bridge again.</value>
   </data>
   <data name="RuntimeNotice.Close" xml:space="preserve">
     <value>Close</value>
   </data>
   <data name="RuntimeNotice.MessageRepair" xml:space="preserve">
-    <value>The Print Bridge window needs the Microsoft Edge WebView2 Runtime, which is missing or cannot be used on this computer. Receipt printing continues in the background. Choose Repair to run Wasla Print Bridge setup again: it installs the runtime. It needs administrator permission and an internet connection. Then open Print Bridge again.</value>
+    <value>The Microsoft Edge WebView2 Runtime, which the window needs, is missing or cannot be used on this computer. Receipt printing continues in the background.
+
+Press Repair to install the missing part. It needs administrator permission and an internet connection. Then open Print Bridge again.</value>
   </data>
   <data name="RuntimeNotice.Repair" xml:space="preserve">
     <value>Repair</value>
   </data>
+  <data name="RuntimeNotice.RepairFailedTitle" xml:space="preserve">
+    <value>The repair could not be started</value>
+  </data>
   <data name="RuntimeNotice.RepairFailed" xml:space="preserve">
-    <value>Setup could not be started. In Windows Settings &gt; Apps &gt; Installed apps, choose Modify for Wasla Print Bridge, then Repair, or run Wasla Print Bridge setup again. Receipt printing continues in the background.</value>
+    <value>In Windows Settings, open Apps, then Installed apps. For Wasla Print Bridge choose Modify, then Repair.
+
+Receipt printing continues in the background.</value>
   </data>
   <data name="RuntimeIssue.ServiceUnavailable.Title" xml:space="preserve">
     <value>Print Bridge service is not running</value>

@@ -76,7 +76,9 @@ public sealed class TrayRuntimeNoticeTests : IDisposable
             var notice = await WaitForNoticeAsync(tray);
 
             Assert.Equal([typeof(WebView2RuntimeNotice)], VisibleWindows());
-            Assert.Equal(localizer["RuntimeNotice.Title"], notice.Text);
+            Assert.Equal(PrintBridgePaths.ProductDisplayName, notice.Text);
+            Assert.Equal(localizer["RuntimeNotice.Title"], notice.Heading.Text);
+            Assert.Equal(localizer["RuntimeNotice.Title"], notice.AccessibleName);
             Assert.Equal(localizer["RuntimeNotice.Message"], notice.Message.Text);
             Assert.Equal(localizer["RuntimeNotice.Message"], notice.AccessibleDescription);
             Assert.Null(tray.ShellFormForTests);
@@ -235,6 +237,12 @@ public sealed class TrayRuntimeNoticeTests : IDisposable
             Assert.True(notice.Visible);
             Assert.Equal(localizer["RuntimeNotice.RepairFailed"], notice.Message.Text);
             Assert.Equal(localizer["RuntimeNotice.RepairFailed"], notice.AccessibleDescription);
+            Assert.Equal(localizer["RuntimeNotice.RepairFailedTitle"], notice.Heading.Text);
+            Assert.Equal(localizer["RuntimeNotice.RepairFailedTitle"], notice.AccessibleName);
+            // Only Close is left, and Enter and Escape press it.
+            Assert.False(notice.RepairButton!.Visible);
+            Assert.Same(notice.CloseButton, notice.AcceptButton);
+            Assert.True(notice.CloseButton.Focused);
         }, installedSetup: setup);
     }
 

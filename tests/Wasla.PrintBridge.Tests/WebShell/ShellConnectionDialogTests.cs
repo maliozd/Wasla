@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging.Abstractions;
+using Wasla.PrintBridge.Configuration;
 using Wasla.PrintBridge.Localization;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.Services;
@@ -115,7 +116,7 @@ public sealed class ShellConnectionDialogTests : IDisposable
             // Typing again clears the error state.
             url.Text = "https://print-bridge.test";
             Assert.False(status.Visible);
-            Assert.Equal(localizer["Settings.ServerUrlHelp"], url.AccessibleDescription);
+            Assert.Equal(localizer["Shell.Setup.Intro.First"], url.AccessibleDescription);
         });
 
     [Fact]
@@ -250,7 +251,7 @@ public sealed class ShellConnectionDialogTests : IDisposable
                     order.Add(current);
             }
 
-            Assert.Equal([url, token, toggle, connect, cancel], order);
+            Assert.Equal([url, token, toggle, cancel, connect], order);
             await Task.CompletedTask;
         });
 
@@ -265,18 +266,20 @@ public sealed class ShellConnectionDialogTests : IDisposable
             Assert.Equal(RightToLeft.No, url.RightToLeft);
             Assert.Equal(RightToLeft.No, token.RightToLeft);
             Assert.Equal(localizer["Shell.Setup.Connect"], connect.Text);
-            Assert.Equal(localizer["Shell.Setup.Title.Change"], dialog.Text);
+            Assert.Equal(localizer["Shell.Setup.Title.Change"], dialog.AccessibleName);
             await Task.CompletedTask;
         }, culture: SupportedCultures.Arabic);
 
     [Theory]
-    [InlineData("", false, "Shell.Setup.Title.First", "Settings.AgentTokenHelp")]
+    [InlineData("", false, "Shell.Setup.Title.First", "Shell.Setup.Intro.First")]
     [InlineData(SentinelToken, false, "Shell.Setup.Title.Change", "Shell.Setup.TokenKeepHint")]
-    [InlineData("", true, "Shell.Setup.Title.Reconnect", "Settings.AgentTokenHelp")]
+    [InlineData("", true, "Shell.Setup.Title.Reconnect", "Shell.Setup.Intro.Reconnect")]
     public Task TitleAndTokenHelp_FollowWhyTheDialogIsOpen(string savedToken, bool reconnectRequired, string titleKey, string helpKey) =>
         RunDialogAsync(savedToken, async (dialog, _, localizer) =>
         {
-            Assert.Equal(localizer[titleKey], dialog.Text);
+            // The title bar names the app; the window's own name and heading say what it is for.
+            Assert.Equal(PrintBridgePaths.ProductDisplayName, dialog.Text);
+            Assert.Equal(localizer[titleKey], dialog.AccessibleName);
             Assert.Equal(localizer[helpKey], dialog.PartsForTests.Token.AccessibleDescription);
             await Task.CompletedTask;
         }, reconnectRequired: reconnectRequired);

@@ -1190,21 +1190,95 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         });
 
     [Fact]
-    public Task NotConfigured_OffersConnect_UnderThePrinterAndInSettings() =>
+    public Task NotConnected_ShowsTheFirstSetupInsteadOfTheReceipts_AndConnectInSettings() =>
         RunShellAsync(async (_, core, source) =>
         {
             var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
             source.Set(Status(BridgeServerConnectionStatus.NotConfigured, isRunning: false));
 
             await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('printing').dataset.state") == "notConnected");
-            Assert.Equal(localizer["Shell.Action.Connect"], await EvalAsync(core, "document.getElementById('now-actions').textContent"));
-            Assert.Equal("connection.openSetup", await EvalAsync(core, "document.querySelector('#now-actions [data-now]').getAttribute('data-command')"));
-            Assert.Equal(localizer["Shell.Printing.NotConnected.Message"], await EvalAsync(core, "document.getElementById('now-message').textContent"));
+            Assert.Equal(Setup(connect: true, printer: false), await EvalAsync(core, SetupStateScript));
+            Assert.Equal(localizer["Shell.Setup.Page.Title"], await EvalAsync(core, "document.getElementById('setup-title').textContent"));
+            Assert.Equal(localizer["Shell.Setup.Page.Step1"] + localizer["Shell.Setup.Page.Step2"],
+                await EvalAsync(core, "Array.from(document.querySelectorAll('.pb-step [data-i18n]')).map(s => s.textContent).join('')"));
+            await EvalAsync(core, "document.getElementById('setup-manual').click(); 'opened'");
+            var dialog = await WaitForOpenFormAsync<ShellConnectionDialog>();
+            Assert.Equal(localizer["Shell.Setup.Title.First"], dialog.AccessibleName);
+            dialog.PartsForTests.Cancel.PerformClick();
             // Nothing can be printed yet, so the test receipt and Stop are not offered.
             Assert.Equal("true", await EvalAsync(core, "String(document.getElementById('tools').hidden)"));
             Assert.Equal(localizer["Shell.Action.Connect"], await EvalAsync(core, "document.getElementById('settings-open-setup').textContent"));
             Assert.Equal(localizer["Shell.Detail.NotConfigured"], await EvalAsync(core, "document.getElementById('connection-summary').textContent"));
         }, savedToken: string.Empty);
+
+    private const string SetupStateScript =
+        "JSON.stringify([document.getElementById('app').dataset.setup, !document.getElementById('setup').hidden, !document.getElementById('setup-connect').hidden, " +
+        "!document.getElementById('setup-printer').hidden, !document.getElementById('tabs').hidden, !document.getElementById('panel-receipts').hidden])";
+
+    private static string Setup(bool connect, bool printer) =>
+        JsonSerializer.Serialize(new object[] { "true", true, connect, printer, false, false });
+
+    /// <summary>
+    /// The second step of the first setup: choosing saves at once, the step stays for a test receipt and automatic cutting,
+    /// and Finish starts printing and shows the app.
+    /// </summary>
+    [Fact]
+    public Task ThePrinterStep_SavesTheChoice_StaysUntilFinish_AndStartsPrinting() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
+            var saves = CurrentPrinterSettings!;
+            source.Set(Status(isRunning: false, printerName: string.Empty, printerHealth: PrinterHealthStatus.NotConfigured));
+            await WaitUntilAsync(async () => await EvalAsync(core, SetupStateScript) == Setup(connect: false, printer: true));
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.querySelectorAll('#setup-printers input').length)") == "2");
+            Assert.Equal(localizer["Shell.Setup.Printer.Title"], await EvalAsync(core, "document.getElementById('setup-title').textContent"));
+            Assert.Equal(WebShellTestSupport.TenantName, await EvalAsync(core, "document.getElementById('setup-restaurant').textContent"));
+            // Nothing is chosen for the user, so the step cannot be finished or cut yet.
+            Assert.Equal("""[0,"true","true","true"]""", await EvalAsync(core, SetupPrinterScript));
+
+            // The host could not save: the choice is taken back, with the reason.
+            saves.FailWithKey = "Shell.Printer.NotInstalled";
+            await EvalAsync(core, "document.querySelectorAll('#setup-printers input')[1].click(); 'chosen'");
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('toast-text').textContent") == localizer["Shell.Printer.NotInstalled"]);
+            Assert.Equal("""[0,"true","true","true"]""", await EvalAsync(core, SetupPrinterScript));
+
+            saves.FailWithKey = null;
+            saves.OnSaved = (name, _) => source.Set(Status(isRunning: false, printerName: name));
+            await EvalAsync(core, "document.querySelectorAll('#setup-printers input')[1].click(); 'chosen'");
+            await WaitUntilAsync(async () => await EvalAsync(core, SetupPrinterScript) == """[1,"false","false","false"]""");
+            Assert.Equal(["POS-58"], saves.Saved);
+            Assert.Equal([false], saves.SavedAutoCuts);
+            Assert.Equal(Setup(connect: false, printer: true), await EvalAsync(core, SetupStateScript));
+            Assert.Equal(0, source.StartCalls);
+
+            await EvalAsync(core, "document.getElementById('setup-test').click(); 'printed'");
+            await WaitUntilAsync(() => Task.FromResult(source.TestPrintCalls == 1));
+            await EvalAsync(core, "document.getElementById('setup-auto-cut').click(); 'on'");
+            await WaitUntilAsync(() => Task.FromResult(saves.Saved.Count == 2));
+            Assert.Equal([false, true], saves.SavedAutoCuts);
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('setup-finish').getAttribute('aria-disabled')") == "false");
+
+            // A printer of this Windows user only is never listed; the page says so once the user looks for it.
+            Assert.Equal("true", await EvalAsync(core, "String(document.getElementById('setup-printers-note').hidden)"));
+            await EvalAsync(core, "document.getElementById('setup-refresh').click(); 'refreshed'");
+            Assert.Equal("false", await EvalAsync(core, "String(document.getElementById('setup-printers-note').hidden)"));
+
+            await EvalAsync(core, "document.getElementById('setup-finish').click(); 'finished'");
+            await WaitUntilAsync(() => Task.FromResult(source.StartCalls == 1));
+            Assert.Equal("""["false",false,true,true]""", await EvalAsync(core,
+                "JSON.stringify([document.getElementById('app').dataset.setup, !document.getElementById('setup').hidden, !document.getElementById('tabs').hidden, !document.getElementById('panel-receipts').hidden])"));
+
+            // Finished: the same state does not bring the step back.
+            source.Set(Status(printerName: "POS-58"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('printing').dataset.state") == "on");
+            Assert.Equal("true", await EvalAsync(core, "String(document.getElementById('setup').hidden)"));
+        });
+
+    /// <summary>The chosen printer's place in the list (0: none, then from 0 again), and whether finish, test and cut are off.</summary>
+    private const string SetupPrinterScript =
+        "JSON.stringify([Array.from(document.querySelectorAll('#setup-printers input')).findIndex(i => i.checked) > 0 ? 1 : 0, " +
+        "document.getElementById('setup-finish').getAttribute('aria-disabled'), document.getElementById('setup-test').getAttribute('aria-disabled'), " +
+        "document.getElementById('setup-auto-cut').getAttribute('aria-disabled')])";
 
     [Fact]
     public Task OperationalSettings_ShowSavedValues_ValidateInput_AndSaveThroughTheHost() =>
@@ -1254,7 +1328,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await EvalAsync(core, "document.getElementById('ops-test-mode').click(); 'asked'");
             var declined = await WaitForOpenFormAsync<ShellConfirmDialog>();
             Assert.Same(form, declined.Owner);
-            Assert.Equal(localizer["Shell.TestMode.ConfirmTitle"], declined.Text);
+            Assert.Equal(localizer["Shell.TestMode.ConfirmTitle"], declined.AccessibleName);
             Assert.Same(declined.Cancel, declined.CancelButton);
             declined.Cancel.PerformClick();
 
@@ -1333,7 +1407,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await EvalAsync(core, "document.getElementById('update-start').focus(); document.getElementById('update-start').click(); 'asked'");
             var declined = await WaitForOpenFormAsync<ShellConfirmDialog>();
             Assert.Same(form, declined.Owner);
-            Assert.Equal(localizer["Shell.Update.ConfirmTitle"], declined.Text);
+            Assert.Equal(localizer["Shell.Update.ConfirmTitle"], declined.AccessibleName);
             Assert.Equal(RightToLeft.Yes, declined.RightToLeft);
             Assert.True(declined.RightToLeftLayout);
             Assert.Equal([FakeUpdates.Installed, FakeUpdates.Newer], declined.DetailValues.Select(v => v.Text));

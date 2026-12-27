@@ -302,7 +302,7 @@ public sealed class TrayApplicationContext : ApplicationContext
                 _cultureService.IsRightToLeft,
                 ShellWindowTheme.IsDark(_engine.Settings.Ui.Theme),
                 canRepair
-                    ? (_localizer["RuntimeNotice.Repair"], _installedSetup.StartRepair, _localizer["RuntimeNotice.RepairFailed"])
+                    ? (_localizer["RuntimeNotice.Repair"], _installedSetup.StartRepair, _localizer["RuntimeNotice.RepairFailedTitle"], _localizer["RuntimeNotice.RepairFailed"])
                     : null);
             notice.FormClosed += OnRuntimeNoticeClosed;
             _runtimeNotice = notice;
@@ -547,7 +547,10 @@ public sealed class TrayApplicationContext : ApplicationContext
                 : outcome == PrintBridgeAutoSetupOutcome.Cancelled ? ShellOperationOutcome.Cancelled : ShellOperationOutcome.Failed,
             _localizer[result.MessageKey],
             result.Icon,
-            outcome == PrintBridgeAutoSetupOutcome.ConnectedPrinterMissing ? "settings" : null);
+            // Without any saved printer the page's first setup asks for one.
+            outcome == PrintBridgeAutoSetupOutcome.ConnectedPrinterMissing && !string.IsNullOrWhiteSpace(_engine.Settings.Bridge.PrinterName)
+                ? "settings"
+                : null);
     }
 
     /// <summary>

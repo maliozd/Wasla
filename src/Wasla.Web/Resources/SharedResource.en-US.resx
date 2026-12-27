@@ -1885,13 +1885,13 @@
     <value>Create a device token and copy it.</value>
   </data>
   <data name="PrintBridge.SetupStep4" xml:space="preserve">
-    <value>In Print Bridge, click "Connect to Wasla" (in Settings, under Wasla connection) and paste the Wasla Web Panel URL and the device token.</value>
+    <value>In Print Bridge, click "Connect manually" and paste the Wasla Web Panel URL and the device token.</value>
   </data>
   <data name="PrintBridge.SetupStep5" xml:space="preserve">
     <value>Click "Connect and save". Print Bridge checks the connection before it saves it.</value>
   </data>
   <data name="PrintBridge.SetupStep6" xml:space="preserve">
-    <value>Select your printer and save.</value>
+    <value>Choose your printer and click "Finish".</value>
   </data>
   <data name="PrintBridge.Requirement1" xml:space="preserve">
     <value>Windows 10 or Windows 11</value>
@@ -2292,7 +2292,7 @@
   <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>You enter the Wasla Web Panel URL and a device token in Print Bridge's Settings yourself. Use this if the app doesn't open automatically.</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Choose how to connect</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Choose and test your printer</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>In Print Bridge, open Settings and choose your printer in the "Receipt printer" list; it is saved as soon as you choose it. Then click "Print test receipt".</value></data>
+  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>In Print Bridge, choose your printer in the list; it is saved as soon as you choose it. Try it with "Print test receipt", then click "Finish".</value></data>
   <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>When Wasla verifies the connection, the guided setup panel at the top of this page shows "{0}". The device guide comes next, then order training.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Web Panel URL and device token</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>Use this if Print Bridge doesn't open from this page. Print Bridge's Settings screen asks for exactly these two values.</value></data>
@@ -2310,7 +2310,7 @@
   <data name="PrintBridge.Manual.ShowToken" xml:space="preserve"><value>Show token</value></data>
   <data name="PrintBridge.Manual.HideToken" xml:space="preserve"><value>Hide token</value></data>
   <data name="PrintBridge.Manual.DeviceTokenCopied" xml:space="preserve"><value>Device token copied.</value></data>
-  <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>Now open Print Bridge and click "Connect to Wasla" (in Settings, under Wasla connection), paste both values into the fields with the same names, then click "Connect and save".</value></data>
+  <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>Now open Print Bridge and click "Connect manually", paste both values into the fields with the same names, then click "Connect and save".</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>Creating or copying the token doesn't connect Print Bridge. It counts as connected only after Wasla verifies the connection from Print Bridge.</value></data>
   <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>Wasla verified the Print Bridge connection. You can continue from the guided setup panel at the top of this page.</value></data>
   <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla hasn't verified the connection yet. Open Print Bridge and, if the Receipts screen shows a problem, follow the step there. Then reload this page to check again.</value></data>
@@ -2719,7 +2719,7 @@
   <data name="GuidedSetup.PrintBridge.Body" xml:space="preserve"><value>Wasla Print Bridge is a Windows app for the computer your printer is connected to. It prints the order receipts Wasla creates on the printer you choose.</value></data>
   <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>Download Print Bridge setup below, run it and open Print Bridge; then connect with "{0}" or manually.</value></data>
   <data name="GuidedSetup.PrintBridge.Secure" xml:space="preserve"><value>Opening Print Bridge from this page connects it to this account automatically and securely. If it doesn't open, connect manually: create a device token here and paste it, with the Wasla Web Panel URL, into Print Bridge's Settings.</value></data>
-  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Then choose your printer in the Print Bridge settings and use "Print test receipt" to print a test receipt.</value></data>
+  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Then choose your printer in Print Bridge, use "Print test receipt" to print a test receipt and click "Finish".</value></data>
   <data name="GuidedSetup.PrintBridge.Later" xml:space="preserve"><value>If your printer or computer isn't ready yet, you can finish this step later.</value></data>
   <data name="GuidedSetup.PrintBridge.Ready" xml:space="preserve"><value>A Print Bridge device is connected.</value></data>
   <data name="GuidedSetup.PrintBridge.NotReady" xml:space="preserve"><value>No Print Bridge device is connected yet.</value></data>
@@ -2765,7 +2765,7 @@
   <data name="Help.PrintBridge.Step2" xml:space="preserve"><value>Run the setup file. Windows asks for administrator permission; setup installs Print Bridge and its printing service, and the Microsoft Edge WebView2 Runtime if it is missing.</value></data>
   <data name="Help.PrintBridge.Step3" xml:space="preserve"><value>When setup has finished, open Wasla Print Bridge ("Launch" on setup's last page, or the Start menu). It starts by itself whenever someone signs in to Windows.</value></data>
   <data name="Help.PrintBridge.Step4" xml:space="preserve"><value>On the setup page, choose how to connect: "{0}" opens the app and connects it automatically (recommended), or connect manually by pasting a device token and the Wasla Web Panel URL into Print Bridge's Settings. Never share the device token.</value></data>
-  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>In Print Bridge, open Settings and choose your printer in the "Receipt printer" list; it is saved as soon as you choose it. Then click "Print test receipt".</value></data>
+  <data name="Help.PrintBridge.Step5" xml:space="preserve"><value>In Print Bridge, choose your printer in the list; it is saved as soon as you choose it. Try it with "Print test receipt", then click "Finish".</value></data>
   <data name="Help.PrintBridge.Step6" xml:space="preserve"><value>Once Wasla verifies the connection, get to know your device: its page shows the connection, and it's where you regenerate its token or remove it. See "{0}" below.</value></data>
   <data name="Help.PrintBridgeDevices.Title" xml:space="preserve"><value>Managing Print Bridge devices</value></data>
   <data name="Help.PrintBridgeDevices.Intro" xml:space="preserve"><value>Each Print Bridge installation appears as a device under Print Bridge Devices. Open a device's details to rename it, check its connection, regenerate its token or remove it.</value></data>

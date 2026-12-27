@@ -24,6 +24,49 @@
     </header>
 
     <main class="pb-main" id="main">
+      <!-- First setup, in the place of the Receipts section: connect this computer, then choose its printer. One thing to do
+           at a time; the sections appear when it is finished. -->
+      <section class="pb-setup" id="setup" aria-labelledby="setup-title" hidden>
+        <h2 class="pb-setup-title" id="setup-title" tabindex="-1"></h2>
+        <div class="pb-setup-step" id="setup-connect" hidden>
+          <p class="pb-setup-intro" data-i18n="Shell.Setup.Page.Help"></p>
+          <ol class="pb-rows pb-steps">
+            <li class="pb-step"><span data-i18n="Shell.Setup.Page.Step1"></span></li>
+            <li class="pb-step"><span data-i18n="Shell.Setup.Page.Step2"></span></li>
+          </ol>
+          <div class="pb-setup-actions pb-setup-actions--center">
+            <span class="pb-setup-hint" id="setup-manual-hint" data-i18n="Shell.Setup.Page.ManualHint"></span>
+            <button type="button" class="pb-button" id="setup-manual" data-command="connection.openSetup" data-busy="connectionSetup" data-i18n="Shell.Action.Connect"></button>
+          </div>
+        </div>
+        <div class="pb-setup-step" id="setup-printer" hidden>
+          <p class="pb-setup-intro"><bdi id="setup-restaurant"></bdi><span data-i18n="Shell.Setup.Printer.Help"></span></p>
+          <div class="pb-rows">
+            <div class="pb-choices" id="setup-printers" role="radiogroup" aria-labelledby="setup-title"></div>
+            <div class="pb-row" id="setup-printers-note" hidden>
+              <div class="pb-row-text">
+                <p class="pb-row-help" id="setup-printers-help" data-tone="warning"></p>
+                <p class="pb-row-help" data-i18n="Shell.Printer.ServiceScope"></p>
+              </div>
+            </div>
+            <div class="pb-row pb-row--switch">
+              <div class="pb-row-text">
+                <label class="pb-row-title" for="setup-auto-cut" data-i18n="Shell.Printer.AutoCut"></label>
+                <p class="pb-row-help" id="setup-auto-cut-help" data-i18n="Shell.Printer.AutoCutHelp"></p>
+              </div>
+              <div class="pb-row-controls">
+                <input class="pb-switch" id="setup-auto-cut" type="checkbox" role="switch" aria-describedby="setup-auto-cut-help">
+              </div>
+            </div>
+          </div>
+          <div class="pb-setup-actions">
+            <button type="button" class="pb-button pb-button--quiet" id="setup-refresh" data-command="printers.refresh" data-busy="printersRefresh" data-i18n="Button.Refresh"></button>
+            <button type="button" class="pb-button" id="setup-test" data-command="printer.testPrint" data-busy="testPrint" data-action="testPrint" data-i18n="Shell.Action.TestReceipt"></button>
+            <button type="button" class="pb-button pb-button--primary" id="setup-finish" data-busy="printerSave" data-enabled="false" data-i18n="Shell.Setup.Finish"></button>
+          </div>
+        </div>
+      </section>
+
       <!-- Receipts: the printer and the receipt in it, next to the list of receipts -->
       <section class="pb-panel pb-receipts" role="tabpanel" id="panel-receipts" aria-labelledby="tab-receipts" tabindex="-1">
         <section class="pb-now" aria-labelledby="printing-title">

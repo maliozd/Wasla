@@ -851,6 +851,27 @@ test('update changes are announced politely, failures as an alert, never each pe
   assert.equal(model.updateAnnouncement(idle, arabic), null);
 });
 
+test('the first setup follows the host, and its printer step stays until it is finished', () => {
+  const at = (state, name) => snapshot((p) => { p.printing.state = state; p.printer.name = name === undefined ? 'POS-58' : name; });
+  assert.equal(model.setupStep(at('notConnected'), null), 'connect');
+  assert.equal(model.setupStep(at('printerNotChosen', null), 'connect'), 'printer');
+  // Saved, but not finished: the step stays whatever the printer does meanwhile.
+  for (const state of ['stopped', 'on', 'connecting', 'testMode', 'printerUnavailable', 'unreachable']) {
+    assert.equal(model.setupStep(at(state), 'printer'), 'printer', state);
+    // A connected computer with a printer never sees a setup, also right after connecting.
+    assert.equal(model.setupStep(at(state), null), null, state);
+    assert.equal(model.setupStep(at(state), 'connect'), null, state);
+  }
+  // What only the printer's own message can explain.
+  for (const state of ['reconnect', 'disabled', 'updating', 'service']) {
+    assert.equal(model.setupStep(at(state), 'printer'), null, state);
+  }
+  assert.equal(model.setupCanFinish(at('printerNotChosen', null)), false);
+  assert.equal(model.setupCanFinish(at('stopped')), true);
+  assert.equal(model.setupPrinterProblem(snapshot()), '');
+  assert.notEqual(model.setupPrinterProblem(snapshot((p) => { p.printer.installed = []; })), '');
+});
+
 test('the model script uses no DOM, storage, network or dynamic code', () => {
   const source = fs.readFileSync(require.resolve('../../../src/Wasla.PrintBridge/WebShell/Assets/shell-model.js'), 'utf8');
 
