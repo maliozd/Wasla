@@ -13,8 +13,8 @@ namespace Wasla.Web.Security;
 /// </summary>
 /// <remarks>
 /// The host and path policy (<c>docs/architecture/tenancy.md</c>) passes every other page of a tenant host on after
-/// tenant resolution, so a public page that must not appear under a tenant's address (search engine files, the
-/// integration and feature pages) carries this filter. A resource filter: it runs before model binding and the action.
+/// tenant resolution, so a public page that must not appear under a tenant's address (the homepage, search
+/// engine files, the integration and feature pages) carries this filter. A resource filter: it runs before model binding and the action.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
 public sealed class MarketingHostRequiredAttribute : Attribute, IResourceFilter
