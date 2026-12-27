@@ -44,7 +44,7 @@ Some Print Bridge tests also skip when no Windows printer is installed. They onl
 
 `terminology-guard`, `plan`, `javascript-tests` and `integrations-consumer` start at once; the Windows jobs start when `plan` is done and run in parallel, each on its own runner with its own build (restore and build take about 1.5 minutes, less than handing a build between runners). Print Bridge, its WebView2 runtime tests and the headless-browser tests need Windows. The Node tests, the terminology guard, the provider library's consumer tests, the plan and the accounting need no Windows API and run on Ubuntu.
 
-A new push to a pull request cancels that pull request's older run; a cancelled run shows as cancelled, never as passed. Runs for pushes to `dev` and `master` and manual runs are never cancelled, so every commit on those branches gets a result. NuGet packages are cached by the project files' hash; restore still runs every time, so the cache only saves download time.
+A new push to a pull request cancels that pull request's older run; a cancelled run shows as cancelled, never as passed. In the same way a new push to `dev` cancels `dev`'s older run (since 2026-12-28), see [Runs for pushes to `dev`](#runs-for-pushes-to-dev). Runs for pushes to `master` and manual runs, on `dev` too, are never cancelled. NuGet packages are cached by the project files' hash; restore still runs every time, so the cache only saves download time.
 
 `.github/workflows/address-reference-import.yml` (WAS-214) is a separate check for the neighbourhood and street catalog import. It runs on pull requests into `dev` and `master` that change the reference-data importer, the four address tables' EF configurations or the check itself, and it can be started by hand (for example after a CLI change). On `windows-latest` it builds only the CLI and fetches the pinned turkey-geo-api commit. Then it imports the real Türkiye dataset into a disposable LocalDB CentralDb: a dry run, an import killed part-way and resumed, and a repeat. `scripts/ci/check-address-catalog-import.ps1` checks the reports and the database. It does not run the test projects; their importer tests run in `ci.yml`. See [address-reference-data.md](address-reference-data.md#verification).
 
@@ -226,7 +226,7 @@ On any branch, **Actions → CI → Run workflow** or `gh workflow run ci.yml --
 
 #### Observation phase on `dev`
 
-Every push to `dev` still runs every job and the full scope. The `plan` summary also shows what the rules would have selected for a pull request with the push's changes: the jobs and the scope. The final job lists each job the rules would have skipped, with its real result. A failure there adds a warning, **Job selection would have missed a failure**. When the rules would have chosen the fast scope, the test accounting also lists every failed test that scope leaves out (`Category=Browser`, `Category=WebView2Runtime`) in a job the rules would have run, with the warning **The fast scope would have missed a failure**. In both cases check whether the change caused it (then a rule, or its scope, is wrong) or it is unrelated (for example WAS-229 or WAS-244). Until it is decided otherwise (WAS-246), every push to `dev` keeps running every job and the full scope.
+Every push to `dev` still runs every job and the full scope. The `plan` summary also shows what the rules would have selected for a pull request with the push's changes: the jobs and the scope. The final job lists each job the rules would have skipped, with its real result. A failure there adds a warning, **Job selection would have missed a failure**. When the rules would have chosen the fast scope, the test accounting also lists every failed test that scope leaves out (`Category=Browser`, `Category=WebView2Runtime`) in a job the rules would have run, with the warning **The fast scope would have missed a failure**. In both cases check whether the change caused it (then a rule, or its scope, is wrong) or it is unrelated (for example WAS-229 or WAS-244). The recorded choice covers only the push's own changes, so after a cancelled run also check the pushes before it: the failure can come from one of them. Until it is decided otherwise (WAS-246), every push to `dev` keeps running every job and the full scope.
 
 ### Test shards
 
@@ -234,15 +234,15 @@ The Windows work of a scope is split into jobs that run in parallel on separate 
 
 | Project | Shard | Tests | Classes at once | Scopes |
 | --- | --- | --- | --- | --- |
-| `Wasla.UnitTests` | `nonbrowser-1` | Not `Category=Browser`, namespaces `Auth`, `Routing`, `Printing`, `Contact` | default | fast and full |
+| `Wasla.UnitTests` | `nonbrowser-1` | Not `Category=Browser`, namespaces `Auth`, `Signup`, `Routing`, `Printing`, `Contact` | default | fast and full |
 | `Wasla.UnitTests` | `nonbrowser-2` | Not `Category=Browser`, namespaces `Platform`, `PlatformManagement` | default | fast and full |
 | `Wasla.UnitTests` | `nonbrowser-3` | Not `Category=Browser`, every other namespace | default | fast and full |
-| `Wasla.UnitTests` | `browser-1` | `Category=Browser`, classes of the `Web` namespace whose names start with `L`, `O` or `P` | 2 | full |
-| `Wasla.UnitTests` | `browser-2` | `Category=Browser`, the other classes of the `Web` namespace | 2 | full |
-| `Wasla.UnitTests` | `browser-3` | `Category=Browser`, every other namespace | 2 | full |
+| `Wasla.UnitTests` | `browser-1` | `Category=Browser`, classes of the `Web` namespace whose names start with `O` | 2 | full |
+| `Wasla.UnitTests` | `browser-2` | `Category=Browser`, classes of the `Web` namespace whose names start with `L` or `P` | 2 | full |
+| `Wasla.UnitTests` | `browser-3` | `Category=Browser`, every other class: the rest of the `Web` namespace and every other namespace | 2 | full |
 | `Wasla.PrintBridge.Tests` | `print-bridge` | The scope's Print Bridge tests, in the job that also builds the installers | default | fast and full |
 
-A new test needs no shard of its own: its traits, namespace and class name place it. The prefixes were chosen from the class durations of the 2026-11-23 runs so the shards of a group take about as long: about 37 and 40 minutes of test-class time for the two non-browser shards, and about 38, 39 and 35 for the three browser shards. `SignupFlowBrowserTests` (9 to 17 minutes) is the longest single class, so `browser-3` cannot finish sooner. The second non-browser shard was split on 2026-12-26: it had grown to 43 to 49 minutes of its job's 60-minute limit, and one push to `dev` was cancelled at the limit with no failed test (run [51969669477](https://github.com/maliozd/Wasla/actions/runs/51969669477)). In two runs of that day `Platform` and `PlatformManagement` (`nonbrowser-2`) took 64 and 92 minutes of test-class time, and the other namespaces (`nonbrowser-3`) 84 and 97. When a shard grows much longer than the others of its group, move a prefix between them in `select-test-scope.ps1`; the accounting below proves the new rules still cover every test once.
+A new test needs no shard of its own: its traits, namespace and class name place it. A class whose namespace or first letter no rule names goes to the last shard of its group (`nonbrowser-3` or `browser-3`), so nobody edits a list for it. The prefixes were chosen from the class durations of 12 green full runs of 2026-12-27, so the shards of a group take about as long. The sum of the median class durations is about 98, 95 and 103 minutes for the three non-browser shards (four classes at once) and about 41, 46 and 48 for the three browser shards (two at once); see [Measurements of 2026-12-27](#measurements-of-2026-12-27). `SignupFlowBrowserTests` (8 minutes) is the longest browser class and `PlatformManagementWebAccessTests` (17 minutes) the longest other class; a shard cannot finish sooner than its longest class. When a shard grows much longer than the others of its group, move a prefix between them in `select-test-scope.ps1`; the accounting below proves the new rules still cover every test once.
 
 The browser shards run at most two test classes at once. In the single Windows job before WAS-243, browser classes shared the runner with the other tests, and four browser tests ran at once at most 11 % of the time (one or two most of the time). The first shard layout ran four browser classes at once for 43 % of its time; three realtime browser classes then started together and `RealtimeLifecycleBrowserTests` missed its 8-second wait for a pushed order (run [45258289534](https://github.com/maliozd/Wasla/actions/runs/45258289534)). The limit keeps every browser test at a density no higher than that job usually had; it does not change any test or wait.
 
@@ -258,9 +258,25 @@ Methods are compared by class and method name; a theory's data rows count as one
 
 To run one shard locally, take its filter and limit from the plan, for example `.\scripts\ci\select-test-scope.ps1 -EventName push`, and pass them to `dotnet test --filter "<filter>" -- xUnit.MaxParallelThreads=<limit>` (leave out the part after `--` for a shard without a limit).
 
+### Measurements of 2026-12-27
+
+Minutes of each `Wasla.UnitTests` job on `windows-latest`, from its start to its end, in 12 green full runs of 2026-12-27 (from [52134078352](https://github.com/maliozd/Wasla/actions/runs/52134078352) to [52159745842](https://github.com/maliozd/Wasla/actions/runs/52159745842)). `browser-1` had grown from 26 to 45 minutes within two days, because most new browser classes start with `L`, `O` or `P`.
+
+| Shard | Before, measured: median (range) | Rules before | Since 2026-12-28, expected: median (range) |
+| --- | --- | --- | --- |
+| `nonbrowser-1` | 26.7 (24 to 36) | without `Signup` | 30 (26 to 40) |
+| `nonbrowser-2` | 27.2 (25 to 33) | the same | 27 (25 to 33) |
+| `nonbrowser-3` | 33.6 (30 to 48) | with `Signup` | 30 (28 to 43) |
+| `browser-1` | 44.8 (39 to 56) | `Web` classes `L`, `O`, `P` | 23 (18 to 28) |
+| `browser-2` | 17.9 (17 to 28) | the other `Web` classes | 25 (23 to 32) |
+| `browser-3` | 12.4 (10 to 16) | every other namespace | 27 (25 to 38) |
+| Longest of a run | 45.2 (39 to 56) | | 35 (28 to 43) |
+
+The expected minutes are calculated, not measured: each run's own class durations put into the new shards. The upper ends are runs in which one job got a slow runner; the split cannot change that. Waiting for a free runner comes on top. Replace this column with measured values after some runs.
+
 ### Measurements after WAS-243
 
-These figures are from before the split of `nonbrowser-2` on 2026-12-26: here `nonbrowser-2` holds the tests of today's `nonbrowser-2` and `nonbrowser-3`.
+These figures are from November 2026, before the split of `nonbrowser-2` on 2026-12-26 and the new rules of 2026-12-28; the shard names below stand for the rules of that time.
 
 Measured on `windows-latest` (4 vCPUs) and `ubuntu-latest` on 23 November 2026. A run's wall time is from its first job's start to its last job's end, the plan and the accounting included. Before WAS-243 the single Windows job set the run's wall time; the Ubuntu jobs ran beside it.
 
@@ -293,6 +309,15 @@ These are single measurements, not a guarantee: the speed of GitHub-hosted runne
 
 For comparison, the push to `dev` of `3cd4f0ee` ([45250602047](https://github.com/maliozd/Wasla/actions/runs/45250602047)), run by the single job on the same day, was cancelled by the job's 90-minute limit while the Print Bridge tests ran: its `Wasla.UnitTests` step took 77 minutes, and no test had failed. The longest shard job above took 19.3 minutes of its 60-minute limit.
 
+### Runs for pushes to `dev`
+
+A new push to `dev` cancels the run of the push before it, running or still waiting. The newer run tests a commit that contains the older one, with every job and the full scope, so nothing on `dev` stays untested once a run finishes. Before 2026-12-28 every push kept its run; on 2026-12-27 up to six `dev` runs were queued or running at once, and jobs waited more than 20 minutes for a runner. What follows from it:
+
+- A `dev` run says something about its commit only when it finished. The newest run is the one of `dev`'s head commit; a pull request from `dev` into `master` waits for that run to be green, not for an older one.
+- When a run fails, the cause can be any merge since the last commit with a green run, not only the merge that started it. List them with `git log --first-parent <last green commit>..<failed commit>`, and start a manual run (`gh workflow run ci.yml --ref <branch>`) on a branch at a commit between them when the failure does not name its cause.
+- Merges closer together than one run takes keep cancelling each other, so `dev` gets a result only after a pause. Before a release, stop merging until the head's run has finished.
+- Do not re-run an older `dev` run while a newer one is queued or running: the re-run joins the same group and cancels the newer one.
+
 ### Full validation of a feature branch
 
 A green fast run does not cover the browser or WebView2 runtime tests. A pull request into `dev` that changes `Wasla.Web`, Domain, Application, Infrastructure, Contracts, the Print Bridge tray app or engine, this workflow or its scripts, or whose diff is not trusted, already runs the full scope (see [Job selection](#job-selection)): that covers authentication, authorization and tenant isolation, payment, signup and provisioning services, data integrity and migrations, the Web layouts, Live Screen and other browser-visible behavior, and the Print Bridge WebView2 app and tray. Run the full scope by hand on the branch before merging a pull request into `dev` whose own run kept the fast scope but that needs the full one anyway, for example a CLI change to provisioning, or one that comes from a machine where the full suite is not run locally:
@@ -305,7 +330,7 @@ Or open **Actions → CI → Run workflow** and choose the branch. The run tests
 
 ### Tradeoff: `dev` can fail after a merge
 
-A pull request into `dev` can merge with only the jobs its changes need, and with only the fast scope green when its changes allow it (documentation, tests without the deferred ones, Api, CLI, Worker, the Print Bridge service and installer). The full scope and every job then run on the push to `dev`, so `dev` can turn red for a failure in a job the pull request did not run, or in a browser or WebView2 runtime test it did not run (for example through a test helper the deferred tests share with others). Treat a red `dev` run as the first thing to fix (fix forward or revert), and do not open a pull request from `dev` into `master` until the latest `dev` run is green. `master` gets no unvalidated change: pull requests into `master` and pushes to `master` always run the full scope.
+A pull request into `dev` can merge with only the jobs its changes need, and with only the fast scope green when its changes allow it (documentation, tests without the deferred ones, Api, CLI, Worker, the Print Bridge service and installer). The full scope and every job then run on the push to `dev`, so `dev` can turn red for a failure in a job the pull request did not run, or in a browser or WebView2 runtime test it did not run (for example through a test helper the deferred tests share with others). Treat a red `dev` run as the first thing to fix (fix forward or revert), and do not open a pull request from `dev` into `master` until the run of `dev`'s head commit is green (a run that a newer push cancelled proves nothing). `master` gets no unvalidated change: pull requests into `master` and pushes to `master` always run the full scope.
 
 Moving a pull request's base to `master` starts the full scope by itself: `.github/workflows/ci-base-change.yml` reacts to an edit of a pull request into `master`, and when the edit changed the base it runs the CI workflow on the merge with `master`. The event still carries the merge with the old base, so its first job (`Find the merge with the new base`) waits, up to 10 minutes, until GitHub's merge commit has the current `master` and the pull request's head as parents, and the CI workflow checks out that commit. It fails, rather than skips, when it cannot read the pull request, when the pull request conflicts with `master` or when no merge commit appears. The CI checks are named `Full CI after base change / ` followed by the CI job names. They replace an older run of that pull request that is still in progress. A title or description edit only skips its jobs and starts no CI run. Moving a base from `master` back to `dev` starts nothing; the existing full checks stay. Re-running an old run keeps the event and base branch it started with, and so its scope.
 
