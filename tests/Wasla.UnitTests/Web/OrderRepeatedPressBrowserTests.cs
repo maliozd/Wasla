@@ -25,6 +25,10 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
     private const string Recorder = """
         window.__posts = [];
         window.__times = [];
+        window.__heldActions = [];
+        new MutationObserver(changes => changes.forEach(c => {
+          if (c.target.hasAttribute('data-order-press-pause')) window.__heldActions.push(c.target.getAttribute('data-order-action'));
+        })).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-order-press-pause'] });
         document.addEventListener('click', () => window.__times.push('press ' + Math.round(performance.now())), true);
         window.__toasts = [];
         new MutationObserver(changes => changes.forEach(c => c.addedNodes.forEach(n => {
@@ -105,14 +109,14 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         // Held back, and looks like it, for 3 seconds in all; then ready by itself, without a change of size.
         if (dims)
         {
-            Assert.Equal("true", await browser.EvaluateAsync<string>("window.__held?.aria ?? 'nothing was dimmed'", ct));
+            Assert.True(await browser.WaitForAsync("!!window.__held", Wait, ct), "Nothing was dimmed.");
+            Assert.Equal("true", await browser.EvaluateAsync<string>("window.__held.aria", ct));
             Assert.True(await browser.EvaluateAsync<bool>("window.__held.looks", ct), "The new control does not look unavailable.");
         }
 
-        Assert.True(await browser.WaitForAsync($"!{control}", TimeSpan.FromSeconds(6), ct), "The control stayed unavailable.");
+        Assert.True(await browser.WaitForAsync(NothingHeld, Wait, ct), "The control stayed unavailable.");
         if (dims)
             Assert.True(await browser.EvaluateAsync<bool>("(() => { const h = window.__held, r = h.c.getBoundingClientRect(); return !h.c.isConnected || (!h.c.hasAttribute('aria-disabled') && Math.abs(r.width - h.w) < 0.5 && Math.abs(r.height - h.h) < 0.5); })()", ct), "The control changed its size or stayed unavailable.");
-        await Task.Delay(300, ct);
         Assert.StartsWith(view switch { "orders" => "/orders?", "window" or "details" => $"/orders/details/{New[0]}", _ => "/orders/live-display" }, await browser.EvaluateAsync<string>("location.pathname + location.search", ct));
         var posts = await PostsAsync(browser, ct);
         Assert.True(posts.SequenceEqual([$"/orders/{pressed}/approve"]), $"Sent [{string.Join(", ", posts)}]: {await browser.EvaluateAsync<string>("window.__times.join(', ')", ct)}");
@@ -160,8 +164,7 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         await browser.HoldEnterAsync(40, TimeSpan.FromMilliseconds(100), ct);
 
         Assert.Equal([$"/orders/{New[0]}/approve"], await PostsAsync(browser, ct));
-        Assert.True(await browser.WaitForAsync("document.activeElement?.getAttribute('data-order-action') === 'mark-ready'", Wait, ct), "Focus did not move to Mark ready.");
-        await Task.Delay(1500, ct);
+        await WaitForThePauseToEndAsync(browser, "mark-ready", ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
         Assert.True(await browser.WaitForAsync("window.__posts.length === 2", Wait, ct), "A new Enter did nothing.");
     }
@@ -193,13 +196,12 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
             await Task.Delay(interval, ct);
         }
 
-        Assert.True(await browser.WaitForAsync("!document.querySelector('[data-order-press-pause]')", TimeSpan.FromSeconds(6), ct), "The next step stayed unavailable.");
+        await WaitForThePauseToEndAsync(browser, next, ct);
         var posts = await PostsAsync(browser, ct);
         Assert.True(posts.SequenceEqual([$"/orders/{New[0]}/{action}"]), $"Sent [{string.Join(", ", posts)}]: {await browser.EvaluateAsync<string>("window.__times.join(', ')", ct)}");
         Assert.False(await browser.EvaluateAsync<bool>(QuestionOpen, ct), "The next step asked its question.");
 
         // After the pause the key works again on the next step, which has the focus.
-        Assert.Equal(next, await browser.EvaluateAsync<string>(FocusedAction, ct));
         await browser.PressKeyAsync(key, shift: false, ct);
         Assert.True(await browser.WaitForAsync($"window.__posts.length === 2 || {QuestionOpen}", Wait, ct), "The key did nothing after the pause.");
         Assert.Null(_host.ServerErrors);
@@ -355,6 +357,8 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         Assert.NotEmpty(await browser.EvaluateAsync<string[]>("window.__toasts", ct));
     }
 
+    /// <summary>For a second: when the Live Screen draws a held button anew, it is unmarked until the next check marks it again.</summary>
+    private const string NothingHeld = "(() => { const now = performance.now(); if (document.querySelector('[data-order-press-pause]')) window.__freeSince = null; else window.__freeSince ??= now; return window.__freeSince !== null && now - window.__freeSince >= 1000; })()";
     private const string QuestionOpen = "(!!document.querySelector('#waslaConfirmDialog.show') && document.activeElement === document.querySelector('[data-wasla-confirm-accept]'))";
     private const string FocusedAction = "(document.activeElement?.getAttribute('data-order-action') ?? document.activeElement?.outerHTML.slice(0, 200))";
 
@@ -374,6 +378,17 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
             await OpenAsync(started, view, ct, action, asks);
             Assert.True(await started.EvaluateAsync<bool>($"(() => {{ const b = [...document.querySelectorAll('[data-order-action=\"{action}\"][data-order-id=\"{New[0]}\"]')].find(e => e.getClientRects().length); b?.focus(); return !!b && document.activeElement === b; }})()", ct), $"No {action} to focus on {view}.");
         });
+    }
+
+    /// <summary>
+    /// The next step was held back and is free again, with the focus on it. Before the screen has read the order again nothing
+    /// is held either, so "nothing is held" alone would be true too early on a slow computer.
+    /// </summary>
+    private static async Task WaitForThePauseToEndAsync(HeadlessChromium browser, string next, CancellationToken ct)
+    {
+        Assert.True(await browser.WaitForAsync($"window.__heldActions.includes('{next}')", Wait, ct), $"{next} was never held back. The focus is on: {await browser.EvaluateAsync<string>(FocusedAction, ct)}");
+        Assert.True(await browser.WaitForAsync(NothingHeld, Wait, ct), $"{next} stayed unavailable.");
+        Assert.Equal(next, await browser.EvaluateAsync<string>(FocusedAction, ct));
     }
 
     private static async Task AnswerByKeyAsync(HeadlessChromium browser, CancellationToken ct)
