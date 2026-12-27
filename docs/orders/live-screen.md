@@ -248,7 +248,7 @@ The newest orders come first, so the warned order often stands below the fold. A
 - **It blinks** (the owner's decision, for this toast only) by its background and border tone, once in 2 seconds, and once in 1.5 seconds with a stronger contrast and a ring from 2 minutes on. It never vanishes, and its words keep at least 4.5:1 through the whole cycle. Under reduced motion it does not blink and stands filled.
 - **Place.** Under the bar (`--lv-bar-height`) at the end of the line, in Arabic at the top left; a phone gives it the full width, and in Focus with an order open it stands under "Siparişlere dön". It is 56 px high on wide screens, so it ends above the actions of Focus and of the List's first row. It moves nothing on the page.
 - **What lies over it:** the bar's settings menu and every dialog. The page's other toasts stand under it (`--wasla-toast-top`, `wasla-toast.css`); in Arabic they keep their own corner.
-- **While a sound plays** on a phone, "Sesi durdur" lies over the Wasla logo as an icon. Before, it took a second line in the bar and pushed the orders down for as long as the sound played.
+- **While a sound plays,** "Sesi durdur" takes no room of its own in the bar: it lies over the F11 hint, and below 1,280 px over the Wasla logo as its icon. Before, on a phone and at some tablet widths it made the bar higher and pushed the orders down for as long as the sound played.
 - It is no live region: the warning is read out once per order, and neither the countdown nor the blinking is.
 
 Checks: `OrderAcceptDeadlineTests`, `LiveScreenSnapshotTests`, `live-screen-accept-deadline.test.js` and `live-screen-coordinator.test.js` with a moved clock, and `LiveScreenAcceptDeadlineBrowserTests` in a real browser.

@@ -357,6 +357,9 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     [Theory]
     [InlineData("tr-TR", 1440, 900)]
     [InlineData("ar-SA", 1440, 900)]
+    [InlineData("ru-RU", 1280, 800)]
+    [InlineData("ar-SA", 1024, 768)]
+    [InlineData("tr-TR", 820, 1180)]
     [InlineData("tr-TR", 390, 844)]
     public async Task TheToast_LeavesTheRestOfThePageUsable(string culture, int width, int height)
     {
@@ -397,7 +400,8 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
               const at = () => [document.querySelector('.wasla-live-display-header').offsetHeight, ...[...document.querySelectorAll('.wasla-live-screen-view-switch__option, #ordersLiveDisplaySettingsToggle, #ordersLiveScreenHost')].map(e => Math.round(e.getBoundingClientRect().left) + ':' + Math.round(e.getBoundingClientRect().top))].join(' ');
               const stop = document.getElementById('ordersLiveDisplayStopSound'), before = at();
               stop.hidden = false; stop.classList.remove('d-none');
-              const during = at(), r = stop.getBoundingClientRect(), free = stop.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) && r.width >= 40;
+              const during = at(), r = stop.getBoundingClientRect(), free = stop.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) && r.width >= 40 && r.left >= 0 && r.right <= innerWidth
+                && ![...document.querySelectorAll('.wasla-live-screen-view-switch, #ordersLiveDisplaySettingsToggle')].some(e => { const o = e.getBoundingClientRect(); return o.right > r.left + 1 && o.left < r.right - 1 && o.bottom > r.top && o.top < r.bottom; });
               stop.hidden = true; stop.classList.add('d-none');
               return before === during && free ? '' : `${before} became ${during}, can be pressed: ${free}`;
             })()

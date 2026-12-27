@@ -158,6 +158,37 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   white-space: nowrap;
 }
 
+/* The button that stops a playing sound takes no room of its own, so the bar keeps its height and the orders under it do
+   not slide away while a sound plays (WAS-367: a sound now also comes with the toast). On a wide screen it lies over the
+   F11 hint; below that over the logo, as its icon, with its words kept for a screen reader. */
+.wasla-live-screen-page .wasla-live-display-header__actions { position: relative; }
+.wasla-live-screen-page .wasla-live-display-stop-sound-btn:not([hidden]) {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  translate: 0 -50%;
+}
+.wasla-live-screen-page .wasla-live-display-header__actions:has(> .wasla-live-display-stop-sound-btn:not([hidden])) > .wasla-live-display-fullscreen-hint { visibility: hidden; }
+@media (max-width: 1279.98px) {
+  .wasla-live-screen-page .wasla-live-display-header__actions:has(> .wasla-live-display-stop-sound-btn:not([hidden])) > .wasla-live-display-fullscreen-hint { visibility: visible; }
+  .wasla-live-screen-page .wasla-live-display-header__actions:has(> .wasla-live-display-stop-sound-btn:not([hidden])) > .wasla-live-display-brand { visibility: hidden; }
+  .wasla-live-screen-page .wasla-live-display-stop-sound-btn:not([hidden]) {
+    inset-inline: auto 0;
+    width: 44px;
+    min-height: var(--lv-control-h);
+    padding: 0;
+  }
+  .wasla-live-screen-page .wasla-live-display-stop-sound-btn > .bi { margin: 0 !important; font-size: 1.125rem; }
+  .wasla-live-screen-page .wasla-live-display-stop-sound-btn > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .wasla-live-screen-page .wasla-live-screen-view-switch {
   flex-wrap: nowrap;
   min-height: var(--lv-control-h);
@@ -3109,28 +3140,6 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   .wasla-live-screen-page .wasla-live-screen-view-switch { flex: 1 1 auto; width: auto; }
   .wasla-live-screen-page .wasla-live-display-brand { padding-inline-start: .5rem; }
   .wasla-live-screen-page .wasla-logo--live-screen { height: 1.4rem; }
-  /* While a sound plays, the button that stops it lies over the logo as its icon, so the bar keeps its height and the
-     orders under it do not slide away (WAS-367: a sound now also comes with the toast). Its words stay for a screen reader. */
-  .wasla-live-screen-page .wasla-live-display-header__actions { position: relative; }
-  .wasla-live-screen-page .wasla-live-display-header__actions:has(> .wasla-live-display-stop-sound-btn:not([hidden])) > .wasla-live-display-brand { visibility: hidden; }
-  .wasla-live-screen-page .wasla-live-display-stop-sound-btn:not([hidden]) {
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-end: 0;
-    width: 44px;
-    min-height: var(--lv-control-h);
-    padding: 0;
-    translate: 0 -50%;
-  }
-  .wasla-live-screen-page .wasla-live-display-stop-sound-btn > .bi { margin: 0 !important; font-size: 1.125rem; }
-  .wasla-live-screen-page .wasla-live-display-stop-sound-btn > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
   /* The summary wraps between metrics here; a divider would start a line, so the gap alone separates them. */
   .wasla-live-screen-page .wasla-live-summary { column-gap: 1.25rem; }
   .wasla-live-screen-page .wasla-live-summary__metric + .wasla-live-summary__metric::before { content: none; }
