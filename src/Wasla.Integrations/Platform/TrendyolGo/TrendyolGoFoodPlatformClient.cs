@@ -1059,6 +1059,17 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         public int? CancellationReasonCode { get; set; }
     }
 
+    /// <summary>
+    /// Passes over a value that a tolerant converter does not read. <c>Skip</c> must not be used in a converter: it throws,
+    /// also for a plain <c>false</c>, while a page larger than the first buffer is still arriving, and that fails every order
+    /// on the page (seen on the stage API, 2026-12-28). A converter always gets its value whole, so <c>TrySkip</c> succeeds.
+    /// </summary>
+    private static void PassOver(ref Utf8JsonReader reader)
+    {
+        if (!reader.TrySkip())
+            throw new JsonException("A value of the page is incomplete.");
+    }
+
     /// <summary>A JSON <c>true</c>; anything else, <c>false</c> included, reads as null.</summary>
     private sealed class TrueOrNullConverter : JsonConverter<bool?>
     {
@@ -1067,7 +1078,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             if (reader.TokenType == JsonTokenType.True)
                 return true;
 
-            reader.Skip();
+            PassOver(ref reader);
             return null;
         }
 
@@ -1082,7 +1093,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             if (reader.TokenType == JsonTokenType.Number)
                 return reader.TryGetInt64(out var value) && value > 0 ? value : null;
 
-            reader.Skip();
+            PassOver(ref reader);
             return null;
         }
 
@@ -1131,7 +1142,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
                     var text = reader.GetString();
                     return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
                 default:
-                    reader.Skip();
+                    PassOver(ref reader);
                     return null;
             }
         }
@@ -1272,7 +1283,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
                         return null;
                     }
                 default:
-                    reader.Skip();
+                    PassOver(ref reader);
                     return null;
             }
         }
@@ -1376,7 +1387,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             if (reader.TokenType == JsonTokenType.Number)
                 return reader.TryGetDecimal(out var amount) && Math.Abs(amount) <= MaxOptionPrice ? amount : 0m;
 
-            reader.Skip();
+            PassOver(ref reader);
             return 0m;
         }
 

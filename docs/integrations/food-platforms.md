@@ -243,6 +243,10 @@ Yemeksepeti's real client accepts, rejects and reports a pickup's handover (`ord
 - **History.** The request first carried an empty `itemIdList` and `reasonId` 0; the stage API answered HTTP 400 to it twice on 2026-11-03, and production rejects had the same body.
 - **Verification.** `TrendyolGoRejectRequestTests` fetch a documented-shape page with the real client, store its payload on an order and check the exact body for each supported reason; they check that missing and unsupported reasons and every malformed package send nothing, and that a provider refusal fails. `LiveScreenOperationalRegressionTests` and `OrderRejectReasonWebTests` cover the reason check in `OrderActionService` and through the real Web pipeline (tenant boundary, antiforgery, roles, other platforms); `OrderRejectReasonBrowserTests` cover the dialog in a real browser. None of these prove the provider accepts the body; the check on the stage API (tgo-test tenant) is still open.
 
+### Trendyol GO pages larger than the first buffer
+
+The client reads a page of orders while it arrives. Above 16 KB, about six orders, a JSON converter sees an unfinished page, so it passes over an unexpected value with `TrySkip` (`PassOver`), never with `Skip`: that one throws and fails the whole page, which stops every new order and status change of the connection (stage API, 2026-12-28). A new tolerant field needs a row in `TrendyolGoLargePageTests`.
+
 ### Trendyol GO step times
 
 "Ready", "courier left" and "delivered" carry the time of the step as `actualDate`. Trendyol GO refuses one that is ahead of its own clock with HTTP 400 `actualDate.invalid` (stage API, 2026-12-28; the sending clock was 0.45 s ahead). Wasla sends it 2 seconds in the past (`TrendyolGoFoodPlatformClient.ActualDateMargin`), so a server clock that runs slightly ahead does not fail the step. A time before the accept was taken.
