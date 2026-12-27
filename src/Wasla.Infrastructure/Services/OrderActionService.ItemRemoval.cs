@@ -247,23 +247,29 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
     {
         await using var db = await _dbFactory.CreateAsync(tenantId, ct);
 
+        var lastSentUtc = readUpToUtc - OrderItemRemovals.BelievedAfter;
+        // The platform said yes, so its change gets longer to show before the order itself is believed.
+        var lastAcceptedUtc = readUpToUtc - OrderItemRemovals.WaitsFor;
+        var settleable = db.Orders.Where(o => o.Id == orderId
+            && o.PackageClosedAt == null
+            && (o.ItemRemovalSentAt <= lastSentUtc
+                    && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking || o.ItemRemovalState == OrderItemRemovalState.Unconfirmed)
+                || o.ItemRemovalSentAt <= lastAcceptedUtc && o.ItemRemovalState == OrderItemRemovalState.Accepted));
+
+        // Before the claim, for the same reason as in SendOwedStepAsync.
+        if (!await settleable.AnyAsync(ct))
+            return;
+
         // Held while a press is still sending or looking: that press writes its own result.
         await using var claim = await OrderActionLock.TryAcquireAsync(db, orderId, ct);
         if (claim is null)
             return;
 
-        var lastSentUtc = readUpToUtc - OrderItemRemovals.BelievedAfter;
-        // The platform said yes, so its change gets longer to show before the order itself is believed.
-        var lastAcceptedUtc = readUpToUtc - OrderItemRemovals.WaitsFor;
         var settled = await UpdateAndPublishAsync(
             tenantId,
             db,
             orderId,
-            db.Orders.Where(o => o.Id == orderId
-                && o.PackageClosedAt == null
-                && (o.ItemRemovalSentAt <= lastSentUtc
-                        && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking || o.ItemRemovalState == OrderItemRemovalState.Unconfirmed)
-                    || o.ItemRemovalSentAt <= lastAcceptedUtc && o.ItemRemovalState == OrderItemRemovalState.Accepted)),
+            settleable,
             changes => changes.SetProperty(o => o.ItemRemovalState, (OrderItemRemovalState?)OrderItemRemovalState.NotDone));
         if (settled)
             _logger.LogInformation("Taking products out did not work: a complete poll shows the order unchanged. OrderId={OrderId}", orderId);
@@ -275,6 +281,13 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
             return false;
 
         await using var db = await _dbFactory.CreateAsync(tenantId, ct);
+        // Looked at without the claim first, and again under it: a claim taken for nothing refuses a restaurant's press on the
+        // same order.
+        if (!await db.Orders.AnyAsync(
+                o => o.Id == orderId && o.PackageStepDue != null
+                    && (o.InternalStatus == OrderStatus.Preparing || o.InternalStatus == OrderStatus.ReadyForPickup), ct))
+            return true;
+
         await using var claim = await OrderActionLock.TryAcquireAsync(db, orderId, ct);
         if (claim is null)
             return false;

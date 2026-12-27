@@ -189,9 +189,7 @@ internal sealed class OrderIngestion
             // Another caller inserted this order after the read above and committed first (another Worker, or a second
             // observation of the same package). Its insert ran the new-order side effects; this observation is applied
             // to the stored order like any repeated one: unchanged, or through the locked update and the status merge.
-            existing = await db.Orders
-                .FirstOrDefaultAsync(o => o.IdempotencyKey == key, ct)
-                .ConfigureAwait(false)
+            existing = await FindByKeyAsync(db, key, ct).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("The order's identity was taken by a concurrent insert, but the order cannot be read.");
 
             _logger.LogInformation(
@@ -423,9 +421,7 @@ internal sealed class OrderIngestion
         }
 
         var key = IdempotencyKey(observation.Platform, observation.ExternalOrderId);
-        var existing = await db.Orders
-            .FirstOrDefaultAsync(o => o.IdempotencyKey == key, ct)
-            .ConfigureAwait(false);
+        var existing = await FindByKeyAsync(db, key, ct).ConfigureAwait(false);
         if (existing is null)
         {
             _logger.LogInformation(
@@ -742,6 +738,27 @@ internal sealed class OrderIngestion
         }
     }
 
+    /// <summary>
+    /// The stored order with this platform id. In two reads, the id from the key's index and then the row, because an order's
+    /// key can change (<see cref="MoveToNewPackage"/>): one read holds the index entry while it waits for the row, the move
+    /// holds the row while it waits for the index entry, and SQL Server then ends one of them or of those that wait behind.
+    /// </summary>
+    private static async Task<Order?> FindByKeyAsync(TenantDbContext db, string key, CancellationToken ct)
+    {
+        while (await db.Orders.Where(o => o.IdempotencyKey == key).Select(o => (Guid?)o.Id).FirstOrDefaultAsync(ct).ConfigureAwait(false) is { } id)
+        {
+            var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == id, ct).ConfigureAwait(false);
+            if (order?.IdempotencyKey == key)
+                return order;
+
+            // It moved to another package between the two reads, so the key belongs to nobody now or to another order.
+            if (order is not null)
+                db.Entry(order).State = EntityState.Detached;
+        }
+
+        return null;
+    }
+
     /// <summary>How often the order of a package is looked up again after SQL Server chose the lookup as a deadlock victim.</summary>
     private const int MaxLookupAttempts = 3;
 
@@ -758,7 +775,7 @@ internal sealed class OrderIngestion
         {
             try
             {
-                var existing = await db.Orders.FirstOrDefaultAsync(o => o.IdempotencyKey == key, ct).ConfigureAwait(false);
+                var existing = await FindByKeyAsync(db, key, ct).ConfigureAwait(false);
                 if (existing is not null || external.IsReplacedPackage || external.ProviderOrderNumber is null)
                     return (existing, null, false);
                 if (await db.OrderPreviousPackages.AnyAsync(p => p.Platform == connection.Platform && p.ExternalOrderId == external.ExternalOrderId, ct).ConfigureAwait(false))

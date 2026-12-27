@@ -120,6 +120,31 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
     }
 
     /// <summary>
+    /// The follow-up takes the order's claim only when a step is owed: otherwise a restaurant's press that meets it is refused
+    /// for nothing.
+    /// </summary>
+    [Fact]
+    public async Task WithNothingOwed_TheFollowUpNeverAsksForTheClaim()
+    {
+        await ConnectAsync();
+        var store = new FakeTrendyolGoStore();
+        var orderId = await SeedAsync($"claim-{Guid.NewGuid():N}", "{}");
+        await using (var db = database.Open())
+            await db.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(s => s.SetProperty(o => o.InternalStatus, OrderStatus.Preparing), Ct);
+
+        await using var holder = database.Open("holder");
+        await using var claim = await OrderActionLock.TryAcquireAsync(holder, orderId, Ct);
+        Assert.NotNull(claim);
+
+        // Somebody else holds the claim, so an answer other than "nothing is owed" would mean that it was asked for.
+        Assert.True(await Actions(store, "worker").SendOwedStepAsync(Tenant, orderId, askedByAPerson: false, Ct));
+
+        await holder.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(s => s.SetProperty(o => o.PackageStepDue, (OrderStatus?)OrderStatus.Preparing), Ct);
+        Assert.False(await Actions(store, "worker").SendOwedStepAsync(Tenant, orderId, askedByAPerson: false, Ct));
+        Assert.Empty(store.Steps);
+    }
+
+    /// <summary>
     /// The Worker's poll, a webhook and a press can read the closed package and its successor at the same moment: the order
     /// moves once, no second order appears, and the accept of the new package is sent once.
     /// </summary>
