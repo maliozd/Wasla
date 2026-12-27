@@ -74,7 +74,9 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         var after = await ReadAsync(orderId);
         Assert.Equal(OrderStatus.Cancelled, after.InternalStatus);
         Assert.NotNull(after.CancelledAt);
+        Assert.Equal(OrderMilestoneSource.OperatorAction, after.CancelledAtSource);
         Assert.Null(after.AcceptedAt);
+        Assert.Null(after.AcceptedAtSource);
         Assert.Equal("Picking", after.PlatformStatus);
         Assert.True(after.UpdatedAt >= byOperator.UpdatedAt, $"UpdatedAt moved backwards: {byOperator.UpdatedAt:O} -> {after.UpdatedAt:O}.");
         var operatorVersion = byOperator.ChangeVersion;
@@ -108,6 +110,7 @@ public sealed class OrderSyncStatusRaceSqlServerTests : IClassFixture<SqlServerT
         var after = await ReadAsync(orderId);
         Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
         Assert.NotNull(after.AcceptedAt);
+        Assert.Equal((byOperator.AcceptedAt, OrderMilestoneSource.OperatorAction), (after.AcceptedAt, after.AcceptedAtSource));
         Assert.Null(after.CancelledAt);
         Assert.Equal(150m, after.TotalAmount);
         Assert.True(after.UpdatedAt >= byOperator.UpdatedAt, $"UpdatedAt moved backwards: {byOperator.UpdatedAt:O} -> {after.UpdatedAt:O}.");

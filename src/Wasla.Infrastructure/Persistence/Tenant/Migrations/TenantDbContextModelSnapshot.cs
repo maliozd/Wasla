@@ -218,6 +218,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<DateTime?>("AcceptedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("AcceptedAtSource")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("AutoApproveCallStartedAt")
                         .HasColumnType("datetime2");
 
@@ -235,6 +238,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("CancelledAtSource")
+                        .HasColumnType("int");
 
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("bigint");
@@ -334,6 +340,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<DateTime?>("DeliveredAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("DeliveredAtSource")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("DeliveryFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -371,6 +380,12 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<bool>("IsPreOrder")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("OnTheWayAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("OnTheWayAtSource")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("OrderedAt")
                         .ValueGeneratedOnAddOrUpdate()
@@ -410,6 +425,12 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<string>("RawPayloadJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ReadyAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReadyAtSource")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("ReceivedAt")
                         .HasColumnType("datetime2");

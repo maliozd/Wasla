@@ -948,12 +948,170 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.Equal("Orders.ProviderStepUnconfirmed", retry.MessageKey);
         Assert.Equal(1, _client.MarkShippedCalls);
         Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+        Assert.Null((await ReadMilestonesAsync(order.ExternalOrderId)).OnTheWay);
 
         Assert.Equal(1, (await SyncAsync(sync, order with { ExternalStatus = "Shipped" })).UpdatedCount);
         Assert.Equal(OrderStatus.OnTheWay, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+        Assert.Equal(OrderMilestoneSource.ObservedBySync, (await ReadMilestonesAsync(order.ExternalOrderId)).OnTheWay!.Source);
         Assert.True((await actions.MarkDeliveredAsync(_tenantId, ready.Id, CancellationToken)).Succeeded);
         Assert.Equal(1, _client.MarkShippedCalls);
         Assert.Equal(1, _client.MarkDeliveredCalls);
+    }
+
+    // ---- Milestone times and their sources (WAS-201) ----
+
+    /// <summary>
+    /// Steps taken in Wasla are stored as the operator's, each in the write of its status; the polls that echo them later
+    /// move neither a time nor a source.
+    /// </summary>
+    [Fact]
+    public async Task OperatorSteps_StoreTheirTimesAsTheOperators_AndLaterPollsKeepThem()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample(externalStatus: "Created") with { FulfillmentMode = ProviderFulfillmentMode.RestaurantCourier };
+        await SyncAsync(sync, order);
+        var id = (await ReadAsync(order.ExternalOrderId)).Id;
+        Assert.Equal(new StoredMilestones(null, null, null, null, null), await ReadMilestonesAsync(order.ExternalOrderId));
+        var actions = Actions();
+        var before = DateTime.UtcNow;
+
+        Assert.True((await actions.TryApproveAsync(_tenantId, id, CancellationToken)).Succeeded);
+        Assert.True((await actions.MarkReadyForPickupAsync(_tenantId, id, CancellationToken)).Succeeded);
+        Assert.True((await actions.MarkOnTheWayAsync(_tenantId, id, CancellationToken)).Succeeded);
+        Assert.True((await actions.MarkDeliveredAsync(_tenantId, id, CancellationToken)).Succeeded);
+
+        var stored = await ReadMilestonesAsync(order.ExternalOrderId);
+        Assert.All(new[] { stored.Accepted, stored.Ready, stored.OnTheWay, stored.Delivered }, m => Assert.Equal(OrderMilestoneSource.OperatorAction, m!.Source));
+        Assert.Null(stored.Cancelled);
+        Assert.True(before <= stored.Accepted!.At && stored.Accepted.At <= stored.Ready!.At
+                    && stored.Ready.At <= stored.OnTheWay!.At && stored.OnTheWay.At <= stored.Delivered!.At);
+
+        foreach (var echo in new[] { "Picking", "Invoiced", "Shipped", "Delivered" })
+            await SyncAsync(sync, order with { ExternalStatus = echo });
+        Assert.Equal(stored, await ReadMilestonesAsync(order.ExternalOrderId));
+    }
+
+    /// <summary>Statuses seen by live polls are dated as observed, each once, however often the poll repeats them.</summary>
+    [Fact]
+    public async Task StatusesSeenByLivePolls_AreStoredAsObserved_Once()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample(externalStatus: "Created");
+        await SyncAsync(sync, order);
+
+        foreach (var status in new[] { "Picking", "Invoiced", "Shipped", "Delivered" })
+            await SyncAsync(sync, order with { ExternalStatus = status });
+        var stored = await ReadMilestonesAsync(order.ExternalOrderId);
+        Assert.All(new[] { stored.Accepted, stored.Ready, stored.OnTheWay, stored.Delivered }, m => Assert.Equal(OrderMilestoneSource.ObservedBySync, m!.Source));
+        Assert.Null(stored.Cancelled);
+
+        await SyncAsync(sync, order with { ExternalStatus = "Delivered", Total = order.Total + 1m });
+        await SyncAsync(sync, order with { ExternalStatus = "Invoiced" });
+        Assert.Equal(stored, await ReadMilestonesAsync(order.ExternalOrderId));
+    }
+
+    /// <summary>
+    /// A step found after a gap, or never seen, has neither a time nor a source: no time is made up for it, and later live
+    /// polls that repeat the status do not date it either.
+    /// </summary>
+    [Fact]
+    public async Task StepsFoundAfterAGap_OrNeverSeen_StayUnknown()
+    {
+        var sync = await CreateSyncAsync();
+        var gap = Sample(externalOrderId: "ext-gap", externalStatus: "Created");
+        var skipped = Sample(externalOrderId: "ext-skipped", externalStatus: "Created");
+        await SyncAsync(sync, gap, skipped);
+
+        await MoveCheckpointAsync(TimeSpan.FromMinutes(-20));
+        await SyncAsync(sync, gap with { ExternalStatus = "Invoiced" }, skipped);
+        await SyncAsync(sync, gap with { ExternalStatus = "Invoiced", Total = gap.Total + 1m }, skipped with { ExternalStatus = "Shipped" });
+
+        Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync("ext-gap")).InternalStatus);
+        Assert.Equal(new StoredMilestones(null, null, null, null, null), await ReadMilestonesAsync("ext-gap"));
+        var jumped = await ReadMilestonesAsync("ext-skipped");
+        Assert.Equal(OrderMilestoneSource.ObservedBySync, jumped.OnTheWay!.Source);
+        Assert.Equal((null, null), (jumped.Accepted, jumped.Ready));
+
+        await MoveCheckpointAsync(TimeSpan.FromMinutes(-20));
+        await SyncAsync(sync, gap with { ExternalStatus = "Shipped" });
+        Assert.Equal(OrderStatus.OnTheWay, (await ReadAsync("ext-gap")).InternalStatus);
+        Assert.Null((await ReadMilestonesAsync("ext-gap")).OnTheWay);
+    }
+
+    /// <summary>The automatic approval is not an operator's step; a rejection is, and a platform's cancellation is observed.</summary>
+    [Fact]
+    public async Task AutomaticApproval_Rejection_AndProviderCancellation_KeepTheirOwnSources()
+    {
+        var sync = await CreateSyncAsync();
+        var approved = Sample(externalOrderId: "ext-auto", externalStatus: "Created");
+        var rejected = Sample(externalOrderId: "ext-rejected", externalStatus: "Created");
+        await SyncAsync(sync, approved, rejected);
+        await EditAsync("ext-auto", o => o.AutoApproveState = OrderAutoApproveState.Due);
+
+        Assert.True((await Actions().TryAutoApproveAsync(_tenantId, (await ReadAsync("ext-auto")).Id, CancellationToken)).Succeeded);
+        Assert.True((await Actions().TryRejectAsync(_tenantId, (await ReadAsync("ext-rejected")).Id, 623, CancellationToken)).Succeeded);
+        Assert.Equal(OrderMilestoneSource.AutomaticApproval, (await ReadMilestonesAsync("ext-auto")).Accepted!.Source);
+        var rejection = await ReadMilestonesAsync("ext-rejected");
+        Assert.Equal(OrderMilestoneSource.OperatorAction, rejection.Cancelled!.Source);
+        Assert.Null(rejection.Accepted);
+
+        await SyncAsync(sync, approved with { ExternalStatus = "Cancelled" }, rejected with { ExternalStatus = "UnSupplied" });
+        var cancelled = await ReadMilestonesAsync("ext-auto");
+        Assert.Equal(OrderMilestoneSource.ObservedBySync, cancelled.Cancelled!.Source);
+        Assert.Equal(OrderMilestoneSource.AutomaticApproval, cancelled.Accepted!.Source);
+        Assert.Equal(rejection, await ReadMilestonesAsync("ext-rejected"));
+    }
+
+    /// <summary>A time stored before sources existed keeps its value and stays unknown, whoever writes the status next.</summary>
+    [Fact]
+    public async Task ATimeStoredWithoutASource_IsNeitherMovedNorGivenOne()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample(externalStatus: "Created");
+        await SyncAsync(sync, order);
+        var old = new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc);
+        await EditAsync(order.ExternalOrderId, o => (o.AcceptedAt, o.ReadyAt, o.OnTheWayAt, o.DeliveredAt) = (old, old, old, old));
+        var id = (await ReadAsync(order.ExternalOrderId)).Id;
+
+        Assert.True((await Actions().TryApproveAsync(_tenantId, id, CancellationToken)).Succeeded);
+        Assert.True((await Actions().MarkReadyForPickupAsync(_tenantId, id, CancellationToken)).Succeeded);
+        await SyncAsync(sync, order with { ExternalStatus = "Shipped" });
+        await SyncAsync(sync, order with { ExternalStatus = "Delivered" });
+
+        Assert.Equal(OrderStatus.Delivered, (await ReadAsync(order.ExternalOrderId)).InternalStatus);
+        var unknown = new StoredMilestone(old, null);
+        Assert.Equal(new StoredMilestones(unknown, unknown, unknown, unknown, null), await ReadMilestonesAsync(order.ExternalOrderId));
+    }
+
+    private OrderActionService Actions() =>
+        new(_db, [_client], new PassthroughSecrets(), NullTenantChangeNotifier.Instance, NullLogger<OrderActionService>.Instance);
+
+    private async Task EditAsync(string externalOrderId, Action<Order> edit)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        edit(await db.Orders.SingleAsync(o => o.ExternalOrderId == externalOrderId, CancellationToken));
+        await db.SaveChangesAsync(CancellationToken);
+    }
+
+    private sealed record StoredMilestone(DateTime? At, OrderMilestoneSource? Source);
+
+    /// <summary>An order's milestones; one with neither a time nor a source is null.</summary>
+    private sealed record StoredMilestones(
+        StoredMilestone? Accepted, StoredMilestone? Ready, StoredMilestone? OnTheWay, StoredMilestone? Delivered, StoredMilestone? Cancelled);
+
+    private async Task<StoredMilestones> ReadMilestonesAsync(string externalOrderId)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        var o = await db.Orders.AsNoTracking().SingleAsync(x => x.ExternalOrderId == externalOrderId, CancellationToken);
+        return new StoredMilestones(
+            Read(o.AcceptedAt, o.AcceptedAtSource),
+            Read(o.ReadyAt, o.ReadyAtSource),
+            Read(o.OnTheWayAt, o.OnTheWayAtSource),
+            Read(o.DeliveredAt, o.DeliveredAtSource),
+            Read(o.CancelledAt, o.CancelledAtSource));
+
+        static StoredMilestone? Read(DateTime? at, OrderMilestoneSource? source) =>
+            at is null && source is null ? null : new StoredMilestone(at, source);
     }
 
     public void Dispose() => _db.Dispose();

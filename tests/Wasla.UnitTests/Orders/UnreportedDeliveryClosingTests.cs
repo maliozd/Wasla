@@ -55,6 +55,7 @@ public sealed class UnreportedDeliveryClosingTests : IDisposable
         var closed = await ReadAsync(orderId);
         Assert.Equal(OrderStatus.Delivered, closed.InternalStatus);
         Assert.Null(closed.DeliveredAt);
+        Assert.Null(closed.DeliveredAtSource);
         Assert.Equal(_clock.UtcNow, closed.UpdatedAt);
         Assert.Equal(2, closed.ChangeVersion);
         Assert.Equal([new OrderChanged(orderId, 2)], _notifier.Changes);
@@ -104,6 +105,7 @@ public sealed class UnreportedDeliveryClosingTests : IDisposable
         var closed = await ReadAsync(orderId);
         Assert.Equal(OrderStatus.Delivered, closed.InternalStatus);
         Assert.Null(closed.DeliveredAt);
+        Assert.Null(closed.DeliveredAtSource);
         Assert.Null(closed.ProviderCallTarget);
         Assert.Null(closed.ProviderCallStartedAt);
         Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync(pickup)).InternalStatus);

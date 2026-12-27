@@ -258,9 +258,28 @@ public class Order : BaseEntity
     /// </summary>
     public DateTime OrderedAt { get; private set; }
 
+    // Milestones: each is set once, with its source in the same write (WAS-201). A null source means unknown: the time
+    // was stored before sources were recorded. Nothing is inferred or backfilled.
+
     public DateTime? AcceptedAt { get; set; }
+    public OrderMilestoneSource? AcceptedAtSource { get; set; }
+
+    /// <summary>When the order became <see cref="OrderStatus.ReadyForPickup"/>. Null when it skipped that status or the time is unknown.</summary>
+    public DateTime? ReadyAt { get; set; }
+    public OrderMilestoneSource? ReadyAtSource { get; set; }
+
+    /// <summary>
+    /// When the order left the restaurant with a courier (<see cref="OrderStatus.OnTheWay"/>). Null when it skipped that
+    /// status or the time is unknown. An order the customer collects has none: its handover is <see cref="DeliveredAt"/>.
+    /// </summary>
+    public DateTime? OnTheWayAt { get; set; }
+    public OrderMilestoneSource? OnTheWayAtSource { get; set; }
+
     public DateTime? DeliveredAt { get; set; }
+    public OrderMilestoneSource? DeliveredAtSource { get; set; }
+
     public DateTime? CancelledAt { get; set; }
+    public OrderMilestoneSource? CancelledAtSource { get; set; }
 
     // --- How a cancelled order ended (WAS-200). All null means unknown; never inferred or backfilled. ---
 
