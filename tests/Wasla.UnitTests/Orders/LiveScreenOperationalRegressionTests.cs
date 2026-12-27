@@ -744,6 +744,7 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
         {
             // Its key is no "Id" convention, and every new order takes a number from it (WAS-358).
             modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderNumberCounterConfiguration());
+            modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderPreviousPackageConfiguration());
             modelBuilder.Entity<TenantOperationalSettings>(builder =>
             {
                 builder.ToTable("TenantOperationalSettings");

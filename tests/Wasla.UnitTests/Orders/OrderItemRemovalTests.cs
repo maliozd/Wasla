@@ -239,6 +239,23 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         Assert.Single(_store.CancelRequests);
     }
 
+    /// <summary>The platform said yes, but nothing ever changed: the order does not stay "not known" until it ends.</summary>
+    [Fact]
+    public async Task AnAcceptedRequestWithoutAnyChange_CanBeTriedAgain()
+    {
+        var order = await ImportAsync("Picking");
+        var minute = DateTime.UtcNow.AddMinutes(-1);
+        await SetAsync(s => s.SetProperty(o => o.ItemRemovalState, OrderItemRemovalState.Accepted)
+            .SetProperty(o => o.ItemRemovalRequestedAt, minute).SetProperty(o => o.ItemRemovalSentAt, minute));
+        await PollAsync();
+        Assert.Equal(OrderItemRemovalState.Accepted, (await ReadAsync()).ItemRemovalState);
+
+        var longAgo = DateTime.UtcNow.AddMinutes(-6);
+        await SetAsync(s => s.SetProperty(o => o.ItemRemovalSentAt, longAgo));
+        await PollAsync();
+        Assert.Equal((order.Id, OrderItemRemovalState.NotDone), ((await ReadAsync()).Id, (await ReadAsync()).ItemRemovalState));
+    }
+
     // --- Which package belongs to which order ---
 
     /// <summary>The old package is closed and the new one is not there yet: that is no cancellation, and nobody may ask meanwhile.</summary>
@@ -457,6 +474,27 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         Assert.Equal([$"picked {Second} 20", $"picked {Second} 20", $"invoiced {Second}"], _store.Steps);
         Assert.Null((await ReadAsync()).PackageStepDue);
         Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync()).InternalStatus);
+    }
+
+    /// <summary>The platform replaced the package between Wasla's accept and its local write: the new package needs one too.</summary>
+    [Fact]
+    public async Task AnOrderReplacedWhileItWasAccepted_IsAcceptedAgain()
+    {
+        await ImportAsync("Created");
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        _store.AfterStep = async () =>
+        {
+            _store.AfterStep = null;
+            _store.CancelOnThePanel(Package, $"{Package}-u4");
+            await PollAsync();
+        };
+
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(client, token, "approve")).Status);
+        Assert.Equal((OrderStatus.Preparing, (OrderStatus?)OrderStatus.Preparing), ((await ReadAsync()).InternalStatus, (await ReadAsync()).PackageStepDue));
+
+        await PollAsync();
+        Assert.Equal([$"picked {Package} 0", $"picked {Second} 20"], _store.Steps);
+        Assert.Null((await ReadAsync()).PackageStepDue);
     }
 
     [Fact]

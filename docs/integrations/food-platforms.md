@@ -249,9 +249,11 @@ Yemeksepeti's real client accepts, rejects and reports a pickup's handover (`ord
 
 - **Which ids.** One id is one unit. The client finds the chosen line among the stored package's lines that still have a unit that is not cancelled, the same lines `MapToExternalOrderDto` returns, checks its name and number of units, and takes the line's last units. Cancelled units are never listed.
 - **Refusal before any request.** No readable stored package, another name or number of units, a unit without an id, nothing chosen, or nothing left.
-- **Reading it back.** `isCancelled` units no longer count in a line's quantity, and a line without any other unit is no item, as before. `ExternalOrderDto.RemovedItems` lists them; it is null when no unit is left at all, because then the order was cancelled as a whole.
-- **Answers.** The documentation (read 2026-12-27) says of HTTP 400 that the request has to be sent again and of 403 that the package is not the supplier's. A 200 promises nothing about when the package shows the change.
-- Not tried on the stage API.
+- **What the stage API did (2026-12-27).** It took a subset for a `Created`, a `Picking` and an `Invoiced` package: HTTP 200 with an empty body. The package is closed as `UnSupplied` as a whole, with its total unchanged and only the removed units `isCancelled`. Within a second a **new package** goes on with the rest: another id, other `packageItemId`s, another creation date and a lower total, but the same `orderNumber`, `orderCode` and `lineItemId` per unit. It always starts as `Created`, with preparation time 0, whatever the old package's status was. A second removal gives a third package. Taking out every unit closes the package and opens none.
+- **One place for it.** `TrendyolGoReplacedPackages` tells a package that was replaced from one that was cancelled, and says whether a new package goes on with a real part of an earlier one: every unit of it, by `lineItemId`, and at least one missing. The order number alone never joins two packages. If stores that moved to Uber Eats behave otherwise, this is the class to change.
+- **In the DTO.** `ProviderOrderNumber` and `IsReplacedPackage`. Which order takes the new package is the ingestion's decision ([lifecycle.md](../orders/lifecycle.md#the-order-goes-on-in-a-new-package)).
+- **Answers.** The documentation (read 2026-12-27) says of HTTP 400 that the request has to be sent again and of 403 that the package is not the supplier's. Requests that got no usable answer are [looked up first](../orders/lifecycle.md#no-usable-answer).
+- Seen on the stage API only, with test orders. Production, and a store that moved to Uber Eats, were not tried.
 
 ## Branch and menu capability (WAS-266)
 

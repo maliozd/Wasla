@@ -253,14 +253,17 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
             return;
 
         var lastSentUtc = readUpToUtc - OrderItemRemovals.BelievedAfter;
+        // The platform said yes, so its change gets longer to show before the order itself is believed.
+        var lastAcceptedUtc = readUpToUtc - OrderItemRemovals.WaitsFor;
         var settled = await UpdateAndPublishAsync(
             tenantId,
             db,
             orderId,
             db.Orders.Where(o => o.Id == orderId
                 && o.PackageClosedAt == null
-                && o.ItemRemovalSentAt <= lastSentUtc
-                && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking || o.ItemRemovalState == OrderItemRemovalState.Unconfirmed)),
+                && (o.ItemRemovalSentAt <= lastSentUtc
+                        && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking || o.ItemRemovalState == OrderItemRemovalState.Unconfirmed)
+                    || o.ItemRemovalSentAt <= lastAcceptedUtc && o.ItemRemovalState == OrderItemRemovalState.Accepted)),
             changes => changes.SetProperty(o => o.ItemRemovalState, (OrderItemRemovalState?)OrderItemRemovalState.NotDone));
         if (settled)
             _logger.LogInformation("Taking products out did not work: a complete poll shows the order unchanged. OrderId={OrderId}", orderId);

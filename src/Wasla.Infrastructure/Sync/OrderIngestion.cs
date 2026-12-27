@@ -108,28 +108,16 @@ internal sealed class OrderIngestion
             external.Platform.ToFoodPlatform(),
             external.ExternalStatus);
 
-        var existing = await db.Orders
-            .FirstOrDefaultAsync(o => o.IdempotencyKey == key, ct)
-            .ConfigureAwait(false);
+        var (existing, replacement, isEarlierPackage) = await FindOrderOfAsync(db, connection, external, key, ct).ConfigureAwait(false);
+        if (isEarlierPackage)
+            return new OrderUpsertResult(false, false, false, true, external.ExternalOrderId);
 
-        // WAS-375: the platform takes products out of an order by closing its package and opening a new one for the rest.
-        PackageReplacement? replacement = null;
         if (external.IsReplacedPackage)
         {
             // Closed before Wasla ever saw it: its new package is the order.
             return existing is null
                 ? new OrderUpsertResult(false, false, false, true, external.ExternalOrderId)
                 : await NoteClosedPackageAsync(db, existing, nowUtc, ct).ConfigureAwait(false);
-        }
-
-        if (existing is null && external.ProviderOrderNumber is not null)
-        {
-            // A package the order had before says nothing about it any more, and it never becomes an order again.
-            if (await db.OrderPreviousPackages.AnyAsync(p => p.Platform == connection.Platform && p.ExternalOrderId == external.ExternalOrderId, ct).ConfigureAwait(false))
-                return new OrderUpsertResult(false, false, false, true, external.ExternalOrderId);
-
-            if (await FindReplacedAsync(db, connection, external, ct).ConfigureAwait(false) is { } replaced)
-                (existing, replacement) = replaced;
         }
 
         if (existing is null)
@@ -742,6 +730,38 @@ internal sealed class OrderIngestion
                 "Receipt creation after products were taken out failed but sync continued. TenantId={TenantId}, OrderId={OrderId}",
                 tenantId,
                 orderId);
+        }
+    }
+
+    /// <summary>How often the order of a package is looked up again after SQL Server chose the lookup as a deadlock victim.</summary>
+    private const int MaxLookupAttempts = 3;
+
+    /// <summary>
+    /// The stored order of a package: the one with its id, or the one whose package it replaces (WAS-375: the platform takes
+    /// products out of an order by closing its package and opening a new one for the rest). <c>IsEarlierPackage</c>: an order
+    /// had this package before, so it says nothing any more and never becomes an order again. An order's id can change, and
+    /// a lookup by it that meets that write can be a deadlock victim (1205); nothing is written yet, so it is read again.
+    /// </summary>
+    private async Task<(Order? Existing, PackageReplacement? Replacement, bool IsEarlierPackage)> FindOrderOfAsync(
+        TenantDbContext db, PlatformConnection connection, ExternalOrderDto external, string key, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                var existing = await db.Orders.FirstOrDefaultAsync(o => o.IdempotencyKey == key, ct).ConfigureAwait(false);
+                if (existing is not null || external.IsReplacedPackage || external.ProviderOrderNumber is null)
+                    return (existing, null, false);
+                if (await db.OrderPreviousPackages.AnyAsync(p => p.Platform == connection.Platform && p.ExternalOrderId == external.ExternalOrderId, ct).ConfigureAwait(false))
+                    return (null, null, true);
+                return await FindReplacedAsync(db, connection, external, ct).ConfigureAwait(false) is { } replaced
+                    ? (replaced.Order, replaced.Replacement, false)
+                    : (null, null, false);
+            }
+            catch (Exception ex) when (attempt < MaxLookupAttempts && (ex as SqlException ?? ex.InnerException as SqlException)?.Number == 1205)
+            {
+                _logger.LogInformation("The order of a package is looked up again after a deadlock. ExternalOrderId={ExternalOrderId}, Attempt={Attempt}", external.ExternalOrderId, attempt);
+            }
         }
     }
 

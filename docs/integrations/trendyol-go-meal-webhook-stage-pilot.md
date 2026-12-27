@@ -109,7 +109,7 @@ Bodies and headers are never logged; logs carry the event type, package id, stat
      - The `created` payload is not mapped directly; its differences from the polling package are not verified on stage. No event name is mapped to a status: a `shipped` order takes its status from the package that was read back.
    - `cancelled`, `unsupplied` whose own `status` is the documented `Cancelled` / `UnSupplied`, for an order Wasla has stored:
      - That package status is applied as a **status-only observation**. It never creates an order or changes items, customer, money or time fields.
-     - Not for an order whose products were taken out, or for which Wasla asked it (WAS-375): whether Trendyol GO also sends `unsupplied` for a part of an order is not documented, and the event must not cancel the rest. It is reconciled, so the package says what is left.
+     - `unsupplied` only while the connection is inactive (WAS-375): Trendyol GO closes a package as `UnSupplied` also when only some of its products were taken out, and goes on with a new one. So with an active connection the package is read and decides, whether it was cancelled or replaced. The id of an order's earlier package finds the order too (`OrderPreviousPackages`).
      - Otherwise the event is reconciled like the others.
 5. **Result:**
    - Processed with an outcome: `Reconciled`, `StatusApplied` or `StatusUnchanged`, plus the matched order id.

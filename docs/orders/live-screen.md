@@ -258,7 +258,8 @@ Checks: `OrderAcceptDeadlineTests`, `LiveScreenSnapshotTests`, `live-screen-acce
 
 The snapshot's orders carry `itemChange` (`kind`, `atUtc`, `asked[]`) and `removedItems[]`, both null for an order without any ([the rules](lifecycle.md#taking-a-sold-out-product-out-of-an-order-was-375)).
 
-- **Board and List.** "Sipariş değişti" with its time, "Trendyol Go'nun cevabı bekleniyor", "… kabul etti", "… kabul etmedi" or "…'dan cevap gelmedi": a line from edge to edge under the card's head, a chip among the List row's markers. A product that is gone stands struck through at its old place, and one with fewer units says how many are gone; both count towards the products a card shows. `orders-item-change.js` draws them, called by `orders-live-store.js`. They are part of the card's content signature, so an open order is read again.
+- **Board and List.** "Sipariş değişti" with its time, "Trendyol Go'nun cevabı bekleniyor", "… kabul etti", "… kabul etmedi", "Kontrol ediliyor", "Ürün çıkarılamadı", "…'dan cevap gelmedi" or "Sipariş iptal olabilir": a line from edge to edge under the card's head, a chip among the List row's markers. A product that is gone stands struck through at its old place, and one with fewer units says how many are gone; both count towards the products a card shows. `orders-item-change.js` draws them, called by `orders-live-store.js`. They are part of the card's content signature.
+- **An open order dialog** is read again when the snapshot says something else about the order's products than the dialog does (`data-item-change`, `data-item-change-at`), once for each state.
 - **No action on a card.** The button is in the order's dialog and in the Focus panel. The order's dialog closes for the removal dialog (Bootstrap does not stack modals) and opens again afterwards with the result (`orders-item-removal.js`).
 
 ### The platform courier's expected arrival (WAS-357)

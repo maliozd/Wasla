@@ -75,6 +75,51 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
     }
 
     /// <summary>
+    /// A whole press under the real order claim, with the Worker polling all the time: the first answer is lost, the order is
+    /// read and moved while the press holds the claim, and the accept follows once it is free.
+    /// </summary>
+    [Fact]
+    public async Task APressBesideTheWorker_EndsWithOneRequestAndOneAccept()
+    {
+        await ConnectAsync();
+        var connectionId = await ConnectionIdAsync();
+        var store = new FakeTrendyolGoStore();
+        var package = $"pkg-press-{Guid.NewGuid():N}";
+        store.Add(package, "Picking", ("Lahmacun", 3, 90m), ("Künefe", 1, 120m));
+        store.Change(package, p => p["orderNumber"] = package);
+        await Reader(store, "first").ReconcileConnectionAsync(Tenant, connectionId, DateTime.UtcNow, Ct);
+        Guid orderId;
+        await using (var db = database.Open())
+            orderId = await db.Orders.Where(o => o.ExternalOrderId == package).Select(o => o.Id).SingleAsync(Ct);
+        store.Answer = CancelAnswer.AcceptButLoseTheAnswer;
+
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        var worker = Task.Run(async () =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                await Reader(store, "worker").ReconcileConnectionAsync(Tenant, connectionId, DateTime.UtcNow, Ct);
+                await Actions(store, "worker").SendOwedStepAsync(Tenant, orderId, askedByAPerson: false, Ct);
+            }
+        }, Ct);
+        var removals = new OrderItemRemovalService(
+            database.Instance("web"), Actions(store, "web"), Reader(store, "web"), [store.Client()], NullLogger<OrderItemRemovalService>.Instance, store.Pauses);
+        var result = await removals.TryRemoveItemsAsync(
+            Tenant, orderId, [new OrderItemRemovalChoice(1, 1)], OrderItemRemovals.TokenFor([("Lahmacun", 3, []), ("Künefe", 1, [])]), Ct);
+        await stop.CancelAsync();
+        await worker;
+
+        Assert.Equal((true, OrderItemRemovals.AcceptedKey), (result.Succeeded, result.MessageKey));
+        Assert.Single(store.CancelRequests);
+        Assert.Equal([$"picked {package}--2 0"], store.Steps);
+        await using var after = database.Open();
+        var order = await after.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderCode == package, Ct);
+        Assert.Equal((orderId, package + "--2", OrderStatus.Preparing), (order.Id, order.ExternalOrderId, order.InternalStatus));
+        Assert.Null(order.ItemRemovalState);
+        Assert.Null(order.PackageStepDue);
+    }
+
+    /// <summary>
     /// The Worker's poll, a webhook and a press can read the closed package and its successor at the same moment: the order
     /// moves once, no second order appears, and the accept of the new package is sent once.
     /// </summary>

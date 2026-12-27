@@ -75,6 +75,9 @@ internal sealed class FakeTrendyolGoStore : HttpMessageHandler
     /// <summary>What it does with "accepted" and "ready".</summary>
     public CancelAnswer StepAnswer { get; set; } = CancelAnswer.Accept;
 
+    /// <summary>Runs after a step was carried out, before its answer arrives.</summary>
+    public Func<Task>? AfterStep { get; set; }
+
     /// <summary>The orders cannot be read.</summary>
     public bool ReadsFail { get; set; }
 
@@ -291,6 +294,8 @@ internal sealed class FakeTrendyolGoStore : HttpMessageHandler
             }
         }
 
+        if (!isCancel && AfterStep is { } afterStep)
+            await afterStep();
         return answer == CancelAnswer.AcceptButLoseTheAnswer
             ? throw new HttpRequestException("The connection was lost.")
             : Json(HttpStatusCode.OK, "");

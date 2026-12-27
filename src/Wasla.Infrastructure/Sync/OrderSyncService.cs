@@ -193,10 +193,13 @@ public sealed class OrderSyncService : IOrderSyncService
             foreach (var orderId in owed)
                 await RepeatOwedPackageStepAsync(tenantId, orderId, askedByAPerson: false, ct).ConfigureAwait(false);
 
-            // The checkpoint is the time up to which every changed package has been read.
+            // The checkpoint is the time up to which every changed package has been read. How old the request must be is
+            // checked again where it is settled.
             var open = await db.Orders.AsNoTracking()
                 .Where(o => (o.InternalStatus == OrderStatus.New || o.InternalStatus == OrderStatus.Preparing || o.InternalStatus == OrderStatus.ReadyForPickup)
-                    && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking || o.ItemRemovalState == OrderItemRemovalState.Unconfirmed))
+                    && o.PackageClosedAt == null
+                    && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking
+                        || o.ItemRemovalState == OrderItemRemovalState.Unconfirmed || o.ItemRemovalState == OrderItemRemovalState.Accepted))
                 .Select(o => new
                 {
                     o.Id,
