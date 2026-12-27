@@ -34,7 +34,7 @@ public sealed class CliCommandInventoryTests
         ["migrate-central"] = [],
         ["seed-turkey-reference-data"] = [],
         ["seed-address-reference-data"] = ["--source", "--dry-run", "--report"],
-        ["migrate-tenant"] = ["--slug", "--tenant-id"],
+        ["migrate-tenant"] = ["--slug", "--tenant-id", "--include-inactive"],
         ["migrate-all-tenants"] = ["--dry-run", "--only"],
         ["migration-status"] = ["--require-current"],
         ["delete-tenant"] = ["--slug", "--tenant-id", "--confirm", "--force-production"],
@@ -52,6 +52,7 @@ public sealed class CliCommandInventoryTests
         ["meal-webhook-integrator"] = ["--action", "--name", "--token-file"],
         ["meal-webhook-inbox"] = ["--limit", "--replay"],
         ["pilot-applications-retention"] = ["--dry-run", "--batch-size"],
+        ["count-order-customer-data"] = [],
     };
 
     /// <summary>Handled in Program.cs before the command tree is built, so they are known but not registered.</summary>

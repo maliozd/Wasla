@@ -633,6 +633,7 @@
   <data name="Orders.Details.Title" xml:space="preserve">
     <value>Sipariş Detayı</value>
   </data>
+  <data name="Orders.CustomerDataRemoved" xml:space="preserve"><value>Müşteri bilgisi {0} gün sonra silindi.</value></data>
   <data name="Orders.Details.Customer" xml:space="preserve">
     <value>Müşteri</value>
   </data>

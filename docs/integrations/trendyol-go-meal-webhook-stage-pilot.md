@@ -150,6 +150,7 @@ Every integrator action requires `ProviderApiBaseUrl` to be exactly the stage AP
   - Lists each event's delivery count, status, attempts, outcome and last error.
   - For matched events it adds the matched order's id, code and status.
   - It never shows payloads.
+  - A stored event's body is emptied 30 days after it was received, once the removal of order customer data is on (WAS-369, [lifecycle.md](../orders/lifecycle.md#customer-data-is-removed-30-days-after-the-end-was-369)). A replay of such an event reads the package from the provider like any other.
 
 ## Existing deployment
 

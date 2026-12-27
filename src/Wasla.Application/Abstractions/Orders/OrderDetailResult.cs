@@ -36,6 +36,12 @@ public sealed class OrderDetailResult
 
     public string? CustomerNote { get; init; }
 
+    /// <summary>
+    /// Wasla removed the order's customer data (WAS-369): the customer fields above are empty, and the screens say so
+    /// instead of showing an order without a customer.
+    /// </summary>
+    public bool CustomerDataRemoved { get; init; }
+
     public required decimal TotalAmount { get; init; }
     public required decimal DeliveryFee { get; init; }
     public required decimal ServiceFee { get; init; }

@@ -66,6 +66,19 @@ Quieter non-Development behavior:
 - Cycle completion → Debug, or Warning if any connection failed
 - Development still uses `WorkerConsole` summaries
 
+### Removal of order customer data (WAS-369)
+
+`OrderCustomerDataWorker` logs tenant and order ids, counts, exception types and SQL Server error numbers only, never a customer's data or an exception's text.
+
+| Level | Message | Meaning |
+| --- | --- | --- |
+| Information | `Order customer data removal is off (OrderCustomerDataRemoval:Enabled); nothing is removed.` | At start, the default |
+| Information | `Order customer data removal is on.` with `PeriodDays`, `NextRunUtc` | At start and after each run |
+| Information | `Order customer data removed.` with `TenantId`, `Orders`, `Receipts`, `Notices`, `Finished` | One tenant that had something due |
+| Information, or Warning with problems | `Order customer data removal finished.` with the totals and `TenantsWithProblems` | Once a night. A backlog that did not fit into the run's two hours counts as a problem and goes on the next night |
+| Error | `The customer data of an order could not be removed` with `OrderId`, `ExceptionType`, `SqlErrorNumber` | That order stays whole; the next run tries again. A tenant's pass stops after 20 of them |
+| Error | `Order customer data was not handled for a tenant` | Its database could not be used. Error 207 or 208: it misses this version's migration (`migrate-tenant`, for an inactive tenant with `--include-inactive`) |
+
 ### Sync failure vs host cancellation
 
 When the Worker stopping token cancels work, `OrderSyncService` rethrows `OperationCanceledException` and does **not** persist that as a connection sync failure / circuit open.

@@ -81,6 +81,33 @@ Beside the text in `Order.CustomerAddress`, an order the restaurant delivers kee
 
 Tests: `Platform/ExternalAddressPartsTests`, `Platform/YemeksepetiOrderFieldsMapperTests`, `Platform/TrendyolGoPackageContractTests`, `Orders/OrderSyncUnchangedShortCircuitTests` and `Orders/OrderAddressPartsMigrationSqlServerTests`.
 
+### Customer data is removed 30 days after the end (WAS-369)
+
+Owner's decisions of 2026-12-27. Thirty days after an order ended, the personal data of the person who ordered goes for good and the order stays for history and reports. The number of days stands in one place, `OrderCustomerDataRetention.PeriodDays`. **The removal is off** until `OrderCustomerDataRemoval:Enabled` is set in Wasla.Worker; what has to happen first is in [linux-vds-runbook.md](../operations/linux-vds-runbook.md#removing-order-customer-data-was-369).
+
+| | |
+| --- | --- |
+| **Removed** from the order | `CustomerName`, `CustomerPhone`, `CustomerCallCode`, `CustomerAddress` with its [parts and location](#address-parts-and-location-was-365), `CustomerAddressDirections`, `CustomerDoorCode`, `CustomerNote`, `PickupCode`, `RawPayloadJson`, and `OrderItem.Notes` |
+| **Removed** from every stored receipt of the order | The same data inside `PrintJob.PayloadJson` (`ReceiptPayloadCustomerData`); the rest of the receipt stays |
+| **Removed** from the Trendyol GO notice inbox | The body of each `ProviderWebhookEvent`, 30 days after it was received, unless it is still `Pending` or `Processing`. The row stays, so a repeated delivery still finds it |
+| **Kept** | Order numbers and codes, platform, items with options and amounts, totals, payment method, times, statuses, how the order ended, `UpdatedAt` and `ChangeVersion` |
+
+- **When.** An order ended when it became Delivered, Cancelled or Failed. Its end is `DeliveredAt` or `CancelledAt`. Without either, `UpdatedAt` counts, its last change, so the data can go late but never early.
+- **Open orders are never touched,** however old they are. The count (below) shows those older than 30 days apart.
+- **The mark.** `Order.CustomerDataRemovedAt` holds when it happened. A marked order is never selected again.
+- **Nothing brings it back.** A later payload of the platform is compared and stored as if it had no customer (`OrderIngestion.WithoutRemovedCustomerData`): its status, amounts and times apply, and one that only repeats the customer is no change.
+- **Who still needs the raw message.** Only the provider calls for accept, reject, ready, courier left and delivered read `RawPayloadJson`, and each of them requires an open order first.
+- **Screens.** "Müşteri bilgisi 30 gün sonra silindi." (`Orders.CustomerDataRemoved`) stands in place of the customer and the address in the order details and in the Dashboard's recent orders. The Live Screen shows no order this old. A search for a name or phone no longer finds the order; a search for its number does. The Api answers with empty customer fields.
+- **Printing.** A reprint is built from the order, so it prints without the customer. Print Bridge shows an old receipt the same way.
+- **How it runs.** `OrderCustomerDataWorker`, a hosted service of its own in Wasla.Worker, every night at 05:00 Turkey time for at most two hours; what is left waits for the next night. It takes every restaurant on Wasla Orders, inactive ones too, one after another; one that fails is logged and does not stop the others. Each order is one short transaction that finds its rows by the order's own key, so it holds no lock an incoming order needs. A stop leaves whole orders done and the rest due.
+- **Counting first.** The CLI's `count-order-customer-data` counts what is due per restaurant and changes nothing ([cli.md](../operations/cli.md#data-protection)).
+- **An inactive restaurant's database** gets the new column only from `migrate-tenant --include-inactive`; until then the count and the nightly run report that restaurant.
+- **Elsewhere.** Provider capture files have their own 30 days ([food-platforms.md](../integrations/food-platforms.md)). Backups keep the data until they are deleted ([linux-vds-runbook.md](../operations/linux-vds-runbook.md#backups-and-restore)). Print Bridge stores no customer data on the restaurant's computer, except the receipt files of its test mode, which nothing deletes yet.
+- **New data.** A new column of an order or its items, a new receipt property or a new table with an order's id fails `OrderCustomerDataRemovalTests` until someone decides whether it is removed.
+- **Rollout.** The tenant migration `AddOrderCustomerDataRemovedAt` adds the nullable column and the filtered index `IX_Orders_OrderedAt_CustomerDataKept`, and changes no order. Reverting it drops the marks: a late payload could then store a customer again, and removed data does not come back. Apply it only with the owner's approval.
+
+Tests: `Orders/OrderCustomerDataRemovalTests`, `Orders/OrderCustomerDataRemovalSqlServerTests` ([testing.md](../operations/testing.md#sql-server-concurrency-tests)), `Orders/OrderSyncUnchangedShortCircuitTests` (a late payload), `Web/OrderCustomerDataRemovedWebTests`, `Web/OrderCustomerDataRemovedBrowserTests` and `Cli/CliOrderCustomerDataTests`.
+
 ### Fulfillment mode (WAS-318)
 
 `Order.FulfillmentMode` (`OrderFulfillmentMode`, `src/Wasla.Domain/Enums/OrderFulfillmentMode.cs`) records who takes the order to the order customer:
@@ -463,6 +490,8 @@ Behavior when `IsSemanticallyUnchanged` returns true:
 - No `SaveChanges` for that order
 - No `UpdatedAt` bump
 - No `RawPayloadJson` rewrite (raw-payload-only differences are intentionally ignored; payload is diagnostic, not canonical)
+
+For an order whose customer data was removed, the payload is compared and stored without its customer ([WAS-369](#customer-data-is-removed-30-days-after-the-end-was-369)).
 
 Real field/item changes still take the existing update path above (which does rewrite `RawPayloadJson`).
 

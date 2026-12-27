@@ -51,6 +51,7 @@ public sealed class DashboardService : IDashboardService
                 o.InternalStatus,
                 o.PlatformStatus,
                 o.CustomerName,
+                CustomerDataRemoved = o.CustomerDataRemovedAt != null,
                 o.TotalAmount,
                 o.CreatedAtPlatform,
                 o.ReceivedAt,
@@ -83,6 +84,7 @@ public sealed class DashboardService : IDashboardService
                     ExternalOrderId = o.ExternalOrderId,
                     ShortOrderCode = ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
                     WaslaOrderNumber = o.WaslaOrderNumber,
+                    CustomerDataRemoved = o.CustomerDataRemoved,
                     PlatformStatus = o.PlatformStatus,
                     CreatedAtPlatformUtc = o.CreatedAtPlatform,
                     ReceivedAtUtc = o.ReceivedAt
