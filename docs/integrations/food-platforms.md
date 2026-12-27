@@ -575,7 +575,7 @@ For an order the platform's courier collects (`deliveryType` `GO`, not an in-sto
 | Anything else | Not read | None, and a warning with the state alone |
 
 - A value of another JSON type is no estimate and never fails the page. The stored raw payload keeps the filled fields and leaves the documented empty values ("" and 0) out.
-- `isCourierNearby` is in the examples without a description and is not read. The webhook events `pickupEtaCalculated` and `courierNearby` stay Ignored ([the pilot](trendyol-go-meal-webhook-stage-pilot.md)).
+- `isCourierNearby` `true` says that the courier is near and replaces the estimate (`Nearby`, "Kurye yaklaştı", WAS-376). The packages page has the field without a description; the webhook event `courierNearby` is documented as the courier approaching the restaurant, so it is never shown as an arrival. Only a JSON `true` counts, and once it is no longer true the estimate is back. It has only been seen `false`. The webhook events `pickupEtaCalculated` and `courierNearby` stay Ignored ([the pilot](trendyol-go-meal-webhook-stage-pilot.md)).
 - How it is stored, compared and shown: [../orders/lifecycle.md](../orders/lifecycle.md#the-platform-couriers-expected-arrival-was-357).
 - **Not verified**, because no filled field has been seen, real or Stage:
   - **When the fields are filled.** The stage API seems to simulate no courier: the pilot's two orders stayed `Invoiced` for over 30 minutes without a courier event, and the one `GO` package read there on 2026-12-26 was `Picking` with "", 0 and 0. A real order for Trendyol's own courier has to show it.

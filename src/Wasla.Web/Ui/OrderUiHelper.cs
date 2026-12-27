@@ -96,12 +96,16 @@ public static class OrderUiHelper
 
     /// <summary>
     /// The words about the platform courier's expected arrival (WAS-357), as <c>orders-courier-arrival.js</c> goes on writing
-    /// them: how long until the earliest time, that the courier is about to arrive from then on, or that none is assigned.
+    /// them: how long until the earliest time, that the courier is about to arrive from then on, that none is assigned, or that it
+    /// is near, has arrived or waits (WAS-376).
     /// </summary>
     public static string CourierArrivalText(OrderCourierArrival arrival, DateTime nowUtc, IStringLocalizer localizer) =>
         CourierArrivalPhase(arrival, nowUtc) switch
         {
             "unassigned" => localizer["Orders.CourierArrival.NotAssigned"].Value,
+            "nearby" => localizer["Orders.CourierArrival.Nearby"].Value,
+            "arrived" => localizer["Orders.CourierArrival.AtRestaurant"].Value,
+            "waiting" => localizer["Orders.CourierArrival.Waiting"].Value,
             "soon" => localizer["Orders.CourierArrival.Soon"].Value,
             _ => localizer["Orders.CourierArrival.Expected", FormatMinutes(arrival.MinutesLeft(nowUtc), localizer)].Value
         };
@@ -110,7 +114,10 @@ public static class OrderUiHelper
     public static string? CourierArrivalPhase(OrderCourierArrival? arrival, DateTime nowUtc) => arrival switch
     {
         null => null,
-        { EarliestAtUtc: null } => "unassigned",
+        { State: OrderCourierArrivalState.NotAssigned } => "unassigned",
+        { State: OrderCourierArrivalState.Nearby } => "nearby",
+        { State: OrderCourierArrivalState.AtRestaurant } => "arrived",
+        { State: OrderCourierArrivalState.Waiting } => "waiting",
         _ => arrival.MinutesLeft(nowUtc) == 0 ? "soon" : "expected"
     };
 

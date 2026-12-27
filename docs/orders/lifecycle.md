@@ -151,19 +151,21 @@ Tests: `Platform/YemeksepetiOrderFieldsMapperTests` (each field present, missing
 
 ### The platform courier's expected arrival (WAS-357)
 
-`OrderCourierArrival` says when the platform's own courier is expected at the restaurant, or that none is assigned yet. It is an estimate: never an arrival, and no status, sound, receipt, report or automation reads it. Only Trendyol GO states it ([food-platforms.md](../integrations/food-platforms.md#trendyol-go-couriers-expected-arrival-was-357)).
+`OrderCourierArrival` says when the platform's own courier is expected at the restaurant, that none is assigned yet, or that it is near, has arrived or waits (WAS-376). No status, sound, receipt, report or automation reads it. Trendyol GO states the estimate, the missing courier and that it is near ([food-platforms.md](../integrations/food-platforms.md#trendyol-go-couriers-expected-arrival-was-357)); Yemeksepeti that it has arrived and waits ([yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md#status-updates)).
 
 | Field | Meaning |
 | --- | --- |
-| `Order.CourierArrivalState` | `Estimated`, `NotAssigned`, or null when the platform said nothing usable |
+| `Order.CourierArrivalState` | `Estimated`, `NotAssigned`, `Nearby`, `AtRestaurant`, `Waiting`, or null when the platform said nothing usable |
 | `Order.CourierArrivalEarliestAt`, `CourierArrivalLatestAt` | The two times of an estimate, UTC; null otherwise |
+| `Order.CourierWaitingNoticeAt` | When the newest applied waiting notice happened, UTC (WAS-376) |
 
-- **Shown** (`OrderCourierArrival.For`) only for an order with the fulfillment mode `PlatformCourier`, only while it is Preparing or Ready, and only until the latest time has passed.
+- **Shown** (`OrderCourierArrival.For`) only for an order with the fulfillment mode `PlatformCourier`, only while it is Preparing or Ready, and an estimate only until the latest time has passed.
+- **Arrived and waiting** come from notices of their own (`OrderIngestion.ApplyCourierNoticeAsync`), decided under the row lock and only while the order has not left: a late or repeated one brings nothing back after the pickup. An order's own payload never clears them.
 - **Written** when the state changes or one of the times moves by at least a minute (`OrderIngestion.CourierArrivalTolerance`), measured against what is stored. A smaller shift writes nothing and notifies nobody, also when `PlatformModifiedAt` moved with it; that time alone is a change only without such a shift. Any other change of the order brings the newest estimate with it.
 - **A package without an estimate clears the stored one**, unlike the optional fields above: the package says what holds now.
-- **Rollout.** The tenant migration `AddOrderCourierArrival` adds three nullable columns to `Orders` and reads no stored payload. Reverting it drops the values. Apply it only with the owner's approval. An order stored before it gets the values when a poll next fetches it. The Api's answers are unchanged.
+- **Rollout.** The tenant migrations `AddOrderCourierArrival` and `AddOrderCourierWaitingNotice` (WAS-376) add three and one nullable columns to `Orders` and read no stored payload. Reverting them drops the values. Apply them only with the owner's approval. An order stored before it gets the values when a poll next fetches it. The Api's answers are unchanged.
 
-Tests: `Platform/TrendyolGoPackageContractTests` (each state and malformed values), `Orders/OrderCourierArrivalTests` (the rule and the reads), `Orders/OrderSyncUnchangedShortCircuitTests` (what is written), `Orders/OrderCourierArrivalMigrationSqlServerTests`, `Orders/live-screen-courier-arrival.test.js` (the countdown) and `Web/OrderCourierArrivalBrowserTests`.
+Tests: `Platform/TrendyolGoPackageContractTests` (each state and malformed values), `Orders/OrderCourierArrivalTests` (the rule and the reads), `Orders/OrderSyncUnchangedShortCircuitTests` (what is written), `Orders/OrderCourierArrivalMigrationSqlServerTests`, `Platform/YemeksepetiDirectReceiverTests` (the courier notices), `Orders/live-screen-courier-arrival.test.js` (the countdown) and `Web/OrderCourierArrivalBrowserTests`.
 
 ### Wasla's own order number (WAS-358)
 

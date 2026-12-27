@@ -57,6 +57,30 @@ public sealed class OrderCourierArrivalMigrationSqlServerTests(SqlServerTenantDa
         await db.Orders.Where(o => o.Id == id).ExecuteDeleteAsync(Ct);
     }
 
+    /// <summary>WAS-376: the time of the newest waiting notice, one more nullable column.</summary>
+    [Fact]
+    public async Task TheWaitingNoticesTime_IsAddedAndReverts()
+    {
+        await using var db = database.Open();
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(Migration, Ct);
+        Assert.Empty(await WaitingColumnAsync(db));
+        await migrator.MigrateAsync("AddOrderCourierWaitingNotice", Ct);
+        Assert.Equal(["CourierWaitingNoticeAt datetime2 1"], await WaitingColumnAsync(db));
+        await migrator.MigrateAsync(Migration, Ct);
+        Assert.Empty(await WaitingColumnAsync(db));
+        await migrator.MigrateAsync(cancellationToken: Ct);
+        Assert.Equal(Columns, await ColumnsAsync(db));
+    }
+
+    private static async Task<List<string>> WaitingColumnAsync(DbContext db) => await db.Database
+        .SqlQuery<string>($"""
+            SELECT c.[name] + ' ' + t.[name] + ' ' + CAST(c.[is_nullable] AS varchar(1)) AS [Value]
+            FROM sys.columns c JOIN sys.types t ON t.[user_type_id] = c.[user_type_id]
+            WHERE c.[object_id] = OBJECT_ID(N'Orders') AND c.[name] = N'CourierWaitingNoticeAt'
+            """)
+        .ToListAsync(Ct);
+
     /// <summary>Name, type and nullability of the new columns that exist.</summary>
     private static async Task<List<string>> ColumnsAsync(DbContext db) => await db.Database
         .SqlQuery<string>($"""

@@ -16,7 +16,7 @@ namespace Wasla.UnitTests.Platform;
 /// <summary>
 /// The real Trendyol GO client against one packages page shaped like the official "Sipariş Paketlerini Çekme" Model 1
 /// response (developers.tgoapps.com, checked 2026-10-16): the same field names and nesting, including fields Wasla does
-/// not read (<c>isCourierNearby</c>, <c>userInformation</c>), empty discounts and no delivery fee, a 5-character
+/// not read (<c>userInformation</c>), empty discounts and no delivery fee, a 5-character
 /// <c>orderCode</c> and a masked <c>apartmentNumber</c> from the Uber Eats transition). Every value is synthetic. This
 /// proves the request Wasla sends and how it maps that shape, not the real provider's behaviour.
 /// <para>
@@ -914,6 +914,31 @@ public sealed class TrendyolGoPackageContractTests
             var order = Assert.Single(await FetchAsync(PageWithCourier(deliveryType, state, $"{CourierFrom}", $"{CourierTo}", pickup)));
             Assert.Null(order.CourierArrival);
         }
+    }
+
+    /// <summary>WAS-376: only a JSON true says that the courier is near; it then replaces the estimate and a missing courier.</summary>
+    [Theory]
+    [InlineData("true", "SUCCESS", "GO", ProviderCourierArrivalState.Nearby)]
+    [InlineData("true", "FAILED", "GO", ProviderCourierArrivalState.Nearby)]
+    [InlineData("true", "", "GO", ProviderCourierArrivalState.Nearby)]
+    [InlineData("true", "SUCCESS", "STORE", null)]
+    [InlineData("false", "SUCCESS", "GO", ProviderCourierArrivalState.Estimated)]
+    [InlineData("null", "", "GO", null)]
+    [InlineData("\"true\"", "", "GO", null)]
+    [InlineData("1", "", "GO", null)]
+    [InlineData("{ \"near\": true }", "", "GO", null)]
+    public async Task CourierNearby_OnlyAClearTrueCounts(string nearby, string state, string deliveryType, ProviderCourierArrivalState? expected)
+    {
+        var page = PageWithCourier(deliveryType, $"\"{state}\"", $"{CourierFrom}", $"{CourierTo}")
+            .Replace("\"isCourierNearby\": false", $"\"isCourierNearby\": {nearby}", StringComparison.Ordinal);
+        Assert.Contains($"\"isCourierNearby\": {nearby}", page, StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(expected, order.CourierArrival?.State);
+        if (expected == ProviderCourierArrivalState.Nearby)
+            Assert.Equal(new ProviderCourierArrival(ProviderCourierArrivalState.Nearby), order.CourierArrival);
+        Assert.Equal(nearby == "true", order.RawPayloadJson.Contains("isCourierNearby", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -4,10 +4,10 @@ using Wasla.Domain.Enums;
 namespace Wasla.Application.Orders;
 
 /// <summary>
-/// The platform courier's expected arrival as the kitchen sees it (WAS-357). It is an estimate: it says nothing about an
-/// arrival, and no status, sound, receipt or automation reads it.
+/// Where the platform's courier is, as the kitchen sees it: an estimate of its arrival (WAS-357), or that it is near, has
+/// arrived or waits (WAS-376). No status, sound, receipt or automation reads it.
 /// </summary>
-/// <param name="EarliestAtUtc">The earliest expected arrival; null while no courier is assigned.</param>
+/// <param name="EarliestAtUtc">The earliest expected arrival; null for every state but an estimate.</param>
 /// <param name="LatestAtUtc">The latest expected arrival; from here on nothing is shown.</param>
 public sealed record OrderCourierArrival(
     [property: JsonConverter(typeof(JsonStringEnumConverter))] OrderCourierArrivalState State,
@@ -26,7 +26,8 @@ public sealed record OrderCourierArrival(
 
         return state switch
         {
-            OrderCourierArrivalState.NotAssigned => new OrderCourierArrival(OrderCourierArrivalState.NotAssigned),
+            OrderCourierArrivalState.NotAssigned or OrderCourierArrivalState.Nearby or OrderCourierArrivalState.AtRestaurant or OrderCourierArrivalState.Waiting =>
+                new OrderCourierArrival(state.Value),
             OrderCourierArrivalState.Estimated when earliestAt is { } earliest && latestAt is { } latest && latest > nowUtc =>
                 new OrderCourierArrival(OrderCourierArrivalState.Estimated, Utc(earliest), Utc(latest)),
             _ => null

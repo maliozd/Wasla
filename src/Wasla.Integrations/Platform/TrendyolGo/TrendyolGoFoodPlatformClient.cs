@@ -536,11 +536,15 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     /// documentation gives <c>pickupEtaState</c> three values: <c>SUCCESS</c> with the two times, <c>FAILED</c> when no
     /// courier was assigned within 23 minutes, which a later assignment replaces, and empty. An empty or unknown state, a
     /// missing or 0 time and a latest time before the earliest are no estimate. An unknown state is logged by itself.
+    /// <c>isCourierNearby</c> true replaces all of it (WAS-376).
     /// </summary>
     private ProviderCourierArrival? CourierArrival(TrendyolGoPackage package, ProviderFulfillmentMode? fulfillmentMode)
     {
         if (fulfillmentMode != ProviderFulfillmentMode.PlatformCourier)
             return null;
+
+        if (package.IsCourierNearby == true)
+            return new ProviderCourierArrival(ProviderCourierArrivalState.Nearby);
 
         var state = package.PickupEtaState?.Trim() ?? string.Empty;
         switch (state.ToUpperInvariant())
@@ -939,6 +943,14 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         public long? EstimatedPickupTimeMax { get; set; }
 
         /// <summary>
+        /// <c>isCourierNearby</c> (WAS-376). The packages page shows it without a description; the webhook event
+        /// <c>courierNearby</c> is documented as the courier approaching the restaurant. Only a JSON <c>true</c> counts.
+        /// </summary>
+        [JsonConverter(typeof(TrueOrNullConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? IsCourierNearby { get; set; }
+
+        /// <summary>
         /// <c>cancelInfo.reasonCode</c>, the only part of that object read. The Meal packages documentation has the field
         /// and shows it as <c>null</c>; the object's contents are documented on the Meal webhook payloads. Only this code
         /// is written back to the stored raw payload.
@@ -947,6 +959,21 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         [JsonConverter(typeof(CancelInfoReasonCodeConverter))]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int? CancellationReasonCode { get; set; }
+    }
+
+    /// <summary>A JSON <c>true</c>; anything else, <c>false</c> included, reads as null.</summary>
+    private sealed class TrueOrNullConverter : JsonConverter<bool?>
+    {
+        public override bool? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.True)
+                return true;
+
+            reader.Skip();
+            return null;
+        }
+
+        public override void Write(Utf8JsonWriter writer, bool? value, JsonSerializerOptions options) => writer.WriteBooleanValue(value == true);
     }
 
     /// <summary>A whole JSON number above 0; anything else, the documented empty 0 included, reads as null.</summary>

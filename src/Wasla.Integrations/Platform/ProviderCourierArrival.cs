@@ -18,5 +18,14 @@ public enum ProviderCourierArrivalState
     Estimated = 1,
 
     /// <summary>The platform could not assign a courier yet; it may still do so.</summary>
-    NotAssigned = 2
+    NotAssigned = 2,
+
+    /// <summary>The courier is near the restaurant (WAS-376): not a statement that it has arrived.</summary>
+    Nearby = 3,
+
+    /// <summary>The courier has arrived at the restaurant.</summary>
+    AtRestaurant = 4,
+
+    /// <summary>The courier waits at the restaurant for the order.</summary>
+    Waiting = 5
 }

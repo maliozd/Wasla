@@ -4,6 +4,7 @@ using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Services;
+using Wasla.Infrastructure.Sync;
 using Wasla.UnitTests.Admin;
 
 namespace Wasla.UnitTests.Orders;
@@ -66,6 +67,38 @@ public sealed class OrderCourierArrivalTests : IDisposable
         Assert.Null(OrderCourierArrival.For(OrderFulfillmentMode.PlatformCourier, OrderStatus.Preparing, (OrderCourierArrivalState)9, Now, Now.AddMinutes(5), Now));
         Assert.Null(Estimate(null, Now.AddMinutes(5)));
         Assert.Null(Estimate(Now.AddMinutes(5), null));
+    }
+
+    /// <summary>WAS-376: said without a time, for as long as the order is in the kitchen.</summary>
+    [Theory]
+    [InlineData(OrderCourierArrivalState.Nearby)]
+    [InlineData(OrderCourierArrivalState.AtRestaurant)]
+    [InlineData(OrderCourierArrivalState.Waiting)]
+    public void ACourierThatIsNearOrThere_IsSaidUntilTheOrderLeaves(OrderCourierArrivalState state)
+    {
+        OrderCourierArrival? Shown(OrderStatus status) => OrderCourierArrival.For(OrderFulfillmentMode.PlatformCourier, status, state, Now, Now.AddMinutes(-1), Now);
+
+        Assert.Equal(new OrderCourierArrival(state), Shown(OrderStatus.Preparing));
+        Assert.Equal(new OrderCourierArrival(state), Shown(OrderStatus.ReadyForPickup));
+        Assert.All([OrderStatus.New, OrderStatus.OnTheWay, OrderStatus.Delivered, OrderStatus.Cancelled], s => Assert.Null(Shown(s)));
+    }
+
+    /// <summary>The newest waiting notice counts, by when it happened; a notice without a time counts when it comes.</summary>
+    [Fact]
+    public void WaitingNotices_CountByWhenTheyHappened()
+    {
+        var (there, waiting) = (OrderCourierArrivalState.AtRestaurant, OrderCourierArrivalState.Waiting);
+        (OrderCourierArrivalState?, DateTime?) After(OrderCourierArrivalState? state, DateTime? newest, CourierNotice notice, DateTime? at) => OrderIngestion.AfterCourierNotice(state, newest, notice, at);
+
+        Assert.Equal((there, null), After(null, null, CourierNotice.Arrived, null));
+        Assert.Equal((there, null), After(OrderCourierArrivalState.Estimated, null, CourierNotice.Arrived, null));
+        Assert.Equal((waiting, Now), After(there, null, CourierNotice.WaitingStarted, Now));
+        Assert.Equal((waiting, Now), After(waiting, Now, CourierNotice.WaitingEnded, Now.AddSeconds(-1)));
+        Assert.Equal((there, Now.AddMinutes(1)), After(waiting, Now, CourierNotice.WaitingEnded, Now.AddMinutes(1)));
+        Assert.Equal((there, Now), After(waiting, Now, CourierNotice.WaitingEnded, null));
+        // The end came first: nobody has said yet that the courier is there. Its start then only says that it is.
+        Assert.Equal(((OrderCourierArrivalState?)null, (DateTime?)Now), After(null, null, CourierNotice.WaitingEnded, Now));
+        Assert.Equal((there, Now), After(null, Now, CourierNotice.WaitingStarted, Now.AddMinutes(-1)));
     }
 
     [Fact]

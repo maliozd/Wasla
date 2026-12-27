@@ -504,6 +504,15 @@
   <data name="Orders.CourierArrival.NotAssigned" xml:space="preserve">
     <value>No courier assigned yet</value>
   </data>
+  <data name="Orders.CourierArrival.Nearby" xml:space="preserve">
+    <value>Courier is nearby</value>
+  </data>
+  <data name="Orders.CourierArrival.AtRestaurant" xml:space="preserve">
+    <value>Courier is at the restaurant</value>
+  </data>
+  <data name="Orders.CourierArrival.Waiting" xml:space="preserve">
+    <value>Courier is waiting</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} min</value>
   </data>

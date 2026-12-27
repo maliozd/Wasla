@@ -256,13 +256,15 @@ Checks: `OrderAcceptDeadlineTests`, `LiveScreenSnapshotTests`, `live-screen-acce
 
 ### The platform courier's expected arrival (WAS-357)
 
-A Trendyol GO order that the platform's courier collects says when that courier is expected, while it is Preparing or Ready ([the rule and what is stored](lifecycle.md#the-platform-couriers-expected-arrival-was-357)). Approved by the owner on 2026-12-27.
+An order that the platform's courier collects says when that courier is expected or that it is there, while it is Preparing or Ready ([the rule and what is stored](lifecycle.md#the-platform-couriers-expected-arrival-was-357)). Approved by the owner on 2026-12-27.
 
 | Now | Line | List chip |
 | --- | --- | --- |
 | Before the earliest time | "Kurye yaklaşık 8 dk sonra", at the end "19:24-19:29" | "Kurye ~8 dk · 19:24-19:29" |
 | Between the two times | "Kurye gelmek üzere", the same times | The same |
 | No courier assigned (`FAILED`) | "Kurye henüz atanmadı", in the amber of New | The same |
+| The courier is near (Trendyol GO, WAS-376) | "Kurye yaklaştı", without a time | The same |
+| The courier has arrived, or waits (Yemeksepeti, WAS-376) | "Kurye restoranda", or "Kurye bekliyor" in the amber of New | The same |
 | The latest time has passed, no estimate, another kind of order | Nothing, and no room kept for it | Nothing |
 
 - **Where.** On the Board one line from edge to edge under the card's head; in the List a chip among the row's markers; in the Focus panel and in the order's sheet (this dialog, the side window, the phone) between the steps and the rest; on the order's page above its contents. Board summary lines and the lines of the Focus list do not have it. Texts: `Orders.CourierArrival.*`; styles: `.wasla-courier-arrival` in `wasla-theme.css`.

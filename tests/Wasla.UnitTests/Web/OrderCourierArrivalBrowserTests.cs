@@ -103,6 +103,55 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// WAS-376: near (Trendyol Go), at the restaurant and waiting (Yemeksepeti), in the same places, without times. Each
+    /// is set on the orders the other checks use, so what it replaces was there before.
+    /// </summary>
+    [Theory]
+    [InlineData("board", "tr-TR", 1440, "light")]
+    [InlineData("board", "tr-TR", 390, "dark")]
+    [InlineData("list", "tr-TR", 1440, "light")]
+    [InlineData("list", "ar-SA", 390, "light")]
+    [InlineData("focus", "tr-TR", 1440, "light")]
+    [InlineData("focus", "ru-RU", 390, "dark")]
+    [InlineData("dialog", "en-US", 1440, "light")]
+    [InlineData("page", "ar-SA", 1440, "dark")]
+    public async Task ACourierThatIsNearOrThere_IsSaidInTheSamePlace(string place, string culture, int width, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var states = new (Guid Id, OrderCourierArrivalState State, FoodPlatform Platform, string Key)[]
+        {
+            (ExpectedId, OrderCourierArrivalState.Nearby, FoodPlatform.TrendyolYemek, "Orders.CourierArrival.Nearby"),
+            (UnassignedId, OrderCourierArrivalState.Waiting, FoodPlatform.Yemeksepeti, "Orders.CourierArrival.Waiting"),
+            (ReadyId, OrderCourierArrivalState.AtRestaurant, FoodPlatform.Yemeksepeti, "Orders.CourierArrival.AtRestaurant")
+        };
+        await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
+        {
+            foreach (var (id, state, platform, _) in states)
+                await db.Orders.Where(o => o.Id == id).ExecuteUpdateAsync(s => s.SetProperty(o => o.CourierArrivalState, state).SetProperty(o => o.Platform, platform), ct);
+        }
+
+        await using var browser = await BrowserAsync(culture, width, theme, place is "list" or "focus" ? place : "board", ct);
+        var context = $"{place} {culture} {width} {theme}";
+        if (place is "board" or "list")
+        {
+            await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector('{Card(ExpectedId)} [data-courier-text]')", ct);
+            foreach (var (id, _, _, key) in states)
+                await AssertLineAsync(browser, Card(id), Text(culture, key), hasTimes: false, context, ct);
+            await SaveScreenshotAsync(browser, $"there-{place}-{culture}-{width}-{theme}", ct);
+        }
+        else
+        {
+            foreach (var (id, state, _, key) in states)
+            {
+                await AssertLineAsync(browser, await OpenAsync(browser, place, id, ct), Text(culture, key), hasTimes: false, context, ct);
+                await SaveScreenshotAsync(browser, $"there-{place}-{culture}-{width}-{theme}-{state}", ct);
+            }
+        }
+
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
     /// A courier assigned after all, an estimate that moved and one that is gone: each changes the line in the card, and in
     /// the open panel or dialog, at the next refresh. The card and what is open stay the same elements, and nothing is
     /// announced as new.

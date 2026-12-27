@@ -14,6 +14,9 @@ const MESSAGES = {
   courierExpectedShort: "Kurye ~{0}",
   courierSoon: "Kurye gelmek üzere",
   courierNotAssigned: "Kurye henüz atanmadı",
+  courierNearby: "Kurye yaklaştı",
+  courierAtRestaurant: "Kurye restoranda",
+  courierWaiting: "Kurye bekliyor",
   elapsedMinutes: "{0} dk",
   elapsedHoursMinutes: "{0} sa {1} dk"
 };
@@ -97,6 +100,19 @@ test("no courier has no times and wakes the page for nothing; a later assignment
   clock.show(host, EIGHT, SERVER, "19:24-19:29", false);
   assert.equal(text(host), "Kurye yaklaşık 8 dk sonra");
   assert.equal(times(host).hidden, false);
+});
+
+test("a courier that is near, there or waiting replaces the estimate and stands without a time or a timer", () => {
+  const { clock, state } = page();
+  const host = element();
+  clock.show(host, EIGHT, SERVER, "19:24-19:29", false);
+  for (const [name, phase, words] of [["Nearby", "nearby", "Kurye yaklaştı"], ["AtRestaurant", "arrived", "Kurye restoranda"], ["Waiting", "waiting", "Kurye bekliyor"]]) {
+    clock.show(host, { state: name, earliestAtUtc: null, latestAtUtc: null }, SERVER, "", false);
+    assert.equal(text(host), words);
+    assert.equal(host.getAttribute("data-courier-arrival"), phase);
+    assert.equal(times(host).hidden, true);
+    assert.equal(state.timer, null);
+  }
 });
 
 test("the chip has the short words; an hour and more is written as the waiting time is", () => {

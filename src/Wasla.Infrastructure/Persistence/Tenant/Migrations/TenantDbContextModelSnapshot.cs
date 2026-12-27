@@ -257,6 +257,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<DateTime?>("CourierPickupAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("CourierWaitingNoticeAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 

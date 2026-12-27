@@ -442,6 +442,74 @@ internal sealed class OrderIngestion
         return new OrderUpsertResult(false, true, false, false, existing.ExternalOrderId);
     }
 
+    /// <summary>
+    /// Applies a platform's notice about its courier at the restaurant (WAS-376): it changes what is said about the courier
+    /// and nothing else of the order. Only for an order the platform's courier collects that has not left yet, decided
+    /// under the row lock, so a late or repeated notice brings nothing back after the pickup. False when nothing changed.
+    /// </summary>
+    /// <param name="occurredAtUtc">When the notice happened, when it says so: an older one does not undo a newer one.</param>
+    internal async Task<bool> ApplyCourierNoticeAsync(
+        Guid tenantId, TenantDbContext db, Guid orderId, CourierNotice notice, DateTime? occurredAtUtc, CancellationToken ct)
+    {
+        var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, ct).ConfigureAwait(false);
+        if (order is null || !AwaitsPlatformCourier(order))
+            return false;
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var nowUtc = await LockAndRereadOrderAsync(db, order, DateTime.UtcNow, ct).ConfigureAwait(false);
+        var state = order.CourierArrivalState;
+        var noticeAt = order.CourierWaitingNoticeAt;
+        if (AwaitsPlatformCourier(order))
+            (state, noticeAt) = AfterCourierNotice(state, noticeAt, notice, PlausibleProviderTime(occurredAtUtc, nowUtc));
+
+        var changed = state != order.CourierArrivalState;
+        if (!changed && noticeAt == order.CourierWaitingNoticeAt)
+        {
+            await tx.RollbackAsync(ct).ConfigureAwait(false);
+            db.Entry(order).State = EntityState.Detached;
+            return false;
+        }
+
+        order.CourierArrivalState = state;
+        order.CourierWaitingNoticeAt = noticeAt;
+        if (changed)
+            (order.CourierArrivalEarliestAt, order.CourierArrivalLatestAt) = (null, null);
+        order.UpdatedAt = nowUtc;
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        var changeVersion = changed ? await OrderChangeVersions.NextAsync(db, order.Id, ct).ConfigureAwait(false) : 0;
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        if (changed)
+        {
+            await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(order.Id, changeVersion), _logger)
+                .ConfigureAwait(false);
+        }
+
+        return changed;
+    }
+
+    private static bool AwaitsPlatformCourier(Order order) =>
+        order.FulfillmentMode == OrderFulfillmentMode.PlatformCourier
+        && order.InternalStatus is OrderStatus.New or OrderStatus.Preparing or OrderStatus.ReadyForPickup;
+
+    /// <summary>
+    /// What a notice leaves behind. A courier that waits is at the restaurant, and no platform says that it left again: the
+    /// end of the waiting leaves it there, and so does a waiting that was already over when its notice came.
+    /// </summary>
+    internal static (OrderCourierArrivalState? State, DateTime? NoticeAt) AfterCourierNotice(
+        OrderCourierArrivalState? state, DateTime? newestAt, CourierNotice notice, DateTime? occurredAtUtc)
+    {
+        var late = occurredAtUtc < newestAt;
+        var noticeAt = late ? newestAt : occurredAtUtc ?? newestAt;
+        return notice switch
+        {
+            CourierNotice.Arrived => (state == OrderCourierArrivalState.Waiting ? state : OrderCourierArrivalState.AtRestaurant, newestAt),
+            CourierNotice.WaitingStarted when !late => (OrderCourierArrivalState.Waiting, noticeAt),
+            CourierNotice.WaitingStarted => (state == OrderCourierArrivalState.Waiting ? state : OrderCourierArrivalState.AtRestaurant, noticeAt),
+            CourierNotice.WaitingEnded when !late && state == OrderCourierArrivalState.Waiting => (OrderCourierArrivalState.AtRestaurant, noticeAt),
+            _ => (state, noticeAt)
+        };
+    }
+
     /// <summary>SHA-256 of <c>"{Platform}:{ExternalOrderId}"</c>, Base64: the order's idempotency key in its tenant.</summary>
     internal static string IdempotencyKey(FoodPlatform platform, string externalOrderId) =>
         Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes($"{platform}:{externalOrderId}")));
@@ -1071,9 +1139,19 @@ internal sealed class OrderIngestion
     /// </summary>
     internal static readonly TimeSpan CourierArrivalTolerance = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// That the courier has arrived or waits comes from notices of its own (<see cref="ApplyCourierNoticeAsync"/>), never
+    /// from an order's payload: one that says nothing about a courier leaves it (WAS-376).
+    /// </summary>
+    private static bool KeepsCourierNotice(Order order, ProviderCourierArrival? arrival) =>
+        arrival is null && order.CourierArrivalState is OrderCourierArrivalState.AtRestaurant or OrderCourierArrivalState.Waiting;
+
     /// <summary>Writes the courier's expected arrival as the payload has it now; one without it clears the stored one.</summary>
     private static void SetCourierArrival(Order order, ProviderCourierArrival? arrival)
     {
+        if (KeepsCourierNotice(order, arrival))
+            return;
+
         order.CourierArrivalState = arrival?.State.ToOrderCourierArrivalState();
         order.CourierArrivalEarliestAt = arrival?.EarliestAtUtc;
         order.CourierArrivalLatestAt = arrival?.LatestAtUtc;
@@ -1084,9 +1162,10 @@ internal sealed class OrderIngestion
     /// measured against what is stored, so several of them in one direction are written once they add up.
     /// </summary>
     private static bool CourierArrivalChanged(Order order, ProviderCourierArrival? arrival) =>
-        order.CourierArrivalState != arrival?.State.ToOrderCourierArrivalState()
-        || Moved(order.CourierArrivalEarliestAt, arrival?.EarliestAtUtc)
-        || Moved(order.CourierArrivalLatestAt, arrival?.LatestAtUtc);
+        !KeepsCourierNotice(order, arrival)
+        && (order.CourierArrivalState != arrival?.State.ToOrderCourierArrivalState()
+            || Moved(order.CourierArrivalEarliestAt, arrival?.EarliestAtUtc)
+            || Moved(order.CourierArrivalLatestAt, arrival?.LatestAtUtc));
 
     private static bool Moved(DateTime? stored, DateTime? stated) =>
         stored is { } from && stated is { } to ? (to - from).Duration() >= CourierArrivalTolerance : stored is null != stated is null;
@@ -1562,6 +1641,14 @@ internal sealed class OrderIngestion
         decimal TotalPrice,
         string? Notes,
         ComparableOption[] Options);
+}
+
+/// <summary>What a platform reports about its courier at the restaurant (WAS-376).</summary>
+internal enum CourierNotice
+{
+    Arrived,
+    WaitingStarted,
+    WaitingEnded
 }
 
 /// <summary>

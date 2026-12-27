@@ -2,7 +2,8 @@
 // gelmek üzere" between the two times, "Kurye henüz atanmadı", and nothing once the latest time has passed. The server
 // decides which orders have it (OrderCourierArrival). This script measures the times against the server's own time on a
 // clock that only runs forward, so the browser's time of day never decides; it wakes up when a text changes and asks the
-// server nothing. An estimate only: it makes no sound and changes nothing else. orders-live-store.js gives it the Live
+// server nothing. "Kurye yaklaştı", "Kurye restoranda" and "Kurye bekliyor" (WAS-376) replace the estimate and stand until
+// the server says something else. It makes no sound and changes nothing else. orders-live-store.js gives it the Live
 // Screen's orders, and orders-detail-view.js the line that _OrderCourierArrival.cshtml rendered. Load after
 // orders-core.js and before both.
 (function (root, factory) {
@@ -24,20 +25,28 @@
   "use strict";
 
   const MINUTE_MS = 60000;
+  /** What is said without a time, and its message. */
+  const STANDING = {
+    NotAssigned: { phase: "unassigned", message: "courierNotAssigned" },
+    Nearby: { phase: "nearby", message: "courierNearby" },
+    AtRestaurant: { phase: "arrived", message: "courierAtRestaurant" },
+    Waiting: { phase: "waiting", message: "courierWaiting" }
+  };
+
   /** Far below what a browser's timer can hold, whatever time a platform sends. */
   const LONGEST_WAIT_MS = 60 * MINUTE_MS;
 
   /** The estimate on this page's clock; null when there is none to show. */
   function plan(state, startsInMs, endsInMs, nowMs) {
-    if (state === "NotAssigned") return { state: state };
+    if (Object.prototype.hasOwnProperty.call(STANDING, state)) return { state: state, standing: STANDING[state] };
     if (state !== "Estimated" || !isFinite(startsInMs) || !isFinite(endsInMs)) return null;
     return { state: state, earliestAt: nowMs + startsInMs, latestAt: nowMs + endsInMs };
   }
 
-  /** "unassigned", "expected" with whole minutes rounded up, "soon" from the earliest time on; null after the latest. */
+  /** A standing phase, "expected" with whole minutes rounded up, "soon" from the earliest time on; null after the latest. */
   function viewAt(entry, nowMs) {
     if (!entry) return null;
-    if (entry.state === "NotAssigned") return { phase: "unassigned" };
+    if (entry.standing) return entry.standing;
     if (nowMs >= entry.latestAt) return null;
     if (nowMs >= entry.earliestAt) return { phase: "soon" };
     return { phase: "expected", minutes: Math.ceil((entry.earliestAt - nowMs) / MINUTE_MS) };
@@ -46,7 +55,7 @@
   /** The next moment the text changes; Infinity when it will not. */
   function nextChange(entry, nowMs) {
     const view = viewAt(entry, nowMs);
-    if (!view || view.phase === "unassigned") return Infinity;
+    if (!view || entry.standing) return Infinity;
     return view.phase === "soon" ? entry.latestAt : entry.earliestAt - (view.minutes - 1) * MINUTE_MS;
   }
 
@@ -62,7 +71,7 @@
 
   /** The same words the server renders (OrderUiHelper.CourierArrivalText); short for the List's chip. */
   function textOf(view, getMessage, short) {
-    if (view.phase === "unassigned") return getMessage("courierNotAssigned");
+    if (view.message) return getMessage(view.message);
     if (view.phase === "soon") return getMessage("courierSoon");
     return fill(getMessage(short ? "courierExpectedShort" : "courierExpected"), duration(view.minutes, getMessage));
   }
@@ -101,7 +110,7 @@
       const words = textOf(view, deps.getMessage, item.short);
       if (text.textContent !== words) text.textContent = words;
       const times = part(host, "times", "bdi");
-      const noTimes = view.phase === "unassigned";
+      const noTimes = !!item.entry.standing;
       if (times.hidden !== noTimes) times.hidden = noTimes;
     }
 

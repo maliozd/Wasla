@@ -3030,7 +3030,7 @@ body.wasla-orders-live-display.wasla-orders-view-kitchen .wasla-live-display-car
 /*
   When the platform's courier is expected (WAS-357), one calm line on the Live Screen and in an order's details: the
   scooter of "On the way", the words and, at the end, the two times. In the status grounds of preparing and, without a
-  courier, of new, which the night palette declares too. Nothing in it blinks. A hidden line takes no room.
+  courier or with one that waits (WAS-376), of new, which the night palette declares too. Nothing in it blinks. A hidden line takes no room.
 */
 .wasla-courier-arrival {
   display: flex;
@@ -3048,7 +3048,7 @@ body.wasla-orders-live-display.wasla-orders-view-kitchen .wasla-live-display-car
 }
 .wasla-courier-arrival[hidden],
 .wasla-courier-arrival [hidden] { display: none; }
-.wasla-courier-arrival[data-courier-arrival="unassigned"] {
+.wasla-courier-arrival:is([data-courier-arrival="unassigned"], [data-courier-arrival="waiting"]) {
   background: var(--wasla-order-new-bg);
   color: var(--wasla-order-new-ink);
 }
