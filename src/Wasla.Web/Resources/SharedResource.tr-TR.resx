@@ -948,8 +948,26 @@
   <data name="Notification.Sound" xml:space="preserve">
     <value>Zil sesi</value>
   </data>
-  <data name="Notification.SoundOptionLabel" xml:space="preserve">
-    <value>Zil {0}</value>
+  <data name="Notification.Sound.bell1" xml:space="preserve">
+    <value>Servis zili</value>
+  </data>
+  <data name="Notification.Sound.bell2" xml:space="preserve">
+    <value>Çınlama</value>
+  </data>
+  <data name="Notification.Sound.bell4" xml:space="preserve">
+    <value>Tek vuruş</value>
+  </data>
+  <data name="Notification.Sound.bell5" xml:space="preserve">
+    <value>Berrak zil</value>
+  </data>
+  <data name="Notification.Sound.bell6" xml:space="preserve">
+    <value>Kısa bip</value>
+  </data>
+  <data name="Notification.Sound.bell7" xml:space="preserve">
+    <value>Çift pling</value>
+  </data>
+  <data name="Notification.Sound.bell8" xml:space="preserve">
+    <value>Bisiklet zili</value>
   </data>
   <data name="Notification.Validation.SoundRequired" xml:space="preserve">
     <value>Zil sesi seçilmelidir.</value>

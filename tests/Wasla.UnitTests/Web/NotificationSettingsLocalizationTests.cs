@@ -15,17 +15,17 @@ namespace Wasla.UnitTests.Web;
 
 /// <summary>
 /// The notification settings speak the user's language with the real resources: the sound list names each sound in
-/// it (the stored names stay bell1…bell6), and a refused save says why in it, for the controller's own volume check
+/// it (the stored names bell1… are identifiers only), and a refused save says why in it, for the controller's own volume check
 /// and for the shared validator's rules alike.
 /// </summary>
 public sealed class NotificationSettingsLocalizationTests
 {
     public static TheoryData<string, string, string> SoundNames => new()
     {
-        { "tr-TR", "Zil 1", "Zil 6" },
-        { "en-US", "Bell 1", "Bell 6" },
-        { "ar-SA", "جرس 1", "جرس 6" },
-        { "ru-RU", "Звонок 1", "Звонок 6" },
+        { "tr-TR", "Servis zili", "Bisiklet zili" },
+        { "en-US", "Service bell", "Bicycle bell" },
+        { "ar-SA", "جرس الخدمة", "جرس الدراجة" },
+        { "ru-RU", "Сервисный звонок", "Велосипедный звонок" },
     };
 
     public static TheoryData<string, string> VolumeMessages => new()
@@ -128,7 +128,8 @@ public sealed class NotificationSettingsLocalizationTests
             new DefaultNotificationSettingsService(),
             new UpdateNotificationSettingsCommandValidator(),
             new EmptyWebHostEnvironment(),
-            NotificationSettingsSoundResolutionTests.Localizer);
+            NotificationSettingsSoundResolutionTests.Localizer,
+            new NotificationSettingsSoundResolutionTests.UnversionedFiles());
 
         controller.ControllerContext = new ControllerContext
         {
