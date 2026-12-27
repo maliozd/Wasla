@@ -504,7 +504,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
                 O($"LATE-T-{reads}", FoodPlatform.TrendyolYemek, OrderStatus.Delivered, 7.77m, placed: Utc(11, 6, 12)),
                 O($"LATE-Y-{reads}", FoodPlatform.Yemeksepeti, OrderStatus.Delivered, 8.88m, placed: Utc(11, 7, 8)));
         });
-        var controller = new TenantReportsController(new FixedTenant(_tenantId), reports, new FixedTime(Now), NullLogger<TenantReportsController>.Instance)
+        var controller = new TenantReportsController(new FixedTenant(_tenantId), reports, Service(), new ProductReportService(_database.Instance("products")), new FixedDurations(), new OpenTimeReportService(_database.Instance("open-time"), new FixedTime(Now)), new FixedTime(Now), NullLogger<TenantReportsController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -824,6 +824,124 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
         Assert.True(await writer > 0, "The writer made no change while the reports ran.");
         Assert.All(reports, AssertReconciles);
     }
+
+    // ---- Busy hours (WAS-197) ----
+
+    /// <summary>
+    /// The known dataset by weekday and hour in Türkiye time (UTC+3): 5, 6 and 7 November 2026 are a Thursday, a Friday and a
+    /// Saturday. Orders at a local midnight count in hour 0 of the new day, the last tick before it in hour 23.
+    /// </summary>
+    [Fact]
+    public async Task Hours_OfTheKnownDataset_AreExact_AndAddUpToTheReportOfTheSameRead()
+    {
+        await SeedKnownDatasetAsync();
+        var filter = Filter("custom", "2026-11-05", "2026-11-07");
+
+        var hours = await Service().GetHoursAsync(_tenantId, filter, Ct);
+
+        Assert.Equal([DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday], hours.Weekdays.Select(w => w.Weekday));
+        Assert.All(hours.Weekdays, w => Assert.Equal((1, 24), (w.DayCount, w.Hours.Count)));
+        Assert.Equal([(0, 1), (12, 1), (15, 1), (16, 1), (23, 1)], Filled(hours.Weekdays[0]));
+        Assert.Equal([(13, 1), (14, 1), (23, 1)], Filled(hours.Weekdays[1]));
+        Assert.Equal([(0, 1), (11, 1), (12, 2)], Filled(hours.Weekdays[2]));
+        Assert.Equal((12, 3), hours.BusiestHour);
+        Assert.Equal((DayOfWeek.Saturday, 12, 2), hours.BusiestCell);
+        Assert.Equal(DayOfWeek.Thursday, hours.BusiestWeekday!.Weekday);
+
+        var report = await Service().GetAsync(_tenantId, filter, Ct);
+        Assert.Equal(report.Summary, hours.Report.Summary);
+        Assert.Equal(report.Platforms, hours.Report.Platforms);
+        Assert.Equal(report.Days, hours.Report.Days);
+        AssertReconciles(hours.Report);
+        Assert.Equal(12, hours.HourTotals.Sum());
+    }
+
+    [Theory]
+    [InlineData("Yemeksepeti", 5)]
+    [InlineData("TrendyolYemek", 7)]
+    public async Task Hours_FollowThePlatformFilter(string platform, int orders)
+    {
+        await SeedKnownDatasetAsync();
+
+        var hours = await Service().GetHoursAsync(_tenantId, Filter("custom", "2026-11-05", "2026-11-07", platform), Ct);
+
+        Assert.Equal(orders, hours.HourTotals.Sum());
+        Assert.Equal(orders, hours.Report.Summary.OrderCount);
+    }
+
+    /// <summary>
+    /// The same weekday of several weeks shares its row, a week runs Monday to Sunday, and the row says how many such days
+    /// the period has. 26 October 2026 is a Monday, 9 November too.
+    /// </summary>
+    [Fact]
+    public async Task Hours_AddTheSameWeekdayOfEveryWeek_AndCountItsDays()
+    {
+        await ResetAsync();
+        await SeedAsync(
+            O("W-1", FoodPlatform.TrendyolYemek, OrderStatus.Delivered, 1m, placed: Utc(10, 25, 21)),              // Monday 00:00
+            O("W-2", FoodPlatform.TrendyolYemek, OrderStatus.Delivered, 1m, placed: Utc(10, 25, 21).AddTicks(-1)), // Sunday 23:59, before the period
+            O("W-3", FoodPlatform.Yemeksepeti, OrderStatus.Cancelled, 1m, placed: Utc(11, 1, 21, 30)),             // Monday 00:30, a week later
+            O("W-4", FoodPlatform.TrendyolYemek, OrderStatus.New, 1m, placed: Utc(11, 1, 20, 59)));                // Sunday 23:59
+
+        var hours = await Service().GetHoursAsync(_tenantId, Filter("custom", "2026-10-26", "2026-11-02"), Ct);
+
+        Assert.Equal(
+            [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday],
+            hours.Weekdays.Select(w => w.Weekday));
+        Assert.Equal([2, 1, 1, 1, 1, 1, 1], hours.Weekdays.Select(w => w.DayCount));
+        Assert.Equal([(0, 2)], Filled(hours.Weekdays[0]));
+        Assert.Equal([(23, 1)], Filled(hours.Weekdays[6]));
+        Assert.Equal(3, hours.Report.Summary.OrderCount);
+    }
+
+    [Fact]
+    public async Task Hours_OfADaylightSavingDay_AreTheHoursAClockShowed()
+    {
+        await ResetAsync();
+        var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        await SeedAsync(
+            O("H-1", FoodPlatform.TrendyolYemek, OrderStatus.Delivered, 1m, placed: Utc(10, 25, 0, 30)),  // 02:30, first pass (+2)
+            O("H-2", FoodPlatform.TrendyolYemek, OrderStatus.Delivered, 1m, placed: Utc(10, 25, 1, 30)),  // 02:30, second pass (+1)
+            O("H-3", FoodPlatform.TrendyolYemek, OrderStatus.Delivered, 1m, placed: Utc(10, 25, 22, 30)), // 23:30 (+1)
+            O("H-4", FoodPlatform.TrendyolYemek, OrderStatus.Delivered, 1m, placed: Utc(3, 29, 0, 59)),   // 01:59 (+1)
+            O("H-5", FoodPlatform.TrendyolYemek, OrderStatus.Delivered, 1m, placed: Utc(3, 29, 1)));      // 03:00 (+2)
+
+        var autumn = await Service().GetHoursAsync(_tenantId, Filter("custom", "2026-10-25", "2026-10-25", zone: berlin), Ct);
+        Assert.Equal([(2, 2), (23, 1)], Filled(Assert.Single(autumn.Weekdays)));
+
+        var spring = await Service().GetHoursAsync(_tenantId, Filter("custom", "2026-03-29", "2026-03-29", zone: berlin), Ct);
+        Assert.Equal([(1, 1), (3, 1)], Filled(Assert.Single(spring.Weekdays)));
+
+        var turkey = Filter("last30days");
+        Assert.Equal([(turkey.Period.UtcEndExclusive, 180)], OrderReportService.OffsetStretches(turkey.Period));
+    }
+
+    [Fact]
+    public async Task Hours_AreOneGroupedStatement_ThatReadsNoCustomerDataOrPayload_FromTheTenantsOwnDatabase()
+    {
+        await SeedKnownDatasetAsync();
+        await using var other = new SqlServerTenantDatabase();
+        await other.InitializeAsync();
+        var otherTenant = Guid.NewGuid();
+        var commands = new CommandRecorder();
+
+        var mine = await Service(new RecordingFactory(_database.ConnectionString("hours"), commands)).GetHoursAsync(_tenantId, Filter("today"), Ct);
+        var theirs = await Service(new TenantFactory(new Dictionary<Guid, string> { [otherTenant] = other.ConnectionString("hours-b") }))
+            .GetHoursAsync(otherTenant, Filter("today"), Ct);
+
+        Assert.Equal(4, mine.HourTotals.Sum());
+        Assert.Equal(0, theirs.HourTotals.Sum());
+        Assert.Null(theirs.BusiestHour);
+        Assert.Null(theirs.BusiestCell);
+        Assert.Null(theirs.BusiestWeekday);
+        var sql = Assert.Single(commands.Texts);
+        Assert.Contains("GROUP BY", sql, StringComparison.OrdinalIgnoreCase);
+        foreach (var column in new[] { "CustomerName", "CustomerPhone", "CustomerAddress", "CustomerNote", "RawPayloadJson" })
+            Assert.DoesNotContain(column, sql, StringComparison.Ordinal);
+    }
+
+    private static List<(int Hour, int Orders)> Filled(OrderHoursWeekday weekday) =>
+        weekday.Hours.Select((orders, hour) => (hour, orders)).Where(h => h.orders > 0).ToList();
 
     private static void AssertReconciles(OrderReport report)
     {

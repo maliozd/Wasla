@@ -30,6 +30,8 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 /// with the connection id, target kind, target id and both statuses. A different observation keeps <c>Failed</c>,
 /// <c>Unknown</c> and <c>Pending</c>: the latest request was never confirmed, so it is not a change made outside
 /// Wasla.</item>
+/// <item>A recorded branch observation also goes into the branch's status history (<c>PlatformBranchStatusPeriod</c>,
+/// WAS-282), which the open time report reads. A history that cannot be written is logged and changes nothing else.</item>
 /// <item>An observation never turns a command into <c>Verified</c>: only a verification attempt inside the window does.</item>
 /// </list>
 /// </remarks>
@@ -61,6 +63,10 @@ public interface IPlatformTargetObservationRecorder
 /// When the read started, in UTC, not when its answer arrived: a command verified while the read was under way is then
 /// newer than the read.
 /// </param>
+/// <param name="WorkingHours">
+/// The weekly working hours the same branch read showed, kept with the branch's status history (WAS-282); null when it
+/// showed none, and always for a product.
+/// </param>
 public sealed record PlatformTargetObservationReport(
     Guid ConnectionId,
     PlatformTargetKind TargetKind,
@@ -68,7 +74,8 @@ public sealed record PlatformTargetObservationReport(
     string StoreId,
     string? SupplierId,
     PlatformTargetStatus ObservedStatus,
-    DateTime ObservedAt);
+    DateTime ObservedAt,
+    IReadOnlyList<PlatformWorkingPeriodView>? WorkingHours = null);
 
 /// <summary>The products one menu read showed, under the connection's store as it was when the read was made.</summary>
 /// <param name="ConnectionId">The tenant's platform connection the read was made with.</param>

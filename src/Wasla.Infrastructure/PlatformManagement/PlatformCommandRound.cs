@@ -244,7 +244,8 @@ internal sealed class PlatformCommandRound
                     connection.StoreId,
                     connection.SupplierId,
                     status,
-                    readAt),
+                    readAt,
+                    read.WorkingHours),
                 ct)
             .ConfigureAwait(false);
         return result != PlatformTargetObservationResult.NotRecorded;
