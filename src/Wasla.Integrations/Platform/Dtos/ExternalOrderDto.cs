@@ -149,10 +149,14 @@ public sealed record ExternalOrderDto(
     public decimal? DiscountAmount { get; init; }
 
     /// <summary>
-    /// The units the provider took out of the order and still lists as cancelled (WAS-375), in the order's line order; empty
-    /// when it lists none. Null when the payload does not tell, or when nothing is left in the order at all: ingestion then
-    /// keeps what it has stored.
+    /// The number the platform gives the customer's order, when the payload states one. Trendyol GO keeps it when it
+    /// replaces an order's package (<see cref="IsReplacedPackage"/>), so it finds the order a new package belongs to.
     /// </summary>
-    public IReadOnlyList<ExternalRemovedItemDto>? RemovedItems { get; init; }
-}
+    public string? ProviderOrderNumber { get; init; }
 
+    /// <summary>
+    /// This package is closed because products were taken out of the order, and what is left goes on in a new package
+    /// (<see cref="TrendyolGo.TrendyolGoReplacedPackages"/>). It is not a cancellation of the order.
+    /// </summary>
+    public bool IsReplacedPackage { get; init; }
+}

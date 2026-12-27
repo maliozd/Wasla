@@ -289,10 +289,12 @@ public sealed class OrderReadService : IOrderReadService
             )).ToList(),
             RemovedItems = OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson),
             ItemChange = OrderItemChange.For(
-                order.InternalStatus, order.ItemRemovalState, order.ItemRemovalRequestedAt, order.ItemRemovalRequestJson, order.ItemsChangedAt,
+                new OrderItemChangeFacts(
+                    order.InternalStatus, order.ItemRemovalState, order.ItemRemovalRequestedAt, order.ItemRemovalRequestJson, order.ItemsChangedAt,
+                    order.PackageClosedAt, order.PackageStepDue, order.PackageStepTries),
                 _timeProvider.GetUtcNow().UtcDateTime),
             PreviousTotalAmount = order.TotalBeforeItemsChanged is { } before && before != order.TotalAmount ? before : null,
-            CanRemoveItems = OrderItemRemovals.IsOffered(
+            CanRemoveItems = order.PackageClosedAt is null && OrderItemRemovals.IsOffered(
                 order.Platform, order.InternalStatus, order.ItemRemovalState,
                 order.AutoApproveState is OrderAutoApproveState.Unconfirmed or OrderAutoApproveState.Calling),
             ItemsToken = OrderItemRemovals.TokenFor(order.Items.Select(i => (i.ProductName, i.Quantity, i.Options.Select(o => o.Name))))
@@ -353,6 +355,9 @@ public sealed class OrderReadService : IOrderReadService
                 o.ItemRemovalRequestedAt,
                 o.ItemRemovalRequestJson,
                 o.ItemsChangedAt,
+                o.PackageClosedAt,
+                o.PackageStepDue,
+                o.PackageStepTries,
                 o.RemovedItemsJson,
                 // OrderItemOrdering's order: provider position, stored time, Id; the same for each item's options.
                 Items = o.Items
@@ -400,7 +405,10 @@ public sealed class OrderReadService : IOrderReadService
             AcceptDeadline = OrderAcceptDeadline.For(
                 o.Platform, o.InternalStatus, o.AutoApproveUnconfirmed, o.IsPreOrder, o.CreatedAtPlatform, o.ReceivedAt),
             ItemChange = OrderItemChange.For(
-                o.InternalStatus, o.ItemRemovalState, o.ItemRemovalRequestedAt, o.ItemRemovalRequestJson, o.ItemsChangedAt, serverTimeUtc),
+                new OrderItemChangeFacts(
+                    o.InternalStatus, o.ItemRemovalState, o.ItemRemovalRequestedAt, o.ItemRemovalRequestJson, o.ItemsChangedAt,
+                    o.PackageClosedAt, o.PackageStepDue, o.PackageStepTries),
+                serverTimeUtc),
             RemovedItems = o.RemovedItemsJson is null ? null : OrderItemRemovals.Read<OrderRemovedItem>(o.RemovedItemsJson)
         }).ToList();
 

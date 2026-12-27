@@ -14,6 +14,7 @@ using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
+using Wasla.Infrastructure.Services;
 using Wasla.Infrastructure.Sync;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.TrendyolGo;
@@ -23,29 +24,64 @@ using Wasla.UnitTests.Realtime;
 
 namespace Wasla.UnitTests.Orders;
 
-/// <summary>What the fake answers to a request to cancel items.</summary>
+/// <summary>What the fake does with a request.</summary>
 internal enum CancelAnswer
 {
     Accept,
     Refuse,
 
-    /// <summary>The items are cancelled, but the answer never arrives.</summary>
-    AcceptButLoseTheAnswer
+    /// <summary>It is carried out, but the answer never arrives.</summary>
+    AcceptButLoseTheAnswer,
+
+    /// <summary>It never arrives: nothing changes and nothing is answered.</summary>
+    LoseTheRequest
+}
+
+/// <summary>The waits of a removal, which a test does not sit through.</summary>
+internal sealed class NoPauses : OrderItemRemovalPauses
+{
+    public List<TimeSpan> Asked { get; } = [];
+
+    /// <summary>Runs instead of the wait.</summary>
+    public Func<Task>? Meanwhile { get; set; }
+
+    public override async Task WaitAsync(TimeSpan pause)
+    {
+        lock (Asked)
+            Asked.Add(pause);
+        if (Meanwhile is { } meanwhile)
+            await meanwhile();
+    }
 }
 
 /// <summary>
-/// A Trendyol GO store behind the real provider client (WAS-375): packages in the documented shape, whose units the cancel
-/// call marks <c>isCancelled</c>. That a real package looks like this after a partial cancellation, with the same id and a
-/// lower total, is an assumption no test here can prove. Every value is synthetic.
+/// A Trendyol GO store behind the real provider client (WAS-375). A partial cancellation does what the stage API did on
+/// 2026-12-27: the package is closed as <c>UnSupplied</c> with its total unchanged, and a new package goes on with the rest,
+/// with another id and other item ids, the same order number and <c>lineItemId</c>s, as <c>Created</c>. Production was not
+/// seen. Every value is synthetic.
 /// </summary>
 internal sealed class FakeTrendyolGoStore : HttpMessageHandler
 {
     private readonly object _gate = new();
     private readonly List<JsonObject> _packages = [];
     private readonly List<(string Path, string Body)> _writes = [];
+    private readonly List<JsonObject> _held = [];
+    private int _orders;
+    private int _units;
     private long _clock = DateTimeOffset.UtcNow.AddMinutes(-2).ToUnixTimeMilliseconds();
 
     public CancelAnswer Answer { get; set; } = CancelAnswer.Accept;
+
+    /// <summary>What it does with "accepted" and "ready".</summary>
+    public CancelAnswer StepAnswer { get; set; } = CancelAnswer.Accept;
+
+    /// <summary>The orders cannot be read.</summary>
+    public bool ReadsFail { get; set; }
+
+    /// <summary>New packages do not show until <see cref="ShowNewPackages"/>.</summary>
+    public bool HoldNewPackages { get; set; }
+
+    public NoPauses Pauses { get; } = new();
 
     /// <summary>Runs while a cancel request is on its way, before it changes anything.</summary>
     public Func<Task>? DuringCancel { get; set; }
@@ -57,6 +93,44 @@ internal sealed class FakeTrendyolGoStore : HttpMessageHandler
 
     public IReadOnlyList<string> CancelRequests => Writes.Where(w => w.Path.EndsWith("/unsupplied", StringComparison.Ordinal)).Select(w => w.Body).ToList();
 
+    /// <summary>The "accepted" and "ready" requests, as the step and the package.</summary>
+    public IReadOnlyList<string> Steps => Writes
+        .Where(w => w.Path.EndsWith("/picked", StringComparison.Ordinal) || w.Path.EndsWith("/invoiced", StringComparison.Ordinal))
+        .Select(w =>
+        {
+            using var body = JsonDocument.Parse(w.Body);
+            var minutes = body.RootElement.TryGetProperty("preparationTime", out var time) ? $" {time.GetInt32()}" : "";
+            return $"{w.Path[(w.Path.LastIndexOf('/') + 1)..]} {body.RootElement.GetProperty("packageId").GetString()}{minutes}";
+        })
+        .ToList();
+
+    /// <summary>The ids of the packages that are still open.</summary>
+    public IReadOnlyList<string> Open
+    {
+        get { lock (_gate) return _packages.Where(p => p["packageStatus"]!.GetValue<string>() != "UnSupplied").Select(p => p["id"]!.GetValue<string>()).ToList(); }
+    }
+
+    public void ShowNewPackages()
+    {
+        lock (_gate)
+        {
+            HoldNewPackages = false;
+            _packages.AddRange(_held);
+            _held.Clear();
+        }
+    }
+
+    /// <summary>Changes a package as the platform would.</summary>
+    public void Change(string id, Action<JsonObject> change)
+    {
+        lock (_gate)
+        {
+            var package = Package(id);
+            change(package);
+            package["packageModificationDate"] = _clock += 1000;
+        }
+    }
+
     /// <summary>Adds a package; every line is a name, a number of units and the price of one.</summary>
     public void Add(string id, string status, params (string Name, int Units, decimal Price)[] lines)
     {
@@ -67,7 +141,8 @@ internal sealed class FakeTrendyolGoStore : HttpMessageHandler
             {
                 ["id"] = id,
                 ["orderCode"] = "7XK",
-                ["orderNumber"] = $"1190000048{_packages.Count}",
+                ["orderNumber"] = $"1190000048{_orders++}",
+                ["preparationTime"] = 0,
                 ["deliveryType"] = "GO",
                 ["storePickupSelected"] = false,
                 ["packageCreationDate"] = _clock,
@@ -83,7 +158,7 @@ internal sealed class FakeTrendyolGoStore : HttpMessageHandler
                     ["price"] = l.Price,
                     ["unitSellingPrice"] = l.Price,
                     ["items"] = new JsonArray(Enumerable.Range(0, l.Units)
-                        .Select(_ => (JsonNode)new JsonObject { ["packageItemId"] = $"{id}-u{++unit}", ["lineItemId"] = unit, ["isCancelled"] = false })
+                        .Select(_ => (JsonNode)new JsonObject { ["packageItemId"] = $"{id}-u{++unit}", ["lineItemId"] = 7000 + ++_units, ["isCancelled"] = false })
                         .ToArray())
                 }).ToArray())
             });
@@ -123,6 +198,7 @@ internal sealed class FakeTrendyolGoStore : HttpMessageHandler
         services.AddSingleton<IFoodPlatformClient>(Client());
         services.RemoveAll<ISecretManager>();
         services.AddSingleton<ISecretManager, PassthroughSecrets>();
+        services.AddSingleton<OrderItemRemovalPauses>(Pauses);
     }
 
     public Task PollAsync(TenantSessionWebHost host, Guid tenantId, CancellationToken ct) => PollAsync(host.Services, tenantId, ct);
@@ -150,7 +226,8 @@ internal sealed class FakeTrendyolGoStore : HttpMessageHandler
             scope.ServiceProvider.GetRequiredService<IOrderAutoApproveService>(),
             scope.ServiceProvider.GetRequiredService<IOrderReceiptCreationService>(),
             scope.ServiceProvider.GetRequiredService<ITenantChangeNotifier>(),
-            NullLogger<OrderSyncService>.Instance);
+            NullLogger<OrderSyncService>.Instance,
+            packages: scope.ServiceProvider.GetRequiredService<IOrderPackageFollowUp>());
         await sync.SyncTenantWithResultAsync(tenantId, ct);
         await using var after = await tenants.CreateAsync(tenantId, ct);
         Assert.True(await after.PlatformConnections.AnyAsync(c => c.Platform == FoodPlatform.TrendyolYemek && c.LastSuccessfulSync != null, ct), "The poll failed.");
@@ -168,6 +245,8 @@ internal sealed class FakeTrendyolGoStore : HttpMessageHandler
         var path = request.RequestUri!.AbsolutePath;
         if (request.Method == HttpMethod.Get)
         {
+            if (ReadsFail)
+                throw new HttpRequestException("The connection was lost.");
             lock (_gate)
             {
                 var page = new JsonObject
@@ -185,35 +264,77 @@ internal sealed class FakeTrendyolGoStore : HttpMessageHandler
         var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
         lock (_gate)
             _writes.Add((path, body));
-        if (!path.EndsWith("/unsupplied", StringComparison.Ordinal))
-            return Json(HttpStatusCode.OK, "");
-
-        if (DuringCancel is not null)
+        var isCancel = path.EndsWith("/unsupplied", StringComparison.Ordinal);
+        if (isCancel && DuringCancel is not null)
             await DuringCancel();
-        if (Answer == CancelAnswer.Refuse)
+        var answer = isCancel ? Answer : StepAnswer;
+        if (answer == CancelAnswer.LoseTheRequest)
+            throw new HttpRequestException("The connection was lost.");
+        if (answer == CancelAnswer.Refuse)
             return Json(HttpStatusCode.BadRequest, "");
 
         using var sent = JsonDocument.Parse(body);
+        var id = sent.RootElement.GetProperty("packageId").GetString()!;
         lock (_gate)
-            Cancel(sent.RootElement.GetProperty("packageId").GetString()!, sent.RootElement.GetProperty("itemIdList").EnumerateArray().Select(i => i.GetString()!).ToArray());
-        return Answer == CancelAnswer.AcceptButLoseTheAnswer
+        {
+            // Like the platform: a closed package takes nothing more, and the steps follow each other.
+            var status = Package(id)["packageStatus"]!.GetValue<string>();
+            var fits = isCancel ? status is "Created" or "Picking" or "Invoiced" : status == (path.EndsWith("/picked", StringComparison.Ordinal) ? "Created" : "Picking");
+            if (!fits)
+                return Json(HttpStatusCode.BadRequest, "");
+            if (isCancel)
+                Cancel(id, sent.RootElement.GetProperty("itemIdList").EnumerateArray().Select(i => i.GetString()!).ToArray());
+            else
+            {
+                Package(id)["packageStatus"] = status == "Created" ? "Picking" : "Invoiced";
+                Package(id)["packageModificationDate"] = _clock += 1000;
+            }
+        }
+
+        return answer == CancelAnswer.AcceptButLoseTheAnswer
             ? throw new HttpRequestException("The connection was lost.")
             : Json(HttpStatusCode.OK, "");
     }
 
     private void Cancel(string id, string[] units)
     {
+        var package = Package(id);
         foreach (var unit in Units(id).Where(u => units.Contains(u["packageItemId"]!.GetValue<string>())))
             unit["isCancelled"] = true;
-
-        var package = _packages.Single(p => p["id"]!.GetValue<string>() == id);
-        package["totalPrice"] = package["lines"]!.AsArray().Sum(l =>
-            l!["unitSellingPrice"]!.GetValue<decimal>() * l["items"]!.AsArray().Count(u => !u!["isCancelled"]!.GetValue<bool>()));
+        package["packageStatus"] = "UnSupplied";
         package["packageModificationDate"] = _clock += 1000;
+        if (Units(id).All(u => u["isCancelled"]!.GetValue<bool>()))
+            return;
+
+        var next = package.DeepClone().AsObject();
+        var at = id.LastIndexOf("--", StringComparison.Ordinal);
+        var number = at > 0 ? int.Parse(id[(at + 2)..]) + 1 : 2;
+        var nextId = $"{(at > 0 ? id[..at] : id)}--{number}";
+        next["id"] = nextId;
+        next["packageStatus"] = "Created";
+        next["preparationTime"] = 0;
+        next["packageCreationDate"] = _clock += 20;
+        next["packageModificationDate"] = _clock;
+        var unitNumber = 0;
+        foreach (var line in next["lines"]!.AsArray().ToList())
+        {
+            var items = line!["items"]!.AsArray();
+            foreach (var gone in items.Where(u => u!["isCancelled"]!.GetValue<bool>()).ToList())
+                items.Remove(gone);
+            foreach (var unit in items)
+                unit!["packageItemId"] = $"{nextId}-u{++unitNumber}";
+            if (items.Count == 0)
+                next["lines"]!.AsArray().Remove(line);
+        }
+
+        next["totalPrice"] = next["lines"]!.AsArray().Sum(l => l!["unitSellingPrice"]!.GetValue<decimal>() * l["items"]!.AsArray().Count);
+        (HoldNewPackages ? _held : _packages).Add(next);
     }
 
+    private JsonObject Package(string id) => _packages.Concat(_held).Single(p => p["id"]!.GetValue<string>() == id);
+
     private IEnumerable<JsonObject> Units(string id) =>
-        _packages.Single(p => p["id"]!.GetValue<string>() == id)["lines"]!.AsArray().SelectMany(l => l!["items"]!.AsArray()).Select(u => u!.AsObject());
+        Package(id)["lines"]!.AsArray().SelectMany(l => l!["items"]!.AsArray()).Select(u => u!.AsObject());
 
     private static HttpResponseMessage Json(HttpStatusCode status, string body) =>
         new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };

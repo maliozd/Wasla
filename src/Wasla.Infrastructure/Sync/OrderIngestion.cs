@@ -12,6 +12,7 @@ using Wasla.Application.Abstractions.Realtime;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Orders;
 using Wasla.Integrations.Platform.Dtos;
+using Wasla.Integrations.Platform.TrendyolGo;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -111,6 +112,26 @@ internal sealed class OrderIngestion
             .FirstOrDefaultAsync(o => o.IdempotencyKey == key, ct)
             .ConfigureAwait(false);
 
+        // WAS-375: the platform takes products out of an order by closing its package and opening a new one for the rest.
+        PackageReplacement? replacement = null;
+        if (external.IsReplacedPackage)
+        {
+            // Closed before Wasla ever saw it: its new package is the order.
+            return existing is null
+                ? new OrderUpsertResult(false, false, false, true, external.ExternalOrderId)
+                : await NoteClosedPackageAsync(db, existing, nowUtc, ct).ConfigureAwait(false);
+        }
+
+        if (existing is null && external.ProviderOrderNumber is not null)
+        {
+            // A package the order had before says nothing about it any more, and it never becomes an order again.
+            if (await db.OrderPreviousPackages.AnyAsync(p => p.Platform == connection.Platform && p.ExternalOrderId == external.ExternalOrderId, ct).ConfigureAwait(false))
+                return new OrderUpsertResult(false, false, false, true, external.ExternalOrderId);
+
+            if (await FindReplacedAsync(db, connection, external, ct).ConfigureAwait(false) is { } replaced)
+                (existing, replacement) = replaced;
+        }
+
         if (existing is null)
         {
             var order = MapToOrderEntity(
@@ -194,7 +215,7 @@ internal sealed class OrderIngestion
         // Read child rows before any transaction. An unchanged order must not open the
         // mutation transaction, delete children, or call SaveChanges for the order.
         var persistedItems = await LoadPersistedItemSnapshotsAsync(db, existing.Id, ct).ConfigureAwait(false);
-        if (IsSemanticallyUnchanged(existing, persistedItems, external, newStatus) || PredatesItemRemoval(existing, external))
+        if (replacement is null && IsSemanticallyUnchanged(existing, persistedItems, external, newStatus))
             return new OrderUpsertResult(false, false, false, true, existing.ExternalOrderId);
 
         await using var tx = await db.Database.BeginTransactionAsync(ct)
@@ -205,7 +226,24 @@ internal sealed class OrderIngestion
         nowUtc = await LockAndRereadOrderAsync(db, existing, nowUtc, ct).ConfigureAwait(false);
         persistedItems = await LoadPersistedItemSnapshotsAsync(db, existing.Id, ct).ConfigureAwait(false);
 
-        if (IsSemanticallyUnchanged(existing, persistedItems, external, newStatus) || PredatesItemRemoval(existing, external))
+        // Another caller may have moved the order to this package meanwhile, or ended it.
+        if (replacement is not null)
+        {
+            replacement = existing.InternalStatus is OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Failed
+                ? null
+                : TrendyolGoReplacedPackages.Compare(existing.RawPayloadJson, external.RawPayloadJson);
+            if (replacement is null && existing.ExternalOrderId != external.ExternalOrderId)
+            {
+                // The order changed since it was found: decide again with what it is now. It ends, because each round needs
+                // another committed change.
+                await tx.RollbackAsync(ct).ConfigureAwait(false);
+                await tx.DisposeAsync().ConfigureAwait(false);
+                db.Entry(existing).State = EntityState.Detached;
+                return await IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive, ct, deferNewOrderAutomation).ConfigureAwait(false);
+            }
+        }
+
+        if (replacement is null && IsSemanticallyUnchanged(existing, persistedItems, external, newStatus))
         {
             // The committed row already holds what the provider reports: write nothing, as for an unchanged order.
             await tx.RollbackAsync(ct).ConfigureAwait(false);
@@ -224,7 +262,10 @@ internal sealed class OrderIngestion
         existing.InternalStatus = mergedStatus;
         existing.PlatformStatus = external.ExternalStatus;
         existing.CustomerName = external.CustomerName;
-        var itemsRemoved = ApplyItemRemoval(existing, persistedItems, external, nowUtc);
+        if (replacement is not null)
+            MoveToNewPackage(db, existing, external, replacement, newStatus, key, nowUtc);
+        else
+            SettlePackageStep(existing, newStatus);
         existing.TotalAmount = external.Total;
         existing.DeliveryFee = external.DeliveryFee;
         existing.ServiceFee = external.ServiceFee;
@@ -235,7 +276,9 @@ internal sealed class OrderIngestion
         existing.MealCardForm = external.MealCard?.Form?.ToMealCardForm();
         existing.RawPayloadJson = external.RawPayloadJson;
         // ReceivedAt (first import) is never written here. A provider time the payload lacks keeps the stored one.
-        existing.CreatedAtPlatform = external.OrderedAtUtc ?? existing.CreatedAtPlatform;
+        // A new package of the order (WAS-375) states its own opening, not when the customer ordered.
+        if (existing.PackageReplacedAt is null)
+            existing.CreatedAtPlatform = external.OrderedAtUtc ?? existing.CreatedAtPlatform;
         existing.PlatformModifiedAt = external.ModifiedAtUtc ?? existing.PlatformModifiedAt;
         existing.ExternalOrderCode = external.ExternalOrderCode;
         // WAS-353: a payload without the short code keeps the stored one.
@@ -271,7 +314,7 @@ internal sealed class OrderIngestion
         ApplyProviderCancellation(existing, oldStatus, mergedStatus, external.ExternalStatus, external.ProviderCancellationReasonCode);
         var lateAcceptance = IsLateAcceptance(existing, milestonesObservedLive);
         await ApplyTransitionAutomationAsync(tenantId, db, existing, oldStatus, mergedStatus, lateAcceptance, ct).ConfigureAwait(false);
-        if (itemsRemoved)
+        if (replacement is not null)
             existing.ChangedReceiptDue = await OwesChangedReceiptAsync(db, existing, milestonesObservedLive, ct).ConfigureAwait(false);
 
         await db.OrderItemOptions
@@ -703,46 +746,169 @@ internal sealed class OrderIngestion
     }
 
     /// <summary>
-    /// WAS-375, inside the update transaction and before the new total is written: stores the units the provider lists as
-    /// taken out, and returns whether this observation is the first to show some of them gone. That ends the restaurant's
-    /// open request, whatever its answer was, and marks the order as changed, also when the units were taken out on the
-    /// platform's own panel. An order that only gets the list for the first time, with the same units left as before, has not
-    /// changed.
+    /// WAS-375: the order whose package the platform replaced with this one, or null when it is an order of its own. Asked
+    /// only for a package Wasla does not know. The order number finds the candidates; what decides is that every unit of the
+    /// new package is one of the order's own (<see cref="TrendyolGoReplacedPackages"/>), because no unit is in two open
+    /// packages. An order that ended never takes a new package. One that has left the kitchen takes it only when its old
+    /// package is known to be closed.
     /// </summary>
-    private static bool ApplyItemRemoval(
-        Order existing, IReadOnlyList<PersistedOrderItemSnapshot> persistedItems, ExternalOrderDto external, DateTime nowUtc)
+    private async Task<(Order Order, PackageReplacement Replacement)?> FindReplacedAsync(
+        TenantDbContext db, PlatformConnection connection, ExternalOrderDto external, CancellationToken ct)
     {
-        if (external.RemovedItems is null)
-            return false;
+        if (external.ProviderOrderNumber is not { } number)
+            return null;
 
-        var more = RemovedUnits(external) > RemovedUnits(existing);
-        existing.RemovedItemsJson = RemovedItemsJson(external);
-        if (!more || external.Items.Sum(i => i.Quantity) >= persistedItems.Sum(i => i.Quantity))
-            return false;
+        var platform = external.Platform.ToFoodPlatform();
+        var candidates = await db.Orders
+            .Where(o => o.Platform == platform
+                && o.ExternalOrderCode == number
+                && o.StoreId == connection.StoreId
+                && (o.InternalStatus == OrderStatus.New || o.InternalStatus == OrderStatus.Preparing || o.InternalStatus == OrderStatus.ReadyForPickup
+                    || o.InternalStatus == OrderStatus.OnTheWay && o.PackageClosedAt != null))
+            .OrderByDescending(o => o.ReceivedAt)
+            .Take(5)
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
 
-        existing.ItemRemovalState = null;
-        existing.ItemRemovalRequestedAt = null;
-        existing.ItemRemovalRequestJson = null;
-        existing.ItemsChangedAt = nowUtc;
-        existing.TotalBeforeItemsChanged ??= existing.TotalAmount;
-        return true;
+        (Order, PackageReplacement)? found = null;
+        foreach (var candidate in candidates)
+        {
+            if (found is null && TrendyolGoReplacedPackages.Compare(candidate.RawPayloadJson, external.RawPayloadJson) is { } replacement)
+                found = (candidate, replacement);
+            else
+                db.Entry(candidate).State = EntityState.Detached;
+        }
+
+        if (found is null && candidates.Count > 0)
+        {
+            _logger.LogWarning(
+                "A package has the order number of an open order, but not a part of its products; it is stored as an order of its own. Platform={Platform}, ExternalOrderId={ExternalOrderId}, OrderId={OrderId}",
+                platform,
+                external.ExternalOrderId,
+                candidates[0].Id);
+        }
+
+        return found;
     }
 
     /// <summary>
-    /// An observation that was read before the provider took units out and arrives after one that shows it: it would bring
-    /// them back and, with the next poll, print the order again.
+    /// The platform closed the order's package because products were taken out. That is no cancellation: the order stays as it
+    /// is and waits for the package that goes on with the rest.
     /// </summary>
-    private static bool PredatesItemRemoval(Order existing, ExternalOrderDto external) =>
-        external.RemovedItems is not null
-        && external.ModifiedAtUtc < existing.PlatformModifiedAt
-        && RemovedUnits(external) < RemovedUnits(existing);
+    private async Task<OrderUpsertResult> NoteClosedPackageAsync(TenantDbContext db, Order order, DateTime nowUtc, CancellationToken ct)
+    {
+        db.Entry(order).State = EntityState.Detached;
+        await db.Orders
+            .Where(o => o.Id == order.Id
+                && o.ExternalOrderId == order.ExternalOrderId
+                && o.PackageClosedAt == null
+                && o.InternalStatus != OrderStatus.Delivered && o.InternalStatus != OrderStatus.Cancelled && o.InternalStatus != OrderStatus.Failed)
+            .ExecuteUpdateAsync(set => set.SetProperty(o => o.PackageClosedAt, (DateTime?)nowUtc), ct)
+            .ConfigureAwait(false);
+        return new OrderUpsertResult(false, false, false, true, order.ExternalOrderId);
+    }
 
-    private static int RemovedUnits(ExternalOrderDto external) => external.RemovedItems?.Sum(i => i.Quantity) ?? 0;
+    /// <summary>
+    /// Moves the order to its new package, inside the update transaction and before the update itself: the old id is kept in
+    /// <see cref="OrderPreviousPackage"/>, what is gone is added to the order's list, and the platform is owed what the
+    /// restaurant had already done, because the new package starts as a new order there. A request for it ends, whatever its
+    /// answer was. The order's own identity, number, time and status stay.
+    /// </summary>
+    private void MoveToNewPackage(
+        TenantDbContext db, Order order, ExternalOrderDto external, PackageReplacement replacement, OrderStatus newStatus, string key, DateTime nowUtc)
+    {
+        db.OrderPreviousPackages.Add(new OrderPreviousPackage
+        {
+            Platform = order.Platform,
+            ExternalOrderId = order.ExternalOrderId,
+            OrderId = order.Id,
+            PreparationMinutes = TrendyolGoReplacedPackages.PreparationMinutes(order.RawPayloadJson),
+            ReplacedAt = nowUtc
+        });
+        _logger.LogInformation(
+            "Order moved to its new package: products were taken out. OrderId={OrderId}, Platform={Platform}, PreviousExternalOrderId={PreviousExternalOrderId}, ExternalOrderId={ExternalOrderId}, Status={Status}",
+            order.Id,
+            order.Platform,
+            order.ExternalOrderId,
+            external.ExternalOrderId,
+            order.InternalStatus);
 
-    private static int RemovedUnits(Order order) => OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson).Sum(i => i.Quantity);
+        order.ExternalOrderId = external.ExternalOrderId;
+        order.IdempotencyKey = key;
+        order.PackageReplacedAt = nowUtc;
+        order.PackageClosedAt = null;
+        order.RemovedItemsJson = OrderItemRemovals.Write(WithEarlierRemovals(OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson), replacement));
+        order.ItemsChangedAt = nowUtc;
+        order.TotalBeforeItemsChanged ??= order.TotalAmount;
 
-    private static string? RemovedItemsJson(ExternalOrderDto external) => OrderItemRemovals.Write(
-        (external.RemovedItems ?? []).Select(i => new OrderRemovedItem(i.ProductName, i.Quantity, i.UnitPrice, i.Line, i.IsWholeLine)).ToList());
+        order.ItemRemovalState = null;
+        order.ItemRemovalRequestedAt = null;
+        order.ItemRemovalSentAt = null;
+        order.ItemRemovalRequestJson = null;
+
+        // Calls whose result was unknown were about the old package.
+        order.ProviderCallTarget = null;
+        order.ProviderCallStartedAt = null;
+        if (order.AutoApproveState is OrderAutoApproveState.Calling or OrderAutoApproveState.Unconfirmed)
+        {
+            order.AutoApproveState = null;
+            order.AutoApproveCallStartedAt = null;
+        }
+
+        order.PackageStepTries = 0;
+        order.PackageStepTriedAt = null;
+        order.PackageStepDue = order.InternalStatus is OrderStatus.Preparing or OrderStatus.ReadyForPickup ? OwedStep(order.InternalStatus, newStatus) : null;
+    }
+
+    /// <summary>What the platform has not been told yet of an order that is at <paramref name="status"/> in Wasla.</summary>
+    private static OrderStatus? OwedStep(OrderStatus status, OrderStatus onThePlatform) => (status, onThePlatform) switch
+    {
+        (OrderStatus.Preparing or OrderStatus.ReadyForPickup, OrderStatus.New) => OrderStatus.Preparing,
+        (OrderStatus.ReadyForPickup, OrderStatus.Preparing) => OrderStatus.ReadyForPickup,
+        _ => null
+    };
+
+    /// <summary>A step that the platform's own status shows as done is owed no longer; the one after it may be.</summary>
+    private static void SettlePackageStep(Order order, OrderStatus onThePlatform)
+    {
+        if (order.PackageStepDue is not { } due)
+            return;
+
+        var owed = OwedStep(order.InternalStatus, onThePlatform);
+        // An accept that was reported a moment ago is not owed again because of an older reading.
+        if (owed == due || due == OrderStatus.ReadyForPickup && owed == OrderStatus.Preparing)
+            return;
+
+        order.PackageStepDue = owed;
+        order.PackageStepTries = 0;
+        order.PackageStepTriedAt = null;
+    }
+
+    /// <summary>The units gone with this package after those that went before it, whose places are moved to the new lines.</summary>
+    internal static IReadOnlyList<OrderRemovedItem> WithEarlierRemovals(IReadOnlyList<OrderRemovedItem> earlier, PackageReplacement replacement)
+    {
+        var removed = new List<OrderRemovedItem>();
+        foreach (var item in earlier)
+        {
+            // A product that stood after the last line stays there.
+            var (line, isLeft) = item.Line < replacement.LineMap.Count
+                ? replacement.LineMap[item.Line]
+                : (replacement.LineMap.Count(l => l.IsLeft), false);
+            removed.Add(item with { Line = line, IsWholeLine = item.IsWholeLine || !isLeft });
+        }
+
+        foreach (var item in replacement.Removed)
+        {
+            // More units of a product that had already lost some are one entry.
+            var known = removed.FindIndex(r => r.Line == item.Line && r.IsWholeLine == item.IsWholeLine && r.ProductName == item.ProductName && r.UnitPrice == item.UnitPrice);
+            if (known >= 0)
+                removed[known] = removed[known] with { Quantity = removed[known].Quantity + item.Quantity };
+            else
+                removed.Add(new OrderRemovedItem(item.ProductName, item.Quantity, item.UnitPrice, item.Line, item.IsWholeLine));
+        }
+
+        return removed;
+    }
 
     /// <summary>
     /// Whether the change owes a new receipt (owner, 2026-12-27): automatic receipts are on, the kitchen still has the order,
@@ -1172,8 +1338,7 @@ internal sealed class OrderIngestion
             CustomerNote = NormalizeCustomerNote(external.CustomerNote),
             CustomerAddressDirections = NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections),
             CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode),
-            CustomerDoorCode = external.CustomerDoorCode,
-            RemovedItemsJson = RemovedItemsJson(external)
+            CustomerDoorCode = external.CustomerDoorCode
         };
         SetAddressParts(order, external.AddressParts);
         SetCourierArrival(order, external.CourierArrival);
@@ -1512,7 +1677,7 @@ internal sealed class OrderIngestion
             return false;
 
         // A provider time the payload lacks keeps the stored one (see UpdateExisting), so only a sent value can differ.
-        if (external.OrderedAtUtc is { } orderedAt && existing.CreatedAtPlatform != orderedAt)
+        if (external.OrderedAtUtc is { } orderedAt && existing.PackageReplacedAt is null && existing.CreatedAtPlatform != orderedAt)
             return false;
 
         // WAS-357: a small shift of the courier's estimate may bring a new modification time with it. That time alone is
@@ -1550,10 +1715,6 @@ internal sealed class OrderIngestion
             return false;
 
         if (external.DiscountAmount is { } discount && (existing.DiscountAmount is not { } storedDiscount || !MoneyEquals(storedDiscount, discount)))
-            return false;
-
-        // WAS-375: only a stated list can differ; an order stored before it was recorded gets it once.
-        if (external.RemovedItems is not null && !string.Equals(existing.RemovedItemsJson, RemovedItemsJson(external), StringComparison.Ordinal))
             return false;
 
         return ItemsSemanticallyEqual(persistedItems, external.Items);

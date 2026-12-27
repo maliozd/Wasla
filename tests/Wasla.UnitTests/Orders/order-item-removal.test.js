@@ -14,6 +14,7 @@ const line = (quantity, unitPrice, units) => ({ quantity, unitPrice, picked: uni
 const MESSAGES = {
   itemChangeItemOut: "Ürün çıkarıldı", itemChangeUnitsOut: "{0} adet çıkarıldı",
   itemChangeItemWaiting: "Cevap bekleniyor", itemChangeUnitsWaiting: "{0} adet için cevap bekleniyor",
+  itemChangeItemChecking: "Kontrol ediliyor", itemChangeUnitsChecking: "{0} adet kontrol ediliyor",
   itemChangeItemUnknown: "Sonuç belli değil", itemChangeUnitsUnknown: "{0} adet için sonuç belli değil"
 };
 const words = (key) => MESSAGES[key] || key;
@@ -67,7 +68,9 @@ test("an open request marks only the products it asks for, and a refused one mar
     ["3 Lahmacun [wait: 1 adet için cevap bekleniyor]", "1 Künefe [wait: Cevap bekleniyor]"]);
   assert.deepEqual(shown({ items, itemChange: { kind: "Unknown", asked } }),
     ["3 Lahmacun [unknown: 1 adet için sonuç belli değil]", "1 Künefe [unknown: Sonuç belli değil]"]);
-  assert.deepEqual(shown({ items, itemChange: { kind: "Refused", asked } }), ["3 Lahmacun", "1 Künefe"]);
+  assert.deepEqual(shown({ items, itemChange: { kind: "Checking", asked } }),
+    ["3 Lahmacun [wait: 1 adet kontrol ediliyor]", "1 Künefe [wait: Kontrol ediliyor]"]);
+  for (const kind of ["Refused", "NotDone", "NotTold"]) assert.deepEqual(shown({ items, itemChange: { kind, asked } }), ["3 Lahmacun", "1 Künefe"]);
   // Another product stands at that place by now.
   assert.deepEqual(shown({ items: [items[1]], itemChange: { kind: "Waiting", asked: [asked[0]] } }), ["1 Künefe"]);
 });

@@ -347,12 +347,15 @@ public class Order : BaseEntity
     /// <summary>When the provider was asked; set with <see cref="ItemRemovalState"/>.</summary>
     public DateTime? ItemRemovalRequestedAt { get; set; }
 
+    /// <summary>When the request was last sent: an order read later than this shows its result.</summary>
+    public DateTime? ItemRemovalSentAt { get; set; }
+
     /// <summary>The lines and units of the open request, as JSON (<c>OrderItemRemovals</c>): product names and counts only.</summary>
     public string? ItemRemovalRequestJson { get; set; }
 
     /// <summary>
-    /// The units the provider lists as taken out of the order, as JSON (<c>OrderItemRemovals</c>), whoever took them out.
-    /// <see cref="Items"/> holds only what is left. Null when it lists none.
+    /// The units taken out of the order since it was placed, as JSON (<c>OrderItemRemovals</c>), whoever took them out.
+    /// <see cref="Items"/> holds only what is left. Null when there are none.
     /// </summary>
     public string? RemovedItemsJson { get; set; }
 
@@ -361,6 +364,31 @@ public class Order : BaseEntity
 
     /// <summary><see cref="TotalAmount"/> before the first such change; set with <see cref="ItemsChangedAt"/>.</summary>
     public decimal? TotalBeforeItemsChanged { get; set; }
+
+    /// <summary>
+    /// The provider closed the order's package because products were taken out, and the package that goes on with the rest has
+    /// not been seen yet. The order is not cancelled; cleared when it moves to the new package.
+    /// </summary>
+    public DateTime? PackageClosedAt { get; set; }
+
+    /// <summary>
+    /// When the order last moved to a new package of the provider: <see cref="ExternalOrderId"/> is then not the id the order
+    /// came with (<see cref="OrderPreviousPackage"/>), and <see cref="CreatedAtPlatform"/> stays the first package's time.
+    /// </summary>
+    public DateTime? PackageReplacedAt { get; set; }
+
+    /// <summary>
+    /// A new package starts as a new order on the platform. The step Wasla still has to report for it so that the platform
+    /// knows what the restaurant has already done: <see cref="OrderStatus.Preparing"/> (accepted) or
+    /// <see cref="OrderStatus.ReadyForPickup"/>; null when nothing is owed.
+    /// </summary>
+    public OrderStatus? PackageStepDue { get; set; }
+
+    /// <summary>How often <see cref="PackageStepDue"/> was sent, counted before each call, so a restart does not begin again.</summary>
+    public int PackageStepTries { get; set; }
+
+    /// <summary>When it was last sent.</summary>
+    public DateTime? PackageStepTriedAt { get; set; }
 
     /// <summary>
     /// A new receipt is owed because the printed one shows products that were taken out. Set in the write that changes the

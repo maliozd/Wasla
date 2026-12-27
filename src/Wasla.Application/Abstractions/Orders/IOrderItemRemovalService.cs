@@ -6,12 +6,22 @@ public sealed record OrderItemRemovalChoice(int Line, int Quantity);
 public interface IOrderItemRemovalService
 {
     /// <summary>
-    /// Asks the order's platform to take sold-out products out of a New or Preparing order (WAS-375). The order's lines and
-    /// total are not changed here: synchronization writes what the platform reports next. A request whose answer was lost
-    /// is never sent again. Refused before any provider call: a choice that leaves nothing in the order, a choice made on
-    /// lines that have changed since (<paramref name="itemsToken"/>, <c>OrderItemRemovals.TokenFor</c>), a platform that
-    /// does not take the request, and an order whose earlier request has no known end.
+    /// Asks the order's platform to take sold-out products out of a New or Preparing order (WAS-375) and reads the order
+    /// again, so the change is usually stored when this returns. Without a usable answer the order is read first and, when
+    /// nothing has changed, the same request is sent once more; all of it under the order's claim, at most about 45 seconds.
+    /// Refused before any provider call: a choice that leaves nothing in the order, a choice made on lines that have changed
+    /// since (<paramref name="itemsToken"/>, <c>OrderItemRemovals.TokenFor</c>), a platform that does not take the request,
+    /// and an order whose earlier request has no known end.
     /// </summary>
     Task<OrderActionResult> TryRemoveItemsAsync(
         Guid tenantId, Guid orderId, IReadOnlyList<OrderItemRemovalChoice> choices, string? itemsToken, CancellationToken ct);
+
+    /// <summary>The same for the products of a request that did not work ("Yeniden dene"), while the order still has them.</summary>
+    Task<OrderActionResult> TryRemoveItemsAgainAsync(Guid tenantId, Guid orderId, CancellationToken ct);
+
+    /// <summary>
+    /// Tells the platform once more what the restaurant has already done with an order whose package was replaced
+    /// (<c>Order.PackageStepDue</c>), after reading what the platform has.
+    /// </summary>
+    Task<OrderActionResult> TellPlatformAgainAsync(Guid tenantId, Guid orderId, CancellationToken ct);
 }

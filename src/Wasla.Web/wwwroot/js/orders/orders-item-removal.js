@@ -1,7 +1,8 @@
 // Takes a sold-out product out of an order (WAS-375): one dialog for the Live Screen's dialog and Focus view, the side window
 // of the Orders list and the order page. Its content (_OrderItemRemovalDialog.cshtml) is read from the server each time, with
 // the order's lines as they are and every sentence it shows. This script moves between its two steps and sends the choice.
-// It changes nothing on the screen itself: the platform decides, and the order is read again. Load after orders-actions.js.
+// It also sends the one step that the notice above the products offers (_OrderItemChange.cshtml): the last request again, or
+// telling the platform about the order. It changes nothing on the screen itself: the platform decides, and the order is read again. Load after orders-actions.js.
 (function (root, factory) {
   "use strict";
 
@@ -13,6 +14,12 @@
   }
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
+
+  /**
+   * Without an answer from the platform the server looks at the order for a while (OrderItemRemovals). The dialog does not
+   * keep the kitchen that long: it closes, the order shows that it is being checked, and the result follows as a message.
+   */
+  const DIALOG_WAITS_MS = 8000;
 
   /**
    * What the choice means. lines: { quantity, unitPrice, picked, units } in the order of the dialog, units 0 while no number
@@ -159,30 +166,65 @@
       button.replaceChildren(spinner, button.getAttribute("data-pending"));
       global.WaslaConfirm.announce(button.getAttribute("data-pending"));
       const endMutation = actions.beginMutation(button);
-      let shown = null;
+      let left = false;
+      function release() {
+        if (typeof endMutation === "function") endMutation();
+        request.sending = false;
+      }
+      const timer = global.setTimeout(function () {
+        left = true;
+        release();
+        close();
+        actions.readAgain(request.orderId);
+      }, DIALOG_WAITS_MS);
+      const shown = await post(url(request.orderId), body);
+      global.clearTimeout(timer);
+      if (!left) release();
+      actions.toast(shown.type, shown.key, { key: "order-item-removal" });
+      if (!left) await close();
+      await actions.readAgain(request.orderId);
+    }
+
+    /** Sends one request and resolves with the message to show; it never fails. */
+    async function post(address, body) {
       try {
         const headers = { "X-Requested-With": "XMLHttpRequest" };
         const token = actions.csrfToken();
         if (token) headers["RequestVerificationToken"] = token;
-        const response = await global.fetch(url(request.orderId), { method: "POST", headers: headers, body: body });
+        const response = await global.fetch(address, { method: "POST", headers: headers, body: body });
         const payload = await response.json().catch(function () { return null; });
         const key = payload && payload.message ? String(payload.message) : null;
         // A redirect is the sign-in page answering for an ended session.
-        if (response.redirected || response.status >= 500 || response.status === 408) shown = { type: "warning", key: "ordersActionUnverified" };
-        else if (response.ok) shown = { type: "success", key: key || "ordersItemsRemoved" };
-        else if (response.status === 401) shown = { type: "error", key: "ordersActionSessionExpired" };
-        else if (response.status === 403) shown = { type: "error", key: "ordersActionNotAllowed" };
-        else shown = { type: key === "ordersItemsUnconfirmed" ? "warning" : "error", key: key || "ordersOrderActionFailed" };
+        if (response.redirected || response.status >= 500 || response.status === 408) return { type: "warning", key: "ordersActionUnverified" };
+        if (response.ok) return { type: "success", key: key || "ordersItemsRemoved" };
+        if (response.status === 401) return { type: "error", key: "ordersActionSessionExpired" };
+        if (response.status === 403) return { type: "error", key: "ordersActionNotAllowed" };
+        return { type: key === "ordersItemsUnconfirmed" ? "warning" : "error", key: key || "ordersOrderActionFailed" };
       } catch (_) {
         // No answer from Wasla: whether the platform was asked shows on the order itself.
-        shown = { type: "warning", key: "ordersActionUnverified" };
-      } finally {
-        if (typeof endMutation === "function") endMutation();
-        request.sending = false;
+        return { type: "warning", key: "ordersActionUnverified" };
       }
+    }
+
+    /**
+     * The step of the notice. The screen goes on reading meanwhile, because the answer can take long, so the notice may be
+     * drawn again before it.
+     */
+    async function sendStep(button) {
+      const orderId = button.getAttribute("data-order-id");
+      if (actions.isBusy(orderId)) return;
+      actions.setBusy(orderId, true);
+      button.disabled = true;
+      const icon = button.querySelector(".bi");
+      if (icon) icon.className = "spinner-border spinner-border-sm";
+      const shown = await post("/orders/" + encodeURIComponent(orderId) + (button.getAttribute("data-order-item-step") === "tell" ? "/tell-platform" : "/remove-items/retry"));
+      actions.setBusy(orderId, false);
       actions.toast(shown.type, shown.key, { key: "order-item-removal" });
-      await close();
-      await actions.readAgain(request.orderId);
+      await actions.readAgain(orderId);
+      if (button.isConnected) {
+        button.disabled = false;
+        if (icon) icon.className = "bi " + (button.getAttribute("data-order-item-step") === "tell" ? "bi-send" : "bi-arrow-clockwise");
+      }
     }
 
     function url(orderId) { return "/orders/" + encodeURIComponent(orderId) + "/remove-items"; }
@@ -244,6 +286,8 @@
     document.addEventListener("click", function (ev) {
       const button = ev.target.closest ? ev.target.closest("[data-order-remove-items]") : null;
       if (button) open(button);
+      const step = ev.target.closest ? ev.target.closest("[data-order-item-step]") : null;
+      if (step) sendStep(step);
     });
     host.addEventListener("change", syncChoice);
     host.addEventListener("submit", function (ev) {

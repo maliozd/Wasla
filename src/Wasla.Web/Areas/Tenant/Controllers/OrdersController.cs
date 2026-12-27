@@ -856,7 +856,25 @@ public sealed class OrdersController : BaseController
             return BadRequest(new { message = MapOrderActionClientMessageKey(OrderItemRemovals.NothingChosenKey, isApprove: null) });
 
         var choices = (lines ?? []).Zip(quantities ?? [], (line, quantity) => new OrderItemRemovalChoice(line, quantity)).ToList();
-        var result = await removals.TryRemoveItemsAsync(tenant.Id, id, choices, itemsToken, ct);
+        return OrderActionAnswer(await removals.TryRemoveItemsAsync(tenant.Id, id, choices, itemsToken, ct));
+    }
+
+    /// <summary>"Yeniden dene" on the order: asks for the products of the last request that did not work once more.</summary>
+    [HttpPost("{id:guid}/remove-items/retry")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = TenantPolicies.CanManageOrders)]
+    public async Task<IActionResult> RetryRemoveItems(Guid id, [FromServices] IOrderItemRemovalService removals, CancellationToken ct) =>
+        _currentTenant.CurrentTenant is { } tenant ? OrderActionAnswer(await removals.TryRemoveItemsAgainAsync(tenant.Id, id, ct)) : NotFound();
+
+    /// <summary>"Şimdi bildir" on the order: tells the platform again that the restaurant makes the order's new package.</summary>
+    [HttpPost("{id:guid}/tell-platform")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = TenantPolicies.CanManageOrders)]
+    public async Task<IActionResult> TellPlatform(Guid id, [FromServices] IOrderItemRemovalService removals, CancellationToken ct) =>
+        _currentTenant.CurrentTenant is { } tenant ? OrderActionAnswer(await removals.TellPlatformAgainAsync(tenant.Id, id, ct)) : NotFound();
+
+    private IActionResult OrderActionAnswer(OrderActionResult result)
+    {
         var body = new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: null) };
         return result.Succeeded ? Ok(body) : BadRequest(body);
     }
@@ -920,6 +938,9 @@ public sealed class OrdersController : BaseController
             OrderItemRemovals.RefusedKey => "ordersItemsRefused",
             OrderItemRemovals.UnconfirmedKey => "ordersItemsUnconfirmed",
             OrderItemRemovals.NotSentKey => "ordersItemsNotSent",
+            OrderItemRemovals.NotDoneKey => "ordersItemsNotDone",
+            OrderItemRemovals.ToldKey => "ordersPlatformTold",
+            OrderItemRemovals.NotToldKey => "ordersPlatformNotTold",
             OrderItemRemovals.NothingChosenKey => "ordersItemsNothingChosen",
             OrderItemRemovals.LastProductKey => "ordersItemsLastProduct",
             OrderItemRemovals.ItemsChangedKey => "ordersItemsChanged",

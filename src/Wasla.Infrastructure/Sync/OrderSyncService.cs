@@ -20,6 +20,8 @@ using Wasla.Infrastructure.Platform;
 using Wasla.Infrastructure.Platform.Yemeksepeti;
 using Wasla.Integrations.Platform.Mock;
 using Wasla.Infrastructure.Realtime;
+using Wasla.Infrastructure.Services;
+using Wasla.Application.Orders;
 using Polly;
 using Polly.Retry;
 using Polly.Timeout;
@@ -93,8 +95,10 @@ public sealed class OrderSyncService : IOrderSyncService
         ITenantBusinessSubtypeReader? businessSubtypeReader = null,
         TimeProvider? time = null,
         ITenantProductReader? products = null,
-        YemeksepetiPluginCredentialSource? yemeksepetiPlugin = null)
+        YemeksepetiPluginCredentialSource? yemeksepetiPlugin = null,
+        IOrderPackageFollowUp? packages = null)
     {
+        _packages = packages;
         _tenantDbFactory = tenantDbFactory;
         _platformClients = platformClients;
         _secretManager = secretManager;
@@ -116,6 +120,103 @@ public sealed class OrderSyncService : IOrderSyncService
     /// </summary>
     internal async Task<bool> ServesTenantAsync(Guid tenantId, CancellationToken ct) =>
         _products is null || await _products.IsOrdersTenantAsync(tenantId, ct).ConfigureAwait(false);
+
+    private readonly IOrderPackageFollowUp? _packages;
+
+    /// <summary>
+    /// WAS-375: tells the platform about an order's new package (<c>Order.PackageStepDue</c>). Sent before, it is read first:
+    /// a package that is no longer new settles the step, and one that could not be read is left for the next pass. True when
+    /// nothing is owed any more.
+    /// </summary>
+    internal async Task<bool> RepeatOwedPackageStepAsync(Guid tenantId, Guid orderId, bool askedByAPerson, CancellationToken ct)
+    {
+        if (_packages is null)
+            return false;
+
+        Guid? connectionId;
+        DateTime? modifiedAt;
+        await using (var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false))
+        {
+            var order = await db.Orders.AsNoTracking()
+                .Where(o => o.Id == orderId)
+                .Select(o => new { o.Platform, o.PackageStepDue, o.PackageStepTriedAt, o.PlatformModifiedAt })
+                .FirstOrDefaultAsync(ct)
+                .ConfigureAwait(false);
+            if (order?.PackageStepDue is null)
+                return true;
+
+            modifiedAt = order.PlatformModifiedAt;
+            connectionId = order.PackageStepTriedAt is null
+                ? null
+                : await db.PlatformConnections.Where(c => c.IsActive && c.Platform == order.Platform).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(ct).ConfigureAwait(false);
+        }
+
+        if (connectionId is { } id)
+        {
+            try
+            {
+                await ReconcileConnectionAsync(tenantId, id, modifiedAt ?? _time.GetUtcNow().UtcDateTime, ct, retry: false).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                _logger.LogWarning(ex, "An order's new package could not be read, so the platform is not told again yet. TenantId={TenantId}, OrderId={OrderId}", tenantId, orderId);
+                return false;
+            }
+        }
+
+        return await _packages.SendOwedStepAsync(tenantId, orderId, askedByAPerson, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// WAS-375, after a pass has stored what the platform shows: sends the steps that new packages still owe, and ends the
+    /// requests without a known result whose order a complete poll has read since and found unchanged. The Worker never
+    /// sends such a request itself. A failure is logged and left for the next pass.
+    /// </summary>
+    private async Task FollowUpPackagesAsync(Guid tenantId, TenantDbContext db, CancellationToken ct)
+    {
+        if (_packages is null)
+            return;
+
+        try
+        {
+            var dueBefore = _time.GetUtcNow().UtcDateTime - OrderItemRemovals.PackageStepPause;
+            var owed = await db.Orders.AsNoTracking()
+                .Where(o => (o.InternalStatus == OrderStatus.Preparing || o.InternalStatus == OrderStatus.ReadyForPickup)
+                    && o.PackageStepDue != null
+                    && o.PackageStepTries < OrderItemRemovals.MaxPackageStepTries
+                    && (o.PackageStepTriedAt == null || o.PackageStepTriedAt <= dueBefore))
+                .OrderBy(o => o.ReceivedAt)
+                .Select(o => o.Id)
+                .Take(OrderIngestion.RecoveryBatchSize)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+            foreach (var orderId in owed)
+                await RepeatOwedPackageStepAsync(tenantId, orderId, askedByAPerson: false, ct).ConfigureAwait(false);
+
+            // The checkpoint is the time up to which every changed package has been read.
+            var open = await db.Orders.AsNoTracking()
+                .Where(o => (o.InternalStatus == OrderStatus.New || o.InternalStatus == OrderStatus.Preparing || o.InternalStatus == OrderStatus.ReadyForPickup)
+                    && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking || o.ItemRemovalState == OrderItemRemovalState.Unconfirmed))
+                .Select(o => new
+                {
+                    o.Id,
+                    o.ItemRemovalSentAt,
+                    ReadUpTo = db.PlatformConnections.Where(c => c.IsActive && c.Platform == o.Platform).Select(c => c.LastSuccessfulSync).FirstOrDefault()
+                })
+                .Take(OrderIngestion.RecoveryBatchSize)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+            foreach (var order in open)
+            {
+                if (order.ReadUpTo is { } readUpTo && order.ItemRemovalSentAt + OrderItemRemovals.BelievedAfter <= readUpTo)
+                    await _packages.SettleUnchangedRemovalAsync(tenantId, order.Id, readUpTo, ct).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Following up replaced packages failed; the next pass tries again. TenantId={TenantId}", tenantId);
+        }
+    }
 
     private OrderSyncTenantResult NotServed(Guid tenantId, string pass)
     {
@@ -236,7 +337,10 @@ public sealed class OrderSyncService : IOrderSyncService
 
         // WAS-178: after the provider statuses of this pass are stored, run what a stopped process left on its orders.
         if (!stopped)
+        {
             await _ingestion.RecoverPendingAutomationAsync(tenantId, db, ct).ConfigureAwait(false);
+            await FollowUpPackagesAsync(tenantId, db, ct).ConfigureAwait(false);
+        }
 
         swTenant.Stop();
         return Summarize(tenantId, connectionResults, swTenant.ElapsedMilliseconds, "sync") with { WasNotOrdersTenant = stopped };
@@ -299,7 +403,8 @@ public sealed class OrderSyncService : IOrderSyncService
     /// or the failure counters, so the polling pass and its outage recovery are unaffected; a failure is thrown to the
     /// caller. Used by the Trendyol GO Meal webhook stage pilot to read back what an event announced.
     /// </summary>
-    internal async Task<OrderReconcileResult> ReconcileConnectionAsync(Guid tenantId, Guid connectionId, DateTime sinceUtc, CancellationToken ct)
+    /// <param name="retry">False for a caller that somebody waits for: one attempt instead of several with pauses.</param>
+    internal async Task<OrderReconcileResult> ReconcileConnectionAsync(Guid tenantId, Guid connectionId, DateTime sinceUtc, CancellationToken ct, bool retry = true)
     {
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
         var connection = await db.PlatformConnections.AsNoTracking()
@@ -324,7 +429,7 @@ public sealed class OrderSyncService : IOrderSyncService
         var window = new OrderFetchWindow(start, nowUtc);
 
         var providerConnection = connection.ToProviderContext(_secretManager, _yemeksepetiPlugin);
-        var orders = await _windowedFetchPipeline.ExecuteAsync(
+        var orders = await (retry ? _windowedFetchPipeline : ResiliencePipeline<IReadOnlyCollection<ExternalOrderDto>>.Empty).ExecuteAsync(
                 async token => await client.FetchOrdersAsync(providerConnection, window, token).ConfigureAwait(false),
                 ct)
             .ConfigureAwait(false);
@@ -486,7 +591,13 @@ public sealed class OrderSyncService : IOrderSyncService
             .Where(o => o.IdempotencyKey == key)
             .Select(o => (Guid?)o.Id)
             .SingleOrDefaultAsync(ct)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false)
+            // WAS-375: the package the order had before the platform replaced it.
+            ?? await db.OrderPreviousPackages.AsNoTracking()
+                .Where(p => p.Platform == platform && p.ExternalOrderId == externalOrderId)
+                .Select(p => (Guid?)p.OrderId)
+                .SingleOrDefaultAsync(ct)
+                .ConfigureAwait(false);
     }
 
     private IFoodPlatformClient? ClientFor(PlatformConnection connection) =>

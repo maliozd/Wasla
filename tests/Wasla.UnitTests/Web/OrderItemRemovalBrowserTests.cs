@@ -60,7 +60,7 @@ public sealed class OrderItemRemovalBrowserTests : IAsyncLifetime
     [InlineData("window", "tr-TR", 1440, 900, "light")]
     [InlineData("page", "tr-TR", 1440, 900, "light")]
     [InlineData("page", "en-US", 390, 844, "dark")]
-    public async Task AProductIsTakenOut_AndTheOrderChangesWhenThePlatformSaysSo(string place, string culture, int width, int height, string theme)
+    public async Task AProductIsTakenOut_AndTheOrderShowsWhatIsLeft(string place, string culture, int width, int height, string theme)
     {
         var id = await OrderIdAsync(Preparing);
         await PrintedReceiptAsync(id);
@@ -87,25 +87,16 @@ public sealed class OrderItemRemovalBrowserTests : IAsyncLifetime
         Assert.Equal("", await OverflowAsync(browser));
 
         await ClickAsync(browser, "[data-removal-confirm]");
-        Assert.True(await browser.WaitForAsync($"!!document.querySelector('{Scope(place)} [data-item-change=\"Accepted\"]')", Wait, Ct),
-            $"{name}: the accepted request is not on the order. {_host.ServerErrors}");
-        Assert.Single(_store.CancelRequests);
-        await SettledAsync(browser);
-        // Nothing of the order has changed yet, and it cannot be asked twice.
-        Assert.Equal(0, await CountAsync(browser, $"{Scope(place)} .is-out"));
-        Assert.Equal(0, await CountAsync(browser, $"{Scope(place)} [data-order-remove-items]"));
-        await ShootAsync(browser, $"{name}-4-kabul");
-
-        await PollAsync();
-        await OpenAsync(browser, place, id);
         Assert.True(await browser.WaitForAsync($"!!document.querySelector('{Scope(place)} [data-item-change=\"Changed\"]')", Wait, Ct),
             $"{name}: the changed order is not marked. {_host.ServerErrors}");
+        Assert.Single(_store.CancelRequests);
+        await SettledAsync(browser);
         Assert.Equal(1, await VisibleAsync(browser, $"{Scope(place)} .is-out"));
         Assert.Equal(2, await VisibleAsync(browser, $"{Scope(place)} [data-item-mark=\"out\"]"));
         Assert.Equal(1, await VisibleAsync(browser, $"{Scope(place)} [data-receipt-outdated-for]"));
         Assert.Equal(1, await VisibleAsync(browser, $"{Scope(place)} .wasla-order-print-btn.is-due"));
         Assert.Equal(1, await VisibleAsync(browser, $"{Scope(place)} del"));
-        await ShootAsync(browser, $"{name}-5-degisti");
+        await ShootAsync(browser, $"{name}-4-degisti");
         Assert.Null(_host.ServerErrors);
     }
 
@@ -146,9 +137,10 @@ public sealed class OrderItemRemovalBrowserTests : IAsyncLifetime
     [Theory]
     [InlineData("Refused", true)]
     [InlineData("Unknown", false)]
+    [InlineData("NotDone", true)]
     public async Task WithoutAYes_TheOrderStaysAndSaysWhy(string notice, bool mayAskAgain)
     {
-        _store.Answer = notice == "Refused" ? CancelAnswer.Refuse : CancelAnswer.AcceptButLoseTheAnswer;
+        _store.Answer = notice switch { "Refused" => CancelAnswer.Refuse, "Unknown" => CancelAnswer.AcceptButLoseTheAnswer, _ => CancelAnswer.LoseTheRequest };
         var id = await OrderIdAsync(Preparing);
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, "light", "board");
         await OpenAsync(browser, "dialog", id);
@@ -156,6 +148,7 @@ public sealed class OrderItemRemovalBrowserTests : IAsyncLifetime
         await DialogIsOpenAsync(browser);
         await ClickAsync(browser, "[data-removal-line=\"2\"] [data-removal-pick]");
         await ClickAsync(browser, "[data-removal-continue]");
+        _store.ReadsFail = notice == "Unknown";
         await ClickAsync(browser, "[data-removal-confirm]");
 
         // The order's own dialog opens again and says it.
@@ -164,6 +157,102 @@ public sealed class OrderItemRemovalBrowserTests : IAsyncLifetime
         Assert.Equal(mayAskAgain ? 1 : 0, await CountAsync(browser, $"{Scope("dialog")} [data-order-remove-items]"));
         Assert.Equal(1, await VisibleAsync(browser, $"{Scope("dialog")} [data-order-action=\"mark-ready\"]"));
         await ShootAsync(browser, $"cevap-{notice}");
+        if (notice != "NotDone")
+        {
+            Assert.Equal(0, await CountAsync(browser, "[data-order-item-step]"));
+            return;
+        }
+
+        // "Yeniden dene" asks for the same product, without the dialog.
+        _store.Answer = CancelAnswer.Accept;
+        await PressAsync(browser, $"{Scope("dialog")} [data-order-item-step=\"retry\"]");
+        Assert.True(await browser.WaitForAsync($"!!document.querySelector('{Scope("dialog")} [data-item-change=\"Changed\"]')", Wait, Ct), $"The second try did not work. {_host.ServerErrors}");
+        Assert.Equal(1, await VisibleAsync(browser, $"{Scope("dialog")} .is-out"));
+        Assert.Single(_store.CancelRequests.Distinct());
+    }
+
+    /// <summary>
+    /// The platform does not answer: after a few seconds the dialog lets the kitchen go on, the order says that it is being
+    /// checked, on the card too, and the result comes by itself.
+    /// </summary>
+    [Theory]
+    [InlineData("dialog", "tr-TR", 1440, "light")]
+    [InlineData("dialog", "ar-SA", 390, "dark")]
+    [InlineData("page", "ru-RU", 390, "light")]
+    public async Task WhileWaslaLooks_TheKitchenGoesOn(string place, string culture, int width, string theme)
+    {
+        var looked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _store.Answer = CancelAnswer.AcceptButLoseTheAnswer;
+        _store.Pauses.Meanwhile = () => looked.Task;
+        var id = await OrderIdAsync(Preparing);
+        await using var browser = await BrowserAsync(culture, width, 900, theme, "board");
+        await OpenAsync(browser, place, id);
+        await PressAsync(browser, $"{Scope(place)} [data-order-remove-items]");
+        await DialogIsOpenAsync(browser);
+        await ClickAsync(browser, "[data-removal-line=\"0\"] [data-removal-pick]");
+        await ClickAsync(browser, "[data-removal-line=\"0\"] input[value=\"1\"]");
+        await ClickAsync(browser, "[data-removal-continue]");
+        await ClickAsync(browser, "[data-removal-confirm]");
+
+        try
+        {
+            Assert.True(await browser.WaitForAsync($"!document.querySelector('#orderItemRemovalDialog.show') && !!document.querySelector('{Scope(place)} [data-item-change=\"Checking\"]')", Wait, Ct),
+                $"The order does not say that it is being checked. {_host.ServerErrors}");
+            Assert.Equal(1, await VisibleAsync(browser, $"{Scope(place)} [data-item-mark=\"wait\"]"));
+            Assert.Equal(0, await CountAsync(browser, $"{Scope(place)} [data-order-remove-items], [data-order-item-step]"));
+            await ShootAsync(browser, $"kontrol-{place}-{culture[..2]}-{width}-{theme}");
+            Assert.Equal("", await OverflowAsync(browser));
+            if (place == "dialog")
+                Assert.Equal(1, await CountAsync(browser, $"#ordersLiveScreenHost [data-order-id=\"{id}\"] [data-item-change=\"Checking\"]"));
+        }
+        finally
+        {
+            looked.SetResult();
+        }
+
+        Assert.True(await browser.WaitForAsync($"!!document.querySelector('{Scope(place)} [data-item-change=\"Changed\"]')", Wait, Ct), $"The result did not come. {_host.ServerErrors}");
+        Assert.Single(_store.CancelRequests);
+    }
+
+    /// <summary>The platform does not know of the new package and may cancel the order: said first, with one button that tells it.</summary>
+    [Theory]
+    [InlineData("dialog", "tr-TR", 1440, "light")]
+    [InlineData("dialog", "tr-TR", 390, "dark")]
+    [InlineData("focus", "tr-TR", 1440, "light")]
+    [InlineData("window", "en-US", 1440, "light")]
+    [InlineData("page", "ar-SA", 390, "light")]
+    [InlineData("page", "ru-RU", 390, "light")]
+    public async Task AnOrderThePlatformMayCancel_IsSaid_AndCanBeTold(string place, string culture, int width, string theme)
+    {
+        var id = await OrderIdAsync(Preparing);
+        _store.StepAnswer = CancelAnswer.LoseTheRequest;
+        _store.CancelOnThePanel(Preparing, $"{Preparing}-u5");
+        await PollAsync();
+        // The third try has failed too.
+        await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, Ct))
+            await db.Orders.Where(o => o.Id == id).ExecuteUpdateAsync(s => s.SetProperty(o => o.PackageStepTries, 3), Ct);
+
+        await using var browser = await BrowserAsync(culture, width, 900, theme, place == "focus" ? "focus" : "board");
+        if (place == "dialog")
+        {
+            await GoAsync(browser, "/orders/live-display");
+            var card = $"#ordersLiveScreenHost [data-order-id=\"{id}\"] [data-item-change=\"NotTold\"]";
+            Assert.True(await browser.WaitForAsync($"!!document.querySelector('{card}')", Wait, Ct), "The card does not say it.");
+            await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('{card}').scrollIntoView({{ block: 'center' }}); return true; }})()", Ct);
+            await ShootAsync(browser, $"haber-pano-{culture[..2]}-{width}-{theme}");
+        }
+
+        await OpenAsync(browser, place, id);
+        Assert.Equal(1, await VisibleAsync(browser, $"{Scope(place)} [data-item-change=\"NotTold\"] [data-order-item-step=\"tell\"]"));
+        await ShootAsync(browser, $"haber-{place}-{culture[..2]}-{width}-{theme}");
+        Assert.Equal("", await OverflowAsync(browser));
+
+        _store.StepAnswer = CancelAnswer.Accept;
+        await PressAsync(browser, $"{Scope(place)} [data-order-item-step=\"tell\"]");
+
+        Assert.True(await browser.WaitForAsync($"!!document.querySelector('{Scope(place)} [data-item-change=\"Changed\"]')", Wait, Ct), $"The notice stayed. {_host.ServerErrors}");
+        Assert.Equal(2, _store.Steps.Count);
+        Assert.Null(_host.ServerErrors);
     }
 
     /// <summary>Every product of a new order: the dialog leads to the existing rejection, and nothing is sent about products.</summary>
@@ -335,7 +424,7 @@ public sealed class OrderItemRemovalBrowserTests : IAsyncLifetime
               const wrong = [];
               const sideways = document.documentElement.scrollWidth - window.innerWidth;
               if (sideways > 0) wrong.push('page ' + sideways);
-              document.querySelectorAll('[data-removal-form] :is(button, label, p, h2, li), .wasla-item-strip, .wasla-item-mark').forEach(e => {
+              document.querySelectorAll('[data-removal-form] :is(button, label, p, h2, li), .wasla-item-strip, .wasla-item-mark, .wasla-item-change :is(strong, p, button)').forEach(e => {
                 if (e.getClientRects().length && e.scrollWidth - e.clientWidth > 1 && getComputedStyle(e).display !== 'inline') wrong.push(e.className + ' ' + e.textContent.trim().slice(0, 40));
               });
               return wrong.join(' | ');

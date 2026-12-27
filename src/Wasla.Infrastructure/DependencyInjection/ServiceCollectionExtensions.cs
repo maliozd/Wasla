@@ -43,6 +43,7 @@ using Wasla.Infrastructure.PlatformManagement;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Security;
 using Wasla.Infrastructure.Services;
+using Wasla.Infrastructure.Sync;
 using Wasla.Infrastructure.Tenant;
 using Wasla.Integrations.DependencyInjection;
 
@@ -152,7 +153,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<YemeksepetiWebhookCheckState>();
         services.AddScoped<IYemeksepetiOrderIntakeReader, YemeksepetiOrderIntakeReader>();
         services.AddScoped<IOrderActionService, OrderActionService>();
-        services.AddScoped<IOrderItemRemovalService, OrderActionService>();
+        services.AddScoped<OrderActionService>();
+        services.AddScoped<IOrderPackageFollowUp>(sp => sp.GetRequiredService<OrderActionService>());
+        // Reads the platform's orders again after a request to take products out; it starts no polling (WAS-375).
+        services.TryAddScoped<OrderSyncService>();
+        services.AddScoped<IOrderItemRemovalService, OrderItemRemovalService>();
         services.AddScoped<ITenantOrderSettingsService, TenantOrderSettingsService>();
         services.AddScoped<IReceiptTemplateSettingsService, ReceiptTemplateSettingsService>();
         services.AddScoped<IRestaurantLogoService, RestaurantLogoService>();

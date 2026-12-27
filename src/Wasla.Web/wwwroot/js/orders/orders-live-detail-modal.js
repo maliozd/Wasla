@@ -248,6 +248,8 @@
   O.liveDetailModal = {
     open: openDetail,
     getOpenOrderId: function () { return openOrderId; },
+    /** Reads the open order again behind what is on screen. */
+    refresh: refreshDetail,
     loadPanel: function (container, orderId, consumer) { return client().load(container, orderId, consumer); },
     cancelPanel: function (consumer) { client().cancel(consumer); }
   };

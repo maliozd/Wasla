@@ -1,5 +1,7 @@
+using System.Linq.Expressions;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Orders;
@@ -14,10 +16,21 @@ namespace Wasla.Infrastructure.Services;
 
 // Taking sold-out products out of an order (WAS-375). It shares the order's claim, the connection and store checks and the
 // rule of a recorded provider call with the other order actions, but moves no status.
-public sealed partial class OrderActionService : IOrderItemRemovalService
+public sealed partial class OrderActionService : IOrderPackageFollowUp
 {
-    public async Task<OrderActionResult> TryRemoveItemsAsync(
-        Guid tenantId, Guid orderId, IReadOnlyList<OrderItemRemovalChoice> choices, string? itemsToken, CancellationToken ct)
+    /// <summary>Reads the platform's latest packages into the database; false when they could not be read.</summary>
+    internal delegate Task<bool> ReadPackages(CancellationToken ct);
+
+    /// <param name="choices">Null repeats the products of the last request that did not work.</param>
+    /// <param name="read">Null for a client whose orders cannot be read back (the mock).</param>
+    internal async Task<OrderActionResult> RemoveItemsAsync(
+        Guid tenantId,
+        Guid orderId,
+        IReadOnlyList<OrderItemRemovalChoice>? choices,
+        string? itemsToken,
+        ReadPackages? read,
+        Func<TimeSpan, Task> wait,
+        CancellationToken ct)
     {
         if (await RefusesTenantAsync(tenantId, orderId, ct))
             return new OrderActionResult(false, "Orders.ActionFailed");
@@ -34,6 +47,12 @@ public sealed partial class OrderActionService : IOrderItemRemovalService
         var order = await db.Orders.AsNoTracking().IncludeItemsInSequence().FirstOrDefaultAsync(o => o.Id == orderId, ct);
         if (order is null)
             return new OrderActionResult(false, "Orders.ActionFailed");
+        if (choices is null)
+        {
+            choices = LastChoices(order);
+            itemsToken = TokenOf(order);
+        }
+
         if (Refusal(order, choices, itemsToken) is { } refusal)
             return new OrderActionResult(false, refusal);
 
@@ -47,62 +66,140 @@ public sealed partial class OrderActionService : IOrderItemRemovalService
             .Select(choice => new OrderItemRemovalLine(choice.Line, order.Items[choice.Line].ProductName, choice.Quantity, order.Items[choice.Line].Quantity))
             .ToList();
 
-        // WAS-320: the request is recorded on its own before the call, so a stop or a lost answer never leads to a second one.
-        // The screens show it from here on.
+        // The package and the choice stay these for the whole press: a second request names the same units, never units
+        // looked up in a newer package.
+        var package = new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson);
+        var removals = asked.Select(line => new ProviderItemRemoval(line.Line, line.ProductName, line.Of, line.Quantity)).ToList();
+
+        // WAS-320: recorded on its own before the call, so a process that stops leaves a trace the Worker settles. The
+        // screens show it from here on, and nobody else can ask.
         var requestedAtUtc = DateTime.UtcNow;
-        var requestJson = OrderItemRemovals.Write(asked);
-        var recorded = await WriteItemRemovalAsync(
-            tenantId,
-            db,
-            orderId,
-            db.Orders.Where(o => o.Id == orderId
-                && (o.InternalStatus == OrderStatus.New || o.InternalStatus == OrderStatus.Preparing)
-                && (o.ItemRemovalState == null || o.ItemRemovalState == OrderItemRemovalState.Refused)),
-            OrderItemRemovalState.Calling,
-            requestedAtUtc,
-            requestJson);
-        if (!recorded)
+        var startable = db.Orders.Where(o => o.Id == orderId
+            && (o.InternalStatus == OrderStatus.New || o.InternalStatus == OrderStatus.Preparing)
+            && (o.ItemRemovalState == null || o.ItemRemovalState == OrderItemRemovalState.Refused || o.ItemRemovalState == OrderItemRemovalState.NotDone));
+        if (!await WriteRequestAsync(startable, OrderItemRemovalState.Calling))
             return new OrderActionResult(false, "Orders.InvalidStatusForAction");
 
-        // From here the request owns the call and the write of its answer, as every order action does.
-        OrderItemRemovalState? answer;
-        try
+        // From here the press owns its calls and the writes of their results, as every order action does.
+        var answer = await SendAsync();
+        if (answer == OrderItemRemovalState.Accepted)
         {
-            await client!.RemoveItemsAsync(
-                providerConnection,
-                new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson),
-                asked.Select(line => new ProviderItemRemoval(line.Line, line.ProductName, line.Of, line.Quantity)).ToList(),
-                CancellationToken.None);
-            answer = OrderItemRemovalState.Accepted;
-        }
-        catch (Exception ex)
-        {
-            answer = ItemRemovalAnswer(ex);
-            _logger.LogWarning(
-                ex,
-                "Taking products out of the order was not accepted. OrderId={OrderId} Platform={Platform} State={State}",
-                orderId,
-                order.Platform,
-                answer);
+            await WriteOpenRequestAsync(OrderItemRemovalState.Accepted);
+            // The change usually is there with the first reading; otherwise the Worker's poll brings it.
+            await SeeAsync();
+            return new OrderActionResult(true, OrderItemRemovals.AcceptedKey);
         }
 
-        // Synchronization may have seen the change already and ended the request; its write stands.
-        await WriteItemRemovalAsync(
-            tenantId,
-            db,
-            orderId,
-            db.Orders.Where(o => o.Id == orderId && o.ItemRemovalState == OrderItemRemovalState.Calling),
-            answer,
-            answer is null ? null : requestedAtUtc,
-            answer is null ? null : requestJson);
-
-        return answer switch
+        if (answer != OrderItemRemovalState.Unconfirmed || read is null)
         {
-            OrderItemRemovalState.Accepted => new OrderActionResult(true, OrderItemRemovals.AcceptedKey),
-            OrderItemRemovalState.Refused => new OrderActionResult(false, OrderItemRemovals.RefusedKey),
-            OrderItemRemovalState.Unconfirmed => new OrderActionResult(false, OrderItemRemovals.UnconfirmedKey),
-            _ => new OrderActionResult(false, OrderItemRemovals.NotSentKey)
-        };
+            return Result(answer, wasOpen: await WriteOpenRequestAsync(answer));
+        }
+
+        // No usable answer: look first (owner, 2026-12-27).
+        await WriteOpenRequestAsync(OrderItemRemovalState.Checking);
+        var seen = await SeeAsync();
+        if (seen == Seen.Unchanged && OrderItemRemovals.ResendsWithoutAnAnswer(order.Platform))
+        {
+            await WriteOpenRequestAsync(OrderItemRemovalState.Checking);
+            // Whatever it answers, a refusal too: the first request may have worked, so only the order itself decides.
+            await SendAsync();
+            seen = await SeeAsync();
+        }
+
+        if (seen == Seen.Changed)
+            return new OrderActionResult(true, OrderItemRemovals.AcceptedKey);
+
+        var end = seen == Seen.Unchanged ? OrderItemRemovalState.NotDone : OrderItemRemovalState.Unconfirmed;
+        return Result(end, wasOpen: await WriteOpenRequestAsync(end));
+
+        // A poll that saw the change meanwhile has ended the request: whatever the answer was, the products are out.
+        static OrderActionResult Result(OrderItemRemovalState? state, bool wasOpen) =>
+            wasOpen ? new OrderActionResult(false, KeyOf(state)) : new OrderActionResult(true, OrderItemRemovals.AcceptedKey);
+
+        async Task<OrderItemRemovalState?> SendAsync()
+        {
+            try
+            {
+                await client!.RemoveItemsAsync(providerConnection, package, removals, CancellationToken.None);
+                return OrderItemRemovalState.Accepted;
+            }
+            catch (Exception ex)
+            {
+                var state = ItemRemovalAnswer(ex);
+                _logger.LogWarning(
+                    ex,
+                    "Taking products out of the order was not accepted. OrderId={OrderId} Platform={Platform} State={State}",
+                    orderId,
+                    order.Platform,
+                    state);
+                return state;
+            }
+        }
+
+        // Reads twice within OrderItemRemovals.BelievedAfter, and stops at the first reading that shows the change.
+        async Task<Seen> SeeAsync()
+        {
+            var wasRead = false;
+            foreach (var pause in read is null ? [] : OrderItemRemovals.ReadsAfter)
+            {
+                await wait(pause);
+                wasRead = await read!(CancellationToken.None);
+                // The order moved to the new package, or ended meanwhile: the request is over either way.
+                if (await db.Orders.AsNoTracking().AnyAsync(
+                        o => o.Id == orderId && (o.ExternalOrderId != package.ExternalOrderId || o.ItemRemovalState == null), CancellationToken.None))
+                    return Seen.Changed;
+            }
+
+            // A closed package whose successor is still to come is a change too, only not a finished one.
+            return wasRead && !await db.Orders.AsNoTracking().AnyAsync(o => o.Id == orderId && o.PackageClosedAt != null, CancellationToken.None)
+                ? Seen.Unchanged
+                : Seen.Unknown;
+        }
+
+        Task<bool> WriteOpenRequestAsync(OrderItemRemovalState? state) => WriteRequestAsync(
+            db.Orders.Where(o => o.Id == orderId && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking)),
+            state);
+
+        Task<bool> WriteRequestAsync(IQueryable<Order> expected, OrderItemRemovalState? state)
+        {
+            DateTime? startedAtUtc = state is null ? null : requestedAtUtc;
+            DateTime? sentAtUtc = state is null ? null : DateTime.UtcNow;
+            var json = state is null ? null : OrderItemRemovals.Write(asked);
+            return UpdateAndPublishAsync(tenantId, db, orderId, expected, changes => changes
+                .SetProperty(o => o.ItemRemovalState, state)
+                .SetProperty(o => o.ItemRemovalRequestedAt, startedAtUtc)
+                .SetProperty(o => o.ItemRemovalSentAt, sentAtUtc)
+                .SetProperty(o => o.ItemRemovalRequestJson, json));
+        }
+    }
+
+    private enum Seen
+    {
+        Changed,
+        Unchanged,
+
+        /// <summary>The order could not be read, or its new package is still missing.</summary>
+        Unknown
+    }
+
+    private static string KeyOf(OrderItemRemovalState? state) => state switch
+    {
+        OrderItemRemovalState.Refused => OrderItemRemovals.RefusedKey,
+        OrderItemRemovalState.NotDone => OrderItemRemovals.NotDoneKey,
+        OrderItemRemovalState.Unconfirmed => OrderItemRemovals.UnconfirmedKey,
+        _ => OrderItemRemovals.NotSentKey
+    };
+
+    private static string TokenOf(Order order) =>
+        OrderItemRemovals.TokenFor(order.Items.Select(i => (i.ProductName, i.Quantity, i.Options.Select(o => o.Name))));
+
+    /// <summary>The last request's products while the order still has them as they were; otherwise nothing.</summary>
+    private static List<OrderItemRemovalChoice> LastChoices(Order order)
+    {
+        var asked = OrderItemRemovals.Read<OrderItemRemovalLine>(order.ItemRemovalRequestJson);
+        return asked.All(a => a.Line >= 0 && a.Line < order.Items.Count && order.Items[a.Line].ProductName == a.ProductName && order.Items[a.Line].Quantity == a.Of)
+            ? asked.Select(a => new OrderItemRemovalChoice(a.Line, a.Quantity)).ToList()
+            : [];
     }
 
     /// <summary>Why the request may not be sent for the stored order, as a message key; null when it may.</summary>
@@ -115,13 +212,12 @@ public sealed partial class OrderActionService : IOrderItemRemovalService
         // WAS-178: Wasla sends nothing more for an order whose automatic accept has no known result.
         if (order.AutoApproveState is OrderAutoApproveState.Unconfirmed or OrderAutoApproveState.Calling)
             return OrderAutoApprovePolicy.UnconfirmedKey;
-        if (OrderItemRemovals.IsOpen(order.ItemRemovalState))
+        if (OrderItemRemovals.IsOpen(order.ItemRemovalState) || order.PackageClosedAt is not null)
             return OrderItemRemovals.UnconfirmedKey;
         if (choices.Count == 0)
             return OrderItemRemovals.NothingChosenKey;
 
-        var token = OrderItemRemovals.TokenFor(order.Items.Select(i => (i.ProductName, i.Quantity, i.Options.Select(o => o.Name))));
-        if (!string.Equals(token, itemsToken, StringComparison.Ordinal)
+        if (!string.Equals(TokenOf(order), itemsToken, StringComparison.Ordinal)
             || choices.GroupBy(choice => choice.Line).Any(line => line.Count() > 1)
             || choices.Any(choice => choice.Line < 0 || choice.Line >= order.Items.Count
                 || choice.Quantity < 1 || choice.Quantity > order.Items[choice.Line].Quantity))
@@ -132,8 +228,8 @@ public sealed partial class OrderActionService : IOrderItemRemovalService
 
     /// <summary>
     /// What a failed call says. Null: the request certainly reached nothing (<see cref="ProviderStepCertainlyNotApplied"/>),
-    /// so no trace of it stays. A 4xx answer is the provider's refusal: its documentation says of 400 that the request has
-    /// to be sent again. A timeout, a lost connection, a 5xx and everything else leave the result unknown.
+    /// so no trace of it stays. A 4xx answer is the provider's refusal. A timeout, a lost connection, a 5xx and everything
+    /// else are no answer.
     /// </summary>
     internal static OrderItemRemovalState? ItemRemovalAnswer(Exception exception)
     {
@@ -147,32 +243,134 @@ public sealed partial class OrderActionService : IOrderItemRemovalService
                 : OrderItemRemovalState.Unconfirmed;
     }
 
+    public async Task SettleUnchangedRemovalAsync(Guid tenantId, Guid orderId, DateTime readUpToUtc, CancellationToken ct)
+    {
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct);
+
+        // Held while a press is still sending or looking: that press writes its own result.
+        await using var claim = await OrderActionLock.TryAcquireAsync(db, orderId, ct);
+        if (claim is null)
+            return;
+
+        var lastSentUtc = readUpToUtc - OrderItemRemovals.BelievedAfter;
+        var settled = await UpdateAndPublishAsync(
+            tenantId,
+            db,
+            orderId,
+            db.Orders.Where(o => o.Id == orderId
+                && o.PackageClosedAt == null
+                && o.ItemRemovalSentAt <= lastSentUtc
+                && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking || o.ItemRemovalState == OrderItemRemovalState.Unconfirmed)),
+            changes => changes.SetProperty(o => o.ItemRemovalState, (OrderItemRemovalState?)OrderItemRemovalState.NotDone));
+        if (settled)
+            _logger.LogInformation("Taking products out did not work: a complete poll shows the order unchanged. OrderId={OrderId}", orderId);
+    }
+
+    public async Task<bool> SendOwedStepAsync(Guid tenantId, Guid orderId, bool askedByAPerson, CancellationToken ct)
+    {
+        if (await RefusesTenantAsync(tenantId, orderId, ct))
+            return false;
+
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct);
+        await using var claim = await OrderActionLock.TryAcquireAsync(db, orderId, ct);
+        if (claim is null)
+            return false;
+
+        // Accepted, then ready when the kitchen has finished it already.
+        while (true)
+        {
+            var order = await db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId, ct);
+            if (order?.PackageStepDue is not { } due || order.InternalStatus is not (OrderStatus.Preparing or OrderStatus.ReadyForPickup))
+                return true;
+            if (order.PackageStepTries >= OrderItemRemovals.MaxPackageStepTries && !askedByAPerson)
+                return false;
+
+            var tries = Math.Min(order.PackageStepTries + 1, OrderItemRemovals.MaxPackageStepTries);
+            var triedAtUtc = DateTime.UtcNow;
+            var counted = await db.Orders
+                .Where(o => o.Id == orderId && o.PackageStepDue == due && o.ExternalOrderId == order.ExternalOrderId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(o => o.PackageStepTries, tries)
+                    .SetProperty(o => o.PackageStepTriedAt, (DateTime?)triedAtUtc), ct);
+            if (counted <= 0)
+                return false;
+
+            if (!await SendStepAsync(db, order, due, ct))
+            {
+                // From the last try on the screens say so.
+                if (tries >= OrderItemRemovals.MaxPackageStepTries)
+                    await UpdateAndPublishAsync(tenantId, db, orderId, db.Orders.Where(o => o.Id == orderId && o.PackageStepDue == due),
+                        changes => changes.SetProperty(o => o.PackageStepTries, tries));
+                return false;
+            }
+
+            await UpdateAndPublishAsync(tenantId, db, orderId, db.Orders.Where(o => o.Id == orderId && o.PackageStepDue == due), changes => changes
+                .SetProperty(o => o.PackageStepDue, o => due == OrderStatus.Preparing && o.InternalStatus == OrderStatus.ReadyForPickup ? OrderStatus.ReadyForPickup : (OrderStatus?)null)
+                .SetProperty(o => o.PackageStepTries, 0)
+                .SetProperty(o => o.PackageStepTriedAt, (DateTime?)null));
+            askedByAPerson = false;
+        }
+    }
+
+    private async Task<bool> SendStepAsync(TenantDbContext db, Order order, OrderStatus due, CancellationToken ct)
+    {
+        try
+        {
+            var (refusal, connection, client) = await ResolveProviderAsync(db, order, due, ct);
+            if (refusal is not null)
+                return false;
+
+            var providerConnection = connection!.ToProviderContext(_secretManager, _yemeksepetiPlugin);
+            var package = new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson);
+            if (due == OrderStatus.Preparing)
+                await client!.AcceptOrderAsync(providerConnection, package, await RepeatedPreparationMinutesAsync(db, order, ct), CancellationToken.None);
+            else
+                await client!.MarkInvoicedAsync(providerConnection, package, CancellationToken.None);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                ex,
+                "The platform could not be told about the order's new package. OrderId={OrderId} Platform={Platform} Step={Step} Try={Try}",
+                order.Id,
+                order.Platform,
+                due,
+                order.PackageStepTries + 1);
+            return false;
+        }
+    }
+
+    /// <summary>The preparation time the restaurant accepted the order with; without one, that of every accept.</summary>
+    private static async Task<int> RepeatedPreparationMinutesAsync(TenantDbContext db, Order order, CancellationToken ct) =>
+        await db.OrderPreviousPackages.AsNoTracking()
+            .Where(p => p.OrderId == order.Id && p.PreparationMinutes != null)
+            .OrderByDescending(p => p.ReplacedAt)
+            .Select(p => p.PreparationMinutes)
+            .FirstOrDefaultAsync(ct) ?? PreparationMinutes;
+
     /// <summary>
-    /// Writes the request's state on the order while it still matches <paramref name="expected"/>, raises its
+    /// Writes <paramref name="changes"/> on the order while it still matches <paramref name="expected"/>, raises its
     /// <c>ChangeVersion</c> in the same transaction and tells the open screens. False when the order did not match.
     /// </summary>
-    private async Task<bool> WriteItemRemovalAsync(
+    private async Task<bool> UpdateAndPublishAsync(
         Guid tenantId,
         TenantDbContext db,
         Guid orderId,
         IQueryable<Order> expected,
-        OrderItemRemovalState? state,
-        DateTime? requestedAtUtc,
-        string? requestJson)
+        Expression<Func<SetPropertyCalls<Order>, SetPropertyCalls<Order>>> changes)
     {
-        var nowUtc = DateTime.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync(CancellationToken.None);
-        var rows = await expected.ExecuteUpdateAsync(s => s
-            .SetProperty(o => o.ItemRemovalState, state)
-            .SetProperty(o => o.ItemRemovalRequestedAt, requestedAtUtc)
-            .SetProperty(o => o.ItemRemovalRequestJson, requestJson)
-            .SetProperty(o => o.UpdatedAt, o => o.UpdatedAt > nowUtc ? o.UpdatedAt : nowUtc), CancellationToken.None);
+        var rows = await expected.ExecuteUpdateAsync(changes, CancellationToken.None);
         if (rows <= 0)
         {
             await tx.RollbackAsync(CancellationToken.None);
             return false;
         }
 
+        var nowUtc = DateTime.UtcNow;
+        await db.Orders.Where(o => o.Id == orderId)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.UpdatedAt, o => o.UpdatedAt > nowUtc ? o.UpdatedAt : nowUtc), CancellationToken.None);
         var version = await OrderChangeVersions.NextAsync(db, orderId, CancellationToken.None);
         await tx.CommitAsync(CancellationToken.None);
         await PublishChangedAsync(tenantId, orderId, version);

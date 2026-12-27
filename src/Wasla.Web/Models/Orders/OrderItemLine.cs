@@ -40,6 +40,7 @@ public sealed record OrderItemLine(OrderDetailViewModel.ItemRow Item, bool IsOut
         return kind switch
         {
             OrderItemChangeKind.Waiting => new OrderItemMark($"Orders.ItemChange.{part}Waiting", units, "wait"),
+            OrderItemChangeKind.Checking => new OrderItemMark($"Orders.ItemChange.{part}Checking", units, "wait"),
             OrderItemChangeKind.Accepted => new OrderItemMark($"Orders.ItemChange.{part}Leaving", units, "wait"),
             OrderItemChangeKind.Unknown => new OrderItemMark($"Orders.ItemChange.{part}Unknown", units, "unknown"),
             _ => null

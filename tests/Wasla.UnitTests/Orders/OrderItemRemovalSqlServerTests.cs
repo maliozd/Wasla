@@ -6,7 +6,9 @@ using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Services;
+using Wasla.Infrastructure.Sync;
 using Wasla.UnitTests.Platform;
 using Wasla.UnitTests.Realtime;
 
@@ -14,7 +16,8 @@ namespace Wasla.UnitTests.Orders;
 
 /// <summary>
 /// WAS-375 on a real SQL Server (a throwaway database, see <see cref="SqlServerTenantDatabase"/>): several people taking
-/// products out of one order at once ask the platform once, the new receipt of a changed order is created once, and the
+/// products out of one order at once ask the platform once, several readers move an order to its new package once and tell the
+/// platform once, the new receipt of a changed order is created once, and the
 /// migration leaves stored orders alone and reverts. Every caller has its own connection pool, as separate processes would.
 /// </summary>
 public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase database) : IClassFixture<SqlServerTenantDatabase>
@@ -25,8 +28,10 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
     private static readonly Guid Tenant = Guid.NewGuid();
     private static readonly string[] Columns =
     [
-        "ChangedReceiptDue bit 0", "ItemRemovalRequestedAt datetime2 1", "ItemRemovalRequestJson nvarchar 1", "ItemRemovalState int 1",
-        "ItemsChangedAt datetime2 1", "RemovedItemsJson nvarchar 1", "TotalBeforeItemsChanged decimal 1"
+        "ChangedReceiptDue bit 0", "ItemRemovalRequestedAt datetime2 1", "ItemRemovalRequestJson nvarchar 1", "ItemRemovalSentAt datetime2 1",
+        "ItemRemovalState int 1", "ItemsChangedAt datetime2 1", "PackageClosedAt datetime2 1", "PackageReplacedAt datetime2 1",
+        "PackageStepDue int 1", "PackageStepTriedAt datetime2 1", "PackageStepTries int 0", "RemovedItemsJson nvarchar 1",
+        "TotalBeforeItemsChanged decimal 1"
     ];
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -35,16 +40,7 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
     public async Task SeveralPeopleAtOnce_AskThePlatformOnce()
     {
         var store = new FakeTrendyolGoStore();
-        await using (var db = database.Open())
-        {
-            await db.PlatformConnections.ExecuteDeleteAsync(Ct);
-            db.PlatformConnections.Add(new PlatformConnection
-            {
-                Platform = FoodPlatform.TrendyolYemek, StoreId = Store, EncryptedApiKey = "fake", EncryptedApiSecret = "fake",
-                ExecutorEmail = "executor@example.invalid", IsActive = true
-            });
-            await db.SaveChangesAsync(Ct);
-        }
+        await ConnectAsync();
 
         for (var round = 0; round < 3; round++)
         {
@@ -62,10 +58,10 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
             // Half of them the same product, half another one.
             var people = Enumerable.Range(0, 6).Select(async i =>
             {
-                var actions = new OrderActionService(
-                    database.Instance($"removal-{i}"), [store.Client()], new PassthroughSecrets(), new RecordingTenantChangeNotifier(), NullLogger<OrderActionService>.Instance);
+                var actions = Actions(store, $"removal-{i}");
                 await start.Task;
-                return await actions.TryRemoveItemsAsync(Tenant, orderId, [new OrderItemRemovalChoice(i % 2, 1)], token, Ct);
+                return await actions.RemoveItemsAsync(
+                    Tenant, orderId, [new OrderItemRemovalChoice(i % 2, 1)], token, read: null, wait: _ => Task.CompletedTask, Ct);
             }).ToList();
             start.SetResult();
             var results = await Task.WhenAll(people);
@@ -75,6 +71,48 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
             Assert.Single(store.CancelRequests, body => body.Contains(package, StringComparison.Ordinal));
             await using var after = database.Open();
             Assert.Equal(OrderItemRemovalState.Accepted, await after.Orders.Where(o => o.Id == orderId).Select(o => o.ItemRemovalState).SingleAsync(Ct));
+        }
+    }
+
+    /// <summary>
+    /// The Worker's poll, a webhook and a press can read the closed package and its successor at the same moment: the order
+    /// moves once, no second order appears, and the accept of the new package is sent once.
+    /// </summary>
+    [Fact]
+    public async Task SeveralReadersAtOnce_MoveTheOrderOnce_AndTellThePlatformOnce()
+    {
+        await ConnectAsync();
+        for (var round = 0; round < 3; round++)
+        {
+            // Each round has a store of its own, so the rounds do not read each other's packages.
+            var store = new FakeTrendyolGoStore();
+            var package = $"pkg-move-{round}-{Guid.NewGuid():N}";
+            store.Add(package, "Picking", ("Lahmacun", 3, 90m), ("Künefe", 1, 120m));
+            store.Change(package, p => p["orderNumber"] = $"move-{round}");
+            Assert.Equal(1, (await Reader(store, "first").ReconcileConnectionAsync(Tenant, await ConnectionIdAsync(), DateTime.UtcNow, Ct)).InsertedCount);
+            store.CancelOnThePanel(package, $"{package}-u4");
+
+            var connectionId = await ConnectionIdAsync();
+            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var readers = Enumerable.Range(0, 5).Select(async i =>
+            {
+                var reader = Reader(store, $"reader-{i}");
+                await start.Task;
+                await reader.ReconcileConnectionAsync(Tenant, connectionId, DateTime.UtcNow, Ct);
+                await using var db = database.Open($"reader-{i}");
+                var id = await db.Orders.Where(o => o.ExternalOrderCode == $"move-{round}").Select(o => o.Id).SingleAsync(Ct);
+                return await Actions(store, $"reader-{i}").SendOwedStepAsync(Tenant, id, askedByAPerson: false, Ct);
+            }).ToList();
+            start.SetResult();
+            await Task.WhenAll(readers);
+
+            await using var after = database.Open();
+            var order = await after.Orders.AsNoTracking().Include(o => o.Items).SingleAsync(o => o.ExternalOrderCode == $"move-{round}", Ct);
+            Assert.Equal((package + "--2", OrderStatus.Preparing, 270m), (order.ExternalOrderId, order.InternalStatus, order.TotalAmount));
+            Assert.Equal("Lahmacun", Assert.Single(order.Items).ProductName);
+            Assert.Equal(package, (await after.OrderPreviousPackages.SingleAsync(p => p.OrderId == order.Id, Ct)).ExternalOrderId);
+            Assert.Equal([$"picked {package}--2 0"], store.Steps);
+            Assert.Null(order.PackageStepDue);
         }
     }
 
@@ -118,6 +156,7 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
         var migrator = db.GetService<IMigrator>();
         await migrator.MigrateAsync(PreviousMigration, Ct);
         Assert.Empty(await ColumnsAsync(db));
+        Assert.False(await HasPreviousPackagesAsync(db));
         var id = Guid.NewGuid();
         var imported = new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
         await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -137,13 +176,49 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
         Assert.Null(stored.RemovedItemsJson);
         Assert.Null(stored.ItemsChangedAt);
         Assert.Null(stored.TotalBeforeItemsChanged);
+        Assert.Null(stored.PackageStepDue);
+        db.OrderPreviousPackages.Add(new OrderPreviousPackage { Platform = FoodPlatform.TrendyolYemek, ExternalOrderId = "legacy-old", OrderId = id, ReplacedAt = imported });
+        await db.SaveChangesAsync(Ct);
 
         await migrator.MigrateAsync(PreviousMigration, Ct);
         Assert.Empty(await ColumnsAsync(db));
+        Assert.False(await HasPreviousPackagesAsync(db));
         await migrator.MigrateAsync(cancellationToken: Ct);
         Assert.Equal(Columns, await ColumnsAsync(db));
         await db.Orders.Where(o => o.Id == id).ExecuteDeleteAsync(Ct);
     }
+
+    private async Task ConnectAsync()
+    {
+        await using var db = database.Open();
+        await db.PlatformConnections.ExecuteDeleteAsync(Ct);
+        db.PlatformConnections.Add(new PlatformConnection
+        {
+            Platform = FoodPlatform.TrendyolYemek, StoreId = Store, EncryptedApiKey = "fake", EncryptedApiSecret = "fake",
+            ExecutorEmail = "executor@example.invalid", IsActive = true
+        });
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private async Task<Guid> ConnectionIdAsync()
+    {
+        await using var db = database.Open();
+        return await db.PlatformConnections.Select(c => c.Id).SingleAsync(Ct);
+    }
+
+    private OrderActionService Actions(FakeTrendyolGoStore store, string instance) =>
+        new(database.Instance(instance), [store.Client()], new PassthroughSecrets(), new RecordingTenantChangeNotifier(), NullLogger<OrderActionService>.Instance);
+
+    private OrderSyncService Reader(FakeTrendyolGoStore store, string instance) => new(
+        database.Instance(instance),
+        [store.Client()],
+        new PassthroughSecrets(),
+        new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
+        new NoAutoApprove(),
+        new NoReceipts(),
+        new RecordingTenantChangeNotifier(),
+        NullLogger<OrderSyncService>.Instance,
+        packages: Actions(store, instance));
 
     private async Task<Guid> SeedAsync(string externalId, string payload)
     {
@@ -161,14 +236,28 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
         return order.Id;
     }
 
+    private static async Task<bool> HasPreviousPackagesAsync(DbContext db) =>
+        await db.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM sys.tables WHERE [name] = N'OrderPreviousPackages'").SingleAsync(Ct) == 1;
+
     /// <summary>Name, type and nullability of the new columns that exist.</summary>
     private static async Task<List<string>> ColumnsAsync(DbContext db) => await db.Database
         .SqlQuery<string>($"""
             SELECT c.[name] + ' ' + t.[name] + ' ' + CAST(c.[is_nullable] AS varchar(1)) AS [Value]
             FROM sys.columns c JOIN sys.types t ON t.[user_type_id] = c.[user_type_id]
             WHERE c.[object_id] = OBJECT_ID(N'Orders')
-              AND c.[name] IN (N'ChangedReceiptDue', N'ItemRemovalRequestedAt', N'ItemRemovalRequestJson', N'ItemRemovalState', N'ItemsChangedAt', N'RemovedItemsJson', N'TotalBeforeItemsChanged')
+              AND c.[name] IN (N'ChangedReceiptDue', N'ItemRemovalRequestedAt', N'ItemRemovalRequestJson', N'ItemRemovalSentAt', N'ItemRemovalState', N'ItemsChangedAt',
+                N'PackageClosedAt', N'PackageReplacedAt', N'PackageStepDue', N'PackageStepTriedAt', N'PackageStepTries', N'RemovedItemsJson', N'TotalBeforeItemsChanged')
             """)
         .OrderBy(c => c)
         .ToListAsync(Ct);
+
+    private sealed class NoReceipts : IOrderReceiptCreationService
+    {
+        public Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class NoAutoApprove : IOrderAutoApproveService
+    {
+        public Task ProcessNewlyInsertedOrderAsync(Guid tenantId, Guid orderId, OrderStatus insertedStatus, CancellationToken ct) => Task.CompletedTask;
+    }
 }

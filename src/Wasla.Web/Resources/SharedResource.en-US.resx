@@ -1245,7 +1245,7 @@
   <data name="Orders.ItemChange.RefusedBody" xml:space="preserve"><value>The order has not changed; the items are still in it. Call the customer or use the {0} panel.</value></data>
   <data name="Orders.ItemChange.Unknown.TrendyolYemek" xml:space="preserve"><value>No answer from {0}</value></data>
   <data name="Orders.ItemChange.Unknown.Yemeksepeti" xml:space="preserve"><value>No answer from {0}</value></data>
-  <data name="Orders.ItemChange.UnknownBody" xml:space="preserve"><value>Whether the items are out is not known. Check it in the {0} panel. Wasla does not send the request again.</value></data>
+  <data name="Orders.ItemChange.UnknownBody" xml:space="preserve"><value>Whether the items are out is not known. Check it in the {0} panel.</value></data>
   <data name="Orders.ItemChange.Changed" xml:space="preserve"><value>Order changed</value></data>
   <data name="Orders.ItemChange.ReceiptOutdated" xml:space="preserve"><value>The printed receipt is out of date. Print the new one and give it to the kitchen.</value></data>
   <data name="Orders.ItemChange.PrintNew" xml:space="preserve"><value>Print new receipt</value></data>
@@ -1257,6 +1257,20 @@
   <data name="Orders.ItemChange.UnitsLeaving" xml:space="preserve"><value>{0} being taken out</value></data>
   <data name="Orders.ItemChange.ItemUnknown" xml:space="preserve"><value>Result not known</value></data>
   <data name="Orders.ItemChange.UnitsUnknown" xml:space="preserve"><value>Result not known for {0}</value></data>
+  <data name="Orders.ItemRemoval.NotDone" xml:space="preserve"><value>The item could not be taken out. The order has not changed.</value></data>
+  <data name="Orders.ItemChange.Checking.TrendyolYemek" xml:space="preserve"><value>No answer from {0}, checking</value></data>
+  <data name="Orders.ItemChange.CheckingBody" xml:space="preserve"><value>Asked for {0} · {1}. Wasla is looking at the order; you do not need to do anything.</value></data>
+  <data name="Orders.ItemChange.ItemChecking" xml:space="preserve"><value>Checking</value></data>
+  <data name="Orders.ItemChange.UnitsChecking" xml:space="preserve"><value>Checking {0}</value></data>
+  <data name="Orders.ItemChange.NotDone" xml:space="preserve"><value>The item could not be taken out</value></data>
+  <data name="Orders.ItemChange.NotDoneBody" xml:space="preserve"><value>The order has not changed. {0} is still in it.</value></data>
+  <data name="Orders.ItemChange.Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Orders.ItemChange.NotTold.TrendyolYemek" xml:space="preserve"><value>{0} could not be reached; the order may be cancelled</value></data>
+  <data name="Orders.ItemChange.NotToldBody" xml:space="preserve"><value>Keep preparing it. {0} does not know yet that you are making this order.</value></data>
+  <data name="Orders.ItemChange.NotToldCard" xml:space="preserve"><value>The order may be cancelled</value></data>
+  <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Tell them now</value></data>
+  <data name="Orders.PackageStep.Told" xml:space="preserve"><value>The platform has been told.</value></data>
+  <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>The platform could not be reached. Try again in a moment.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Choose a reason to reject the order.</value>
   </data>

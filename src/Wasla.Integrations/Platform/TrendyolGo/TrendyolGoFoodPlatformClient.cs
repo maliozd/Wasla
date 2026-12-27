@@ -56,7 +56,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     private const string RemovedMark = " (çıkarıldı)";
 
     /// <summary>The name of a line the package sends without one.</summary>
-    private const string UnnamedProduct = "Item";
+    internal const string UnnamedProduct = "Item";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -413,8 +413,8 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     /// <summary>
     /// Partial cancellation (WAS-375) through the call of <see cref="RejectOrderAsync"/>: the documentation defines it as a
-    /// subset of the package item ids, one id for one unit. In which package statuses the provider takes it, and whether it
-    /// takes a second one, is not documented and not verified on its stage API.
+    /// subset of the package item ids, one id for one unit. The stage API took it for a Created, a Picking and an Invoiced
+    /// package (2026-12-27) and then replaced the package (<see cref="TrendyolGoReplacedPackages"/>).
     /// </summary>
     public async Task RemoveItemsAsync(ProviderConnectionContext connection, ProviderOrderReference order, IReadOnlyList<ProviderItemRemoval> removals, CancellationToken ct)
     {
@@ -469,27 +469,8 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         return ids;
     }
 
-    /// <summary>
-    /// The cancelled units of the package's lines (WAS-375); null when no unit is left, because then the whole order was
-    /// cancelled and nothing was taken out of it.
-    /// </summary>
-    private static List<ExternalRemovedItemDto>? RemovedItems(TrendyolGoPackage package)
-    {
-        var removed = new List<ExternalRemovedItemDto>();
-        var position = 0;
-        foreach (var line in package.Lines ?? [])
-        {
-            var units = line.Items ?? [];
-            var left = units.Count(unit => unit is { IsCancelled: false });
-            var cancelled = units.Count(unit => unit is { IsCancelled: true });
-            if (cancelled > 0)
-                removed.Add(new ExternalRemovedItemDto(line.Name ?? UnnamedProduct, cancelled, line.UnitSellingPrice, position, IsWholeLine: left == 0));
-            if (left > 0)
-                position++;
-        }
-
-        return position == 0 ? null : removed;
-    }
+    private static IEnumerable<TrendyolGoLineItem> Units(TrendyolGoPackage package) =>
+        (package.Lines ?? []).SelectMany(line => line.Items ?? []).Where(unit => unit is not null);
 
     private Task<HttpRequestMessage> BuildRequestAsync(HttpMethod method, string path, ProviderConnectionContext connection, string supplierId, CancellationToken ct) =>
         TrendyolGoRequests.BuildAsync(method, path, connection, supplierId, _apiRouter, _options.Value.AgentName, ct);
@@ -563,7 +544,11 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             CourierArrival = CourierArrival(package, fulfillmentMode),
             MealCard = mealCard,
             DiscountAmount = Discount(package),
-            RemovedItems = RemovedItems(package)
+            ProviderOrderNumber = string.IsNullOrWhiteSpace(package.OrderNumber) ? null : package.OrderNumber.Trim(),
+            IsReplacedPackage = TrendyolGoReplacedPackages.IsReplaced(
+                package.PackageStatus,
+                cancelledUnits: Units(package).Count(unit => unit.IsCancelled),
+                otherUnits: Units(package).Count(unit => !unit.IsCancelled))
         };
     }
 
@@ -968,6 +953,15 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         public long? PackageModificationDate { get; set; }
         public string? PackageStatus { get; set; }
         public decimal TotalPrice { get; set; }
+
+        /// <summary>
+        /// The minutes the package was accepted with. Kept for the package that replaces this one, which is accepted with the
+        /// same (<see cref="TrendyolGoReplacedPackages.PreparationMinutes"/>); the empty value 0 is not written.
+        /// </summary>
+        [JsonConverter(typeof(EpochOrNullConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? PreparationTime { get; set; }
+
         public TrendyolGoCustomer? Customer { get; set; }
         public TrendyolGoAddress? Address { get; set; }
         public List<TrendyolGoLine>? Lines { get; set; }

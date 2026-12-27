@@ -18,24 +18,43 @@ public sealed record OrderItemRemovalLine(int Line, string ProductName, int Quan
 public sealed record OrderRemovedItem(string ProductName, int Quantity, decimal UnitPrice, int Line, bool IsWholeLine);
 
 /// <summary>
-/// The rules of taking a sold-out product out of an order (WAS-375). The provider decides: Wasla asks once, and the lines,
-/// their quantities and the total change only with what the provider reports afterwards.
+/// The rules of taking a sold-out product out of an order (WAS-375). The provider decides: the lines, their quantities and
+/// the total change only with what the provider reports afterwards.
 /// </summary>
 public static class OrderItemRemovals
 {
     public const string AcceptedKey = "Orders.ItemRemoval.Accepted";
     public const string RefusedKey = "Orders.ItemRemoval.Refused";
     public const string UnconfirmedKey = "Orders.ItemRemoval.Unconfirmed";
+    public const string NotDoneKey = "Orders.ItemRemoval.NotDone";
     public const string NotSentKey = "Orders.ItemRemoval.NotSent";
     public const string NothingChosenKey = "Orders.ItemRemoval.NothingChosen";
     public const string LastProductKey = "Orders.ItemRemoval.LastProduct";
     public const string ItemsChangedKey = "Orders.ItemRemoval.ItemsChanged";
+    public const string ToldKey = "Orders.PackageStep.Told";
+    public const string NotToldKey = "Orders.PackageStep.NotTold";
 
     /// <summary>
-    /// How long a request may wait before the screens say that its result is not known. The provider answers at once and
-    /// the Worker reads the order again every <see cref="OrderSyncSchedule.WorkerCycleSeconds"/> seconds.
+    /// How long an accepted request, or an order whose package was closed, may wait for the new package before the screens
+    /// say that the result is not known. The provider opens it within a second, and the Worker reads the orders every
+    /// <see cref="OrderSyncSchedule.WorkerCycleSeconds"/> seconds.
     /// </summary>
     public static readonly TimeSpan WaitsFor = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// How long after a request the order must have been read before "nothing has changed" is believed. On the stage API a
+    /// new package appeared within a second (2026-12-27).
+    /// </summary>
+    public static readonly TimeSpan BelievedAfter = TimeSpan.FromSeconds(5);
+
+    /// <summary>The waits before each of the two readings that follow a request; together <see cref="BelievedAfter"/>.</summary>
+    public static readonly IReadOnlyList<TimeSpan> ReadsAfter = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(3)];
+
+    /// <summary>How often Wasla by itself tells the platform about a new package (<c>Order.PackageStepDue</c>).</summary>
+    public const int MaxPackageStepTries = 3;
+
+    /// <summary>The least time between two of these tries.</summary>
+    public static readonly TimeSpan PackageStepPause = TimeSpan.FromSeconds(20);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -48,9 +67,16 @@ public static class OrderItemRemovals
     /// <summary>A new order and one being prepared; the products of a ready order are packed.</summary>
     public static bool IsAllowedIn(OrderStatus status) => status is OrderStatus.New or OrderStatus.Preparing;
 
-    /// <summary>Whether an earlier request has no known end: Wasla then sends nothing more about the order's products.</summary>
+    /// <summary>
+    /// Whether a request that got no answer may be sent a second time once the order was read and has not changed (owner,
+    /// 2026-12-27). Trendyol GO: the request names units of one package, and an accepted one closes that package, so the
+    /// same request cannot take a second unit out. Every platform has a rule of its own.
+    /// </summary>
+    public static bool ResendsWithoutAnAnswer(FoodPlatform platform) => platform == FoodPlatform.TrendyolYemek;
+
+    /// <summary>Whether an earlier request has no known end: nobody may ask again meanwhile.</summary>
     public static bool IsOpen(OrderItemRemovalState? state) =>
-        state is OrderItemRemovalState.Calling or OrderItemRemovalState.Accepted or OrderItemRemovalState.Unconfirmed;
+        state is OrderItemRemovalState.Calling or OrderItemRemovalState.Checking or OrderItemRemovalState.Accepted or OrderItemRemovalState.Unconfirmed;
 
     /// <summary>
     /// Whether the screens offer the action. An order of one unit has it too: the dialog then says that the order has to

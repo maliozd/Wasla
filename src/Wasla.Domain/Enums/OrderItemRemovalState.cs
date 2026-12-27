@@ -15,6 +15,12 @@ public enum OrderItemRemovalState
     /// <summary>The provider refused: the order is unchanged, and the restaurant may ask again.</summary>
     Refused = 3,
 
-    /// <summary>No usable answer. The request is never sent again; only a provider observation settles it.</summary>
-    Unconfirmed = 4
+    /// <summary>No usable answer, and the order could not be read either. The next complete poll settles it.</summary>
+    Unconfirmed = 4,
+
+    /// <summary>No usable answer: Wasla reads the order, and sends the same request once more when nothing has changed.</summary>
+    Checking = 5,
+
+    /// <summary>The order was read after the last request and still has every unit. The restaurant may try again.</summary>
+    NotDone = 6
 }

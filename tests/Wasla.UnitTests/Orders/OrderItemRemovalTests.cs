@@ -21,6 +21,9 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
 {
     private const string Package = "pkg-soldout";
 
+    /// <summary>The package the platform opens in its place.</summary>
+    private const string Second = Package + "--2";
+
     private readonly FakeTrendyolGoStore _store = new();
     private readonly List<TenantSessionClient> _clients = [];
     private TenantSessionWebHost _host = null!;
@@ -44,7 +47,7 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
     [Theory]
     [InlineData("Created", OrderStatus.New)]
     [InlineData("Picking", OrderStatus.Preparing)]
-    public async Task AnAcceptedRequest_SendsTheChosenUnits_AndTheOrderChangesOnlyWithTheNextPoll(string packageStatus, OrderStatus status)
+    public async Task TheChosenUnitsAreSent_AndTheOrderGoesOnWithThePlatformsNewPackage(string packageStatus, OrderStatus status)
     {
         var order = await ImportAsync(packageStatus);
         var (client, token) = await SignInAsync(UserRole.Kitchen);
@@ -54,31 +57,37 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
 
         Assert.Equal((HttpStatusCode.OK, "ordersItemsRemoved"), answer);
         Assert.Equal([$$"""{"packageId":"{{Package}}","itemIdList":["{{Package}}-u3","{{Package}}-u4"],"reasonId":621}"""], _store.CancelRequests);
-        var asked = await ReadAsync();
-        Assert.Equal(OrderItemRemovalState.Accepted, asked.ItemRemovalState);
-        Assert.Equal([("Lahmacun", 3), ("Künefe", 1), ("Ayran", 2)], Lines(asked));
-        Assert.Equal(460m, asked.TotalAmount);
-        Assert.Null(asked.ItemsChangedAt);
-        Assert.True(asked.ChangeVersion > order.ChangeVersion);
-
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
-
         var changed = await ReadAsync();
         Assert.Equal(order.Id, changed.Id);
+        Assert.Equal(order.CreatedAt, changed.CreatedAt);
+        Assert.Equal(order.CreatedAtPlatform, changed.CreatedAtPlatform);
+        Assert.Equal(order.ReceivedAt, changed.ReceivedAt);
+        Assert.Equal(order.WaslaOrderNumber, changed.WaslaOrderNumber);
         Assert.Equal(status, changed.InternalStatus);
+        Assert.Equal(Second, changed.ExternalOrderId);
         Assert.Equal([("Lahmacun", 2), ("Ayran", 2)], Lines(changed));
         Assert.Equal(250m, changed.TotalAmount);
         Assert.Equal(460m, changed.TotalBeforeItemsChanged);
         Assert.NotNull(changed.ItemsChangedAt);
         Assert.Null(changed.ItemRemovalState);
         Assert.Null(changed.ItemRemovalRequestJson);
-        Assert.Equal(
-            [new OrderRemovedItem("Lahmacun", 1, 90m, 0, false), new OrderRemovedItem("Künefe", 1, 120m, 1, true)],
-            OrderItemRemovals.Read<OrderRemovedItem>(changed.RemovedItemsJson));
+        Assert.Equal([new("Lahmacun", 1, 90m, 0, false), new OrderRemovedItem("Künefe", 1, 120m, 1, true)], Removed(changed));
+        await using (var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct))
+        {
+            var previous = await db.OrderPreviousPackages.SingleAsync(Ct);
+            Assert.Equal((Package, order.Id, (int?)20), (previous.ExternalOrderId, previous.OrderId, previous.PreparationMinutes));
+        }
 
-        // The same package again is no change.
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
-        Assert.Equal(changed.ChangeVersion, (await ReadAsync()).ChangeVersion);
+        // The new package is a new order there, so an order that was accepted is accepted again, with the same time.
+        Assert.Equal(status == OrderStatus.Preparing ? [$"picked {Second} 20"] : [], _store.Steps);
+        Assert.Null(changed.PackageStepDue);
+
+        // Both packages again: one order, and no change.
+        await PollAsync();
+        var version = (await ReadAsync()).ChangeVersion;
+        await PollAsync();
+        Assert.Equal(version, (await ReadAsync()).ChangeVersion);
+        Assert.Equal(changed.ItemsChangedAt, (await ReadAsync()).ItemsChangedAt);
     }
 
     [Fact]
@@ -87,16 +96,19 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         await ImportAsync("Picking");
         var (client, token) = await SignInAsync(UserRole.Owner);
         await RemoveAsync(client, token, await ReadAsync(), (0, 1), (1, 1));
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
 
-        // Ayran is the second line now; its units are the package's fifth and sixth.
+        // Ayran is the second line now; its units are the new package's third and fourth.
         Assert.Equal((HttpStatusCode.OK, "ordersItemsRemoved"), await RemoveAsync(client, token, await ReadAsync(), (1, 2)));
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
 
-        Assert.Equal([$"{Package}-u1", $"{Package}-u2"], _store.UnitsLeft(Package));
+        Assert.Equal([$"{Package}--3"], _store.Open);
+        Assert.Equal([$"{Package}--3-u1", $"{Package}--3-u2"], _store.UnitsLeft($"{Package}--3"));
         var order = await ReadAsync();
         Assert.Equal([("Lahmacun", 2)], Lines(order));
         Assert.Equal(460m, order.TotalBeforeItemsChanged);
+        Assert.Equal(
+            [new("Lahmacun", 1, 90m, 0, false), new("Künefe", 1, 120m, 1, true), new OrderRemovedItem("Ayran", 2, 35m, 1, true)],
+            Removed(order));
+        Assert.Equal([$"picked {Second} 20", $"picked {Package}--3 20"], _store.Steps);
     }
 
     [Fact]
@@ -112,33 +124,355 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         Assert.Equal(OrderItemRemovalState.Refused, refused.ItemRemovalState);
         Assert.Equal([("Lahmacun", 3), ("Künefe", 1), ("Ayran", 2)], Lines(refused));
         Assert.Equal(OrderItemChangeKind.Refused, (await DetailAsync()).ItemChange!.Kind);
+        Assert.Empty(_store.Pauses.Asked);
 
         _store.Answer = CancelAnswer.Accept;
         Assert.Equal((HttpStatusCode.OK, "ordersItemsRemoved"), await RemoveAsync(client, token, refused, (1, 1)));
     }
 
+    // --- No usable answer (owner, 2026-12-27): look first, send once more, look again ---
+
     [Fact]
-    public async Task ALostAnswer_IsNeverSentAgain_AndTheNextPollSettlesIt()
+    public async Task ALostAnswer_IsLookedUp_AndNotAskedAgain()
     {
         var order = await ImportAsync("Picking");
         var (client, token) = await SignInAsync(UserRole.Owner);
         _store.Answer = CancelAnswer.AcceptButLoseTheAnswer;
+        OrderItemRemovalState? meanwhile = null;
+        OrderItemChangeKind? shown = null;
+        _store.Pauses.Meanwhile = async () => (meanwhile, shown) = ((await ReadAsync()).ItemRemovalState, (await DetailAsync()).ItemChange!.Kind);
+
+        Assert.Equal((HttpStatusCode.OK, "ordersItemsRemoved"), await RemoveAsync(client, token, order, (1, 1)));
+
+        Assert.Equal((OrderItemRemovalState.Checking, OrderItemChangeKind.Checking), (meanwhile, shown));
+        Assert.Single(_store.CancelRequests);
+        Assert.Equal([("Lahmacun", 3), ("Ayran", 2)], Lines(await ReadAsync()));
+    }
+
+    [Fact]
+    public async Task ALostRequest_IsSentOnceMoreUnchanged_AndThenThePersonDecides()
+    {
+        var order = await ImportAsync("Picking");
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        _store.Answer = CancelAnswer.LoseTheRequest;
+
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotDone"), await RemoveAsync(client, token, order, (0, 1), (1, 1)));
+
+        Assert.Equal(2, _store.CancelRequests.Count);
+        Assert.Single(_store.CancelRequests.Distinct());
+        Assert.Equal([2, 3, 2, 3], _store.Pauses.Asked.Select(p => p.TotalSeconds));
+        var detail = await DetailAsync();
+        Assert.Equal(OrderItemChangeKind.NotDone, detail.ItemChange!.Kind);
+        Assert.True(detail.CanRemoveItems);
+        Assert.Equal([("Lahmacun", 3), ("Künefe", 1), ("Ayran", 2)], Lines(await ReadAsync()));
+
+        // "Yeniden dene" asks for the same products.
+        _store.Answer = CancelAnswer.Accept;
+        Assert.Equal((HttpStatusCode.OK, "ordersItemsRemoved"), await PostAsync(client, token, "remove-items/retry"));
+        Assert.Single(_store.CancelRequests.Distinct());
+        Assert.Equal([("Lahmacun", 2), ("Ayran", 2)], Lines(await ReadAsync()));
+        // Nothing is left to try again.
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNothingChosen"), await PostAsync(client, token, "remove-items/retry"));
+        Assert.Equal(3, _store.CancelRequests.Count);
+    }
+
+    /// <summary>A refusal of the second request says nothing about the first one: only the order decides.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheAnswerToTheSecondRequest_IsNotTheResult(bool firstOneWorkedLate)
+    {
+        var order = await ImportAsync("Picking");
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        _store.Answer = CancelAnswer.LoseTheRequest;
+        _store.DuringCancel = () =>
+        {
+            if (_store.CancelRequests.Count == 2)
+            {
+                _store.Answer = CancelAnswer.Refuse;
+                if (firstOneWorkedLate)
+                    _store.CancelOnThePanel(Package, $"{Package}-u4");
+            }
+
+            return Task.CompletedTask;
+        };
+
+        Assert.Equal(
+            firstOneWorkedLate ? (HttpStatusCode.OK, "ordersItemsRemoved") : (HttpStatusCode.BadRequest, "ordersItemsNotDone"),
+            await RemoveAsync(client, token, order, (1, 1)));
+
+        Assert.Equal(2, _store.CancelRequests.Count);
+        Assert.Equal(firstOneWorkedLate ? null : OrderItemRemovalState.NotDone, (await ReadAsync()).ItemRemovalState);
+    }
+
+    /// <summary>Neither an answer nor a look at the order: the Worker's next complete read decides, and never sends the request.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhenTheOrderCannotBeReadEither_ThePollDecides(bool itWorked)
+    {
+        var order = await ImportAsync("Picking");
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        _store.Answer = itWorked ? CancelAnswer.AcceptButLoseTheAnswer : CancelAnswer.LoseTheRequest;
+        _store.ReadsFail = true;
 
         Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsUnconfirmed"), await RemoveAsync(client, token, order, (1, 1)));
         var unknown = await ReadAsync();
         Assert.Equal(OrderItemRemovalState.Unconfirmed, unknown.ItemRemovalState);
         Assert.False((await DetailAsync()).CanRemoveItems);
-
         // Asking again for the same or for another product reaches nobody.
         Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsUnconfirmed"), await RemoveAsync(client, token, unknown, (2, 1)));
-        Assert.Single(_store.CancelRequests);
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsUnconfirmed"), await PostAsync(client, token, "remove-items/retry"));
 
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
-        var settled = await ReadAsync();
-        Assert.Null(settled.ItemRemovalState);
-        Assert.Equal([("Lahmacun", 3), ("Ayran", 2)], Lines(settled));
+        _store.ReadsFail = false;
+        await PollAsync();
+        // Read a moment after the request, an unchanged order proves nothing yet.
+        Assert.Equal(itWorked ? null : OrderItemRemovalState.Unconfirmed, (await ReadAsync()).ItemRemovalState);
+        var sentAt = DateTime.UtcNow.AddMinutes(-1);
+        if (!itWorked)
+            await SetAsync(s => s.SetProperty(o => o.ItemRemovalSentAt, sentAt));
+        await PollAsync();
+
+        Assert.Equal(itWorked ? null : OrderItemRemovalState.NotDone, (await ReadAsync()).ItemRemovalState);
+        Assert.Equal(itWorked ? [("Lahmacun", 3), ("Ayran", 2)] : [("Lahmacun", 3), ("Künefe", 1), ("Ayran", 2)], Lines(await ReadAsync()));
         Assert.True((await DetailAsync()).CanRemoveItems);
+        Assert.Single(_store.CancelRequests);
     }
+
+    // --- Which package belongs to which order ---
+
+    /// <summary>The old package is closed and the new one is not there yet: that is no cancellation, and nobody may ask meanwhile.</summary>
+    [Fact]
+    public async Task AClosedPackageWithoutItsSuccessor_WaitsForIt()
+    {
+        var order = await ImportAsync("Picking");
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        _store.HoldNewPackages = true;
+
+        Assert.Equal((HttpStatusCode.OK, "ordersItemsRemoved"), await RemoveAsync(client, token, order, (1, 1)));
+
+        var waiting = await ReadAsync();
+        Assert.Equal(OrderStatus.Preparing, waiting.InternalStatus);
+        Assert.NotNull(waiting.PackageClosedAt);
+        Assert.Equal([("Lahmacun", 3), ("Künefe", 1), ("Ayran", 2)], Lines(waiting));
+        Assert.Equal(OrderItemChangeKind.Accepted, (await DetailAsync()).ItemChange!.Kind);
+        Assert.False((await DetailAsync()).CanRemoveItems);
+        await PollAsync();
+        Assert.Equal(OrderStatus.Preparing, (await ReadAsync()).InternalStatus);
+
+        _store.ShowNewPackages();
+        await PollAsync();
+        var joined = await ReadAsync();
+        Assert.Equal((order.Id, Second), (joined.Id, joined.ExternalOrderId));
+        Assert.Null(joined.PackageClosedAt);
+        Assert.Equal([$"picked {Second} 20"], _store.Steps);
+    }
+
+    /// <summary>The same order number is not enough: an order that ended, or a package with other products, stays apart.</summary>
+    [Theory]
+    [InlineData(OrderStatus.Delivered)]
+    [InlineData(OrderStatus.Cancelled)]
+    [InlineData(OrderStatus.OnTheWay)]
+    [InlineData(null)]
+    public async Task APackageWithTheSameOrderNumber_NeverTakesOverAnotherOrder(OrderStatus? ended)
+    {
+        var order = await ImportAsync("Picking");
+        if (ended is { } status)
+        {
+            await SetAsync(s => s.SetProperty(o => o.InternalStatus, status));
+            // Its own closed package never shows, so an order on the way is not known to be replaceable.
+            _store.CancelOnThePanel(Package, $"{Package}-u4");
+            _store.Change(Package, p => p["packageStatus"] = "Picking");
+            _store.Change(Package, p => { foreach (var line in p["lines"]!.AsArray()) foreach (var unit in line!["items"]!.AsArray()) unit!["isCancelled"] = false; });
+        }
+        else
+        {
+            _store.Add("pkg-other", "Created", ("Ayran", 1, 35m));
+            _store.Change("pkg-other", p => p["orderNumber"] = order.ExternalOrderCode);
+        }
+
+        await PollAsync();
+
+        await using var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct);
+        var orders = await db.Orders.AsNoTracking().Include(o => o.Items).ToListAsync(Ct);
+        Assert.Equal(2, orders.Count);
+        var first = orders.Single(o => o.Id == order.Id);
+        Assert.Equal((Package, ended ?? OrderStatus.Preparing, 3), (first.ExternalOrderId, first.InternalStatus, first.Items.Count));
+        Assert.Empty(await db.OrderPreviousPackages.ToListAsync(Ct));
+        Assert.Empty(_store.Steps);
+    }
+
+    [Theory]
+    [InlineData("Picking")]
+    [InlineData("Cancelled")]
+    public async Task ALateReportOfTheOldPackage_ChangesNothing(string status)
+    {
+        await ImportAsync("Picking");
+        _store.CancelOnThePanel(Package, $"{Package}-u4");
+        await PollAsync();
+        await PollAsync();
+        var before = await ReadAsync();
+
+        _store.Change(Package, p => p["packageStatus"] = status);
+        await PollAsync();
+
+        var after = await ReadAsync();
+        Assert.Equal((before.Id, Second, OrderStatus.Preparing, before.ChangeVersion), (after.Id, after.ExternalOrderId, after.InternalStatus, after.ChangeVersion));
+    }
+
+    [Fact]
+    public async Task EveryProductTakenOutOnThePanel_IsACancellation()
+    {
+        await ImportAsync("Picking");
+        _store.CancelOnThePanel(Package, [.. _store.UnitsLeft(Package)]);
+        await PollAsync();
+
+        var order = await ReadAsync();
+        Assert.Equal(OrderStatus.Cancelled, order.InternalStatus);
+        Assert.Null(order.PackageClosedAt);
+        Assert.Equal(460m, order.TotalAmount);
+    }
+
+    /// <summary>Between two polls a product goes and then the rest: the order is cancelled, not left waiting beside a second one.</summary>
+    [Fact]
+    public async Task AChangeAndACancellationBetweenTwoPolls_CancelTheOrder()
+    {
+        var order = await ImportAsync("Picking");
+        _store.CancelOnThePanel(Package, $"{Package}-u4");
+        _store.CancelOnThePanel(Second, [.. _store.UnitsLeft(Second)]);
+        await PollAsync();
+
+        var cancelled = await ReadAsync();
+        Assert.Equal((order.Id, OrderStatus.Cancelled), (cancelled.Id, cancelled.InternalStatus));
+        Assert.Empty(_store.Steps);
+    }
+
+    /// <summary>Two changes between two polls: the package in the middle is skipped, and the last one still fits the order.</summary>
+    [Fact]
+    public async Task TwoChangesBetweenTwoPolls_AreOneChange()
+    {
+        var order = await ImportAsync("Picking");
+        _store.CancelOnThePanel(Package, $"{Package}-u4");
+        _store.CancelOnThePanel(Second, $"{Second}-u1");
+        await PollAsync();
+
+        var changed = await ReadAsync();
+        Assert.Equal((order.Id, $"{Package}--3"), (changed.Id, changed.ExternalOrderId));
+        Assert.Equal([("Lahmacun", 2), ("Ayran", 2)], Lines(changed));
+        Assert.Equal([$"picked {Package}--3 20"], _store.Steps);
+    }
+
+    /// <summary>The restaurant sees such an order for the first time as it is: nothing changed for it.</summary>
+    [Fact]
+    public async Task AnOrderFirstSeenInItsSecondPackage_IsOneOrder_ThatHasNotChanged()
+    {
+        _store.Add(Package, "Picking", ("Lahmacun", 3, 90m), ("Künefe", 1, 120m), ("Ayran", 2, 35m));
+        _store.CancelOnThePanel(Package, $"{Package}-u4");
+        await PollAsync();
+
+        var order = await ReadAsync();
+        Assert.Equal((Second, OrderStatus.New), (order.ExternalOrderId, order.InternalStatus));
+        Assert.Null(order.RemovedItemsJson);
+        Assert.Null((await DetailAsync()).ItemChange);
+    }
+
+    // --- Telling the platform about the new package ---
+
+    [Fact]
+    public async Task AnAcceptThatDoesNotArrive_IsSentThreeTimes_ThenThePersonIsAsked()
+    {
+        var order = await ImportAsync("Picking");
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        _store.StepAnswer = CancelAnswer.LoseTheRequest;
+        await RemoveAsync(client, token, order, (1, 1));
+        Assert.Single(_store.Steps);
+
+        // Not before the pause is over, and counted on the order.
+        await PollAsync();
+        Assert.Single(_store.Steps);
+        await LaterAsync();
+        Assert.Equal((2, OrderItemChangeKind.Changed), ((await ReadAsync()).PackageStepTries, (await DetailAsync()).ItemChange!.Kind));
+        await LaterAsync();
+        Assert.Equal(OrderItemChangeKind.NotTold, (await DetailAsync()).ItemChange!.Kind);
+        await LaterAsync();
+        Assert.Equal(3, _store.Steps.Count);
+        Assert.Equal(OrderStatus.Preparing, (await ReadAsync()).InternalStatus);
+
+        // "Şimdi bildir"
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersPlatformNotTold"), await PostAsync(client, token, "tell-platform"));
+        Assert.Equal(OrderItemChangeKind.NotTold, (await DetailAsync()).ItemChange!.Kind);
+        _store.StepAnswer = CancelAnswer.Accept;
+        Assert.Equal((HttpStatusCode.OK, "ordersPlatformTold"), await PostAsync(client, token, "tell-platform"));
+        Assert.Equal(OrderItemChangeKind.Changed, (await DetailAsync()).ItemChange!.Kind);
+        Assert.Equal([$"picked {Second} 20"], _store.Steps.Distinct());
+        Assert.Equal(5, _store.Steps.Count);
+    }
+
+    /// <summary>Before it is sent again the package is read, so an accept that only lost its answer is not repeated.</summary>
+    [Fact]
+    public async Task AnAcceptWhoseAnswerIsLost_IsNotSentTwice()
+    {
+        var order = await ImportAsync("Picking");
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        _store.StepAnswer = CancelAnswer.AcceptButLoseTheAnswer;
+        await RemoveAsync(client, token, order, (1, 1));
+        Assert.Equal(OrderStatus.Preparing, (await ReadAsync()).PackageStepDue);
+
+        Assert.Equal((HttpStatusCode.OK, "ordersPlatformTold"), await PostAsync(client, token, "tell-platform"));
+
+        Assert.Single(_store.Steps);
+        Assert.Null((await ReadAsync()).PackageStepDue);
+    }
+
+    /// <summary>While the package cannot be read, nothing is sent and no try is used up.</summary>
+    [Fact]
+    public async Task WithoutALook_NothingIsSentAgain()
+    {
+        var order = await ImportAsync("Picking");
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        _store.StepAnswer = CancelAnswer.LoseTheRequest;
+        await RemoveAsync(client, token, order, (1, 1));
+        _store.ReadsFail = true;
+
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersPlatformNotTold"), await PostAsync(client, token, "tell-platform"));
+
+        Assert.Single(_store.Steps);
+        Assert.Equal(1, (await ReadAsync()).PackageStepTries);
+    }
+
+    [Fact]
+    public async Task Ready_BeforeThePlatformKnowsOfThePackage_IsKept_AndToldAfterTheAccept()
+    {
+        var order = await ImportAsync("Picking");
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        _store.StepAnswer = CancelAnswer.LoseTheRequest;
+        await RemoveAsync(client, token, order, (1, 1));
+
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(client, token, "mark-ready")).Status);
+        Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync()).InternalStatus);
+        Assert.Single(_store.Steps);
+
+        _store.StepAnswer = CancelAnswer.Accept;
+        await LaterAsync();
+        Assert.Equal([$"picked {Second} 20", $"picked {Second} 20", $"invoiced {Second}"], _store.Steps);
+        Assert.Null((await ReadAsync()).PackageStepDue);
+        Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync()).InternalStatus);
+    }
+
+    [Fact]
+    public async Task AReadyOrderChangedOnThePanel_IsAcceptedAndReadyAgain()
+    {
+        await ImportAsync("Picking");
+        await SetAsync(s => s.SetProperty(o => o.InternalStatus, OrderStatus.ReadyForPickup));
+        _store.CancelOnThePanel(Package, $"{Package}-u4");
+
+        await PollAsync();
+
+        Assert.Equal([$"picked {Second} 20", $"invoiced {Second}"], _store.Steps);
+        Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync()).InternalStatus);
+    }
+
+    // --- Several at once ---
 
     /// <summary>A poll that was read before the platform changed the package leaves the open request alone.</summary>
     [Fact]
@@ -149,17 +483,20 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         OrderItemRemovalState? during = null;
         _store.DuringCancel = async () =>
         {
-            await _store.PollAsync(_host, _host.AlphaId, Ct);
+            await PollAsync();
             during = (await ReadAsync()).ItemRemovalState;
         };
 
         Assert.Equal((HttpStatusCode.OK, "ordersItemsRemoved"), await RemoveAsync(client, token, order, (1, 1)));
 
         Assert.Equal(OrderItemRemovalState.Calling, during);
-        Assert.Equal(OrderItemRemovalState.Accepted, (await ReadAsync()).ItemRemovalState);
+        Assert.Equal([("Lahmacun", 3), ("Ayran", 2)], Lines(await ReadAsync()));
     }
 
-    /// <summary>A poll that already shows the change ends the request before its own answer is written, and that stands.</summary>
+    /// <summary>
+    /// Someone takes the product out on the platform's panel at the same moment, and a poll brings that first. The platform
+    /// refuses the request for the closed package, but the product is out.
+    /// </summary>
     [Fact]
     public async Task APollDuringTheCall_WithTheChangedPackage_IsNotUndoneByTheAnswer()
     {
@@ -168,7 +505,7 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         _store.DuringCancel = async () =>
         {
             _store.CancelOnThePanel(Package, $"{Package}-u4");
-            await _store.PollAsync(_host, _host.AlphaId, Ct);
+            await PollAsync();
         };
 
         Assert.Equal((HttpStatusCode.OK, "ordersItemsRemoved"), await RemoveAsync(client, token, order, (1, 1)));
@@ -213,7 +550,7 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
 
         // Chosen on lines that somebody has changed since.
         _store.CancelOnThePanel(Package, $"{Package}-u4");
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
+        await PollAsync();
         Assert.Equal("ordersItemsChanged", (await RemoveAsync(client, token, order, (1, 1))).Message);
 
         Assert.Empty(_store.CancelRequests);
@@ -293,8 +630,6 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         var (client, token) = await SignInAsync(UserRole.Owner);
 
         await RemoveAsync(client, token, order, (0, 1), (1, 1));
-        Assert.Single(await JobsAsync());
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
 
         var jobs = await JobsAsync();
         Assert.Equal(2, jobs.Count);
@@ -309,7 +644,7 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         Assert.False(await OutdatedAsync(client));
 
         // Nothing prints a third one.
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
+        await PollAsync();
         Assert.Equal(2, (await JobsAsync()).Count);
     }
 
@@ -323,7 +658,7 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         Assert.False(await OutdatedAsync(client));
 
         await RemoveAsync(client, token, order, (1, 1));
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
+        await PollAsync();
 
         Assert.Single(await JobsAsync());
         Assert.True(await OutdatedAsync(client));
@@ -339,7 +674,7 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         var order = await ImportAsync("Created");
         var (client, token) = await SignInAsync(UserRole.Owner);
         await RemoveAsync(client, token, order, (1, 1));
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
+        await PollAsync();
 
         Assert.False(await OutdatedAsync(client));
         await PrintAsync(client, token, confirmed: false);
@@ -355,7 +690,7 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         var (client, token) = await SignInAsync(UserRole.Owner);
 
         await RemoveAsync(client, token, order, (1, 1));
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
+        await PollAsync();
 
         var jobs = await JobsAsync();
         Assert.Equal([PrintJobStatus.Cancelled, PrintJobStatus.Pending], jobs.Select(j => j.Status));
@@ -373,13 +708,13 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         var (client, token) = await SignInAsync(UserRole.Owner);
 
         await RemoveAsync(client, token, order, (1, 1));
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
+        await PollAsync();
         Assert.Single(await JobsAsync());
         Assert.True((await ReadAsync()).ChangedReceiptDue);
         Assert.False(await OutdatedAsync(client));
 
         await MarkAsync(old, PrintJobStatus.Printed);
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
+        await PollAsync();
 
         Assert.Equal(2, (await JobsAsync()).Count);
         Assert.False((await ReadAsync()).ChangedReceiptDue);
@@ -394,38 +729,31 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         await MarkAsync(Assert.Single(await JobsAsync()).Id, PrintJobStatus.Printed);
 
         _store.CancelOnThePanel(Package, $"{Package}-u4");
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
+        await PollAsync();
 
         Assert.Equal(OrderItemChangeKind.Changed, (await DetailAsync()).ItemChange!.Kind);
         Assert.Equal(2, (await JobsAsync()).Count);
     }
 
-    /// <summary>An order stored before Wasla kept the cancelled units gets the list once, without being called changed.</summary>
-    [Fact]
-    public async Task AnOrderFirstSeenWithCancelledUnits_HasNotChanged()
-    {
-        _store.Add(Package, "Picking", ("Lahmacun", 3, 90m), ("Künefe", 1, 120m), ("Ayran", 2, 35m));
-        _store.CancelOnThePanel(Package, $"{Package}-u4");
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
-        var stored = await ReadAsync();
-        Assert.NotNull(stored.RemovedItemsJson);
-        Assert.Null(stored.ItemsChangedAt);
-
-        await SetAsync(s => s.SetProperty(o => o.RemovedItemsJson, (string?)null));
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
-
-        var again = await ReadAsync();
-        Assert.Equal(stored.RemovedItemsJson, again.RemovedItemsJson);
-        Assert.Null(again.ItemsChangedAt);
-        Assert.Null((await DetailAsync()).ItemChange);
-    }
-
     private async Task<Order> ImportAsync(string packageStatus)
     {
         _store.Add(Package, packageStatus, ("Lahmacun", 3, 90m), ("Künefe", 1, 120m), ("Ayran", 2, 35m));
-        await _store.PollAsync(_host, _host.AlphaId, Ct);
+        _store.Change(Package, p => p["preparationTime"] = 20);
+        await PollAsync();
         return await ReadAsync();
     }
+
+    private Task PollAsync() => _store.PollAsync(_host, _host.AlphaId, Ct);
+
+    /// <summary>The Worker's next pass, after the pause between two tries.</summary>
+    private async Task LaterAsync()
+    {
+        var before = DateTime.UtcNow - OrderItemRemovals.PackageStepPause;
+        await SetAsync(s => s.SetProperty(o => o.PackageStepTriedAt, o => o.PackageStepTriedAt == null ? null : before));
+        await PollAsync();
+    }
+
+    private static IReadOnlyList<OrderRemovedItem> Removed(Order order) => OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson);
 
     private async Task<Order> ReadAsync()
     {
@@ -492,10 +820,15 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
     ];
 
     private static async Task<(HttpStatusCode Status, string? Message)> RemoveAsync(
-        TenantSessionClient client, string token, Order order, params (int Line, int Quantity)[] choices)
+        TenantSessionClient client, string token, Order order, params (int Line, int Quantity)[] choices) =>
+        await AnswerAsync(await client.SendAsync(
+            HttpMethod.Post, $"/orders/{order.Id}/remove-items", new FormUrlEncodedContent(Form(order, choices)), Headers(token)));
+
+    private async Task<(HttpStatusCode Status, string? Message)> PostAsync(TenantSessionClient client, string token, string action) =>
+        await AnswerAsync(await client.SendAsync(HttpMethod.Post, $"/orders/{(await ReadAsync()).Id}/{action}", new FormUrlEncodedContent([]), Headers(token)));
+
+    private static async Task<(HttpStatusCode Status, string? Message)> AnswerAsync(HttpResponseMessage response)
     {
-        var response = await client.SendAsync(
-            HttpMethod.Post, $"/orders/{order.Id}/remove-items", new FormUrlEncodedContent(Form(order, choices)), Headers(token));
         var isJson = response.Content.Headers.ContentType?.MediaType == "application/json";
         return (response.StatusCode, isJson ? (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("message").GetString() : null);
     }

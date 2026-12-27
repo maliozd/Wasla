@@ -19,38 +19,66 @@ public enum OrderItemChangeKind
     Unknown = 4,
 
     /// <summary>The order has fewer products than when it came.</summary>
-    Changed = 5
+    Changed = 5,
+
+    /// <summary>No answer came; Wasla looks at the order.</summary>
+    Checking = 6,
+
+    /// <summary>Wasla looked: the products are still in the order. It can be tried again.</summary>
+    NotDone = 7,
+
+    /// <summary>The order changed, and the platform still does not know that the restaurant makes it. It may cancel it.</summary>
+    NotTold = 8
 }
 
+/// <summary>What is stored on an order about its products being taken out.</summary>
+public readonly record struct OrderItemChangeFacts(
+    OrderStatus Status,
+    OrderItemRemovalState? State,
+    DateTime? RequestedAt,
+    string? RequestJson,
+    DateTime? ItemsChangedAt,
+    DateTime? PackageClosedAt = null,
+    OrderStatus? PackageStepDue = null,
+    int PackageStepTries = 0);
+
 /// <param name="AtUtc">When the platform was asked, or when the order changed.</param>
-/// <param name="Asked">The products of an open request; empty for <see cref="OrderItemChangeKind.Changed"/>.</param>
+/// <param name="Asked">The products of an open request; empty when the notice is not about one.</param>
 public sealed record OrderItemChange(
     [property: JsonConverter(typeof(JsonStringEnumConverter))] OrderItemChangeKind Kind,
     DateTime AtUtc,
     IReadOnlyList<OrderItemRemovalLine> Asked)
 {
     /// <summary>
-    /// The one notice an order shows, or null. Only while the kitchen has the order: an open request comes before an earlier
-    /// change, and a refusal ends with the last moment in which the restaurant could ask again.
+    /// The one notice an order shows, or null. Only while the kitchen has the order. An order the platform may cancel comes
+    /// first, then an open request, then the change itself. A refusal and a failed try end with the last moment in which the
+    /// restaurant could ask again.
     /// </summary>
-    public static OrderItemChange? For(
-        OrderStatus status, OrderItemRemovalState? state, DateTime? requestedAt, string? requestJson, DateTime? itemsChangedAt, DateTime nowUtc)
+    public static OrderItemChange? For(OrderItemChangeFacts order, DateTime nowUtc)
     {
-        if (status is not (OrderStatus.New or OrderStatus.Preparing or OrderStatus.ReadyForPickup))
+        if (order.Status is not (OrderStatus.New or OrderStatus.Preparing or OrderStatus.ReadyForPickup))
             return null;
 
-        if (requestedAt is { } at && KindOf(status, state, nowUtc - at) is { } kind)
-            return new OrderItemChange(kind, Utc(at), OrderItemRemovals.Read<OrderItemRemovalLine>(requestJson));
+        if (order.PackageStepDue is not null && order.PackageStepTries >= OrderItemRemovals.MaxPackageStepTries)
+            return new OrderItemChange(OrderItemChangeKind.NotTold, Utc(order.ItemsChangedAt ?? nowUtc), []);
 
-        return itemsChangedAt is { } changed ? new OrderItemChange(OrderItemChangeKind.Changed, Utc(changed), []) : null;
+        if (order.RequestedAt is { } at && KindOf(order.Status, order.State, nowUtc - at) is { } kind)
+            return new OrderItemChange(kind, Utc(at), OrderItemRemovals.Read<OrderItemRemovalLine>(order.RequestJson));
+
+        if (order.PackageClosedAt is { } closed && nowUtc - closed > OrderItemRemovals.WaitsFor)
+            return new OrderItemChange(OrderItemChangeKind.Unknown, Utc(closed), []);
+
+        return order.ItemsChangedAt is { } changed ? new OrderItemChange(OrderItemChangeKind.Changed, Utc(changed), []) : null;
     }
 
     private static OrderItemChangeKind? KindOf(OrderStatus status, OrderItemRemovalState? state, TimeSpan since) => state switch
     {
         OrderItemRemovalState.Refused => OrderItemRemovals.IsAllowedIn(status) ? OrderItemChangeKind.Refused : null,
+        OrderItemRemovalState.NotDone => OrderItemRemovals.IsAllowedIn(status) ? OrderItemChangeKind.NotDone : null,
         OrderItemRemovalState.Unconfirmed => OrderItemChangeKind.Unknown,
-        OrderItemRemovalState.Calling or OrderItemRemovalState.Accepted when since > OrderItemRemovals.WaitsFor => OrderItemChangeKind.Unknown,
+        not null when since > OrderItemRemovals.WaitsFor => OrderItemChangeKind.Unknown,
         OrderItemRemovalState.Calling => OrderItemChangeKind.Waiting,
+        OrderItemRemovalState.Checking => OrderItemChangeKind.Checking,
         OrderItemRemovalState.Accepted => OrderItemChangeKind.Accepted,
         _ => null
     };

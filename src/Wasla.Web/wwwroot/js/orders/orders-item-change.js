@@ -1,18 +1,25 @@
 // How the Live Screen's cards show that products were taken out of an order (WAS-375): a line across the Board card, a chip
 // in the List row, the products that are gone struck through at their old place, and a word under the ones that changed.
 // The server decides all of it (OrderItemChange and removedItems in the snapshot); orders-live-store.js calls this when it
-// draws a card. The detail screens get the same from the server (_OrderItemChange.cshtml). Load before orders-live-store.js.
+// draws a card. The detail screens get the same from the server (_OrderItemChange.cshtml); an open order dialog of the Live
+// Screen is read again when the snapshot says something else. Load before orders-live-store.js.
 (function (root, factory) {
   "use strict";
 
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
-  if (root && root.WaslaOrders) root.WaslaOrders.itemChange = api;
+  if (root && root.WaslaOrders) {
+    root.WaslaOrders.itemChange = api;
+    if (root.document) root.document.addEventListener("wasla:live-rendered", api.followDialog(root.document, root.WaslaOrders));
+  }
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
 
-  const ICONS = { Waiting: "bi-hourglass-split", Accepted: "bi-hourglass-split", Refused: "bi-x-octagon-fill", Unknown: "bi-question-circle-fill", Changed: "bi-exclamation-triangle-fill" };
-  const TONES = { Waiting: "wait", Accepted: "wait", Refused: "no", Unknown: "warn", Changed: "warn" };
+  const ICONS = { Waiting: "bi-hourglass-split", Checking: "bi-hourglass-split", NotDone: "bi-x-octagon-fill", NotTold: "bi-exclamation-octagon-fill", Accepted: "bi-hourglass-split", Refused: "bi-x-octagon-fill", Unknown: "bi-question-circle-fill", Changed: "bi-exclamation-triangle-fill" };
+  const TONES = { Waiting: "wait", Checking: "wait", NotDone: "no", NotTold: "no", Accepted: "wait", Refused: "no", Unknown: "warn", Changed: "warn" };
+
+  /** Kinds whose words on a card do not name the platform. */
+  const PLAIN = ["Changed", "Checking", "NotDone", "NotTold"];
 
   function fill(template, value) {
     return String(template || "").replace("{0}", String(value));
@@ -25,7 +32,7 @@
 
   /** The words under a product whose units are asked for, or null when nothing is open for it. */
   function askedMark(change, item, line, getMessage) {
-    if (!change || !Array.isArray(change.asked) || TONES[change.kind] === undefined || change.kind === "Refused") return null;
+    if (!change || !Array.isArray(change.asked) || TONES[change.kind] === undefined || TONES[change.kind] === "no") return null;
     const asked = change.asked.filter(function (a) { return a.line === line && a.productName === item.productName; })[0];
     if (!asked) return null;
     const part = asked.quantity < asked.of;
@@ -72,7 +79,7 @@
 
   function titleOf(order, getMessage) {
     const kind = order.itemChange.kind;
-    return getMessage("itemChange" + kind + (kind === "Changed" ? "" : order.platform));
+    return getMessage("itemChange" + kind + (PLAIN.indexOf(kind) >= 0 ? "" : order.platform));
   }
 
   /** The notice of a rendered Board card or List row, kept in step with the snapshot; no element without one. */
@@ -101,5 +108,27 @@
     host.children[2].textContent = change.kind === "Changed" ? time : "";
   }
 
-  return { signature: signature, lines: lines, markItem: markItem, syncCard: syncCard };
+  /**
+   * After each snapshot: the open dialog says what the snapshot says about the order's products, or its order is read again,
+   * once for each state.
+   */
+  function followDialog(document, O) {
+    let asked = "";
+    return function (ev) {
+      const orderId = O.liveDetailModal ? O.liveDetailModal.getOpenOrderId() : null;
+      const sheet = orderId ? document.querySelector("#ordersLiveDetailModalBody [data-od-sheet]") : null;
+      const orders = ev.detail && ev.detail.orders;
+      const order = sheet && Array.isArray(orders) ? orders.filter(function (o) { return String(o.id) === String(orderId); })[0] : null;
+      if (!order) return;
+      const change = order.itemChange;
+      const wanted = change ? change.kind + " " + Date.parse(change.atUtc) : "";
+      const notice = sheet.querySelector("[data-item-change]");
+      const shown = notice ? notice.getAttribute("data-item-change") + " " + notice.getAttribute("data-item-change-at") : "";
+      if (wanted === shown || asked === orderId + wanted) return;
+      asked = orderId + wanted;
+      O.liveDetailModal.refresh();
+    };
+  }
+
+  return { followDialog: followDialog, signature: signature, lines: lines, markItem: markItem, syncCard: syncCard };
 });

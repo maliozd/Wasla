@@ -220,7 +220,11 @@ public sealed class TrendyolGoMealWebhookProcessor
         if (expectedStatus is not null && reportedStatus == expectedStatus)
         {
             var orderId = await _sync.FindOrderIdAsync(_options.TenantId, FoodPlatform.TrendyolYemek, stored.ExternalOrderId, ct).ConfigureAwait(false);
-            if (orderId is not null && !await MayBeAboutSingleProductsAsync(orderId.Value, ct).ConfigureAwait(false))
+            // WAS-375: Trendyol GO closes a package as UnSupplied also when only some of its products were taken out, and goes
+            // on with a new one. The event does not decide which it is; the package does, so it is read. An inactive
+            // connection reads nothing and keeps the event's own status.
+            var readsThePackage = connectionActive && stored.EventType == TrendyolGoMealWebhookEvents.Unsupplied;
+            if (orderId is not null && !readsThePackage)
             {
                 var observation = new OrderStatusObservation(
                     FoodPlatform.TrendyolYemek,
@@ -261,19 +265,6 @@ public sealed class TrendyolGoMealWebhookProcessor
 
         // Stored as Pending but not an event Wasla acts on: never touch an order for it.
         return new Decision(ProviderWebhookEventStatus.Ignored, "UndocumentedEventType", null);
-    }
-
-    /// <summary>
-    /// Products of the order were taken out, or Wasla asked for it (WAS-375). Whether Trendyol GO also sends
-    /// <c>unsupplied</c> for a part of an order is not documented, so for such an order the event cancels nothing by
-    /// itself: the package is read again and says what is left.
-    /// </summary>
-    private async Task<bool> MayBeAboutSingleProductsAsync(Guid orderId, CancellationToken ct)
-    {
-        await using var db = await _tenants.CreateAsync(_options.TenantId, ct).ConfigureAwait(false);
-        return await db.Orders.AsNoTracking()
-            .AnyAsync(o => o.Id == orderId && (o.ItemRemovalState != null || o.RemovedItemsJson != null), ct)
-            .ConfigureAwait(false);
     }
 
     /// <summary>

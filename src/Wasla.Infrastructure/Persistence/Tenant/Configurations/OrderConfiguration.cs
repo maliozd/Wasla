@@ -144,5 +144,12 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(o => o.ChangedReceiptDue)
             .HasFilter("[ChangedReceiptDue] = 1")
             .HasDatabaseName("IX_Orders_ChangedReceiptDue");
+        // WAS-375: what the Worker follows up in every pass, for the few orders that have it.
+        builder.HasIndex(o => o.PackageStepDue)
+            .HasFilter("[PackageStepDue] IS NOT NULL")
+            .HasDatabaseName("IX_Orders_PackageStepDue");
+        builder.HasIndex(o => o.ItemRemovalState)
+            .HasFilter("[ItemRemovalState] IS NOT NULL")
+            .HasDatabaseName("IX_Orders_ItemRemovalState");
     }
 }
