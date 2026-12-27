@@ -188,7 +188,7 @@ See [../integrations/print-bridge.md](../integrations/print-bridge.md).
 
 ## Live notifications
 
-Receipt print status (WAS-23) and Live Screen order invalidation (WAS-24) reach open tenant pages through a SignalR hub in Wasla.Web (`/hubs/tenant-events`). Every Live Screen keeps one connection open while it is shown. Wasla.Worker and Wasla.Api pass their changes to Web over a loopback-only internal channel. Design and failure behavior: [../architecture/realtime.md](../architecture/realtime.md).
+Receipt print status (WAS-23) and Live Screen order invalidation (WAS-24) reach open tenant pages through a SignalR hub in Wasla.Web (`/hubs/tenant-events`). Every Live Screen keeps one connection open while it is shown. Print Bridge devices have their own hub under the same proxy location (`/hubs/print-bridge`, WAS-364, WebSockets only); without the internal channel below Web does not offer it and devices keep their normal polling. Wasla.Worker and Wasla.Api pass their changes to Web over a loopback-only internal channel. Design and failure behavior: [../architecture/realtime.md](../architecture/realtime.md).
 
 **Reverse proxy (Nginx).** The hub is served on each tenant's own host, like every tenant page: no extra domain, CORS or certificate. The proxy must allow the WebSocket upgrade on the hub path and keep the connection open longer than the default 60 seconds of inactivity (SignalR sends a keep-alive every 15 seconds). For example, in the server block that forwards `{slug}.app.wasla.tr` to Web:
 

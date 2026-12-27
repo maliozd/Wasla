@@ -75,21 +75,16 @@ public sealed class TenantOrderSettingsService : ITenantOrderSettingsService
             row = new TenantOperationalSettings
             {
                 Id = SingletonId,
-                AutoApproveNewOrders = command.AutoApproveNewOrders,
-                AutoPrintReceiptOnAutoApprove = command.AutoPrintReceiptOnAutoApprove,
-                ReceiptPrintCopyCount = command.ReceiptPrintCopyCount,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow
             };
             db.TenantOperationalSettings.Add(row);
         }
-        else
-        {
-            row.AutoApproveNewOrders = command.AutoApproveNewOrders;
-            row.AutoPrintReceiptOnAutoApprove = command.AutoPrintReceiptOnAutoApprove;
-            row.ReceiptPrintCopyCount = command.ReceiptPrintCopyCount;
-            row.UpdatedAt = DateTime.UtcNow;
-        }
+
+        // Only what was sent. For a stored row, EF writes the changed columns only, as for the numbering below.
+        row.AutoApproveNewOrders = command.AutoApproveNewOrders ?? row.AutoApproveNewOrders;
+        row.AutoPrintReceiptOnAutoApprove = command.AutoPrintReceiptOnAutoApprove ?? row.AutoPrintReceiptOnAutoApprove;
+        row.ReceiptPrintCopyCount = command.ReceiptPrintCopyCount ?? row.ReceiptPrintCopyCount;
+        row.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
 

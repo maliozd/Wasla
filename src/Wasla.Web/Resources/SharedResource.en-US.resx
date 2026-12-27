@@ -951,8 +951,26 @@
   <data name="Notification.Sound" xml:space="preserve">
     <value>Sound</value>
   </data>
-  <data name="Notification.SoundOptionLabel" xml:space="preserve">
-    <value>Bell {0}</value>
+  <data name="Notification.Sound.bell1" xml:space="preserve">
+    <value>Service bell</value>
+  </data>
+  <data name="Notification.Sound.bell2" xml:space="preserve">
+    <value>Chime</value>
+  </data>
+  <data name="Notification.Sound.bell4" xml:space="preserve">
+    <value>Single strike</value>
+  </data>
+  <data name="Notification.Sound.bell5" xml:space="preserve">
+    <value>Clear bell</value>
+  </data>
+  <data name="Notification.Sound.bell6" xml:space="preserve">
+    <value>Short beep</value>
+  </data>
+  <data name="Notification.Sound.bell7" xml:space="preserve">
+    <value>Double ping</value>
+  </data>
+  <data name="Notification.Sound.bell8" xml:space="preserve">
+    <value>Bicycle bell</value>
   </data>
   <data name="Notification.Validation.SoundRequired" xml:space="preserve">
     <value>Choose a sound.</value>
@@ -1869,6 +1887,8 @@
   <data name="Settings.SaveFailed" xml:space="preserve">
     <value>Settings could not be saved. Please try again.</value>
   </data>
+  <data name="Settings.SaveUnknown" xml:space="preserve"><value>It is not known whether this was saved. Refresh the page to check.</value></data>
+  <data name="Settings.LoadFailed" xml:space="preserve"><value>The saved settings could not be loaded. Try again.</value></data>
   <data name="Settings.Saving" xml:space="preserve">
     <value>Saving...</value>
   </data>
@@ -3527,7 +3547,7 @@
   <data name="Help.PrintBridgeDevices.Name.Title" xml:space="preserve"><value>Device name</value></data>
   <data name="Help.PrintBridgeDevices.Name.Body" xml:space="preserve"><value>The name Wasla shows for one Print Bridge installation, next to the computer's name. Each computer that runs Print Bridge is a separate device.</value></data>
   <data name="Help.PrintBridgeDevices.Status.Title" xml:space="preserve"><value>Connection and last seen</value></data>
-  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>"Connected" means Wasla heard from this installation within the last minute. Last seen shows when it last checked in; an older time usually means the app or the computer is off.</value></data>
+  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>"Connected" means Wasla heard from this installation within the last two minutes. Last seen shows when it last checked in; an older time usually means the app or the computer is off.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Title" xml:space="preserve"><value>Device token</value></data>
   <data name="Help.PrintBridgeDevices.Token.Body" xml:space="preserve"><value>The device token lets this installation sign in to Wasla and receive print jobs. Wasla doesn't keep the token itself, so it can never be shown again after it was created.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Display" xml:space="preserve"><value>A new token is shown only once, masked. Use Show token / Hide token to check it and the copy button to paste it into the Print Bridge app; copying works while the token stays masked.</value></data>
@@ -3642,7 +3662,7 @@
   <data name="Admin.Ops.PrintBridge.Offline" xml:space="preserve"><value>Offline</value></data>
   <data name="Admin.Ops.PrintBridge.NeverConnected" xml:space="preserve"><value>Never connected</value></data>
   <data name="Admin.Ops.PrintBridge.Disabled" xml:space="preserve"><value>Disabled</value></data>
-  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>Online: last heartbeat at most 60 seconds ago. Stale: at most 5 minutes ago. Offline: older.</value></data>
+  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>Online: last heartbeat at most 120 seconds ago. Stale: at most 5 minutes ago. Offline: older.</value></data>
   <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>Recently added businesses</value></data>
   <data name="Admin.Ops.LoadError.Title" xml:space="preserve"><value>Central data could not be read</value></data>
   <data name="Admin.Ops.LoadError.Body" xml:space="preserve"><value>The central database cannot be reached right now. Reload the page in a few minutes; if it continues, check the server logs.</value></data>

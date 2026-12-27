@@ -404,7 +404,7 @@ public sealed class GuidedSetupCoordinator : IGuidedSetupCoordinator
 
     /// <summary>
     /// Where the device guide is shown: the details page of the one device of this tenant that is connected right
-    /// now (the same 60-second heartbeat fact as readiness), or the device list when that is not exactly one device.
+    /// now (the same heartbeat fact as readiness), or the device list when that is not exactly one device.
     /// The device comes from the tenant-scoped device query on the server; nothing is taken from the request, and
     /// with several connected devices none is guessed.
     /// </summary>

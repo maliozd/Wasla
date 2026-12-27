@@ -7,7 +7,7 @@ using Wasla.Web.Security;
 
 namespace Wasla.Web.Realtime;
 
-/// <summary>Live tenant notifications in Wasla.Web: the hub, its notifier and the internal listener.</summary>
+/// <summary>Live tenant notifications in Wasla.Web: the hubs, their notifier and the internal listener.</summary>
 public static class RealtimeRegistration
 {
     /// <summary>
@@ -61,7 +61,7 @@ public static class RealtimeRegistration
             ? $"{InternalRealtimeOptions.SectionName}:Disabled is true"
             : $"{InternalRealtimeOptions.SectionName}:Port is not set";
         services.GetRequiredService<ILoggerFactory>().CreateLogger("Wasla.Realtime").LogWarning(
-            "Wasla.Web: {Reason}, so the internal listener is off: changes made by Wasla.Worker and Wasla.Api (new and updated platform orders, automatic approvals, Print Bridge reports sent to Api) are not pushed to open screens. A connected Live Screen keeps polling every {Seconds} seconds. See docs/operations/deployment.md#live-notifications.",
+            "Wasla.Web: {Reason}, so the internal listener is off: changes made by Wasla.Worker and Wasla.Api (new and updated platform orders, automatic approvals, Print Bridge reports sent to Api) are not pushed to open screens. A connected Live Screen keeps polling every {Seconds} seconds, and the Print Bridge hub is not offered, so devices keep their normal polling. See docs/operations/deployment.md#live-notifications.",
             reason,
             LiveScreenPolling.NormalIntervalMs / 1000);
     }
@@ -73,6 +73,13 @@ public static class RealtimeRegistration
     /// <summary>
     /// Maps <see cref="TenantEventsHub"/>. A connection closes when its cookie's authentication ticket expires; its
     /// session is also checked again periodically (<see cref="RealtimeSessionRevalidator"/>).
+    /// <para>
+    /// Maps <see cref="PrintBridgeHub"/> only when this process receives Wasla.Worker's changes. A connected device polls
+    /// less often, so without the internal listener an automatic receipt would wait longer than with no hub at all; the
+    /// device then gets 404, as from a server without the hub, and keeps its normal polling (the rule of
+    /// <see cref="LiveScreenPolling"/>, WAS-103). WebSockets only: every request of a long-polling connection would pass
+    /// the token check and be recorded as contact, so an open connection alone would make the device look online.
+    /// </para>
     /// </summary>
     public static IEndpointRouteBuilder MapWaslaRealtime(this IEndpointRouteBuilder endpoints)
     {
@@ -81,6 +88,8 @@ public static class RealtimeRegistration
             options.CloseOnAuthenticationExpiration = true;
             options.Transports = HttpTransportType.WebSockets | HttpTransportType.ServerSentEvents | HttpTransportType.LongPolling;
         });
+        if (endpoints.ServiceProvider.GetService<InternalRealtimeOptions>() is not null)
+            endpoints.MapHub<PrintBridgeHub>(PrintBridgeHub.Path, options => options.Transports = HttpTransportType.WebSockets);
         return endpoints;
     }
 }

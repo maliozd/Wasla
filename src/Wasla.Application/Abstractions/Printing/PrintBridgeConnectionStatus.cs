@@ -11,7 +11,11 @@ public enum PrintBridgeConnectionStatus
 
 public static class PrintBridgeConnectionStatusCalculator
 {
-    public static readonly TimeSpan ConnectedThreshold = TimeSpan.FromSeconds(60);
+    /// <summary>
+    /// How long after its last HTTP request a device counts as Connected. Longer than several of its polls, which come
+    /// every 30 seconds while it is connected to the live hub (WAS-364).
+    /// </summary>
+    public static readonly TimeSpan ConnectedThreshold = TimeSpan.FromSeconds(120);
     public static readonly TimeSpan RecentlySeenThreshold = TimeSpan.FromMinutes(5);
 
     public static PrintBridgeConnectionStatus Calculate(

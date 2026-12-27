@@ -103,7 +103,7 @@ public sealed class PrintBridgeDevicesSnapshotTests
             json.RootElement.GetProperty("connectedThresholdSeconds").GetInt32());
         Assert.Equal((int)PrintBridgeConnectionStatusCalculator.RecentlySeenThreshold.TotalSeconds,
             json.RootElement.GetProperty("recentlySeenThresholdSeconds").GetInt32());
-        Assert.Equal(60, json.RootElement.GetProperty("connectedThresholdSeconds").GetInt32());
+        Assert.Equal(120, json.RootElement.GetProperty("connectedThresholdSeconds").GetInt32());
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class PrintBridgeDevicesSnapshotTests
         var snapshot = Create(
         [
             Summary("Kitchen", lastSeenAtUtc: Now.AddSeconds(-10)),
-            Summary("Bar", lastSeenAtUtc: Now.AddMinutes(-2)),
+            Summary("Bar", lastSeenAtUtc: Now.AddMinutes(-3)),
             Summary("Old", isActive: false, lastSeenAtUtc: Now.AddSeconds(-5)),
             Summary("New", lastSeenAtUtc: null)
         ]);
@@ -181,7 +181,7 @@ public sealed class PrintBridgeDevicesSnapshotTests
         Assert.EndsWith("Z", root.GetProperty("serverTimeUtc").GetString());
         Assert.EndsWith("Z", root.GetProperty("devices")[0].GetProperty("lastSeenAtUtc").GetString());
         Assert.Equal("Inactive", root.GetProperty("devices")[0].GetProperty("connectionStatus").GetString());
-        Assert.Equal(60, root.GetProperty("connectedThresholdSeconds").GetInt32());
+        Assert.Equal(120, root.GetProperty("connectedThresholdSeconds").GetInt32());
         Assert.Subset(Keys(root).ToHashSet(), Keys(snapshot.RootElement).ToHashSet());
         Assert.Equal(Keys(snapshot.RootElement.GetProperty("devices")[0]), Keys(root.GetProperty("devices")[0]));
         Assert.Equal(Keys(snapshot.RootElement.GetProperty("summary")), Keys(root.GetProperty("summary")));

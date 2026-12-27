@@ -3,6 +3,8 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -28,7 +30,8 @@ public sealed class NotificationSettingsSoundResolutionTests
             NullLoggerFactory.Instance));
 
     private static readonly string[] DefaultUrls =
-        ["/sounds/bell1.mp3", "/sounds/bell2.mp3", "/sounds/bell3.mp3", "/sounds/bell4.mp3", "/sounds/bell5.mp3", "/sounds/bell6.mp3"];
+        ["/sounds/bell1.mp3", "/sounds/bell2.mp3", "/sounds/bell4.mp3", "/sounds/bell5.mp3",
+         "/sounds/bell6.mp3", "/sounds/bell7.mp3", "/sounds/bell8.mp3"];
 
     [Fact]
     public async Task Current_WithNullWebRoot_ReturnsDefaultSoundList()
@@ -80,13 +83,14 @@ public sealed class NotificationSettingsSoundResolutionTests
         using var webRoot = new TempWebRoot();
         webRoot.AddSound("bell1.mp3");
         webRoot.AddSound("bell2.wav");
-        webRoot.AddSound("bell3.ogg");
+        webRoot.AddSound("bell4.ogg");
         var controller = CreateController(webRoot.CreateEnvironment());
 
         var sounds = await GetCurrentSoundsAsync(controller);
 
         Assert.Equal(
-            ["/sounds/bell1.mp3", "/sounds/bell2.wav", "/sounds/bell3.ogg", "/sounds/bell4.mp3", "/sounds/bell5.mp3", "/sounds/bell6.mp3"],
+            ["/sounds/bell1.mp3", "/sounds/bell2.wav", "/sounds/bell4.ogg", "/sounds/bell5.mp3",
+             "/sounds/bell6.mp3", "/sounds/bell7.mp3", "/sounds/bell8.mp3"],
             sounds.Select(s => s.Url));
     }
 
@@ -103,11 +107,35 @@ public sealed class NotificationSettingsSoundResolutionTests
         Assert.All(sounds, s => Assert.True(File.Exists(Path.Combine(wwwroot, "sounds", s.Url["/sounds/".Length..]))));
     }
 
+    // A replaced sound keeps its name, so its URL carries a content version (as asp-append-version does)
+    // and a browser cannot keep playing the old file from its cache.
+    [Fact]
+    public async Task Current_WithRepositoryWebRoot_VersionsEachShippedSoundByItsContent()
+    {
+        var wwwroot = Admin.TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "wwwroot");
+        using var provider = new PhysicalFileProvider(wwwroot);
+        var environment = new TestWebHostEnvironment { WebRootPath = wwwroot, WebRootFileProvider = provider };
+        var services = new ServiceCollection();
+        services.AddSingleton<IWebHostEnvironment>(environment);
+        services.AddLogging();
+        services.AddControllersWithViews();
+        using var serviceProvider = services.BuildServiceProvider();
+        var controller = CreateController(environment, serviceProvider.GetRequiredService<IFileVersionProvider>());
+
+        var sounds = await GetCurrentSoundsAsync(controller);
+
+        var parts = sounds.Select(s => s.Url.Split("?v=")).ToList();
+        Assert.All(parts, p => Assert.Equal(2, p.Length));
+        Assert.Equal(DefaultUrls, parts.Select(p => p[0]));
+        Assert.All(parts, p => Assert.False(string.IsNullOrWhiteSpace(p[1])));
+        Assert.Equal(sounds.Count, parts.Select(p => p[1]).Distinct().Count());
+    }
+
     private static void AssertDefaultSounds(IReadOnlyList<SoundEntry> sounds)
     {
         Assert.Equal(NotificationSoundOptions.AllowedNames, sounds.Select(s => s.Name));
         Assert.Equal(
-            NotificationSoundOptions.AllowedNames.Select((_, i) => Localizer["Notification.SoundOptionLabel", i + 1].Value),
+            NotificationSoundOptions.AllowedNames.Select(n => Localizer["Notification.Sound." + n].Value),
             sounds.Select(s => s.Label));
         Assert.Equal(DefaultUrls, sounds.Select(s => s.Url));
     }
@@ -126,14 +154,17 @@ public sealed class NotificationSettingsSoundResolutionTests
             .ToList();
     }
 
-    private static NotificationSettingsController CreateController(IWebHostEnvironment environment)
+    private static NotificationSettingsController CreateController(
+        IWebHostEnvironment environment,
+        IFileVersionProvider? fileVersions = null)
     {
         var controller = new NotificationSettingsController(
             new FixedCurrentTenantService(),
             new DefaultNotificationSettingsService(),
             new UpdateNotificationSettingsCommandValidator(),
             environment,
-            Localizer);
+            Localizer,
+            fileVersions ?? new UnversionedFiles());
 
         controller.ControllerContext = new ControllerContext
         {
@@ -149,6 +180,12 @@ public sealed class NotificationSettingsSoundResolutionTests
     }
 
     private sealed record SoundEntry(string Name, string Label, string Url);
+
+    /// <summary>Leaves every path as it is, so the tests that are not about versions compare plain URLs.</summary>
+    internal sealed class UnversionedFiles : IFileVersionProvider
+    {
+        public string AddFileVersionToPath(PathString requestPathBase, string path) => path;
+    }
 
     private sealed class TempWebRoot : IDisposable
     {

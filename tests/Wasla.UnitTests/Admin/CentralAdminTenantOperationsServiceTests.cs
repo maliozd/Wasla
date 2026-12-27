@@ -241,8 +241,8 @@ public sealed class CentralAdminTenantOperationsServiceTests : IDisposable
         _central.AddRegistration("r5", PendingRegistrationStatus.Expired);
         _central.AddRegistration("r6", PendingRegistrationStatus.Cancelled);
         _central.AddRegistration("r7", PendingRegistrationStatus.Provisioned, a.Id);
-        _central.AddDevice(a.Id, "online", true, Now.AddSeconds(-60));
-        _central.AddDevice(a.Id, "stale", true, Now.AddSeconds(-61));
+        _central.AddDevice(a.Id, "online", true, Now.AddSeconds(-120));
+        _central.AddDevice(a.Id, "stale", true, Now.AddSeconds(-121));
         _central.AddDevice(a.Id, "stale-edge", true, Now.AddMinutes(-5));
         _central.AddDevice(a.Id, "offline", true, Now.AddMinutes(-5).AddSeconds(-1));
         _central.AddDevice(a.Id, "never", true, null);
