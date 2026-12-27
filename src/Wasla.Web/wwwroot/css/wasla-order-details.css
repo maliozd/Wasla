@@ -445,6 +445,13 @@ body.wasla-tenant.wasla-app .wasla-od-code.wasla-od-code--long {
   white-space: pre-line;
 }
 
+/* In place of the customer, once Wasla removed the data. */
+.wasla-od-customer__removed {
+  color: var(--od-muted);
+  font-size: 15px;
+  line-height: 24px;
+}
+
 .wasla-od .wasla-order-directions {
   font-size: 14px;
   font-weight: 500;
@@ -1367,6 +1374,9 @@ body.wasla-tenant.wasla-app .wasla-od-order__title {
 .wasla-od-order .wasla-od-info .wasla-order-requested__time { font-size: 26px; line-height: 32px; }
 
 .wasla-od-order .wasla-od-items:first-child { border-block-start: 1px solid var(--od-line); }
+
+/* The courier's expected arrival (wasla-theme.css) above everything else the order says. */
+.wasla-od-order__body > .wasla-courier-arrival { margin-block-end: 10px; }
 
 .wasla-od-order .wasla-od-item {
   gap: 14px;

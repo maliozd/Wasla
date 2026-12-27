@@ -245,7 +245,19 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("bigint");
 
+                    b.Property<DateTime?>("CourierArrivalEarliestAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CourierArrivalLatestAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CourierArrivalState")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("CourierPickupAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CourierWaitingNoticeAt")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("CreatedAt")
@@ -319,6 +331,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<DateTime?>("CustomerDataRemovedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("CustomerDoorCode")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
@@ -380,6 +395,12 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<bool>("IsPreOrder")
                         .HasColumnType("bit");
+
+                    b.Property<int?>("MealCardBrand")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MealCardForm")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("OnTheWayAt")
                         .HasColumnType("datetime2");
@@ -501,6 +522,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_Orders_WaslaOrderNumber")
                         .HasFilter("[WaslaOrderNumber] IS NOT NULL");
+
+                    b.HasIndex(new[] { "OrderedAt" }, "IX_Orders_OrderedAt_CustomerDataKept")
+                        .HasFilter("[CustomerDataRemovedAt] IS NULL");
 
                     b.ToTable("Orders", null, t =>
                         {

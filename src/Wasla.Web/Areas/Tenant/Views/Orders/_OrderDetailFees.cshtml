@@ -5,8 +5,8 @@
 @* The amounts beside the total, as rows of the caller's description list; only the ones the order has. *@
 @if (Model.DeliveryFee != 0)
 {
-    <div class="wasla-od-fee">
-        <dt>@L["Orders.Details.DeliveryFee"]</dt>
+    <div class="wasla-od-fee" data-order-delivery-fee>
+        <dt>@(Model.DeliveryFeeOutsideTotal ? L["Orders.Details.DeliveryFeeOutsideTotal"] : L["Orders.Details.DeliveryFee"])</dt>
         <dd>@OrderUiHelper.FormatMoney(Model.DeliveryFee)</dd>
     </div>
 }

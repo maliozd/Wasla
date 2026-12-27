@@ -220,6 +220,12 @@ public sealed partial record LiveScreenOrderDto(
     public string? CustomerDoorCode { get; init; }
 
     /// <summary>
+    /// The platform courier's expected arrival (WAS-357, <see cref="OrderCourierArrival"/>); null when there is none to show
+    /// and for a practice order. The page counts its minutes down by itself.
+    /// </summary>
+    public OrderCourierArrival? CourierArrival { get; init; }
+
+    /// <summary>
     /// When the platform cancels this New order because nobody accepted it, with the moments the screen warns and rings
     /// (WAS-367, <see cref="OrderAcceptDeadline"/>); null for any other order and for a practice order.
     /// </summary>

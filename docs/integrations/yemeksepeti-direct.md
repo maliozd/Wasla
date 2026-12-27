@@ -154,7 +154,16 @@ The Worker fetches nothing from Yemeksepeti, so its pass cannot say whether orde
 - `ORDER_CANCELLED` applies a Cancelled observation.
 - `ORDER_PICKED_UP` means the order left the restaurant. On a customer pickup it applies a Delivered observation (`DELIVERED`, with `DeliveredAt`): the customer has the order (WAS-320). On any other order, an unknown mode included, it applies an on-the-way observation (`DISPATCHED`), as before.
 - Neither moves an order back from a later or final status.
-- Other statuses (modification results, rider warnings) are acknowledged and change nothing.
+- **The rider at the restaurant (WAS-376).** Only for an order the platform's rider collects that has not left yet; for any other order they are acknowledged and change nothing. They change only what the screens say about the courier ([../orders/lifecycle.md](../orders/lifecycle.md#the-platform-couriers-expected-arrival-was-357)), never the status, a sound or a receipt. Read in the POS Plugin API (`OrderStatusUpdated`) on 2026-12-27:
+
+  | Status | Said |
+  | --- | --- |
+  | `COURIER_ARRIVED_AT_VENDOR` | "Kurye geldi" |
+  | `SHOW_RIDER_WAITING_WARNING` | "Kurye restoranda bekliyor" |
+  | `HIDE_RIDER_WAITING_WARNING` | "Kurye geldi" again: the contract has no notice that a rider left |
+
+  The two waiting notices carry `occurredAt`. The newest counts (`Order.CourierWaitingNoticeAt`), so one that arrives late undoes nothing. `riderWaitingWarnings` (`waitingStartsAt`, and `waitingFeeAppliesAt`, from when a waiting fee applies) is not read; the contract does not say who pays it or how much. **Not verified:** none of the three has been seen, on staging or in production.
+- Other statuses (modification results) are acknowledged and change nothing.
 - They are applied even when the tenant's Yemeksepeti connection is inactive (an internal state; no restaurant switch sets it, WAS-343): the order already exists, so a cancellation or a pickup is never answered `404` and lost. A new order on an inactive connection is refused.
 
 ## Connecting a restaurant (WAS-328)

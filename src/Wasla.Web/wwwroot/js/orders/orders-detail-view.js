@@ -1,5 +1,5 @@
 // What the order-path page (orders-detail-page.js) and the side window of the Orders list (orders-window.js) share about
-// an order's rendered details: the history's filter, the minutes since the order came, noticing that the receipt changed,
+// an order's rendered details: the history's filter, the minutes since the order came, the courier's expected arrival (orders-courier-arrival.js), noticing that the receipt changed,
 // and finding the focused control again in a fresh read. It decides nothing about the order. Load after orders-core.js.
 (function (root, factory) {
   "use strict";
@@ -38,6 +38,7 @@
     unfollowReceipt();
     if (!scope) return;
     clock.follow(scope);
+    if (O.courierArrival) O.courierArrival.adopt(scope);
     const printRoots = scope.querySelectorAll("[data-print-action-for]");
     if (!printRoots.length || typeof root.MutationObserver !== "function") return;
     const renderedVersion = api.shownVersion(printRoots);

@@ -44,6 +44,7 @@ Authorization: Live Screen actions use `CanViewLiveScreen` where applied on thos
 - Line items: product name, quantity, notes, and the names of the item's options in the provider's order (`OrderItemOrdering`; names only, the surcharges stay in the details)
 - Order-level `CustomerNote` (trimmed; whitespace → null)
 - `acceptDeadline` (`dueAtUtc`, `warnAtUtc`, `ringAtUtc`) on a New order its platform cancels when nobody accepts it, otherwise null (WAS-367, [below](#time-left-to-accept-a-new-order-was-367))
+- `courierArrival` (`state`, `earliestAtUtc`, `latestAtUtc`) when the platform's courier collects the order and has an estimate or is missing, otherwise null (WAS-357, [below](#the-platform-couriers-expected-arrival-was-357))
 - `customerAddressDirections` (trimmed; null when none, WAS-330). The call code and the phone are not in the snapshot
 - Header counters: today’s orders and today’s cancelled orders by order time (`OrderedAt`, Turkey local day; WAS-125), so a recovery import of yesterday's orders is not counted as today's
 - A cancellation is not announced: a cancelled order leaves the snapshot (it is not an active status), so its card disappears and only the cancelled counter changes, with no sound or banner. Its receipt, if it was still waiting for Print Bridge, is not printed (WAS-341, [../integrations/print-bridge.md](../integrations/print-bridge.md#job-flow)); a receipt already printed is not recalled. An alert for a cancellation, on screen or on paper, is an open product decision (WAS-341)
@@ -253,6 +254,23 @@ The newest orders come first, so the warned order often stands below the fold. A
 
 Checks: `OrderAcceptDeadlineTests`, `LiveScreenSnapshotTests`, `live-screen-accept-deadline.test.js` and `live-screen-coordinator.test.js` with a moved clock, and `LiveScreenAcceptDeadlineBrowserTests` in a real browser.
 
+### The platform courier's expected arrival (WAS-357)
+
+An order that the platform's courier collects says when that courier is expected or that it is there, while it is Preparing or Ready ([the rule and what is stored](lifecycle.md#the-platform-couriers-expected-arrival-was-357)). Approved by the owner on 2026-12-27.
+
+| Now | Line | List chip |
+| --- | --- | --- |
+| Before the earliest time | "Kurye yaklaşık 8 dk sonra", at the end "19:24-19:29" | "Kurye ~8 dk · 19:24-19:29" |
+| Between the two times | "Kurye gelmek üzere", the same times | The same |
+| No courier assigned (`FAILED`) | "Kurye henüz atanmadı", in the amber of New | The same |
+| The courier is near (Trendyol GO, WAS-376) | "Kurye yaklaştı", without a time | The same |
+| The courier has arrived, or waits (Yemeksepeti, WAS-376) | "Kurye geldi", or "Kurye restoranda bekliyor" in the amber of New | The same; in English "Courier here, waiting", which fits the column |
+| The latest time has passed, no estimate, another kind of order | Nothing, and no room kept for it | Nothing |
+
+- **Where.** On the Board one line from edge to edge under the card's head; in the List a chip among the row's markers; in the Focus panel and in the order's sheet (this dialog, the side window, the phone) between the steps and the rest; on the order's page above its contents. Board summary lines and the lines of the Focus list do not have it. Texts: `Orders.CourierArrival.*`; styles: `.wasla-courier-arrival` in `wasla-theme.css`.
+- **The clock.** `orders-courier-arrival.js` measures the times against the snapshot's `serverTimeUtc` on the page's running time, as the warning above does. The minutes run to the earliest time and are rounded up. It wakes up when a text changes and makes no request. Where the server rendered the line (`_OrderCourierArrival.cshtml`), it goes on from the milliseconds in the markup.
+- **A new estimate** changes the line in the card, the open panel and the open dialog with the next snapshot. It is no part of `orderContentSignature`: no card is rebuilt, no panel is read again, and nothing sounds, blinks or is announced. The side window and the order's page show it when they are read again.
+
 ### Platform connection status (header)
 
 The badge next to the restaurant name says whether platform orders actually reach Wasla. An open page, a working poll or a successful request is never evidence: every value is read on the server on each `/orders/live-data` poll for every Live Screen user (`CanViewLiveScreen`). A platform Wasla fetches orders from (Trendyol GO) is judged by its connection record; Yemeksepeti, which pushes its orders, by whether they can arrive (WAS-344, [below](#yemeksepeti-in-the-badge-was-344)). Before WAS-12 the badge was static markup that always said "Live".
@@ -404,6 +422,7 @@ The snapshot carries `printing: { waitingReceipts, stuckReceipts, failedReceipts
 | Detail modal | `wwwroot/js/orders/orders-live-detail-modal.js`, `wwwroot/js/orders/orders-detail-sheet.js` |
 | Page init | `wwwroot/js/orders/orders-live-display-page.js` |
 | Audio / notifications | `wwwroot/js/orders/orders-audio.js` |
+| Courier's expected arrival | `src/Wasla.Application/Orders/OrderCourierArrival.cs` (the rule), `wwwroot/js/orders/orders-courier-arrival.js` (the clock and the words), `Orders/_OrderCourierArrival.cshtml` |
 | Time left to accept | `src/Wasla.Application/Orders/OrderAcceptDeadline.cs` (the rule and its values), `wwwroot/js/orders/orders-accept-deadline.js` (the clock and the bell), `wwwroot/js/orders/orders-live-store.js` (the marks), `wwwroot/js/orders/orders-accept-toast.js` (the toast) |
 | Automation indicators | `wwwroot/js/orders/orders-automation-status.js`, `src/Wasla.Application/Abstractions/Setup/TenantAutomationStatus.cs` |
 | Platform connection status | `wwwroot/js/orders/orders-platform-sync-status.js`, `src/Wasla.Application/Orders/LiveScreenSyncRules.cs`, `src/Wasla.Application/Orders/OrderSyncSchedule.cs`, `src/Wasla.Application/Orders/YemeksepetiOrderIntakeRules.cs`, `src/Wasla.Infrastructure/Services/YemeksepetiOrderIntakeReader.cs` |

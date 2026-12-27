@@ -36,6 +36,12 @@ public sealed class OrderDetailResult
 
     public string? CustomerNote { get; init; }
 
+    /// <summary>
+    /// Wasla removed the order's customer data (WAS-369): the customer fields above are empty, and the screens say so
+    /// instead of showing an order without a customer.
+    /// </summary>
+    public bool CustomerDataRemoved { get; init; }
+
     public required decimal TotalAmount { get; init; }
     public required decimal DeliveryFee { get; init; }
     public required decimal ServiceFee { get; init; }
@@ -47,8 +53,15 @@ public sealed class OrderDetailResult
     public decimal? DiscountRowAmount { get; init; }
     public decimal? VatRowAmount { get; init; }
 
+    /// <summary><see cref="TotalAmount"/> does not contain <see cref="DeliveryFee"/>, whose row says so (<see cref="OrderTotalRows"/>).</summary>
+    public bool DeliveryFeeOutsideTotal { get; init; }
+
     public required PaymentMethod PaymentMethod { get; init; }
     public required PaymentStatus PaymentStatus { get; init; }
+
+    /// <summary>The meal card <see cref="PaymentMethod"/> is about, when one is known (WAS-354).</summary>
+    public MealCardBrand? MealCardBrand { get; init; }
+    public MealCardForm? MealCardForm { get; init; }
 
     public required OrderStatus Status { get; init; }
     public required string PlatformStatus { get; init; }
@@ -73,6 +86,9 @@ public sealed class OrderDetailResult
 
     /// <summary>The time the platform stated for the order, of a pre-order and a normal order alike; null when none.</summary>
     public OrderRequestedTime? RequestedTime { get; init; }
+
+    /// <summary>The platform courier's expected arrival (WAS-357); null when there is none to show.</summary>
+    public OrderCourierArrival? CourierArrival { get; init; }
 
     /// <summary>The provider's creation time; null when it sent none (WAS-125).</summary>
     public required DateTime? CreatedAtPlatformUtc { get; init; }

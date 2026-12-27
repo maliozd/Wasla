@@ -65,6 +65,9 @@ public sealed class OrderDetailViewModel
 
     public string? CustomerNote { get; set; }
 
+    /// <summary>Wasla removed the customer's data 30 days after the order ended (WAS-369); a short text stands in its place.</summary>
+    public bool CustomerDataRemoved { get; set; }
+
     public decimal TotalAmount { get; set; }
     public decimal DeliveryFee { get; set; }
     public decimal ServiceFee { get; set; }
@@ -72,14 +75,20 @@ public sealed class OrderDetailViewModel
     /// <summary>The discount and VAT rows above the total, each null when there is none to show (<see cref="OrderTotalRows"/>).</summary>
     public decimal? DiscountRowAmount { get; set; }
     public decimal? VatRowAmount { get; set; }
+    public bool DeliveryFeeOutsideTotal { get; set; }
 
     public PaymentMethod PaymentMethod { get; set; }
+    public MealCardBrand? MealCardBrand { get; set; }
+    public MealCardForm? MealCardForm { get; set; }
 
     /// <summary>The provider's creation time; null when it sent none (WAS-125).</summary>
     public DateTime? CreatedAtPlatformUtc { get; set; }
 
     /// <summary>The provider's latest modification time, when it sends one.</summary>
     public DateTime? PlatformModifiedAtUtc { get; set; }
+
+    /// <summary>The platform courier's expected arrival (WAS-357); null when there is none to show.</summary>
+    public OrderCourierArrival? CourierArrival { get; set; }
 
     /// <summary>Operational order time: <see cref="CreatedAtPlatformUtc"/>, otherwise <see cref="ReceivedAtUtc"/>.</summary>
     public DateTime OrderedAtUtc { get; set; }

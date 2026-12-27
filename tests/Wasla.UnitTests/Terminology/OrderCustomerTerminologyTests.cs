@@ -89,6 +89,23 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Domain.Enums.DeliveryRecipient.Customer",
         "Wasla.Domain.Enums.UndeliveredReason.CustomerDeclined",
         "Wasla.Domain.Enums.UndeliveredReason.CustomerUnreachable",
+        // WAS-369: removing the order customer's data 30 days after the order ended.
+        "Wasla.Application.Abstractions.Dashboard.DashboardResult+RecentOrderRow.CustomerDataRemoved",
+        "Wasla.Application.Abstractions.Orders.OrderDetailResult.CustomerDataRemoved",
+        "Wasla.Application.Orders.OrderCustomerDataRetention",
+        "Wasla.Domain.Entities.TenantDb.Order.CustomerDataRemovedAt",
+        "Wasla.Infrastructure.CustomerData.OrderCustomerDataDue",
+        "Wasla.Infrastructure.CustomerData.OrderCustomerDataOptions",
+        "Wasla.Infrastructure.CustomerData.OrderCustomerDataRemoved",
+        "Wasla.Infrastructure.CustomerData.OrderCustomerDataRun",
+        "Wasla.Infrastructure.CustomerData.OrderCustomerDataTenant`1",
+        "Wasla.Infrastructure.CustomerData.OrderCustomerDataWorker",
+        "Wasla.Infrastructure.DependencyInjection.OrderCustomerDataServiceCollectionExtensions",
+        "Wasla.Infrastructure.DependencyInjection.OrderCustomerDataServiceCollectionExtensions.AddOrderCustomerDataRun",
+        "Wasla.Infrastructure.DependencyInjection.OrderCustomerDataServiceCollectionExtensions.AddOrderCustomerDataWorker",
+        "Wasla.Infrastructure.Persistence.Tenant.Migrations.AddOrderCustomerDataRemovedAt",
+        "Wasla.Web.Models.Dashboard.DashboardViewModel+RecentOrderRow.CustomerDataRemoved",
+        "Wasla.Web.Models.Orders.OrderDetailViewModel.CustomerDataRemoved",
         // WAS-200: a cancellation not from the restaurant may be the order's customer, the courier or the provider.
         "Wasla.Domain.Enums.OrderCancellationOrigin.ProviderOrCustomer",
         // WAS-318: the order's customer collects the order at the restaurant ("Gel Al").

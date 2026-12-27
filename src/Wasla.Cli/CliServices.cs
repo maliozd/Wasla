@@ -42,6 +42,8 @@ internal static class CliServices
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITenantDbContextFactory, TenantDbContextFactory>();
         services.TryAddScoped<YemeksepetiConnectionAdoption>();
+        // count-order-customer-data (WAS-369): only counts; the removal itself runs in Wasla.Worker alone.
+        services.AddOrderCustomerDataRun();
         return services;
     }
 }

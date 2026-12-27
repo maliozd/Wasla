@@ -63,6 +63,7 @@
                 </p>
             </div>
 
+            <partial name="_OrderCourierArrival" model="order" />
             <partial name="_OrderDetailInfo" model="new OrderDetailInfoModel(screen, ShowPickup: true)" />
 
             <section aria-label="@L["Orders.Details.Items"]">
@@ -81,7 +82,7 @@
                 <partial name="_OrderDetailCustomer" model="screen" />
                 <div class="wasla-od-fact wasla-od-fact--payment">
                     <dt>@L["Orders.Details.Payment"]</dt>
-                    <dd data-order-payment>@OrderUiHelper.PaymentMethodLabel(order.PaymentMethod, L)</dd>
+                    <dd data-order-payment>@OrderUiHelper.PaymentMethodLabel(order, L)</dd>
                 </div>
                 <div class="wasla-od-fact wasla-od-fact--receipt">
                     <dt>@(screen.CanManualPrint ? L["Orders.Details.HistoryFilter.Receipt"] : L["Orders.Details.HistoryTitle"])</dt>
