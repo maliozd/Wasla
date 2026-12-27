@@ -129,6 +129,11 @@
     if (global.location.pathname + global.location.search !== address) global.location.reload();
   });
 
+  // Back while this page was still loading came before that listener: the address is then no longer this order's. The id is
+  // compared and not the address the page was loaded from, which other scripts may have tidied (wasla-requests.js).
+  const shownId = pageRoot() && pageRoot().getAttribute("data-order-id");
+  if (shownId && !global.location.pathname.toLowerCase().includes(shownId.toLowerCase())) global.location.reload();
+
   O.detailPage = { refresh: refresh };
 
   doc.addEventListener("DOMContentLoaded", function () { follow(pageRoot()); });
