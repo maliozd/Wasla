@@ -76,6 +76,13 @@ public sealed record ExternalOrderDto(
     public string? CustomerCallCode { get; init; }
 
     /// <summary>
+    /// The meal card <see cref="PaymentMethod"/> is about (WAS-354): always with <see cref="ProviderPaymentMethod.MealCard"/>
+    /// from Trendyol GO, and with an online payment whose payload names a known brand. It belongs to the payment method: an
+    /// observation without it clears the stored one.
+    /// </summary>
+    public ProviderMealCard? MealCard { get; init; }
+
+    /// <summary>
     /// Who takes the order to the order customer, as the payload states it (WAS-318). Null when the payload does not say:
     /// ingestion then keeps the mode it has stored, and never replaces a known mode with an unknown one.
     /// </summary>

@@ -648,6 +648,21 @@
   <data name="PaymentMethod.OnlinePayment" xml:space="preserve">
     <value>دفع إلكتروني</value>
   </data>
+  <data name="PaymentMethod.MealCard" xml:space="preserve">
+    <value>بطاقة طعام عند الباب</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Card" xml:space="preserve">
+    <value>بطاقة {0} عند الباب</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Code" xml:space="preserve">
+    <value>رمز {0} عند الباب</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve">
+    <value>تطبيق {0} عند الباب</value>
+  </data>
+  <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
+    <value>دفع إلكتروني ({0})</value>
+  </data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>غير معروف</value>
   </data>

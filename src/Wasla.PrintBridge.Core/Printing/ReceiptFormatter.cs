@@ -162,8 +162,9 @@ public sealed class ReceiptFormatter
         if (payload.TotalAmount > 0)
             AppendLine(sb, L(ReceiptLabelLocalizer.Total), payload.TotalAmount.ToString("0.00", CultureInfo.InvariantCulture));
 
+        // As the server wrote it, wrapped and never cut: a meal card's text names the terminal the courier needs (WAS-354).
         if (ShouldShow(template, useTemplate, t => t.ShowPaymentMethod) && !string.IsNullOrWhiteSpace(payload.PaymentMethod))
-            AppendLine(sb, L(ReceiptLabelLocalizer.Payment), payload.PaymentMethod);
+            AppendWrapped(sb, null, $"{L(ReceiptLabelLocalizer.Payment)}: {payload.PaymentMethod}");
 
         if (ShouldShow(template, useTemplate, t => t.ShowFooterMessage))
         {

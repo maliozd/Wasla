@@ -50,6 +50,9 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     internal const int MaxOptionNameLength = 200;
     internal const decimal MaxOptionPrice = 9999999999999999.99m;
 
+    /// <summary>Longer than any documented payment type; a longer value is cut in the log.</summary>
+    private const int MaxLoggedPaymentValueLength = 40;
+
     private const string RemovedMark = " (çıkarıldı)";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -432,7 +435,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
         WarnIfUnknownPackageStatus(package.PackageStatus);
 
-        var (paymentMethod, paymentStatus) = MapPayment(package.Payment);
+        var (paymentMethod, paymentStatus, mealCard) = MapPayment(package.Payment);
 
         var items = (package.Lines ?? new List<TrendyolGoLine>())
             .Select((line, idx) => MapLine(package.Id, line, idx))
@@ -468,7 +471,8 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             CustomerAddressDirections = directions,
             CustomerCallCode = callCode,
             AddressParts = addressParts,
-            FulfillmentMode = fulfillmentMode
+            FulfillmentMode = fulfillmentMode,
+            MealCard = mealCard
         };
     }
 
@@ -662,26 +666,51 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         }
     }
 
-    private static (ProviderPaymentMethod Method, ProviderPaymentStatus Status) MapPayment(TrendyolGoPayment? payment)
+    /// <summary>
+    /// How the order is paid. A meal card paid online stays an online payment and may name its brand; one used at the door
+    /// is a payment method of its own, not paid yet, with its brand and form (WAS-354). A value Trendyol GO does not
+    /// document leaves the method, or the brand, unknown and is logged by itself, without the order: it never fails the
+    /// import.
+    /// </summary>
+    private (ProviderPaymentMethod Method, ProviderPaymentStatus Status, ProviderMealCard? MealCard) MapPayment(TrendyolGoPayment? payment)
     {
-        var type = payment?.PaymentType ?? string.Empty;
-        if (string.Equals(type, "PAY_WITH_CARD", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(type, "PAY_WITH_MEAL_CARD", StringComparison.OrdinalIgnoreCase))
+        var type = payment?.PaymentType?.Trim() ?? string.Empty;
+        switch (type.ToUpperInvariant())
         {
-            return (ProviderPaymentMethod.OnlinePayment, ProviderPaymentStatus.Paid);
+            case "":
+                return (ProviderPaymentMethod.Unknown, ProviderPaymentStatus.Unknown, null);
+
+            case "PAY_WITH_CARD":
+                return (ProviderPaymentMethod.OnlinePayment, ProviderPaymentStatus.Paid, null);
+
+            case "PAY_WITH_MEAL_CARD":
+                var source = payment?.MealCard?.CardSourceType?.Trim() ?? string.Empty;
+                var onlineCard = TrendyolGoMealCards.Online(source);
+                if (onlineCard is null)
+                    WarnIfStated("mealCard.cardSourceType", source);
+                return (ProviderPaymentMethod.OnlinePayment, ProviderPaymentStatus.Paid, onlineCard);
+
+            case "PAY_WITH_ON_DELIVERY":
+                var onDeliveryType = payment?.OnDelivery?.PaymentType?.Trim() ?? string.Empty;
+                if (string.Equals(onDeliveryType, "CASH", StringComparison.OrdinalIgnoreCase))
+                    return (ProviderPaymentMethod.Cash, ProviderPaymentStatus.Pending, null);
+                if (string.Equals(onDeliveryType, "CARD", StringComparison.OrdinalIgnoreCase))
+                    return (ProviderPaymentMethod.CreditCard, ProviderPaymentStatus.Pending, null);
+                if (TrendyolGoMealCards.OnDelivery(onDeliveryType) is { } card)
+                    return (ProviderPaymentMethod.MealCard, ProviderPaymentStatus.Pending, card);
+                WarnIfStated("onDelivery.paymentType", onDeliveryType);
+                return (ProviderPaymentMethod.Unknown, ProviderPaymentStatus.Pending, null);
+
+            default:
+                WarnIfStated("paymentType", type);
+                return (ProviderPaymentMethod.Unknown, ProviderPaymentStatus.Unknown, null);
         }
 
-        if (string.Equals(type, "PAY_WITH_ON_DELIVERY", StringComparison.OrdinalIgnoreCase))
+        void WarnIfStated(string field, string value)
         {
-            var onDeliveryType = payment?.OnDelivery?.PaymentType ?? string.Empty;
-            if (string.Equals(onDeliveryType, "CASH", StringComparison.OrdinalIgnoreCase))
-                return (ProviderPaymentMethod.Cash, ProviderPaymentStatus.Pending);
-            if (string.Equals(onDeliveryType, "CARD", StringComparison.OrdinalIgnoreCase))
-                return (ProviderPaymentMethod.CreditCard, ProviderPaymentStatus.Pending);
-            return (ProviderPaymentMethod.Unknown, ProviderPaymentStatus.Pending);
+            if (value.Length > 0)
+                _logger.LogWarning("Unknown Trendyol GO payment value. Field={PaymentField}, Value={PaymentValue}", field, Cut(value, MaxLoggedPaymentValueLength));
         }
-
-        return (ProviderPaymentMethod.Unknown, ProviderPaymentStatus.Unknown);
     }
 
     /// <summary>
@@ -1072,11 +1101,14 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     private sealed class TrendyolGoOnDelivery
     {
+        [JsonConverter(typeof(TextOrNumberConverter))]
         public string? PaymentType { get; set; }
     }
 
     private sealed class TrendyolGoMealCard
     {
+        /// <summary>The documentation names the field but no value, so another JSON type must not fail the page.</summary>
+        [JsonConverter(typeof(TextOrNumberConverter))]
         public string? CardSourceType { get; set; }
     }
 }

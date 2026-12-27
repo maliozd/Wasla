@@ -50,6 +50,10 @@ public sealed class OrderDetailResult
     public required PaymentMethod PaymentMethod { get; init; }
     public required PaymentStatus PaymentStatus { get; init; }
 
+    /// <summary>The meal card <see cref="PaymentMethod"/> is about, when one is known (WAS-354).</summary>
+    public MealCardBrand? MealCardBrand { get; init; }
+    public MealCardForm? MealCardForm { get; init; }
+
     public required OrderStatus Status { get; init; }
     public required string PlatformStatus { get; init; }
 

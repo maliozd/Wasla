@@ -2,7 +2,13 @@
 
 namespace Wasla.Contracts.Orders;
 
+/// <param name="PaymentMethod"><c>Unknown</c>, <c>Cash</c>, <c>CreditCard</c>, <c>OnlinePayment</c> or <c>MealCard</c> (at the door, WAS-354).</param>
 /// <param name="WaslaOrderNumber">The restaurant's own number (WAS-358); null for an order stored without one.</param>
+/// <param name="MealCardBrand">
+/// Whose meal card pays the order (WAS-354), for example <c>Multinet</c>: with <c>MealCard</c>, or with <c>OnlinePayment</c>
+/// when the platform named it. Otherwise null.
+/// </param>
+/// <param name="MealCardForm"><c>Card</c>, <c>Code</c> or <c>Mobile</c>, with <c>MealCard</c> only.</param>
 public record OrderDetailDto(
     Guid Id,
     FoodPlatformDto Platform,
@@ -23,7 +29,9 @@ public record OrderDetailDto(
     IReadOnlyList<OrderItemDto> Items,
     DateTime OrderedAt,
     DateTime? PlatformModifiedAt,
-    int? WaslaOrderNumber);
+    int? WaslaOrderNumber,
+    string? MealCardBrand,
+    string? MealCardForm);
 
 public record OrderItemDto(
     Guid Id,

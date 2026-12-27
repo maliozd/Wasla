@@ -56,7 +56,7 @@ Since WAS-233 the provider code is its own class library, `src/Wasla.Integration
 
 - **References.** It references no Orders and no POS project. `IntegrationsReferenceDirectionTests` (`Wasla.UnitTests`) reads every project file under `src/`. `IntegrationsIndependenceTests` (`Wasla.Integrations.ConsumerTests`) checks the compiled library and a consumer's build output and loaded assemblies.
 - **Composition.** Orders composes it through `AddWaslaIntegrations`, called by `AddWaslaInfrastructure`. Only Infrastructure references it. Domain, Application and Print Bridge do not, so the Print Bridge payload carries no provider code.
-- **Enums.** The library owns `ProviderPlatform`, `ProviderPaymentMethod` and `ProviderPaymentStatus`. They mirror Domain's `FoodPlatform`, `PaymentMethod` and `PaymentStatus` member for member, with the same names and numeric values (decision D-B; `ProviderEnumParityTests`). Orders converts at its boundary by value (`ProviderEnumConversions`, `src/Wasla.Infrastructure/Platform/`), so stored values and the names written to JSON and payloads keep their meaning.
+- **Enums.** The library owns `ProviderPlatform`, `ProviderPaymentMethod`, `ProviderPaymentStatus`, `ProviderMealCardBrand` and `ProviderMealCardForm`. They mirror Domain's `FoodPlatform`, `PaymentMethod`, `PaymentStatus`, `MealCardBrand` and `MealCardForm` member for member, with the same names and numeric values (decision D-B; `ProviderEnumParityTests`). Orders converts at its boundary by value (`ProviderEnumConversions`, `src/Wasla.Infrastructure/Platform/`), so stored values and the names written to JSON and payloads keep their meaning.
 - **What the host supplies.** The host supplies each connection's credentials with every call (`IProviderCredentialSource`); the library stores none. It also supplies the Trendyol GO API routing (`ITrendyolGoApiRouter`, below). The mock clients take scenario family names and a language (`MockOrderGenerationContext`). Orders maps a tenant's business subtype codes to family names through its signup catalog (`MockScenarioNames`) and passes its normalized receipt language. `MockOrderLanguageTests` keeps both equal to what the mocks did before.
 - **Consumer tests.** `tests/Wasla.Integrations.ConsumerTests` references only the library. It composes `AddWaslaIntegrations` in Mock mode and in Real mode, where a stub handler answers the Trendyol GO client. CI runs it on Linux in the `integrations-consumer` job for every change ([../operations/testing.md](../operations/testing.md#continuous-integration)).
 
@@ -505,6 +505,26 @@ A package can carry `extraIngredients` and `removedIngredients` in two places: o
 - **Modifier level** reads a price the same way, so a `null` one is 0, and leaves a `null` entry out. Names are not cut there.
 - **Stored payload.** The stored raw payload keeps a filled line-level list as it came and writes nothing for an empty one, so a package without any is stored as before. A stored order that has such ingredients is updated once, when a poll next fetches it.
 - **Verified with Stage, not with a real order.** The Stage test-order request ("Test Siparişi Oluşturma") takes `ingredientOptions` on the product and on each modifier choice: `exclude` (`id`, `name`) and `include` (`id`, `name`, `price`). It answered 500 on 2026-12-26 and still created the orders, up to four for one request. `TrendyolGoPackageContractTests` holds the line of one of them; the other test packages are synthetic.
+
+### Trendyol GO payment and meal cards (WAS-354)
+
+The restaurant's courier has to know which terminal an order needs, so a meal card used at the door keeps its brand and its form. Checked against Get Order Packages ("Ödeme Bilgisi") on 2026-12-27.
+
+| `payment` in the package | Method | Paid | Meal card |
+| --- | --- | --- | --- |
+| `PAY_WITH_CARD` | `OnlinePayment` | Yes | None, whatever `mealCard` holds |
+| `PAY_WITH_MEAL_CARD` | `OnlinePayment` | Yes | The brand, when `mealCard.cardSourceType` is a known one |
+| `PAY_WITH_ON_DELIVERY` with `CASH` or `CARD` | `Cash`, `CreditCard` | Not yet | None |
+| `PAY_WITH_ON_DELIVERY` with one of the 15 meal card types | `MealCard` | Not yet | Brand and form |
+| `PAY_WITH_ON_DELIVERY` with anything else | `Unknown` | Not yet | None |
+| Anything else, or no payment | `Unknown` | Unknown | None |
+
+- **The 15 types** are `SODEXO`, `MULTINET`, `EDENRED`, `SETCARD`, `METROPOL` and `PAYEKART`, each with `_CARD` and `_CODE`, and `TOKENFLEX_MOBILE`, `TOKENFLEX_CODE` and `IWALLET_CODE` (`TrendyolGoMealCards`). `SODEXO` is Pluxee, as in Trendyol's own list.
+- **Storage.** `PaymentMethod.MealCard` with the nullable `Order.MealCardBrand` and `Order.MealCardForm`, all numbers that are never reused. Enums and not the provider's text, so every screen and the receipt can say the same in each language and an unlisted text is never shown. The two belong to the payment method and change with it. The tenant migration `AddOrderMealCard` only adds the two columns and reads no stored payload; apply it only with the owner's approval.
+- **Stored orders.** An order stored before this is corrected once, when a poll next fetches it: one new `ChangeVersion`, no approval and no receipt. An order no poll fetches again keeps "—".
+- **Shown** on the order details, in the side window, in the Live Screen's dialog and Focus panel: "Kapıda Multinet kartı", "Kapıda Multinet kodu", "Kapıda Tokenflex mobil", and "Online Ödeme (Multinet)" for one paid online. Brand names (`MealCardNames`) are not translated. The Orders list and its filters do not show a payment. The receipt: [print-bridge.md](print-bridge.md#dates-theme-and-accessibility). The Api's order answer has `paymentMethod` `MealCard` and two new fields at its end, `mealCardBrand` and `mealCardForm`.
+- **An unlisted value never fails the import.** It is logged as a warning with the field and the value alone, cut to 40 characters, without the order. The documentation names no `cardSourceType` value, so the brand names alone are accepted there (`PLUXEE`, `MULTINET` and `EDENRED` are examples of the Stage test-order request) and the log shows any other.
+- **Not verified:** no meal card order, real or Stage, has been seen. The Stage test order takes only `CASH` and `CARD` for a payment at the door. Tests: `TrendyolGoPaymentMappingTests`, `MealCardPaymentTests`, `OrderSyncUnchangedShortCircuitTests`, `OrderMealCardMigrationSqlServerTests`, `Web/OrderPaymentBrowserTests` and `ReceiptPaymentTests` in Print Bridge.
 
 ## Fulfillment mode (WAS-318)
 

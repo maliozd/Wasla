@@ -1353,6 +1353,54 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.Equal(0, _receipts.Calls);
     }
 
+    /// <summary>
+    /// WAS-354: an order stored while Wasla did not know its meal card is corrected by the next poll, once, and repeated
+    /// polls then write nothing. The card goes with the payment method: when the customer pays another way it is gone. An
+    /// order without a card stays as it is, whatever its platform.
+    /// </summary>
+    [Fact]
+    public async Task MealCard_CorrectsAnOlderOrderOnce_AndFollowsThePaymentMethod()
+    {
+        var sync = await CreateSyncAsync();
+        var before = Sample("card", paymentMethod: PaymentMethod.Unknown, paymentStatus: PaymentStatus.Pending);
+        var online = Sample("online", paymentMethod: PaymentMethod.OnlinePayment);
+        await SyncAsync(sync, before, online);
+        Assert.Equal((PaymentMethod.Unknown, null, null, 1L), await ReadPaymentAsync("card"));
+        var approvals = _autoApprove.Calls;
+
+        (ExternalOrderDto Order, (PaymentMethod, MealCardBrand?, MealCardForm?, long) Stored)[] steps =
+        [
+            (before with { PaymentMethod = ProviderPaymentMethod.MealCard, MealCard = new(ProviderMealCardBrand.Multinet, ProviderMealCardForm.Card) }, (PaymentMethod.MealCard, MealCardBrand.Multinet, MealCardForm.Card, 2L)),
+            (before with { PaymentMethod = ProviderPaymentMethod.MealCard, MealCard = new(ProviderMealCardBrand.Multinet, ProviderMealCardForm.Code) }, (PaymentMethod.MealCard, MealCardBrand.Multinet, MealCardForm.Code, 3L)),
+            (before with { PaymentMethod = ProviderPaymentMethod.MealCard, MealCard = new(ProviderMealCardBrand.Edenred, ProviderMealCardForm.Code) }, (PaymentMethod.MealCard, MealCardBrand.Edenred, MealCardForm.Code, 4L)),
+            (before with { PaymentMethod = ProviderPaymentMethod.Cash }, (PaymentMethod.Cash, null, null, 5L))
+        ];
+        foreach (var (order, stored) in steps)
+        {
+            Assert.Equal(1, (await SyncAsync(sync, order)).UpdatedCount);
+            Assert.Equal(stored, await ReadPaymentAsync("card"));
+
+            _writes.Clear();
+            for (var i = 0; i < 3; i++)
+                Assert.Equal(1, (await SyncAsync(sync, order with { RawPayloadJson = "{\"again\":" + i + "}" })).UnchangedCount);
+            Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
+        }
+
+        // An online payment that now names its card gets the brand once and stays paid online.
+        var named = online with { MealCard = new(ProviderMealCardBrand.Pluxee) };
+        Assert.Equal(1, (await SyncAsync(sync, named)).UpdatedCount);
+        Assert.Equal(1, (await SyncAsync(sync, named)).UnchangedCount);
+        Assert.Equal((PaymentMethod.OnlinePayment, MealCardBrand.Pluxee, null, 2L), await ReadPaymentAsync("online"));
+        Assert.Equal((approvals, 0), (_autoApprove.Calls, _receipts.Calls));
+    }
+
+    private async Task<(PaymentMethod Method, MealCardBrand? Brand, MealCardForm? Form, long ChangeVersion)> ReadPaymentAsync(string externalOrderId)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        var order = await db.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderId == externalOrderId, CancellationToken);
+        return (order.PaymentMethod, order.MealCardBrand, order.MealCardForm, order.ChangeVersion);
+    }
+
     private sealed record StoredDetails(
         bool IsPreOrder, DateTime? ExpectedDeliveryAt, DateTime? CourierPickupAt, string? DoorCode, decimal? Vat, decimal? Discount, OrderItemUnavailabilityHandling? Handling, long ChangeVersion);
 

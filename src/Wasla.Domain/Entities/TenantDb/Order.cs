@@ -233,6 +233,16 @@ public class Order : BaseEntity
     public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Unknown;
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unknown;
 
+    /// <summary>
+    /// Whose meal card pays the order (WAS-354): with <see cref="PaymentMethod.MealCard"/> at the door, or with
+    /// <see cref="PaymentMethod.OnlinePayment"/> when the platform named it. Null when no known card is named, and for every
+    /// order stored before Wasla recorded it.
+    /// </summary>
+    public MealCardBrand? MealCardBrand { get; set; }
+
+    /// <summary>What the customer shows at the door, beside <see cref="MealCardBrand"/>; null for an online payment.</summary>
+    public MealCardForm? MealCardForm { get; set; }
+
     // --- Timestamps (all UTC) ---
 
     /// <summary>

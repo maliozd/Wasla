@@ -53,9 +53,7 @@ internal static class ReceiptPayloadBuilder
             DiscountAmount = totalRows.Discount,
             VatAmount = totalRows.Vat,
             TotalAmount = order.TotalAmount,
-            PaymentMethod = order.PaymentMethod == Domain.Enums.PaymentMethod.Unknown
-                ? null
-                : order.PaymentMethod.ToString(),
+            PaymentMethod = ReceiptPaymentTexts.For(order.PaymentMethod, order.MealCardBrand, order.MealCardForm, template?.ReceiptLanguage),
             Template = template is null ? null : MapTemplate(template),
             Items = order.Items.Select(item => new ReceiptItemSnapshot
             {
@@ -210,7 +208,10 @@ internal static class ReceiptPayloadBuilder
         public decimal? VatAmount { get; init; }
 
         public decimal TotalAmount { get; init; }
+
+        /// <summary>What the payment line prints, as it is, in every Print Bridge version (<see cref="ReceiptPaymentTexts"/>).</summary>
         public string? PaymentMethod { get; init; }
+
         public ReceiptTemplatePayload? Template { get; init; }
         public List<ReceiptItemSnapshot> Items { get; init; } = [];
     }

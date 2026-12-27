@@ -255,6 +255,8 @@ public sealed class OrderReadService : IOrderReadService
             VatRowAmount = totalRows.Vat,
             PaymentMethod = order.PaymentMethod,
             PaymentStatus = order.PaymentStatus,
+            MealCardBrand = order.MealCardBrand,
+            MealCardForm = order.MealCardForm,
             Status = order.InternalStatus,
             PlatformStatus = order.PlatformStatus,
             AutoApproveUnconfirmed = order.AutoApproveState == OrderAutoApproveState.Unconfirmed,
