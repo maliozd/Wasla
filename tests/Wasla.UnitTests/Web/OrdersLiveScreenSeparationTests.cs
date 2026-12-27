@@ -345,7 +345,6 @@ public sealed class OrdersLiveScreenSeparationTests
 
             foreach (var key in new[]
             {
-                "Orders.LiveScreen.ViewCards",
                 "Orders.LiveScreen.ViewList",
                 "Orders.LiveScreen.ViewFocus",
                 "Orders.LiveScreen.ColumnOrder",
@@ -365,11 +364,9 @@ public sealed class OrdersLiveScreenSeparationTests
                 "Orders.LiveScreen.ConnectionStale",
                 "Orders.LiveScreen.SessionExpired",
                 "Orders.LiveScreen.CountUnavailable",
-                "Orders.ManageSettings",
                 "Orders.History.Search",
                 "Orders.History.SearchPlaceholder",
                 "Orders.History.PageSize",
-                "Orders.History.TotalResults",
                 "Orders.History.ViewDetails"
             })
             {

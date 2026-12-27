@@ -46,19 +46,6 @@ public sealed partial class SharedResourceParityTests
         }
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(".tr-TR")]
-    [InlineData(".en-US")]
-    [InlineData(".ar-SA")]
-    [InlineData(".ru-RU")]
-    public void ReceiptRequiredFieldsDescription_ExistsInEveryResourceFile(string culture)
-    {
-        var values = Load(culture);
-        Assert.True(values.TryGetValue("Settings.ReceiptContent.RequiredFieldsDescription", out var value), $"Missing in SharedResource{culture}.resx");
-        Assert.False(string.IsNullOrWhiteSpace(value));
-    }
-
     [Fact]
     public void Placeholders_MatchEnglishInEveryFile()
     {

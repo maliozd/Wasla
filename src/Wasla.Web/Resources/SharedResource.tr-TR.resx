@@ -132,20 +132,11 @@
   <data name="Common.Cancel" xml:space="preserve">
     <value>İptal</value>
   </data>
-  <data name="Common.Delete" xml:space="preserve">
-    <value>Sil</value>
-  </data>
   <data name="Common.Edit" xml:space="preserve">
     <value>Düzenle</value>
   </data>
-  <data name="Common.Create" xml:space="preserve">
-    <value>Oluştur</value>
-  </data>
   <data name="Common.Filter" xml:space="preserve">
     <value>Filtrele</value>
-  </data>
-  <data name="Common.Clear" xml:space="preserve">
-    <value>Temizle</value>
   </data>
   <data name="Common.Search" xml:space="preserve">
     <value>Ara</value>
@@ -155,12 +146,6 @@
   </data>
   <data name="Common.Actions" xml:space="preserve">
     <value>İşlemler</value>
-  </data>
-  <data name="Common.Yes" xml:space="preserve">
-    <value>Evet</value>
-  </data>
-  <data name="Common.No" xml:space="preserve">
-    <value>Hayır</value>
   </data>
   <data name="Common.Active" xml:space="preserve">
     <value>Aktif</value>
@@ -228,9 +213,6 @@
   <data name="Navigation.AccountSettings" xml:space="preserve">
     <value>Hesap ayarları</value>
   </data>
-  <data name="Layout.Layout" xml:space="preserve">
-    <value>Düzen</value>
-  </data>
   <data name="Layout.Guest" xml:space="preserve">
     <value>Misafir</value>
   </data>
@@ -282,9 +264,6 @@
   <data name="Brand.LogoAlt" xml:space="preserve">
     <value>Wasla</value>
   </data>
-  <data name="Landing.RestaurantLogin" xml:space="preserve">
-    <value>Restoran Girişi</value>
-  </data>
   <data name="Landing.AdminLogin" xml:space="preserve">
     <value>Admin Girişi</value>
   </data>
@@ -318,9 +297,6 @@
   <data name="Auth.TenantContextMissing" xml:space="preserve">
     <value>İşletme bağlamı yok. Size verilen işletme alan adındaki giriş adresinizi kullanın.</value>
   </data>
-  <data name="Auth.Logout" xml:space="preserve">
-    <value>Çıkış yap</value>
-  </data>
   <data name="Dashboard.Title" xml:space="preserve">
     <value>Panel</value>
   </data>
@@ -330,14 +306,8 @@
   <data name="Dashboard.TodayOrderValue" xml:space="preserve">
     <value>Bugünkü Sipariş Tutarı</value>
   </data>
-  <data name="Dashboard.ActiveConnections" xml:space="preserve">
-    <value>Aktif Bağlantılar</value>
-  </data>
   <data name="Dashboard.RecentOrders" xml:space="preserve">
     <value>Son Siparişler</value>
-  </data>
-  <data name="Dashboard.NoRecentOrders" xml:space="preserve">
-    <value>Henüz gösterilecek sipariş yok.</value>
   </data>
   <data name="Dashboard.ActiveOrders" xml:space="preserve">
     <value>Aktif Siparişler</value>
@@ -350,12 +320,6 @@
   </data>
   <data name="Dashboard.PlatformSummary" xml:space="preserve">
     <value>Platform Özeti</value>
-  </data>
-  <data name="Dashboard.Count" xml:space="preserve">
-    <value>Adet</value>
-  </data>
-  <data name="Dashboard.Revenue" xml:space="preserve">
-    <value>Ciro</value>
   </data>
   <data name="Dashboard.NoPlatformSummary" xml:space="preserve">
     <value>Henüz platform özeti yok.</value>
@@ -438,53 +402,14 @@
   <data name="Orders.Filter" xml:space="preserve">
     <value>Filtrele</value>
   </data>
-  <data name="Orders.ShowFilters" xml:space="preserve">
-    <value>Filtreleri Göster</value>
-  </data>
-  <data name="Orders.HideFilters" xml:space="preserve">
-    <value>Filtreleri Gizle</value>
-  </data>
   <data name="Orders.Clear" xml:space="preserve">
     <value>Temizle</value>
-  </data>
-  <data name="Orders.History.Title" xml:space="preserve">
-    <value>Sipariş Geçmişi</value>
-  </data>
-  <data name="Orders.History.Subtitle" xml:space="preserve">
-    <value>Önceki siparişleri arayın ve inceleyin.</value>
-  </data>
-  <data name="Orders.History.StartDate" xml:space="preserve">
-    <value>Başlangıç Tarihi</value>
-  </data>
-  <data name="Orders.History.EndDate" xml:space="preserve">
-    <value>Bitiş Tarihi</value>
-  </data>
-  <data name="Orders.History.Platform" xml:space="preserve">
-    <value>Platform</value>
-  </data>
-  <data name="Orders.History.Status" xml:space="preserve">
-    <value>Durum</value>
   </data>
   <data name="Orders.History.Search" xml:space="preserve">
     <value>Ara</value>
   </data>
   <data name="Orders.History.SearchPlaceholder" xml:space="preserve">
     <value>Sipariş kodu, müşteri adı veya telefon</value>
-  </data>
-  <data name="Orders.History.Filter" xml:space="preserve">
-    <value>Filtrele</value>
-  </data>
-  <data name="Orders.History.Clear" xml:space="preserve">
-    <value>Temizle</value>
-  </data>
-  <data name="Orders.History.TotalResults" xml:space="preserve">
-    <value>Toplam sonuç</value>
-  </data>
-  <data name="Orders.History.NoOrdersFound" xml:space="preserve">
-    <value>Sipariş bulunamadı.</value>
-  </data>
-  <data name="Orders.History.NoOrdersFoundDescription" xml:space="preserve">
-    <value>Tarih aralığını veya filtreleri değiştirmeyi deneyin.</value>
   </data>
   <data name="Orders.History.ViewDetails" xml:space="preserve">
     <value>Detayları Gör</value>
@@ -498,27 +423,6 @@
   <data name="Orders.History.Next" xml:space="preserve">
     <value>Sonraki</value>
   </data>
-  <data name="Orders.History.Received" xml:space="preserve">
-    <value>Alındı</value>
-  </data>
-  <data name="Orders.History.Code" xml:space="preserve">
-    <value>Kod</value>
-  </data>
-  <data name="Orders.History.Customer" xml:space="preserve">
-    <value>Müşteri</value>
-  </data>
-  <data name="Orders.History.Total" xml:space="preserve">
-    <value>Toplam</value>
-  </data>
-  <data name="Orders.History.Actions" xml:space="preserve">
-    <value>İşlemler</value>
-  </data>
-  <data name="Orders.History.ViewOrderHistory" xml:space="preserve">
-    <value>Sipariş Geçmişi</value>
-  </data>
-  <data name="Orders.History.BackToOrders" xml:space="preserve">
-    <value>Siparişlere Dön</value>
-  </data>
   <data name="Orders.History.PageIndicator" xml:space="preserve">
     <value>Sayfa {0} / {1}</value>
   </data>
@@ -527,9 +431,6 @@
   </data>
   <data name="Orders.Today" xml:space="preserve">
     <value>Bugün</value>
-  </data>
-  <data name="Orders.DefaultTodayInfo" xml:space="preserve">
-    <value>Varsayılan olarak bugünün siparişleri gösterilir.</value>
   </data>
   <data name="Orders.NoOrdersFound" xml:space="preserve">
     <value>Henüz sipariş bulunamadı.</value>
@@ -564,29 +465,11 @@
   <data name="Orders.Details.LastChangedInWasla" xml:space="preserve">
     <value>Wasla'da son güncelleme</value>
   </data>
-  <data name="Orders.Details" xml:space="preserve">
-    <value>Detay</value>
-  </data>
-  <data name="Orders.LastUpdated" xml:space="preserve">
-    <value>Son güncelleme</value>
-  </data>
-  <data name="Orders.TotalCount" xml:space="preserve">
-    <value>Toplam</value>
-  </data>
-  <data name="Orders.TotalOrders" xml:space="preserve">
-    <value>Toplam Sipariş</value>
-  </data>
-  <data name="Orders.Fullscreen" xml:space="preserve">
-    <value>Tam Ekran</value>
-  </data>
   <data name="Orders.OpenLiveDisplay" xml:space="preserve">
     <value>Canlı Ekranı Aç</value>
   </data>
   <data name="Orders.LiveDisplay.Title" xml:space="preserve">
     <value>Canlı Ekran</value>
-  </data>
-  <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
-    <value>Aktif siparişleri operasyon sırasında takip edin.</value>
   </data>
   <data name="Orders.LiveScreen.Late" xml:space="preserve">
     <value>Gecikti</value>
@@ -596,9 +479,6 @@
   </data>
   <data name="Orders.LiveScreen.ElapsedHoursMinutes" xml:space="preserve">
     <value>{0} sa {1} dk</value>
-  </data>
-  <data name="Orders.LiveScreen.ViewCards" xml:space="preserve">
-    <value>Kartlar</value>
   </data>
   <data name="Orders.LiveScreen.ViewList" xml:space="preserve">
     <value>Liste</value>
@@ -666,9 +546,6 @@
   <data name="Orders.LiveDisplay.FullscreenHintSuffix" xml:space="preserve">
     <value>tuşuna basın</value>
   </data>
-  <data name="Orders.LiveDisplay.BackToOrders" xml:space="preserve">
-    <value>Siparişlere Dön</value>
-  </data>
   <data name="Orders.LiveDisplay.LastUpdated" xml:space="preserve">
     <value>Son güncelleme</value>
   </data>
@@ -693,29 +570,8 @@
   <data name="Orders.LiveDisplay.NotificationSound" xml:space="preserve">
     <value>Bildirim sesi</value>
   </data>
-  <data name="Orders.LiveDisplay.PopupBlocked" xml:space="preserve">
-    <value>Açılır pencere engellendi. Canlı ekran bu sekmede açılıyor.</value>
-  </data>
   <data name="Orders.ViewMode.Label" xml:space="preserve">
     <value>Sipariş görünümü</value>
-  </data>
-  <data name="Orders.ViewMode.Table" xml:space="preserve">
-    <value>Tablo</value>
-  </data>
-  <data name="Orders.ViewMode.Compact" xml:space="preserve">
-    <value>Kompakt</value>
-  </data>
-  <data name="Orders.ViewMode.Kitchen" xml:space="preserve">
-    <value>Mutfak</value>
-  </data>
-  <data name="Orders.KitchenMode" xml:space="preserve">
-    <value>Mutfak Modu</value>
-  </data>
-  <data name="Orders.ExitFullscreen" xml:space="preserve">
-    <value>Tam Ekrandan Çık</value>
-  </data>
-  <data name="Orders.NormalView" xml:space="preserve">
-    <value>Normal Görünüm</value>
   </data>
   <data name="Orders.TodaysOrders" xml:space="preserve">
     <value>Bugünkü Siparişler</value>
@@ -731,12 +587,6 @@
   </data>
   <data name="Orders.NoLiveOrdersDescription" xml:space="preserve">
     <value>Yeni siparişler burada otomatik olarak görünecektir.</value>
-  </data>
-  <data name="Orders.FullscreenEnterFailed" xml:space="preserve">
-    <value>Tam ekran moduna geçilemedi.</value>
-  </data>
-  <data name="Orders.DetailsTitle" xml:space="preserve">
-    <value>Sipariş Detayı</value>
   </data>
   <data name="Orders.Details.Title" xml:space="preserve">
     <value>Sipariş Detayı</value>
@@ -801,29 +651,8 @@
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>Bilinmiyor</value>
   </data>
-  <data name="Orders.Summary" xml:space="preserve">
-    <value>Özet</value>
-  </data>
-  <data name="Orders.Phone" xml:space="preserve">
-    <value>Telefon</value>
-  </data>
-  <data name="Orders.Address" xml:space="preserve">
-    <value>Adres</value>
-  </data>
   <data name="Orders.Products" xml:space="preserve">
     <value>Ürünler</value>
-  </data>
-  <data name="Orders.Product" xml:space="preserve">
-    <value>Ürün</value>
-  </data>
-  <data name="Orders.Quantity" xml:space="preserve">
-    <value>Adet</value>
-  </data>
-  <data name="Orders.Unit" xml:space="preserve">
-    <value>Birim</value>
-  </data>
-  <data name="Orders.LineTotal" xml:space="preserve">
-    <value>Toplam</value>
   </data>
   <data name="Orders.SoundPlayingTitle" xml:space="preserve">
     <value>Yeni sipariş sesi çalıyor</value>
@@ -873,18 +702,6 @@
   <data name="Orders.DebugBadgeEnabled" xml:space="preserve">
     <value>Orders hata ayıklama açık (Wasla.ordersDebug)</value>
   </data>
-  <data name="Orders.NewOrdersAvailable" xml:space="preserve">
-    <value>Yeni sipariş var.</value>
-  </data>
-  <data name="Orders.RefreshToSeeNewOrders" xml:space="preserve">
-    <value>Yeni siparişi görmek için listeyi yenileyin veya varsayılan sıralamaya dönün.</value>
-  </data>
-  <data name="Orders.LiveTrackingLimited" xml:space="preserve">
-    <value>Canlı yeni sipariş takibi varsayılan sıralamada çalışır. Yeni siparişleri anlık görmek için Alınma Zamanı ↓ ve 1. sayfaya dönün.</value>
-  </data>
-  <data name="Orders.DefaultLiveView" xml:space="preserve">
-    <value>Canlı varsayılan görünüm</value>
-  </data>
   <data name="PlatformConnections.Title" xml:space="preserve">
     <value>Platform bağlantıları</value>
   </data>
@@ -903,20 +720,11 @@
   <data name="PlatformConnections.ApiSecret" xml:space="preserve">
     <value>API gizli anahtarı</value>
   </data>
-  <data name="PlatformConnections.IsActive" xml:space="preserve">
-    <value>Aktif</value>
-  </data>
-  <data name="PlatformConnections.NoConnectionsFound" xml:space="preserve">
-    <value>Henüz platform bağlantısı eklenmemiş.</value>
-  </data>
   <data name="PlatformConnections.DuplicateError" xml:space="preserve">
     <value>Bu platform için zaten bir bağlantı mevcut.</value>
   </data>
   <data name="PlatformConnections.Back" xml:space="preserve">
     <value>Geri</value>
-  </data>
-  <data name="PlatformConnections.NoteRole" xml:space="preserve">
-    <value>Bu işletmeye bağlı sipariş platformlarını yönetin.</value>
   </data>
   <data name="Branches.Title" xml:space="preserve">
     <value>Şubeler</value>
@@ -996,9 +804,6 @@
   <data name="Toast.Region" xml:space="preserve">
     <value>Durum mesajları</value>
   </data>
-  <data name="Notification.SelectedSound" xml:space="preserve">
-    <value>Seçili zil sesi</value>
-  </data>
   <data name="Notification.RepeatCount" xml:space="preserve">
     <value>Tekrar sayısı</value>
   </data>
@@ -1008,12 +813,6 @@
   <data name="Notification.BrowserNotification" xml:space="preserve">
     <value>Tarayıcı bildirimi</value>
   </data>
-  <data name="Notification.Play" xml:space="preserve">
-    <value>Dinle</value>
-  </data>
-  <data name="Notification.SaveSuccess" xml:space="preserve">
-    <value>Ayarlar kaydedildi.</value>
-  </data>
   <data name="Notification.SettingsSaved" xml:space="preserve">
     <value>Ayarlar kaydedildi.</value>
   </data>
@@ -1022,9 +821,6 @@
   </data>
   <data name="Notification.SoundEnabled" xml:space="preserve">
     <value>Ses etkin</value>
-  </data>
-  <data name="Notification.SoundCouldNotPlay" xml:space="preserve">
-    <value>Ses çalınamadı. Ses dosyasını veya tarayıcı izinlerini kontrol edin.</value>
   </data>
   <data name="Notification.NewOrderArrived" xml:space="preserve">
     <value>Yeni sipariş geldi</value>
@@ -1064,9 +860,6 @@
   </data>
   <data name="Notification.TestSelectedSound" xml:space="preserve">
     <value>Seçili sesi test et</value>
-  </data>
-  <data name="Notification.ShowBrowserNotification" xml:space="preserve">
-    <value>Tarayıcı bildirimi göster</value>
   </data>
   <data name="Notification.Highlight" xml:space="preserve">
     <value>Yeni sipariş vurgusu</value>
@@ -1191,9 +984,6 @@
   <data name="PlatformConnections.ApiLeaveEmptyHelp" xml:space="preserve">
     <value>Mevcut değeri korumak için boş bırakın.</value>
   </data>
-  <data name="Account.Settings" xml:space="preserve">
-    <value>Hesap ayarları</value>
-  </data>
   <data name="Account.Logout" xml:space="preserve">
     <value>Çıkış yap</value>
   </data>
@@ -1205,15 +995,6 @@
   </data>
   <data name="Landing.BackToHome" xml:space="preserve">
     <value>Ana sayfaya dön</value>
-  </data>
-  <data name="PlatformConnections.ErrorCount" xml:space="preserve">
-    <value>Ardışık hata</value>
-  </data>
-  <data name="PlatformConnections.CircuitOpenUntil" xml:space="preserve">
-    <value>Devre açık (UTC)</value>
-  </data>
-  <data name="PlatformConnections.LastSuccessfulSync" xml:space="preserve">
-    <value>Son başarılı eşitleme (UTC)</value>
   </data>
   <data name="Admin.LoginTitle" xml:space="preserve">
     <value>Wasla Yönetim Paneli</value>
@@ -1239,17 +1020,11 @@
   <data name="Admin.InactiveRestaurants" xml:space="preserve">
     <value>Pasif işletme</value>
   </data>
-  <data name="Admin.RecentRestaurants" xml:space="preserve">
-    <value>Son işletmeler</value>
-  </data>
   <data name="Admin.ViewAllRestaurants" xml:space="preserve">
     <value>Tüm işletmeleri gör</value>
   </data>
   <data name="Admin.GeneralInfo" xml:space="preserve">
     <value>Genel bilgiler</value>
-  </data>
-  <data name="Admin.TechnicalInfo" xml:space="preserve">
-    <value>Sistem bilgileri</value>
   </data>
   <data name="Admin.RestaurantDetails" xml:space="preserve">
     <value>İşletme ayrıntıları</value>
@@ -1266,15 +1041,6 @@
   <data name="Admin.DatabaseName" xml:space="preserve">
     <value>Sistem kimliği</value>
   </data>
-  <data name="Admin.SchemaVersion" xml:space="preserve">
-    <value>Yapı sürümü</value>
-  </data>
-  <data name="Admin.LastMigrationAt" xml:space="preserve">
-    <value>Son yapılandırma</value>
-  </data>
-  <data name="Admin.LastMigrationResult" xml:space="preserve">
-    <value>Yapılandırma durumu</value>
-  </data>
   <data name="Admin.CreatedAt" xml:space="preserve">
     <value>Kayıt tarihi</value>
   </data>
@@ -1290,20 +1056,11 @@
   <data name="Admin.Deactivate" xml:space="preserve">
     <value>Devre dışı bırak</value>
   </data>
-  <data name="Admin.Logout" xml:space="preserve">
-    <value>Çıkış yap</value>
-  </data>
   <data name="Admin.InvalidCredentials" xml:space="preserve">
     <value>E-posta veya şifre hatalı.</value>
   </data>
   <data name="Admin.BackToDashboard" xml:space="preserve">
     <value>İşletme listesine dön</value>
-  </data>
-  <data name="Admin.PublicSite" xml:space="preserve">
-    <value>Genel site</value>
-  </data>
-  <data name="Admin.CentralAdmin" xml:space="preserve">
-    <value>Wasla Yönetim Paneli</value>
   </data>
   <data name="Admin.RestaurantNotFound" xml:space="preserve">
     <value>İşletme bulunamadı.</value>
@@ -1461,62 +1218,20 @@
   <data name="Orders.InvalidDateRange" xml:space="preserve">
     <value>Bitiş tarihi başlangıç tarihinden önce olamaz.</value>
   </data>
-  <data name="Orders.AutoApprove" xml:space="preserve">
-    <value>Otomatik Onay</value>
-  </data>
-  <data name="Orders.AutoApproveHelp" xml:space="preserve">
-    <value>Yeni senkronize edilen siparişleri otomatik olarak onaylar.</value>
-  </data>
-  <data name="Orders.AutoApproveSaveFailed" xml:space="preserve">
-    <value>Otomatik onay ayarı kaydedilemedi.</value>
-  </data>
-  <data name="Orders.AutoPrintReceipt" xml:space="preserve">
-    <value>Otomatik Onay Sonrası Fiş Oluştur</value>
-  </data>
-  <data name="Orders.AutoPrintReceiptHelp" xml:space="preserve">
-    <value>Otomatik onaylanan siparişler için bekleyen fiş yazdırma işi oluşturur.</value>
-  </data>
-  <data name="Orders.ReceiptPrintCopyCount" xml:space="preserve">
-    <value>Fiş Kopya Sayısı</value>
-  </data>
   <data name="Orders.ReceiptPrintCopyCountHelp" xml:space="preserve">
     <value>Otomatik fiş işi için kopya sayısı (en fazla 3).</value>
   </data>
   <data name="Orders.ReceiptPrintCopyCountOutOfRange" xml:space="preserve">
     <value>Fiş kopya sayısı 1 ile 3 arasında olmalıdır.</value>
   </data>
-  <data name="Orders.OrderSettingsSaved" xml:space="preserve">
-    <value>Sipariş ayarları kaydedildi.</value>
-  </data>
   <data name="Orders.OrderSettingsUpdateFailed" xml:space="preserve">
     <value>Sipariş ayarları kaydedilemedi.</value>
-  </data>
-  <data name="Orders.OrderSyncActive" xml:space="preserve">
-    <value>Aktif</value>
-  </data>
-  <data name="Orders.OrderSyncPassive" xml:space="preserve">
-    <value>Pasif</value>
   </data>
   <data name="Orders.Active" xml:space="preserve">
     <value>Aktif</value>
   </data>
   <data name="Orders.Passive" xml:space="preserve">
     <value>Pasif</value>
-  </data>
-  <data name="Orders.AutomationStatus.AutoApproveActive" xml:space="preserve">
-    <value>Otomatik Onay Aktif</value>
-  </data>
-  <data name="Orders.AutomationStatus.AutoApproveDisabled" xml:space="preserve">
-    <value>Otomatik Onay Kapalı</value>
-  </data>
-  <data name="Orders.AutomationStatus.ReceiptPrintingActive" xml:space="preserve">
-    <value>Fiş Yazdırma Aktif</value>
-  </data>
-  <data name="Orders.AutomationStatus.ReceiptPrintingDisabled" xml:space="preserve">
-    <value>Fiş Yazdırma Kapalı</value>
-  </data>
-  <data name="Orders.ManageSettings" xml:space="preserve">
-    <value>Ayarları yönet</value>
   </data>
   <data name="Settings.OrderSettings.Title" xml:space="preserve">
     <value>Sipariş ayarları</value>
@@ -1530,20 +1245,8 @@
   <data name="Settings.AutoApproval.Description" xml:space="preserve">
     <value>Mümkün olduğunda gelen siparişleri otomatik onaylayın.</value>
   </data>
-  <data name="Settings.AutoApproval.EnableAutoApprove" xml:space="preserve">
-    <value>Otomatik Onayı Etkinleştir</value>
-  </data>
   <data name="Settings.ReceiptPrinting.Title" xml:space="preserve">
     <value>Fiş Yazdırma</value>
-  </data>
-  <data name="Settings.ReceiptPrinting.Description" xml:space="preserve">
-    <value>Fiş yazdırma işlerinin ne zaman ve nasıl oluşturulacağını yapılandırın.</value>
-  </data>
-  <data name="Settings.ReceiptPrinting.CreateReceiptAfterAutoApprove" xml:space="preserve">
-    <value>Otomatik Onay Sonrası Fiş Oluştur</value>
-  </data>
-  <data name="Settings.ReceiptPrinting.ReceiptCopyCount" xml:space="preserve">
-    <value>Fiş Kopya Sayısı</value>
   </data>
   <data name="Settings.ReceiptPrinterSettings.Title" xml:space="preserve">
     <value>Fiş ve Yazıcı Ayarları</value>
@@ -1580,9 +1283,6 @@
   </data>
   <data name="Settings.ReceiptCreation.ComingSoon" xml:space="preserve">
     <value>Yakında</value>
-  </data>
-  <data name="Settings.ReceiptCreation.CreateReceiptAfterAutoApprove" xml:space="preserve">
-    <value>Otomatik Onay Sonrası Fiş Oluştur</value>
   </data>
   <data name="Settings.PrintCopies.Title" xml:space="preserve">
     <value>Fiş Kopya Sayısı</value>
@@ -1640,9 +1340,6 @@
   </data>
   <data name="Settings.ReceiptContent.RequiredFields" xml:space="preserve">
     <value>Zorunlu Alanlar</value>
-  </data>
-  <data name="Settings.ReceiptContent.RequiredFieldsDescription" xml:space="preserve">
-    <value>Fişlerde her zaman yer alır.</value>
   </data>
   <data name="Settings.ReceiptContent.AlwaysIncluded" xml:space="preserve">
     <value>Bu alanlar fişte her zaman yazdırılır.</value>
@@ -1719,9 +1416,6 @@
   <data name="Settings.ReceiptContent.ShowFooterMessageHint" xml:space="preserve">
     <value>Fişin alt kısmında teşekkür veya bilgi mesajı gösterir.</value>
   </data>
-  <data name="Settings.ReceiptContent.Required" xml:space="preserve">
-    <value>Zorunlu</value>
-  </data>
   <data name="Settings.ReceiptContent.ComingSoon" xml:space="preserve">
     <value>Yakında</value>
   </data>
@@ -1785,12 +1479,6 @@
   <data name="Settings.ReceiptContent.ShowTaxVat" xml:space="preserve">
     <value>KDV / vergi bilgisi</value>
   </data>
-  <data name="Settings.ReceiptMessages.Title" xml:space="preserve">
-    <value>Fiş Mesajları</value>
-  </data>
-  <data name="Settings.ReceiptMessages.Description" xml:space="preserve">
-    <value>Fiş başlığı ve alt mesajını özelleştirin.</value>
-  </data>
   <data name="Settings.ReceiptMessages.Header" xml:space="preserve">
     <value>Fiş Başlığı</value>
   </data>
@@ -1799,9 +1487,6 @@
   </data>
   <data name="Settings.ReceiptMessages.Footer" xml:space="preserve">
     <value>Alt Mesaj</value>
-  </data>
-  <data name="Settings.ReceiptMessages.DefaultFooter" xml:space="preserve">
-    <value>Bizi tercih ettiğiniz için teşekkür ederiz.</value>
   </data>
   <data name="Settings.ReceiptMessages.HeaderMax" xml:space="preserve">
     <value>En fazla {0} karakter.</value>
@@ -2016,32 +1701,14 @@
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>Trendyol Go by Uber Eats panelindeki Restoran ID’dir. Menü işlemleri için iki alanı da doldurun. Cari numarası boş bırakılırsa Wasla bu değeri satıcı kimliği olarak da kullanır.</value>
   </data>
-  <data name="PlatformConnections.Actions" xml:space="preserve">
-    <value>İşlemler</value>
-  </data>
   <data name="PlatformConnections.Edit" xml:space="preserve">
     <value>Düzenle</value>
-  </data>
-  <data name="PlatformConnections.Update" xml:space="preserve">
-    <value>Güncelle</value>
   </data>
   <data name="PlatformConnections.Updated" xml:space="preserve">
     <value>Platform bağlantısı güncellendi.</value>
   </data>
   <data name="PlatformConnections.UpdateFailed" xml:space="preserve">
     <value>Platform bağlantısı güncellenemedi.</value>
-  </data>
-  <data name="PlatformConnections.Active" xml:space="preserve">
-    <value>Aktif</value>
-  </data>
-  <data name="PlatformConnections.Inactive" xml:space="preserve">
-    <value>Pasif</value>
-  </data>
-  <data name="PlatformConnections.ManagePermissionRequired" xml:space="preserve">
-    <value>Platform bağlantılarını yönetmek için Owner veya Manager rolü gerekir.</value>
-  </data>
-  <data name="PlatformConnections.ApiSecretLeaveEmptyHelp" xml:space="preserve">
-    <value>Mevcut gizli anahtarı korumak için boş bırakın.</value>
   </data>
   <data name="PlatformConnections.ShowApiKey" xml:space="preserve">
     <value>API Key değerini göster</value>
@@ -2061,9 +1728,6 @@
   <data name="PlatformConnections.SupplierId" xml:space="preserve">
     <value>Cari numarası</value>
   </data>
-  <data name="PlatformConnections.SyncIntervalSeconds" xml:space="preserve">
-    <value>Senkron aralığı (sn)</value>
-  </data>
   <data name="Validation.StoreIdMaxLength" xml:space="preserve">
     <value>StoreId en fazla 100 karakter olabilir.</value>
   </data>
@@ -2079,77 +1743,11 @@
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
     <value>Trendyol Go by Uber Eats panelindeki Cari numarasıdır. Şube listesini okumak için kullanılır.</value>
   </data>
-  <data name="PrintBridge.Title" xml:space="preserve">
-    <value>Wasla Print Bridge</value>
-  </data>
-  <data name="PrintBridge.Intro" xml:space="preserve">
-    <value>Wasla Print Bridge, işletme bilgisayarında çalışan yerel Windows uygulamasıdır. Otomatik fiş yazdırma işlerini Wasla API üzerinden alır ve USB termal yazıcıya gönderir.</value>
-  </data>
   <data name="PrintBridge.RequirementsTitle" xml:space="preserve">
     <value>Kurulum gereksinimleri</value>
   </data>
-  <data name="PrintBridge.RequirementWindows" xml:space="preserve">
-    <value>Windows işletim sistemi</value>
-  </data>
-  <data name="PrintBridge.RequirementUsbPrinter" xml:space="preserve">
-    <value>Windows'a kurulu USB termal fiş yazıcısı (ör. Zilang 80mm)</value>
-  </data>
-  <data name="PrintBridge.RequirementLocalApp" xml:space="preserve">
-    <value>Wasla Print Bridge tepsi uygulamasının işletme PC'sinde çalışması</value>
-  </data>
-  <data name="PrintBridge.SetupTitle" xml:space="preserve">
-    <value>Kurulum adımları</value>
-  </data>
-  <data name="PrintBridge.SetupStepDownload" xml:space="preserve">
-    <value>Print Bridge taşınabilir Windows paketini indirin.</value>
-  </data>
-  <data name="PrintBridge.SetupStepToken" xml:space="preserve">
-    <value>Bu sayfadan bir Print Bridge token oluşturun ve güvenli bir yere kaydedin (yalnızca bir kez gösterilir).</value>
-  </data>
-  <data name="PrintBridge.SetupStepConfig" xml:space="preserve">
-    <value>Token'ı ve yazıcı adını Print Bridge yapılandırmasına ekleyin.</value>
-  </data>
-  <data name="PrintBridge.SetupStepRun" xml:space="preserve">
-    <value>Print Bridge sistem tepsisinde çalışırken bekleyen fiş işlerini otomatik olarak alır.</value>
-  </data>
-  <data name="PrintBridge.Download" xml:space="preserve">
-    <value>Print Bridge paketini indir</value>
-  </data>
-  <data name="PrintBridge.GenerateToken" xml:space="preserve">
-    <value>Token Oluştur</value>
-  </data>
   <data name="PrintBridge.DeviceName" xml:space="preserve">
     <value>Cihaz adı</value>
-  </data>
-  <data name="PrintBridge.DeviceNamePlaceholder" xml:space="preserve">
-    <value>Örn. Mutfak PC</value>
-  </data>
-  <data name="PrintBridge.TokenGeneratedOnce" xml:space="preserve">
-    <value>Print Bridge token oluşturuldu. Bu değeri yalnızca bir kez görebilirsiniz — şimdi kopyalayın:</value>
-  </data>
-  <data name="PrintBridge.TokenGenerateFailed" xml:space="preserve">
-    <value>Print Bridge token oluşturulamadı.</value>
-  </data>
-  <data name="PrintBridge.ApiHint" xml:space="preserve">
-    <value>Print Bridge, Wasla API uç noktalarını X-PrintBridge-Token başlığı ile çağırır. İşletme kimliği istekte gönderilmez.</value>
-  </data>
-  <data name="PrintBridge.Description" xml:space="preserve">
-    <value>USB fiş yazıcısından otomatik yazdırma için işletme bilgisayarında çalışan yerel Print Bridge uygulamasını yönetin.</value>
-  </data>
-  <data name="PrintBridge.OverviewTitle" xml:space="preserve">
-    <value>Durum özeti</value>
-  </data>
-  <data name="PrintBridge.OverviewHelp" xml:space="preserve">
-    <value>Print Bridge, onaylanan siparişler için fiş yazdırma işlerini alır ve USB termal yazıcıya gönderir.</value>
-  </data>
-  <data name="PrintBridge.DeviceConnected" xml:space="preserve">
-    <value>Bağlı</value>
-  </data>
-  <data name="PrintBridge.DeviceNotConnected" xml:space="preserve">
-    <value>Bağlı değil</value>
-  </data>
-  <data name="PrintBridge.DeviceInactive" xml:space="preserve">
-    <value>Pasif cihaz</value>
   </data>
   <data name="PrintBridge.LastSeen" xml:space="preserve">
     <value>Son görülme</value>
@@ -2163,14 +1761,8 @@
   <data name="PrintBridge.AppVersion" xml:space="preserve">
     <value>Uygulama sürümü</value>
   </data>
-  <data name="PrintBridge.DevicesTitle" xml:space="preserve">
-    <value>Cihazlar ve token</value>
-  </data>
   <data name="PrintBridge.DevicesHelp" xml:space="preserve">
     <value>Her işletme bilgisayarı için bir cihaz oluşturun. Token yalnızca oluşturma veya yenileme anında gösterilir.</value>
-  </data>
-  <data name="PrintBridge.CreateDevice" xml:space="preserve">
-    <value>Cihaz oluştur</value>
   </data>
   <data name="PrintBridge.RegenerateToken" xml:space="preserve">
     <value>Token yenile</value>
@@ -2193,56 +1785,11 @@
   <data name="PrintBridge.OldTokenInvalidAfterRegenerate" xml:space="preserve">
     <value>Eski token geçersizdir. Yeni tokenı Print Bridge yapılandırmasına kaydedin.</value>
   </data>
-  <data name="PrintBridge.TokenNotAvailableRegenerate" xml:space="preserve">
-    <value>Token görüntülenemez. Görüntülemek için token yenileyin.</value>
-  </data>
-  <data name="PrintBridge.Token" xml:space="preserve">
-    <value>Token</value>
-  </data>
   <data name="PrintBridge.DismissTokenBox" xml:space="preserve">
     <value>Token kutusunu kapat</value>
   </data>
   <data name="PrintBridge.TokenMasked" xml:space="preserve">
     <value>Token artık görüntülenemez. Yeniden görmek için token yenileyin.</value>
-  </data>
-  <data name="PrintBridge.NoDevices" xml:space="preserve">
-    <value>Henüz Print Bridge cihazı yok. Başlamak için bir cihaz oluşturun.</value>
-  </data>
-  <data name="PrintBridge.ReceiptSettingsTitle" xml:space="preserve">
-    <value>Fiş yazdırma ayarları</value>
-  </data>
-  <data name="PrintBridge.ReceiptSettingsHelp" xml:space="preserve">
-    <value>Yeni siparişlerin otomatik onayı ve onay sonrası fiş oluşturma ayarları.</value>
-  </data>
-  <data name="PrintBridge.DownloadSetupTitle" xml:space="preserve">
-    <value>Paket indirme</value>
-  </data>
-  <data name="PrintBridge.DownloadPlaceholderNotice" xml:space="preserve">
-    <value>Print Bridge taşınabilir Windows paketi (.zip) olarak sunulur. Paket hazır olduğunda buradan indirilebilir.</value>
-  </data>
-  <data name="PrintBridge.SetupSteps" xml:space="preserve">
-    <value>Kurulum adımları</value>
-  </data>
-  <data name="PrintBridge.SetupStepInstall" xml:space="preserve">
-    <value>USB fiş yazıcısına bağlı Windows bilgisayarda kurun veya çalıştırın.</value>
-  </data>
-  <data name="PrintBridge.SetupStepPrinter" xml:space="preserve">
-    <value>Yazıcının Windows'ta kurulu olduğundan emin olun.</value>
-  </data>
-  <data name="PrintBridge.SetupStepTest" xml:space="preserve">
-    <value>Yeni bir sipariş ile fiş yazdırmayı test edin.</value>
-  </data>
-  <data name="PrintBridge.ExampleConfigTitle" xml:space="preserve">
-    <value>Örnek yapılandırma</value>
-  </data>
-  <data name="PrintBridge.CopyExampleConfig" xml:space="preserve">
-    <value>Örnek yapılandırmayı kopyala</value>
-  </data>
-  <data name="PrintBridge.FindPrinterTitle" xml:space="preserve">
-    <value>Windows yazıcı adını bulma</value>
-  </data>
-  <data name="PrintBridge.CopyPowerShellCommand" xml:space="preserve">
-    <value>PowerShell komutunu kopyala</value>
   </data>
   <data name="PrintBridge.Copied" xml:space="preserve">
     <value>Kopyalandı</value>
@@ -2255,36 +1802,6 @@
   </data>
   <data name="PrintBridge.DeviceUpdateFailed" xml:space="preserve">
     <value>Cihaz güncellenemedi.</value>
-  </data>
-  <data name="PrintBridge.NoDevicesYet" xml:space="preserve">
-    <value>Henüz Print Bridge cihazı yok.</value>
-  </data>
-  <data name="PrintBridge.CreateFirstDevice" xml:space="preserve">
-    <value>Başlamak için sağ taraftan bir cihaz oluşturun.</value>
-  </data>
-  <data name="PrintBridge.StatusOverview" xml:space="preserve">
-    <value>Durum özeti</value>
-  </data>
-  <data name="PrintBridge.Connected" xml:space="preserve">
-    <value>Bağlı</value>
-  </data>
-  <data name="PrintBridge.NotConnected" xml:space="preserve">
-    <value>Bağlı değil</value>
-  </data>
-  <data name="PrintBridge.TokenCreatedCopyNow" xml:space="preserve">
-    <value>Token oluşturuldu. Bu değer yalnızca bir kez gösterilir — şimdi kopyalayın.</value>
-  </data>
-  <data name="PrintBridge.DeviceCreatedSuccessfully" xml:space="preserve">
-    <value>Print Bridge cihazı oluşturuldu.</value>
-  </data>
-  <data name="PrintBridge.ActiveDeviceCount" xml:space="preserve">
-    <value>Aktif cihaz: {0}</value>
-  </data>
-  <data name="PrintBridge.ConnectedDeviceCount" xml:space="preserve">
-    <value>Bağlı cihaz: {0}</value>
-  </data>
-  <data name="PrintBridge.Inactive" xml:space="preserve">
-    <value>Pasif</value>
   </data>
   <data name="PrintBridge.StatusConnected" xml:space="preserve">
     <value>Bağlı</value>
@@ -2310,15 +1827,6 @@
   <data name="PrintBridge.DeviceActive" xml:space="preserve">
     <value>Aktif</value>
   </data>
-  <data name="PrintBridge.OverviewLastSeen" xml:space="preserve">
-    <value>Son görülme: {0}</value>
-  </data>
-  <data name="PrintBridge.OverallConnectionStatus" xml:space="preserve">
-    <value>Genel bağlantı durumu</value>
-  </data>
-  <data name="PrintBridge.OverviewDevicesTitle" xml:space="preserve">
-    <value>Cihazlar</value>
-  </data>
   <data name="PrintBridge.NavDevices" xml:space="preserve">
     <value>Cihazlar</value>
   </data>
@@ -2336,9 +1844,6 @@
   </data>
   <data name="PrintBridge.SetupPageSubtitle" xml:space="preserve">
     <value>Bu bilgisayarı Wasla'ya bağlayarak fişlerin otomatik yazdırılmasını sağlayın.</value>
-  </data>
-  <data name="PrintBridge.DownloadCardTitle" xml:space="preserve">
-    <value>Print Bridge paketi</value>
   </data>
   <data name="PrintBridge.PackageCardTitle" xml:space="preserve">
     <value>Wasla Print Bridge kurulumu</value>
@@ -2364,24 +1869,6 @@
   <data name="PrintBridge.DownloadCardText" xml:space="preserve">
     <value>Fiş yazıcısına bağlı Windows bilgisayarınız için Print Bridge kurulumunu indirin.</value>
   </data>
-  <data name="PrintBridge.DeviceTokenLabel" xml:space="preserve">
-    <value>Cihaz token'ı</value>
-  </data>
-  <data name="PrintBridge.DeviceTokenMasked" xml:space="preserve">
-    <value>••••••••••••••••••••</value>
-  </data>
-  <data name="PrintBridge.DeviceTokenMaskedHelp" xml:space="preserve">
-    <value>{0} cihazı için token oluşturuldu. Güvenlik nedeniyle token yalnızca oluşturma sırasında bir kez gösterilir. Kaybettiyseniz cihazlar sayfasından yeni token oluşturun.</value>
-  </data>
-  <data name="PrintBridge.NoDeviceWarning" xml:space="preserve">
-    <value>Henüz Print Bridge cihazı oluşturulmamış.</value>
-  </data>
-  <data name="PrintBridge.CreateDeviceAction" xml:space="preserve">
-    <value>Cihaz oluştur</value>
-  </data>
-  <data name="PrintBridge.ManageDevicesAction" xml:space="preserve">
-    <value>Cihazları yönet</value>
-  </data>
   <data name="PrintBridge.SetupStepsTitle" xml:space="preserve">
     <value>Kurulum adımları</value>
   </data>
@@ -2403,9 +1890,6 @@
   <data name="PrintBridge.SetupStep6" xml:space="preserve">
     <value>Yazıcınızı seçip kaydedin.</value>
   </data>
-  <data name="PrintBridge.SetupStep7" xml:space="preserve">
-    <value>Yazıcınızı seçip kaydedin</value>
-  </data>
   <data name="PrintBridge.Requirement1" xml:space="preserve">
     <value>Windows 10 veya Windows 11</value>
   </data>
@@ -2417,9 +1901,6 @@
   </data>
   <data name="PrintBridge.Requirement4" xml:space="preserve">
     <value>Manuel bağlantı için: bu sayfada oluşturulan cihaz tokenı</value>
-  </data>
-  <data name="PrintBridge.Requirement5" xml:space="preserve">
-    <value>Uygulamanın çalıştığı bilgisayar açık kalmalı</value>
   </data>
   <data name="PrintBridge.FaqConnectionFailed" xml:space="preserve">
     <value>Bağlantı başarısız olursa ne yapmalıyım?</value>
@@ -2448,12 +1929,6 @@
   <data name="PrintBridge.Copy" xml:space="preserve">
     <value>Kopyala</value>
   </data>
-  <data name="PrintBridge.GuideStep1Title" xml:space="preserve">
-    <value>Adım 1 — Print Bridge paketini indirin</value>
-  </data>
-  <data name="PrintBridge.CreateDeviceToken" xml:space="preserve">
-    <value>Cihaz tokenı oluştur</value>
-  </data>
   <data name="PrintBridge.ConnectedDevicesTitle" xml:space="preserve">
     <value>Bağlı cihazlar</value>
   </data>
@@ -2463,167 +1938,11 @@
   <data name="PrintBridge.GotoSetupLink" xml:space="preserve">
     <value>Kurulum sayfasına gidin.</value>
   </data>
-  <data name="PrintBridge.WhatIsPrintBridgeTitle" xml:space="preserve">
-    <value>Print Bridge nedir?</value>
-  </data>
-  <data name="PrintBridge.WhatIsPrintBridgeText" xml:space="preserve">
-    <value>Print Bridge, fiş yazıcısına bağlı bilgisayarda çalışan yerel bir Windows uygulamasıdır. Wasla'dan gelen yazdırma işlerini alır ve yerel Windows yazıcısına gönderir.</value>
-  </data>
-  <data name="PrintBridge.BeforeYouStartTitle" xml:space="preserve">
-    <value>Başlamadan önce</value>
-  </data>
-  <data name="PrintBridge.BeforeYouStartItem1" xml:space="preserve">
-    <value>Fiş yazıcısı Windows'ta kurulu olmalıdır.</value>
-  </data>
-  <data name="PrintBridge.BeforeYouStartItem2" xml:space="preserve">
-    <value>Print Bridge, yazıcıya bağlı Windows bilgisayarda çalışmalıdır.</value>
-  </data>
-  <data name="PrintBridge.BeforeYouStartItem3" xml:space="preserve">
-    <value>Wasla web panelinden bir cihaz tokenı oluşturulmalıdır.</value>
-  </data>
-  <data name="PrintBridge.BeforeYouStartItem4" xml:space="preserve">
-    <value>Token, Print Bridge uygulaması ayarlarına yapıştırılmalıdır.</value>
-  </data>
-  <data name="PrintBridge.BeforeYouStartItem5" xml:space="preserve">
-    <value>Gerçek yazdırma için test modu kapalı olmalıdır.</value>
-  </data>
-  <data name="PrintBridge.GuideStep1Text" xml:space="preserve">
-    <value>Print Bridge şu an taşınabilir bir Windows paketi (.zip) olarak sunulur. Paketi indirin, fiş yazıcısına bağlı Windows bilgisayarda zip dosyasını açın ve Wasla.PrintBridge.exe dosyasını çalıştırın. Ayarlar sekmesinde cihaz tokenını yapıştırın, yazıcıyı seçin, gerçek yazdırma için test modunu kapatın ve ayarları kaydederek bağlanın.</value>
-  </data>
-  <data name="PrintBridge.PackageTypeLabel" xml:space="preserve">
-    <value>Windows Portable Paket</value>
-  </data>
-  <data name="PrintBridge.PackageNotPrepared" xml:space="preserve">
-    <value>Kurulum paketi henüz hazır değil.</value>
-  </data>
-  <data name="PrintBridge.PackageNotPreparedHint" xml:space="preserve">
-    <value>Taşınabilir paket dağıtım paketlemesi tamamlandığında buradan indirilebilir olacaktır.</value>
-  </data>
   <data name="PrintBridge.PackageNotPreparedDevHint" xml:space="preserve">
     <value>Geliştirme ortamında kurulumu scripts/release/package-print-bridge.ps1 -CopyToWebDownload ile oluşturabilir ya da Print Bridge hizmetini ve uygulamasını kaynaktan çalıştırabilirsiniz.</value>
   </data>
-  <data name="PrintBridge.GuideStep2Title" xml:space="preserve">
-    <value>Adım 2 — Cihaz tokenı oluşturun</value>
-  </data>
-  <data name="PrintBridge.GuideStep2Text" xml:space="preserve">
-    <value>Wasla Print Bridge &gt; Cihazlar sayfasına gidin. "Mutfak PC", "Kasa PC" veya "Vivo" gibi bir cihaz adı girin, token oluşturun ve oluşturulan tokenı kopyalayın.</value>
-  </data>
-  <data name="PrintBridge.GuideStep2Action" xml:space="preserve">
-    <value>Cihazlar sayfasına git</value>
-  </data>
-  <data name="PrintBridge.GuideStep3Title" xml:space="preserve">
-    <value>Adım 3 — Print Bridge uygulamasında Ayarlar sekmesini açın</value>
-  </data>
-  <data name="PrintBridge.GuideStep3Text" xml:space="preserve">
-    <value>Windows Print Bridge uygulamasını açın ve üstteki Ayarlar sekmesine tıklayın.</value>
-  </data>
-  <data name="PrintBridge.GuideSettingsTabPlaceholder" xml:space="preserve">
-    <value>Ayarlar sekmesi</value>
-  </data>
-  <data name="PrintBridge.GuideStep4Title" xml:space="preserve">
-    <value>Adım 4 — Tokenı yapıştırın</value>
-  </data>
-  <data name="PrintBridge.GuideStep4Text" xml:space="preserve">
-    <value>Kopyaladığınız cihaz tokenını Cihaz tokenı alanına yapıştırın. Token Wasla web panelinden oluşturulur.</value>
-  </data>
-  <data name="PrintBridge.GuideStep5Title" xml:space="preserve">
-    <value>Adım 5 — Yazıcıyı seçin</value>
-  </data>
-  <data name="PrintBridge.GuideStep5Text" xml:space="preserve">
-    <value>Yazıcı adı listesinden kurulu Windows fiş yazıcısını seçin. Yazıcı görünmüyorsa Yenile'ye tıklayın. Örnek: POS-58</value>
-  </data>
-  <data name="PrintBridge.GuideStep6Title" xml:space="preserve">
-    <value>Adım 6 — Test modunu kontrol edin</value>
-  </data>
-  <data name="PrintBridge.GuideStep6Text" xml:space="preserve">
-    <value>Gerçek fiş yazdırma için test modunu kapatın. "Yazıcıya gönderme, sadece logla" seçeneği açıksa Print Bridge yalnızca log yazar, yazıcıya çıktı göndermez.</value>
-  </data>
-  <data name="PrintBridge.GuideStep7Title" xml:space="preserve">
-    <value>Adım 7 — Ayarları kaydedin ve bağlantıyı test edin</value>
-  </data>
-  <data name="PrintBridge.GuideStep7Text" xml:space="preserve">
-    <value>Ayarları kaydet'e tıklayın. Uygulama tokenı doğrular ve sunucuya bağlanır. Başarılı olursa cihaz adı görünür ve cihaz Cihazlar sayfasında çevrimiçi olur.</value>
-  </data>
-  <data name="PrintBridge.ServerUrlInfoTitle" xml:space="preserve">
-    <value>Sunucu adresi (bilgi)</value>
-  </data>
-  <data name="PrintBridge.ServerUrlInfoText" xml:space="preserve">
-    <value>Bu adres Wasla tarafından sağlanır. Genellikle değiştirmeniz gerekmez. Print Bridge uygulaması Gelişmiş ayarlarda sunucu adresini gösterir.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide1" xml:space="preserve">
-    <value>Print Bridge uygulamasının çalıştığından emin olun.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide2" xml:space="preserve">
-    <value>Yazıcının Windows'ta kurulu olduğundan emin olun.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide3" xml:space="preserve">
-    <value>Doğru cihaz tokenının kopyalandığından emin olun.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide4" xml:space="preserve">
-    <value>Token yenilendiyse eski token artık çalışmaz.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide5" xml:space="preserve">
-    <value>Yazıcı görünmüyorsa Yenile'ye tıklayın.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide6" xml:space="preserve">
-    <value>Test modu açıksa fişler yazdırılmaz.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide7" xml:space="preserve">
-    <value>Print Bridge uygulamasında ayarları kaydederek bağlantıyı test edin.</value>
-  </data>
-  <data name="PrintBridge.DownloadTitle" xml:space="preserve">
-    <value>Wasla Print Bridge Kurulumu</value>
-  </data>
-  <data name="PrintBridge.DownloadDescription" xml:space="preserve">
-    <value>Wasla Print Bridge, USB fiş yazıcısından otomatik yazdırma için işletme bilgisayarında çalışan bir Windows tepsi uygulamasıdır.</value>
-  </data>
-  <data name="PrintBridge.DownloadRunsOnWindowsPc" xml:space="preserve">
-    <value>Arka planda sistem tepsisinde çalışır. Pencereyi tepsi simgesinden açabilirsiniz. Tarayıcının açık kalması gerekmez.</value>
-  </data>
-  <data name="PrintBridge.DownloadBadgeUsb" xml:space="preserve">
-    <value>USB fiş yazdırma</value>
-  </data>
   <data name="PrintBridge.DownloadButton" xml:space="preserve">
     <value>Print Bridge'i indir</value>
-  </data>
-  <data name="PrintBridge.SetupStepInstallOnWindowsPc" xml:space="preserve">
-    <value>USB fiş yazıcısına bağlı Windows bilgisayarda kurun veya çalıştırın.</value>
-  </data>
-  <data name="PrintBridge.SetupStepConfigure" xml:space="preserve">
-    <value>Print Bridge'i sistem tepsisinden açın ve Ayarlar sekmesinde BaseUrl, AgentToken ve PrinterName değerlerini girin.</value>
-  </data>
-  <data name="PrintBridge.SetupStepStartBridge" xml:space="preserve">
-    <value>Wasla Print Bridge'i kurun ve çalıştırın. Windows sistem tepsisinde görünür; pencereyi tepsi simgesinden açın.</value>
-  </data>
-  <data name="PrintBridge.SetupStepTestOrder" xml:space="preserve">
-    <value>Yeni bir sipariş ile fiş yazdırmayı test edin.</value>
-  </data>
-  <data name="PrintBridge.PrinterNameHelper" xml:space="preserve">
-    <value>Windows yazıcı adını bulma</value>
-  </data>
-  <data name="PrintBridge.PrinterNameHelperDescription" xml:space="preserve">
-    <value>PowerShell'de aşağıdaki komutu çalıştırarak yazıcı adını bulun.</value>
-  </data>
-  <data name="PrintBridge.ExampleConfig" xml:space="preserve">
-    <value>Örnek yapılandırma</value>
-  </data>
-  <data name="PrintBridge.ExampleConfigHelp" xml:space="preserve">
-    <value>AgentToken değerini Cihazlar sayfasından oluşturduğunuz token ile değiştirin.</value>
-  </data>
-  <data name="PrintBridge.ReceiptAutomationSettings" xml:space="preserve">
-    <value>Fiş otomasyonu ayarları</value>
-  </data>
-  <data name="PrintBridge.ReceiptAutomationSettingsHelp" xml:space="preserve">
-    <value>Yeni siparişlerin otomatik onayı ve onay sonrası fiş yazdırma akışını yapılandırın.</value>
-  </data>
-  <data name="PrintBridge.AutoApproveHelp" xml:space="preserve">
-    <value>Yeni gelen siparişleri otomatik olarak onaylar.</value>
-  </data>
-  <data name="PrintBridge.AutoPrintAfterApproveHelp" xml:space="preserve">
-    <value>Otomatik onay sonrası fiş yazdırma işi oluşturur.</value>
-  </data>
-  <data name="PrintBridge.ReceiptCopyCountHelp" xml:space="preserve">
-    <value>Her fiş için oluşturulacak kopya sayısı (1–3).</value>
   </data>
   <data name="PrintBridge.PrintJobsTitle" xml:space="preserve">
     <value>Son fiş işleri</value>
@@ -2676,9 +1995,6 @@
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>Gönderilme</value>
   </data>
-  <data name="PrintBridge.LastAttemptAt" xml:space="preserve">
-    <value>Son deneme</value>
-  </data>
   <data name="PrintBridge.AttemptCount" xml:space="preserve">
     <value>Deneme</value>
   </data>
@@ -2696,9 +2012,6 @@
   </data>
   <data name="PrintBridge.CreatedAt" xml:space="preserve">
     <value>Oluşturulma</value>
-  </data>
-  <data name="PrintBridge.Subtitle" xml:space="preserve">
-    <value>Otomatik fiş yazdırma için kullanılan yerel yazıcı köprüsü cihazlarını yönetin.</value>
   </data>
   <data name="PrintBridge.ActiveDevices" xml:space="preserve">
     <value>Aktif Cihazlar</value>
@@ -2718,59 +2031,14 @@
   <data name="PrintBridge.NoDevicesDescription" xml:space="preserve">
     <value>Bir cihaz oluşturun ve fiş yazıcınıza bağlı bilgisayara Print Bridge yükleyin.</value>
   </data>
-  <data name="PrintBridge.AddDevice" xml:space="preserve">
-    <value>Cihaz Ekle</value>
-  </data>
-  <data name="PrintBridge.SetupInformationTitle" xml:space="preserve">
-    <value>Print Bridge Kurulum Bilgileri</value>
-  </data>
-  <data name="PrintBridge.SetupInstruction1" xml:space="preserve">
-    <value>Print Bridge uygulamasını açın.</value>
-  </data>
-  <data name="PrintBridge.SetupInstruction2" xml:space="preserve">
-    <value>Server URL alanına aşağıdaki adresi yapıştırın.</value>
-  </data>
-  <data name="PrintBridge.SetupInstruction3" xml:space="preserve">
-    <value>Access Token alanına oluşturulan cihaz tokenını yapıştırın.</value>
-  </data>
-  <data name="PrintBridge.SetupInstruction4" xml:space="preserve">
-    <value>Yazıcınızı seçip Save Settings butonuna basın.</value>
-  </data>
-  <data name="PrintBridge.SetupInstruction5" xml:space="preserve">
-    <value>Bağlantı başarılıysa cihaz adı otomatik görünecektir.</value>
-  </data>
-  <data name="PrintBridge.ServerUrl" xml:space="preserve">
-    <value>Sunucu Adresi</value>
-  </data>
   <data name="PrintBridge.DeviceToken" xml:space="preserve">
     <value>Cihaz Tokenı</value>
   </data>
   <data name="PrintBridge.ServerUrlUnavailable" xml:space="preserve">
     <value>Sunucu adresi belirlenemedi. Lütfen işletme alan adınız üzerinden bu sayfayı açın veya yöneticinize başvurun.</value>
   </data>
-  <data name="PrintBridge.TokenPendingHint" xml:space="preserve">
-    <value>Cihaz tokenını görmek için yukarıdan bir cihaz ekleyin veya mevcut bir cihazın tokenını yenileyin.</value>
-  </data>
-  <data name="PrintBridge.SetupDescription" xml:space="preserve">
-    <value>Print Bridge, kurulu termal yazıcınızı Wasla'ya bağlayan yerel bir Windows uygulamasıdır.</value>
-  </data>
-  <data name="PrintBridge.SetupInstructions" xml:space="preserve">
-    <value>Kurulum Talimatları</value>
-  </data>
   <data name="PrintBridge.Troubleshooting" xml:space="preserve">
     <value>Bağlanamıyor musunuz?</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingHint1" xml:space="preserve">
-    <value>Print Bridge'in yazıcıya bağlı Windows bilgisayarında çalıştığından emin olun.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingHint2" xml:space="preserve">
-    <value>Print Bridge uygulamasında Sunucu Adresi ve cihaz tokenının doğru kaydedildiğini kontrol edin.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingHint3" xml:space="preserve">
-    <value>Cihaz çevrimdışıysa Print Bridge'i yeniden başlatın ve Bağlantıyı Test Et'i kullanın.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingHint4" xml:space="preserve">
-    <value>Yazıcının Windows'ta kurulu olduğundan emin olun.</value>
   </data>
   <data name="PrintBridge.ReceiptPrinterSettings" xml:space="preserve">
     <value>Fiş ve Yazıcı Ayarları</value>
@@ -2787,9 +2055,6 @@
   <data name="PrintBridge.VersionUnknown" xml:space="preserve">
     <value>Bilinmiyor</value>
   </data>
-  <data name="PrintBridge.LocalAlias" xml:space="preserve">
-    <value>Yerel Ad</value>
-  </data>
   <data name="PrintBridge.Status" xml:space="preserve">
     <value>Durum</value>
   </data>
@@ -2797,13 +2062,9 @@
   <data name="Pricing.Title" xml:space="preserve"><value>İşletmenize uygun planı seçin</value></data>
   <data name="Pricing.Subtitle" xml:space="preserve"><value>Online sipariş yönetimine tek panelden başlayın. Ödeme entegrasyonu yakında eklenecek.</value></data>
   <data name="Pricing.Recommended" xml:space="preserve"><value>Önerilen</value></data>
-  <data name="Pricing.PerMonth" xml:space="preserve"><value>ay</value></data>
-  <data name="Pricing.Monthly" xml:space="preserve"><value>Aylık</value></data>
   <data name="Pricing.PeriodShownMonthly" xml:space="preserve"><value>Aylık fiyatlar gösteriliyor.</value></data>
   <data name="Pricing.PeriodShownYearly" xml:space="preserve"><value>Yıllık fiyatlar gösteriliyor.</value></data>
   <data name="Pricing.ContactSales" xml:space="preserve"><value>Özel fiyat</value></data>
-  <data name="Pricing.ContactUs" xml:space="preserve"><value>Bize ulaşın</value></data>
-  <data name="Pricing.ChoosePlan" xml:space="preserve"><value>Planı seç</value></data>
   <data name="Pricing.Cta.StartStarter" xml:space="preserve"><value>Starter ile Başla</value></data>
   <data name="Pricing.Cta.StartPro" xml:space="preserve"><value>Pro ile Başla</value></data>
   <data name="Pricing.Cta.StartProPlus" xml:space="preserve"><value>Pro+ ile Başla</value></data>
@@ -2835,7 +2096,6 @@
   <data name="Pricing.Plan.Enterprise.Feature4" xml:space="preserve"><value>Özel kurulum ve destek</value></data>
   <data name="Pricing.Plan.Enterprise.Feature5" xml:space="preserve"><value>Özel anlaşma ve limitler</value></data>
   <data name="Signup.Title" xml:space="preserve"><value>Wasla hesabı oluştur</value></data>
-  <data name="Signup.Subtitle" xml:space="preserve"><value>İşletmenizi online sipariş platformlarına bağlayın ve tek yerden yönetin.</value></data>
   <data name="Signup.StepPlan" xml:space="preserve"><value>Plan</value></data>
   <data name="Signup.SelectedPlanPackageLabel" xml:space="preserve"><value>{0} Paketi</value></data>
   <data name="Signup.StepBusiness" xml:space="preserve"><value>İşletme</value></data>
@@ -2848,7 +2108,6 @@
   <data name="Signup.BillingNoteAwaitingPayment" xml:space="preserve"><value>Çevrim içi kayıt sırasında ödeme alınmaz. Gönderdikten sonra kaydınız ödeme bekler; işletme paneliniz yalnızca ödeme alındıktan sonra hazırlanır.</value></data>
   <data name="Signup.BusinessName" xml:space="preserve"><value>İşletme adı</value></data>
   <data name="Signup.BusinessType" xml:space="preserve"><value>İşletme türü</value></data>
-  <data name="Signup.BusinessTypePlaceholder" xml:space="preserve"><value>Örn. Restoran, kafe</value></data>
   <data name="Signup.CityLabel" xml:space="preserve"><value>Şehir / İl</value></data>
   <data name="Signup.DistrictLabel" xml:space="preserve"><value>İlçe</value></data>
   <data name="Signup.SelectCity" xml:space="preserve"><value>Şehir seçin</value></data>
@@ -2862,14 +2121,7 @@
   <data name="Signup.BusinessEmail" xml:space="preserve"><value>İşletme e-postası</value></data>
   <data name="Signup.BusinessEmailPlaceholder" xml:space="preserve"><value>info@isletmeniz.com</value></data>
   <data name="Signup.BusinessEmailHelp" xml:space="preserve"><value>Varsa işletmenizin genel iletişim e-postasını ekleyebilirsiniz.</value></data>
-  <data name="Signup.Phone" xml:space="preserve"><value>Telefon</value></data>
-  <data name="Signup.City" xml:space="preserve"><value>Şehir / İl</value></data>
   <data name="Signup.Country" xml:space="preserve"><value>Ülke</value></data>
-  <data name="Signup.District" xml:space="preserve"><value>İlçe</value></data>
-  <data name="Signup.Neighborhood" xml:space="preserve"><value>Mahalle</value></data>
-  <data name="Signup.AddressLine1" xml:space="preserve"><value>Açık adres</value></data>
-  <data name="Signup.AddressLine2" xml:space="preserve"><value>Adres devamı</value></data>
-  <data name="Signup.StreetAddress" xml:space="preserve"><value>Cadde / Sokak</value></data>
   <data name="Signup.BuildingNumber" xml:space="preserve"><value>Bina no</value></data>
   <data name="Signup.Floor" xml:space="preserve"><value>Kat</value></data>
   <data name="Signup.DoorNumber" xml:space="preserve"><value>Daire / Kapı no</value></data>
@@ -2891,7 +2143,6 @@
   <data name="Signup.SetupLaterNote" xml:space="preserve"><value>Platform bağlantıları ve diğer ayarları ödeme sonrası tamamlayabilirsiniz.</value></data>
   <data name="Signup.ContinueToPayment" xml:space="preserve"><value>Kaydı tamamla ve ödemeye geç</value></data>
   <data name="Signup.SubmitRegistration" xml:space="preserve"><value>Kaydı gönder</value></data>
-  <data name="Signup.CreateAccount" xml:space="preserve"><value>Hesabı oluştur</value></data>
   <data name="Signup.PendingTitle" xml:space="preserve"><value>Kaydınız alındı</value></data>
   <data name="Signup.PendingSubtitle" xml:space="preserve"><value>Bilgilerinizi aldık. Devam etmek için ödeme adımını tamamlayın.</value></data>
   <data name="Signup.PendingSubtitleAwaitingPayment" xml:space="preserve"><value>Bilgileriniz kayıtlı. İşletme panelinizin hazırlanabilmesi için ödeme adımının tamamlanması gerekiyor.</value></data>
@@ -2904,7 +2155,6 @@
   <data name="Signup.PanelReadyBody" xml:space="preserve"><value>İşletme paneliniz başarıyla oluşturuldu. Artık size özel Wasla adresinizden giriş yapabilirsiniz.</value></data>
   <data name="Signup.GoToPanel" xml:space="preserve"><value>Panele git</value></data>
   <data name="Signup.PaymentReceivedPreparingTitle" xml:space="preserve"><value>Ödemeniz alındı</value></data>
-  <data name="Signup.PaymentReceivedPreparingMessage" xml:space="preserve"><value>Ödemeniz alındı. İşletme paneliniz hazırlanıyor.</value></data>
   <data name="Signup.PendingLabelBusinessPhone" xml:space="preserve"><value>İşletme telefonu</value></data>
   <data name="Signup.PendingLabelBusinessEmail" xml:space="preserve"><value>İşletme e-postası</value></data>
   <data name="Signup.PendingLabelOwnerName" xml:space="preserve"><value>Hesap sahibi</value></data>
@@ -2923,8 +2173,6 @@
   <data name="Checkout.SimulationNotice" xml:space="preserve"><value>Gerçek ödeme entegrasyonu henüz aktif değil. Bu ekranda ödeme sonucu simüle edilir.</value></data>
   <data name="Checkout.SectionRestaurantInfo" xml:space="preserve"><value>İşletme bilgileri</value></data>
   <data name="Checkout.SectionAccountOwner" xml:space="preserve"><value>Hesap sahibi</value></data>
-  <data name="Checkout.SectionRegistration" xml:space="preserve"><value>Kayıt özeti</value></data>
-  <data name="Checkout.SectionPricing" xml:space="preserve"><value>Ücret özeti</value></data>
   <data name="Checkout.AddressSummary" xml:space="preserve"><value>Adres</value></data>
   <data name="Checkout.PlanLabel" xml:space="preserve"><value>Plan</value></data>
   <data name="Checkout.OwnerFullNameLabel" xml:space="preserve"><value>Yetkili kişi</value></data>
@@ -2933,12 +2181,6 @@
   <data name="Checkout.SimulateSuccess" xml:space="preserve"><value>Ödemeyi başarılı simüle et</value></data>
   <data name="Checkout.SimulateFailed" xml:space="preserve"><value>Ödemeyi başarısız simüle et</value></data>
   <data name="Checkout.CancelRegistration" xml:space="preserve"><value>Kaydı iptal et</value></data>
-  <data name="Checkout.SuccessTitle" xml:space="preserve"><value>Ödeme başarılı olarak simüle edildi</value></data>
-  <data name="Checkout.SuccessMessage" xml:space="preserve"><value>Ödeme başarılı olarak simüle edildi.</value></data>
-  <data name="Checkout.SuccessNextPhase" xml:space="preserve"><value>Bir sonraki adımda işletme paneliniz hazırlanacak.</value></data>
-  <data name="Checkout.PanelReadyMessage" xml:space="preserve"><value>Ödemeniz tamamlandı ve işletme paneliniz oluşturuldu.</value></data>
-  <data name="Checkout.GoToPanel" xml:space="preserve"><value>İşletme paneline git</value></data>
-  <data name="Checkout.PaymentReceivedPreparingMessage" xml:space="preserve"><value>Ödemeniz alındı. İşletme paneliniz hazırlanıyor.</value></data>
   <data name="Checkout.FailedTitle" xml:space="preserve"><value>Ödeme başarısız olarak simüle edildi</value></data>
   <data name="Checkout.FailedMessage" xml:space="preserve"><value>Ödeme başarısız olarak simüle edildi.</value></data>
   <data name="Checkout.FailedNoWorkspace" xml:space="preserve"><value>İşletme paneliniz oluşturulmadı. İsterseniz ödeme adımını tekrar deneyebilirsiniz.</value></data>
@@ -2954,14 +2196,12 @@
   <data name="Checkout.StatusCancelled" xml:space="preserve"><value>Bu kayıt iptal edilmiş.</value></data>
   <data name="Checkout.StatusProvisioned" xml:space="preserve"><value>Bu kayıt için işletme paneli hazırlanmış.</value></data>
   <data name="Checkout.StatusExpired" xml:space="preserve"><value>Bu kayıt süresi dolmuş. Lütfen yeniden kayıt oluşturun.</value></data>
-  <data name="Signup.AlreadyHaveAccount" xml:space="preserve"><value>Zaten hesabınız var mı?</value></data>
   <data name="Signup.SlugUnavailable" xml:space="preserve"><value>Bu alt alan adı zaten kullanılıyor.</value></data>
   <data name="Signup.ProvisioningFailed" xml:space="preserve"><value>Hesap oluşturulamadı. Lütfen tekrar deneyin veya destek ile iletişime geçin.</value></data>
   <data name="Signup.EnterpriseNoticeTitle" xml:space="preserve"><value>Enterprise için teklif alın</value></data>
   <data name="Signup.EnterpriseNoticeBody" xml:space="preserve"><value>Enterprise planı özel limitler ve anlaşma ile sunulur. Kayıt formu yerine bizimle iletişime geçerek teklif isteyebilirsiniz.</value></data>
   <data name="Signup.EnterpriseContactOnly" xml:space="preserve"><value>Enterprise planı için lütfen bizimle iletişime geçin.</value></data>
   <data name="Validation.BusinessNameRequired" xml:space="preserve"><value>İşletme adı gereklidir.</value></data>
-  <data name="Validation.BusinessTypeRequired" xml:space="preserve"><value>En az bir işletme türü seçin.</value></data>
   <data name="Validation.BusinessTypeInvalid" xml:space="preserve"><value>Seçilen işletme türü geçersiz.</value></data>
   <data name="Validation.CityRequired" xml:space="preserve"><value>Şehir / İl seçiniz.</value></data>
   <data name="Validation.DistrictRequired" xml:space="preserve"><value>İlçe seçiniz.</value></data>
@@ -3006,9 +2246,7 @@
   <data name="TenantAddressRequired.Description" xml:space="preserve"><value>Panel girişi için işletmenize özel Wasla adresini kullanmalısınız.</value></data>
   <data name="TenantAddressRequired.Example" xml:space="preserve"><value>Örnek: {0}</value></data>
   <data name="TenantAddressRequired.BackToSignup" xml:space="preserve"><value>Kayıt sayfasına dön</value></data>
-  <data name="PrintBridge.Auto.SectionTitle" xml:space="preserve"><value>Wasla Print Bridge Kurulumu</value></data>
   <data name="PrintBridge.Auto.RecommendedBadge" xml:space="preserve"><value>Önerilen</value></data>
-  <data name="PrintBridge.Auto.Intro" xml:space="preserve"><value>Print Bridge'i bu işletmeye otomatik bağlayın.</value></data>
   <data name="PrintBridge.Auto.OpenButton" xml:space="preserve"><value>Wasla Print Bridge'i aç ve bağlan</value></data>
   <data name="PrintBridge.Auto.ReconnectOpenButton" xml:space="preserve"><value>Wasla Print Bridge'i yeniden bağla</value></data>
   <data name="PrintBridge.Auto.Starting" xml:space="preserve"><value>Wasla Print Bridge açılıyor…</value></data>
@@ -3032,7 +2270,6 @@
   <data name="PrintBridge.Auto.DeviceUnavailable" xml:space="preserve"><value>Kullanılabilir Print Bridge cihazı yok. Önce bir cihaz oluşturun.</value></data>
   <data name="PrintBridge.Auto.ReplaceTokenConfirm" xml:space="preserve"><value>{0} cihazının mevcut token'ı yenisiyle değiştirilecek. Devam edilsin mi?</value></data>
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>Mevcut aktif cihaz token'ını değiştirmek için onay gerekir.</value></data>
-  <data name="PrintBridge.Auto.TokenRotationNotice" xml:space="preserve"><value>Otomatik kurulum {0} cihazı için yeni token oluşturur; eski token artık çalışmaz.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>Token işlemi tamamlanamadı.</value></data>
   <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>Cevap alınamadı. Yeniden deneyin; ikinci bir cihaz oluşmaz.</value></data>
   <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Print Bridge kurulumunu indirin</value></data>
@@ -3121,7 +2358,6 @@
   <data name="PrintBridge.DeviceDisableRemoveExplanation" xml:space="preserve"><value>Devre dışı bırakma geçici ve geri alınabilir. Kaldırma cihazı emekliye ayırır, token'ını iptal eder, kurulum/yönetim akışlarından gizler ve geçmişi korur.</value></data>
   <data name="PrintBridge.DeviceRemoveSucceeded" xml:space="preserve"><value>Cihaz kaldırıldı. Yazdırma geçmişi korunur.</value></data>
   <data name="PrintBridge.DeviceAlreadyRemoved" xml:space="preserve"><value>Cihaz zaten kaldırılmış.</value></data>
-  <data name="PrintBridge.DeviceRemoveFailed" xml:space="preserve"><value>Cihaz kaldırılamadı.</value></data>
   <data name="PrintBridge.DeviceRemoveBlockedByActivePrintJob" xml:space="preserve"><value>Devam eden bir yazdırma işi varken cihaz kaldırma geçici olarak kullanılamaz.</value></data>
   <data name="PrintBridge.DeviceRenameSucceeded" xml:space="preserve"><value>Cihaz adı kaydedildi.</value></data>
   <data name="PrintBridge.DeviceRenameFailed" xml:space="preserve"><value>Cihaz adı kaydedilemedi.</value></data>
@@ -3202,7 +2438,6 @@
   <data name="TenantUsers.Title" xml:space="preserve"><value>Ekip ve Yetkiler</value></data>
   <data name="TenantUsers.Subtitle" xml:space="preserve"><value>İşletme ekibinin rollerini ve erişim durumunu yönetin.</value></data>
   <data name="TenantUsers.AddUser" xml:space="preserve"><value>Kullanıcı ekle</value></data>
-  <data name="TenantUsers.CreationDeferred" xml:space="preserve"><value>Güvenli davet/şifre belirleme akışı eklenene kadar yeni kullanıcı oluşturma devre dışıdır.</value></data>
   <data name="TenantUsers.Details" xml:space="preserve"><value>Detaylar</value></data>
   <data name="TenantUsers.DetailsTitle" xml:space="preserve"><value>Kullanıcı detayları</value></data>
   <data name="TenantUsers.Edit" xml:space="preserve"><value>Düzenle</value></data>
@@ -3222,9 +2457,7 @@
   <data name="TenantUsers.Inactive" xml:space="preserve"><value>Pasif</value></data>
   <data name="TenantUsers.CreatedAt" xml:space="preserve"><value>Oluşturulma</value></data>
   <data name="TenantUsers.LastLogin" xml:space="preserve"><value>Son giriş</value></data>
-  <data name="TenantUsers.LastLoginUnavailable" xml:space="preserve"><value>Yok</value></data>
   <data name="TenantUsers.Actions" xml:space="preserve"><value>İşlemler</value></data>
-  <data name="TenantUsers.ChangeRole" xml:space="preserve"><value>Rolü değiştir</value></data>
   <data name="TenantUsers.Activate" xml:space="preserve"><value>Etkinleştir</value></data>
   <data name="TenantUsers.Deactivate" xml:space="preserve"><value>Devre dışı bırak</value></data>
   <data name="TenantUsers.PasswordSection" xml:space="preserve"><value>Şifre</value></data>
@@ -3236,7 +2469,6 @@
   <data name="TenantUsers.Role.Kitchen" xml:space="preserve"><value>Mutfak</value></data>
   <data name="TenantUsers.Role.Cashier" xml:space="preserve"><value>Kasiyer</value></data>
   <data name="TenantUsers.Role.Viewer" xml:space="preserve"><value>Görüntüleyici</value></data>
-  <data name="TenantUsers.RoleChanged" xml:space="preserve"><value>Rol güncellendi.</value></data>
   <data name="TenantUsers.UserActivated" xml:space="preserve"><value>Kullanıcı etkinleştirildi.</value></data>
   <data name="TenantUsers.UserDeactivated" xml:space="preserve"><value>Kullanıcı devre dışı bırakıldı.</value></data>
   <data name="TenantUsers.UserCreated" xml:space="preserve"><value>Kullanıcı oluşturuldu.</value></data>
@@ -3342,7 +2574,6 @@
   <data name="Setup.StatusComplete" xml:space="preserve"><value>Tamamlandı</value></data>
   <data name="Setup.StatusIncomplete" xml:space="preserve"><value>Tamamlanmadı</value></data>
   <data name="Setup.StatusUnavailable" xml:space="preserve"><value>Durum alınamadı</value></data>
-  <data name="Setup.WelcomeTitle" xml:space="preserve"><value>{0} Wasla'da hazır.</value></data>
   <data name="Setup.WelcomeTitleRest" xml:space="preserve"><value>Wasla'da hazır.</value></data>
   <data name="Setup.WelcomeBody" xml:space="preserve"><value>Sipariş almaya başlamak için birkaç adımı tamamlayın.</value></data>
   <data name="Setup.StartSetup" xml:space="preserve"><value>Kuruluma başla</value></data>
@@ -3396,7 +2627,6 @@
   <data name="Tour.Platform.List.Body" xml:space="preserve"><value>Sipariş platformlarınızı buradan Wasla'ya bağlayabilirsiniz.</value></data>
   <data name="Tour.Platform.Connect.Title" xml:space="preserve"><value>Platform ekle</value></data>
   <data name="Tour.Platform.Connect.Body" xml:space="preserve"><value>Yeni bir platform bağlantısını buradan ekleyebilirsiniz.</value></data>
-  <data name="Demo.LaunchTitle" xml:space="preserve"><value>Wasla'yı deneyelim</value></data>
   <data name="Demo.LaunchAction" xml:space="preserve"><value>Demo sipariş gönder</value></data>
   <data name="Demo.Badge" xml:space="preserve"><value>Demo</value></data>
   <data name="Demo.CustomerName" xml:space="preserve"><value>Demo müşteri</value></data>
@@ -3442,11 +2672,6 @@
   <data name="Demo.DeliveryWaitBody" xml:space="preserve"><value>Teslimat durumu platformun kuryesinden otomatik olarak gelir. Teslimat tamamlandığında Wasla siparişi güncelleyecek ve eğitimi son adıma taşıyacak.</value></data>
   <data name="Demo.ContinueLive" xml:space="preserve"><value>Canlı Ekran&apos;a geç</value></data>
   <data name="Demo.SkipTraining" xml:space="preserve"><value>Eğitimi atla</value></data>
-  <data name="Demo.SkipConfirmTitle" xml:space="preserve"><value>Eğitim atlansın mı?</value></data>
-  <data name="Demo.SkipConfirmBody" xml:space="preserve"><value>Bu eğitimi daha sonra Canlı Ekran&apos;daki “{0}” bağlantısından yeniden başlatabilirsiniz.</value></data>
-  <data name="Demo.SkipConfirmAction" xml:space="preserve"><value>Atla ve Canlı Ekran&apos;a geç</value></data>
-  <data name="Demo.SkipConfirmCancel" xml:space="preserve"><value>Eğitime devam et</value></data>
-  <data name="Demo.StartFailed" xml:space="preserve"><value>Demo sipariş başlatılamadı. Lütfen tekrar deneyin.</value></data>
   <data name="Demo.SelectTitle" xml:space="preserve"><value>Demo siparişini seçin</value></data>
   <data name="Demo.SelectBody" xml:space="preserve"><value>Eğitime devam etmek için DEMO etiketli siparişi açın.</value></data>
   <data name="Tour.TrainingPaused" xml:space="preserve"><value>Eğitim duraklatıldı. Hazır olduğunuzda devam edebilirsiniz.</value></data>
@@ -4003,12 +3228,7 @@
   <data name="Marketing.Pos.EcosystemTeam" xml:space="preserve"><value>Ekip</value></data>
   <data name="Marketing.Pos.FinalTitle" xml:space="preserve"><value>Restoran içi satış deneyiminizi modernleştirin.</value></data>
   <data name="Marketing.Pos.FinalLead" xml:space="preserve"><value>Wasla POS yakında. Gelişmeleri takip edin; online siparişler için Wasla Orders’ı bugün kullanmaya başlayabilirsiniz.</value></data>
-  <data name="Marketing.Mock.OnlinePlatformOrders" xml:space="preserve"><value>Online platform siparişleri</value></data>
-  <data name="Marketing.Mock.OneFamily" xml:space="preserve"><value>Tek ürün ailesi</value></data>
-  <data name="Marketing.Mock.SameTeam" xml:space="preserve"><value>Aynı restoran, aynı ekip</value></data>
-  <data name="Marketing.Mock.KitchenTicketPrinted" xml:space="preserve"><value>Mutfak fişi yazdırıldı</value></data>
   <data name="Marketing.Mock.LocalModeReady" xml:space="preserve"><value>Yerel mod hazır</value></data>
-  <data name="Marketing.Mock.TableAndTakeaway" xml:space="preserve"><value>Masa ve paket siparişleri</value></data>
   <data name="Marketing.Mock.Hall" xml:space="preserve"><value>Salon</value></data>
   <data name="Marketing.Mock.Garden" xml:space="preserve"><value>Bahçe</value></data>
   <data name="Marketing.Mock.Terrace" xml:space="preserve"><value>Teras</value></data>
@@ -4024,16 +3244,13 @@
   <data name="Marketing.Mock.TableSelected" xml:space="preserve"><value>Seçili</value></data>
   <data name="Marketing.Mock.TakePayment" xml:space="preserve"><value>Ödeme al</value></data>
   <data name="Marketing.Mock.Takeaway" xml:space="preserve"><value>Paket</value></data>
-  <data name="Marketing.Mock.OrderItems" xml:space="preserve"><value>2× Adana Dürüm, 1× Ayran</value></data>
   <data name="Marketing.Mock.OrderNumber" xml:space="preserve"><value>Sipariş {0}</value></data>
   <data name="Marketing.Mock.OrderSummary" xml:space="preserve"><value>{0} · {1} ürün · {2}</value></data>
-  <data name="Marketing.Mock.Approve" xml:space="preserve"><value>Onayla</value></data>
   <data name="Marketing.Mock.Approved" xml:space="preserve"><value>Onaylandı</value></data>
   <data name="Marketing.Mock.AreaGarden" xml:space="preserve"><value>Bahçe</value></data>
   <data name="Marketing.Mock.AreaHall" xml:space="preserve"><value>Salon</value></data>
   <data name="Marketing.Mock.AreaQuickSale" xml:space="preserve"><value>Hızlı satış</value></data>
   <data name="Marketing.Mock.AreaTakeaway" xml:space="preserve"><value>Paket</value></data>
-  <data name="Marketing.Mock.ReceiptPlatform" xml:space="preserve"><value>YEMEKSEPETİ · PAKET</value></data>
   <data name="Marketing.Mock.ReceiptSentToPrinter" xml:space="preserve"><value>Fiş yazıcıya gönderildi</value></data>
   <data name="Marketing.Mock.ItemAdana" xml:space="preserve"><value>Adana Kebap</value></data>
   <data name="Marketing.Mock.ItemUrfa" xml:space="preserve"><value>Urfa Kebap</value></data>
@@ -4050,11 +3267,8 @@
   <data name="Marketing.Mock.ItemSimit" xml:space="preserve"><value>Simit</value></data>
   <data name="Marketing.Mock.ItemLavash" xml:space="preserve"><value>Lavaş</value></data>
   <data name="Marketing.Mock.ItemKunefe" xml:space="preserve"><value>Künefe</value></data>
-  <data name="Marketing.Mock.NewOrderAmount" xml:space="preserve"><value>Yeni sipariş · {0}</value></data>
   <data name="Marketing.Mock.NewOrderCode" xml:space="preserve"><value>Yeni sipariş · {0}</value></data>
-  <data name="Marketing.Mock.PhoneTakeaway" xml:space="preserve"><value>Paket #P-031 · telefon</value></data>
   <data name="Marketing.Mock.PickupAt" xml:space="preserve"><value>Gel-al · 19:30</value></data>
-  <data name="Marketing.Mock.QuickSaleCounter" xml:space="preserve"><value>Hızlı satış · tezgâh</value></data>
   <data name="Marketing.Mock.ServiceTable" xml:space="preserve"><value>Masa</value></data>
   <data name="Marketing.Mock.ServiceTakeaway" xml:space="preserve"><value>Paket</value></data>
   <data name="Marketing.Mock.ServiceQuickSale" xml:space="preserve"><value>Hızlı satış</value></data>
@@ -4673,7 +3887,6 @@
   <data name="Reports.Loading" xml:space="preserve"><value>Rapor yükleniyor</value></data>
   <data name="Reports.UpdatedSummary" xml:space="preserve"><value>Rapor güncellendi: {0}, {1} sipariş</value></data>
   <data name="Reports.Export.Button" xml:space="preserve"><value>Dışa aktar</value></data>
-  <data name="Reports.Export.MenuLabel" xml:space="preserve"><value>Dışa aktarma biçimi</value></data>
   <data name="Reports.Export.Scope" xml:space="preserve"><value>Seçili dönem ve platform: özet, platformlar ve günlük satırlar.</value></data>
   <data name="Reports.Export.Csv" xml:space="preserve"><value>CSV</value></data>
   <data name="Reports.Export.CsvHint" xml:space="preserve"><value>Tablolar ve diğer araçlar için veri dosyası</value></data>
@@ -5207,7 +4420,6 @@
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Haftalık çalışma saatleri</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Platformdan okunur; burada değiştirilemez.</value></data>
   <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>Gün</value></data>
-  <data name="PlatformManagement.Branch.HoursShifts" xml:space="preserve"><value>Saatler</value></data>
   <data name="PlatformManagement.Branch.HoursClosedDay" xml:space="preserve"><value>Kapalı</value></data>
   <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>ertesi gün</value></data>
   <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>Platform çalışma saatlerini bildirmedi.</value></data>
