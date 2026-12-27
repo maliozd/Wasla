@@ -71,6 +71,7 @@ public sealed class DashboardController : BaseController
                     ShortOrderCode = o.ShortOrderCode,
                     Status = o.Status,
                     CustomerName = o.CustomerName,
+                    CustomerDataRemoved = o.CustomerDataRemoved,
                     TotalAmount = o.TotalAmount,
                     OrderedAtUtc = o.OrderedAtUtc,
                     OrderedAtIsFromPlatform = o.OrderedAtIsFromPlatform

@@ -35,6 +35,10 @@ public sealed class DashboardViewModel
 
         public OrderStatus Status { get; set; }
         public string CustomerName { get; set; } = string.Empty;
+
+        /// <summary>Wasla removed the order's customer data (WAS-369); the cell says so instead of a name.</summary>
+        public bool CustomerDataRemoved { get; set; }
+
         public decimal TotalAmount { get; set; }
         /// <summary>Operational order time (UTC, WAS-125): the provider's creation time, otherwise the import time.</summary>
         public DateTime OrderedAtUtc { get; set; }

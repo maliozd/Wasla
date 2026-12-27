@@ -328,15 +328,27 @@
                 return { primary: config.device.name, detail: config.device.machine };
             }
 
+            // While "Copied" shows: the button's own label and the timer that brings it back.
+            var copied = null;
+
+            function showCopied(btn) {
+                // A second press only shows it longer; it never takes "Copied" for the button's own label.
+                if (copied) clearTimeout(copied.timer);
+                else copied = { label: btn.innerHTML };
+                btn.innerHTML = '<i class="bi bi-check2 me-1"></i>' + escapeHtml(messages.copied);
+                copied.timer = setTimeout(function () {
+                    btn.innerHTML = copied.label;
+                    copied = null;
+                }, 1800);
+            }
+
             function copyCurrentToken(btn) {
                 if (!currentToken) {
                     showMessage(messages.tokenMasked, "danger");
                     return;
                 }
                 navigator.clipboard.writeText(currentToken).then(function () {
-                    var original = btn.innerHTML;
-                    btn.innerHTML = '<i class="bi bi-check2 me-1"></i>' + escapeHtml(messages.copied);
-                    setTimeout(function () { btn.innerHTML = original; }, 1800);
+                    showCopied(btn);
                 }).catch(function () {
                     showMessage(messages.tokenCopyFailed, "danger");
                 });

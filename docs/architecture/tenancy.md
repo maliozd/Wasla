@@ -90,6 +90,7 @@ A restaurant uses Wasla Orders or Wasla POS, never both at once. `Tenants.Produc
 
 - **Orders serves only `Orders`.** A tenant in any other state is refused like an inactive tenant:
   - **Tenant resolution:** Web shows tenant-not-found and Api answers 404.
+  - **Removal of order customer data** (WAS-369): left alone. This is the one job that also opens the database of an inactive tenant on Orders, because its orders hold the same data ([lifecycle.md](../orders/lifecycle.md#customer-data-is-removed-30-days-after-the-end-was-369)).
   - **Print Bridge sign-in:** refused with the inactive-tenant failure code.
   - **Services:**
     - order actions answer `Orders.ActionFailed`;

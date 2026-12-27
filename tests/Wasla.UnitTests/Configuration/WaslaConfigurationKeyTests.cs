@@ -334,6 +334,8 @@ public sealed partial class WaslaConfigurationKeyTests
             // WAS-344: Wasla's own Yemeksepeti webhook address, which Wasla.Web checks.
             "YemeksepetiDirect:PublicBaseUrl",
             "ProviderCapture:Directory", "ProviderCapture:RetentionDays",
+            // WAS-369: the nightly removal of order customer data in Wasla.Worker, off by default.
+            "OrderCustomerDataRemoval:Enabled",
             "TrustedProxies:KnownProxies",
             "AuthenticationRateLimiting:TenantLogin:PermitLimit",
             "TenantResolution:MissCache:Ttl",

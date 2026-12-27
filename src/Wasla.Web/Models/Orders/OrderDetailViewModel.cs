@@ -65,6 +65,9 @@ public sealed class OrderDetailViewModel
 
     public string? CustomerNote { get; set; }
 
+    /// <summary>Wasla removed the customer's data 30 days after the order ended (WAS-369); a short text stands in its place.</summary>
+    public bool CustomerDataRemoved { get; set; }
+
     public decimal TotalAmount { get; set; }
     public decimal DeliveryFee { get; set; }
     public decimal ServiceFee { get; set; }

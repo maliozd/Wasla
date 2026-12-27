@@ -489,6 +489,11 @@ public sealed partial class OrdersDateFilterTests
     private static string VisibleText(string html) =>
         Tag().Replace(ScriptOrStyle().Replace(html, " "), " ");
 
+    /// <summary>WAS-374: the filter form's Clear is the short form of the other pages' "clear the filters" in Russian too.</summary>
+    [Fact]
+    public void Clear_InRussian_NamesTheActionTheOtherPagesUseForTheirFilters() =>
+        Assert.StartsWith(Resource("ru-RU", "Orders.Clear") + " ", Resource("ru-RU", "Reports.ResetFilters"), StringComparison.Ordinal);
+
     internal static string Resource(string culture, string key) =>
         XDocument.Load(TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "Resources", $"SharedResource.{culture}.resx"))
             .Root!

@@ -633,6 +633,7 @@
   <data name="Orders.Details.Title" xml:space="preserve">
     <value>تفاصيل الطلب</value>
   </data>
+  <data name="Orders.CustomerDataRemoved" xml:space="preserve"><value>حُذفت بيانات العميل بعد {0} يومًا.</value></data>
   <data name="Orders.Details.Customer" xml:space="preserve">
     <value>العميل</value>
   </data>
@@ -806,6 +807,9 @@
   </data>
   <data name="Branches.NoBranchesFound" xml:space="preserve">
     <value>لم تتم إضافة فروع بعد.</value>
+  </data>
+  <data name="Branches.Created" xml:space="preserve">
+    <value>تم إنشاء الفرع.</value>
   </data>
   <data name="Notification.Settings" xml:space="preserve">
     <value>إعدادات الإشعارات</value>
@@ -1795,13 +1799,13 @@
     <value>رقم الحساب الجاري</value>
   </data>
   <data name="Validation.StoreIdMaxLength" xml:space="preserve">
-    <value>الحد الأقصى لطول StoreId هو 100.</value>
+    <value>الحد الأقصى لطول معرّف المتجر هو 100 حرف.</value>
   </data>
   <data name="Validation.ApiKeyMaxLength" xml:space="preserve">
-    <value>الحد الأقصى لطول ApiKey هو 500.</value>
+    <value>الحد الأقصى لطول مفتاح API هو 500 حرف.</value>
   </data>
   <data name="Validation.ApiSecretMaxLength" xml:space="preserve">
-    <value>الحد الأقصى لطول ApiSecret هو 500.</value>
+    <value>الحد الأقصى لطول سر API هو 500 حرف.</value>
   </data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
     <value>الحد الأقصى لطول رقم الحساب الجاري هو 64 حرفًا.</value>

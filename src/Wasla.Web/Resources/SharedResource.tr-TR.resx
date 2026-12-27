@@ -633,6 +633,7 @@
   <data name="Orders.Details.Title" xml:space="preserve">
     <value>Sipariş Detayı</value>
   </data>
+  <data name="Orders.CustomerDataRemoved" xml:space="preserve"><value>Müşteri bilgisi {0} gün sonra silindi.</value></data>
   <data name="Orders.Details.Customer" xml:space="preserve">
     <value>Müşteri</value>
   </data>
@@ -806,6 +807,9 @@
   </data>
   <data name="Branches.NoBranchesFound" xml:space="preserve">
     <value>Henüz şube eklenmemiş.</value>
+  </data>
+  <data name="Branches.Created" xml:space="preserve">
+    <value>Şube oluşturuldu.</value>
   </data>
   <data name="Notification.Settings" xml:space="preserve">
     <value>Bildirim ayarları</value>
@@ -1036,13 +1040,13 @@
     <value>Platform seçin.</value>
   </data>
   <data name="Validation.StoreIdRequired" xml:space="preserve">
-    <value>Mağaza/Restoran ID gerekli.</value>
+    <value>Mağaza kodu gerekli.</value>
   </data>
   <data name="Validation.ApiKeyRequired" xml:space="preserve">
-    <value>API Key gerekli.</value>
+    <value>API anahtarı gerekli.</value>
   </data>
   <data name="Validation.ApiSecretRequired" xml:space="preserve">
-    <value>API Secret gerekli.</value>
+    <value>API gizli anahtarı gerekli.</value>
   </data>
   <data name="PlatformConnections.CreateFailed" xml:space="preserve">
     <value>Platform bağlantısı oluşturulamadı.</value>
@@ -1795,13 +1799,13 @@
     <value>Cari numarası</value>
   </data>
   <data name="Validation.StoreIdMaxLength" xml:space="preserve">
-    <value>StoreId en fazla 100 karakter olabilir.</value>
+    <value>Mağaza kodu en fazla 100 karakter olabilir.</value>
   </data>
   <data name="Validation.ApiKeyMaxLength" xml:space="preserve">
-    <value>ApiKey en fazla 500 karakter olabilir.</value>
+    <value>API anahtarı en fazla 500 karakter olabilir.</value>
   </data>
   <data name="Validation.ApiSecretMaxLength" xml:space="preserve">
-    <value>ApiSecret en fazla 500 karakter olabilir.</value>
+    <value>API gizli anahtarı en fazla 500 karakter olabilir.</value>
   </data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
     <value>Cari numarası en fazla 64 karakter olabilir.</value>
