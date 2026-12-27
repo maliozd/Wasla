@@ -311,7 +311,7 @@
         </section>
         <section class="wasla-focus-order__fact wasla-focus-order__fact--payment" aria-labelledby="focus-payment-@Model.Id">
             <h4 class="wasla-focus-order__fact-title" id="focus-payment-@Model.Id">@L["Orders.Details.PaymentMethod"]</h4>
-            <p class="wasla-focus-order__fact-text" data-order-payment>@OrderUiHelper.PaymentMethodLabel(Model, L)</p>
+            <p class="wasla-focus-order__fact-text" data-order-payment><partial name="_OrderPayment" model="Model" /></p>
         </section>
         @if (canManualPrint)
         {

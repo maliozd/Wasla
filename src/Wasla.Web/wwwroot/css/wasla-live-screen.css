@@ -2827,6 +2827,8 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 .wasla-focus-order__fact { flex: 0 0 130px; min-width: 0; }
 .wasla-focus-order__fact--customer { flex: 1 1 0; }
 .wasla-focus-order__fact--receipt { flex-basis: 236px; }
+/* A payment with a meal card's logo is as wide as its line, so the logo stays beside its words (WAS-380). */
+.wasla-focus-order__fact--payment:has(.wasla-payment) { flex-basis: auto; min-inline-size: 130px; max-inline-size: 240px; }
 body.wasla-app .wasla-live-screen-page .wasla-focus-order__fact-title {
   margin: 0 0 4px;
   color: var(--lf-ink-3);
@@ -2956,6 +2958,7 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
   .wasla-focus-order__facts { flex-wrap: wrap; gap: 14px 16px; }
   .wasla-focus-order__fact--customer { flex: 0 0 100%; }
   .wasla-focus-order__fact--receipt { flex: 1 1 0; }
+  .wasla-focus-order__fact--payment:has(.wasla-payment) { max-inline-size: 190px; }
 }
 
 @media (min-width: 768px) and (max-width: 991.98px) {

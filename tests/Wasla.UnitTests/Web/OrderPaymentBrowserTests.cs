@@ -12,6 +12,7 @@ namespace Wasla.UnitTests.Web;
 /// <summary>
 /// How an order is paid and what its total holds, in a real headless browser against <see cref="TenantVisualWebHost"/>: a
 /// meal card at the door with its brand and form, or with the brand alone (Yemeksepeti, WAS-378), an online payment with its card, and cash as before (WAS-354); the
+/// brand's logo stands for its name and its name for a logo that is missing (WAS-380); the
 /// delivery fee inside or outside the total and the discount (WAS-355); on the details page, in the Live Screen's dialog and
 /// in its Focus panel. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder, each view of the amounts is saved there. Same
 /// browser and CDN prerequisites as the other headless-browser tests.
@@ -25,6 +26,7 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
     private static readonly Guid OnlineId = Guid.Parse("87000000-0000-4000-8000-000000000003");
     private static readonly Guid CashId = Guid.Parse("87000000-0000-4000-8000-000000000004");
     private static readonly Guid BrandId = Guid.Parse("87000000-0000-4000-8000-000000000005");
+    private static readonly Guid NoLogoId = Guid.Parse("87000000-0000-4000-8000-000000000006");
     private TenantVisualWebHost _host = null!;
 
     public async ValueTask InitializeAsync() => _host = await TenantVisualWebHost.StartAsync(seed: Seed);
@@ -45,6 +47,7 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
         {
             await LoadAsync(browser, $"/orders/details/{id}", $"{Shown(".wasla-od")}.length === 1", ct);
             await AssertPaymentAsync(browser, ".wasla-od", expected, $"details {culture} {width} {theme}", ct);
+            await SaveScreenshotAsync(browser, $"way-details-{culture}-{width}-{theme}-{id.ToString("N")[^1..]}", ct);
         }
 
         Assert.Null(_host.ServerErrors);
@@ -70,6 +73,7 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
 
     [Theory]
     [InlineData("tr-TR", 1440, "light")]
+    [InlineData("tr-TR", 390, "dark")]
     [InlineData("en-US", 1100, "dark")]
     [InlineData("ar-SA", 390, "dark")]
     [InlineData("ru-RU", 390, "light")]
@@ -77,7 +81,7 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, theme, "focus", ct);
-        foreach (var id in new[] { CodeId, BrandId })
+        foreach (var id in new[] { CodeId, BrandId, OnlineId })
         {
             var panel = await OpenAsync(browser, "focus", id, ct);
             await AssertPaymentAsync(browser, panel, Expected(culture)[id], $"focus {culture} {width} {theme}", ct);
@@ -85,6 +89,19 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
         }
 
         Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>A logo that does not load leaves the brand's name in its place, and the sentence is whole.</summary>
+    [Fact]
+    public async Task ALogoThatDoesNotLoad_LeavesTheName()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, "dark", "focus", ct);
+        var panel = await OpenAsync(browser, "focus", CodeId, ct);
+
+        await browser.EvaluateAsync<bool>("(() => { document.querySelector('#ordersLiveFocusDetail .wasla-payment__logo').src = '/images/meal-cards/none.svg'; return true; })()", ct);
+
+        Assert.True(await browser.WaitForAsync($"{Shown(panel)}[0].textContent.trim() === 'Kapıda Multinet kodu' && !{Shown(panel)}[0].querySelector('img')", Wait, ct));
     }
 
     /// <summary>
@@ -197,7 +214,8 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
             [CodeId] = Text("PaymentMethod.MealCard.Code", "Multinet"),
             [OnlineId] = Text("PaymentMethod.OnlinePayment.Brand", "Pluxee"),
             [CashId] = Text("PaymentMethod.Cash", string.Empty),
-            [BrandId] = Text("PaymentMethod.MealCard.Brand", "Multinet")
+            [BrandId] = Text("PaymentMethod.MealCard.Brand", "Multinet"),
+            [NoLogoId] = Text("PaymentMethod.MealCard.Mobile", "Tokenflex")
         };
     }
 
@@ -205,15 +223,30 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
     private static string Shown(string root) =>
         $"[...document.querySelectorAll(\"{root} [data-order-payment]\")].filter(e => e.getClientRects().length)";
 
-    /// <summary>The whole text, inside the window and not cut, readable on its ground, without scrolling the page sideways.</summary>
+    /// <summary>
+    /// The whole text, inside the window and not cut, readable on its ground, without scrolling the page sideways. A brand
+    /// with a logo shows it instead of its name, on a light ground at night, and makes no row higher than one of words. In
+    /// Turkish everything stands on one row; the longer languages may take a second one in the Focus panel on a phone.
+    /// </summary>
     private static async Task AssertPaymentAsync(HeadlessChromium browser, string root, string expected, string context, CancellationToken ct)
     {
         var shown = await browser.EvaluateAsync<JsonElement>($$"""
             (() => {
               const { parse, ratio, behind } = (() => { {{TenantDarkModeBrowserTests.Library}} return { parse, ratio, behind }; })();
               const e = {{Shown(root)}}[0], r = e.getBoundingClientRect(), style = getComputedStyle(e);
+              const line = e.querySelector('.wasla-payment'), logo = e.querySelector('img');
+              const b = logo && logo.getBoundingClientRect();
+              const words = document.createRange();
+              words.selectNodeContents(e);
               return {
-                text: e.textContent.trim(),
+                text: line ? line.getAttribute('aria-label') : e.textContent.trim(),
+                image: line ? line.getAttribute('role') === 'img' : false,
+                visible: e.textContent.trim().replace(/\s+/g, ' '),
+                alt: logo ? logo.alt : null,
+                logoWhole: !logo || (logo.complete && logo.naturalWidth > 0 && b.width >= 40 && b.left >= 0 && b.right <= document.documentElement.clientWidth),
+                oneRow: !logo || [...words.getClientRects()].every(q => q.width === 0 || (q.top < b.bottom && q.bottom > b.top)),
+                logoGround: logo ? getComputedStyle(logo).backgroundColor : null,
+                height: r.height, rowHeight: parseFloat(style.lineHeight),
                 whole: e.scrollWidth <= e.clientWidth + 1 && r.left >= 0 && r.right <= document.documentElement.clientWidth,
                 size: parseFloat(style.fontSize),
                 contrast: ratio(parse(style.color), behind(e)),
@@ -223,6 +256,20 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
             """, ct);
 
         Assert.Equal(expected, shown.GetProperty("text").GetString());
+        var brand = new[] { "Multinet", "Pluxee", "MetropolCard" }.FirstOrDefault(name => expected.Contains(name, StringComparison.Ordinal));
+        Assert.Equal(brand, shown.GetProperty("alt").GetString());
+        Assert.True(shown.GetProperty("logoWhole").GetBoolean(), $"{context}: the logo is missing or cut: {shown}");
+        if (brand is not null)
+        {
+            Assert.True(shown.GetProperty("image").GetBoolean(), $"{context}: the line is not read as one: {shown}");
+            Assert.DoesNotContain(brand, shown.GetProperty("visible").GetString()!, StringComparison.Ordinal);
+            Assert.Equal(context.EndsWith("dark", StringComparison.Ordinal) ? "rgb(255, 255, 255)" : "rgba(0, 0, 0, 0)", shown.GetProperty("logoGround").GetString());
+            var (height, row) = (shown.GetProperty("height").GetDouble(), shown.GetProperty("rowHeight").GetDouble());
+            Assert.True(height <= (row * 2) + 1 && Math.Abs(height - (Math.Round(height / row) * row)) <= 1, $"{context}: the logo makes a row higher: {shown}");
+            Assert.True(shown.GetProperty("oneRow").GetBoolean() || (context.StartsWith("focus", StringComparison.Ordinal) && context.Contains(" 390 ", StringComparison.Ordinal) && !context.Contains("tr-TR", StringComparison.Ordinal)),
+                $"{context}: the logo is not beside its words: {shown}");
+        }
+
         Assert.True(shown.GetProperty("whole").GetBoolean(), $"{context}: the payment is cut: {shown}");
         Assert.True(shown.GetProperty("size").GetDouble() >= 12, $"{context}: under 12 px: {shown}");
         Assert.True(shown.GetProperty("contrast").GetDouble() >= 4.5, $"{context}: hard to read: {shown}");
@@ -253,7 +300,7 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
 
     /// <summary>
     /// Four invented Trendyol Go orders, each paid in another way, with 200 for the lines: a fee and a discount in the total, a
-    /// fee outside it (as in the documentation's example), a fee in it, and none. One of Yemeksepeti, which named a brand only.
+    /// fee outside it (as in the documentation's example), a fee in it, and none. One of Yemeksepeti, which named a brand only, and one whose brand has no logo.
     /// </summary>
     private static void Seed(TenantDbContext db, DateTime now)
     {
@@ -270,7 +317,8 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
         (online.DeliveryFee, online.TotalAmount) = (15.99m, 215.99m);
         var brandOnly = Make(BrandId, now.AddSeconds(-40), PaymentMethod.MealCard, MealCardBrand.Multinet, null);
         brandOnly.Platform = FoodPlatform.Yemeksepeti;
-        db.Orders.AddRange(card, code, online, cash, brandOnly);
+        var noLogo = Make(NoLogoId, now.AddSeconds(-50), PaymentMethod.MealCard, MealCardBrand.Tokenflex, MealCardForm.Mobile);
+        db.Orders.AddRange(card, code, online, cash, brandOnly, noLogo);
     }
 
     private static Order Make(Guid id, DateTime at, PaymentMethod method, MealCardBrand? brand, MealCardForm? form)

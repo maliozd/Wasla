@@ -225,6 +225,29 @@ Test: `PlatformMenuBrowserTests.WhatIsChosen_TakesTheSelectionColour_AndCategori
 - **Yemeksepeti.** Its logo stands with no ground, edge or padding on every screen. Its red (`#FA0050`) keeps at least 3:1 on what is behind it: lowest 3.08:1 in the night palette (a failed job's row in the print history), 3.68:1 in light mode (the Focus list).
 - A logo file is replaced under a new name, never in place: the Live Screen's address has no version. The Print Bridge app links the horizontal and the Yemeksepeti file for its receipt list ([Logo](../integrations/print-bridge.md#logo)), so a new name changes its project file too. The platforms' chart colours on Reports are separate and unchanged. Test: `TrendyolPlatformLogoBrowserTests`.
 
+## Meal card logos
+
+Where the order screens name a meal card brand, its logo stands instead of the name: "Kapıda [Multinet] kartı", "Online Ödeme [Multinet]" (WAS-380, owner, 2026-12-27). The other words stay, because the courier needs them. One partial draws it on the order page, in the side window, in the Live Screen's dialog and in the Focus panel: `_OrderPayment`, with the files and sizes in `MealCardLogos`. The receipt, the Api and what is stored keep the words.
+
+- **Files.** `images/meal-cards/`, each taken on 2026-12-27 from the brand's own site. They were rebuilt from the shapes and colours alone (no script, link, style sheet or embedded picture; `MealCardLogoTests` holds the list of what is allowed) and are otherwise unchanged.
+
+| Brand | Source |
+| --- | --- |
+| Multinet | `https://multinet.com.tr/themes/custom/multinet/logo.svg` ("Multinet by Upcoop") |
+| Pluxee | `https://www.pluxee.com.tr/sites/g/files/jclxxe426/files/plx-logo.svg` |
+| Edenred | `https://www.edenred.com/sites/group/files/2022-04/edenred_logo.svg`, also for Ticket Restaurant: Edenred's brand page says that its products carry no logo of their own |
+| Setcard | `https://www.setcard.com.tr/dosyalar/images/logo/logo.svg` |
+| MetropolCard | `https://cdn.metropolcard.com/wp-content/uploads/2022/05/metropol-logo-new.svg` (the brand's own file holds a traced picture, so it is larger than the others) |
+| Paye | `https://www.payekart.com.tr/image/logo__paye-black.svg` |
+
+- **Without a logo.** Tokenflex and iWallet show theirs only as a PNG or WebP on their sites, so their names are written. A meal card without a brand is written too.
+- **Size and place.** Wordmarks are 18 px high, the nearly square logos of Edenred and Paye 26 px. The size is in the markup, so nothing moves while a file loads, and a row with a logo is as high as one without.
+- **Night.** The logos keep their colours and stand on a plain white ground.
+- **Reading.** The line is one image for screen readers, named with the whole sentence ("Kapıda Multinet kartı"). The logo's alternative text is the brand's name, which also takes its place when the file does not load.
+- **The brands' rules.** Edenred's brand page asks for red only, clear space of the height of its small "e", and enough contrast or a shape behind it. No rules were found on the sites of the others. None of the brands was asked for permission.
+
+Tests: `MealCardLogoTests` and `OrderPaymentBrowserTests`.
+
 ## Logo
 
 The approved Wasla logo is the orange (`#E87342`) lowercase "wasla" wordmark. It has no separate symbol.
