@@ -45,7 +45,7 @@ public sealed class PrintBridgeRuntimeLifecycleTests : IDisposable
     [Fact]
     public async Task DisabledDevice_ProducesDisabledState_AndDoesNotClearToken()
     {
-        var created = await _devices.CreateDeviceAsync(_tenantId, "Kitchen POS", CancellationToken.None);
+        var created = await _devices.CreateDeviceAsync(_tenantId, "Kitchen POS", Guid.NewGuid(), CancellationToken.None);
         var device = await _db.PrintBridgeDevices
             .SingleAsync(d => d.Id == created.DeviceId, TestContext.Current.CancellationToken);
         device.IsActive = false;
@@ -71,7 +71,7 @@ public sealed class PrintBridgeRuntimeLifecycleTests : IDisposable
     [Fact]
     public async Task ActiveDevice_AuthenticatesWithItsTenantsIdAndName()
     {
-        var created = await _devices.CreateDeviceAsync(_tenantId, "Kitchen POS", CancellationToken.None);
+        var created = await _devices.CreateDeviceAsync(_tenantId, "Kitchen POS", Guid.NewGuid(), CancellationToken.None);
         var auth = new PrintBridgeAuthService(_db, NullLogger<PrintBridgeAuthService>.Instance);
 
         var authResult = await auth.AuthenticateDetailedAsync(

@@ -472,6 +472,8 @@ So a revoked session can keep an already open connection for at most one interva
 
 **Cross-site WebSockets.** Browsers do not apply CORS to WebSockets, and the tenant cookie is sent from any same-site page (for example another tenant's subdomain). Every request under `/hubs` that carries an `Origin` header for another host is refused with 403 before tenant resolution and authentication. Only the host (and the port when the `Host` header names one) is compared, because TLS ends at the proxy. The hub has no client-callable methods, so even an admitted connection cannot write anything.
 
+**Print Bridge devices.** Their hub (`/hubs/print-bridge`, WAS-364) uses no cookie: the device token is checked by the device API's rules at connect and again at the same interval. See [realtime.md](realtime.md#print-bridge-device-hub-was-364).
+
 **Internal channel.** Wasla.Worker and Wasla.Api reach the hub through a loopback-only listener authenticated by a shared secret (`Realtime:Internal`), not through any tenant or user session. See [realtime.md](realtime.md#the-internal-channel-worker-and-api-to-web).
 
 ## Cookie inventory

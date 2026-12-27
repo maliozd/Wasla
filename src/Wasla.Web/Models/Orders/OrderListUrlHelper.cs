@@ -56,22 +56,26 @@ public static class OrderListUrlHelper
     }
 
     /// <summary>The list with another status filter (null for every status), back on page 1.</summary>
-    public static string BuildWithStatus(string basePath, OrderFilterViewModel filters, Domain.Enums.OrderStatus? status)
-    {
-        var copy = new OrderFilterViewModel
+    public static string BuildWithStatus(string basePath, OrderFilterViewModel filters, Domain.Enums.OrderStatus? status) =>
+        Build(basePath, FirstPageCopy(filters, status, filters.StartDate, filters.EndDate));
+
+    /// <summary>The list with another date range, as if both dates were chosen by hand, back on page 1 (WAS-324).</summary>
+    public static string BuildWithDates(string basePath, OrderFilterViewModel filters, DateOnly startDate, DateOnly endDate) =>
+        Build(basePath, FirstPageCopy(filters, filters.Status, startDate, endDate));
+
+    private static OrderFilterViewModel FirstPageCopy(
+        OrderFilterViewModel filters, Domain.Enums.OrderStatus? status, DateOnly? startDate, DateOnly? endDate) => new()
         {
             Platform = filters.Platform,
             Status = status,
-            StartDate = filters.StartDate,
-            EndDate = filters.EndDate,
+            StartDate = startDate,
+            EndDate = endDate,
             Search = filters.Search,
             SortBy = filters.SortBy,
             SortDirection = filters.SortDirection,
             Page = 1,
             PageSize = filters.PageSize
         };
-        return Build(basePath, copy);
-    }
 
     public static string Build(
         string basePath,

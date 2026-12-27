@@ -205,6 +205,8 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         services.Configure<PilotApplicationOptions>(builder.Configuration.GetSection(PilotApplicationOptions.SectionName));
         services.AddSingleton<PilotApplicationGate>();
         services.AddWaslaContactMessages(builder.Configuration);
+        // The device API answers with it (PrintBridgeApiController), as in Program.cs.
+        services.AddSingleton<Wasla.Web.PrintBridge.PrintBridgeReleaseCatalog>();
         // The live tenant hub, its notifier and (with Realtime:Internal) the loopback listener, as in Web Program.cs.
         services.AddWaslaRealtime(builder.Configuration);
         // Registration drafts with the fake SMS sender (WAS-192), as the signup page on this host needs them.
@@ -227,6 +229,7 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         app.UseRouting();
         app.UseWaslaRealtimeOriginCheck();
         app.UseMiddleware<TenantResolutionMiddleware>();
+        app.UseMiddleware<PrintBridgeAuthMiddleware>();
         app.UseMiddleware<TenantLogoutFailureMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();

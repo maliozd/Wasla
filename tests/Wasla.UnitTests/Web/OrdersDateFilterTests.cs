@@ -77,7 +77,8 @@ public sealed partial class OrdersDateFilterTests
             AssertNoDateErrors(page, name);
 
             // Sorting and paging links carry the same machine-readable range, and the page script's "today" too.
-            var sortLinks = Regex.Matches(page, "href=\"(/orders\\?[^\"]*sortBy=[^\"]*)\"").Select(m => m.Groups[1].Value).ToList();
+            // The date shortcuts are the only links that change it (WAS-324).
+            var sortLinks = Regex.Matches(page.Replace(Shortcuts(page), "", StringComparison.Ordinal), "href=\"(/orders\\?[^\"]*sortBy=[^\"]*)\"").Select(m => m.Groups[1].Value).ToList();
             Assert.NotEmpty(sortLinks);
             Assert.All(sortLinks, link => Assert.Contains("startDate=2025-03-10&endDate=2025-03-11", link, StringComparison.Ordinal));
             var today = OrdersReceivedAtQueryRange.GetTurkeyLocalToday();
@@ -271,6 +272,63 @@ public sealed partial class OrdersDateFilterTests
     }
 
     /// <summary>
+    /// WAS-324: Today, Yesterday and Last 7 days are links that put both Turkey-local days in the list's address like a
+    /// range chosen by hand. They keep every other filter and the page size, return to page 1, and the one whose days are
+    /// shown is marked; following one fills the two date inputs.
+    /// </summary>
+    [Fact]
+    public async Task DateShortcuts_SetBothDatesInTheAddress_KeepTheOtherFilters_AndMarkTheShownRange_InEveryCulture()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await StartAsync();
+
+        foreach (var name in Cultures)
+        {
+            using var client = await SignedInClientAsync(host, name, ct);
+
+            // Read again when Turkey's midnight passes between the clock and the page.
+            DateOnly today;
+            string page;
+            do
+            {
+                today = OrdersReceivedAtQueryRange.GetTurkeyLocalToday();
+                page = await PageAsync(client, host, "/orders?platform=Yemeksepeti&status=New&search=YS&sortBy=totalAmount&sortDirection=asc&page=3&pageSize=50", ct);
+            }
+            while (today != OrdersReceivedAtQueryRange.GetTurkeyLocalToday());
+
+            (string Key, DateOnly Start, DateOnly End)[] expected =
+            [
+                ("Reports.Preset.Today", today, today),
+                ("Reports.Preset.Yesterday", today.AddDays(-1), today.AddDays(-1)),
+                ("Reports.Preset.Last7Days", today.AddDays(-6), today)
+            ];
+            var links = ShortcutLinks(page);
+            Assert.Equal(expected.Select(e => Resource(name, e.Key)), links.Select(l => l.Text));
+            Assert.Equal(
+                expected.Select(e => $"/orders?platform=Yemeksepeti&status=New&startDate={Ymd(e.Start)}&endDate={Ymd(e.End)}&search=YS&page=1&pageSize=50&sortBy=totalAmount&sortDirection=asc"),
+                links.Select(l => l.Href));
+            // Without dates the page shows today.
+            Assert.Equal([true, false, false], links.Select(l => l.Selected));
+
+            for (var i = 0; i < expected.Length; i++)
+            {
+                var followed = await PageAsync(client, host, links[i].Href, ct);
+                Assert.Equal(Ymd(expected[i].Start), InputValue(followed, "ordersStartDate"));
+                Assert.Equal(Ymd(expected[i].End), InputValue(followed, "ordersEndDate"));
+                AssertNoDateErrors(followed, name);
+                if (today == OrdersReceivedAtQueryRange.GetTurkeyLocalToday())
+                    Assert.Equal(Enumerable.Range(0, 3).Select(n => n == i), ShortcutLinks(followed).Select(l => l.Selected));
+            }
+
+            // Another range, and one that cannot be used, mark none; the shortcuts still lead out of it.
+            foreach (var other in new[] { "startDate=2025-03-10&endDate=2025-03-11", "startDate=2025-03-11&endDate=2025-03-10", "startDate=nonsense" })
+                Assert.Equal([false, false, false], ShortcutLinks(await PageAsync(client, host, "/orders?" + other, ct)).Select(l => l.Selected));
+        }
+
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
     /// Server-rendered dates on Dashboard, Orders, order details and the Live Screen use the Gregorian calendar in every
     /// culture, with the language's own month names and separators.
     /// </summary>
@@ -375,6 +433,25 @@ public sealed partial class OrdersDateFilterTests
             Assert.DoesNotContain(Resource(culture, key), text, StringComparison.Ordinal);
         Assert.DoesNotContain("aria-invalid=\"true\"", html, StringComparison.Ordinal);
     }
+
+    private static string Ymd(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string Shortcuts(string html)
+    {
+        var match = Regex.Match(html, "<div class=\"wasla-orders-filters__shortcuts\".*?</div>", RegexOptions.Singleline);
+        Assert.True(match.Success, "The date shortcuts were not found");
+        return match.Value;
+    }
+
+    private static List<(string Href, string Text, bool Selected)> ShortcutLinks(string html) =>
+        Regex.Matches(Shortcuts(html), "<a class=\"([^\"]*)\" href=\"([^\"]*)\"([^>]*)>([^<]*)</a>")
+            .Select(m =>
+            {
+                var selected = m.Groups[1].Value.Contains("is-selected", StringComparison.Ordinal);
+                Assert.Equal(selected, m.Groups[3].Value.Contains("aria-current=\"true\"", StringComparison.Ordinal));
+                return (m.Groups[2].Value, m.Groups[4].Value, selected);
+            })
+            .ToList();
 
     private static string InputTag(string html, string id)
     {
