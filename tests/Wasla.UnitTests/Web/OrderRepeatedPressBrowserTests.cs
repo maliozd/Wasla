@@ -93,9 +93,10 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
             })()
             """, ct);
 
-        // Slow presses stay inside the 3 seconds: later ones count as repeats only up to 1.2 seconds apart, which a busy
-        // computer does not keep.
-        for (var i = 0; i < (interval == 900 ? 4 : 6); i++)
+        // Every press begins within two seconds of the first, so it stays inside the 3 seconds. Later ones count as repeats
+        // only up to 1.2 seconds apart, which a busy computer does not keep.
+        var pressing = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 6 && pressing.ElapsedMilliseconds < 2000; i++)
         {
             await browser.ClickAtAsync(x, y, ct);
             await Task.Delay(interval, ct);
@@ -183,8 +184,10 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await OpenForKeysAsync(view, asks, action, ct);
 
-        // Slow presses stay inside the 3 seconds, as above.
-        for (var i = 0; i < (interval == 1000 ? 4 : 8); i++)
+        // Every press begins inside the 3 seconds, as above. They count from the action, which a question puts off by one press.
+        var last = (asks || action != "approve" ? interval : 0) + 2100;
+        var pressing = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 8 && pressing.ElapsedMilliseconds < last; i++)
         {
             await browser.PressKeyAsync(key, shift: false, ct);
             await Task.Delay(interval, ct);
