@@ -24,7 +24,6 @@
   <data name="Button.SaveSettings" xml:space="preserve">
     <value>حفظ</value>
   </data>
-  <data name="Button.SaveDeviceName" xml:space="preserve"><value>حفظ اسم الجهاز</value></data>
   <data name="Button.ShowToken" xml:space="preserve">
     <value>إظهار</value>
   </data>
@@ -34,17 +33,8 @@
   <data name="Common.Dash" xml:space="preserve">
     <value>-</value>
   </data>
-  <data name="Common.NotConfigured" xml:space="preserve">
-    <value>(غير مُعد)</value>
-  </data>
-  <data name="Connection.AuthenticationFailed" xml:space="preserve">
-    <value>فشل المصادقة</value>
-  </data>
   <data name="Connection.EndpointNotFound" xml:space="preserve">
     <value>لم يتم العثور على نقطة نهاية Print Bridge. تحقق من عنوان الخادم والإصدار.</value>
-  </data>
-  <data name="Connection.Reconnected" xml:space="preserve">
-    <value>أعيد الاتصال</value>
   </data>
   <data name="Connection.RequestFailed" xml:space="preserve">
     <value>فشل طلب Print Bridge (HTTP {0}).</value>
@@ -61,12 +51,6 @@
   <data name="Connection.SslError" xml:space="preserve">
     <value>فشل اتصال SSL. تأكد من أن Windows يثق بشهادة HTTPS المحلية.</value>
   </data>
-  <data name="Connection.TokenInvalid" xml:space="preserve">
-    <value>رمز Print Bridge غير صالح أو غير مصرح. تحقق من الرمز في الإعدادات.</value>
-  </data>
-  <data name="RuntimeIssue.ReconnectRequired" xml:space="preserve">
-    <value>لم يعد جهاز Print Bridge هذا مصرحًا له. أعد توصيله من Wasla Web لمتابعة الطباعة.</value>
-  </data>
   <data name="RuntimeIssue.ReconnectRequired.Title" xml:space="preserve">
     <value>إعادة الاتصال مطلوبة</value>
   </data>
@@ -76,17 +60,11 @@
   <data name="RuntimeIssue.ReconnectRequired.TokenRevoked.Detail" xml:space="preserve">
     <value>رمز الجهاز غير صالح. أعد توصيل هذا الجهاز من صفحة إعداد Print Bridge في لوحة Wasla Web.</value>
   </data>
-  <data name="RuntimeIssue.DisabledByAdmin" xml:space="preserve">
-    <value>تم تعطيل جهاز Print Bridge هذا في Wasla Web. فعّله هناك، ثم ابدأ polling مرة أخرى.</value>
-  </data>
   <data name="RuntimeIssue.DisabledByAdmin.Title" xml:space="preserve">
     <value>معطّل</value>
   </data>
   <data name="RuntimeIssue.DisabledByAdmin.Detail" xml:space="preserve">
     <value>تم تعطيل هذا الجهاز في Wasla Web. فعّله من لوحة الويب للمتابعة.</value>
-  </data>
-  <data name="RuntimeIssue.DuplicateInstallation" xml:space="preserve">
-    <value>هوية Print Bridge على هذا الكمبيوتر مرتبطة بجهاز آخر. استخدم إعادة توصيل الجهاز الموجود في Wasla Web.</value>
   </data>
   <data name="RuntimeIssue.DuplicateInstallation.Title" xml:space="preserve">
     <value>تعارض التثبيت</value>
@@ -94,22 +72,10 @@
   <data name="RuntimeIssue.DuplicateInstallation.Detail" xml:space="preserve">
     <value>هوية Print Bridge على هذا الكمبيوتر مرتبطة بجهاز آخر. استخدم إعادة توصيل الجهاز الموجود في Wasla Web.</value>
   </data>
-  <data name="Dashboard.DeviceStatus" xml:space="preserve">
-    <value>حالة الجهاز</value>
-  </data>
-  <data name="Dashboard.LastPoll" xml:space="preserve">
-    <value>آخر استعلام</value>
-  </data>
   <data name="Error.DryRunEnabled" xml:space="preserve">
     <value>عطّل وضع الاختبار لإرسال طباعة تجريبية.</value>
   </data>
-  <data name="Error.PrinterRequired" xml:space="preserve">
-    <value>اسم الطابعة مطلوب.</value>
-  </data>
   <data name="Error.PrinterUnavailable" xml:space="preserve"><value>الطابعة المحددة غير متاحة.</value></data>
-  <data name="Error.TestPrintFailed" xml:space="preserve">
-    <value>فشلت الطباعة التجريبية.</value>
-  </data>
   <data name="JobStatus.Failed" xml:space="preserve">
     <value>لم يُطبع</value>
   </data>
@@ -125,15 +91,6 @@
   <data name="JobStatus.Skipped" xml:space="preserve">
     <value>تم التخطي</value>
   </data>
-  <data name="Language.Arabic" xml:space="preserve">
-    <value>العربية</value>
-  </data>
-  <data name="Language.English" xml:space="preserve">
-    <value>English</value>
-  </data>
-  <data name="Language.Turkish" xml:space="preserve">
-    <value>Türkçe</value>
-  </data>
   <data name="Message.AlreadyRunning" xml:space="preserve">
     <value>Wasla Print Bridge يعمل بالفعل.{0}{0}افتح التطبيق الحالي من أيقونة شريط المهام.</value>
   </data>
@@ -146,54 +103,11 @@
   <data name="Message.RequiresWindows" xml:space="preserve">
     <value>يتطلب Wasla Print Bridge نظام Windows.</value>
   </data>
-  <data name="Message.ConnectionCouldNotBeVerified" xml:space="preserve">
-    <value>تعذر التحقق من الاتصال. يرجى التحقق من عنوان الخادم ورمز الوصول.</value>
-  </data>
-  <data name="Message.ServerUnreachable" xml:space="preserve">
-    <value>تعذر الوصول إلى الخادم. تحقق من عنوان الخادم وأنه يعمل.</value>
-  </data>
-  <data name="Message.SettingsSaved" xml:space="preserve">
-    <value>تم حفظ الإعدادات.</value>
-  </data>
-  <data name="Message.SslCertificateError" xml:space="preserve">
-    <value>خطأ في شهادة SSL. تأكد من أن Windows يثق بشهادة HTTPS.</value>
-  </data>
-  <data name="Message.TokenInvalidUnauthorized" xml:space="preserve">
-    <value>الرمز غير صالح أو غير مصرح لهذا الجهاز.</value>
-  </data>
-  <data name="Message.LanguageRestartRequired" xml:space="preserve">
-    <value>سيتم تطبيق تغيير اللغة بعد إعادة تشغيل Print Bridge.</value>
-  </data>
   <data name="Message.TestPrintSent" xml:space="preserve">
     <value>تم إرسال الطباعة التجريبية إلى الطابعة.</value>
   </data>
-  <data name="Printing.Completed" xml:space="preserve">
-    <value>اكتملت الطباعة</value>
-  </data>
-  <data name="Printing.Failed" xml:space="preserve">
-    <value>فشلت الطباعة</value>
-  </data>
-  <data name="Printing.Started" xml:space="preserve">
-    <value>بدأت الطباعة</value>
-  </data>
   <data name="Settings.AgentToken" xml:space="preserve">
     <value>رمز الجهاز</value>
-  </data>
-  <data name="Footer.NotConnected" xml:space="preserve">
-    <value>غير متصل</value>
-  </data>
-  <data name="Settings.ComputerName" xml:space="preserve">
-    <value>اسم الجهاز</value>
-  </data>
-  <data name="Settings.DeviceName" xml:space="preserve">
-    <value>اسم الجهاز</value>
-  </data>
-  <data name="Settings.DeviceNameManagedFromWeb" xml:space="preserve">
-    <value>يُدار من لوحة Wasla Web</value>
-  </data>
-  <data name="Settings.DeviceNameLocalHelp" xml:space="preserve"><value>يُحفظ محليًا على هذا الكمبيوتر. لا يغير اسم الجهاز في Wasla Web.</value></data>
-  <data name="Settings.MachineNameHint" xml:space="preserve">
-    <value>الجهاز الفعلي: {0}</value>
   </data>
   <data name="Settings.Language" xml:space="preserve">
     <value>اللغة</value>
@@ -210,16 +124,11 @@
   <data name="Settings.AgentTokenPasteGuard" xml:space="preserve">
     <value>هذا الحقل مخصص لرمز الجهاز. لا تلصق رمز الإعداد أو رابط wasla-printbridge هنا. استخدم صفحة إعداد Print Bridge في لوحة Wasla Web للاتصال.</value>
   </data>
-  <data name="Settings.Section.Device" xml:space="preserve"><value>هوية الجهاز</value></data>
-  <data name="Settings.Section.DeviceHelp" xml:space="preserve"><value>إدارة معلومات العرض المحلية لتثبيت Print Bridge هذا.</value></data>
   <data name="Status.Connected" xml:space="preserve">
     <value>متصل</value>
   </data>
   <data name="Status.ConnectionLost" xml:space="preserve">
     <value>انقطع الاتصال</value>
-  </data>
-  <data name="Status.Disconnected" xml:space="preserve">
-    <value>غير متصل</value>
   </data>
   <data name="Status.Polling" xml:space="preserve">
     <value>يعمل</value>
@@ -227,20 +136,8 @@
   <data name="Status.Printing" xml:space="preserve">
     <value>يطبع</value>
   </data>
-  <data name="Status.Ready" xml:space="preserve">
-    <value>جاهز</value>
-  </data>
   <data name="ConnectionStatus.Error" xml:space="preserve">
     <value>خطأ</value>
-  </data>
-  <data name="Dashboard.DeviceName" xml:space="preserve">
-    <value>اسم الجهاز</value>
-  </data>
-  <data name="Dashboard.LastSuccessfulPoll" xml:space="preserve">
-    <value>آخر استطلاع ناجح</value>
-  </data>
-  <data name="Dashboard.Version" xml:space="preserve">
-    <value>الإصدار</value>
   </data>
   <data name="Platform.TrendyolYemek" xml:space="preserve">
     <value>Trendyol Go by Uber Eats</value>
@@ -268,9 +165,6 @@
   </data>
   <data name="PrintHistory.SearchPlaceholder" xml:space="preserve">
     <value>رقم الطلب...</value>
-  </data>
-  <data name="PrintHistory.Title" xml:space="preserve">
-    <value>سجل الطباعة</value>
   </data>
   <data name="PrinterStatus.DryRun" xml:space="preserve">
     <value>وضع الاختبار</value>
@@ -308,23 +202,11 @@
   <data name="Tray.Exit" xml:space="preserve">
     <value>إغلاق التطبيق (تستمر الطباعة)</value>
   </data>
-  <data name="Tray.Logs" xml:space="preserve">
-    <value>السجلات</value>
-  </data>
   <data name="Tray.Open" xml:space="preserve">
     <value>فتح</value>
   </data>
-  <data name="Tray.RecentJobs" xml:space="preserve">
-    <value>المهام الأخيرة</value>
-  </data>
   <data name="Tray.Settings" xml:space="preserve">
     <value>الإعدادات</value>
-  </data>
-  <data name="Tray.Start" xml:space="preserve">
-    <value>بدء</value>
-  </data>
-  <data name="Tray.Stop" xml:space="preserve">
-    <value>إيقاف</value>
   </data>
   <data name="Tray.Tooltip.Connected" xml:space="preserve">
     <value>{0} (متصل)</value>
@@ -341,8 +223,6 @@
   <data name="Validation.AgentTokenRequired" xml:space="preserve">
     <value>رمز الوصول مطلوب.</value>
   </data>
-  <data name="Validation.SetupCodeRequired" xml:space="preserve"><value>رمز الإعداد مطلوب.</value></data>
-  <data name="Button.ConnectWithSetupCode" xml:space="preserve"><value>الاتصال برمز الإعداد</value></data>
   <data name="Button.ResetConnection" xml:space="preserve"><value>إعادة تعيين الاتصال</value></data>
   <data name="Button.ResetConnectionConfirm" xml:space="preserve"><value>إعادة التعيين</value></data>
   <data name="Button.ResetConnectionCancel" xml:space="preserve"><value>إلغاء</value></data>
@@ -351,13 +231,6 @@
   <data name="Settings.ResetConnectionHelp" xml:space="preserve"><value>استخدمه فقط عند الاتصال الخاطئ أو إذا كان الرمز غير صالح. ستحتاج بعدها إلى الاتصال مرة أخرى.</value></data>
   <data name="Message.ReconnectFromWebToContinue" xml:space="preserve"><value>أعد توصيل Print Bridge من لوحة الويب للمتابعة.</value></data>
   <data name="RuntimeIssue.ManualReset.Detail" xml:space="preserve"><value>تمت إعادة تعيين الاتصال. أعد توصيل هذا الجهاز من صفحة إعداد Print Bridge في لوحة Wasla Web.</value></data>
-  <data name="Settings.SetupCode" xml:space="preserve"><value>رمز الإعداد</value></data>
-  <data name="Settings.SetupCodeHelp" xml:space="preserve"><value>أدخل رمز الإعداد لمرة واحدة الذي تم إنشاؤه في Wasla Web. هذا ليس رمز الجهاز الدائم.</value></data>
-  <data name="Message.SetupCodeInvalidOrExpired" xml:space="preserve"><value>رمز الإعداد غير صالح أو مستخدم أو منتهي الصلاحية.</value></data>
-  <data name="Message.SetupCodeReconnectAfterReset" xml:space="preserve"><value>تمت إعادة تعيين الاتصال. أعد توصيل هذا الجهاز من صفحة إعداد Print Bridge في لوحة Wasla Web.</value></data>
-  <data name="Settings.Validation.Failed" xml:space="preserve">
-    <value>تعذر التحقق من الاتصال</value>
-  </data>
   <data name="Validation.ServerUrlRequired" xml:space="preserve">
     <value>رابط لوحة Wasla Web مطلوب.</value>
   </data>

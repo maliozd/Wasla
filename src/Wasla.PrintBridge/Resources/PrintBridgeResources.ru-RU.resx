@@ -24,7 +24,6 @@
   <data name="Button.SaveSettings" xml:space="preserve">
     <value>Сохранить</value>
   </data>
-  <data name="Button.SaveDeviceName" xml:space="preserve"><value>Сохранить имя устройства</value></data>
   <data name="Button.ShowToken" xml:space="preserve">
     <value>Показывать</value>
   </data>
@@ -34,17 +33,8 @@
   <data name="Common.Dash" xml:space="preserve">
     <value>-</value>
   </data>
-  <data name="Common.NotConfigured" xml:space="preserve">
-    <value>(не настроено)</value>
-  </data>
-  <data name="Connection.AuthenticationFailed" xml:space="preserve">
-    <value>Аутентификация не удалась</value>
-  </data>
   <data name="Connection.EndpointNotFound" xml:space="preserve">
     <value>Конечная точка Print Bridge не найдена. Проверьте сервер URL и его версию.</value>
-  </data>
-  <data name="Connection.Reconnected" xml:space="preserve">
-    <value>Восстановлено</value>
   </data>
   <data name="Connection.RequestFailed" xml:space="preserve">
     <value>Запрос моста печати не выполнен (HTTP {0}).</value>
@@ -61,12 +51,6 @@
   <data name="Connection.SslError" xml:space="preserve">
     <value>SSL-соединение не удалось. Убедитесь, что Windows доверяет локальному сертификату HTTPS.</value>
   </data>
-  <data name="Connection.TokenInvalid" xml:space="preserve">
-    <value>Токен Print Bridge недействителен или неавторизован. Проверьте токен в настройках.</value>
-  </data>
-  <data name="RuntimeIssue.ReconnectRequired" xml:space="preserve">
-    <value>Это устройство Print Bridge больше не авторизовано. Повторно подключите его в Wasla Web, чтобы продолжить печать.</value>
-  </data>
   <data name="RuntimeIssue.ReconnectRequired.Title" xml:space="preserve">
     <value>Требуется повторное подключение</value>
   </data>
@@ -76,17 +60,11 @@
   <data name="RuntimeIssue.ReconnectRequired.TokenRevoked.Detail" xml:space="preserve">
     <value>Токен устройства недействителен. Повторно подключите это устройство на странице настройки Print Bridge в веб-панели Wasla.</value>
   </data>
-  <data name="RuntimeIssue.DisabledByAdmin" xml:space="preserve">
-    <value>Это устройство Print Bridge отключено в Wasla Web. Включите его там, затем снова запустите опрос.</value>
-  </data>
   <data name="RuntimeIssue.DisabledByAdmin.Title" xml:space="preserve">
     <value>Отключено</value>
   </data>
   <data name="RuntimeIssue.DisabledByAdmin.Detail" xml:space="preserve">
     <value>Это устройство отключено в Wasla Web. Включите его в веб-панели, чтобы продолжить.</value>
-  </data>
-  <data name="RuntimeIssue.DuplicateInstallation" xml:space="preserve">
-    <value>Идентификатор Print Bridge на этом компьютере уже связан с другим устройством. Используйте повторное подключение существующего устройства в Wasla Web.</value>
   </data>
   <data name="RuntimeIssue.DuplicateInstallation.Title" xml:space="preserve">
     <value>Конфликт установки</value>
@@ -94,22 +72,10 @@
   <data name="RuntimeIssue.DuplicateInstallation.Detail" xml:space="preserve">
     <value>Идентификатор Print Bridge на этом компьютере уже связан с другим устройством. Используйте повторное подключение существующего устройства в Wasla Web.</value>
   </data>
-  <data name="Dashboard.DeviceStatus" xml:space="preserve">
-    <value>Статус устройства</value>
-  </data>
-  <data name="Dashboard.LastPoll" xml:space="preserve">
-    <value>Последний опрос</value>
-  </data>
   <data name="Error.DryRunEnabled" xml:space="preserve">
     <value>Отключите тестовый режим, чтобы отправить тестовую распечатку.</value>
   </data>
-  <data name="Error.PrinterRequired" xml:space="preserve">
-    <value>Требуется имя принтера.</value>
-  </data>
   <data name="Error.PrinterUnavailable" xml:space="preserve"><value>Выбранный принтер недоступен.</value></data>
-  <data name="Error.TestPrintFailed" xml:space="preserve">
-    <value>Тестовая печать не удалась.</value>
-  </data>
   <data name="JobStatus.Failed" xml:space="preserve">
     <value>Не напечатан</value>
   </data>
@@ -125,15 +91,6 @@
   <data name="JobStatus.Skipped" xml:space="preserve">
     <value>Пропущено</value>
   </data>
-  <data name="Language.Arabic" xml:space="preserve">
-    <value>عربية</value>
-  </data>
-  <data name="Language.English" xml:space="preserve">
-    <value>Английский</value>
-  </data>
-  <data name="Language.Turkish" xml:space="preserve">
-    <value>Тюркче</value>
-  </data>
   <data name="Message.AlreadyRunning" xml:space="preserve">
     <value>Wasla Print Bridge уже запущен. {0}{0}Откройте существующее приложение с помощью значка на панели задач.</value>
   </data>
@@ -146,54 +103,11 @@
   <data name="Message.RequiresWindows" xml:space="preserve">
     <value>Wasla Print Bridge требует Windows.</value>
   </data>
-  <data name="Message.ConnectionCouldNotBeVerified" xml:space="preserve">
-    <value>Соединение не удалось проверить. Пожалуйста, проверьте сервер URL и токен доступа.</value>
-  </data>
-  <data name="Message.ServerUnreachable" xml:space="preserve">
-    <value>Сервер недоступен. Проверьте сервер URL и убедитесь, что сервер работает.</value>
-  </data>
-  <data name="Message.SettingsSaved" xml:space="preserve">
-    <value>Настройки сохранены.</value>
-  </data>
-  <data name="Message.SslCertificateError" xml:space="preserve">
-    <value>Ошибка сертификата SSL. Убедитесь, что сертификат HTTPS является доверенным для Windows.</value>
-  </data>
-  <data name="Message.TokenInvalidUnauthorized" xml:space="preserve">
-    <value>Токен недействителен или не авторизован для этого устройства.</value>
-  </data>
-  <data name="Message.LanguageRestartRequired" xml:space="preserve">
-    <value>Изменения языка вступят в силу после перезапуска Print Bridge.</value>
-  </data>
   <data name="Message.TestPrintSent" xml:space="preserve">
     <value>Пробная печать отправлена ​​на принтер.</value>
   </data>
-  <data name="Printing.Completed" xml:space="preserve">
-    <value>Печать завершена</value>
-  </data>
-  <data name="Printing.Failed" xml:space="preserve">
-    <value>Печать не удалась</value>
-  </data>
-  <data name="Printing.Started" xml:space="preserve">
-    <value>Печать началась</value>
-  </data>
   <data name="Settings.AgentToken" xml:space="preserve">
     <value>Токен устройства</value>
-  </data>
-  <data name="Footer.NotConnected" xml:space="preserve">
-    <value>Не подключено</value>
-  </data>
-  <data name="Settings.ComputerName" xml:space="preserve">
-    <value>Имя компьютера</value>
-  </data>
-  <data name="Settings.DeviceName" xml:space="preserve">
-    <value>Имя устройства</value>
-  </data>
-  <data name="Settings.DeviceNameManagedFromWeb" xml:space="preserve">
-    <value>Управление с веб-панели Wasla</value>
-  </data>
-  <data name="Settings.DeviceNameLocalHelp" xml:space="preserve"><value>Сохраняется локально на этом компьютере. Не переименовывает устройство в Wasla Web.</value></data>
-  <data name="Settings.MachineNameHint" xml:space="preserve">
-    <value>Машина: {0}</value>
   </data>
   <data name="Settings.Language" xml:space="preserve">
     <value>Язык</value>
@@ -210,16 +124,11 @@
   <data name="Settings.AgentTokenPasteGuard" xml:space="preserve">
     <value>Это поле предназначено для токена устройства. Не вставляйте сюда код настройки или ссылку wasla-printbridge. Для подключения используйте страницу настройки Print Bridge в веб-панели Wasla.</value>
   </data>
-  <data name="Settings.Section.Device" xml:space="preserve"><value>Идентификация устройства</value></data>
-  <data name="Settings.Section.DeviceHelp" xml:space="preserve"><value>Управляйте локальной отображаемой информацией этой установки Print Bridge.</value></data>
   <data name="Status.Connected" xml:space="preserve">
     <value>Подключено</value>
   </data>
   <data name="Status.ConnectionLost" xml:space="preserve">
     <value>Соединение потеряно</value>
-  </data>
-  <data name="Status.Disconnected" xml:space="preserve">
-    <value>Отключено</value>
   </data>
   <data name="Status.Polling" xml:space="preserve">
     <value>Бег</value>
@@ -227,20 +136,8 @@
   <data name="Status.Printing" xml:space="preserve">
     <value>Печать</value>
   </data>
-  <data name="Status.Ready" xml:space="preserve">
-    <value>Готовый</value>
-  </data>
   <data name="ConnectionStatus.Error" xml:space="preserve">
     <value>Ошибка</value>
-  </data>
-  <data name="Dashboard.DeviceName" xml:space="preserve">
-    <value>Имя устройства</value>
-  </data>
-  <data name="Dashboard.LastSuccessfulPoll" xml:space="preserve">
-    <value>Последний успешный опрос</value>
-  </data>
-  <data name="Dashboard.Version" xml:space="preserve">
-    <value>Версия</value>
   </data>
   <data name="Platform.TrendyolYemek" xml:space="preserve">
     <value>Trendyol Go by Uber Eats</value>
@@ -268,9 +165,6 @@
   </data>
   <data name="PrintHistory.SearchPlaceholder" xml:space="preserve">
     <value>Номер заказа...</value>
-  </data>
-  <data name="PrintHistory.Title" xml:space="preserve">
-    <value>Распечатать историю</value>
   </data>
   <data name="PrinterStatus.DryRun" xml:space="preserve">
     <value>Тестовый режим</value>
@@ -308,23 +202,11 @@
   <data name="Tray.Exit" xml:space="preserve">
     <value>Закрыть приложение (печать продолжится)</value>
   </data>
-  <data name="Tray.Logs" xml:space="preserve">
-    <value>Журналы</value>
-  </data>
   <data name="Tray.Open" xml:space="preserve">
     <value>Открыть</value>
   </data>
-  <data name="Tray.RecentJobs" xml:space="preserve">
-    <value>Недавние вакансии</value>
-  </data>
   <data name="Tray.Settings" xml:space="preserve">
     <value>Настройки</value>
-  </data>
-  <data name="Tray.Start" xml:space="preserve">
-    <value>Начинать</value>
-  </data>
-  <data name="Tray.Stop" xml:space="preserve">
-    <value>Останавливаться</value>
   </data>
   <data name="Tray.Tooltip.Connected" xml:space="preserve">
     <value>{0} (подключен)</value>
@@ -341,8 +223,6 @@
   <data name="Validation.AgentTokenRequired" xml:space="preserve">
     <value>Требуется токен доступа.</value>
   </data>
-  <data name="Validation.SetupCodeRequired" xml:space="preserve"><value>Требуется код настройки.</value></data>
-  <data name="Button.ConnectWithSetupCode" xml:space="preserve"><value>Подключить с кодом настройки</value></data>
   <data name="Button.ResetConnection" xml:space="preserve"><value>Сбросить подключение</value></data>
   <data name="Button.ResetConnectionConfirm" xml:space="preserve"><value>Сбросить</value></data>
   <data name="Button.ResetConnectionCancel" xml:space="preserve"><value>Отмена</value></data>
@@ -351,13 +231,6 @@
   <data name="Settings.ResetConnectionHelp" xml:space="preserve"><value>Только при неверном подключении или недействительном токене. После этого нужно подключиться снова.</value></data>
   <data name="Message.ReconnectFromWebToContinue" xml:space="preserve"><value>Чтобы продолжить, снова подключите Print Bridge через веб-панель.</value></data>
   <data name="RuntimeIssue.ManualReset.Detail" xml:space="preserve"><value>Подключение сброшено. Повторно подключите это устройство на странице настройки Print Bridge в веб-панели Wasla.</value></data>
-  <data name="Settings.SetupCode" xml:space="preserve"><value>Код настройки</value></data>
-  <data name="Settings.SetupCodeHelp" xml:space="preserve"><value>Введите одноразовый код настройки, созданный в Wasla Web. Это не постоянный токен устройства.</value></data>
-  <data name="Message.SetupCodeInvalidOrExpired" xml:space="preserve"><value>Код настройки недействителен, уже использован или просрочен.</value></data>
-  <data name="Message.SetupCodeReconnectAfterReset" xml:space="preserve"><value>Подключение сброшено. Повторно подключите это устройство на странице настройки Print Bridge в веб-панели Wasla.</value></data>
-  <data name="Settings.Validation.Failed" xml:space="preserve">
-    <value>Соединение не удалось проверить</value>
-  </data>
   <data name="Validation.ServerUrlRequired" xml:space="preserve">
     <value>Wasla Требуется веб-панель URL.</value>
   </data>
