@@ -545,7 +545,7 @@ test("orders-actions.js: a successful practice Mark ready releases the Live Scre
     attrs: { "data-order-id": DEMO, "data-order-action": "mark-ready", "data-wasla-demo": "true" },
     getAttribute(n) { return this.attrs[n] === undefined ? null : this.attrs[n]; },
     hasAttribute(n) { return this.attrs[n] !== undefined; },
-    closest(s) { return s === "[data-order-action][data-order-id]" || s === "#ordersLiveScreenHost" ? this : null; }
+    closest(s) { return s === "[data-order-action][data-order-id]" || s.split(", ").includes("#ordersLiveScreenHost") ? this : null; }
   };
   listeners.click({ target: button, preventDefault() {} });
   await settle();

@@ -102,6 +102,13 @@
     return lines;
   }
 
+  // The steps after Ready the server lets the restaurant report for this order (OrderDeliveryPolicy: WAS-320, WAS-319).
+  // A card draws its action again when they change.
+  function reportedSteps(order) {
+    return ["restaurantCompletesPickup", "restaurantReportsCourierSteps", "restaurantCompletesDelivery", "deliveryIsKnownOnlyToWasla"]
+      .filter(function (step) { return order[step] === true; }).join(" ");
+  }
+
   function orderContentSignature(order) {
     const items = order.items || [];
     const itemPart = items.map(function (item) {
@@ -121,7 +128,7 @@
       order.deliveredAtUtc || "",
       order.autoApproveUnconfirmed === true ? "unconfirmed" : "",
       order.fulfillmentMode || "",
-      order.restaurantCompletesPickup === true ? "completes-pickup" : "",
+      reportedSteps(order),
       preOrderSignature(order),
       order.requestedTime ? order.requestedTime.atUtc : "",
       order.customerDoorCode || "",
@@ -315,6 +322,9 @@
       if (order.autoApproveUnconfirmed != null && typeof order.autoApproveUnconfirmed !== "boolean") return { ok: false, reason: "autoApproveUnconfirmed" };
       if (order.fulfillmentMode != null && typeof order.fulfillmentMode !== "string") return { ok: false, reason: "fulfillmentMode" };
       if (order.restaurantCompletesPickup != null && typeof order.restaurantCompletesPickup !== "boolean") return { ok: false, reason: "restaurantCompletesPickup" };
+      if (order.restaurantReportsCourierSteps != null && typeof order.restaurantReportsCourierSteps !== "boolean") return { ok: false, reason: "restaurantReportsCourierSteps" };
+      if (order.restaurantCompletesDelivery != null && typeof order.restaurantCompletesDelivery !== "boolean") return { ok: false, reason: "restaurantCompletesDelivery" };
+      if (order.deliveryIsKnownOnlyToWasla != null && typeof order.deliveryIsKnownOnlyToWasla !== "boolean") return { ok: false, reason: "deliveryIsKnownOnlyToWasla" };
       if (order.receiptProblem != null && typeof order.receiptProblem !== "string") return { ok: false, reason: "receiptProblem" };
       if (order.isPreOrder != null && typeof order.isPreOrder !== "boolean") return { ok: false, reason: "isPreOrder" };
       if (order.requestedTime != null && (!isTimestamp(order.requestedTime.atUtc) || typeof order.requestedTime.kind !== "string")) return { ok: false, reason: "requestedTime" };
@@ -704,6 +714,7 @@
     demoImageUrl: demoImageUrl,
     orderCodes: orderCodes,
     orderContentSignature: orderContentSignature,
+    reportedSteps: reportedSteps,
     preOrderSignature: preOrderSignature,
     formatAmount: formatAmount,
     formatCount: formatCount,
@@ -939,11 +950,20 @@ function attachBrowser(O, global, api) {
     }
     // Approve starts preparation (WAS-185), so a preparing order is marked ready directly.
     if (status === "Preparing") return [{ action: "mark-ready", className: "btn btn-primary btn-lg", label: message("ordersMarkReady") }];
-    // WAS-320: a customer pickup the restaurant completes (the server decides, OrderDeliveryPolicy) is handed over from
-    // Ready. Otherwise Mark ready is the restaurant's last action: the platform courier reports OnTheWay and Delivered
-    // through provider sync, so ReadyForPickup and OnTheWay have no action.
-    if (status === "ReadyForPickup" && order.restaurantCompletesPickup === true && !isDemo) {
+    // After Ready the server says what the restaurant reports (OrderDeliveryPolicy): the handover of a customer pickup
+    // (WAS-320), its own courier's departure, and a delivery that courier made or the platform never reports (WAS-319).
+    // Everything else comes from the platform's courier through provider sync, and a practice order moves on by itself.
+    if (isDemo) return [];
+    if (status === "ReadyForPickup" && order.restaurantCompletesPickup === true) {
       return [{ action: "mark-delivered", className: "btn btn-primary btn-lg", label: message("ordersMarkPickedUp") }];
+    }
+    if (status === "ReadyForPickup" && order.restaurantReportsCourierSteps === true) {
+      return [{ action: "hand-to-courier", className: "btn btn-primary btn-lg", label: message("ordersHandToCourier") }];
+    }
+    if (status === "OnTheWay" && order.restaurantCompletesDelivery === true) {
+      // The variant picks the question's words (orders-actions.js), as in _OrderLifecycleActions.cshtml.
+      const variant = order.deliveryIsKnownOnlyToWasla === true ? "delivery-in-wasla" : "delivery";
+      return [{ action: "mark-delivered", variant: variant, className: "btn btn-primary btn-lg", label: message("ordersMarkDelivered") }];
     }
     return [];
   }
@@ -973,13 +993,13 @@ function attachBrowser(O, global, api) {
     while (container.firstChild) container.removeChild(container.firstChild);
     const unconfirmed = isAutoApproveUnconfirmed(order);
     container.setAttribute("data-auto-approve-unconfirmed", unconfirmed ? "true" : "false");
+    container.setAttribute("data-reported-steps", api.reportedSteps(order));
     if (unconfirmed) {
       container.hidden = false;
       container.removeAttribute("data-tour");
       fillAutoApproveNotice(container);
       return;
     }
-    container.setAttribute("data-completes-pickup", order.restaurantCompletesPickup === true ? "true" : "false");
     const buttons = actionButtons(order);
     if (!buttons.length) {
       container.hidden = true;
@@ -997,6 +1017,7 @@ function attachBrowser(O, global, api) {
       button.type = "button";
       button.className = spec.className;
       button.setAttribute("data-order-action", spec.action);
+      if (spec.variant) button.setAttribute("data-order-variant", spec.variant);
       button.setAttribute("data-order-id", String(order.id));
       setDialogOrder(button, order);
       if (order.isDemo) button.setAttribute("data-wasla-demo", "true");
@@ -2213,7 +2234,7 @@ function attachBrowser(O, global, api) {
     const actions = card.querySelector("[data-order-actions]");
     const noticeChanged = !!actions
       && ((actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order)
-        || (actions.getAttribute("data-completes-pickup") === "true") !== (order.restaurantCompletesPickup === true));
+        || (actions.getAttribute("data-reported-steps") || "") !== api.reportedSteps(order));
     if (statusChanged || noticeChanged) {
       if (actions) fillActions(actions, order);
     } else {

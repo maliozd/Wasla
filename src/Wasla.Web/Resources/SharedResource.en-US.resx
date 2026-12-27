@@ -3569,11 +3569,11 @@
   <data name="Help.Prepare.Title" xml:space="preserve"><value>Preparation</value></data>
   <data name="Help.Prepare.Body" xml:space="preserve"><value>An approved order is shown as "{0}" while your team prepares it. There is no separate step to start preparation; when the order is ready, select "{1}".</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>Marking an order ready</value></data>
-  <data name="Help.Ready.Body" xml:space="preserve"><value>When the order is ready, select "{0}". This is the business's last action on the order; the platform is notified.</value></data>
+  <data name="Help.Ready.Body" xml:space="preserve"><value>When the order is ready, select "{0}"; the platform is notified.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Courier pickup</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>When the platform's courier collects the order, the platform reports it and Wasla moves the order to "{0}" automatically; you don't need to do anything. When your own courier takes the order, press "{1}" on the "{2}" page as the courier leaves.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>When the platform's courier collects the order, the platform reports it and Wasla moves the order to "{0}" automatically; you don't need to do anything. When your own courier takes the order, press "{1}" on the "{2}" page or the "{3}" as the courier leaves.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Delivery completion</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats reports its courier's delivery, and Wasla moves the order to "{0}" automatically. When your own courier delivered the order, press "{1}" on the "{2}" page. Yemeksepeti does not report deliveries: you can press "{1}", and if you don't, the order is completed on its own 1 hour after it left.</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats reports its courier's delivery, and Wasla moves the order to "{0}" automatically. When your own courier delivered the order, press "{1}" on the "{2}" page or the "{3}". Yemeksepeti does not report deliveries: you can press "{1}", and if you don't, the order is completed on its own 1 hour after it left.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>How long delivered orders stay on the Live Screen</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>Delivered orders stay on the Live Screen for {0} minutes and are then removed from that screen only. The orders are not deleted.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>Finding completed orders</value></data>
@@ -4738,6 +4738,7 @@
   <data name="Orders.ActionChecking" xml:space="preserve"><value>The result could not be confirmed. Checking the order…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>The result could not be confirmed. The order is still waiting; check the platform panel before trying again.</value></data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>The result could not be confirmed. Check the order's status.</value></data>
+  <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>You do not have permission for this action. The order was not changed.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>We could not confirm the print request. Check the receipt status before trying again.</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge not connected</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Receipts not printed: {0}</value></data>
@@ -4751,7 +4752,7 @@
   <data name="Orders.ConfirmGone" xml:space="preserve"><value>This order is no longer on the screen. This action can no longer be done.</value></data>
   <data name="Orders.ActionPreference.Heading" xml:space="preserve"><value>Order actions</value></data>
   <data name="Orders.ActionPreference.Label" xml:space="preserve"><value>Ask before Approve and Mark ready</value></data>
-  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>When off, these two actions are sent right away. Reject and reprint always ask.</value></data>
+  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>When off, these two actions are sent right away. Reject, courier left, delivery, customer pickup and reprint always ask.</value></data>
   <data name="Orders.ActionPreference.Saving" xml:space="preserve"><value>Saving…</value></data>
   <data name="Orders.ActionPreference.Saved" xml:space="preserve"><value>Saved</value></data>
   <data name="Orders.ActionPreference.SaveFailed" xml:space="preserve"><value>Could not be saved. The setting did not change.</value></data>

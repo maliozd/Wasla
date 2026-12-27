@@ -304,6 +304,18 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         await SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key, code, windowsVirtualKeyCode = keyCode, nativeVirtualKeyCode = keyCode, modifiers }, ct);
     }
 
+    /// <summary>Enter held down: one key press, then its automatic repeats, then the release.</summary>
+    public async Task HoldEnterAsync(int repeats, TimeSpan interval, CancellationToken ct)
+    {
+        for (var i = 0; i <= repeats; i++)
+        {
+            await SendAsync("Input.dispatchKeyEvent", new { type = "keyDown", key = "Enter", code = "Enter", windowsVirtualKeyCode = 13, nativeVirtualKeyCode = 13, text = "\r", autoRepeat = i > 0 }, ct);
+            await Task.Delay(interval, ct);
+        }
+
+        await SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key = "Enter", code = "Enter", windowsVirtualKeyCode = 13, nativeVirtualKeyCode = 13 }, ct);
+    }
+
     /// <summary>Ctrl+A as real keyboard input: selects the text of the focused field.</summary>
     public async Task PressSelectAllAsync(CancellationToken ct)
     {

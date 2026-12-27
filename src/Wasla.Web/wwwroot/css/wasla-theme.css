@@ -7151,6 +7151,12 @@ body.wasla-orders-live-display .wasla-live-groups .btn.wasla-live-screen-card__d
   font-weight: 500;
 }
 
+/* A control that took the place of an order action just pressed: not ready for a moment (orders-actions.js). */
+[data-order-press-pause] {
+  opacity: .45;
+  cursor: default;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spinner-border.wasla-action-spinner {
     animation: none;
