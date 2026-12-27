@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.UnitTests.Auth;
-using Wasla.Web.Reports.Export;
 
 namespace Wasla.UnitTests.ReportMail;
 
@@ -16,7 +15,7 @@ public sealed class ReportMailPageWebTests : IAsyncLifetime
     private const string Path = "/reports/schedule";
     private TenantSessionWebHost _web = null!;
 
-    public async ValueTask InitializeAsync() => _web = await TenantSessionWebHost.StartAsync(configureServices: services => services.AddWaslaScheduledReportMails());
+    public async ValueTask InitializeAsync() => _web = await TenantSessionWebHost.StartAsync();
 
     public async ValueTask DisposeAsync() => await _web.DisposeAsync();
 

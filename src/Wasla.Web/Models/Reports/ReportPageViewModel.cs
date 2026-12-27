@@ -132,10 +132,10 @@ public sealed record ReportReasonGroup(
     bool HasReasonList,
     IReadOnlyList<ReportReasonRow> Reasons);
 
-/// <summary>One step of the busy hours colour scale: the order counts it stands for, lowest and highest.</summary>
 /// <summary>One hour of the busy hours map, or a run of hours without any order; both ends included.</summary>
 public sealed record ReportHourSlot(int First, int Last, bool IsEmpty);
 
+/// <summary>One step of the busy hours colour scale: the order counts it stands for, lowest and highest.</summary>
 public sealed record ReportHeatStep(int Level, int From, int To);
 
 public sealed record ReportReasonRow(string Label, int Code, int Count, decimal? Share, double BarPercent);
