@@ -25,7 +25,6 @@ public sealed class TenantSetupPanelTests
         "Setup.GuidanceCompleted",
         "Setup.NextStepBody",
         "Setup.Optional",
-        "Setup.WelcomeTitle",
         "Setup.WelcomeTitleRest",
         "Setup.WelcomeBody",
         "Setup.StartSetup",

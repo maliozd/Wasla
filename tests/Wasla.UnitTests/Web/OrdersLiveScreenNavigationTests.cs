@@ -82,9 +82,6 @@ public sealed class OrdersLiveScreenNavigationTests
             Assert.True(resources.TryGetValue("Layout.LiveScreen", out var navLabel), $"Layout.LiveScreen missing for {culture}.");
             Assert.False(string.IsNullOrWhiteSpace(navLabel), $"Layout.LiveScreen empty for {culture}.");
 
-            Assert.True(resources.TryGetValue("Orders.LiveDisplay.Subtitle", out var liveSubtitle), $"Orders.LiveDisplay.Subtitle missing for {culture}.");
-            Assert.False(string.IsNullOrWhiteSpace(liveSubtitle), $"Orders.LiveDisplay.Subtitle empty for {culture}.");
-
             Assert.True(resources.TryGetValue("Orders.LiveDisplay.LiveStatus", out var liveStatus), $"Orders.LiveDisplay.LiveStatus missing for {culture}.");
             Assert.False(string.IsNullOrWhiteSpace(liveStatus), $"Orders.LiveDisplay.LiveStatus empty for {culture}.");
 

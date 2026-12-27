@@ -56,7 +56,7 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
         // No switch and no failure counter on the list any more.
         Assert.DoesNotContain("pc-active-toggle", html);
         Assert.DoesNotContain("role=\"switch\"", html);
-        Assert.DoesNotContain(Encoded(culture, "PlatformConnections.ErrorCount"), html);
+        Assert.DoesNotContain("PlatformConnections.ErrorCount", html);
 
         // Connect for the platform this tenant has not connected, never for the connected one. Yemeksepeti connects by its
         // link or code on its own page (WAS-328).
@@ -251,7 +251,7 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
                  })
             Assert.Contains(Encoded(culture, key), section);
         // The old table's column is gone, and every placeholder is filled.
-        Assert.DoesNotContain(Encoded(culture, "PlatformConnections.LastSuccessfulSync"), section);
+        Assert.DoesNotContain("PlatformConnections.LastSuccessfulSync", section);
         Assert.DoesNotContain("UTC", section);
         Assert.DoesNotMatch(new Regex("\\{[0-9]\\}"), section);
     }
