@@ -595,8 +595,8 @@ public sealed class OrdersController : BaseController
     }
 
     /// <summary>
-    /// Lazy detail markup: the Live Screen modal's, the Focus view's panel with <c>view=focus</c>, or the side window of
-    /// the Orders list with <c>view=window</c>. Same tenant-scoped read and authorization as <see cref="Details" />; only
+    /// Lazy detail markup: the sheet of the Live Screen's dialog, the same sheet for the side window of the Orders list with
+    /// <c>view=window</c>, or the Focus view's panel with <c>view=focus</c>. Same tenant-scoped read and authorization as <see cref="Details" />; only
     /// the shell differs, so lifecycle rules are not duplicated.
     /// </summary>
     [HttpGet("{id:guid}/detail-panel")]
@@ -609,23 +609,21 @@ public sealed class OrdersController : BaseController
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
 
-        if (string.Equals(view, "window", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(view, "focus", StringComparison.OrdinalIgnoreCase))
         {
-            // The window holds the order's history, as the order page does.
-            await LoadReceiptJobsAsync(vm, printJobHistory, PrintJobHistoryLimits.PerOrder, ct);
-            var screen = new OrderDetailScreenModel(
-                vm,
-                canManageOrders: (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManageOrders)).Succeeded,
-                canManualPrint: (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManualPrint)).Succeeded);
-            return PartialView("_OrderDetailSheet", new OrderDetailSheetModel(screen, InWindow: true));
+            // The Focus panel names the newest receipt and its time.
+            await LoadReceiptJobsAsync(vm, printJobHistory, 1, ct);
+            return PartialView("_OrderFocusPanel", vm);
         }
 
-        if (!string.Equals(view, "focus", StringComparison.OrdinalIgnoreCase))
-            return PartialView("_OrderDetailPanel", vm);
-
-        // The Focus panel names the newest receipt and its time.
-        await LoadReceiptJobsAsync(vm, printJobHistory, 1, ct);
-        return PartialView("_OrderFocusPanel", vm);
+        // The sheet holds the order's history, as the order page does.
+        await LoadReceiptJobsAsync(vm, printJobHistory, PrintJobHistoryLimits.PerOrder, ct);
+        var screen = new OrderDetailScreenModel(
+            vm,
+            canManageOrders: (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManageOrders)).Succeeded,
+            canManualPrint: (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManualPrint)).Succeeded);
+        var place = string.Equals(view, "window", StringComparison.OrdinalIgnoreCase) ? OrderDetailSheetPlace.Window : OrderDetailSheetPlace.Dialog;
+        return PartialView("_OrderDetailSheet", new OrderDetailSheetModel(screen, place));
     }
 
     /// <summary>

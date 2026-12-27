@@ -201,7 +201,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         // The detail modal and the settings menu, opened from the keyboard: the header and cards are re-rendered by the
         // snapshot poll, so a pointer position measured before the click can move under it.
         await PressEnterOnAsync(browser, "#ordersLiveScreenHost [data-order-detail]", ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('.modal.show .wasla-live-detail__actions')", TimeSpan.FromSeconds(10), ct), $"{page}: the detail modal did not open");
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('.modal.show [data-order-details-actions]')", TimeSpan.FromSeconds(10), ct), $"{page}: the detail modal did not open");
         await Task.Delay(400, ct);
         AssertDark(await AuditAsync(browser, ".modal.show .modal-content", ct), direction, page + " detail modal");
         await browser.PressKeyAsync("Escape", shift: false, ct);

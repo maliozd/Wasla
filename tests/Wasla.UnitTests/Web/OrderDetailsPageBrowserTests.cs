@@ -250,6 +250,7 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
         await LoadAsync(browser, OrderDetailsPageSeed.PickupReadyOrderId, ct);
 
         Assert.False(await browser.EvaluateAsync<bool>("document.documentElement.scrollWidth > window.innerWidth + 1", ct), "The page scrolls sideways right to left.");
+        Assert.Equal("before", await browser.EvaluateAsync<string>(OrderDetailModalSeed.QuantitySign, ct));
         if (width >= 1200)
         {
             Assert.True(await browser.EvaluateAsync<bool>(
@@ -289,6 +290,7 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
             })()
             """, ct);
         Assert.Equal(theme, colours.GetProperty("theme").GetString());
+        Assert.Equal("after", await browser.EvaluateAsync<string>(OrderDetailModalSeed.QuantitySign, ct));
         Assert.Equal(ready, colours.GetProperty("button").GetString());
         Assert.True(colours.GetProperty("blue").GetBoolean(), $"The Preparing step is not blue: {colours}");
     }

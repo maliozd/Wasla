@@ -4,7 +4,7 @@
 @using Wasla.Web.Ui
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @* What became of the newest receipt, and the way to the history. The page opens it as a panel (Bootstrap offcanvas); the
-   side window shows it in its own place (orders-window.js). Receipts belong to the print permission. *@
+   side window and the Live Screen's dialog show it in its own place (orders-detail-sheet.js). Receipts belong to the print permission. *@
 @{
     var screen = Model.Screen;
     var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
@@ -21,7 +21,7 @@
             }
         </span>
     }
-    @if (Model.InWindow)
+    @if (Model.HoldsHistory)
     {
         <button type="button" class="wasla-od-receipt__open" data-od-history-open>
             <span>@(screen.CanManualPrint ? L["Orders.Details.OpenReceiptHistory"] : L["Orders.Details.OpenHistory"])</span>

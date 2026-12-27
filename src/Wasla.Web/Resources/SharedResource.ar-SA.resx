@@ -4299,6 +4299,9 @@
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} أخرى</value>
   </data>
+  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
+    <value>منتجات أُزيل منها مكوّن: {0}</value>
+  </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>تواصل معنا | Wasla</value></data>
   <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>راسلنا بخصوص Wasla Orders أو Wasla POS أو الإعداد. املأ النموذج أو تواصل معنا عبر البريد الإلكتروني أو الهاتف أو Instagram.</value></data>
   <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>تواصل معنا</value></data>
@@ -6288,7 +6291,6 @@
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>أُرسلت هذه الخطوة إلى المنصة، لكن تعذّر تأكيد نتيجتها. لن يرسلها Wasla مرة أخرى؛ تحقّق من الطلب في لوحة المنصة.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>رمز الاستلام</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>وقت الاستلام</value></data>
-  <data name="Orders.Details.PickupSection" xml:space="preserve"><value>تفاصيل الاستلام</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>طلب مسبق</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>التسليم المتوقع</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>موعد استلام المندوب</value></data>

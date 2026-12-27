@@ -26,26 +26,17 @@ public sealed class OrderPickupDetailBrowserTests : IAsyncLifetime
 
     private const string PanelState = """
         (() => {
-          const panel = document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail__facts');
-          const row = panel.querySelector('.wasla-live-detail__fact--pickup');
-          const icon = row ? getComputedStyle(row, '::before') : null;
-          const mask = icon ? (icon.maskImage || icon.webkitMaskImage || '') : '';
-          const box = el => el ? el.getBoundingClientRect() : null;
-          // A left-to-right value inside the label's span is laid out as its own fragment: one line means one top.
-          const oneLine = el => [...el.getClientRects()].every((r, i, all) => Math.abs(r.top - all[0].top) <= 2);
-          const parts = row ? [...row.querySelectorAll('.wasla-order-pickup__part')] : [];
-          const label = row ? row.querySelector('dt') : null;
-          const p = box(panel);
+          const sheet = document.querySelector('#ordersLiveDetailModal.show [data-od-sheet]');
+          const row = sheet.querySelector('[data-pickup]');
+          const box = el => el.getBoundingClientRect();
+          const p = box(sheet);
           return {
-            rows: panel.querySelectorAll('.wasla-live-detail__fact--pickup').length,
-            addressRows: panel.querySelectorAll('.wasla-live-detail__fact--address').length,
-            iconDrawn: mask.indexOf('url(') >= 0,
-            iconWidth: icon ? parseFloat(icon.width) : 0,
+            rows: sheet.querySelectorAll('[data-pickup]').length,
+            addressRows: sheet.querySelectorAll('[data-order-address]').length,
             code: row && row.querySelector('[data-pickup-code] bdi') ? row.querySelector('[data-pickup-code] bdi').textContent : null,
             hasTime: !!(row && row.querySelector('[data-pickup-time]')),
-            labelHidden: !!label && box(label).width <= 1,
-            partsKeepTheirLine: parts.length > 0 && parts.every(oneLine),
-            insidePanel: !row || (box(row).left >= p.left - 0.5 && box(row).right <= p.right + 0.5),
+            aboveTheItems: !!row && box(row).bottom <= box(sheet.querySelector('[data-order-items]')).top,
+            insideSheet: !row || (box(row).left >= p.left - 0.5 && box(row).right <= p.right + 0.5),
             sideways: document.documentElement.scrollWidth - window.innerWidth
           };
         })()
@@ -75,7 +66,7 @@ public sealed class OrderPickupDetailBrowserTests : IAsyncLifetime
     [InlineData("ru-RU", 1024, 768, "dark")]
     [InlineData("tr-TR", 390, 844, "light")]
     [InlineData("ar-SA", 390, 844, "dark")]
-    public async Task APickup_ShowsOnePickupRowWithItsIcon_AndNoAddressRow(string culture, int width, int height, string theme)
+    public async Task APickup_ShowsItsCodeAndTimeOnceAboveTheItems_AndNoAddress(string culture, int width, int height, string theme)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, height, theme, ct);
@@ -84,13 +75,10 @@ public sealed class OrderPickupDetailBrowserTests : IAsyncLifetime
         var state = await browser.EvaluateAsync<JsonElement>(PanelState, ct);
         Assert.True(state.GetProperty("rows").GetInt32() == 1, $"{culture} {width}px {theme}: {state}");
         Assert.Equal(0, state.GetProperty("addressRows").GetInt32());
-        Assert.True(state.GetProperty("iconDrawn").GetBoolean(), $"{culture} {width}px {theme}: the pickup row has no icon, an empty box is painted: {state}");
-        Assert.True(state.GetProperty("iconWidth").GetDouble() > 0, $"{culture} {width}px {theme}: {state}");
         Assert.Equal("Q-7314", state.GetProperty("code").GetString());
         Assert.True(state.GetProperty("hasTime").GetBoolean(), $"{culture} {width}px {theme}: {state}");
-        Assert.True(state.GetProperty("labelHidden").GetBoolean(), $"{culture} {width}px {theme}: the row's term is visible: {state}");
-        Assert.True(state.GetProperty("partsKeepTheirLine").GetBoolean(), $"{culture} {width}px {theme}: a pickup label left its value: {state}");
-        Assert.True(state.GetProperty("insidePanel").GetBoolean(), $"{culture} {width}px {theme}: the row leaves the panel: {state}");
+        Assert.True(state.GetProperty("aboveTheItems").GetBoolean(), $"{culture} {width}px {theme}: the pickup is not above the items: {state}");
+        Assert.True(state.GetProperty("insideSheet").GetBoolean(), $"{culture} {width}px {theme}: the row leaves the dialog: {state}");
         Assert.True(state.GetProperty("sideways").GetDouble() <= 0, $"{culture} {width}px {theme}: the page scrolls sideways: {state}");
         Assert.Null(_host.ServerErrors);
     }
@@ -143,7 +131,7 @@ public sealed class OrderPickupDetailBrowserTests : IAsyncLifetime
             TimeSpan.FromSeconds(15), ct), (_host.ServerErrors ?? "") + " The Live Screen did not render the seeded orders.");
         await browser.EvaluateAsync<bool>($"(() => {{ window.WaslaOrders.liveDetailModal.open('{orderId}', null); return true; }})()", ct);
         Assert.True(await browser.WaitForAsync(
-            $"!!document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail[data-order-id=\"{orderId}\"]') && !document.querySelector('#ordersLiveDetailModal.fade:not(.show)')",
+            $"!!document.querySelector('#ordersLiveDetailModal.show [data-od-sheet][data-order-id=\"{orderId}\"]') && !document.querySelector('#ordersLiveDetailModal.fade:not(.show)')",
             TimeSpan.FromSeconds(10), ct), (_host.ServerErrors ?? "") + $" The detail modal did not open for {orderId}.");
         await Task.Delay(350, ct);
     }

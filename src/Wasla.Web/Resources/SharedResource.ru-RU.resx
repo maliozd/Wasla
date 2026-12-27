@@ -4725,6 +4725,9 @@
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} ещё</value>
   </data>
+  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
+    <value>Блюда с убранным ингредиентом: {0}</value>
+  </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>Контакты | Wasla</value></data>
   <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Напишите нам о Wasla Orders, Wasla POS или настройке. Заполните форму или свяжитесь с нами по почте, телефону или в Instagram.</value></data>
   <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>Контакты</value></data>
@@ -6714,7 +6717,6 @@
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>Этот шаг отправлен на платформу, но его результат не удалось подтвердить. Wasla не отправит его повторно; проверьте заказ в панели платформы.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Код выдачи</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Время выдачи</value></data>
-  <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Выдача заказа</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Предзаказ</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Ожидаемая доставка</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Курьер заберёт</value></data>

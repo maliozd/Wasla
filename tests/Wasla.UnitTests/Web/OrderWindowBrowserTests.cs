@@ -558,6 +558,7 @@ public sealed class OrderWindowBrowserTests : IAsyncLifetime
         Assert.Equal((expected, height), (look.GetProperty("width").GetInt32(), look.GetProperty("height").GetInt32()));
         // From the end of the reading direction: the right, in Arabic the left.
         Assert.Equal(0, look.GetProperty(culture == "ar-SA" ? "left" : "right").GetInt32());
+        Assert.Equal(culture == "ar-SA" ? "before" : "after", await browser.EvaluateAsync<string>(OrderDetailModalSeed.QuantitySign, ct));
         Assert.False(look.GetProperty("sideways").GetBoolean(), $"Something scrolls sideways: {look}");
         Assert.True(look.GetProperty("buttonsInside").GetBoolean(), $"The buttons are not whole at the bottom: {look}");
 

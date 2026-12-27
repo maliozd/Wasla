@@ -4299,6 +4299,9 @@
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} more</value>
   </data>
+  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
+    <value>Items with a removed ingredient: {0}</value>
+  </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>Contact | Wasla</value></data>
   <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Write to us about Wasla Orders, Wasla POS or setup. Fill in the form or reach us by email, phone or Instagram.</value></data>
   <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>Contact</value></data>
@@ -6288,7 +6291,6 @@
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>This step was sent to the platform, but its result could not be confirmed. Wasla will not send it again; check the order in the platform's panel.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Pickup code</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Pickup time</value></data>
-  <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Pickup details</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Pre-order</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Expected delivery</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Courier pickup</value></data>

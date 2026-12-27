@@ -1,6 +1,6 @@
 /*
-  An order's details (Figma 3046:1800, owner 2026-12-26), one stylesheet for its three places: the side window of the
-  Orders list (_OrderDetailSheet from 768 px), the order-path page (Details.cshtml from 768 px) and the phone, where the
+  An order's details (Figma 3046:1800, owner 2026-12-26), one stylesheet for its places: the side window of the Orders
+  list and the Live Screen's dialog (Figma 3091:6871, _OrderDetailSheet from 768 px), the order-path page (Details.cshtml from 768 px) and the phone, where the
   window and the page are the same screen (_OrderDetailSheet below 768 px). Colours are the foundation tokens and the
   shared order status tokens of wasla-theme.css, so the night palette paints everything. Sizes are px: the root is 14 px
   on phones. Directions are logical, so Arabic mirrors.
@@ -19,6 +19,7 @@
   --od-note-ink: #8A5A12;
   --od-removed-ink: var(--wasla-order-cancelled-ink);
   --od-link: var(--wasla-info);
+  --od-qty: var(--wasla-surface-muted);
   --od-start: left;
   color: var(--od-ink);
   font-size: 14px;
@@ -28,6 +29,8 @@
 [data-bs-theme="dark"] .wasla-od {
   --od-accent-ink: var(--color-accent-strong);
   --od-note-ink: var(--color-warning);
+  /* The night palette's muted surface is darker than the sheet: a lighter stone, as in the Live Screen's List. */
+  --od-qty: #36312b;
 }
 
 [dir="rtl"] .wasla-od { --od-start: right; }
@@ -165,6 +168,20 @@ body.wasla-tenant.wasla-app .wasla-od-code.wasla-od-code--long {
   margin-inline: 4px;
 }
 
+.wasla-od-codes > :nth-last-child(2):has(+ .wasla-od-codes__open)::after { content: none; }
+
+.wasla-od-codes__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: 12px;
+  color: var(--od-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.wasla-od-codes__open:hover { color: var(--od-ink); text-decoration: underline; }
+.wasla-od-codes__open .wasla-od-chevron { font-size: 10px; }
+
 .wasla-od-codes .wasla-order-codes {
   overflow: visible;
   color: inherit;
@@ -286,7 +303,7 @@ body.wasla-tenant.wasla-app .wasla-od-code.wasla-od-code--long {
 }
 
 .wasla-od-item__qty--multiple {
-  background: var(--wasla-surface-muted);
+  background: var(--od-qty);
   font-weight: 700;
 }
 
@@ -332,12 +349,20 @@ body.wasla-tenant.wasla-app .wasla-od-code.wasla-od-code--long {
 
 .wasla-od-item__amount {
   flex: none;
+  text-align: end;
   padding-block-start: 2px;
   font-size: 16px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 24px;
   white-space: nowrap;
+}
+
+/* The unit price of a quantity above one (the Live Screen's dialog): before the line's amount, on a phone under it. */
+.wasla-od-item__unit {
+  color: var(--od-muted);
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .wasla-od .wasla-order-unavailable {
@@ -842,6 +867,105 @@ html[dir="rtl"] :is(.wasla-od-window, .wasla-od-history--panel).offcanvas-end.sh
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+}
+
+/* ---- The Live Screen's dialog: as high as its order, at most 28 px from the edges, and only the contents scroll. ---- */
+
+/* The Live Screen does not load wasla-foundation.css: the dialog brings the tenant tokens its sheet is drawn with. */
+.wasla-od-dialog {
+  --bs-modal-width: 680px;
+  --bs-modal-margin: 28px;
+  --wasla-accent: #E87342;
+  --wasla-accent-hover: #B94F2A;
+  --wasla-accent-soft: #FBE9DF;
+  --wasla-canvas: #F7F4EE;
+  --wasla-surface: #FFFEFA;
+  --wasla-surface-muted: #F4F0E9;
+  --wasla-border: #E3DDD3;
+  --wasla-border-strong: #D3CABD;
+  --wasla-text: #28231F;
+  --wasla-text-secondary: #746D66;
+  --wasla-success: #2f6f4e;
+  --wasla-success-soft: rgba(47, 111, 78, 0.12);
+  --wasla-danger: #b4232c;
+  --wasla-danger-soft: rgba(180, 35, 44, 0.12);
+  --wasla-info: #3b6ea5;
+}
+
+/* The Live Screen keeps its page's scrollbar under a dialog; Bootstrap's inline room for a missing one would push the
+   dialog off the centre. */
+.wasla-od-dialog.modal { padding-inline: 0 !important; }
+
+/* Texts for a screen reader are placed against what scrolls, not against the whole dialog. */
+.wasla-od-dialog .wasla-od-sheet__scroll { position: relative; }
+
+[data-bs-theme="dark"] .wasla-od-dialog {
+  --wasla-accent: var(--color-accent);
+  --wasla-accent-hover: var(--color-accent-hover);
+  --wasla-accent-soft: var(--color-accent-soft);
+  --wasla-canvas: var(--color-bg);
+  --wasla-surface: var(--color-surface);
+  --wasla-surface-muted: var(--color-surface-muted);
+  --wasla-border: var(--color-border);
+  --wasla-border-strong: var(--color-border-strong);
+  --wasla-text: var(--color-text);
+  --wasla-text-secondary: var(--color-text-secondary);
+  --wasla-success: var(--color-success);
+  --wasla-success-soft: var(--color-success-soft);
+  --wasla-danger: var(--color-danger);
+  --wasla-danger-soft: var(--color-danger-soft);
+  --wasla-info: var(--color-info);
+}
+
+body.wasla-tenant.wasla-app .wasla-od-dialog .modal-content {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--wasla-border);
+  border-radius: 16px;
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+  box-shadow: 0 16px 48px rgba(41, 36, 31, 0.28);
+}
+
+body.wasla-orders-live-display:has(.wasla-od-dialog.show) > .modal-backdrop { --bs-backdrop-opacity: 0.38; }
+[data-bs-theme="dark"] body.wasla-orders-live-display:has(.wasla-od-dialog.show) > .modal-backdrop { --bs-backdrop-opacity: 0.55; }
+
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-od-dialog .modal-content {
+  border-color: var(--wasla-border);
+  background: var(--wasla-surface);
+}
+
+[data-bs-theme="dark"] .wasla-od-dialog .wasla-od-window__close { background: #36312b; }
+[data-bs-theme="dark"] .wasla-od-dialog .wasla-od-window__close:hover { background: var(--wasla-border-strong); }
+
+.wasla-od-dialog__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .wasla-od-dialog .modal-dialog { min-height: calc(100% - 2 * var(--bs-modal-margin)); }
+  .wasla-od-dialog.modal .modal-dialog-scrollable { height: calc(100% - 2 * var(--bs-modal-margin)); }
+
+  .wasla-od-dialog :is(.wasla-od-window__body, .wasla-od-window__content, .wasla-od-sheet, .wasla-od-sheet__detail:not([hidden]), .wasla-od-sheet__history:not([hidden])) {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .wasla-od-dialog .wasla-od-history__body { overflow-y: auto; }
+  .wasla-od-dialog .wasla-od-window__state { min-height: 240px; }
+
+  .wasla-od-item__unit { margin-inline-end: 12px; }
+  .wasla-od-item__amount:has(.wasla-od-item__unit) { display: inline-flex; flex-direction: row-reverse; }
 }
 
 /* The open order's row in the list behind the window. */
@@ -1382,6 +1506,41 @@ body.wasla-tenant.wasla-app .wasla-od-order__title {
     height: auto;
     clip-path: none;
   }
+
+  /* The dialog fills the screen: its title and the cross on the first line. */
+  body.wasla-tenant.wasla-app .wasla-od-dialog .modal-content { border: 0; border-radius: 0; box-shadow: none; }
+
+  .wasla-od-dialog__title {
+    position: static;
+    flex: none;
+    width: auto;
+    height: auto;
+    padding: 20px 72px 14px 20px;
+    padding-inline: 20px 72px;
+    clip-path: none;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+
+  .wasla-od-dialog .wasla-od-window__close {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-end: 20px;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--wasla-surface-muted);
+  }
+  .wasla-od-dialog .wasla-od-window__close .bi-x-lg { display: inline-block; }
+
+  .wasla-od-item__unit { display: block; line-height: 22px; }
+  .wasla-od-codes__open { margin-inline-start: 10px; }
+  /* The codes and the link share their line with the waiting time alone. */
+  .wasla-od-dialog .wasla-od-sheet__head > .wasla-od-codes { grid-column: 1 / -1; padding-inline-end: 56px; }
 
   /* The history has its own way back to the order. */
   .wasla-od-window:has([data-od-history]:not([hidden])) .wasla-od-window__close { display: none; }
