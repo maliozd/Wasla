@@ -1140,9 +1140,6 @@
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>عميل تجريبي</value>
   </data>
-  <data name="Notification.CustomColor" xml:space="preserve">
-    <value>لون مخصص</value>
-  </data>
   <data name="Notification.HighlightColorCustom" xml:space="preserve">
     <value>مخصص</value>
   </data>

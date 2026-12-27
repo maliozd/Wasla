@@ -1140,9 +1140,6 @@
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>Демо-клиент</value>
   </data>
-  <data name="Notification.CustomColor" xml:space="preserve">
-    <value>Пользовательский цвет</value>
-  </data>
   <data name="Notification.HighlightColorCustom" xml:space="preserve">
     <value>Свой</value>
   </data>
