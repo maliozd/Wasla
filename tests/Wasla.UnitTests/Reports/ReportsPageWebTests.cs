@@ -551,10 +551,15 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         var html = await RawAsync("/reports?preset=yesterday&section=cancellations");
 
         Assert.Equal(hosts.AlphaId, Assert.Single(hosts.Reports.CancelledProductCalls).TenantId);
-        var list = html[html.IndexOf("data-rpt-cancelled-products=\"TrendyolYemek\"", StringComparison.Ordinal)..];
+        var list = html[html.IndexOf("data-rpt-cancelled-products", StringComparison.Ordinal)..];
         Assert.Contains("&lt;i&gt;Lahmacun&lt;/i&gt;", list, StringComparison.Ordinal);
-        Assert.Contains("Rejected 3, cancelled 2, unknown 1", list, StringComparison.Ordinal);
-        Assert.Contains("<bdi>12.5% (6 / 48)</bdi>", list, StringComparison.Ordinal);
+        // Only the endings that happened are named: the second product's are all unknown.
+        Assert.Contains("Rejected 3 \u00B7 Cancelled 2 \u00B7 Not known which 1</span>", WebUtility.HtmlDecode(list), StringComparison.Ordinal);
+        Assert.Contains(">Not known which 2</span>", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("Rejected 0", list, StringComparison.Ordinal);
+        Assert.Contains("<bdi class=\"rpt-by-quantity\">4</bdi>", list, StringComparison.Ordinal);
+        Assert.Contains("data-rpt-rank-show=\"platforms\"", html, StringComparison.Ordinal);
+        Assert.Contains("<bdi>12.5%</bdi> <bdi class=\"rpt-rank__of\" dir=\"ltr\">6 / 48</bdi>", list, StringComparison.Ordinal);
         Assert.Contains("A product on this list is not the reason the order ended", list, StringComparison.Ordinal);
         Assert.Contains("It does not say which product was missing", list, StringComparison.Ordinal);
 
@@ -757,11 +762,14 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
 
         public ConcurrentQueue<(Guid TenantId, OrderReportFilter Filter)> CancelledProductCalls { get; } = new();
 
-        public Task<IReadOnlyList<CancelledProductList>> GetCancelledProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct)
+        public Task<IReadOnlyList<CancelledProductRow>> GetCancelledProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct)
         {
             CancelledProductCalls.Enqueue((tenantId, filter));
-            return Task.FromResult<IReadOnlyList<CancelledProductList>>(
-                [new(FoodPlatform.TrendyolYemek, [new("<i>Lahmacun</i>", 6, 3, 2, 1, 4, 48), new("Ayran", 2, 0, 0, 2, 0, 90)])]);
+            return Task.FromResult<IReadOnlyList<CancelledProductRow>>(
+            [
+                new("<i>Lahmacun</i>", 6, 3, 2, 1, 4, 48, [new(FoodPlatform.Yemeksepeti, 2), new(FoodPlatform.TrendyolYemek, 4)]),
+                new("Ayran", 2, 0, 0, 2, 0, 90, [new(FoodPlatform.TrendyolYemek, 2)])
+            ]);
         }
 
         public Task<ProductReport> GetProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct)

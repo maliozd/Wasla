@@ -49,7 +49,7 @@ public sealed class ReportPageViewModel
     public IReadOnlyList<PlatformOpenTime> OpenTime { get; init; } = [];
 
     /// <summary>The cancellations section only, when something was cancelled or rejected (WAS-281).</summary>
-    public IReadOnlyList<CancelledProductList> CancelledProducts { get; init; } = [];
+    public IReadOnlyList<CancelledProductRow> CancelledProducts { get; init; } = [];
 
     public ReportComparisonState Comparison { get; init; } = ReportComparisonState.Off;
 

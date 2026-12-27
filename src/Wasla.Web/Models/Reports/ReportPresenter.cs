@@ -209,6 +209,14 @@ public sealed class ReportPresenter(IStringLocalizer localizer)
         return slots;
     }
 
+    /// <summary>The bar of a product by the cancelled or rejected orders that held it (WAS-281).</summary>
+    public static ReportPlatformBar CancelledProductBar(CancelledProductRow row, int most) => new(
+        Height(row.CancelledOrderCount, most),
+        null,
+        row.Platforms.OrderBy(p => PlatformOrder(p.Platform))
+            .Select(p => new ReportPlatformPart(p.Platform, p.CancelledOrderCount, null, ReportFormat.Count(p.CancelledOrderCount), null))
+            .ToList());
+
     /// <summary>The colour steps of the busy hours map above zero.</summary>
     private const int HeatLevels = 5;
 

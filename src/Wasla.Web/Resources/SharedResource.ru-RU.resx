@@ -4187,7 +4187,6 @@
   <data name="Reports.Products.SortQuantity" xml:space="preserve"><value>Количество</value></data>
   <data name="Reports.Products.SortAmount" xml:space="preserve"><value>Сумма</value></data>
   <data name="Reports.Products.Search" xml:space="preserve"><value>Поиск товара</value></data>
-  <data name="Reports.Products.Product" xml:space="preserve"><value>Товар</value></data>
   <data name="Reports.Products.QuantityValue" xml:space="preserve"><value>{0} шт.</value></data>
   <data name="Reports.Products.TopQuantity" xml:space="preserve"><value>Самый продаваемый товар</value></data>
   <data name="Reports.Products.TopAmount" xml:space="preserve"><value>Товар с наибольшей суммой</value></data>
@@ -4196,7 +4195,6 @@
   <data name="Reports.Products.ShowAll" xml:space="preserve"><value>Показать все ({0})</value></data>
   <data name="Reports.Products.NoMatch" xml:space="preserve"><value>Нет товаров по вашему запросу.</value></data>
   <data name="Reports.Products.HoursTitle" xml:space="preserve"><value>Что продаётся в какое время</value></data>
-  <data name="Reports.Products.PlatformNote" xml:space="preserve"><value>В списках платформ каждый товар учитывается под названием, которое передала платформа.</value></data>
   <data name="Reports.Products.AmountNote" xml:space="preserve"><value>Сумма товаров складывается только из строк товаров и может отличаться от суммы заказа.</value></data>
   <data name="Reports.Products.HoursPick" xml:space="preserve"><value>Нажмите на час, чтобы увидеть самые продаваемые в нём товары. По времени заказа, по турецкому времени.</value></data>
   <data name="Reports.Products.HourSold" xml:space="preserve"><value>Продано товаров: {0}</value></data>
@@ -4304,14 +4302,14 @@
   <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>Проценты считаются от отменённых и отклонённых заказов каждой платформы, включая заказы без причины.</value></data>
   <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>Причина описывает, почему заказ завершился, но не говорит, кто его отменил.</value></data>
   <data name="Reports.CancelledProducts.Title" xml:space="preserve"><value>Товары в отклонённых и отменённых заказах</value></data>
-  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>По данным Wasla: {0} товаров, которые чаще всего встречаются в таких заказах, для каждой платформы</value></data>
+  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>Измерено Wasla: {0} товаров, которые чаще всего встречались в этих заказах</value></data>
   <data name="Reports.CancelledProducts.Orders" xml:space="preserve"><value>Отменено или отклонено</value></data>
   <data name="Reports.CancelledProducts.OutOfStock" xml:space="preserve"><value>Из-за отсутствия товара</value></data>
-  <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>Доля заказов с этим товаром</value></data>
-  <data name="Reports.CancelledProducts.ShareShort" xml:space="preserve"><value>Доля</value></data>
-  <data name="Reports.CancelledProducts.ShareValue" xml:space="preserve"><value>{0} ({1} / {2})</value></data>
-  <data name="Reports.CancelledProducts.Split" xml:space="preserve"><value>Отклонено: {0}, отменено: {1}, неизвестно: {2}</value></data>
-  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>Наличие товара в списке не означает, что заказ отменён из-за него. Популярные товары чаще встречаются и в отменённых заказах; это видно по столбцу с долей.</value></data>
+  <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>Доля заказов с ним</value></data>
+  <data name="Reports.CancelledProducts.RejectedPart" xml:space="preserve"><value>Отклонено {0}</value></data>
+  <data name="Reports.CancelledProducts.CancelledPart" xml:space="preserve"><value>Отменено {0}</value></data>
+  <data name="Reports.CancelledProducts.UnknownPart" xml:space="preserve"><value>Неизвестно {0}</value></data>
+  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>Наличие товара в списке не означает, что заказ отменён из-за него. Популярные товары чаще встречаются и в отменённых заказах; это видно по доле.</value></data>
   <data name="Reports.CancelledProducts.StockNote" xml:space="preserve"><value>Причина «нет в наличии» записывается для всего заказа и не показывает, какого товара не было.</value></data>
   <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>Код причины {0}</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>Мошенничество (система)</value></data>

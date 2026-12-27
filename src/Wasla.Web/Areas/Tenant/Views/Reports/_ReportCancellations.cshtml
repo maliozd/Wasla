@@ -181,7 +181,7 @@ else
 
     @if (Model.CancelledProducts.Count > 0)
     {
-        @await Html.PartialAsync("_ReportCancelledProducts", Model.CancelledProducts)
+        @await Html.PartialAsync("_ReportCancelledProducts", Model)
     }
 }
 

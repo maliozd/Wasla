@@ -3811,7 +3811,6 @@
   <data name="Reports.Products.SortQuantity" xml:space="preserve"><value>Quantity</value></data>
   <data name="Reports.Products.SortAmount" xml:space="preserve"><value>Amount</value></data>
   <data name="Reports.Products.Search" xml:space="preserve"><value>Search products</value></data>
-  <data name="Reports.Products.Product" xml:space="preserve"><value>Product</value></data>
   <data name="Reports.Products.QuantityValue" xml:space="preserve"><value>{0} sold</value></data>
   <data name="Reports.Products.TopQuantity" xml:space="preserve"><value>Best seller</value></data>
   <data name="Reports.Products.TopAmount" xml:space="preserve"><value>Highest item amount</value></data>
@@ -3820,7 +3819,6 @@
   <data name="Reports.Products.ShowAll" xml:space="preserve"><value>Show all ({0})</value></data>
   <data name="Reports.Products.NoMatch" xml:space="preserve"><value>No product matches your search.</value></data>
   <data name="Reports.Products.HoursTitle" xml:space="preserve"><value>What sells at which hour</value></data>
-  <data name="Reports.Products.PlatformNote" xml:space="preserve"><value>The platform lists count each product under the exact name the platform sent.</value></data>
   <data name="Reports.Products.AmountNote" xml:space="preserve"><value>The item amount adds up product lines only, so it can differ from the order value.</value></data>
   <data name="Reports.Products.HoursPick" xml:space="preserve"><value>Press an hour to see its best sellers. By order time, in Türkiye time.</value></data>
   <data name="Reports.Products.HourSold" xml:space="preserve"><value>{0} items sold</value></data>
@@ -3928,14 +3926,14 @@
   <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>Percentages are of each platform's cancelled or rejected orders, including those with no reason.</value></data>
   <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>A reason describes why an order ended. It does not say who cancelled it.</value></data>
   <data name="Reports.CancelledProducts.Title" xml:space="preserve"><value>Products in rejected and cancelled orders</value></data>
-  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>Measured by Wasla: the {0} products found most often in these orders, for each platform</value></data>
+  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>Measured by Wasla: the {0} products found most often in these orders</value></data>
   <data name="Reports.CancelledProducts.Orders" xml:space="preserve"><value>Cancelled or rejected</value></data>
   <data name="Reports.CancelledProducts.OutOfStock" xml:space="preserve"><value>For lack of stock</value></data>
-  <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>Share of the product's orders</value></data>
-  <data name="Reports.CancelledProducts.ShareShort" xml:space="preserve"><value>Share</value></data>
-  <data name="Reports.CancelledProducts.ShareValue" xml:space="preserve"><value>{0} ({1} / {2})</value></data>
-  <data name="Reports.CancelledProducts.Split" xml:space="preserve"><value>Rejected {0}, cancelled {1}, unknown {2}</value></data>
-  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>A product on this list is not the reason the order ended. Products that sell a lot also appear in more cancelled orders; the share column helps you see that.</value></data>
+  <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>Share of its orders</value></data>
+  <data name="Reports.CancelledProducts.RejectedPart" xml:space="preserve"><value>Rejected {0}</value></data>
+  <data name="Reports.CancelledProducts.CancelledPart" xml:space="preserve"><value>Cancelled {0}</value></data>
+  <data name="Reports.CancelledProducts.UnknownPart" xml:space="preserve"><value>Not known which {0}</value></data>
+  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>A product on this list is not the reason the order ended. Products that sell a lot also appear in more cancelled orders; the share helps you see that.</value></data>
   <data name="Reports.CancelledProducts.StockNote" xml:space="preserve"><value>The out of stock reason is recorded for the whole order. It does not say which product was missing.</value></data>
   <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>Reason code {0}</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>System fraud</value></data>

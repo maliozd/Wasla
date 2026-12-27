@@ -630,7 +630,16 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports .rpt-col:focus-vis
 [data-sort="quantity"] .rpt-by-amount,
 [data-sort="amount"] .rpt-by-quantity { display: none; }
 [data-group="total"] .rpt-rank__split { gap: 0.1rem 0.35rem; }
-[data-group="total"] .rpt-rank__split > span + span::before { content: "\00B7"; margin-inline-end: 0.35rem; }
+[data-group="total"] .rpt-rank__split > span + span::before { content: "\00B7"; margin-inline-end: 0.1rem; }
+
+/* Products of cancelled orders (WAS-281): three figures at the end of the row, under the name on a phone. */
+.rpt-rank__endings { display: block; font-size: 0.76rem; font-weight: 400; color: var(--wasla-text-secondary); }
+.rpt-rank__facts { display: grid; grid-template-columns: repeat(3, 8.6rem); gap: 0 0.8rem; margin: 0; text-align: end; }
+.rpt-rank__facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.rpt-rank__facts dt { font-size: 0.72rem; font-weight: 400; color: var(--wasla-text-secondary); }
+.rpt-rank__facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rpt-rank__of { font-size: 0.78rem; font-weight: 400; color: var(--wasla-text-secondary); white-space: nowrap; }
+.rpt-rank__facts > div:first-child dd { font-size: 0.95rem; font-weight: 700; }
 
 /* Products (WAS-198) */
 .rpt-products { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 0 0.9rem; align-items: start; }
@@ -663,6 +672,9 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports .rpt-col:focus-vis
 @media (max-width: 767.98px) {
   .rpt-products__search { min-height: 2.5rem; }
   .rpt-products .rpt-segmented__btn { min-height: 2.1rem; }
+  .rpt-rank__facts { grid-column: 2 / -1; grid-row: 4; margin-block-start: 0.2rem; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: start; }
+  .rpt-rank__facts ~ .rpt-rank__bar { grid-row: 2; }
+  .rpt-rank__facts ~ .rpt-rank__split { grid-row: 3; }
   .rpt-rank__figures { flex-direction: column; align-items: flex-end; gap: 0; }
 }
 

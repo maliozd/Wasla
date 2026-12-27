@@ -3811,7 +3811,6 @@
   <data name="Reports.Products.SortQuantity" xml:space="preserve"><value>الكمية</value></data>
   <data name="Reports.Products.SortAmount" xml:space="preserve"><value>المبلغ</value></data>
   <data name="Reports.Products.Search" xml:space="preserve"><value>ابحث عن منتج</value></data>
-  <data name="Reports.Products.Product" xml:space="preserve"><value>المنتج</value></data>
   <data name="Reports.Products.QuantityValue" xml:space="preserve"><value>الكمية: {0}</value></data>
   <data name="Reports.Products.TopQuantity" xml:space="preserve"><value>المنتج الأكثر مبيعًا</value></data>
   <data name="Reports.Products.TopAmount" xml:space="preserve"><value>المنتج الأعلى مبلغًا</value></data>
@@ -3820,7 +3819,6 @@
   <data name="Reports.Products.ShowAll" xml:space="preserve"><value>عرض الكل ({0})</value></data>
   <data name="Reports.Products.NoMatch" xml:space="preserve"><value>لا يوجد منتج يطابق بحثك.</value></data>
   <data name="Reports.Products.HoursTitle" xml:space="preserve"><value>ماذا يُباع في كل ساعة</value></data>
-  <data name="Reports.Products.PlatformNote" xml:space="preserve"><value>تحتسب قوائم المنصات كل منتج بالاسم الذي أرسلته المنصة تمامًا.</value></data>
   <data name="Reports.Products.AmountNote" xml:space="preserve"><value>قيمة المنتجات هي مجموع سطور المنتجات فقط، وقد تختلف عن قيمة الطلب.</value></data>
   <data name="Reports.Products.HoursPick" xml:space="preserve"><value>اضغط على ساعة لرؤية المنتجات الأكثر مبيعًا فيها. حسب وقت الطلب، بتوقيت تركيا.</value></data>
   <data name="Reports.Products.HourSold" xml:space="preserve"><value>المنتجات المباعة: {0}</value></data>
@@ -3928,14 +3926,14 @@
   <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>النسب من الطلبات الملغاة أو المرفوضة لكل منصة، بما فيها الطلبات بلا سبب.</value></data>
   <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>يصف السبب لماذا انتهى الطلب، ولا يحدد من ألغاه.</value></data>
   <data name="Reports.CancelledProducts.Title" xml:space="preserve"><value>المنتجات في الطلبات المرفوضة والملغاة</value></data>
-  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>وفق قياس Wasla: أكثر {0} منتجات ظهورًا في هذه الطلبات لكل منصة</value></data>
+  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>قياس Wasla: المنتجات الـ {0} الأكثر ظهورًا في هذه الطلبات</value></data>
   <data name="Reports.CancelledProducts.Orders" xml:space="preserve"><value>ملغى أو مرفوض</value></data>
   <data name="Reports.CancelledProducts.OutOfStock" xml:space="preserve"><value>بسبب نفاد المخزون</value></data>
   <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>النسبة من طلبات المنتج</value></data>
-  <data name="Reports.CancelledProducts.ShareShort" xml:space="preserve"><value>النسبة</value></data>
-  <data name="Reports.CancelledProducts.ShareValue" xml:space="preserve"><value>{0} ({1} / {2})</value></data>
-  <data name="Reports.CancelledProducts.Split" xml:space="preserve"><value>مرفوض {0}، ملغى {1}، غير معروف {2}</value></data>
-  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>وجود المنتج في هذه القائمة لا يعني أنه سبب إلغاء الطلب. المنتجات الأكثر مبيعًا تظهر أيضًا أكثر في الطلبات الملغاة، ويساعدك عمود النسبة على ملاحظة ذلك.</value></data>
+  <data name="Reports.CancelledProducts.RejectedPart" xml:space="preserve"><value>رفض {0}</value></data>
+  <data name="Reports.CancelledProducts.CancelledPart" xml:space="preserve"><value>إلغاء {0}</value></data>
+  <data name="Reports.CancelledProducts.UnknownPart" xml:space="preserve"><value>غير معروف {0}</value></data>
+  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>وجود المنتج في هذه القائمة لا يعني أنه سبب إلغاء الطلب. المنتجات الأكثر مبيعًا تظهر أيضًا أكثر في الطلبات الملغاة، وتساعدك النسبة على ملاحظة ذلك.</value></data>
   <data name="Reports.CancelledProducts.StockNote" xml:space="preserve"><value>يُسجَّل سبب نفاد المخزون للطلب كاملًا، ولا يوضح أي منتج كان ناقصًا.</value></data>
   <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>رمز السبب {0}</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>احتيال رصده النظام</value></data>

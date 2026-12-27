@@ -1,50 +1,56 @@
-@model IReadOnlyList<Wasla.Application.Abstractions.Reports.CancelledProductList>
+@model Wasla.Web.Models.Reports.ReportPageViewModel
 @using Wasla.Application.Abstractions.Reports
 @using Wasla.Web.Models.Reports
-<section class="rpt-panel" data-rpt-breakdown="products" aria-labelledby="rptCancelledProductsTitle">
-    <h2 class="rpt-panel__title" id="rptCancelledProductsTitle">@L["Reports.CancelledProducts.Title"]</h2>
-    <p class="rpt-muted">@L["Reports.CancelledProducts.Hint", ReportFormat.Count(CancelledProductList.MaxProducts)]</p>
-    @foreach (var list in Model)
-    {
-        <div class="rpt-products__platform" data-rpt-cancelled-products="@list.Platform">
-            @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)list.Platform, DisplayName: (string?)null))
-            <div class="wasla-table-wrap">
-                <table class="wasla-table rpt-table rpt-products__table">
-                    <caption class="visually-hidden">@L["Reports.CancelledProducts.Title"], @L[ReportFormat.PlatformKey(list.Platform)]</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">@L["Reports.Products.Product"]</th>
-                            <th scope="col" class="wasla-table__num">@L["Reports.CancelledProducts.Orders"]</th>
-                            <th scope="col" class="wasla-table__num d-none d-lg-table-cell">@L["Reports.Ending.KnownRejected"]</th>
-                            <th scope="col" class="wasla-table__num d-none d-lg-table-cell">@L["Reports.Ending.KnownCancelled"]</th>
-                            <th scope="col" class="wasla-table__num d-none d-lg-table-cell">@L["Reports.Ending.Unknown"]</th>
-                            <th scope="col" class="wasla-table__num">@L["Reports.CancelledProducts.OutOfStock"]</th>
-                            <th scope="col" class="wasla-table__num d-none d-md-table-cell">@L["Reports.CancelledProducts.Share"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var row in list.Products)
-                        {
-                            var share = L["Reports.CancelledProducts.ShareValue", ReportFormat.Percent(ReportPresenter.Share(row.CancelledOrderCount, row.OrderCount)), ReportFormat.Count(row.CancelledOrderCount), ReportFormat.Count(row.OrderCount)].Value;
-                            <tr>
-                                <th scope="row">
-                                    <bdi>@(row.Name.Length == 0 ? L["Reports.Products.Unnamed"].Value : row.Name)</bdi>
-                                    <span class="rpt-muted rpt-products__sub d-lg-none">@L["Reports.CancelledProducts.Split", ReportFormat.Count(row.KnownRejectedOrderCount), ReportFormat.Count(row.KnownCancelledOrderCount), ReportFormat.Count(row.UnknownOutcomeOrderCount)]</span>
-                                    <span class="rpt-muted rpt-products__sub d-md-none">@L["Reports.CancelledProducts.ShareShort"]: <bdi class="text-nowrap">@share</bdi></span>
-                                </th>
-                                <td class="wasla-table__num"><bdi>@ReportFormat.Count(row.CancelledOrderCount)</bdi></td>
-                                <td class="wasla-table__num d-none d-lg-table-cell"><bdi>@ReportFormat.Count(row.KnownRejectedOrderCount)</bdi></td>
-                                <td class="wasla-table__num d-none d-lg-table-cell"><bdi>@ReportFormat.Count(row.KnownCancelledOrderCount)</bdi></td>
-                                <td class="wasla-table__num d-none d-lg-table-cell"><bdi>@ReportFormat.Count(row.UnknownOutcomeOrderCount)</bdi></td>
-                                <td class="wasla-table__num"><bdi>@ReportFormat.Count(row.OutOfStockOrderCount)</bdi></td>
-                                <td class="wasla-table__num d-none d-md-table-cell"><bdi>@share</bdi></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+@{
+    var rows = Model.CancelledProducts;
+    var most = rows.Max(r => r.CancelledOrderCount);
+    var isOnePlatform = Model.Report!.Filter.Platform is not null;
+}
+<section class="rpt-panel" data-rpt-breakdown="products" data-rpt-ranked data-group="@(isOnePlatform ? "one" : "total")" data-sort="quantity" aria-labelledby="rptCancelledProductsTitle">
+    <div class="rpt-panel__head">
+        <div>
+            <h2 class="rpt-panel__title" id="rptCancelledProductsTitle">@L["Reports.CancelledProducts.Title"]</h2>
+            <p class="rpt-muted mb-0">@L["Reports.CancelledProducts.Hint", ReportFormat.Count(CancelledProductRow.MaxProducts)]</p>
         </div>
-    }
-    <p class="rpt-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.CancelledProducts.CauseNote"]</span></p>
-    <p class="rpt-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.CancelledProducts.StockNote"] @L["Reports.Products.PlatformNote"]</span></p>
+        @if (!isOnePlatform)
+        {
+            @await Html.PartialAsync("_ReportGroupToggle")
+        }
+    </div>
+    <ol class="rpt-rank" data-rpt-cancelled-products>
+        @for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            // Only the ways these orders really ended.
+            var endings = new (string Key, int Count)[]
+            {
+                ("Reports.CancelledProducts.RejectedPart", row.KnownRejectedOrderCount),
+                ("Reports.CancelledProducts.CancelledPart", row.KnownCancelledOrderCount),
+                ("Reports.CancelledProducts.UnknownPart", row.UnknownOutcomeOrderCount)
+            }.Where(e => e.Count > 0).Select(e => L[e.Key, ReportFormat.Count(e.Count)].Value);
+            <li class="rpt-rank__row" data-top="@(i < 3 ? "true" : "false")">
+                <span class="rpt-rank__place">@ReportFormat.Count(i + 1)</span>
+                <span class="rpt-rank__name">
+                    <bdi>@(row.Name.Length == 0 ? L["Reports.Products.Unnamed"].Value : row.Name)</bdi>
+                    <span class="rpt-rank__endings">@string.Join(" \u00B7 ", endings)</span>
+                </span>
+                <dl class="rpt-rank__facts">
+                    <div>
+                        <dt>@L["Reports.CancelledProducts.Orders"]</dt>
+                        <dd><bdi>@ReportFormat.Count(row.CancelledOrderCount)</bdi></dd>
+                    </div>
+                    <div>
+                        <dt>@L["Reports.CancelledProducts.OutOfStock"]</dt>
+                        <dd><bdi>@ReportFormat.Count(row.OutOfStockOrderCount)</bdi></dd>
+                    </div>
+                    <div>
+                        <dt>@L["Reports.CancelledProducts.Share"]</dt>
+                        <dd><bdi>@ReportFormat.Percent(ReportPresenter.Share(row.CancelledOrderCount, row.OrderCount))</bdi> <bdi class="rpt-rank__of" dir="ltr">@ReportFormat.Count(row.CancelledOrderCount) / @ReportFormat.Count(row.OrderCount)</bdi></dd>
+                    </div>
+                </dl>
+                @await Html.PartialAsync("_ReportPlatformBar", ReportPresenter.CancelledProductBar(row, most))
+            </li>
+        }
+    </ol>
+    <p class="rpt-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.CancelledProducts.CauseNote"] @L["Reports.CancelledProducts.StockNote"]</span></p>
 </section>

@@ -12,24 +12,19 @@ public interface IProductReportService
     Task<ProductReport> GetProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct);
 
     /// <summary>
-    /// The products found most often in the filter's cancelled or rejected orders, one list per platform that has any
-    /// (WAS-281). It says which products those orders held, not why they ended.
+    /// The products found in the most cancelled or rejected orders of the filter, at most
+    /// <see cref="CancelledProductRow.MaxProducts"/>, most first (WAS-281). Names are joined as in
+    /// <see cref="GetProductsAsync"/>. It says which products those orders held, not why they ended.
     /// </summary>
-    Task<IReadOnlyList<CancelledProductList>> GetCancelledProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct);
-}
-
-/// <summary>One platform's products by the number of its cancelled or rejected orders that held them, most first.</summary>
-public sealed record CancelledProductList(FoodPlatform Platform, IReadOnlyList<CancelledProductRow> Products)
-{
-    /// <summary>The most products one platform's list holds.</summary>
-    public const int MaxProducts = 10;
+    Task<IReadOnlyList<CancelledProductRow>> GetCancelledProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct);
 }
 
 /// <summary>
-/// Orders are counted, not items: an order holding a product twice counts once, and a line the platform set to quantity 0
-/// when it cancelled still counts. The three outcome counts add up to <paramref name="CancelledOrderCount"/>.
+/// Orders are counted, not items: an order holding a product twice, or in two spellings, counts once, and a line the
+/// platform set to quantity 0 when it cancelled still counts. The three outcome counts, and the platforms' counts, each
+/// add up to <paramref name="CancelledOrderCount"/>.
 /// </summary>
-/// <param name="Name">The name exactly as the platform sent it.</param>
+/// <param name="Name">The stored name; of several spellings the one in the most of those orders.</param>
 /// <param name="OutOfStockOrderCount">Those orders whose stored reason is a lack of stock (<c>OutOfStockReasons</c>). The reason is the order's, not the product's.</param>
 /// <param name="OrderCount">Every order of the filter that held the product, whatever its status.</param>
 public sealed record CancelledProductRow(
@@ -39,7 +34,15 @@ public sealed record CancelledProductRow(
     int KnownCancelledOrderCount,
     int UnknownOutcomeOrderCount,
     int OutOfStockOrderCount,
-    int OrderCount);
+    int OrderCount,
+    IReadOnlyList<CancelledProductShare> Platforms)
+{
+    /// <summary>The most products one report lists.</summary>
+    public const int MaxProducts = 10;
+}
+
+/// <summary>The cancelled or rejected orders of one platform that held the product.</summary>
+public sealed record CancelledProductShare(FoodPlatform Platform, int CancelledOrderCount);
 
 /// <param name="Products">
 /// Best selling first. Without a platform filter, names that differ only in letter case or surrounding spaces are one

@@ -50,70 +50,73 @@ public sealed class ProductReportService(ITenantDbContextFactory dbFactory) : IP
             : items.Select(i => new Line { OrderId = i.OrderId, Name = i.ProductName, Quantity = i.Quantity, Amount = i.TotalPrice });
     }
 
-    public async Task<IReadOnlyList<CancelledProductList>> GetCancelledProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct)
+    public async Task<IReadOnlyList<CancelledProductRow>> GetCancelledProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(filter);
 
         await using var db = await dbFactory.CreateAsync(tenantId, ct);
-        var lists = new List<CancelledProductList>();
-        foreach (var platform in filter.Platform is { } one ? [one] : Enum.GetValues<FoodPlatform>())
-        {
-            var rows = await QueryCancelledAsync(db, filter with { Platform = platform }, ct);
-            if (rows.Count > 0)
-                lists.Add(new CancelledProductList(platform, rows));
-        }
-
-        return lists;
-    }
-
-    /// <summary>
-    /// One platform's products, from one statement: the names found in the most cancelled orders, then every order of the
-    /// period that held them, counted once each and grouped by how it ended. An order has one status, origin and reason, so
-    /// the groups of a name add up.
-    /// </summary>
-    private static async Task<IReadOnlyList<CancelledProductRow>> QueryCancelledAsync(TenantDbContext db, OrderReportFilter filter, CancellationToken ct)
-    {
-        var platform = filter.Platform!.Value;
+        // The key is what makes two names one product. It is made in SQL, because an order that holds both must count once.
+        var lines = filter.Platform is null
+            ? Lines(db).Select(l => new { l.OrderId, l.Name, Key = l.Name.Trim().Replace("İ", "i").Replace("I", "i").Replace("ı", "i").ToLower() })
+            : Lines(db).Select(l => new { l.OrderId, l.Name, Key = l.Name });
         var held =
             from o in OrderReportService.Cohort(db, filter)
-            join l in Lines(db) on o.Id equals l.OrderId
-            select new { o.Id, l.Name, o.InternalStatus, o.CancellationOrigin, o.CancellationReasonCode };
-        var most = held
-            .Where(h => h.InternalStatus == OrderStatus.Cancelled)
-            .GroupBy(h => h.Name)
-            .Select(g => new { Name = g.Key, Orders = g.Select(h => h.Id).Distinct().Count() })
-            .OrderByDescending(p => p.Orders).ThenBy(p => p.Name)
-            .Take(CancelledProductList.MaxProducts);
+            join l in lines on o.Id equals l.OrderId
+            select new { o.Id, o.Platform, l.Name, l.Key, o.InternalStatus, o.CancellationOrigin, o.CancellationReasonCode };
+        var cancelledOnly = held.Where(h => h.InternalStatus == OrderStatus.Cancelled);
+        var most = cancelledOnly
+            .GroupBy(h => h.Key)
+            .Select(g => new { Key = g.Key, Orders = g.Select(h => h.Id).Distinct().Count() })
+            .OrderByDescending(p => p.Orders).ThenBy(p => p.Key)
+            .Take(CancelledProductRow.MaxProducts);
 
+        // Every order of the period that held them, once each. An order has one platform, status, origin and reason, so the
+        // groups of a product add up.
         var groups = await (
                 from h in held
-                join p in most on h.Name equals p.Name
-                group h by new { h.Name, h.InternalStatus, h.CancellationOrigin, h.CancellationReasonCode } into g
+                join p in most on h.Key equals p.Key
+                group h by new { h.Key, h.Platform, h.InternalStatus, h.CancellationOrigin, h.CancellationReasonCode } into g
                 select new
                 {
-                    g.Key.Name,
+                    g.Key.Key,
+                    g.Key.Platform,
                     g.Key.InternalStatus,
                     g.Key.CancellationOrigin,
                     g.Key.CancellationReasonCode,
                     Orders = g.Select(h => h.Id).Distinct().Count()
                 })
             .ToListAsync(ct);
+        if (groups.Count == 0)
+            return [];
+
+        var spellings = filter.Platform is null
+            ? await (
+                    from h in cancelledOnly
+                    join p in most on h.Key equals p.Key
+                    group h by new { h.Key, h.Name } into g
+                    select new { g.Key.Key, g.Key.Name, Orders = g.Select(h => h.Id).Distinct().Count() })
+                .ToListAsync(ct)
+            : groups.Select(g => new { g.Key, Name = g.Key, Orders = 0 }).Distinct().ToList();
+        var names = spellings
+            .GroupBy(n => n.Key, StringComparer.Ordinal)
+            .ToDictionary(p => p.Key, p => p.OrderByDescending(n => n.Orders).ThenBy(n => n.Name, StringComparer.Ordinal).First().Name.Trim(), StringComparer.Ordinal);
 
         return groups
-            .GroupBy(g => g.Name, StringComparer.Ordinal)
+            .GroupBy(g => g.Key, StringComparer.Ordinal)
             .Select(product =>
             {
                 var cancelled = product.Where(g => g.InternalStatus == OrderStatus.Cancelled).ToList();
                 int Ended(OrderReportCancellationOutcome outcome) =>
                     cancelled.Where(g => OrderReportStatuses.ClassifyCancellation(g.CancellationOrigin) == outcome).Sum(g => g.Orders);
                 return new CancelledProductRow(
-                    product.Key.Trim(),
+                    names.GetValueOrDefault(product.Key, product.Key),
                     cancelled.Sum(g => g.Orders),
                     Ended(OrderReportCancellationOutcome.KnownRejected),
                     Ended(OrderReportCancellationOutcome.KnownCancelled),
                     Ended(OrderReportCancellationOutcome.Unknown),
-                    cancelled.Where(g => OutOfStockReasons.Includes(platform, g.CancellationReasonCode)).Sum(g => g.Orders),
-                    product.Sum(g => g.Orders));
+                    cancelled.Where(g => OutOfStockReasons.Includes(g.Platform, g.CancellationReasonCode)).Sum(g => g.Orders),
+                    product.Sum(g => g.Orders),
+                    cancelled.GroupBy(g => g.Platform).OrderBy(p => p.Key).Select(p => new CancelledProductShare(p.Key, p.Sum(g => g.Orders))).ToList());
             })
             .OrderByDescending(p => p.CancelledOrderCount).ThenBy(p => p.Name, StringComparer.Ordinal)
             .ToList();
