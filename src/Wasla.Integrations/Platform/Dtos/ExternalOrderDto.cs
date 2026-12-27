@@ -63,6 +63,13 @@ public sealed record ExternalOrderDto(
     public string? CustomerAddressDirections { get; init; }
 
     /// <summary>
+    /// The parts and the location of <see cref="CustomerAddress"/> as the platform sent them (WAS-365). Null when it sent
+    /// none, and for an order a platform courier delivers or the customer collects. They follow the address text: an
+    /// observation without them clears the stored ones.
+    /// </summary>
+    public ExternalAddressParts? AddressParts { get; init; }
+
+    /// <summary>
     /// The code to enter after dialling <see cref="CustomerPhone"/> (Trendyol GO <c>address.pinCode</c>), when the
     /// payload has one.
     /// </summary>

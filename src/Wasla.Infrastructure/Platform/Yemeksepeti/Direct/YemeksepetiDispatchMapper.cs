@@ -109,6 +109,7 @@ internal static class YemeksepetiDispatchMapper
             var code = Text(root, "code") ?? Readable(root, "shortCode") ?? token;
             var pickup = root.TryGetProperty("pickup", out var pickupElement) && pickupElement.ValueKind == JsonValueKind.Object ? pickupElement : default;
             var delivery = Child(root, "delivery");
+            var fulfillmentMode = YemeksepetiOrderType.FulfillmentMode(root);
 
             return new ExternalOrderDto(
                 ProviderPlatform.Yemeksepeti,
@@ -131,7 +132,8 @@ internal static class YemeksepetiDispatchMapper
             {
                 ProviderStoreId = remoteId,
                 CustomerAddressDirections = Bound(Directions(root), 500),
-                FulfillmentMode = YemeksepetiOrderType.FulfillmentMode(root),
+                AddressParts = AddressParts(Child(delivery, "address"), fulfillmentMode),
+                FulfillmentMode = fulfillmentMode,
                 // WAS-320: the pickup object (pluginOrder.yaml "Pickup"): an optional code, empty by default, and the time
                 // the order should be ready for the customer (null: as soon as possible).
                 PickupCode = pickup.ValueKind == JsonValueKind.Object && Bound(Text(pickup, "pickupCode"), 64) is { Length: > 0 } pickupCode ? pickupCode : null,
@@ -316,6 +318,28 @@ internal static class YemeksepetiDispatchMapper
         var text = string.Join(" / ", parts);
         return text.Length == 0 ? null : text;
     }
+
+    /// <summary>
+    /// The parts and the location of the address (WAS-365), each as the platform sent it. An order the platform's rider
+    /// delivers or the customer collects has none, whatever its address object holds. A value that cannot be read or used
+    /// is absent and never refuses the order.
+    /// </summary>
+    private static ExternalAddressParts? AddressParts(JsonElement address, ProviderFulfillmentMode? mode) =>
+        mode is ProviderFulfillmentMode.PlatformCourier or ProviderFulfillmentMode.CustomerPickup
+            ? null
+            : ExternalAddressParts.From(
+                street: Readable(address, "street"),
+                houseNumber: Readable(address, "number"),
+                building: Readable(address, "building"),
+                entrance: Readable(address, "entrance"),
+                floor: Readable(address, "floor"),
+                flat: Readable(address, "flatNumber"),
+                area: Readable(address, "deliveryArea"),
+                mainArea: Readable(address, "deliveryMainArea"),
+                city: Readable(address, "city"),
+                postcode: Readable(address, "postcode"),
+                latitude: Readable(address, "latitude"),
+                longitude: Readable(address, "longitude"));
 
     private static readonly string[] AddressNames =
         ["street", "number", "building", "entrance", "floor", "flatNumber", "deliveryArea", "deliveryMainArea", "city", "postcode"];

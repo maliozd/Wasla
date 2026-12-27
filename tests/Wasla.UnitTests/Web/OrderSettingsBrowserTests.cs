@@ -379,6 +379,81 @@ public sealed class OrderSettingsBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    /// <summary>
+    /// While the saved settings are not known yet, a change that was not saved leaves every control as it was before the
+    /// press, an empty one included. Without internet the settings are read when the connection is back.
+    /// </summary>
+    [Theory]
+    [InlineData("/settings/orders", false)]
+    [InlineData("/settings/orders", true)]
+    [InlineData("/settings/receipt-printer", false)]
+    [InlineData("/settings/receipt-printer", true)]
+    public async Task AChangeThatIsNotSaved_WhileTheFirstReadIsHeld_PutsTheControlBack(string path, bool refused)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string Controls = "JSON.stringify([...document.querySelectorAll('#autoApproveToggle, #receiptPrintCopyCountSelect, [name=\"receiptCreationTiming\"], [name=\"orderNumbering\"]')].map(e => e.id + '=' + (e.tagName === 'SELECT' ? e.value : e.checked)))";
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
+        {
+            var settings = db.Set<TenantOperationalSettings>().Single();
+            settings.AutoApproveNewOrders = false;
+            settings.AutoPrintReceiptOnAutoApprove = false;
+            settings.ReceiptPrintCopyCount = 2;
+        });
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, holdFirstRead: true, path: path);
+        Assert.True(await browser.WaitForAsync("window.__firstRead.arrived && !window.__firstRead.applied", Wait, ct),
+            $"The page did not read its order settings. {host.ServerErrors}");
+
+        if (refused)
+        {
+            // The server turns the save down, and the settings cannot be read afterwards either.
+            await browser.EvaluateAsync<bool>("""
+                (() => {
+                  const fetchBeforeRefusal = window.fetch;
+                  window.__failedReads = 0;
+                  window.fetch = (url, options) => {
+                    if (!String((url && url.url) || url).includes('/orders/order-settings')) return fetchBeforeRefusal(url, options);
+                    if (options && options.method === 'POST') return Promise.resolve(new Response('{}', { status: 400, headers: { 'Content-Type': 'application/json' } }));
+                    window.__failedReads++;
+                    return Promise.reject(new TypeError('Failed to fetch'));
+                  };
+                  return true;
+                })()
+                """, ct);
+        }
+        else
+        {
+            await browser.SetOfflineAsync(true, ct);
+        }
+
+        var receipts = path == "/settings/receipt-printer";
+        var before = await browser.EvaluateAsync<string>(Controls, ct);
+        string[] changes = receipts
+            ? ["document.getElementById('receiptTimingManual').click()", "(s => { s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.getElementById('receiptPrintCopyCountSelect'))"]
+            : ["document.getElementById('autoApproveToggle').click()", "document.querySelector('[name=\"orderNumbering\"]:not(:checked)').click()"];
+        for (var i = 0; i < changes.Length; i++)
+        {
+            var pressed = await browser.EvaluateAsync<string>($"(() => {{ {changes[i]}; return {Controls}; }})()", ct);
+            Assert.NotEqual(before, pressed);
+            var told = refused ? $"window.__failedReads === {i + 1}" : "!!document.querySelector('[data-request-notice=\"offline\"]')";
+            Assert.True(await browser.WaitForAsync(
+                $"{told} && !document.querySelector('#autoApproveToggle[aria-busy], #receiptPrintCopyCountSelect:disabled')", Wait, ct),
+                "The page did not finish the change.");
+            Assert.Equal(before, await browser.EvaluateAsync<string>(Controls, ct));
+        }
+
+        if (refused) return;
+
+        // Changed elsewhere meanwhile, so only a new read can show it.
+        await ChangeElsewhereAsync(host, s => { s.AutoApproveNewOrders = true; s.ReceiptPrintCopyCount = 3; }, ct);
+        await browser.SetOfflineAsync(false, ct);
+        Assert.True(await browser.WaitForAsync(receipts
+                ? "document.getElementById('receiptTimingManual').checked && document.getElementById('receiptPrintCopyCountSelect').value === '3'"
+                : "document.getElementById('autoApproveToggle').checked", Wait, ct),
+            "The page did not read the settings when the connection was back.");
+        Assert.Equal("[]", await browser.EvaluateAsync<string>("JSON.stringify(window.__posts)", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
     // Settings requests that go wrong on the way. window.__fault.post: "lost" (the server saves, its answer never arrives)
     // or "unsent" (the server never hears of it); window.__fault.get: true makes every settings read fail. window.__sent
     // holds each POST's body.
@@ -670,7 +745,11 @@ public sealed class OrderSettingsBrowserTests
         var ct = TestContext.Current.CancellationToken;
         const string Notice = "document.querySelector('[data-request-notice=\"offline\"]')";
         await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) => db.Set<TenantOperationalSettings>().Single().AutoApproveNewOrders = false);
-        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, path: path, extraScript: FaultyNetwork);
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, holdFirstRead: true, path: path, extraScript: FaultyNetwork);
+        // Only once the page knows its settings; before that see AChangeThatIsNotSaved_WhileTheFirstReadIsHeld.
+        Assert.True(await browser.WaitForAsync("window.__firstRead.arrived", Wait, ct), $"The page did not read its order settings. {host.ServerErrors}");
+        await browser.EvaluateAsync<bool>("(() => { window.__firstRead.release(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync("window.__firstRead.applied", Wait, ct), "The page did not receive its order settings.");
         var receipts = path == "/settings/receipt-printer";
         if (receipts)
         {

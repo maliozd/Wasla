@@ -238,6 +238,7 @@ internal sealed class OrderIngestion
         existing.ShortOrderCode = external.ShortOrderCode ?? existing.ShortOrderCode;
         existing.CustomerPhone = external.CustomerPhone;
         existing.CustomerAddress = external.CustomerAddress;
+        SetAddressParts(existing, external.AddressParts);
         existing.CustomerNote = NormalizeCustomerNote(external.CustomerNote);
         existing.CustomerAddressDirections = NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections);
         existing.CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode);
@@ -997,6 +998,7 @@ internal sealed class OrderIngestion
             CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode),
             CustomerDoorCode = external.CustomerDoorCode
         };
+        SetAddressParts(order, external.AddressParts);
 
         // An order first seen already accepted (Preparing), Delivered or Cancelled gets those times only from a live window.
         ApplyStatusTransitionTimestamps(order, OrderStatus.New, internalStatus, nowUtc, milestonesObservedLive);
@@ -1034,6 +1036,42 @@ internal sealed class OrderIngestion
 
         return order;
     }
+
+    /// <summary>
+    /// Writes every address part as the payload has it, together with the address text (WAS-365): a part the payload lacks
+    /// is cleared, so a stored order never mixes the parts of two addresses.
+    /// </summary>
+    private static void SetAddressParts(Order order, ExternalAddressParts? parts)
+    {
+        order.CustomerAddressStreet = parts?.Street;
+        order.CustomerAddressHouseNumber = parts?.HouseNumber;
+        order.CustomerAddressBuilding = parts?.Building;
+        order.CustomerAddressEntrance = parts?.Entrance;
+        order.CustomerAddressFloor = parts?.Floor;
+        order.CustomerAddressFlat = parts?.Flat;
+        order.CustomerAddressArea = parts?.Area;
+        order.CustomerAddressMainArea = parts?.MainArea;
+        order.CustomerAddressCity = parts?.City;
+        order.CustomerAddressPostcode = parts?.Postcode;
+        order.CustomerAddressLatitude = parts?.Latitude;
+        order.CustomerAddressLongitude = parts?.Longitude;
+        order.CustomerAddressMapUrl = parts?.MapUrl;
+    }
+
+    private static bool SameAddressParts(Order order, ExternalAddressParts? parts) =>
+        order.CustomerAddressStreet == parts?.Street
+        && order.CustomerAddressHouseNumber == parts?.HouseNumber
+        && order.CustomerAddressBuilding == parts?.Building
+        && order.CustomerAddressEntrance == parts?.Entrance
+        && order.CustomerAddressFloor == parts?.Floor
+        && order.CustomerAddressFlat == parts?.Flat
+        && order.CustomerAddressArea == parts?.Area
+        && order.CustomerAddressMainArea == parts?.MainArea
+        && order.CustomerAddressCity == parts?.City
+        && order.CustomerAddressPostcode == parts?.Postcode
+        && order.CustomerAddressLatitude == parts?.Latitude
+        && order.CustomerAddressLongitude == parts?.Longitude
+        && order.CustomerAddressMapUrl == parts?.MapUrl;
 
     // EN: Merge prevents downgrades when external/mock payloads lag behind Wasla; terminals (Delivered/Cancelled/Failed) stay locked except allowed cancel/fail propagation.
     // TR: Dış/mock payload Wasla'nın gerisinde kaldığında düşürme olmasın diye merge; terminal durumlar (Delivered/Cancelled/Failed) kilitlenir, iptal/hata ise kurallara göre geçer.
@@ -1191,6 +1229,11 @@ internal sealed class OrderIngestion
             return false;
 
         if (!SameStoredText(existing.CustomerAddress, external.CustomerAddress))
+            return false;
+
+        // WAS-365: the parts belong to the address, so a payload that changes, adds or drops one is a change even when
+        // the text stays the same.
+        if (!SameAddressParts(existing, external.AddressParts))
             return false;
 
         if (!string.Equals(

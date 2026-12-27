@@ -264,6 +264,93 @@ public sealed class YemeksepetiOrderFieldsMapperTests
         Assert.True(order.IsPreOrder);
     }
 
+    /// <summary>
+    /// WAS-365: every part of the address and its location, beside the unchanged address text. Text and number values are
+    /// both read.
+    /// </summary>
+    [Fact]
+    public void AddressParts_AreReadOneByOne_AndTheTextStays()
+    {
+        var order = Map(RestaurantDelivery("""
+            {"street":" Örnek Cd. ","number":"5","building":"A Blok","entrance":"B","floor":3,"flatNumber":"8",
+             "deliveryArea":"Örnek Mah.","deliveryMainArea":"Örnek İlçe","city":"Örnekköy","postcode":"00001",
+             "latitude":40.123456,"longitude":"29.5"}
+            """));
+
+        Assert.Equal(
+            ExternalAddressParts.From("Örnek Cd.", "5", "A Blok", "B", "3", "8", "Örnek Mah.", "Örnek İlçe", "Örnekköy", "00001", "40.123456", "29.5"),
+            order.AddressParts);
+        Assert.Equal((40.123456m, 29.5m), (order.AddressParts!.Latitude, order.AddressParts.Longitude));
+        Assert.Null(order.AddressParts.MapUrl);
+        Assert.Equal("Örnek Cd.  5 / A Blok, B, 8 / Örnek Mah., Örnek İlçe, Örnekköy, 00001", order.CustomerAddress);
+    }
+
+    /// <summary>Some parts, as in a real order: the empty ones are absent, never filled from another one or from the text.</summary>
+    [Fact]
+    public void AddressParts_ThatAreMissing_StayEmpty()
+    {
+        var parts = Map(RestaurantDelivery("""
+            {"street":"Örnek Cd. 5 Kat 3 Daire 8","number":"","flatNumber":null,"deliveryArea":"","deliveryMainArea":"Örnek İlçe","line1":"x"}
+            """)).AddressParts;
+
+        Assert.Equal(ExternalAddressParts.From(street: "Örnek Cd. 5 Kat 3 Daire 8", mainArea: "Örnek İlçe"), parts);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("\"Örnek Cd. 5\"")]
+    [InlineData("""{"street":"","number":null,"latitude":0,"longitude":0}""")]
+    public void AnAddressWithoutUsableParts_HasNone(string address) =>
+        Assert.Null(Map(RestaurantDelivery(address)).AddressParts);
+
+    [Theory]
+    [InlineData("91")]
+    [InlineData("\"yok\"")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("\"\\ud800\"")]
+    public void AnUnusableLatitude_DropsTheLocation_AndKeepsTheOrder(string latitude)
+    {
+        var body = RestaurantDelivery("""{"street":"Örnek Cd.","latitude":"raw-value","longitude":29.5}""")
+            .ToJsonString().Replace("\"raw-value\"", latitude, StringComparison.Ordinal);
+
+        Assert.Equal(ExternalAddressParts.From(street: "Örnek Cd."), Map(body).AddressParts);
+    }
+
+    /// <summary>
+    /// The platform's rider or the customer collects the order: no parts and no location, whatever the address object
+    /// holds. An order type Wasla does not know keeps them, like the address text.
+    /// </summary>
+    [Fact]
+    public void PlatformCourierAndPickupOrders_HaveNoAddressParts()
+    {
+        const string address = """{"street":"Örnek Cd.","number":"5","latitude":40.1,"longitude":29.5}""";
+
+        var courier = RestaurantDelivery(address);
+        courier["delivery"]!["riderPickupTime"] = "2026-12-27T16:00:00Z";
+        Assert.Equal(ProviderFulfillmentMode.PlatformCourier, Map(courier).FulfillmentMode);
+        Assert.Null(Map(courier).AddressParts);
+
+        var pickup = RestaurantDelivery(address);
+        pickup["expeditionType"] = "pickup";
+        Assert.Equal(ProviderFulfillmentMode.CustomerPickup, Map(pickup).FulfillmentMode);
+        Assert.Null(Map(pickup).AddressParts);
+
+        var unknown = RestaurantDelivery(address);
+        unknown["delivery"]!.AsObject().Remove("riderPickupTime");
+        Assert.Null(Map(unknown).FulfillmentMode);
+        Assert.Equal("5", Map(unknown).AddressParts!.HouseNumber);
+    }
+
+    private static JsonObject RestaurantDelivery(string address)
+    {
+        var body = Body();
+        body["delivery"]!["riderPickupTime"] = null;
+        body["delivery"]!["address"] = JsonNode.Parse(address);
+        return body;
+    }
+
     private static void AssertNoFields(ExternalOrderDto order)
     {
         Assert.Null(order.IsPreOrder);
