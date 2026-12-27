@@ -1,0 +1,136 @@
+@model Wasla.Application.Abstractions.Reports.OrderHoursReport
+@using Wasla.Web.Models.Reports
+@{
+    var hours = Enumerable.Range(0, 24).ToList();
+    var cell = Model.BusiestCell!.Value;
+    var hour = Model.BusiestHour!.Value;
+    var weekday = Model.BusiestWeekday!;
+    var cellName = $"{ReportFormat.Weekday(cell.Weekday)} {ReportFormat.HourRange(cell.Hour)}";
+    var slots = ReportPresenter.HourSlots(Model.HourTotals);
+    var folded = slots.Where(s => s.IsEmpty).Select(s => ReportFormat.HourRange(s.First, s.Last)).ToList();
+    // Wide: hours across, a folded run as a narrow gap. Phone: hours down, a folded run as one line.
+    var columns = "max-content " + string.Join(" ", slots.Select(s => s.IsEmpty ? "0.9rem" : "minmax(0, 1fr)"));
+}
+
+<section class="rpt-panel" aria-label="@L["Reports.Highlights"]">
+    <dl class="rpt-facts">
+        <div class="rpt-fact">
+            <dt>@L["Reports.Hours.BusiestHour"]</dt>
+            <dd class="rpt-fact__value"><bdi>@ReportFormat.HourRange(hour.Hour)</bdi></dd>
+            <dd class="rpt-muted">@L["Reports.OrdersCountValue", ReportFormat.Count(hour.OrderCount)]. @L["Reports.Hours.BusiestHourHint"]</dd>
+        </div>
+        <div class="rpt-fact">
+            <dt>@L["Reports.Hours.BusiestWeekday"]</dt>
+            <dd class="rpt-fact__value">@ReportFormat.Weekday(weekday.Weekday)</dd>
+            <dd class="rpt-muted">@L["Reports.Hours.PerDayValue", ReportFormat.Average(weekday.OrdersPerDay)]</dd>
+        </div>
+        <div class="rpt-fact">
+            <dt>@L["Reports.Hours.BusiestCell"]</dt>
+            <dd class="rpt-fact__value">@ReportFormat.Weekday(cell.Weekday) <bdi>@ReportFormat.HourRange(cell.Hour)</bdi></dd>
+            <dd class="rpt-muted">@L["Reports.OrdersCountValue", ReportFormat.Count(cell.OrderCount)]</dd>
+        </div>
+    </dl>
+</section>
+
+<section class="rpt-panel" data-rpt-panel="hours" aria-labelledby="rptHoursTitle">
+    <div class="rpt-panel__head">
+        <div>
+            <h2 class="rpt-panel__title" id="rptHoursTitle">@L["Reports.Hours.Title"]</h2>
+            <p class="rpt-muted mb-0">@L["Reports.Hours.Hint"]</p>
+        </div>
+        @await Html.PartialAsync("_ReportViewToggle")
+    </div>
+
+    <div data-rpt-panel-chart>
+        <div class="rpt-heat" role="img" style="--rpt-heat-days:@Model.Weekdays.Count; --rpt-heat-cols:@columns"
+             aria-label="@L["Reports.Hours.MapLabel", cellName, ReportFormat.Count(cell.OrderCount)]">
+            @for (var i = 0; i < slots.Count; i++)
+            {
+                var slot = slots[i];
+                if (slot.IsEmpty)
+                {
+                    <span class="rpt-heat__fold" style="--h:@(i + 2)"><span>@L["Reports.Hours.NoOrders", ReportFormat.HourRange(slot.First, slot.Last)]</span></span>
+                }
+                else
+                {
+                    <span class="rpt-heat__hour" style="--h:@(i + 2)">@slot.First.ToString("00", System.Globalization.CultureInfo.InvariantCulture)</span>
+                }
+            }
+            @for (var d = 0; d < Model.Weekdays.Count; d++)
+            {
+                var day = Model.Weekdays[d];
+                <span class="rpt-heat__day" style="--d:@(d + 2)"><span>@ReportFormat.ShortWeekday(day.Weekday)</span><span class="rpt-muted">@L["Reports.DayCount", ReportFormat.Count(day.DayCount)]</span></span>
+                @for (var i = 0; i < slots.Count; i++)
+                {
+                    if (!slots[i].IsEmpty)
+                    {
+                        var count = day.Hours[slots[i].First];
+                        <span class="rpt-heat__cell rpt-heat__cell--@ReportPresenter.HeatLevel(count, cell.OrderCount)" style="--h:@(i + 2);--d:@(d + 2)"><bdi>@ReportFormat.Count(count)</bdi></span>
+                    }
+                }
+            }
+        </div>
+        <div class="rpt-heat-scale" aria-hidden="true">
+            <span class="rpt-muted">@L["Reports.Hours.Scale"]</span>
+            <span class="rpt-heat__cell"><bdi>@ReportFormat.Count(0)</bdi></span>
+            @foreach (var step in ReportPresenter.HeatScale(cell.OrderCount))
+            {
+                <span class="rpt-heat__cell rpt-heat__cell--@step.Level"><bdi>@(step.From == step.To ? ReportFormat.Count(step.From) : $"{ReportFormat.Count(step.From)}-{ReportFormat.Count(step.To)}")</bdi></span>
+            }
+        </div>
+        @if (folded.Count > 0)
+        {
+            <p class="rpt-note d-none d-lg-block" data-rpt-hours-folded>@L["Reports.Hours.NoOrdersNote", string.Join(", ", folded)]</p>
+        }
+        <p class="rpt-note">@L["Reports.Hours.DaysNote"]</p>
+    </div>
+
+    <div data-rpt-panel-table hidden>
+        <div class="wasla-table-wrap">
+            <table class="wasla-table rpt-table">
+                <caption class="visually-hidden">@L["Reports.Hours.Title"]</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Reports.Hours.Hour"]</th>
+                        @foreach (var day in Model.Weekdays)
+                        {
+                            <th scope="col" class="wasla-table__num"><abbr class="text-decoration-none" title="@ReportFormat.Weekday(day.Weekday)">@ReportFormat.ShortWeekday(day.Weekday)</abbr></th>
+                        }
+                        <th scope="col" class="wasla-table__num">@L["Reports.Total"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var h in hours)
+                    {
+                        <tr>
+                            <th scope="row"><bdi>@ReportFormat.HourRange(h)</bdi></th>
+                            @foreach (var day in Model.Weekdays)
+                            {
+                                <td class="wasla-table__num"><bdi>@ReportFormat.Count(day.Hours[h])</bdi></td>
+                            }
+                            <td class="wasla-table__num"><bdi>@ReportFormat.Count(Model.HourTotals[h])</bdi></td>
+                        </tr>
+                    }
+                    <tr class="rpt-table__total">
+                        <th scope="row">@L["Reports.Total"]</th>
+                        @foreach (var day in Model.Weekdays)
+                        {
+                            <td class="wasla-table__num"><bdi>@ReportFormat.Count(day.OrderCount)</bdi></td>
+                        }
+                        <td class="wasla-table__num"><bdi>@ReportFormat.Count(Model.Report.Summary.OrderCount)</bdi></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">@L["Reports.Hours.PerDay"]</th>
+                        @foreach (var day in Model.Weekdays)
+                        {
+                            <td class="wasla-table__num"><bdi>@ReportFormat.Average(day.OrdersPerDay)</bdi></td>
+                        }
+                        <td class="wasla-table__num"><bdi>@ReportFormat.Average(Math.Round((decimal)Model.Report.Summary.OrderCount / Model.Report.Filter.Period.DayCount, 1, MidpointRounding.AwayFromZero))</bdi></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <p class="rpt-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.Hours.ZeroNote"]</span></p>
+</section>

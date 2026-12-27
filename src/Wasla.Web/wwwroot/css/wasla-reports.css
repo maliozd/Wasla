@@ -23,8 +23,12 @@
   --rpt-cancelled: #b4232c;
   --rpt-failed: #b7791f;
   --rpt-other: #5e6673;
-  --rpt-ty: #c4700f;
+  --rpt-ty: #33a35a;
   --rpt-ys: #b3123f;
+  --rpt-platform: #6f675e;
+  --rpt-rank-text: #a83e0b;
+  --rpt-hour: #d47a52;
+  --rpt-hour-chosen: #a83e0b;
   --rpt-info: #356599;
   --rpt-info-soft: #e7edf4;
   --rpt-warning: #8a5a12;
@@ -37,13 +41,21 @@
   --rpt-tip-bg: #28231f;
   --rpt-tip-text: #ffffff;
   --rpt-tip-muted: #d9d2c8;
+  --rpt-heat-1: #fbe9de;
+  --rpt-heat-2: #f6cdb6;
+  --rpt-heat-3: #eea77f;
+  --rpt-heat-4: #e67140;
+  --rpt-heat-5: #a83e0b;
+  --rpt-heat-text: #28231f;
+  --rpt-heat-text-4: #28231f;
+  --rpt-heat-text-5: #ffffff;
   --rpt-axis-gutter: 3.75rem;
   color: var(--wasla-text);
 }
 
 /* Dark mode follows the night palette (warm graphite, wasla-theme.css): action, focus, surfaces and status pairs are its
-   tokens. The chart's neutral greys are warm greys of the same lightness as before; the chart and platform hues are
-   unchanged. */
+   tokens. The chart's neutral greys are warm greys of the same lightness as before. The platform hues are near their
+   logos, 3:1 or more against the card, and as far apart in lightness as that allows, for colour-blind readers. */
 [data-bs-theme="dark"] .wasla-reports {
   --rpt-action: var(--wasla-action);
   --rpt-action-hover: var(--wasla-action-hover);
@@ -64,8 +76,12 @@
   --rpt-cancelled: #e8797f;
   --rpt-failed: #c99a2e;
   --rpt-other: #ABA195;
-  --rpt-ty: #d07f2e;
-  --rpt-ys: #d94b76;
+  --rpt-ty: #53bb7d;
+  --rpt-ys: #d6386a;
+  --rpt-platform: #a39a8e;
+  --rpt-rank-text: #f0a885;
+  --rpt-hour: #a8552f;
+  --rpt-hour-chosen: #e88a5c;
   --rpt-info: var(--color-info);
   --rpt-info-soft: var(--color-info-soft);
   --rpt-warning: var(--color-warning);
@@ -75,6 +91,14 @@
   --rpt-danger: var(--color-danger);
   --rpt-danger-soft: var(--color-danger-soft);
   --rpt-skeleton: var(--color-surface-elevated);
+  --rpt-heat-1: #3a2a20;
+  --rpt-heat-2: #5a3526;
+  --rpt-heat-3: #8a4526;
+  --rpt-heat-4: #b84f28;
+  --rpt-heat-5: #e88a5c;
+  --rpt-heat-text: #ffffff;
+  --rpt-heat-text-4: #ffffff;
+  --rpt-heat-text-5: #1b1916;
   --rpt-tip-bg: var(--color-selected-bg);
   --rpt-tip-text: var(--color-text);
   --rpt-tip-muted: var(--color-text-secondary);
@@ -382,6 +406,7 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports :focus-visible {
 .rpt-fill--partial { background: var(--rpt-partial); outline: 1px dashed var(--rpt-partial-border); outline-offset: -1px; }
 .rpt-fill--ty { background: var(--rpt-ty); }
 .rpt-fill--ys { background: var(--rpt-ys); }
+.rpt-fill--platform { background: var(--rpt-platform); }
 .rpt-fill--known-rejected { background: var(--rpt-cancelled); }
 .rpt-fill--known-cancelled { background: var(--rpt-other); }
 .rpt-fill--unknown { background: var(--rpt-context); }
@@ -446,6 +471,7 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports .rpt-col:focus-vis
 .rpt-seg--cancelled { background: var(--rpt-cancelled); }
 .rpt-seg--ty { background: var(--rpt-ty); }
 .rpt-seg--ys { background: var(--rpt-ys); }
+.rpt-seg--platform { background: var(--rpt-platform); }
 .rpt-col__zero { position: absolute; bottom: 0.1rem; inset-inline: 0; text-align: center; font-size: 0.68rem; color: var(--wasla-text-secondary); }
 
 .rpt-chart__axis {
@@ -534,6 +560,167 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports .rpt-col:focus-vis
 .rpt-multiple { min-width: 0; }
 .rpt-multiple .rpt-chart { margin-block-start: 0.5rem; --rpt-axis-gutter: 2rem; }
 .rpt-multiple .rpt-chart__plot { height: 6rem; }
+
+/* Busy hours (WAS-197): weekdays down and hours across; below 992 px the same cells are laid out hours down. */
+.rpt-heat { display: grid; grid-template-columns: var(--rpt-heat-cols); gap: 2px; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.rpt-heat__hour, .rpt-heat__cell { grid-column: var(--h); grid-row: var(--d, 1); }
+.rpt-heat__day { grid-column: 1; grid-row: var(--d); }
+/* Hours without any order in the period: a narrow hatched gap between two hours, named in the note below. */
+.rpt-heat__fold { grid-column: var(--h); grid-row: 2 / span var(--rpt-heat-days); border-radius: 3px; background: repeating-linear-gradient(135deg, var(--wasla-border) 0 1px, transparent 1px 5px); }
+.rpt-heat__fold > span { display: none; }
+.rpt-heat__hour { color: var(--wasla-text-secondary); font-size: 0.7rem; text-align: center; padding-block-end: 0.15rem; }
+.rpt-heat__day { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding-inline-end: 0.5rem; font-weight: 600; white-space: nowrap; }
+.rpt-heat__day .rpt-muted { font-size: 0.7rem; font-weight: 400; }
+.rpt-heat__cell { display: flex; align-items: center; justify-content: center; min-height: 2rem; border-radius: 3px; background: var(--wasla-surface-muted); color: var(--rpt-track-text); }
+.rpt-heat__cell--1 { background: var(--rpt-heat-1); color: var(--rpt-heat-text); }
+.rpt-heat__cell--2 { background: var(--rpt-heat-2); color: var(--rpt-heat-text); }
+.rpt-heat__cell--3 { background: var(--rpt-heat-3); color: var(--rpt-heat-text); }
+.rpt-heat__cell--4 { background: var(--rpt-heat-4); color: var(--rpt-heat-text-4); font-weight: 600; }
+.rpt-heat__cell--5 { background: var(--rpt-heat-5); color: var(--rpt-heat-text-5); font-weight: 600; }
+.rpt-heat-scale { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; margin-block-start: 0.8rem; font-size: 0.78rem; }
+.rpt-heat-scale .rpt-heat__cell { min-width: 2.4rem; min-height: 1.4rem; padding-inline: 0.4rem; font-size: 0.72rem; }
+.rpt-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem 1.5rem; margin: 0; }
+.rpt-fact { min-width: 0; }
+.rpt-fact dt { font-size: 0.78rem; font-weight: 500; color: var(--wasla-text-secondary); }
+.rpt-fact dd { margin: 0; }
+.rpt-fact__value { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+
+@media (max-width: 991.98px) {
+  .rpt-heat { grid-template-columns: max-content repeat(var(--rpt-heat-days), minmax(0, 1fr)); }
+  .rpt-heat__hour, .rpt-heat__cell { grid-column: var(--d, 1); grid-row: var(--h); }
+  .rpt-heat__day { grid-column: var(--d); grid-row: 1; }
+  .rpt-heat__fold { grid-column: 1 / -1; grid-row: var(--h); background: none; padding: 0.3rem 0; text-align: center; color: var(--wasla-text-secondary); }
+  .rpt-heat__fold > span { display: inline; }
+  .rpt-heat__hour { text-align: end; padding: 0; padding-inline-end: 0.4rem; align-self: center; }
+  .rpt-heat__day { flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding: 0 0 0.2rem; }
+  .rpt-heat__cell { min-height: 1.6rem; }
+}
+
+@media (max-width: 575.98px) {
+  .rpt-facts { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Ranked lists: products (WAS-198) and the products of cancelled orders (WAS-281). Each row has one bar. --q and --a are
+   its length, and inside it the weights of its parts, by quantity and by amount: data-sort picks one. data-group picks
+   the colours: "total" is one plain bar, "platforms" and "one" show the platforms' own. */
+.rpt-rank { list-style: none; margin: 0; padding: 0; }
+.rpt-rank__row { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 0.25rem 0.65rem; align-items: center; padding-block: 0.6rem; border-block-start: 1px solid var(--rpt-grid); }
+.rpt-rank__row:first-child { border-block-start: 0; }
+.rpt-rank__row[hidden] { display: none; }
+.rpt-rank__place { color: var(--wasla-text-secondary); font-size: 0.82rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; border-radius: 6px; padding-block: 0.1rem; }
+.rpt-rank__row[data-top="true"] .rpt-rank__place { background: var(--rpt-heat-1); color: var(--rpt-rank-text); }
+.rpt-rank__name { font-weight: 600; overflow-wrap: anywhere; }
+.rpt-rank__figures { display: flex; align-items: baseline; justify-content: flex-end; gap: 0.5rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rpt-rank__quantity,
+.rpt-rank__amount { font-size: 0.78rem; color: var(--wasla-text-secondary); }
+[data-sort="quantity"] .rpt-rank__quantity,
+[data-sort="amount"] .rpt-rank__amount { font-size: 0.95rem; font-weight: 700; color: var(--wasla-text); }
+.rpt-rank__bar { grid-column: 2 / -1; display: flex; gap: 2px; width: var(--q); min-width: 4px; height: 0.62rem; border-radius: 4px; overflow: hidden; }
+.rpt-rank__bar > span { flex: var(--q) 1 0; min-width: 2px; }
+[data-sort="amount"] .rpt-rank__bar { width: var(--a); }
+[data-sort="amount"] .rpt-rank__bar > span { flex-grow: var(--a); }
+[data-group="total"] .rpt-rank__bar,
+.rpt-hours__top .rpt-rank__bar { background: var(--rpt-bar); }
+[data-group="total"] .rpt-rank__bar > span { background: none; }
+.rpt-rank__split { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; font-size: 0.78rem; color: var(--wasla-text-secondary); font-variant-numeric: tabular-nums; }
+.rpt-rank__split strong { font-weight: 600; color: var(--wasla-text); }
+.rpt-rank__dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-inline-end: 0.35rem; }
+[data-group="total"] .rpt-rank__dot,
+[data-group="one"] .rpt-rank__split,
+[data-sort="quantity"] .rpt-by-amount,
+[data-sort="amount"] .rpt-by-quantity { display: none; }
+[data-group="total"] .rpt-rank__split { gap: 0.1rem 0.35rem; }
+[data-group="total"] .rpt-rank__split > span + span::before { content: "\00B7"; margin-inline-end: 0.1rem; }
+
+/* Products of cancelled orders (WAS-281): three figures at the end of the row, under the name on a phone. */
+.rpt-rank__endings { display: block; font-size: 0.76rem; font-weight: 400; color: var(--wasla-text-secondary); }
+.rpt-rank__facts { display: grid; grid-template-columns: repeat(3, 8.6rem); gap: 0 0.8rem; margin: 0; text-align: end; }
+.rpt-rank__facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.rpt-rank__facts dt { font-size: 0.72rem; font-weight: 400; color: var(--wasla-text-secondary); }
+.rpt-rank__facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rpt-rank__of { font-size: 0.78rem; font-weight: 400; color: var(--wasla-text-secondary); white-space: nowrap; }
+.rpt-rank__facts > div:first-child dd { font-size: 0.95rem; font-weight: 700; }
+
+/* Products (WAS-198) */
+.rpt-products { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 0 0.9rem; align-items: start; }
+.rpt-products__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.rpt-products__search { margin-block: 0.2rem 0.4rem; }
+.rpt-products__more { display: block; margin: 0.7rem auto 0; }
+.rpt-products__more[hidden],
+.rpt-products__none[hidden] { display: none; }
+
+/* What sells at which hour: a button per hour, as high as the card's bars so the whole column can be pressed. */
+.rpt-hours { display: flex; gap: 3px; margin-block: 0.6rem 0.2rem; }
+.rpt-hours__hour { flex: 1 1 0; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--wasla-text-secondary); }
+.rpt-hours__column { display: flex; align-items: flex-end; height: 7.4rem; border-block-end: 1px solid var(--wasla-border); }
+.rpt-hours__column > span { flex: 1; min-height: 3px; border-radius: 3px 3px 0 0; background: var(--rpt-hour); }
+.rpt-hours__hour:hover .rpt-hours__column > span { background: var(--rpt-bar); }
+.rpt-hours__hour[aria-pressed="true"] .rpt-hours__column > span { background: var(--rpt-hour-chosen); }
+.rpt-hours__label { display: block; padding-block: 0.2rem; font-size: 0.7rem; font-variant-numeric: tabular-nums; }
+.rpt-hours__hour[aria-pressed="true"] .rpt-hours__label { color: var(--rpt-accent-text); font-weight: 700; }
+.rpt-hours__chosen { font-size: 0.98rem; font-weight: 700; margin: 0.7rem 0 0.2rem; }
+.rpt-hours__chosen .rpt-muted { font-weight: 400; margin-inline-start: 0.3rem; }
+.rpt-hours__top { list-style: none; margin: 0; padding: 0; }
+.rpt-hours__top li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.6rem; padding-block: 0.45rem; overflow-wrap: anywhere; }
+.rpt-hours__top strong { font-variant-numeric: tabular-nums; }
+.rpt-hours__top .rpt-rank__bar { grid-column: 1 / -1; height: 0.38rem; }
+
+@media (max-width: 991.98px) {
+  .rpt-products { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 767.98px) {
+  .rpt-products__search { min-height: 2.5rem; }
+  .rpt-products .rpt-segmented__btn { min-height: 2.1rem; }
+  .rpt-rank__facts { grid-column: 2 / -1; grid-row: 4; margin-block-start: 0.2rem; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: start; }
+  .rpt-rank__facts ~ .rpt-rank__bar { grid-row: 2; }
+  .rpt-rank__facts ~ .rpt-rank__split { grid-row: 3; }
+  .rpt-rank__figures { flex-direction: column; align-items: flex-end; gap: 0; }
+}
+
+/* Times (WAS-202) */
+.rpt-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 1.75rem; margin-block-start: 0.9rem; }
+.rpt-stage { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.rpt-stage + .rpt-stage { border-inline-start: 1px solid var(--wasla-border); padding-inline-start: 1.75rem; }
+.rpt-stage > .rpt-muted { margin: 0; }
+.rpt-stage__times { display: flex; flex-direction: column; gap: 0.7rem; margin: 0.4rem 0; }
+.rpt-stage__times dt { font-size: 0.78rem; font-weight: 500; color: var(--wasla-text-secondary); }
+.rpt-stage__times dd { margin: 0; }
+.rpt-stage__none { margin-block: 0.4rem; }
+.rpt-stage__coverage { display: flex; flex-direction: column; gap: 0.3rem; }
+.rpt-stage__track { display: block; height: 0.45rem; border-radius: 3px; background: var(--wasla-surface-muted); overflow: hidden; }
+.rpt-stage__bar { display: block; height: 100%; background: var(--rpt-bar); }
+
+@media (max-width: 991.98px) {
+  .rpt-stages { grid-template-columns: minmax(0, 1fr); }
+  .rpt-stage + .rpt-stage { border-inline-start: 0; padding-inline-start: 0; border-block-start: 1px solid var(--wasla-border); padding-block-start: 1rem; }
+}
+
+/* Open time (WAS-282) */
+.rpt-open__facts { margin-block: 0.7rem 1rem; }
+.rpt-open__legend { margin-block-start: 0.6rem; }
+.rpt-open__daily { margin-block: 1.2rem 0.8rem; }
+.rpt-open__daily[hidden] { display: none; }
+.rpt-fill--open,
+.rpt-seg--open { background: var(--rpt-delivered); }
+.rpt-fill--closed,
+.rpt-seg--closed { background: var(--rpt-cancelled); }
+.rpt-fill--unmeasured,
+.rpt-seg--unmeasured { background: repeating-linear-gradient(45deg, var(--rpt-context) 0 2px, transparent 2px 5px); outline: 1px solid var(--rpt-context); outline-offset: -1px; }
+
+/* Report by email (WAS-215) */
+.rpt-mail { max-width: 46rem; }
+[dir="rtl"] .rpt-mail__back { display: inline-block; transform: scaleX(-1); }
+.rpt-mail__switch { display: flex; align-items: center; gap: 0.6rem; padding: 0; margin: 0; min-height: 2rem; font-weight: 600; }
+.rpt-mail__switch .form-check-input { float: none; margin: 0; }
+.rpt-mail .form-check-input:checked { background-color: var(--rpt-action); border-color: var(--rpt-action); }
+.rpt-mail__group { margin: 1.1rem 0 0; padding: 0; border: 0; }
+.rpt-mail__group legend { float: none; padding: 0; }
+.rpt-mail__option { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0; padding: 0.35rem 0; }
+.rpt-mail__option .form-check-input { float: none; margin: 0.2rem 0 0; flex: 0 0 auto; }
+.rpt-mail__option .form-check-label { display: flex; flex-direction: column; }
+.rpt-mail__wrap { white-space: normal; }
+.rpt-mail__last { display: flex; flex-direction: column; align-items: flex-end; text-align: end; white-space: normal; }
 
 /* Comparison */
 .rpt-periods { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; margin-block-end: 0.9rem; }

@@ -194,6 +194,7 @@ Tests: `Web/OrderWindowBrowserTests` (opening with a real click and every way ou
 - **Primary report actions.** `#C84B0F` with white text (4.7:1). White on the brand orange is about 3.0:1 at this text size. This is local to the report page and is not an app-wide colour change.
 - **Platform colours** in the report's shares and daily charts are an exception to "platform colours stay on platform badges": they identify series, always with a badge or a label, and were checked for colour-blind separation.
 - **Charts** are server-rendered markup with no chart library. Hover, tap and keyboard focus show the same values; arrow keys follow the screen in both directions; each chart has a table with the same rows. There is no entrance animation.
+- **Busy hours map** (WAS-197). A CSS grid of weekday rows and 24 hour columns; below 992 px the same markup is laid out with hours down, so it fits a phone without scrolling. Five orange steps (`--rpt-heat-1` to `-5`) with their own text colours, at least 4.5:1 in both themes, and the count in every box, so colour is never the only sign. It is one image to a screen reader; the Table view holds every value.
 - **Filters.** Presets are links that apply at once from 768 px. Below 768 px the same controls are a bottom sheet (`offcanvas-md`) and apply with its button.
 - **Refreshing.** Only the result region is replaced, so filter controls keep focus and stay usable. A newer request aborts the older one and a late answer is dropped.
 

@@ -1,0 +1,37 @@
+@model IReadOnlyList<Wasla.Application.Abstractions.Reports.ProductReportHour>
+@using Wasla.Web.Models.Reports
+@{
+    // Every hour's products are on the page; pressing an hour only shows them.
+    var hours = ReportPresenter.BusinessDay(Model);
+    var most = Model.Max(h => h.Quantity);
+    var chosen = Model.First(h => h.Quantity == most).Hour;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Percent(int part, int whole) => (100d * part / whole).ToString("0.##", inv);
+}
+<div class="rpt-hours" role="toolbar" aria-label="@L["Reports.Products.HoursTitle"]" data-rpt-product-hours>
+    @foreach (var hour in hours)
+    {
+        var isChosen = hour.Hour == chosen;
+        <button type="button" class="rpt-hours__hour" data-rpt-product-hour="@hour.Hour" aria-pressed="@(isChosen ? "true" : "false")" tabindex="@(isChosen ? 0 : -1)"
+                aria-controls="rptProductHour@(hour.Hour)" aria-label="@ReportFormat.HourRange(hour.Hour), @L["Reports.Products.HourSold", ReportFormat.Count(hour.Quantity)]">
+            <span class="rpt-hours__column"><span style="height:@Percent(hour.Quantity, most)%"></span></span>
+            <span class="rpt-hours__label">@hour.Hour.ToString("00", inv)</span>
+        </button>
+    }
+</div>
+@foreach (var hour in hours)
+{
+    <div id="rptProductHour@(hour.Hour)" data-rpt-product-hour-list="@hour.Hour" hidden="@(hour.Hour != chosen)">
+        <h3 class="rpt-hours__chosen"><bdi>@ReportFormat.HourRange(hour.Hour)</bdi> <span class="rpt-muted">@L["Reports.Products.HourSold", ReportFormat.Count(hour.Quantity)]</span></h3>
+        <ol class="rpt-hours__top">
+            @foreach (var top in hour.Top)
+            {
+                <li>
+                    <bdi>@(top.Name.Length == 0 ? L["Reports.Products.Unnamed"].Value : top.Name)</bdi>
+                    <strong><bdi>@ReportFormat.Count(top.Quantity)</bdi></strong>
+                    <span class="rpt-rank__bar" style="--q:@Percent(top.Quantity, hour.Top[0].Quantity)%" aria-hidden="true"></span>
+                </li>
+            }
+        </ol>
+    </div>
+}

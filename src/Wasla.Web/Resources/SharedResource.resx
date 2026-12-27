@@ -2068,6 +2068,96 @@
   <data name="Reports.Section.Overview" xml:space="preserve"><value>Özet</value></data>
   <data name="Reports.Section.Platforms" xml:space="preserve"><value>Platformlar</value></data>
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>İptaller</value></data>
+  <data name="Reports.Section.Hours" xml:space="preserve"><value>Yoğunluk</value></data>
+  <data name="Reports.Section.Durations" xml:space="preserve"><value>Süreler</value></data>
+  <data name="Reports.Section.OpenTime" xml:space="preserve"><value>Açık kalma</value></data>
+  <data name="Reports.OpenTime.Share" xml:space="preserve"><value>Açık kalma oranı</value></data>
+  <data name="Reports.OpenTime.ShareHint" xml:space="preserve"><value>Çalışma saatlerinin ölçülen kısmında</value></data>
+  <data name="Reports.OpenTime.ShareHintNoHours" xml:space="preserve"><value>Ölçülen tüm sürede</value></data>
+  <data name="Reports.OpenTime.ClosedTime" xml:space="preserve"><value>Kapalı kaldığı süre</value></data>
+  <data name="Reports.OpenTime.ClosedTimeHint" xml:space="preserve"><value>Çalışma saatleri içinde</value></data>
+  <data name="Reports.OpenTime.Coverage" xml:space="preserve"><value>Ölçülen süre</value></data>
+  <data name="Reports.OpenTime.CoverageOf" xml:space="preserve"><value>Toplam {0} içinde</value></data>
+  <data name="Reports.OpenTime.Open" xml:space="preserve"><value>Açık</value></data>
+  <data name="Reports.OpenTime.Closed" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Reports.OpenTime.NotMeasured" xml:space="preserve"><value>Ölçülmedi</value></data>
+  <data name="Reports.OpenTime.DailyTitle" xml:space="preserve"><value>Güne göre açık kalma</value></data>
+  <data name="Reports.OpenTime.NoneTitle" xml:space="preserve"><value>Bu dönem için ölçüm yok</value></data>
+  <data name="Reports.OpenTime.NoneText" xml:space="preserve"><value>Wasla bu platformun açık veya kapalı olduğunu bu dönemde okumadı. Geçmiş için tahmin yapılmaz; ölçüm, ilk okumayla başlar.</value></data>
+  <data name="Reports.OpenTime.NoPlatformTitle" xml:space="preserve"><value>Gösterilecek platform yok</value></data>
+  <data name="Reports.OpenTime.NoPlatformText" xml:space="preserve"><value>Bu seçim için bağlı bir platform bulunamadı.</value></data>
+  <data name="Reports.OpenTime.SourceNote" xml:space="preserve"><value>Bu, Wasla'nın ölçümüdür; platformun kendi oranı değildir. Durum yaklaşık {0} dakikada bir okunur. Okunamayan süre açık ya da kapalı sayılmaz.</value></data>
+  <data name="Reports.OpenTime.HoursNote" xml:space="preserve"><value>Yalnızca platformda kayıtlı çalışma saatleriniz hesaba katılır.</value></data>
+  <data name="Reports.OpenTime.NoHoursNote" xml:space="preserve"><value>Platform çalışma saatlerini bildirmediği için gece dahil tüm süre hesaba katılır.</value></data>
+  <data name="Reports.OpenTime.HoursMinutes" xml:space="preserve"><value>{0} sa {1} dk</value></data>
+  <data name="Reports.OpenTime.Hours" xml:space="preserve"><value>{0} sa</value></data>
+  <data name="Reports.Durations.Title" xml:space="preserve"><value>Siparişler hangi aşamada ne kadar bekliyor</value></data>
+  <data name="Reports.Durations.Hint" xml:space="preserve"><value>Wasla'nın ölçümü. Yalnızca saati kesin bilinen siparişler hesaba katılır.</value></data>
+  <data name="Reports.Durations.Stage.Acceptance" xml:space="preserve"><value>Onay bekleme</value></data>
+  <data name="Reports.Durations.Stage.AcceptanceHint" xml:space="preserve"><value>Siparişin verilmesinden onaylanmasına kadar</value></data>
+  <data name="Reports.Durations.Stage.Preparation" xml:space="preserve"><value>Hazırlık</value></data>
+  <data name="Reports.Durations.Stage.PreparationHint" xml:space="preserve"><value>Onaydan "Hazır" işaretine kadar</value></data>
+  <data name="Reports.Durations.Stage.CourierWait" xml:space="preserve"><value>Kurye bekleme</value></data>
+  <data name="Reports.Durations.Stage.CourierWaitHint" xml:space="preserve"><value>"Hazır" işaretinden siparişin yola çıkmasına kadar</value></data>
+  <data name="Reports.Durations.Median" xml:space="preserve"><value>Tipik süre</value></data>
+  <data name="Reports.Durations.MedianHint" xml:space="preserve"><value>Siparişlerin yarısı bundan kısa sürdü</value></data>
+  <data name="Reports.Durations.Percentile90" xml:space="preserve"><value>10 siparişin 9'unda en fazla</value></data>
+  <data name="Reports.Durations.Measured" xml:space="preserve"><value>{1} siparişten {0} tanesi ölçüldü ({2})</value></data>
+  <data name="Reports.Durations.NotMeasured" xml:space="preserve"><value>Ölçüm yok</value></data>
+  <data name="Reports.Durations.NotMeasuredHint" xml:space="preserve"><value>Bu dönemde bu aşama için kesin saat kaydı yok. Eski siparişler için tahmin yapılmaz.</value></data>
+  <data name="Reports.Durations.TooFew" xml:space="preserve"><value>Yeterli ölçüm yok</value></data>
+  <data name="Reports.Durations.TooFewHint" xml:space="preserve"><value>Süre göstermek için en az {0} ölçülmüş sipariş gerekir.</value></data>
+  <data name="Reports.Durations.NoOrders" xml:space="preserve"><value>Bu aşamadan geçen sipariş yok</value></data>
+  <data name="Reports.Durations.OnlyAutomatic" xml:space="preserve"><value>Elle onaylanan sipariş yok</value></data>
+  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>{0} sipariş otomatik onaylandı, bu süreye katılmadı.</value></data>
+  <data name="Reports.Durations.ObservedNote" xml:space="preserve"><value>{0} siparişte çıkış saati, değişikliğin platformda görüldüğü andır; gerçek süre biraz daha kısadır.</value></data>
+  <data name="Reports.Durations.ImplausibleNote" xml:space="preserve"><value>{0} sipariş, süresi 4 saati aştığı veya saatleri tutarsız olduğu için hesaba katılmadı.</value></data>
+  <data name="Reports.Durations.SourceNote" xml:space="preserve"><value>Onay ve hazır saatleri yalnızca Wasla'da yapılan işlemlerden alınır. Platformun kendi panelinde yapılan işlemlerin saati kesin bilinmediği için ölçülmez.</value></data>
+  <data name="Reports.Durations.PreOrderNote" xml:space="preserve"><value>Ön siparişler bu hesaba katılmaz.</value></data>
+  <data name="Reports.Durations.MinutesSeconds" xml:space="preserve"><value>{0} dk {1} sn</value></data>
+  <data name="Reports.Durations.Minutes" xml:space="preserve"><value>{0} dk</value></data>
+  <data name="Reports.Durations.Seconds" xml:space="preserve"><value>{0} sn</value></data>
+  <data name="Reports.Section.Products" xml:space="preserve"><value>Ürünler</value></data>
+  <data name="Reports.Products.Title" xml:space="preserve"><value>En çok satan ürünler</value></data>
+  <data name="Reports.Products.GroupLabel" xml:space="preserve"><value>Liste</value></data>
+  <data name="Reports.Products.GroupTotal" xml:space="preserve"><value>Toplam</value></data>
+  <data name="Reports.Products.GroupPlatforms" xml:space="preserve"><value>Platforma göre</value></data>
+  <data name="Reports.Products.SortLabel" xml:space="preserve"><value>Sıralama</value></data>
+  <data name="Reports.Products.SortQuantity" xml:space="preserve"><value>Adet</value></data>
+  <data name="Reports.Products.SortAmount" xml:space="preserve"><value>Tutar</value></data>
+  <data name="Reports.Products.Search" xml:space="preserve"><value>Ürün ara</value></data>
+  <data name="Reports.Products.QuantityValue" xml:space="preserve"><value>{0} adet</value></data>
+  <data name="Reports.Products.TopQuantity" xml:space="preserve"><value>En çok satan ürün</value></data>
+  <data name="Reports.Products.TopAmount" xml:space="preserve"><value>En yüksek tutarlı ürün</value></data>
+  <data name="Reports.Products.Sold" xml:space="preserve"><value>Satılan ürün</value></data>
+  <data name="Reports.Products.DifferentProducts" xml:space="preserve"><value>{0} farklı ürün</value></data>
+  <data name="Reports.Products.ShowAll" xml:space="preserve"><value>Tümünü göster ({0})</value></data>
+  <data name="Reports.Products.NoMatch" xml:space="preserve"><value>Aramanıza uyan ürün yok.</value></data>
+  <data name="Reports.Products.HoursTitle" xml:space="preserve"><value>Hangi saatte ne satılıyor</value></data>
+  <data name="Reports.Products.AmountNote" xml:space="preserve"><value>Ürün tutarı yalnızca ürün satırlarının toplamıdır, sipariş tutarından farklı olabilir.</value></data>
+  <data name="Reports.Products.HoursPick" xml:space="preserve"><value>Bir saate basın, o saatte en çok satan ürünleri görün. Sipariş saatine göre, Türkiye saatiyle.</value></data>
+  <data name="Reports.Products.HourSold" xml:space="preserve"><value>{0} ürün satıldı</value></data>
+  <data name="Reports.Products.Note" xml:space="preserve"><value>Teslim edilen siparişler sayılır. Aynı adlı ürünler platformlar arasında birleştirilir; adı farklı yazılan veya sonradan değiştirilen ürün ayrı görünür.</value></data>
+  <data name="Reports.Products.OnePlatformNote" xml:space="preserve"><value>Teslim edilen siparişler sayılır. Ürünler platformun gönderdiği adla sayılır; adı sonradan değiştirilen ürün ayrı görünür.</value></data>
+  <data name="Reports.Products.LimitedNote" xml:space="preserve"><value>Bu dönemde {0} üründen fazlası var; en çok satan {0} ürün gösteriliyor.</value></data>
+  <data name="Reports.Products.NoneTitle" xml:space="preserve"><value>Bu dönemde satılan ürün yok</value></data>
+  <data name="Reports.Products.NoneText" xml:space="preserve"><value>Seçili dönem ve platformda teslim edilmiş sipariş bulunamadı.</value></data>
+  <data name="Reports.Products.Unnamed" xml:space="preserve"><value>Adı gönderilmeyen ürün</value></data>
+  <data name="Reports.Hours.Title" xml:space="preserve"><value>Siparişler hangi gün ve saatte geliyor</value></data>
+  <data name="Reports.Hours.Hint" xml:space="preserve"><value>Sipariş verilme saatine göre, Türkiye saatiyle. Her durumdaki sipariş sayılır.</value></data>
+  <data name="Reports.Hours.BusiestHour" xml:space="preserve"><value>En yoğun saat</value></data>
+  <data name="Reports.Hours.BusiestHourHint" xml:space="preserve"><value>Dönemin tüm günleri birlikte</value></data>
+  <data name="Reports.Hours.BusiestWeekday" xml:space="preserve"><value>En yoğun gün</value></data>
+  <data name="Reports.Hours.PerDayValue" xml:space="preserve"><value>Günde ortalama {0} sipariş</value></data>
+  <data name="Reports.Hours.BusiestCell" xml:space="preserve"><value>En yoğun gün ve saat</value></data>
+  <data name="Reports.Hours.MapLabel" xml:space="preserve"><value>Gün ve saate göre sipariş sayısı. En yoğun: {0}, {1} sipariş. Tüm değerler Tablo görünümünde.</value></data>
+  <data name="Reports.Hours.Scale" xml:space="preserve"><value>Kutudaki sipariş sayısı</value></data>
+  <data name="Reports.Hours.ZeroNote" xml:space="preserve"><value>0, o saatte sipariş gelmediğini gösterir; işletmenin kapalı olduğu anlamına gelmez.</value></data>
+  <data name="Reports.Hours.NoOrders" xml:space="preserve"><value>{0} sipariş yok</value></data>
+  <data name="Reports.Hours.NoOrdersNote" xml:space="preserve"><value>Dönem boyunca sipariş gelmeyen saatler tek satırda toplandı: {0}.</value></data>
+  <data name="Reports.Hours.DaysNote" xml:space="preserve"><value>Gün adının yanındaki sayı, dönemde o günden kaç tane olduğunu gösterir.</value></data>
+  <data name="Reports.Hours.Hour" xml:space="preserve"><value>Saat</value></data>
+  <data name="Reports.Hours.PerDay" xml:space="preserve"><value>Günlük ortalama</value></data>
   <data name="Reports.DayCount" xml:space="preserve"><value>{0} gün</value></data>
   <data name="Reports.PartialPeriod" xml:space="preserve"><value>Bugün dahil, gün henüz bitmedi</value></data>
   <data name="Reports.CompletePeriod" xml:space="preserve"><value>Tamamlanmış dönem</value></data>
@@ -2150,6 +2240,16 @@
   <data name="Reports.Reasons.NoList" xml:space="preserve"><value>Wasla bu platform için henüz neden kodu kaydetmiyor.</value></data>
   <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>Yüzdeler her platformun, neden bilgisi olmayanlar dahil tüm iptal veya ret siparişlerine göredir.</value></data>
   <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>Neden, siparişin neden sonlandığını anlatır; iptali kimin yaptığını göstermez.</value></data>
+  <data name="Reports.CancelledProducts.Title" xml:space="preserve"><value>Reddedilen ve iptal edilen siparişlerdeki ürünler</value></data>
+  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>Wasla'nın ölçümü: bu siparişlerde en çok geçen {0} ürün</value></data>
+  <data name="Reports.CancelledProducts.Orders" xml:space="preserve"><value>İptal veya ret</value></data>
+  <data name="Reports.CancelledProducts.OutOfStock" xml:space="preserve"><value>Stok nedeniyle</value></data>
+  <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>Ürünün siparişlerinde oranı</value></data>
+  <data name="Reports.CancelledProducts.RejectedPart" xml:space="preserve"><value>Ret {0}</value></data>
+  <data name="Reports.CancelledProducts.CancelledPart" xml:space="preserve"><value>İptal {0}</value></data>
+  <data name="Reports.CancelledProducts.UnknownPart" xml:space="preserve"><value>Ret mi iptal mi bilinmiyor {0}</value></data>
+  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>Bir ürünün bu listede olması, siparişin o ürün yüzünden iptal edildiği anlamına gelmez. Çok satan ürünler iptal edilen siparişlerde de daha sık geçer; oran bunu görmenize yardımcı olur.</value></data>
+  <data name="Reports.CancelledProducts.StockNote" xml:space="preserve"><value>Stok nedeni, siparişin tamamı için kaydedilir; hangi ürünün eksik olduğunu göstermez.</value></data>
   <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>Neden kodu {0}</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>Sistem kaynaklı sahtecilik</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.601" xml:space="preserve"><value>Adres yanlış</value></data>
@@ -2214,6 +2314,43 @@
   <data name="Reports.Export.AlreadyRunning" xml:space="preserve"><value>Hazırlanmakta olan bir dışa aktarmanız var. Bitmesini bekleyip tekrar deneyin.</value></data>
   <data name="Reports.Export.Busy" xml:space="preserve"><value>Şu anda çok sayıda dışa aktarma hazırlanıyor. Birazdan tekrar deneyin.</value></data>
   <data name="Reports.Export.UnknownFormat" xml:space="preserve"><value>CSV, PDF veya Excel (.xlsx) seçin.</value></data>
+  <data name="Reports.Mail.Link" xml:space="preserve"><value>E-postayla al</value></data>
+  <data name="Reports.Mail.Title" xml:space="preserve"><value>Raporu e-postayla al</value></data>
+  <data name="Reports.Mail.Subtitle" xml:space="preserve"><value>Sipariş raporunuz seçtiğiniz sıklıkta, sabah e-postanıza gelir</value></data>
+  <data name="Reports.Mail.Back" xml:space="preserve"><value>Raporlara dön</value></data>
+  <data name="Reports.Mail.Enabled" xml:space="preserve"><value>Raporu bana e-postayla gönder</value></data>
+  <data name="Reports.Mail.Frequency" xml:space="preserve"><value>Ne sıklıkta</value></data>
+  <data name="Reports.Mail.Frequency.Daily" xml:space="preserve"><value>Her gün</value></data>
+  <data name="Reports.Mail.Frequency.DailyHint" xml:space="preserve"><value>Her sabah, bir önceki gün</value></data>
+  <data name="Reports.Mail.Frequency.Weekly" xml:space="preserve"><value>Her hafta</value></data>
+  <data name="Reports.Mail.Frequency.WeeklyHint" xml:space="preserve"><value>Pazartesi sabahı, geçen hafta (pazartesiden pazara)</value></data>
+  <data name="Reports.Mail.Frequency.Monthly" xml:space="preserve"><value>Her ay</value></data>
+  <data name="Reports.Mail.Frequency.MonthlyHint" xml:space="preserve"><value>Ayın 1'inde sabah, geçen ay</value></data>
+  <data name="Reports.Mail.Format" xml:space="preserve"><value>Ekteki dosya</value></data>
+  <data name="Reports.Mail.Format.Pdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="Reports.Mail.Format.Xlsx" xml:space="preserve"><value>Excel (.xlsx)</value></data>
+  <data name="Reports.Mail.Address" xml:space="preserve"><value>Rapor yalnızca {0} adresine, {1} gönderilir. Başka bir adres eklenemez.</value></data>
+  <data name="Reports.Mail.Language.Turkish" xml:space="preserve"><value>Türkçe olarak</value></data>
+  <data name="Reports.Mail.Language.English" xml:space="preserve"><value>İngilizce olarak</value></data>
+  <data name="Reports.Mail.Language.Arabic" xml:space="preserve"><value>Arapça olarak</value></data>
+  <data name="Reports.Mail.LanguageLink" xml:space="preserve"><value>E-posta dilini Hesap ayarlarından değiştirebilirsiniz</value></data>
+  <data name="Reports.Mail.Content" xml:space="preserve"><value>E-postada tüm platformların özeti bulunur. Sipariş gelmeyen dönemler için de kısa bir e-posta gönderilir. Müşteri bilgisi gönderilmez.</value></data>
+  <data name="Reports.Mail.Save" xml:space="preserve"><value>Kaydet</value></data>
+  <data name="Reports.Mail.SavedOn" xml:space="preserve"><value>Kaydedildi. İlk rapor {0} sabahı gelir.</value></data>
+  <data name="Reports.Mail.SavedOff" xml:space="preserve"><value>Kaydedildi. Rapor artık e-postayla gönderilmeyecek.</value></data>
+  <data name="Reports.Mail.Status" xml:space="preserve"><value>Durum</value></data>
+  <data name="Reports.Mail.Next" xml:space="preserve"><value>Sıradaki rapor</value></data>
+  <data name="Reports.Mail.NextOff" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Reports.Mail.Last" xml:space="preserve"><value>Son rapor</value></data>
+  <data name="Reports.Mail.LastNone" xml:space="preserve"><value>Henüz gönderilmedi</value></data>
+  <data name="Reports.Mail.Last.Waiting" xml:space="preserve"><value>Gönderiliyor</value></data>
+  <data name="Reports.Mail.Last.Sent" xml:space="preserve"><value>Gönderildi, {0}</value></data>
+  <data name="Reports.Mail.Last.Failed" xml:space="preserve"><value>Gönderilemedi. Sıradaki rapor kendi zamanında gönderilecek.</value></data>
+  <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>Gönderildi ama onayı alınamadı. İki kez gelmemesi için yeniden gönderilmedi.</value></data>
+  <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>Gönderilmedi, e-posta kapatılmıştı</value></data>
+  <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>E-posta gönderimi şu anda kapalı. Seçiminiz kaydedilir, gönderim açıldığında geçerli olur.</value></data>
+  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>{0} sipariş, {1}</value></data>
+  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Dışa aktarma, rapor yüklendiğinde kullanılabilir.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Sipariş raporu</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>İşletme</value></data>

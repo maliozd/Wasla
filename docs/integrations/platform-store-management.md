@@ -291,6 +291,18 @@ Choices C5 made where the sections above leave room. Code: `PlatformCommandWorke
 - **Skipped:** inactive tenants, tenants not assigned to Orders, inactive connections, and connections whose platform has no branch client in the running provider mode (Yemeksepeti in Real mode, [Yemeksepeti branch lane](#yemeksepeti-branch-lane-was-334)).
 - **The Worker only reads.** No Worker path sends a write.
 
+### Branch status history (WAS-282)
+
+`PlatformTargetStates` keeps only the last observation. `PlatformBranchStatusPeriods` (TenantDb, migration `AddPlatformBranchStatusPeriods`) keeps the history the [open time report](../orders/reporting.md#open-time-was-282) reads: one row per stretch of equal reads, not one per read.
+
+- **Written by** `PlatformTargetObservationRecorder` after every branch observation it records, so by the Worker's reads and by the branch screen's (`PlatformBranchStatusHistory`). A command's own read-back is not added; the next observation shows its result, at most 5 minutes later.
+- **A stretch** has the connection, platform, store, status (`Open`, `Closed` or `Unrecognized`), the weekly working hours of the same reads as text (`BranchWorkingHours`), and the time it is known from and until. An equal read makes it longer. Another status, or changed hours, ends it at that read and starts the next.
+- **A pause of more than 7.5 minutes** (one and a half intervals) between two reads is a gap: a new stretch starts and the pause belongs to none. One failed or missed read is already such a pause.
+- **One current stretch per connection**, enforced by a filtered unique index. Every write holds only while that stretch is as it was read, so several Workers and screens at once leave one unbroken history.
+- **No foreign key** to the connection: a removed connection leaves its history, and the platform stands on the row. A connection made again starts its own.
+- **A failed history write** is logged as a warning and changes nothing else: the observation and drift stand.
+- **No backfill.** The history starts when a release with it runs. Rows are not deleted by age yet; a branch adds a few a day.
+
 ## Screens and live updates
 
 - **No new SignalR notification** in M1 (AGENTS.md section 11, [../architecture/realtime.md](../architecture/realtime.md)). The branch and menu screens read the provider when they open and when the operator refreshes; the menu screen at most once per connection and refresh interval ([Menu screen](#menu-screen-b2-was-274)). A command's result returns to the request that sent it.
