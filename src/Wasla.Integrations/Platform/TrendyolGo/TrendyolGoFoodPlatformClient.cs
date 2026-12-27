@@ -421,6 +421,9 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         var address = platformCourier ? string.Empty : BuildAddress(package.Address);
         // Directions belong to an address: a package without one has none to show.
         var directions = address.Length == 0 ? null : WithoutPlaceholder(package.Address?.AddressDescription);
+        var fulfillmentMode = FulfillmentMode(package);
+        // So do the parts and the location (WAS-365), and a pickup has none whatever its address fields hold.
+        var addressParts = address.Length == 0 || fulfillmentMode == ProviderFulfillmentMode.CustomerPickup ? null : package.Address?.Parts();
 
         // packageCreationDate and packageModificationDate: epoch milliseconds in the official package model. A missing
         // or non-positive value stays null; Wasla does not substitute its own clock (WAS-125).
@@ -464,7 +467,8 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             ProviderCancellationReasonCode = package.CancellationReasonCode,
             CustomerAddressDirections = directions,
             CustomerCallCode = callCode,
-            FulfillmentMode = FulfillmentMode(package)
+            AddressParts = addressParts,
+            FulfillmentMode = fulfillmentMode
         };
     }
 
@@ -684,7 +688,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     /// Texts Trendyol GO writes into the address fields instead of a delivery address (Get Order Packages, checked
     /// 2026-12-07): a Model 2 package (<c>deliveryType</c> <c>GO</c>, the platform's courier) carries "TGO Yemek", an
     /// in-store pickup (<c>storePickupSelected</c>) "Uber Eats Trendyol Go - Yemek"; "Trendyol Yemek" is the earlier
-    /// text. A Model 1 package has a real street, with "TGO Yemek" only in fields Wasla does not read (WAS-313). The
+    /// text. A Model 1 package has a real street, with "TGO Yemek" only in its building, floor and flat fields (WAS-313). The
     /// documentation's text calls the Model 2 value "Uber Eats Trendyol Go - Meal" (checked 2026-12-21, WAS-330).
     /// </summary>
     private static readonly string[] AddressPlaceholders =
@@ -867,6 +871,14 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     private sealed class TrendyolGoAddress
     {
+        private string? _apartmentNumber;
+        private string? _floor;
+        private string? _doorNumber;
+        private string? _district;
+        private string? _postalCode;
+        private string? _latitude;
+        private string? _longitude;
+
         public string? Phone { get; set; }
         public string? Address1 { get; set; }
         public string? City { get; set; }
@@ -881,11 +893,56 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         /// </summary>
         [JsonConverter(typeof(TextOrNumberConverter))]
         public string? PinCode { get; set; }
+
+        // Read for Parts only. They have no getter, so they are never written to the stored raw payload: the location of
+        // a placeholder address must not be stored there either (WAS-365).
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? ApartmentNumber { set => _apartmentNumber = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? Floor { set => _floor = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? DoorNumber { set => _doorNumber = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? District { set => _district = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? PostalCode { set => _postalCode = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? Latitude { set => _latitude = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? Longitude { set => _longitude = value; }
+
+        /// <summary>
+        /// The address parts and the location (WAS-365). <see cref="Address1"/> is the whole address as one text that the
+        /// documentation forbids to split, so there is no street or house number. For orders the restaurant delivers the
+        /// documentation (checked 2026-12-27) announces a placeholder in <c>apartmentNumber</c>, <c>floor</c> and
+        /// <c>doorNumber</c>, with "2TGO Yemek" as an example floor, so a part that only contains one is dropped too.
+        /// </summary>
+        public ExternalAddressParts? Parts() => ExternalAddressParts.From(
+            building: Part(_apartmentNumber),
+            floor: Part(_floor),
+            flat: Part(_doorNumber),
+            area: Part(Neighborhood),
+            mainArea: Part(_district),
+            city: Part(City),
+            postcode: Part(_postalCode),
+            latitude: _latitude,
+            longitude: _longitude);
+
+        private static string? Part(string? value) =>
+            value is null || AddressPlaceholders.Any(placeholder => value.Contains(placeholder, StringComparison.OrdinalIgnoreCase)) ? null : value;
     }
 
     /// <summary>
     /// Reads a JSON string or number as text, anything else as null, and writes the text back as a JSON string, so a
-    /// code with a leading zero keeps its digits in the stored raw payload.
+    /// code with a leading zero keeps its digits in the stored raw payload. A string that is not valid Unicode (an
+    /// unpaired surrogate escape) reads as null: an optional field never fails the page.
     /// </summary>
     private sealed class TextOrNumberConverter : JsonConverter<string?>
     {
@@ -898,7 +955,14 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
                 case JsonTokenType.Number:
                     return Encoding.UTF8.GetString(reader.HasValueSequence ? System.Buffers.BuffersExtensions.ToArray(reader.ValueSequence) : reader.ValueSpan);
                 case JsonTokenType.String:
-                    return reader.GetString();
+                    try
+                    {
+                        return reader.GetString();
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        return null;
+                    }
                 default:
                     reader.Skip();
                     return null;

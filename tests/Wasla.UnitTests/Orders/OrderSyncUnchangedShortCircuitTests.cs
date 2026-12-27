@@ -1036,6 +1036,71 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         return (order.CustomerAddressDirections, order.CustomerCallCode, order.ChangeVersion);
     }
 
+    private static readonly ExternalAddressParts AllParts = ExternalAddressParts.From(
+        "Örnek Cd.", "5", "A Blok", "B", "3", "8", "Örnek Mah.", "Örnek İlçe", "Örnekköy", "00001", "40.123456", "29.5", "https://maps.example.invalid/1")!;
+
+    /// <summary>
+    /// WAS-365: the address parts and the location are stored with a new order, and the same delivery again, with another
+    /// raw payload, writes nothing.
+    /// </summary>
+    [Fact]
+    public async Task AddressParts_AreStoredOnCreate_AndARepeatDoesNotRewrite()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample() with { AddressParts = AllParts };
+
+        Assert.Equal(1, (await SyncAsync(sync, order)).InsertedCount);
+        Assert.Equal((AllParts, order.CustomerAddress, 1L), await ReadAddressPartsAsync(order.ExternalOrderId));
+
+        _writes.Clear();
+        Assert.Equal(1, (await SyncAsync(sync, order with { RawPayloadJson = "{\"poll\":2}" })).UnchangedCount);
+        Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
+    }
+
+    /// <summary>
+    /// WAS-365: a later observation changes the parts together with the text, in the same row. A changed part is a change
+    /// of its own, an address with fewer parts clears the others, and one without any clears them all.
+    /// </summary>
+    [Fact]
+    public async Task AddressParts_ChangeWithTheAddress_InTheSameOrder()
+    {
+        var sync = await CreateSyncAsync();
+        var plain = Sample();
+        await SyncAsync(sync, plain);
+        var before = await ReadAsync(plain.ExternalOrderId);
+        Assert.Equal((null, plain.CustomerAddress, 1L), await ReadAddressPartsAsync(plain.ExternalOrderId));
+
+        ExternalOrderDto[] steps =
+        [
+            plain with { AddressParts = AllParts },
+            plain with { AddressParts = ExternalAddressParts.From("Örnek Cd.", "5", "A Blok", "B", "4", "8", latitude: "40.123456", longitude: "29.5") },
+            plain with { AddressParts = ExternalAddressParts.From("Örnek Cd.", "5", "A Blok", "B", "4", "8", latitude: "40.123457", longitude: "29.5") },
+            plain with { CustomerAddress = "Yeni Sk. 7", AddressParts = ExternalAddressParts.From("Yeni Sk.", "7") },
+            plain with { CustomerAddress = string.Empty }
+        ];
+        for (var i = 0; i < steps.Length; i++)
+        {
+            Assert.Equal(1, (await SyncAsync(sync, steps[i])).UpdatedCount);
+            Assert.Equal((steps[i].AddressParts, steps[i].CustomerAddress, i + 2L), await ReadAddressPartsAsync(plain.ExternalOrderId));
+            Assert.Equal(1, (await SyncAsync(sync, steps[i])).UnchangedCount);
+        }
+
+        var after = await ReadAsync(plain.ExternalOrderId);
+        Assert.Equal((before.Id, before.CreatedAt, before.InternalStatus), (after.Id, after.CreatedAt, after.InternalStatus));
+    }
+
+    private async Task<(ExternalAddressParts? Parts, string Address, long ChangeVersion)> ReadAddressPartsAsync(string externalOrderId)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        var o = await db.Orders.AsNoTracking().SingleAsync(x => x.ExternalOrderId == externalOrderId, CancellationToken);
+        var parts = ExternalAddressParts.From(
+            o.CustomerAddressStreet, o.CustomerAddressHouseNumber, o.CustomerAddressBuilding, o.CustomerAddressEntrance, o.CustomerAddressFloor,
+            o.CustomerAddressFlat, o.CustomerAddressArea, o.CustomerAddressMainArea, o.CustomerAddressCity, o.CustomerAddressPostcode,
+            o.CustomerAddressLatitude?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            o.CustomerAddressLongitude?.ToString(System.Globalization.CultureInfo.InvariantCulture), o.CustomerAddressMapUrl);
+        return (parts, o.CustomerAddress, o.ChangeVersion);
+    }
+
     private static readonly DateTime PlannedAt = new(2026, 9, 27, 17, 30, 0, DateTimeKind.Utc);
 
     private static ExternalOrderDto WithOrderDetails(ExternalOrderDto order) => order with

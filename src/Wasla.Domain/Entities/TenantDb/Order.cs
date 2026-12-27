@@ -153,6 +153,43 @@ public class Order : BaseEntity
     /// </summary>
     public string? CustomerAddressDirections { get; set; }
 
+    // The parts of CustomerAddress and its location as the platform sent them (WAS-365), for an order the restaurant
+    // delivers. Each is null when the platform sent none, and for every order stored before Wasla recorded them: never
+    // backfilled, and never read out of a free text. No screen, receipt or API shows them yet. Personal data like the
+    // address: never logged.
+
+    /// <summary>The street name (Yemeksepeti <c>street</c>). Trendyol GO sends its address as one text, so it has none.</summary>
+    public string? CustomerAddressStreet { get; set; }
+
+    /// <summary>The house number on the street (Yemeksepeti <c>number</c>).</summary>
+    public string? CustomerAddressHouseNumber { get; set; }
+
+    /// <summary>The building's name or number (Yemeksepeti <c>building</c>, Trendyol GO <c>apartmentNumber</c>).</summary>
+    public string? CustomerAddressBuilding { get; set; }
+
+    public string? CustomerAddressEntrance { get; set; }
+    public string? CustomerAddressFloor { get; set; }
+
+    /// <summary>The flat (Yemeksepeti <c>flatNumber</c>, Trendyol GO <c>doorNumber</c>).</summary>
+    public string? CustomerAddressFlat { get; set; }
+
+    /// <summary>The neighbourhood or delivery area (Yemeksepeti <c>deliveryArea</c>, Trendyol GO <c>neighborhood</c>).</summary>
+    public string? CustomerAddressArea { get; set; }
+
+    /// <summary>The wider area (Yemeksepeti <c>deliveryMainArea</c>, Trendyol GO <c>district</c>).</summary>
+    public string? CustomerAddressMainArea { get; set; }
+
+    public string? CustomerAddressCity { get; set; }
+    public string? CustomerAddressPostcode { get; set; }
+
+    /// <summary>The latitude of the address in degrees, set exactly when <see cref="CustomerAddressLongitude"/> is.</summary>
+    public decimal? CustomerAddressLatitude { get; set; }
+
+    public decimal? CustomerAddressLongitude { get; set; }
+
+    /// <summary>An https link to the address on a map. No platform sends one today, so it is always null.</summary>
+    public string? CustomerAddressMapUrl { get; set; }
+
     /// <summary>
     /// The code to enter after dialling <see cref="CustomerPhone"/> to reach the end customer (Trendyol GO
     /// <c>address.pinCode</c>, WAS-330). There <see cref="CustomerPhone"/> is the platform's call-centre or pool number,
