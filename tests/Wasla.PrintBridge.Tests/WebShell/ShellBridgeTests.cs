@@ -140,8 +140,8 @@ public sealed class ShellBridgeTests : IDisposable
 
     [Theory]
     [InlineData("not json")]
-    [InlineData("""{"version":7,"type":"host.exec","payload":{"method":"Exit"}}""")]
-    [InlineData("""{"version":7,"type":"ui.ready","payload":{},"extra":1}""")]
+    [InlineData("""{"version":8,"type":"host.exec","payload":{"method":"Exit"}}""")]
+    [InlineData("""{"version":8,"type":"ui.ready","payload":{},"extra":1}""")]
     public void MalformedOrUnknownMessages_AreRejectedWithoutEffect(string raw)
     {
         Assert.Equal(ShellMessageOutcome.Rejected, _bridge.HandleWebMessage(ShellDocument, raw));

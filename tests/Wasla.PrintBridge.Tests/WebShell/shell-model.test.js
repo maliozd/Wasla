@@ -49,7 +49,7 @@ function receipts(count, overrides) {
 
 function operationMessage(payload, sequence) {
   return {
-    version: 7,
+    version: 8,
     type: 'operation.result',
     sequence: sequence || 2,
     payload: Object.assign({ requestId: REQUEST_ID, operation: 'printer.testPrint', outcome: 'succeeded', message: 'Test çıktısı gönderildi.' }, payload)
@@ -58,13 +58,13 @@ function operationMessage(payload, sequence) {
 
 function historyMessage(history, sequence) {
   return {
-    version: 7,
+    version: 8,
     type: 'history.result',
     sequence: sequence || 3,
     payload: {
       requestId: REQUEST_ID,
       history: Object.assign({
-        range: 'today',
+        days: [{ day: 'Bugün', countLabel: '1 fiş' }],
         page: 0,
         pageSize: 20,
         total: 1,
@@ -122,8 +122,10 @@ test('rejects other versions, types and envelopes', () => {
     message((m) => { m.version = 5; }),
     // Version 6 had an overview, history pages one at a time and an action bar (raised to 7).
     message((m) => { m.version = 6; }),
-    message((m) => { m.version = 8; }),
-    message((m) => { m.version = '7'; }),
+    // Version 7 had no light or dark choice, no receipt content and no receipt settings (raised to 8).
+    message((m) => { m.version = 7; }),
+    message((m) => { m.version = 9; }),
+    message((m) => { m.version = '8'; }),
     message((m) => { m.type = 'snapshot.request'; }),
     message((m) => { m.type = 'eval'; }),
     message((m) => { m.sequence = '2'; }),
@@ -136,8 +138,67 @@ test('rejects other versions, types and envelopes', () => {
   }
 });
 
+const FOOTERS = { tr: 'Teşekkürler.', en: 'Thank you.', ar: 'شكرًا', ru: 'Спасибо.' };
+
+function receiptSettings(overrides) {
+  return Object.assign({ version: 'v1', shown: ['restaurantName', 'subtotal'], language: 'tr', headerText: '', footerText: FOOTERS.tr }, overrides);
+}
+
+test('accepts a receipt with and without content, and the receipt settings', () => {
+  const host = (type, payload) => model.readHostMessage({ version: 8, type, sequence: 2, payload }, 1);
+  const answer = (overrides) => host('receiptSettings.result',
+    Object.assign({ requestId: REQUEST_ID, outcome: 'loaded', message: '', settings: receiptSettings(), defaultFooters: FOOTERS }, overrides));
+
+  assert.equal(host('receipt.content', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', text: 'Siparis: 47' }).kind, 'receiptContent');
+  assert.equal(host('receipt.content', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', text: null }).kind, 'receiptContent');
+  assert.equal(host('receipt.content', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', text: 5 }), null);
+
+  assert.equal(answer().kind, 'receiptSettings');
+  assert.equal(answer({ outcome: 'failed', message: 'Olmadı.', settings: null }).kind, 'receiptSettings');
+  assert.equal(answer({ outcome: 'unknown', message: 'Bilinmiyor.', settings: null }).kind, 'receiptSettings');
+  for (const wrong of [
+    { settings: null },
+    { outcome: 'unknown' },
+    { outcome: 'failed' },
+    { outcome: 'maybe' },
+    { settings: receiptSettings({ version: '' }) },
+    { settings: receiptSettings({ shown: ['subtotal', 'subtotal'] }) },
+    { settings: receiptSettings({ shown: ['token'] }) },
+    { settings: receiptSettings({ language: 'de' }) }
+  ]) {
+    assert.equal(answer(wrong), null, JSON.stringify(wrong));
+  }
+});
+
+test('changes one part of the receipt settings and keeps the others', () => {
+  const start = receiptSettings();
+
+  assert.deepEqual(model.withReceiptField(start, 'platformName', true).shown, ['restaurantName', 'platformName', 'subtotal']);
+  assert.deepEqual(model.withReceiptField(start, 'subtotal', false), receiptSettings({ shown: ['restaurantName'] }));
+  assert.deepEqual(start, receiptSettings());
+
+  // The message of the old language goes with it; the restaurant's own stays.
+  assert.deepEqual(model.withReceiptLanguage(start, 'ru', FOOTERS), receiptSettings({ language: 'ru', footerText: FOOTERS.ru }));
+  assert.equal(model.withReceiptLanguage(receiptSettings({ footerText: '' }), 'en', FOOTERS).footerText, FOOTERS.en);
+  assert.equal(model.withReceiptLanguage(receiptSettings({ footerText: 'Yine bekleriz' }), 'ru', FOOTERS).footerText, 'Yine bekleriz');
+
+  const texts = model.withReceiptTexts(start, '  Lale \t Lokantası ', 'Bir  iki\r\n\n  üç ');
+  assert.deepEqual([texts.headerText, texts.footerText], ['Lale Lokantası', 'Bir iki\nüç']);
+  assert.deepEqual(model.withReceiptTexts(start, 'a'.repeat(70), 'b'.repeat(200)).headerText.length, 60);
+  assert.equal(model.withReceiptTexts(start, '', 'b'.repeat(200)).footerText.length, 160);
+  assert.equal(model.sameReceiptTexts(model.withReceiptTexts(start, ' ', FOOTERS.tr + ' '), start), true);
+  // What it makes, the contract accepts, empty texts included.
+  const empty = JSON.parse(model.createCommand('receiptSettings.save', Object.assign({ requestId: REQUEST_ID }, receiptSettings({ shown: [], footerText: '' }))));
+  assert.deepEqual(empty.payload, { requestId: REQUEST_ID, version: 'v1', shown: [], language: 'tr', headerText: '', footerText: '' });
+  assert.doesNotThrow(() => model.createCommand('receiptSettings.save', Object.assign({ requestId: REQUEST_ID }, texts)));
+  assert.throws(() => model.createCommand('receiptSettings.save', Object.assign({ requestId: REQUEST_ID }, texts, { footerText: 'a\tb' })));
+  assert.throws(() => model.createCommand('theme.save', { requestId: REQUEST_ID, theme: 'blue' }));
+});
+
 test('rejects snapshots the page cannot render truthfully', () => {
   const cases = [
+    (p) => { delete p.theme; },
+    (p) => { p.theme = 'blue'; },
     (p) => { p.connection.state = 'printing'; },
     (p) => { p.connection.state = 'ONLINE'; },
     (p) => { delete p.printing; },
@@ -200,7 +261,8 @@ test('rejects malformed operation and history results', () => {
     operationMessage({ outcome: 'maybe' }),
     operationMessage({ message: 7 }),
     operationMessage({ requestId: 12 }),
-    historyMessage({ range: 'forever' }),
+    historyMessage({ days: null }),
+    historyMessage({ days: [{ day: 'Bugün' }] }),
     historyMessage({ page: -1 }),
     historyMessage({ pageSize: 0 }),
     historyMessage({ hasNext: 'true' }),
@@ -242,43 +304,44 @@ test('accepts every state the host can send and a day without receipts', () => {
 });
 
 test('creates only allowlisted, versioned commands with their allowed fields', () => {
-  assert.deepEqual(JSON.parse(model.createCommand('ui.ready')), { version: 7, type: 'ui.ready', payload: {} });
-  assert.deepEqual(JSON.parse(model.createCommand('snapshot.request', { tab: 'settings' })), { version: 7, type: 'snapshot.request', payload: {} });
+  assert.deepEqual(JSON.parse(model.createCommand('ui.ready')), { version: 8, type: 'ui.ready', payload: {} });
+  assert.deepEqual(JSON.parse(model.createCommand('snapshot.request', { tab: 'settings' })), { version: 8, type: 'snapshot.request', payload: {} });
   assert.deepEqual(
     JSON.parse(model.createCommand('language.change', { culture: 'ar-SA', extra: 'ignored' })),
-    { version: 7, type: 'language.change', payload: { culture: 'ar-SA' } });
+    { version: 8, type: 'language.change', payload: { culture: 'ar-SA' } });
   assert.deepEqual(
     JSON.parse(model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: true, path: 'C:\\x' })),
-    { version: 7, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: true } });
+    { version: 8, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: true } });
   assert.deepEqual(
     JSON.parse(model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: false })),
-    { version: 7, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: false } });
+    { version: 8, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: false } });
   assert.deepEqual(
-    JSON.parse(model.createCommand('history.query', { requestId: REQUEST_ID, range: 'last7Days', page: 2, search: '' })),
-    { version: 7, type: 'history.query', payload: { requestId: REQUEST_ID, range: 'last7Days', page: 2 } });
+    JSON.parse(model.createCommand('history.query', { requestId: REQUEST_ID, page: 2, search: '' })),
+    { version: 8, type: 'history.query', payload: { requestId: REQUEST_ID, page: 2 } });
   assert.deepEqual(
     JSON.parse(model.createCommand('history.reprint', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', jobId: 'x' })),
-    { version: 7, type: 'history.reprint', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' } });
+    { version: 8, type: 'history.reprint', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' } });
   assert.deepEqual(model.COMMANDS, [
     'ui.ready', 'snapshot.request', 'language.change',
     'engine.start', 'engine.stop', 'connection.test', 'connection.openSetup', 'connection.reset',
     'printers.refresh', 'printer.save', 'printer.testPrint', 'history.query', 'history.reprint', 'history.resolve',
-    'logs.openFolder', 'settings.save', 'update.check', 'update.start', 'update.cancel'
+    'receipt.load', 'receiptSettings.load', 'receiptSettings.save',
+    'logs.openFolder', 'settings.save', 'theme.save', 'update.check', 'update.start', 'update.cancel'
   ]);
   // WAS-61: the user's check of a receipt whose paper outcome is unknown; printed must be a boolean, false included.
   assert.deepEqual(
     JSON.parse(model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false, jobId: 'x' })),
-    { version: 7, type: 'history.resolve', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false } });
+    { version: 8, type: 'history.resolve', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false } });
   assert.throws(() => model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: 'yes' }), /invalid printed/);
   assert.throws(() => model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' }), /requires printed/);
   assert.deepEqual(
     JSON.parse(model.createCommand('connection.openSetup', { requestId: REQUEST_ID, serverUrl: 'https://x.test' })),
-    { version: 7, type: 'connection.openSetup', payload: { requestId: REQUEST_ID } });
+    { version: 8, type: 'connection.openSetup', payload: { requestId: REQUEST_ID } });
   assert.deepEqual(
     JSON.parse(model.createCommand('settings.save', {
       requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15, maxJobsPerPoll: 10
     })),
-    { version: 7, type: 'settings.save', payload: { requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15 } });
+    { version: 8, type: 'settings.save', payload: { requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15 } });
 });
 
 test('settings.save carries only typed whole numbers and a boolean', () => {
@@ -299,7 +362,7 @@ test('settings.save carries only typed whole numbers and a boolean', () => {
 });
 
 test('accepts tab requests from the host only for known tabs', () => {
-  const navigate = (tab, sequence) => ({ version: 7, type: 'ui.navigate', sequence: sequence || 4, payload: { tab } });
+  const navigate = (tab, sequence) => ({ version: 8, type: 'ui.navigate', sequence: sequence || 4, payload: { tab } });
 
   assert.deepEqual(model.readHostMessage(navigate('receipts'), 1), { kind: 'navigate', sequence: 4, payload: { tab: 'receipts' } });
   assert.notEqual(model.readHostMessage(navigate('settings'), 1), null);
@@ -377,16 +440,15 @@ test('refuses commands or fields outside the contract', () => {
   assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58' }), /requires autoCut/);
   assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: 'true' }), /invalid autoCut/);
   assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: 1 }), /invalid autoCut/);
-  assert.throws(() => model.createCommand('history.query', { requestId: REQUEST_ID, range: 'all', page: 0 }), /invalid range/);
-  assert.throws(() => model.createCommand('history.query', { requestId: REQUEST_ID, range: 'today', page: -1 }), /invalid page/);
-  assert.throws(() => model.createCommand('history.query', { requestId: REQUEST_ID, range: 'today', page: 1001 }), /invalid page/);
-  assert.throws(() => model.createCommand('history.query', { requestId: REQUEST_ID, range: 'today', page: 0, search: 'x'.repeat(65) }), /invalid search/);
+  assert.throws(() => model.createCommand('history.query', { requestId: REQUEST_ID, page: -1 }), /invalid page/);
+  assert.throws(() => model.createCommand('history.query', { requestId: REQUEST_ID, page: 1001 }), /invalid page/);
+  assert.throws(() => model.createCommand('history.query', { requestId: REQUEST_ID, page: 0, search: 'x'.repeat(65) }), /invalid search/);
   assert.throws(() => model.createCommand('history.reprint', { requestId: REQUEST_ID, itemRef: 'job-1' }), /invalid itemRef/);
 });
 
 test('commands stay well under the host size limit', () => {
   assert.ok(model.createCommand('printer.save', { requestId: 'r'.repeat(64), name: 'P'.repeat(256), autoCut: true }).length < 1024);
-  assert.ok(model.createCommand('history.query', { requestId: 'r'.repeat(64), range: 'last30Days', page: 1000, search: 'x'.repeat(64) }).length < 1024);
+  assert.ok(model.createCommand('history.query', { requestId: 'r'.repeat(64), page: 1000, search: 'x'.repeat(64) }).length < 1024);
 });
 
 test('request ids come from the secure random source', () => {
@@ -536,12 +598,29 @@ test('the large text on the paper is the own order number, or the first code of 
   }
 });
 
-test('longer ranges are grouped by day; today needs no heading', () => {
-  const items = [receipt({ day: 'Bugün' }), receipt({ day: 'Bugün' }), receipt({ day: 'Dün · 25 Aralık' }), receipt({ day: '24 Aralık' })];
+test('a receipt arrives when it is new, or the reprint of the one on the paper', () => {
+  const old = receipt({ ref: REF + '01', number: '46', codes: 'x7kd-2599' });
+  const last = receipt({ ref: REF + '02', number: '47', codes: 'x7kd-2600' });
+  const again = receipt({ ref: REF + '03', number: '46', codes: 'x7kd-2599' });
+  const state = (lastReceipt, on) => ({ lastReceipt, printing: { state: on === false ? 'service' : 'on' } });
 
-  assert.deepEqual(model.dayGroups(items, 'last7Days').map((g) => [g.day, g.items.length]), [['Bugün', 2], ['Dün · 25 Aralık', 1], ['24 Aralık', 1]]);
-  assert.deepEqual(model.dayGroups(items.slice(0, 2), 'today').map((g) => [g.day, g.items.length]), [['', 2]]);
-  assert.deepEqual(model.dayGroups([], 'today'), []);
+  assert.equal(model.receiptArrived(state(old), state(last), last), true);
+  assert.equal(model.receiptArrived(state(null), state(last), last), true);
+  assert.equal(model.receiptArrived(state(last), state(again), old), true);
+  assert.equal(model.receiptArrived(state(old), state(last), old), false);
+  assert.equal(model.receiptArrived(state(last), state(last), last), false);
+  // The first state of the page, and the service found again, show what was printed before.
+  assert.equal(model.receiptArrived(null, state(last), last), false);
+  assert.equal(model.receiptArrived(state(null, false), state(last), last), false);
+  assert.equal(model.receiptArrived(state(last), state(null), null), false);
+});
+
+test('the list is grouped by day, with the date of yesterday and the number of receipts beside the name', () => {
+  const items = [receipt({ day: 'Bugün' }), receipt({ day: 'Bugün' }), receipt({ day: 'Dün · 25 Aralık' }), receipt({ day: '24 Aralık' })];
+  const days = [{ day: 'Bugün', countLabel: '2 fiş' }, { day: 'Dün · 25 Aralık', countLabel: '47 fiş' }];
+
+  assert.deepEqual(model.dayGroups({ items, days }).map((g) => [g.name, g.note, g.items.length]), [['Bugün', '2 fiş', 2], ['Dün', '25 Aralık · 47 fiş', 1], ['24 Aralık', '', 1]]);
+  assert.deepEqual(model.dayGroups({ items: [], days: [] }), []);
 });
 
 test('the arrow keys move through the list and stop at its ends', () => {
@@ -674,7 +753,7 @@ test('update commands carry only a request id: the page never names a version, a
   for (const type of ['update.check', 'update.start', 'update.cancel']) {
     assert.deepEqual(
       JSON.parse(model.createCommand(type, { requestId: REQUEST_ID, version: '9.9.9', path: 'C:\\setup.exe', attemptId: 'x', arguments: '/quiet' })),
-      { version: 7, type, payload: { requestId: REQUEST_ID } });
+      { version: 8, type, payload: { requestId: REQUEST_ID } });
     assert.throws(() => model.createCommand(type), /requires requestId/);
     assert.throws(() => model.createCommand(type, { requestId: 'x' }), /invalid requestId/);
   }

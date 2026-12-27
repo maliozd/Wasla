@@ -203,7 +203,7 @@ public sealed class ShellSnapshotTests : IDisposable
     }
 
     [Fact]
-    public void LastReceipt_IsShownOnlyOnItsOwnDay()
+    public void LastReceipt_StaysAfterItsDay_AndSaysWhichDayItIsFrom()
     {
         var factory = Factory(Culture());
         LocalPrintJobRecord Printed(DateTime localTime) => new()
@@ -215,9 +215,8 @@ public sealed class ShellSnapshotTests : IDisposable
             PrintedAtUtc = localTime.ToUniversalTime()
         };
 
-        // A few seconds before midnight on either side of the call would still be today or yesterday for both.
-        Assert.Equal("47", factory.Create(Status(lastReceipt: Printed(DateTime.Now))).LastReceipt!.Number);
-        Assert.Null(factory.Create(Status(lastReceipt: Printed(DateTime.Now.AddDays(-2)))).LastReceipt);
+        var older = factory.Create(Status(lastReceipt: Printed(DateTime.Now.AddDays(-2))));
+        Assert.Equal(("47", false), (older.LastReceipt!.Number, older.LastReceipt.Today));
         Assert.Null(factory.Create(Status()).LastReceipt);
     }
 

@@ -180,6 +180,7 @@ public static class ServiceCollectionExtensions
         // Temporary Development tool; the Web layer only exposes it in Development with an explicit option.
         services.AddScoped<ITenantDevelopmentResetService, TenantDevelopmentResetService>();
         services.AddScoped<IPrintJobHistoryService, PrintJobHistoryService>();
+        services.AddScoped<IPrintBridgeReceiptService, PrintBridgeReceiptService>();
         services.AddScoped<IManualOrderPrintService, ManualOrderPrintService>();
         // Live change notifications: dropped unless the host registers a channel (Wasla.Web's SignalR hub, or the
         // internal channel to Wasla.Web in Wasla.Worker and Wasla.Api).

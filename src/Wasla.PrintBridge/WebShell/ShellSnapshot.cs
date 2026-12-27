@@ -10,8 +10,9 @@ namespace Wasla.PrintBridge.WebShell;
 /// machine name or any other credential or identifier.
 /// </summary>
 /// <param name="Printing">The printer on the Receipts screen: what is happening now and what the user can do.</param>
-/// <param name="LastReceipt">The latest receipt, when it is from today.</param>
+/// <param name="LastReceipt">The latest receipt, whatever its day; null before the first one.</param>
 /// <param name="ReceiptToCheck">The latest receipt whose paper outcome the user has to settle here (WAS-61), or null.</param>
+/// <param name="Theme">The saved light or dark choice, one of <see cref="Options.UiThemes"/>.</param>
 /// <param name="ReceiptsVersion">Changes whenever the receipt list may have changed, a new day included. It means nothing else.</param>
 public sealed record ShellSnapshot(
     string Culture,
@@ -28,6 +29,7 @@ public sealed record ShellSnapshot(
     bool DryRun,
     ShellOperationalView Operational,
     ShellUpdateView Update,
+    string Theme,
     IReadOnlyList<ShellLanguageOption> Languages,
     IReadOnlyDictionary<string, string> Strings);
 
@@ -195,6 +197,12 @@ public sealed record ShellHostMessage<TPayload>(int Version, string Type, long S
 /// <summary>Reply to <c>history.query</c>; <see cref="RequestId"/> lets the page ignore replies to older queries.</summary>
 public sealed record ShellHistoryResult(string RequestId, ShellHistoryPage History);
 
+/// <summary>
+/// Reply to <c>receipt.load</c> (WAS-362). <see cref="Text"/> is the receipt as it is printed, or null when it cannot be
+/// read now. It is customer data: it goes to the page and nowhere else.
+/// </summary>
+public sealed record ShellReceiptContent(string RequestId, string ItemRef, string? Text);
+
 /// <summary>Reply to a state-changing command.</summary>
 public sealed record ShellOperationResultView(string? RequestId, string Operation, string Outcome, string Message);
 
@@ -229,6 +237,12 @@ public static class ShellMessageSerializer
 
     public static string SerializeHistoryResult(ShellHistoryResult result, long sequence) =>
         Serialize(ShellMessageContract.HistoryResult, sequence, result);
+
+    public static string SerializeReceiptContent(ShellReceiptContent content, long sequence) =>
+        Serialize(ShellMessageContract.ReceiptContent, sequence, content);
+
+    public static string SerializeReceiptSettings(ShellReceiptSettingsResult result, long sequence) =>
+        Serialize(ShellMessageContract.ReceiptSettingsResult, sequence, result);
 
     public static string SerializeNavigate(string tab, long sequence) =>
         Serialize(ShellMessageContract.UiNavigate, sequence, new ShellNavigateView(tab));

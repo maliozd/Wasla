@@ -134,14 +134,6 @@ public sealed class PrintBridgeLocalizer
         _ => GetString("PrinterStatus.NotConfigured")
     };
 
-    public string GetPrintHistoryFilter(PrintHistoryDateFilter filter) => filter switch
-    {
-        PrintHistoryDateFilter.Today => GetString("PrintHistory.Filter.Today"),
-        PrintHistoryDateFilter.Last7Days => GetString("PrintHistory.Filter.Last7Days"),
-        PrintHistoryDateFilter.Last30Days => GetString("PrintHistory.Filter.Last30Days"),
-        _ => GetString("PrintHistory.Filter.Today")
-    };
-
     public string GetReprintMessage(string messageKey) => messageKey switch
     {
         "PrintBridge.ReprintCreated" or "Reprint.Created" => GetString("Reprint.Created"),
