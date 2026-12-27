@@ -114,10 +114,24 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
         var saved = await SaveAsync(_tenant, api: false, new(read.Version, null, null, "", ""));
 
         Assert.Equal((true, null, null), (saved.Saved, saved.Settings.HeaderText, saved.Settings.FooterText));
-        var panel = new StoredSettings();
+        var panel = new StoredSettings { Current = { ReceiptHeaderText = "Panel", ReceiptFooterText = "Alt" } };
         var service = new PrintBridgeReceiptService(_tenants, panel);
         await service.UpdateSettingsAsync(_tenant, "QA", new((await service.GetSettingsAsync(_tenant, "QA", Ct)).Version, null, null, "", ""), Ct);
         Assert.Equal(("", ""), (panel.Saved!.ReceiptHeaderText, panel.Saved.ReceiptFooterText));
+    }
+
+    /// <summary>The app sends all its choices; only the one that differs is written, so nothing else can be overwritten.</summary>
+    [Fact]
+    public async Task OnlyTheChangedChoice_IsWritten()
+    {
+        var panel = new StoredSettings();
+        var service = new PrintBridgeReceiptService(_tenants, panel);
+        var read = await service.GetSettingsAsync(_tenant, "QA", Ct);
+        var fields = read.Fields.ToDictionary(f => f.Key, f => f.Key != "customerPhone" && f.Value);
+
+        await service.UpdateSettingsAsync(_tenant, "QA", new(read.Version, fields, read.Language, read.HeaderText ?? "", read.FooterText), Ct);
+
+        Assert.Equal(new UpdateReceiptTemplateSettingsCommand(ShowCustomerPhone: false), panel.Saved);
     }
 
     /// <summary>The discount row, on in the panel, stays on after a save from an app that does not know it, and is part of the version.</summary>
@@ -129,7 +143,8 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
         var read = await service.GetSettingsAsync(_tenant, "QA", Ct);
 
         Assert.True((await service.UpdateSettingsAsync(_tenant, "QA", new(read.Version, null, "en", null, null), Ct)).Saved);
-        Assert.True(panel.Saved!.ShowDiscount);
+        // Not sent on, so the settings keep it.
+        Assert.Equal(new UpdateReceiptTemplateSettingsCommand(ReceiptLanguage: "en"), panel.Saved);
 
         // Switched in the panel meanwhile: that counts as a change.
         panel.Current.ShowDiscount = false;

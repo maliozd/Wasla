@@ -37,8 +37,11 @@ public sealed class PrintBridgeReceiptService(ITenantDbContextFactory dbFactory,
         if (!string.Equals(change.Version, current.Version, StringComparison.Ordinal))
             return new PrintBridgeReceiptSettingsUpdate(false, current);
 
-        bool Shown(string field) =>
-            change.Fields is not null && change.Fields.TryGetValue(field, out var shown) ? shown : current.Fields[field];
+        // Only what differs is written (#319): a choice that changes in the panel at this very moment stays as well.
+        bool? Shown(string field) =>
+            change.Fields is not null && change.Fields.TryGetValue(field, out var shown) && shown != current.Fields[field] ? shown : null;
+        static string? Changed(string? sent, string? stored) =>
+            sent is null || string.Equals(sent, stored ?? string.Empty, StringComparison.Ordinal) ? null : sent;
 
         var saved = await settings.UpdateAsync(
             tenantId,
@@ -58,9 +61,11 @@ public sealed class PrintBridgeReceiptService(ITenantDbContextFactory dbFactory,
                 ShowPaymentMethod: Shown(ReceiptFieldNames.PaymentMethod),
                 ShowFooterMessage: Shown(ReceiptFieldNames.FooterMessage),
                 // An unknown language would become Turkish on the way; it changes nothing instead.
-                ReceiptLanguage: ReceiptLanguageCodes.Supported.Contains(change.Language, StringComparer.Ordinal) ? change.Language! : current.Language,
-                ReceiptHeaderText: change.HeaderText,
-                ReceiptFooterText: change.FooterText),
+                ReceiptLanguage: ReceiptLanguageCodes.Supported.Contains(change.Language, StringComparer.Ordinal)
+                    ? Changed(change.Language, current.Language)
+                    : null,
+                ReceiptHeaderText: Changed(change.HeaderText, current.HeaderText),
+                ReceiptFooterText: Changed(change.FooterText, current.FooterText)),
             ct).ConfigureAwait(false);
         return new PrintBridgeReceiptSettingsUpdate(true, Map(saved));
     }
