@@ -52,6 +52,35 @@ Accepting an order means starting to prepare it. The restaurant's workflow is Ne
 
 End-customer fields (`CustomerName`, `CustomerPhone`, `CustomerAddress`) refer to the restaurant’s buyer, not the SaaS tenant.
 
+### Address parts and location (WAS-365)
+
+Beside the text in `Order.CustomerAddress`, an order the restaurant delivers keeps the parts of its delivery address as the platform sent them. All are nullable columns of `Order`; `ExternalAddressParts` (`src/Wasla.Integrations/Platform/Dtos/ExternalAddressParts.cs`) holds the rules and lengths.
+
+| Field | Characters | Yemeksepeti `delivery.address` | Trendyol GO `address` |
+| --- | --- | --- | --- |
+| `CustomerAddressStreet` | 300 | `street` | none |
+| `CustomerAddressHouseNumber` | 64 | `number` | none |
+| `CustomerAddressBuilding` | 255 | `building` | `apartmentNumber` |
+| `CustomerAddressEntrance` | 64 | `entrance` | none |
+| `CustomerAddressFloor` | 64 | `floor` | `floor` |
+| `CustomerAddressFlat` | 64 | `flatNumber` | `doorNumber` |
+| `CustomerAddressArea` | 200 | `deliveryArea` | `neighborhood` |
+| `CustomerAddressMainArea` | 200 | `deliveryMainArea` | `district` |
+| `CustomerAddressCity` | 200 | `city` | `city` |
+| `CustomerAddressPostcode` | 64 | `postcode` | `postalCode` |
+| `CustomerAddressLatitude`, `CustomerAddressLongitude` | `decimal(9,6)` | `latitude`, `longitude` | `latitude`, `longitude` |
+| `CustomerAddressMapUrl` | 1000 | not sent | not sent |
+
+- **Every field is optional.** A missing, blank or unreadable part is null, and so is one longer than its column: it is never cut. No part is read out of a free text. For Trendyol GO that leaves the street and the house number empty, and in practice the building, floor and flat too ([food-platforms.md](../integrations/food-platforms.md#trendyol-go-customer-address)).
+- **Location.** Both coordinates or none: numbers within ±90 and ±180, not 0/0, rounded to six decimals. An unusable location is dropped and the order is kept. Wasla asks no map service.
+- **Map link.** An `https` link is kept when a platform client passes one. Neither platform sends one (checked 2026-12-27), so the column stays empty.
+- **None** for an order the platform's courier delivers, a pickup, or a Trendyol GO placeholder address.
+- **They follow the address text.** Every observation that changes the order writes all of them again, so a part it lacks is cleared. A changed part is a change of the order even when the text stays the same.
+- **Not shown.** No screen, receipt or API answer contains them yet. They are personal data like the address, under the same visibility rules, and are never logged.
+- **Stored orders.** The tenant migration `AddOrderAddressParts` only adds the columns and reads no stored payload. An order stored earlier gets its parts if the platform delivers it again; for Trendyol GO that includes the orders still inside the polling window at the first poll after the release. Reverting drops the values. Apply it only with the owner's approval.
+
+Tests: `Platform/ExternalAddressPartsTests`, `Platform/YemeksepetiOrderFieldsMapperTests`, `Platform/TrendyolGoPackageContractTests`, `Orders/OrderSyncUnchangedShortCircuitTests` and `Orders/OrderAddressPartsMigrationSqlServerTests`.
+
 ### Fulfillment mode (WAS-318)
 
 `Order.FulfillmentMode` (`OrderFulfillmentMode`, `src/Wasla.Domain/Enums/OrderFulfillmentMode.cs`) records who takes the order to the order customer:
@@ -408,7 +437,7 @@ Behavior when `IsSemanticallyUnchanged` returns true:
 
 Real field/item changes still take the existing update path above (which does rewrite `RawPayloadJson`).
 
-Compared fields include merged internal status, platform status, order code, the short order code (when the payload states it), customer fields (with the address directions and call code, compared as stored: trimmed, blank as null, cut to their columns), note, money, payment fields, `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
+Compared fields include merged internal status, platform status, order code, the short order code (when the payload states it), customer fields (with the address directions and call code, compared as stored: trimmed, blank as null, cut to their columns, and with every [address part](#address-parts-and-location-was-365)), note, money, payment fields, `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
 
 ### Platform connections
 
