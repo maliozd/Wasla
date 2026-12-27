@@ -4961,6 +4961,29 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>تحديث الحالة</value>
   </data>
+  <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>ربما أُزيلت الصفحة أو نُقلت أو أصبح عنوانها قديمًا.</value></data>
+  <data name="StatusPage.Plate.Title" xml:space="preserve"><value>عاد هذا الطبق فارغًا</value></data>
+  <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>كل شيء في مكانه في لوحتك.</value></data>
+  <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>أحدهم أكل هذه القطعة</value></data>
+  <data name="StatusPage.Pizza.Reassurance" xml:space="preserve"><value>بقية لوحتك كما هي.</value></data>
+  <data name="StatusPage.Bag.Title" xml:space="preserve"><value>بحثنا هنا أيضًا ولم نجدها</value></data>
+  <data name="StatusPage.Bag.Reassurance" xml:space="preserve"><value>لوحتك في مكانها.</value></data>
+  <data name="StatusPage.Cat.Title" xml:space="preserve"><value>لا صفحة هنا، بل قطة</value></data>
+  <data name="StatusPage.Cat.Reassurance" xml:space="preserve"><value>أما لوحتك ففي مكانها.</value></data>
+  <data name="StatusPage.Burger.Title" xml:space="preserve"><value>قطعة اللحم مفقودة</value></data>
+  <data name="StatusPage.Burger.Reassurance" xml:space="preserve"><value>أما لوحتك فكاملة المكونات.</value></data>
+  <data name="StatusPage.Fridge.Title" xml:space="preserve"><value>ليس في الثلاجة سوى ليمونة</value></data>
+  <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>أما لوحتك فممتلئة.</value></data>
+  <data name="StatusPage.Printer.Title" xml:space="preserve"><value>عجزت الطابعة عن الكلام</value></data>
+  <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>لوحتك ما زالت تعمل.</value></data>
+  <data name="StatusPage.Order.Title" xml:space="preserve"><value>لم يتم العثور على هذا الطلب</value></data>
+  <data name="StatusPage.Order.Body" xml:space="preserve"><value>تحقق من العنوان أو افتح الطلب من القائمة.</value></data>
+  <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>لم يُحفظ</value></data>
+  <data name="StatusPage.NotSaved.Body" xml:space="preserve"><value>تغيّر تسجيل الدخول في هذا المتصفح بعد أن فتحت الصفحة، فأصبحت قديمة. لم يُحفظ آخر إجراء قمت به. عُد إلى اللوحة وحاول مجددًا.</value></data>
+  <data name="StatusPage.Bread.Title" xml:space="preserve"><value>هذه الصفحة بائتة</value></data>
+  <data name="StatusPage.Milk.Title" xml:space="preserve"><value>انتهت صلاحية هذه الصفحة</value></data>
+  <data name="StatusPage.Milk.Stamp" xml:space="preserve"><value>انتهت أمس</value></data>
+  <data name="StatusPage.BackToPanel" xml:space="preserve"><value>العودة إلى اللوحة</value></data>
   <data name="PrintBridge.OnlineDevices" xml:space="preserve"><value>الأجهزة المتصلة الآن</value></data>
   <data name="Admin.Ops.PrintBridge.Pagination" xml:space="preserve"><value>صفحات أجهزة Print Bridge</value></data>
   <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>عرض {0}–{1} من {2} جهازًا</value></data>
@@ -6392,27 +6415,4 @@
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>يُطبَّق اختيارك الجديد اعتبارًا من {0}. وحتى ذلك الحين تستمر الأرقام كما كانت.</value></data>
   <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>ورد الطلب</value></data>
   <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>التالي: {0}</value></data>
-  <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>ربما أُزيلت الصفحة أو نُقلت أو أصبح عنوانها قديمًا.</value></data>
-  <data name="StatusPage.Plate.Title" xml:space="preserve"><value>عاد هذا الطبق فارغًا</value></data>
-  <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>كل شيء في مكانه في لوحتك.</value></data>
-  <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>أحدهم أكل هذه القطعة</value></data>
-  <data name="StatusPage.Pizza.Reassurance" xml:space="preserve"><value>بقية لوحتك كما هي.</value></data>
-  <data name="StatusPage.Bag.Title" xml:space="preserve"><value>بحثنا هنا أيضًا ولم نجدها</value></data>
-  <data name="StatusPage.Bag.Reassurance" xml:space="preserve"><value>لوحتك في مكانها.</value></data>
-  <data name="StatusPage.Cat.Title" xml:space="preserve"><value>لا صفحة هنا، بل قطة</value></data>
-  <data name="StatusPage.Cat.Reassurance" xml:space="preserve"><value>أما لوحتك ففي مكانها.</value></data>
-  <data name="StatusPage.Burger.Title" xml:space="preserve"><value>قطعة اللحم مفقودة</value></data>
-  <data name="StatusPage.Burger.Reassurance" xml:space="preserve"><value>أما لوحتك فكاملة المكونات.</value></data>
-  <data name="StatusPage.Fridge.Title" xml:space="preserve"><value>ليس في الثلاجة سوى ليمونة</value></data>
-  <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>أما لوحتك فممتلئة.</value></data>
-  <data name="StatusPage.Printer.Title" xml:space="preserve"><value>عجزت الطابعة عن الكلام</value></data>
-  <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>لوحتك ما زالت تعمل.</value></data>
-  <data name="StatusPage.Order.Title" xml:space="preserve"><value>لم يتم العثور على هذا الطلب</value></data>
-  <data name="StatusPage.Order.Body" xml:space="preserve"><value>تحقق من العنوان أو افتح الطلب من القائمة.</value></data>
-  <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>لم يُحفظ</value></data>
-  <data name="StatusPage.NotSaved.Body" xml:space="preserve"><value>تغيّر تسجيل الدخول في هذا المتصفح بعد أن فتحت الصفحة، فأصبحت قديمة. لم يُحفظ آخر إجراء قمت به. عُد إلى اللوحة وحاول مجددًا.</value></data>
-  <data name="StatusPage.Bread.Title" xml:space="preserve"><value>هذه الصفحة بائتة</value></data>
-  <data name="StatusPage.Milk.Title" xml:space="preserve"><value>انتهت صلاحية هذه الصفحة</value></data>
-  <data name="StatusPage.Milk.Stamp" xml:space="preserve"><value>انتهت أمس</value></data>
-  <data name="StatusPage.BackToPanel" xml:space="preserve"><value>العودة إلى اللوحة</value></data>
 </root>
