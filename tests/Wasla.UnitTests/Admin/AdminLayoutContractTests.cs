@@ -10,7 +10,7 @@ namespace Wasla.UnitTests.Admin;
 /// </summary>
 public sealed partial class AdminLayoutContractTests
 {
-    private static readonly string[] AdminTitleKeys = ["Layout.CentralAdmin", "Admin.LoginTitle", "Admin.CentralAdmin"];
+    private static readonly string[] AdminTitleKeys = ["Layout.CentralAdmin", "Admin.LoginTitle"];
 
     /// <summary>Brand names written the same in every language, Turkish letters included.</summary>
     private static readonly string[] BrandNames = ["Tıkla Gelsin"];
