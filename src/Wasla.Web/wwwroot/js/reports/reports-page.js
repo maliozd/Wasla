@@ -411,7 +411,17 @@
         if (current) link.setAttribute("aria-current", "page");
         else link.removeAttribute("aria-current");
         link.href = pageUrl + toQuery(Object.assign({}, state, { section: link.dataset.rptSection }));
+        if (current) showTab(link);
       });
+    }
+
+    /** On a phone the sections scroll sideways: brings the current one into their row, without moving the page. */
+    function showTab(link) {
+      const row = link.parentElement;
+      const rowBox = row.getBoundingClientRect();
+      const box = link.getBoundingClientRect();
+      if (box.left < rowBox.left) row.scrollLeft += box.left - rowBox.left;
+      else if (box.right > rowBox.right) row.scrollLeft += box.right - rowBox.right;
     }
 
     function resetState(state) {

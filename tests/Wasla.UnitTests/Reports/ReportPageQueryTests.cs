@@ -115,7 +115,7 @@ public sealed class ReportPageQueryTests
 
     [Fact]
     public void ReleasedSections_AreExactlyTheDataSupportedOnes() =>
-        Assert.Equal(["overview", "platforms", "products", "hours", "durations", "cancellations"], ReportSections.All);
+        Assert.Equal(["overview", "platforms", "products", "hours", "durations", "opentime", "cancellations"], ReportSections.All);
 
     [Fact]
     public void PresetLinks_DropCustomDates_AndKeepTheRest()

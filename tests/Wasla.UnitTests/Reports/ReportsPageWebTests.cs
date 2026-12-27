@@ -32,6 +32,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         hosts.Reports.Calls.Clear();
         hosts.Reports.ProductCalls.Clear();
         hosts.Durations.Calls.Clear();
+        hosts.OpenTime.Calls.Clear();
         hosts.Reports.CancelledProductCalls.Clear();
         hosts.Reports.Mode = mode;
     }
@@ -476,6 +477,28 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     }
 
     /// <summary>
+    /// Open time (WAS-282): the share is of the measured working time and stands beside its coverage, a platform that was
+    /// never read says so without a figure, and the section does not need any order.
+    /// </summary>
+    [Fact]
+    public async Task OpenTime_ShowsItsCoverage_AndNoFigureForAPlatformThatWasNeverRead()
+    {
+        Reset(ReportMode.Empty);
+        var html = await PageAsync("/reports?preset=last7days&section=opentime");
+
+        Assert.Equal(hosts.AlphaId, Assert.Single(hosts.OpenTime.Calls).TenantId);
+        var yemeksepeti = html[html.IndexOf("data-rpt-open-time=\"Yemeksepeti\"", StringComparison.Ordinal)..html.IndexOf("data-rpt-open-time=\"TrendyolYemek\"", StringComparison.Ordinal)];
+        Assert.Contains("Nothing measured in this period", yemeksepeti, StringComparison.Ordinal);
+        Assert.Contains("The past is not estimated", yemeksepeti, StringComparison.Ordinal);
+        Assert.DoesNotContain("%", yemeksepeti, StringComparison.Ordinal);
+
+        var trendyol = html[html.IndexOf("data-rpt-open-time=\"TrendyolYemek\"", StringComparison.Ordinal)..];
+        foreach (var text in new[] { "<bdi>90.0%</bdi>", "<bdi>83.3%</bdi>", "10 h. Out of 12 h", "Open 9 h, Closed 1 h, Not measured 2 h", "not the platform's own figure", "every 5 minutes", "Only the working hours set on the platform count" })
+            Assert.Contains(text, trendyol, StringComparison.Ordinal);
+        Assert.Equal(7, Regex.Matches(trendyol, "data-rpt-col ").Count);
+    }
+
+    /// <summary>
     /// Times (WAS-202): every stage says how many orders it measured, times appear only with enough of them, and what is not
     /// exact or was left out is said.
     /// </summary>
@@ -542,9 +565,9 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         Reset();
         var html = await PageAsync("/reports");
 
-        foreach (var section in new[] { "data-rpt-section=\"overview\"", "data-rpt-section=\"platforms\"", "data-rpt-section=\"products\"", "data-rpt-section=\"hours\"", "data-rpt-section=\"durations\"", "data-rpt-section=\"cancellations\"" })
+        foreach (var section in new[] { "data-rpt-section=\"overview\"", "data-rpt-section=\"platforms\"", "data-rpt-section=\"products\"", "data-rpt-section=\"hours\"", "data-rpt-section=\"durations\"", "data-rpt-section=\"opentime\"", "data-rpt-section=\"cancellations\"" })
             Assert.Contains(section, html, StringComparison.Ordinal);
-        Assert.Equal(6, html.Split("data-rpt-section=").Length - 1);
+        Assert.Equal(7, html.Split("data-rpt-section=").Length - 1);
         // The export (WAS-184) offers the shipped report only: CSV, PDF and Excel (ReportsExportWebTests).
         Assert.Equal(["csv", "pdf", "xlsx"], System.Text.RegularExpressions.Regex.Matches(html, "data-rpt-export=\"([a-z]+)\"").Select(m => m.Groups[1].Value));
         foreach (var absent in new[] { "Reason" })
@@ -560,7 +583,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     public async Task OnlyReportRoles_ReachThePageAndItsData(string role, HttpStatusCode expected)
     {
         Reset();
-        foreach (var path in new[] { "/reports?preset=yesterday", "/reports/content?preset=yesterday", "/reports/content?preset=yesterday&section=cancellations", "/reports/content?preset=yesterday&section=hours", "/reports/content?preset=yesterday&section=products", "/reports/content?preset=yesterday&section=durations" })
+        foreach (var path in new[] { "/reports?preset=yesterday", "/reports/content?preset=yesterday", "/reports/content?preset=yesterday&section=cancellations", "/reports/content?preset=yesterday&section=hours", "/reports/content?preset=yesterday&section=products", "/reports/content?preset=yesterday&section=durations", "/reports/content?preset=yesterday&section=opentime" })
         {
             using var response = await hosts.Client(role).GetAsync(path);
             Assert.Equal(expected, response.StatusCode);
@@ -568,7 +591,8 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
                 Assert.Contains("access-denied", response.Headers.Location!.ToString(), StringComparison.OrdinalIgnoreCase);
         }
 
-        Assert.Equal(expected == HttpStatusCode.OK ? 6 : 0, hosts.Reports.Calls.Count);
+        Assert.Equal(expected == HttpStatusCode.OK ? 7 : 0, hosts.Reports.Calls.Count);
+        Assert.Equal(expected == HttpStatusCode.OK ? 1 : 0, hosts.OpenTime.Calls.Count);
         Assert.Equal(expected == HttpStatusCode.OK ? 1 : 0, hosts.Durations.Calls.Count);
         Assert.Equal(expected == HttpStatusCode.OK ? 1 : 0, hosts.Reports.ProductCalls.Count);
     }
@@ -633,6 +657,8 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
 
         public FixedDurations Durations { get; } = new();
 
+        public FixedOpenTime OpenTime { get; } = new();
+
         public Guid AlphaId => _web.AlphaId;
 
         public Guid BetaId => _web.BetaId;
@@ -655,6 +681,8 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
                 services.AddSingleton<IProductReportService>(Reports);
                 services.RemoveAll<IOrderDurationReportService>();
                 services.AddSingleton<IOrderDurationReportService>(Durations);
+                services.RemoveAll<IOpenTimeReportService>();
+                services.AddSingleton<IOpenTimeReportService>(OpenTime);
             });
 
             foreach (var (name, role) in new[] { ("owner", UserRole.Owner), ("manager", UserRole.Manager), ("viewer", UserRole.Viewer), ("kitchen", UserRole.Kitchen), ("cashier", UserRole.Cashier) })
@@ -675,6 +703,23 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
             foreach (var client in _clients.Values)
                 client.Dispose();
             await _web.DisposeAsync();
+        }
+    }
+
+    /// <summary>Trendyol Go open 9 of 10 measured hours, with 2 more not measured; Yemeksepeti never read.</summary>
+    public sealed class FixedOpenTime : IOpenTimeReportService
+    {
+        public ConcurrentQueue<(Guid TenantId, OrderReportFilter Filter)> Calls { get; } = new();
+
+        public Task<IReadOnlyList<PlatformOpenTime>> GetOpenTimeAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct)
+        {
+            Calls.Enqueue((tenantId, filter));
+            var measured = new OpenTimeFigures(TimeSpan.FromHours(9), TimeSpan.FromHours(1), TimeSpan.FromHours(2));
+            PlatformOpenTime Platform(FoodPlatform platform, OpenTimeFigures first) => new(
+                platform, true, first,
+                Enumerable.Range(0, filter.Period.DayCount).Select(i => new OpenTimeDay(filter.Period.StartDate.AddDays(i), i == 0 ? first : OpenTimeFigures.Empty)).ToList());
+            return Task.FromResult<IReadOnlyList<PlatformOpenTime>>(
+                [Platform(FoodPlatform.Yemeksepeti, OpenTimeFigures.Empty), Platform(FoodPlatform.TrendyolYemek, measured)]);
         }
     }
 

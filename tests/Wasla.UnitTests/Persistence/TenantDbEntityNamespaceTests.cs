@@ -31,6 +31,7 @@ public sealed class TenantDbEntityNamespaceTests
         [typeof(PlatformCommand)] = "PlatformCommands",
         [typeof(PlatformConnection)] = "PlatformConnections",
         [typeof(PlatformTargetState)] = "PlatformTargetStates",
+        [typeof(PlatformBranchStatusPeriod)] = "PlatformBranchStatusPeriods",
         [typeof(PrintJob)] = "PrintJobs",
         [typeof(ProviderWebhookEvent)] = "ProviderWebhookEvents",
         [typeof(RestaurantLogo)] = "RestaurantLogos",

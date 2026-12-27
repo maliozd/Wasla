@@ -131,6 +131,23 @@ Reason rows exist for the whole report and per platform, not per day; the missin
 - **Typical time** is the median and **"9 of 10 orders"** the 90th percentile, interpolated as SQL's `PERCENTILE_CONT` and rounded to a second. They are shown from **20** measured orders on (`OrderDurations.MinimumSample`); below that the stage says that it has too few.
 - **An order belongs to the day it was placed**, however long it took. The time on the way and the delivery itself are not measured.
 
+### Open time (WAS-282)
+
+`IOpenTimeReportService.GetOpenTimeAsync` returns, for each platform, how long it showed the restaurant as open during its working hours, from the [branch status history](../integrations/platform-store-management.md#branch-status-history-was-282). It is **Wasla's measurement**, never the platform's own figure, and reads no order.
+
+| Figure | Meaning |
+| --- | --- |
+| Open, Closed | Working time in which the readings showed that state |
+| Not measured | Working time without a reading close enough: the Worker was down, a read failed, the store was not found, or the platform showed a state Wasla does not know. **Never open or closed** |
+| Open share | Open / (Open + Closed); no value when nothing was measured |
+| Measured time | (Open + Closed) / (Open + Closed + Not measured) |
+
+- **Working hours** are the weekly hours the platform reported with the same readings, so a past day keeps the hours it had. Time outside them is in no figure. A night shift is split at local midnight. For a gap the hours known last apply.
+- **Without reported hours** (Yemeksepeti reports none) all measured time counts, nights included, and the page says so.
+- **Nothing is estimated.** Measuring starts with a platform's first reading; the time before it is neither measured nor missed. Time after now does not count, and neither does the time after the last reading once the platform is no longer connected.
+- **Which platforms:** every platform with an active connection, and any with a history in the period. One that was never read says that nothing was measured. That is Yemeksepeti in production today: Real mode has no availability client for it ([Yemeksepeti branch lane](../integrations/platform-store-management.md#yemeksepeti-branch-lane-was-334)).
+- **Precision** is the reading interval, about 5 minutes: a state counts until the reading that shows another one.
+
 ### What is in the cohort
 
 - **Each stored order once.** Orders are unique by platform and external order id (`IdempotencyKey`, [lifecycle.md](./lifecycle.md#idempotency-and-parent-row)). A repeated webhook or polling delivery updates the same row and never adds a second order.
@@ -192,18 +209,20 @@ Errors (`OrderReportFilterError`): `UnknownPreset`, `StartDateInvalid`, `EndDate
 | Web report page, Busy hours (`section=hours`, WAS-197) | One read of `IOrderHoursReportService`, which brings the report of the same read | See [Busy hours](#busy-hours-was-197). Not in the Api and not in the export |
 | Web report page, Products (`section=products`, WAS-198) | `IProductReportService`, beside the shared report for the period | See [Products](#products-was-198). Not in the Api and not in the export |
 | Web report page, Times (`section=durations`, WAS-202) | `IOrderDurationReportService`, beside the shared report for the period | See [Times](#times-was-202). Not in the Api and not in the export |
+| Web report page, Open time (`section=opentime`, WAS-282) | `IOpenTimeReportService`, beside the shared report for the period. Shown for a period without orders too | See [Open time](#open-time-was-282). Not in the Api and not in the export |
 | Web report export (`/reports/export`, `CanViewReports`, WAS-184) | One read of `IOrderReportService` per file, with the page's filter rules and default | See [Export](#export) |
 
 ## Report page
 
-`/reports` shows Overview, Platforms, Products, Busy hours, Times and Cancellations. `ReportsController` resolves the filter with `OrderReportFilters` and reads `IOrderReportService`; the views scale and format those figures and calculate none of their own.
+`/reports` shows Overview, Platforms, Products, Busy hours, Times, Open time and Cancellations. `ReportsController` resolves the filter with `OrderReportFilters` and reads `IOrderReportService`; the views scale and format those figures and calculate none of their own.
 
-- **Filter state** is in the query string with the API's parameter names, plus `compare=1` and `section` (`overview`, `platforms`, `products`, `hours`, `durations`, `cancellations`). The page's default period is the last 30 days, because the Dashboard already covers today. Without a preset or dates the shared contract still means today; only this page passes `last30days`.
+- **Filter state** is in the query string with the API's parameter names, plus `compare=1` and `section` (`overview`, `platforms`, `products`, `hours`, `durations`, `opentime`, `cancellations`). The page's default period is the last 30 days, because the Dashboard already covers today. Without a preset or dates the shared contract still means today; only this page passes `last30days`.
 - **Canonical form.** Every accepted form of a filter (a preset in any letter case, a platform by name in any letter case or by number) is written back in one form: lowercase preset, platform name, dates only for `custom`, defaults left out. The form comes from the filter `OrderReportFilters` accepted. Each answer carries it (`data-query`), and the browser takes its URL, links and controls from it, so it decides nothing about validity itself.
 - **Refused filters** answer 400 and show the state without running a report. A duplicate parameter is refused as on the API. A refused filter is never tidied: its values stay as submitted, repeated ones included, in the URL and in every link that keeps the filter, and it is not remembered for the next visit.
 - **Platforms** takes the platform rows and the daily chart per platform from the same report as the summary (`PlatformDays`), so they cannot disagree. One platform filter shows that platform and a link to all.
 - **Products** shows the best seller, the product with the highest amount and the number of items sold, then the products and the hours, as one total list or one list per platform. With a platform chosen there is only that platform's list. The server ranks the rows by quantity and by amount; the browser reorders, searches and shows them (20 before "Show all") and calculates nothing. These choices stay while the filter changes and are not in the URL.
 - **Times** shows the three stages side by side: the typical time, the time nine in ten orders stayed within, how many orders were measured, and what was left out or is not exact.
+- **Open time** shows one panel per platform: the open share, the time closed, how much was measured, and the days as stacked bars or as a table.
 - **Busy hours** shows the busiest hour, weekday and day-with-hour, a map of weekday and hour with every count written in its box, the colour scale with the counts of each step (fifths of the busiest box), and the same values as a table with totals and the average per day.
 - **Chart axes** only scale the bars and label the gridlines. They are calculated in decimal, so any stored amount fits, and every figure and tooltip keeps its exact value. An axis widens when its labels need it, up to 45% of the chart.
 - **Cancellations** shows `CancelledOrderCount` and `CancellationRate`, labelled "cancelled or rejected", then, from the same report, how those orders ended (the three groups, the restaurant-origin and no-origin parts of the unknown group, and one row per platform when more than one has any), the reasons per platform with their codes and a no-reason row, and the daily chart and table with the split. When any order lacks a classification or reason, a notice says older records may have none and that missing information does not mean it did not happen. With no cancelled or rejected order the split and reasons are replaced by one statement. Then the [products of those orders](#products-of-cancelled-orders-was-281), one table per platform, read only when something was cancelled or rejected. Labels come from `ProviderCancellationReasons.LabelKey`: a code an operator can also choose keeps its existing label, and a stored code without a label is shown by its number.

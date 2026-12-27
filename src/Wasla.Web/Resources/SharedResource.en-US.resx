@@ -4542,6 +4542,27 @@
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>Cancellations</value></data>
   <data name="Reports.Section.Hours" xml:space="preserve"><value>Busy hours</value></data>
   <data name="Reports.Section.Durations" xml:space="preserve"><value>Times</value></data>
+  <data name="Reports.Section.OpenTime" xml:space="preserve"><value>Open time</value></data>
+  <data name="Reports.OpenTime.Share" xml:space="preserve"><value>Open share</value></data>
+  <data name="Reports.OpenTime.ShareHint" xml:space="preserve"><value>Of the measured working hours</value></data>
+  <data name="Reports.OpenTime.ShareHintNoHours" xml:space="preserve"><value>Of all measured time</value></data>
+  <data name="Reports.OpenTime.ClosedTime" xml:space="preserve"><value>Time closed</value></data>
+  <data name="Reports.OpenTime.ClosedTimeHint" xml:space="preserve"><value>Within working hours</value></data>
+  <data name="Reports.OpenTime.Coverage" xml:space="preserve"><value>Measured time</value></data>
+  <data name="Reports.OpenTime.CoverageOf" xml:space="preserve"><value>Out of {0}</value></data>
+  <data name="Reports.OpenTime.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Reports.OpenTime.Closed" xml:space="preserve"><value>Closed</value></data>
+  <data name="Reports.OpenTime.NotMeasured" xml:space="preserve"><value>Not measured</value></data>
+  <data name="Reports.OpenTime.DailyTitle" xml:space="preserve"><value>Open time by day</value></data>
+  <data name="Reports.OpenTime.NoneTitle" xml:space="preserve"><value>Nothing measured in this period</value></data>
+  <data name="Reports.OpenTime.NoneText" xml:space="preserve"><value>Wasla did not read whether this platform showed you as open or closed in this period. The past is not estimated; measuring starts with the first reading.</value></data>
+  <data name="Reports.OpenTime.NoPlatformTitle" xml:space="preserve"><value>No platform to show</value></data>
+  <data name="Reports.OpenTime.NoPlatformText" xml:space="preserve"><value>There is no connected platform for this selection.</value></data>
+  <data name="Reports.OpenTime.SourceNote" xml:space="preserve"><value>This is Wasla's measurement, not the platform's own figure. The status is read about every {0} minutes. Time without a reading counts as neither open nor closed.</value></data>
+  <data name="Reports.OpenTime.HoursNote" xml:space="preserve"><value>Only the working hours set on the platform count.</value></data>
+  <data name="Reports.OpenTime.NoHoursNote" xml:space="preserve"><value>The platform does not report working hours, so all time counts, nights included.</value></data>
+  <data name="Reports.OpenTime.HoursMinutes" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="Reports.OpenTime.Hours" xml:space="preserve"><value>{0} h</value></data>
   <data name="Reports.Durations.Title" xml:space="preserve"><value>How long orders take at each stage</value></data>
   <data name="Reports.Durations.Hint" xml:space="preserve"><value>Measured by Wasla. Only orders with reliable times count.</value></data>
   <data name="Reports.Durations.Stage.Acceptance" xml:space="preserve"><value>Waiting for approval</value></data>

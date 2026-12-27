@@ -45,6 +45,9 @@ public sealed class ReportPageViewModel
     /// <summary>The times section only (WAS-202).</summary>
     public IReadOnlyList<OrderStageDuration> Durations { get; init; } = [];
 
+    /// <summary>The open time section only (WAS-282).</summary>
+    public IReadOnlyList<PlatformOpenTime> OpenTime { get; init; } = [];
+
     /// <summary>The cancellations section only, when something was cancelled or rejected (WAS-281).</summary>
     public IReadOnlyList<CancelledProductList> CancelledProducts { get; init; } = [];
 

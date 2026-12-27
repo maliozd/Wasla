@@ -1,3 +1,4 @@
+using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Platform;
 using Wasla.Integrations.Platform;
@@ -71,8 +72,15 @@ internal sealed class PlatformTargetReader(
     public static async Task<PlatformTargetRead> ReadBranchAsync(IPlatformStoreClient store, ProviderConnectionContext connection, CancellationToken ct)
     {
         var read = await store.ReadBranchAsync(connection, ct).ConfigureAwait(false);
-        return new PlatformTargetRead(read.Call, read.IsSuccess ? ToTargetStatus(read.Value.Status) : null);
+        return read.IsSuccess
+            ? new PlatformTargetRead(read.Call, ToTargetStatus(read.Value.Status), HoursOf(read.Value))
+            : new PlatformTargetRead(read.Call, null);
     }
+
+    /// <summary>The weekly working hours of a branch read, or null when it shows none.</summary>
+    internal static IReadOnlyList<PlatformWorkingPeriodView>? HoursOf(PlatformBranch branch) => branch.WorkingHours?.Periods
+        .Select(p => new PlatformWorkingPeriodView(p.Day, p.Opens, p.Closes))
+        .ToList();
 
     /// <summary>One menu request, and the product's status in it.</summary>
     public static async Task<PlatformTargetRead> ReadProductAsync(
@@ -105,8 +113,11 @@ internal sealed class PlatformTargetReader(
     };
 }
 
-/// <summary>One read of a target: its status, or null when the read failed or did not show the target.</summary>
-internal readonly record struct PlatformTargetRead(PlatformCallResult Call, PlatformTargetStatus? Status);
+/// <summary>One read of a target: its status, or null when the read failed or did not show the target. A branch read also has the working hours it showed.</summary>
+internal readonly record struct PlatformTargetRead(
+    PlatformCallResult Call,
+    PlatformTargetStatus? Status,
+    IReadOnlyList<PlatformWorkingPeriodView>? WorkingHours = null);
 
 /// <summary>One menu read of a product's price: whether the read listed the product, and the price it showed (WAS-295).</summary>
 internal readonly record struct PlatformPriceRead(PlatformCallResult Call, bool Listed, decimal? Price);

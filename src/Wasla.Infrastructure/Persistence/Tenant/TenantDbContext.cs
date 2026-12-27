@@ -34,6 +34,7 @@ public class TenantDbContext : DbContext
     public DbSet<PrintJob> PrintJobs => Set<PrintJob>();
     public DbSet<ProviderWebhookEvent> ProviderWebhookEvents => Set<ProviderWebhookEvent>();
     public DbSet<PlatformTargetState> PlatformTargetStates => Set<PlatformTargetState>();
+    public DbSet<PlatformBranchStatusPeriod> PlatformBranchStatusPeriods => Set<PlatformBranchStatusPeriod>();
     public DbSet<PlatformCommand> PlatformCommands => Set<PlatformCommand>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -59,6 +60,7 @@ public class TenantDbContext : DbContext
         modelBuilder.ApplyConfiguration(new PrintJobConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderWebhookEventConfiguration());
         modelBuilder.ApplyConfiguration(new PlatformTargetStateConfiguration());
+        modelBuilder.ApplyConfiguration(new PlatformBranchStatusPeriodConfiguration());
         modelBuilder.ApplyConfiguration(new PlatformCommandConfiguration());
     }
 

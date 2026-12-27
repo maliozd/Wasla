@@ -2198,6 +2198,27 @@
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>İptaller</value></data>
   <data name="Reports.Section.Hours" xml:space="preserve"><value>Yoğunluk</value></data>
   <data name="Reports.Section.Durations" xml:space="preserve"><value>Süreler</value></data>
+  <data name="Reports.Section.OpenTime" xml:space="preserve"><value>Açık kalma</value></data>
+  <data name="Reports.OpenTime.Share" xml:space="preserve"><value>Açık kalma oranı</value></data>
+  <data name="Reports.OpenTime.ShareHint" xml:space="preserve"><value>Çalışma saatlerinin ölçülen kısmında</value></data>
+  <data name="Reports.OpenTime.ShareHintNoHours" xml:space="preserve"><value>Ölçülen tüm sürede</value></data>
+  <data name="Reports.OpenTime.ClosedTime" xml:space="preserve"><value>Kapalı kaldığı süre</value></data>
+  <data name="Reports.OpenTime.ClosedTimeHint" xml:space="preserve"><value>Çalışma saatleri içinde</value></data>
+  <data name="Reports.OpenTime.Coverage" xml:space="preserve"><value>Ölçülen süre</value></data>
+  <data name="Reports.OpenTime.CoverageOf" xml:space="preserve"><value>Toplam {0} içinde</value></data>
+  <data name="Reports.OpenTime.Open" xml:space="preserve"><value>Açık</value></data>
+  <data name="Reports.OpenTime.Closed" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Reports.OpenTime.NotMeasured" xml:space="preserve"><value>Ölçülmedi</value></data>
+  <data name="Reports.OpenTime.DailyTitle" xml:space="preserve"><value>Güne göre açık kalma</value></data>
+  <data name="Reports.OpenTime.NoneTitle" xml:space="preserve"><value>Bu dönem için ölçüm yok</value></data>
+  <data name="Reports.OpenTime.NoneText" xml:space="preserve"><value>Wasla bu platformun açık veya kapalı olduğunu bu dönemde okumadı. Geçmiş için tahmin yapılmaz; ölçüm, ilk okumayla başlar.</value></data>
+  <data name="Reports.OpenTime.NoPlatformTitle" xml:space="preserve"><value>Gösterilecek platform yok</value></data>
+  <data name="Reports.OpenTime.NoPlatformText" xml:space="preserve"><value>Bu seçim için bağlı bir platform bulunamadı.</value></data>
+  <data name="Reports.OpenTime.SourceNote" xml:space="preserve"><value>Bu, Wasla'nın ölçümüdür; platformun kendi oranı değildir. Durum yaklaşık {0} dakikada bir okunur. Okunamayan süre açık ya da kapalı sayılmaz.</value></data>
+  <data name="Reports.OpenTime.HoursNote" xml:space="preserve"><value>Yalnızca platformda kayıtlı çalışma saatleriniz hesaba katılır.</value></data>
+  <data name="Reports.OpenTime.NoHoursNote" xml:space="preserve"><value>Platform çalışma saatlerini bildirmediği için gece dahil tüm süre hesaba katılır.</value></data>
+  <data name="Reports.OpenTime.HoursMinutes" xml:space="preserve"><value>{0} sa {1} dk</value></data>
+  <data name="Reports.OpenTime.Hours" xml:space="preserve"><value>{0} sa</value></data>
   <data name="Reports.Durations.Title" xml:space="preserve"><value>Siparişler hangi aşamada ne kadar bekliyor</value></data>
   <data name="Reports.Durations.Hint" xml:space="preserve"><value>Wasla'nın ölçümü. Yalnızca saati kesin bilinen siparişler hesaba katılır.</value></data>
   <data name="Reports.Durations.Stage.Acceptance" xml:space="preserve"><value>Onay bekleme</value></data>

@@ -652,6 +652,61 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("PasswordResetTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PlatformBranchStatusPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Platform")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StoreId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("Until")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WorkingHours")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConnectionId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PlatformBranchStatusPeriods_Current")
+                        .HasFilter("[IsCurrent] = 1");
+
+                    b.HasIndex("Platform", "Until")
+                        .HasDatabaseName("IX_PlatformBranchStatusPeriods_Platform_Until");
+
+                    b.ToTable("PlatformBranchStatusPeriods", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PlatformBranchStatusPeriods_Period", "Status IN (1, 2, 5) AND Until >= StartedAt");
+                        });
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PlatformCommand", b =>
                 {
                     b.Property<Guid>("Id")

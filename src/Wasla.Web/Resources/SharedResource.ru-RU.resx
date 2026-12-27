@@ -4968,6 +4968,27 @@
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>Отмены</value></data>
   <data name="Reports.Section.Hours" xml:space="preserve"><value>Загруженность</value></data>
   <data name="Reports.Section.Durations" xml:space="preserve"><value>Время</value></data>
+  <data name="Reports.Section.OpenTime" xml:space="preserve"><value>Время работы</value></data>
+  <data name="Reports.OpenTime.Share" xml:space="preserve"><value>Доля открытого времени</value></data>
+  <data name="Reports.OpenTime.ShareHint" xml:space="preserve"><value>От измеренных рабочих часов</value></data>
+  <data name="Reports.OpenTime.ShareHintNoHours" xml:space="preserve"><value>От всего измеренного времени</value></data>
+  <data name="Reports.OpenTime.ClosedTime" xml:space="preserve"><value>Время, когда было закрыто</value></data>
+  <data name="Reports.OpenTime.ClosedTimeHint" xml:space="preserve"><value>В рабочие часы</value></data>
+  <data name="Reports.OpenTime.Coverage" xml:space="preserve"><value>Измеренное время</value></data>
+  <data name="Reports.OpenTime.CoverageOf" xml:space="preserve"><value>Из {0}</value></data>
+  <data name="Reports.OpenTime.Open" xml:space="preserve"><value>Открыто</value></data>
+  <data name="Reports.OpenTime.Closed" xml:space="preserve"><value>Закрыто</value></data>
+  <data name="Reports.OpenTime.NotMeasured" xml:space="preserve"><value>Не измерено</value></data>
+  <data name="Reports.OpenTime.DailyTitle" xml:space="preserve"><value>Время работы по дням</value></data>
+  <data name="Reports.OpenTime.NoneTitle" xml:space="preserve"><value>В этом периоде нет измерений</value></data>
+  <data name="Reports.OpenTime.NoneText" xml:space="preserve"><value>В этом периоде Wasla не считывала, открыты вы на этой платформе или закрыты. Прошлое не оценивается; измерение начинается с первого считывания.</value></data>
+  <data name="Reports.OpenTime.NoPlatformTitle" xml:space="preserve"><value>Нет платформ для показа</value></data>
+  <data name="Reports.OpenTime.NoPlatformText" xml:space="preserve"><value>Для этого выбора нет подключённой платформы.</value></data>
+  <data name="Reports.OpenTime.SourceNote" xml:space="preserve"><value>Это измерение Wasla, а не показатель платформы. Статус считывается примерно каждые {0} мин. Время без считывания не считается ни открытым, ни закрытым.</value></data>
+  <data name="Reports.OpenTime.HoursNote" xml:space="preserve"><value>Учитываются только рабочие часы, указанные на платформе.</value></data>
+  <data name="Reports.OpenTime.NoHoursNote" xml:space="preserve"><value>Платформа не сообщает рабочие часы, поэтому учитывается всё время, включая ночь.</value></data>
+  <data name="Reports.OpenTime.HoursMinutes" xml:space="preserve"><value>{0} ч {1} мин</value></data>
+  <data name="Reports.OpenTime.Hours" xml:space="preserve"><value>{0} ч</value></data>
   <data name="Reports.Durations.Title" xml:space="preserve"><value>Сколько длится каждый этап заказа</value></data>
   <data name="Reports.Durations.Hint" xml:space="preserve"><value>По данным Wasla. Учитываются только заказы с надёжно известным временем.</value></data>
   <data name="Reports.Durations.Stage.Acceptance" xml:space="preserve"><value>Ожидание подтверждения</value></data>

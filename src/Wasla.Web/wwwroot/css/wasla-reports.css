@@ -620,6 +620,18 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports .rpt-col:focus-vis
   .rpt-stage + .rpt-stage { border-inline-start: 0; padding-inline-start: 0; border-block-start: 1px solid var(--wasla-border); padding-block-start: 1rem; }
 }
 
+/* Open time (WAS-282) */
+.rpt-open__facts { margin-block: 0.7rem 1rem; }
+.rpt-open__legend { margin-block-start: 0.6rem; }
+.rpt-open__daily { margin-block: 1.2rem 0.8rem; }
+.rpt-open__daily[hidden] { display: none; }
+.rpt-fill--open,
+.rpt-seg--open { background: var(--rpt-delivered); }
+.rpt-fill--closed,
+.rpt-seg--closed { background: var(--rpt-cancelled); }
+.rpt-fill--unmeasured,
+.rpt-seg--unmeasured { background: repeating-linear-gradient(45deg, var(--rpt-context) 0 2px, transparent 2px 5px); outline: 1px solid var(--rpt-context); outline-offset: -1px; }
+
 /* Comparison */
 .rpt-periods { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; margin-block-end: 0.9rem; }
 .rpt-line-key { display: inline-block; width: 1rem; border-block-start: 2px solid var(--rpt-bar); vertical-align: middle; margin-inline-end: 0.35rem; }

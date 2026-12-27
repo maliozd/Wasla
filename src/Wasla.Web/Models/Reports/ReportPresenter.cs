@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Reports;
 using Wasla.Application.Orders;
+using Wasla.Application.Reports;
 using Wasla.Domain.Enums;
 
 namespace Wasla.Web.Models.Reports;
@@ -108,6 +109,53 @@ public sealed class ReportPresenter(IStringLocalizer localizer)
             < 600 when seconds % 60 != 0 => Text("Reports.Durations.MinutesSeconds", ReportFormat.Count(seconds / 60), ReportFormat.Count(seconds % 60)),
             _ => Text("Reports.Durations.Minutes", ReportFormat.Count(Math.Round(seconds / 60m, MidpointRounding.AwayFromZero)))
         };
+    }
+
+    /// <summary>A long stretch of time in hours and minutes, to the nearest minute.</summary>
+    public string Hours(TimeSpan value)
+    {
+        var minutes = (int)Math.Round(value.TotalMinutes, MidpointRounding.AwayFromZero);
+        string Text(string key, params object[] values) => string.Format(CultureInfo.CurrentCulture, L(key), values);
+        return minutes switch
+        {
+            < 60 => Text("Reports.Durations.Minutes", ReportFormat.Count(minutes)),
+            _ when minutes % 60 == 0 => Text("Reports.OpenTime.Hours", ReportFormat.Count(minutes / 60)),
+            _ => Text("Reports.OpenTime.HoursMinutes", ReportFormat.Count(minutes / 60), ReportFormat.Count(minutes % 60))
+        };
+    }
+
+    /// <summary>One platform's days (WAS-282): open, closed and not measured time stacked to the day's working time.</summary>
+    public ReportBarChart OpenTimeChart(OrderReportPeriod period, PlatformOpenTime platform)
+    {
+        var axis = NiceMax((decimal)platform.Days.Max(d => d.Figures.Expected).TotalHours);
+        var count = platform.Days.Count;
+        var step = LabelStep(count);
+        var columns = platform.Days.Select((day, index) =>
+        {
+            var f = day.Figures;
+            var isToday = !period.IsComplete && index == count - 1;
+            var rows = new ReportChartTipRow[]
+            {
+                new(L("Reports.OpenTime.Share"), ReportFormat.Percent(f.OpenShare)),
+                new(L("Reports.OpenTime.Open"), Hours(f.Open)),
+                new(L("Reports.OpenTime.Closed"), Hours(f.Closed)),
+                new(L("Reports.OpenTime.NotMeasured"), Hours(f.NotMeasured))
+            };
+            var title = ReportFormat.DayWithWeekday(day.Date);
+            var label = isToday ? L("Common.Today")
+                : index % step == 0 && !(!period.IsComplete && count - 1 - index < step / 2 + 1) ? ReportFormat.Day(day.Date) : null;
+            var spoken = title + ": " + string.Join(", ", rows.Select(r => $"{r.Label} {r.Value}")) + (isToday ? ". " + L("Reports.TodayNotFinished") : "");
+            return new ReportChartColumn(
+                day.Date,
+                [
+                    new ReportChartSegment("open", Height((decimal)f.Open.TotalHours, axis)),
+                    new ReportChartSegment("closed", Height((decimal)f.Closed.TotalHours, axis)),
+                    new ReportChartSegment("unmeasured", Height((decimal)f.NotMeasured.TotalHours, axis))
+                ],
+                isToday, f.Expected == TimeSpan.Zero, label, isToday, spoken, title, rows);
+        }).ToList();
+        string Tick(decimal hours) => string.Format(CultureInfo.CurrentCulture, L("Reports.OpenTime.Hours"), ReportFormat.Count(hours));
+        return new ReportBarChart(L("Reports.OpenTime.DailyTitle"), columns, Ticks(Tick(axis), Tick(axis / 2m), Tick(0m)), ShowZeroLabels: false);
     }
 
     /// <summary>Products a list shows before "Show all" (WAS-198).</summary>

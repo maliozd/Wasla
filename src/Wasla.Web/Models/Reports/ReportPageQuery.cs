@@ -11,9 +11,10 @@ public static class ReportSections
     public const string Products = "products";
     public const string Hours = "hours";
     public const string Durations = "durations";
+    public const string OpenTime = "opentime";
     public const string Cancellations = "cancellations";
 
-    public static readonly IReadOnlyList<string> All = [Overview, Platforms, Products, Hours, Durations, Cancellations];
+    public static readonly IReadOnlyList<string> All = [Overview, Platforms, Products, Hours, Durations, OpenTime, Cancellations];
 }
 
 /// <summary>

@@ -562,6 +562,12 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         };
         db.Orders.AddRange(orders);
 
+        // The report's open time (WAS-282): Trendyol GO read as open, then closed, with an unread stretch before now.
+        var readConnection = Guid.Parse("81000000-0000-4000-8000-0000000000b1");
+        db.PlatformBranchStatusPeriods.AddRange(
+            new PlatformBranchStatusPeriod { ConnectionId = readConnection, Platform = FoodPlatform.TrendyolYemek, StoreId = "visual", Status = PlatformTargetStatus.Open, StartedAt = now.AddDays(-3), Until = now.AddDays(-1) },
+            new PlatformBranchStatusPeriod { ConnectionId = readConnection, Platform = FoodPlatform.TrendyolYemek, StoreId = "visual", Status = PlatformTargetStatus.Closed, StartedAt = now.AddDays(-1), Until = now.AddHours(-20), IsCurrent = true });
+
         db.PrintJobs.Add(new PrintJob { OrderId = orders[1].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Printed, PayloadJson = "{}", AttemptCount = 1, PrintedAt = now.AddMinutes(-5) });
         db.PrintJobs.Add(new PrintJob { OrderId = orders[2].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Failed, PayloadJson = "{}", AttemptCount = 3, ErrorMessage = "Printer offline", LastAttemptAt = now.AddMinutes(-9) });
         // The Live Screen calls a receipt still Pending one minute after it was created a waiting receipt (WAS-340). Created
