@@ -14,7 +14,9 @@ It owns the `/admin`, `/admin/restaurants` and `/admin/restaurants/{id}` pages. 
 | `/admin/restaurants` list | CentralDb only | Search, filters, sort, server-side pagination |
 | `/admin/restaurants/{id}` detail | CentralDb + that one tenant database | Identity, provisioning, database and migrations, mode and automation, providers, orders, Print Bridge, next steps |
 
-The existing activate/deactivate posts on the detail page predate this feature and are unchanged. The feature adds no write endpoint.
+Activate and deactivate on the detail page are the only writes. Deactivating asks for confirmation first, because the business stops: its users cannot open the panel, its orders do not reach Wasla and its receipts are not printed. Each change is logged once with the admin's id, the tenant and the new state (`Central Admin {AdminUserId} set tenant {TenantId} ({Slug}) active state to {IsActive}`; the id is `CentralAdminUsers.Id` in CentralDb). The log is the only record of who did it: CentralDb keeps the state, not its history.
+
+An unknown address or record under `/admin` answers 404 with a page inside the Admin layout (`AdminNotFoundPageAttribute`, `NotFoundController`). Without a Central Admin session the 404 of an unknown address stays empty.
 
 ## Data access boundaries
 

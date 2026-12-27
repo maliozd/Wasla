@@ -2458,7 +2458,7 @@
   <data name="Admin.PendingReg.NotEligible" xml:space="preserve"><value>Bu kayıt kurulum için uygun değil.</value></data>
   <data name="Admin.PendingReg.AlreadyProvisioned" xml:space="preserve"><value>Bu kayıt zaten kurulmuş.</value></data>
   <data name="Admin.PendingReg.ProvisionSuccess" xml:space="preserve"><value>Kurulum başarıyla tamamlandı.</value></data>
-  <data name="Admin.PendingReg.ProvisionError" xml:space="preserve"><value>Kurulum başarısız.</value></data>
+  <data name="Admin.PendingReg.ProvisionError" xml:space="preserve"><value>Kurulum tamamlanamadı. Kayıt olduğu gibi duruyor; hatanın ayrıntısı sunucu kayıtlarında. Sorun giderilince yeniden deneyin.</value></data>
   <data name="Admin.PendingReg.Provision" xml:space="preserve"><value>Kur</value></data>
   <data name="Admin.PendingReg.ProvisionConfirmTitle" xml:space="preserve"><value>Kurulumu başlat</value></data>
   <data name="Admin.PendingReg.ProvisionConfirmMessage" xml:space="preserve"><value>{0} ({1}) için kurulum başlatılsın mı?</value></data>
@@ -5835,4 +5835,13 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>{0} ürün</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>Ödeme</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>İptal edildi</value></data>
+  <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>{0} devre dışı bırakılsın mı?</value></data>
+  <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>Kullanıcılar panele giremez, yeni siparişler Wasla'ya gelmez ve fişler yazdırılmaz. İşletmeyi bu sayfadan yeniden etkinleştirebilirsiniz.</value></data>
+  <data name="Admin.DeactivateConfirm.Submit" xml:space="preserve"><value>Evet, devre dışı bırak</value></data>
+  <data name="Admin.DeactivateDone" xml:space="preserve"><value>{0} devre dışı bırakıldı.</value></data>
+  <data name="Admin.ActivateDone" xml:space="preserve"><value>{0} etkinleştirildi.</value></data>
+  <data name="Admin.PendingReg.ProvisionRefused" xml:space="preserve"><value>Kurulum başlatılmadı: bu kayıt için başka bir kurulum sürüyor ya da kaydın durumu değişmiş. Sayfayı yenileyip durumu kontrol edin.</value></data>
+  <data name="Admin.PendingReg.ProvisionInvalid" xml:space="preserve"><value>Kurulum başlatılmadı: kayıttaki bir bilgi ya da sunucunun kurulum ayarı uygun değil. Nedeni sunucu kayıtlarında yazar.</value></data>
+  <data name="Admin.NotFound.Title" xml:space="preserve"><value>Sayfa bulunamadı</value></data>
+  <data name="Admin.NotFound.Body" xml:space="preserve"><value>Adres yanlış ya da eski olabilir veya kayıt silinmiş olabilir.</value></data>
 </root>

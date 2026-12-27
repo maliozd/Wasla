@@ -2834,7 +2834,7 @@
   <data name="Admin.PendingReg.NotEligible" xml:space="preserve"><value>Эта регистрация не подходит для настройки.</value></data>
   <data name="Admin.PendingReg.AlreadyProvisioned" xml:space="preserve"><value>Эта регистрация уже настроена.</value></data>
   <data name="Admin.PendingReg.ProvisionSuccess" xml:space="preserve"><value>Настройка успешно завершена.</value></data>
-  <data name="Admin.PendingReg.ProvisionError" xml:space="preserve"><value>Ошибка настройки.</value></data>
+  <data name="Admin.PendingReg.ProvisionError" xml:space="preserve"><value>Не удалось завершить настройку. Регистрация не изменилась; подробности ошибки есть в журнале сервера. Повторите попытку после устранения проблемы.</value></data>
   <data name="Admin.PendingReg.Provision" xml:space="preserve"><value>Настроить</value></data>
   <data name="Admin.PendingReg.ProvisionConfirmTitle" xml:space="preserve"><value>Начать настройку</value></data>
   <data name="Admin.PendingReg.ProvisionConfirmMessage" xml:space="preserve"><value>Настроить {0} ({1})?</value></data>
@@ -6211,4 +6211,13 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>Товаров: {0}</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>Оплата</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>Отменён</value></data>
+  <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>Отключить {0}?</value></data>
+  <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>Пользователи не смогут открыть панель, новые заказы не будут поступать в Wasla, а чеки не будут печататься. Снова включить заведение можно на этой странице.</value></data>
+  <data name="Admin.DeactivateConfirm.Submit" xml:space="preserve"><value>Да, отключить</value></data>
+  <data name="Admin.DeactivateDone" xml:space="preserve"><value>{0}: заведение отключено.</value></data>
+  <data name="Admin.ActivateDone" xml:space="preserve"><value>{0}: заведение включено.</value></data>
+  <data name="Admin.PendingReg.ProvisionRefused" xml:space="preserve"><value>Настройка не запущена: для этой регистрации уже выполняется другая попытка или её статус изменился. Обновите страницу и проверьте статус.</value></data>
+  <data name="Admin.PendingReg.ProvisionInvalid" xml:space="preserve"><value>Настройка не запущена: данные регистрации или параметр настройки на сервере недопустимы. Причина указана в журнале сервера.</value></data>
+  <data name="Admin.NotFound.Title" xml:space="preserve"><value>Страница не найдена</value></data>
+  <data name="Admin.NotFound.Body" xml:space="preserve"><value>Возможно, адрес неверен или устарел, либо запись удалена.</value></data>
 </root>

@@ -18,6 +18,7 @@ namespace Wasla.Web.Areas.Admin.Controllers;
 /// </summary>
 [Area(AreaNames.Admin)]
 [Authorize(AuthenticationSchemes = AuthSchemes.CentralAdmin)]
+[AdminNotFoundPage]
 [Route("admin/yemeksepeti")]
 public sealed class YemeksepetiSetupsController(
     ICentralAdminYemeksepetiService service,

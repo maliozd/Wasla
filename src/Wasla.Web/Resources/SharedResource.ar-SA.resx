@@ -2458,7 +2458,7 @@
   <data name="Admin.PendingReg.NotEligible" xml:space="preserve"><value>هذا التسجيل غير مؤهل للتوفير.</value></data>
   <data name="Admin.PendingReg.AlreadyProvisioned" xml:space="preserve"><value>تم توفير هذا التسجيل مسبقاً.</value></data>
   <data name="Admin.PendingReg.ProvisionSuccess" xml:space="preserve"><value>تم التوفير بنجاح.</value></data>
-  <data name="Admin.PendingReg.ProvisionError" xml:space="preserve"><value>فشل التوفير.</value></data>
+  <data name="Admin.PendingReg.ProvisionError" xml:space="preserve"><value>تعذّر إكمال التوفير. بقي التسجيل كما هو، وتفاصيل الخطأ في سجلات الخادم. أعد المحاولة بعد حل المشكلة.</value></data>
   <data name="Admin.PendingReg.Provision" xml:space="preserve"><value>توفير</value></data>
   <data name="Admin.PendingReg.ProvisionConfirmTitle" xml:space="preserve"><value>بدء التوفير</value></data>
   <data name="Admin.PendingReg.ProvisionConfirmMessage" xml:space="preserve"><value>هل تريد توفير {0} ({1})؟</value></data>
@@ -5835,4 +5835,13 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>المنتجات: {0}</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>الدفع</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>تم الإلغاء</value></data>
+  <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>هل تريد إلغاء تفعيل {0}؟</value></data>
+  <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>لن يتمكن المستخدمون من فتح اللوحة، ولن تصل الطلبات الجديدة إلى Wasla، ولن تُطبع الإيصالات. يمكنك إعادة تفعيل النشاط التجاري من هذه الصفحة.</value></data>
+  <data name="Admin.DeactivateConfirm.Submit" xml:space="preserve"><value>نعم، إلغاء التفعيل</value></data>
+  <data name="Admin.DeactivateDone" xml:space="preserve"><value>تم إلغاء تفعيل {0}.</value></data>
+  <data name="Admin.ActivateDone" xml:space="preserve"><value>تم تفعيل {0}.</value></data>
+  <data name="Admin.PendingReg.ProvisionRefused" xml:space="preserve"><value>لم يبدأ التوفير: هناك محاولة أخرى جارية لهذا التسجيل أو تغيّرت حالته. حدّث الصفحة وتحقق من الحالة.</value></data>
+  <data name="Admin.PendingReg.ProvisionInvalid" xml:space="preserve"><value>لم يبدأ التوفير: إحدى بيانات التسجيل أو إعداد التوفير على الخادم غير صالح. السبب مدوّن في سجلات الخادم.</value></data>
+  <data name="Admin.NotFound.Title" xml:space="preserve"><value>الصفحة غير موجودة</value></data>
+  <data name="Admin.NotFound.Body" xml:space="preserve"><value>قد يكون العنوان خاطئًا أو قديمًا، أو ربما حُذف السجل.</value></data>
 </root>
