@@ -3463,6 +3463,7 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>Перед заменой токена текущего активного устройства требуется подтверждение.</value></data>
   <data name="PrintBridge.Auto.TokenRotationNotice" xml:space="preserve"><value>Автоматическая настройка создаст новый токен для устройства {0}; старый токен перестанет работать.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>Не удалось выполнить действие с токеном.</value></data>
+  <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>Ответ не получен. Повторите попытку: второе устройство не будет создано.</value></data>
   <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Скачайте программу установки Print Bridge</value></data>
   <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge — приложение для 64-разрядных Windows 10 и 11. Вы запустите программу установки на компьютере, к которому подключён принтер чеков; для установки нужны права администратора.</value></data>
   <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>Файл: {0}</value></data>

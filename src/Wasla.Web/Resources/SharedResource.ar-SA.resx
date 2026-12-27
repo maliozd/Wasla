@@ -3037,6 +3037,7 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>يلزم التأكيد قبل استبدال رمز الجهاز النشط الحالي.</value></data>
   <data name="PrintBridge.Auto.TokenRotationNotice" xml:space="preserve"><value>ينشئ الإعداد التلقائي رمزًا جديدًا للجهاز {0}؛ سيتوقف الرمز القديم عن العمل.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>تعذّر إكمال إجراء الرمز.</value></data>
+  <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>لم يصل رد. حاول مرة أخرى؛ لن يُنشأ جهاز ثانٍ.</value></data>
   <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>نزّل برنامج إعداد Print Bridge</value></data>
   <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge تطبيق لنظامي Windows 10 و11 بإصدار 64 بت. ستشغّل برنامج الإعداد على الحاسوب المتصل بطابعة الإيصالات، ويتطلب التثبيت إذن المسؤول.</value></data>
   <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>الملف: {0}</value></data>

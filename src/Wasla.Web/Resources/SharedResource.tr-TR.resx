@@ -3037,6 +3037,7 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>Mevcut aktif cihaz token'ını değiştirmek için onay gerekir.</value></data>
   <data name="PrintBridge.Auto.TokenRotationNotice" xml:space="preserve"><value>Otomatik kurulum {0} cihazı için yeni token oluşturur; eski token artık çalışmaz.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>Token işlemi tamamlanamadı.</value></data>
+  <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>Cevap alınamadı. Yeniden deneyin; ikinci bir cihaz oluşmaz.</value></data>
   <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Print Bridge kurulumunu indirin</value></data>
   <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge, 64 bit Windows 10 ve 11 için bir uygulamadır. Kurulumu fiş yazıcınızın bağlı olduğu bilgisayarda çalıştıracaksınız; kurulum için yönetici izni gerekir.</value></data>
   <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>Dosya: {0}</value></data>
