@@ -443,7 +443,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         RunShellAsync(async (form, core, source) =>
         {
             // Low enough for the list's end to be far from the visible part, whatever the screen gives a new window.
-            form.ClientSize = new Size(760, 580);
+            await ResizeAsync(form, core, new Size(760, 580));
             var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
             source.History = [.. Enumerable.Range(0, 45).Select(i => LongReceipt(LocalPrintJobStatus.Printed, $"{100 - i} · x7kd-{2600 - i}", minutesAgo: i))];
             source.Set(Status(lastReceipt: source.History[0]));
@@ -493,7 +493,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
     public Task TheReceiptList_GoesBackDayByDay_AndTheLatestReceiptOutlivesMidnight() =>
         RunShellAsync(async (form, core, source) =>
         {
-            form.ClientSize = new Size(760, 580);
+            await ResizeAsync(form, core, new Size(760, 580));
             var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
             const string headings = "JSON.stringify([...document.querySelectorAll('#receipts-rows .pb-day')].map(d => [...d.children].map(c => c.textContent)))";
             source.History = [.. Enumerable.Range(0, 30).Select(i => LongReceipt(LocalPrintJobStatus.Printed, $"{100 - i} · x7kd-{2600 - i}", minutesAgo: 1440 + (i < 15 ? 0 : 1440)))];
@@ -1696,6 +1696,17 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         return result.TryGetProperty("value", out var value)
             ? value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText()
             : null;
+    }
+
+    /// <summary>
+    /// Gives the window a size and waits until the page has it: the page learns of it a moment later, and what it shows next,
+    /// such as how much of the receipt list it reads ahead, depends on the size.
+    /// </summary>
+    private static async Task ResizeAsync(Form form, CoreWebView2 core, Size size)
+    {
+        form.ClientSize = size;
+        await WaitUntilAsync(async () =>
+            await EvalAsync(core, $"String(Math.abs(innerWidth * devicePixelRatio - {form.ClientSize.Width}) <= 2 && Math.abs(innerHeight * devicePixelRatio - {form.ClientSize.Height}) <= 2)") == "true");
     }
 
     private static async Task WaitUntilAsync(Func<Task<bool>> condition)
