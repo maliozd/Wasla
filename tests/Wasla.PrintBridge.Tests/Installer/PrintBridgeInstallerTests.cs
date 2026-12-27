@@ -307,7 +307,7 @@ public sealed partial class PrintBridgeInstallerTests : IAsyncDisposable
             {
                 foreach (var language in languages)
                 {
-                    if ((notice = FindWindow(noticeApp.Id, language["RuntimeNotice.Title"])) != IntPtr.Zero)
+                    if ((notice = FindDialog(noticeApp.Id, language["RuntimeNotice.Title"])) != IntPtr.Zero)
                     {
                         shown = language;
                         return true;
@@ -855,13 +855,18 @@ public sealed partial class PrintBridgeInstallerTests : IAsyncDisposable
         return document.Root!.Elements("data").ToDictionary(d => (string)d.Attribute("name")!, d => (string)d.Element("value")!);
     }
 
-    private static IntPtr FindWindow(int processId, string title)
+    /// <summary>
+    /// The app's visible small window with this heading. The title bar of every Print Bridge window names the product, so
+    /// the heading inside tells them apart.
+    /// </summary>
+    private static IntPtr FindDialog(int processId, string heading)
     {
         var found = IntPtr.Zero;
         EnumWindows((window, _) =>
         {
             GetWindowThreadProcessId(window, out var owner);
-            if (owner == processId && IsWindowVisible(window) && WindowText(window) == title)
+            if (owner == processId && IsWindowVisible(window)
+                && WindowText(window) == PrintBridgePaths.ProductDisplayName && ChildTexts(window).Contains(heading))
             {
                 found = window;
                 return false;
