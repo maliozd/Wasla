@@ -39,6 +39,10 @@ public class TenantDbContext : DbContext
     public DbSet<UserReportMail> UserReportMails => Set<UserReportMail>();
     public DbSet<PlatformBranchStatusPeriod> PlatformBranchStatusPeriods => Set<PlatformBranchStatusPeriod>();
     public DbSet<PlatformCommand> PlatformCommands => Set<PlatformCommand>();
+    public DbSet<Courier> Couriers => Set<Courier>();
+    public DbSet<DeliveryTrip> DeliveryTrips => Set<DeliveryTrip>();
+    public DbSet<Delivery> Deliveries => Set<Delivery>();
+    public DbSet<DeliveryEvent> DeliveryEvents => Set<DeliveryEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -68,6 +72,10 @@ public class TenantDbContext : DbContext
         modelBuilder.ApplyConfiguration(new PlatformTargetStateConfiguration());
         modelBuilder.ApplyConfiguration(new PlatformBranchStatusPeriodConfiguration());
         modelBuilder.ApplyConfiguration(new PlatformCommandConfiguration());
+        modelBuilder.ApplyConfiguration(new CourierConfiguration());
+        modelBuilder.ApplyConfiguration(new DeliveryTripConfiguration());
+        modelBuilder.ApplyConfiguration(new DeliveryConfiguration());
+        modelBuilder.ApplyConfiguration(new DeliveryEventConfiguration());
     }
 
     /// <summary>

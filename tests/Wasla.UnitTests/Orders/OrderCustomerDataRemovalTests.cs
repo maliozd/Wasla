@@ -299,7 +299,38 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
                 || t.FindProperty("OrderId") is not null)
             .Select(t => t.ClrType.Name);
 
-        Assert.Equal([nameof(OrderItem), nameof(OrderItemOption), nameof(OrderPreviousPackage), nameof(PrintJob), nameof(ProviderWebhookEvent)], tables.Order());
+        Assert.Equal(
+            [nameof(Delivery), nameof(OrderItem), nameof(OrderItemOption), nameof(OrderPreviousPackage), nameof(PrintJob), nameof(ProviderWebhookEvent)],
+            tables.Order());
+    }
+
+    /// <summary>
+    /// The courier tables (WAS-373) hold nothing of the person who ordered, so the removal leaves them alone: ids, times,
+    /// numbers and fixed choices, and the courier's own name as the only text. A new column fails here until someone
+    /// decides whether it holds the customer's data; if it does, add its removal.
+    /// </summary>
+    [Fact]
+    public async Task TheCourierTables_HoldNothingOfTheCustomer()
+    {
+        await using var db = await _databases.CreateAsync(_tenantId, Ct);
+
+        Assert.Equal(["CreatedAt", "Id", "Name", "RemovedAt", "UpdatedAt"], Columns(typeof(Courier)));
+        Assert.Equal(["CourierId", "CreatedAt", "EndedAt", "Id", "StartedAt", "UpdatedAt"], Columns(typeof(DeliveryTrip)));
+        Assert.Equal(
+            [
+                "AssignedAt", "Attempt", "CourierId", "CreatedAt", "DeliveredAt", "DepartedAt", "Id", "OrderId", "PlatformRefusedAt",
+                "Recipient", "RefusalReason", "Status", "TripId", "UndeliveredAt", "UndeliveredReason", "UpdatedAt"
+            ],
+            Columns(typeof(Delivery)));
+        Assert.Equal(["ActorId", "ActorKind", "DeliveryId", "Id", "Kind", "OccurredAt"], Columns(typeof(DeliveryEvent)));
+        Assert.Equal(
+            ["Courier.Name"],
+            new[] { typeof(Courier), typeof(DeliveryTrip), typeof(Delivery), typeof(DeliveryEvent) }
+                .SelectMany(t => db.Model.FindEntityType(t)!.GetProperties())
+                .Where(p => p.ClrType == typeof(string) || p.ClrType == typeof(byte[]))
+                .Select(p => $"{p.DeclaringType.ClrType.Name}.{p.Name}"));
+
+        IEnumerable<string> Columns(Type table) => db.Model.FindEntityType(table)!.GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal);
     }
 
     // ---- How ------------------------------------------------------------------------------------------------------

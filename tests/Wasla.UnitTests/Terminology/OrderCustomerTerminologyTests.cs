@@ -85,6 +85,10 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Domain.Entities.TenantDb.Order.CustomerName",
         "Wasla.Domain.Entities.TenantDb.Order.CustomerNote",
         "Wasla.Domain.Entities.TenantDb.Order.CustomerPhone",
+        // WAS-373: the order's customer took the package at the door, could not be reached, or did not want it.
+        "Wasla.Domain.Enums.DeliveryRecipient.Customer",
+        "Wasla.Domain.Enums.UndeliveredReason.CustomerDeclined",
+        "Wasla.Domain.Enums.UndeliveredReason.CustomerUnreachable",
         // WAS-369: removing the order customer's data 30 days after the order ended.
         "Wasla.Application.Abstractions.Dashboard.DashboardResult+RecentOrderRow.CustomerDataRemoved",
         "Wasla.Application.Abstractions.Orders.OrderDetailResult.CustomerDataRemoved",

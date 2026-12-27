@@ -276,6 +276,20 @@ internal sealed class FakeTrendyolGoStore : HttpMessageHandler
         if (answer == CancelAnswer.Refuse)
             return Json(HttpStatusCode.BadRequest, "");
 
+        if (path.EndsWith("/manual-shipped", StringComparison.Ordinal))
+        {
+            var shipped = path.Split('/')[^2];
+            lock (_gate)
+            {
+                if (Package(shipped)["packageStatus"]!.GetValue<string>() != "Invoiced")
+                    return Json(HttpStatusCode.BadRequest, "");
+                Package(shipped)["packageStatus"] = "Shipped";
+                Package(shipped)["packageModificationDate"] = _clock += 1000;
+            }
+
+            return Json(HttpStatusCode.OK, "");
+        }
+
         using var sent = JsonDocument.Parse(body);
         var id = sent.RootElement.GetProperty("packageId").GetString()!;
         lock (_gate)

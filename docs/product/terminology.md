@@ -51,6 +51,14 @@ Keep these order-customer names as Customer:
 
 Do not rename these to Tenant. Conversely, a member that holds a tenant id or a restaurant name is a tenant concept even when its current name says Customer; it uses Tenant naming in code and Business in the UI.
 
+## Courier, delivery and trip
+
+- **Courier** (`Courier`): one of the restaurant's own couriers, not a panel user. The platform's courier is always called the platform's courier.
+- **Delivery** (`Delivery`): one order given to one courier. An order given again has several. It is not the order and not its status.
+- **Trip** (`DeliveryTrip`): one round of a courier with one or more packages.
+
+The product is **Wasla Kurye**; code says `Courier` and `Delivery`. The person at the door stays the order Customer. Rules: [../orders/lifecycle.md](../orders/lifecycle.md#courier-deliveries-was-373).
+
 ## CentralDb
 
 The central SQL database that holds the tenant registry, central admin users, pending registrations, Print Bridge device registry, and related central metadata.

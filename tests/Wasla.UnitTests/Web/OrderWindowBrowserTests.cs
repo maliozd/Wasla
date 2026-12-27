@@ -130,6 +130,59 @@ public sealed class OrderWindowBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
+    /// <summary>
+    /// Back pressed while the reloaded page still loads: its script, held here until the address has changed, comes too late
+    /// to hear it and must notice it by itself. Otherwise the order stays under the list's address.
+    /// </summary>
+    [Fact]
+    public async Task BackWhileTheReloadedPageStillLoads_ReturnsToTheList()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        await LoadListAsync(browser, ct, "&platform=TrendyolYemek");
+        await OpenAsync(browser, OrderDetailsPageSeed.NewOrderId, ct);
+
+        var script = _host.HoldNextRequest("GET", "/js/orders/orders-detail-page.js");
+        await browser.EvaluateAsync<bool>("(() => { setTimeout(() => location.reload()); return true; })()", ct);
+        await script.Reached.WaitAsync(Wait, ct);
+        Assert.True(await browser.WaitForAsync("document.readyState === 'loading' && !!document.querySelector('[data-order-details-root]')", Wait, ct), "The order's page did not wait for its script.");
+        await browser.EvaluateAsync<bool>("(() => { history.back(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync("location.pathname === '/orders' && !window.WaslaOrders?.detailPage", Wait, ct), "Back did not change the address while the page loads.");
+        script.Release();
+
+        Assert.True(await browser.WaitForAsync(
+            "location.pathname === '/orders' && location.search.includes('platform=TrendyolYemek') && !!document.querySelector('.wasla-orders-row') && !document.querySelector('[data-order-details-root]') && !!window.WaslaOrders?.orderWindow && document.readyState === 'complete'", Wait, ct),
+            "The order's page stayed under the list's address.");
+        await browser.EvaluateAsync<bool>("(() => { history.forward(); return true; })()", ct);
+        await WaitOpenAsync(browser, OrderDetailsPageSeed.NewOrderId, ct);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The order's page loads once, also where its address is not written as the page knows it: an id in capitals, and the
+    /// mark of a save that was lost, which the shared request script takes out of the address before the page's own runs.
+    /// </summary>
+    [Fact]
+    public async Task TheOrdersPage_LoadsOnce_HoweverItsAddressIsWritten()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
+        var id = OrderDetailsPageSeed.NewOrderId.ToString();
+        // The browser reports a reload the moment a script asks for it.
+        await browser.AddScriptBeforePageScriptsAsync("navigation.addEventListener('navigate', e => { if (e.navigationType === 'reload') sessionStorage.setItem('reloaded', location.href); });", ct);
+        await LoadListAsync(browser, ct);
+
+        foreach (var address in new[] { id, id.ToUpperInvariant(), id + "?notSaved=1" })
+        {
+            await browser.EvaluateAsync<bool>($"(() => {{ document.documentElement.setAttribute('data-old', ''); setTimeout(() => location.assign('/orders/details/{address}')); return true; }})()", ct);
+            Assert.True(await browser.WaitForAsync("!document.documentElement.hasAttribute('data-old') && document.readyState === 'complete' && !!window.WaslaOrders?.detailPage", Wait, ct), $"{address} did not load.");
+            Assert.Equal(string.Empty, await browser.EvaluateAsync<string>("location.search", ct));
+            Assert.Null(await browser.EvaluateAsync<string?>("sessionStorage.getItem('reloaded')", ct));
+        }
+
+        Assert.Null(_host.ServerErrors);
+    }
+
     /// <summary>The second press of a double click reaches the backdrop, while the window opens or just after it has.</summary>
     [Theory]
     [InlineData(false)]

@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.Realtime;
 using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Deliveries;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Realtime;
 
@@ -17,6 +19,10 @@ namespace Wasla.Infrastructure.Sync;
 /// An order left when it became OnTheWay; its <c>UpdatedAt</c> is that time or a later change's, so it can close late but
 /// never early. A restaurant's "on the way" step whose provider answer was lost leaves the order ReadyForPickup with the
 /// step recorded (WAS-320); the restaurant said the courier left, so the hour counts from that call.
+/// </para>
+/// <para>
+/// An order whose package a courier brought back undelivered never closes on its own (WAS-373): the restaurant decides.
+/// Sent out again, its hour counts from that departure.
 /// </para>
 /// <para>
 /// <c>DeliveredAt</c> stays null, because the delivery time is unknown (docs/orders/lifecycle.md, Milestone times).
@@ -44,6 +50,7 @@ internal static class UnreportedDeliveryCloser
         {
             var leftBeforeUtc = nowUtc - OrderDeliveryPolicy.ClosesOnItsOwnAfter;
             var dueIds = await Due(db.Orders.AsNoTracking(), leftBeforeUtc)
+                .ExceptHeldByCourier(db, leftBeforeUtc)
                 .OrderBy(o => o.UpdatedAt)
                 .ThenBy(o => o.Id)
                 .Select(o => o.Id)
@@ -98,12 +105,15 @@ internal static class UnreportedDeliveryCloser
                 .SetProperty(o => o.ProviderCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.UpdatedAt, nowUtc), ct)
             .ConfigureAwait(false);
-        if (rows <= 0)
+        // Read after the write, under the order's row lock: a courier who reported the package undelivered meanwhile has
+        // committed by now, and the order stays open.
+        if (rows <= 0 || !await db.Orders.Where(o => o.Id == orderId).ExceptHeldByCourier(db, leftBeforeUtc).AnyAsync(ct).ConfigureAwait(false))
         {
             await tx.RollbackAsync(ct).ConfigureAwait(false);
             return null;
         }
 
+        await DeliveryRecords.FollowOrderAsync(db, orderId, OrderStatus.Delivered, DeliveryActor.System, nowUtc, ct).ConfigureAwait(false);
         var version = await OrderChangeVersions.NextAsync(db, orderId, ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return version;

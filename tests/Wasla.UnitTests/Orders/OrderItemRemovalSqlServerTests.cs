@@ -22,7 +22,7 @@ namespace Wasla.UnitTests.Orders;
 /// </summary>
 public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase database) : IClassFixture<SqlServerTenantDatabase>
 {
-    private const string PreviousMigration = "AddOrderCustomerDataRemovedAt";
+    private const string PreviousMigration = "AddCourierDeliveries";
     private const string Migration = "AddOrderItemRemoval";
     private const string Store = "store-1";
     private static readonly Guid Tenant = Guid.NewGuid();

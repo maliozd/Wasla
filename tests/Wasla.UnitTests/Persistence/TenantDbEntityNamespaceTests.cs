@@ -21,6 +21,10 @@ public sealed class TenantDbEntityNamespaceTests
     {
         [typeof(AppUser)] = "AppUsers",
         [typeof(Branch)] = "Branches",
+        [typeof(Courier)] = "Couriers",
+        [typeof(Delivery)] = "Deliveries",
+        [typeof(DeliveryEvent)] = "DeliveryEvents",
+        [typeof(DeliveryTrip)] = "DeliveryTrips",
         [typeof(GuidedDemoSession)] = "GuidedDemoSessions",
         [typeof(IntegrationError)] = "IntegrationErrors",
         [typeof(Order)] = "Orders",

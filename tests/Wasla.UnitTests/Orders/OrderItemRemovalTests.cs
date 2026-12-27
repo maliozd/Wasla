@@ -476,6 +476,32 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         Assert.Equal(OrderStatus.ReadyForPickup, (await ReadAsync()).InternalStatus);
     }
 
+    /// <summary>
+    /// The restaurant's own courier cannot leave while the platform still holds the new package as a new order: it would
+    /// refuse the step, and the recorded call would block the order. Moments later it can.
+    /// </summary>
+    [Fact]
+    public async Task TheOwnCourier_LeavesOnlyAfterThePlatformKnowsOfThePackage()
+    {
+        await ImportAsync("Picking");
+        await SetAsync(s => s.SetProperty(o => o.InternalStatus, OrderStatus.ReadyForPickup).SetProperty(o => o.FulfillmentMode, OrderFulfillmentMode.RestaurantCourier));
+        _store.Change(Package, p => p["deliveryType"] = "STORE");
+        _store.StepAnswer = CancelAnswer.LoseTheRequest;
+        _store.CancelOnThePanel(Package, $"{Package}-u4");
+        await PollAsync();
+        var (client, token) = await SignInAsync(UserRole.Owner);
+
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersPlatformNotTold"), await PostAsync(client, token, "hand-to-courier"));
+        var waiting = await ReadAsync();
+        Assert.Equal((OrderStatus.ReadyForPickup, (OrderStatus?)null), (waiting.InternalStatus, waiting.ProviderCallTarget));
+        Assert.DoesNotContain(_store.Writes, w => w.Path.EndsWith("/manual-shipped", StringComparison.Ordinal));
+
+        _store.StepAnswer = CancelAnswer.Accept;
+        await LaterAsync();
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(client, token, "hand-to-courier")).Status);
+        Assert.Equal(OrderStatus.OnTheWay, (await ReadAsync()).InternalStatus);
+    }
+
     /// <summary>The platform replaced the package between Wasla's accept and its local write: the new package needs one too.</summary>
     [Fact]
     public async Task AnOrderReplacedWhileItWasAccepted_IsAcceptedAgain()
