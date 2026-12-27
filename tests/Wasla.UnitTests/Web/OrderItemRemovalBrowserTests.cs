@@ -214,6 +214,42 @@ public sealed class OrderItemRemovalBrowserTests : IAsyncLifetime
         Assert.Single(_store.CancelRequests);
     }
 
+    /// <summary>The card's words for it name the platform, so they are the longest: they fit in every language and in the narrow places.</summary>
+    [Theory]
+    [InlineData("tr-TR")]
+    [InlineData("en-US")]
+    [InlineData("ar-SA")]
+    [InlineData("ru-RU")]
+    public async Task ThatThePlatformCouldNotBeTold_FitsOnTheCard(string culture)
+    {
+        var id = await OrderIdAsync(Preparing);
+        _store.StepAnswer = CancelAnswer.LoseTheRequest;
+        _store.CancelOnThePanel(Preparing, $"{Preparing}-u5");
+        await PollAsync();
+        await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, Ct))
+            await db.Orders.Where(o => o.Id == id).ExecuteUpdateAsync(s => s.SetProperty(o => o.PackageStepTries, 3), Ct);
+
+        foreach (var (view, width) in new[] { ("board", 1024), ("board", 768), ("board", 360), ("list", 1024), ("list", 360) })
+        {
+            await using var browser = await BrowserAsync(culture, width, 900, "light", view);
+            await GoAsync(browser, "/orders/live-display");
+            var strip = $"#ordersLiveScreenHost [data-order-id=\"{id}\"] [data-item-change=\"NotTold\"]";
+            Assert.True(await browser.WaitForAsync($"!!document.querySelector('{strip}')", Wait, Ct), $"{view} {width}: the card does not say it.");
+            await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('{strip}').scrollIntoView({{ block: 'center' }}); return true; }})()", Ct);
+            await ShootAsync(browser, $"bildirilemedi-{view}-{culture[..2]}-{width}");
+            Assert.Contains("Trendyol Go", await TextAsync(browser, strip));
+            Assert.Equal("", await OverflowAsync(browser));
+            // Inside its card and never cut: one line on the Turkish board, at most two in the narrowest places.
+            Assert.Equal("", await browser.EvaluateAsync<string>($$"""
+                (() => {
+                  const strip = document.querySelector('{{strip}}'), card = strip.closest('[data-order-id]').getBoundingClientRect(), box = strip.getBoundingClientRect();
+                  const lines = Math.round(strip.children[1].getBoundingClientRect().height / parseFloat(getComputedStyle(strip).lineHeight));
+                  return (lines > {{(culture == "tr-TR" && view == "board" ? 1 : 2)}} ? 'lines ' + lines + ' ' : '') + (box.left < card.left - 1 || box.right > card.right + 1 ? 'outside its card' : '');
+                })()
+                """, Ct));
+        }
+    }
+
     /// <summary>The platform does not know of the new package and may cancel the order: said first, with one button that tells it.</summary>
     [Theory]
     [InlineData("dialog", "tr-TR", 1440, "light")]

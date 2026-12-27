@@ -19,7 +19,7 @@
   const TONES = { Waiting: "wait", Checking: "wait", NotDone: "no", NotTold: "no", Accepted: "wait", Refused: "no", Unknown: "warn", Changed: "warn" };
 
   /** Kinds whose words on a card do not name the platform. */
-  const PLAIN = ["Changed", "Checking", "NotDone", "NotTold"];
+  const PLAIN = ["Changed", "Checking", "NotDone"];
 
   function fill(template, value) {
     return String(template || "").replace("{0}", String(value));

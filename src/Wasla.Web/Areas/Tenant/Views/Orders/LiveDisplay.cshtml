@@ -439,7 +439,7 @@
                 ["itemChangeChanged"] = L["Orders.ItemChange.Changed"].Value,
                 ["itemChangeChecking"] = L["Orders.ItemChange.ItemChecking"].Value,
                 ["itemChangeNotDone"] = L["Orders.ItemChange.NotDone"].Value,
-                ["itemChangeNotTold"] = L["Orders.ItemChange.NotToldCard"].Value,
+                ["itemChangeNotToldTrendyolYemek"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.NotToldCard.TrendyolYemek"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.TrendyolYemek)].Value),
                 ["itemChangeItemChecking"] = L["Orders.ItemChange.ItemChecking"].Value,
                 ["itemChangeUnitsChecking"] = L["Orders.ItemChange.UnitsChecking"].Value,
                 ["itemChangeItemOut"] = L["Orders.ItemChange.ItemOut"].Value,

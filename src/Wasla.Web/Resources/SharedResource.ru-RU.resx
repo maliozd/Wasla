@@ -1267,7 +1267,7 @@
   <data name="Orders.ItemChange.Retry" xml:space="preserve"><value>Попробовать ещё раз</value></data>
   <data name="Orders.ItemChange.NotTold.TrendyolYemek" xml:space="preserve"><value>Нет связи с {0}, заказ могут отменить</value></data>
   <data name="Orders.ItemChange.NotToldBody" xml:space="preserve"><value>Продолжайте готовить. {0} ещё не знает, что вы готовите этот заказ.</value></data>
-  <data name="Orders.ItemChange.NotToldCard" xml:space="preserve"><value>Заказ могут отменить</value></data>
+  <data name="Orders.ItemChange.NotToldCard.TrendyolYemek" xml:space="preserve"><value>Не удалось сообщить в {0}</value></data>
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Сообщить сейчас</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>Платформа получила сообщение.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>Нет связи с платформой. Попробуйте ещё раз чуть позже.</value></data>

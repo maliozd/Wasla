@@ -1267,7 +1267,7 @@
   <data name="Orders.ItemChange.Retry" xml:space="preserve"><value>Try again</value></data>
   <data name="Orders.ItemChange.NotTold.TrendyolYemek" xml:space="preserve"><value>{0} could not be reached; the order may be cancelled</value></data>
   <data name="Orders.ItemChange.NotToldBody" xml:space="preserve"><value>Keep preparing it. {0} does not know yet that you are making this order.</value></data>
-  <data name="Orders.ItemChange.NotToldCard" xml:space="preserve"><value>The order may be cancelled</value></data>
+  <data name="Orders.ItemChange.NotToldCard.TrendyolYemek" xml:space="preserve"><value>{0} could not be told</value></data>
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Tell them now</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>The platform has been told.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>The platform could not be reached. Try again in a moment.</value></data>

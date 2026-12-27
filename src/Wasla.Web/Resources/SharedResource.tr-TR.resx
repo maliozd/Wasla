@@ -1267,7 +1267,7 @@
   <data name="Orders.ItemChange.Retry" xml:space="preserve"><value>Yeniden dene</value></data>
   <data name="Orders.ItemChange.NotTold.TrendyolYemek" xml:space="preserve"><value>{0}'ya ulaşılamadı, sipariş iptal olabilir</value></data>
   <data name="Orders.ItemChange.NotToldBody" xml:space="preserve"><value>Siz hazırlamaya devam edin. {0}, bu siparişi yaptığınızı henüz bilmiyor.</value></data>
-  <data name="Orders.ItemChange.NotToldCard" xml:space="preserve"><value>Sipariş iptal olabilir</value></data>
+  <data name="Orders.ItemChange.NotToldCard.TrendyolYemek" xml:space="preserve"><value>{0}'ya bildirilemedi</value></data>
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Şimdi bildir</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>Platforma bildirildi.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>Platforma ulaşılamadı. Biraz sonra yeniden deneyin.</value></data>
