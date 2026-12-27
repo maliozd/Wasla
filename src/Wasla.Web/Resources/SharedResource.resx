@@ -1951,6 +1951,9 @@
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} ürün daha</value>
   </data>
+  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
+    <value>{0} üründe çıkarılan malzeme var</value>
+  </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>Reddetme nedeni</value>
   </data>

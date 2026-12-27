@@ -4293,6 +4293,9 @@
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} أخرى</value>
   </data>
+  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
+    <value>منتجات أُزيل منها مكوّن: {0}</value>
+  </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>تواصل معنا | Wasla</value></data>
   <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>راسلنا بخصوص Wasla Orders أو Wasla POS أو الإعداد. املأ النموذج أو تواصل معنا عبر البريد الإلكتروني أو الهاتف أو Instagram.</value></data>
   <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>تواصل معنا</value></data>

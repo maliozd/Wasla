@@ -136,6 +136,22 @@
     loadDetail(orderId);
   }
 
+  /**
+   * The List row a click on its free part belongs to (owner, 2026-12-27): its buttons and links keep their own action,
+   * selecting text opens nothing, and neither does a repeated press on the spot of an action just sent
+   * (orders-actions.js). The keyboard uses the details button.
+   */
+  function freeRow(ev) {
+    const target = ev.target;
+    const row = target && target.closest ? target.closest("#ordersLiveScreenHost .wasla-live-list-row") : null;
+    if (!row || row.hasAttribute("data-wasla-demo") || ev.defaultPrevented || ev.button !== 0) return null;
+    if (target.closest("a, button, [data-order-actions]")) return null;
+    const selection = typeof root.getSelection === "function" ? root.getSelection() : null;
+    if (selection && String(selection)) return null;
+    if (O.orderPressPause && O.orderPressPause.holds(ev)) return null;
+    return row;
+  }
+
   function init() {
     if (!isLiveDisplayPage()) return;
     const el = modalElement();
@@ -145,7 +161,9 @@
     // listeners would accumulate. This single listener survives re-renders.
     document.addEventListener("click", function (ev) {
       const target = ev.target;
-      const trigger = target && target.closest ? target.closest("[data-order-detail]") : null;
+      const row = freeRow(ev);
+      const trigger = row ? row.querySelector("[data-order-detail]")
+        : target && target.closest ? target.closest("[data-order-detail]") : null;
       if (!trigger) return;
       if (!trigger.closest("#ordersLiveScreenHost")) return;
       const orderId = trigger.getAttribute("data-order-detail");

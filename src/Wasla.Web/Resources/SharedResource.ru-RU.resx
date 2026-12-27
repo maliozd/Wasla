@@ -4719,6 +4719,9 @@
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} ещё</value>
   </data>
+  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
+    <value>Блюда с убранным ингредиентом: {0}</value>
+  </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>Контакты | Wasla</value></data>
   <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Напишите нам о Wasla Orders, Wasla POS или настройке. Заполните форму или свяжитесь с нами по почте, телефону или в Instagram.</value></data>
   <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>Контакты</value></data>

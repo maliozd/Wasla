@@ -4293,6 +4293,9 @@
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} ürün daha</value>
   </data>
+  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
+    <value>{0} üründe çıkarılan malzeme var</value>
+  </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>İletişim | Wasla</value></data>
   <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Wasla Orders, Wasla POS ya da kurulum hakkında bize yazın. Formu doldurun ya da e-posta, telefon veya Instagram ile ulaşın.</value></data>
   <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>İletişim</value></data>

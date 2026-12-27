@@ -665,6 +665,16 @@
     showPauses();
   }
 
+  // A press that lands within this many pixels of the last one repeats it.
+  const SAME_SPOT_PX = 24;
+
+  /** A List row opens its details from any free part: this click repeats an action's press and must not. */
+  function holdsPress(ev) {
+    return currentSpots().some(function (spot) {
+      return !spot.key && Math.hypot(ev.clientX - spot.x, ev.clientY - spot.y) <= SAME_SPOT_PX;
+    });
+  }
+
   /** Where this click was pressed; null for a click without a press (a script, an assistive tool). */
   function spotOf(ev, control) {
     const identity = controlIdentity(control);
@@ -749,6 +759,8 @@
       handleActionClick(btn, spotOf(ev, btn));
     });
   }
+
+  O.orderPressPause = { holds: holdsPress };
 
   document.addEventListener("DOMContentLoaded", function () {
     initRepeatedPressGuard();
