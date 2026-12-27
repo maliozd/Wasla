@@ -132,6 +132,12 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   font-size: .75rem;
   gap: .15rem .45rem;
 }
+/* Arabic digits differ in width, so on a phone this line was full at some seconds only: the last sync went to a second
+   row and back, and the bar with everything under it jumped. There it always starts that row, as it does in the
+   other languages. */
+@media (max-width: 479.98px) {
+  [dir="rtl"] .wasla-live-screen-page .wasla-live-display-last-sync:not([hidden]) { flex-basis: 100%; }
+}
 
 /* WAS-340: while receipts are not printing, the warning may take a second line rather than cut the restaurant name. */
 .wasla-live-screen-page .wasla-live-display-identity__heading:has([data-print-state="problem"]) {
