@@ -208,6 +208,7 @@ internal sealed class OrderIngestion
         if (replacement is null && IsSemanticallyUnchanged(existing, persistedItems, external, newStatus))
             return new OrderUpsertResult(false, false, false, true, existing.ExternalOrderId);
 
+        var foundAs = existing.ExternalOrderId;
         await using var tx = await db.Database.BeginTransactionAsync(ct)
             .ConfigureAwait(false);
 
@@ -217,21 +218,24 @@ internal sealed class OrderIngestion
         external = WithoutRemovedCustomerData(existing, external);
         persistedItems = await LoadPersistedItemSnapshotsAsync(db, existing.Id, ct).ConfigureAwait(false);
 
-        // Another caller may have moved the order to this package meanwhile, or ended it.
+        // Another caller may have moved the order meanwhile, to this package or away from it, or ended it. What this package
+        // says must never be written over the one that followed it.
+        var decideAgain = existing.ExternalOrderId != foundAs;
         if (replacement is not null)
         {
             replacement = existing.InternalStatus is OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Failed
                 ? null
                 : TrendyolGoReplacedPackages.Compare(existing.RawPayloadJson, external.RawPayloadJson);
-            if (replacement is null && existing.ExternalOrderId != external.ExternalOrderId)
-            {
-                // The order changed since it was found: decide again with what it is now. It ends, because each round needs
-                // another committed change.
-                await tx.RollbackAsync(ct).ConfigureAwait(false);
-                await tx.DisposeAsync().ConfigureAwait(false);
-                db.Entry(existing).State = EntityState.Detached;
-                return await IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive, ct, deferNewOrderAutomation).ConfigureAwait(false);
-            }
+            decideAgain = replacement is null && existing.ExternalOrderId != external.ExternalOrderId;
+        }
+
+        if (decideAgain)
+        {
+            // It ends, because each round needs another committed change.
+            await tx.RollbackAsync(ct).ConfigureAwait(false);
+            await tx.DisposeAsync().ConfigureAwait(false);
+            db.Entry(existing).State = EntityState.Detached;
+            return await IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive, ct, deferNewOrderAutomation).ConfigureAwait(false);
         }
 
         if (replacement is null && IsSemanticallyUnchanged(existing, persistedItems, external, newStatus))
@@ -440,14 +444,16 @@ internal sealed class OrderIngestion
             return new OrderUpsertResult(false, false, false, true, existing.ExternalOrderId);
         }
 
+        var foundAs = existing.ExternalOrderId;
         await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
         var nowUtc = await LockAndRereadOrderAsync(db, existing, DateTime.UtcNow, ct).ConfigureAwait(false);
 
         var oldStatus = existing.InternalStatus;
         var mergedStatus = MergeInternalStatusForSync(existing, observation.Status);
-        if (mergedStatus == oldStatus)
+        if (mergedStatus == oldStatus || existing.ExternalOrderId != foundAs)
         {
-            // A writer committed this status or a later one meanwhile: nothing to apply.
+            // A writer committed this status or a later one meanwhile, or moved the order to a new package (WAS-375), of
+            // which this observation says nothing: nothing to apply.
             await tx.RollbackAsync(ct).ConfigureAwait(false);
             db.Entry(existing).State = EntityState.Detached;
             return new OrderUpsertResult(false, false, false, true, existing.ExternalOrderId);
@@ -743,20 +749,31 @@ internal sealed class OrderIngestion
     /// key can change (<see cref="MoveToNewPackage"/>): one read holds the index entry while it waits for the row, the move
     /// holds the row while it waits for the index entry, and SQL Server then ends one of them or of those that wait behind.
     /// </summary>
+    /// <remarks>
+    /// SQL Server decides both times whether the key fits, by its own rules (it ignores case); C# would disagree with it. The
+    /// second read goes by the primary key and checks the key on the row.
+    /// </remarks>
     private static async Task<Order?> FindByKeyAsync(TenantDbContext db, string key, CancellationToken ct)
     {
-        while (await db.Orders.Where(o => o.IdempotencyKey == key).Select(o => (Guid?)o.Id).FirstOrDefaultAsync(ct).ConfigureAwait(false) is { } id)
+        for (var attempt = 1; attempt <= MaxLookupAttempts; attempt++)
         {
-            var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == id, ct).ConfigureAwait(false);
-            if (order?.IdempotencyKey == key)
-                return order;
+            var id = await db.Orders.Where(o => o.IdempotencyKey == key).Select(o => (Guid?)o.Id).FirstOrDefaultAsync(ct).ConfigureAwait(false);
+            if (id is null)
+                return null;
 
-            // It moved to another package between the two reads, so the key belongs to nobody now or to another order.
+            var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == id && o.IdempotencyKey == key, ct).ConfigureAwait(false);
             if (order is not null)
-                db.Entry(order).State = EntityState.Detached;
+            {
+                // A copy this context already had keeps its old values, from before the order moved.
+                if (order.IdempotencyKey != key)
+                    await db.Entry(order).ReloadAsync(ct).ConfigureAwait(false);
+                return order;
+            }
+
+            // It moved to another package between the two reads: the key belongs to nobody now, or to another order.
         }
 
-        return null;
+        return await db.Orders.FirstOrDefaultAsync(o => o.IdempotencyKey == key, ct).ConfigureAwait(false);
     }
 
     /// <summary>How often the order of a package is looked up again after SQL Server chose the lookup as a deadlock victim.</summary>

@@ -1,4 +1,6 @@
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -6,6 +8,7 @@ using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Services;
 using Wasla.Infrastructure.Sync;
@@ -117,6 +120,69 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
         Assert.Equal((orderId, package + "--2", OrderStatus.Preparing), (order.Id, order.ExternalOrderId, order.InternalStatus));
         Assert.Null(order.ItemRemovalState);
         Assert.Null(order.PackageStepDue);
+    }
+
+    /// <summary>
+    /// SQL Server ignores case when it compares keys, C# does not. An order stored with its id in another case is still found,
+    /// and the lookup ends.
+    /// </summary>
+    [Fact]
+    public async Task AnIdStoredInAnotherCase_StillFindsItsOrder()
+    {
+        await ConnectAsync();
+        var store = new FakeTrendyolGoStore();
+        var package = $"pkg-case-{Guid.NewGuid():N}";
+        var orderId = await ImportAsync(store, package);
+        await using (var db = database.Open())
+        {
+            await db.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(
+                s => s.SetProperty(o => o.ExternalOrderId, o => o.ExternalOrderId.ToUpper()).SetProperty(o => o.IdempotencyKey, o => o.IdempotencyKey.ToUpper()), Ct);
+        }
+
+        store.Change(package, p => p["packageStatus"] = "Invoiced");
+        // A lookup that never ends fails here instead of hanging.
+        var read = await Reader(store, "case").ReconcileConnectionAsync(Tenant, await ConnectionIdAsync(), DateTime.UtcNow, Ct).WaitAsync(TimeSpan.FromSeconds(30), Ct);
+
+        Assert.Equal((0, 1), (read.InsertedCount, read.UpdatedCount));
+        await using var after = database.Open();
+        Assert.Equal(OrderStatus.ReadyForPickup, (await after.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderCode == package, Ct)).InternalStatus);
+    }
+
+    /// <summary>
+    /// A reader fetched the old package, and the order moves to the new one just before that reader gets the row: the products
+    /// that are gone do not come back, and the platform is still owed the accept. A late cancellation of the old package does
+    /// not cancel the order either.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhatTheOldPackageSays_IsNeverWrittenOverTheNewOne(bool wholePackage)
+    {
+        await ConnectAsync();
+        var connectionId = await ConnectionIdAsync();
+        var store = new FakeTrendyolGoStore();
+        var package = $"pkg-late-{Guid.NewGuid():N}";
+        var orderId = await ImportAsync(store, package);
+        store.Change(package, p => p["packageStatus"] = "Invoiced");
+        var moved = 0;
+        var late = Reader(store, "late", new BeforeTheRowLock(async () =>
+        {
+            store.CancelOnThePanel(package, $"{package}-u4");
+            await Reader(store, "mover").ReconcileConnectionAsync(Tenant, connectionId, DateTime.UtcNow, Ct);
+            moved++;
+        }));
+
+        if (wholePackage)
+            await late.ReconcileConnectionAsync(Tenant, connectionId, DateTime.UtcNow, Ct);
+        else
+            await late.ApplyStatusObservationAsync(Tenant, connectionId, new OrderStatusObservation(FoodPlatform.TrendyolYemek, package, OrderStatus.Cancelled, "Cancelled"), milestonesObservedLive: true, Ct);
+
+        Assert.Equal(1, moved);
+        await using var after = database.Open();
+        var order = await after.Orders.AsNoTracking().Include(o => o.Items).SingleAsync(o => o.ExternalOrderCode == package, Ct);
+        Assert.Equal((orderId, package + "--2", OrderStatus.Preparing, 270m), (order.Id, order.ExternalOrderId, order.InternalStatus, order.TotalAmount));
+        Assert.Equal("Lahmacun", Assert.Single(order.Items).ProductName);
+        Assert.Equal(OrderStatus.Preparing, order.PackageStepDue);
     }
 
     /// <summary>
@@ -279,8 +345,43 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
     private OrderActionService Actions(FakeTrendyolGoStore store, string instance) =>
         new(database.Instance(instance), [store.Client()], new PassthroughSecrets(), new RecordingTenantChangeNotifier(), NullLogger<OrderActionService>.Instance);
 
-    private OrderSyncService Reader(FakeTrendyolGoStore store, string instance) => new(
-        database.Instance(instance),
+    /// <summary>One order of three Lahmacun and one Künefe, accepted, whose order number is its package's id.</summary>
+    private async Task<Guid> ImportAsync(FakeTrendyolGoStore store, string package)
+    {
+        store.Add(package, "Picking", ("Lahmacun", 3, 90m), ("Künefe", 1, 120m));
+        store.Change(package, p => p["orderNumber"] = package);
+        await Reader(store, "first").ReconcileConnectionAsync(Tenant, await ConnectionIdAsync(), DateTime.UtcNow, Ct);
+        await using var db = database.Open();
+        return await db.Orders.Where(o => o.ExternalOrderId == package).Select(o => o.Id).SingleAsync(Ct);
+    }
+
+    /// <summary>Runs once, right before the ingestion takes the order's row.</summary>
+    private sealed class BeforeTheRowLock(Func<Task> meanwhile) : DbCommandInterceptor
+    {
+        private bool _ran;
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (!_ran && command.CommandText.Contains("SET [o].[UpdatedAt] = CASE", StringComparison.Ordinal))
+            {
+                _ran = true;
+                await meanwhile();
+            }
+
+            return result;
+        }
+    }
+
+    private sealed class InterceptedFactory(string connectionString, IInterceptor interceptor) : ITenantDbContextFactory
+    {
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct) =>
+            Task.FromResult(new TenantDbContext(
+                new DbContextOptionsBuilder<TenantDbContext>().UseSqlServer(connectionString).AddInterceptors(interceptor).Options));
+    }
+
+    private OrderSyncService Reader(FakeTrendyolGoStore store, string instance, IInterceptor? interceptor = null) => new(
+        interceptor is null ? database.Instance(instance) : new InterceptedFactory(database.ConnectionString(instance), interceptor),
         [store.Client()],
         new PassthroughSecrets(),
         new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
