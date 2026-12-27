@@ -2099,7 +2099,9 @@ public sealed class PlatformMenuBrowserTests
 
     private const string MenuReady = "document.readyState === 'complete' && !!window.bootstrap && !!window.waslaPlatformMenuOptions";
 
-    private const string BranchScreenReady = "document.readyState === 'complete' && !!window.bootstrap && !!window.waslaPlatformBranchOptions";
+    // The branch card's own reading is over too: with its card the page gets a scrollbar, which moves a right-to-left
+    // page's sidebar.
+    private const string BranchScreenReady = "document.readyState === 'complete' && !!window.bootstrap && !!window.waslaPlatformBranchOptions && !!document.querySelector('[data-branch-card] [data-branch-status]') && !document.querySelector('[data-branch-card][aria-busy]')";
 
     /// <summary>The Platforms group's link names in order, and the one link marked as the current page.</summary>
     private static async Task AssertSidebarPlatformsAsync(HeadlessChromium browser, string[] links, string current, CancellationToken ct)
