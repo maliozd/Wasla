@@ -169,9 +169,9 @@ public sealed class OrderNumberScreensBrowserTests : IAsyncLifetime
               return {
                 sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                 pairs: shown.map(below => {
-                  // The order's own page: its heading, and one line below it that starts with the order's time.
-                  const line = below.closest('.wasla-od-codes');
-                  let main = line ? line.parentElement.querySelector('[data-od-heading]') : below.previousElementSibling;
+                  // The order's own page and a List row: the number, and one line below it that starts with the order's time.
+                  const line = below.closest('.wasla-od-codes, .wasla-live-list-row__meta');
+                  let main = line ? line.parentElement.querySelector('[data-od-heading], .wasla-live-screen-card__code') : below.previousElementSibling;
                   while (main && !/\d/.test(main.textContent)) main = main.previousElementSibling;
                   const code = below.querySelector('bdi');
                   const text = main ? main.textContent.replace(/^[^\d]*/, '').trim() : below.parentElement.firstChild.textContent.trim();
