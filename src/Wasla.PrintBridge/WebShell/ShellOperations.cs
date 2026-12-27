@@ -346,7 +346,8 @@ public sealed class ShellOperations
 
     /// <summary>
     /// Waits for the native connection dialog. Only its localized message reaches the page; when the bridge is
-    /// connected but has no usable printer yet, the page is asked to show Settings, where the printer is chosen.
+    /// connected but its saved printer is not usable, the page is asked to show Settings, where another one is chosen.
+    /// Without any saved printer the page's first setup asks for it.
     /// </summary>
     private async Task<ShellOperationResult> RunConnectionSetupAsync(ShellCommand command)
     {
@@ -357,7 +358,8 @@ public sealed class ShellOperations
             ShellConnectionSetupOutcome.Connected =>
                 new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Succeeded, result.Message),
             ShellConnectionSetupOutcome.ConnectedChoosePrinter =>
-                new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Succeeded, result.Message, NavigateTo: "settings"),
+                new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Succeeded, result.Message,
+                    NavigateTo: string.IsNullOrWhiteSpace(_settings.Bridge.PrinterName) ? null : "settings"),
             ShellConnectionSetupOutcome.Cancelled =>
                 new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Cancelled, result.Message),
             _ => new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Failed, result.Message)

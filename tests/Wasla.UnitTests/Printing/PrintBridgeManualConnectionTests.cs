@@ -405,11 +405,15 @@ public sealed partial class PrintBridgeManualConnectionTests
         // ...carry exactly the labels the Web page shows next to the values to paste.
         Assert.Equal(desktop["Settings.ServerUrl"], web["PrintBridge.Manual.WebPanelUrlLabel"]);
         Assert.Equal(desktop["Settings.AgentToken"], web["PrintBridge.Manual.DeviceTokenLabel"]);
-        // The next step and the setup steps name the app's real connect button, where it is, and the dialog's button.
-        foreach (var label in new[] { desktop["Shell.Action.Connect"], desktop["Tab.Settings"], desktop["Shell.Settings.Connection"], desktop["Shell.Setup.Connect"] })
+        // The next step and the setup steps name the button of the app's first setup and the dialog's button.
+        foreach (var label in new[] { desktop["Shell.Action.Connect"], desktop["Shell.Setup.Connect"] })
             Assert.Contains(label, web["PrintBridge.Manual.Next"], StringComparison.Ordinal);
         Assert.Contains(desktop["Shell.Action.Connect"], web["PrintBridge.SetupStep4"], StringComparison.Ordinal);
         Assert.Contains(desktop["Shell.Setup.Connect"], web["PrintBridge.SetupStep5"], StringComparison.Ordinal);
+        // The app's first step names the page and the button the way the panel does.
+        Assert.Contains(web["PrintBridge.SetupPageTitle"], desktop["Shell.Setup.Page.Step1"], StringComparison.Ordinal);
+        Assert.Contains(web["PrintBridge.SetupPageTitle"], desktop["Shell.Setup.Intro.First"], StringComparison.Ordinal);
+        Assert.Contains(web["PrintBridge.FirstInstall.Connect.Automatic.Button"], desktop["Shell.Setup.Page.Step2"], StringComparison.Ordinal);
         // Without a contact yet, the page sends the user to the screen where the app says what is wrong.
         Assert.Contains(desktop["Shell.Tab.Receipts"], web["PrintBridge.Manual.StillWaiting"], StringComparison.Ordinal);
     }

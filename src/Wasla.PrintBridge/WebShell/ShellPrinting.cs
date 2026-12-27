@@ -178,7 +178,8 @@ public sealed class ShellPrinting(PrintBridgeLocalizer localizer)
 
         if (!hasSavedToken || status.ServerConnectionStatus == BridgeServerConnectionStatus.NotConfigured)
             return ShellPrintingStates.NotConnected;
-        if (status.PrinterHealthStatus == PrinterHealthStatus.NotConfigured)
+        // In test mode the health says only that, so a printer nobody chose shows by its missing name.
+        if (IsPrinterNotChosen(status))
             return ShellPrintingStates.PrinterNotChosen;
         if (status.PrinterHealthStatus == PrinterHealthStatus.NotFound)
             return ShellPrintingStates.PrinterNotFound;
@@ -198,6 +199,10 @@ public sealed class ShellPrinting(PrintBridgeLocalizer localizer)
             ? ShellPrintingStates.On
             : ShellPrintingStates.Connecting;
     }
+
+    /// <summary>Whether no printer is saved. The engine does not start without one, in test mode either.</summary>
+    public static bool IsPrinterNotChosen(PrintBridgeRuntimeStatus status) =>
+        status.PrinterHealthStatus == PrinterHealthStatus.NotConfigured || string.IsNullOrWhiteSpace(status.PrinterName);
 
     /// <summary>Whether printing is paused at this stage of an update.</summary>
     public static bool IsPausedForUpdate(ShellUpdateView update) => UpdatePauses.Contains(update.Stage);

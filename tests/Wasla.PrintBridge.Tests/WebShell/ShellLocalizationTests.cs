@@ -21,7 +21,10 @@ public sealed partial class ShellLocalizationTests
     [
         "RuntimeNotice.Title",
         "RuntimeNotice.Message",
-        "RuntimeNotice.Close"
+        "RuntimeNotice.Close",
+        "RuntimeNotice.MessageRepair",
+        "RuntimeNotice.RepairFailedTitle",
+        "RuntimeNotice.RepairFailed"
     ];
 
     [Fact]
@@ -108,7 +111,7 @@ public sealed partial class ShellLocalizationTests
         foreach (var values in new[] { turkish, english, arabic, russian })
             Assert.Contains("Microsoft Edge WebView2 Runtime", values["RuntimeNotice.Message"], StringComparison.Ordinal);
 
-        Assert.Equal("WebView2 Runtime required", english["RuntimeNotice.Title"]);
+        Assert.Equal("The Print Bridge window cannot open", english["RuntimeNotice.Title"]);
         Assert.Contains("Receipt printing continues", english["RuntimeNotice.Message"], StringComparison.Ordinal);
         Assert.Matches(@"\p{IsArabic}", arabic["RuntimeNotice.Message"]);
         Assert.Matches(@"\p{IsArabic}", arabic["RuntimeNotice.Close"]);

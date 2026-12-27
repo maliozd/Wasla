@@ -28,6 +28,7 @@ public sealed class ShellPrintingTests
         { ShellPrintingStates.NotConnected, Status(printerHealth: PrinterHealthStatus.NotConfigured), false, false },
         { ShellPrintingStates.NotConnected, Status(BridgeServerConnectionStatus.NotConfigured, isRunning: false, printerHealth: PrinterHealthStatus.NotConfigured), true, false },
         { ShellPrintingStates.PrinterNotChosen, Status(BridgeServerConnectionStatus.Error, Unreachable, isRunning: false, printerHealth: PrinterHealthStatus.NotConfigured), true, false },
+        { ShellPrintingStates.PrinterNotChosen, Status(isRunning: false, dryRun: true, printerName: string.Empty, printerHealth: PrinterHealthStatus.DryRun), true, false },
         { ShellPrintingStates.PrinterNotFound, Status(BridgeServerConnectionStatus.Error, Unreachable, isRunning: false, printerHealth: PrinterHealthStatus.NotFound), true, false },
         { ShellPrintingStates.Stopped, Status(BridgeServerConnectionStatus.Error, Unreachable, isRunning: false, dryRun: true, printerHealth: PrinterHealthStatus.Offline), true, false },
         { ShellPrintingStates.Unreachable, Status(BridgeServerConnectionStatus.Error, Unreachable, dryRun: true, printerHealth: PrinterHealthStatus.Offline), true, false },

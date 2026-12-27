@@ -39,11 +39,14 @@
     'update.cancel': 'updateCancel'
   };
   var OPS_INPUTS = { idle: 'ops-idle', busy: 'ops-busy', error: 'ops-error' };
+  var AUTO_CUT_INPUTS = ['printer-auto-cut', 'setup-auto-cut'];
   var UPDATE_BUTTONS = { check: 'update-check', start: 'update-start', cancel: 'update-cancel' };
 
   var lastSequence = 0;
   var current = null;
   var activeTab = 'receipts';
+  var setupRefreshed = false;  // the user asked for the printers again: the one wanted is not in the list
+  var setup = null;            // the step of the first setup in the place of the receipts ('connect', 'printer'), or null
   var languageRequestPending = false;
   var pending = {};           // busy group -> request id awaiting the host's answer
   var quiet = {};              // request id -> true: the page's own refresh, answered without a message
@@ -493,6 +496,48 @@
     byId('printers-refresh').hidden = !model.printerListHelp(snapshot);
     byId('printer-test').hidden = printerJustSaved === null || printerJustSaved !== saved || snapshot.dryRun;
     renderAutoCut(snapshot);
+    renderSetupPrinters(snapshot);
+  }
+
+  /** The same choice as the list in Settings, with every printer in sight. */
+  function renderSetupPrinters(snapshot) {
+    var group = byId('setup-printers');
+    var names = snapshot.printer.installed;
+    var signature = JSON.stringify(names);
+    if (group.getAttribute('data-signature') !== signature) {
+      var focused = group.contains(document.activeElement) ? document.activeElement.value : null;
+      group.replaceChildren.apply(group, names.map(createPrinterChoice));
+      group.setAttribute('data-signature', signature);
+      if (focused !== null) {
+        (printerChoices().filter(function (c) { return c.value === focused; })[0] || printerChoices()[0] || byId('setup-title')).focus();
+      }
+    }
+    var shown = printerWanted !== null ? printerWanted.name : snapshot.printer.name;
+    printerChoices().forEach(function (choice) { choice.checked = choice.value === shown; });
+    group.hidden = names.length === 0;
+    // What is wrong with the choice; and where a missing printer may be, once the user has looked for it with Refresh.
+    var problem = isBusy('printersRefresh') ? '' : model.setupPrinterProblem(snapshot);
+    setText(byId('setup-printers-help'), problem);
+    byId('setup-printers-help').hidden = problem === '';
+    byId('setup-printers-note').hidden = problem === '' && !setupRefreshed;
+    byId('setup-finish').setAttribute('data-enabled', model.setupCanFinish(snapshot) && printerWanted === null ? 'true' : 'false');
+  }
+
+  function printerChoices() {
+    return Array.prototype.slice.call(document.querySelectorAll('#setup-printers input'));
+  }
+
+  function createPrinterChoice(name) {
+    var label = document.createElement('label');
+    var input = document.createElement('input');
+    var text = document.createElement('bdi');
+    label.className = 'pb-choice';
+    input.type = 'radio';
+    input.name = 'setup-printer';
+    input.value = name;
+    text.textContent = name;
+    label.append(input, text);
+    return label;
   }
 
   /**
@@ -506,10 +551,21 @@
   // Like every control here it is never disabled (keyboard focus stays); without a printer it cannot be turned on.
   function renderAutoCut(snapshot) {
     var on = printerWanted !== null ? printerWanted.cut : savedAutoCut(snapshot, snapshot.printer.name || '');
-    var input = byId('printer-auto-cut');
-    input.checked = on;
-    input.setAttribute('aria-disabled', printerWanted === null && snapshot.printer.name === null ? 'true' : 'false');
+    AUTO_CUT_INPUTS.forEach(function (id) {
+      byId(id).checked = on;
+      byId(id).setAttribute('aria-disabled', printerWanted === null && snapshot.printer.name === null ? 'true' : 'false');
+    });
     renderSwitchState('printer-auto-cut-state', on);
+  }
+
+  function choosePrinter(name) {
+    clearTimeout(printerTimer);
+    // Another queue starts from its own saved choice (off unless it is the saved printer with cutting on).
+    printerWanted = { name: name, cut: savedAutoCut(current, name) };
+    printerJustSaved = null;
+    renderPrinter(current);
+    renderButtons();
+    printerTimer = setTimeout(savePrinter, PRINTER_SAVE_DELAY_MS);
   }
 
   /** Sends the newest printer choice, unless a save is running: its answer then sends what was chosen meanwhile. */
@@ -555,9 +611,9 @@
   function renderSettings(snapshot) {
     setText(byId('connection-title'), snapshot.connection.title);
     setText(byId('connection-summary'), snapshot.connection.summary);
-    var setup = byId('settings-open-setup');
-    setup.setAttribute('data-i18n', model.setupLabelKey(snapshot));
-    setText(setup, model.text(snapshot, model.setupLabelKey(snapshot)));
+    var connect = byId('settings-open-setup');
+    connect.setAttribute('data-i18n', model.setupLabelKey(snapshot));
+    setText(connect, model.text(snapshot, model.setupLabelKey(snapshot)));
     renderOperational(snapshot);
     setText(byId('diagnostics-summary'), snapshot.diagnostics.summary);
     renderUpdate(snapshot);
@@ -885,7 +941,7 @@
     if (!current) {
       return;
     }
-    var buttons = document.querySelectorAll('button[data-command], #ops-save');
+    var buttons = document.querySelectorAll('button[data-command], #ops-save, #setup-finish');
     for (var i = 0; i < buttons.length; i += 1) {
       var button = buttons[i];
       var action = button.getAttribute('data-action');
@@ -928,6 +984,7 @@
     showArrival(previous, snapshot);
     renderPrinter(snapshot);
     renderSettings(snapshot);
+    showSetup(model.setupStep(snapshot, setup));
     renderButtons();
     byId('app').setAttribute('aria-busy', 'false');
     var printing = model.printingAnnouncement(previous, snapshot);
@@ -940,6 +997,48 @@
     }
     if (activeTab === 'receipts' && model.receiptsChanged(previous, snapshot)) {
       queryReceipts();
+    }
+  }
+
+  // ---- first setup ----------------------------------------------------------------------------------------
+
+  /** Shows a step of the first setup, or the app itself (null). Focus follows a step that takes the place of another. */
+  function showSetup(step) {
+    var changed = step !== setup;
+    var hadFocus = byId('setup').contains(document.activeElement) || document.activeElement === document.body;
+    setup = step;
+    showPanels();
+    if (step !== null) {
+      setText(byId('setup-title'), model.text(current, step === 'connect' ? 'Shell.Setup.Page.Title' : 'Shell.Setup.Printer.Title'));
+      setText(byId('setup-restaurant'), current.connection.title);
+      byId('setup-connect').hidden = step !== 'connect';
+      byId('setup-printer').hidden = step !== 'printer';
+    }
+    if (!changed) {
+      return;
+    }
+    if (step === 'printer' && !isBusy('printersRefresh')) {
+      quiet[sendTracked('printers.refresh')] = true;
+    }
+    if (hadFocus && byId('app').getAttribute('aria-busy') === 'false' && activeTab === 'receipts') {
+      byId(step === null ? 'printing-title' : 'setup-title').focus({ preventScroll: true });
+    }
+  }
+
+  /** The first setup stands where the receipts are, without the sections; Settings (from the tray) stays reachable. */
+  function showPanels() {
+    var inSetup = setup !== null && activeTab === 'receipts';
+    byId('app').setAttribute('data-setup', inSetup ? 'true' : 'false');
+    byId('tabs').hidden = inSetup;
+    byId('setup').hidden = !inSetup;
+    byId('panel-receipts').hidden = inSetup || activeTab !== 'receipts';
+    byId('panel-settings').hidden = activeTab !== 'settings';
+  }
+
+  function finishSetup() {
+    showSetup(null);
+    if (model.flag(current, 'actions', 'start')) {
+      sendTracked('engine.start');
     }
   }
 
@@ -1203,6 +1302,12 @@
       setText(byId('announcer'), result.message);
       return;
     }
+    if (succeeded && result.operation === 'connection.openSetup' && setup !== null) {
+      // The next step of the setup, or the printer, shows it.
+      byId('toast').hidden = true;
+      setText(byId('announcer'), result.message);
+      return;
+    }
     if (succeeded && result.operation === 'theme.save') {
       // The new colours are the answer.
       return;
@@ -1233,8 +1338,8 @@
       var button = tabButton(tab);
       button.setAttribute('aria-selected', selected ? 'true' : 'false');
       button.tabIndex = selected ? 0 : -1;
-      byId('panel-' + tab).hidden = !selected;
     });
+    showPanels();
     if (moveFocus) {
       tabButton(name).focus();
     }
@@ -1301,21 +1406,29 @@
         renderPrinter(current);
         return;
       }
-      // Another queue starts from its own saved choice (off unless it is the saved printer with cutting on).
-      printerWanted = { name: name, cut: savedAutoCut(current, name) };
-      printerJustSaved = null;
-      renderPrinter(current);
-      printerTimer = setTimeout(savePrinter, PRINTER_SAVE_DELAY_MS);
+      choosePrinter(name);
     });
-    byId('printer-auto-cut').addEventListener('click', function (event) {
-      if (!current || event.currentTarget.getAttribute('aria-disabled') === 'true') {
-        event.preventDefault();
+    byId('setup-printers').addEventListener('change', function (event) { choosePrinter(event.target.value); });
+    byId('setup-refresh').addEventListener('click', function () {
+      setupRefreshed = true;
+      renderPrinter(current);
+    });
+    byId('setup-finish').addEventListener('click', function (event) {
+      if (event.currentTarget.getAttribute('aria-disabled') !== 'true') {
+        finishSetup();
       }
     });
-    byId('printer-auto-cut').addEventListener('change', function (event) {
-      printerWanted = { name: printerWanted !== null ? printerWanted.name : current.printer.name, cut: event.target.checked };
-      renderAutoCut(current);
-      savePrinter();
+    AUTO_CUT_INPUTS.forEach(function (id) {
+      byId(id).addEventListener('click', function (event) {
+        if (!current || event.currentTarget.getAttribute('aria-disabled') === 'true') {
+          event.preventDefault();
+        }
+      });
+      byId(id).addEventListener('change', function (event) {
+        printerWanted = { name: printerWanted !== null ? printerWanted.name : current.printer.name, cut: event.target.checked };
+        renderPrinter(current);
+        savePrinter();
+      });
     });
 
     byId('ops-test-mode').addEventListener('click', function (event) {

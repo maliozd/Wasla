@@ -455,6 +455,18 @@ public sealed class ShellOperationsTests : IDisposable
         Assert.Equal(0, _rig.Native.TestModeConfirmations);
     }
 
+    /// <summary>Without any saved printer the page's first setup asks for one, so Settings is not opened over it.</summary>
+    [Fact]
+    public async Task ConnectionSetup_WithoutASavedPrinter_LeavesTheChoiceToTheFirstSetup()
+    {
+        _rig.Settings.Replace(_rig.Settings.Connection, new Wasla.PrintBridge.Options.PrintBridgeOptions { PrinterName = " " });
+        _rig.Native.SetupResult = new ShellConnectionSetupResult(ShellConnectionSetupOutcome.ConnectedChoosePrinter, "dialog message");
+
+        var result = await _rig.Operations.ExecuteAsync(Parse(Tracked("connection.openSetup")));
+
+        Assert.Equal((ShellOperationOutcome.Succeeded, null), (result.Outcome, result.NavigateTo));
+    }
+
     [Theory]
     [InlineData(ShellConnectionSetupOutcome.Connected, ShellOperationOutcome.Succeeded, null)]
     [InlineData(ShellConnectionSetupOutcome.ConnectedChoosePrinter, ShellOperationOutcome.Succeeded, "settings")]

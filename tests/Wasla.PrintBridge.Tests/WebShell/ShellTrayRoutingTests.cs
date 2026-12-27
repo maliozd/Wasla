@@ -43,8 +43,16 @@ public sealed class ShellTrayRoutingTests : IDisposable
             var core = shell.CoreWebView2ForTests!;
 
             await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('printing').dataset.state") == "notConnected");
-            Assert.Equal("true", await EvalAsync(core, "document.getElementById('tab-receipts').getAttribute('aria-selected')"));
-            Assert.Equal(localizer["Shell.Action.Connect"], await EvalAsync(core, "document.getElementById('now-actions').textContent"));
+            Assert.Equal("""["true",false,true]""", await EvalAsync(core,
+                "JSON.stringify([document.getElementById('app').dataset.setup, document.getElementById('setup-connect').hidden, document.getElementById('tabs').hidden])"));
+            Assert.Equal(localizer["Shell.Action.Connect"], await EvalAsync(core, "document.getElementById('setup-manual').textContent"));
+
+            // Language, the logs and the rest stay in reach from the tray; the way back leads to the setup.
+            Click(tray, localizer["Tray.Settings"]);
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('panel-settings').hidden)") == "false");
+            Assert.Equal("""[false,true]""", await EvalAsync(core, "JSON.stringify([document.getElementById('tabs').hidden, document.getElementById('setup').hidden])"));
+            await EvalAsync(core, "document.getElementById('tab-receipts').click(); 'back'");
+            Assert.Equal("""[false,true]""", await EvalAsync(core, "JSON.stringify([document.getElementById('setup').hidden, document.getElementById('panel-receipts').hidden])"));
             Assert.Equal([typeof(PrintBridgeShellForm)], VisibleWindows());
             Assert.Null(tray.RuntimeNoticeForTests);
         });

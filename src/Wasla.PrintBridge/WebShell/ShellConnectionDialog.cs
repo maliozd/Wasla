@@ -1,5 +1,6 @@
 using System.Windows.Forms.Automation;
 using Wasla.PrintBridge.Localization;
+using Wasla.PrintBridge.Configuration;
 
 namespace Wasla.PrintBridge.WebShell;
 
@@ -12,7 +13,7 @@ namespace Wasla.PrintBridge.WebShell;
 /// </summary>
 internal sealed class ShellConnectionDialog : Form
 {
-    private const int ContentWidth = 440;
+    private const int ContentWidth = 430;
 
     private readonly ShellConnectionSetup _setup;
     private readonly PrintBridgeLocalizer _localizer;
@@ -26,8 +27,6 @@ internal sealed class ShellConnectionDialog : Form
     private readonly ShellDialogButton _toggleToken;
     private readonly ShellDialogButton _connect;
     private readonly ShellDialogButton _cancel;
-    private readonly Label _serverUrlHelp;
-    private readonly Label _tokenHelp;
     private readonly Label _status;
 
     private CancellationTokenSource? _verification;
@@ -41,7 +40,8 @@ internal sealed class ShellConnectionDialog : Form
         _palette = ShellPalette.For(dark);
         _mode = setup.Mode;
 
-        Text = _localizer[TitleKey(_mode)];
+        Text = PrintBridgePaths.ProductDisplayName;
+        AccessibleName = _localizer[TitleKey(_mode)];
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -72,25 +72,9 @@ internal sealed class ShellConnectionDialog : Form
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
-        var header = new FlowLayoutPanel
-        {
-            AutoSize = true,
-            WrapContents = false,
-            Margin = new Padding(0, 0, 0, 10)
-        };
-        var brandMark = ShellDialogPaint.BrandMark();
-        header.Controls.Add(brandMark);
-        header.Controls.Add(new Label
-        {
-            Text = _localizer[TitleKey(_mode)],
-            AutoSize = true,
-            MaximumSize = new Size(ContentWidth - brandMark.Width - brandMark.Margin.Horizontal, 0),
-            Font = ShellWindowTheme.StrongFont(13F),
-            ForeColor = _palette.Text,
-            Margin = new Padding(0, 2, 0, 0)
-        });
-        layout.Controls.Add(header);
-        layout.Controls.Add(Paragraph(_localizer[IntroKey(_mode)], _palette.Text, bottom: 14));
+        var intro = _localizer[IntroKey(_mode)];
+        layout.Controls.Add(ShellDialogPaint.Heading(AccessibleName, ContentWidth, _palette));
+        layout.Controls.Add(Paragraph(intro, _palette.TextSecondary, bottom: 16));
 
         _serverUrl = new TextBox
         {
@@ -101,8 +85,7 @@ internal sealed class ShellConnectionDialog : Form
             Font = ShellWindowTheme.BodyFont()
         };
         _serverUrlFrame = new ShellInputFrame(_serverUrl, _palette) { Width = ContentWidth };
-        _serverUrlHelp = Paragraph(_localizer["Settings.ServerUrlHelp"], _palette.TextSecondary, bottom: 12, small: true);
-        AddField(layout, _localizer["Settings.ServerUrl"], _serverUrlFrame, _serverUrlHelp);
+        AddField(layout, _localizer["Settings.ServerUrl"], _serverUrlFrame, intro);
 
         _token = new TextBox
         {
@@ -111,54 +94,68 @@ internal sealed class ShellConnectionDialog : Form
             RightToLeft = RightToLeft.No,
             Font = ShellWindowTheme.BodyFont()
         };
-        _tokenFrame = new ShellInputFrame(_token, _palette) { Width = ContentWidth - 96 - 8, Margin = new Padding(0, 2, 8, 2) };
-        _toggleToken = new ShellDialogButton(ShellButtonKind.Secondary, _palette)
-        {
-            Text = _localizer["Button.ShowToken"],
-            MinimumSize = new Size(96, 36),
-            Margin = new Padding(0, 2, 0, 2)
-        };
+        _toggleToken = new ShellDialogButton(ShellButtonKind.Link, _palette) { Text = _localizer["Button.ShowToken"] };
         _toggleToken.Click += (_, _) => ToggleTokenVisibility();
-        var tokenRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
-        tokenRow.Controls.Add(_tokenFrame);
-        tokenRow.Controls.Add(_toggleToken);
-        var tokenHelpText = _setup.CanKeepSavedToken
-            ? _localizer["Shell.Setup.TokenKeepHint"]
-            : _localizer["Settings.AgentTokenHelp"];
-        _tokenHelp = Paragraph(tokenHelpText, _palette.TextSecondary, bottom: 12, small: true);
-        AddField(layout, _localizer["Settings.AgentToken"], tokenRow, _tokenHelp, labelFor: _token);
+        _tokenFrame = new ShellInputFrame(_token, _palette, _toggleToken) { Width = ContentWidth };
+        // Only a saved token needs a line of its own: it may stay, and it cannot be shown.
+        var keepHint = _setup.CanKeepSavedToken ? _localizer["Shell.Setup.TokenKeepHint"] : null;
+        AddField(layout, _localizer["Settings.AgentToken"], _tokenFrame, keepHint ?? intro);
+        if (keepHint is not null)
+            layout.Controls.Add(Paragraph(keepHint, _palette.TextSecondary, bottom: 12, small: true));
 
         _status = Paragraph(string.Empty, _palette.TextSecondary, bottom: 12);
         _status.Visible = false;
         _status.AccessibleRole = AccessibleRole.Alert;
         layout.Controls.Add(_status);
 
-        _connect = new ShellDialogButton(ShellButtonKind.Primary, _palette) { Text = _localizer["Shell.Setup.Connect"] };
-        _cancel = new ShellDialogButton(ShellButtonKind.Secondary, _palette) { Text = _localizer["Shell.Action.Cancel"], Margin = Padding.Empty };
+        _connect = new ShellDialogButton(ShellButtonKind.Primary, _palette) { Text = _localizer["Shell.Setup.Connect"], Margin = Padding.Empty };
+        _cancel = new ShellDialogButton(ShellButtonKind.Secondary, _palette) { Text = _localizer["Shell.Action.Cancel"] };
         _connect.Click += async (_, _) => await ConnectAsync();
         _cancel.Click += (_, _) => CancelAndClose();
         var buttons = new FlowLayoutPanel
         {
-            // Added Cancel first: the right-to-left flow puts Connect before it at the trailing edge, as in Windows dialogs.
+            // The right-to-left flow puts Connect, the way on, at the trailing edge, as the page does.
             FlowDirection = FlowDirection.RightToLeft,
             AutoSize = true,
             WrapContents = false,
+            Anchor = AnchorStyles.Right,
+            Margin = Padding.Empty
+        };
+        buttons.Controls.Add(_connect);
+        buttons.Controls.Add(_cancel);
+        // Tab follows what is seen: Cancel, then Connect.
+        _cancel.TabIndex = 0;
+        _connect.TabIndex = 1;
+        var bottom = new TableLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
             Dock = DockStyle.Fill,
             Margin = new Padding(0, 4, 0, 0)
         };
-        buttons.Controls.Add(_cancel);
-        buttons.Controls.Add(_connect);
-        // Tab follows what is seen: Connect, then Cancel.
-        _connect.TabIndex = 0;
-        _cancel.TabIndex = 1;
-        layout.Controls.Add(buttons);
+        bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        bottom.Controls.Add(new Label
+        {
+            Text = _localizer["Shell.Setup.CheckNote"],
+            AutoSize = true,
+            Anchor = AnchorStyles.Left,
+            // What the buttons leave; a longer text takes another line instead of widening the window.
+            MaximumSize = new Size(Math.Max(80, ContentWidth - buttons.PreferredSize.Width - 10), 0),
+            Font = ShellWindowTheme.BodyFont(9.5F),
+            ForeColor = _palette.TextSecondary,
+            Margin = new Padding(0, 0, 8, 0)
+        });
+        bottom.Controls.Add(buttons);
+        layout.Controls.Add(bottom);
 
         Controls.Add(layout);
         AcceptButton = _connect;
         CancelButton = _cancel;
 
-        _serverUrl.TextChanged += (_, _) => ClearFieldError(_serverUrlFrame, _serverUrlHelp);
-        _token.TextChanged += (_, _) => ClearFieldError(_tokenFrame, _tokenHelp);
+        _serverUrl.TextChanged += (_, _) => ClearFieldError(_serverUrlFrame);
+        _token.TextChanged += (_, _) => ClearFieldError(_tokenFrame);
     }
 
     /// <summary>Set when the dialog closes: connected, or cancelled with nothing saved.</summary>
@@ -293,11 +290,11 @@ internal sealed class ShellConnectionDialog : Form
     private void ShowError(ShellConnectionSetupResult result)
     {
         ShowStatus(result.Message, _palette.Danger, announce: true);
-        var (frame, help) = result.Field switch
+        var frame = result.Field switch
         {
-            ShellConnectionSetupField.ServerUrl => (_serverUrlFrame, _serverUrlHelp),
-            ShellConnectionSetupField.Token => (_tokenFrame, _tokenHelp),
-            _ => ((ShellInputFrame?)null, (Label?)null)
+            ShellConnectionSetupField.ServerUrl => _serverUrlFrame,
+            ShellConnectionSetupField.Token => _tokenFrame,
+            _ => null
         };
 
         if (frame is null)
@@ -308,18 +305,18 @@ internal sealed class ShellConnectionDialog : Form
 
         // The field is marked invalid and describes the error, so focus lands on what needs fixing.
         frame.Invalid = true;
-        frame.Input.AccessibleDescription = result.Message + " " + help!.Text;
+        frame.Input.AccessibleDescription = result.Message + " " + frame.Help;
         frame.Input.Focus();
         frame.Input.SelectAll();
     }
 
-    private void ClearFieldError(ShellInputFrame frame, Label help)
+    private void ClearFieldError(ShellInputFrame frame)
     {
         if (!frame.Invalid)
             return;
 
         frame.Invalid = false;
-        frame.Input.AccessibleDescription = help.Text;
+        frame.Input.AccessibleDescription = frame.Help;
         if (!_busy)
             _status.Visible = false;
     }
@@ -348,9 +345,8 @@ internal sealed class ShellConnectionDialog : Form
         Margin = new Padding(0, 0, 0, bottom)
     };
 
-    private void AddField(TableLayoutPanel layout, string label, Control input, Label help, TextBox? labelFor = null)
+    private void AddField(TableLayoutPanel layout, string label, ShellInputFrame field, string help)
     {
-        var target = labelFor ?? (input as ShellInputFrame)?.Input;
         layout.Controls.Add(new Label
         {
             Text = label,
@@ -359,13 +355,11 @@ internal sealed class ShellConnectionDialog : Form
             ForeColor = _palette.Text,
             Margin = new Padding(0, 0, 0, 2)
         });
-        layout.Controls.Add(input);
-        layout.Controls.Add(help);
-        if (target is not null)
-        {
-            target.AccessibleName = label;
-            target.AccessibleDescription = help.Text;
-        }
+        field.Margin = new Padding(0, 2, 0, 14);
+        layout.Controls.Add(field);
+        field.Help = help;
+        field.Input.AccessibleName = label;
+        field.Input.AccessibleDescription = help;
     }
 
     private static string TitleKey(ShellConnectionSetupMode mode) => mode switch
