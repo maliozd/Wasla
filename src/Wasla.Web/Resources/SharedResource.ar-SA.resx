@@ -508,10 +508,13 @@
     <value>المندوب قريب</value>
   </data>
   <data name="Orders.CourierArrival.AtRestaurant" xml:space="preserve">
-    <value>المندوب في المطعم</value>
+    <value>وصل المندوب</value>
   </data>
   <data name="Orders.CourierArrival.Waiting" xml:space="preserve">
-    <value>المندوب ينتظر</value>
+    <value>المندوب ينتظر في المطعم</value>
+  </data>
+  <data name="Orders.CourierArrival.WaitingShort" xml:space="preserve">
+    <value>المندوب ينتظر في المطعم</value>
   </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} د</value>

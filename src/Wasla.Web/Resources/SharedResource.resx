@@ -3580,10 +3580,13 @@
     <value>Kurye yaklaştı</value>
   </data>
   <data name="Orders.CourierArrival.AtRestaurant" xml:space="preserve">
-    <value>Kurye restoranda</value>
+    <value>Kurye geldi</value>
   </data>
   <data name="Orders.CourierArrival.Waiting" xml:space="preserve">
-    <value>Kurye bekliyor</value>
+    <value>Kurye restoranda bekliyor</value>
+  </data>
+  <data name="Orders.CourierArrival.WaitingShort" xml:space="preserve">
+    <value>Kurye restoranda bekliyor</value>
   </data>
   <data name="Notification.HighlightPreviewArrival" xml:space="preserve">
     <value>Geldiğinde</value>

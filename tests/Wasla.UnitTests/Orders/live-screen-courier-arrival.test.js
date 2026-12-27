@@ -15,8 +15,9 @@ const MESSAGES = {
   courierSoon: "Kurye gelmek üzere",
   courierNotAssigned: "Kurye henüz atanmadı",
   courierNearby: "Kurye yaklaştı",
-  courierAtRestaurant: "Kurye restoranda",
-  courierWaiting: "Kurye bekliyor",
+  courierAtRestaurant: "Kurye geldi",
+  courierWaiting: "Kurye restoranda bekliyor",
+  courierWaitingShort: "Kurye burada, bekliyor",
   elapsedMinutes: "{0} dk",
   elapsedHoursMinutes: "{0} sa {1} dk"
 };
@@ -106,7 +107,7 @@ test("a courier that is near, there or waiting replaces the estimate and stands 
   const { clock, state } = page();
   const host = element();
   clock.show(host, EIGHT, SERVER, "19:24-19:29", false);
-  for (const [name, phase, words] of [["Nearby", "nearby", "Kurye yaklaştı"], ["AtRestaurant", "arrived", "Kurye restoranda"], ["Waiting", "waiting", "Kurye bekliyor"]]) {
+  for (const [name, phase, words] of [["Nearby", "nearby", "Kurye yaklaştı"], ["AtRestaurant", "arrived", "Kurye geldi"], ["Waiting", "waiting", "Kurye restoranda bekliyor"]]) {
     clock.show(host, { state: name, earliestAtUtc: null, latestAtUtc: null }, SERVER, "", false);
     assert.equal(text(host), words);
     assert.equal(host.getAttribute("data-courier-arrival"), phase);
@@ -122,6 +123,10 @@ test("the chip has the short words; an hour and more is written as the waiting t
   assert.equal(text(chip), "Kurye ~8 dk");
   clock.show(chip, estimate("2026-12-27T17:21:00Z", "2026-12-27T17:30:00Z"), SERVER, "20:21-20:30", true);
   assert.equal(text(chip), "Kurye ~1 sa 5 dk");
+  clock.show(chip, { state: "Waiting", earliestAtUtc: null, latestAtUtc: null }, SERVER, "", true);
+  assert.equal(text(chip), "Kurye burada, bekliyor");
+  clock.show(chip, { state: "Nearby", earliestAtUtc: null, latestAtUtc: null }, SERVER, "", true);
+  assert.equal(text(chip), "Kurye yaklaştı");
 });
 
 test("the same estimate from a slower answer does not move a minute back; a new estimate does", () => {

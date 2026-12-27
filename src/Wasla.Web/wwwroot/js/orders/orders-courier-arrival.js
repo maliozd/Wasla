@@ -2,9 +2,9 @@
 // gelmek üzere" between the two times, "Kurye henüz atanmadı", and nothing once the latest time has passed. The server
 // decides which orders have it (OrderCourierArrival). This script measures the times against the server's own time on a
 // clock that only runs forward, so the browser's time of day never decides; it wakes up when a text changes and asks the
-// server nothing. "Kurye yaklaştı", "Kurye restoranda" and "Kurye bekliyor" (WAS-376) replace the estimate and stand until
-// the server says something else. It makes no sound and changes nothing else. orders-live-store.js gives it the Live
-// Screen's orders, and orders-detail-view.js the line that _OrderCourierArrival.cshtml rendered. Load after
+// server nothing. "Kurye yaklaştı", "Kurye geldi" and "Kurye restoranda bekliyor" (WAS-376) replace the estimate and
+// stand until the server says something else. It makes no sound and changes nothing else. orders-live-store.js gives it
+// the Live Screen's orders, and orders-detail-view.js the line that _OrderCourierArrival.cshtml rendered. Load after
 // orders-core.js and before both.
 (function (root, factory) {
   "use strict";
@@ -25,12 +25,12 @@
   "use strict";
 
   const MINUTE_MS = 60000;
-  /** What is said without a time, and its message. */
+  /** What is said without a time, and its message; short: the List's chip, where one language needs fewer words. */
   const STANDING = {
     NotAssigned: { phase: "unassigned", message: "courierNotAssigned" },
     Nearby: { phase: "nearby", message: "courierNearby" },
     AtRestaurant: { phase: "arrived", message: "courierAtRestaurant" },
-    Waiting: { phase: "waiting", message: "courierWaiting" }
+    Waiting: { phase: "waiting", message: "courierWaiting", short: "courierWaitingShort" }
   };
 
   /** Far below what a browser's timer can hold, whatever time a platform sends. */
@@ -71,7 +71,7 @@
 
   /** The same words the server renders (OrderUiHelper.CourierArrivalText); short for the List's chip. */
   function textOf(view, getMessage, short) {
-    if (view.message) return getMessage(view.message);
+    if (view.message) return getMessage((short && view.short) || view.message);
     if (view.phase === "soon") return getMessage("courierSoon");
     return fill(getMessage(short ? "courierExpectedShort" : "courierExpected"), duration(view.minutes, getMessage));
   }

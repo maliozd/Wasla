@@ -158,9 +158,9 @@ The Worker fetches nothing from Yemeksepeti, so its pass cannot say whether orde
 
   | Status | Said |
   | --- | --- |
-  | `COURIER_ARRIVED_AT_VENDOR` | "Kurye restoranda" |
-  | `SHOW_RIDER_WAITING_WARNING` | "Kurye bekliyor" |
-  | `HIDE_RIDER_WAITING_WARNING` | "Kurye restoranda" again: the contract has no notice that a rider left |
+  | `COURIER_ARRIVED_AT_VENDOR` | "Kurye geldi" |
+  | `SHOW_RIDER_WAITING_WARNING` | "Kurye restoranda bekliyor" |
+  | `HIDE_RIDER_WAITING_WARNING` | "Kurye geldi" again: the contract has no notice that a rider left |
 
   The two waiting notices carry `occurredAt`. The newest counts (`Order.CourierWaitingNoticeAt`), so one that arrives late undoes nothing. `riderWaitingWarnings` (`waitingStartsAt`, and `waitingFeeAppliesAt`, from when a waiting fee applies) is not read; the contract does not say who pays it or how much. **Not verified:** none of the three has been seen, on staging or in production.
 - Other statuses (modification results) are acknowledged and change nothing.
