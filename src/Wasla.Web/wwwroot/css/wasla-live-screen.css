@@ -2984,6 +2984,11 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   border-block-color: var(--lv-new-edge) !important;
   border-inline-end-color: var(--lv-new-edge) !important;
 }
+/* Except while the order is about to be cancelled (WAS-367): then the card has the red edge of the light theme. */
+[data-bs-theme="dark"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"][data-order-status="New"]:is([data-accept-phase="warning"], [data-accept-phase="urgent"]) {
+  border-block-color: var(--lv-late-fill) !important;
+  border-inline-end-color: var(--lv-late-fill) !important;
+}
 
 /* ---------------------------------------------------------------------------------------------------------------
    Narrower screens

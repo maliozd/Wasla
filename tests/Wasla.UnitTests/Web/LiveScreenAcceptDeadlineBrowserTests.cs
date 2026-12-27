@@ -54,6 +54,7 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     [InlineData("board", "ru-RU", 1024, 768, "dark")]
     [InlineData("board", "tr-TR", 390, 844, "dark")]
     [InlineData("list", "tr-TR", 1440, 900, "light")]
+    [InlineData("list", "tr-TR", 1440, 900, "dark")]
     [InlineData("list", "ru-RU", 1180, 820, "light")]
     [InlineData("list", "ar-SA", 390, 844, "light")]
     [InlineData("focus", "tr-TR", 1440, 900, "dark")]
@@ -81,6 +82,8 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
             Assert.True(state.Reminder == (minutes.Length == 0 ? "" : $"151 · {ShortText(culture, minutes)}"), $"The bar says \"{state.Reminder}\". {where}");
             Assert.True(state.ReminderFits, $"The reminder leaves the bar, is cut or covers something else. {where}");
             Assert.True(state.Contrast >= 4.5, where);
+            if (view != "focus")
+                Assert.True(state.OwnEdge == (phase is "warning" or "urgent"), $"The card's border {(state.OwnEdge ? "differs from" : "is that of")} another New card's. {where}");
             Assert.True(state.Sideways <= 0 && !state.Cut, where);
             Assert.Equal("none", state.Animation);
             phases.Add(state.Look);
@@ -375,8 +378,9 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     /// <param name="Bar">Where the parts of the top bar and the orders below it stand.</param>
     /// <param name="Reminder">What the top bar's reminder shows; empty without one.</param>
     /// <param name="ReminderFits">It lies wholly in the bar, is not cut, and covers neither the name, a state nor a control.</param>
+    /// <param name="OwnEdge">The card's border has another colour than the border of a New card without a warning, on its three free sides.</param>
     /// <param name="Contrast">The lower of the order's mark and the reminder.</param>
-    private sealed record DeadlineState(string Phase, string Text, string Look, string Boxes, double Contrast, double Sideways, bool Cut, string Animation, string Bar, string Reminder, bool ReminderFits);
+    private sealed record DeadlineState(string Phase, string Text, string Look, string Boxes, double Contrast, double Sideways, bool Cut, string Animation, string Bar, string Reminder, bool ReminderFits, bool OwnEdge);
 
     /// <summary>What the order shows, and where every order, button and line of the screen stands.</summary>
     private static async Task<DeadlineState> StateAsync(HeadlessChromium browser, string view, CancellationToken ct)
@@ -407,7 +411,10 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
               const apart = others.every(e => { const o = e.getBoundingClientRect(); return o.right <= r.left + 1 || o.left >= r.right - 1 || o.bottom <= r.top + 1.5 || o.top >= r.bottom - 1.5; });
               const code = reminder.querySelector('[data-expiring-code]');
               const parts = [...document.querySelectorAll('#ordersLiveScreenHost :is(.wasla-live-screen-card, .wasla-live-focus-entry, .btn[data-order-action], [data-order-detail], .wasla-live-screen-card__product, .wasla-focus-order__steps, .wasla-focus-item)')].filter(e => e.getClientRects().length > 0);
+              const edges = e => { const c = getComputedStyle(e); return [c.borderBlockStartColor, c.borderBlockEndColor, c.borderInlineEndColor]; };
+              const plain = edges({{Card(TrendyolGo)}});
               return {
+                ownEdge: edges(card).every((colour, i) => colour !== plain[i]),
                 phase: card.dataset.acceptPhase || '', text: text.trim(),
                 look: mark ? [getComputedStyle(card).borderBlockEndColor, getComputedStyle(focus ? mark : line).backgroundColor, getComputedStyle(mark).color].join(' ') : '',
                 boxes: parts.map(box).join(' '), contrast: Math.min(mark ? ratio(mark) : 21, shown ? ratio(reminder) : 21),
@@ -421,7 +428,7 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
             """, ct);
         return new DeadlineState(state.GetProperty("phase").GetString()!, state.GetProperty("text").GetString()!, state.GetProperty("look").GetString()!, state.GetProperty("boxes").GetString()!,
             state.GetProperty("contrast").GetDouble(), state.GetProperty("sideways").GetDouble(), state.GetProperty("cut").GetBoolean(), state.GetProperty("animation").GetString()!,
-            state.GetProperty("bar").GetString()!, state.GetProperty("reminder").GetString()!, state.GetProperty("reminderFits").GetBoolean());
+            state.GetProperty("bar").GetString()!, state.GetProperty("reminder").GetString()!, state.GetProperty("reminderFits").GetBoolean(), state.GetProperty("ownEdge").GetBoolean());
     }
 
     /// <summary>The warned order stands wholly between the bar and the lower edge of the window.</summary>
