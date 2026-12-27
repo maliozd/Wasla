@@ -42,6 +42,7 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
             window.__times.push('post ' + Math.round(performance.now()));
             window.__slowReads = window.__slowNext || 0;
             if (window.__answerWith) return Promise.resolve(new Response('', { status: window.__answerWith }));
+            if (window.__gate) return window.__gate.then(() => realFetch(url, options));
           }
           if (window.__slowReads && text.includes('/orders/live-data'))
             return realFetch(url, options).then(r => new Promise(done => setTimeout(() => done(r), window.__slowReads)));
@@ -143,12 +144,25 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         await OpenAsync(browser, view, ct);
         var first = await PlaceOfAsync(browser, view, New[2], ct);
         var second = await PlaceOfAsync(browser, view, New[0], ct);
+        // The first action leaves only after both presses: once its order has moved on, the second one moves up on the Live
+        // Screen, and on a slow computer that came before the second press, which then hit an empty place.
+        await browser.EvaluateAsync<bool>("(() => { window.__gate = new Promise(open => window.__openGate = open); return true; })()", ct);
 
         await browser.ClickAtAsync(first.X, first.Y, ct);
         await browser.ClickAtAsync(second.X, second.Y, ct);
 
-        Assert.True(await browser.WaitForAsync("window.__posts.length === 2", Wait, ct), "The second order's press was ignored: " + string.Join(", ", await PostsAsync(browser, ct)));
+        Assert.True(await browser.WaitForAsync("window.__posts.length === 2", Wait, ct), $"The second order's press was ignored: {string.Join(", ", await PostsAsync(browser, ct))} ({await browser.EvaluateAsync<string>("window.__times.join(', ')", ct)})");
         Assert.Equal([$"/orders/{New[2]}/approve", $"/orders/{New[0]}/approve"], await PostsAsync(browser, ct));
+
+        // Both go through.
+        await browser.EvaluateAsync<bool>("(() => { window.__openGate(); return true; })()", ct);
+        foreach (var id in new[] { New[2], New[0] })
+        {
+            Assert.True(await browser.WaitForAsync($"!!document.querySelector('[data-order-action=\"mark-ready\"][data-order-id=\"{id}\"]')", Wait, ct), $"{id} did not move on.");
+            Assert.Equal(OrderStatus.Preparing, await StatusAsync(id, ct));
+        }
+
+        Assert.Null(_host.ServerErrors);
     }
 
     [Theory]
