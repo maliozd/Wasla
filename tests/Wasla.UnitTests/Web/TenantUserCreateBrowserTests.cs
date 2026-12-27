@@ -66,6 +66,7 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
     private readonly CreateGate _gate = new();
     private TenantSessionWebHost _host = null!;
     private string _ownerEmail = null!;
+    private Guid _ownerId;
 
     public async ValueTask InitializeAsync()
     {
@@ -76,12 +77,14 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
             services.Replace(ServiceDescriptor.Scoped<ITenantUserRoleService>(provider =>
                 new HeldCreates(provider.GetRequiredService<TenantUserRoleService>(), _gate)));
         });
-        _ownerEmail = _host.SeedUser(_host.AlphaId, "owner@alpha.test", UserRole.Owner).Email;
+        var owner = _host.SeedUser(_host.AlphaId, "owner@alpha.test", UserRole.Owner);
+        (_ownerId, _ownerEmail) = (owner.Id, owner.Email);
     }
 
     public async ValueTask DisposeAsync()
     {
         _gate.Release.TrySetResult();
+        _gate.ReleasePassword.TrySetResult();
         await _host.DisposeAsync();
     }
 
@@ -148,6 +151,170 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
         Assert.True(first.GetProperty("overflow").GetDouble() <= 0, first.ToString());
     }
 
+    /// <summary>The browser's stop button while the first create is on its way: the form can be sent again.</summary>
+    [Fact]
+    public async Task ASubmissionTheUserStopped_LeavesTheFormUsable()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string email = "stopped@alpha.test";
+        await using var browser = await BrowserAsync("tr-TR", 1280, mobile: false, ct);
+        await SignInAsync(browser, ct);
+        await GoAsync(browser, "/settings/users/create", ct);
+        await FillAsync(browser, email, ct);
+        await SubmitAsync(browser, await StateAsync(browser, ct), "click", ct);
+        await WaitForSignalAsync(_gate.FirstArrived.Task, "the first create to reach the user service", ct);
+
+        await browser.StopLoadingAsync(ct);
+
+        Assert.True(await browser.WaitForAsync(
+            "!document.querySelector('form[data-users-create]').hasAttribute('aria-busy') && !document.querySelector('form[data-users-create] button[type=submit]').hasAttribute('aria-disabled')",
+            Wait, ct), "The form stayed closed after the submission was stopped.");
+        Assert.Equal(email, await browser.EvaluateAsync<string>("document.querySelector('[name=\"Email\"]').value", ct));
+        _gate.Release.TrySetResult();
+        await browser.EvaluateAsync<bool>("(() => { window.__waslaPreviousPage = true; return true; })()", ct);
+        await SubmitAsync(browser, await StateAsync(browser, ct), "click", ct);
+        await browser.WaitForNavigationAsync("__waslaPreviousPage", ct);
+        Assert.Equal(2, _gate.Calls);
+        Assert.Equal(1, await StoredUsersAsync(email, ct));
+    }
+
+    /// <summary>
+    /// The password was changed, but the user stopped the browser before the answer and pressed Save again. The change has
+    /// ended every session, so the second press leads to the sign-in page: it says that the password may have changed,
+    /// also after a try with the old one, and nothing says later that the change was not saved.
+    /// </summary>
+    [Fact]
+    public async Task APasswordChangeStoppedBeforeItsAnswer_IsNotCalledUnsaved_WhenItIsSentAgain()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string newPassword = "Another-Horse-27";
+        const string SignInAlerts = "Array.from(document.querySelectorAll('.alert')).map(a => a.textContent.trim()).join('|')";
+        await using var browser = await BrowserAsync("tr-TR", 1280, mobile: false, ct);
+        await SignInAsync(browser, ct);
+        await GoAsync(browser, "/settings/account", ct);
+        await SendPasswordFormAsync();
+        await WaitForSignalAsync(_gate.PasswordChanged.Task, "the server to change the password", ct);
+        await browser.StopLoadingAsync(ct);
+        _gate.ReleasePassword.TrySetResult();
+
+        await SendPasswordFormAsync();
+        await WaitForPageAsync(browser, "/auth/login", ct);
+        Assert.Equal(Text("Requests.PasswordMayHaveChanged", "tr-TR"), await browser.EvaluateAsync<string>(SignInAlerts, ct));
+
+        await SendSignInFormAsync(browser, ct);
+        Assert.True(await browser.WaitForAsync("document.readyState === 'complete' && !!document.querySelector('.alert-danger')", Wait, ct), "The old password was not refused.");
+        Assert.Contains(Text("Requests.PasswordMayHaveChanged", "tr-TR"), await browser.EvaluateAsync<string>(SignInAlerts, ct), StringComparison.Ordinal);
+
+        await SendSignInFormAsync(browser, ct, newPassword);
+        await WaitForPageAsync(browser, "/settings/account", ct);
+        Assert.False(await browser.EvaluateAsync<bool>("!!document.querySelector('[data-not-saved]')", ct));
+        Assert.Equal("", await browser.EvaluateAsync<string>("location.search", ct));
+
+        Task SendPasswordFormAsync() => RunAsync(browser, $$"""
+            const form = document.querySelector('form[action="/settings/account/password"]');
+            form.querySelector('[name="CurrentPassword"]').value = {{JsonSerializer.Serialize(TenantSessionWebHost.Password)}};
+            form.querySelector('[name="NewPassword"]').value = '{{newPassword}}';
+            form.querySelector('[name="ConfirmPassword"]').value = '{{newPassword}}';
+            form.hidden = false;
+            form.requestSubmit()
+            """, ct);
+    }
+
+    /// <summary>
+    /// The session ended before the form was sent. After signing in again the user is back on the same page, which says
+    /// that the last change was not saved; a reload does not say it again.
+    /// </summary>
+    [Theory]
+    [InlineData("/settings/users/create")]
+    [InlineData("/settings/account")]
+    public async Task AFormSentWithoutASession_ComesBackAfterSignIn_AndSaysThatNothingWasSaved(string page)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string email = "never-saved@alpha.test";
+        await using var browser = await BrowserAsync("tr-TR", 1280, mobile: false, ct);
+        await SignInAsync(browser, ct);
+        await GoAsync(browser, page, ct);
+        EndOwnersSessions();
+
+        if (page == "/settings/account")
+            await browser.EvaluateAsync<bool>("(() => { const f = document.getElementById('profileNameForm'); f.querySelector('[name=\"FullName\"]').value = 'Never Saved'; f.requestSubmit(); return true; })()", ct);
+        else
+        {
+            await FillAsync(browser, email, ct);
+            await SubmitAsync(browser, await StateAsync(browser, ct), "click", ct);
+        }
+
+        await WaitForPageAsync(browser, "/auth/login", ct);
+        await SendSignInFormAsync(browser, ct);
+        await WaitForPageAsync(browser, page, ct);
+        Assert.Equal(Text("Requests.NotSavedAfterSignIn", "tr-TR"),
+            await browser.EvaluateAsync<string>("document.querySelector('[data-not-saved][role=alert]')?.textContent.trim() ?? ''", ct));
+        Assert.Equal("", await browser.EvaluateAsync<string>("location.search", ct));
+        Assert.Equal(0, _gate.Calls);
+        Assert.NotEqual("Never Saved", _host.ReadUser(_host.AlphaId, _ownerId)!.FullName);
+
+        await GoAsync(browser, page, ct);
+        Assert.False(await browser.EvaluateAsync<bool>("!!document.querySelector('[data-not-saved]')", ct));
+    }
+
+    /// <summary>
+    /// Notification settings without internet or without a session: one plain message, with a way to sign in, and never a
+    /// sign-in page inside the dialog. What was chosen in the open dialog stays.
+    /// </summary>
+    [Fact]
+    public async Task NotificationSettings_WithoutInternetOrASession_SaySo_AndKeepTheDialogsChoices()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string Notice = "document.querySelector('[data-request-notice]')";
+        const string ManageButton = "document.getElementById('notificationSettingsBtn').click()";
+        const string DialogOpen = "!!document.querySelector('#notificationSettingsModal.show')";
+        await using var browser = await BrowserAsync("tr-TR", 1280, mobile: false, ct);
+        await SignInAsync(browser, ct);
+        await GoAsync(browser, "/settings/orders", ct);
+        Assert.True(await browser.WaitForAsync("!document.getElementById('notificationSettingsSummary').hidden", Wait, ct), "The settings did not load.");
+
+        // The open dialog: a choice is made, and then there is no internet.
+        await RunAsync(browser, ManageButton, ct);
+        Assert.True(await browser.WaitForAsync(DialogOpen + " && !!document.getElementById('NewOrderSoundRepeatCount')", Wait, ct), "The dialog did not open.");
+        await RunAsync(browser, "document.getElementById('NewOrderSoundRepeatCount').value = '1'", ct);
+        await browser.SetOfflineAsync(true, ct);
+        await RunAsync(browser, "document.getElementById('saveNotificationsBtn').click()", ct);
+        Assert.True(await browser.WaitForAsync($"!!{Notice} && document.getElementById('notificationSettingsModalBody').contains({Notice})", Wait, ct), "Nothing was said in the dialog.");
+        Assert.Equal(Text("Requests.Offline", "tr-TR"), await browser.EvaluateAsync<string>(Notice + ".textContent", ct));
+        await browser.SetOfflineAsync(false, ct);
+        Assert.True(await browser.WaitForAsync($"!{Notice}", Wait, ct), "The notice stayed after the connection came back.");
+
+        // The session ends: saving says so in the dialog, with the way to sign in, and the choice is still there.
+        EndOwnersSessions();
+        await RunAsync(browser, "document.getElementById('saveNotificationsBtn').click()", ct);
+        Assert.True(await browser.WaitForAsync($"!!{Notice}", Wait, ct), "The ended session was not reported.");
+        Assert.Equal(
+            Text("Requests.SignedOutNotSaved", "tr-TR") + "|" + Text("Auth.LoginButton", "tr-TR") + "|/auth/login?ReturnUrl=%2Fsettings%2Forders|1|false",
+            await browser.EvaluateAsync<string>($"[{Notice}.querySelector('span').textContent, {Notice}.querySelector('a').textContent, {Notice}.querySelector('a').getAttribute('href'), document.getElementById('NewOrderSoundRepeatCount').value, !!document.querySelector('#notificationSettingsModal [type=password]')].join('|')", ct));
+
+        // Closed and opened again: the dialog stays closed, and the page says why.
+        // Bootstrap ignores a hide while the dialog is still fading in, so it is asked again until the dialog is gone.
+        Assert.True(await browser.WaitForAsync(
+            "(() => { const d = document.getElementById('notificationSettingsModal'); if (d.classList.contains('show')) bootstrap.Modal.getInstance(d).hide(); return !document.querySelector('.modal-backdrop'); })()",
+            Wait, ct), "The dialog did not close.");
+        await RunAsync(browser, $"{Notice}.remove(); {ManageButton}", ct);
+        Assert.True(await browser.WaitForAsync($"!!{Notice}", Wait, ct), "The ended session was not reported.");
+        Assert.Equal(Text("Requests.SignedOut", "tr-TR"), await browser.EvaluateAsync<string>(Notice + ".querySelector('span').textContent", ct));
+        Assert.False(await browser.EvaluateAsync<bool>(DialogOpen, ct));
+
+        await browser.EvaluateAsync<bool>("(() => { document.querySelector('[data-request-notice] a').click(); return true; })()", ct);
+        await WaitForPageAsync(browser, "/auth/login", ct);
+        await SendSignInFormAsync(browser, ct);
+        await WaitForPageAsync(browser, "/settings/orders", ct);
+    }
+
+    /// <summary>A password change or another end of every session of the Owner, made elsewhere.</summary>
+    private void EndOwnersSessions() =>
+        _host.UpdateUser(_host.AlphaId, _ownerId, user => user.SecurityStamp = Guid.NewGuid());
+
+    private static Task RunAsync(HeadlessChromium browser, string script, CancellationToken ct) =>
+        browser.EvaluateAsync<bool>($"(() => {{ {script}; return true; }})()", ct);
+
     private async Task<HeadlessChromium> BrowserAsync(string culture, int width, bool mobile, CancellationToken ct)
     {
         var executable = HeadlessChromium.FindExecutable();
@@ -170,17 +337,20 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
     private async Task SignInAsync(HeadlessChromium browser, CancellationToken ct)
     {
         await GoAsync(browser, "/auth/login", ct);
-        await browser.EvaluateAsync<bool>($$"""
+        await SendSignInFormAsync(browser, ct);
+        await WaitForPageAsync(browser, "/dashboard", ct);
+    }
+
+    private Task SendSignInFormAsync(HeadlessChromium browser, CancellationToken ct, string password = TenantSessionWebHost.Password) =>
+        browser.EvaluateAsync<bool>($$"""
             (() => {
               const form = document.querySelector('form[action="/auth/login"]');
               form.querySelector('[name="Email"]').value = {{JsonSerializer.Serialize(_ownerEmail)}};
-              form.querySelector('[name="Password"]').value = {{JsonSerializer.Serialize(TenantSessionWebHost.Password)}};
+              form.querySelector('[name="Password"]').value = {{JsonSerializer.Serialize(password)}};
               form.querySelector('button[type="submit"]').click();
               return true;
             })()
             """, ct);
-        await WaitForPageAsync(browser, "/dashboard", ct);
-    }
 
     /// <summary>Fills the form (the values are test data; the subject is how the form is sent).</summary>
     private static Task FillAsync(HeadlessChromium browser, string email, CancellationToken ct) =>
@@ -324,6 +494,11 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
 
         public TaskCompletionSource SecondAttemptDone { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        /// <summary>The first password change is stored; its answer is held until <see cref="ReleasePassword"/>.</summary>
+        public TaskCompletionSource PasswordChanged { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource ReleasePassword { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public void Arrive()
@@ -339,6 +514,14 @@ public sealed class TenantUserCreateBrowserTests : IAsyncLifetime
         {
             app.Use(async (context, callNext) =>
             {
+                if (context.Request.Path == "/settings/account/password" && !gate.PasswordChanged.Task.IsCompleted)
+                {
+                    await callNext(context);
+                    gate.PasswordChanged.TrySetResult();
+                    await gate.ReleasePassword.Task;
+                    return;
+                }
+
                 if (context.Request.Path == FirstCreateHeldPath)
                 {
                     gate.Note($"{FirstCreateHeldPath} requested");

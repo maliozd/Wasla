@@ -583,6 +583,8 @@
   // works. While somebody keeps pressing, the pause ends
   // only REPEAT_MS after the last press. The control there looks unavailable meanwhile (aria-disabled, so it keeps the
   // focus). Presses at other places work at once. For Enter and Space the spot is the focused control.
+  // A question answered by key counts too: the focus moves on to the next step, and the same key would open and answer its
+  // question again.
   const PAUSE_MS = 3000;
   const REPEAT_MS = 1200;
   const CHANGE_MS = 10000;
@@ -693,6 +695,8 @@
     }, true);
     // Scrolling moves other orders there on purpose.
     document.addEventListener("wheel", function () { endPauses(false); }, { capture: true, passive: true });
+    // What is pressed next, a question's answer too, is not the keyboard's.
+    document.addEventListener("pointerdown", function () { keyPress = null; }, true);
     document.addEventListener("pointercancel", function () { endPauses(false); }, true);
     document.addEventListener("click", function (ev) {
       const control = hostedControl(ev.target);
@@ -730,7 +734,9 @@
     try {
       const decision = await resolveConfirmation(btn, orderId, action, spec, demo);
       if (!decision) return;
-      if (!decision.direct || !spot) {
+      // An answered question leaves the pointer elsewhere, but the keyboard on this order's next step.
+      if (!decision.direct) spot = keyPress ? { key: true, x: 0, y: 0, action: controlIdentity(btn), until: 0 } : null;
+      if (!spot) {
         await submitAction(btn, orderId, action, spec, demo, decision.reasonId || null);
         return;
       }
@@ -738,7 +744,7 @@
       spots.push(spot);
       showPauses();
       try {
-        spot.accepted = await submitAction(btn, orderId, action, spec, demo, null);
+        spot.accepted = await submitAction(btn, orderId, action, spec, demo, decision.reasonId || null);
       } finally {
         spot.waiting = spot.accepted === true;
         spot.until = performance.now() + (spot.waiting ? CHANGE_MS : PAUSE_MS);

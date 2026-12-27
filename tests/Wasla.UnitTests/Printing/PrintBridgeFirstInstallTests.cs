@@ -251,14 +251,14 @@ public sealed partial class PrintBridgeFirstInstallTests
         var firstInstall = Section(script, "// --- Guided first install", "function bindManualSectionLinks()");
         var onLoad = Section(script, "document.addEventListener(\"DOMContentLoaded\"", "})();");
 
-        Assert.Single(Regex.Matches(script, @"fetch\(cfg\.sessionCreateUrl"));
-        Assert.Contains("fetch(cfg.sessionCreateUrl", automatic, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(script, @"WaslaRequests\.send\(cfg\.sessionCreateUrl"));
+        Assert.Contains("WaslaRequests.send(cfg.sessionCreateUrl", automatic, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(script, @"window\.location\.href = "));
         Assert.Contains("window.location.href = res.body.protocolUrl;", automatic, StringComparison.Ordinal);
         Assert.Contains("openBtn.addEventListener(\"click\", startAutomaticSetup)", script, StringComparison.Ordinal);
-        foreach (var forbidden in new[] { "fetch(", "postForm(", "startAutomaticSetup", "location.href", "manualDeviceCreateUrl", "regenerate" })
+        foreach (var forbidden in new[] { "fetch(", "WaslaRequests", "postForm(", "startAutomaticSetup", "location.href", "manualDeviceCreateUrl", "regenerate" })
             Assert.DoesNotContain(forbidden, firstInstall, StringComparison.Ordinal);
-        foreach (var forbidden in new[] { "fetch(", "postForm(", "startAutomaticSetup()", "location" })
+        foreach (var forbidden in new[] { "fetch(", "WaslaRequests", "postForm(", "startAutomaticSetup()", "location" })
             Assert.DoesNotContain(forbidden, onLoad, StringComparison.Ordinal);
         Assert.Contains("if (!cfg.guidedFirstInstall) return;", firstInstall, StringComparison.Ordinal);
     }

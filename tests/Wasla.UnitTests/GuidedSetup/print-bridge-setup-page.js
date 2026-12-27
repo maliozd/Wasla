@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { addRequests } = require("../Web/wasla-requests-in-page.js");
 
 const root = path.join(__dirname, "..", "..", "..", "src", "Wasla.Web", "wwwroot", "js");
 const setupSource = fs.readFileSync(path.join(root, "print-bridge", "print-bridge-setup.js"), "utf8");
@@ -229,7 +230,7 @@ function page({
     }
     if (url === SESSION_URL) {
       const result = session ? session() : { ok: true, body: { success: true, protocolUrl: PROTOCOL_URL, statusUrl: STATUS_URL } };
-      return reply(result.ok, result.body);
+      return result instanceof Error ? Promise.reject(result) : reply(result.ok, result.body, result.status);
     }
     if (typeof statuses === "function") return reply(true, statuses(url));
     if (url === STATUS_URL) return reply(true, statuses.length ? statuses.shift() : { success: true, status: "Pending" });
@@ -269,6 +270,14 @@ function page({
   };
   const intervals = new Map();
 
+  addRequests({ window: win, document: doc, fetch });
+  // What the shared helper was asked to say, and where: its own drawing is covered by wasla-requests.test.js.
+  const problems = [];
+  win.WaslaRequests.showProblem = (problem, options) => {
+    if (problem !== "offline" && problem !== "signedOut") return false;
+    problems.push([problem, options.container ? options.container.id : null]);
+    return true;
+  };
   vm.runInNewContext(setupSource, {
     window: win, document: doc, fetch, CustomEvent: FakeEvent, URLSearchParams, FormData: FakeFormData,
     setInterval: (fn) => { const id = nextTimer++; intervals.set(id, fn); return id; },
@@ -283,7 +292,7 @@ function page({
 
   const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((resolve) => setImmediate(resolve)); };
   return {
-    els, panel, manualHeader, requests, events, win, clipboard, confirms, runResults, focused, radios,
+    els, panel, manualHeader, requests, problems, events, win, clipboard, confirms, runResults, focused, radios,
     async issueToken() { els.pbManualTokenActionBtn.click(); await settle(); },
     /** Runs every pending guided-panel timer (one readiness read each). */
     async tick() { const fns = [...timers.values()]; timers.clear(); for (const fn of fns) fn(); await settle(); },

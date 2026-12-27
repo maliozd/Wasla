@@ -276,16 +276,12 @@ public sealed partial class WaslaHostRoutingTests : IClassFixture<WaslaHostRouti
     [InlineData("known.app.wasla.tr.evil.example", "/signup", "/tenant-not-found?host=known.app.wasla.tr.evil.example")]
     [InlineData("admin.app.wasla.tr", "/admin", "/tenant-not-found?host=admin.app.wasla.tr")]
     [InlineData("known.wasla.tr", "/checkout", "/tenant-not-found?host=known.wasla.tr")]
-    // The application entry and tenant hosts send signup and checkout to the marketing host, path and query kept.
+    // The application entry sends signup and checkout to the marketing host, path and query kept.
     [InlineData("app.wasla.tr", "/signup", "http://wasla.tr/signup")]
     [InlineData("app.wasla.tr", "/signup?plan=Pro", "http://wasla.tr/signup?plan=Pro")]
     [InlineData("app.wasla.tr", "/checkout", "http://wasla.tr/checkout")]
     [InlineData("app.wasla.tr", "/checkout/review/0f8fad5b-d9cb-469f-a165-70867728950e", "http://wasla.tr/checkout/review/0f8fad5b-d9cb-469f-a165-70867728950e")]
     [InlineData("app.wasla.tr", "/signup/pending/0f8fad5b-d9cb-469f-a165-70867728950e", "http://wasla.tr/signup/pending/0f8fad5b-d9cb-469f-a165-70867728950e")]
-    [InlineData("known.app.wasla.tr", "/signup", "http://wasla.tr/signup")]
-    [InlineData("known.app.wasla.tr", "/checkout", "http://wasla.tr/checkout")]
-    [InlineData("known.app.wasla.tr", "/checkout/success/0f8fad5b-d9cb-469f-a165-70867728950e", "http://wasla.tr/checkout/success/0f8fad5b-d9cb-469f-a165-70867728950e")]
-    [InlineData("nobody.app.wasla.tr", "/signup", "http://wasla.tr/signup")]
     // The application entry is not the marketing site.
     [InlineData("app.wasla.tr", "/pos", "/tenant-address-required?returnUrl=%2Fpos")]
     public async Task EachHost_ServesOnlyItsOwnPaths(string host, string path, string location)
@@ -300,12 +296,32 @@ public sealed partial class WaslaHostRoutingTests : IClassFixture<WaslaHostRouti
     }
 
     [Theory]
+    // A tenant address has no signup or checkout and does not lead to them, whether or not a tenant uses it
+    // (TenantHostPublicSiteTests covers every public route).
+    [InlineData("known.app.wasla.tr", "/signup?plan=Pro")]
+    [InlineData("known.app.wasla.tr", "/checkout")]
+    [InlineData("known.app.wasla.tr", "/checkout/success/0f8fad5b-d9cb-469f-a165-70867728950e")]
+    [InlineData("nobody.app.wasla.tr", "/signup")]
+    [InlineData("closed.app.wasla.tr", "/signup")]
+    public async Task ATenantHost_HasNoSignupOrCheckout(string host, string path)
+    {
+        await SeedTenantAsync("known", isActive: true);
+        await SeedTenantAsync("closed", isActive: false);
+        using var browser = _host.Web.NewBrowser();
+
+        var response = await browser.GetAsync(path, host);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.Status);
+        Assert.Null(response.Location);
+        Assert.Equal(string.Empty, response.Body);
+    }
+
+    [Theory]
     [InlineData("evil.example", "/signup", HttpStatusCode.NotFound)]
     [InlineData("admin.app.wasla.tr", "/admin", HttpStatusCode.NotFound)]
     [InlineData("nobody.app.wasla.tr", "/", HttpStatusCode.NotFound)]
     [InlineData("app.wasla.tr", "/", HttpStatusCode.OK)]
     [InlineData("app.wasla.tr", "/signup", HttpStatusCode.OK)]
-    [InlineData("known.app.wasla.tr", "/signup?plan=Pro", HttpStatusCode.OK)]
     public async Task EveryRedirectChain_EndsOnARenderedPage_WithoutALoop(string host, string path, HttpStatusCode final)
     {
         await SeedTenantAsync("known", isActive: true);
@@ -320,10 +336,12 @@ public sealed partial class WaslaHostRoutingTests : IClassFixture<WaslaHostRouti
 
     [Theory]
     [InlineData("evil.example")]
-    [InlineData("known.app.wasla.tr")]
+    [InlineData("nobody.app.wasla.tr")]
+    [InlineData("closed.app.wasla.tr")]
     [InlineData("app.wasla.tr")]
-    public async Task TheUnknownTenantPage_RendersOnEveryHost_WithoutARedirect(string host)
+    public async Task TheUnknownTenantPage_RendersOnEveryHostWithoutATenant_WithoutARedirect(string host)
     {
+        await SeedTenantAsync("closed", isActive: false);
         using var browser = _host.Web.NewBrowser();
 
         var page = await browser.GetAsync("/tenant-not-found?host=evil.example", host);

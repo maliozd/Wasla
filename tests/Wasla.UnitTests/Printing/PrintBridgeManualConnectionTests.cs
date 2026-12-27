@@ -346,7 +346,7 @@ public sealed partial class PrintBridgeManualConnectionTests
         var desktopClient = Read("src", "Wasla.PrintBridge.Core", "Services", "WaslaPrintBridgeClient.cs");
 
         // The browser creates a session and opens the app with its one-time code inside the link...
-        Assert.Contains("fetch(cfg.sessionCreateUrl, { method: \"POST\", body: form, credentials: \"same-origin\" })", script, StringComparison.Ordinal);
+        Assert.Contains("WaslaRequests.send(cfg.sessionCreateUrl, { method: \"POST\", body: form, credentials: \"same-origin\",", script, StringComparison.Ordinal);
         Assert.Contains("window.location.href = res.body.protocolUrl;", script, StringComparison.Ordinal);
         Assert.Contains("watchSetup(res.body.statusUrl);", script, StringComparison.Ordinal);
         Assert.Contains("[HttpPost(\"setup/session\")]", controller, StringComparison.Ordinal);
