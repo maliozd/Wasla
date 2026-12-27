@@ -220,6 +220,7 @@ The app connects at start and again after any disconnect: after 0.5 s, then doub
 | **Stop** in the app (Receipts) | `engine.stop`: stops printing (WAS-56: a claimed job is finished, Stop waits up to 10 s) and saves `PrintBridge.PrintingStoppedByUser = true`, so a service restart or a reboot does not start printing again |
 | **Start** in the app | `engine.start`, clears the flag. A setup link or a connection change that starts printing clears it too |
 | Service stops (`sc stop`, shutdown) | Stops the engine as Stop does (10 s grace), records what a claimed job still lacked in the journal, closes the pipe, releases the lock. The flag is not changed, so the next start prints again |
+| Service starts, but the settings file cannot be read | After the short retries ([print-bridge.md](print-bridge.md#programdata)) the service logs the error and ends with exit code 1; the Service Control Manager starts it again (5 s, 10 s, then every 60 s). The file, and so the connection, stays as it is |
 | Service crashes | The Service Control Manager restarts it (5 s, 10 s, 60 s); the journal decides what happens to a job that was in progress |
 
 ## Print journal and crash recovery

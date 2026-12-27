@@ -87,6 +87,72 @@ public sealed class PrintBridgeSettingsStoreTests : IDisposable
         Assert.Equal("ar-SA", document.Ui.Language);
     }
 
+    /// <summary>
+    /// A settings file another program holds for a moment (an antivirus scan, a backup) is not damaged: it keeps its name
+    /// and its content, no defaults are used in its place, and it is read as before once it is free. A holder that allows
+    /// deleting does not stop a rename, so <see cref="FileShare.Delete"/> is the case in which the file could be moved away.
+    /// </summary>
+    [Theory]
+    [InlineData(FileShare.Delete)]
+    [InlineData(FileShare.None)]
+    public void ASettingsFileThatCannotBeReadNow_IsLeftInPlace_AndNeverReplacedByDefaults(FileShare heldWith)
+    {
+        var store = SavedConnectedSettings();
+        var saved = File.ReadAllBytes(PrintBridgePaths.ProgramDataConfigPath);
+
+        Exception? failure;
+        using (new FileStream(PrintBridgePaths.ProgramDataConfigPath, FileMode.Open, FileAccess.Read, heldWith))
+            failure = Record.Exception(() => store.Load());
+
+        Assert.Equal(["appsettings.json"], SettingsFiles());
+        Assert.Equal(saved, File.ReadAllBytes(PrintBridgePaths.ProgramDataConfigPath));
+        Assert.IsType<IOException>(failure);
+        Assert.Equal(FakeToken, store.Load().Wasla.AgentToken);
+    }
+
+    [Fact]
+    public async Task ASettingsFileThatIsFreeAgainDuringTheRetries_IsReadAsItIs()
+    {
+        var store = SavedConnectedSettings();
+        var attempts = PrintBridgeSettingsStore.ReadAttempts;
+        // Far more attempts than the hold needs, so a slow computer cannot turn this into the case above.
+        PrintBridgeSettingsStore.ReadAttempts = 600;
+        try
+        {
+            Task<PrintBridgeSettingsStore.AppSettingsDocument> load;
+            using (new FileStream(PrintBridgePaths.ProgramDataConfigPath, FileMode.Open, FileAccess.Read, FileShare.Delete))
+            {
+                load = Task.Run(store.Load, TestContext.Current.CancellationToken);
+                await Task.Delay(200, TestContext.Current.CancellationToken);
+                Assert.False(load.IsCompleted);
+            }
+
+            var document = await load.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            Assert.Equal((FakeToken, "POS-58", false), (document.Wasla.AgentToken, document.PrintBridge.PrinterName, document.PrintBridge.DryRun));
+            Assert.Equal(["appsettings.json"], SettingsFiles());
+        }
+        finally
+        {
+            PrintBridgeSettingsStore.ReadAttempts = attempts;
+        }
+    }
+
+    [Fact]
+    public void InvalidContent_IsSetAside_AndTheDefaultsAreUsed()
+    {
+        const string damaged = "{ \"Wasla\": { \"ServerUrl\": ";
+        PrintBridgePaths.EnsureProgramDataDirectories();
+        File.WriteAllText(PrintBridgePaths.ProgramDataConfigPath, damaged);
+
+        var document = new PrintBridgeSettingsStore().Load();
+
+        Assert.Equal(string.Empty, document.Wasla.AgentToken);
+        Assert.True(document.PrintBridge.DryRun);
+        var setAside = Assert.Single(SettingsFiles());
+        Assert.StartsWith("appsettings.json.corrupt-", setAside, StringComparison.Ordinal);
+        Assert.Equal(damaged, File.ReadAllText(Path.Combine(PrintBridgePaths.ProgramDataRoot, setAside!)));
+    }
+
     [Fact]
     public void FirstRun_SeedsTheSettingsFromTheShippedSample_WithExactlyTheApprovedSections()
     {
@@ -176,6 +242,22 @@ public sealed class PrintBridgeSettingsStoreTests : IDisposable
             ["TenantName", "DeviceName", "ServerTimeUtc", "MachineName"],
             typeof(WaslaPrintBridgeClient.PrintBridgeHealthResult).GetProperties().Select(p => p.Name));
     }
+
+    private static PrintBridgeSettingsStore SavedConnectedSettings()
+    {
+        var store = new PrintBridgeSettingsStore();
+        var document = store.Load();
+        document.Wasla.ServerUrl = ServerUrl;
+        document.Wasla.AgentToken = FakeToken;
+        document.PrintBridge.PrinterName = "POS-58";
+        document.PrintBridge.DryRun = false;
+        store.Save(document);
+        return store;
+    }
+
+    /// <summary>The settings file and whatever was made from it (a set-aside copy, a temporary file).</summary>
+    private static IEnumerable<string?> SettingsFiles() =>
+        Directory.GetFiles(PrintBridgePaths.ProgramDataRoot, "*appsettings.json*").Select(Path.GetFileName);
 
     private static JsonObject SavedRoot() => ParseRoot(File.ReadAllText(PrintBridgePaths.ProgramDataConfigPath));
 

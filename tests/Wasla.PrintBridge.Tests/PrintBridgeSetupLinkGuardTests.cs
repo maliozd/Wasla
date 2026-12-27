@@ -68,6 +68,22 @@ public sealed class PrintBridgeSetupLinkGuardTests : IDisposable
     }
 
     [Fact]
+    public async Task ALinkIsAppliedToTheRunningSettings_WithoutReadingTheSettingsFile()
+    {
+        // The one-time code is used up when the settings are saved: a file that cannot be used at that moment must not cost
+        // the new connection or the printer.
+        using var bridge = Bridge.Create(new FakeServers(), new RecordingPrinter());
+        var printerName = bridge.Holder.Bridge.PrinterName;
+        System.IO.File.WriteAllText(PrintBridgePaths.ProgramDataConfigPath, "not JSON");
+
+        Assert.Equal(PrintBridgeAutoSetupOutcome.Connected, await bridge.ApplyLinkAsync());
+
+        var saved = bridge.Store.Load();
+        Assert.Equal((UrlB, TokenB), (saved.Wasla.ServerUrl, saved.Wasla.AgentToken));
+        Assert.Equal((printerName, false), (saved.PrintBridge.PrinterName, saved.PrintBridge.DryRun));
+    }
+
+    [Fact]
     public async Task ALinkOpenedWhileTheClaimIsInFlight_IsRefused_AndTheJobFinishesOnlyOnTheOldServer()
     {
         var claim = new Gate();

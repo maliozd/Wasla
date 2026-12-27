@@ -106,6 +106,12 @@ Canonical root (Windows CommonApplicationData):
 
 Source: `PrintBridgePaths`.
 
+**A settings file that cannot be used** (`PrintBridgeSettingsStore`). Being in use is not damage:
+
+- Invalid content: the file is renamed to `appsettings.json.corrupt-<yyyyMMddHHmmss>` and the engine starts with defaults (not connected, test mode on).
+- A file that cannot be read now (held by an antivirus scan or a backup, access denied) is read again up to 10 times, 50 ms apart. If it still cannot be read it stays as it is and no defaults are used or saved. At the service's start this ends the service with an error, and Windows starts it again (see [print-bridge-service.md](print-bridge-service.md#lifecycle)).
+- The first settings are written only when there is no file; they never replace one.
+
 Only the service reads and writes this folder (WAS-61). `Wasla.PrintBridge.Service.exe secure-data` gives it to `SYSTEM`, administrators and the service only; `logs\` is also readable by local users. Before WAS-61 every local user could read the settings file and so the device token. The app logs per user to `%LOCALAPPDATA%\Wasla\PrintBridge\logs\wasla-print-bridge-app-<yyyyMMdd>.log`.
 
 The WebView2 shell keeps its browser profile (cache only, never settings or tokens) per user in `%LOCALAPPDATA%\Wasla\PrintBridge\WebView2`.
