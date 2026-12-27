@@ -59,28 +59,16 @@
                         </span>
                         <partial name="_LivePrintStatus" model="navPermissions.CanManagePrintBridgeDevices" />
                     </div>
-                    @* While an order is about to be cancelled because nobody accepted it, the reminder that leads to it lies
-                       over this line (WAS-367, orders-live-store.js), so nothing in the bar moves for it. *@
-                    <div class="wasla-live-display-header__line">
-                        <p class="wasla-live-display-header__meta wasla-fs-header__meta mb-0">
-                            <span>@L["Orders.Today"] @today.ToString("m", System.Globalization.CultureInfo.CurrentCulture)</span>
+                    <p class="wasla-live-display-header__meta wasla-fs-header__meta mb-0">
+                        <span>@L["Orders.Today"] @today.ToString("m", System.Globalization.CultureInfo.CurrentCulture)</span>
+                        <span class="wasla-fs-header__sep" aria-hidden="true"></span>
+                        <span>@L["Orders.LiveDisplay.LastUpdated"] <span id="ordersLiveDisplayLastUpdated">-</span></span>
+                        <span id="ordersLiveDisplayLastSyncItem" class="wasla-live-display-last-sync" hidden>
                             <span class="wasla-fs-header__sep" aria-hidden="true"></span>
-                            <span>@L["Orders.LiveDisplay.LastUpdated"] <span id="ordersLiveDisplayLastUpdated">-</span></span>
-                            <span id="ordersLiveDisplayLastSyncItem" class="wasla-live-display-last-sync" hidden>
-                                <span class="wasla-fs-header__sep" aria-hidden="true"></span>
-                                <span>@L["Orders.LiveDisplay.LastSync"] <time id="ordersLiveDisplayLastSync"></time></span>
-                            </span>
-                            <span id="ordersLiveDisplayConnection" class="wasla-live-display-connection" role="status" hidden></span>
-                        </p>
-                        <button type="button" id="ordersLiveExpiring" class="wasla-live-expiring" hidden>
-                            <i class="wasla-live-expiring__icon bi bi-exclamation-circle-fill" aria-hidden="true"></i>
-                            <bdi class="wasla-live-expiring__code" dir="ltr" aria-hidden="true" data-expiring-code></bdi>
-                            <span aria-hidden="true">&middot;</span>
-                            <span aria-hidden="true" data-expiring-left></span>
-                            <span class="wasla-live-expiring__more" aria-hidden="true" data-expiring-more></span>
-                            <span class="visually-hidden" data-expiring-spoken></span>
-                        </button>
-                    </div>
+                            <span>@L["Orders.LiveDisplay.LastSync"] <time id="ordersLiveDisplayLastSync"></time></span>
+                        </span>
+                        <span id="ordersLiveDisplayConnection" class="wasla-live-display-connection" role="status" hidden></span>
+                    </p>
                 </div>
             </div>
         </div>
@@ -229,6 +217,26 @@
             </span>
         </div>
     </header>
+
+    @* The order about to be cancelled because nobody accepted it (WAS-367, orders-accept-toast.js): a toast that stays until
+       the order is answered or out of time. It lies under the bar and moves nothing; it is no live region, because the
+       warning is read out once from #ordersLiveAcceptDeadline. *@
+    <div id="ordersLiveAcceptToast" class="wasla-accept-toast" role="group" aria-labelledby="ordersLiveAcceptToastTitle" hidden>
+        <span class="wasla-accept-toast__icon" aria-hidden="true" data-accept-toast-icon></span>
+        <div class="wasla-accept-toast__text">
+            <p class="wasla-accept-toast__title" id="ordersLiveAcceptToastTitle">
+                <bdi class="wasla-accept-toast__code" dir="ltr" data-accept-toast-code></bdi>
+                <span class="wasla-accept-toast__platform" data-accept-toast-platform></span>
+                <span class="wasla-accept-toast__more" aria-hidden="true" data-accept-toast-more></span>
+                <span class="visually-hidden" data-accept-toast-more-words></span>
+            </p>
+            <p class="wasla-accept-toast__left" id="ordersLiveAcceptToastLeft" data-accept-toast-left></p>
+        </div>
+        <button type="button" class="wasla-accept-toast__go" data-accept-toast-go aria-describedby="ordersLiveAcceptToastTitle ordersLiveAcceptToastLeft">@L["Orders.LiveScreen.AcceptDeadline.GoToOrder"]</button>
+        <button type="button" class="wasla-accept-toast__close" data-accept-toast-close aria-label="@L["Common.Close"]">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    </div>
 
     @* Today's figures on one line, each as icon, count and label; read-only, not a control. The board's columns carry
        the per-status counts. orders-live-store.js writes the counts in the page culture's number format and marks a 0
@@ -494,8 +502,7 @@
                 ["acceptDeadlineOver"] = L["Orders.LiveScreen.AcceptDeadline.Over"].Value,
                 ["acceptDeadlineOverShort"] = L["Orders.LiveScreen.AcceptDeadline.OverShort"].Value,
                 ["acceptDeadlineAnnouncement"] = L["Orders.LiveScreen.AcceptDeadline.Announcement"].Value,
-                ["acceptDeadlineReminderGo"] = L["Orders.LiveScreen.AcceptDeadline.ReminderGo"].Value,
-                ["acceptDeadlineReminderMore"] = L["Orders.LiveScreen.AcceptDeadline.ReminderMore"].Value,
+                ["acceptDeadlineMoreOrders"] = L["Orders.LiveScreen.AcceptDeadline.MoreOrders"].Value,
                 ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
                 ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
                 ["liveScreenStale"] = L["Orders.LiveScreen.ConnectionStale"].Value,
@@ -559,6 +566,7 @@
     <script src="~/js/orders/orders-detail-sheet.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-detail-modal.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-accept-deadline.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-accept-toast.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-store.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-realtime.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-display-page.js" asp-append-version="true"></script>

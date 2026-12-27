@@ -30,6 +30,8 @@
   --lv-late-ink: #a8321f;
   --lv-late-fill: #a8321f;
   --lv-late-fill-ink: #fff;
+  --lv-late-deep: #8a2416;
+  --lv-late-bright: #d0432b;
   --lv-approve: #2e7a50;
   --lv-approve-hover: #276843;
   --lv-approve-ink: #fff;
@@ -1550,7 +1552,7 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
    The time left to accept a New order before its platform cancels it (WAS-367), the same in Board, List and Focus:
    data-accept-phase is "waiting", "warning" (4 minutes left), "urgent" (2 minutes left) and "over". The line takes its
    room from the start and only becomes visible, and both of its texts lie in the same place, so nothing moves on the
-   screen. Nothing blinks: from the bell on the same marks are filled.
+   screen. These marks do not blink: from the second bell on they are filled. Only the toast below blinks.
    --------------------------------------------------------------------------------------------------------------- */
 .wasla-live-screen-page .wasla-accept-deadline {
   display: flex;
@@ -1650,45 +1652,126 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
 }
 .wasla-live-screen-page .wasla-focus-order__head .wasla-accept-deadline { order: 8; }
 
-/* The top bar's reminder of the order with the least time left. It lies over the line with the date and the update times,
-   which is hidden meanwhile and keeps its room; what the bar says about a lost connection stays. */
-.wasla-live-screen-page .wasla-live-display-header__line { position: relative; min-width: 0; }
-.wasla-live-screen-page .wasla-live-display-header__line:has(> .wasla-live-expiring:not([hidden])) .wasla-live-display-header__meta > :not(.wasla-live-display-connection) { visibility: hidden; }
-.wasla-live-screen-page .wasla-live-expiring {
-  position: absolute;
-  /* Over the first line of times (.75rem at 1.3), also where a phone breaks it in two, and clear of the name above. */
-  inset-block-start: calc(.4875rem + 2px);
-  inset-inline-start: 0;
-  display: inline-flex;
+/* The toast: the app's own toast (wasla-toast.css) in the card's red tones, for the order with the least time left. It
+   lies under the bar at the end of the line (--lv-bar-height comes from orders-accept-toast.js), above the orders and below
+   the bar's settings menu and every dialog. It is low enough to end above the actions of Focus and of the first List row.
+   It blinks (owner, 2026-12-27) by changing its tone slowly, so its words can always be read; the second bell makes it
+   stronger. Under reduced motion it stands filled instead. */
+.wasla-live-screen-page > .wasla-accept-toast {
+  --toast-tone: #E5646B;
+  --accept-ink: var(--wasla-text, #212529);
+  --accept-soft: var(--lv-late-bg);
+  --accept-strong: color-mix(in srgb, var(--lv-late-fill) 30%, var(--lv-surface));
+  --accept-line-soft: color-mix(in srgb, var(--lv-late-fill) 35%, var(--lv-surface));
+  --accept-line-strong: var(--lv-late-fill);
+  --accept-ring: 0 0 0 0 transparent;
+  --accept-go-bg: var(--lv-late-fill);
+  --accept-go-ink: var(--lv-late-fill-ink);
+  position: fixed;
+  inset-block-start: calc(var(--lv-bar-height, 69px) + 5px);
+  inset-inline-end: var(--lv-gutter);
+  z-index: 19;
+  display: flex;
   align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  padding: 2px 8px 2px 6px;
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(424px, calc(100vw - 2 * var(--lv-gutter)));
+  min-height: 56px;
+  padding-block: 8px;
+  padding-inline: 12px 4px;
+  border: 1px solid var(--accept-line-strong);
+  border-radius: 14px;
+  background: var(--accept-soft);
+  color: var(--accept-ink);
+  box-shadow: 0 12px 32px rgba(42, 36, 31, 0.16), 0 2px 6px rgba(42, 36, 31, 0.10);
+  animation: waslaAcceptToastIn .22s ease-out, waslaAcceptToastBlink 2s ease-in-out .22s infinite;
+}
+.wasla-live-screen-page > .wasla-accept-toast[hidden] { display: none; }
+.wasla-live-screen-page > .wasla-accept-toast[data-accept-phase="urgent"] {
+  --accept-ink: var(--lv-late-fill-ink);
+  --accept-soft: var(--lv-late-deep);
+  --accept-strong: var(--lv-late-bright);
+  --accept-line-soft: var(--lv-late-deep);
+  --accept-line-strong: var(--lv-late-bright);
+  --accept-ring: 0 0 0 5px color-mix(in srgb, var(--lv-late-fill) 45%, transparent);
+  --accept-go-bg: var(--lv-late-fill-ink);
+  --accept-go-ink: var(--lv-late-fill);
+  --toast-tone: color-mix(in srgb, var(--lv-late-fill-ink) 45%, transparent);
+  background: var(--lv-late-fill);
+  animation-duration: .22s, 1.5s;
+}
+@keyframes waslaAcceptToastIn {
+  from { opacity: 0; translate: 0 -8px; }
+}
+@keyframes waslaAcceptToastBlink {
+  0%, 100% { background-color: var(--accept-soft); border-color: var(--accept-line-soft); }
+  50% {
+    background-color: var(--accept-strong);
+    border-color: var(--accept-line-strong);
+    box-shadow: 0 12px 32px rgba(42, 36, 31, 0.16), var(--accept-ring);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wasla-live-screen-page > .wasla-accept-toast,
+  .wasla-live-screen-page > .wasla-accept-toast[data-accept-phase="urgent"] {
+    --accept-ink: var(--lv-late-fill-ink);
+    --accept-go-bg: var(--lv-late-fill-ink);
+    --accept-go-ink: var(--lv-late-fill);
+    --toast-tone: color-mix(in srgb, var(--lv-late-fill-ink) 45%, transparent);
+    background: var(--lv-late-fill);
+    animation: none;
+  }
+}
+.wasla-accept-toast__icon { display: inline-flex; flex: none; width: 26px; height: 26px; }
+.wasla-accept-toast__text { flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 18px; }
+.wasla-accept-toast__text > p { margin: 0; }
+.wasla-accept-toast__title { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-weight: 700; }
+.wasla-accept-toast__code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wasla-accept-toast__platform { flex: none; font-weight: 600; }
+.wasla-accept-toast__platform::before { margin-inline-end: 5px; content: "\00B7"; content: "\00B7" / ""; }
+.wasla-accept-toast__more { flex: none; padding-inline: 6px; border-radius: 9px; background: var(--accept-go-bg); color: var(--accept-go-ink); font-size: 12px; }
+.wasla-accept-toast__more:empty { display: none; }
+.wasla-accept-toast__left { font-variant-numeric: tabular-nums; font-weight: 600; }
+.wasla-accept-toast__go {
+  flex: none;
+  min-height: 36px;
+  padding: 4px 10px;
   border: 0;
-  border-radius: 6px;
-  background: var(--lv-late-bg);
-  color: var(--lv-late-ink);
+  border-radius: 8px;
+  background: var(--accept-go-bg);
+  color: var(--accept-go-ink);
   font-size: 13px;
-  font-variant-numeric: tabular-nums;
   font-weight: 600;
   line-height: 18px;
   white-space: nowrap;
-  translate: 0 -50%;
 }
-.wasla-live-screen-page .wasla-live-expiring[hidden] { display: none; }
-/* Easier to hit than it is high; it stays clear of the controls around it. */
-.wasla-live-screen-page .wasla-live-expiring::after { content: ""; position: absolute; inset: -5px -4px; }
-.wasla-live-screen-page .wasla-live-expiring__icon { font-size: 13px; line-height: 1; }
-.wasla-live-screen-page .wasla-live-expiring__code { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.wasla-live-screen-page .wasla-live-expiring__more:empty { display: none; }
-.wasla-live-screen-page .wasla-live-expiring:hover { text-decoration: underline; text-underline-offset: 2px; }
-.wasla-live-screen-page .wasla-live-expiring:focus-visible { outline: 3px solid var(--color-accent, #e8582e); outline-offset: 2px; }
-.wasla-live-screen-page .wasla-live-expiring[data-accept-phase="urgent"] {
-  background: var(--lv-late-fill);
-  color: var(--lv-late-fill-ink);
+.wasla-accept-toast__go:hover { text-decoration: underline; text-underline-offset: 2px; }
+.wasla-accept-toast__close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 36px;
+  margin-inline-start: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+}
+.wasla-accept-toast__close:hover { background: color-mix(in srgb, currentcolor 12%, transparent); }
+.wasla-accept-toast :is(button):focus-visible { outline: 3px solid currentcolor; outline-offset: 1px; }
+.wasla-accept-toast__go:focus-visible { outline-color: var(--accept-ink); }
+@media (max-width: 767.98px) {
+  .wasla-accept-toast :is(.wasla-accept-toast__go, .wasla-accept-toast__close) { min-height: 44px; }
+  .wasla-accept-toast__close { width: 40px; }
+  /* An opened order fills the phone and hides the bar: the toast stands under "Back to orders". */
+  .wasla-live-screen-page:has(.wasla-live-focus--show-detail) > .wasla-accept-toast { inset-block-start: 57px; }
 }
 
-/* The order the reminder led to: a ring for a moment, without blinking or moving anything. It is drawn inside the card,
+/* The order the toast led to: a ring for a moment, without blinking or moving anything. It is drawn inside the card,
    because the columns and the page cut what stands out of them. */
 .wasla-live-screen-page #ordersLiveScreenHost .is-pointed-out {
   outline: 3px solid var(--lv-late-fill);
@@ -3026,6 +3109,28 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   .wasla-live-screen-page .wasla-live-screen-view-switch { flex: 1 1 auto; width: auto; }
   .wasla-live-screen-page .wasla-live-display-brand { padding-inline-start: .5rem; }
   .wasla-live-screen-page .wasla-logo--live-screen { height: 1.4rem; }
+  /* While a sound plays, the button that stops it lies over the logo as its icon, so the bar keeps its height and the
+     orders under it do not slide away (WAS-367: a sound now also comes with the toast). Its words stay for a screen reader. */
+  .wasla-live-screen-page .wasla-live-display-header__actions { position: relative; }
+  .wasla-live-screen-page .wasla-live-display-header__actions:has(> .wasla-live-display-stop-sound-btn:not([hidden])) > .wasla-live-display-brand { visibility: hidden; }
+  .wasla-live-screen-page .wasla-live-display-stop-sound-btn:not([hidden]) {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 0;
+    width: 44px;
+    min-height: var(--lv-control-h);
+    padding: 0;
+    translate: 0 -50%;
+  }
+  .wasla-live-screen-page .wasla-live-display-stop-sound-btn > .bi { margin: 0 !important; font-size: 1.125rem; }
+  .wasla-live-screen-page .wasla-live-display-stop-sound-btn > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   /* The summary wraps between metrics here; a divider would start a line, so the gap alone separates them. */
   .wasla-live-screen-page .wasla-live-summary { column-gap: 1.25rem; }
   .wasla-live-screen-page .wasla-live-summary__metric + .wasla-live-summary__metric::before { content: none; }
@@ -3056,6 +3161,8 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   --lv-late-ink: var(--color-danger);
   --lv-late-fill: var(--color-danger);
   --lv-late-fill-ink: #1d1d1b;
+  --lv-late-deep: #cf7070;
+  --lv-late-bright: #ffb3b3;
   /* The night palette keeps its status bands (below) with no line on top, its counts on the card surface and the soft
      red Reject. */
   --lv-head-line: 0px;

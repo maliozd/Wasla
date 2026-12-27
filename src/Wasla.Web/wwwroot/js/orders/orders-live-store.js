@@ -789,6 +789,17 @@ function attachBrowser(O, global, api) {
     announce: announceDeadlines,
     storage: sessionStore()
   }) : null;
+  const toast = deadlines && O.acceptToast ? O.acceptToast.create({
+    document: document,
+    window: global,
+    expiring: expiringOrders,
+    moreWords: function (count) { return fillTemplate(message("acceptDeadlineMoreOrders"), [String(count)]); },
+    goTo: goToOrder,
+    focusOrders: function () {
+      const host = document.getElementById(hostId);
+      if (host) host.focus({ preventScroll: true });
+    }
+  }) : null;
   const lastTimings = {
     payloadBytes: 0,
     parseMs: 0,
@@ -1178,43 +1189,12 @@ function attachBrowser(O, global, api) {
     if (spoken.textContent !== text) spoken.textContent = text;
   }
 
-  /**
-   * The top bar's reminder of the order with the least time left, for a warned order that is below the fold: its number,
-   * its time and how many more there are, with the card's two tones. It lies over the bar's line of times
-   * (LiveDisplay.cshtml), so nothing moves when it comes and goes.
-   */
-  function syncReminder() {
-    const button = document.getElementById("ordersLiveExpiring");
-    if (!button) return;
-    const ids = deadlines ? deadlines.expiringIds() : [];
-    const order = ids.length ? findOrder(ids[0]) : null;
-    if (!order) {
-      if (button.hidden) return;
-      const hadFocus = document.activeElement === button;
-      button.hidden = true;
-      button.removeAttribute("data-expiring-order");
-      const host = document.getElementById(hostId);
-      if (hadFocus && host) host.focus({ preventScroll: true });
-      return;
-    }
-    const view = deadlineOf(order);
-    const more = ids.length - 1;
-    const set = function (name, value) {
-      const part = button.querySelector("[data-expiring-" + name + "]");
-      if (part && part.textContent !== value) part.textContent = value;
-    };
-    setAcceptPhase(button, view);
-    button.setAttribute("data-expiring-order", String(order.id));
-    set("code", api.orderCodes(order).main);
-    set("left", timeLeftText(view, true));
-    set("more", more ? "+" + more : "");
-    // The button's name: the same words as whole sentences, with where it leads.
-    set("spoken", [
-      fillTemplate(message("acceptDeadlineAnnouncement"), [api.orderCodes(order).main, timeLeftText(view, true)]) + ".",
-      more ? fillTemplate(message("acceptDeadlineReminderMore"), [String(more)]) + "." : "",
-      message("acceptDeadlineReminderGo")
-    ].filter(Boolean).join(" "));
-    button.hidden = false;
+  /** The orders about to be lost for the toast (orders-accept-toast.js), the one with the least time first. */
+  function expiringOrders() {
+    return deadlines.expiringIds().map(findOrder).filter(Boolean).map(function (order) {
+      const view = deadlineOf(order);
+      return { id: String(order.id), phase: view.phase, code: api.orderCodes(order).main, platform: platformSpec(order.platform).label, left: timeLeftText(view, false) };
+    });
   }
 
   const POINTED_OUT_MS = 2400;
@@ -1238,7 +1218,7 @@ function attachBrowser(O, global, api) {
 
   /**
    * Leads to an order without pressing anything: Focus selects it; Board and List scroll its card into view when it is
-   * not wholly on the screen and give the card itself the keyboard focus, so a key held down on the reminder does not
+   * not wholly on the screen and give the card itself the keyboard focus, so a key held down on the toast's button does not
    * approve the order. Tab goes on inside the card.
    */
   function goToOrder(id) {
@@ -1255,7 +1235,12 @@ function attachBrowser(O, global, api) {
     const inFocusView = target.hasAttribute("data-focus-select");
     if (inFocusView) {
       selectOrder(id, true);
-      if (narrowDetail) return;
+      if (narrowDetail) {
+        // A phone shows the order alone.
+        const panel = host.querySelector(".wasla-live-focus__panel");
+        if (panel) pointOut(panel);
+        return;
+      }
     } else {
       target.setAttribute("tabindex", "-1");
     }
@@ -1267,13 +1252,12 @@ function attachBrowser(O, global, api) {
   function scrollToOrder(target) {
     if (typeof target.scrollIntoView !== "function") return;
     const box = target.getBoundingClientRect();
-    // The bar stays at the top while the page scrolls, so what is behind it is not on the screen.
-    const reminder = document.getElementById("ordersLiveExpiring");
-    const header = reminder && reminder.closest ? reminder.closest(".wasla-live-display-header") : null;
-    const top = header ? header.getBoundingClientRect().bottom : 0;
+    // What the bar and, over the card, the toast cover is not on the screen.
+    const top = toast ? toast.clearTop(box) : 0;
     const wide = document.documentElement.clientWidth;
     const high = document.documentElement.clientHeight;
     if (box.top >= top && box.bottom <= high && box.left >= 0 && box.right <= wide) return;
+    if (target.style) target.style.scrollMarginBlockStart = Math.round(top) + "px";
     target.scrollIntoView({
       // An order higher than the screen shows its end, where Approve is.
       block: box.height > high - top ? "end" : "center",
@@ -2386,9 +2370,9 @@ function attachBrowser(O, global, api) {
       if (typeof O.debugWarn === "function") O.debugWarn("orderNoteAttention", error);
     }
     try {
-      syncReminder();
+      if (toast) toast.sync();
     } catch (error) {
-      if (typeof O.debugWarn === "function") O.debugWarn("acceptReminder", error);
+      if (typeof O.debugWarn === "function") O.debugWarn("acceptToast", error);
     }
     return result;
   }
@@ -3886,11 +3870,7 @@ function attachBrowser(O, global, api) {
         retryFirstLoad(retry);
         return;
       }
-      const reminder = target && target.closest ? target.closest("#ordersLiveExpiring") : null;
-      if (reminder) {
-        goToOrder(reminder.getAttribute("data-expiring-order"));
-        return;
-      }
+      if (toast && toast.click(target)) return;
       const summary = target && target.closest ? target.closest("[data-board-summary-toggle]") : null;
       if (summary && summary.closest("#" + hostId)) {
         toggleSummary(summary.getAttribute("data-board-summary-toggle"));
@@ -3948,6 +3928,7 @@ function attachBrowser(O, global, api) {
     },
     selectOrder: selectOrder,
     goToOrder: goToOrder,
+    closeAcceptToast: function () { if (toast) toast.close(); },
     showMoreInGroup: showMoreInGroup,
     showQueue: showQueue,
     retrySelectedDetail: retrySelectedDetail,

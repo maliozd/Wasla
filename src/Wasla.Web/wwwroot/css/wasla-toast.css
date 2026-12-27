@@ -2,7 +2,8 @@
 
 .wasla-toast-container {
   position: fixed;
-  top: 1rem;
+  /* Lower while the Live Screen's own toast stands in this corner (orders-accept-toast.js), so neither covers the other. */
+  top: var(--wasla-toast-top, 1rem);
   right: 1rem;
   z-index: 9999;
   display: flex;

@@ -7,14 +7,14 @@ namespace Wasla.Application.Orders;
 /// one place for these rules: the snapshot carries the three times and the page's scripts hold no value of their own.
 /// </summary>
 /// <param name="DueAtUtc">The platform cancels the order from here on unless it is accepted before.</param>
-/// <param name="WarnAtUtc">From here on the order stands out and says how long is left.</param>
-/// <param name="RingAtUtc">Here the bell rings once for the order.</param>
+/// <param name="WarnAtUtc">From here on the order stands out and says how long is left; the bell rings for it a first time.</param>
+/// <param name="RingAtUtc">From here on its marks are stronger; the bell rings for it a second time.</param>
 public sealed record OrderAcceptDeadline(DateTime DueAtUtc, DateTime WarnAtUtc, DateTime RingAtUtc)
 {
-    /// <summary>The warning starts with this much time left (owner's decision of 2026-12-27).</summary>
+    /// <summary>The warning starts, with the first bell, when this much time is left (owner's decision of 2026-12-27).</summary>
     public static readonly TimeSpan WarnBefore = TimeSpan.FromMinutes(4);
 
-    /// <summary>The bell rings with this much time left (owner's decision of 2026-12-27).</summary>
+    /// <summary>The second bell rings when this much time is left (owner's decision of 2026-12-27).</summary>
     public static readonly TimeSpan RingBefore = TimeSpan.FromMinutes(2);
 
     /// <summary>

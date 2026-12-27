@@ -51,15 +51,25 @@
     return nowMs < entry.ringAt ? Math.min(minute, entry.ringAt) : minute;
   }
 
+  /** The order's two bells: when its warning starts and when little time is left. */
+  function bellTimes(entry) {
+    return [entry.warnAt, entry.ringAt];
+  }
+
+  /** How many of them have come by then. */
+  function bellsBy(entry, nowMs) {
+    return bellTimes(entry).filter(function (at) { return at <= nowMs; }).length;
+  }
+
   /**
    * One per page. Options: now() (a clock in ms that only runs forward), setTimeout, clearTimeout, refresh() (the
    * store's read; a promise of its result), ring(), changed() (draw the orders again), announce(ids) and storage (this
    * tab's sessionStorage, or null).
    *
-   * The bell. An order's bell is "waiting" when the page sees it with more time than that left, and rings once when the
-   * time comes. An order first seen with less time left does not ring: its own new-order sound has just played, or it
-   * was there when the page opened, like the orders that make no new-order sound then. The tab's session keeps both
-   * states, so a reload neither rings again nor loses a bell that came due while the page was loading.
+   * The bells. The page counts how many of an order's two bells have rung, and rings the next one when its time comes. A
+   * bell whose time was over when the page first saw the order counts as rung: the order's own new-order sound has just
+   * played, or it was there when the page opened, like the orders that make no new-order sound then. The tab's session
+   * keeps the count, so a reload neither rings again nor loses a bell that came due while the page was loading.
    */
   function createController(options) {
     let entries = new Map();
@@ -76,7 +86,7 @@
         if (raw && typeof raw === "object" && !Array.isArray(raw)) {
           Object.keys(raw).forEach(function (id) {
             const bell = raw[id];
-            if (bell && typeof bell.due === "number") saved.set(id, { rung: bell.rung === true, due: bell.due });
+            if (bell && typeof bell.due === "number" && typeof bell.rung === "number") saved.set(id, { rung: bell.rung, due: bell.due });
           });
         }
       } catch (e) {
@@ -124,7 +134,7 @@
       });
       entries.forEach(function (entry) {
         if (bells.has(entry.id) || now >= entry.dueAt) return;
-        bells.set(entry.id, { rung: now >= entry.ringAt, due: entry.dueUtcMs });
+        bells.set(entry.id, { rung: bellsBy(entry, now), due: entry.dueUtcMs });
         changed = true;
       });
       if (newOrderSound) changed = markRung(now + RING_TOGETHER_MS) || changed;
@@ -134,17 +144,19 @@
       schedule();
     }
 
-    function bellWaits(entry) {
+    /** When the order's next bell is due; Infinity once both have rung. */
+    function nextBellAt(entry) {
       const bell = bells.get(entry.id);
-      return !!bell && !bell.rung;
+      const at = bell ? bellTimes(entry)[bell.rung] : undefined;
+      return at === undefined ? Infinity : at;
     }
 
-    /** Marks every waiting bell due until then as rung; whether there was one. */
+    /** Counts every bell due until then as rung; whether there was one. */
     function markRung(untilMs) {
       let any = false;
       entries.forEach(function (entry) {
-        if (!bellWaits(entry) || entry.ringAt > untilMs) return;
-        bells.get(entry.id).rung = true;
+        if (nextBellAt(entry) > untilMs) return;
+        bells.get(entry.id).rung = bellsBy(entry, untilMs);
         any = true;
       });
       return any;
@@ -153,7 +165,7 @@
     function isBellDue() {
       const now = options.now();
       let due = false;
-      entries.forEach(function (entry) { if (bellWaits(entry) && phaseAt(entry, now) === "urgent") due = true; });
+      entries.forEach(function (entry) { if (now < entry.dueAt && nextBellAt(entry) <= now) due = true; });
       return due;
     }
 
@@ -238,6 +250,7 @@
     CONFIRM_TIMEOUT_MS: CONFIRM_TIMEOUT_MS,
     STORAGE_KEY: STORAGE_KEY,
     plan: plan,
+    bellsBy: bellsBy,
     phaseAt: phaseAt,
     minutesLeft: minutesLeft,
     nextChange: nextChange,

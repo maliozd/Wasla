@@ -1055,6 +1055,7 @@ function boardHarness(canManageOrders = true, extras) {
     getMessage: options.getMessage || (key => key),
     liveDetailModal: options.liveDetailModal,
     acceptDeadline: options.acceptDeadline,
+    acceptToast: options.acceptToast,
     audio: options.audio
   }, options.global || {}, store);
   return { doc, host, browser,
@@ -3977,14 +3978,14 @@ test("On the way and Completed are summaries: a heading button with the live cou
 
 // WAS-367: a New order its platform cancels when nobody accepts it. The deadline itself is live-screen-accept-deadline.test.js.
 const acceptDeadline = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-accept-deadline.js");
+const acceptToastScript = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-accept-toast.js");
 const deadlineMessages = key => ({
   acceptDeadlineLeft: "{0} min or cancelled",
   acceptDeadlineLeftShort: "{0} min left",
   acceptDeadlineOver: "Time is up, it may be cancelled",
   acceptDeadlineOverShort: "Time is up",
   acceptDeadlineAnnouncement: "Order {0}: {1}",
-  acceptDeadlineReminderGo: "Go to the order.",
-  acceptDeadlineReminderMore: "{0} more",
+  acceptDeadlineMoreOrders: "{0} more",
   elapsedMinutes: "{0} min",
   groupShowing: "Showing {0} of {1}"
 })[key] || key;
@@ -3998,7 +3999,7 @@ function withDeadline(order, serverTimeUtc, minutesLeft) {
 function deadlineHarness(extras) {
   let now = 1000;
   const h = boardHarness(true, Object.assign({
-    getMessage: deadlineMessages, acceptDeadline,
+    getMessage: deadlineMessages, acceptDeadline, acceptToast: acceptToastScript,
     global: { performance: { now: () => now }, setTimeout: () => 0, clearTimeout: () => {} }
   }, extras));
   h.advance = minutes => { now += minutes * 60000; };
@@ -4090,87 +4091,130 @@ test("the page draws the warning at its moment, but not into an action that is b
   } finally { h.restore(); }
 });
 
-/** The top bar's reminder as LiveDisplay.cshtml has it. */
-function reminderButton(doc) {
-  const button = doc.createElement("button");
-  button.id = "ordersLiveExpiring";
-  button.hidden = true;
-  for (const part of ["code", "left", "more", "spoken"]) {
+/** The toast as LiveDisplay.cshtml has it. */
+function acceptToast(doc) {
+  const toast = doc.createElement("div");
+  toast.id = "ordersLiveAcceptToast";
+  toast.hidden = true;
+  for (const part of ["icon", "code", "platform", "more", "more-words", "left"]) {
     const span = doc.createElement("span");
-    span.setAttribute("data-expiring-" + part, "");
-    button.appendChild(span);
+    span.setAttribute("data-accept-toast-" + part, "");
+    toast.appendChild(span);
   }
-  doc.body.appendChild(button);
-  return button;
+  for (const part of ["go", "close"]) {
+    const button = doc.createElement("button");
+    button.setAttribute("data-accept-toast-" + part, "");
+    toast.appendChild(button);
+  }
+  doc.body.appendChild(toast);
+  toast.text = part => toast.querySelector("[data-accept-toast-" + part + "]").textContent;
+  toast.button = part => toast.querySelector("[data-accept-toast-" + part + "]");
+  return toast;
 }
 
-test("the top bar names the warned order with the least time, says how many more there are, and goes on to the next", () => {
+test("one toast names the warned order with the least time, says how many more there are, and goes on to the next", () => {
   const h = deadlineHarness();
   try {
-    const button = reminderButton(h.doc);
-    const text = part => button.querySelector("[data-expiring-" + part + "]").textContent;
+    const toast = acceptToast(h.doc);
     const body = snapshot([guid(1), guid(2), guid(3)]);
     withDeadline(body.orders[0], body.serverTimeUtc, 5);
     withDeadline(body.orders[1], body.serverTimeUtc, 4.5);
     body.orders[0].waslaOrderNumber = 152;
     body.orders[1].waslaOrderNumber = 151;
     h.browser.renderSnapshot(body);
-    assert.equal(button.hidden, true, "nothing before a warning");
+    assert.equal(toast.hidden, true, "nothing before a warning");
 
     h.advance(1.2);
     for (const view of ["board", "list", "focus"]) {
       h.view(view);
       h.browser.renderSnapshot(body);
-      assert.deepEqual([button.hidden, text("code"), text("left"), text("more"), button.getAttribute("data-accept-phase"), button.getAttribute("data-expiring-order")],
-        [false, "151", "4 min left", "+1", "warning", guid(2)], view);
-      assert.equal(text("spoken"), "Order 151: 4 min left. 1 more. Go to the order.");
+      assert.deepEqual([toast.hidden, toast.text("code"), toast.text("platform"), toast.text("left"), toast.text("more"), toast.text("more-words"), toast.getAttribute("data-accept-phase"), toast.getAttribute("data-accept-toast-order")],
+        [false, "151", "platformYemeksepeti", "4 min or cancelled", "+1", ", 1 more", "warning", guid(2)], view);
     }
     h.advance(1.5);
     h.browser.renderSnapshot(body);
-    assert.deepEqual([text("code"), text("left"), button.getAttribute("data-accept-phase")], ["151", "2 min left", "urgent"]);
+    assert.deepEqual([toast.text("code"), toast.text("left"), toast.getAttribute("data-accept-phase")], ["151", "2 min or cancelled", "urgent"]);
 
-    // The first is answered: the reminder goes to the other one.
+    // The first is answered: the toast goes to the other one.
     body.orders[1].status = "Preparing";
     body.orders[1].acceptDeadline = null;
     h.browser.renderSnapshot(Object.assign({}, body));
-    assert.deepEqual([text("code"), text("left"), text("more"), text("spoken"), button.getAttribute("data-accept-phase")], ["152", "3 min left", "", "Order 152: 3 min left. Go to the order.", "warning"]);
+    assert.deepEqual([toast.text("code"), toast.text("left"), toast.text("more"), toast.text("more-words"), toast.getAttribute("data-accept-phase")], ["152", "3 min or cancelled", "", "", "warning"]);
 
-    // Its time is over: the reminder is gone and hands on the keyboard focus it had.
-    button.focus();
+    // Its time is over: the toast is gone and hands on the keyboard focus it had.
+    toast.button("go").focus();
     h.advance(3);
     h.browser.renderSnapshot(body);
-    assert.equal(button.hidden, true);
+    assert.equal(toast.hidden, true);
     assert.equal(h.doc.activeElement, h.host);
   } finally { h.restore(); }
 });
 
-test("the reminder leads to the order without pressing anything, also beyond the group's page", () => {
+test("a closed toast comes back at the second bell or for another order, and not before", () => {
+  const h = deadlineHarness();
+  try {
+    const toast = acceptToast(h.doc);
+    const body = snapshot([guid(1), guid(2)]);
+    withDeadline(body.orders[0], body.serverTimeUtc, 3.9);
+    withDeadline(body.orders[1], body.serverTimeUtc, 5);
+    h.browser.renderSnapshot(body);
+    assert.equal(toast.hidden, false);
+    h.browser.closeAcceptToast();
+    assert.equal(toast.hidden, true);
+    h.advance(.5);
+    h.browser.renderSnapshot(Object.assign({}, body, { serverTimeUtc: "2026-09-23T08:00:30Z" }));
+    assert.equal(toast.hidden, true, "a new read does not open it again");
+    h.advance(.6);
+    h.browser.renderSnapshot(renderedAgain(body, "2026-09-23T08:01:06Z"));
+    assert.deepEqual([toast.hidden, toast.text("more")], [false, "+1"], "the second order's warning opens it");
+    h.browser.closeAcceptToast();
+    assert.equal(toast.hidden, true);
+    h.advance(1);
+    h.browser.renderSnapshot(renderedAgain(body, "2026-09-23T08:02:06Z"));
+    assert.deepEqual([toast.hidden, toast.getAttribute("data-accept-phase")], [false, "urgent"], "and so does two minutes left");
+    h.browser.closeAcceptToast();
+    h.advance(.5);
+    h.browser.renderSnapshot(renderedAgain(body, "2026-09-23T08:02:36Z"));
+    assert.equal(toast.hidden, true, "closed there it stays closed for that order");
+  } finally { h.restore(); }
+});
+
+function renderedAgain(body, serverTimeUtc) {
+  return Object.assign({}, body, { serverTimeUtc });
+}
+
+test("the toast leads to the order without pressing anything, also beyond the group's page", () => {
   const scrolls = [];
   const h = deadlineHarness();
   try {
-    const button = reminderButton(h.doc);
+    const toast = acceptToast(h.doc);
+    toast.getBoundingClientRect = () => ({ top: 74, bottom: 130, height: 56, left: 1000, right: 1424 });
     const body = largeBody(150, 0);
     withDeadline(body.orders[149], body.serverTimeUtc, 3);
     h.browser.renderSnapshot(body);
     const card = h.card(guid(150));
+    const at = (top, height, left = 0, right = 300) => { card.getBoundingClientRect = () => ({ top, bottom: top + height, height, left, right }); };
     card.scrollIntoView = options => { scrolls.push(options); };
-    card.getBoundingClientRect = () => ({ top: 5000, bottom: 5300, height: 300, left: 0, right: 300 });
     h.doc.documentElement.clientHeight = 900;
     h.doc.documentElement.clientWidth = 1440;
-    assert.equal(button.getAttribute("data-expiring-order"), guid(150));
+    assert.equal(toast.getAttribute("data-accept-toast-order"), guid(150));
+    at(5000, 300);
     h.browser.goToOrder(guid(150));
     assert.equal(h.doc.activeElement, card, "the card itself, not Approve");
     assert.deepEqual(scrolls, [{ block: "center", inline: "nearest", behavior: "smooth" }]);
     assert.ok(card.classList.contains("is-pointed-out"));
 
-    // On the screen already: it is only pointed out.
-    card.getBoundingClientRect = () => ({ top: 200, bottom: 500, height: 300, left: 0, right: 300 });
+    // On the screen already: it is only pointed out. Under the toast it is not on the screen.
+    at(100, 300);
     h.browser.goToOrder(guid(150));
     assert.equal(scrolls.length, 1);
-    // Higher than the screen: its end is shown, where Approve is.
-    card.getBoundingClientRect = () => ({ top: 200, bottom: 1500, height: 1300, left: 0, right: 300 });
+    at(100, 300, 0, 1400);
     h.browser.goToOrder(guid(150));
-    assert.equal(scrolls[1].block, "end");
+    assert.equal(scrolls.length, 2);
+    // Higher than the screen: its end is shown, where Approve is.
+    at(200, 1300);
+    h.browser.goToOrder(guid(150));
+    assert.equal(scrolls[2].block, "end");
     h.browser.goToOrder(guid(9999));
     assert.equal(h.doc.activeElement, card, "an order that is gone changes nothing");
   } finally { h.restore(); }
@@ -4274,9 +4318,10 @@ test("the page gives the script its words and loads it before the store", () => 
   const path = require("path");
   const read = file => fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web", file), "utf8");
   const view = read("Areas/Tenant/Views/Orders/LiveDisplay.cshtml");
-  for (const key of ["Left", "LeftShort", "Over", "OverShort", "Announcement", "ReminderGo", "ReminderMore"])
+  for (const key of ["Left", "LeftShort", "Over", "OverShort", "Announcement", "MoreOrders"])
     assert.ok(view.includes('["acceptDeadline' + key + '"] = L["Orders.LiveScreen.AcceptDeadline.' + key + '"].Value'), key);
   assert.ok(view.indexOf("js/orders/orders-accept-deadline.js") > 0 && view.indexOf("js/orders/orders-accept-deadline.js") < view.indexOf("js/orders/orders-live-store.js"));
+  assert.ok(view.indexOf("js/orders/orders-accept-toast.js") > 0 && view.indexOf("js/orders/orders-accept-toast.js") < view.indexOf("js/orders/orders-live-store.js"));
   assert.match(view, /id="ordersLiveAcceptDeadline" class="visually-hidden" role="status"/);
 });
 

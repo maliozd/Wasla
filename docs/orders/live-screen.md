@@ -208,8 +208,8 @@ Yemeksepeti cancels an order nobody accepts within 10 minutes (`NO_RESPONSE`, [.
 
 | Time left | Order age | What happens |
 | --- | --- | --- |
-| 4 minutes (`WarnBefore`) | 6 minutes | The order is marked and says how long is left, in whole minutes rounded up: "4 dk içinde onaylanmazsa iptal olur", then 3, 2 and 1 |
-| 2 minutes (`RingBefore`) | 8 minutes | The bell rings once for the order, and its marks are filled |
+| 4 minutes (`WarnBefore`) | 6 minutes | The order is marked and says how long is left, in whole minutes rounded up: "4 dk içinde onaylanmazsa iptal olur", then 3, 2 and 1. The [toast](#the-toast-was-367) opens and the bell rings for the order a first time |
+| 2 minutes (`RingBefore`) | 8 minutes | The bell rings a second time. The marks are filled, and the toast blinks more strongly |
 | None | 10 minutes | The marks give way to "Süre doldu, iptal edilmiş olabilir". Never a negative number, and no claim that the order is cancelled: the order leaves the screen when Yemeksepeti's cancellation reaches Wasla |
 
 **One place for the values.** `OrderAcceptDeadline` (`src/Wasla.Application/Orders/`) holds the limit of each platform and the two moments, and decides which order has a deadline. The snapshot carries the three times per order; the scripts know no platform and no number of minutes.
@@ -220,7 +220,7 @@ Yemeksepeti cancels an order nobody accepts within 10 minutes (`NO_RESPONSE`, [.
 
 **The clock.** `orders-accept-deadline.js` measures the times against the snapshot's `serverTimeUtc` on the page's running time (`performance.now()`), so the browser's time of day never decides. It wakes up when something on the screen changes, not every second and not with the next poll. A slower answer never moves an order's deadline back.
 
-**What it looks like.** `data-accept-phase` on the card, the row, the Focus line and the Focus panel is `waiting`, `warning`, `urgent` or `over` (`wasla-live-screen.css`). Words and a warning sign always stand beside the colour, and nothing blinks or moves.
+**What it looks like.** `data-accept-phase` on the card, the row, the Focus line and the Focus panel is `waiting`, `warning`, `urgent` or `over` (`wasla-live-screen.css`). Words and a warning sign always stand beside the colour, and nothing moves. These marks do not blink; only the toast does.
 
 - Board: a strip across the card where the line between the products and the total is, and the waiting time's chip.
 - List: under the number and its codes, and the waiting time's chip.
@@ -229,23 +229,27 @@ Yemeksepeti cancels an order nobody accepts within 10 minutes (`NO_RESPONSE`, [.
 - A hidden status region (`#ordersLiveAcceptDeadline`) reads the warning out once per order. The minutes that count down are not read out.
 - The order dialog does not show it.
 
-**The top bar's reminder** (owner, 2026-12-27). The newest orders come first, so the warned order often stands below the fold. The bar that stays visible names it, "151 · 2 dk kaldı" (`#ordersLiveExpiring`), from the warning until the order is answered, cancelled or out of time, with the card's two tones. The order itself never moves up: a card must not slide away under a finger.
-
-- With several orders it names the one with the least time left and says how many more there are ("+1"). Once that one is answered it goes on to the next.
-- It lies over the bar's line with the date and the update times, which is hidden meanwhile and keeps its room, so nothing in the bar or below it moves at any width. What the bar says about a lost connection stays visible.
-- A press leads to the order without pressing or opening anything. On the Board and in the List the card scrolls into view when it is not wholly on the screen; an order higher than the screen shows its end, where Approve is. Focus selects the order, and a phone opens it.
-- The card itself takes the keyboard focus, not Approve, so a key held down on the reminder approves nothing. A ring marks the order for 2.4 seconds, without blinking.
-- It is a button whose name is the whole sentence, "Sipariş 151: 2 dk kaldı. Onaylanmazsa iptal olur. Siparişe git." It is no live region: the warning is still read out only once per order.
-- It is not there while a phone shows one opened order in Focus, because the bar is hidden then.
-
-**The bell** is the new-order sound with the employee's own settings, through the same call. With the sound off nothing rings, and a sound the browser blocks shows the same warning as for a new order. There is no browser notification: its text says that a new order came.
+**The bells** are the new-order sound with the employee's own settings, through the same call. With the sound off nothing rings, and a sound the browser blocks shows the same warning as for a new order. There is no browser notification: its text says that a new order came.
 
 - Before it rings the page reads the snapshot again, so an order approved, rejected or cancelled a moment ago does not ring. While an action is being sent the bell waits for its result. Without an answer within 3 seconds, or after a failed read, it rings on what the page knows.
 - Orders due within 5 seconds of each other ring once. A new order in the same read rings once for both.
-- An order first seen with less than 2 minutes left does not ring by itself: an order that has just arrived makes its new-order sound, and one that was there when the page opened is silent, like every order of the first snapshot.
-- `sessionStorage` (`Wasla.liveScreen.acceptBells`) keeps which orders have rung in this tab until their time is over. A reload neither rings again nor loses a bell that came due while the page was loading. Another tab rings for itself, as with new orders.
+- A bell whose moment was over when the page first saw the order does not ring: an order that has just arrived makes its new-order sound, and one that was there when the page opened is silent, like every order of the first snapshot.
+- `sessionStorage` (`Wasla.liveScreen.acceptBells`) keeps how many of an order's two bells have rung in this tab until its time is over. A reload neither rings again nor loses a bell that came due while the page was loading. Another tab rings for itself, as with new orders.
 
-**Order training.** A practice order has no deadline. While the trainee's screen is isolated, the real orders are not on it and their ids carry no deadline, so that screen neither warns nor rings for them; it still makes the new-order sound and shows how many wait. Everyone else's screen warns as usual.
+**Order training.** A practice order has no deadline and no toast. While the trainee's screen is isolated, the real orders are not on it and their ids carry no deadline, so that screen neither warns nor rings for them; it still makes the new-order sound and shows how many wait. Everyone else's screen warns as usual.
+
+#### The toast (WAS-367)
+
+The newest orders come first, so the warned order often stands below the fold. A toast at the top right names it (owner, 2026-12-27; it replaced a reminder in the top bar): the number, the platform, the time left counting down, "Siparişe git" and a close button. Markup in `LiveDisplay.cshtml` (`#ordersLiveAcceptToast`), behaviour in `orders-accept-toast.js`, look in `wasla-live-screen.css` with the icon of the shared toast (`WaslaToast.icon`).
+
+- **One toast.** It names the order with the least time left and says how many more there are ("+1"). Once that one is answered it goes on to the next. The order itself never moves up: a card must not slide away under a finger.
+- **It stays** until the order is answered, cancelled or out of time. Closed at 4 minutes, it comes back at 2 minutes, or when another order's warning starts; closed at 2 minutes, it stays closed for that order. A reload shows it again, without a sound.
+- **"Siparişe git"** leads to the order without pressing or opening anything. On the Board and in the List the card scrolls clear of the bar and the toast when it is not wholly on the screen; an order higher than the screen shows its end, where Approve is. Focus selects the order, and a phone opens it. The card itself takes the keyboard focus, not Approve, so a key held down on the button approves nothing. A ring marks the order for 2.4 seconds.
+- **It blinks** (the owner's decision, for this toast only) by its background and border tone, once in 2 seconds, and once in 1.5 seconds with a stronger contrast and a ring from 2 minutes on. It never vanishes, and its words keep at least 4.5:1 through the whole cycle. Under reduced motion it does not blink and stands filled.
+- **Place.** Under the bar (`--lv-bar-height`) at the end of the line, in Arabic at the top left; a phone gives it the full width, and in Focus with an order open it stands under "Siparişlere dön". It is 56 px high on wide screens, so it ends above the actions of Focus and of the List's first row. It moves nothing on the page.
+- **What lies over it:** the bar's settings menu and every dialog. The page's other toasts stand under it (`--wasla-toast-top`, `wasla-toast.css`); in Arabic they keep their own corner.
+- **While a sound plays** on a phone, "Sesi durdur" lies over the Wasla logo as an icon. Before, it took a second line in the bar and pushed the orders down for as long as the sound played.
+- It is no live region: the warning is read out once per order, and neither the countdown nor the blinking is.
 
 Checks: `OrderAcceptDeadlineTests`, `LiveScreenSnapshotTests`, `live-screen-accept-deadline.test.js` and `live-screen-coordinator.test.js` with a moved clock, and `LiveScreenAcceptDeadlineBrowserTests` in a real browser.
 
@@ -400,7 +404,7 @@ The snapshot carries `printing: { waitingReceipts, stuckReceipts, failedReceipts
 | Detail modal | `wwwroot/js/orders/orders-live-detail-modal.js`, `wwwroot/js/orders/orders-detail-sheet.js` |
 | Page init | `wwwroot/js/orders/orders-live-display-page.js` |
 | Audio / notifications | `wwwroot/js/orders/orders-audio.js` |
-| Time left to accept | `src/Wasla.Application/Orders/OrderAcceptDeadline.cs` (the rule and its values), `wwwroot/js/orders/orders-accept-deadline.js` (the clock and the bell), `wwwroot/js/orders/orders-live-store.js` (the marks and the top bar's reminder) |
+| Time left to accept | `src/Wasla.Application/Orders/OrderAcceptDeadline.cs` (the rule and its values), `wwwroot/js/orders/orders-accept-deadline.js` (the clock and the bell), `wwwroot/js/orders/orders-live-store.js` (the marks), `wwwroot/js/orders/orders-accept-toast.js` (the toast) |
 | Automation indicators | `wwwroot/js/orders/orders-automation-status.js`, `src/Wasla.Application/Abstractions/Setup/TenantAutomationStatus.cs` |
 | Platform connection status | `wwwroot/js/orders/orders-platform-sync-status.js`, `src/Wasla.Application/Orders/LiveScreenSyncRules.cs`, `src/Wasla.Application/Orders/OrderSyncSchedule.cs`, `src/Wasla.Application/Orders/YemeksepetiOrderIntakeRules.cs`, `src/Wasla.Infrastructure/Services/YemeksepetiOrderIntakeReader.cs` |
 | Orders bootstrap | `wwwroot/js/orders/orders-page.js` |

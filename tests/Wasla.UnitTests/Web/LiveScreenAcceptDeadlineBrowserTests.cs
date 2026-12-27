@@ -79,8 +79,8 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
             Assert.True(minutes.Length == 0 ? state.Text.Length > 0 && !state.Text.Any(char.IsDigit) : state.Text.Contains(minutes, StringComparison.Ordinal), where);
             Assert.True(state.Boxes == before.Boxes, $"Something moved: {string.Join(" | ", before.Boxes.Split(' ').Except(state.Boxes.Split(' ')).Take(3))} became {string.Join(" | ", state.Boxes.Split(' ').Except(before.Boxes.Split(' ')).Take(3))}. {where}");
             Assert.True(state.Bar == before.Bar, $"The bar moved: {before.Bar} became {state.Bar}. {where}");
-            Assert.True(state.Reminder == (minutes.Length == 0 ? "" : $"151 · {ShortText(culture, minutes)}"), $"The bar says \"{state.Reminder}\". {where}");
-            Assert.True(state.ReminderFits, $"The reminder leaves the bar, is cut or covers something else. {where}");
+            Assert.True(state.Toast == (minutes.Length == 0 ? "" : $"151 Yemeksepeti | {Sentence(culture, minutes)}"), $"The toast says \"{state.Toast}\". {where}");
+            Assert.True(state.ToastFault.Length == 0, $"The toast {state.ToastFault}. {where}");
             Assert.True(state.Contrast >= 4.5, where);
             if (view != "focus")
                 Assert.True(state.OwnEdge == (phase is "warning" or "urgent"), $"The card's border {(state.OwnEdge ? "differs from" : "is that of")} another New card's. {where}");
@@ -96,7 +96,7 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
 
     /// <summary>The page's own timer: the warning and the bell come at their moment, not with the next read.</summary>
     [Fact]
-    public async Task TheWarningAndTheBell_ComeByThemselves_AndTheBellRingsOnce()
+    public async Task TheWarningAndTheTwoBells_ComeByThemselves_AndEachRingsOnce()
     {
         var ct = TestContext.Current.CancellationToken;
         await LeaveAsync(Waiting, OrderAcceptDeadline.WarnBefore + TimeSpan.FromSeconds(4), ct);
@@ -106,18 +106,20 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
         Assert.True(await browser.WaitForAsync($"{Card(Waiting)}.dataset.acceptPhase === 'warning'", Wait, ct), "The warning did not come by itself.");
         Assert.Equal("4 dk içinde onaylanmazsa iptal olur", (await StateAsync(browser, "board", ct)).Text);
         Assert.Equal("Sipariş 151: 4 dk içinde onaylanmazsa iptal olur", await browser.EvaluateAsync<string>("document.getElementById('ordersLiveAcceptDeadline').textContent", ct));
-        Assert.Equal(0, await RingsAsync(browser, ct));
+        Assert.True(await browser.WaitForAsync("!document.getElementById('ordersLiveAcceptToast').hidden && window.__rings.length > 0", Wait, ct), "The toast did not open with its sound.");
+        await ReadAsync(browser, ct);
+        Assert.Equal(1, await RingsAsync(browser, ct));
 
         // 2 minutes and 4 seconds are left after this, on the server and on the page.
         await LeaveAsync(Waiting, OrderAcceptDeadline.RingBefore + TimeSpan.FromSeconds(4), ct);
         await ReadAsync(browser, ct);
-        Assert.Equal(0, await RingsAsync(browser, ct));
-        Assert.True(await browser.WaitForAsync("window.__rings.length > 0", Wait, ct), "The bell did not ring.");
+        Assert.Equal(1, await RingsAsync(browser, ct));
+        Assert.True(await browser.WaitForAsync("window.__rings.length > 1", Wait, ct), "The second bell did not ring.");
         Assert.Equal("urgent", (await StateAsync(browser, "board", ct)).Phase);
         Assert.Contains("bell2", await browser.EvaluateAsync<string>("window.__rings[0]", ct));
         await ReadAsync(browser, ct);
         await MoveClockAsync(browser, TimeSpan.FromSeconds(30), ct);
-        Assert.Equal(1, await RingsAsync(browser, ct));
+        Assert.Equal(2, await RingsAsync(browser, ct));
 
         // The same tab again, and another tab: the order's marks are there, and nothing rings a second time.
         await LoadAsync(browser, ct);
@@ -174,7 +176,7 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// The warned order stands below the fold, because the newest orders come first. The top bar leads to it: the order is on
+    /// The warned order stands below the fold, because the newest orders come first. The toast leads to it: the order is on
     /// the screen, has the keyboard focus and a calm ring, and nothing was pressed or opened. In Focus it is selected.
     /// </summary>
     [Theory]
@@ -185,7 +187,7 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     [InlineData("list", "ru-RU", 390, 700, false)]
     [InlineData("focus", "tr-TR", 1366, 600, true)]
     [InlineData("focus", "tr-TR", 390, 600, false)]
-    public async Task TheTopBar_LeadsToAnOrderBelowTheFold(string view, string culture, int width, int height, bool byKeyboard)
+    public async Task TheToast_LeadsToAnOrderBelowTheFold(string view, string culture, int width, int height, bool byKeyboard)
     {
         var ct = TestContext.Current.CancellationToken;
         await AddNewerOrdersAsync(8, ct);
@@ -199,34 +201,40 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
               return true;
             })()
             """, ct);
-        Assert.False(await browser.EvaluateAsync<bool>(OnScreen, ct), "The order is on the screen before the reminder is pressed, so the test shows nothing.");
-
-        var spoken = Assert.Single(await browser.AccessibleNodesAsync("#ordersLiveExpiring", ct));
-        Assert.Equal("button", spoken.Role);
+        Assert.False(await browser.EvaluateAsync<bool>(OnScreen, ct), "The order is on the screen before the button is pressed, so the test shows nothing.");
+        var names = await browser.AccessibleNodesAsync("#ordersLiveAcceptToast, #ordersLiveAcceptToast button", ct);
         Assert.Equal(culture switch
         {
-            "ru-RU" => "Заказ 151: Осталось 4 мин. Отменится, если не утвердить. Перейти к заказу.",
-            "ar-SA" => "الطلب 151: بقي 4 د. يُلغى إن لم يُقبل. الانتقال إلى الطلب.",
-            _ => "Sipariş 151: 4 dk kaldı. Onaylanmazsa iptal olur. Siparişe git."
-        }, spoken.Name);
+            "ru-RU" => ["group: 151 Yemeksepeti", "button: К заказу", "button: Закрыть"],
+            "ar-SA" => ["group: 151 Yemeksepeti", "button: إلى الطلب", "button: إغلاق"],
+            _ => (string[])["group: 151 Yemeksepeti", "button: Siparişe git", "button: Kapat"]
+        }, names.Select(n => $"{n.Role}: {n.Name}"));
         if (byKeyboard)
         {
-            // A key held down on the reminder presses nothing on the order it leads to.
-            await browser.EvaluateAsync<bool>("(() => { document.getElementById('ordersLiveExpiring').focus(); return true; })()", ct);
+            // A key held down on the button presses nothing on the order it leads to.
+            await browser.EvaluateAsync<bool>("(() => { document.querySelector('[data-accept-toast-go]').focus(); return true; })()", ct);
             await browser.HoldEnterAsync(6, TimeSpan.FromMilliseconds(40), ct);
         }
         else
         {
-            await ClickReminderAsync(browser, ct);
+            await ClickToastAsync(browser, "go", ct);
         }
 
         if (view == "focus" && width < 768)
         {
+            // The opened order fills the phone and hides the bar; the toast stands under the way back.
             Assert.True(await browser.WaitForAsync($"document.querySelector('.wasla-live-focus--show-detail #ordersLiveFocusDetail .wasla-live-detail')?.dataset.orderId === '{Waiting}'", Wait, ct), "The order did not open on the phone.");
+            Assert.True(await browser.EvaluateAsync<bool>("""
+                (() => {
+                  const t = document.getElementById('ordersLiveAcceptToast').getBoundingClientRect(), back = document.querySelector('[data-focus-back]').getBoundingClientRect();
+                  const actions = document.querySelector('.wasla-focus-order__actions').getBoundingClientRect();
+                  return t.height > 0 && back.height > 0 && t.top >= back.bottom - 1 && t.top <= back.bottom + 16 && t.bottom < actions.top && t.left >= 0 && t.right <= innerWidth;
+                })()
+                """, ct), "The toast is not under the way back.");
         }
         else
         {
-            Assert.True(await browser.WaitForAsync(OnScreen, Wait, ct), "The order did not come into view.");
+            Assert.True(await browser.WaitForAsync(OnScreen, Wait, ct), "The order did not come into view, clear of the toast.");
             Assert.True(await browser.EvaluateAsync<bool>($"document.activeElement === {Card(Waiting)} && {Card(Waiting)}.classList.contains('is-pointed-out')", ct), "The order has no focus or no ring.");
             Assert.Equal("none", await browser.EvaluateAsync<string>($"getComputedStyle({Card(Waiting)}).animationName", ct));
             if (view == "focus")
@@ -236,7 +244,7 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
             const string place = "[scrollX, scrollY, document.getElementById('ordersLiveScreenHost').scrollTop, document.querySelector('.wasla-live-focus__queue')?.scrollTop ?? 0].join()";
             await browser.WaitForAsync("new Promise(r => { const y = scrollY; setTimeout(() => r(y === scrollY), 200); })", Wait, ct);
             var before = await browser.EvaluateAsync<string>(place, ct);
-            await ClickReminderAsync(browser, ct);
+            await ClickToastAsync(browser, "go", ct);
             Assert.True(await browser.WaitForAsync($"{Card(Waiting)}.classList.contains('is-pointed-out')", Wait, ct), "The second press points nothing out.");
             Assert.Equal(before, await browser.EvaluateAsync<string>(place, ct));
         }
@@ -249,45 +257,163 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
 
     /// <summary>Two orders: the one with the least time is named with "+1", and once it is answered the other one.</summary>
     [Fact]
-    public async Task WithTwoOrders_TheTopBarNamesTheMostUrgent_ThenTheNext_ThenNothing()
+    public async Task WithTwoOrders_TheToastNamesTheMostUrgent_ThenTheNext_ThenIsGone()
     {
         var ct = TestContext.Current.CancellationToken;
         await LeaveAsync(Waiting, TimeSpan.FromSeconds(200), ct);
         await LeaveAsync(FreshYemeksepeti, TimeSpan.FromSeconds(100), ct);
         await using var browser = await OpenAsync("board", "tr-TR", 390, 844, "light", ct);
         var both = await StateAsync(browser, "board", ct);
-        Assert.Equal("153 · 2 dk kaldı +1", both.Reminder);
-        Assert.True(both.ReminderFits, both.ToString());
-        Assert.Contains("Sipariş 153: 2 dk kaldı. 1 sipariş daha.", Assert.Single(await browser.AccessibleNodesAsync("#ordersLiveExpiring", ct)).Name);
+        Assert.Equal("153 Yemeksepeti +1 | 2 dk içinde onaylanmazsa iptal olur", both.Toast);
+        Assert.Equal("", both.ToastFault);
+        Assert.Equal("153 Yemeksepeti , 1 sipariş daha", Assert.Single(await browser.AccessibleNodesAsync("#ordersLiveAcceptToast", ct)).Name);
+        Assert.Equal(1, await browser.EvaluateAsync<int>("document.querySelectorAll('.wasla-accept-toast:not([hidden])').length", ct));
 
         await AnswerAsync(FreshYemeksepeti, ct);
         await ReadAsync(browser, ct);
-        var next = await StateAsync(browser, "board", ct);
-        Assert.Equal("151 · 4 dk kaldı", next.Reminder);
-        Assert.Equal(both.Bar, next.Bar);
+        Assert.Equal("151 Yemeksepeti | 4 dk içinde onaylanmazsa iptal olur", (await StateAsync(browser, "board", ct)).Toast);
 
-        await browser.EvaluateAsync<bool>("(() => { document.getElementById('ordersLiveExpiring').focus(); return true; })()", ct);
+        await browser.EvaluateAsync<bool>("(() => { document.querySelector('[data-accept-toast-go]').focus(); return true; })()", ct);
         await AnswerAsync(Waiting, ct);
         await ReadAsync(browser, ct);
-        var none = await browser.EvaluateAsync<string>("[document.getElementById('ordersLiveExpiring').hidden, document.activeElement.id].join()", ct);
-        Assert.Equal("true,ordersLiveScreenHost", none);
+        Assert.Equal("true,ordersLiveScreenHost", await browser.EvaluateAsync<string>("[document.getElementById('ordersLiveAcceptToast').hidden, document.activeElement.id].join()", ct));
         Assert.Null(_host.ServerErrors);
     }
 
-    /// <summary>A lost connection is said beside the reminder, not behind it.</summary>
+    /// <summary>Closed at 4 minutes, the toast stays closed until 2 minutes are left; closed there, it is gone for the order.</summary>
     [Fact]
-    public async Task WithoutAConnection_TheBarStillSaysSo()
+    public async Task AClosedToast_ComesBackAtTwoMinutes()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string shown = "!document.getElementById('ordersLiveAcceptToast').hidden";
+        await LeaveAsync(Waiting, TimeSpan.FromSeconds(230), ct);
+        await using var browser = await OpenAsync("list", "tr-TR", 1440, 900, "light", ct);
+        await ClickToastAsync(browser, "close", ct);
+        Assert.False(await browser.EvaluateAsync<bool>(shown, ct));
+        Assert.Equal("warning", (await StateAsync(browser, "list", ct)).Phase);
+        await MoveClockAsync(browser, TimeSpan.FromSeconds(60), ct);
+        Assert.False(await browser.EvaluateAsync<bool>(shown, ct), "A new read opened the closed toast.");
+        await MoveClockAsync(browser, TimeSpan.FromSeconds(60), ct);
+        Assert.Equal("151 Yemeksepeti | 2 dk içinde onaylanmazsa iptal olur", (await StateAsync(browser, "list", ct)).Toast);
+        await ClickToastAsync(browser, "close", ct);
+        await MoveClockAsync(browser, TimeSpan.FromSeconds(60), ct);
+        Assert.False(await browser.EvaluateAsync<bool>(shown, ct));
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The toast blinks slowly by its tone, more strongly from 2 minutes on; under reduced motion it stands filled. Its
+    /// words are never less than 4.5:1 while it blinks (the check of the first test covers the whole cycle).
+    /// </summary>
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public async Task TheToast_BlinksSlowly_AndNotUnderReducedMotion(string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string look = """
+            (() => {
+              const toast = document.getElementById('ordersLiveAcceptToast'), style = getComputedStyle(toast);
+              const blink = toast.getAnimations().find(a => a.animationName === 'waslaAcceptToastBlink');
+              toast.getAnimations().filter(a => a.animationName === 'waslaAcceptToastIn').forEach(a => a.finish());
+              if (!blink) return { ms: 0, from: style.backgroundColor, to: style.backgroundColor, seen: 1 };
+              const { delay, duration, iterations } = blink.effect.getTiming();
+              blink.pause();
+              blink.currentTime = delay; const from = getComputedStyle(toast).backgroundColor;
+              blink.currentTime = delay + duration / 2; const to = getComputedStyle(toast).backgroundColor;
+              const seen = Number(getComputedStyle(toast).opacity);
+              blink.play();
+              return { ms: iterations === Infinity ? duration : -1, from, to, seen };
+            })()
+            """;
+        await LeaveAsync(Waiting, TimeSpan.FromSeconds(200), ct);
+        await using var browser = await OpenAsync("board", "tr-TR", 1440, 900, theme, ct);
+        var soft = await browser.EvaluateAsync<JsonElement>(look, ct);
+        await LeaveAsync(Waiting, TimeSpan.FromSeconds(100), ct);
+        await ReadAsync(browser, ct);
+        var strong = await browser.EvaluateAsync<JsonElement>(look, ct);
+        foreach (var blinking in new[] { soft, strong })
+        {
+            Assert.InRange(blinking.GetProperty("ms").GetDouble(), 1500, 2000);
+            Assert.NotEqual(blinking.GetProperty("from").GetString(), blinking.GetProperty("to").GetString());
+            Assert.Equal(1, blinking.GetProperty("seen").GetDouble());
+        }
+        Assert.True(strong.GetProperty("ms").GetDouble() < soft.GetProperty("ms").GetDouble());
+
+        await browser.SetReducedMotionAsync("reduce", ct);
+        var still = await browser.EvaluateAsync<JsonElement>(look, ct);
+        await LeaveAsync(Waiting, TimeSpan.FromSeconds(200), ct);
+        await ReadAsync(browser, ct);
+        Assert.Equal(still.ToString(), (await browser.EvaluateAsync<JsonElement>(look, ct)).ToString());
+        Assert.Equal(0, still.GetProperty("ms").GetDouble());
+        Assert.True((await StateAsync(browser, "board", ct)).Contrast >= 4.5);
+        Assert.NotEqual(soft.GetProperty("from").GetString(), still.GetProperty("from").GetString());
+    }
+
+    /// <summary>
+    /// The page's other toasts stand beside it, the bar's settings menu opens over it, a dialog lies above it, and the
+    /// button of the blocked-sound warning stays free.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, 900)]
+    [InlineData("ar-SA", 1440, 900)]
+    [InlineData("tr-TR", 390, 844)]
+    public async Task TheToast_LeavesTheRestOfThePageUsable(string culture, int width, int height)
     {
         var ct = TestContext.Current.CancellationToken;
         await LeaveAsync(Waiting, TimeSpan.FromSeconds(200), ct);
-        await using var browser = await OpenAsync("list", "tr-TR", 390, 844, "light", ct);
-        await browser.SetOfflineAsync(true, ct);
-        await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
-        Assert.True(await browser.WaitForAsync("!document.getElementById('ordersLiveDisplayConnection').hidden && document.getElementById('ordersLiveDisplayConnection').textContent.trim().length > 5", Wait, ct), "The bar does not say that the connection is lost.");
-        var state = await StateAsync(browser, "list", ct);
-        Assert.Equal("151 · 4 dk kaldı", state.Reminder);
-        Assert.True(state.ReminderFits, state.ToString());
-        Assert.Equal("visible", await browser.EvaluateAsync<string>("getComputedStyle(document.getElementById('ordersLiveDisplayConnection')).visibility", ct));
+        await using var browser = await OpenAsync("board", culture, width, height, "light", ct);
+        var beside = await browser.EvaluateAsync<string>("""
+            (async () => {
+              for (const n of [1, 2, 3]) WaslaToast.success('Sipariş onaylandı ve hazırlanıyor.', { key: 'beside-' + n, durationMs: 60000 });
+              await new Promise(r => setTimeout(r, 400));
+              const mine = document.getElementById('ordersLiveAcceptToast').getBoundingClientRect();
+              const over = [...document.querySelectorAll('.wasla-toast')].map(t => t.getBoundingClientRect()).filter(o => o.right > mine.left && o.left < mine.right && o.bottom > mine.top && o.top < mine.bottom).length;
+              const start = document.documentElement.dir === 'rtl' ? mine.left - (innerWidth - document.documentElement.clientWidth) : document.documentElement.clientWidth - mine.right;
+              document.querySelectorAll('.wasla-toast').forEach(t => t.remove());
+              return `${over} over, ${start <= 24 ? 'at the end' : 'elsewhere'}`;
+            })()
+            """, ct);
+        Assert.Equal("0 over, at the end", beside);
+
+        const string onTop = """
+            (selector => { const e = document.querySelector(selector), r = e.getBoundingClientRect(), t = document.getElementById('ordersLiveAcceptToast').getBoundingClientRect();
+              const x = (Math.max(r.left, t.left) + Math.min(r.right, t.right)) / 2, y = (Math.max(r.top, t.top) + Math.min(r.bottom, t.bottom)) / 2;
+              return r.width > 0 && (r.bottom <= t.top || r.top >= t.bottom || r.right <= t.left || r.left >= t.right || e.contains(document.elementFromPoint(x, y))); })
+            """;
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('ordersLiveDisplaySettingsToggle').click(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync($"document.getElementById('ordersLiveDisplaySettingsMenu').classList.contains('show') && {onTop}('#ordersLiveDisplaySettingsMenu')", Wait, ct), "The settings menu lies under the toast.");
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('ordersLiveDisplaySettingsToggle').click(); return true; })()", ct);
+        await browser.EvaluateAsync<bool>($"(() => {{ WaslaOrders.liveDetailModal.open('{TrendyolGo}', null); return true; }})()", ct);
+        Assert.True(await browser.WaitForAsync($"!!document.querySelector('#ordersLiveDetailModal.show [data-order-id]') && document.getElementById('ordersLiveDetailModal').contains(document.elementFromPoint(document.getElementById('ordersLiveAcceptToast').getBoundingClientRect().left + 20, document.getElementById('ordersLiveAcceptToast').getBoundingClientRect().top + 20))", Wait, ct), "The toast lies over the order dialog.");
+        // Bootstrap takes no Escape while the dialog fades in.
+        await Task.Delay(500, ct);
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        Assert.True(await browser.WaitForAsync("!document.querySelector('.modal.show') && !document.querySelector('.modal-backdrop')", Wait, ct), "The dialog did not close.");
+
+        // While its sound plays, the button that stops it moves neither the bar's height nor the orders under it.
+        var heights = await browser.EvaluateAsync<string>("""
+            (() => {
+              const at = () => [document.querySelector('.wasla-live-display-header').offsetHeight, ...[...document.querySelectorAll('.wasla-live-screen-view-switch__option, #ordersLiveDisplaySettingsToggle, #ordersLiveScreenHost')].map(e => Math.round(e.getBoundingClientRect().left) + ':' + Math.round(e.getBoundingClientRect().top))].join(' ');
+              const stop = document.getElementById('ordersLiveDisplayStopSound'), before = at();
+              stop.hidden = false; stop.classList.remove('d-none');
+              const during = at(), r = stop.getBoundingClientRect(), free = stop.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) && r.width >= 40;
+              stop.hidden = true; stop.classList.add('d-none');
+              return before === during && free ? '' : `${before} became ${during}, can be pressed: ${free}`;
+            })()
+            """, ct);
+        Assert.Equal("", heights);
+
+        // The browser refused the sound: the warning's button can be reached beside the toast.
+        await browser.EvaluateAsync<bool>("""
+            (() => {
+              for (const id of ['ordersLiveDisplaySoundBanner', 'ordersLiveDisplayEnableNotificationSound']) { const e = document.getElementById(id); e.hidden = false; e.classList.remove('d-none'); }
+              scrollTo({ top: 0, behavior: 'instant' });
+              return true;
+            })()
+            """, ct);
+        Assert.True(await browser.WaitForAsync("(() => { const b = document.getElementById('ordersLiveDisplayEnableNotificationSound'), r = b.getBoundingClientRect(); return [[.1, .1], [.9, .1], [.5, .5], [.1, .9], [.9, .9]].every(([x, y]) => b.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y))); })()", Wait, ct), "The toast covers the button that turns the sound on.");
+        Assert.Null(_host.ServerErrors);
     }
 
     /// <summary>A user who switched the new-order sound off sees the warning and hears nothing.</summary>
@@ -340,47 +466,58 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
-    /// <summary>The pictures of the top bar's reminder: the warned order below the fold, before and after a press, and two orders.</summary>
+    /// <summary>The pictures of the toast: the warned order below the fold at 4 and at 2 minutes left, two orders, and after a press.</summary>
     [Theory]
-    [InlineData("board", 1440, 900, "light")]
-    [InlineData("board", 1440, 900, "dark")]
-    [InlineData("board", 390, 844, "light")]
-    public async Task ReminderScreens(string view, int width, int height, string theme)
+    [InlineData("board", "tr-TR", 1440, 900, "light")]
+    [InlineData("board", "tr-TR", 1440, 900, "dark")]
+    [InlineData("board", "tr-TR", 390, 844, "light")]
+    [InlineData("list", "tr-TR", 1440, 900, "light")]
+    [InlineData("focus", "tr-TR", 1440, 900, "light")]
+    [InlineData("list", "ar-SA", 1440, 900, "light")]
+    public async Task ToastScreens(string view, string culture, int width, int height, string theme)
     {
         var ct = TestContext.Current.CancellationToken;
         await AddNewerOrdersAsync(6, ct);
+        await LeaveAsync(Waiting, TimeSpan.FromSeconds(200), ct);
+        await using var browser = await OpenAsync(view, culture, width, height, theme, ct, select: false);
+        var name = $"toast-{view}-{culture[..2]}-{width}-{theme}";
+        await browser.MoveMouseAsync(5, height - 5, ct);
+        await FreezeAsync(browser, 0.5, ct);
+        await SaveScreenshotAsync(browser, $"{name}-4dk", ct);
         await LeaveAsync(Waiting, TimeSpan.FromSeconds(110), ct);
-        await using var browser = await OpenAsync(view, "tr-TR", width, height, theme, ct);
-        await SaveScreenshotAsync(browser, $"hatirlatma-{width}-{theme}-asagida", ct);
-        await ClickReminderAsync(browser, ct);
-        Assert.True(await browser.WaitForAsync(OnScreen, Wait, ct));
-        await Task.Delay(300, ct);
-        await browser.MoveMouseAsync(width - 5, height - 5, ct);
-        await SaveScreenshotAsync(browser, $"hatirlatma-{width}-{theme}-basinca", ct, blur: false);
-        // Both warned orders and the reminder that names the more urgent one.
+        await ReadAsync(browser, ct);
+        await FreezeAsync(browser, 0.5, ct);
+        await SaveScreenshotAsync(browser, $"{name}-2dk", ct);
         await LeaveAsync(FreshYemeksepeti, TimeSpan.FromSeconds(200), ct);
         await ReadAsync(browser, ct);
-        Assert.True(await browser.WaitForAsync("!document.querySelector('.is-pointed-out')", Wait, ct));
-        await browser.EvaluateAsync<bool>($"(() => {{ {Card(FreshYemeksepeti)}.scrollIntoView({{ block: 'center', behavior: 'instant' }}); return true; }})()", ct);
-        await SaveScreenshotAsync(browser, $"hatirlatma-{width}-{theme}-iki-siparis", ct);
+        await SaveScreenshotAsync(browser, $"{name}-iki", ct);
+        await ClickToastAsync(browser, "go", ct);
+        await browser.MoveMouseAsync(5, height - 5, ct);
+        await Task.Delay(700, ct);
+        await SaveScreenshotAsync(browser, $"{name}-basinca", ct, blur: false);
         Assert.Null(_host.ServerErrors);
     }
 
+    /// <summary>Holds the toast's blinking at a part of its cycle, so a picture shows the same moment every time.</summary>
+    private static Task<bool> FreezeAsync(HeadlessChromium browser, double part, CancellationToken ct) => browser.EvaluateAsync<bool>($$"""
+        (() => { for (const a of document.getElementById('ordersLiveAcceptToast').getAnimations()) { const t = a.effect.getTiming(); a.pause(); a.currentTime = a.animationName === 'waslaAcceptToastBlink' ? t.delay + t.duration * {{part.ToString(System.Globalization.CultureInfo.InvariantCulture)}} : t.duration; } return true; })()
+        """, ct);
+
     private static string Card(Guid id) => $"document.querySelector('#ordersLiveScreenHost :is(.wasla-live-screen-card, .wasla-live-focus-entry)[data-order-id=\"{id}\"]')";
 
-    private static string ShortText(string culture, string minutes) => culture switch
+    private static string Sentence(string culture, string minutes) => culture switch
     {
-        "ru-RU" => $"Осталось {minutes} мин",
-        "ar-SA" => $"بقي {minutes} د",
-        _ => $"{minutes} dk kaldı"
+        "ru-RU" => $"Утвердите за {minutes} мин, иначе отмена",
+        "ar-SA" => $"يُلغى خلال {minutes} د إن لم يُقبل",
+        _ => $"{minutes} dk içinde onaylanmazsa iptal olur"
     };
 
     /// <param name="Bar">Where the parts of the top bar and the orders below it stand.</param>
-    /// <param name="Reminder">What the top bar's reminder shows; empty without one.</param>
-    /// <param name="ReminderFits">It lies wholly in the bar, is not cut, and covers neither the name, a state nor a control.</param>
+    /// <param name="Toast">What the toast shows; empty without one.</param>
+    /// <param name="ToastFault">What is wrong with the toast: outside the screen, over the bar, cut, or over an action it must not cover.</param>
     /// <param name="OwnEdge">The card's border has another colour than the border of a New card without a warning, on its three free sides.</param>
-    /// <param name="Contrast">The lower of the order's mark and the reminder.</param>
-    private sealed record DeadlineState(string Phase, string Text, string Look, string Boxes, double Contrast, double Sideways, bool Cut, string Animation, string Bar, string Reminder, bool ReminderFits, bool OwnEdge);
+    /// <param name="Contrast">The lowest of the order's mark and, over its whole blinking, the toast's words and button.</param>
+    private sealed record DeadlineState(string Phase, string Text, string Look, string Boxes, double Contrast, double Sideways, bool Cut, string Animation, string Bar, string Toast, string ToastFault, bool OwnEdge);
 
     /// <summary>What the order shows, and where every order, button and line of the screen stands.</summary>
     private static async Task<DeadlineState> StateAsync(HeadlessChromium browser, string view, CancellationToken ct)
@@ -404,12 +541,29 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
               const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top - top, r.right, r.bottom - top].map(Math.round).join(',') + ':' + (e.dataset.orderAction || e.dataset.orderId || e.className.split(' ').pop()); };
               const bar = document.querySelector('.wasla-live-display-header');
               const at = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round).join(','); };
-              const reminder = document.getElementById('ordersLiveExpiring');
-              const shown = !reminder.hidden;
-              const others = [...bar.querySelectorAll('h1, #ordersLiveDisplaySyncStatus, button:not(#ordersLiveExpiring), .wasla-live-display-brand, .wasla-live-display-connection')].filter(e => e.getClientRects().length > 0);
-              const r = reminder.getBoundingClientRect(), b = bar.getBoundingClientRect();
-              const apart = others.every(e => { const o = e.getBoundingClientRect(); return o.right <= r.left + 1 || o.left >= r.right - 1 || o.bottom <= r.top + 1.5 || o.top >= r.bottom - 1.5; });
-              const code = reminder.querySelector('[data-expiring-code]');
+              const toast = document.getElementById('ordersLiveAcceptToast'), shown = !toast.hidden;
+              toast.getAnimations().filter(a => a.animationName === 'waslaAcceptToastIn').forEach(a => a.finish());
+              const r = toast.getBoundingClientRect(), b = bar.getBoundingClientRect();
+              const meets = e => { const o = e.getBoundingClientRect(); return o.width > 0 && o.right > r.left && o.left < r.right && o.bottom > r.top && o.top < r.bottom; };
+              // With the page at its top: no action of Focus and none of the List's first row; a phone has them far below.
+              const actions = [...document.querySelectorAll('#ordersLiveScreenHost [data-order-action], #ordersLiveScreenHost .wasla-focus-order__actions .btn')];
+              const fault = !shown ? '' : [
+                r.left < 0 || r.right > innerWidth ? 'is outside the screen' : '',
+                r.top < b.bottom ? 'lies over the bar' : '',
+                scrollY === 0 && innerWidth >= 768 && actions.some(meets) ? 'covers ' + actions.filter(meets).map(e => e.textContent.trim()).join(', ') : '',
+                [...toast.querySelectorAll('bdi, p, button')].some(e => e.scrollWidth > e.clientWidth + 1) ? 'cuts its words' : ''
+              ].filter(Boolean).join(' and ');
+              // The blinking changes the tone behind the words: the worst moment of the whole cycle counts.
+              const blink = shown ? toast.getAnimations().find(a => a.animationName === 'waslaAcceptToastBlink') : null;
+              const words = shown ? [toast.querySelector('.wasla-accept-toast__title'), toast.querySelector('.wasla-accept-toast__left'), toast.querySelector('.wasla-accept-toast__go')] : [];
+              const onToast = e => { const own = getComputedStyle(e).backgroundColor, bg = over(own, over(getComputedStyle(toast).backgroundColor, 'rgb(255,255,255)')); const [x, y] = [light(over(getComputedStyle(e).color, bg)), light(bg)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+              let worst = 21;
+              if (blink) {
+                blink.pause();
+                const { delay, duration } = blink.effect.getTiming();
+                for (let i = 0; i <= 10; i++) { blink.currentTime = delay + duration * i / 10; worst = Math.min(worst, ...words.map(onToast)); }
+                blink.play();
+              } else if (shown) worst = Math.min(...words.map(onToast));
               const parts = [...document.querySelectorAll('#ordersLiveScreenHost :is(.wasla-live-screen-card, .wasla-live-focus-entry, .btn[data-order-action], [data-order-detail], .wasla-live-screen-card__product, .wasla-focus-order__steps, .wasla-focus-item)')].filter(e => e.getClientRects().length > 0);
               const edges = e => { const c = getComputedStyle(e); return [c.borderBlockStartColor, c.borderBlockEndColor, c.borderInlineEndColor]; };
               const plain = edges({{Card(TrendyolGo)}});
@@ -417,10 +571,10 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
                 ownEdge: edges(card).every((colour, i) => colour !== plain[i]),
                 phase: card.dataset.acceptPhase || '', text: text.trim(),
                 look: mark ? [getComputedStyle(card).borderBlockEndColor, getComputedStyle(focus ? mark : line).backgroundColor, getComputedStyle(mark).color].join(' ') : '',
-                boxes: parts.map(box).join(' '), contrast: Math.min(mark ? ratio(mark) : 21, shown ? ratio(reminder) : 21),
+                boxes: parts.map(box).join(' '), contrast: Math.min(mark ? ratio(mark) : 21, worst),
                 bar: [bar, ...bar.querySelectorAll('h1, #ordersLiveDisplaySyncStatus, .wasla-live-screen-view-switch__option, #ordersLiveDisplaySettingsToggle, .wasla-live-display-brand')].map(at).join(' ') + ' ' + Math.round(top + scrollY),
-                reminder: shown ? [...reminder.children].filter(e => !e.matches('i, .visually-hidden') && e.textContent).map(e => e.textContent).join(' ') : '',
-                reminderFits: !shown || (r.left >= 0 && r.right <= innerWidth && r.top >= b.top && r.bottom <= b.bottom && apart && code.scrollWidth <= code.clientWidth + 1),
+                toast: shown ? ['code', 'platform', 'more'].map(n => toast.querySelector(`[data-accept-toast-${n}]`).textContent).filter(Boolean).join(' ') + ' | ' + toast.querySelector('[data-accept-toast-left]').textContent : '',
+                toastFault: fault,
                 sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                 cut: !!mark && mark.scrollWidth > mark.clientWidth + 1, animation: getComputedStyle(line || card).animationName
               };
@@ -428,16 +582,17 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
             """, ct);
         return new DeadlineState(state.GetProperty("phase").GetString()!, state.GetProperty("text").GetString()!, state.GetProperty("look").GetString()!, state.GetProperty("boxes").GetString()!,
             state.GetProperty("contrast").GetDouble(), state.GetProperty("sideways").GetDouble(), state.GetProperty("cut").GetBoolean(), state.GetProperty("animation").GetString()!,
-            state.GetProperty("bar").GetString()!, state.GetProperty("reminder").GetString()!, state.GetProperty("reminderFits").GetBoolean(), state.GetProperty("ownEdge").GetBoolean());
+            state.GetProperty("bar").GetString()!, state.GetProperty("toast").GetString()!, state.GetProperty("toastFault").GetString()!, state.GetProperty("ownEdge").GetBoolean());
     }
 
-    /// <summary>The warned order stands wholly between the bar and the lower edge of the window.</summary>
+    /// <summary>The warned order stands wholly on the screen, clear of the bar and of the toast.</summary>
     private static readonly string OnScreen =
-        $"(() => {{ const r = {Card(Waiting)}.getBoundingClientRect(), top = document.querySelector('.wasla-live-display-header').getBoundingClientRect().bottom; return r.height > 0 && r.top >= top - 1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1; }})()";
+        $"(() => {{ const r = {Card(Waiting)}.getBoundingClientRect(), t = document.getElementById('ordersLiveAcceptToast').getBoundingClientRect(); const top = Math.max(document.querySelector('.wasla-live-display-header').getBoundingClientRect().bottom, t.right > r.left && t.left < r.right ? t.bottom : 0); return r.height > 0 && r.top >= top - 1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1; }})()";
 
-    private static async Task ClickReminderAsync(HeadlessChromium browser, CancellationToken ct)
+    /// <summary>A real click on the toast's button: "go" or "close".</summary>
+    private static async Task ClickToastAsync(HeadlessChromium browser, string button, CancellationToken ct)
     {
-        var at = await browser.EvaluateAsync<double[]>("(() => { const r = document.getElementById('ordersLiveExpiring').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()", ct);
+        var at = await browser.EvaluateAsync<double[]>($"(() => {{ const r = document.querySelector('[data-accept-toast-{button}]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})()", ct);
         await browser.ClickAtAsync(at[0], at[1], ct);
     }
 

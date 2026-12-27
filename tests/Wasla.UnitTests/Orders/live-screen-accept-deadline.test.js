@@ -82,7 +82,7 @@ function page(left, options) {
   return { time, log, orders, place, controller, read, answerWith: fn => { answer = fn; }, view: n => controller.viewOf(id(n)) };
 }
 
-test("the warning starts at the sixth minute and the bell rings once at the eighth", async () => {
+test("the warning starts with a bell at the sixth minute, and a second bell rings at the eighth", async () => {
   const p = page({ 1: 10 * MINUTE });
   assert.deepEqual(p.view(1), { phase: "waiting", minutes: 10 });
   await p.time.advance(6 * MINUTE - 1000);
@@ -92,17 +92,18 @@ test("the warning starts at the sixth minute and the bell rings once at the eigh
   assert.deepEqual(p.view(1), { phase: "warning", minutes: 4 });
   assert.equal(p.log.changes, 1);
   assert.deepEqual(p.log.announced, [[id(1)]]);
+  assert.deepEqual(p.log.rings, [6 * 60]);
   await p.time.advance(MINUTE);
   assert.deepEqual(p.view(1), { phase: "warning", minutes: 3 }, "the number counts down by itself");
-  assert.deepEqual(p.log.rings, []);
+  assert.equal(p.log.rings.length, 1);
   await p.time.advance(MINUTE);
   assert.deepEqual(p.view(1), { phase: "urgent", minutes: 2 });
-  assert.deepEqual(p.log.rings, [8 * 60]);
+  assert.deepEqual(p.log.rings, [6 * 60, 8 * 60]);
   await p.time.advance(MINUTE);
   assert.deepEqual(p.view(1), { phase: "urgent", minutes: 1 });
   p.read();
   await p.time.advance(20 * MINUTE);
-  assert.deepEqual(p.log.rings, [8 * 60], "once, however often the page reads again");
+  assert.deepEqual(p.log.rings, [6 * 60, 8 * 60], "each once, however often the page reads again");
   assert.equal(p.log.announced.length, 1, "said once, not with every minute");
 });
 
@@ -129,6 +130,16 @@ test("the page's own time of day does not matter, and a slower answer never give
   // The page slept and its running time stood still: the next answer moves the deadline forward.
   p.controller.take({ serverTimeUtc: utc(SERVER + 3 * MINUTE + 1000), orders: [order] });
   assert.deepEqual(p.view(1), { phase: "urgent", minutes: 2 });
+});
+
+test("an order answered between its two bells rings only the first", async () => {
+  const p = page({ 1: 5 * MINUTE });
+  await p.time.advance(2 * MINUTE);
+  assert.deepEqual(p.log.rings, [60]);
+  p.orders.clear();
+  await p.time.advance(5 * MINUTE);
+  assert.deepEqual(p.log.rings, [60]);
+  assert.equal(p.log.reads, 2, "the page read again before each bell");
 });
 
 test("an order approved, rejected or cancelled in between does not ring", async () => {
@@ -180,7 +191,7 @@ test("a new order's sound and the bell in the same read are one sound", async ()
   await p.time.advance(30000);
   assert.deepEqual(p.log.rings, []);
   await p.time.advance(9 * MINUTE);
-  assert.equal(p.log.rings.length, 1, "the new order still has its own bell later");
+  assert.equal(p.log.rings.length, 2, "the new order still has its own two bells later");
 });
 
 test("an order Wasla received late: its arrival is its sound, and the marks are there at once", async () => {
@@ -210,6 +221,14 @@ test("a reload rings no second time, and loses no bell that came due meanwhile",
   // The page was loading while the second order's bell came due.
   const again = page({ 2: 110000 }, { storage: tab, time: clock(0), server: SERVER + 5 * MINUTE - 110000 });
   assert.deepEqual(again.log.rings, [0]);
+
+  // The same for the first bell.
+  const warned = storage();
+  page({ 3: 5 * MINUTE }, { storage: warned, time: clock(0) });
+  const late = page({ 3: 230000 }, { storage: warned, time: clock(0), server: SERVER + 70000 });
+  assert.deepEqual(late.log.rings, [0]);
+  await late.time.advance(4 * MINUTE);
+  assert.equal(late.log.rings.length, 2);
 
   // Another tab, opened now: like the orders that were there when a page opens, it is silent.
   const other = page({ 2: 100000 }, { server: SERVER + 5 * MINUTE - 100000 });
