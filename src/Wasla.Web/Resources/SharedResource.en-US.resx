@@ -4669,6 +4669,16 @@
   <data name="Reports.Reasons.NoList" xml:space="preserve"><value>Wasla records no reason codes for this platform yet.</value></data>
   <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>Percentages are of each platform's cancelled or rejected orders, including those with no reason.</value></data>
   <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>A reason describes why an order ended. It does not say who cancelled it.</value></data>
+  <data name="Reports.CancelledProducts.Title" xml:space="preserve"><value>Products in rejected and cancelled orders</value></data>
+  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>Measured by Wasla: the {0} products found most often in these orders, for each platform</value></data>
+  <data name="Reports.CancelledProducts.Orders" xml:space="preserve"><value>Cancelled or rejected</value></data>
+  <data name="Reports.CancelledProducts.OutOfStock" xml:space="preserve"><value>For lack of stock</value></data>
+  <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>Share of the product's orders</value></data>
+  <data name="Reports.CancelledProducts.ShareShort" xml:space="preserve"><value>Share</value></data>
+  <data name="Reports.CancelledProducts.ShareValue" xml:space="preserve"><value>{0} ({1} / {2})</value></data>
+  <data name="Reports.CancelledProducts.Split" xml:space="preserve"><value>Rejected {0}, cancelled {1}, unknown {2}</value></data>
+  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>A product on this list is not the reason the order ended. Products that sell a lot also appear in more cancelled orders; the share column helps you see that.</value></data>
+  <data name="Reports.CancelledProducts.StockNote" xml:space="preserve"><value>The out of stock reason is recorded for the whole order. It does not say which product was missing.</value></data>
   <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>Reason code {0}</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>System fraud</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.601" xml:space="preserve"><value>Wrong address</value></data>

@@ -91,6 +91,9 @@ public sealed class ReportsController : BaseController
             var report = hours?.Report ?? await _reports.GetAsync(tenantId, filter, ct);
 
             var products = query.Section == ReportSections.Products ? await _products.GetProductsAsync(tenantId, filter, ct) : null;
+            var cancelledProducts = query.Section == ReportSections.Cancellations && report.Summary.CancelledOrderCount > 0
+                ? await _products.GetCancelledProductsAsync(tenantId, filter, ct)
+                : [];
 
             var comparison = ReportComparisonState.Off;
             OrderReport? previous = null;
@@ -123,6 +126,7 @@ public sealed class ReportsController : BaseController
                 Report = report,
                 Hours = hours,
                 Products = products,
+                CancelledProducts = cancelledProducts,
                 Comparison = comparison,
                 Previous = previous,
                 CompleteDaysUrl = completeDaysUrl,

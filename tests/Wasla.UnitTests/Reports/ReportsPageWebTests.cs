@@ -31,6 +31,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     {
         hosts.Reports.Calls.Clear();
         hosts.Reports.ProductCalls.Clear();
+        hosts.Reports.CancelledProductCalls.Clear();
         hosts.Reports.Mode = mode;
     }
 
@@ -473,6 +474,30 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         Assert.Contains("No products sold in this period", await RawAsync("/reports?preset=yesterday&section=products"), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// WAS-281: the products of cancelled orders are counts beside their base, with the split and the stock reason, and the
+    /// page says that they are not the cause. They are read only when something was cancelled.
+    /// </summary>
+    [Fact]
+    public async Task Cancellations_ListTheProductsOfThoseOrders_WithoutCallingThemTheCause()
+    {
+        Reset(ReportMode.MixedEndings);
+        var html = await RawAsync("/reports?preset=yesterday&section=cancellations");
+
+        Assert.Equal(hosts.AlphaId, Assert.Single(hosts.Reports.CancelledProductCalls).TenantId);
+        var list = html[html.IndexOf("data-rpt-cancelled-products=\"TrendyolYemek\"", StringComparison.Ordinal)..];
+        Assert.Contains("&lt;i&gt;Lahmacun&lt;/i&gt;", list, StringComparison.Ordinal);
+        Assert.Contains("Rejected 3, cancelled 2, unknown 1", list, StringComparison.Ordinal);
+        Assert.Contains("<bdi>12.5% (6 / 48)</bdi>", list, StringComparison.Ordinal);
+        Assert.Contains("A product on this list is not the reason the order ended", list, StringComparison.Ordinal);
+        Assert.Contains("It does not say which product was missing", list, StringComparison.Ordinal);
+
+        Reset(ReportMode.NoneCompleted);
+        Assert.DoesNotContain("data-rpt-cancelled-products", await RawAsync("/reports?preset=yesterday&section=cancellations"), StringComparison.Ordinal);
+        await RawAsync("/reports?preset=yesterday");
+        Assert.Empty(hosts.Reports.CancelledProductCalls);
+    }
+
     /// <summary>The page as sent, so encoded text stays encoded.</summary>
     private async Task<string> RawAsync(string path)
     {
@@ -636,6 +661,15 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
                 DateTime.UtcNow));
 
         public ConcurrentQueue<(Guid TenantId, OrderReportFilter Filter)> ProductCalls { get; } = new();
+
+        public ConcurrentQueue<(Guid TenantId, OrderReportFilter Filter)> CancelledProductCalls { get; } = new();
+
+        public Task<IReadOnlyList<CancelledProductList>> GetCancelledProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct)
+        {
+            CancelledProductCalls.Enqueue((tenantId, filter));
+            return Task.FromResult<IReadOnlyList<CancelledProductList>>(
+                [new(FoodPlatform.TrendyolYemek, [new("<i>Lahmacun</i>", 6, 3, 2, 1, 4, 48), new("Ayran", 2, 0, 0, 2, 0, 90)])]);
+        }
 
         public Task<ProductReport> GetProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct)
         {

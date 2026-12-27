@@ -5095,6 +5095,16 @@
   <data name="Reports.Reasons.NoList" xml:space="preserve"><value>Wasla пока не записывает коды причин для этой платформы.</value></data>
   <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>Проценты считаются от отменённых и отклонённых заказов каждой платформы, включая заказы без причины.</value></data>
   <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>Причина описывает, почему заказ завершился, но не говорит, кто его отменил.</value></data>
+  <data name="Reports.CancelledProducts.Title" xml:space="preserve"><value>Товары в отклонённых и отменённых заказах</value></data>
+  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>По данным Wasla: {0} товаров, которые чаще всего встречаются в таких заказах, для каждой платформы</value></data>
+  <data name="Reports.CancelledProducts.Orders" xml:space="preserve"><value>Отменено или отклонено</value></data>
+  <data name="Reports.CancelledProducts.OutOfStock" xml:space="preserve"><value>Из-за отсутствия товара</value></data>
+  <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>Доля заказов с этим товаром</value></data>
+  <data name="Reports.CancelledProducts.ShareShort" xml:space="preserve"><value>Доля</value></data>
+  <data name="Reports.CancelledProducts.ShareValue" xml:space="preserve"><value>{0} ({1} / {2})</value></data>
+  <data name="Reports.CancelledProducts.Split" xml:space="preserve"><value>Отклонено: {0}, отменено: {1}, неизвестно: {2}</value></data>
+  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>Наличие товара в списке не означает, что заказ отменён из-за него. Популярные товары чаще встречаются и в отменённых заказах; это видно по столбцу с долей.</value></data>
+  <data name="Reports.CancelledProducts.StockNote" xml:space="preserve"><value>Причина «нет в наличии» записывается для всего заказа и не показывает, какого товара не было.</value></data>
   <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>Код причины {0}</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>Мошенничество (система)</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.601" xml:space="preserve"><value>Неверный адрес</value></data>

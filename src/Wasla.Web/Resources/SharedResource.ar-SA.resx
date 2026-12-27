@@ -4669,6 +4669,16 @@
   <data name="Reports.Reasons.NoList" xml:space="preserve"><value>لا يسجل Wasla رموز الأسباب لهذه المنصة بعد.</value></data>
   <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>النسب من الطلبات الملغاة أو المرفوضة لكل منصة، بما فيها الطلبات بلا سبب.</value></data>
   <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>يصف السبب لماذا انتهى الطلب، ولا يحدد من ألغاه.</value></data>
+  <data name="Reports.CancelledProducts.Title" xml:space="preserve"><value>المنتجات في الطلبات المرفوضة والملغاة</value></data>
+  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>وفق قياس Wasla: أكثر {0} منتجات ظهورًا في هذه الطلبات لكل منصة</value></data>
+  <data name="Reports.CancelledProducts.Orders" xml:space="preserve"><value>ملغى أو مرفوض</value></data>
+  <data name="Reports.CancelledProducts.OutOfStock" xml:space="preserve"><value>بسبب نفاد المخزون</value></data>
+  <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>النسبة من طلبات المنتج</value></data>
+  <data name="Reports.CancelledProducts.ShareShort" xml:space="preserve"><value>النسبة</value></data>
+  <data name="Reports.CancelledProducts.ShareValue" xml:space="preserve"><value>{0} ({1} / {2})</value></data>
+  <data name="Reports.CancelledProducts.Split" xml:space="preserve"><value>مرفوض {0}، ملغى {1}، غير معروف {2}</value></data>
+  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>وجود المنتج في هذه القائمة لا يعني أنه سبب إلغاء الطلب. المنتجات الأكثر مبيعًا تظهر أيضًا أكثر في الطلبات الملغاة، ويساعدك عمود النسبة على ملاحظة ذلك.</value></data>
+  <data name="Reports.CancelledProducts.StockNote" xml:space="preserve"><value>يُسجَّل سبب نفاد المخزون للطلب كاملًا، ولا يوضح أي منتج كان ناقصًا.</value></data>
   <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>رمز السبب {0}</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>احتيال رصده النظام</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.601" xml:space="preserve"><value>العنوان خاطئ</value></data>

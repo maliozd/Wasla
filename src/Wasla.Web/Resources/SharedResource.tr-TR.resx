@@ -4669,6 +4669,16 @@
   <data name="Reports.Reasons.NoList" xml:space="preserve"><value>Wasla bu platform için henüz neden kodu kaydetmiyor.</value></data>
   <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>Yüzdeler her platformun, neden bilgisi olmayanlar dahil tüm iptal veya ret siparişlerine göredir.</value></data>
   <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>Neden, siparişin neden sonlandığını anlatır; iptali kimin yaptığını göstermez.</value></data>
+  <data name="Reports.CancelledProducts.Title" xml:space="preserve"><value>Reddedilen ve iptal edilen siparişlerdeki ürünler</value></data>
+  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>Wasla'nın ölçümü: her platformda bu siparişlerde en çok geçen {0} ürün</value></data>
+  <data name="Reports.CancelledProducts.Orders" xml:space="preserve"><value>İptal veya ret</value></data>
+  <data name="Reports.CancelledProducts.OutOfStock" xml:space="preserve"><value>Stok nedeniyle</value></data>
+  <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>Ürünün geçtiği siparişlerde oranı</value></data>
+  <data name="Reports.CancelledProducts.ShareShort" xml:space="preserve"><value>Oran</value></data>
+  <data name="Reports.CancelledProducts.ShareValue" xml:space="preserve"><value>{0} ({1} / {2})</value></data>
+  <data name="Reports.CancelledProducts.Split" xml:space="preserve"><value>Ret {0}, iptal {1}, bilinmeyen {2}</value></data>
+  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>Bir ürünün bu listede olması, siparişin o ürün yüzünden iptal edildiği anlamına gelmez. Çok satan ürünler iptal edilen siparişlerde de daha sık geçer; oran sütunu bunu görmenize yardımcı olur.</value></data>
+  <data name="Reports.CancelledProducts.StockNote" xml:space="preserve"><value>Stok nedeni, siparişin tamamı için kaydedilir; hangi ürünün eksik olduğunu göstermez.</value></data>
   <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>Neden kodu {0}</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>Sistem kaynaklı sahtecilik</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.601" xml:space="preserve"><value>Adres yanlış</value></data>

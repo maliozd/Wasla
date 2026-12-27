@@ -178,6 +178,11 @@ else
         <p class="rpt-note"><i class="bi bi-percent" aria-hidden="true"></i><span>@L["Reports.Reasons.Denominator"]</span></p>
         <p class="rpt-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.Reasons.CauseNote"]</span></p>
     </section>
+
+    @if (Model.CancelledProducts.Count > 0)
+    {
+        @await Html.PartialAsync("_ReportCancelledProducts", Model.CancelledProducts)
+    }
 }
 
 @if (!isOneDay)

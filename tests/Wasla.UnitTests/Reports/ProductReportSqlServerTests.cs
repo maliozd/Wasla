@@ -126,6 +126,62 @@ public sealed class ProductReportSqlServerTests(SqlServerTenantDatabase database
         Assert.Empty((await service.GetProductsAsync(otherTenant, Filter(), Ct)).Total.Products);
     }
 
+    /// <summary>
+    /// WAS-281: orders are counted, each once per product, by how they ended; a line set to quantity 0 by the cancellation
+    /// still counts, a lack of stock is read from each platform's own code, and the product's other orders are its base.
+    /// </summary>
+    [Fact]
+    public async Task CancelledProducts_CountOrdersByHowTheyEnded_PerPlatform()
+    {
+        const FoodPlatform Go = FoodPlatform.TrendyolYemek, Ys = FoodPlatform.Yemeksepeti;
+        await SeedAsync(
+            Ended(O(Go, OrderStatus.Cancelled, Utc(5, 9), ("Lahmacun", 1, 1m), ("Lahmacun", 2, 1m), ("Ayran", 0, 1m)), OrderCancellationOrigin.OperatorRejected, 621),
+            Ended(O(Go, OrderStatus.Cancelled, Utc(5, 10), ("Lahmacun", 1, 1m)), OrderCancellationOrigin.ProviderOrCustomer, 604),
+            Ended(O(Go, OrderStatus.Cancelled, Utc(5, 11), ("Lahmacun", 1, 1m)), OrderCancellationOrigin.RestaurantOnPlatform, 621),
+            Ended(O(Go, OrderStatus.Cancelled, Utc(5, 12), ("LAHMACUN", 1, 1m)), null, null),
+            O(Go, OrderStatus.Delivered, Utc(5, 13), ("Lahmacun", 1, 1m)),
+            O(Go, OrderStatus.New, Utc(5, 13), ("Lahmacun", 1, 1m), ("Künefe", 1, 1m)),
+            Ended(O(Ys, OrderStatus.Cancelled, Utc(5, 9), ("Lahmacun", 1, 1m)), OrderCancellationOrigin.OperatorRejected, 2),
+            Ended(O(Ys, OrderStatus.Cancelled, Utc(5, 9), ("Lahmacun", 1, 1m)), OrderCancellationOrigin.OperatorRejected, 3),
+            Ended(O(Ys, OrderStatus.Cancelled, Utc(4, 9), ("Lahmacun", 1, 1m)), OrderCancellationOrigin.OperatorRejected, 2));
+
+        var lists = await Service().GetCancelledProductsAsync(_tenantId, Filter(), Ct);
+
+        Assert.Equal([Ys, Go], lists.Select(l => l.Platform));
+        Assert.Equal([new CancelledProductRow("Lahmacun", 2, 2, 0, 0, 1, 2)], lists[0].Products);
+        Assert.Equal(
+            [new CancelledProductRow("Lahmacun", 3, 1, 1, 1, 2, 5), new CancelledProductRow("Ayran", 1, 1, 0, 0, 1, 1), new CancelledProductRow("LAHMACUN", 1, 0, 0, 1, 0, 1)],
+            lists[1].Products);
+
+        Assert.Equal(Go, Assert.Single(await Service().GetCancelledProductsAsync(_tenantId, Filter(platform: "TrendyolYemek"), Ct)).Platform);
+        Assert.Empty(await Service().GetCancelledProductsAsync(_tenantId, Filter("2026-11-06", "2026-11-06"), Ct));
+    }
+
+    [Fact]
+    public async Task CancelledProducts_ListTenAtMost_FromOneStatementPerPlatform_WithoutCustomerData()
+    {
+        await SeedAsync(Enumerable.Range(1, 12)
+            .Select(n => Ended(O(FoodPlatform.TrendyolYemek, OrderStatus.Cancelled, Utc(5, 9), Enumerable.Range(n, 13 - n).Select(p => ($"P{p:00}", 1, 1m)).ToArray()), null, null))
+            .ToArray());
+        var statements = new List<string>();
+        var service = new ProductReportService(new Factory(new Dictionary<Guid, string> { [_tenantId] = database.ConnectionString("cancelled") }, new Recorder(statements)));
+
+        var list = Assert.Single(await service.GetCancelledProductsAsync(_tenantId, Filter(), Ct));
+
+        Assert.Equal(Enumerable.Range(0, 10).Select(i => ($"P{12 - i:00}", 12 - i)), list.Products.Select(p => (p.Name, p.CancelledOrderCount)));
+        Assert.Equal(Enum.GetValues<FoodPlatform>().Length, statements.Count);
+        foreach (var column in new[] { "CustomerName", "CustomerPhone", "CustomerAddress", "CustomerNote", "RawPayloadJson", "Notes" })
+            Assert.All(statements, sql => Assert.DoesNotContain(column, sql, StringComparison.Ordinal));
+    }
+
+    private static Order Ended(Order order, OrderCancellationOrigin? origin, int? reason)
+    {
+        order.CancellationOrigin = origin;
+        order.CancellationReasonCode = reason;
+        order.CancellationReasonPlatform = reason is null ? null : order.Platform;
+        return order;
+    }
+
     private ProductReportService Service() => new(database.Instance("products"));
 
     private static List<string> Rows(ProductReportList list) =>

@@ -1,0 +1,50 @@
+@model IReadOnlyList<Wasla.Application.Abstractions.Reports.CancelledProductList>
+@using Wasla.Application.Abstractions.Reports
+@using Wasla.Web.Models.Reports
+<section class="rpt-panel" data-rpt-breakdown="products" aria-labelledby="rptCancelledProductsTitle">
+    <h2 class="rpt-panel__title" id="rptCancelledProductsTitle">@L["Reports.CancelledProducts.Title"]</h2>
+    <p class="rpt-muted">@L["Reports.CancelledProducts.Hint", ReportFormat.Count(CancelledProductList.MaxProducts)]</p>
+    @foreach (var list in Model)
+    {
+        <div class="rpt-products__platform" data-rpt-cancelled-products="@list.Platform">
+            @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)list.Platform, DisplayName: (string?)null))
+            <div class="wasla-table-wrap">
+                <table class="wasla-table rpt-table rpt-products__table">
+                    <caption class="visually-hidden">@L["Reports.CancelledProducts.Title"], @L[ReportFormat.PlatformKey(list.Platform)]</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Reports.Products.Product"]</th>
+                            <th scope="col" class="wasla-table__num">@L["Reports.CancelledProducts.Orders"]</th>
+                            <th scope="col" class="wasla-table__num d-none d-lg-table-cell">@L["Reports.Ending.KnownRejected"]</th>
+                            <th scope="col" class="wasla-table__num d-none d-lg-table-cell">@L["Reports.Ending.KnownCancelled"]</th>
+                            <th scope="col" class="wasla-table__num d-none d-lg-table-cell">@L["Reports.Ending.Unknown"]</th>
+                            <th scope="col" class="wasla-table__num">@L["Reports.CancelledProducts.OutOfStock"]</th>
+                            <th scope="col" class="wasla-table__num d-none d-md-table-cell">@L["Reports.CancelledProducts.Share"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in list.Products)
+                        {
+                            var share = L["Reports.CancelledProducts.ShareValue", ReportFormat.Percent(ReportPresenter.Share(row.CancelledOrderCount, row.OrderCount)), ReportFormat.Count(row.CancelledOrderCount), ReportFormat.Count(row.OrderCount)].Value;
+                            <tr>
+                                <th scope="row">
+                                    <bdi>@(row.Name.Length == 0 ? L["Reports.Products.Unnamed"].Value : row.Name)</bdi>
+                                    <span class="rpt-muted rpt-products__sub d-lg-none">@L["Reports.CancelledProducts.Split", ReportFormat.Count(row.KnownRejectedOrderCount), ReportFormat.Count(row.KnownCancelledOrderCount), ReportFormat.Count(row.UnknownOutcomeOrderCount)]</span>
+                                    <span class="rpt-muted rpt-products__sub d-md-none">@L["Reports.CancelledProducts.ShareShort"]: <bdi class="text-nowrap">@share</bdi></span>
+                                </th>
+                                <td class="wasla-table__num"><bdi>@ReportFormat.Count(row.CancelledOrderCount)</bdi></td>
+                                <td class="wasla-table__num d-none d-lg-table-cell"><bdi>@ReportFormat.Count(row.KnownRejectedOrderCount)</bdi></td>
+                                <td class="wasla-table__num d-none d-lg-table-cell"><bdi>@ReportFormat.Count(row.KnownCancelledOrderCount)</bdi></td>
+                                <td class="wasla-table__num d-none d-lg-table-cell"><bdi>@ReportFormat.Count(row.UnknownOutcomeOrderCount)</bdi></td>
+                                <td class="wasla-table__num"><bdi>@ReportFormat.Count(row.OutOfStockOrderCount)</bdi></td>
+                                <td class="wasla-table__num d-none d-md-table-cell"><bdi>@share</bdi></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    <p class="rpt-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.CancelledProducts.CauseNote"]</span></p>
+    <p class="rpt-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.CancelledProducts.StockNote"] @L["Reports.Products.PlatformNote"]</span></p>
+</section>

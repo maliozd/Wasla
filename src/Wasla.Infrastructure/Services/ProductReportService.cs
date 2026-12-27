@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Wasla.Application.Abstractions.Reports;
+using Wasla.Application.Orders;
 using Wasla.Application.Reports;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -41,6 +42,83 @@ public sealed class ProductReportService(ITenantDbContextFactory dbFactory) : IP
         public decimal Amount { get; init; }
     }
 
+    private static IQueryable<Line> Lines(TenantDbContext db)
+    {
+        var items = db.OrderItems.AsNoTracking();
+        return db.Database.IsSqlServer()
+            ? items.Select(i => new Line { OrderId = i.OrderId, Name = EF.Functions.Collate(i.ProductName, ExactCollation), Quantity = i.Quantity, Amount = i.TotalPrice })
+            : items.Select(i => new Line { OrderId = i.OrderId, Name = i.ProductName, Quantity = i.Quantity, Amount = i.TotalPrice });
+    }
+
+    public async Task<IReadOnlyList<CancelledProductList>> GetCancelledProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+
+        await using var db = await dbFactory.CreateAsync(tenantId, ct);
+        var lists = new List<CancelledProductList>();
+        foreach (var platform in filter.Platform is { } one ? [one] : Enum.GetValues<FoodPlatform>())
+        {
+            var rows = await QueryCancelledAsync(db, filter with { Platform = platform }, ct);
+            if (rows.Count > 0)
+                lists.Add(new CancelledProductList(platform, rows));
+        }
+
+        return lists;
+    }
+
+    /// <summary>
+    /// One platform's products, from one statement: the names found in the most cancelled orders, then every order of the
+    /// period that held them, counted once each and grouped by how it ended. An order has one status, origin and reason, so
+    /// the groups of a name add up.
+    /// </summary>
+    private static async Task<IReadOnlyList<CancelledProductRow>> QueryCancelledAsync(TenantDbContext db, OrderReportFilter filter, CancellationToken ct)
+    {
+        var platform = filter.Platform!.Value;
+        var held =
+            from o in OrderReportService.Cohort(db, filter)
+            join l in Lines(db) on o.Id equals l.OrderId
+            select new { o.Id, l.Name, o.InternalStatus, o.CancellationOrigin, o.CancellationReasonCode };
+        var most = held
+            .Where(h => h.InternalStatus == OrderStatus.Cancelled)
+            .GroupBy(h => h.Name)
+            .Select(g => new { Name = g.Key, Orders = g.Select(h => h.Id).Distinct().Count() })
+            .OrderByDescending(p => p.Orders).ThenBy(p => p.Name)
+            .Take(CancelledProductList.MaxProducts);
+
+        var groups = await (
+                from h in held
+                join p in most on h.Name equals p.Name
+                group h by new { h.Name, h.InternalStatus, h.CancellationOrigin, h.CancellationReasonCode } into g
+                select new
+                {
+                    g.Key.Name,
+                    g.Key.InternalStatus,
+                    g.Key.CancellationOrigin,
+                    g.Key.CancellationReasonCode,
+                    Orders = g.Select(h => h.Id).Distinct().Count()
+                })
+            .ToListAsync(ct);
+
+        return groups
+            .GroupBy(g => g.Name, StringComparer.Ordinal)
+            .Select(product =>
+            {
+                var cancelled = product.Where(g => g.InternalStatus == OrderStatus.Cancelled).ToList();
+                int Ended(OrderReportCancellationOutcome outcome) =>
+                    cancelled.Where(g => OrderReportStatuses.ClassifyCancellation(g.CancellationOrigin) == outcome).Sum(g => g.Orders);
+                return new CancelledProductRow(
+                    product.Key.Trim(),
+                    cancelled.Sum(g => g.Orders),
+                    Ended(OrderReportCancellationOutcome.KnownRejected),
+                    Ended(OrderReportCancellationOutcome.KnownCancelled),
+                    Ended(OrderReportCancellationOutcome.Unknown),
+                    cancelled.Where(g => OutOfStockReasons.Includes(platform, g.CancellationReasonCode)).Sum(g => g.Orders),
+                    product.Sum(g => g.Orders));
+            })
+            .OrderByDescending(p => p.CancelledOrderCount).ThenBy(p => p.Name, StringComparer.Ordinal)
+            .ToList();
+    }
+
     /// <summary>The groups of the best selling <paramref name="maxProducts"/> products and of one more, which shows that there are more.</summary>
     internal static async Task<IReadOnlyList<Group>> QueryAsync(TenantDbContext db, OrderReportFilter filter, int maxProducts, CancellationToken ct)
     {
@@ -49,10 +127,7 @@ public sealed class ProductReportService(ITenantDbContextFactory dbFactory) : IP
             .Select(OrderReportService.WithLocalHour(filter.Period, (o, hour) => new OrderAtHour { Id = o.Id, Platform = o.Platform, Hour = hour }));
 
         // A line the platform cancelled inside a delivered order is stored with quantity 0: nothing of it sold.
-        var items = db.OrderItems.AsNoTracking().Where(i => i.Quantity > 0);
-        var lines = db.Database.IsSqlServer()
-            ? items.Select(i => new Line { OrderId = i.OrderId, Name = EF.Functions.Collate(i.ProductName, ExactCollation), Quantity = i.Quantity, Amount = i.TotalPrice })
-            : items.Select(i => new Line { OrderId = i.OrderId, Name = i.ProductName, Quantity = i.Quantity, Amount = i.TotalPrice });
+        var lines = Lines(db).Where(l => l.Quantity > 0);
 
         var sold =
             from o in orders

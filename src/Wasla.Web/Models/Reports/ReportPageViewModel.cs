@@ -42,6 +42,9 @@ public sealed class ReportPageViewModel
     /// <summary>The products section only (WAS-198).</summary>
     public ProductReport? Products { get; init; }
 
+    /// <summary>The cancellations section only, when something was cancelled or rejected (WAS-281).</summary>
+    public IReadOnlyList<CancelledProductList> CancelledProducts { get; init; } = [];
+
     public ReportComparisonState Comparison { get; init; } = ReportComparisonState.Off;
 
     public OrderReport? Previous { get; init; }

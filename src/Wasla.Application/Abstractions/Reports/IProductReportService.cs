@@ -10,7 +10,36 @@ namespace Wasla.Application.Abstractions.Reports;
 public interface IProductReportService
 {
     Task<ProductReport> GetProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct);
+
+    /// <summary>
+    /// The products found most often in the filter's cancelled or rejected orders, one list per platform that has any
+    /// (WAS-281). It says which products those orders held, not why they ended.
+    /// </summary>
+    Task<IReadOnlyList<CancelledProductList>> GetCancelledProductsAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct);
 }
+
+/// <summary>One platform's products by the number of its cancelled or rejected orders that held them, most first.</summary>
+public sealed record CancelledProductList(FoodPlatform Platform, IReadOnlyList<CancelledProductRow> Products)
+{
+    /// <summary>The most products one platform's list holds.</summary>
+    public const int MaxProducts = 10;
+}
+
+/// <summary>
+/// Orders are counted, not items: an order holding a product twice counts once, and a line the platform set to quantity 0
+/// when it cancelled still counts. The three outcome counts add up to <paramref name="CancelledOrderCount"/>.
+/// </summary>
+/// <param name="Name">The name exactly as the platform sent it.</param>
+/// <param name="OutOfStockOrderCount">Those orders whose stored reason is a lack of stock (<c>OutOfStockReasons</c>). The reason is the order's, not the product's.</param>
+/// <param name="OrderCount">Every order of the filter that held the product, whatever its status.</param>
+public sealed record CancelledProductRow(
+    string Name,
+    int CancelledOrderCount,
+    int KnownRejectedOrderCount,
+    int KnownCancelledOrderCount,
+    int UnknownOutcomeOrderCount,
+    int OutOfStockOrderCount,
+    int OrderCount);
 
 /// <param name="Total">Every platform together: names that differ only in letter case or surrounding spaces are one product.</param>
 /// <param name="Platforms">One list per platform that sold something, with the names exactly as that platform sent them.</param>
