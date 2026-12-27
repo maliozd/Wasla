@@ -1,5 +1,6 @@
 // Live Screen order detail: one reusable modal, markup fetched only when opened.
-// Focus uses the same request helper with its own container and cancellation slot.
+// Focus and the side window of the Orders list (orders-window.js) use the same request helper, each with its own
+// container and cancellation slot.
 // Lifecycle buttons inside the panel are server-rendered and posted through orders-actions.js,
 // so transition rules and authorization stay on the server.
 (function (root, factory) {
@@ -12,6 +13,9 @@
 
   const O = root && root.WaslaOrders;
   if (!O) return;
+
+  O.createDetailClient = api.createDetailClient;
+  O.detailUrl = api.detailUrl;
 
   let openOrderId = null;
   let returnFocus = null;
@@ -178,13 +182,16 @@
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
 
-  /** Focus has its own panel (_OrderFocusPanel); the modal gets _OrderDetailPanel. */
+  /** Focus has its own panel (_OrderFocusPanel) and the side window its sheet (_OrderDetailSheet); the modal gets
+      _OrderDetailPanel. */
+  const VIEWS = { modal: "", focus: "?view=focus", window: "?view=window" };
+
   function detailUrl(template, orderId, consumer) {
-    return template.replace("{id}", encodeURIComponent(orderId)) + (consumer === "focus" ? "?view=focus" : "");
+    return template.replace("{id}", encodeURIComponent(orderId)) + (VIEWS[consumer] || "");
   }
 
   function createDetailClient(deps) {
-    const requests = { modal: null, focus: null };
+    const requests = { modal: null, focus: null, window: null };
     let nextId = 0;
     const doc = deps.document;
     const Abort = deps.AbortController || AbortController;
@@ -227,12 +234,13 @@
     function fail(container, consumer, status) {
       if (!container) return;
       if (consumer === "focus") writeFocusFailure(container);
+      else if (consumer === "window") deps.failWindow(status);
       else if (deps.failModal) deps.failModal(status);
       if (deps.onError) deps.onError(status);
     }
 
     async function load(container, orderId, consumer) {
-      if (!container || !orderId || (consumer !== "modal" && consumer !== "focus")) return false;
+      if (!container || !orderId || !Object.prototype.hasOwnProperty.call(VIEWS, consumer)) return false;
       const request = begin(container, orderId, consumer);
       try {
         const resp = await deps.fetch(deps.urlFor(orderId, consumer), {
@@ -240,12 +248,14 @@
           signal: request.controller.signal
         });
         if (!isCurrent(request)) return false;
-        if (!resp.ok) {
+        // A redirect was followed to another page, which is not this order's details.
+        if (!resp.ok || resp.redirected) {
           fail(container, consumer, resp.status);
           return false;
         }
         const html = await resp.text();
         if (!isCurrent(request)) return false;
+        if (typeof deps.onReplacing === "function") deps.onReplacing(container, consumer);
         container.innerHTML = html;
         if (typeof deps.onLoaded === "function") deps.onLoaded(container, consumer);
         return true;

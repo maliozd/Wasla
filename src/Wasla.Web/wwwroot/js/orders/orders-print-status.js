@@ -1,5 +1,5 @@
 // Keeps the shared print action (_OrderPrintAction) current while it is on screen: in an open Live Screen detail modal,
-// the Focus detail panel, or the full order details page. The server state is read from GET /orders/{id}/print-state:
+// the Focus detail panel, the side window of the Orders list, or the full order details page. The server state is read from GET /orders/{id}/print-state:
 // - when a live PrintJobChanged notification for a shown order is newer than what is shown;
 // - right after the live connection (re)connects, because notifications may have been missed;
 // - every ~10 seconds while the live connection is down, and only while such a panel is shown.
@@ -42,13 +42,24 @@
 
     realtime.on("PrintJobChanged", sync.onNotification);
     realtime.onState(sync.onConnectionState);
-    sync.onConnectionState({ state: realtime.state(), reconnected: false });
     root.document.addEventListener("visibilitychange", sync.onVisible);
     // A page kept in the back/forward cache comes back: the live client reconnects and that reconnect reads every shown
     // order again, so only a page that is really going away is disposed.
     root.addEventListener("pagehide", function (ev) { if (!ev || !ev.persisted) sync.dispose(); });
-    O.printStatus = { refresh: sync.refresh };
-    realtime.start();
+    O.printStatus = {
+      refresh: sync.refresh,
+      start: function () {
+        sync.resume({ state: realtime.state(), reconnected: false });
+        realtime.start();
+      },
+      stop: function () {
+        sync.suspend();
+        realtime.stop();
+      }
+    };
+    // The Orders list has no live connection of its own: its side window starts one while it is open.
+    if (opts.printStatusOnDemand) sync.suspend();
+    else O.printStatus.start();
   }
 
   root.document.addEventListener("DOMContentLoaded", start);
@@ -97,6 +108,7 @@
     const inFlight = {};
     const followUp = {};
     let connected = false;
+    let suspended = false;
     let fallbackTimer = null;
     let disposed = false;
 
@@ -159,6 +171,19 @@
       }, FALLBACK_INTERVAL_MS);
     }
 
+    function onConnectionState(info) {
+      if (disposed || suspended || !info) return;
+      if (info.state === "connected") {
+        connected = true;
+        stopFallback();
+        // Notifications sent while connecting or disconnected were missed: read what is shown now.
+        refreshAllShown();
+      } else {
+        connected = false;
+        if (!fallbackTimer) scheduleFallback();
+      }
+    }
+
     return {
       refresh: refresh,
       onNotification: function (message) {
@@ -170,20 +195,19 @@
         if (shown < 0 || !isFinite(version) || version <= shown) return;
         refresh(orderId);
       },
-      onConnectionState: function (info) {
-        if (disposed || !info) return;
-        if (info.state === "connected") {
-          connected = true;
-          stopFallback();
-          // Notifications sent while connecting or disconnected were missed: read what is shown now.
-          refreshAllShown();
-        } else {
-          connected = false;
-          if (!fallbackTimer) scheduleFallback();
-        }
+      onConnectionState: onConnectionState,
+      /** Nothing is shown for a while (the closed side window): no timer and no reads until resume. */
+      suspend: function () {
+        suspended = true;
+        connected = false;
+        stopFallback();
+      },
+      resume: function (info) {
+        suspended = false;
+        onConnectionState(info);
       },
       onVisible: function () {
-        if (!disposed && !connected && !options.isHidden()) refreshAllShown();
+        if (!disposed && !suspended && !connected && !options.isHidden()) refreshAllShown();
       },
       dispose: function () {
         disposed = true;

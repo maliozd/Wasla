@@ -4,7 +4,7 @@ using Wasla.Domain.Enums;
 
 namespace Wasla.Web.Models.Orders;
 
-/// <summary>A step of an order on its details page (WAS-348).</summary>
+/// <summary>A step of an order on its details (WAS-348).</summary>
 public enum OrderDetailStepKind
 {
     Placed,
@@ -47,10 +47,7 @@ public enum OrderDetailStepNote
     YouMark,
 
     /// <summary>A ready pickup: the customer has not collected it yet.</summary>
-    WaitingForCustomer,
-
-    /// <summary>The platform sent no creation time (WAS-125).</summary>
-    NotProvidedByPlatform
+    WaitingForCustomer
 }
 
 /// <summary>One step: <see cref="AtUtc"/> is a time the order stores, never an estimate.</summary>
@@ -84,7 +81,7 @@ public sealed record OrderDetailHistoryEntry(
     PrintJobStatus? ReceiptStatus);
 
 /// <summary>
-/// The steps and the history of an order's details page (WAS-348). Built only from what the order and its receipt jobs
+/// The steps and the history of an order's details (WAS-348). Built only from what the order and its receipt jobs
 /// store (owner's decision of 2026-12-24, option A): a step shows a time only when the order has one for it
 /// (<c>CreatedAtPlatform</c>, <c>ReceivedAt</c>, <c>AcceptedAt</c>, <c>DeliveredAt</c>, <c>CancelledAt</c>); Preparing,
 /// Ready and the courier's pickup have none. Who reports the steps after Ready follows <see cref="OrderDeliveryPolicy"/>.
@@ -92,19 +89,13 @@ public sealed record OrderDetailHistoryEntry(
 /// </summary>
 public static class OrderDetailTimeline
 {
-    /// <param name="order">The order.</param>
-    /// <param name="offersCourierSteps">
-    /// The screen shows the restaurant's own steps after Ready (<see cref="OrderLifecycleActionsModel.OffersCourierSteps"/>,
-    /// WAS-319), so a step the restaurant reports says that instead of naming the platform.
-    /// </param>
-    public static IReadOnlyList<OrderDetailStep> Steps(OrderDetailViewModel order, bool offersCourierSteps = false)
+    public static IReadOnlyList<OrderDetailStep> Steps(OrderDetailViewModel order)
     {
         ArgumentNullException.ThrowIfNull(order);
 
         var steps = new List<OrderDetailStep>
         {
-            new(OrderDetailStepKind.Placed, OrderDetailStepState.Done, order.CreatedAtPlatformUtc,
-                order.CreatedAtPlatformUtc is null ? OrderDetailStepNote.NotProvidedByPlatform : OrderDetailStepNote.None),
+            new(OrderDetailStepKind.Placed, OrderDetailStepState.Done, order.CreatedAtPlatformUtc, OrderDetailStepNote.None),
             new(OrderDetailStepKind.Received, OrderDetailStepState.Done, order.ReceivedAtUtc, OrderDetailStepNote.None)
         };
 
@@ -134,7 +125,11 @@ public static class OrderDetailTimeline
         if (isPickup)
         {
             // A pickup has no courier: the customer collects it, which the restaurant marks where Wasla sends that to the
-            // platform (WAS-320), and the platform reports elsewhere.
+            // platform (WAS-320), and the platform reports elsewhere. On the way is listed only when the platform reported
+            // that status all the same.
+            if (rank == 3)
+                steps.Add(Step(OrderDetailStepKind.HandedToCourier, 3, rank, null,
+                    upcoming: OrderDetailStepNote.None, current: OrderDetailStepNote.PlatformReported));
             steps.Add(Step(OrderDetailStepKind.HandedToCustomer, 4, rank, order.DeliveredAtUtc,
                 upcoming: restaurantCompletesPickup
                     ? (rank == 2 ? OrderDetailStepNote.YouMark : OrderDetailStepNote.None)
@@ -142,9 +137,10 @@ public static class OrderDetailTimeline
             return steps;
         }
 
-        var ownCourier = offersCourierSteps && OrderDeliveryPolicy.RestaurantReportsCourierSteps(order.Platform, order.FulfillmentMode);
-        var completesDelivery = offersCourierSteps
-            && OrderDeliveryPolicy.RestaurantCompletesFrom(order.Platform, order.FulfillmentMode) == OrderStatus.OnTheWay;
+        // A step the restaurant reports itself (WAS-319) says that instead of naming the platform.
+        var ownCourier = OrderDeliveryPolicy.RestaurantReportsCourierSteps(order.Platform, order.FulfillmentMode);
+        var completesDelivery =
+            OrderDeliveryPolicy.RestaurantCompletesFrom(order.Platform, order.FulfillmentMode) == OrderStatus.OnTheWay;
         steps.Add(Step(OrderDetailStepKind.HandedToCourier, 3, rank, null,
             upcoming: !ownCourier ? OrderDetailStepNote.PlatformReports
                 : rank == 2 ? OrderDetailStepNote.YouMark : OrderDetailStepNote.None,
@@ -161,12 +157,24 @@ public static class OrderDetailTimeline
     /// The steps of the Live Screen Focus panel: the same steps with one arrival instead of two, the platform's creation
     /// time, or the import when the platform sent none (WAS-125). A much later import is named beside the order time.
     /// </summary>
-    public static IReadOnlyList<OrderDetailStep> LiveSteps(OrderDetailViewModel order, bool offersCourierSteps = false)
+    public static IReadOnlyList<OrderDetailStep> LiveSteps(OrderDetailViewModel order)
     {
         ArgumentNullException.ThrowIfNull(order);
 
         var left = order.CreatedAtPlatformUtc is null ? OrderDetailStepKind.Placed : OrderDetailStepKind.Received;
-        return Steps(order, offersCourierSteps).Where(step => step.Kind != left).ToList();
+        return Steps(order).Where(step => step.Kind != left).ToList();
+    }
+
+    /// <summary>
+    /// The steps of the order-path page, the side window and their phone layout: <see cref="LiveSteps"/>, where a
+    /// delivered order ends with its delivery and no longer lists the courier's pickup, which has no time of its own.
+    /// </summary>
+    public static IReadOnlyList<OrderDetailStep> PathSteps(OrderDetailViewModel order)
+    {
+        var steps = LiveSteps(order);
+        return order.Status == OrderStatus.Delivered
+            ? steps.Where(step => step.Kind != OrderDetailStepKind.HandedToCourier).ToList()
+            : steps;
     }
 
     /// <summary>
@@ -178,19 +186,24 @@ public static class OrderDetailTimeline
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        var isPickup = order.FulfillmentMode == OrderFulfillmentMode.CustomerPickup;
-        var restaurantCompletesPickup =
-            OrderDeliveryPolicy.RestaurantCompletesFrom(order.Platform, order.FulfillmentMode) == OrderStatus.ReadyForPickup;
-
-        return order.Status switch
+        switch (order.Status)
         {
-            OrderStatus.Cancelled => OrderDetailIdleReason.Cancelled,
-            OrderStatus.Delivered => OrderDetailIdleReason.Delivered,
-            OrderStatus.OnTheWay => isPickup ? OrderDetailIdleReason.PlatformReportsPickup : OrderDetailIdleReason.PlatformReportsCourier,
-            OrderStatus.ReadyForPickup when !isPickup => OrderDetailIdleReason.PlatformReportsCourier,
-            OrderStatus.ReadyForPickup when !restaurantCompletesPickup => OrderDetailIdleReason.PlatformReportsPickup,
-            _ => OrderDetailIdleReason.None
-        };
+            case OrderStatus.Cancelled:
+                return OrderDetailIdleReason.Cancelled;
+            case OrderStatus.Delivered:
+                return OrderDetailIdleReason.Delivered;
+            case OrderStatus.ReadyForPickup or OrderStatus.OnTheWay:
+                // The restaurant completes the order from here, or reports that its own courier left (WAS-319).
+                if (OrderDeliveryPolicy.RestaurantCompletesFrom(order.Platform, order.FulfillmentMode) == order.Status
+                    || (order.Status == OrderStatus.ReadyForPickup
+                        && OrderDeliveryPolicy.RestaurantReportsCourierSteps(order.Platform, order.FulfillmentMode)))
+                    return OrderDetailIdleReason.None;
+                return order.FulfillmentMode == OrderFulfillmentMode.CustomerPickup
+                    ? OrderDetailIdleReason.PlatformReportsPickup
+                    : OrderDetailIdleReason.PlatformReportsCourier;
+            default:
+                return OrderDetailIdleReason.None;
+        }
     }
 
     /// <summary>The step to show as current, or null when the order has ended or is complete.</summary>

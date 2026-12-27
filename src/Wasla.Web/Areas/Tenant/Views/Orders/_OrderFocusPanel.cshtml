@@ -30,7 +30,7 @@
     var hasNote = !string.IsNullOrWhiteSpace(Model.CustomerNote);
     var hasInfo = hasPreOrderRow || hasRequestedRow || isPickup || hasNote;
 
-    var steps = OrderDetailTimeline.LiveSteps(Model, offersCourierSteps: true);
+    var steps = OrderDetailTimeline.LiveSteps(Model);
     var currentStep = OrderDetailTimeline.Current(steps) ?? steps[^1];
     var nextStep = steps.FirstOrDefault(s => s.State == OrderDetailStepState.Upcoming);
     string StepLabel(OrderDetailStep step) => step.Kind == OrderDetailStepKind.Placed

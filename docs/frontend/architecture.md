@@ -68,8 +68,10 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `settings/receipt-printer-settings-page.js` | Receipt settings: content, language, texts and preview. Closed until the saved settings are loaded (a failed load offers to try again); a save sends only what was changed and keeps what is typed meanwhile |
 | `orders-live-view.js` | Board/List/Focus selection |
 | `orders-live-store.js` | Snapshot coordinator + incremental render |
-| `orders-live-detail-modal.js` | Lazy detail fetch |
-| `orders-detail-page.js` | The order details page (WAS-348): collapsible sections below xl, the history panel's filter and its re-read after a receipt change, and the page's re-read after a lifecycle action (`O.detailPage`, used by `orders-actions.js`) |
+| `orders-live-detail-modal.js` | Lazy detail fetch, the one detail client of the Live Screen and the side window |
+| `orders-detail-view.js` | What the side window and the order-path page share: the history filter, the elapsed minutes, noticing a newer receipt, and restoring the focused control after a fresh read |
+| `orders-window.js` | The side window of the Orders list: opening and closing, the address and Back, focus, and its re-read after an action (`O.orderWindow`) |
+| `orders-detail-page.js` | The order-path page: its re-read after a lifecycle action (`O.detailPage`, used by `orders-actions.js`) and its history panel after a receipt change |
 | `orders-live-display-page.js` | Live Display bootstrap |
 
 ### Fetch and antiforgery

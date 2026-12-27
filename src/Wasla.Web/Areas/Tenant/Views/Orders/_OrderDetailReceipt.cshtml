@@ -1,0 +1,38 @@
+@model Wasla.Web.Models.Orders.OrderDetailSheetModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* What became of the newest receipt, and the way to the history. The page opens it as a panel (Bootstrap offcanvas); the
+   side window shows it in its own place (orders-window.js). Receipts belong to the print permission. *@
+@{
+    var screen = Model.Screen;
+    var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
+}
+<span class="wasla-od-receipt" data-od-receipt>
+    @if (screen.CanManualPrint)
+    {
+        <span class="wasla-od-receipt__status" data-od-receipt-status>
+            @await Html.PartialAsync("_OrderPrintAction", screen.PrintAction(OrderPrintActionPart.Outcome))
+            <span class="wasla-od-receipt__none">@L["Orders.Details.ReceiptNone"]</span>
+            @if (screen.FinishedReceipt is { } receipt)
+            {
+                <span class="wasla-od-receipt__time" data-od-receipt-time data-od-receipt-version="@screen.Order.ReceiptPrintVersion"><span aria-hidden="true">· </span>@OrderUiHelper.FormatReceivedAtUtc(OrderDetailTimeline.ReceiptTime(receipt), tz, turkeyToday)</span>
+            }
+        </span>
+    }
+    @if (Model.InWindow)
+    {
+        <button type="button" class="wasla-od-receipt__open" data-od-history-open>
+            <span>@(screen.CanManualPrint ? L["Orders.Details.OpenReceiptHistory"] : L["Orders.Details.OpenHistory"])</span>
+            <i class="bi bi-chevron-right wasla-od-chevron" aria-hidden="true"></i>
+        </button>
+    }
+    else
+    {
+        <button type="button" class="wasla-od-receipt__open" data-od-history-open data-bs-toggle="offcanvas" data-bs-target="#orderHistoryPanel" aria-controls="orderHistoryPanel">
+            <span>@(screen.CanManualPrint ? L["Orders.Details.OpenReceiptHistory"] : L["Orders.Details.OpenHistory"])</span>
+            <i class="bi bi-chevron-right wasla-od-chevron" aria-hidden="true"></i>
+        </button>
+    }
+</span>

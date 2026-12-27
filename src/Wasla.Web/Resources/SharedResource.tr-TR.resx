@@ -564,9 +564,6 @@
   <data name="Orders.Details.LastChangedInWasla" xml:space="preserve">
     <value>Wasla'da son güncelleme</value>
   </data>
-  <data name="Orders.Details.NotProvidedByPlatform" xml:space="preserve">
-    <value>Platform göndermedi</value>
-  </data>
   <data name="Orders.Details" xml:space="preserve">
     <value>Detay</value>
   </data>
@@ -781,7 +778,7 @@
     <value>Bu sipariş için ürün bulunamadı.</value>
   </data>
   <data name="Orders.Details.BackToOrders" xml:space="preserve">
-    <value>Siparişlere Dön</value>
+    <value>Siparişlere dön</value>
   </data>
   <data name="Orders.Details.AcceptedAt" xml:space="preserve">
     <value>Onaylandı</value>
@@ -6297,13 +6294,9 @@
   <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>Tümü</value></data>
   <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>Sipariş</value></data>
   <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>Fiş</value></data>
-  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>{0} kayıt</value></data>
   <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>Fiş satırları Print Bridge'in bildirdiği durumu gösterir. Yazıcıya gönderilmesi, kâğıdın çıktığını garanti etmez.</value></data>
-  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>{0} önce</value></data>
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>İptal {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Teslim {0}</value></data>
-  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>Sipariş iptal edildi · {0}</value></data>
-  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Sipariş iptal edildi</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>İşlem yok · sipariş iptal edildi</value></data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>İşlem yok · sipariş teslim edildi</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>İşletmenin işlemi yok · kurye adımlarını platform bildirir</value></data>
@@ -6392,4 +6385,7 @@
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Yeni seçiminiz {0} itibarıyla geçerli olacak. O zamana kadar numaralar eskisi gibi devam eder.</value></data>
   <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>Sipariş geldi</value></data>
   <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>Sonra: {0}</value></data>
+  <data name="Orders.Details.ItemCount" xml:space="preserve"><value>{0} ürün</value></data>
+  <data name="Orders.Details.Payment" xml:space="preserve"><value>Ödeme</value></data>
+  <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>İptal edildi</value></data>
 </root>

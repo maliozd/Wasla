@@ -62,13 +62,17 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
     [InlineData("board", 1440, 900, 500)]
     [InlineData("orders", 1440, 900, 500)]
     [InlineData("orders", 390, 844, 500)]
+    [InlineData("window", 1440, 900, 500)]
+    [InlineData("window", 390, 844, 500)]
+    [InlineData("details", 1440, 900, 500)]
+    [InlineData("details", 390, 844, 500)]
     public async Task RepeatedPressesOnOneSpot_StartOneAction_AndAPressAfterAPauseWorks(string view, int width, int height, int interval)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(view, width, height, ct);
         await OpenAsync(browser, view, ct);
         // The first of the New orders on the screen: when it moves on, the next one takes its place.
-        var pressed = view == "focus" ? New[0] : Guid.Parse(await browser.EvaluateAsync<string>("[...document.querySelectorAll('[data-order-action=\"approve\"]')].filter(b => b.getClientRects().length).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0].getAttribute('data-order-id')", ct));
+        var pressed = IsOneOrder(view) ? New[0] : Guid.Parse(await browser.EvaluateAsync<string>("[...document.querySelectorAll('[data-order-action=\"approve\"]')].filter(b => b.getClientRects().length).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0].getAttribute('data-order-id')", ct));
         var (x, y) = await PlaceOfAsync(browser, view, pressed, ct);
 
         // Slow presses stay inside the 3 seconds: later ones count as repeats only up to 1.2 seconds apart, which a busy
@@ -80,8 +84,9 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         }
 
         // Held back, and looks like it, for 3 seconds in all; then ready by itself, without a change of size.
-        // On the Orders list the row's own link takes the place, which has no shape of its own to dim.
-        var dims = interval == 500 && view != "orders";
+        // On the Orders list the row's own link takes the place, which has no shape of its own to dim; on the wide order page
+        // the next button is further down the path.
+        var dims = interval == 500 && view != "orders" && !(view == "details" && width >= 768);
         var control = "document.querySelector('[data-order-press-pause]')";
         if (dims)
         {
@@ -94,13 +99,13 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         if (dims)
             Assert.True(await browser.EvaluateAsync<bool>("(() => { const h = window.__held, r = h.c.getBoundingClientRect(); return !h.c.isConnected || (!h.c.hasAttribute('aria-disabled') && Math.abs(r.width - h.w) < 0.5 && Math.abs(r.height - h.h) < 0.5); })()", ct), "The control changed its size or stayed unavailable.");
         await Task.Delay(300, ct);
-        Assert.StartsWith(view == "orders" ? "/orders?" : "/orders/live-display", await browser.EvaluateAsync<string>("location.pathname + location.search", ct));
+        Assert.StartsWith(view switch { "orders" => "/orders?", "window" or "details" => $"/orders/details/{New[0]}", _ => "/orders/live-display" }, await browser.EvaluateAsync<string>("location.pathname + location.search", ct));
         var posts = await PostsAsync(browser, ct);
         Assert.True(posts.SequenceEqual([$"/orders/{pressed}/approve"]), $"Sent [{string.Join(", ", posts)}]: {await browser.EvaluateAsync<string>("window.__times.join(', ')", ct)}");
         Assert.Equal(OrderStatus.Preparing, await StatusAsync(pressed, ct));
 
         // The order's next step where it is now, after the pause.
-        var ready = view == "focus" ? "#ordersLiveFocusDetail " : "";
+        var ready = Inside(view);
         Assert.True(await browser.WaitForAsync($"!!document.querySelector('{ready}[data-order-action=\"mark-ready\"][data-order-id=\"{pressed}\"]')", Wait, ct), "Mark ready did not appear.");
         (x, y) = await PlaceOfAsync(browser, view, pressed, ct, "mark-ready");
         await browser.ClickAtAsync(x, y, ct);
@@ -128,12 +133,14 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         Assert.Equal([$"/orders/{New[2]}/approve", $"/orders/{New[0]}/approve"], await PostsAsync(browser, ct));
     }
 
-    [Fact]
-    public async Task EnterHeldDown_StartsOneAction_AndANewPressStartsTheNext()
+    [Theory]
+    [InlineData("details")]
+    [InlineData("window")]
+    public async Task EnterHeldDown_StartsOneAction_AndANewPressStartsTheNext(string view)
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var browser = await BrowserAsync("details", 1440, 900, ct);
-        await OpenAsync(browser, "details", ct);
+        await using var browser = await BrowserAsync(view, 1440, 900, ct);
+        await OpenAsync(browser, view, ct);
         await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-order-details-actions] [data-order-action=\"approve\"]').focus(); return true; }})()", ct);
 
         await browser.HoldEnterAsync(40, TimeSpan.FromMilliseconds(100), ct);
@@ -192,6 +199,8 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
     [InlineData("list", "mark-delivered", OrderFulfillmentMode.RestaurantCourier, OrderStatus.OnTheWay)]
     [InlineData("focus", "mark-delivered", OrderFulfillmentMode.RestaurantCourier, OrderStatus.OnTheWay)]
     [InlineData("list", "mark-delivered", OrderFulfillmentMode.CustomerPickup, OrderStatus.ReadyForPickup)]
+    [InlineData("window", "hand-to-courier", OrderFulfillmentMode.RestaurantCourier, OrderStatus.ReadyForPickup)]
+    [InlineData("details", "mark-delivered", OrderFulfillmentMode.RestaurantCourier, OrderStatus.OnTheWay)]
     public async Task TheStepsAfterReady_AlwaysAsk(string view, string action, OrderFulfillmentMode mode, OrderStatus status)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -230,6 +239,7 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
     [Theory]
     [InlineData("orders")]
     [InlineData("details")]
+    [InlineData("window")]
     public async Task ARefusedAction_ShowsTheOrdersPresentStatus(string view)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -244,6 +254,9 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         Assert.True(await browser.WaitForAsync(
             $"!!document.querySelector('[data-order-status=\"Cancelled\"][data-order-id=\"{New[0]}\"]') && !document.querySelector('[data-order-action][data-order-id=\"{New[0]}\"]')", Wait, ct),
             "The screen kept the order's old status and buttons.");
+        if (view == "window")
+            Assert.True(await browser.WaitForAsync("document.querySelector('[data-order-window].show [data-od-sheet]')?.getAttribute('data-order-status') === 'Cancelled' && !!document.querySelector('.wasla-orders-row[data-order-status=\"Cancelled\"]')", Wait, ct),
+                "The window and its row do not both show the cancellation.");
         Assert.NotEmpty(await browser.EvaluateAsync<string[]>("window.__toasts", ct));
     }
 
@@ -266,7 +279,7 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         var today = DateTime.UtcNow.AddHours(3);
         var path = view switch
         {
-            "orders" => $"/orders?from={today.AddDays(-1):yyyy-MM-dd}&to={today:yyyy-MM-dd}",
+            "orders" or "window" => $"/orders?from={today.AddDays(-1):yyyy-MM-dd}&to={today:yyyy-MM-dd}",
             "details" => $"/orders/details/{New[0]}",
             _ => "/orders/live-display"
         };
@@ -281,13 +294,23 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
             Assert.True(await browser.WaitForAsync($"!!document.querySelector('#ordersLiveFocusDetail [data-order-action=\"{action}\"][data-order-id=\"{New[0]}\"]')", Wait, ct), "The order did not open.");
         }
 
+        if (view == "window")
+        {
+            await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('#order-{New[0]} a.wasla-orders-row__link').click(); return true; }})()", ct);
+            Assert.True(await browser.WaitForAsync($"!!document.querySelector('[data-order-window].show:not(.showing) [data-order-action=\"{action}\"][data-order-id=\"{New[0]}\"]')", Wait, ct), "The window did not open.");
+        }
+
         await Task.Delay(400, ct);
     }
+
+    private static bool IsOneOrder(string view) => view is "focus" or "window" or "details";
+
+    private static string Inside(string view) => view switch { "focus" => "#ordersLiveFocusDetail ", "window" => "[data-order-window] ", _ => "" };
 
     /// <summary>The middle of the order's visible button, scrolled into view when it is not.</summary>
     private static async Task<(double X, double Y)> PlaceOfAsync(HeadlessChromium browser, string view, Guid id, CancellationToken ct, string action = "approve")
     {
-        var inside = view == "focus" ? "#ordersLiveFocusDetail " : "";
+        var inside = Inside(view);
         var place = await browser.EvaluateAsync<double[]>($$"""
             (() => {
               const b = [...document.querySelectorAll('{{inside}}[data-order-action="{{action}}"][data-order-id="{{id}}"]')].find(e => e.getClientRects().length);

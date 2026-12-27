@@ -1937,6 +1937,52 @@ test("a late detail response cannot replace a newer Focus selection", async () =
   assert.equal(container.innerHTML, "<p>BBB</p>");
 });
 
+test("the Orders side window reads its own view, keeps the order on screen when a read fails, and ignores a late answer", async () => {
+  const doc = fakeDocument();
+  const container = doc.createElement("div");
+  container.isConnected = true;
+  const pending = [];
+  const events = [];
+  const client = detailModal.createDetailClient({
+    fetch: function (url, options) {
+      return new Promise(function (resolve) { pending.push({ url: url, signal: options.signal, resolve: resolve }); });
+    },
+    getMessage: function (key) { return key; },
+    urlFor: function (id, consumer) { return detailModal.detailUrl("/orders/{id}/detail-panel", id, consumer); },
+    document: doc,
+    onReplacing: function () { events.push("replacing " + container.innerHTML); },
+    onLoaded: function () { events.push("loaded " + container.innerHTML); },
+    failWindow: function (status) { events.push("failed " + status); }
+  });
+
+  const first = client.load(container, guid(1), "window");
+  assert.equal(pending[0].url, "/orders/" + guid(1) + "/detail-panel?view=window");
+  pending[0].resolve({ ok: true, text: async () => "<p>NEW</p>" });
+  assert.equal(await first, true);
+
+  const late = client.load(container, guid(1), "window");
+  const newer = client.load(container, guid(1), "window");
+  assert.equal(pending[1].signal.aborted, true);
+  pending[2].resolve({ ok: true, text: async () => "<p>PREPARING</p>" });
+  assert.equal(await newer, true);
+  pending[1].resolve({ ok: true, text: async () => "<p>LATE</p>" });
+  assert.equal(await late, false);
+  assert.equal(container.innerHTML, "<p>PREPARING</p>");
+
+  const failing = client.load(container, guid(1), "window");
+  pending[3].resolve({ ok: false, status: 503, text: async () => "" });
+  assert.equal(await failing, false);
+  assert.equal(container.innerHTML, "<p>PREPARING</p>");
+  assert.equal(events.filter(function (e) { return e.indexOf("failed") === 0; }).length, 1);
+  assert.equal(events.indexOf("replacing <p>NEW</p>") < events.indexOf("loaded <p>PREPARING</p>"), true);
+
+  // A followed redirect answers 200 with another page: never shown as the order.
+  const redirected = client.load(container, guid(1), "window");
+  pending[4].resolve({ ok: true, status: 200, redirected: true, text: async () => "<html>other page</html>" });
+  assert.equal(await redirected, false);
+  assert.equal(container.innerHTML, "<p>PREPARING</p>");
+});
+
 test("detail failure renders a retry control for the current Focus selection", async () => {
   const doc = fakeDocument();
   const container = doc.createElement("div");

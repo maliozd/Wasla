@@ -89,6 +89,41 @@ public sealed class OrderDetailTimelineTests
         Assert.Equal(OrderDetailIdleReason.None, OrderDetailTimeline.IdleReason(order));
     }
 
+    /// <summary>A platform that reports a pickup on the way: that is the current step, and the handover the next one.</summary>
+    [Fact]
+    public void APickupReportedOnTheWay_HasOneCurrentStep_AndADifferentNextOne()
+    {
+        var order = Order(OrderStatus.OnTheWay);
+        order.FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
+        var screen = new OrderDetailScreenModel(order, canManageOrders: true, canManualPrint: true);
+
+        Assert.Equal((OrderDetailStepKind.HandedToCourier, OrderDetailStepState.Current), (screen.MainStep.Kind, screen.MainStep.State));
+        Assert.Single(screen.Steps, s => s.State == OrderDetailStepState.Current);
+        Assert.Equal(OrderDetailStepKind.HandedToCustomer, screen.NextStep?.Kind);
+
+        order.Status = OrderStatus.Delivered;
+        Assert.DoesNotContain(OrderDetailTimeline.Steps(order), s => s.Kind == OrderDetailStepKind.HandedToCourier);
+    }
+
+    // WAS-319: the details name the platform only where the platform reports the next step; elsewhere the button stands.
+    [Theory]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.RestaurantCourier, OrderStatus.ReadyForPickup, OrderDetailIdleReason.None)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.RestaurantCourier, OrderStatus.OnTheWay, OrderDetailIdleReason.None)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.PlatformCourier, OrderStatus.ReadyForPickup, OrderDetailIdleReason.PlatformReportsCourier)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.PlatformCourier, OrderStatus.OnTheWay, OrderDetailIdleReason.None)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.RestaurantCourier, OrderStatus.ReadyForPickup, OrderDetailIdleReason.None)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.RestaurantCourier, OrderStatus.OnTheWay, OrderDetailIdleReason.None)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.PlatformCourier, OrderStatus.OnTheWay, OrderDetailIdleReason.PlatformReportsCourier)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.CustomerPickup, OrderStatus.OnTheWay, OrderDetailIdleReason.PlatformReportsPickup)]
+    public void AfterReady_TheIdleReasonNamesThePlatform_OnlyWhereItReportsTheStep(
+        FoodPlatform platform, OrderFulfillmentMode mode, OrderStatus status, OrderDetailIdleReason expected)
+    {
+        var order = Order(status, platform);
+        order.FulfillmentMode = mode;
+
+        Assert.Equal(expected, OrderDetailTimeline.IdleReason(order));
+    }
+
     [Fact]
     public void ACancelledOrder_ListsOnlyWhatItReached_ThenTheCancellationWithItsTime()
     {
@@ -107,14 +142,15 @@ public sealed class OrderDetailTimelineTests
     }
 
     [Fact]
-    public void WithoutAPlatformTime_ThePlacedStepSaysTheTimeWasNotSent()
+    public void WithoutAPlatformTime_ThePlacedStepHasNone_AndThePathStartsAtTheArrivalInWasla()
     {
         var order = Order(OrderStatus.New);
         order.CreatedAtPlatformUtc = null;
         var placed = OrderDetailTimeline.Steps(order)[0];
 
         Assert.Null(placed.AtUtc);
-        Assert.Equal(OrderDetailStepNote.NotProvidedByPlatform, placed.Note);
+        var first = OrderDetailTimeline.PathSteps(order)[0];
+        Assert.Equal((OrderDetailStepKind.Received, order.ReceivedAtUtc), (first.Kind, first.AtUtc!.Value));
     }
 
     [Fact]
@@ -165,8 +201,8 @@ public sealed class OrderDetailTimelineTests
     }
 
     /// <summary>
-    /// WAS-319: where the screen has the restaurant's own steps, they are named as the restaurant's; a screen without them,
-    /// and an order the platform's courier carries, keep the platform's.
+    /// WAS-319: the restaurant's own steps are named as the restaurant's; an order the platform's courier carries keeps the
+    /// platform's.
     /// </summary>
     [Theory]
     [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.RestaurantCourier, OrderDetailStepNote.YouMark, OrderDetailStepNote.Now, OrderDetailStepNote.YouMark)]
@@ -179,11 +215,8 @@ public sealed class OrderDetailTimelineTests
         var onTheWay = Order(OrderStatus.OnTheWay, platform);
         ready.FulfillmentMode = onTheWay.FulfillmentMode = mode;
 
-        Assert.Equal(next, OrderDetailTimeline.LiveSteps(ready, offersCourierSteps: true)[^1].Note);
-        Assert.Equal([left, delivery], OrderDetailTimeline.LiveSteps(onTheWay, offersCourierSteps: true).TakeLast(2).Select(s => s.Note));
-
-        Assert.Equal(OrderDetailStepNote.PlatformReports, OrderDetailTimeline.Steps(ready)[^1].Note);
-        Assert.Equal([OrderDetailStepNote.PlatformReported, OrderDetailStepNote.PlatformReports], OrderDetailTimeline.Steps(onTheWay).TakeLast(2).Select(s => s.Note));
+        Assert.Equal(next, OrderDetailTimeline.LiveSteps(ready)[^1].Note);
+        Assert.Equal([left, delivery], OrderDetailTimeline.LiveSteps(onTheWay).TakeLast(2).Select(s => s.Note));
     }
 
     /// <summary>The own courier's departure is the restaurant's next step only once the order is ready.</summary>
@@ -192,7 +225,7 @@ public sealed class OrderDetailTimelineTests
     {
         var order = Order(OrderStatus.Preparing);
         order.FulfillmentMode = OrderFulfillmentMode.RestaurantCourier;
-        var steps = OrderDetailTimeline.LiveSteps(order, offersCourierSteps: true);
+        var steps = OrderDetailTimeline.LiveSteps(order);
 
         Assert.Equal((OrderDetailStepKind.HandedToCourier, OrderDetailStepNote.None), (steps[^1].Kind, steps[^1].Note));
         Assert.Equal(OrderDetailStepNote.YouMark, steps[^2].Note);

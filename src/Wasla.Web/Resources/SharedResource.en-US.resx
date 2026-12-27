@@ -564,9 +564,6 @@
   <data name="Orders.Details.LastChangedInWasla" xml:space="preserve">
     <value>Last updated in Wasla</value>
   </data>
-  <data name="Orders.Details.NotProvidedByPlatform" xml:space="preserve">
-    <value>Not sent by the platform</value>
-  </data>
   <data name="Orders.Details" xml:space="preserve">
     <value>Details</value>
   </data>
@@ -6297,13 +6294,9 @@
   <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>All</value></data>
   <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>Order</value></data>
   <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>Receipt</value></data>
-  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>Entries: {0}</value></data>
   <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>Receipt entries show what Print Bridge reported. Being sent to the printer does not guarantee that the paper came out.</value></data>
-  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>{0} ago</value></data>
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>Cancelled {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Delivered {0}</value></data>
-  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>Order cancelled · {0}</value></data>
-  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Order cancelled</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>No action · the order was cancelled</value></data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>No action · the order was delivered</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Nothing for the business to do · the platform reports the courier's steps</value></data>
@@ -6392,4 +6385,7 @@
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Your new choice applies from {0}. Until then, numbers continue as before.</value></data>
   <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>Order placed</value></data>
   <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>Next: {0}</value></data>
+  <data name="Orders.Details.ItemCount" xml:space="preserve"><value>Items: {0}</value></data>
+  <data name="Orders.Details.Payment" xml:space="preserve"><value>Payment</value></data>
+  <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
 </root>

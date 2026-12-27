@@ -25,8 +25,8 @@ public sealed class OrderLifecycleActionsModel
     public bool CanCompletePickup => OrderDeliveryPolicy.RestaurantCompletesFrom(Platform, FulfillmentMode) == OrderStatus.ReadyForPickup;
 
     /// <summary>
-    /// Whether this screen offers the steps after Ready of an order a courier carries (WAS-319). The Orders list and the
-    /// Live Screen do; the order details page does not yet.
+    /// Whether this screen offers the steps after Ready of an order a courier carries (WAS-319). The Orders list, its
+    /// side window, the order page and the Live Screen do; the Live Screen's legacy card partial does not.
     /// </summary>
     public bool OffersCourierSteps { get; init; }
 
