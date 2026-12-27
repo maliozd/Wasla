@@ -1,4 +1,7 @@
 // Tenant order operational settings: auto approve, order numbering, receipt creation timing, copy count.
+// A save sends only the setting that was changed, and its answer shows every setting as it is saved now. A save without a
+// clear answer is never reported as "not saved" from memory: the saved settings are read, and if that fails too, the page
+// says that it does not know.
 (function (global) {
   "use strict";
 
@@ -18,8 +21,8 @@
 
   // Saves started on this page. A read that began before a save can answer after it with the older values.
   let savesStarted = 0;
-  // Whether the page has the saved settings yet, from a read or a save. Until then cachedSettings holds this script's
-  // defaults, and a page sends values for settings it has no control for (Order settings: receipt timing and copies).
+  // Whether cachedSettings is what the server last answered, from a read or a save. Until then it holds this script's
+  // defaults, and after a save whose result is not known it may be wrong.
   let serverAnswered = false;
 
   function getToken() {
@@ -146,10 +149,21 @@
       controls.receiptCreationTiming = normalizeTiming(timingRadio.value);
       controls.autoPrintReceiptOnAutoApprove = timingToAutoPrint(controls.receiptCreationTiming);
     }
-    if (copyCountSelect) controls.receiptPrintCopyCount = parseInt(copyCountSelect.value, 10) || 1;
+    if (copyCountSelect && copyCountSelect.value) controls.receiptPrintCopyCount = parseInt(copyCountSelect.value, 10) || 1;
     const numberingRadio = document.querySelector("input[name=\"orderNumbering\"]:checked");
     if (numberingRadio) controls.orderNumbering = numberingRadio.value;
     return controls;
+  }
+
+  // The one setting a control stands for, with the value it has now.
+  function changeOf(control, controls) {
+    const names = control.name === "orderNumbering" ? ["orderNumbering"]
+      : control.name === "receiptCreationTiming" ? ["receiptCreationTiming", "autoPrintReceiptOnAutoApprove"]
+        : control.id === "receiptPrintCopyCountSelect" ? ["receiptPrintCopyCount"]
+          : ["autoApproveNewOrders"];
+    const change = {};
+    names.forEach(function (name) { change[name] = controls[name]; });
+    return change;
   }
 
   // Puts the controls back to the given values without touching the rest of the page.
@@ -166,7 +180,7 @@
 
   async function readSaved() {
     const url = O.opts.orderSettingsUrl || "/orders/order-settings";
-    const resp = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+    const resp = await fetch(url, { cache: "no-store", headers: { "X-Requested-With": "XMLHttpRequest" } });
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     return resp.json();
   }
@@ -181,7 +195,11 @@
       setUi(data);
     } catch (e) {
       if (O.isDebugEnabled()) O.debugWarn("Order settings loadCurrent failed", e);
-      O.showOrdersWarning("order-settings-load-failed", O.getMessage("orderSettingsUpdateFailed"));
+      if (savesStarted !== savesBefore) return;
+      // Receipt settings has a line of its own for this, with a button that reads again.
+      const failed = document.getElementById("settingsLoadFailed");
+      if (failed) failed.hidden = false;
+      else O.showOrdersWarning("order-settings-load-failed", O.getMessage("settingsLoadFailed"));
     }
   }
 
@@ -202,10 +220,11 @@
     });
   }
 
-  // The numbering has its own save, which carries nothing else, and no other save carries it (WAS-358): a page that has
-  // been open for a while must not put back an older automatic approval with it, nor undo a numbering chosen elsewhere.
-  async function update(settings, numberingChanged) {
-    const url = numberingChanged
+  // Sends one changed setting and nothing else: a page that has been open for a while must not put back what was changed
+  // elsewhere. The numbering has a save of its own (WAS-358).
+  // Resolves to "saved", "refused" (with the server's message, if it sent one) or "unclear": the server may have saved it.
+  async function update(change) {
+    const url = "orderNumbering" in change
       ? O.opts.orderNumberingUrl || "/orders/order-settings/numbering"
       : O.opts.orderSettingsUrl || "/orders/order-settings";
     const token = getToken();
@@ -214,34 +233,57 @@
     if (token) headers["RequestVerificationToken"] = token;
 
     const body = new URLSearchParams();
-    if (numberingChanged) {
-      body.set("orderNumbering", settings.orderNumbering);
-    } else {
-      body.set("autoApproveNewOrders", settings.autoApproveNewOrders ? "true" : "false");
-      body.set("autoPrintReceiptOnAutoApprove", settings.autoPrintReceiptOnAutoApprove ? "true" : "false");
-      body.set("receiptPrintCopyCount", String(settings.receiptPrintCopyCount));
+    Object.keys(change).forEach(function (name) {
+      // The server derives the timing from the automatic receipt switch.
+      if (name !== "receiptCreationTiming") body.set(name, String(change[name]));
+    });
+
+    let resp;
+    try {
+      resp = await fetch(url, { method: "POST", headers: headers, body: body });
+      if (resp.ok && !resp.redirected) {
+        const data = await resp.json();
+        serverAnswered = true;
+        setUi(data);
+        return { result: "saved" };
+      }
+    } catch (e) {
+      if (O.isDebugEnabled()) O.debugWarn("Order settings update got no answer", e);
+      return { result: "unclear" };
     }
 
-    const resp = await fetch(url, { method: "POST", headers: headers, body: body });
-    if (!resp.ok) {
-      let message = O.getMessage("orderSettingsUpdateFailed");
-      try {
-        const err = await resp.json();
-        if (err && err.message) message = err.message;
-      } catch (_) { /* ignore */ }
-      throw new Error(message);
-    }
+    // Sent on to the sign-in page, or turned down: nothing was saved. Any other error may have come after the save.
+    if (!resp.redirected && !(resp.status >= 400 && resp.status < 500)) return { result: "unclear" };
+    let message = null;
+    try {
+      const err = await resp.json();
+      if (err && err.message) message = err.message;
+    } catch (_) { /* no message of its own */ }
+    return { result: "refused", message: message };
+  }
 
-    const data = await resp.json();
-    serverAnswered = true;
-    setUi(data);
+  // After a save without a clear answer: shows what is saved, and says whether the change is part of it.
+  async function readBack(change) {
+    try {
+      const data = await readSaved();
+      serverAnswered = true;
+      setUi(data);
+      const read = toSettings(data);
+      const saved = Object.keys(change).every(function (name) { return read[name] === change[name]; });
+      return saved ? "saved" : "failed";
+    } catch (e) {
+      if (O.isDebugEnabled()) O.debugWarn("Order settings could not be read after an unclear save", e);
+      serverAnswered = false;
+      return "unknown";
+    }
   }
 
   // The result in the changed control's own row when the page has one (Order settings); otherwise the shared toast.
   function feedback(control, state, toastMessage) {
     if (O.settingsRowFeedback && O.settingsRowFeedback.show(control, state)) return;
     if (state === "saved") O.showSettingsSaveSuccess();
-    else if (state === "failed") O.showSettingsSaveError(toastMessage);
+    else if (state === "failed") O.showSettingsSaveError(toastMessage || O.getMessage("orderSettingsUpdateFailed"));
+    else if (state === "unknown") O.showSettingsSaveError(O.getMessage("settingsSaveUnknown"));
   }
 
   function bind() {
@@ -261,35 +303,30 @@
         return;
       }
       const controls = readControls();
+      const change = changeOf(control, controls);
       const known = serverAnswered;
-      // Where the screen returns when the save fails: what was saved before, once that is known.
-      let revertTo = known ? Object.assign({}, cachedSettings) : null;
-      if (known) setUi(Object.assign({}, cachedSettings, controls));
+      // Where the screen returns when the save is refused: what was saved before, once that is known.
+      const revertTo = known ? Object.assign({}, cachedSettings) : null;
+      if (known) setUi(Object.assign({}, cachedSettings, change));
       else pendingControls = controls;
       saving = true;
       savesStarted++;
       setControlsDisabled(true);
       feedback(control, "saving");
 
-      // Before the saved settings are known, read them first, so the save keeps the settings this page has no control
-      // for instead of sending this script's defaults for them.
-      const ready = known
-        ? Promise.resolve(Object.assign({}, cachedSettings, controls))
-        : readSaved().then(function (data) {
-          serverAnswered = true;
-          revertTo = toSettings(data);
-          return Object.assign({}, revertTo, controls);
-        });
-
-      const numberingChanged = !!control && control.name === "orderNumbering";
-      ready.then(function (settings) { return update(settings, numberingChanged); }).then(function () {
+      update(change).then(async function (answer) {
+        if (answer.result === "unclear") {
+          feedback(control, await readBack(change));
+          return;
+        }
+        if (answer.result === "refused") {
+          if (revertTo) setUi(revertTo);
+          feedback(control, "failed", answer.message);
+          // The saved settings are still unknown (the page read was set aside for this save): read them again.
+          if (!revertTo) loadCurrent();
+          return;
+        }
         feedback(control, "saved");
-      }).catch(function (e) {
-        if (O.isDebugEnabled()) O.debugWarn("Order settings update failed", e);
-        if (revertTo) setUi(revertTo);
-        feedback(control, "failed", e && e.message ? e.message : O.getMessage("orderSettingsUpdateFailed"));
-        // The saved settings are still unknown (the page read was set aside for this save): read them again.
-        if (!serverAnswered) loadCurrent();
       }).finally(function () {
         saving = false;
         pendingControls = null;
@@ -307,6 +344,8 @@
       el.addEventListener("change", onChange);
     });
   }
+
+  O.orderSettings = { reload: loadCurrent };
 
   document.addEventListener("DOMContentLoaded", function () {
     bind();

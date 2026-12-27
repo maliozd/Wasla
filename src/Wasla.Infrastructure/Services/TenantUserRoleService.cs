@@ -22,12 +22,13 @@ namespace Wasla.Infrastructure.Services;
 /// Creating a user (WAS-116) also takes the tenant database's creation lock first in its transaction, so simultaneous
 /// creates run one at a time and the later ones find the email instead of deadlocking at their inserts. A create chosen
 /// as a deadlock victim is tried again from the start, and a duplicate key on the email index is answered as a
-/// duplicate email.
+/// duplicate email. An update chosen as a deadlock victim is tried again too: two updates of one user at the same moment
+/// both read the row before either writes, and the one tried again finds the user changed.
 /// </remarks>
 public sealed class TenantUserRoleService : ITenantUserRoleService
 {
-    /// <summary>How many times one user creation is tried in all when SQL Server picks it as a deadlock victim.</summary>
-    internal const int MaxCreateAttempts = 3;
+    /// <summary>How many times one creation or update is tried in all when SQL Server picks it as a deadlock victim.</summary>
+    internal const int MaxDeadlockAttempts = 3;
 
     /// <summary>
     /// The application lock that puts the user creations of one tenant database in a queue. Application locks belong to
@@ -70,7 +71,8 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
                 u.Role,
                 u.IsActive,
                 u.CreatedAt,
-                u.LastLoginAt))
+                u.LastLoginAt,
+                u.UpdatedAt))
             .ToListAsync(ct)
             .ConfigureAwait(false);
     }
@@ -92,7 +94,8 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
                 u.Role,
                 u.IsActive,
                 u.CreatedAt,
-                u.LastLoginAt))
+                u.LastLoginAt,
+                u.UpdatedAt))
             .SingleOrDefaultAsync(ct)
             .ConfigureAwait(false);
     }
@@ -114,23 +117,37 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
         // attempts the create takes.
         var passwordHash = BCrypt.Net.BCrypt.HashPassword(command.Password);
 
-        // The tenant contexts use EF's default execution strategy, which retries nothing and reports a deadlock as an
-        // InvalidOperationException around the SqlException; this loop is the only retry. SQL Server has rolled a
-        // deadlock victim back, so nothing was written, and the next attempt reads the actor and the email again.
+        return await RetryDeadlockVictimAsync(
+            tenantId,
+            "creation",
+            () => TryCreateUserAsync(tenantId, actor, command, passwordHash, ct)).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The tenant contexts use EF's default execution strategy, which retries nothing and reports a deadlock as an
+    /// InvalidOperationException around the SqlException; this loop is the only retry. SQL Server has rolled a deadlock
+    /// victim back, so nothing was written, and the next attempt reads everything again.
+    /// </summary>
+    private async Task<TenantUserMutationResult> RetryDeadlockVictimAsync(
+        Guid tenantId,
+        string operation,
+        Func<Task<TenantUserMutationResult>> attemptAsync)
+    {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                return await TryCreateUserAsync(tenantId, actor, command, passwordHash, ct).ConfigureAwait(false);
+                return await attemptAsync().ConfigureAwait(false);
             }
-            catch (Exception ex) when (attempt < MaxCreateAttempts && IsDeadlockVictim(ex))
+            catch (Exception ex) when (attempt < MaxDeadlockAttempts && IsDeadlockVictim(ex))
             {
                 _logger.LogWarning(
-                    "Tenant user creation in tenant {TenantId} was chosen as a deadlock victim (SQL Server error {SqlErrorNumber}); trying again, attempt {Attempt} of {MaxAttempts}.",
+                    "Tenant user {Operation} in tenant {TenantId} was chosen as a deadlock victim (SQL Server error {SqlErrorNumber}); trying again, attempt {Attempt} of {MaxAttempts}.",
+                    operation,
                     tenantId,
                     DeadlockVictim,
                     attempt + 1,
-                    MaxCreateAttempts);
+                    MaxDeadlockAttempts);
             }
         }
     }
@@ -202,6 +219,22 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
                 return TenantUserMutationResult.InvalidPassword(passwordResult.Errors);
         }
 
+        // Hashed before the transaction and only once, as in CreateUserAsync.
+        var newPasswordHash = changesPassword ? BCrypt.Net.BCrypt.HashPassword(command.NewPassword) : null;
+        return await RetryDeadlockVictimAsync(
+            tenantId,
+            "update",
+            () => TryUpdateUserAsync(tenantId, actor, userId, command, newPasswordHash, ct)).ConfigureAwait(false);
+    }
+
+    private async Task<TenantUserMutationResult> TryUpdateUserAsync(
+        Guid tenantId,
+        TenantUserActor actor,
+        Guid userId,
+        TenantUserUpdateCommand command,
+        string? newPasswordHash,
+        CancellationToken ct)
+    {
         await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
         await using var transaction = await BeginAsync(db, ct).ConfigureAwait(false);
         if (!await IsAuthorizedActorAsync(db, actor, ct).ConfigureAwait(false))
@@ -213,6 +246,18 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
 
         var changesRole = user.Role != command.Role;
         var changesActive = user.IsActive != command.IsActive;
+        if (user.UpdatedAt != command.ReadUpdatedAt)
+        {
+            // The form was sent twice, or somebody else made the same change: nothing is left to write.
+            var hasEverythingAsked = !changesRole
+                && !changesActive
+                && user.FullName == command.FullName.Trim()
+                && (newPasswordHash is null || BCrypt.Net.BCrypt.Verify(command.NewPassword, user.PasswordHash));
+            return hasEverythingAsked
+                ? TenantUserMutationResult.Updated(userId)
+                : TenantUserMutationResult.UserChanged(userId);
+        }
+
         if (userId == actor.UserId && (changesRole || changesActive))
             return TenantUserMutationResult.SelfChangeNotAllowed(userId);
 
@@ -234,9 +279,9 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
         user.FullName = command.FullName.Trim();
         user.Role = command.Role;
         user.IsActive = command.IsActive;
-        if (changesPassword)
-            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(command.NewPassword);
-        if (changesRole || changesActive || changesPassword)
+        if (newPasswordHash is not null)
+            user.PasswordHash = newPasswordHash;
+        if (changesRole || changesActive || newPasswordHash is not null)
             user.SecurityStamp = Guid.NewGuid();
         user.UpdatedAt = DateTime.UtcNow;
 

@@ -951,8 +951,26 @@
   <data name="Notification.Sound" xml:space="preserve">
     <value>الصوت</value>
   </data>
-  <data name="Notification.SoundOptionLabel" xml:space="preserve">
-    <value>جرس {0}</value>
+  <data name="Notification.Sound.bell1" xml:space="preserve">
+    <value>جرس الخدمة</value>
+  </data>
+  <data name="Notification.Sound.bell2" xml:space="preserve">
+    <value>رنين</value>
+  </data>
+  <data name="Notification.Sound.bell4" xml:space="preserve">
+    <value>ضربة واحدة</value>
+  </data>
+  <data name="Notification.Sound.bell5" xml:space="preserve">
+    <value>جرس صافٍ</value>
+  </data>
+  <data name="Notification.Sound.bell6" xml:space="preserve">
+    <value>صفير قصير</value>
+  </data>
+  <data name="Notification.Sound.bell7" xml:space="preserve">
+    <value>رنتان</value>
+  </data>
+  <data name="Notification.Sound.bell8" xml:space="preserve">
+    <value>جرس الدراجة</value>
   </data>
   <data name="Notification.Validation.SoundRequired" xml:space="preserve">
     <value>اختر صوتًا.</value>
@@ -1869,6 +1887,8 @@
   <data name="Settings.SaveFailed" xml:space="preserve">
     <value>تعذر حفظ الإعدادات. يرجى المحاولة مرة أخرى.</value>
   </data>
+  <data name="Settings.SaveUnknown" xml:space="preserve"><value>لا يُعرف ما إذا كان هذا قد حُفظ. حدّث الصفحة للتحقق.</value></data>
+  <data name="Settings.LoadFailed" xml:space="preserve"><value>تعذّر تحميل الإعدادات المحفوظة. حاول مرة أخرى.</value></data>
   <data name="Settings.Saving" xml:space="preserve">
     <value>جارٍ الحفظ...</value>
   </data>
@@ -3230,6 +3250,7 @@
   <data name="TenantUsers.UserNotFound" xml:space="preserve"><value>لم يتم العثور على المستخدم.</value></data>
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>لا يمكن تعطيل آخر Owner أو خفض دوره.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>لا يمكنك تغيير دورك أو حالة تفعيل حسابك. يمكن لـ Owner آخر القيام بذلك.</value></data>
+  <data name="TenantUsers.UserChanged" xml:space="preserve"><value>تم تغيير بيانات هذا المستخدم بعد أن فتحت هذه الصفحة. لم يُحفظ تغييرك. البيانات الحالية معروضة أدناه؛ راجعها وأعد إجراء التغيير إذا كان لا يزال مطلوبًا.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>تعذر تحديث المستخدم.</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>ملخص المستخدمين</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>الإجمالي</value></data>
@@ -3525,7 +3546,7 @@
   <data name="Help.PrintBridgeDevices.Name.Title" xml:space="preserve"><value>اسم الجهاز</value></data>
   <data name="Help.PrintBridgeDevices.Name.Body" xml:space="preserve"><value>الاسم الذي يعرضه Wasla لتثبيت واحد من Print Bridge، بجانب اسم الحاسوب. كل حاسوب يعمل عليه Print Bridge هو جهاز منفصل.</value></data>
   <data name="Help.PrintBridgeDevices.Status.Title" xml:space="preserve"><value>الاتصال وآخر ظهور</value></data>
-  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>تعني "متصل" أن Wasla تلقّى إشارة من هذا التثبيت خلال الدقيقة الأخيرة. ويُظهر آخر ظهور آخر مرة اتصل فيها؛ والوقت الأقدم يعني عادةً أن التطبيق أو الحاسوب مُطفأ.</value></data>
+  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>تعني "متصل" أن Wasla تلقّى إشارة من هذا التثبيت خلال الدقيقتين الأخيرتين. ويُظهر آخر ظهور آخر مرة اتصل فيها؛ والوقت الأقدم يعني عادةً أن التطبيق أو الحاسوب مُطفأ.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Title" xml:space="preserve"><value>رمز الجهاز</value></data>
   <data name="Help.PrintBridgeDevices.Token.Body" xml:space="preserve"><value>يتيح رمز الجهاز لهذا التثبيت تسجيل الدخول إلى Wasla واستلام مهام الطباعة. لا يحتفظ Wasla بالرمز نفسه، لذلك لا يمكن عرضه مرة أخرى بعد إنشائه.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Display" xml:space="preserve"><value>يُعرض الرمز الجديد مرة واحدة فقط وبشكل مخفي. استخدم إظهار الرمز / إخفاء الرمز للتحقق منه، وزر النسخ للصقه في تطبيق Print Bridge؛ يعمل النسخ بينما يبقى الرمز مخفيًا.</value></data>
@@ -3640,7 +3661,7 @@
   <data name="Admin.Ops.PrintBridge.Offline" xml:space="preserve"><value>غير متصل</value></data>
   <data name="Admin.Ops.PrintBridge.NeverConnected" xml:space="preserve"><value>لم يتصل أبدًا</value></data>
   <data name="Admin.Ops.PrintBridge.Disabled" xml:space="preserve"><value>معطّل</value></data>
-  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>متصل: آخر إشارة قبل 60 ثانية كحد أقصى. متأخر: قبل 5 دقائق كحد أقصى. غير متصل: أقدم من ذلك.</value></data>
+  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>متصل: آخر إشارة قبل 120 ثانية كحد أقصى. متأخر: قبل 5 دقائق كحد أقصى. غير متصل: أقدم من ذلك.</value></data>
   <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>الأنشطة التجارية المضافة مؤخرًا</value></data>
   <data name="Admin.Ops.LoadError.Title" xml:space="preserve"><value>تعذّرت قراءة البيانات المركزية</value></data>
   <data name="Admin.Ops.LoadError.Body" xml:space="preserve"><value>لا يمكن الوصول إلى قاعدة البيانات المركزية حاليًا. أعد تحميل الصفحة بعد بضع دقائق، وإذا استمرت المشكلة فراجع سجلات الخادم.</value></data>
@@ -5154,6 +5175,7 @@
   <data name="PlatformManagement.Branch.CloseConfirmTitle" xml:space="preserve"><value>هل تريد إغلاق {1} أمام الطلبات على {0}؟</value></data>
   <data name="PlatformManagement.Branch.CloseConfirmBody" xml:space="preserve"><value>أثناء إغلاق الفرع لا تُرسل هذه المنصة طلبات جديدة. لا تتغير الحالة على المنصات الأخرى. تستمر الطلبات المستلمة ومزامنة الطلبات في العمل.</value></data>
   <data name="PlatformManagement.Branch.ConfirmStale" xml:space="preserve"><value>تغيّرت بطاقة الفرع أثناء فتح هذه النافذة. أغلقها وتحقّق من الحالة الحالية.</value></data>
+  <data name="PlatformManagement.Branch.ConfirmChoiceGone" xml:space="preserve"><value>السبب أو المدة التي اخترتها لم تعد متاحة. لم يُغلق الفرع؛ اختر من جديد.</value></data>
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>ساعات العمل الأسبوعية</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>تُقرأ من المنصة؛ لا يمكن تغييرها هنا.</value></data>
   <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>اليوم</value></data>
