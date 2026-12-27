@@ -541,6 +541,101 @@ public sealed class TrendyolGoPackageContractTests
         Assert.Equal(expectedDirections, order.CustomerAddressDirections);
     }
 
+    private const string UnitFields = "\"apartmentNumber\": \"TGO Yemek\", \"floor\": \"TGO Yemek\", \"doorNumber\": \"TGO Yemek\"";
+    private const string LocationFields = "\"latitude\": \"40.98\", \"longitude\": \"29.03\"";
+    private const string AreaFields = "\"neighborhoodId\": 1, \"neighborhood\": \"Moda\"";
+
+    /// <summary>
+    /// WAS-365, the documented Model 1 shape: the building, floor and flat are announced as "TGO Yemek" and address1 is one
+    /// text that must not be split, so the order has its area, district, city, postcode and location, and no street. None
+    /// of the newly read fields reaches the stored raw payload.
+    /// </summary>
+    [Fact]
+    public async Task Fetch_Model1_StoresTheAreasAndTheLocation_AndNoPlaceholderPart()
+    {
+        var order = Assert.Single(await FetchAsync());
+
+        Assert.Equal(
+            ExternalAddressParts.From(area: "Moda", mainArea: "Kadıköy", city: "İstanbul", postcode: "34710", latitude: "40.98", longitude: "29.03"),
+            order.AddressParts);
+        Assert.Equal((40.98m, 29.03m), (order.AddressParts!.Latitude, order.AddressParts.Longitude));
+        Assert.Equal("Kontrat Sokak 1, 9 kat 2 daire, Moda, İstanbul", order.CustomerAddress);
+        foreach (var name in new[] { "latitude", "longitude", "apartmentNumber", "floor", "doorNumber", "district", "postalCode" })
+            Assert.DoesNotContain($"\"{name}\"", order.RawPayloadJson, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Should the parts ever hold real values, as text or as numbers, they are stored; one that only contains a
+    /// placeholder ("2TGO Yemek" is the documented example floor) is not.
+    /// </summary>
+    [Fact]
+    public async Task Fetch_RealAddressParts_AreStored()
+    {
+        var all = Page
+            .Replace(UnitFields, "\"apartmentNumber\": \"12A\", \"floor\": 3, \"doorNumber\": \" 8 \"", StringComparison.Ordinal)
+            .Replace(LocationFields, "\"latitude\": 40.98, \"longitude\": 29.03", StringComparison.Ordinal);
+        var parts = Assert.Single(await FetchAsync(all)).AddressParts!;
+        Assert.Equal(("12A", "3", "8", 40.98m), (parts.Building, parts.Floor, parts.Flat, parts.Latitude));
+
+        var some = Page
+            .Replace(UnitFields, "\"apartmentNumber\": null, \"floor\": \"2TGO Yemek\", \"doorNumber\": \"8\"", StringComparison.Ordinal)
+            .Replace("\"district\": \"Kadıköy\"", "\"district\": \"tgo yemek\"", StringComparison.Ordinal)
+            .Replace(AreaFields, "\"neighborhood\": \"Uber Eats Trendyol Go - Meal\"", StringComparison.Ordinal);
+        Assert.Equal(
+            ExternalAddressParts.From(flat: "8", city: "İstanbul", postcode: "34710", latitude: "40.98", longitude: "29.03"),
+            Assert.Single(await FetchAsync(some)).AddressParts);
+    }
+
+    /// <summary>A location that cannot be used, or a value of another shape, is dropped and never costs the page.</summary>
+    [Theory]
+    [InlineData("\"latitude\": \"TGO Yemek\", \"longitude\": \"TGO Yemek\"")]
+    [InlineData("\"latitude\": \"0\", \"longitude\": \"0\"")]
+    [InlineData("\"latitude\": 400, \"longitude\": 29.03")]
+    [InlineData("\"latitude\": { \"value\": 1 }, \"longitude\": [29.03]")]
+    [InlineData("\"latitude\": \"\\ud800\", \"longitude\": \"29.03\"")]
+    [InlineData("\"longitude\": \"29.03\"")]
+    public async Task Fetch_AnUnusableLocation_IsDropped(string location)
+    {
+        var order = Assert.Single(await FetchAsync(Page.Replace(LocationFields, location, StringComparison.Ordinal)));
+
+        Assert.Equal(ExternalAddressParts.From(area: "Moda", mainArea: "Kadıköy", city: "İstanbul", postcode: "34710"), order.AddressParts);
+        Assert.Equal(PackageId, order.ExternalOrderId);
+    }
+
+    /// <summary>
+    /// A placeholder address, a package of the platform's courier and a pickup have no parts, even beside a location and
+    /// parts that look real; neither has a package without an address.
+    /// </summary>
+    [Theory]
+    [InlineData("STORE", false, "TGO Yemek")]
+    [InlineData("GO", false, "Kontrat Sokak 1")]
+    [InlineData(" go ", false, "Kontrat Sokak 1")]
+    [InlineData("STORE", true, "Uber Eats Trendyol Go - Yemek")]
+    [InlineData("STORE", true, "Kontrat Sokak 1")]
+    public async Task Fetch_WithoutADeliveryAddress_HasNoAddressParts(string deliveryType, bool storePickup, string address1)
+    {
+        var page = Page
+            .Replace("\"deliveryType\": \"STORE\"", $"\"deliveryType\": \"{deliveryType}\"", StringComparison.Ordinal)
+            .Replace("\"storePickupSelected\": false", $"\"storePickupSelected\": {(storePickup ? "true" : "false")}", StringComparison.Ordinal)
+            .Replace("\"address1\": \"Kontrat Sokak 1, 9 kat 2 daire\"", $"\"address1\": \"{address1}\"", StringComparison.Ordinal)
+            .Replace(UnitFields, "\"apartmentNumber\": \"12\", \"floor\": \"3\", \"doorNumber\": \"8\"", StringComparison.Ordinal);
+        Assert.Contains($"\"address1\": \"{address1}\"", page, StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Null(order.AddressParts);
+        Assert.DoesNotContain("40.98", order.RawPayloadJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Fetch_WithoutAnAddressObject_HasNoAddressParts()
+    {
+        var order = Assert.Single(await FetchAsync(Page.Replace("\"address\": {", "\"address\": null, \"addressAbsent\": {", StringComparison.Ordinal)));
+
+        Assert.Equal(string.Empty, order.CustomerAddress);
+        Assert.Null(order.AddressParts);
+    }
+
     /// <summary>
     /// The pin code is a string in the documented examples. A number is read as its digits; a code with a leading zero
     /// keeps it, in the order and in the stored raw payload; a placeholder or blank value is no code.
