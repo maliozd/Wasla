@@ -343,7 +343,7 @@ public sealed class ShellOperationsTests : IDisposable
     {
         var jobId = Guid.NewGuid();
         _rig.Engine.History = [new LocalPrintJobRecord { JobId = jobId, OrderDisplay = "GTR-1001", Status = LocalPrintJobStatus.Printed, CreatedAtUtc = DateTime.UtcNow }];
-        var itemRef = Assert.Single((await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items).Ref;
+        var itemRef = Assert.Single((await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken)).Items).Ref;
 
         var unknown = await _rig.Operations.ExecuteAsync(Parse(Tracked("history.reprint", "\"itemRef\":\"h0000000000000000\"")));
         var known = await _rig.Operations.ExecuteAsync(Parse(Tracked("history.reprint", $"\"itemRef\":\"{itemRef}\"")));
@@ -364,7 +364,7 @@ public sealed class ShellOperationsTests : IDisposable
         var jobId = Guid.NewGuid();
         _rig.Engine.History = [new LocalPrintJobRecord { JobId = jobId, Status = LocalPrintJobStatus.Printed, CreatedAtUtc = DateTime.UtcNow }];
         _rig.Engine.ReprintMessageKey = serverKey!;
-        var itemRef = Assert.Single((await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items).Ref;
+        var itemRef = Assert.Single((await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken)).Items).Ref;
 
         var result = await _rig.Operations.ExecuteAsync(Parse(Tracked("history.reprint", $"\"itemRef\":\"{itemRef}\"")));
 
@@ -377,7 +377,7 @@ public sealed class ShellOperationsTests : IDisposable
     {
         var jobId = Guid.NewGuid();
         _rig.Engine.History = [new LocalPrintJobRecord { JobId = jobId, Status = LocalPrintJobStatus.Printed, CreatedAtUtc = DateTime.UtcNow }];
-        var itemRef = Assert.Single((await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items).Ref;
+        var itemRef = Assert.Single((await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken)).Items).Ref;
         _rig.Engine.ReprintFailure = new LocalizedApplicationException("PrintBridge.ReprintAlreadyPending");
 
         var result = await _rig.Operations.ExecuteAsync(Parse(Tracked("history.reprint", $"\"itemRef\":\"{itemRef}\"")));
@@ -542,7 +542,7 @@ public sealed class ShellOperationsTests : IDisposable
     {
         var jobId = Guid.NewGuid();
         _rig.Engine.History = [new LocalPrintJobRecord { JobId = jobId, OrderDisplay = "GTR-1001", Status = LocalPrintJobStatus.Uncertain, CreatedAtUtc = DateTime.UtcNow }];
-        var itemRef = Assert.Single((await _rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken)).Items).Ref;
+        var itemRef = Assert.Single((await _rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken)).Items).Ref;
         var answer = printed ? "true" : "false";
 
         var unknown = await _rig.Operations.ExecuteAsync(Parse(Tracked("history.resolve", $"\"itemRef\":\"h0000000000000000\",\"printed\":{answer}")));

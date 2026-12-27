@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Wasla.Application.Abstractions.Printing;
 using Wasla.PrintBridge.Configuration;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.Options;
@@ -25,6 +26,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     private readonly List<LocalPrintJobRecord> _recentJobs = [];
 
     private PollingLoop? _loop;
+    private readonly SemaphoreSlim _pollNow = new(0, 1);
     private Task _lastLoopTask = Task.CompletedTask;
     private bool _isRunning;
     private DateTime? _lastSuccessfulContactUtc;
@@ -464,10 +466,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
         }
     }
 
-    public IReadOnlyList<LocalPrintJobRecord> GetPrintHistory(
-        PrintHistoryDateFilter filter,
-        string? orderSearch) =>
-        _historyStore.Query(filter, orderSearch);
+    public IReadOnlyList<LocalPrintJobRecord> GetPrintHistory(string? orderSearch) => _historyStore.Query(orderSearch);
 
     public async Task<WaslaPrintBridgeClient.ReprintJobResult> ReprintJobAsync(Guid jobId, CancellationToken ct)
     {
@@ -484,6 +483,53 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
             jobId,
             result.NewPrintJobId);
 
+        // The server has the new job by now, so the next poll finds it.
+        PollNow();
+        return result;
+    }
+
+    /// <summary>
+    /// Ends the pause before the next poll. Asked for during a poll it is kept, because that poll may have read the pending
+    /// jobs already. It starts nothing by itself: while printing is stopped, the job waits for Start as any other.
+    /// </summary>
+    private void PollNow()
+    {
+        lock (_pollNow)
+        {
+            if (_pollNow.CurrentCount == 0)
+                _pollNow.Release();
+        }
+    }
+
+    /// <summary>
+    /// The receipt's text for the app's preview (WAS-362), made by the formatter that prints. Its clock stands at the time of
+    /// the print, because a pre-order's time is printed with or without its day. Neither the text nor the payload is stored
+    /// or logged here.
+    /// </summary>
+    public async Task<string?> GetReceiptTextAsync(Guid jobId, CancellationToken ct)
+    {
+        if (_historyStore.FindByJobId(jobId) is not { } entry)
+            return null;
+
+        var payload = await _client.GetReceiptPayloadAsync(jobId, ct).ConfigureAwait(false);
+        return string.IsNullOrWhiteSpace(payload)
+            ? null
+            : new ReceiptFormatter(new StoppedClock(entry.DisplayTimeUtc)).Format(payload);
+    }
+
+    private sealed class StoppedClock(DateTime utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc));
+    }
+
+    public async Task<PrintBridgeReceiptSettings> GetReceiptSettingsAsync(CancellationToken ct) =>
+        await _client.GetReceiptSettingsAsync(ct).ConfigureAwait(false)
+        ?? throw new LocalizedApplicationException("Shell.ReceiptSettings.OldServer");
+
+    public async Task<PrintBridgeReceiptSettingsUpdate> SaveReceiptSettingsAsync(PrintBridgeReceiptSettingsChange change, CancellationToken ct)
+    {
+        var result = await _client.UpdateReceiptSettingsAsync(change, ct).ConfigureAwait(false);
+        _logger.LogInformation("Receipt settings change sent. Saved={Saved}", result.Saved);
         return result;
     }
 
@@ -1126,7 +1172,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
 
             try
             {
-                await Task.Delay(TimeSpan.FromSeconds(waitSeconds), stoppingToken).ConfigureAwait(false);
+                await _pollNow.WaitAsync(TimeSpan.FromSeconds(waitSeconds), stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

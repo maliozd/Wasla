@@ -33,6 +33,16 @@
               <h2 class="pb-printer-title" id="printing-title" tabindex="-1"></h2>
               <p class="pb-printer-line" id="printing-line"></p>
             </div>
+            <!-- What is seldom needed, out of the way of the receipt and its buttons. -->
+            <div class="pb-tools" id="tools">
+              <button type="button" class="pb-icon-button" id="tools-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="tools-menu" data-i18n-label="Shell.Tools">
+                <svg class="pb-icon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="2.5" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13.5" cy="8" r="1.5"/></svg>
+              </button>
+              <div class="pb-menu" id="tools-menu" role="menu" data-i18n-label="Shell.Tools" hidden>
+                <button type="button" class="pb-menu-item" role="menuitem" tabindex="-1" id="tool-test" data-command="printer.testPrint" data-busy="testPrint" data-action="testPrint" data-i18n="Shell.Action.TestReceipt"></button>
+                <button type="button" class="pb-menu-item" role="menuitem" tabindex="-1" id="tool-stop" data-command="engine.stop" data-busy="engine" data-action="stop" data-i18n="Shell.Action.Stop"></button>
+              </div>
+            </div>
             <span class="pb-slot" aria-hidden="true"></span>
           </div>
           <div class="pb-paper pb-paper--edge" id="paper-edge" aria-hidden="true" hidden><div class="pb-sheet"></div></div>
@@ -43,29 +53,18 @@
               <p class="pb-paper-time pb-number" id="paper-time" dir="ltr"></p>
               <p class="pb-paper-platform" id="paper-platform"></p>
               <p class="pb-paper-codes pb-number" id="paper-codes"><bdi dir="ltr" id="paper-codes-text"></bdi></p>
-              <!-- In a narrow window the heading moves into this line; it is read out once, from the heading. -->
+              <!-- The receipt as it was printed (WAS-362). It scrolls by itself, so it takes keyboard focus. -->
+              <pre class="pb-paper-text" id="paper-text" dir="ltr" role="region" tabindex="0" data-i18n-label="Shell.Receipts.Content" hidden></pre>
+              <!-- With the receipt's content, and in a narrow window, the heading moves into this line; it is read out once, from the heading. -->
               <p class="pb-paper-status"><span class="pb-paper-status-heading" id="paper-status-heading" aria-hidden="true"></span><span id="paper-status"></span></p>
             </div>
           </article>
           <p class="pb-now-message" id="now-message" hidden></p>
           <div class="pb-now-actions" id="now-actions"></div>
-          <div class="pb-tools" id="tools">
-            <button type="button" class="pb-button pb-button--small" id="tool-test" data-command="printer.testPrint" data-busy="testPrint" data-action="testPrint" data-i18n="Shell.Action.TestReceipt"></button>
-            <button type="button" class="pb-button pb-button--small" id="tool-stop" data-command="engine.stop" data-busy="engine" data-action="stop" data-i18n="Shell.Action.Stop"></button>
-          </div>
         </section>
 
         <section class="pb-log" id="log" data-searching="false" data-i18n-label="Shell.Receipts.List">
           <div class="pb-log-head">
-            <span class="pb-range">
-              <label class="pb-visually-hidden" for="receipts-range" data-i18n="Shell.History.Range"></label>
-              <select class="pb-range-select" id="receipts-range">
-                <option value="today" data-i18n="PrintHistory.Filter.Today"></option>
-                <option value="last7Days" data-i18n="PrintHistory.Filter.Last7Days"></option>
-                <option value="last30Days" data-i18n="PrintHistory.Filter.Last30Days"></option>
-              </select>
-            </span>
-            <span class="pb-log-count pb-number" id="receipts-count"></span>
             <label class="pb-visually-hidden" for="receipts-search" data-i18n="PrintHistory.Search"></label>
             <input class="pb-input pb-log-search" id="receipts-search" type="search" maxlength="64" autocomplete="off" spellcheck="false" data-i18n-placeholder="PrintHistory.SearchPlaceholder" hidden>
             <button type="button" class="pb-icon-button" id="receipts-search-toggle" aria-expanded="false" aria-controls="receipts-search" data-i18n-label="PrintHistory.Search">
@@ -113,6 +112,76 @@
           </div>
         </section>
 
+        <section class="pb-rows" id="receipt-settings" aria-labelledby="receipt-settings-title">
+          <h2 class="pb-advanced-heading">
+            <button type="button" class="pb-advanced-toggle" id="receipt-settings-toggle" aria-expanded="false" aria-controls="receipt-settings-panel" aria-labelledby="receipt-settings-title" aria-describedby="receipt-settings-help">
+              <span class="pb-row-text">
+                <span class="pb-row-title" id="receipt-settings-title" data-i18n="Shell.ReceiptSettings.Title"></span>
+                <span class="pb-row-help" id="receipt-settings-help" data-i18n="Shell.ReceiptSettings.Help"></span>
+              </span>
+              <span class="pb-chevron" aria-hidden="true"></span>
+            </button>
+          </h2>
+          <!-- The restaurant's own settings, read from the server each time the section opens (WAS-363). A tick or the
+               language is saved as soon as it is chosen; the two texts have a Save button. -->
+          <div class="pb-advanced-panel" id="receipt-settings-panel" aria-busy="false" hidden>
+            <div class="pb-row" id="receipt-settings-state">
+              <div class="pb-row-text"><p class="pb-row-help" id="receipt-settings-message"></p></div>
+              <div class="pb-row-controls"><button type="button" class="pb-button" id="receipt-settings-retry" data-i18n="Shell.ReceiptSettings.Retry" hidden></button></div>
+            </div>
+            <div id="receipt-settings-form" hidden>
+              <div class="pb-row pb-checks">
+                <fieldset class="pb-check-group">
+                  <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Order"></legend>
+                  <label class="pb-check" for="receipt-field-restaurantName"><input type="checkbox" id="receipt-field-restaurantName" data-receipt-field="restaurantName"><span data-i18n="Shell.ReceiptSettings.Field.RestaurantName"></span></label>
+                  <label class="pb-check" for="receipt-field-platformName"><input type="checkbox" id="receipt-field-platformName" data-receipt-field="platformName"><span data-i18n="Shell.ReceiptSettings.Field.PlatformName"></span></label>
+                  <label class="pb-check" for="receipt-field-receivedTime"><input type="checkbox" id="receipt-field-receivedTime" data-receipt-field="receivedTime"><span data-i18n="Shell.ReceiptSettings.Field.ReceivedTime"></span></label>
+                  <label class="pb-check" for="receipt-field-paymentMethod"><input type="checkbox" id="receipt-field-paymentMethod" data-receipt-field="paymentMethod"><span data-i18n="Shell.ReceiptSettings.Field.PaymentMethod"></span></label>
+                </fieldset>
+                <fieldset class="pb-check-group">
+                  <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Customer"></legend>
+                  <label class="pb-check" for="receipt-field-customerName"><input type="checkbox" id="receipt-field-customerName" data-receipt-field="customerName"><span data-i18n="Shell.ReceiptSettings.Field.CustomerName"></span></label>
+                  <label class="pb-check" for="receipt-field-customerPhone"><input type="checkbox" id="receipt-field-customerPhone" data-receipt-field="customerPhone"><span data-i18n="Shell.ReceiptSettings.Field.CustomerPhone"></span></label>
+                  <label class="pb-check" for="receipt-field-deliveryAddress"><input type="checkbox" id="receipt-field-deliveryAddress" data-receipt-field="deliveryAddress"><span data-i18n="Shell.ReceiptSettings.Field.DeliveryAddress"></span></label>
+                </fieldset>
+                <div class="pb-check-column">
+                  <fieldset class="pb-check-group">
+                    <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Products"></legend>
+                    <label class="pb-check" for="receipt-field-productNotes"><input type="checkbox" id="receipt-field-productNotes" data-receipt-field="productNotes"><span data-i18n="Shell.ReceiptSettings.Field.ProductNotes"></span></label>
+                    <label class="pb-check" for="receipt-field-productOptions"><input type="checkbox" id="receipt-field-productOptions" data-receipt-field="productOptions"><span data-i18n="Shell.ReceiptSettings.Field.ProductOptions"></span></label>
+                  </fieldset>
+                  <fieldset class="pb-check-group">
+                    <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Amounts"></legend>
+                    <label class="pb-check" for="receipt-field-subtotal"><input type="checkbox" id="receipt-field-subtotal" data-receipt-field="subtotal"><span data-i18n="Shell.ReceiptSettings.Field.Subtotal"></span></label>
+                    <label class="pb-check" for="receipt-field-discount"><input type="checkbox" id="receipt-field-discount" data-receipt-field="discount"><span data-i18n="Shell.ReceiptSettings.Field.Discount"></span></label>
+                    <label class="pb-check" for="receipt-field-deliveryFee"><input type="checkbox" id="receipt-field-deliveryFee" data-receipt-field="deliveryFee"><span data-i18n="Shell.ReceiptSettings.Field.DeliveryFee"></span></label>
+                  </fieldset>
+                </div>
+                <p class="pb-row-help pb-check-note" data-i18n="Shell.ReceiptSettings.Always"></p>
+              </div>
+              <div class="pb-row">
+                <div class="pb-row-text">
+                  <label class="pb-row-title" for="receipt-language" data-i18n="Shell.ReceiptSettings.Language"></label>
+                  <p class="pb-row-help" id="receipt-language-help" data-i18n="Shell.ReceiptSettings.ArabicNote" hidden></p>
+                </div>
+                <div class="pb-row-controls"><span class="pb-list"><select class="pb-select" id="receipt-language" aria-describedby="receipt-language-help"></select></span></div>
+              </div>
+              <div class="pb-row pb-texts">
+                <div class="pb-text">
+                  <label class="pb-row-title" for="receipt-header" data-i18n="Shell.ReceiptSettings.Header"></label>
+                  <input class="pb-input" id="receipt-header" type="text" maxlength="60" autocomplete="off" aria-describedby="receipt-header-help">
+                  <p class="pb-row-help" id="receipt-header-help" data-i18n="Shell.ReceiptSettings.HeaderHelp"></p>
+                </div>
+                <div class="pb-text">
+                  <label class="pb-check" for="receipt-field-footerMessage"><input type="checkbox" id="receipt-field-footerMessage" data-receipt-field="footerMessage"><span class="pb-row-title" data-i18n="Shell.ReceiptSettings.Footer"></span></label>
+                  <textarea class="pb-input" id="receipt-footer" rows="2" maxlength="160" autocomplete="off" data-i18n-label="Shell.ReceiptSettings.Footer"></textarea>
+                </div>
+                <button type="button" class="pb-button" id="receipt-texts-save" data-i18n="Button.SaveSettings"></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section class="pb-group" aria-labelledby="group-connection">
           <h2 class="pb-group-title" id="group-connection" data-i18n="Shell.Settings.ConnectionSection"></h2>
           <div class="pb-rows">
@@ -138,6 +207,19 @@
               </div>
               <div class="pb-row-controls">
                 <span class="pb-list"><select class="pb-select" id="settings-language"></select></span>
+              </div>
+            </div>
+            <div class="pb-row">
+              <div class="pb-row-text">
+                <label class="pb-row-title" for="settings-theme" data-i18n="Shell.Settings.Theme"></label>
+              </div>
+              <div class="pb-row-controls">
+                <!-- Applied as soon as it is chosen, by the host: the page only follows prefers-color-scheme. -->
+                <span class="pb-list"><select class="pb-select" id="settings-theme">
+                  <option value="system" data-i18n="Shell.Settings.Theme.System"></option>
+                  <option value="light" data-i18n="Shell.Settings.Theme.Light"></option>
+                  <option value="dark" data-i18n="Shell.Settings.Theme.Dark"></option>
+                </select></span>
               </div>
             </div>
             <!-- Updates (WAS-63): the host decides every text and action; the page never names a version to install. -->

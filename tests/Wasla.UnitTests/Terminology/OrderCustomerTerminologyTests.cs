@@ -43,6 +43,8 @@ public sealed class OrderCustomerTerminologyTests
         "Wasla.Application.Abstractions.Orders.OrderListResult+Row.ctor(CustomerName)",
         "Wasla.Application.Abstractions.Printing.PrintJobHistoryItemDto.OrderCustomerName",
         "Wasla.Application.Abstractions.Printing.PrintJobHistoryItemDto.ctor(OrderCustomerName)",
+        "Wasla.Application.Abstractions.Printing.ReceiptFieldNames.CustomerName",
+        "Wasla.Application.Abstractions.Printing.ReceiptFieldNames.CustomerPhone",
         "Wasla.Application.Abstractions.Printing.ReceiptTemplateSettings.ShowCustomerName",
         "Wasla.Application.Abstractions.Printing.ReceiptTemplateSettings.ShowCustomerPhone",
         "Wasla.Application.Abstractions.Printing.UpdateReceiptTemplateSettingsCommand.ShowCustomerName",

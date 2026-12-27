@@ -15,7 +15,7 @@ Wasla.PrintBridge.exe (per Windows user, per session; WinExe)
   tray, WebView2 app window, native dialogs (connection, confirmations), runtime notice,
   wasla-printbridge:// handler, per-user single instance and setup-link forwarding (WAS-92),
   localization (TR, EN, AR, RU)
-        │  named pipe \\.\pipe\WaslaPrintBridge.Service, protocol version 6
+        │  named pipe \\.\pipe\WaslaPrintBridge.Service, protocol version 7
         │  (PrintBridgeServiceClient → PrintBridgeIpcServer)
         ▼
 Wasla.PrintBridge.Service.exe (Windows Service "WaslaPrintBridge", NT SERVICE\WaslaPrintBridge)
@@ -131,7 +131,7 @@ Exactly one engine may poll and print per computer:
 
 A process that holds `Global\WaslaPrintBridge` without being Print Bridge keeps the service from printing (denial of service), never from being safe: no second engine runs. That needs a local logon, and the service log names the condition.
 
-## IPC contract (protocol version 6)
+## IPC contract (protocol version 7)
 
 Transport: one named pipe, `\\.\pipe\WaslaPrintBridge.Service`, byte mode, overlapped, up to 8 simultaneous clients. Each message is a frame: a 4-byte little-endian length followed by that many bytes of UTF-8 JSON.
 
@@ -157,7 +157,7 @@ This replaces WAS-92's "not prevented" case for the engine: a squatter can no lo
 
 ### Handshake and version
 
-The first frame from the app is `{"type":"hello","protocol":6,"client":"<app version>"}`. The service answers `{"type":"welcome","protocol":6,"service":"<service version>"}` and then a `state` event, or `{"type":"error","code":"incompatible_protocol","min":6,"max":6}` and closes the pipe. Protocol 1 (WAS-61, WAS-62) had no update commands or state; WAS-63 made it 2. Protocol 3 removed the device-limit outcome from `setup.apply` and `setup.background` (`PrintBridgeAutoSetupOutcome`, packaging decision of 2026-11-17): a version 2 service could still send it, and a version 3 app reads enum names strictly, so it would reject that message. Protocol 4 added automatic cutting ([print-bridge.md](print-bridge.md#automatic-cut)): `printer.save` carries `autoCut` and the state's settings carry `autoCut`, which either side of version 3 would reject. Protocol 5 added the connected restaurant's name to the state's status (`tenantName`, empty while it is not known; [print-bridge.md](print-bridge.md#settings)), which a version 4 app would reject. Protocol 6 added the latest receipt and the newest one to check to the status (`lastReceipt`, `receiptToCheck`; [print-bridge.md](print-bridge.md#receipts)) and the failure category `report`. A change to any message's meaning raises the version, and the service accepts only its own, because the parser rejects unknown fields and values. The setup closes every Print Bridge app and installs the app and the service together, and a rollback restores both ([print-bridge-updates.md](print-bridge-updates.md#ipc-protocol)), so an installed pair always matches; a mismatch needs an app the setup did not install, such as a portable copy. The app then shows "Print Bridge app and service versions do not match" (`RuntimeIssue.ServiceIncompatible`) and asks again every 30 seconds, so an update of either side is picked up. A future protocol version may change any message; a service that supports several versions announces its range in `min` and `max`.
+The first frame from the app is `{"type":"hello","protocol":7,"client":"<app version>"}`. The service answers `{"type":"welcome","protocol":7,"service":"<service version>"}` and then a `state` event, or `{"type":"error","code":"incompatible_protocol","min":7,"max":7}` and closes the pipe. Protocol 1 (WAS-61, WAS-62) had no update commands or state; WAS-63 made it 2. Protocol 3 removed the device-limit outcome from `setup.apply` and `setup.background` (`PrintBridgeAutoSetupOutcome`, packaging decision of 2026-11-17): a version 2 service could still send it, and a version 3 app reads enum names strictly, so it would reject that message. Protocol 4 added automatic cutting ([print-bridge.md](print-bridge.md#automatic-cut)): `printer.save` carries `autoCut` and the state's settings carry `autoCut`, which either side of version 3 would reject. Protocol 5 added the connected restaurant's name to the state's status (`tenantName`, empty while it is not known; [print-bridge.md](print-bridge.md#settings)), which a version 4 app would reject. Protocol 6 added the latest receipt and the newest one to check to the status (`lastReceipt`, `receiptToCheck`; [print-bridge.md](print-bridge.md#receipts)) and the failure category `report`. Protocol 7 added the light or dark choice to the settings (`theme`, WAS-361), a receipt's text (WAS-362) and the restaurant's receipt settings (WAS-363), and `history.query` lost its date range and answers with the days. A change to any message's meaning raises the version, and the service accepts only its own, because the parser rejects unknown fields and values. The setup closes every Print Bridge app and installs the app and the service together, and a rollback restores both ([print-bridge-updates.md](print-bridge-updates.md#ipc-protocol)), so an installed pair always matches; a mismatch needs an app the setup did not install, such as a portable copy. The app then shows "Print Bridge app and service versions do not match" (`RuntimeIssue.ServiceIncompatible`) and asks again every 30 seconds, so an update of either side is picked up. A future protocol version may change any message; a service that supports several versions announces its range in `min` and `max`.
 
 ### Messages
 
@@ -177,9 +177,13 @@ Request: `{"type":"request","id":"<id>","command":"<command>","payload":{…}}`.
 | `printer.save` | `{"name","autoCut"}` | `{"errorKey"}` (null when saved); `autoCut` is saved for that printer only |
 | `settings.save` | `{"testMode","idlePollSeconds","busyPollSeconds","errorPollSeconds"}` | `{"errorKey"}` |
 | `language.save` | `{"culture"}` | `{}` |
-| `history.query` | `{"range","search","page","pageSize"}` | `{"total","page","rows":[…]}` |
+| `theme.save` | `{"theme"}` | `{}`; `system`, `light` or `dark` |
+| `history.query` | `{"search","page","pageSize"}` | `{"total","page","rows":[…],"days":[{"day","count"}]}`; everything kept, newest first; `days` has every day with receipts, on any page |
 | `history.reprint` | `{"jobId"}` | `{"messageKey","newPrintJobId"}` |
 | `history.resolve` | `{"jobId","printed"}` | `{}`; the user's check of a receipt whose paper outcome is unknown (below) |
+| `receipt.get` | `{"jobId"}` | `{"text"}`; the receipt as it is printed, read from the server each time, or null (WAS-362) |
+| `receiptSettings.get` | `{}` | `{"saved","settings"}`; `settings` as below, always from the server (WAS-363) |
+| `receiptSettings.save` | `{"version","shown","language","headerText","footerText"}` | `{"saved","settings"}`; not saved when the settings have changed since `version` |
 | `setup.apply` | `{"link"}` | `{"outcome"}` (`PrintBridgeAutoSetupOutcome`) |
 | `setup.consentAnswer` | `{"consentId","approved"}` | `{}` |
 | `update.check` | `{}` | `{"installed","available"}` (WAS-63) |
@@ -196,7 +200,7 @@ While printing is paused for an update, the commands that change the connection,
 | `setup.consent` | `{"consentId","currentTenantName","currentServer","targetTenantName","targetServer"}`, only to the client whose `setup.apply` asked |
 | `setup.background` | `{"outcome"}` when a pending move finished without a link being open |
 
-The state: `availability` (`active`, `starting`, `engineHeldElsewhere`, `dataFolderNotSecured`), the engine status (running, connection, last issue as code + resource key + numeric arguments, printer health, today's counts, the 50 most recent jobs without error text, the latest receipt and the newest one that waits for the user's check (both from the saved history, so also after a restart), the server-assigned device name, the service version) and the saved settings without secrets (`serverUrl`, `hasSavedToken`, printer, test mode, poll intervals, language, `printerUsable`, `stoppedByUser`), and `update` (WAS-63: installed version, whether updates are supported, the current or last attempt). History rows carry a failure category (`printer`, `server`, `report` for one that printed but could not be reported, `other`) instead of error text.
+The state: `availability` (`active`, `starting`, `engineHeldElsewhere`, `dataFolderNotSecured`), the engine status (running, connection, last issue as code + resource key + numeric arguments, printer health, today's counts, the 50 most recent jobs without error text, the latest receipt and the newest one that waits for the user's check (both from the saved history, so also after a restart), the server-assigned device name, the service version) and the saved settings without secrets (`serverUrl`, `hasSavedToken`, printer, test mode, poll intervals, language, theme, `printerUsable`, `stoppedByUser`), and `update` (WAS-63: installed version, whether updates are supported, the current or last attempt). History rows carry a failure category (`printer`, `server`, `report` for one that printed but could not be reported, `other`) instead of error text.
 
 `connection.check` is the only message that carries a credential, from the app to the service, once; the service keeps the verified candidate for 5 minutes under a random `verificationId` bound to that client, and `connection.apply` refers to it. `keepSavedToken` checks the saved token without the app ever knowing it.
 

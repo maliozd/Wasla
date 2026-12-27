@@ -50,15 +50,13 @@ public sealed class LocalPrintJobHistoryStore
         }
     }
 
-    public IReadOnlyList<LocalPrintJobRecord> Query(PrintHistoryDateFilter filter, string? orderSearch)
+    public IReadOnlyList<LocalPrintJobRecord> Query(string? orderSearch)
     {
         lock (_sync)
         {
-            var cutoff = GetCutoffUtc(filter);
             var search = orderSearch?.Trim();
 
             return _entries
-                .Where(e => e.DisplayTimeUtc >= cutoff)
                 .Where(e => MatchesSearch(e, search))
                 .OrderByDescending(e => e.DisplayTimeUtc)
                 .Select(CloneRecord)
@@ -142,18 +140,6 @@ public sealed class LocalPrintJobHistoryStore
     }
 
     private static DateTime ToLocalDate(DateTime utc) => utc.ToLocalTime().Date;
-
-    private static DateTime GetCutoffUtc(PrintHistoryDateFilter filter)
-    {
-        var localToday = DateTime.SpecifyKind(DateTime.Today, DateTimeKind.Local);
-        return filter switch
-        {
-            PrintHistoryDateFilter.Today => localToday.ToUniversalTime(),
-            PrintHistoryDateFilter.Last7Days => localToday.AddDays(-6).ToUniversalTime(),
-            PrintHistoryDateFilter.Last30Days => localToday.AddDays(-29).ToUniversalTime(),
-            _ => localToday.ToUniversalTime()
-        };
-    }
 
     private void Prune()
     {
