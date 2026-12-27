@@ -1233,15 +1233,15 @@
   <data name="Orders.ItemRemoval.NotSent" xml:space="preserve"><value>Запрос не отправлен. Заказ не изменился, попробуйте ещё раз.</value></data>
   <data name="Orders.ItemRemoval.ItemsChanged" xml:space="preserve"><value>Заказ тем временем изменился. Выберите позицию снова.</value></data>
   <data name="Orders.ItemRemoval.DialogFailed" xml:space="preserve"><value>Не удалось открыть окно. Попробуйте ещё раз.</value></data>
-  <data name="Orders.ItemChange.Waiting.TrendyolYemek" xml:space="preserve"><value>Ждём ответа Trendyol Go</value></data>
-  <data name="Orders.ItemChange.Waiting.Yemeksepeti" xml:space="preserve"><value>Ждём ответа Yemeksepeti</value></data>
+  <data name="Orders.ItemChange.Waiting.TrendyolYemek" xml:space="preserve"><value>Ждём ответа {0}</value></data>
+  <data name="Orders.ItemChange.Waiting.Yemeksepeti" xml:space="preserve"><value>Ждём ответа {0}</value></data>
   <data name="Orders.ItemChange.WaitingBody" xml:space="preserve"><value>Запрошено: {0} · {1}. Заказ не изменится, пока нет ответа.</value></data>
   <data name="Orders.ItemChange.Accepted" xml:space="preserve"><value>{0}: принято</value></data>
   <data name="Orders.ItemChange.AcceptedBody" xml:space="preserve"><value>Убираем из заказа: {0} · {1}. Новая сумма появится через мгновение.</value></data>
   <data name="Orders.ItemChange.Refused" xml:space="preserve"><value>{0}: отказ</value></data>
   <data name="Orders.ItemChange.RefusedBody" xml:space="preserve"><value>Заказ не изменился, позиции всё ещё в нём. Позвоните клиенту или воспользуйтесь панелью {0}.</value></data>
-  <data name="Orders.ItemChange.Unknown.TrendyolYemek" xml:space="preserve"><value>Нет ответа от Trendyol Go</value></data>
-  <data name="Orders.ItemChange.Unknown.Yemeksepeti" xml:space="preserve"><value>Нет ответа от Yemeksepeti</value></data>
+  <data name="Orders.ItemChange.Unknown.TrendyolYemek" xml:space="preserve"><value>Нет ответа от {0}</value></data>
+  <data name="Orders.ItemChange.Unknown.Yemeksepeti" xml:space="preserve"><value>Нет ответа от {0}</value></data>
   <data name="Orders.ItemChange.UnknownBody" xml:space="preserve"><value>Неизвестно, убраны ли позиции. Проверьте в панели {0}. Wasla не отправит запрос повторно.</value></data>
   <data name="Orders.ItemChange.Changed" xml:space="preserve"><value>Заказ изменён</value></data>
   <data name="Orders.ItemChange.ReceiptOutdated" xml:space="preserve"><value>Напечатанный чек устарел. Напечатайте новый и передайте на кухню.</value></data>

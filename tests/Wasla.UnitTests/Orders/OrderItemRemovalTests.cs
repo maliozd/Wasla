@@ -376,6 +376,7 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         await _store.PollAsync(_host, _host.AlphaId, Ct);
         Assert.Single(await JobsAsync());
         Assert.True((await ReadAsync()).ChangedReceiptDue);
+        Assert.False(await OutdatedAsync(client));
 
         await MarkAsync(old, PrintJobStatus.Printed);
         await _store.PollAsync(_host, _host.AlphaId, Ct);

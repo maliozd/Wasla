@@ -57,7 +57,7 @@ public sealed class OrdersLiveScreenRenderingTests
         Assert.Contains("[HttpGet(\"live-display\")]", controller, StringComparison.Ordinal);
         Assert.Contains("[Authorize(Policy = TenantPolicies.CanViewLiveScreen)]", controller, StringComparison.Ordinal);
         // Approve, reject, mark ready, hand to courier, mark delivered: approving starts preparation (WAS-185).
-        Assert.Equal(5, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
+        Assert.Equal(7, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
     }
 
     [Fact]

@@ -37,7 +37,7 @@ public sealed record OrderReceiptPrintState(
 
     /// <summary>
     /// The order's newest receipt was made before products were taken out of the order, and the kitchen still has the order
-    /// (WAS-375): the screens ask for a new one.
+    /// (WAS-375): the screens ask for a new one. Not while an automatic one is still owed.
     /// </summary>
     public bool Outdated { get; init; }
 }

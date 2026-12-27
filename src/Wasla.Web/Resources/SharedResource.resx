@@ -1892,15 +1892,15 @@
   <data name="Orders.ItemRemoval.NotSent" xml:space="preserve"><value>İstek gönderilemedi. Sipariş değişmedi, yeniden deneyin.</value></data>
   <data name="Orders.ItemRemoval.ItemsChanged" xml:space="preserve"><value>Sipariş bu arada değişti. Ürünü yeniden seçin.</value></data>
   <data name="Orders.ItemRemoval.DialogFailed" xml:space="preserve"><value>Pencere açılamadı. Yeniden deneyin.</value></data>
-  <data name="Orders.ItemChange.Waiting.TrendyolYemek" xml:space="preserve"><value>Trendyol Go'nun cevabı bekleniyor</value></data>
-  <data name="Orders.ItemChange.Waiting.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti'nin cevabı bekleniyor</value></data>
+  <data name="Orders.ItemChange.Waiting.TrendyolYemek" xml:space="preserve"><value>{0}'nun cevabı bekleniyor</value></data>
+  <data name="Orders.ItemChange.Waiting.Yemeksepeti" xml:space="preserve"><value>{0}'nin cevabı bekleniyor</value></data>
   <data name="Orders.ItemChange.WaitingBody" xml:space="preserve"><value>{0} için soruldu · {1}. Cevap gelene kadar sipariş değişmez.</value></data>
   <data name="Orders.ItemChange.Accepted" xml:space="preserve"><value>{0} kabul etti</value></data>
   <data name="Orders.ItemChange.AcceptedBody" xml:space="preserve"><value>{0} siparişten çıkıyor · {1}. Yeni tutar birazdan gelir.</value></data>
   <data name="Orders.ItemChange.Refused" xml:space="preserve"><value>{0} kabul etmedi</value></data>
   <data name="Orders.ItemChange.RefusedBody" xml:space="preserve"><value>Sipariş değişmedi, ürünler hâlâ siparişte. Müşteriyi arayın ya da {0} panelinden işlem yapın.</value></data>
-  <data name="Orders.ItemChange.Unknown.TrendyolYemek" xml:space="preserve"><value>Trendyol Go'dan cevap gelmedi</value></data>
-  <data name="Orders.ItemChange.Unknown.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti'den cevap gelmedi</value></data>
+  <data name="Orders.ItemChange.Unknown.TrendyolYemek" xml:space="preserve"><value>{0}'dan cevap gelmedi</value></data>
+  <data name="Orders.ItemChange.Unknown.Yemeksepeti" xml:space="preserve"><value>{0}'den cevap gelmedi</value></data>
   <data name="Orders.ItemChange.UnknownBody" xml:space="preserve"><value>Ürünlerin çıkıp çıkmadığı belli değil. {0} panelinden kontrol edin. Wasla isteği yeniden göndermez.</value></data>
   <data name="Orders.ItemChange.Changed" xml:space="preserve"><value>Sipariş değişti</value></data>
   <data name="Orders.ItemChange.ReceiptOutdated" xml:space="preserve"><value>Basılan fiş eski kaldı. Yeni fişi yazdırıp mutfağa verin.</value></data>

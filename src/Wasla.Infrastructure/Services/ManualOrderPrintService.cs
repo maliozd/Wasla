@@ -58,7 +58,7 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
         var order = await db.Orders
             .AsNoTracking()
             .Where(o => o.Id == orderId)
-            .Select(o => new { o.InternalStatus, o.ItemsChangedAt })
+            .Select(o => new { o.InternalStatus, o.ItemsChangedAt, o.ChangedReceiptDue })
             .FirstOrDefaultAsync(ct)
             .ConfigureAwait(false);
         if (order is null)
@@ -67,7 +67,9 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
         var jobs = await LoadReceiptJobsAsync(db, orderId, ct).ConfigureAwait(false);
         return BuildState(jobs) with
         {
-            Outdated = order.InternalStatus is OrderStatus.New or OrderStatus.Preparing or OrderStatus.ReadyForPickup
+            // While the automatic one is on its way nobody has to print.
+            Outdated = !order.ChangedReceiptDue
+                && order.InternalStatus is OrderStatus.New or OrderStatus.Preparing or OrderStatus.ReadyForPickup
                 && jobs.FirstOrDefault(j => j.Status != PrintJobStatus.Cancelled)?.CreatedAt < order.ItemsChangedAt
         };
     }

@@ -16,10 +16,10 @@
     string FormatText(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture, L["Orders.ItemChange." + key].Value, args);
     var (tone, icon, title, body) = change.Kind switch
     {
-        OrderItemChangeKind.Waiting => ("wait", "", L[$"Orders.ItemChange.Waiting.{Model.Platform}"].Value, FormatText("WaitingBody", products, time)),
+        OrderItemChangeKind.Waiting => ("wait", "", FormatText($"Waiting.{Model.Platform}", platform), FormatText("WaitingBody", products, time)),
         OrderItemChangeKind.Accepted => ("wait", "", FormatText("Accepted", platform), FormatText("AcceptedBody", products, time)),
         OrderItemChangeKind.Refused => ("no", "bi-x-octagon-fill", FormatText("Refused", platform), FormatText("RefusedBody", platform)),
-        OrderItemChangeKind.Unknown => ("warn", "bi-question-circle-fill", L[$"Orders.ItemChange.Unknown.{Model.Platform}"].Value, FormatText("UnknownBody", platform)),
+        OrderItemChangeKind.Unknown => ("warn", "bi-question-circle-fill", FormatText($"Unknown.{Model.Platform}", platform), FormatText("UnknownBody", platform)),
         _ => ("warn", "bi-exclamation-triangle-fill", $"{L["Orders.ItemChange.Changed"].Value} · {time}", null)
     };
     <div class="wasla-item-change wasla-item-change--@tone" role="status" data-item-change="@change.Kind">

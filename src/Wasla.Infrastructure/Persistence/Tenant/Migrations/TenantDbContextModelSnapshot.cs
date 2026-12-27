@@ -245,6 +245,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("bigint");
 
+                    b.Property<bool>("ChangedReceiptDue")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("CourierArrivalEarliestAt")
                         .HasColumnType("datetime2");
 
@@ -393,6 +396,18 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<bool>("IsPreOrder")
                         .HasColumnType("bit");
 
+                    b.Property<string>("ItemRemovalRequestJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ItemRemovalRequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ItemRemovalState")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ItemsChangedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("MealCardBrand")
                         .HasColumnType("int");
 
@@ -453,6 +468,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<DateTime>("ReceivedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("RemovedItemsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("ServiceFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -470,6 +488,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasColumnType("nvarchar(64)");
 
                     b.Property<decimal>("TotalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("TotalBeforeItemsChanged")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -491,6 +513,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.HasIndex("AutoApproveState")
                         .HasDatabaseName("IX_Orders_AutoApproveState")
                         .HasFilter("[AutoApproveState] IS NOT NULL");
+
+                    b.HasIndex("ChangedReceiptDue")
+                        .HasDatabaseName("IX_Orders_ChangedReceiptDue")
+                        .HasFilter("[ChangedReceiptDue] = 1");
 
                     b.HasIndex("FirstReceiptDue")
                         .HasDatabaseName("IX_Orders_FirstReceiptDue")

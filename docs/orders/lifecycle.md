@@ -433,6 +433,8 @@ An order that only gets the list for the first time, with the same units left, h
 
 **On the screens.** The button stands under the products in the Live Screen's dialog and Focus view, the side window and the order page (`_OrderItemRemovalOpen`), and one box above the products says how it stands (`_OrderItemChange`, `OrderItemChange.For`). Products that are gone stay at their old place, struck through. The Board and the List: [live-screen.md](live-screen.md#products-taken-out-of-an-order-was-375).
 
+**Rollout.** The tenant migration `AddOrderItemRemoval` adds six nullable columns and `ChangedReceiptDue` (false for every stored order) with a filtered index to `Orders`, and reads no stored order.
+
 Not verified against the platform: which statuses it accepts, a second removal, whether the package keeps its id and status, how its total changes, and whether it also sends the `unsupplied` webhook ([handled](../integrations/trendyol-go-meal-webhook-stage-pilot.md)). The mock client accepts and never returns the changed order.
 
 Tests: `Orders/OrderItemRemovalTests` (form post, provider request, polls and receipts end to end over a fake store), `Orders/OrderItemRemovalRulesTests`, `Orders/OrderItemRemovalSqlServerTests` (migration and two people at once), `Orders/order-item-removal.test.js`, `Web/OrderItemRemovalBrowserTests`, `ReceiptChangedOrderTests` in Print Bridge.

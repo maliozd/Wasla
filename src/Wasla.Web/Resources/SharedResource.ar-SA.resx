@@ -1233,15 +1233,15 @@
   <data name="Orders.ItemRemoval.NotSent" xml:space="preserve"><value>تعذر إرسال الطلب. لم يتغير الطلب، حاول مرة أخرى.</value></data>
   <data name="Orders.ItemRemoval.ItemsChanged" xml:space="preserve"><value>تغير الطلب في هذه الأثناء. اختر المنتج مرة أخرى.</value></data>
   <data name="Orders.ItemRemoval.DialogFailed" xml:space="preserve"><value>تعذر فتح النافذة. حاول مرة أخرى.</value></data>
-  <data name="Orders.ItemChange.Waiting.TrendyolYemek" xml:space="preserve"><value>بانتظار رد Trendyol Go</value></data>
-  <data name="Orders.ItemChange.Waiting.Yemeksepeti" xml:space="preserve"><value>بانتظار رد Yemeksepeti</value></data>
+  <data name="Orders.ItemChange.Waiting.TrendyolYemek" xml:space="preserve"><value>بانتظار رد {0}</value></data>
+  <data name="Orders.ItemChange.Waiting.Yemeksepeti" xml:space="preserve"><value>بانتظار رد {0}</value></data>
   <data name="Orders.ItemChange.WaitingBody" xml:space="preserve"><value>تم السؤال عن {0} · {1}. لا يتغير الطلب حتى يصل الرد.</value></data>
   <data name="Orders.ItemChange.Accepted" xml:space="preserve"><value>وافق {0}</value></data>
   <data name="Orders.ItemChange.AcceptedBody" xml:space="preserve"><value>يتم إخراج {0} من الطلب · {1}. سيصل المبلغ الجديد بعد لحظات.</value></data>
   <data name="Orders.ItemChange.Refused" xml:space="preserve"><value>رفض {0}</value></data>
   <data name="Orders.ItemChange.RefusedBody" xml:space="preserve"><value>لم يتغير الطلب والمنتجات لا تزال فيه. اتصل بالعميل أو استخدم لوحة {0}.</value></data>
-  <data name="Orders.ItemChange.Unknown.TrendyolYemek" xml:space="preserve"><value>لم يصل رد من Trendyol Go</value></data>
-  <data name="Orders.ItemChange.Unknown.Yemeksepeti" xml:space="preserve"><value>لم يصل رد من Yemeksepeti</value></data>
+  <data name="Orders.ItemChange.Unknown.TrendyolYemek" xml:space="preserve"><value>لم يصل رد من {0}</value></data>
+  <data name="Orders.ItemChange.Unknown.Yemeksepeti" xml:space="preserve"><value>لم يصل رد من {0}</value></data>
   <data name="Orders.ItemChange.UnknownBody" xml:space="preserve"><value>من غير المعروف ما إذا كانت المنتجات قد أُخرجت. تحقق من لوحة {0}. لن يرسل Wasla الطلب مرة أخرى.</value></data>
   <data name="Orders.ItemChange.Changed" xml:space="preserve"><value>تغير الطلب</value></data>
   <data name="Orders.ItemChange.ReceiptOutdated" xml:space="preserve"><value>الإيصال المطبوع قديم. اطبع الإيصال الجديد وسلّمه للمطبخ.</value></data>

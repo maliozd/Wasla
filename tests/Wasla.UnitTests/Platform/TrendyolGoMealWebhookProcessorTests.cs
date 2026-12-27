@@ -175,6 +175,36 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         Assert.Equal(OrderStatus.New, (await SingleOrderAsync("pkg-odd")).InternalStatus);
     }
 
+    /// <summary>
+    /// WAS-375: products were taken out of the order, or Wasla has just asked for it. Whether the event then means these
+    /// products or the whole order is not documented, so the package is read again and the event cancels nothing itself.
+    /// </summary>
+    [Theory]
+    [InlineData(OrderItemRemovalState.Calling, null)]
+    [InlineData(OrderItemRemovalState.Accepted, null)]
+    [InlineData(null, """[{"productName":"Synthetic","quantity":1,"unitPrice":10,"line":0,"isWholeLine":true}]""")]
+    public async Task UnsuppliedEventForAnOrderWithProductsTakenOut_IsReconciled_AndCancelsNothing(OrderItemRemovalState? state, string? removed)
+    {
+        _client.Set(Package("pkg-part", "Created"));
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
+        await using (var db = await _tenants.CreateAsync(_tenantId, Ct))
+        {
+            await db.Orders.ExecuteUpdateAsync(
+                s => s.SetProperty(o => o.ItemRemovalState, state).SetProperty(o => o.RemovedItemsJson, removed), Ct);
+        }
+
+        await AcceptAsync("unsupplied", Cancellation("pkg-part", "unsupplied", "UnSupplied"));
+        await Processor().ProcessDueAsync(10, Ct);
+
+        Assert.Equal("Reconciled", Assert.Single(await EventsAsync()).Outcome);
+        Assert.Equal(OrderStatus.New, (await SingleOrderAsync("pkg-part")).InternalStatus);
+
+        // The whole package cancelled is still a cancellation, by what the package itself says.
+        _client.Set(Package("pkg-part", "UnSupplied"));
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
+        Assert.Equal(OrderStatus.Cancelled, (await SingleOrderAsync("pkg-part")).InternalStatus);
+    }
+
     // WAS-200. Payloads have the documented shape of "Event Types and Event Payloads"; values are synthetic.
 
     [Theory]
