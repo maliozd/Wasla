@@ -244,6 +244,7 @@ internal sealed class OrderIngestion
         existing.CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode);
         // WAS-318: a payload that does not state the mode keeps the stored one; a known mode never becomes unknown.
         existing.FulfillmentMode = external.FulfillmentMode?.ToOrderFulfillmentMode() ?? existing.FulfillmentMode;
+        SetCourierArrival(existing, external.CourierArrival);
         // WAS-320: the same for the pickup code and time.
         existing.PickupCode = external.PickupCode ?? existing.PickupCode;
         existing.PickupAt = external.PickupAtUtc ?? existing.PickupAt;
@@ -999,6 +1000,7 @@ internal sealed class OrderIngestion
             CustomerDoorCode = external.CustomerDoorCode
         };
         SetAddressParts(order, external.AddressParts);
+        SetCourierArrival(order, external.CourierArrival);
 
         // An order first seen already accepted (Preparing), Delivered or Cancelled gets those times only from a live window.
         ApplyStatusTransitionTimestamps(order, OrderStatus.New, internalStatus, nowUtc, milestonesObservedLive);
@@ -1057,6 +1059,37 @@ internal sealed class OrderIngestion
         order.CustomerAddressLongitude = parts?.Longitude;
         order.CustomerAddressMapUrl = parts?.MapUrl;
     }
+
+    /// <summary>
+    /// The smallest move of an estimated arrival that is written (WAS-357): the screens show whole minutes, and the
+    /// platform may move an estimate by seconds on every poll.
+    /// </summary>
+    internal static readonly TimeSpan CourierArrivalTolerance = TimeSpan.FromMinutes(1);
+
+    /// <summary>Writes the courier's expected arrival as the payload has it now; one without it clears the stored one.</summary>
+    private static void SetCourierArrival(Order order, ProviderCourierArrival? arrival)
+    {
+        order.CourierArrivalState = arrival?.State.ToOrderCourierArrivalState();
+        order.CourierArrivalEarliestAt = arrival?.EarliestAtUtc;
+        order.CourierArrivalLatestAt = arrival?.LatestAtUtc;
+    }
+
+    /// <summary>
+    /// Another state, or a time at least <see cref="CourierArrivalTolerance"/> from the stored one. Small shifts are
+    /// measured against what is stored, so several of them in one direction are written once they add up.
+    /// </summary>
+    private static bool CourierArrivalChanged(Order order, ProviderCourierArrival? arrival) =>
+        order.CourierArrivalState != arrival?.State.ToOrderCourierArrivalState()
+        || Moved(order.CourierArrivalEarliestAt, arrival?.EarliestAtUtc)
+        || Moved(order.CourierArrivalLatestAt, arrival?.LatestAtUtc);
+
+    private static bool Moved(DateTime? stored, DateTime? stated) =>
+        stored is { } from && stated is { } to ? (to - from).Duration() >= CourierArrivalTolerance : stored is null != stated is null;
+
+    /// <summary>The estimate moved, by too little to be written.</summary>
+    private static bool CourierArrivalShifted(Order order, ProviderCourierArrival? arrival) =>
+        !CourierArrivalChanged(order, arrival)
+        && (order.CourierArrivalEarliestAt != arrival?.EarliestAtUtc || order.CourierArrivalLatestAt != arrival?.LatestAtUtc);
 
     private static bool SameAddressParts(Order order, ExternalAddressParts? parts) =>
         order.CustomerAddressStreet == parts?.Street
@@ -1213,6 +1246,7 @@ internal sealed class OrderIngestion
     /// ShortOrderCode, FulfillmentMode, PickupCode, PickupAt, IsPreOrder, ExpectedDeliveryAt, CourierPickupAt,
     /// CustomerDoorCode, VatAmount, DiscountAmount and an item's UnavailabilityHandling are compared only when the payload states them
     /// (WAS-353, WAS-318, WAS-320).
+    /// The courier's expected arrival is a change from <see cref="CourierArrivalTolerance"/> on (WAS-357).
     /// InternalStatus is compared after <see cref="MergeInternalStatusForSync"/>, so a
     /// stale provider status cannot look like a change when the merge keeps operator state.
     /// </remarks>
@@ -1290,7 +1324,12 @@ internal sealed class OrderIngestion
         if (external.OrderedAtUtc is { } orderedAt && existing.CreatedAtPlatform != orderedAt)
             return false;
 
-        if (external.ModifiedAtUtc is { } modifiedAt && existing.PlatformModifiedAt != modifiedAt)
+        // WAS-357: a small shift of the courier's estimate may bring a new modification time with it. That time alone is
+        // then no change either, otherwise every such shift would be written.
+        if (external.ModifiedAtUtc is { } modifiedAt && existing.PlatformModifiedAt != modifiedAt && !CourierArrivalShifted(existing, external.CourierArrival))
+            return false;
+
+        if (CourierArrivalChanged(existing, external.CourierArrival))
             return false;
 
         // Like the provider times: only a stated mode can differ, so an order stored without one gets it from the next

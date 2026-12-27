@@ -492,6 +492,18 @@
   <data name="Orders.LiveScreen.AcceptDeadline.MoreOrders" xml:space="preserve">
     <value>طلبات أخرى: {0}</value>
   </data>
+  <data name="Orders.CourierArrival.Expected" xml:space="preserve">
+    <value>المندوب بعد {0} تقريبًا</value>
+  </data>
+  <data name="Orders.CourierArrival.ExpectedShort" xml:space="preserve">
+    <value>المندوب ~{0}</value>
+  </data>
+  <data name="Orders.CourierArrival.Soon" xml:space="preserve">
+    <value>المندوب على وشك الوصول</value>
+  </data>
+  <data name="Orders.CourierArrival.NotAssigned" xml:space="preserve">
+    <value>لم يُعيَّن مندوب بعد</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} د</value>
   </data>

@@ -492,6 +492,18 @@
   <data name="Orders.LiveScreen.AcceptDeadline.MoreOrders" xml:space="preserve">
     <value>Ещё заказов: {0}</value>
   </data>
+  <data name="Orders.CourierArrival.Expected" xml:space="preserve">
+    <value>Курьер примерно через {0}</value>
+  </data>
+  <data name="Orders.CourierArrival.ExpectedShort" xml:space="preserve">
+    <value>Курьер ~{0}</value>
+  </data>
+  <data name="Orders.CourierArrival.Soon" xml:space="preserve">
+    <value>Курьер вот-вот приедет</value>
+  </data>
+  <data name="Orders.CourierArrival.NotAssigned" xml:space="preserve">
+    <value>Курьер ещё не назначен</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} мин</value>
   </data>

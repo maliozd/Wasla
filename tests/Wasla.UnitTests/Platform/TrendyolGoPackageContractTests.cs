@@ -16,7 +16,7 @@ namespace Wasla.UnitTests.Platform;
 /// <summary>
 /// The real Trendyol GO client against one packages page shaped like the official "Sipariş Paketlerini Çekme" Model 1
 /// response (developers.tgoapps.com, checked 2026-10-16): the same field names and nesting, including fields Wasla does
-/// not read (<c>pickupEtaState</c>, <c>userInformation</c>, <c>coupon</c>, <c>promotions</c>, a 5-character
+/// not read (<c>isCourierNearby</c>, <c>userInformation</c>, <c>coupon</c>, <c>promotions</c>, a 5-character
 /// <c>orderCode</c> and a masked <c>apartmentNumber</c> from the Uber Eats transition). Every value is synthetic. This
 /// proves the request Wasla sends and how it maps that shape, not the real provider's behaviour.
 /// <para>
@@ -822,6 +822,110 @@ public sealed class TrendyolGoPackageContractTests
         Assert.Null(order.ProviderCancellationReasonCode);
         Assert.DoesNotContain("cancelInfo", order.RawPayloadJson, StringComparison.Ordinal);
     }
+
+    // WAS-357. The documentation shows the courier fields only empty; the filled values below follow its description. When
+    // Trendyol GO fills them has not been seen.
+    private const long CourierFrom = 1792142640000;
+    private const long CourierTo = 1792142940000;
+
+    private static string PageWithCourier(string deliveryType, string state, string from, string to, bool pickup = false)
+    {
+        var page = Page
+            .Replace("\"deliveryType\": \"STORE\"", $"\"deliveryType\": \"{deliveryType}\"", StringComparison.Ordinal)
+            .Replace("\"storePickupSelected\": false", $"\"storePickupSelected\": {(pickup ? "true" : "false")}", StringComparison.Ordinal)
+            .Replace("\"pickupEtaState\": \"\"", $"\"pickupEtaState\": {state}", StringComparison.Ordinal)
+            .Replace("\"estimatedPickupTimeMin\": 0", $"\"estimatedPickupTimeMin\": {from}", StringComparison.Ordinal)
+            .Replace("\"estimatedPickupTimeMax\": 0", $"\"estimatedPickupTimeMax\": {to}", StringComparison.Ordinal);
+        Assert.Contains($"\"pickupEtaState\": {state}", page, StringComparison.Ordinal);
+        Assert.Contains($"\"estimatedPickupTimeMax\": {to}", page, StringComparison.Ordinal);
+        return page;
+    }
+
+    [Theory]
+    [InlineData("\"SUCCESS\"")]
+    [InlineData("\" success \"")]
+    public async Task CourierArrival_IsTheEstimateOfThePlatformsCourier(string state)
+    {
+        var order = Assert.Single(await FetchAsync(PageWithCourier("GO", state, $"{CourierFrom}", $"{CourierTo}")));
+
+        Assert.Equal(
+            new ProviderCourierArrival(
+                ProviderCourierArrivalState.Estimated,
+                DateTimeOffset.FromUnixTimeMilliseconds(CourierFrom).UtcDateTime,
+                DateTimeOffset.FromUnixTimeMilliseconds(CourierTo).UtcDateTime),
+            order.CourierArrival);
+        Assert.Contains($"\"estimatedPickupTimeMin\":{CourierFrom}", order.RawPayloadJson, StringComparison.Ordinal);
+        Assert.Empty(CourierWarnings());
+    }
+
+    /// <summary>FAILED has no times, whatever the package still holds in them.</summary>
+    [Theory]
+    [InlineData("0", "0")]
+    [InlineData("1792142640000", "1792142940000")]
+    public async Task CourierArrival_SaysThatNoCourierIsAssigned(string from, string to)
+    {
+        var order = Assert.Single(await FetchAsync(PageWithCourier("GO", "\"FAILED\"", from, to)));
+
+        Assert.Equal(new ProviderCourierArrival(ProviderCourierArrivalState.NotAssigned), order.CourierArrival);
+    }
+
+    /// <summary>The documented empty values, and shapes nobody documented, are no estimate and never fail the page.</summary>
+    [Theory]
+    [InlineData("\"\"", "0", "0")]
+    [InlineData("null", "null", "null")]
+    [InlineData("\"\"", "1792142640000", "1792142940000")]
+    [InlineData("\"SUCCESS\"", "0", "0")]
+    [InlineData("\"SUCCESS\"", "0", "1792142940000")]
+    [InlineData("\"SUCCESS\"", "1792142640000", "0")]
+    [InlineData("\"SUCCESS\"", "1792142940000", "1792142640000")]
+    [InlineData("\"SUCCESS\"", "\"1792142640000\"", "1792142940000")]
+    [InlineData("\"SUCCESS\"", "1792142640000.5", "1e30")]
+    [InlineData("\"SUCCESS\"", "{ \"at\": 1 }", "[]")]
+    [InlineData("{ \"value\": \"SUCCESS\" }", "1792142640000", "1792142940000")]
+    public async Task CourierArrival_WithoutAUsableEstimate_IsNone(string state, string from, string to)
+    {
+        var order = Assert.Single(await FetchAsync(PageWithCourier("GO", state, from, to)));
+
+        Assert.Null(order.CourierArrival);
+        Assert.Equal(320m, order.Total);
+        Assert.Empty(CourierWarnings());
+    }
+
+    [Fact]
+    public async Task CourierArrival_WithAnUnknownState_IsNone_AndLogsTheStateAlone()
+    {
+        var order = Assert.Single(await FetchAsync(PageWithCourier("GO", "\"SEARCHING\"", $"{CourierFrom}", $"{CourierTo}")));
+
+        Assert.Null(order.CourierArrival);
+        Assert.EndsWith("State=SEARCHING", Assert.Single(CourierWarnings()), StringComparison.Ordinal);
+    }
+
+    /// <summary>The restaurant's own courier, a pickup (also of a GO seller) and an unknown mode have no platform courier.</summary>
+    [Theory]
+    [InlineData("STORE", false)]
+    [InlineData("GO", true)]
+    [InlineData("OTHER", false)]
+    public async Task CourierArrival_IsOnlyForThePlatformsCourier(string deliveryType, bool pickup)
+    {
+        foreach (var state in new[] { "\"SUCCESS\"", "\"FAILED\"" })
+        {
+            var order = Assert.Single(await FetchAsync(PageWithCourier(deliveryType, state, $"{CourierFrom}", $"{CourierTo}", pickup)));
+            Assert.Null(order.CourierArrival);
+        }
+    }
+
+    [Fact]
+    public async Task CourierArrival_Empty_LeavesTheStoredPayloadAsBefore()
+    {
+        var order = Assert.Single(await FetchAsync());
+
+        Assert.Null(order.CourierArrival);
+        foreach (var name in new[] { "pickupEtaState", "estimatedPickupTimeMin", "estimatedPickupTimeMax" })
+            Assert.DoesNotContain(name, order.RawPayloadJson, StringComparison.Ordinal);
+    }
+
+    private IEnumerable<string> CourierWarnings() =>
+        _clientLog.Entries.Select(e => e.Message).Where(m => m.Contains("courier assignment", StringComparison.Ordinal));
 
     private async Task<IReadOnlyCollection<ExternalOrderDto>> FetchAsync(string? page = null)
     {

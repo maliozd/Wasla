@@ -79,14 +79,50 @@ public static class OrderUiHelper
         var end = serverTimeUtc.Kind == DateTimeKind.Utc
             ? serverTimeUtc
             : DateTime.SpecifyKind(serverTimeUtc, DateTimeKind.Utc);
-        var minutes = (int)Math.Floor((end - start).TotalMinutes);
-        if (minutes < 0) minutes = 0;
+        return FormatMinutes(Math.Max(0, (int)Math.Floor((end - start).TotalMinutes)), localizer);
+    }
+
+    /// <summary>"8 dk", and from an hour on "1 sa 5 dk".</summary>
+    public static string FormatMinutes(int minutes, IStringLocalizer localizer)
+    {
         var key = minutes >= 60
             ? "Orders.LiveScreen.ElapsedHoursMinutes"
             : "Orders.LiveScreen.ElapsedMinutes";
         return minutes >= 60
             ? string.Format(CultureInfo.CurrentCulture, localizer[key].Value, minutes / 60, minutes % 60)
             : string.Format(CultureInfo.CurrentCulture, localizer[key].Value, minutes);
+    }
+
+    /// <summary>
+    /// The words about the platform courier's expected arrival (WAS-357), as <c>orders-courier-arrival.js</c> goes on writing
+    /// them: how long until the earliest time, that the courier is about to arrive from then on, or that none is assigned.
+    /// </summary>
+    public static string CourierArrivalText(OrderCourierArrival arrival, DateTime nowUtc, IStringLocalizer localizer) =>
+        CourierArrivalPhase(arrival, nowUtc) switch
+        {
+            "unassigned" => localizer["Orders.CourierArrival.NotAssigned"].Value,
+            "soon" => localizer["Orders.CourierArrival.Soon"].Value,
+            _ => localizer["Orders.CourierArrival.Expected", FormatMinutes(arrival.MinutesLeft(nowUtc), localizer)].Value
+        };
+
+    /// <summary>The script's name for what is said; null without an estimate.</summary>
+    public static string? CourierArrivalPhase(OrderCourierArrival? arrival, DateTime nowUtc) => arrival switch
+    {
+        null => null,
+        { EarliestAtUtc: null } => "unassigned",
+        _ => arrival.MinutesLeft(nowUtc) == 0 ? "soon" : "expected"
+    };
+
+    /// <summary>The earliest and the latest time in Turkey, "19:24-19:29", or one time when both read the same.</summary>
+    public static string CourierArrivalTimes(OrderCourierArrival arrival)
+    {
+        if (arrival is not { EarliestAtUtc: { } earliest, LatestAtUtc: { } latest })
+            return string.Empty;
+
+        var timeZone = TimeZoneHelper.ResolveTurkeyTimeZone();
+        string Time(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, timeZone).ToString("t", CultureInfo.CurrentCulture);
+        var (from, to) = (Time(earliest), Time(latest));
+        return from == to ? from : $"{from}-{to}";
     }
 
     public static string DisplayOrDash(string? value) =>

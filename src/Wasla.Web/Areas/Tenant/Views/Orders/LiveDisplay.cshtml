@@ -505,6 +505,10 @@
                 ["acceptDeadlineMoreOrders"] = L["Orders.LiveScreen.AcceptDeadline.MoreOrders"].Value,
                 ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
                 ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
+                ["courierExpected"] = L["Orders.CourierArrival.Expected"].Value,
+                ["courierSoon"] = L["Orders.CourierArrival.Soon"].Value,
+                ["courierNotAssigned"] = L["Orders.CourierArrival.NotAssigned"].Value,
+                ["courierExpectedShort"] = L["Orders.CourierArrival.ExpectedShort"].Value,
                 ["liveScreenStale"] = L["Orders.LiveScreen.ConnectionStale"].Value,
                 ["liveScreenSessionExpired"] = L["Orders.LiveScreen.SessionExpired"].Value,
                 ["liveScreenLoadFailed"] = L["Orders.LiveScreen.LoadFailed"].Value,
@@ -562,6 +566,7 @@
         <partial name="_OrderPrintStatusScripts" />
     }
     <script src="~/js/orders/orders-live-view.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-courier-arrival.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-sheet.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-detail-modal.js" asp-append-version="true"></script>

@@ -521,6 +521,26 @@ Every order records who takes it to the order customer: the platform's courier, 
 - Everything here is documented or stage-observed shape with synthetic test data. No real Trendyol GO pickup has passed through Wasla. The first real Yemeksepeti orders (2026-12-21 and 2026-12-22) had the shapes of a Vendor Delivery Order and a pickup order.
 - Which steps each mode lets the restaurant report, and on which platforms Wasla sends a pickup's completion or the own courier's steps, is decided in Orders (`OrderDeliveryPolicy`).
 
+### Trendyol GO courier's expected arrival (WAS-357)
+
+For an order the platform's courier collects (`deliveryType` `GO`, not an in-store pickup) the package says when that courier is expected at the restaurant. Checked against Get Order Packages ("Tahmini Kurye Atama Bilgileri") on 2026-12-27.
+
+| `pickupEtaState` | `estimatedPickupTimeMin`, `estimatedPickupTimeMax` (epoch milliseconds) | `ExternalOrderDto.CourierArrival` |
+| --- | --- | --- |
+| `SUCCESS` | Both above 0, the latest not before the earliest | `Estimated` with the two times |
+| `SUCCESS` | Missing, 0, or in the wrong order | None |
+| `FAILED`: no courier within 23 minutes | Not read | `NotAssigned`; the documentation says a later assignment turns it into `SUCCESS` |
+| Empty | Not read | None |
+| Anything else | Not read | None, and a warning with the state alone |
+
+- A value of another JSON type is no estimate and never fails the page. The stored raw payload keeps the filled fields and leaves the documented empty values ("" and 0) out.
+- `isCourierNearby` is in the examples without a description and is not read. The webhook events `pickupEtaCalculated` and `courierNearby` stay Ignored ([the pilot](trendyol-go-meal-webhook-stage-pilot.md)).
+- How it is stored, compared and shown: [../orders/lifecycle.md](../orders/lifecycle.md#the-platform-couriers-expected-arrival-was-357).
+- **Not verified**, because no filled field has been seen, real or Stage:
+  - **When the fields are filled.** The stage API seems to simulate no courier: the pilot's two orders stayed `Invoiced` for over 30 minutes without a courier event, and the one `GO` package read there on 2026-12-26 was `Picking` with "", 0 and 0. A real order for Trendyol's own courier has to show it.
+  - **Whether a new estimate changes `packageModificationDate`.** Polling asks for packages by that time. If it does not change, a new estimate reaches Wasla only with the package's next other change, and the screens go on counting down the old one until its latest time has passed.
+  - How often an estimate moves.
+
 ### Trendyol GO pickup completion (WAS-315)
 
 A ready Trendyol GO pickup offers "Picked up by customer". Wasla sends the existing `PUT …/suppliers/{supplierId}/packages/{packageId}/manual-delivered` with `actualDate` (`TrendyolGoFoodPlatformClient.MarkDeliveredAsync`, `TrendyolGoOrderRequestCharacterizationTests`), straight from `Invoiced`: the stage check of 2026-12-19 (WAS-315) took a test pickup Created → `picked` → `invoiced` → `manual-delivered` and the package became `Delivered`, without `manual-shipped`. The call is [recorded before it is made](../orders/lifecycle.md#recorded-provider-calls-was-320); a lost answer is never followed by a second call, and the next poll that reports the package `Delivered` settles the order.

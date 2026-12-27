@@ -673,6 +673,7 @@ public sealed class OrdersController : BaseController
             PickupAtUtc = order.PickupAtUtc,
             IsPreOrder = order.IsPreOrder,
             RequestedTime = order.RequestedTime,
+            CourierArrival = order.CourierArrival,
             CustomerName = order.CustomerName,
             CustomerPhone = order.CustomerPhone,
             CustomerAddress = order.CustomerAddress,

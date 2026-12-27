@@ -50,6 +50,9 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     internal const int MaxOptionNameLength = 200;
     internal const decimal MaxOptionPrice = 9999999999999999.99m;
 
+    /// <summary>Longer than any documented state; a longer value is cut in the log.</summary>
+    private const int MaxLoggedStateLength = 40;
+
     private const string RemovedMark = " (çıkarıldı)";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -468,7 +471,8 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             CustomerAddressDirections = directions,
             CustomerCallCode = callCode,
             AddressParts = addressParts,
-            FulfillmentMode = fulfillmentMode
+            FulfillmentMode = fulfillmentMode,
+            CourierArrival = CourierArrival(package, fulfillmentMode)
         };
     }
 
@@ -523,6 +527,39 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             return;
 
         _logger.LogWarning("Unknown Trendyol status '{ExternalStatus}', defaulting to New", status);
+    }
+
+    /// <summary>
+    /// When the platform's courier is expected at the restaurant (WAS-357), only for an order that courier collects. The
+    /// documentation gives <c>pickupEtaState</c> three values: <c>SUCCESS</c> with the two times, <c>FAILED</c> when no
+    /// courier was assigned within 23 minutes, which a later assignment replaces, and empty. An empty or unknown state, a
+    /// missing or 0 time and a latest time before the earliest are no estimate. An unknown state is logged by itself.
+    /// </summary>
+    private ProviderCourierArrival? CourierArrival(TrendyolGoPackage package, ProviderFulfillmentMode? fulfillmentMode)
+    {
+        if (fulfillmentMode != ProviderFulfillmentMode.PlatformCourier)
+            return null;
+
+        var state = package.PickupEtaState?.Trim() ?? string.Empty;
+        switch (state.ToUpperInvariant())
+        {
+            case "":
+                return null;
+
+            case "FAILED":
+                return new ProviderCourierArrival(ProviderCourierArrivalState.NotAssigned);
+
+            case "SUCCESS":
+                var earliest = FromEpochMilliseconds(package.EstimatedPickupTimeMin);
+                var latest = FromEpochMilliseconds(package.EstimatedPickupTimeMax);
+                return earliest is not null && latest >= earliest
+                    ? new ProviderCourierArrival(ProviderCourierArrivalState.Estimated, earliest, latest)
+                    : null;
+
+            default:
+                _logger.LogWarning("Unknown Trendyol GO courier assignment state. State={PickupEtaState}", Cut(state, MaxLoggedStateLength));
+                return null;
+        }
     }
 
     private static DateTime? FromEpochMilliseconds(long? value)
@@ -766,6 +803,8 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     private sealed class TrendyolGoPackage
     {
+        private string? _pickupEtaState;
+
         public string? Id { get; set; }
 
         /// <summary>
@@ -801,6 +840,27 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         public bool? StorePickupSelected { get; set; }
 
         /// <summary>
+        /// <c>pickupEtaState</c> and the courier's earliest and latest expected arrival in epoch milliseconds (WAS-357). When
+        /// they are filled has not been seen, so a value of another JSON type reads as none and cannot fail the page. The
+        /// documented empty values, "" and 0, read as none too and are not written to the stored raw payload.
+        /// </summary>
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? PickupEtaState
+        {
+            get => _pickupEtaState;
+            set => _pickupEtaState = string.IsNullOrWhiteSpace(value) ? null : value;
+        }
+
+        [JsonConverter(typeof(EpochOrNullConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? EstimatedPickupTimeMin { get; set; }
+
+        [JsonConverter(typeof(EpochOrNullConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? EstimatedPickupTimeMax { get; set; }
+
+        /// <summary>
         /// <c>cancelInfo.reasonCode</c>, the only part of that object read. The Meal packages documentation has the field
         /// and shows it as <c>null</c>; the object's contents are documented on the Meal webhook payloads. Only this code
         /// is written back to the stored raw payload.
@@ -809,6 +869,27 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         [JsonConverter(typeof(CancelInfoReasonCodeConverter))]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int? CancellationReasonCode { get; set; }
+    }
+
+    /// <summary>A whole JSON number above 0; anything else, the documented empty 0 included, reads as null.</summary>
+    private sealed class EpochOrNullConverter : JsonConverter<long?>
+    {
+        public override long? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Number)
+                return reader.TryGetInt64(out var value) && value > 0 ? value : null;
+
+            reader.Skip();
+            return null;
+        }
+
+        public override void Write(Utf8JsonWriter writer, long? value, JsonSerializerOptions options)
+        {
+            if (value is { } epoch)
+                writer.WriteNumberValue(epoch);
+            else
+                writer.WriteNullValue();
+        }
     }
 
     private sealed class CancelInfoReasonCodeConverter : JsonConverter<int?>

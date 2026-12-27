@@ -109,6 +109,10 @@
                 @await Html.PartialAsync("_OrderPrintAction", screen.PrintAction(OrderPrintActionPart.Button, "wasla-od-btn"))
             </header>
             <div class="wasla-od-order__body">
+                @if (Model.CourierArrival is not null)
+                {
+                    <partial name="_OrderCourierArrival" model="Model" />
+                }
                 <partial name="_OrderDetailInfo" model="new OrderDetailInfoModel(screen, ShowPickup: !pickupInStep)" />
                 <partial name="_OrderDetailItems" model="new OrderDetailPartModel(screen, InDialog: false)" />
             </div>
@@ -180,6 +184,9 @@
                 ["orderDetailsRefreshFailed"] = L["Orders.Details.RefreshFailed"].Value,
                 ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
                 ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
+                ["courierExpected"] = L["Orders.CourierArrival.Expected"].Value,
+                ["courierSoon"] = L["Orders.CourierArrival.Soon"].Value,
+                ["courierNotAssigned"] = L["Orders.CourierArrival.NotAssigned"].Value,
                 ["ordersApproveConfirmTitle"] = L["Orders.ApproveConfirmTitle"].Value,
                 ["ordersApproveConfirmMessage"] = L["Orders.ApproveConfirmMessage"].Value,
                 ["ordersRejectConfirmTitle"] = L["Orders.RejectConfirmTitle"].Value,
@@ -241,6 +248,7 @@
         };
     </script>
     <script src="~/js/orders/orders-core.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-courier-arrival.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-page.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>

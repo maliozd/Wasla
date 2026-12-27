@@ -148,6 +148,22 @@ What a platform may state beyond the order itself. Only Yemeksepeti states them 
 
 Tests: `Platform/YemeksepetiOrderFieldsMapperTests` (each field present, missing and malformed), `Platform/YemeksepetiDirectReceiverTests` (a dispatched order end to end and repeated), `Orders/OrderSyncUnchangedShortCircuitTests` (stored once, no rewrite, stated changes), `Orders/OrderRequestedTimeAndVatTests`, `Orders/OrderDetailFieldsReadTests`, `Orders/OrderAutomationAgeTests` (approved and printed at once), `Orders/YemeksepetiOrderDetailsMigrationSqlServerTests`, `Orders/live-screen-coordinator.test.js` and `Web/OrderDetailFieldsBrowserTests`. For the receipt: `Orders/ReceiptPayloadPreOrderTests` and `ReceiptPreOrderTests` in Print Bridge.
 
+### The platform courier's expected arrival (WAS-357)
+
+`OrderCourierArrival` says when the platform's own courier is expected at the restaurant, or that none is assigned yet. It is an estimate: never an arrival, and no status, sound, receipt, report or automation reads it. Only Trendyol GO states it ([food-platforms.md](../integrations/food-platforms.md#trendyol-go-couriers-expected-arrival-was-357)).
+
+| Field | Meaning |
+| --- | --- |
+| `Order.CourierArrivalState` | `Estimated`, `NotAssigned`, or null when the platform said nothing usable |
+| `Order.CourierArrivalEarliestAt`, `CourierArrivalLatestAt` | The two times of an estimate, UTC; null otherwise |
+
+- **Shown** (`OrderCourierArrival.For`) only for an order with the fulfillment mode `PlatformCourier`, only while it is Preparing or Ready, and only until the latest time has passed.
+- **Written** when the state changes or one of the times moves by at least a minute (`OrderIngestion.CourierArrivalTolerance`), measured against what is stored. A smaller shift writes nothing and notifies nobody, also when `PlatformModifiedAt` moved with it; that time alone is a change only without such a shift. Any other change of the order brings the newest estimate with it.
+- **A package without an estimate clears the stored one**, unlike the optional fields above: the package says what holds now.
+- **Rollout.** The tenant migration `AddOrderCourierArrival` adds three nullable columns to `Orders` and reads no stored payload. Reverting it drops the values. Apply it only with the owner's approval. An order stored before it gets the values when a poll next fetches it. The Api's answers are unchanged.
+
+Tests: `Platform/TrendyolGoPackageContractTests` (each state and malformed values), `Orders/OrderCourierArrivalTests` (the rule and the reads), `Orders/OrderSyncUnchangedShortCircuitTests` (what is written), `Orders/OrderCourierArrivalMigrationSqlServerTests`, `Orders/live-screen-courier-arrival.test.js` (the countdown) and `Web/OrderCourierArrivalBrowserTests`.
+
 ### Wasla's own order number (WAS-358)
 
 Every new order gets the restaurant's own number, whatever platform it came from. It is the large code on every screen and on the receipt, with the platform's codes below it (`47`, then `10000032505 · 1E1`). Platforms and couriers do not know it, so it is never shown without the platform's codes.
@@ -447,7 +463,7 @@ Behavior when `IsSemanticallyUnchanged` returns true:
 
 Real field/item changes still take the existing update path above (which does rewrite `RawPayloadJson`).
 
-Compared fields include merged internal status, platform status, order code, the short order code (when the payload states it), customer fields (with the address directions and call code, compared as stored: trimmed, blank as null, cut to their columns, and with every [address part](#address-parts-and-location-was-365)), note, money, payment fields, `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
+Compared fields include merged internal status, platform status, order code, the short order code (when the payload states it), customer fields (with the address directions and call code, compared as stored: trimmed, blank as null, cut to their columns, and with every [address part](#address-parts-and-location-was-365)), note, money, payment fields, `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), the [courier's expected arrival](#the-platform-couriers-expected-arrival-was-357) (by state and whole minutes), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
 
 ### Platform connections
 

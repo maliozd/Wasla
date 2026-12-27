@@ -1353,6 +1353,79 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.Equal(0, _receipts.Calls);
     }
 
+    private static readonly DateTime CourierAt = new(2026, 9, 26, 9, 0, 0, DateTimeKind.Utc);
+
+    private static ProviderCourierArrival Arriving(double fromSeconds = 0, double toSeconds = 0) =>
+        new(ProviderCourierArrivalState.Estimated, CourierAt.AddSeconds(fromSeconds), CourierAt.AddMinutes(5).AddSeconds(toSeconds));
+
+    /// <summary>
+    /// WAS-357: a state and an estimate that moves by a minute are written, each as one update of the same order; smaller
+    /// shifts write nothing, also when the platform moves its modification time with them, until they add up to a minute.
+    /// Nothing of it approves an order or prints a receipt.
+    /// </summary>
+    [Fact]
+    public async Task CourierArrival_IsWrittenByStateAndByWholeMinutes()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample("go", externalStatus: "Picking") with { FulfillmentMode = ProviderFulfillmentMode.PlatformCourier, ModifiedAtUtc = OrderedAt };
+        await SyncAsync(sync, order);
+        Assert.Equal((null, null, null, 1L), await ReadCourierAsync("go"));
+        var before = await ReadAsync("go");
+        var (approvals, receipts) = (_autoApprove.Calls, _receipts.Calls);
+        var minute = 0;
+        ExternalOrderDto With(ProviderCourierArrival? arrival) => order with { CourierArrival = arrival, ModifiedAtUtc = OrderedAt.AddMinutes(++minute) };
+
+        await AssertWrittenAsync(new ProviderCourierArrival(ProviderCourierArrivalState.NotAssigned), 2L);
+        // A later assignment replaces it.
+        await AssertWrittenAsync(Arriving(), 3L);
+
+        _writes.Clear();
+        foreach (var (from, to) in new[] { (20, 0), (-59, 59), (59, -59), (40, 40) })
+            Assert.Equal(1, (await SyncAsync(sync, With(Arriving(from, to)))).UnchangedCount);
+        Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
+        Assert.Equal((OrderCourierArrivalState.Estimated, CourierAt, CourierAt.AddMinutes(5), 3L), await ReadCourierAsync("go"));
+
+        // Measured from what is stored, not from the last poll: together the small shifts are a minute.
+        await AssertWrittenAsync(Arriving(60, 40), 4L);
+        await AssertWrittenAsync(Arriving(60, 100), 5L);
+        await AssertWrittenAsync(new ProviderCourierArrival(ProviderCourierArrivalState.NotAssigned), 6L);
+        await AssertWrittenAsync(null, 7L);
+
+        var after = await ReadAsync("go");
+        Assert.Equal((before.Id, before.CreatedAt, before.InternalStatus, before.AcceptedAt), (after.Id, after.CreatedAt, after.InternalStatus, after.AcceptedAt));
+        Assert.Equal((approvals, receipts), (_autoApprove.Calls, _receipts.Calls));
+
+        async Task AssertWrittenAsync(ProviderCourierArrival? arrival, long version)
+        {
+            var observed = With(arrival);
+            Assert.Equal(1, (await SyncAsync(sync, observed)).UpdatedCount);
+            Assert.Equal((arrival is null ? null : (OrderCourierArrivalState)(int)arrival.State, arrival?.EarliestAtUtc, arrival?.LatestAtUtc, version), await ReadCourierAsync("go"));
+            Assert.Equal(1, (await SyncAsync(sync, observed)).UnchangedCount);
+        }
+    }
+
+    /// <summary>A small shift hides no other change of the order, and that change brings the newest estimate with it.</summary>
+    [Fact]
+    public async Task CourierArrival_ASmallShift_HidesNoOtherChange()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample("go", externalStatus: "Picking") with { FulfillmentMode = ProviderFulfillmentMode.PlatformCourier, ModifiedAtUtc = OrderedAt, CourierArrival = Arriving() };
+        await SyncAsync(sync, order);
+
+        Assert.Equal(1, (await SyncAsync(sync, order with { ExternalStatus = "Invoiced", CourierArrival = Arriving(20, 20) })).UpdatedCount);
+        Assert.Equal((OrderCourierArrivalState.Estimated, CourierAt.AddSeconds(20), CourierAt.AddMinutes(5).AddSeconds(20), 2L), await ReadCourierAsync("go"));
+
+        // Without any shift a new modification time is a change, as before.
+        Assert.Equal(1, (await SyncAsync(sync, order with { ExternalStatus = "Invoiced", CourierArrival = Arriving(20, 20), ModifiedAtUtc = OrderedAt.AddMinutes(1) })).UpdatedCount);
+    }
+
+    private async Task<(OrderCourierArrivalState? State, DateTime? Earliest, DateTime? Latest, long ChangeVersion)> ReadCourierAsync(string externalOrderId)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        var order = await db.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderId == externalOrderId, CancellationToken);
+        return (order.CourierArrivalState, order.CourierArrivalEarliestAt, order.CourierArrivalLatestAt, order.ChangeVersion);
+    }
+
     private sealed record StoredDetails(
         bool IsPreOrder, DateTime? ExpectedDeliveryAt, DateTime? CourierPickupAt, string? DoorCode, decimal? Vat, decimal? Discount, OrderItemUnavailabilityHandling? Handling, long ChangeVersion);
 
