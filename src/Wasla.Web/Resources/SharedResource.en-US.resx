@@ -4964,6 +4964,29 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>Refresh status</value>
   </data>
+  <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>The page may have been removed or moved, or its address may be out of date.</value></data>
+  <data name="StatusPage.Plate.Title" xml:space="preserve"><value>This plate came back empty</value></data>
+  <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>Everything is in place in your panel.</value></data>
+  <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>Someone ate this slice</value></data>
+  <data name="StatusPage.Pizza.Reassurance" xml:space="preserve"><value>The rest of your panel is intact.</value></data>
+  <data name="StatusPage.Bag.Title" xml:space="preserve"><value>Not in here either</value></data>
+  <data name="StatusPage.Bag.Reassurance" xml:space="preserve"><value>Your panel is right where you left it.</value></data>
+  <data name="StatusPage.Cat.Title" xml:space="preserve"><value>No page, just a cat</value></data>
+  <data name="StatusPage.Cat.Reassurance" xml:space="preserve"><value>Your panel is right where it should be.</value></data>
+  <data name="StatusPage.Burger.Title" xml:space="preserve"><value>The patty is missing</value></data>
+  <data name="StatusPage.Burger.Reassurance" xml:space="preserve"><value>Your panel has everything in it.</value></data>
+  <data name="StatusPage.Fridge.Title" xml:space="preserve"><value>Just a lemon in the fridge</value></data>
+  <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>Your panel, though, is fully stocked.</value></data>
+  <data name="StatusPage.Printer.Title" xml:space="preserve"><value>The printer is speechless</value></data>
+  <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>Your panel is still up and running.</value></data>
+  <data name="StatusPage.Order.Title" xml:space="preserve"><value>This order was not found</value></data>
+  <data name="StatusPage.Order.Body" xml:space="preserve"><value>Check the address, or open the order from the list.</value></data>
+  <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>NOT SAVED</value></data>
+  <data name="StatusPage.NotSaved.Body" xml:space="preserve"><value>The sign-in in this browser changed after you opened it, so the page is out of date. Your last action was not saved. Go back to the panel and try again.</value></data>
+  <data name="StatusPage.Bread.Title" xml:space="preserve"><value>This page has gone stale</value></data>
+  <data name="StatusPage.Milk.Title" xml:space="preserve"><value>This page is past its date</value></data>
+  <data name="StatusPage.Milk.Stamp" xml:space="preserve"><value>EXP: YESTERDAY</value></data>
+  <data name="StatusPage.BackToPanel" xml:space="preserve"><value>Back to the panel</value></data>
   <data name="PrintBridge.OnlineDevices" xml:space="preserve"><value>Online Devices</value></data>
   <data name="Admin.Ops.PrintBridge.Pagination" xml:space="preserve"><value>Print Bridge device pages</value></data>
   <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>Showing {0}–{1} of {2} devices</value></data>
