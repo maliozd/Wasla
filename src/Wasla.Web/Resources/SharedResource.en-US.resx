@@ -4540,6 +4540,20 @@
   <data name="Reports.Section.Overview" xml:space="preserve"><value>Overview</value></data>
   <data name="Reports.Section.Platforms" xml:space="preserve"><value>Platforms</value></data>
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>Cancellations</value></data>
+  <data name="Reports.Section.Hours" xml:space="preserve"><value>Busy hours</value></data>
+  <data name="Reports.Hours.Title" xml:space="preserve"><value>When orders arrive, by day and hour</value></data>
+  <data name="Reports.Hours.Hint" xml:space="preserve"><value>By order time, in Türkiye time. Orders in every status count.</value></data>
+  <data name="Reports.Hours.BusiestHour" xml:space="preserve"><value>Busiest hour</value></data>
+  <data name="Reports.Hours.BusiestHourHint" xml:space="preserve"><value>All days of the period together</value></data>
+  <data name="Reports.Hours.BusiestWeekday" xml:space="preserve"><value>Busiest day of the week</value></data>
+  <data name="Reports.Hours.PerDayValue" xml:space="preserve"><value>{0} orders a day on average</value></data>
+  <data name="Reports.Hours.BusiestCell" xml:space="preserve"><value>Busiest day and hour</value></data>
+  <data name="Reports.Hours.MapLabel" xml:space="preserve"><value>Orders by day and hour. Busiest: {0}, {1} orders. The Table view lists every value.</value></data>
+  <data name="Reports.Hours.Scale" xml:space="preserve"><value>Orders in a box</value></data>
+  <data name="Reports.Hours.ZeroNote" xml:space="preserve"><value>0 means no order arrived in that hour. It does not mean the business was closed.</value></data>
+  <data name="Reports.Hours.DaysNote" xml:space="preserve"><value>The number beside a day shows how many of that day the period has.</value></data>
+  <data name="Reports.Hours.Hour" xml:space="preserve"><value>Hour</value></data>
+  <data name="Reports.Hours.PerDay" xml:space="preserve"><value>Average per day</value></data>
   <data name="Reports.DayCount" xml:space="preserve"><value>{0} days</value></data>
   <data name="Reports.PartialPeriod" xml:space="preserve"><value>Includes today, the day is not over</value></data>
   <data name="Reports.CompletePeriod" xml:space="preserve"><value>Complete period</value></data>

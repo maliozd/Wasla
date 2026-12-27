@@ -24,17 +24,20 @@ public sealed class ReportsController : BaseController
 {
     private readonly ICurrentTenantService _currentTenant;
     private readonly IOrderReportService _reports;
+    private readonly IOrderHoursReportService _hours;
     private readonly TimeProvider _time;
     private readonly ILogger<ReportsController> _logger;
 
     public ReportsController(
         ICurrentTenantService currentTenant,
         IOrderReportService reports,
+        IOrderHoursReportService hours,
         TimeProvider time,
         ILogger<ReportsController> logger)
     {
         _currentTenant = currentTenant;
         _reports = reports;
+        _hours = hours;
         _time = time;
         _logger = logger;
     }
@@ -80,7 +83,9 @@ public sealed class ReportsController : BaseController
         query = query.Canonicalized(filter);
         try
         {
-            var report = await _reports.GetAsync(tenantId, filter, ct);
+            // The busy hours come with the report of the same read, so the page's order count is the sum of its cells.
+            var hours = query.Section == ReportSections.Hours ? await _hours.GetHoursAsync(tenantId, filter, ct) : null;
+            var report = hours?.Report ?? await _reports.GetAsync(tenantId, filter, ct);
 
             var comparison = ReportComparisonState.Off;
             OrderReport? previous = null;
@@ -111,6 +116,7 @@ public sealed class ReportsController : BaseController
                 State = hasOrders ? ReportResultState.Report : ReportResultState.NoOrders,
                 Today = today,
                 Report = report,
+                Hours = hours,
                 Comparison = comparison,
                 Previous = previous,
                 CompleteDaysUrl = completeDaysUrl,

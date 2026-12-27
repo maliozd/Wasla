@@ -8,9 +8,10 @@ public static class ReportSections
 {
     public const string Overview = "overview";
     public const string Platforms = "platforms";
+    public const string Hours = "hours";
     public const string Cancellations = "cancellations";
 
-    public static readonly IReadOnlyList<string> All = [Overview, Platforms, Cancellations];
+    public static readonly IReadOnlyList<string> All = [Overview, Platforms, Hours, Cancellations];
 }
 
 /// <summary>

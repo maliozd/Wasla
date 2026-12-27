@@ -97,6 +97,19 @@ public sealed class ReportPresenter(IStringLocalizer localizer)
         .Select(p => new ReportStripSegment(p.Platform, (double)p.Figures.CompletedOrderValue, Share(p.Figures.CompletedOrderValue, report.Summary.CompletedOrderValue) ?? 0m, ReportFormat.Money(p.Figures.CompletedOrderValue)))
         .ToList();
 
+    /// <summary>The colour steps of the busy hours map above zero.</summary>
+    private const int HeatLevels = 5;
+
+    /// <summary>A cell's colour step: 0 without orders, otherwise 1 to 5 in fifths of the busiest cell.</summary>
+    public static int HeatLevel(int count, int busiest) =>
+        count <= 0 ? 0 : (int)(((long)count * HeatLevels + busiest - 1) / busiest);
+
+    /// <summary>The counts each colour step stands for; a step no whole number falls into is left out.</summary>
+    public static IReadOnlyList<ReportHeatStep> HeatScale(int busiest) => Enumerable.Range(1, HeatLevels)
+        .Select(level => new ReportHeatStep(level, (int)((long)busiest * (level - 1) / HeatLevels) + 1, (int)((long)busiest * level / HeatLevels)))
+        .Where(step => step.From <= step.To)
+        .ToList();
+
     /// <summary>
     /// The three groups every cancelled or rejected order falls into, as shares of <see cref="OrderReportFigures.CancelledOrderCount"/>.
     /// Which origin belongs to which group is decided by <see cref="OrderReportStatuses.ClassifyCancellation"/>.

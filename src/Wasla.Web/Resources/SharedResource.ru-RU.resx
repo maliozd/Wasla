@@ -4966,6 +4966,20 @@
   <data name="Reports.Section.Overview" xml:space="preserve"><value>Обзор</value></data>
   <data name="Reports.Section.Platforms" xml:space="preserve"><value>Платформы</value></data>
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>Отмены</value></data>
+  <data name="Reports.Section.Hours" xml:space="preserve"><value>Загруженность</value></data>
+  <data name="Reports.Hours.Title" xml:space="preserve"><value>Когда поступают заказы: по дням и часам</value></data>
+  <data name="Reports.Hours.Hint" xml:space="preserve"><value>По времени заказа, по турецкому времени. Учитываются заказы в любом статусе.</value></data>
+  <data name="Reports.Hours.BusiestHour" xml:space="preserve"><value>Самый загруженный час</value></data>
+  <data name="Reports.Hours.BusiestHourHint" xml:space="preserve"><value>Все дни периода вместе</value></data>
+  <data name="Reports.Hours.BusiestWeekday" xml:space="preserve"><value>Самый загруженный день недели</value></data>
+  <data name="Reports.Hours.PerDayValue" xml:space="preserve"><value>В среднем заказов в день: {0}</value></data>
+  <data name="Reports.Hours.BusiestCell" xml:space="preserve"><value>Самые загруженные день и час</value></data>
+  <data name="Reports.Hours.MapLabel" xml:space="preserve"><value>Заказы по дням и часам. Пик: {0}, заказов: {1}. Все значения есть в виде таблицы.</value></data>
+  <data name="Reports.Hours.Scale" xml:space="preserve"><value>Заказов в ячейке</value></data>
+  <data name="Reports.Hours.ZeroNote" xml:space="preserve"><value>0 означает, что в этот час заказов не было, а не что заведение было закрыто.</value></data>
+  <data name="Reports.Hours.DaysNote" xml:space="preserve"><value>Число рядом с днём показывает, сколько таких дней в периоде.</value></data>
+  <data name="Reports.Hours.Hour" xml:space="preserve"><value>Час</value></data>
+  <data name="Reports.Hours.PerDay" xml:space="preserve"><value>В среднем за день</value></data>
   <data name="Reports.DayCount" xml:space="preserve"><value>дней: {0}</value></data>
   <data name="Reports.PartialPeriod" xml:space="preserve"><value>Включая сегодня, день ещё не закончился</value></data>
   <data name="Reports.CompletePeriod" xml:space="preserve"><value>Завершённый период</value></data>

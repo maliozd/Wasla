@@ -36,6 +36,9 @@ public sealed class ReportPageViewModel
 
     public OrderReport? Report { get; init; }
 
+    /// <summary>The busy hours section only; its <see cref="OrderHoursReport.Report"/> is <see cref="Report"/>.</summary>
+    public OrderHoursReport? Hours { get; init; }
+
     public ReportComparisonState Comparison { get; init; } = ReportComparisonState.Off;
 
     public OrderReport? Previous { get; init; }
@@ -116,5 +119,8 @@ public sealed record ReportReasonGroup(
     double MissingBarPercent,
     bool HasReasonList,
     IReadOnlyList<ReportReasonRow> Reasons);
+
+/// <summary>One step of the busy hours colour scale: the order counts it stands for, lowest and highest.</summary>
+public sealed record ReportHeatStep(int Level, int From, int To);
 
 public sealed record ReportReasonRow(string Label, int Code, int Count, decimal? Share, double BarPercent);

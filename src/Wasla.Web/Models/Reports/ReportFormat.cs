@@ -79,6 +79,16 @@ public static class ReportFormat
 
     public static string DayWithYear(DateOnly date) => date.ToString("d MMM yyyy", CultureInfo.CurrentCulture);
 
+    public static string Weekday(DayOfWeek weekday) => CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(weekday);
+
+    public static string ShortWeekday(DayOfWeek weekday) => CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(weekday);
+
+    /// <summary>A local hour as a 24-hour clock range, "19:00-20:00"; the last one ends at 24:00.</summary>
+    public static string HourRange(int hour) => string.Create(CultureInfo.InvariantCulture, $"{hour:00}:00-{hour + 1:00}:00");
+
+    /// <summary>An average with one decimal.</summary>
+    public static string Average(decimal value) => value.ToString("N1", CultureInfo.CurrentCulture);
+
     /// <summary>"10 Eki - 8 Kas 2026", with the year on both ends only when they differ, and a single date for one day.</summary>
     public static string Range(DateOnly start, DateOnly end)
     {

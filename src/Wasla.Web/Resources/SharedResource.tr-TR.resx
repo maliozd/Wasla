@@ -4540,6 +4540,20 @@
   <data name="Reports.Section.Overview" xml:space="preserve"><value>Özet</value></data>
   <data name="Reports.Section.Platforms" xml:space="preserve"><value>Platformlar</value></data>
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>İptaller</value></data>
+  <data name="Reports.Section.Hours" xml:space="preserve"><value>Yoğunluk</value></data>
+  <data name="Reports.Hours.Title" xml:space="preserve"><value>Siparişler hangi gün ve saatte geliyor</value></data>
+  <data name="Reports.Hours.Hint" xml:space="preserve"><value>Sipariş verilme saatine göre, Türkiye saatiyle. Her durumdaki sipariş sayılır.</value></data>
+  <data name="Reports.Hours.BusiestHour" xml:space="preserve"><value>En yoğun saat</value></data>
+  <data name="Reports.Hours.BusiestHourHint" xml:space="preserve"><value>Dönemin tüm günleri birlikte</value></data>
+  <data name="Reports.Hours.BusiestWeekday" xml:space="preserve"><value>En yoğun gün</value></data>
+  <data name="Reports.Hours.PerDayValue" xml:space="preserve"><value>Günde ortalama {0} sipariş</value></data>
+  <data name="Reports.Hours.BusiestCell" xml:space="preserve"><value>En yoğun gün ve saat</value></data>
+  <data name="Reports.Hours.MapLabel" xml:space="preserve"><value>Gün ve saate göre sipariş sayısı. En yoğun: {0}, {1} sipariş. Tüm değerler Tablo görünümünde.</value></data>
+  <data name="Reports.Hours.Scale" xml:space="preserve"><value>Kutudaki sipariş sayısı</value></data>
+  <data name="Reports.Hours.ZeroNote" xml:space="preserve"><value>0, o saatte sipariş gelmediğini gösterir; işletmenin kapalı olduğu anlamına gelmez.</value></data>
+  <data name="Reports.Hours.DaysNote" xml:space="preserve"><value>Gün adının yanındaki sayı, dönemde o günden kaç tane olduğunu gösterir.</value></data>
+  <data name="Reports.Hours.Hour" xml:space="preserve"><value>Saat</value></data>
+  <data name="Reports.Hours.PerDay" xml:space="preserve"><value>Günlük ortalama</value></data>
   <data name="Reports.DayCount" xml:space="preserve"><value>{0} gün</value></data>
   <data name="Reports.PartialPeriod" xml:space="preserve"><value>Bugün dahil, gün henüz bitmedi</value></data>
   <data name="Reports.CompletePeriod" xml:space="preserve"><value>Tamamlanmış dönem</value></data>

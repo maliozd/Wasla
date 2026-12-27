@@ -75,9 +75,23 @@ public sealed class ReportPageQueryTests
     public void AChosenPreset_ReplacesARepeatedPreset_AndKeepsARepeatedPlatform() =>
         Assert.Equal("/reports?preset=today&platform=1&platform=2", Parse("?preset=a&preset=b&platform=1&platform=2").UrlForPreset("today"));
 
+    [Theory]
+    [InlineData(1, "5:1-1")]
+    [InlineData(3, "2:1-1 4:2-2 5:3-3")]
+    [InlineData(12, "1:1-2 2:3-4 3:5-7 4:8-9 5:10-12")]
+    public void HeatScale_CoversEveryCountOnce_AndNamesTheStepOfEachCell(int busiest, string expected)
+    {
+        var scale = ReportPresenter.HeatScale(busiest);
+
+        Assert.Equal(expected, string.Join(" ", scale.Select(s => $"{s.Level}:{s.From}-{s.To}")));
+        Assert.Equal(0, ReportPresenter.HeatLevel(0, busiest));
+        for (var count = 1; count <= busiest; count++)
+            Assert.Equal(Assert.Single(scale, s => s.From <= count && count <= s.To).Level, ReportPresenter.HeatLevel(count, busiest));
+    }
+
     [Fact]
     public void ReleasedSections_AreExactlyTheDataSupportedOnes() =>
-        Assert.Equal(["overview", "platforms", "cancellations"], ReportSections.All);
+        Assert.Equal(["overview", "platforms", "hours", "cancellations"], ReportSections.All);
 
     [Fact]
     public void PresetLinks_DropCustomDates_AndKeepTheRest()

@@ -15,7 +15,7 @@ namespace Wasla.Infrastructure.Services;
 /// summary, platform rows, day rows, days per platform and reason counts are summed from those rows, so they reconcile and
 /// come from one consistent read. No order, item or payload is loaded.
 /// </summary>
-public sealed class OrderReportService : IOrderReportService
+public sealed class OrderReportService : IOrderReportService, IOrderHoursReportService
 {
     private static readonly TimeSpan Day = TimeSpan.FromDays(1);
 
@@ -37,6 +37,15 @@ public sealed class OrderReportService : IOrderReportService
         return Build(filter, groups, _time.GetUtcNow().UtcDateTime);
     }
 
+    public async Task<OrderHoursReport> GetHoursAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct);
+        var groups = await QueryHourGroupsAsync(db, filter, ct);
+        return BuildHours(filter, groups, _time.GetUtcNow().UtcDateTime);
+    }
+
     internal sealed record Group(
         FoodPlatform Platform,
         OrderStatus Status,
@@ -45,22 +54,25 @@ public sealed class OrderReportService : IOrderReportService
         decimal Value,
         OrderCancellationOrigin? Origin = null,
         FoodPlatform? ReasonPlatform = null,
-        int? ReasonCode = null);
+        int? ReasonCode = null,
+        int Hour = 0);
+
+    /// <summary>The report's orders: placed inside the period, on the filter's platform when it names one.</summary>
+    private static IQueryable<Order> Cohort(TenantDbContext db, OrderReportFilter filter)
+    {
+        var start = filter.Period.UtcStartInclusive;
+        var end = filter.Period.UtcEndExclusive;
+        var orders = db.Orders.AsNoTracking().Where(o => o.OrderedAt >= start && o.OrderedAt < end);
+        return filter.Platform is { } platform ? orders.Where(o => o.Platform == platform) : orders;
+    }
 
     internal static async Task<IReadOnlyList<Group>> QueryGroupsAsync(TenantDbContext db, OrderReportFilter filter, CancellationToken ct)
     {
         var period = filter.Period;
-        var start = period.UtcStartInclusive;
-        var end = period.UtcEndExclusive;
-
-        var orders = db.Orders.AsNoTracking().Where(o => o.OrderedAt >= start && o.OrderedAt < end);
-        if (filter.Platform is { } platform)
-            orders = orders.Where(o => o.Platform == platform);
-
         var key = WithLocalDay(
             (o, day) => new { o.Platform, o.InternalStatus, Day = day, o.CancellationOrigin, o.CancellationReasonPlatform, o.CancellationReasonCode },
             LocalDayExpression(period));
-        var rows = await orders
+        var rows = await Cohort(db, filter)
             .GroupBy(key)
             .Select(g => new
             {
@@ -80,6 +92,58 @@ public sealed class OrderReportService : IOrderReportService
                 r.Platform, r.InternalStatus, DateOnly.FromDateTime(r.Day), r.Count, r.Value,
                 r.CancellationOrigin, r.CancellationReasonPlatform, r.CancellationReasonCode))
             .ToList();
+    }
+
+    /// <summary>
+    /// The groups of <see cref="QueryGroupsAsync"/> split by local hour too (WAS-197), from one statement, so the hours and
+    /// the report they belong to count the same orders. At most 24 times as many rows, whatever the order volume.
+    /// </summary>
+    internal static async Task<IReadOnlyList<Group>> QueryHourGroupsAsync(TenantDbContext db, OrderReportFilter filter, CancellationToken ct)
+    {
+        var period = filter.Period;
+        var key = WithLocalDayAndHour(
+            (o, day, hour) => new { o.Platform, o.InternalStatus, Day = day, Hour = hour, o.CancellationOrigin, o.CancellationReasonPlatform, o.CancellationReasonCode },
+            LocalClockExpression<DateTime>(period, nameof(DateTime.Date)),
+            LocalClockExpression<int>(period, nameof(DateTime.Hour)));
+        var rows = await Cohort(db, filter)
+            .GroupBy(key)
+            .Select(g => new
+            {
+                g.Key.Platform,
+                g.Key.InternalStatus,
+                g.Key.Day,
+                g.Key.Hour,
+                g.Key.CancellationOrigin,
+                g.Key.CancellationReasonPlatform,
+                g.Key.CancellationReasonCode,
+                Count = g.Count(),
+                Value = g.Sum(o => o.TotalAmount)
+            })
+            .ToListAsync(ct);
+
+        return rows
+            .Select(r => new Group(
+                r.Platform, r.InternalStatus, DateOnly.FromDateTime(r.Day), r.Count, r.Value,
+                r.CancellationOrigin, r.CancellationReasonPlatform, r.CancellationReasonCode, r.Hour))
+            .ToList();
+    }
+
+    internal static OrderHoursReport BuildHours(OrderReportFilter filter, IReadOnlyList<Group> groups, DateTime generatedAtUtc)
+    {
+        var period = filter.Period;
+        var counts = new int[7, 24];
+        foreach (var group in groups)
+            counts[(int)group.Day.DayOfWeek, group.Hour] += group.Count;
+
+        var weekdays = Enumerable.Range(0, Math.Min(period.DayCount, 7))
+            .Select(i => period.StartDate.AddDays(i).DayOfWeek)
+            .OrderBy(OrderHoursReport.WeekOrder)
+            .Select(weekday => new OrderHoursWeekday(
+                weekday,
+                Enumerable.Range(0, period.DayCount).Count(i => period.StartDate.AddDays(i).DayOfWeek == weekday),
+                Enumerable.Range(0, 24).Select(hour => counts[(int)weekday, hour]).ToList()))
+            .ToList();
+        return new OrderHoursReport(Build(filter, groups, generatedAtUtc), weekdays);
     }
 
     internal static OrderReport Build(OrderReportFilter filter, IReadOnlyList<Group> groups, DateTime generatedAtUtc)
@@ -168,6 +232,47 @@ public sealed class OrderReportService : IOrderReportService
         return Expression.Lambda<Func<Order, DateTime>>(body, order);
     }
 
+    /// <summary>
+    /// The local <c>Date</c> or <c>Hour</c> of <c>Order.OrderedAt</c> as SQL, for orders inside the period: what a calendar
+    /// and a clock on the wall showed. Each stretch with one UTC offset is that part of
+    /// <c>DATEADD(minute, offset, OrderedAt)</c>; when clocks go back, both passes of the repeated hour count in it. A
+    /// Türkiye period after 2016 is one stretch at +180 minutes.
+    /// </summary>
+    private static Expression<Func<Order, T>> LocalClockExpression<T>(OrderReportPeriod period, string part)
+    {
+        var order = Expression.Parameter(typeof(Order), "o");
+        var orderedAt = Expression.Property(order, nameof(Order.OrderedAt));
+        var offsets = OffsetStretches(period);
+
+        Expression PartAt(int minutes) => Expression.Property(
+            Expression.Call(orderedAt, typeof(DateTime).GetMethod(nameof(DateTime.AddMinutes))!, Expression.Constant((double)minutes)),
+            part);
+
+        Expression body = PartAt(offsets[^1].OffsetMinutes);
+        for (var i = offsets.Count - 2; i >= 0; i--)
+            body = Expression.Condition(Expression.LessThan(orderedAt, Expression.Constant(offsets[i].UtcEndExclusive)), PartAt(offsets[i].OffsetMinutes), body);
+
+        return Expression.Lambda<Func<Order, T>>(body, order);
+    }
+
+    /// <summary>The period cut where the zone's UTC offset changes. Offsets change on quarter hours, so those are looked at.</summary>
+    internal static IReadOnlyList<(DateTime UtcEndExclusive, int OffsetMinutes)> OffsetStretches(OrderReportPeriod period)
+    {
+        var step = TimeSpan.FromMinutes(15);
+        var stretches = new List<(DateTime UtcEndExclusive, int OffsetMinutes)>();
+        for (var at = period.UtcStartInclusive; at < period.UtcEndExclusive; at += step)
+        {
+            var minutes = (int)period.TimeZone.GetUtcOffset(DateTime.SpecifyKind(at, DateTimeKind.Utc)).TotalMinutes;
+            var end = at + step < period.UtcEndExclusive ? at + step : period.UtcEndExclusive;
+            if (stretches.Count > 0 && stretches[^1].OffsetMinutes == minutes)
+                stretches[^1] = (end, minutes);
+            else
+                stretches.Add((end, minutes));
+        }
+
+        return stretches;
+    }
+
     /// <param name="OffsetMinutes">The stretch's UTC offset, or null for a single day that is not 24 hours long.</param>
     internal sealed record Stretch(DateOnly FirstDay, DateTime UtcEndExclusive, int? OffsetMinutes);
 
@@ -201,6 +306,19 @@ public sealed class OrderReportService : IOrderReportService
         var order = key.Parameters[0];
         var day = new ReplaceParameter(localDay.Parameters[0], order).Visit(localDay.Body);
         var body = new ReplaceParameter(key.Parameters[1], day).Visit(key.Body);
+        return Expression.Lambda<Func<Order, TKey>>(body, order);
+    }
+
+    /// <summary>Puts the local day and hour in place of the second and third parameters of <paramref name="key"/>.</summary>
+    private static Expression<Func<Order, TKey>> WithLocalDayAndHour<TKey>(
+        Expression<Func<Order, DateTime, int, TKey>> key,
+        Expression<Func<Order, DateTime>> localDay,
+        Expression<Func<Order, int>> localHour)
+    {
+        var order = key.Parameters[0];
+        var day = new ReplaceParameter(localDay.Parameters[0], order).Visit(localDay.Body);
+        var hour = new ReplaceParameter(localHour.Parameters[0], order).Visit(localHour.Body);
+        var body = new ReplaceParameter(key.Parameters[2], hour).Visit(new ReplaceParameter(key.Parameters[1], day).Visit(key.Body));
         return Expression.Lambda<Func<Order, TKey>>(body, order);
     }
 

@@ -22,7 +22,7 @@ namespace Wasla.UnitTests.Web;
 [Trait("Category", "Browser")]
 public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
 {
-    private const string TenantKey = "Wasla.tenant.theme";
+    internal const string TenantKey = "Wasla.tenant.theme";
     private const string FoundationPath = "/css/wasla-foundation.css";
 
     // Shared helpers for the page checks: colour parsing, alpha compositing against what is painted behind an element,
@@ -135,6 +135,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         "/dashboard",
         "/reports",
         "/reports?section=platforms",
+        "/reports?section=hours",
         "/reports?section=cancellations",
         "/orders",
         $"/orders/details/{TenantVisualWebHost.DetailOrderId}",

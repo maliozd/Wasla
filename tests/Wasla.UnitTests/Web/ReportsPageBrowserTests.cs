@@ -395,14 +395,65 @@ public sealed class ReportsPageBrowserTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, mobile, ct);
 
-        foreach (var path in new[] { "/reports", "/reports?section=platforms", "/reports?section=cancellations" })
+        foreach (var path in new[] { "/reports", "/reports?section=platforms", "/reports?section=hours", "/reports?section=cancellations" })
         {
             await OpenAsync(browser, path, ct);
             Assert.True(await SettledAsync(browser, ct));
             Assert.Equal(direction, await browser.EvaluateAsync<string>("document.documentElement.dir", ct));
             Assert.False(await browser.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1", ct), $"{path} {culture} {width}px scrolls sideways");
-            Assert.Equal(3, await browser.EvaluateAsync<int>("document.querySelectorAll('.rpt-tabs a').length", ct));
+            Assert.Equal(4, await browser.EvaluateAsync<int>("document.querySelectorAll('.rpt-tabs a').length", ct));
         }
+    }
+
+    /// <summary>
+    /// The busy hours map (WAS-197) lays hours across on a wide screen and down on a phone, in both directions: every count
+    /// fits its box, stays readable on its colour in both themes, and adds up to the table's total.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1280, false, "light")]
+    [InlineData("tr-TR", 390, true, "dark")]
+    [InlineData("ar-SA", 1280, false, "dark")]
+    [InlineData("ar-SA", 390, true, "light")]
+    public async Task BusyHours_AreReadable_AndMatchTheirTable(string culture, int width, bool mobile, string scheme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, mobile, ct);
+        await OpenAsync(browser, "/css/site.css", ct, waitForResult: false);
+        await browser.EvaluateAsync<bool>($"(localStorage.setItem('{TenantDarkModeBrowserTests.TenantKey}', '{scheme}'), true)", ct);
+        await OpenAsync(browser, "/reports?section=hours", ct);
+        Assert.True(await SettledAsync(browser, ct));
+
+        var measured = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const map = document.querySelector('.rpt-heat'), cells = [...map.querySelectorAll('.rpt-heat__cell')];
+              const number = e => Number(e.textContent.replace(/[^0-9]/g, ''));
+              const panel = document.querySelector('[data-rpt-panel=hours]');
+              const first = cells[0].getBoundingClientRect(), second = cells[1].getBoundingClientRect();
+              const total = [...panel.querySelectorAll('.rpt-table__total td')].map(number);
+              panel.querySelector('[data-rpt-view=table]').click();
+              return {
+                theme: document.documentElement.getAttribute('data-bs-theme'),
+                cells: cells.length,
+                sum: cells.reduce((sum, e) => sum + number(e), 0),
+                total: total[total.length - 1],
+                hoursDown: Math.abs(first.left - second.left) < 1 && second.top > first.top,
+                hoursAcross: Math.abs(first.top - second.top) < 1,
+                clipped: cells.filter(e => e.scrollWidth > e.clientWidth + 1).length,
+                contrast: Math.min(...[...document.querySelectorAll('.rpt-heat__cell, .rpt-heat__hour, .rpt-heat__day')].map(e => ratio(parse(getComputedStyle(e).color), behind(e)))),
+                tableShown: map.closest('[data-rpt-panel-chart]').hidden && panel.querySelectorAll('tbody tr').length === 26
+              };
+            })()
+            """, ct);
+
+        Assert.Equal(scheme, measured.GetProperty("theme").GetString());
+        Assert.Equal(168, measured.GetProperty("cells").GetInt32());
+        Assert.Equal(8, measured.GetProperty("sum").GetInt32());
+        Assert.Equal(8, measured.GetProperty("total").GetInt32());
+        Assert.True(measured.GetProperty(mobile ? "hoursDown" : "hoursAcross").GetBoolean(), measured.ToString());
+        Assert.Equal(0, measured.GetProperty("clipped").GetInt32());
+        Assert.True(measured.GetProperty("contrast").GetDouble() >= 4.5, $"Busy hours text: {measured.GetProperty("contrast").GetDouble():0.00}:1 is below 4.5:1.");
+        Assert.True(measured.GetProperty("tableShown").GetBoolean(), measured.ToString());
     }
 
     [Fact]

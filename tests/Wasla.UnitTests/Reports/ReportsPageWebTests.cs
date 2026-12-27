@@ -418,18 +418,46 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         Assert.Contains("data-compare-active=\"false\"", html, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Busy hours (WAS-197) are one read of the shared report's orders: every cell, the scale and the table show the same
+    /// counts, and only weekdays of the period are listed.
+    /// </summary>
+    [Fact]
+    public async Task Hours_ShowTheOrdersOfTheSharedReport_ByWeekdayAndHour_InOneRead()
+    {
+        Reset();
+        var html = await PageAsync("/reports?preset=yesterday&section=hours");
+
+        var call = Assert.Single(hosts.Reports.Calls);
+        Assert.Equal(hosts.AlphaId, call.TenantId);
+        var weekday = CultureInfo.GetCultureInfo("en-US").DateTimeFormat.GetDayName(call.Filter.Period.StartDate.DayOfWeek);
+        Assert.Contains("<bdi>00:00-01:00</bdi>", html, StringComparison.Ordinal);
+        Assert.Contains($"Busiest: {weekday} 00:00-01:00, 4 orders", html, StringComparison.Ordinal);
+        Assert.Contains("8.0 orders a day on average", html, StringComparison.Ordinal);
+        Assert.Contains("does not mean the business was closed", html, StringComparison.Ordinal);
+        var map = html[html.IndexOf("class=\"rpt-heat\"", StringComparison.Ordinal)..html.IndexOf("rpt-heat-scale", StringComparison.Ordinal)];
+        Assert.Equal(24, Regex.Matches(map, "rpt-heat__cell--").Count);
+        Assert.Equal(2, Regex.Matches(map, "rpt-heat__cell--5\"><bdi>4</bdi>").Count);
+        Assert.Equal(22, Regex.Matches(map, "rpt-heat__cell--0\"><bdi>0</bdi>").Count);
+
+        Reset(ReportMode.Empty);
+        Assert.Contains("No orders in this period", await PageAsync("/reports?preset=yesterday&section=hours"), StringComparison.Ordinal);
+        Reset(ReportMode.Fail);
+        Assert.Contains("data-state=\"Failed\"", await PageAsync("/reports?preset=yesterday&section=hours"), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task UnsupportedWork_IsNotOnThePage()
     {
         Reset();
         var html = await PageAsync("/reports");
 
-        foreach (var section in new[] { "data-rpt-section=\"overview\"", "data-rpt-section=\"platforms\"", "data-rpt-section=\"cancellations\"" })
+        foreach (var section in new[] { "data-rpt-section=\"overview\"", "data-rpt-section=\"platforms\"", "data-rpt-section=\"hours\"", "data-rpt-section=\"cancellations\"" })
             Assert.Contains(section, html, StringComparison.Ordinal);
-        Assert.Equal(3, html.Split("data-rpt-section=").Length - 1);
+        Assert.Equal(4, html.Split("data-rpt-section=").Length - 1);
         // The export (WAS-184) offers the shipped report only: CSV, PDF and Excel (ReportsExportWebTests).
         Assert.Equal(["csv", "pdf", "xlsx"], System.Text.RegularExpressions.Regex.Matches(html, "data-rpt-export=\"([a-z]+)\"").Select(m => m.Groups[1].Value));
-        foreach (var absent in new[] { "Busy", "Products", "Timing", "Reason" })
+        foreach (var absent in new[] { "Products", "Timing", "Reason" })
             Assert.DoesNotContain(absent, html, StringComparison.Ordinal);
     }
 
@@ -442,7 +470,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     public async Task OnlyReportRoles_ReachThePageAndItsData(string role, HttpStatusCode expected)
     {
         Reset();
-        foreach (var path in new[] { "/reports?preset=yesterday", "/reports/content?preset=yesterday", "/reports/content?preset=yesterday&section=cancellations" })
+        foreach (var path in new[] { "/reports?preset=yesterday", "/reports/content?preset=yesterday", "/reports/content?preset=yesterday&section=cancellations", "/reports/content?preset=yesterday&section=hours" })
         {
             using var response = await hosts.Client(role).GetAsync(path);
             Assert.Equal(expected, response.StatusCode);
@@ -450,7 +478,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
                 Assert.Contains("access-denied", response.Headers.Location!.ToString(), StringComparison.OrdinalIgnoreCase);
         }
 
-        Assert.Equal(expected == HttpStatusCode.OK ? 3 : 0, hosts.Reports.Calls.Count);
+        Assert.Equal(expected == HttpStatusCode.OK ? 4 : 0, hosts.Reports.Calls.Count);
     }
 
     [Fact]
@@ -527,6 +555,8 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
             {
                 services.RemoveAll<IOrderReportService>();
                 services.AddSingleton<IOrderReportService>(Reports);
+                services.RemoveAll<IOrderHoursReportService>();
+                services.AddSingleton<IOrderHoursReportService>(Reports);
             });
 
             foreach (var (name, role) in new[] { ("owner", UserRole.Owner), ("manager", UserRole.Manager), ("viewer", UserRole.Viewer), ("kitchen", UserRole.Kitchen), ("cashier", UserRole.Cashier) })
@@ -551,13 +581,23 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     }
 
     /// <summary>A known cohort on the period's first day: 8 orders, 5 delivered for ₺1,310.50, on both platforms.</summary>
-    public sealed class FixedReports : IOrderReportService
+    public sealed class FixedReports : IOrderReportService, IOrderHoursReportService
     {
         public ConcurrentQueue<(Guid TenantId, OrderReportFilter Filter)> Calls { get; } = new();
 
         public ReportMode Mode { get; set; }
 
-        public Task<OrderReport> GetAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct)
+        public Task<OrderReport> GetAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct) =>
+            Task.FromResult(OrderReportService.Build(filter, Groups(tenantId, filter), DateTime.UtcNow));
+
+        /// <summary>The same orders; Trendyol Go's arrived at 19:00 local time and Yemeksepeti's at midnight.</summary>
+        public Task<OrderHoursReport> GetHoursAsync(Guid tenantId, OrderReportFilter filter, CancellationToken ct) =>
+            Task.FromResult(OrderReportService.BuildHours(
+                filter,
+                Groups(tenantId, filter).Select(g => g with { Hour = g.Platform == FoodPlatform.TrendyolYemek ? 19 : 0 }).ToList(),
+                DateTime.UtcNow));
+
+        private List<OrderReportService.Group> Groups(Guid tenantId, OrderReportFilter filter)
         {
             Calls.Enqueue((tenantId, filter));
             if (Mode == ReportMode.Fail)
@@ -611,7 +651,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
 
             if (filter.Platform is { } platform)
                 groups = groups.Where(g => g.Platform == platform).ToList();
-            return Task.FromResult(OrderReportService.Build(filter, groups, DateTime.UtcNow));
+            return groups;
         }
     }
 }

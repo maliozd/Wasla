@@ -37,6 +37,14 @@
   --rpt-tip-bg: #28231f;
   --rpt-tip-text: #ffffff;
   --rpt-tip-muted: #d9d2c8;
+  --rpt-heat-1: #fbe9de;
+  --rpt-heat-2: #f6cdb6;
+  --rpt-heat-3: #eea77f;
+  --rpt-heat-4: #e67140;
+  --rpt-heat-5: #a83e0b;
+  --rpt-heat-text: #28231f;
+  --rpt-heat-text-4: #28231f;
+  --rpt-heat-text-5: #ffffff;
   --rpt-axis-gutter: 3.75rem;
   color: var(--wasla-text);
 }
@@ -75,6 +83,14 @@
   --rpt-danger: var(--color-danger);
   --rpt-danger-soft: var(--color-danger-soft);
   --rpt-skeleton: var(--color-surface-elevated);
+  --rpt-heat-1: #3a2a20;
+  --rpt-heat-2: #5a3526;
+  --rpt-heat-3: #8a4526;
+  --rpt-heat-4: #b84f28;
+  --rpt-heat-5: #e88a5c;
+  --rpt-heat-text: #ffffff;
+  --rpt-heat-text-4: #ffffff;
+  --rpt-heat-text-5: #1b1916;
   --rpt-tip-bg: var(--color-selected-bg);
   --rpt-tip-text: var(--color-text);
   --rpt-tip-muted: var(--color-text-secondary);
@@ -534,6 +550,36 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports .rpt-col:focus-vis
 .rpt-multiple { min-width: 0; }
 .rpt-multiple .rpt-chart { margin-block-start: 0.5rem; --rpt-axis-gutter: 2rem; }
 .rpt-multiple .rpt-chart__plot { height: 6rem; }
+
+/* Busy hours (WAS-197): weekdays down and hours across; below 992 px the same cells are laid out hours down. */
+.rpt-heat { display: grid; grid-template-columns: max-content repeat(24, minmax(0, 1fr)); gap: 2px; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.rpt-heat__hour { color: var(--wasla-text-secondary); font-size: 0.7rem; text-align: center; padding-block-end: 0.15rem; }
+.rpt-heat__day { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding-inline-end: 0.5rem; font-weight: 600; white-space: nowrap; }
+.rpt-heat__day .rpt-muted { font-size: 0.7rem; font-weight: 400; }
+.rpt-heat__cell { display: flex; align-items: center; justify-content: center; min-height: 2rem; border-radius: 3px; background: var(--wasla-surface-muted); color: var(--rpt-track-text); }
+.rpt-heat__cell--1 { background: var(--rpt-heat-1); color: var(--rpt-heat-text); }
+.rpt-heat__cell--2 { background: var(--rpt-heat-2); color: var(--rpt-heat-text); }
+.rpt-heat__cell--3 { background: var(--rpt-heat-3); color: var(--rpt-heat-text); }
+.rpt-heat__cell--4 { background: var(--rpt-heat-4); color: var(--rpt-heat-text-4); font-weight: 600; }
+.rpt-heat__cell--5 { background: var(--rpt-heat-5); color: var(--rpt-heat-text-5); font-weight: 600; }
+.rpt-heat-scale { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; margin-block-start: 0.8rem; font-size: 0.78rem; }
+.rpt-heat-scale .rpt-heat__cell { min-width: 2.4rem; min-height: 1.4rem; padding-inline: 0.4rem; font-size: 0.72rem; }
+.rpt-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem 1.5rem; margin: 0; }
+.rpt-fact { min-width: 0; }
+.rpt-fact dt { font-size: 0.78rem; font-weight: 500; color: var(--wasla-text-secondary); }
+.rpt-fact dd { margin: 0; }
+.rpt-fact__value { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+
+@media (max-width: 991.98px) {
+  .rpt-heat { grid-auto-flow: column; grid-template-columns: max-content repeat(var(--rpt-heat-days), minmax(0, 1fr)); grid-template-rows: auto repeat(24, auto); }
+  .rpt-heat__hour { text-align: end; padding: 0; padding-inline-end: 0.4rem; align-self: center; }
+  .rpt-heat__day { flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding: 0 0 0.2rem; }
+  .rpt-heat__cell { min-height: 1.6rem; }
+}
+
+@media (max-width: 575.98px) {
+  .rpt-facts { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Comparison */
 .rpt-periods { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; margin-block-end: 0.9rem; }
