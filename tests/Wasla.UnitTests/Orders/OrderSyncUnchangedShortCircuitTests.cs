@@ -1295,7 +1295,7 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
     }
 
     /// <summary>
-    /// A payload that does not state them, as every Trendyol GO order, keeps what is stored and is no change; an order
+    /// A payload that does not state them, as a Trendyol GO order without a discount, keeps what is stored and is no change; an order
     /// that never had them stays without them.
     /// </summary>
     [Fact]
@@ -1392,6 +1392,31 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.Equal(1, (await SyncAsync(sync, named)).UnchangedCount);
         Assert.Equal((PaymentMethod.OnlinePayment, MealCardBrand.Pluxee, null, 2L), await ReadPaymentAsync("online"));
         Assert.Equal((approvals, 0), (_autoApprove.Calls, _receipts.Calls));
+    }
+
+    /// <summary>
+    /// WAS-355: an order stored while Wasla kept no delivery fee (0) and no discount is corrected by the next poll, once;
+    /// polling it again writes nothing, and neither do amounts inside the stored cent.
+    /// </summary>
+    [Fact]
+    public async Task DeliveryFeeAndDiscount_CorrectAnOlderOrderOnce()
+    {
+        var sync = await CreateSyncAsync();
+        var before = Sample(total: 110m, deliveryFee: 0m, serviceFee: 0m);
+        await SyncAsync(sync, before);
+        var now = before with { DeliveryFee = 15.99m, DiscountAmount = 5.99m };
+
+        Assert.Equal(1, (await SyncAsync(sync, now)).UpdatedCount);
+        _writes.Clear();
+        for (var i = 0; i < 3; i++)
+            Assert.Equal(1, (await SyncAsync(sync, now with { DeliveryFee = 15.992m, DiscountAmount = 5.988m, RawPayloadJson = "{\"again\":" + i + "}" })).UnchangedCount);
+
+        Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
+        var stored = await ReadAsync(before.ExternalOrderId);
+        Assert.Equal((110m, 15.99m), (stored.TotalAmount, stored.DeliveryFee));
+        var details = await ReadOrderDetailsAsync(before.ExternalOrderId);
+        Assert.Equal((5.99m, 2L), (details.Discount, details.ChangeVersion));
+        Assert.Equal(0, _receipts.Calls);
     }
 
     private async Task<(PaymentMethod Method, MealCardBrand? Brand, MealCardForm? Form, long ChangeVersion)> ReadPaymentAsync(string externalOrderId)

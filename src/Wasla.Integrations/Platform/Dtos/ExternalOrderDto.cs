@@ -5,6 +5,10 @@
 /// none or it cannot be read: a client must not substitute its own clock (WAS-125).
 /// </param>
 /// <param name="ModifiedAtUtc">The provider's latest modification time for the order, when the payload has one.</param>
+/// <param name="DeliveryFee">
+/// The delivery fee the platform states (Trendyol GO <c>totalDeliveryPrice</c>), 0 when none. Whether <paramref name="Total"/>
+/// includes it differs by platform and is not decided here.
+/// </param>
 public sealed record ExternalOrderDto(
     ProviderPlatform Platform,
     string ExternalOrderId,
@@ -132,8 +136,8 @@ public sealed record ExternalOrderDto(
     public decimal? VatAmount { get; init; }
 
     /// <summary>
-    /// The sum of the discounts on the whole order (Yemeksepeti <c>discounts</c>), always positive: an order without one
-    /// has null, never 0. It says nothing about whether the item prices already have it taken off. Null keeps the stored
+    /// The sum of the discounts on the whole order (Yemeksepeti <c>discounts</c>, Trendyol GO <c>coupon</c> and
+    /// <c>promotions</c>), always positive: an order without one has null, never 0. It says nothing about whether the item prices already have it taken off. Null keeps the stored
     /// amount.
     /// </summary>
     public decimal? DiscountAmount { get; init; }

@@ -636,6 +636,9 @@
   <data name="Orders.Details.DeliveryFee" xml:space="preserve">
     <value>Delivery Fee</value>
   </data>
+  <data name="Orders.Details.DeliveryFeeOutsideTotal" xml:space="preserve">
+    <value>Delivery Fee (not in the total)</value>
+  </data>
   <data name="Orders.Details.ServiceFee" xml:space="preserve">
     <value>Service Fee</value>
   </data>

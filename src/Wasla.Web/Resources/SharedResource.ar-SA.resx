@@ -636,6 +636,9 @@
   <data name="Orders.Details.DeliveryFee" xml:space="preserve">
     <value>رسوم التوصيل</value>
   </data>
+  <data name="Orders.Details.DeliveryFeeOutsideTotal" xml:space="preserve">
+    <value>رسوم التوصيل (غير مشمولة في الإجمالي)</value>
+  </data>
   <data name="Orders.Details.ServiceFee" xml:space="preserve">
     <value>رسوم الخدمة</value>
   </data>

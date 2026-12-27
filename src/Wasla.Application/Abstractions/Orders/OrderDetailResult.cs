@@ -47,6 +47,9 @@ public sealed class OrderDetailResult
     public decimal? DiscountRowAmount { get; init; }
     public decimal? VatRowAmount { get; init; }
 
+    /// <summary><see cref="TotalAmount"/> does not contain <see cref="DeliveryFee"/>, whose row says so (<see cref="OrderTotalRows"/>).</summary>
+    public bool DeliveryFeeOutsideTotal { get; init; }
+
     public required PaymentMethod PaymentMethod { get; init; }
     public required PaymentStatus PaymentStatus { get; init; }
 

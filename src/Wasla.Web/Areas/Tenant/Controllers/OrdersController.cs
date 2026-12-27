@@ -685,6 +685,7 @@ public sealed class OrdersController : BaseController
             ServiceFee = order.ServiceFee,
             DiscountRowAmount = order.DiscountRowAmount,
             VatRowAmount = order.VatRowAmount,
+            DeliveryFeeOutsideTotal = order.DeliveryFeeOutsideTotal,
             PaymentMethod = order.PaymentMethod,
             MealCardBrand = order.MealCardBrand,
             MealCardForm = order.MealCardForm,

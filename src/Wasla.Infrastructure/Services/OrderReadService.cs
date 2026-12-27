@@ -253,6 +253,7 @@ public sealed class OrderReadService : IOrderReadService
             ServiceFee = order.ServiceFee,
             DiscountRowAmount = totalRows.Discount,
             VatRowAmount = totalRows.Vat,
+            DeliveryFeeOutsideTotal = totalRows.DeliveryFeeOutsideTotal,
             PaymentMethod = order.PaymentMethod,
             PaymentStatus = order.PaymentStatus,
             MealCardBrand = order.MealCardBrand,

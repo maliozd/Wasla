@@ -49,7 +49,8 @@ internal static class ReceiptPayloadBuilder
             CustomerCallCode = NullIfEmpty(order.CustomerCallCode),
             CustomerNote = NullIfEmpty(order.CustomerNote),
             Subtotal = subtotal > 0 ? subtotal : null,
-            DeliveryFee = order.DeliveryFee > 0 ? order.DeliveryFee : null,
+            DeliveryFee = order.DeliveryFee > 0 && !totalRows.DeliveryFeeOutsideTotal ? order.DeliveryFee : null,
+            DeliveryFeeOutsideTotal = totalRows.DeliveryFeeOutsideTotal ? order.DeliveryFee : null,
             DiscountAmount = totalRows.Discount,
             VatAmount = totalRows.Vat,
             TotalAmount = order.TotalAmount,
@@ -196,6 +197,13 @@ internal static class ReceiptPayloadBuilder
 
         public decimal? Subtotal { get; init; }
         public decimal? DeliveryFee { get; init; }
+
+        /// <summary>
+        /// WAS-355: the delivery fee of an order whose total does not contain it (<see cref="OrderTotalRows"/>), instead of
+        /// <see cref="DeliveryFee"/>: Print Bridge prints it below the total and says so. Follows <c>ShowDeliveryFee</c>. A
+        /// Print Bridge that does not know this property skips it, so its lines still add up to the total.
+        /// </summary>
+        public decimal? DeliveryFeeOutsideTotal { get; init; }
 
         /// <summary>
         /// The discount row the screens show above the total (<see cref="OrderTotalRows"/>), a positive amount that Print

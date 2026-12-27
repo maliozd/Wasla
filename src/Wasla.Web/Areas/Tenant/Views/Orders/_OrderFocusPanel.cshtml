@@ -257,8 +257,8 @@
     <dl class="wasla-focus-order__totals">
         @if (Model.DeliveryFee != 0)
         {
-            <div>
-                <dt>@L["Orders.Details.DeliveryFee"]</dt>
+            <div data-order-delivery-fee>
+                <dt>@(Model.DeliveryFeeOutsideTotal ? L["Orders.Details.DeliveryFeeOutsideTotal"] : L["Orders.Details.DeliveryFee"])</dt>
                 <dd data-money="@InvariantAmount(Model.DeliveryFee)">@OrderUiHelper.FormatAmount(Model.DeliveryFee)</dd>
             </div>
         }

@@ -10,9 +10,11 @@ using Wasla.UnitTests.Orders;
 namespace Wasla.UnitTests.Web;
 
 /// <summary>
-/// How an order is paid, in a real headless browser against <see cref="TenantVisualWebHost"/> (WAS-354): a meal card at the
-/// door with its brand and form, an online payment with its card, and cash as before; on the details page, in the Live
-/// Screen's dialog and in its Focus panel. Same browser and CDN prerequisites as the other headless-browser tests.
+/// How an order is paid and what its total holds, in a real headless browser against <see cref="TenantVisualWebHost"/>: a
+/// meal card at the door with its brand and form, an online payment with its card, and cash as before (WAS-354); the
+/// delivery fee inside or outside the total and the discount (WAS-355); on the details page, in the Live Screen's dialog and
+/// in its Focus panel. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder, each view of the amounts is saved there. Same
+/// browser and CDN prerequisites as the other headless-browser tests.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class OrderPaymentBrowserTests : IAsyncLifetime
@@ -84,6 +86,104 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
+    /// <summary>
+    /// Three totals: one with the fee in it, one with the fee and a discount, and one the lines reach alone, whose fee row
+    /// says that the total does not contain it. The rows stand above the total, whole and readable.
+    /// </summary>
+    [Theory]
+    [InlineData("details", "tr-TR", 1440, "light")]
+    [InlineData("details", "ar-SA", 390, "dark")]
+    [InlineData("details", "ru-RU", 1100, "dark")]
+    [InlineData("dialog", "tr-TR", 1440, "light")]
+    [InlineData("dialog", "ru-RU", 390, "light")]
+    [InlineData("focus", "tr-TR", 1440, "light")]
+    [InlineData("focus", "en-US", 1100, "dark")]
+    [InlineData("focus", "ar-SA", 390, "light")]
+    [InlineData("focus", "ru-RU", 390, "dark")]
+    public async Task TheTotals_ShowTheFeeAndTheDiscount_AndSayWhenTheFeeIsNotInTheTotal(string view, string culture, int width, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, theme, view == "focus" ? "focus" : "board", ct);
+        string Label(string key) => ReceiptPayloadCustomerTextTests.Resource(culture, key)!;
+        var inTotal = Label("Orders.Details.DeliveryFee");
+        var outside = Label("Orders.Details.DeliveryFeeOutsideTotal");
+        Assert.StartsWith(inTotal + " (", outside, StringComparison.Ordinal);
+
+        foreach (var (id, fee, discount) in new[] { (CodeId, outside, false), (CardId, inTotal, true), (OnlineId, inTotal, false), (CashId, (string?)null, false) })
+        {
+            var root = await OpenAsync(browser, view, id, ct);
+            var context = $"{view} {culture} {width} {theme} {id.ToString("N")[^1..]}";
+            var rows = await browser.EvaluateAsync<JsonElement>($$"""
+                (() => {
+                  const { parse, ratio, behind } = (() => { {{TenantDarkModeBrowserTests.Library}} return { parse, ratio, behind }; })();
+                  const shown = selector => [...document.querySelectorAll("{{root}} " + selector)].filter(e => e.getClientRects().length);
+                  const total = shown(':is(.wasla-od-total__grand, .wasla-live-detail__grand)')[0];
+                  const row = selector => shown(selector).map(e => {
+                    const parts = [e.querySelector('dt'), e.querySelector('dd')], a = parts.map(p => p.getBoundingClientRect());
+                    return {
+                      label: parts[0].textContent.trim(), amount: parts[1].textContent.trim(),
+                      beforeTotal: !!(e.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING),
+                      whole: parts.every(p => p.scrollWidth <= p.clientWidth + 1) && a.every(r => r.left >= 0 && r.right <= document.documentElement.clientWidth),
+                      apart: a[0].right <= a[1].left + 1 || a[1].right <= a[0].left + 1 || a[0].bottom <= a[1].top + 1,
+                      contrast: parts.every(p => behind(p)) ? Math.min(...parts.map(p => ratio(parse(getComputedStyle(p).color), behind(p)))) : null
+                    };
+                  });
+                  return { fee: row('[data-order-delivery-fee]'), discount: row('[data-order-discount]'), sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+                })()
+                """, ct);
+
+            var fees = rows.GetProperty("fee").EnumerateArray().ToList();
+            Assert.Equal(fee is null ? [] : [fee], fees.Select(r => r.GetProperty("label").GetString()));
+            var discounts = rows.GetProperty("discount").EnumerateArray().ToList();
+            Assert.Equal(discount ? 1 : 0, discounts.Count);
+            foreach (var row in fees.Concat(discounts))
+            {
+                Assert.True(row.GetProperty("beforeTotal").GetBoolean() && row.GetProperty("whole").GetBoolean() && row.GetProperty("apart").GetBoolean(), $"{context}: {row}");
+                // The sheet (the dialog, and the details page on a phone) stands on a drawn ground whose colour cannot be read;
+                // its rows have the colours measured on the wide details page.
+                if (row.GetProperty("contrast").ValueKind == JsonValueKind.Number)
+                    Assert.True(row.GetProperty("contrast").GetDouble() >= 4.5, $"{context}: hard to read: {row}");
+                else
+                    Assert.True(view == "dialog" || (view == "details" && width < 768), $"{context}: the contrast was not measured.");
+            }
+
+            Assert.True(rows.GetProperty("sideways").GetDouble() <= 0, $"{context}: the page scrolls sideways.");
+            await SaveScreenshotAsync(browser, context.Replace(' ', '-'), ct);
+        }
+
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>Opens the order in a view and gives the selector of its contents.</summary>
+    private async Task<string> OpenAsync(HeadlessChromium browser, string view, Guid id, CancellationToken ct)
+    {
+        if (view == "details")
+        {
+            await LoadAsync(browser, $"/orders/details/{id}", $"{Shown(".wasla-od")}.length === 1", ct);
+            return ".wasla-od";
+        }
+
+        var opener = view == "dialog" ? $"[data-order-detail='{id}']" : $"[data-focus-select][data-order-id='{id}']";
+        var root = view == "dialog" ? ".modal.show [data-od-sheet]" : $"#ordersLiveFocusDetail [data-order-id='{id}']";
+        await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector(\"{opener}\")", ct);
+        await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector(\"{opener}\").click(); return true; }})()", ct);
+        Assert.True(await browser.WaitForAsync($"{Shown(root)}.length === 1", Wait, ct), $"{view} did not open the order. {_host.ServerErrors}");
+        // The dialog slides in: its place and colours are final once nothing moves.
+        Assert.True(await browser.WaitForAsync("document.getAnimations().every(a => a.playState !== 'running' || a.effect.getComputedTiming().iterations === Infinity)", Wait, ct), $"{view} did not come to rest.");
+        return root;
+    }
+
+    /// <summary>Saves the viewport as a PNG when WASLA_TEST_SCREENSHOTS names a folder; otherwise does nothing.</summary>
+    private static async Task SaveScreenshotAsync(HeadlessChromium browser, string name, CancellationToken ct)
+    {
+        var folder = Environment.GetEnvironmentVariable("WASLA_TEST_SCREENSHOTS");
+        if (string.IsNullOrWhiteSpace(folder))
+            return;
+
+        Directory.CreateDirectory(folder);
+        await File.WriteAllBytesAsync(Path.Combine(folder, $"order-payment-{name}.png"), await browser.CaptureScreenshotAsync(ct), ct);
+    }
+
     /// <summary>The language's own words around the brand; cash reads as it always did.</summary>
     private static Dictionary<Guid, string> Expected(string culture)
     {
@@ -149,7 +249,10 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
         Assert.True(await browser.WaitForAsync(ready, Wait, ct), $"{path} did not show the seeded orders. {_host.ServerErrors}");
     }
 
-    /// <summary>Four invented Trendyol Go orders, each paid in another way.</summary>
+    /// <summary>
+    /// Four invented Trendyol Go orders, each paid in another way, with 200 for the lines: a fee and a discount in the total, a
+    /// fee outside it (as in the documentation's example), a fee in it, and none.
+    /// </summary>
     private static void Seed(TenantDbContext db, DateTime now)
     {
         db.PrintJobs.RemoveRange(db.PrintJobs.ToList());
@@ -160,6 +263,9 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
         var code = Make(CodeId, now.AddSeconds(-20), PaymentMethod.MealCard, MealCardBrand.Multinet, MealCardForm.Code);
         var online = Make(OnlineId, now.AddSeconds(-10), PaymentMethod.OnlinePayment, MealCardBrand.Pluxee, null);
         var cash = Make(CashId, now, PaymentMethod.Cash, null, null);
+        (card.DeliveryFee, card.DiscountAmount, card.TotalAmount) = (25m, 30m, 195m);
+        code.DeliveryFee = 15.99m;
+        (online.DeliveryFee, online.TotalAmount) = (15.99m, 215.99m);
         db.Orders.AddRange(card, code, online, cash);
     }
 

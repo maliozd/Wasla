@@ -636,6 +636,9 @@
   <data name="Orders.Details.DeliveryFee" xml:space="preserve">
     <value>Teslimat Ücreti</value>
   </data>
+  <data name="Orders.Details.DeliveryFeeOutsideTotal" xml:space="preserve">
+    <value>Teslimat Ücreti (toplama dahil değil)</value>
+  </data>
   <data name="Orders.Details.ServiceFee" xml:space="preserve">
     <value>Hizmet Bedeli</value>
   </data>

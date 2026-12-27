@@ -84,6 +84,30 @@ public sealed class OrderRequestedTimeAndVatTests
             new OrderTotalRows((decimal?)discountRow, (decimal?)vatRow),
             Rows((decimal?)vat, (decimal?)discount, (decimal)total, (decimal)deliveryFee, 0m));
 
+    /// <summary>
+    /// The lines are 360 throughout. A total reached only without the delivery fee does not contain it (WAS-355); a total no
+    /// combination reaches says nothing about the fee, which then stands as the platform stated it.
+    /// </summary>
+    [Theory]
+    [InlineData(375.0, 15.0, null, null, null, null, false)]
+    [InlineData(360.0, 15.0, null, null, null, null, true)]
+    [InlineData(360.01, 15.99, null, null, null, null, true)]
+    [InlineData(325.0, 15.0, 50.0, null, 50.0, null, false)]
+    [InlineData(310.0, 15.0, 50.0, null, 50.0, null, true)]
+    [InlineData(341.0, 15.0, 50.0, 31.0, 50.0, 31.0, true)]
+    [InlineData(396.0, 15.0, null, 36.0, null, 36.0, true)]
+    [InlineData(340.0, 15.0, null, null, null, null, false)]
+    [InlineData(340.0, 15.0, 50.0, null, null, null, false)]
+    // As large as the fee: the total has the fee in it and the discount taken off it.
+    [InlineData(360.0, 15.0, 15.0, null, 15.0, null, false)]
+    // No fee, nothing outside the total.
+    [InlineData(360.0, 0.0, null, null, null, null, false)]
+    public void ADeliveryFeeTheTotalDoesNotContain_IsKnownAsOutsideIt(
+        double total, double deliveryFee, double? discount, double? vat, double? discountRow, double? vatRow, bool outside) =>
+        Assert.Equal(
+            new OrderTotalRows((decimal?)discountRow, (decimal?)vatRow) { DeliveryFeeOutsideTotal = outside },
+            Rows((decimal?)vat, (decimal?)discount, (decimal)total, (decimal)deliveryFee, 0m));
+
     [Fact]
     public void AnOrderWithoutLines_HasNoRows() =>
         Assert.Equal(default, OrderTotalRows.For(new Order { VatAmount = 36m, DiscountAmount = 50m, TotalAmount = 396m }));

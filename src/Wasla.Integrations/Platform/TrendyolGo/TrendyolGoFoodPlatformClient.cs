@@ -453,7 +453,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             CustomerPhone: phone,
             CustomerAddress: address,
             Subtotal: subtotal,
-            DeliveryFee: 0m,
+            DeliveryFee: AmountOrNull(package.TotalDeliveryPrice) ?? 0m,
             ServiceFee: 0m,
             Total: package.TotalPrice,
             PaymentMethod: paymentMethod,
@@ -472,7 +472,8 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             CustomerCallCode = callCode,
             AddressParts = addressParts,
             FulfillmentMode = fulfillmentMode,
-            MealCard = mealCard
+            MealCard = mealCard,
+            DiscountAmount = Discount(package)
         };
     }
 
@@ -666,6 +667,26 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         }
     }
 
+    private static decimal? Discount(TrendyolGoPackage package) => TrendyolGoDiscounts.Read(
+        package.Coupon,
+        package.Promotions,
+        (package.Lines ?? []).OfType<TrendyolGoLine>()
+            .SelectMany(line => (line.Items ?? []).OfType<TrendyolGoLineItem>())
+            .Select(item => new TrendyolGoDiscounts.Unit(item.IsCancelled, item.Coupon, item.Promotions))
+            .ToList());
+
+    /// <summary>An amount an order can store: a JSON number from 0 to what a decimal(18,2) column holds; anything else is null.</summary>
+    internal static decimal? AmountOrNull(JsonElement? value) =>
+        value is { ValueKind: JsonValueKind.Number } number && number.TryGetDecimal(out var amount) && amount is >= 0m and <= MaxOptionPrice
+            ? amount
+            : null;
+
+    /// <summary>A null or an empty list as no value, so a stored raw payload without the field stays as it was.</summary>
+    private static JsonElement? NullWhenEmpty(JsonElement? value) =>
+        value is { ValueKind: JsonValueKind.Null } || value is { ValueKind: JsonValueKind.Array } list && list.GetArrayLength() == 0
+            ? null
+            : value;
+
     /// <summary>
     /// How the order is paid. A meal card paid online stays an online payment and may name its brand; one used at the door
     /// is a payment method of its own, not paid yet, with its brand and form (WAS-354). A value Trendyol GO does not
@@ -795,6 +816,10 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     private sealed class TrendyolGoPackage
     {
+        private JsonElement? _totalDeliveryPrice;
+        private JsonElement? _coupon;
+        private JsonElement? _promotions;
+
         public string? Id { get; set; }
 
         /// <summary>
@@ -820,6 +845,34 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         public List<TrendyolGoLine>? Lines { get; set; }
         public TrendyolGoPayment? Payment { get; set; }
         public string? CustomerNote { get; set; }
+
+        /// <summary>
+        /// The delivery fee of an order the restaurant's own courier delivers (WAS-355); null when none was charged. Kept as
+        /// sent, like the discounts below: another shape cannot fail the whole page, and the stored raw payload shows what
+        /// came, because no order with a fee or a discount has been seen.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? TotalDeliveryPrice
+        {
+            get => _totalDeliveryPrice;
+            set => _totalDeliveryPrice = NullWhenEmpty(value);
+        }
+
+        /// <summary>The package's coupon; <see cref="TrendyolGoDiscounts"/> reads it. Always empty after the Uber Eats transition.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? Coupon
+        {
+            get => _coupon;
+            set => _coupon = NullWhenEmpty(value);
+        }
+
+        /// <summary>The package's promotions, read like <see cref="Coupon"/>.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? Promotions
+        {
+            get => _promotions;
+            set => _promotions = NullWhenEmpty(value);
+        }
 
         /// <summary><c>deliveryType</c>: <c>GO</c> (the platform's courier) or <c>STORE</c> (the restaurant's), WAS-318.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -1036,20 +1089,33 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             get => _removedIngredients;
             set => _removedIngredients = NullWhenEmpty(value);
         }
-
-        private static JsonElement? NullWhenEmpty(JsonElement? value) =>
-            value is { ValueKind: JsonValueKind.Null } || value is { ValueKind: JsonValueKind.Array } list && list.GetArrayLength() == 0
-                ? null
-                : value;
     }
 
     private sealed class TrendyolGoLineItem
     {
+        private JsonElement? _coupon;
+        private JsonElement? _promotions;
+
         public bool IsCancelled { get; set; }
         public string? PackageItemId { get; set; }
 
         /// <summary>A JSON number in the documented package model (<c>packageItemId</c> is a string).</summary>
         public long? LineItemId { get; set; }
+
+        /// <summary>The unit's discounts (WAS-355), kept as sent like the package's (<see cref="TrendyolGoPackage.Coupon"/>).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? Coupon
+        {
+            get => _coupon;
+            set => _coupon = NullWhenEmpty(value);
+        }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? Promotions
+        {
+            get => _promotions;
+            set => _promotions = NullWhenEmpty(value);
+        }
     }
 
     private sealed class TrendyolGoModifierProduct

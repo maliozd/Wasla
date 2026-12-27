@@ -213,6 +213,12 @@ public class Order : BaseEntity
     // --- Money ---
 
     public decimal TotalAmount { get; set; }
+
+    /// <summary>
+    /// The delivery fee as the platform stated it (Trendyol GO <c>totalDeliveryPrice</c>), 0 when none. Whether
+    /// <see cref="TotalAmount"/> includes it differs by platform; the screens find it out from the amounts
+    /// (<c>OrderTotalRows</c>).
+    /// </summary>
     public decimal DeliveryFee { get; set; }
     public decimal ServiceFee { get; set; }
 
@@ -224,7 +230,8 @@ public class Order : BaseEntity
     public decimal? VatAmount { get; set; }
 
     /// <summary>
-    /// The discounts on the whole order as the platform stated them (Yemeksepeti <c>discounts</c>), as a positive sum.
+    /// The discounts on the whole order as the platform stated them (Yemeksepeti <c>discounts</c>, Trendyol GO <c>coupon</c>
+    /// and <c>promotions</c>), as a positive sum.
     /// Shown like <see cref="VatAmount"/>, only where it explains the total, and never taken off <see cref="TotalAmount"/>.
     /// Null when the platform stated none.
     /// </summary>

@@ -162,6 +162,10 @@ public sealed class ReceiptFormatter
         if (payload.TotalAmount > 0)
             AppendLine(sb, L(ReceiptLabelLocalizer.Total), payload.TotalAmount.ToString("0.00", CultureInfo.InvariantCulture));
 
+        // A fee the total does not contain stands below it, so the amounts above still add up (WAS-355).
+        if (ShouldShow(template, useTemplate, t => t.ShowDeliveryFee) && payload.DeliveryFeeOutsideTotal is > 0)
+            AppendWrapped(sb, null, $"{L(ReceiptLabelLocalizer.DeliveryOutsideTotal)}: {payload.DeliveryFeeOutsideTotal.Value.ToString("0.00", CultureInfo.InvariantCulture)}");
+
         // As the server wrote it, wrapped and never cut: a meal card's text names the terminal the courier needs (WAS-354).
         if (ShouldShow(template, useTemplate, t => t.ShowPaymentMethod) && !string.IsNullOrWhiteSpace(payload.PaymentMethod))
             AppendWrapped(sb, null, $"{L(ReceiptLabelLocalizer.Payment)}: {payload.PaymentMethod}");
@@ -380,6 +384,7 @@ public sealed class ReceiptFormatter
         public string? CustomerNote { get; set; }
         public decimal? Subtotal { get; set; }
         public decimal? DeliveryFee { get; set; }
+        public decimal? DeliveryFeeOutsideTotal { get; set; }
         public decimal? DiscountAmount { get; set; }
         public decimal? VatAmount { get; set; }
         public decimal TotalAmount { get; set; }
