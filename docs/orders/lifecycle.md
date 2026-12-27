@@ -93,6 +93,7 @@ Owner's decisions of 2026-12-27. Thirty days after an order ended, the personal 
 | **Kept** | Order numbers and codes, platform, items with options and amounts, totals, payment method, times, statuses, how the order ended, `UpdatedAt` and `ChangeVersion` |
 
 - **When.** An order ended when it became Delivered, Cancelled or Failed. Its end is `DeliveredAt` or `CancelledAt`. Without either, `UpdatedAt` counts, its last change, so the data can go late but never early.
+- **Courier deliveries stay whole** ([WAS-373](#courier-deliveries-was-373)). `Couriers`, `DeliveryTrips`, `Deliveries` and `DeliveryEvents` hold nothing of the customer: ids, times and fixed choices, and the courier's own name as the only text.
 - **Open orders are never touched,** however old they are. The count (below) shows those older than 30 days apart.
 - **The mark.** `Order.CustomerDataRemovedAt` holds when it happened. A marked order is never selected again.
 - **Nothing brings it back.** A later payload of the platform is compared and stored as if it had no customer (`OrderIngestion.WithoutRemovedCustomerData`): its status, amounts and times apply, and one that only repeats the customer is no change.
@@ -396,6 +397,7 @@ Yemeksepeti has no delivered report in either direction (its answer of 2026-12-2
 - **The restaurant may end it.** Delivered from `OnTheWay` writes the status with no provider call. It needs no connection and no store check, because nothing is sent, so an order whose connection was removed or changed its store can still be ended.
 - **Otherwise Wasla ends it one hour after it left** (`ClosesOnItsOwnAfter`). The Worker's pass over the restaurant (`UnreportedDeliveryCloser`, called by `OrderSyncService` before it looks at the connections) closes `OnTheWay` orders whose `UpdatedAt` is at least an hour old. `UpdatedAt` is the time the order left or of a later change, so an order can close late but never early. `OnTheWayAt` is not used for it, because a departure that sync could not date has none. Each order is one conditional write that checks the status and the hour again, with one `ChangeVersion` and one notification; at most 50 orders per pass, oldest first. A failure is logged, waits for the next pass and never stops the restaurant's synchronization. The first pass after the release also closes the Yemeksepeti orders that were already on the way. Without this, orders would stay on the way for ever and be missing from the reports, which count Delivered orders.
 - **A departure whose answer was lost** ([recorded call](#recorded-provider-calls-was-320)) stays Ready and is never sent again. The restaurant said that its courier left, so the hour counts from that call.
+- **An order whose package came back undelivered does not close** (WAS-373): neither while it waits nor while it is given again. Sent out again, its hour counts from that departure (`Deliveries.DepartedAt`), not from the order's times.
 - **A later cancellation wins.** `ORDER_CANCELLED` after such a Delivered makes the order Cancelled and clears `DeliveredAt` (see [Sync status merge](#sync-status-merge)). A pickup's completion was reported to the platform and stays.
 
 Trendyol GO is not part of this: it reports its own courier's delivery, takes the restaurant courier's `manual-delivered`, and no order of it closes on its own.
@@ -424,6 +426,54 @@ Rules observed in source:
 - Legacy `TryUpdateStatusAsync` only allows changes while status is still `New` and does **not** call the provider (older path; approve/reject/lifecycle methods are the operational API).
 
 There is no free-form transition graph in code beyond the rows above.
+
+### Courier deliveries (WAS-373)
+
+Orders the restaurant's own couriers carry (Wasla Kurye, a paid module). **Only the server side exists, and it is closed:** `ICourierModuleGate` answers no for every tenant (`ClosedCourierModuleGate`), every operation of `IDeliveryService` asks it first, and no screen, endpoint or job calls the service or adds a courier. A restaurant without couriers works as before: a status change reads that the order has no delivery and writes nothing more.
+
+**Records** (tenant database, migration `AddCourierDeliveries`):
+
+| Table | One row is |
+| --- | --- |
+| `Couriers` | A courier's name, and when the restaurant removed them. Not a panel user: no `AppUser`, role or panel access |
+| `DeliveryTrips` | One round of a courier, from leaving with the first package until none of its packages is on the way. At most one is open per courier |
+| `Deliveries` | One order given to one courier. It points to the order and copies nothing of it. An order given again gets a new row with the next `Attempt` |
+| `DeliveryEvents` | What happened to a delivery, who did it (a user, the courier, the platform, Wasla) and when. Rows are only added; no customer data |
+
+**States** (`DeliveryStatus`). They do not replace the order's status:
+
+| Delivery | Set by | The order |
+| --- | --- | --- |
+| `Assigned` | The restaurant gives the order to a courier | Stays `ReadyForPickup`: giving is not leaving |
+| `Withdrawn` | The restaurant, before the courier left | Unchanged; can be given again |
+| `Refused` | The courier, with a reason, before leaving | Unchanged; can be given again |
+| `OnTheWay` | The courier starts the trip with the packages they marked, or the restaurant does | `OnTheWay`, or still `ReadyForPickup` when the platform did not answer |
+| `Delivered` | The courier or the restaurant | `Delivered`, once its own step succeeds |
+| `Undelivered` | The courier or the restaurant, with a reason | Unchanged, so normally `OnTheWay` |
+| `Cancelled` | The order was cancelled | `Cancelled` |
+
+**Rules** (owner's decisions of 2026-12-27):
+
+- **What can be given.** A `ReadyForPickup` order whose mode is `RestaurantCourier` on a platform whose courier steps the restaurant reports (`OrderDeliveryPolicy.RestaurantReportsCourierSteps`), or an order whose package came back undelivered. An unknown mode cannot. Several orders are decided one by one: one that is already taken does not stop the others.
+- **One order, one courier.** Of simultaneous assignments the first wins and the others get `AlreadyWithCourier`, in every process: each one updates the order's row first, so the next one waits and then finds the delivery. The unique filtered index `IX_Deliveries_OrderId_Open` is the last guard.
+- **Leaving and delivering are the order's own steps** (`IDeliveryOrderSteps`, implemented by `OrderActionService`), with the same claim, policy, milestone times and [recorded provider call](#recorded-provider-calls-was-320). There is no second path to a platform. Each package leaves on its own, so one refused package does not stop the others.
+- **The platform certainly refuses the departure** (not sent, 401 or 403): the delivery stays `Assigned` with `PlatformRefusedAt`. The courier tries again, or leaves the package behind (`Refused`, reason `PlatformRefused`), and the order can be given again.
+- **The platform does not answer** (any other failure): the package goes. The order stays `ReadyForPickup` with its recorded call, the delivery is `OnTheWay`, nothing is sent again, and the order cannot be given to somebody else. If the process stopped before it recorded this, the delivery is still `Assigned`; it can then not be taken back or refused, and the next press records the departure without a call.
+- **The delivery is recorded first, then reported.** `Delivered` stands whatever the platform answers. When Trendyol GO certainly refuses the report, the order stays `OnTheWay` and the restaurant's Mark delivered, or a repeated report, sends it again; without an answer nothing is sent again and a platform status settles the order. After an unanswered departure the order waits for the platform too, and a Yemeksepeti order closes after its hour.
+- **Undelivered.** The order keeps its status, and [the one-hour closing](#a-delivery-no-platform-reports-was-319) stops for it. Given again, it leaves without a second report to the platform, and `OnTheWayAt` keeps the first departure.
+- **An undelivered order nobody closes stays open** for as long as nobody decides, and an open order keeps its [customer data](#customer-data-is-removed-30-days-after-the-end-was-369).
+- **Closing an undelivered order** (`CloseUndeliveredAsync`) makes it `Failed` in Wasla alone: it is not counted as a sale and no platform is told, so on Trendyol GO the restaurant ends it in the provider's panel. If the platform later reports it cancelled or delivered, that wins.
+- **The order leads.** Every writer of an order status (`OrderActionService`, `OrderIngestion`, `UnreportedDeliveryCloser`) calls `DeliveryRecords.FollowOrderAsync` in its own transaction. So the restaurant's "Courier left" and "Mark delivered" move the delivery when the courier's phone does not work, a status from the platform wins, and a delivery never pushes the order back. A cancellation after a recorded delivery makes the delivery `Cancelled` and clears its time, as on the order.
+- **Times.** `DepartedAt` and `DeliveredAt` are set only when a person reported the step. A delivery the platform or Wasla itself moved has none. A step taken with the order's own buttons names no user in the history.
+- **Locks.** A step on an existing delivery takes the order's [action claim](#concurrent-actions-was-104), so it never crosses a provider call; an overlapping step gets `Busy`. Its transaction locks the order's row, then the courier's, then the trip and the delivery, always in that order. Reads that decide something run under the order's lock too. Every change raises the order's `ChangeVersion` once and publishes one `OrderChanged`. `UpdatedAt` moves only when the order itself changes.
+
+**Who may.** The caller checks it: `CanManageOrders` for the restaurant's steps, the courier's own sign-in for a courier's. The service refuses a courier another courier's delivery, and a removed courier every delivery, as `NotFound`.
+
+**Not built yet:** the package switch and adding couriers, the courier's sign-in and phone API, the 10-second undo, screens, notifications, photos, location, the delivery report, and a courier taking a package by its number.
+
+**Rollout.** `AddCourierDeliveries` adds the four empty tables and changes no existing one. Reverting it drops them with everything they hold. It must be applied before this code runs, because every status change reads `Deliveries`. Apply it only with the owner's approval.
+
+Tests: `Deliveries/DeliveryServiceTests` (rules, SQLite), `Deliveries/DeliveryConcurrencySqlServerTests` and `Deliveries/CourierDeliveriesMigrationSqlServerTests` ([../operations/testing.md](../operations/testing.md#sql-server-concurrency-tests)). No real platform has been called with them.
 
 ### Confirmations (WAS-119)
 
@@ -471,7 +521,7 @@ The claim needs SQL Server. SQLite-backed unit tests run without it (the conditi
 On existing orders, mapped external status is merged via `MergeInternalStatusForSync` before write:
 
 1. If existing is `Delivered`, keep existing, except that `Cancelled` wins over a Delivered only Wasla recorded (`DeliveryIsKnownOnlyToWasla`, WAS-319).
-2. If existing is `Cancelled` or `Failed`, keep existing.
+2. If existing is `Cancelled`, keep existing. If existing is `Failed`, keep it unless the platform reports `Cancelled` or `Delivered`: `Failed` is Wasla's own end of an [undelivered order](#courier-deliveries-was-373), which no platform is told.
 3. If incoming is `Cancelled` or `Failed`, take incoming (unless already locked by 1–2).
 4. Otherwise compare operational progress ranks (`New` 0 → `Preparing` 2 → `ReadyForPickup` 3 → `OnTheWay` 4 → `Delivered` 5; rank 1 belonged to the retired `Accepted`). Incoming with a **lower** rank is ignored so stale provider/mocks do not undo operator progress.
 
@@ -530,6 +580,7 @@ An order action reaches the provider only with the store the order belongs to. B
 | Order / notes | `src/Wasla.Domain/Entities/TenantDb/Order.cs`, `OrderItem.cs` |
 | How a milestone time was obtained | `src/Wasla.Domain/Enums/OrderMilestoneSource.cs` |
 | Operator actions | `src/Wasla.Infrastructure/Services/OrderActionService.cs` |
+| Courier deliveries | `src/Wasla.Application/Abstractions/Deliveries/`, `src/Wasla.Infrastructure/Deliveries/`, `src/Wasla.Domain/Entities/TenantDb/Delivery.cs` (with `Courier.cs`, `DeliveryTrip.cs`, `DeliveryEvent.cs`) |
 | Closing a delivery no platform reports | `src/Wasla.Infrastructure/Sync/UnreportedDeliveryCloser.cs` |
 | Fulfillment mode and the per-order delivery policy | `src/Wasla.Domain/Enums/OrderFulfillmentMode.cs`, `src/Wasla.Application/Orders/OrderDeliveryPolicy.cs` |
 | The store an order was imported under | `src/Wasla.Infrastructure/Platform/OrderStoreIdentity.cs`, recorded in `src/Wasla.Infrastructure/Sync/OrderIngestion.cs` |

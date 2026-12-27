@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Orders.Services;
 using Wasla.Application.Abstractions.Platform;
@@ -14,6 +15,7 @@ using Wasla.Application.Orders;
 using Wasla.Integrations.Platform.Dtos;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Deliveries;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Persistence.Tenant.Configurations;
 using Wasla.Infrastructure.Platform;
@@ -322,6 +324,8 @@ internal sealed class OrderIngestion
         }
 
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        if (mergedStatus != oldStatus)
+            await DeliveryRecords.FollowOrderAsync(db, existing.Id, mergedStatus, DeliveryActor.Platform, nowUtc, ct).ConfigureAwait(false);
         var changeVersion = await OrderChangeVersions.NextAsync(db, existing.Id, ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
         await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(existing.Id, changeVersion), _logger)
@@ -427,6 +431,8 @@ internal sealed class OrderIngestion
         await ApplyTransitionAutomationAsync(tenantId, db, existing, oldStatus, mergedStatus, lateAcceptance, ct).ConfigureAwait(false);
 
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        if (mergedStatus != oldStatus)
+            await DeliveryRecords.FollowOrderAsync(db, existing.Id, mergedStatus, DeliveryActor.Platform, nowUtc, ct).ConfigureAwait(false);
         var changeVersion = await OrderChangeVersions.NextAsync(db, existing.Id, ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
         await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(existing.Id, changeVersion), _logger)
@@ -1220,9 +1226,14 @@ internal sealed class OrderIngestion
     // TR: Dış/mock payload Wasla'nın gerisinde kaldığında düşürme olmasın diye merge; terminal durumlar (Delivered/Cancelled/Failed) kilitlenir, iptal/hata ise kurallara göre geçer.
     // EN: A Delivered that only Wasla recorded (WAS-319: a Yemeksepeti delivery) is an assumption, so the platform's cancellation wins over it.
     // TR: Yalnızca Wasla'nın yazdığı Delivered (WAS-319: Yemeksepeti teslimatı) bir varsayımdır; platformun iptali ona üstün gelir.
+    // EN: Failed is Wasla's own end of an order whose package came back undelivered (WAS-373); no platform is told, so how the platform ends the order wins over it.
+    // TR: Failed, paketi teslim edilemeyen siparişin Wasla'daki kapanışıdır (WAS-373); platforma bildirilmez, bu yüzden platformun verdiği son ona üstün gelir.
     private static OrderStatus MergeInternalStatusForSync(Order order, OrderStatus incomingFromExternal)
     {
         var existing = order.InternalStatus;
+        if (existing == OrderStatus.Failed && incomingFromExternal is OrderStatus.Cancelled or OrderStatus.Delivered)
+            return incomingFromExternal;
+
         if (existing == OrderStatus.Delivered)
         {
             return incomingFromExternal == OrderStatus.Cancelled
