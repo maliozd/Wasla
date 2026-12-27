@@ -430,6 +430,16 @@ public sealed partial class GuidedSetupDeviceGuideTests
         foreach (var label in new[] { desktop["Tab.Settings"], desktop["Shell.Settings.ConnectionSection"], desktop["Shell.Setup.Connect"] })
             Assert.Contains(label, copy["Help.PrintBridgeDevices.Regenerate.EnterAgain"], StringComparison.Ordinal);
         Assert.Contains(ui["PrintBridge.StatusConnected"], copy["Help.PrintBridgeDevices.Status.Body"], StringComparison.Ordinal);
+        // It names how long "Connected" lasts in words: change the text when the threshold changes.
+        Assert.Equal(TimeSpan.FromMinutes(2), PrintBridgeConnectionStatusCalculator.ConnectedThreshold);
+        var twoMinutes = uiCulture switch
+        {
+            ".tr-TR" => "son iki dakika",
+            ".en-US" => "last two minutes",
+            ".ar-SA" => "الدقيقتين الأخيرتين",
+            _ => "последних двух минут"
+        };
+        Assert.Contains(twoMinutes, copy["Help.PrintBridgeDevices.Status.Body"], StringComparison.Ordinal);
         // The token presentation names the real Show/Hide toggle labels used by the setup and device details pages.
         Assert.Contains(ui["PrintBridge.Manual.ShowToken"], copy["Help.PrintBridgeDevices.Token.Display"], StringComparison.Ordinal);
         Assert.Contains(ui["PrintBridge.Manual.HideToken"], copy["Help.PrintBridgeDevices.Token.Display"], StringComparison.Ordinal);

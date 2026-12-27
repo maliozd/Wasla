@@ -3970,7 +3970,7 @@
   <data name="Help.PrintBridgeDevices.Name.Title" xml:space="preserve"><value>Имя устройства</value></data>
   <data name="Help.PrintBridgeDevices.Name.Body" xml:space="preserve"><value>Имя, под которым Wasla показывает одну установку Print Bridge, рядом с именем компьютера. Каждый компьютер с Print Bridge — отдельное устройство.</value></data>
   <data name="Help.PrintBridgeDevices.Status.Title" xml:space="preserve"><value>Подключение и последний сеанс</value></data>
-  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>«Подключено» означает, что Wasla получал сигнал от этой установки в течение последней минуты. «Последний раз видели» показывает, когда она в последний раз выходила на связь; более раннее время обычно означает, что приложение или компьютер выключены.</value></data>
+  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>«Подключено» означает, что Wasla получал сигнал от этой установки в течение последних двух минут. «Последний раз видели» показывает, когда она в последний раз выходила на связь; более раннее время обычно означает, что приложение или компьютер выключены.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Title" xml:space="preserve"><value>Токен устройства</value></data>
   <data name="Help.PrintBridgeDevices.Token.Body" xml:space="preserve"><value>Токен устройства позволяет этой установке входить в Wasla и получать задания печати. Wasla не хранит сам токен, поэтому после создания его нельзя показать снова.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Display" xml:space="preserve"><value>Новый токен показывается только один раз и в скрытом виде. Чтобы проверить его, используйте «Показать токен» / «Скрыть токен», а чтобы вставить его в приложение Print Bridge, — кнопку копирования; копирование работает, пока токен остаётся скрытым.</value></data>
@@ -4085,7 +4085,7 @@
   <data name="Admin.Ops.PrintBridge.Offline" xml:space="preserve"><value>Не в сети</value></data>
   <data name="Admin.Ops.PrintBridge.NeverConnected" xml:space="preserve"><value>Ни разу не подключалось</value></data>
   <data name="Admin.Ops.PrintBridge.Disabled" xml:space="preserve"><value>Отключено</value></data>
-  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>В сети: последний сигнал не более 60 секунд назад. Сигнал устарел: не более 5 минут назад. Не в сети: давнее.</value></data>
+  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>В сети: последний сигнал не более 120 секунд назад. Сигнал устарел: не более 5 минут назад. Не в сети: давнее.</value></data>
   <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>Недавно добавленные заведения</value></data>
   <data name="Admin.Ops.LoadError.Title" xml:space="preserve"><value>Не удалось прочитать центральные данные</value></data>
   <data name="Admin.Ops.LoadError.Body" xml:space="preserve"><value>Центральная база данных сейчас недоступна. Обновите страницу через несколько минут; если проблема сохранится, проверьте журналы сервера.</value></data>

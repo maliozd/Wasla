@@ -3544,7 +3544,7 @@
   <data name="Help.PrintBridgeDevices.Name.Title" xml:space="preserve"><value>اسم الجهاز</value></data>
   <data name="Help.PrintBridgeDevices.Name.Body" xml:space="preserve"><value>الاسم الذي يعرضه Wasla لتثبيت واحد من Print Bridge، بجانب اسم الحاسوب. كل حاسوب يعمل عليه Print Bridge هو جهاز منفصل.</value></data>
   <data name="Help.PrintBridgeDevices.Status.Title" xml:space="preserve"><value>الاتصال وآخر ظهور</value></data>
-  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>تعني "متصل" أن Wasla تلقّى إشارة من هذا التثبيت خلال الدقيقة الأخيرة. ويُظهر آخر ظهور آخر مرة اتصل فيها؛ والوقت الأقدم يعني عادةً أن التطبيق أو الحاسوب مُطفأ.</value></data>
+  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>تعني "متصل" أن Wasla تلقّى إشارة من هذا التثبيت خلال الدقيقتين الأخيرتين. ويُظهر آخر ظهور آخر مرة اتصل فيها؛ والوقت الأقدم يعني عادةً أن التطبيق أو الحاسوب مُطفأ.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Title" xml:space="preserve"><value>رمز الجهاز</value></data>
   <data name="Help.PrintBridgeDevices.Token.Body" xml:space="preserve"><value>يتيح رمز الجهاز لهذا التثبيت تسجيل الدخول إلى Wasla واستلام مهام الطباعة. لا يحتفظ Wasla بالرمز نفسه، لذلك لا يمكن عرضه مرة أخرى بعد إنشائه.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Display" xml:space="preserve"><value>يُعرض الرمز الجديد مرة واحدة فقط وبشكل مخفي. استخدم إظهار الرمز / إخفاء الرمز للتحقق منه، وزر النسخ للصقه في تطبيق Print Bridge؛ يعمل النسخ بينما يبقى الرمز مخفيًا.</value></data>
@@ -3659,7 +3659,7 @@
   <data name="Admin.Ops.PrintBridge.Offline" xml:space="preserve"><value>غير متصل</value></data>
   <data name="Admin.Ops.PrintBridge.NeverConnected" xml:space="preserve"><value>لم يتصل أبدًا</value></data>
   <data name="Admin.Ops.PrintBridge.Disabled" xml:space="preserve"><value>معطّل</value></data>
-  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>متصل: آخر إشارة قبل 60 ثانية كحد أقصى. متأخر: قبل 5 دقائق كحد أقصى. غير متصل: أقدم من ذلك.</value></data>
+  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>متصل: آخر إشارة قبل 120 ثانية كحد أقصى. متأخر: قبل 5 دقائق كحد أقصى. غير متصل: أقدم من ذلك.</value></data>
   <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>الأنشطة التجارية المضافة مؤخرًا</value></data>
   <data name="Admin.Ops.LoadError.Title" xml:space="preserve"><value>تعذّرت قراءة البيانات المركزية</value></data>
   <data name="Admin.Ops.LoadError.Body" xml:space="preserve"><value>لا يمكن الوصول إلى قاعدة البيانات المركزية حاليًا. أعد تحميل الصفحة بعد بضع دقائق، وإذا استمرت المشكلة فراجع سجلات الخادم.</value></data>

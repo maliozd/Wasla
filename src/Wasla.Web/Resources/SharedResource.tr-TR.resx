@@ -3544,7 +3544,7 @@
   <data name="Help.PrintBridgeDevices.Name.Title" xml:space="preserve"><value>Cihaz adı</value></data>
   <data name="Help.PrintBridgeDevices.Name.Body" xml:space="preserve"><value>Wasla'nın tek bir Print Bridge kurulumu için gösterdiği addır; bilgisayar adıyla birlikte görünür. Print Bridge çalışan her bilgisayar ayrı bir cihazdır.</value></data>
   <data name="Help.PrintBridgeDevices.Status.Title" xml:space="preserve"><value>Bağlantı ve son görülme</value></data>
-  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>"Bağlı", Wasla'nın bu kurulumdan son bir dakika içinde haber aldığı anlamına gelir. Son görülme, kurulumun en son ne zaman bağlandığını gösterir; daha eski bir zaman genellikle uygulamanın veya bilgisayarın kapalı olduğunu gösterir.</value></data>
+  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>"Bağlı", Wasla'nın bu kurulumdan son iki dakika içinde haber aldığı anlamına gelir. Son görülme, kurulumun en son ne zaman bağlandığını gösterir; daha eski bir zaman genellikle uygulamanın veya bilgisayarın kapalı olduğunu gösterir.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Title" xml:space="preserve"><value>Cihaz tokenı</value></data>
   <data name="Help.PrintBridgeDevices.Token.Body" xml:space="preserve"><value>Cihaz tokenı, bu kurulumun Wasla'ya bağlanmasını ve yazdırma işlerini almasını sağlar. Wasla tokenın kendisini saklamaz; bu yüzden oluşturulduktan sonra bir daha gösterilemez.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Display" xml:space="preserve"><value>Yeni bir token maskeli olarak ve yalnızca bir kez gösterilir. Kontrol etmek için Tokenı göster / Tokenı gizle düğmesini, Print Bridge uygulamasına yapıştırmak için kopyalama düğmesini kullanın; kopyalama, token maskeli kalırken de çalışır.</value></data>
@@ -3659,7 +3659,7 @@
   <data name="Admin.Ops.PrintBridge.Offline" xml:space="preserve"><value>Çevrimdışı</value></data>
   <data name="Admin.Ops.PrintBridge.NeverConnected" xml:space="preserve"><value>Hiç bağlanmadı</value></data>
   <data name="Admin.Ops.PrintBridge.Disabled" xml:space="preserve"><value>Pasif</value></data>
-  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>Çevrimiçi: son sinyal en fazla 60 saniye önce. Gecikmeli: en fazla 5 dakika önce. Çevrimdışı: daha eski.</value></data>
+  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>Çevrimiçi: son sinyal en fazla 120 saniye önce. Gecikmeli: en fazla 5 dakika önce. Çevrimdışı: daha eski.</value></data>
   <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>Son eklenen işletmeler</value></data>
   <data name="Admin.Ops.LoadError.Title" xml:space="preserve"><value>Merkezi veriler okunamadı</value></data>
   <data name="Admin.Ops.LoadError.Body" xml:space="preserve"><value>Merkezi veritabanına şu anda ulaşılamıyor. Birkaç dakika sonra sayfayı yenileyin; sorun sürerse sunucu kayıtlarını kontrol edin.</value></data>
