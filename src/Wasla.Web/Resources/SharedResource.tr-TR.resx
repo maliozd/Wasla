@@ -4967,6 +4967,29 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>Durumu yenile</value>
   </data>
+  <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>Sayfa kaldırılmış, taşınmış ya da adresi eskimiş olabilir.</value></data>
+  <data name="StatusPage.Plate.Title" xml:space="preserve"><value>Bu tabak boş çıktı</value></data>
+  <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>Panelinizde her şey yerinde.</value></data>
+  <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>Bu dilimi biri yemiş</value></data>
+  <data name="StatusPage.Pizza.Reassurance" xml:space="preserve"><value>Panelinizin geri kalanı yerinde.</value></data>
+  <data name="StatusPage.Bag.Title" xml:space="preserve"><value>Buraya da baktık, yok</value></data>
+  <data name="StatusPage.Bag.Reassurance" xml:space="preserve"><value>Paneliniz yerinde duruyor.</value></data>
+  <data name="StatusPage.Cat.Title" xml:space="preserve"><value>Sayfa yerine kedi çıktı</value></data>
+  <data name="StatusPage.Cat.Reassurance" xml:space="preserve"><value>Paneliniz ise tam yerinde.</value></data>
+  <data name="StatusPage.Burger.Title" xml:space="preserve"><value>Köftesi eksik çıktı</value></data>
+  <data name="StatusPage.Burger.Reassurance" xml:space="preserve"><value>Panelinizin malzemesi tam.</value></data>
+  <data name="StatusPage.Fridge.Title" xml:space="preserve"><value>Dolapta sadece limon var</value></data>
+  <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>Paneliniz ise dopdolu.</value></data>
+  <data name="StatusPage.Printer.Title" xml:space="preserve"><value>Yazıcının dili tutuldu</value></data>
+  <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>Paneliniz çalışmaya devam ediyor.</value></data>
+  <data name="StatusPage.Order.Title" xml:space="preserve"><value>Bu sipariş bulunamadı</value></data>
+  <data name="StatusPage.Order.Body" xml:space="preserve"><value>Adresi kontrol edin ya da siparişi listeden açın.</value></data>
+  <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>KAYDEDİLMEDİ</value></data>
+  <data name="StatusPage.NotSaved.Body" xml:space="preserve"><value>Siz açtıktan sonra bu tarayıcıda oturum değişmiş, sayfa bu yüzden eskimiş. Son yaptığınız işlem kaydedilmedi. Panele dönüp tekrar deneyin.</value></data>
+  <data name="StatusPage.Bread.Title" xml:space="preserve"><value>Bu sayfa bayatlamış</value></data>
+  <data name="StatusPage.Milk.Title" xml:space="preserve"><value>Bu sayfanın tarihi geçmiş</value></data>
+  <data name="StatusPage.Milk.Stamp" xml:space="preserve"><value>SKT: DÜN</value></data>
+  <data name="StatusPage.BackToPanel" xml:space="preserve"><value>Panele dön</value></data>
   <data name="PrintBridge.OnlineDevices" xml:space="preserve"><value>Çevrimiçi Cihazlar</value></data>
   <data name="Admin.Ops.PrintBridge.Pagination" xml:space="preserve"><value>Print Bridge cihaz sayfaları</value></data>
   <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>{2} cihazdan {0}–{1} arası gösteriliyor</value></data>
