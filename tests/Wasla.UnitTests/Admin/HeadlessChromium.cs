@@ -374,23 +374,27 @@ internal sealed class HeadlessChromium : IAsyncDisposable
     /// is and what it still waits for, so a failure on another machine (CI) can be diagnosed from the message alone.
     /// A document also finishes loading when the network lost one of its own stylesheets or scripts, and then looks or
     /// behaves like no page of the product. Such a page is loaded once more, and the test output says what was lost; when
-    /// it happens again, the navigation fails with that. A file the server answered with an error is not loaded again.
+    /// it happens again, the navigation fails with that. A file the server answered with an error is only named: that is
+    /// the page as the product serves it.
     /// </summary>
     internal async Task NavigateAsync(Uri url, TimeSpan timeout, CancellationToken ct)
     {
         await LoadAsync(url, timeout, ct);
-        var lost = await LostFilesAsync(ct);
-        if (lost.Length == 0)
+        var missing = await MissingFilesAsync(ct);
+        if (missing.Length == 0)
             return;
 
-        var report = $"{url} loaded without a file of its own: {string.Join("; ", lost)}";
-        if (TestContext.Current.TestOutputHelper is { } output)
-            output.WriteLine(report + ". Loading it once more.");
+        var report = $"{url} loaded without a file of its own: {string.Join("; ", missing.Select(file => file.Text))}";
+        var again = missing.Any(file => file.Lost);
+        TestContext.Current.TestOutputHelper?.WriteLine(report + (again ? ". Loading it once more." : "."));
+        if (!again)
+            return;
+
         await EvaluateAsync<bool>("window.__waslaFileLost = true", ct);
         await LoadAsync(url, timeout, ct);
-        lost = await LostFilesAsync(ct);
-        if (lost.Length > 0)
-            throw new InvalidOperationException($"{report}; and again: {string.Join("; ", lost)}");
+        missing = await MissingFilesAsync(ct);
+        if (missing.Any(file => file.Lost))
+            throw new InvalidOperationException($"{report}; and again: {string.Join("; ", missing.Select(file => file.Text))}");
     }
 
     private async Task LoadAsync(Uri url, TimeSpan timeout, CancellationToken ct)
@@ -407,18 +411,28 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         }
     }
 
-    /// <summary>The document's own stylesheets and scripts whose request failed on the network (net::ERR_...), with the browser's error.</summary>
-    private async Task<string[]> LostFilesAsync(CancellationToken ct)
+    /// <summary>
+    /// The document's own stylesheets and scripts that it does not have, with the browser's error. Lost: the server did not
+    /// refuse them.
+    /// </summary>
+    private async Task<(string Text, bool Lost)[]> MissingFilesAsync(CancellationToken ct)
     {
-        var files = await EvaluateAsync<string[]>(
-            "[...document.querySelectorAll('link[rel~=\"stylesheet\"][href], script[src]')].map(e => e.href || e.src).filter(u => u.startsWith(location.origin + '/'))", ct);
-        return files
-            .Distinct()
-            .SelectMany(file => _failedRequests
-                .Where(request => request.Url == file && request.Text.Contains("net::ERR_", StringComparison.Ordinal))
-                .Take(1)
-                .Select(request => $"{new Uri(file).AbsolutePath} ({request.Text})"))
-            .ToArray();
+        // A stylesheet that did not load has no sheet, whether an error was reported or not; a script shows nothing itself.
+        var files = await EvaluateAsync<JsonElement>("""
+            [...document.querySelectorAll('link[rel~="stylesheet"][href], script[src]')]
+              .map(e => ({ url: e.href || e.src, unloaded: e.tagName === 'LINK' && !e.disabled && !e.sheet }))
+              .filter(f => f.url.startsWith(location.origin + '/'))
+            """, ct);
+        var missing = new List<(string Text, bool Lost)>();
+        foreach (var file in files.EnumerateArray())
+        {
+            var url = file.GetProperty("url").GetString()!;
+            var error = _failedRequests.Where(request => request.Url == url).Select(request => request.Text).FirstOrDefault();
+            if (error is not null || file.GetProperty("unloaded").GetBoolean())
+                missing.Add(($"{new Uri(url).AbsolutePath} ({error ?? "no error reported"})", error is null || error.Contains("net::ERR_", StringComparison.Ordinal)));
+        }
+
+        return [.. missing.Distinct()];
     }
 
     // What holds the load event back: the parser-blocking script (while the document is still loading), and images,

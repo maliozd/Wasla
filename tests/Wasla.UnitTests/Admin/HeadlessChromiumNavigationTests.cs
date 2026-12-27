@@ -101,6 +101,8 @@ public sealed class HeadlessChromiumNavigationTests
             // The server's own error is the product's: no second load, and the test sees the page as it is.
             await browser.NavigateAsync(new Uri(origin, "refused"), ct);
             Assert.Equal(1, loads["refused"]);
+            Assert.Contains("/refused loaded without a file of its own: /files/refused/1/page.css (Failed to load resource: the server responded with a status of 500",
+                TestContext.Current.TestOutputHelper!.Output, StringComparison.Ordinal);
 
             var error = await Assert.ThrowsAsync<InvalidOperationException>(() => browser.NavigateAsync(new Uri(origin, "always"), ct));
             Assert.Equal(2, loads["always"]);
