@@ -1756,13 +1756,28 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   min-width: 0;
 }
 
+/* The search stands beside the date shortcuts, the dates and the buttons while it keeps 15rem there, in any language and
+   with the menu open or closed; otherwise it takes its own line above them. */
+.wasla-orders-filters__row--search {
+  flex-wrap: wrap;
+}
+
+.wasla-orders-filters__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .wasla-orders-filters__row--facets {
   gap: 0.5rem;
 }
 
 .wasla-orders-filters__search {
   position: relative;
-  flex: 1 1 18rem;
+  flex: 1 1 15rem;
   min-width: 0;
 }
 
@@ -1809,6 +1824,7 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
 
 /* A date field: its label inside the box, before the native date input. */
 .wasla-orders-filters__date {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -2345,12 +2361,20 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   }
 }
 
-/* Below 1700 px the filters wrap: the search takes its own line, above the date shortcuts, the dates and the buttons. */
-@media (max-width: 1699.98px) {
-  .wasla-orders-filters__row--search {
-    flex-wrap: wrap;
+/* From 1360 to 1700 px the date fields leave their labels to assistive technology, so the search, the shortcuts and the
+   dates fit one line (owner's decision of 2026-12-27). */
+@media (min-width: 1360px) and (max-width: 1699.98px) {
+  .wasla-orders-filters__date-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
+}
 
+/* Below 1360 px the search always takes its own line, and the date fields show their labels. */
+@media (max-width: 1359.98px) {
   .wasla-orders-filters__search {
     flex-basis: 100%;
   }
@@ -2497,6 +2521,7 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
     font-size: 1rem;
   }
 
+  .wasla-orders-filters__controls,
   .wasla-orders-filters__shortcuts,
   .wasla-orders-filters__dates {
     flex: 1 1 100%;
