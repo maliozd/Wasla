@@ -217,6 +217,34 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
+    /// <summary>
+    /// The order is read again while its history is open: Back still returns to where it was scrolled. On a wide screen the
+    /// middle scrolls, on a phone the whole dialog.
+    /// </summary>
+    [Theory]
+    [InlineData(1440, 900, "[data-od-scroll]")]
+    [InlineData(390, 844, ".wasla-od-window__body")]
+    public async Task AReadBehindTheHistory_KeepsWhereTheOrderWasScrolled(int width, int height, string scroller)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", width, height, "light", ct);
+        await OpenAsync(browser, OrderDetailModalSeed.LongOrderId, ct);
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              const body = document.getElementById('ordersLiveDetailModalBody');
+              document.querySelector('#ordersLiveDetailModal {{scroller}}').scrollTop = 150;
+              body.querySelector('[data-od-history-open]').click();
+              window.__oldSheet = body.querySelector('[data-od-sheet]');
+              document.dispatchEvent(new CustomEvent('wasla:order-action-completed', { detail: { orderId: '{{OrderDetailModalSeed.LongOrderId}}' } }));
+              return true;
+            })()
+            """, ct);
+        Assert.True(await browser.WaitForAsync("(() => { const s = document.querySelector('#ordersLiveDetailModal [data-od-sheet]'); return !!s && s !== window.__oldSheet && !s.querySelector('[data-od-history]').hidden; })()", TimeSpan.FromSeconds(10), ct), "The order was not read again behind its history.");
+        Assert.True(await browser.EvaluateAsync<bool>("document.getElementById('orderSheetHistoryTitle').getBoundingClientRect().top >= 0", ct), "The history does not start at its top.");
+        await browser.EvaluateAsync<bool>("(() => { document.querySelector('#ordersLiveDetailModal [data-od-history-close]').click(); return true; })()", ct);
+        Assert.Equal(150, await browser.EvaluateAsync<double>($"document.querySelector('#ordersLiveDetailModal {scroller}').scrollTop", ct), 1);
+    }
+
     /// <summary>Another place changed the order: what is on screen is replaced at once, never by a loading line.</summary>
     [Fact]
     public async Task ARefresh_KeepsTheScrollAndTheFocus_AndNeverEmptiesTheDialog()

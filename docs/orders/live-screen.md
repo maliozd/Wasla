@@ -126,7 +126,7 @@ The dialog shows the sheet of the Orders list's side window, one content for bot
 
 - From 768 px: centred, 680 px wide, as high as its order and never closer than 28 px to the screen's edges. Only the middle scrolls; the order's head and the buttons stay. Below 768 px it fills the screen, with "Sipariş Detayı" and Close on the first line.
 - Only the dialog has (`OrderDetailSheetPlace.Dialog`): "Siparişi aç" beside the codes, which opens the order's page in a new tab; the unit price of a line with a quantity above one, before the amount and on a phone under it; and, for an order without a platform time, "Sipariş tarihi bilinmiyor" (`Orders.Details.OrderTimeUnknown`) after the time Wasla received it under its own label.
-- The focus starts on the order's number and returns to what opened the dialog. The receipt history takes the order's place, and Escape steps back from it before it closes the dialog.
+- The focus starts on the order's number and returns to what opened the dialog. The receipt history takes the order's place, and Escape steps back from it, to where the order was scrolled, before it closes the dialog. The second press of the double click that opened the dialog does nothing in it.
 - A refresh replaces what is on screen without a loading line and keeps the scroll, the focus and an open history. When a refresh fails the order stays and a message says so.
 - Totals: only the authoritative values from the order (`OrderTotalRows`). There is no subtotal row, because the model has no authoritative subtotal.
 - The Live Screen does not load `wasla-foundation.css`, so `.wasla-od-dialog` defines the tenant tokens its sheet is drawn with, for both themes.

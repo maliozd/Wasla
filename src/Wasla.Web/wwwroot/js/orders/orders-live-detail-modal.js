@@ -22,6 +22,7 @@
   let returnFocus = null;
   let detailClient = null;
   let detailSheet = null;
+  let pressedInside = false; // whether the running series of clicks began in the dialog
 
   function sheet() {
     if (!detailSheet && typeof O.createDetailSheet === "function" && modalBody()) {
@@ -166,6 +167,7 @@
     const instance = modalInstance();
     if (!instance) return;
     openOrderId = orderId;
+    pressedInside = false;
     returnFocus = trigger || detailButton(orderId);
     instance.show();
     loadDetail(orderId);
@@ -207,6 +209,14 @@
       openDetail(orderId, trigger);
     });
 
+    // The second press of the double click that opened the dialog lands on whatever stands there now: a button, a link or
+    // the ground outside. It is not meant for it. A click from the keyboard has no count.
+    el.addEventListener("click", function (ev) {
+      if (ev.detail === 1) pressedInside = true;
+      if (ev.detail < 2 || pressedInside) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+    }, true);
     el.addEventListener("shown.bs.modal", focusHeading);
     el.addEventListener("click", function (ev) { if (sheet()) sheet().handleClick(ev); });
     // On the way down, before Bootstrap closes the dialog: Escape steps back from the history to the order first.

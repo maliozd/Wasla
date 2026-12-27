@@ -632,11 +632,17 @@
     })[0] || null;
   }
 
+  /** A free part of the Live Screen's List: a click there opens an order, so it counts as what appeared. */
+  function isOnFreeList(spot) {
+    const el = spot.key ? null : document.elementFromPoint(spot.x, spot.y);
+    return !!el && !!el.closest(".wasla-live-screen-host--list");
+  }
+
   function showPauses() {
     const held = [];
     currentSpots().forEach(function (spot) {
       const control = controlAt(spot);
-      if (spot.waiting && control && spot.action !== controlIdentity(control)) {
+      if (spot.waiting && (control ? spot.action !== controlIdentity(control) : isOnFreeList(spot))) {
         spot.waiting = false;
         spot.until = performance.now() + PAUSE_MS;
       }
@@ -672,9 +678,11 @@
 
   /** A List row opens its details from any free part: this click repeats an action's press and must not. */
   function holdsPress(ev) {
-    return currentSpots().some(function (spot) {
-      return !spot.key && Math.hypot(ev.clientX - spot.x, ev.clientY - spot.y) <= SAME_SPOT_PX;
-    });
+    const spot = currentSpots().filter(function (s) {
+      return !s.key && Math.hypot(ev.clientX - s.x, ev.clientY - s.y) <= SAME_SPOT_PX;
+    })[0];
+    if (spot) spot.until = Math.max(spot.until, performance.now() + REPEAT_MS);
+    return !!spot;
   }
 
   /** Where this click was pressed; null for a click without a press (a script, an assistive tool). */

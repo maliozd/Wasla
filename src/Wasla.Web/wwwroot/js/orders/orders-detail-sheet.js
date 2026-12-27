@@ -18,10 +18,20 @@
   O.createDetailSheet = function (options) {
     const content = options.content;
     let kept = null; // what the user had in the details when a fresh read replaces them
-    let detailScrollTop = 0;
+    let orderPlace = null; // where the order was scrolled to while its history takes its place
 
     function scroller() {
       return content.querySelector("[data-od-scroll]");
+    }
+
+    // On a wide screen the sheet's middle scrolls, on a phone what holds the sheet.
+    function placeNow() {
+      return { middle: scroller() ? scroller().scrollTop : 0, around: content.parentElement.scrollTop };
+    }
+
+    function goTo(place) {
+      if (scroller()) scroller().scrollTop = place.middle;
+      content.parentElement.scrollTop = place.around;
     }
 
     function historyIsOpen() {
@@ -33,10 +43,11 @@
       const section = content.querySelector("[data-od-history]");
       const detail = content.querySelector("[data-od-detail]");
       if (!section || !detail) return;
-      if (open && !detail.hidden && scroller()) detailScrollTop = scroller().scrollTop;
+      if (open && !detail.hidden) orderPlace = placeNow();
       section.hidden = !open;
       detail.hidden = open;
-      if (!open && scroller()) scroller().scrollTop = detailScrollTop;
+      if (open) content.parentElement.scrollTop = 0;
+      else if (orderPlace) goTo(orderPlace);
     }
 
     function focusOn(selector) {
@@ -62,12 +73,12 @@
 
       /** Before the markup is replaced. */
       keepPlace: function () {
-        const scroll = scroller();
-        kept = scroll
+        kept = scroller()
           ? {
             focus: options.isCovered() ? null : view.focusKey(doc.activeElement, content),
-            scrollTop: scroll.scrollTop,
-            contentScrollTop: content.parentElement.scrollTop,
+            place: placeNow(),
+            // Behind an open history the order is hidden and tells no place of its own.
+            orderPlace: orderPlace,
             history: historyIsOpen() ? view.historyFilter(content) : null
           }
           : null;
@@ -82,10 +93,10 @@
         if (!kept) return false;
         if (kept.history) {
           showHistory(true);
+          orderPlace = kept.orderPlace;
           view.setHistoryFilter(content, kept.history);
         }
-        if (scroller()) scroller().scrollTop = kept.scrollTop;
-        content.parentElement.scrollTop = kept.contentScrollTop;
+        goTo(kept.place);
         view.restoreFocus(content, kept.focus, kept.history ? "#orderSheetHistoryTitle" : null);
         kept = null;
         return true;
@@ -104,6 +115,7 @@
       clear: function () {
         view.unfollow();
         kept = null;
+        orderPlace = null;
         content.textContent = "";
       }
     };

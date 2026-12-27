@@ -315,7 +315,7 @@ public sealed class OrdersLiveScreenSeparationTests
 
         var beforeInit = modalJs.Substring(0, initIndex);
         Assert.Equal(0, CountOccurrences(beforeInit, "addEventListener("));
-        Assert.Equal(7, CountOccurrences(modalJs, "addEventListener("));
+        Assert.Equal(8, CountOccurrences(modalJs, "addEventListener("));
         Assert.DoesNotContain("body.addEventListener", modalJs, StringComparison.Ordinal);
         Assert.Contains("client().cancel(\"modal\")", modalJs, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(modalJs, "async function loadDetail("));

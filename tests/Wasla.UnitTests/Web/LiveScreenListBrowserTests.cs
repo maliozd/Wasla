@@ -133,6 +133,80 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// The first press of a double click on a row opens the dialog, and the second lands on what stands there now: while the
+    /// dialog opens or just after. It presses no button and does not close the dialog; a press of its own does.
+    /// </summary>
+    [Theory]
+    [InlineData("[data-order-action=\"approve\"]", false)]
+    [InlineData("[data-order-action=\"approve\"]", true)]
+    [InlineData("[data-order-print]", true)]
+    [InlineData("outside", true)]
+    public async Task ADoubleClickOnARow_PressesNothingInTheDialogItOpens(string target, bool secondAfterItOpened)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using (var db = await DbAsync(ct))
+        {
+            db.UserOrderActionPreferences.Add(new UserOrderActionPreference { UserId = TenantVisualWebHost.OwnerId, ConfirmRoutineActions = false });
+            await db.SaveChangesAsync(ct);
+        }
+
+        await using var browser = await OpenAsync("tr-TR", 1440, 900, "light", ct);
+        Assert.True(await browser.WaitForAsync("window.WaslaOrders.actionPreference.confirmsRoutineActions() === false", Wait, ct));
+        await browser.EvaluateAsync<bool>("""
+            (() => {
+              window.__posts = [];
+              const real = window.fetch.bind(window);
+              window.fetch = (url, options) => { if (options && options.method === 'POST') window.__posts.push(String(url)); return real(url, options); };
+              return true;
+            })()
+            """, ct);
+        const string dialog = "#ordersLiveDetailModal";
+        // Where the target will stand once the dialog is open, for this order.
+        await browser.EvaluateAsync<bool>($"(() => {{ WaslaOrders.liveDetailModal.open('{Plain}', null); return true; }})()", ct);
+        await WaitDialogAsync(browser, Plain, ct);
+        var at = target == "outside"
+            ? [60d, 450d]
+            : await browser.EvaluateAsync<double[]>($"(() => {{ const r = document.querySelector('{dialog} {target}').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})()", ct);
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        await WaitNoDialogAsync(browser, ct);
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              Object.assign(document.querySelector('{{Row(Plain)}}').style, { position: 'fixed', left: '0', top: ({{F(at[1])}} - 60) + 'px', width: '1300px', minHeight: '200px', zIndex: 500 });
+              const free = document.createElement('div');
+              Object.assign(free.style, { position: 'absolute', inset: '0', zIndex: 1 });
+              document.querySelector('{{Row(Plain)}}').appendChild(free);
+              return true;
+            })()
+            """, ct);
+
+        await browser.ClickAtAsync(at[0], at[1], ct);
+        if (secondAfterItOpened)
+            await WaitDialogAsync(browser, Plain, ct);
+        else
+            Assert.True(await browser.WaitForAsync($"!!document.elementFromPoint({F(at[0])}, {F(at[1])})?.closest('{dialog}')", Wait, ct), "The dialog is not over the row.");
+        await browser.ClickAtAsync(at[0], at[1], ct, clickCount: 2);
+        await Task.Delay(700, ct);
+        await WaitDialogAsync(browser, Plain, ct);
+        Assert.Empty(await browser.EvaluateAsync<string[]>("window.__posts", ct));
+        Assert.False(await browser.EvaluateAsync<bool>("!!document.querySelector('.modal.show:not(#ordersLiveDetailModal)')", ct), "The second press asked a question.");
+
+        // The keyboard is not held back, and neither is a click of its own.
+        if (target.Contains("approve", StringComparison.Ordinal) && !secondAfterItOpened)
+        {
+            await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('{dialog} {target}').focus(); return true; }})()", ct);
+            await browser.PressKeyAsync("Enter", shift: false, ct);
+        }
+        else
+        {
+            await browser.ClickAtAsync(at[0], at[1], ct);
+        }
+        if (target == "outside")
+            await WaitNoDialogAsync(browser, ct);
+        else
+            Assert.True(await browser.WaitForAsync("window.__posts.length === 1 || !!document.querySelector('.modal.show:not(#ordersLiveDetailModal)')", Wait, ct), "A press of its own did nothing.");
+    }
+
+    /// <summary>
     /// With the question off, an action sent from a row brings another row's free part under the pointer. A press that only
     /// repeats the last one does not open that order; a press somewhere else does.
     /// </summary>
@@ -169,6 +243,13 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
         await WaitNoDialogAsync(browser, ct);
 
         await browser.ClickAtAsync(spot[0] - 120, spot[1], ct);
+        await WaitDialogAsync(browser, Pickup, ct);
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        await WaitNoDialogAsync(browser, ct);
+
+        // The pause is over 3 seconds after the change, not after the 10 seconds a change may take.
+        await Task.Delay(2500, ct);
+        await browser.ClickAtAsync(spot[0], spot[1], ct);
         await WaitDialogAsync(browser, Pickup, ct);
     }
 
