@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Wasla.Integrations.Platform;
@@ -153,13 +152,11 @@ public sealed class TrendyolGoOrderRequestCharacterizationTests
     }
 
     [Fact]
-    public async Task MarkInvoiced_PutsInvoiced_WithThePackageAndTheCurrentTime()
+    public async Task MarkInvoiced_PutsInvoiced_WithThePackageAndATimeSlightlyInThePast()
     {
         var client = Client((_, _) => Json(""));
 
-        var before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         await client.MarkInvoicedAsync(Connection(), PackageId, Ct);
-        var after = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         var request = Assert.Single(_sent);
         AssertSent(
@@ -167,44 +164,37 @@ public sealed class TrendyolGoOrderRequestCharacterizationTests
             "PUT",
             $"{BaseUrl}/integrator/order/meal/suppliers/{Supplier}/packages/invoiced",
             userAgentSupplier: Supplier,
-            body: $$"""{"packageId":"{{PackageId}}","actualDate":<now>}""",
-            nowRange: (before, after));
+            body: $$"""{"packageId":"{{PackageId}}","actualDate":{{TwoSecondsAgo}}}""");
     }
 
     [Fact]
-    public async Task MarkShipped_PutsManualShipped_ForThePackage_WithTheCurrentTime()
+    public async Task MarkShipped_PutsManualShipped_ForThePackage_WithATimeSlightlyInThePast()
     {
         var client = Client((_, _) => Json(""));
 
-        var before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         await client.MarkShippedAsync(Connection(), PackageId, Ct);
-        var after = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         AssertSent(
             Assert.Single(_sent),
             "PUT",
             $"{BaseUrl}/integrator/order/meal/suppliers/{Supplier}/packages/{PackageId}/manual-shipped",
             userAgentSupplier: Supplier,
-            body: """{"actualDate":<now>}""",
-            nowRange: (before, after));
+            body: $$"""{"actualDate":{{TwoSecondsAgo}}}""");
     }
 
     [Fact]
-    public async Task MarkDelivered_PutsManualDelivered_ForThePackage_WithTheCurrentTime()
+    public async Task MarkDelivered_PutsManualDelivered_ForThePackage_WithATimeSlightlyInThePast()
     {
         var client = Client((_, _) => Json(""));
 
-        var before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         await client.MarkDeliveredAsync(Connection(), PackageId, Ct);
-        var after = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         AssertSent(
             Assert.Single(_sent),
             "PUT",
             $"{BaseUrl}/integrator/order/meal/suppliers/{Supplier}/packages/{PackageId}/manual-delivered",
             userAgentSupplier: Supplier,
-            body: """{"actualDate":<now>}""",
-            nowRange: (before, after));
+            body: $$"""{"actualDate":{{TwoSecondsAgo}}}""");
     }
 
     [Fact]
@@ -228,8 +218,7 @@ public sealed class TrendyolGoOrderRequestCharacterizationTests
         string method,
         string url,
         string userAgentSupplier,
-        string? body,
-        (long Before, long After)? nowRange = null)
+        string? body)
     {
         Assert.Equal(method, actual.Method);
         Assert.Equal(url, actual.Url);
@@ -250,18 +239,11 @@ public sealed class TrendyolGoOrderRequestCharacterizationTests
         }
 
         Assert.Equal(JsonContentHeaders, actual.ContentHeaders);
-        var sentBody = actual.Body!;
-        if (nowRange is { } range)
-        {
-            var match = Regex.Match(sentBody, "\"actualDate\":(\\d+)");
-            Assert.True(match.Success, "The body has no numeric actualDate.");
-            var sentNow = long.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
-            Assert.InRange(sentNow, range.Before, range.After);
-            sentBody = sentBody.Replace(match.Value, "\"actualDate\":<now>", StringComparison.Ordinal);
-        }
-
-        Assert.Equal(body, sentBody);
+        Assert.Equal(body, actual.Body);
     }
+
+    /// <summary>What a step is reported with: a time slightly in the past, so a clock a little ahead of the provider's is not refused.</summary>
+    private static readonly long TwoSecondsAgo = new LimiterClock().Now.AddSeconds(-2).ToUnixTimeMilliseconds();
 
     private const string EmptyPage = """{"page":0,"size":50,"totalPages":0,"totalCount":0,"content":[]}""";
 

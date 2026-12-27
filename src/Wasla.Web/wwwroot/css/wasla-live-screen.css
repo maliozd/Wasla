@@ -1227,6 +1227,9 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
   height: 14px;
   object-fit: contain;
 }
+/* The logo's own shape, as in Focus, so the row keeps its height before the image is there. */
+.wasla-live-screen-page .wasla-live-groups .platform-badge--trendyol .platform-badge__icon { aspect-ratio: 248.466 / 91.314; }
+.wasla-live-screen-page .wasla-live-groups .platform-badge--yemeksepeti .platform-badge__icon { aspect-ratio: 142.5 / 27.75; }
 .wasla-live-screen-page .wasla-live-groups .platform-badge:not(.platform-badge--icon-missing, .wasla-demo-badge) .platform-badge__text {
   position: absolute;
   width: 1px;
