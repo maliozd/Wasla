@@ -52,6 +52,40 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
+    /// <summary>However long an order's products are, its line ends with "…" and its waiting time stays in the list.</summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, 900)]
+    [InlineData("tr-TR", 1024, 768)]
+    [InlineData("ar-SA", 1024, 768)]
+    [InlineData("tr-TR", 390, 844)]
+    public async Task LongProducts_EndWithAnEllipsis_AndLeaveTheWaitingTimeInTheList(string culture, int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, height, "light", ct);
+        await LoadAsync(browser, ct);
+
+        var line = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const entry = document.querySelector('[data-focus-select][data-order-id="{{LiveScreenFocusSeed.LongId}}"]');
+              const summary = entry.querySelector('.wasla-live-focus-entry__summary');
+              summary.textContent = '3× Izgara Tavuk Burger, 1× Fasulyeli Pirinç Pilavı (1.5 Porsiyon), 1× Mercimek Çorbası, +1';
+              const list = entry.closest('.wasla-live-focus__groups').getBoundingClientRect();
+              const time = entry.querySelector('.wasla-live-focus-entry__elapsed').getBoundingClientRect();
+              return {
+                wider: Math.max(...[...document.querySelectorAll('.wasla-live-focus-entry')].map(e => e.scrollWidth - e.clientWidth)),
+                timeInList: time.width > 0 && time.left >= list.left && time.right <= list.right,
+                cut: summary.scrollWidth > summary.clientWidth, overflow: getComputedStyle(summary).textOverflow
+              };
+            })()
+            """, ct);
+
+        Assert.True(line.GetProperty("wider").GetDouble() <= 0, $"A line is wider than the list: {line}");
+        Assert.True(line.GetProperty("timeInList").GetBoolean(), $"The waiting time is outside the list: {line}");
+        Assert.True(line.GetProperty("cut").GetBoolean(), $"The products are not cut: {line}");
+        Assert.Equal("ellipsis", line.GetProperty("overflow").GetString());
+        Assert.Null(_host.ServerErrors);
+    }
+
     /// <summary>
     /// The list and the panel fill the page below the counters to its edges, and the selected line joins the panel. Only
     /// the products of a long order scroll: the actions, the total and the customer stay on the screen.

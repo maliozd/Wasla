@@ -2180,6 +2180,10 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
   font-weight: 600;
 }
 
+/* What spans the line takes its width and gives it none: long products would push the waiting time out of the list. */
+.wasla-live-focus-entry__summary,
+.wasla-live-focus-entry__extra { contain: inline-size; }
+
 /* One line: the full text is in the tooltip and the accessible name, and the panel lists every product. */
 .wasla-live-focus-entry__summary {
   grid-column: 1 / -1;
