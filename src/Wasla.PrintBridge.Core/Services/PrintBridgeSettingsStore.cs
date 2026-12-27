@@ -25,11 +25,6 @@ public sealed class PrintBridgeSettingsStore
 
     internal static TimeSpan ReadRetry { get; set; } = TimeSpan.FromMilliseconds(50);
 
-    /// <summary>How often, and how long apart, the single rename of a save is tried while the old file is open elsewhere.</summary>
-    private const int MoveAttempts = 3;
-
-    private static readonly TimeSpan MoveRetry = TimeSpan.FromMilliseconds(20);
-
     /// <summary>
     /// The saved settings. Only invalid content is set aside and answered with defaults. A file that still cannot be read
     /// after <see cref="ReadAttempts"/> (held by another program, access denied) is left in place and the
@@ -76,6 +71,8 @@ public sealed class PrintBridgeSettingsStore
     public void SeedProgramDataConfigIfMissing()
     {
         PrintBridgePaths.EnsureProgramDataDirectories();
+        // A save that was interrupted may have left the settings beside their place: they come before any first settings.
+        SafeFileReplace.RecoverInterrupted(PrintBridgePaths.ProgramDataConfigPath);
         if (File.Exists(PrintBridgePaths.ProgramDataConfigPath))
             return;
 
@@ -220,41 +217,12 @@ public sealed class PrintBridgeSettingsStore
             if (onlyIfMissing)
                 File.Move(tempPath, path);
             else
-                MoveOver(tempPath, path);
+                SafeFileReplace.MoveOver(tempPath, path);
         }
         finally
         {
             if (File.Exists(tempPath))
                 File.Delete(tempPath);
-        }
-    }
-
-    /// <summary>
-    /// Puts the new file in place of the old one in a single rename, so a process that ends at any moment leaves one of
-    /// the two. Windows refuses that rename while another program has the old file open; if it stays open,
-    /// <c>File.Replace</c> is used, which works beside a reader that allows deleting but leaves no file for a moment.
-    /// The folder's access rules apply to the new file, as to every file in it.
-    /// </summary>
-    private static void MoveOver(string tempPath, string path)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                File.Move(tempPath, path, overwrite: true);
-                return;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && File.Exists(path))
-            {
-                if (attempt < MoveAttempts)
-                {
-                    Thread.Sleep(MoveRetry);
-                    continue;
-                }
-
-                File.Replace(tempPath, path, destinationBackupFileName: null);
-                return;
-            }
         }
     }
 
