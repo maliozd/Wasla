@@ -342,6 +342,7 @@ The one shared toast (`wasla-toast.js`, `wasla-toast.css`) of the tenant pages a
   - a failed list refresh: the refresh arrows.
 
   The icon is decorative (`aria-hidden`); the message carries the meaning.
+- **A toast that stays.** The Live Screen's warning before an order is cancelled is a toast of its own in the red tones, which stays, blinks and stands above the shared ones ([../orders/live-screen.md](../orders/live-screen.md#the-toast-was-367)). It takes its icon from `WaslaToast.icon(name)`; `--wasla-toast-top` moves the shared toasts under it.
 - **Tests.** `Web/ToastLookBrowserTests` (the card, icons, tones and time bar in light, dark and Arabic, and under reduced motion), `Web/NotificationSettingsModalBrowserTests` (on Order settings and the Live Screen) and `Web/ToastAccessibleNamesBrowserTests`.
 
 ## Typography

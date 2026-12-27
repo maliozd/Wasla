@@ -20,6 +20,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     private readonly PrintBridgeDeviceMetadataSync _deviceMetadataSync;
     private readonly LocalPrintJobHistoryStore _historyStore;
     private readonly PrintBridgeJobJournal _journal;
+    private readonly IPrintBridgeNoticeChannel? _notices;
     private readonly AppVersionInfo _appVersion;
     private readonly ILogger<PrintBridgeRuntime> _logger;
     private readonly object _sync = new();
@@ -43,6 +44,24 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     private (string Printer, PrinterAvailability Value, DateTime AtUtc)? _availability;
     private (string Printer, Task Task)? _availabilityRefresh;
     private PrinterAvailabilityState? _lastLoggedAvailability;
+
+    /// <param name="notices">Where the server announces new receipts (WAS-364); without it they are found by polling only.</param>
+    internal PrintBridgeRuntime(
+        WaslaPrintBridgeClient client,
+        ReceiptFormatter formatter,
+        IPrintSpooler spooler,
+        PrintBridgeSettingsHolder holder,
+        PrintBridgeSettingsStore store,
+        PrintBridgeDeviceMetadataSync deviceMetadataSync,
+        LocalPrintJobHistoryStore historyStore,
+        AppVersionInfo appVersion,
+        ILogger<PrintBridgeRuntime> logger,
+        PrintBridgeJobJournal? journal,
+        IPrintBridgeNoticeChannel? notices)
+        : this(client, formatter, spooler, holder, store, deviceMetadataSync, historyStore, appVersion, logger, journal)
+    {
+        _notices = notices;
+    }
 
     public PrintBridgeRuntime(
         WaslaPrintBridgeClient client,
@@ -78,6 +97,12 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     /// takes longer, Stop returns and the job finishes in the background.
     /// </summary>
     internal TimeSpan StopGracePeriod { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// WAS-364: the shortest pause between idle polls while the server announces new receipts. Polling then only collects
+    /// what a lost notice left behind. A longer idle interval in the settings is kept.
+    /// </summary>
+    internal TimeSpan ConnectedIdlePollInterval { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>Waits before repeating mark-printed after a server or network failure; one attempt more than delays.</summary>
     internal IReadOnlyList<TimeSpan> PrintedReportRetryDelays { get; set; } = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3)];
@@ -1070,6 +1095,8 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     {
         var stoppingToken = loop.Cancellation.Token;
         var firstCycle = true;
+        // Ends with this loop: a stopped or refused device keeps no connection.
+        using var notices = _notices is null ? null : new PrintBridgeNoticeListener(_notices, PollNow, _logger);
         _logger.LogInformation("Wasla Print Bridge background loop started.");
 
         while (!stoppingToken.IsCancellationRequested)
@@ -1080,6 +1107,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
             var waitSeconds = Math.Max(1, bridge.IdlePollIntervalSeconds);
             var hadJobs = false;
             var hadError = false;
+            var askedForJobs = false;
 
             lock (_sync)
                 _lastPollUtc = DateTime.UtcNow;
@@ -1097,6 +1125,9 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                         _lastSuccessfulContactUtc = DateTime.UtcNow;
                         _lastIssue = null;
                     }
+
+                    // Only for a device the server has just accepted.
+                    notices?.Follow(new PrintBridgeNoticeTarget(connection.ServerUrl, connection.AgentToken, InstallationId(bridge)));
                 }
 
                 // Jobs an earlier run claimed but did not finish reporting (WAS-61) are settled before new ones are claimed.
@@ -1109,6 +1140,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 if (await IsPrinterReadyForNewJobsAsync(bridge).ConfigureAwait(false))
                 {
                     jobs = await _client.GetPendingJobsAsync(stoppingToken, connection).ConfigureAwait(false);
+                    askedForJobs = true;
                     _logger.LogInformation("Polling result: pending job count={Count}", jobs.Count);
                 }
 
@@ -1169,10 +1201,18 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 : hadJobs
                     ? Math.Max(1, currentBridge.BusyPollIntervalSeconds)
                     : Math.Max(1, currentBridge.IdlePollIntervalSeconds);
+            var wait = TimeSpan.FromSeconds(waitSeconds);
+            // A notice tells of new receipts only. A printer that was not ready, and a receipt still in the Windows queue or
+            // not yet reported, are looked at again at the normal interval.
+            if (!hadError && !hadJobs && askedForJobs && notices is { IsReady: true } && wait < ConnectedIdlePollInterval
+                && !_journal.Entries.Any(e => e.Stage != PrintJournalStage.Uncertain))
+            {
+                wait = ConnectedIdlePollInterval;
+            }
 
             try
             {
-                await _pollNow.WaitAsync(TimeSpan.FromSeconds(waitSeconds), stoppingToken).ConfigureAwait(false);
+                await _pollNow.WaitAsync(wait, stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -1206,6 +1246,9 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
         return string.Equals(saved.ServerUrl, connection.ServerUrl, StringComparison.Ordinal)
             && string.Equals(saved.AgentToken, connection.AgentToken, StringComparison.Ordinal);
     }
+
+    private static Guid InstallationId(PrintBridgeOptions bridge) =>
+        Guid.TryParse(bridge.InstallationId, out var id) ? id : Guid.Empty;
 
     private void EndJob()
     {
