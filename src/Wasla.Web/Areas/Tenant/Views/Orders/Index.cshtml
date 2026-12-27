@@ -26,6 +26,7 @@
     var endDateInvalid = DateInvalid("endDate");
 }
 <link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-items.css" asp-append-version="true" />
 
 <div class="wasla-orders-page">
 <div class="orders-page-header">
@@ -183,6 +184,7 @@
 </div>
 
 @await Html.PartialAsync("_OrderRejectDialog")
+<partial name="_OrderItemRemovalShell" />
 
 <form id="ordersCsrfForm" class="d-none">
     @Html.AntiForgeryToken()
@@ -233,6 +235,14 @@
                 ["ordersApproveFailed"] = L["Orders.ApproveFailed"].Value,
                 ["ordersRejectSuccess"] = L["Orders.RejectSuccess"].Value,
                 ["ordersRejectFailed"] = L["Orders.RejectFailed"].Value,
+                ["ordersItemsRemoved"] = L["Orders.ItemRemoval.Accepted"].Value,
+                ["ordersItemsRefused"] = L["Orders.ItemRemoval.Refused"].Value,
+                ["ordersItemsUnconfirmed"] = L["Orders.ItemRemoval.Unconfirmed"].Value,
+                ["ordersItemsNotSent"] = L["Orders.ItemRemoval.NotSent"].Value,
+                ["ordersItemsNothingChosen"] = L["Orders.ItemRemoval.NothingChosen"].Value,
+                ["ordersItemsLastProduct"] = L["Orders.ItemRemoval.LastProductRefused"].Value,
+                ["ordersItemsChanged"] = L["Orders.ItemRemoval.ItemsChanged"].Value,
+                ["ordersItemsDialogFailed"] = L["Orders.ItemRemoval.DialogFailed"].Value,
                 ["ordersRejectReasonRequired"] = L["Orders.RejectReasonRequired"].Value,
                 ["ordersRejectReasonNotSupported"] = L["Orders.RejectReasonNotSupported"].Value,
                 ["ordersInvalidStatusForAction"] = L["Orders.InvalidStatusForAction"].Value,
@@ -294,6 +304,7 @@
     <script src="~/js/orders/orders-window.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
     @if (navPermissions.CanManualPrint)
     {
         <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>

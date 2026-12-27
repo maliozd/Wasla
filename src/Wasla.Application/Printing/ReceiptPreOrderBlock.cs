@@ -49,8 +49,7 @@ public static class ReceiptPreOrderBlock
         string Centered(string line) => (new string(' ', Math.Max(0, (ReceiptWidth - line.Length) / 2)) + line).TrimEnd();
 
         var frame = new string('#', ReceiptWidth);
-        var name = $"  {L(ReceiptLabelLocalizer.PreOrder)}  ";
-        var lines = new List<string> { frame, name.PadLeft((ReceiptWidth + name.Length) / 2, '#').PadRight(ReceiptWidth, '#'), frame };
+        var lines = new List<string>(Band(L(ReceiptLabelLocalizer.PreOrder)));
 
         if (requestedAt is { } at)
         {
@@ -79,6 +78,14 @@ public static class ReceiptPreOrderBlock
         }
 
         return lines;
+    }
+
+    /// <summary>A name in a dark band, <see cref="ReceiptWidth"/> characters wide; also for a changed order (WAS-375).</summary>
+    public static IReadOnlyList<string> Band(string text)
+    {
+        var frame = new string('#', ReceiptWidth);
+        var name = $"  {text}  ";
+        return [frame, name.PadLeft((ReceiptWidth + name.Length) / 2, '#').PadRight(ReceiptWidth, '#'), frame];
     }
 
     private static string KindLabel(OrderRequestedTimeKind kind) => kind switch

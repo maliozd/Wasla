@@ -104,6 +104,21 @@ public sealed class OrderDetailResult
 
     public required IReadOnlyList<ItemResult> Items { get; init; }
 
+    /// <summary>What the platform lists as taken out of the order (WAS-375); <see cref="Items"/> holds only what is left.</summary>
+    public IReadOnlyList<OrderRemovedItem> RemovedItems { get; init; } = [];
+
+    /// <summary>The notice about products taken out of the order; null when there is none to show.</summary>
+    public OrderItemChange? ItemChange { get; init; }
+
+    /// <summary>The total before products were taken out, when it was another one.</summary>
+    public decimal? PreviousTotalAmount { get; init; }
+
+    /// <summary>The order's platform and state let the restaurant take a sold-out product out (<see cref="OrderItemRemovals.IsOffered"/>).</summary>
+    public bool CanRemoveItems { get; init; }
+
+    /// <summary><see cref="OrderItemRemovals.TokenFor"/> of <see cref="Items"/>.</summary>
+    public string ItemsToken { get; init; } = string.Empty;
+
     public sealed record ItemResult(
         Guid Id,
         string ProductName,

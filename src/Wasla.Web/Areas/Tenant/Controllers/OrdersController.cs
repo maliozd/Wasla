@@ -705,6 +705,11 @@ public sealed class OrdersController : BaseController
             ReceiptCanReprint = printState.CanReprint,
             ReceiptLatestStatus = printState.LatestStatus,
             ReceiptPrintVersion = printState.Version,
+            ReceiptOutdated = printState.Outdated,
+            RemovedItems = order.RemovedItems,
+            ItemChange = order.ItemChange,
+            PreviousTotalAmount = order.PreviousTotalAmount,
+            CanRemoveItems = order.CanRemoveItems,
             Items = order.Items.Select(i => new OrderDetailViewModel.ItemRow
             {
                 ProductName = i.ProductName,
@@ -739,7 +744,7 @@ public sealed class OrdersController : BaseController
 
         Response.Headers.CacheControl = "no-store";
         var model = OrderPrintActionModel.From(id, state);
-        return Ok(new { orderId = id, version = model.Version, mode = model.Mode, outcome = model.Outcome });
+        return Ok(new { orderId = id, version = model.Version, mode = model.Mode, outcome = model.Outcome, outdated = model.Outdated });
     }
 
     /// <summary>
@@ -811,6 +816,51 @@ public sealed class OrdersController : BaseController
         return Ok(new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: false) });
     }
 
+    /// <summary>
+    /// The dialog that takes a sold-out product out of the order (WAS-375), with the order's lines as they are now. 409 when
+    /// the order no longer lets it.
+    /// </summary>
+    [HttpGet("{id:guid}/remove-items")]
+    [Authorize(Policy = TenantPolicies.CanManageOrders)]
+    public async Task<IActionResult> RemoveItemsDialog(Guid id, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        var order = tenant is null ? null : await _orders.GetByIdAsync(tenant.Id, id, ct);
+        if (order is null) return NotFound();
+        if (!order.CanRemoveItems)
+            return Conflict(new { message = MapOrderActionClientMessageKey("Orders.InvalidStatusForAction", isApprove: null) });
+
+        Response.Headers.CacheControl = "no-store";
+        return PartialView("_OrderItemRemovalDialog", new OrderItemRemovalDialogModel(order));
+    }
+
+    /// <summary>
+    /// Asks the platform to take <paramref name="quantities"/>[i] units of line <paramref name="lines"/>[i] out of the order.
+    /// The service checks the rest against the stored order.
+    /// </summary>
+    [HttpPost("{id:guid}/remove-items")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = TenantPolicies.CanManageOrders)]
+    public async Task<IActionResult> RemoveItems(
+        Guid id,
+        [FromForm] int[]? lines,
+        [FromForm] int[]? quantities,
+        [FromForm] string? itemsToken,
+        [FromServices] IOrderItemRemovalService removals,
+        CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null) return NotFound();
+
+        if (!ModelState.IsValid || (lines?.Length ?? 0) != (quantities?.Length ?? 0))
+            return BadRequest(new { message = MapOrderActionClientMessageKey(OrderItemRemovals.NothingChosenKey, isApprove: null) });
+
+        var choices = (lines ?? []).Zip(quantities ?? [], (line, quantity) => new OrderItemRemovalChoice(line, quantity)).ToList();
+        var result = await removals.TryRemoveItemsAsync(tenant.Id, id, choices, itemsToken, ct);
+        var body = new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: null) };
+        return result.Succeeded ? Ok(body) : BadRequest(body);
+    }
+
     [HttpPost("{id:guid}/mark-ready")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = TenantPolicies.CanManageOrders)]
@@ -866,6 +916,13 @@ public sealed class OrdersController : BaseController
             "Orders.StoreNotConfirmed" => "ordersStoreNotConfirmed",
             "Orders.AutoApproveUnconfirmed" => "ordersAutoApproveUnconfirmed",
             "Orders.ProviderStepUnconfirmed" => "ordersProviderStepUnconfirmed",
+            OrderItemRemovals.AcceptedKey => "ordersItemsRemoved",
+            OrderItemRemovals.RefusedKey => "ordersItemsRefused",
+            OrderItemRemovals.UnconfirmedKey => "ordersItemsUnconfirmed",
+            OrderItemRemovals.NotSentKey => "ordersItemsNotSent",
+            OrderItemRemovals.NothingChosenKey => "ordersItemsNothingChosen",
+            OrderItemRemovals.LastProductKey => "ordersItemsLastProduct",
+            OrderItemRemovals.ItemsChangedKey => "ordersItemsChanged",
             OrderRejectReasons.ReasonRequiredKey => "ordersRejectReasonRequired",
             OrderRejectReasons.ReasonNotSupportedKey => "ordersRejectReasonNotSupported",
             "Orders.ApproveSuccess" => "ordersApproveSuccess",

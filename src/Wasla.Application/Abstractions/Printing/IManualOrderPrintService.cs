@@ -34,6 +34,12 @@ public sealed record OrderReceiptPrintState(
     long Version = 0)
 {
     public static OrderReceiptPrintState None { get; } = new(null, false, false);
+
+    /// <summary>
+    /// The order's newest receipt was made before products were taken out of the order, and the kitchen still has the order
+    /// (WAS-375): the screens ask for a new one.
+    /// </summary>
+    public bool Outdated { get; init; }
 }
 
 public sealed record ManualOrderPrintResult(

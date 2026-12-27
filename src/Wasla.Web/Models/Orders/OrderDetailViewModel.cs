@@ -136,6 +136,24 @@ public sealed class OrderDetailViewModel
     public OrderItemUnavailabilityHandling? SharedUnavailabilityHandling =>
         Items.Count > 0 && Items.All(i => i.UnavailabilityHandling == Items[0].UnavailabilityHandling) ? Items[0].UnavailabilityHandling : null;
 
+    /// <summary>The products the platform lists as taken out of the order (WAS-375).</summary>
+    public IReadOnlyList<OrderRemovedItem> RemovedItems { get; set; } = [];
+
+    /// <summary>The notice about products taken out of the order; null when there is none to show.</summary>
+    public OrderItemChange? ItemChange { get; set; }
+
+    /// <summary>The total before products were taken out, when it was another one.</summary>
+    public decimal? PreviousTotalAmount { get; set; }
+
+    /// <summary>The order's platform and state let the restaurant take a sold-out product out; the user's role is asked apart.</summary>
+    public bool CanRemoveItems { get; set; }
+
+    /// <summary>The newest receipt still shows products that were taken out: a new one is asked for.</summary>
+    public bool ReceiptOutdated { get; set; }
+
+    /// <summary>The order's lines as they are shown: what is left, and at its old place each product that is gone.</summary>
+    public IReadOnlyList<OrderItemLine> ItemLines => OrderItemLine.For(this);
+
     public sealed class ItemRow
     {
         public string ProductName { get; set; } = string.Empty;

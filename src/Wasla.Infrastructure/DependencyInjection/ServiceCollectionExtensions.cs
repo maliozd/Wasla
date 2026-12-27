@@ -152,6 +152,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<YemeksepetiWebhookCheckState>();
         services.AddScoped<IYemeksepetiOrderIntakeReader, YemeksepetiOrderIntakeReader>();
         services.AddScoped<IOrderActionService, OrderActionService>();
+        services.AddScoped<IOrderItemRemovalService, OrderActionService>();
         services.AddScoped<ITenantOrderSettingsService, TenantOrderSettingsService>();
         services.AddScoped<IReceiptTemplateSettingsService, ReceiptTemplateSettingsService>();
         services.AddScoped<IRestaurantLogoService, RestaurantLogoService>();

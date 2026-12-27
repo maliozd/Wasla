@@ -1,0 +1,46 @@
+@model Wasla.Web.Models.Orders.OrderDetailViewModel
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using Wasla.Application.Orders
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* What became of taking a product out of the order (WAS-375, OrderItemChange): one box above the products, on every
+   screen that shows an order's details. Its words about the receipt follow the print state (orders-print-status.js). *@
+@if (Model.ItemChange is { } change)
+{
+    var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
+    var time = OrderUiHelper.FormatReceivedAtUtc(change.AtUtc, tz, turkeyToday);
+    var platform = L[OrderItemRemovalDialogModel.ShortNameKey(Model.Platform)].Value;
+    var products = string.Join(", ", change.Asked.Select(a => $"{a.Quantity} {a.ProductName}"));
+    string FormatText(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture, L["Orders.ItemChange." + key].Value, args);
+    var (tone, icon, title, body) = change.Kind switch
+    {
+        OrderItemChangeKind.Waiting => ("wait", "", L[$"Orders.ItemChange.Waiting.{Model.Platform}"].Value, FormatText("WaitingBody", products, time)),
+        OrderItemChangeKind.Accepted => ("wait", "", FormatText("Accepted", platform), FormatText("AcceptedBody", products, time)),
+        OrderItemChangeKind.Refused => ("no", "bi-x-octagon-fill", FormatText("Refused", platform), FormatText("RefusedBody", platform)),
+        OrderItemChangeKind.Unknown => ("warn", "bi-question-circle-fill", L[$"Orders.ItemChange.Unknown.{Model.Platform}"].Value, FormatText("UnknownBody", platform)),
+        _ => ("warn", "bi-exclamation-triangle-fill", $"{L["Orders.ItemChange.Changed"].Value} · {time}", null)
+    };
+    <div class="wasla-item-change wasla-item-change--@tone" role="status" data-item-change="@change.Kind">
+        @if (icon.Length == 0)
+        {
+            <span class="wasla-item-change__icon spinner-border" aria-hidden="true"></span>
+        }
+        else
+        {
+            <i class="wasla-item-change__icon bi @icon" aria-hidden="true"></i>
+        }
+        <div>
+            <strong class="wasla-item-change__title">@title</strong>
+            @if (body is not null)
+            {
+                <p class="wasla-item-change__text" dir="auto">@body</p>
+            }
+            else
+            {
+                <p class="wasla-item-change__text" data-receipt-outdated-for="@Model.Id" hidden="@(!Model.ReceiptOutdated)">@L["Orders.ItemChange.ReceiptOutdated"]</p>
+            }
+        </div>
+    </div>
+}

@@ -20,6 +20,9 @@ public sealed class OrderPrintActionModel
     /// <summary>The order-scoped receipt version this state was read at (see <see cref="OrderReceiptPrintState"/>).</summary>
     public long Version { get; set; }
 
+    /// <summary>The newest receipt shows products that were taken out of the order (WAS-375): the button asks for a new one.</summary>
+    public bool Outdated { get; set; }
+
     public string ButtonSizeClass { get; set; } = "btn-sm";
 
     /// <summary>
@@ -62,7 +65,8 @@ public sealed class OrderPrintActionModel
         InProgress = state.HasActiveJob,
         CanReprint = state.CanReprint,
         LatestStatus = state.LatestStatus,
-        Version = state.Version
+        Version = state.Version,
+        Outdated = state.Outdated
     };
 }
 

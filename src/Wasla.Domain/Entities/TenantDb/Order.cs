@@ -339,6 +339,35 @@ public class Order : BaseEntity
     /// </summary>
     public int? CancellationReasonCode { get; set; }
 
+    // --- Sold-out products taken out of the order (WAS-375) ---
+
+    /// <summary>The restaurant's open request to take products out of the order; null when there is none.</summary>
+    public OrderItemRemovalState? ItemRemovalState { get; set; }
+
+    /// <summary>When the provider was asked; set with <see cref="ItemRemovalState"/>.</summary>
+    public DateTime? ItemRemovalRequestedAt { get; set; }
+
+    /// <summary>The lines and units of the open request, as JSON (<c>OrderItemRemovals</c>): product names and counts only.</summary>
+    public string? ItemRemovalRequestJson { get; set; }
+
+    /// <summary>
+    /// The units the provider lists as taken out of the order, as JSON (<c>OrderItemRemovals</c>), whoever took them out.
+    /// <see cref="Items"/> holds only what is left. Null when it lists none.
+    /// </summary>
+    public string? RemovedItemsJson { get; set; }
+
+    /// <summary>When Wasla last saw the provider report fewer units of an order it already had; null when it never did.</summary>
+    public DateTime? ItemsChangedAt { get; set; }
+
+    /// <summary><see cref="TotalAmount"/> before the first such change; set with <see cref="ItemsChangedAt"/>.</summary>
+    public decimal? TotalBeforeItemsChanged { get; set; }
+
+    /// <summary>
+    /// A new receipt is owed because the printed one shows products that were taken out. Set in the write that changes the
+    /// items, when automatic receipts are on and the order already has a receipt; cleared like <see cref="FirstReceiptDue"/>.
+    /// </summary>
+    public bool ChangedReceiptDue { get; set; }
+
     /// <summary>
     /// Raw JSON payload from the platform. Priceless when debugging weird cases
     /// or when a platform silently changes their API.

@@ -286,7 +286,16 @@ public sealed class OrderReadService : IOrderReadService
                 i.Notes,
                 i.Options.Select(o => new OrderDetailResult.OptionResult(o.Id, o.Name, o.Price)).ToList(),
                 i.UnavailabilityHandling
-            )).ToList()
+            )).ToList(),
+            RemovedItems = OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson),
+            ItemChange = OrderItemChange.For(
+                order.InternalStatus, order.ItemRemovalState, order.ItemRemovalRequestedAt, order.ItemRemovalRequestJson, order.ItemsChangedAt,
+                _timeProvider.GetUtcNow().UtcDateTime),
+            PreviousTotalAmount = order.TotalBeforeItemsChanged is { } before && before != order.TotalAmount ? before : null,
+            CanRemoveItems = OrderItemRemovals.IsOffered(
+                order.Platform, order.InternalStatus, order.ItemRemovalState,
+                order.AutoApproveState is OrderAutoApproveState.Unconfirmed or OrderAutoApproveState.Calling),
+            ItemsToken = OrderItemRemovals.TokenFor(order.Items.Select(i => (i.ProductName, i.Quantity, i.Options.Select(o => o.Name))))
         };
     }
 
@@ -340,6 +349,11 @@ public sealed class OrderReadService : IOrderReadService
                 o.CourierArrivalEarliestAt,
                 o.CourierArrivalLatestAt,
                 o.CustomerDoorCode,
+                o.ItemRemovalState,
+                o.ItemRemovalRequestedAt,
+                o.ItemRemovalRequestJson,
+                o.ItemsChangedAt,
+                o.RemovedItemsJson,
                 // OrderItemOrdering's order: provider position, stored time, Id; the same for each item's options.
                 Items = o.Items
                     .OrderBy(i => i.Sequence).ThenBy(i => i.CreatedAt).ThenBy(i => i.Id)
@@ -384,7 +398,10 @@ public sealed class OrderReadService : IOrderReadService
             CourierArrival = OrderCourierArrival.For(
                 o.FulfillmentMode, o.InternalStatus, o.CourierArrivalState, o.CourierArrivalEarliestAt, o.CourierArrivalLatestAt, serverTimeUtc),
             AcceptDeadline = OrderAcceptDeadline.For(
-                o.Platform, o.InternalStatus, o.AutoApproveUnconfirmed, o.IsPreOrder, o.CreatedAtPlatform, o.ReceivedAt)
+                o.Platform, o.InternalStatus, o.AutoApproveUnconfirmed, o.IsPreOrder, o.CreatedAtPlatform, o.ReceivedAt),
+            ItemChange = OrderItemChange.For(
+                o.InternalStatus, o.ItemRemovalState, o.ItemRemovalRequestedAt, o.ItemRemovalRequestJson, o.ItemsChangedAt, serverTimeUtc),
+            RemovedItems = o.RemovedItemsJson is null ? null : OrderItemRemovals.Read<OrderRemovedItem>(o.RemovedItemsJson)
         }).ToList();
 
         var utcServer = SpecifyUtc(serverTimeUtc);

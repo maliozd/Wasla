@@ -398,6 +398,45 @@ Rules observed in source:
 
 There is no free-form transition graph in code beyond the rows above.
 
+### Taking a sold-out product out of an order (WAS-375)
+
+When a product is sold out the restaurant takes it out of the order instead of rejecting the whole order. It moves no status. **The platform decides:** Wasla asks once, and the lines, their quantities and the total change only with what the platform reports next.
+
+| Rule | |
+| --- | --- |
+| Platforms | Trendyol GO ([the request](../integrations/food-platforms.md#trendyol-go-partial-cancellation-was-375)). Yemeksepeti documents a call too, but has not said that it is open to Wasla: no button, and the service refuses (`OrderItemRemovals.IsSupported`) |
+| Statuses | `New` and `Preparing`. Which package statuses Trendyol GO accepts is not documented |
+| Who | `CanManageOrders`, like Reject |
+| What | One or more lines with a number of units each, in one request. At least one unit stays: taking out everything is a rejection, which a New order gets through the reject dialog and an accepted one on the platform's own panel |
+| Again | After an accepted removal has arrived, and after a refusal. Never while an earlier request has no known end |
+
+`GET /orders/{id}/remove-items` reads the dialog with the order's lines as they are, `POST /orders/{id}/remove-items` sends the choice (`IOrderItemRemovalService`, `OrderActionService.ItemRemoval.cs`) as `lines[]`, `quantities[]` and `itemsToken`, a fingerprint of the lines the dialog was drawn with: a choice made on other lines is refused. The service uses the order's claim, the connection and store checks and the refusal of an order whose automatic accept is unknown, like the other actions, and [records the request before the call](#recorded-provider-calls-was-320), in columns of its own because it has no target status.
+
+| `Order.ItemRemovalState` | Meaning | Ends |
+| --- | --- | --- |
+| `Calling` (1) | The provider is being asked | With the answer. A process that stopped leaves it |
+| `Accepted` (2) | The provider accepted | With the observation that shows the units gone |
+| `Refused` (3) | A 4xx answer: the order is unchanged | With the next request |
+| `Unconfirmed` (4) | No answer, a timeout or a 5xx. Never sent again | Only with an observation that shows the units gone |
+
+A request that certainly reached nothing (refused before sending, 401, 403) leaves no state, and the operator may try again. After five minutes in `Calling` or `Accepted` the screens say that the result is not known (`OrderItemRemovals.WaitsFor`).
+
+**What the platform reports.** The provider client passes the units a package lists as cancelled beside the lines that are left (`ExternalOrderDto.RemovedItems`). Ingestion stores them on the order as `RemovedItemsJson`; `OrderItems` holds only what is left, so totals, reports and every reader of the items stay as they were. The first observation with fewer units than stored:
+
+- ends the open request, whatever its answer was,
+- sets `ItemsChangedAt`, and `TotalBeforeItemsChanged` once,
+- counts the same when somebody took the product out on the platform's panel, because the kitchen has to know either way.
+
+An order that only gets the list for the first time, with the same units left, has not changed. An observation read before the change that arrives after it is ignored (older modification time and fewer cancelled units), so it cannot bring the products back.
+
+**The receipt.** A printed receipt then shows products that are gone. With automatic receipts on, the same write sets `ChangedReceiptDue`, and a new receipt is created after the commit; the Worker's recovery creates it later when the process stopped or the old one was still being printed. An old receipt that Print Bridge has not taken yet is cancelled in the same transaction, so the kitchen gets one paper. Nothing is printed for a change found after a gap (WAS-345) or once the order has left the kitchen. With automatic receipts off, the screens ask for a new one. A receipt that follows an earlier one is [marked as changed](../integrations/print-bridge.md#dates-theme-and-accessibility), whoever printed it.
+
+**On the screens.** The button stands under the products in the Live Screen's dialog and Focus view, the side window and the order page (`_OrderItemRemovalOpen`), and one box above the products says how it stands (`_OrderItemChange`, `OrderItemChange.For`). Products that are gone stay at their old place, struck through. The Board and the List: [live-screen.md](live-screen.md#products-taken-out-of-an-order-was-375).
+
+Not verified against the platform: which statuses it accepts, a second removal, whether the package keeps its id and status, how its total changes, and whether it also sends the `unsupplied` webhook ([handled](../integrations/trendyol-go-meal-webhook-stage-pilot.md)). The mock client accepts and never returns the changed order.
+
+Tests: `Orders/OrderItemRemovalTests` (form post, provider request, polls and receipts end to end over a fake store), `Orders/OrderItemRemovalRulesTests`, `Orders/OrderItemRemovalSqlServerTests` (migration and two people at once), `Orders/order-item-removal.test.js`, `Web/OrderItemRemovalBrowserTests`, `ReceiptChangedOrderTests` in Print Bridge.
+
 ### Confirmations (WAS-119)
 
 The browser's native `confirm()` is gone from tenant pages. `WaslaConfirm` (`wwwroot/js/wasla-confirm.js`, `Shared/_WaslaConfirmDialog.cshtml`, on both tenant layouts) is one accessible Bootstrap dialog. Opening or dismissing it (Cancel, Escape, the close button, the backdrop) sends nothing.
@@ -408,6 +447,7 @@ The browser's native `confirm()` is gone from tenant pages. `WaslaConfirm` (`www
 | Courier left, Mark delivered, Picked up by customer | Always, on every screen (owner, 2026-12-27). The dialog does not point to the preference, and its first focus is on the confirm button |
 | Reject | Always. A platform with reasons uses the reason dialog above; its final Reject is the confirmation |
 | Reprint | Always, because it requests another physical copy. A first print does not ask and can never create another copy: when a receipt finished after the button was drawn, the server creates nothing (`412`) and the button shows Reprint. The server decides this in the same serializable transaction that would insert the job, so a receipt finished by another request while the first one is on its way is seen too |
+| Taking a product out of an order (WAS-375) | Always: the second step of its own dialog |
 | Token regeneration, device removal, reconnect | Always, on the Print Bridge pages |
 | Device disable and enable | No (reversible) |
 | Practice orders | No, and the preference does not apply |
@@ -501,6 +541,7 @@ An order action reaches the provider only with the store the order belongs to. B
 | Order / notes | `src/Wasla.Domain/Entities/TenantDb/Order.cs`, `OrderItem.cs` |
 | How a milestone time was obtained | `src/Wasla.Domain/Enums/OrderMilestoneSource.cs` |
 | Operator actions | `src/Wasla.Infrastructure/Services/OrderActionService.cs` |
+| Taking products out of an order | `src/Wasla.Application/Orders/OrderItemRemovals.cs`, `OrderItemChange.cs`, `src/Wasla.Infrastructure/Services/OrderActionService.ItemRemoval.cs` |
 | Closing a delivery no platform reports | `src/Wasla.Infrastructure/Sync/UnreportedDeliveryCloser.cs` |
 | Fulfillment mode and the per-order delivery policy | `src/Wasla.Domain/Enums/OrderFulfillmentMode.cs`, `src/Wasla.Application/Orders/OrderDeliveryPolicy.cs` |
 | The store an order was imported under | `src/Wasla.Infrastructure/Platform/OrderStoreIdentity.cs`, recorded in `src/Wasla.Infrastructure/Sync/OrderIngestion.cs` |

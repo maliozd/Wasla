@@ -1,0 +1,137 @@
+/* Taking a sold-out product out of an order (WAS-375): the notice above the products, the words under a product, the action
+   under them, the dialog, and the Live Screen's strip. One file for every screen that shows an order, so the same thing
+   looks the same everywhere. The markup: _OrderItemChange, _OrderItemMarks, _OrderItemRemovalOpen, _OrderItemRemovalDialog
+   and orders-item-change.js. */
+body {
+  --oi-ink: var(--wasla-text, #28231f);
+  --oi-muted: var(--wasla-text-secondary, #6b645d);
+  --oi-line: var(--wasla-border, #e3ddd3);
+  --oi-line-strong: var(--wasla-border-strong, #bfb5a7);
+  --oi-panel: var(--wasla-surface, #fff);
+  --oi-out: var(--wasla-order-cancelled-ink, #a3302b);
+  --oi-out-bg: #fbeae9;
+  --oi-warn: #7a5300;
+  --oi-warn-bg: #fdf3dc;
+  --oi-wait: #2f5a8a;
+  --oi-wait-bg: #e8f0f9;
+}
+[data-bs-theme="dark"] body {
+  --oi-out-bg: rgba(230, 120, 110, .16);
+  --oi-warn: #e8ba4e;
+  --oi-warn-bg: rgba(232, 186, 78, .16);
+  --oi-wait: #92b9ee;
+  --oi-wait-bg: rgba(146, 185, 238, .16);
+}
+
+/* The notice above the products. */
+.wasla-item-change { --oi-tone: var(--oi-warn); --oi-tone-bg: var(--oi-warn-bg); display: flex; gap: 12px; padding: 12px 16px; border-radius: 10px; background: var(--oi-tone-bg); }
+.wasla-item-change--wait { --oi-tone: var(--oi-wait); --oi-tone-bg: var(--oi-wait-bg); }
+.wasla-item-change--no { --oi-tone: var(--oi-out); --oi-tone-bg: var(--oi-out-bg); }
+.wasla-item-change__icon { flex: none; color: var(--oi-tone); font-size: 20px; line-height: 24px; }
+.wasla-item-change__icon.spinner-border { width: 18px; height: 18px; margin-block-start: 3px; border-width: 2px; }
+.wasla-item-change__title { display: block; color: var(--oi-tone); font-size: 16px; font-weight: 700; line-height: 24px; }
+.wasla-item-change .wasla-item-change__text { margin: 0; color: var(--oi-ink); font-size: 15px; line-height: 22px; }
+.wasla-item-change__before { margin-inline-end: 12px; color: var(--oi-muted); font-size: 16px; font-weight: 500; letter-spacing: 0; }
+dt > .wasla-item-change__before { margin-inline: 12px 0; }
+
+/* The words under a product, and a product that is gone. */
+.wasla-item-mark { display: block; color: var(--oi-out); font-size: 15px; font-weight: 600; line-height: 22px; }
+.wasla-item-mark--wait { color: var(--oi-wait); }
+.wasla-item-mark--unknown { color: var(--oi-warn); }
+.is-out :is(.wasla-od-item__name, .wasla-od-item__qty, .wasla-od-item__amount, .wasla-focus-item__name, .wasla-focus-item__qty, .wasla-focus-item__amount) {
+  color: var(--oi-muted);
+  text-decoration: line-through;
+}
+.is-out :is(.wasla-od-item__qty, .wasla-focus-item__qty) { background: none; }
+
+/* The customer's wish and the action, under the products. */
+.wasla-item-removal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-block-start: 8px; }
+.wasla-item-removal .wasla-order-unavailable { padding: 0; margin: 0; }
+body.wasla-tenant.wasla-app .wasla-item-removal__open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 0;
+  margin-inline-start: auto;
+  padding: 6px 14px;
+  border: 1px solid var(--oi-line-strong);
+  border-radius: 10px;
+  background: var(--oi-panel);
+  color: var(--oi-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+body.wasla-tenant.wasla-app .wasla-item-removal__open:hover { border-color: var(--oi-ink); }
+.wasla-item-removal__open .bi { color: var(--oi-muted); font-size: 16px; line-height: 1; }
+
+/* A changed order whose printed receipt is out of date. */
+body.wasla-tenant.wasla-app .wasla-order-print-btn.is-due { border: 2px solid var(--wasla-action, #c84b0f); }
+.wasla-order-print-btn.is-due .bi { color: var(--wasla-action, #c84b0f) !important; }
+
+/* The dialog. */
+.wasla-removal .modal-header .btn-close { margin: -.5rem 0 -.5rem; margin-inline: auto -.5rem; }
+/* The next step has the look of "Hazır": black in light mode, orange in dark mode (owner, 2026-12-26). */
+.wasla-removal [data-removal-continue] { --bs-btn-bg: var(--wasla-ready-action); --bs-btn-border-color: var(--wasla-ready-action); --bs-btn-color: #fff; }
+.wasla-removal .modal-title:focus { outline: none; }
+.wasla-removal__wish { display: flex; flex-wrap: wrap; gap: 0 6px; margin: 0 0 12px; padding: 10px 14px; border-radius: 8px; background: var(--oi-warn-bg); color: var(--oi-warn); font-size: 15px; font-weight: 600; line-height: 22px; }
+.wasla-removal__wish span:first-child { font-weight: 500; }
+.wasla-removal__lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wasla-removal__line { padding-inline: 14px; border: 1px solid var(--oi-line); border-radius: 10px; }
+.wasla-removal__line.is-picked { border-color: var(--oi-out); background: var(--oi-out-bg); }
+.wasla-removal__pick { display: flex; align-items: center; gap: 12px; min-height: 52px; padding-block: 8px; cursor: pointer; }
+.wasla-removal__pick .form-check-input { flex: none; width: 22px; height: 22px; margin: 0; border-color: var(--oi-line-strong); }
+.wasla-removal__pick .form-check-input:checked { border-color: var(--oi-out); background-color: var(--oi-out); }
+.wasla-removal__qty { flex: none; min-width: 34px; font-size: 16px; font-weight: 700; }
+.wasla-removal__text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.wasla-removal__name { display: block; font-size: 16px; font-weight: 600; line-height: 22px; }
+.wasla-removal__text small { display: block; color: var(--oi-muted); font-size: 14px; line-height: 20px; }
+.wasla-removal__text small.is-wish { color: var(--oi-warn); font-weight: 500; }
+.wasla-removal__price { flex: none; color: var(--oi-muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+.wasla-removal__count { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 2px 0 14px; padding-inline-start: 34px; }
+.wasla-removal__count[hidden] { display: none; }
+/* A legend takes no part in a flex row unless it floats. */
+.wasla-removal__count legend { float: inline-start; width: auto; margin: 0; margin-inline-end: 4px; font-size: 15px; font-weight: 500; line-height: 22px; }
+.wasla-removal__units { display: flex; flex: 1 1 0; flex-wrap: wrap; gap: 8px; }
+.wasla-removal__unit { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 44px; padding: 4px 14px; border: 1px solid var(--oi-line-strong); border-radius: 10px; background: var(--oi-panel); font-size: 16px; font-weight: 600; cursor: pointer; }
+.btn-check:checked + .wasla-removal__unit { border-color: var(--oi-ink); background: var(--oi-ink); color: var(--oi-panel); }
+.btn-check:focus-visible + .wasla-removal__unit { outline: 2px solid var(--oi-ink); outline-offset: 2px; }
+.wasla-removal__warn { display: flex; gap: 10px; margin: 12px 0 0; padding: 12px 14px; border-radius: 8px; background: var(--oi-warn-bg); color: var(--oi-warn); font-size: 15px; font-weight: 500; line-height: 22px; }
+.wasla-removal__warn[hidden] { display: none; }
+.wasla-removal__line .wasla-removal__warn { margin: 0 0 14px; }
+.wasla-removal__warn .bi { font-size: 18px; line-height: 22px; }
+.wasla-removal__error { margin: 12px 0 0; color: var(--oi-out); font-size: 15px; font-weight: 600; }
+.wasla-removal__out { margin: 0; padding: 0; border-block: 1px solid var(--oi-line); list-style: none; }
+.wasla-removal__out li { display: flex; align-items: center; gap: 12px; padding-block: 10px; }
+.wasla-removal__out li + li { border-block-start: 1px solid var(--oi-line); }
+.wasla-removal__total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 0 0; }
+.wasla-removal__total dt { font-size: 16px; font-weight: 600; }
+.wasla-removal__total dd { margin: 0; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.wasla-removal__total del { margin-inline-end: 6px; color: var(--oi-muted); font-size: 16px; font-weight: 500; letter-spacing: 0; }
+.wasla-removal__hint { margin: 4px 0 0; color: var(--oi-muted); font-size: 14px; }
+.wasla-removal__final { margin: 14px 0 0; font-size: 15px; font-weight: 600; }
+.wasla-removal__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.wasla-removal__actions[hidden] { display: none; }
+.wasla-removal__actions .btn { min-width: 96px; min-height: 44px; font-weight: 600; }
+
+/* The Live Screen: a line across the Board card, a chip in the List row. */
+.wasla-live-screen-page .wasla-item-strip { --oi-tone: var(--oi-warn); --oi-tone-bg: var(--oi-warn-bg); display: flex; align-items: center; gap: 8px; margin: 0 -.875rem; padding: 5px .875rem; background: var(--oi-tone-bg); color: var(--oi-tone); font-size: 14px; font-weight: 700; line-height: 20px; }
+.wasla-live-screen-page .wasla-item-strip--wait { --oi-tone: var(--oi-wait); --oi-tone-bg: var(--oi-wait-bg); }
+.wasla-live-screen-page .wasla-item-strip--no { --oi-tone: var(--oi-out); --oi-tone-bg: var(--oi-out-bg); }
+.wasla-live-screen-page .wasla-item-strip bdi { margin-inline-start: auto; font-weight: 600; }
+.wasla-live-screen-page .wasla-item-strip--chip { display: inline-flex; gap: 6px; margin: 0; padding: 2px 8px; border-radius: 6px; font-size: 13px; line-height: 18px; }
+.wasla-live-screen-card .wasla-item-mark { font-size: 15px; font-weight: 700; line-height: 20px; }
+.wasla-live-screen-card__item.is-out :is(.wasla-live-screen-card__product, .wasla-live-screen-card__qty) { opacity: .62; text-decoration: line-through; }
+.wasla-live-screen-card__item.is-out .wasla-live-screen-card__qty.is-multiple { background: none; color: inherit; }
+
+@media (max-width: 767.98px) {
+  body.wasla-tenant.wasla-app .wasla-item-removal__open { min-height: 44px; }
+  .wasla-item-removal .wasla-order-unavailable { flex: 0 0 100%; }
+  .wasla-removal__actions { flex: 1 1 100%; flex-wrap: nowrap; }
+  .wasla-removal__actions .btn { flex: 1 1 0; min-width: 0; }
+  .wasla-removal__count { padding-inline-start: 0; }
+  .wasla-removal__count legend, .wasla-removal__units { flex: 0 0 100%; }
+  .wasla-removal__unit { flex: 1 1 0; }
+}

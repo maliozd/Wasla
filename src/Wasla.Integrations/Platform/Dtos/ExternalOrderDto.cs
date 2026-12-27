@@ -147,5 +147,12 @@ public sealed record ExternalOrderDto(
     /// prices already have it taken off. Null keeps the stored amount.
     /// </summary>
     public decimal? DiscountAmount { get; init; }
+
+    /// <summary>
+    /// The units the provider took out of the order and still lists as cancelled (WAS-375), in the order's line order; empty
+    /// when it lists none. Null when the payload does not tell, or when nothing is left in the order at all: ingestion then
+    /// keeps what it has stored.
+    /// </summary>
+    public IReadOnlyList<ExternalRemovedItemDto>? RemovedItems { get; init; }
 }
 

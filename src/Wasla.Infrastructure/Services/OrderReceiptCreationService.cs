@@ -28,7 +28,13 @@ public sealed class OrderReceiptCreationService : IOrderReceiptCreationService
         _logger = logger;
     }
 
-    public async Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct)
+    public Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
+        TryCreateAsync(tenantId, orderId, ofChangedOrder: false, ct);
+
+    public Task TryCreateOnItemsChangedAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
+        TryCreateAsync(tenantId, orderId, ofChangedOrder: true, ct);
+
+    private async Task TryCreateAsync(Guid tenantId, Guid orderId, bool ofChangedOrder, CancellationToken ct)
     {
         await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
 
@@ -70,6 +76,12 @@ public sealed class OrderReceiptCreationService : IOrderReceiptCreationService
                 .FirstOrDefaultAsync(ct)
                 .ConfigureAwait(false);
 
+            if (ofChangedOrder)
+            {
+                await _receiptPrintJobs.TryCreateChangedReceiptJobAsync(tenantId, orderId, copyCount, tenantDisplayName, ct).ConfigureAwait(false);
+                return;
+            }
+
             // The first automatic receipt only: an order that already has a receipt in any status gets none (WAS-178).
             // Its pending receipt is settled in the same transaction.
             await _receiptPrintJobs.TryCreateAutomaticFirstReceiptJobAsync(
@@ -91,11 +103,11 @@ public sealed class OrderReceiptCreationService : IOrderReceiptCreationService
     }
 
     /// <summary>
-    /// Settles the order's pending first receipt without printing: the settings decided there is none. Re-running it
+    /// Settles the order's pending receipts without printing: the settings decided there is none. Re-running it
     /// changes nothing, so a stop before or after it loses no work.
     /// </summary>
     private static Task<int> SettlePendingReceiptAsync(TenantDbContext db, Guid orderId, CancellationToken ct) =>
         db.Orders
-            .Where(o => o.Id == orderId && o.FirstReceiptDue)
-            .ExecuteUpdateAsync(s => s.SetProperty(o => o.FirstReceiptDue, false), ct);
+            .Where(o => o.Id == orderId && (o.FirstReceiptDue || o.ChangedReceiptDue))
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.FirstReceiptDue, false).SetProperty(o => o.ChangedReceiptDue, false), ct);
 }

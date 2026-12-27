@@ -39,7 +39,7 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
         CancellationToken ct)
     {
         await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
-        return BuildState(await LoadReceiptJobsAsync(db, orderId, ct).ConfigureAwait(false));
+        return await ReadStateAsync(db, orderId, ct).ConfigureAwait(false) ?? OrderReceiptPrintState.None;
     }
 
     public async Task<OrderReceiptPrintState?> FindReceiptPrintStateAsync(
@@ -49,15 +49,27 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
     {
         await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
 
-        // Tenant isolation: the order is looked up inside this tenant's database only.
-        var orderExists = await db.Orders
-            .AsNoTracking()
-            .AnyAsync(o => o.Id == orderId, ct)
-            .ConfigureAwait(false);
+        return await ReadStateAsync(db, orderId, ct).ConfigureAwait(false);
+    }
 
-        return orderExists
-            ? BuildState(await LoadReceiptJobsAsync(db, orderId, ct).ConfigureAwait(false))
-            : null;
+    /// <summary>Null when the order is not in this tenant's database.</summary>
+    private static async Task<OrderReceiptPrintState?> ReadStateAsync(TenantDbContext db, Guid orderId, CancellationToken ct)
+    {
+        var order = await db.Orders
+            .AsNoTracking()
+            .Where(o => o.Id == orderId)
+            .Select(o => new { o.InternalStatus, o.ItemsChangedAt })
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false);
+        if (order is null)
+            return null;
+
+        var jobs = await LoadReceiptJobsAsync(db, orderId, ct).ConfigureAwait(false);
+        return BuildState(jobs) with
+        {
+            Outdated = order.InternalStatus is OrderStatus.New or OrderStatus.Preparing or OrderStatus.ReadyForPickup
+                && jobs.FirstOrDefault(j => j.Status != PrintJobStatus.Cancelled)?.CreatedAt < order.ItemsChangedAt
+        };
     }
 
     public Task<ManualOrderPrintResult> QueueReceiptPrintAsync(
@@ -235,9 +247,9 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
             .OrderByDescending(j => j.StatusVersion)
             .ThenByDescending(j => j.CreatedAt)
             .ThenByDescending(j => j.Id)
-            .Select(j => new ReceiptJobRow(j.Id, j.Status, j.StatusVersion))
+            .Select(j => new ReceiptJobRow(j.Id, j.Status, j.StatusVersion, j.CreatedAt))
             .ToListAsync(ct)
             .ConfigureAwait(false);
 
-    private sealed record ReceiptJobRow(Guid Id, PrintJobStatus Status, long StatusVersion);
+    private sealed record ReceiptJobRow(Guid Id, PrintJobStatus Status, long StatusVersion, DateTime CreatedAt);
 }

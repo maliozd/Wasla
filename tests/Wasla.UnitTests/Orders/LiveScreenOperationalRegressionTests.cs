@@ -664,6 +664,9 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
             string? tenantDisplayName,
             CancellationToken ct) =>
             TryCreateReceiptJobAsync(tenantId, orderId, copyCount, tenantDisplayName, ct);
+
+        public Task<bool> TryCreateChangedReceiptJobAsync(Guid tenantId, Guid orderId, int copyCount, string? tenantDisplayName, CancellationToken ct) =>
+            throw new InvalidOperationException("print queue unavailable");
     }
 
     private sealed class FixedReceiptTemplateSettings : IReceiptTemplateSettingsService

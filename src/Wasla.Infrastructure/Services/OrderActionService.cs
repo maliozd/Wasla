@@ -16,7 +16,7 @@ using Wasla.Application.Abstractions.Tenant;
 
 namespace Wasla.Infrastructure.Services;
 
-public sealed class OrderActionService : IOrderActionService
+public sealed partial class OrderActionService : IOrderActionService
 {
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly ILogger<OrderActionService> _logger;

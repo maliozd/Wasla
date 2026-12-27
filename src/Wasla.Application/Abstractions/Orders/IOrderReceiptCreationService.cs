@@ -8,4 +8,11 @@
 public interface IOrderReceiptCreationService
 {
     Task TryCreateOnOrderAcceptedAsync(Guid tenantId, Guid orderId, CancellationToken ct);
+
+    /// <summary>
+    /// The receipt that replaces a printed one after products were taken out of the order (WAS-375), while the order owes
+    /// it (<c>Order.ChangedReceiptDue</c>). Settles that in every outcome except a failure and while the old receipt is
+    /// being printed; the Worker's recovery tries those again.
+    /// </summary>
+    Task TryCreateOnItemsChangedAsync(Guid tenantId, Guid orderId, CancellationToken ct) => Task.CompletedTask;
 }

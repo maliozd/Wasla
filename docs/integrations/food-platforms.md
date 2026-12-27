@@ -243,6 +243,16 @@ Yemeksepeti's real client accepts, rejects and reports a pickup's handover (`ord
 - **History.** The request first carried an empty `itemIdList` and `reasonId` 0; the stage API answered HTTP 400 to it twice on 2026-11-03, and production rejects had the same body.
 - **Verification.** `TrendyolGoRejectRequestTests` fetch a documented-shape page with the real client, store its payload on an order and check the exact body for each supported reason; they check that missing and unsupported reasons and every malformed package send nothing, and that a provider refusal fails. `LiveScreenOperationalRegressionTests` and `OrderRejectReasonWebTests` cover the reason check in `OrderActionService` and through the real Web pipeline (tenant boundary, antiforgery, roles, other platforms); `OrderRejectReasonBrowserTests` cover the dialog in a real browser. None of these prove the provider accepts the body; the check on the stage API (tgo-test tenant) is still open.
 
+### Trendyol GO partial cancellation (WAS-375)
+
+`RemoveItemsAsync` takes single units out of an order through the call of the reject above, with a subset of the package item ids and always reason 621 (supply problem), the only documented restaurant reason that means "sold out". The rules and the states are in [lifecycle.md](../orders/lifecycle.md#taking-a-sold-out-product-out-of-an-order-was-375).
+
+- **Which ids.** One id is one unit. The client finds the chosen line among the stored package's lines that still have a unit that is not cancelled, the same lines `MapToExternalOrderDto` returns, checks its name and number of units, and takes the line's last units. Cancelled units are never listed.
+- **Refusal before any request.** No readable stored package, another name or number of units, a unit without an id, nothing chosen, or nothing left.
+- **Reading it back.** `isCancelled` units no longer count in a line's quantity, and a line without any other unit is no item, as before. `ExternalOrderDto.RemovedItems` lists them; it is null when no unit is left at all, because then the order was cancelled as a whole.
+- **Answers.** The documentation (read 2026-12-27) says of HTTP 400 that the request has to be sent again and of 403 that the package is not the supplier's. A 200 promises nothing about when the package shows the change.
+- Not tried on the stage API.
+
 ## Branch and menu capability (WAS-266)
 
 The provider side of branch and menu management. The decision record, [platform-store-management.md](platform-store-management.md), owns the rules that use it: commands, read-back, the Unknown window and the connection lock. Source: `src/Wasla.Integrations/Platform/StoreMenu/` and `src/Wasla.Integrations/Platform/TrendyolGo/TrendyolGoStoreMenuTransport.cs`.

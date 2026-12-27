@@ -65,6 +65,7 @@
 
             <partial name="_OrderCourierArrival" model="order" />
             <partial name="_OrderDetailInfo" model="new OrderDetailInfoModel(screen, ShowPickup: true)" />
+            <partial name="_OrderItemChange" model="order" />
 
             <section aria-label="@L["Orders.Details.Items"]">
                 <partial name="_OrderDetailItems" model="part" />
@@ -74,7 +75,8 @@
                 <partial name="_OrderDetailFees" model="order" />
                 <div class="wasla-od-total__grand">
                     <dt>@L["Orders.Details.Total"]</dt>
-                    <dd>@OrderUiHelper.FormatMoney(order.TotalAmount)</dd>
+                    <dd>@if (order.PreviousTotalAmount is { } before)
+                        {<del class="wasla-item-change__before"><bdi>@OrderUiHelper.FormatMoney(before)</bdi></del>}<bdi>@OrderUiHelper.FormatMoney(order.TotalAmount)</bdi></dd>
                 </div>
             </dl>
 

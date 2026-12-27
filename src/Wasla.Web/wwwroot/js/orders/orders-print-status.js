@@ -230,6 +230,15 @@
       return matches;
     }
 
+    // WAS-375: the notice on a changed order asks for a new receipt until there is one (_OrderItemChange.cshtml).
+    function showOutdated(orderId, outdated) {
+      const notes = doc.querySelectorAll("[data-receipt-outdated-for]");
+      const wanted = String(orderId).toLowerCase();
+      for (let i = 0; i < notes.length; i++) {
+        if (String(notes[i].getAttribute("data-receipt-outdated-for")).toLowerCase() === wanted) notes[i].hidden = !outdated;
+      }
+    }
+
     // The Focus panel's receipt line names the time of the receipt it was rendered with: a newer state has no time here.
     function hideOldReceiptTime(orderId, version) {
       const times = doc.querySelectorAll("[data-receipt-time-for]");
@@ -266,6 +275,7 @@
       },
       apply: function (orderId, state) {
         rootsFor(orderId).forEach(function (rootEl) { applyToRoot(rootEl, state); });
+        showOutdated(orderId, state.outdated === true);
         hideOldReceiptTime(orderId, state.version);
       },
       isBusy: function (orderId) { return !!(page.isBusy && page.isBusy(orderId)); },
@@ -281,7 +291,8 @@
     if (btn) {
       btn.setAttribute("data-print-mode", state.mode);
       btn.disabled = state.mode === "queued" || state.mode === "printing";
-      const label = btn.getAttribute("data-label-" + state.mode);
+      btn.classList.toggle("is-due", state.outdated === true);
+      const label = btn.getAttribute("data-label-" + (state.outdated === true && state.mode === "reprint" ? "outdated" : state.mode));
       const span = btn.querySelector("[data-print-label]");
       if (label && span && span.textContent !== label) span.textContent = label;
     }

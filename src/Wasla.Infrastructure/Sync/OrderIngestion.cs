@@ -194,7 +194,7 @@ internal sealed class OrderIngestion
         // Read child rows before any transaction. An unchanged order must not open the
         // mutation transaction, delete children, or call SaveChanges for the order.
         var persistedItems = await LoadPersistedItemSnapshotsAsync(db, existing.Id, ct).ConfigureAwait(false);
-        if (IsSemanticallyUnchanged(existing, persistedItems, external, newStatus))
+        if (IsSemanticallyUnchanged(existing, persistedItems, external, newStatus) || PredatesItemRemoval(existing, external))
             return new OrderUpsertResult(false, false, false, true, existing.ExternalOrderId);
 
         await using var tx = await db.Database.BeginTransactionAsync(ct)
@@ -205,7 +205,7 @@ internal sealed class OrderIngestion
         nowUtc = await LockAndRereadOrderAsync(db, existing, nowUtc, ct).ConfigureAwait(false);
         persistedItems = await LoadPersistedItemSnapshotsAsync(db, existing.Id, ct).ConfigureAwait(false);
 
-        if (IsSemanticallyUnchanged(existing, persistedItems, external, newStatus))
+        if (IsSemanticallyUnchanged(existing, persistedItems, external, newStatus) || PredatesItemRemoval(existing, external))
         {
             // The committed row already holds what the provider reports: write nothing, as for an unchanged order.
             await tx.RollbackAsync(ct).ConfigureAwait(false);
@@ -224,6 +224,7 @@ internal sealed class OrderIngestion
         existing.InternalStatus = mergedStatus;
         existing.PlatformStatus = external.ExternalStatus;
         existing.CustomerName = external.CustomerName;
+        var itemsRemoved = ApplyItemRemoval(existing, persistedItems, external, nowUtc);
         existing.TotalAmount = external.Total;
         existing.DeliveryFee = external.DeliveryFee;
         existing.ServiceFee = external.ServiceFee;
@@ -270,6 +271,8 @@ internal sealed class OrderIngestion
         ApplyProviderCancellation(existing, oldStatus, mergedStatus, external.ExternalStatus, external.ProviderCancellationReasonCode);
         var lateAcceptance = IsLateAcceptance(existing, milestonesObservedLive);
         await ApplyTransitionAutomationAsync(tenantId, db, existing, oldStatus, mergedStatus, lateAcceptance, ct).ConfigureAwait(false);
+        if (itemsRemoved)
+            existing.ChangedReceiptDue = await OwesChangedReceiptAsync(db, existing, milestonesObservedLive, ct).ConfigureAwait(false);
 
         await db.OrderItemOptions
             .Where(o => db.OrderItems
@@ -333,6 +336,9 @@ internal sealed class OrderIngestion
                 mergedStatus,
                 ct).ConfigureAwait(false);
         }
+
+        if (existing.ChangedReceiptDue)
+            await TryCreateChangedReceiptAsync(tenantId, existing.Id, ct).ConfigureAwait(false);
 
         _logger.LogDebug(
             "Updated order {ExternalOrderId}. Status {OldStatus} -> {MergedStatus} (external mapped {ExternalMappedStatus}), Total {OldTotal} -> {NewTotal}, PlatformStatus {OldPlatformStatus} -> {NewPlatformStatus}",
@@ -680,6 +686,77 @@ internal sealed class OrderIngestion
         }
     }
 
+    private async Task TryCreateChangedReceiptAsync(Guid tenantId, Guid orderId, CancellationToken ct)
+    {
+        try
+        {
+            await _receiptCreation.TryCreateOnItemsChangedAsync(tenantId, orderId, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                ex,
+                "Receipt creation after products were taken out failed but sync continued. TenantId={TenantId}, OrderId={OrderId}",
+                tenantId,
+                orderId);
+        }
+    }
+
+    /// <summary>
+    /// WAS-375, inside the update transaction and before the new total is written: stores the units the provider lists as
+    /// taken out, and returns whether this observation is the first to show some of them gone. That ends the restaurant's
+    /// open request, whatever its answer was, and marks the order as changed, also when the units were taken out on the
+    /// platform's own panel. An order that only gets the list for the first time, with the same units left as before, has not
+    /// changed.
+    /// </summary>
+    private static bool ApplyItemRemoval(
+        Order existing, IReadOnlyList<PersistedOrderItemSnapshot> persistedItems, ExternalOrderDto external, DateTime nowUtc)
+    {
+        if (external.RemovedItems is null)
+            return false;
+
+        var more = RemovedUnits(external) > RemovedUnits(existing);
+        existing.RemovedItemsJson = RemovedItemsJson(external);
+        if (!more || external.Items.Sum(i => i.Quantity) >= persistedItems.Sum(i => i.Quantity))
+            return false;
+
+        existing.ItemRemovalState = null;
+        existing.ItemRemovalRequestedAt = null;
+        existing.ItemRemovalRequestJson = null;
+        existing.ItemsChangedAt = nowUtc;
+        existing.TotalBeforeItemsChanged ??= existing.TotalAmount;
+        return true;
+    }
+
+    /// <summary>
+    /// An observation that was read before the provider took units out and arrives after one that shows it: it would bring
+    /// them back and, with the next poll, print the order again.
+    /// </summary>
+    private static bool PredatesItemRemoval(Order existing, ExternalOrderDto external) =>
+        external.RemovedItems is not null
+        && external.ModifiedAtUtc < existing.PlatformModifiedAt
+        && RemovedUnits(external) < RemovedUnits(existing);
+
+    private static int RemovedUnits(ExternalOrderDto external) => external.RemovedItems?.Sum(i => i.Quantity) ?? 0;
+
+    private static int RemovedUnits(Order order) => OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson).Sum(i => i.Quantity);
+
+    private static string? RemovedItemsJson(ExternalOrderDto external) => OrderItemRemovals.Write(
+        (external.RemovedItems ?? []).Select(i => new OrderRemovedItem(i.ProductName, i.Quantity, i.UnitPrice, i.Line, i.IsWholeLine)).ToList());
+
+    /// <summary>
+    /// Whether the change owes a new receipt (owner, 2026-12-27): automatic receipts are on, the kitchen still has the order,
+    /// and it already has a receipt, which now shows products that are gone. A change found after a gap prints nothing late
+    /// (WAS-345). An order without a receipt gets its first one with the new content.
+    /// </summary>
+    private async Task<bool> OwesChangedReceiptAsync(TenantDbContext db, Order order, bool observedLive, CancellationToken ct) =>
+        order.InternalStatus is OrderStatus.New or OrderStatus.Preparing or OrderStatus.ReadyForPickup
+        && !IsLateAcceptance(order, observedLive)
+        && (await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false)).AutoReceipt == AutomationState.Active
+        && await db.PrintJobs
+            .AnyAsync(j => j.OrderId == order.Id && j.Type == PrintJobType.Receipt && j.Status != PrintJobStatus.Cancelled, ct)
+            .ConfigureAwait(false);
+
     /// <summary>Most orders one recovery pass handles for each kind of pending work; the rest wait for the next pass.</summary>
     internal const int RecoveryBatchSize = 50;
 
@@ -852,6 +929,31 @@ internal sealed class OrderIngestion
                         await _receiptCreation.TryCreateOnOrderAcceptedAsync(tenantId, order.Id, ct).ConfigureAwait(false);
                     else
                         await SettleReceiptOfOrderPastPreparationAsync(db, tenantId, order.Id, order.InternalStatus, ct).ConfigureAwait(false);
+                }, ct).ConfigureAwait(false);
+            }
+
+            // WAS-375: the new receipt of a changed order, left by a stop or by an old receipt that was being printed.
+            var changed = await db.Orders
+                .AsNoTracking()
+                .Where(o => o.ChangedReceiptDue)
+                .OrderBy(o => o.ReceivedAt)
+                .ThenBy(o => o.Id)
+                .Select(o => new { o.Id, o.ItemsChangedAt })
+                .Take(RecoveryBatchSize)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+
+            foreach (var order in changed)
+            {
+                await RecoverOrderAsync(tenantId, order.Id, async () =>
+                {
+                    if (order.ItemsChangedAt is { } changedAt && !IsPastAutomationAgeLimit(changedAt))
+                        await _receiptCreation.TryCreateOnItemsChangedAsync(tenantId, order.Id, ct).ConfigureAwait(false);
+                    else
+                        await db.Orders
+                            .Where(o => o.Id == order.Id && o.ChangedReceiptDue)
+                            .ExecuteUpdateAsync(s => s.SetProperty(o => o.ChangedReceiptDue, false), ct)
+                            .ConfigureAwait(false);
                 }, ct).ConfigureAwait(false);
             }
         }
@@ -1070,7 +1172,8 @@ internal sealed class OrderIngestion
             CustomerNote = NormalizeCustomerNote(external.CustomerNote),
             CustomerAddressDirections = NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections),
             CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode),
-            CustomerDoorCode = external.CustomerDoorCode
+            CustomerDoorCode = external.CustomerDoorCode,
+            RemovedItemsJson = RemovedItemsJson(external)
         };
         SetAddressParts(order, external.AddressParts);
         SetCourierArrival(order, external.CourierArrival);
@@ -1447,6 +1550,10 @@ internal sealed class OrderIngestion
             return false;
 
         if (external.DiscountAmount is { } discount && (existing.DiscountAmount is not { } storedDiscount || !MoneyEquals(storedDiscount, discount)))
+            return false;
+
+        // WAS-375: only a stated list can differ; an order stored before it was recorded gets it once.
+        if (external.RemovedItems is not null && !string.Equals(existing.RemovedItemsJson, RemovedItemsJson(external), StringComparison.Ordinal))
             return false;
 
         return ItemsSemanticallyEqual(persistedItems, external.Items);

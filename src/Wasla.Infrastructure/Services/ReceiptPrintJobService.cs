@@ -44,6 +44,19 @@ public interface IReceiptPrintJobService
         int copyCount,
         string? tenantDisplayName,
         CancellationToken ct);
+
+    /// <summary>
+    /// The receipt that replaces a printed one after products were taken out of the order (WAS-375), created while the order
+    /// owes it (<c>ChangedReceiptDue</c>), decided inside the transaction that inserts it. A receipt made since the change
+    /// settles it. An old receipt that Print Bridge has not taken yet is cancelled in the same transaction, so the kitchen
+    /// gets one paper; one that is being printed leaves the new one owed.
+    /// </summary>
+    Task<bool> TryCreateChangedReceiptJobAsync(
+        Guid tenantId,
+        Guid orderId,
+        int copyCount,
+        string? tenantDisplayName,
+        CancellationToken ct);
 }
 
 public sealed class ReceiptPrintJobService : IReceiptPrintJobService
@@ -89,6 +102,14 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
         CancellationToken ct) =>
         CreateAsync(tenantId, orderId, copyCount, tenantDisplayName, ReceiptRule.AutomaticFirst, ct);
 
+    public Task<bool> TryCreateChangedReceiptJobAsync(
+        Guid tenantId,
+        Guid orderId,
+        int copyCount,
+        string? tenantDisplayName,
+        CancellationToken ct) =>
+        CreateAsync(tenantId, orderId, copyCount, tenantDisplayName, ReceiptRule.ItemsChanged, ct);
+
     /// <summary>When a receipt may be created, each decided inside the serializable transaction that inserts it.</summary>
     private enum ReceiptRule
     {
@@ -101,7 +122,12 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
         /// <summary>
         /// Unless the order has any receipt, in any status, or is cancelled (WAS-341); clears <c>FirstReceiptDue</c> (WAS-178).
         /// </summary>
-        AutomaticFirst
+        AutomaticFirst,
+
+        /// <summary>
+        /// While the order owes a new receipt because products were taken out (WAS-375); clears <c>ChangedReceiptDue</c>.
+        /// </summary>
+        ItemsChanged
     }
 
     private async Task<bool> CreateAsync(
@@ -122,6 +148,17 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
 
         await using var tx = await SerializableTransaction.BeginAsync(db.Database, ct)
             .ConfigureAwait(false);
+
+        PrintJobChanged? replaced = null;
+        if (rule == ReceiptRule.ItemsChanged)
+        {
+            (var due, replaced) = await PrepareChangedReceiptAsync(db, orderId, ct).ConfigureAwait(false);
+            if (!due)
+            {
+                await tx.CommitAsync(ct).ConfigureAwait(false);
+                return false;
+            }
+        }
 
         // The automatic first receipt: any receipt of the order, whatever its status, means the first one exists. A job
         // an operator cancelled is not brought back automatically. The pending receipt is settled in this transaction.
@@ -225,7 +262,7 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
             Type = PrintJobType.Receipt,
             Status = PrintJobStatus.Pending,
             CopyCount = safeCopyCount,
-            PayloadJson = ReceiptPayloadBuilder.Build(order, tenantDisplayName, template),
+            PayloadJson = ReceiptPayloadBuilder.Build(order, tenantDisplayName, template, await ChangedReceipts.ReplacesAnotherAsync(db, order, ct).ConfigureAwait(false)),
             AttemptCount = 0,
             CreatedAt = nowUtc,
             UpdatedAt = nowUtc,
@@ -240,6 +277,8 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
             // The created receipt settles the pending one in the same transaction: both commit or neither does.
             if (rule == ReceiptRule.AutomaticFirst)
                 await ClearFirstReceiptDueAsync(db, orderId, ct).ConfigureAwait(false);
+            if (rule == ReceiptRule.ItemsChanged)
+                await ClearChangedReceiptDueAsync(db, orderId, ct).ConfigureAwait(false);
             await tx.CommitAsync(ct).ConfigureAwait(false);
         }
         catch (DbUpdateException ex)
@@ -261,6 +300,8 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
             job.Id,
             safeCopyCount);
 
+        if (replaced is not null)
+            await TenantChangePublisher.PublishAsync(_notifier, tenantId, replaced, _logger).ConfigureAwait(false);
         await TenantChangePublisher.PublishAsync(
                 _notifier,
                 tenantId,
@@ -270,6 +311,63 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
 
         return true;
     }
+
+    /// <summary>
+    /// Whether the new receipt of a changed order is to be created now, with the old receipt that was cancelled for it. When
+    /// it is not, the order owes none any more, except while the old one is being printed.
+    /// </summary>
+    private static async Task<(bool Due, PrintJobChanged? Replaced)> PrepareChangedReceiptAsync(TenantDbContext db, Guid orderId, CancellationToken ct)
+    {
+        var order = await db.Orders
+            .AsNoTracking()
+            .Where(o => o.Id == orderId && o.ChangedReceiptDue)
+            .Select(o => new { o.InternalStatus, o.ItemsChangedAt })
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false);
+        if (order is null)
+            return (false, null);
+
+        var latest = await db.PrintJobs
+            .AsNoTracking()
+            .Where(p => p.OrderId == orderId && p.Type == PrintJobType.Receipt && p.Status != PrintJobStatus.Cancelled)
+            .OrderByDescending(p => p.StatusVersion)
+            .ThenByDescending(p => p.CreatedAt)
+            .Select(p => new { p.Id, p.Status, p.StatusVersion, p.CreatedAt })
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false);
+        if (latest is null
+            || latest.CreatedAt >= order.ItemsChangedAt
+            || order.InternalStatus is not (OrderStatus.New or OrderStatus.Preparing or OrderStatus.ReadyForPickup))
+        {
+            await ClearChangedReceiptDueAsync(db, orderId, ct).ConfigureAwait(false);
+            return (false, null);
+        }
+
+        if (latest.Status == PrintJobStatus.Printing)
+            return (false, null);
+        if (latest.Status != PrintJobStatus.Pending)
+            return (true, null);
+
+        // Conditional like the claim, so of the two exactly one can happen to the job.
+        var nowUtc = DateTime.UtcNow;
+        var cancelled = await db.PrintJobs
+            .Where(p => p.Id == latest.Id && p.Status == PrintJobStatus.Pending)
+            .ExecuteUpdateAsync(
+                s => s
+                    .SetProperty(p => p.Status, PrintJobStatus.Cancelled)
+                    .SetProperty(p => p.StatusVersion, p => p.StatusVersion + 1)
+                    .SetProperty(p => p.UpdatedAt, nowUtc),
+                ct)
+            .ConfigureAwait(false);
+        return cancelled > 0
+            ? (true, new PrintJobChanged(orderId, latest.Id, PrintJobStatus.Cancelled, latest.StatusVersion + 1))
+            : (false, null);
+    }
+
+    private static Task<int> ClearChangedReceiptDueAsync(TenantDbContext db, Guid orderId, CancellationToken ct) =>
+        db.Orders
+            .Where(o => o.Id == orderId && o.ChangedReceiptDue)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.ChangedReceiptDue, false), ct);
 
     private static Task<int> ClearFirstReceiptDueAsync(TenantDbContext db, Guid orderId, CancellationToken ct) =>
         db.Orders
