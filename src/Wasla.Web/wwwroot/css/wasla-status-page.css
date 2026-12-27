@@ -1,0 +1,602 @@
+/* The not-found and not-saved pages under a restaurant's address (WAS-118; Figma page "WAS-118 · Sayfa bulunamadı").
+   Loaded by Views/Error/StatusPage.cshtml only, which has no layout and no other stylesheet, so the page also works when
+   a CDN does not. Each drawing is a scene: body[data-scene] sets its background and, where it differs, its layout. */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url("../fonts/bricolage-grotesque/bricolage-grotesque-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url("../fonts/bricolage-grotesque/bricolage-grotesque-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body.wasla-status-page {
+  --sp-bg: #f7f4ee;
+  --sp-text: #28231f;
+  --sp-text-body: var(--sp-text);
+  --sp-accent-text: #b94f2a;
+  --sp-brand: #e87342;
+  --sp-button: #c84b0f;
+  --sp-button-hover: #ae4824;
+  --sp-button-text: #ffffff;
+  --sp-secondary: #ffffff;
+  --sp-secondary-text: #28231f;
+  --sp-secondary-border: #d3cabd;
+  --sp-focus: #28231f;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: hidden;
+  background: var(--sp-bg);
+  color: var(--sp-text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The panel's night palette: warm graphite. */
+[data-bs-theme="dark"] body.wasla-status-page {
+  --sp-bg: #1b1916;
+  --sp-text: #e6dfd4;
+  --sp-accent-text: #f0895c;
+  --sp-button: #c2532b;
+  --sp-button-hover: #ae4824;
+  --sp-secondary: #2c2824;
+  --sp-secondary-text: #e6dfd4;
+  --sp-secondary-border: #787066;
+  --sp-focus: #f0895c;
+  color-scheme: dark;
+}
+
+body.wasla-status-page[data-scene="plate"] { --sp-text-body: #6b645d; }
+body.wasla-status-page[data-scene="pizza"] { --sp-bg: #fbe9df; }
+body.wasla-status-page[data-scene="cat"] { --sp-bg: #fbe3ab; --sp-accent-text: #a3421f; }
+body.wasla-status-page[data-scene="burger"] { --sp-bg: #e4ebc3; }
+body.wasla-status-page[data-scene="fridge"] { --sp-bg: #cfe7dc; --sp-accent-text: #a3421f; }
+body.wasla-status-page[data-scene="printer"] { --sp-bg: #e5dcf0; }
+body.wasla-status-page[data-scene="bread"] { --sp-bg: #d8e7ef; --sp-accent-text: #a3421f; }
+body.wasla-status-page[data-scene="milk"] { --sp-bg: #f9d5d8; --sp-accent-text: #a3421f; }
+
+body.wasla-status-page[data-scene="bag"] {
+  --sp-bg: #c84b0f;
+  --sp-text: #ffffff;
+  --sp-accent-text: #ffffff;
+  --sp-button: #ffffff;
+  --sp-button-hover: #fbe9df;
+  --sp-button-text: #28231f;
+  --sp-secondary: transparent;
+  --sp-secondary-text: #ffffff;
+  --sp-secondary-border: #ffffff;
+  --sp-focus: #ffffff;
+}
+
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="plate"] { --sp-text-body: #b1a89c; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="pizza"] { --sp-bg: #3f2c21; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="cat"] { --sp-bg: #29231a; --sp-accent-text: #f0895c; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="burger"] { --sp-bg: #20241a; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="fridge"] { --sp-bg: #1c2521; --sp-accent-text: #f0895c; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="printer"] { --sp-bg: #231f2b; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="bread"] { --sp-bg: #1a2126; --sp-accent-text: #f0895c; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="milk"] { --sp-bg: #2b1f21; --sp-accent-text: #f0895c; }
+
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="bag"] {
+  --sp-bg: #1b1916;
+  --sp-button: #c2532b;
+  --sp-button-hover: #ae4824;
+  --sp-button-text: #ffffff;
+}
+
+.wasla-status-page__header {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  padding: 40px 56px 0;
+}
+
+.wasla-status-page__logo {
+  display: block;
+  width: auto;
+  height: 42px;
+}
+
+/* The only logo file is the orange one, which the orange background would hide. */
+html:not([data-bs-theme="dark"]) body[data-scene="bag"] .wasla-status-page__logo {
+  filter: brightness(0) invert(1);
+}
+
+.wasla-status-page__main {
+  z-index: 1;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px;
+  align-items: center;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding-block: 24px 40px;
+  padding-inline: clamp(40px, 7.8vw, 112px) 56px;
+}
+
+.wasla-status-page__text {
+  position: relative;
+  z-index: 1;
+  max-width: 500px;
+}
+
+.wasla-status-page h1 {
+  margin: 0 0 18px;
+  font-family: "Bricolage Grotesque", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: clamp(2.25rem, 5.1vw, 4.625rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+
+/* The display font has no Cyrillic and no Arabic letters; their fallback fonts run wider and, in Arabic, taller. */
+.wasla-status-page:lang(ru) h1 {
+  font-size: clamp(2rem, 4.1vw, 3.625rem);
+  line-height: 1.1;
+}
+
+.wasla-status-page:lang(ar) h1 {
+  font-size: clamp(2rem, 4.1vw, 3.625rem);
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.wasla-status-page p {
+  max-width: 450px;
+  margin: 0 0 26px;
+  color: var(--sp-text-body);
+}
+
+.wasla-status-page .wasla-status-page__code,
+.wasla-status-page .wasla-status-page__label {
+  margin-bottom: 16px;
+  color: var(--sp-accent-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.wasla-status-page .wasla-status-page__label {
+  width: fit-content;
+  padding: 6px 14px;
+  border: 2.5px solid currentColor;
+  border-radius: 8px;
+}
+
+.wasla-status-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.wasla-status-page__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 20px;
+  border: 1px solid var(--sp-button);
+  border-radius: 10px;
+  background: var(--sp-button);
+  color: var(--sp-button-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+
+.wasla-status-page__button:hover {
+  border-color: var(--sp-button-hover);
+  background: var(--sp-button-hover);
+}
+
+.wasla-status-page__button--secondary {
+  border-color: var(--sp-secondary-border);
+  background: var(--sp-secondary);
+  color: var(--sp-secondary-text);
+}
+
+.wasla-status-page__button--secondary:hover {
+  border-color: var(--sp-secondary-text);
+  background: var(--sp-secondary);
+}
+
+.wasla-status-page__button:focus-visible {
+  outline: 3px solid var(--sp-focus);
+  outline-offset: 3px;
+}
+
+/* A drawing beside the text: a square that never makes the page taller than the window on its own. */
+.wasla-status-page__art {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 820px, calc(100vh - 110px));
+  container-type: inline-size;
+}
+
+.wasla-status-page__art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The milk carton's date stamp is text, so it is translated. The drawing keeps its direction in every language. */
+.wasla-status-page__stamp {
+  position: absolute;
+  top: 81.6%;
+  left: 45.4%;
+  padding: 0.16em 0.44em;
+  border: 0.13em solid #c23a2b;
+  border-radius: 0.28em;
+  background: #fbfdfe;
+  color: #c23a2b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 4.7cqw;
+  font-weight: 700;
+  line-height: 1.17;
+  white-space: nowrap;
+  transform: translate(-50%, -50%) rotate(-6deg);
+}
+
+.wasla-status-page:lang(en) .wasla-status-page__stamp,
+.wasla-status-page:lang(ru) .wasla-status-page__stamp {
+  font-size: 3.5cqw;
+}
+
+/* Monospaced Arabic breaks the joined letters apart. */
+.wasla-status-page:lang(ar) .wasla-status-page__label,
+.wasla-status-page:lang(ar) .wasla-status-page__stamp {
+  font-family: inherit;
+}
+
+/* Plate: the 0 of the number is an empty plate, over a tablecloth. */
+body[data-scene="plate"] .wasla-status-page__main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+  padding: 0 32px 176px;
+}
+
+body[data-scene="plate"] .wasla-status-page__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 820px;
+  text-align: center;
+}
+
+body[data-scene="plate"] h1 {
+  margin-bottom: 12px;
+  font-size: clamp(2.25rem, 3.9vw, 3.5rem);
+}
+
+body[data-scene="plate"] p {
+  max-width: 620px;
+  text-wrap: balance;
+}
+
+body[data-scene="plate"] .wasla-status-page__actions {
+  justify-content: center;
+}
+
+.wasla-status-page__number {
+  display: flex;
+  align-items: center;
+  gap: 0.023em;
+  color: var(--sp-brand);
+  font-family: "Bricolage Grotesque", Inter, sans-serif;
+  font-size: min(29.8vw, calc((100vh - 470px) / 0.86), 480px);
+  font-weight: 800;
+  line-height: 0.86;
+}
+
+.wasla-status-page__number svg {
+  width: 0.837em;
+  height: 0.837em;
+  overflow: visible;
+}
+
+.plate-rim { fill: #ffffff; stroke: #e3ddd3; stroke-width: 2; filter: drop-shadow(0 20px 22px rgba(42, 36, 31, 0.16)); }
+.plate-well { fill: #f4f0e9; stroke: #e3ddd3; stroke-width: 3; }
+.plate-sauce { fill: none; stroke: #e87342; stroke-width: 12; stroke-linecap: round; }
+.plate-crumbs { fill: #c84b0f; }
+.plate-cutlery { fill: #28231f; }
+
+[data-bs-theme="dark"] .plate-rim { fill: #2c2824; stroke: #787066; filter: none; }
+[data-bs-theme="dark"] .plate-well { fill: #1f1c19; stroke: #787066; }
+[data-bs-theme="dark"] .plate-cutlery { fill: #e6dfd4; }
+
+/* The stage holds what reaches the window's edges; it clips it and takes no clicks. */
+.wasla-status-page__stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+body[data-scene="plate"] .wasla-status-page__stage::after {
+  --cell: 48px;
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: calc(3 * var(--cell));
+  background:
+    linear-gradient(rgba(232, 115, 66, 0.26), rgba(232, 115, 66, 0.26)) 0 var(--cell) / 100% var(--cell) no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 var(--cell), rgba(232, 115, 66, 0.26) var(--cell) calc(2 * var(--cell)));
+  content: "";
+}
+
+/* Pizza: a slice is missing, and the gap points at the text. In Arabic the pizza is mirrored, its number is not. */
+.wasla-status-page__pizza {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: -4vw;
+  width: min(62vw, 100vh);
+  container-type: inline-size;
+  filter: drop-shadow(0 24px 25px rgba(42, 30, 23, 0.2));
+  transform: translateY(-50%);
+}
+
+.wasla-status-page__pizza img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+[dir="rtl"] .wasla-status-page__pizza img,
+[dir="rtl"] .wasla-status-page__bag {
+  scale: -1 1;
+}
+
+.wasla-status-page__pizza span {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 5%;
+  width: 28%;
+  color: #c84b0f;
+  font-family: "Bricolage Grotesque", Inter, sans-serif;
+  font-size: 10.5cqw;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  transform: translateY(-50%);
+}
+
+[data-bs-theme="dark"] .wasla-status-page__pizza span {
+  color: #e87342;
+}
+
+body[data-scene="pizza"] .wasla-status-page__text {
+  max-width: min(500px, 33vw);
+}
+
+/* Bag: it looks out from the bottom edge, in front of a large number. */
+.wasla-status-page__backdrop {
+  position: absolute;
+  top: 13%;
+  left: 50%;
+  color: rgba(255, 255, 255, 0.12);
+  font-family: "Bricolage Grotesque", Inter, sans-serif;
+  font-size: min(52.8vw, 88vh);
+  font-weight: 800;
+  line-height: 0.87;
+  letter-spacing: -0.05em;
+  transform: translateX(-50%);
+}
+
+[data-bs-theme="dark"] .wasla-status-page__backdrop {
+  color: rgba(255, 255, 255, 0.05);
+}
+
+.wasla-status-page__bag {
+  position: absolute;
+  bottom: 0;
+  inset-inline-end: 5vw;
+  width: min(41.5vw, 66vh);
+  height: auto;
+  transform: translateY(20%);
+}
+
+/* Short windows, such as a laptop with a zoomed page: the text decides, the drawing shrinks. */
+@media (min-width: 768px) and (max-height: 620px) {
+  .wasla-status-page h1,
+  .wasla-status-page:lang(ru) h1,
+  .wasla-status-page:lang(ar) h1 {
+    font-size: 2.5rem;
+  }
+
+  body[data-scene="plate"] .wasla-status-page__main {
+    padding-bottom: 104px;
+  }
+
+  body[data-scene="plate"] .wasla-status-page__stage::after {
+    --cell: 28px;
+  }
+
+  .wasla-status-page__number {
+    font-size: 36vh;
+  }
+}
+
+@media (max-width: 767.98px) {
+  body.wasla-status-page {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .wasla-status-page:lang(ar) p {
+    line-height: 1.65;
+  }
+
+  .wasla-status-page__header {
+    padding: 28px 24px 0;
+  }
+
+  .wasla-status-page__logo {
+    height: 34px;
+  }
+
+  .wasla-status-page__main {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    align-items: stretch;
+    padding: 28px 24px 20px;
+  }
+
+  .wasla-status-page h1 {
+    margin-bottom: 12px;
+    font-size: 2.5rem;
+    line-height: 1.08;
+  }
+
+  .wasla-status-page:lang(ru) h1,
+  .wasla-status-page:lang(ar) h1 {
+    font-size: 1.9375rem;
+  }
+
+  .wasla-status-page p {
+    max-width: none;
+    margin-bottom: 20px;
+  }
+
+  .wasla-status-page .wasla-status-page__code,
+  .wasla-status-page .wasla-status-page__label {
+    margin-bottom: 12px;
+    font-size: 0.9375rem;
+  }
+
+  .wasla-status-page .wasla-status-page__label {
+    padding: 4px 10px;
+    border-width: 2px;
+  }
+
+  .wasla-status-page__text,
+  body[data-scene="pizza"] .wasla-status-page__text {
+    max-width: none;
+  }
+
+  .wasla-status-page__actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .wasla-status-page__art {
+    align-self: center;
+    width: min(calc(100% + 32px), 426px);
+    margin: auto -16px 0;
+  }
+
+  body[data-scene="plate"] .wasla-status-page__header {
+    align-self: center;
+  }
+
+  body[data-scene="plate"] .wasla-status-page__main {
+    align-items: center;
+    padding: 24px 20px 110px;
+  }
+
+  body[data-scene="plate"] .wasla-status-page__text {
+    width: 100%;
+  }
+
+  body[data-scene="plate"] h1 {
+    font-size: 1.9375rem;
+  }
+
+  body[data-scene="plate"] .wasla-status-page__stage::after {
+    --cell: 26px;
+  }
+
+  .wasla-status-page__number {
+    font-size: min(42vw, 200px);
+  }
+
+  .wasla-status-page__number svg {
+    width: 0.805em;
+    height: 0.805em;
+  }
+
+  /* The pizza hangs over the top edge; logo and text follow it. */
+  body[data-scene="pizza"] {
+    --size: min(135vw, 528px, 62.6vh);
+    padding-top: calc(var(--size) * 0.862);
+  }
+
+  body[data-scene="pizza"] .wasla-status-page__main {
+    padding-top: 20px;
+  }
+
+  .wasla-status-page__pizza {
+    top: calc(var(--size) * -0.17);
+    inset-inline-end: auto;
+    inset-inline-start: calc(65% - var(--size) / 2);
+    width: var(--size);
+    transform: none;
+  }
+
+  /* The bag stands under the text instead of beside it. */
+  body[data-scene="bag"] .wasla-status-page__main {
+    flex: none;
+    padding-bottom: 0;
+  }
+
+  body[data-scene="bag"] .wasla-status-page__stage {
+    position: relative;
+    inset: auto;
+    flex: 1 0 min(112vw, 440px);
+  }
+
+  .wasla-status-page__backdrop {
+    top: 0;
+    font-size: min(64vw, 250px);
+  }
+
+  .wasla-status-page__bag {
+    top: 28%;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    width: min(101vw, 396px);
+    transform: translateX(-50%);
+  }
+
+  [dir="rtl"] .wasla-status-page__bag {
+    transform: translateX(50%);
+  }
+}
+
+@media (forced-colors: active) {
+  .wasla-status-page__button {
+    border-color: ButtonText;
+  }
+}

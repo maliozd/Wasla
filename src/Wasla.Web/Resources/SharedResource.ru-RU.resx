@@ -5390,6 +5390,29 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>Обновить статус</value>
   </data>
+  <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>Страница могла быть удалена или перемещена, либо её адрес устарел.</value></data>
+  <data name="StatusPage.Plate.Title" xml:space="preserve"><value>Эта тарелка пуста</value></data>
+  <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>В вашей панели всё на месте.</value></data>
+  <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>Этот кусок кто‑то съел</value></data>
+  <data name="StatusPage.Pizza.Reassurance" xml:space="preserve"><value>Остальная панель цела.</value></data>
+  <data name="StatusPage.Bag.Title" xml:space="preserve"><value>И здесь её нет</value></data>
+  <data name="StatusPage.Bag.Reassurance" xml:space="preserve"><value>Ваша панель на месте.</value></data>
+  <data name="StatusPage.Cat.Title" xml:space="preserve"><value>Вместо страницы кот</value></data>
+  <data name="StatusPage.Cat.Reassurance" xml:space="preserve"><value>А ваша панель на месте.</value></data>
+  <data name="StatusPage.Burger.Title" xml:space="preserve"><value>Котлета куда‑то делась</value></data>
+  <data name="StatusPage.Burger.Reassurance" xml:space="preserve"><value>А в вашей панели всё на месте.</value></data>
+  <data name="StatusPage.Fridge.Title" xml:space="preserve"><value>В холодильнике только лимон</value></data>
+  <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>А в панели всё на месте.</value></data>
+  <data name="StatusPage.Printer.Title" xml:space="preserve"><value>Принтер потерял дар речи</value></data>
+  <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>Ваша панель продолжает работать.</value></data>
+  <data name="StatusPage.Order.Title" xml:space="preserve"><value>Заказ не найден</value></data>
+  <data name="StatusPage.Order.Body" xml:space="preserve"><value>Проверьте адрес или откройте заказ из списка.</value></data>
+  <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>НЕ СОХРАНЕНО</value></data>
+  <data name="StatusPage.NotSaved.Body" xml:space="preserve"><value>После того как вы открыли страницу, в этом браузере сменился вход, и она устарела. Последнее действие не сохранено. Вернитесь в панель и повторите попытку.</value></data>
+  <data name="StatusPage.Bread.Title" xml:space="preserve"><value>Эта страница зачерствела</value></data>
+  <data name="StatusPage.Milk.Title" xml:space="preserve"><value>Срок годности страницы истёк</value></data>
+  <data name="StatusPage.Milk.Stamp" xml:space="preserve"><value>ГОДЕН ДО: ВЧЕРА</value></data>
+  <data name="StatusPage.BackToPanel" xml:space="preserve"><value>Вернуться в панель</value></data>
   <data name="PrintBridge.OnlineDevices" xml:space="preserve"><value>Устройства онлайн</value></data>
   <data name="Admin.Ops.PrintBridge.Pagination" xml:space="preserve"><value>Страницы устройств Print Bridge</value></data>
   <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>Показаны устройства {0}–{1} из {2}</value></data>

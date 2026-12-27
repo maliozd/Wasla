@@ -115,6 +115,51 @@ public sealed class OrdersDateFilterBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// At 1440 px the search, the date shortcuts, the dates and the buttons share one line in every culture, with a usable
+    /// search; the date fields show no label there but keep their accessible names. At 1280 px the search takes its own
+    /// line and the labels are shown.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, true)]
+    [InlineData("en-US", 1440, true)]
+    [InlineData("ar-SA", 1440, true)]
+    [InlineData("ru-RU", 1440, true)]
+    [InlineData("tr-TR", 1280, false)]
+    public async Task SearchAndDates_ShareOneLine_WhereTheyFit(string culture, int width, bool oneLine)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await _host.BrowserAsync(culture, width, 860, mobile: false, ct);
+        if (browser is null)
+            Assert.Skip($"No Chromium browser found; set {HeadlessChromium.BrowserVariable} to run the real-browser Orders checks.");
+        await LoadAsync(browser, "/orders", ct);
+
+        var row = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const middle = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+              const search = document.getElementById('ordersSearch');
+              const others = [...document.querySelectorAll('.wasla-orders-filters__shortcuts a, .wasla-orders-filters__date, .wasla-orders-filters__buttons .btn')];
+              const labels = [...document.querySelectorAll('.wasla-orders-filters__date-label')];
+              return {
+                others: others.length,
+                othersOnOneLine: others.every(el => Math.abs(middle(el) - middle(others[0])) < 2),
+                withSearch: Math.abs(middle(search) - middle(others[0])) < 2,
+                searchWidth: search.getBoundingClientRect().width,
+                labelsShown: labels.length === 2 && labels.every(l => l.getBoundingClientRect().width > 1)
+              };
+            })()
+            """, ct);
+        Assert.Equal(7, row.GetProperty("others").GetInt32());
+        Assert.True(row.GetProperty("othersOnOneLine").GetBoolean(), $"{culture} {width}px: the date controls take more than one line");
+        Assert.Equal(oneLine, row.GetProperty("withSearch").GetBoolean());
+        Assert.True(row.GetProperty("searchWidth").GetDouble() >= 240, $"{culture} {width}px: the search is squeezed: {row}");
+        Assert.Equal(!oneLine, row.GetProperty("labelsShown").GetBoolean());
+
+        var names = (await browser.AccessibleNodesAsync(".wasla-orders-filters__date input", ct)).Select(n => n.Name).ToArray();
+        Assert.Equal([OrdersDateFilterTests.Resource(culture, "Orders.StartDate"), OrdersDateFilterTests.Resource(culture, "Orders.EndDate")], names);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
     /// WAS-324: a real click on "Last 7 days" loads the list with both dates in the address and in the inputs, and the
     /// shortcuts stay in view.
     /// </summary>

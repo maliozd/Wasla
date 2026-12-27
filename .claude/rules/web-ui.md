@@ -64,7 +64,7 @@ canonical documents are `docs/frontend/architecture.md`,
 - A tenant host shows the registration's status page by state: no known
   registration shows tenant-not-found; awaiting payment shows the pending page
   (checkout only for the browser that owns the registration); payment succeeded
-  shows that the panel is being prepared; provisioned shows that the panel is
-  ready, with sign-in.
+  shows that the panel is being prepared. Once the tenant exists, its own host
+  opens the sign-in; the "panel is ready" card shows on the marketing host only.
 - "Back to homepage" on a status page served from a tenant host points to the
   central homepage, not to `/` on the tenant host.
