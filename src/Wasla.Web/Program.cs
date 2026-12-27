@@ -154,6 +154,8 @@ builder.Services.AddWaslaContactMessages(builder.Configuration);
 builder.Services.AddWaslaRegistrationDrafts(builder.Configuration, builder.Environment);
 // The tenant forgot-password queue and its background sender (WAS-99): in memory, so a restart drops waiting requests.
 builder.Services.AddWaslaPasswordResetRequests();
+// The order report by email (WAS-215): sent from here, because this host has the report's texts and file writers.
+builder.Services.AddWaslaScheduledReportMails();
 // Marketing and application host domains: outside Development they must be set to public host names (WAS-66).
 builder.Services.AddWaslaHostDomains(builder.Configuration, builder.Environment);
 builder.Services.AddWaslaHealthChecks();

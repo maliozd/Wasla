@@ -395,15 +395,182 @@ public sealed class ReportsPageBrowserTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, mobile, ct);
 
-        foreach (var path in new[] { "/reports", "/reports?section=platforms", "/reports?section=cancellations" })
+        foreach (var path in new[] { "/reports", "/reports?section=platforms", "/reports?section=products", "/reports?section=hours", "/reports?section=durations", "/reports?section=opentime", "/reports?section=cancellations" })
         {
             await OpenAsync(browser, path, ct);
             Assert.True(await SettledAsync(browser, ct));
             Assert.Equal(direction, await browser.EvaluateAsync<string>("document.documentElement.dir", ct));
             Assert.False(await browser.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1", ct), $"{path} {culture} {width}px scrolls sideways");
-            Assert.Equal(3, await browser.EvaluateAsync<int>("document.querySelectorAll('.rpt-tabs a').length", ct));
+            Assert.Equal(7, await browser.EvaluateAsync<int>("document.querySelectorAll('.rpt-tabs a').length", ct));
+            Assert.True(await browser.EvaluateAsync<bool>("(() => { const row = document.querySelector('.rpt-tabs').getBoundingClientRect(), tab = document.querySelector('.rpt-tab.is-current').getBoundingClientRect(); return tab.left >= row.left - 1 && tab.right <= row.right + 1; })()", ct), $"{path} {culture} {width}px: the current section is out of sight");
         }
     }
+
+    /// <summary>
+    /// The busy hours map (WAS-197) lays hours across on a wide screen and down on a phone, in both directions: every count
+    /// fits its box, stays readable on its colour in both themes, and adds up to the table's total. Hours without any order
+    /// are folded: a gap on a wide screen, one line on a phone.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1280, false, "light")]
+    [InlineData("tr-TR", 390, true, "dark")]
+    [InlineData("ar-SA", 1280, false, "dark")]
+    [InlineData("ar-SA", 390, true, "light")]
+    public async Task BusyHours_AreReadable_AndMatchTheirTable(string culture, int width, bool mobile, string scheme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, mobile, ct);
+        await OpenAsync(browser, "/css/site.css", ct, waitForResult: false);
+        await browser.EvaluateAsync<bool>($"(localStorage.setItem('{TenantDarkModeBrowserTests.TenantKey}', '{scheme}'), true)", ct);
+        await OpenAsync(browser, "/reports?section=hours", ct);
+        Assert.True(await SettledAsync(browser, ct));
+
+        var measured = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const map = document.querySelector('.rpt-heat'), cells = [...map.querySelectorAll('.rpt-heat__cell')];
+              const number = e => Number(e.textContent.replace(/[^0-9]/g, ''));
+              const panel = document.querySelector('[data-rpt-panel=hours]');
+              const hour = map.querySelector('.rpt-heat__hour').getBoundingClientRect();
+              const folds = [...map.querySelectorAll('.rpt-heat__fold')], fold = folds[0].getBoundingClientRect();
+              const withOrders = [...panel.querySelectorAll('tbody tr:not(.rpt-table__total) td:last-child')].slice(0, 24).filter(e => number(e) > 0).length;
+              const total = [...panel.querySelectorAll('.rpt-table__total td')].map(number);
+              const measures = {
+                theme: document.documentElement.getAttribute('data-bs-theme'),
+                cells: cells.length,
+                sum: cells.reduce((sum, e) => sum + number(e), 0),
+                total: total[total.length - 1],
+                withOrders,
+                hoursDown: fold.width > map.clientWidth - 2 && Math.abs(fold.top - hour.top) > 10 && folds.every(f => /^[0-9]{2}:00-[0-9]{2}:00 ./.test(f.innerText.replace(/[\u2066-\u2069]/g, ''))),
+                hoursAcross: fold.width < 20 && fold.height > 100 && Math.abs(fold.left - hour.left) > 10 && folds.every(f => f.innerText.trim() === ''),
+                clipped: [...cells, ...folds].filter(e => e.scrollWidth > e.clientWidth + 1).length,
+                contrast: Math.min(...[...document.querySelectorAll('.rpt-heat__cell, .rpt-heat__hour, .rpt-heat__day, .rpt-heat__fold > span')].filter(e => e.getClientRects().length > 0).map(e => ratio(parse(getComputedStyle(e).color), behind(e)))),
+              };
+              panel.querySelector('[data-rpt-view=table]').click();
+              measures.tableShown = map.closest('[data-rpt-panel-chart]').hidden && panel.querySelectorAll('tbody tr').length === 26;
+              return measures;
+            })()
+            """, ct);
+
+        Assert.Equal(scheme, measured.GetProperty("theme").GetString());
+        Assert.InRange(measured.GetProperty("withOrders").GetInt32(), 1, 8);
+        Assert.Equal(7 * measured.GetProperty("withOrders").GetInt32(), measured.GetProperty("cells").GetInt32());
+        Assert.Equal(8, measured.GetProperty("sum").GetInt32());
+        Assert.Equal(8, measured.GetProperty("total").GetInt32());
+        Assert.True(measured.GetProperty(mobile ? "hoursDown" : "hoursAcross").GetBoolean(), measured.ToString());
+        Assert.Equal(0, measured.GetProperty("clipped").GetInt32());
+        Assert.True(measured.GetProperty("contrast").GetDouble() >= 4.5, $"Busy hours text: {measured.GetProperty("contrast").GetDouble():0.00}:1 is below 4.5:1.");
+        Assert.True(measured.GetProperty("tableShown").GetBoolean(), measured.ToString());
+    }
+
+    /// <summary>
+    /// The products section (WAS-198) in the browser: colours, order, search and hour are choices about the same rows, they
+    /// stay when a filter brings a new result, and the keyboard keeps its place when "Show all" goes away.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1280, false, "light")]
+    [InlineData("ar-SA", 390, true, "dark")]
+    public async Task Products_ListOrderSearchAndHour_StayWhenTheFilterChanges(string culture, int width, bool mobile, string scheme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, now) => db.Orders.AddRange(Enumerable.Range(1, 25).Select(n => ProductOrder(n, now.AddDays(-1).Date.AddHours(n % 3 == 0 ? 9 : 16)))));
+        await using var browser = await host.BrowserAsync(culture, width, 900, mobile, ct);
+        if (browser is null)
+            Assert.Skip("No Chromium browser is installed.");
+        await browser.NavigateAsync(new Uri(host.BaseAddress, "/css/site.css"), ct);
+        await browser.EvaluateAsync<bool>($"(localStorage.setItem('{TenantDarkModeBrowserTests.TenantKey}', '{scheme}'), true)", ct);
+        await browser.NavigateAsync(new Uri(host.BaseAddress, "/reports?section=products"), ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-rpt-products]')", TimeSpan.FromSeconds(15), ct), host.ServerErrors);
+
+        const string Visible = "[...document.querySelectorAll('[data-rpt-products-rows] > li:not([hidden])')]";
+        Task<string> NamesAsync() => browser.EvaluateAsync<string>($"{Visible}.map(r => r.dataset.name).join('|')", ct);
+        Task<int> CountAsync() => browser.EvaluateAsync<int>($"{Visible}.length", ct);
+        Task ClickAsync(string selector) => browser.EvaluateAsync<bool>($"(document.querySelector('{selector}').click(), true)", ct);
+        Task SearchAsync(string text) => browser.EvaluateAsync<bool>($"(() => {{ const s = document.querySelector('[data-rpt-products-search]'); s.value = {JsonSerializer.Serialize(text)}; s.dispatchEvent(new Event('input', {{ bubbles: true }})); return true; }})()", ct);
+        Task<string> PressedHourAsync() => browser.EvaluateAsync<string>("[...document.querySelectorAll('[data-rpt-product-hour][aria-pressed=true]')].map(b => b.dataset.rptProductHour).join() + ' ' + [...document.querySelectorAll('[data-rpt-product-hour-list]:not([hidden])')].map(l => l.dataset.rptProductHourList).join()", ct);
+        async Task SettleAsync() => Assert.True(await browser.WaitForAsync("document.getElementById('rptResult').getAttribute('aria-busy') === 'false'", TimeSpan.FromSeconds(15), ct));
+
+        // One bar per row: plain in the total, in the platforms' own colours once asked for, 3:1 or more against the card.
+        Task<JsonElement> BarsAsync() => browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              {{TenantDarkModeBrowserTests.Library}}
+              const rows = {{Visible}}.map(row => {
+                const bar = row.querySelector('.rpt-rank__bar'), parts = [...bar.children];
+                const colour = e => getComputedStyle(e).backgroundColor;
+                return { width: bar.getBoundingClientRect().width, bar: colour(bar), parts: parts.map(colour), dots: getComputedStyle(row.querySelector('.rpt-rank__dot')).display };
+              });
+              const card = parse(getComputedStyle(document.querySelector('.rpt-panel')).backgroundColor);
+              const painted = rows.flatMap(r => [r.bar, ...r.parts]).map(parse).filter(c => c && (c[3] === undefined || c[3] > 0));
+              return { widest: rows.every(r => r.width <= rows[0].width + 1), dots: rows[0].dots, colours: new Set(rows.flatMap(r => r.parts)).size, contrast: Math.min(...painted.map(c => ratio(c, card))) };
+            })()
+            """, ct);
+
+        Assert.Equal(8, await CountAsync());
+        Assert.StartsWith("Ürün 25|", await NamesAsync());
+        var total = await BarsAsync();
+        Assert.True(total.GetProperty("widest").GetBoolean(), total.ToString());
+        Assert.Equal((1, "none"), (total.GetProperty("colours").GetInt32(), total.GetProperty("dots").GetString()));
+        Assert.True(total.GetProperty("contrast").GetDouble() >= 3, total.ToString());
+
+        await ClickAsync("[data-rpt-products-sort=amount]");
+        Assert.StartsWith("Ürün 1|", await NamesAsync());
+        await browser.EvaluateAsync<bool>("(document.querySelector('[data-rpt-products-all]').focus(), true)", ct);
+        await ClickAsync("[data-rpt-products-all]");
+        Assert.True(await CountAsync() >= 25);
+        Assert.True(await browser.EvaluateAsync<bool>("document.activeElement.matches('[data-rpt-products-list]')", ct));
+
+        await SearchAsync("ürün 1");
+        Assert.Equal(11, await CountAsync());
+        await ClickAsync("[data-rpt-rank-show=platforms]");
+        Assert.Equal(11, await CountAsync());
+        var divided = await BarsAsync();
+        Assert.True(divided.GetProperty("contrast").GetDouble() >= 3, divided.ToString());
+        Assert.Equal((2, "inline-block"), (divided.GetProperty("colours").GetInt32(), divided.GetProperty("dots").GetString()));
+        await SearchAsync("ÜRÜN 25");
+        Assert.Equal("Ürün 25", await NamesAsync());
+
+        // 16:00 UTC is 19:00 in Türkiye and sold most. The arrow key follows the screen and shows the hour before it at once.
+        Assert.Equal("19 19", await PressedHourAsync());
+        var before = await browser.EvaluateAsync<string>("document.querySelector('[data-rpt-product-hour=\"19\"]').previousElementSibling.dataset.rptProductHour", ct);
+        await browser.EvaluateAsync<bool>("(document.querySelector('[data-rpt-product-hour=\"19\"]').focus(), true)", ct);
+        await browser.EvaluateAsync<bool>($"(document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {{ key: '{(culture == "ar-SA" ? "ArrowRight" : "ArrowLeft")}', bubbles: true, cancelable: true }})), true)", ct);
+        Assert.Equal($"{before} {before}", await PressedHourAsync());
+        Assert.Equal(before, await browser.EvaluateAsync<string>("document.activeElement.dataset.rptProductHour", ct));
+        await ClickAsync("[data-rpt-product-hour=\"12\"]");
+        Assert.Equal("12 12", await PressedHourAsync());
+        Assert.Contains("12:00-13:00", await browser.EvaluateAsync<string>("document.querySelector('[data-rpt-product-hour-list]:not([hidden]) h3').textContent", ct), StringComparison.Ordinal);
+
+        await browser.EvaluateAsync<bool>("(document.querySelector('a[data-rpt-section=platforms]').click(), true)", ct);
+        Assert.True(await browser.WaitForAsync("!document.querySelector('[data-rpt-products]')", TimeSpan.FromSeconds(15), ct));
+        await SettleAsync();
+        await browser.EvaluateAsync<bool>("(document.querySelector('a[data-rpt-section=products]').click(), true)", ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-rpt-products]')", TimeSpan.FromSeconds(15), ct));
+        await SettleAsync();
+        Assert.Equal("Ürün 25", await NamesAsync());
+        Assert.Equal("12 12", await PressedHourAsync());
+        Assert.True(await browser.EvaluateAsync<bool>("document.querySelector('[data-rpt-rank-show=platforms]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-rpt-ranked]').dataset.group === 'platforms'", ct));
+
+        await SearchAsync("yok böyle bir ürün");
+        Assert.Equal(0, await CountAsync());
+        Assert.False(await browser.EvaluateAsync<bool>("document.querySelector('[data-rpt-products-none]').hidden", ct));
+        Assert.False(await browser.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1", ct));
+    }
+
+    /// <summary>Product n: n + 5 sold, with an amount that falls as n grows, on one of two platforms.</summary>
+    private static Wasla.Domain.Entities.TenantDb.Order ProductOrder(int n, DateTime placed) => new()
+    {
+        Platform = n % 2 == 0 ? Wasla.Domain.Enums.FoodPlatform.TrendyolYemek : Wasla.Domain.Enums.FoodPlatform.Yemeksepeti,
+        ExternalOrderId = $"product-{n}",
+        ExternalOrderCode = $"product-{n}",
+        IdempotencyKey = $"product-{n}",
+        InternalStatus = Wasla.Domain.Enums.OrderStatus.Delivered,
+        PlatformStatus = "synthetic",
+        CustomerName = "Test",
+        CreatedAtPlatform = placed,
+        ReceivedAt = placed,
+        RawPayloadJson = "{}",
+        Items = [new() { ProductName = $"Ürün {n}", Quantity = n + 5, UnitPrice = 1m, TotalPrice = 100_000m - n }]
+    };
 
     [Fact]
     public async Task OnAPhone_FilterChoicesWaitForApply()

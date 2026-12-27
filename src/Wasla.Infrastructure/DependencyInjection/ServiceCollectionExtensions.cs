@@ -134,6 +134,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITenantDatabaseProvisioningOperations, SqlServerTenantDatabaseProvisioningOperations>();
         services.AddScoped<IPendingRegistrationProvisioningService, PendingRegistrationProvisioningService>();
         services.AddScoped<IOrderReportService, OrderReportService>();
+        services.AddScoped<IOrderHoursReportService, OrderReportService>();
+        services.AddScoped<IProductReportService, ProductReportService>();
+        services.AddScoped<IOrderDurationReportService, OrderDurationReportService>();
+        services.AddScoped<IOpenTimeReportService, OpenTimeReportService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<ITenantSetupStatusService, TenantSetupStatusService>();
         services.AddScoped<IUserProductTourService, UserProductTourService>();

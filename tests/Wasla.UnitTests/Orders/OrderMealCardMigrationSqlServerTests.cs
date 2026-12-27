@@ -14,8 +14,8 @@ namespace Wasla.UnitTests.Orders;
 /// </summary>
 public sealed class OrderMealCardMigrationSqlServerTests(SqlServerTenantDatabase database) : IClassFixture<SqlServerTenantDatabase>
 {
-    private const string PreviousMigration = "AddOrderMilestoneSources";
-    private const string Migration = "20261227141211_AddOrderMealCard";
+    private const string PreviousMigration = "AddUserReportMails";
+    private const string Migration = "20261227161447_AddOrderMealCard";
     private static readonly string[] Columns = ["MealCardBrand int 1", "MealCardForm int 1"];
     private static readonly DateTime Imported = new(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
 

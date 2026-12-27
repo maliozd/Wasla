@@ -3790,6 +3790,96 @@
   <data name="Reports.Section.Overview" xml:space="preserve"><value>Overview</value></data>
   <data name="Reports.Section.Platforms" xml:space="preserve"><value>Platforms</value></data>
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>Cancellations</value></data>
+  <data name="Reports.Section.Hours" xml:space="preserve"><value>Busy hours</value></data>
+  <data name="Reports.Section.Durations" xml:space="preserve"><value>Times</value></data>
+  <data name="Reports.Section.OpenTime" xml:space="preserve"><value>Open time</value></data>
+  <data name="Reports.OpenTime.Share" xml:space="preserve"><value>Open share</value></data>
+  <data name="Reports.OpenTime.ShareHint" xml:space="preserve"><value>Of the measured working hours</value></data>
+  <data name="Reports.OpenTime.ShareHintNoHours" xml:space="preserve"><value>Of all measured time</value></data>
+  <data name="Reports.OpenTime.ClosedTime" xml:space="preserve"><value>Time closed</value></data>
+  <data name="Reports.OpenTime.ClosedTimeHint" xml:space="preserve"><value>Within working hours</value></data>
+  <data name="Reports.OpenTime.Coverage" xml:space="preserve"><value>Measured time</value></data>
+  <data name="Reports.OpenTime.CoverageOf" xml:space="preserve"><value>Out of {0}</value></data>
+  <data name="Reports.OpenTime.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Reports.OpenTime.Closed" xml:space="preserve"><value>Closed</value></data>
+  <data name="Reports.OpenTime.NotMeasured" xml:space="preserve"><value>Not measured</value></data>
+  <data name="Reports.OpenTime.DailyTitle" xml:space="preserve"><value>Open time by day</value></data>
+  <data name="Reports.OpenTime.NoneTitle" xml:space="preserve"><value>Nothing measured in this period</value></data>
+  <data name="Reports.OpenTime.NoneText" xml:space="preserve"><value>Wasla did not read whether this platform showed you as open or closed in this period. The past is not estimated; measuring starts with the first reading.</value></data>
+  <data name="Reports.OpenTime.NoPlatformTitle" xml:space="preserve"><value>No platform to show</value></data>
+  <data name="Reports.OpenTime.NoPlatformText" xml:space="preserve"><value>There is no connected platform for this selection.</value></data>
+  <data name="Reports.OpenTime.SourceNote" xml:space="preserve"><value>This is Wasla's measurement, not the platform's own figure. The status is read about every {0} minutes. Time without a reading counts as neither open nor closed.</value></data>
+  <data name="Reports.OpenTime.HoursNote" xml:space="preserve"><value>Only the working hours set on the platform count.</value></data>
+  <data name="Reports.OpenTime.NoHoursNote" xml:space="preserve"><value>The platform does not report working hours, so all time counts, nights included.</value></data>
+  <data name="Reports.OpenTime.HoursMinutes" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="Reports.OpenTime.Hours" xml:space="preserve"><value>{0} h</value></data>
+  <data name="Reports.Durations.Title" xml:space="preserve"><value>How long orders take at each stage</value></data>
+  <data name="Reports.Durations.Hint" xml:space="preserve"><value>Measured by Wasla. Only orders with reliable times count.</value></data>
+  <data name="Reports.Durations.Stage.Acceptance" xml:space="preserve"><value>Waiting for approval</value></data>
+  <data name="Reports.Durations.Stage.AcceptanceHint" xml:space="preserve"><value>From the order being placed until it is approved</value></data>
+  <data name="Reports.Durations.Stage.Preparation" xml:space="preserve"><value>Preparation</value></data>
+  <data name="Reports.Durations.Stage.PreparationHint" xml:space="preserve"><value>From approval until the order is marked ready</value></data>
+  <data name="Reports.Durations.Stage.CourierWait" xml:space="preserve"><value>Waiting for the courier</value></data>
+  <data name="Reports.Durations.Stage.CourierWaitHint" xml:space="preserve"><value>From ready until the order leaves</value></data>
+  <data name="Reports.Durations.Median" xml:space="preserve"><value>Typical time</value></data>
+  <data name="Reports.Durations.MedianHint" xml:space="preserve"><value>Half of the orders took less</value></data>
+  <data name="Reports.Durations.Percentile90" xml:space="preserve"><value>9 of 10 orders took at most</value></data>
+  <data name="Reports.Durations.Measured" xml:space="preserve"><value>{0} of {1} orders measured ({2})</value></data>
+  <data name="Reports.Durations.NotMeasured" xml:space="preserve"><value>Not measured</value></data>
+  <data name="Reports.Durations.NotMeasuredHint" xml:space="preserve"><value>This period has no reliable times for this stage. Nothing is estimated for older orders.</value></data>
+  <data name="Reports.Durations.TooFew" xml:space="preserve"><value>Not enough measurements</value></data>
+  <data name="Reports.Durations.TooFewHint" xml:space="preserve"><value>Times are shown from {0} measured orders on.</value></data>
+  <data name="Reports.Durations.NoOrders" xml:space="preserve"><value>No order went through this stage</value></data>
+  <data name="Reports.Durations.OnlyAutomatic" xml:space="preserve"><value>No order was approved by hand</value></data>
+  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>{0} orders were approved automatically and are not part of this time.</value></data>
+  <data name="Reports.Durations.ObservedNote" xml:space="preserve"><value>For {0} orders, the departure is when Wasla saw it on the platform; the real time is a little shorter.</value></data>
+  <data name="Reports.Durations.ImplausibleNote" xml:space="preserve"><value>{0} orders were left out because they took more than 4 hours or their times contradict each other.</value></data>
+  <data name="Reports.Durations.SourceNote" xml:space="preserve"><value>Approval and ready times come only from steps taken in Wasla. Steps taken on a platform's own panel have no exact time, so they are not measured.</value></data>
+  <data name="Reports.Durations.PreOrderNote" xml:space="preserve"><value>Pre-orders are not included.</value></data>
+  <data name="Reports.Durations.MinutesSeconds" xml:space="preserve"><value>{0} min {1} sec</value></data>
+  <data name="Reports.Durations.Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Reports.Durations.Seconds" xml:space="preserve"><value>{0} sec</value></data>
+  <data name="Reports.Section.Products" xml:space="preserve"><value>Products</value></data>
+  <data name="Reports.Products.Title" xml:space="preserve"><value>Best selling products</value></data>
+  <data name="Reports.Products.GroupLabel" xml:space="preserve"><value>List</value></data>
+  <data name="Reports.Products.GroupTotal" xml:space="preserve"><value>Total</value></data>
+  <data name="Reports.Products.GroupPlatforms" xml:space="preserve"><value>By platform</value></data>
+  <data name="Reports.Products.SortLabel" xml:space="preserve"><value>Sort by</value></data>
+  <data name="Reports.Products.SortQuantity" xml:space="preserve"><value>Quantity</value></data>
+  <data name="Reports.Products.SortAmount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Reports.Products.Search" xml:space="preserve"><value>Search products</value></data>
+  <data name="Reports.Products.QuantityValue" xml:space="preserve"><value>{0} sold</value></data>
+  <data name="Reports.Products.TopQuantity" xml:space="preserve"><value>Best seller</value></data>
+  <data name="Reports.Products.TopAmount" xml:space="preserve"><value>Highest item amount</value></data>
+  <data name="Reports.Products.Sold" xml:space="preserve"><value>Items sold</value></data>
+  <data name="Reports.Products.DifferentProducts" xml:space="preserve"><value>{0} different products</value></data>
+  <data name="Reports.Products.ShowAll" xml:space="preserve"><value>Show all ({0})</value></data>
+  <data name="Reports.Products.NoMatch" xml:space="preserve"><value>No product matches your search.</value></data>
+  <data name="Reports.Products.HoursTitle" xml:space="preserve"><value>What sells at which hour</value></data>
+  <data name="Reports.Products.AmountNote" xml:space="preserve"><value>The item amount adds up product lines only, so it can differ from the order value.</value></data>
+  <data name="Reports.Products.HoursPick" xml:space="preserve"><value>Press an hour to see its best sellers. By order time, in Türkiye time.</value></data>
+  <data name="Reports.Products.HourSold" xml:space="preserve"><value>{0} items sold</value></data>
+  <data name="Reports.Products.Note" xml:space="preserve"><value>Delivered orders count. Products with the same name are joined across platforms; a product written differently or renamed is listed separately.</value></data>
+  <data name="Reports.Products.OnePlatformNote" xml:space="preserve"><value>Delivered orders count. Products are listed under the exact name the platform sent; a renamed product is listed separately.</value></data>
+  <data name="Reports.Products.LimitedNote" xml:space="preserve"><value>This period has more than {0} products; the {0} best sellers are shown.</value></data>
+  <data name="Reports.Products.NoneTitle" xml:space="preserve"><value>No products sold in this period</value></data>
+  <data name="Reports.Products.NoneText" xml:space="preserve"><value>There is no delivered order for the selected period and platform.</value></data>
+  <data name="Reports.Products.Unnamed" xml:space="preserve"><value>Product without a name</value></data>
+  <data name="Reports.Hours.Title" xml:space="preserve"><value>When orders arrive, by day and hour</value></data>
+  <data name="Reports.Hours.Hint" xml:space="preserve"><value>By order time, in Türkiye time. Orders in every status count.</value></data>
+  <data name="Reports.Hours.BusiestHour" xml:space="preserve"><value>Busiest hour</value></data>
+  <data name="Reports.Hours.BusiestHourHint" xml:space="preserve"><value>All days of the period together</value></data>
+  <data name="Reports.Hours.BusiestWeekday" xml:space="preserve"><value>Busiest day of the week</value></data>
+  <data name="Reports.Hours.PerDayValue" xml:space="preserve"><value>{0} orders a day on average</value></data>
+  <data name="Reports.Hours.BusiestCell" xml:space="preserve"><value>Busiest day and hour</value></data>
+  <data name="Reports.Hours.MapLabel" xml:space="preserve"><value>Orders by day and hour. Busiest: {0}, {1} orders. The Table view lists every value.</value></data>
+  <data name="Reports.Hours.Scale" xml:space="preserve"><value>Orders in a box</value></data>
+  <data name="Reports.Hours.ZeroNote" xml:space="preserve"><value>0 means no order arrived in that hour. It does not mean the business was closed.</value></data>
+  <data name="Reports.Hours.NoOrders" xml:space="preserve"><value>{0} no orders</value></data>
+  <data name="Reports.Hours.NoOrdersNote" xml:space="preserve"><value>Hours without any order in the period are folded: {0}.</value></data>
+  <data name="Reports.Hours.DaysNote" xml:space="preserve"><value>The number beside a day shows how many of that day the period has.</value></data>
+  <data name="Reports.Hours.Hour" xml:space="preserve"><value>Hour</value></data>
+  <data name="Reports.Hours.PerDay" xml:space="preserve"><value>Average per day</value></data>
   <data name="Reports.DayCount" xml:space="preserve"><value>{0} days</value></data>
   <data name="Reports.PartialPeriod" xml:space="preserve"><value>Includes today, the day is not over</value></data>
   <data name="Reports.CompletePeriod" xml:space="preserve"><value>Complete period</value></data>
@@ -3872,6 +3962,16 @@
   <data name="Reports.Reasons.NoList" xml:space="preserve"><value>Wasla records no reason codes for this platform yet.</value></data>
   <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>Percentages are of each platform's cancelled or rejected orders, including those with no reason.</value></data>
   <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>A reason describes why an order ended. It does not say who cancelled it.</value></data>
+  <data name="Reports.CancelledProducts.Title" xml:space="preserve"><value>Products in rejected and cancelled orders</value></data>
+  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>Measured by Wasla: the {0} products found most often in these orders</value></data>
+  <data name="Reports.CancelledProducts.Orders" xml:space="preserve"><value>Cancelled or rejected</value></data>
+  <data name="Reports.CancelledProducts.OutOfStock" xml:space="preserve"><value>For lack of stock</value></data>
+  <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>Share of its orders</value></data>
+  <data name="Reports.CancelledProducts.RejectedPart" xml:space="preserve"><value>Rejected {0}</value></data>
+  <data name="Reports.CancelledProducts.CancelledPart" xml:space="preserve"><value>Cancelled {0}</value></data>
+  <data name="Reports.CancelledProducts.UnknownPart" xml:space="preserve"><value>Not known which {0}</value></data>
+  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>A product on this list is not the reason the order ended. Products that sell a lot also appear in more cancelled orders; the share helps you see that.</value></data>
+  <data name="Reports.CancelledProducts.StockNote" xml:space="preserve"><value>The out of stock reason is recorded for the whole order. It does not say which product was missing.</value></data>
   <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>Reason code {0}</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>System fraud</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.601" xml:space="preserve"><value>Wrong address</value></data>
@@ -3936,6 +4036,43 @@
   <data name="Reports.Export.AlreadyRunning" xml:space="preserve"><value>An export of yours is already being prepared. Wait for it to finish, then try again.</value></data>
   <data name="Reports.Export.Busy" xml:space="preserve"><value>Too many exports are being prepared right now. Try again in a moment.</value></data>
   <data name="Reports.Export.UnknownFormat" xml:space="preserve"><value>Choose CSV, PDF or Excel (.xlsx).</value></data>
+  <data name="Reports.Mail.Link" xml:space="preserve"><value>Get by email</value></data>
+  <data name="Reports.Mail.Title" xml:space="preserve"><value>Get the report by email</value></data>
+  <data name="Reports.Mail.Subtitle" xml:space="preserve"><value>Your order report arrives in the morning, as often as you choose</value></data>
+  <data name="Reports.Mail.Back" xml:space="preserve"><value>Back to reports</value></data>
+  <data name="Reports.Mail.Enabled" xml:space="preserve"><value>Send me the report by email</value></data>
+  <data name="Reports.Mail.Frequency" xml:space="preserve"><value>How often</value></data>
+  <data name="Reports.Mail.Frequency.Daily" xml:space="preserve"><value>Every day</value></data>
+  <data name="Reports.Mail.Frequency.DailyHint" xml:space="preserve"><value>Every morning, about the day before</value></data>
+  <data name="Reports.Mail.Frequency.Weekly" xml:space="preserve"><value>Every week</value></data>
+  <data name="Reports.Mail.Frequency.WeeklyHint" xml:space="preserve"><value>Monday morning, about last week (Monday to Sunday)</value></data>
+  <data name="Reports.Mail.Frequency.Monthly" xml:space="preserve"><value>Every month</value></data>
+  <data name="Reports.Mail.Frequency.MonthlyHint" xml:space="preserve"><value>On the 1st in the morning, about last month</value></data>
+  <data name="Reports.Mail.Format" xml:space="preserve"><value>Attached file</value></data>
+  <data name="Reports.Mail.Format.Pdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="Reports.Mail.Format.Xlsx" xml:space="preserve"><value>Excel (.xlsx)</value></data>
+  <data name="Reports.Mail.Address" xml:space="preserve"><value>The report goes only to {0}, in {1}. No other address can be added.</value></data>
+  <data name="Reports.Mail.Language.Turkish" xml:space="preserve"><value>Turkish</value></data>
+  <data name="Reports.Mail.Language.English" xml:space="preserve"><value>English</value></data>
+  <data name="Reports.Mail.Language.Arabic" xml:space="preserve"><value>Arabic</value></data>
+  <data name="Reports.Mail.LanguageLink" xml:space="preserve"><value>Change the email language in Account settings</value></data>
+  <data name="Reports.Mail.Content" xml:space="preserve"><value>The email holds the summary of all platforms. A period without orders still brings a short email. No customer details are sent.</value></data>
+  <data name="Reports.Mail.Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Reports.Mail.SavedOn" xml:space="preserve"><value>Saved. The first report arrives on the morning of {0}.</value></data>
+  <data name="Reports.Mail.SavedOff" xml:space="preserve"><value>Saved. The report is no longer sent by email.</value></data>
+  <data name="Reports.Mail.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Reports.Mail.Next" xml:space="preserve"><value>Next report</value></data>
+  <data name="Reports.Mail.NextOff" xml:space="preserve"><value>Off</value></data>
+  <data name="Reports.Mail.Last" xml:space="preserve"><value>Last report</value></data>
+  <data name="Reports.Mail.LastNone" xml:space="preserve"><value>None sent yet</value></data>
+  <data name="Reports.Mail.Last.Waiting" xml:space="preserve"><value>Being sent</value></data>
+  <data name="Reports.Mail.Last.Sent" xml:space="preserve"><value>Sent, {0}</value></data>
+  <data name="Reports.Mail.Last.Failed" xml:space="preserve"><value>Could not be sent. The next report will be sent at its time.</value></data>
+  <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>Sent, but without a confirmation. It was not sent again, so that you do not get it twice.</value></data>
+  <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>Not sent, the emails were off</value></data>
+  <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>Email sending is off at the moment. Your choice is saved and applies once it is on.</value></data>
+  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>{0} orders, {1}</value></data>
+  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Export is available once the report has loaded.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Orders report</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>Business</value></data>
