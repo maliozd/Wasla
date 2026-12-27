@@ -12,7 +12,7 @@ namespace Wasla.UnitTests.Web;
 /// <summary>
 /// How an order is paid and what its total holds, in a real headless browser against <see cref="TenantVisualWebHost"/>: a
 /// meal card at the door with its brand and form, or with the brand alone (Yemeksepeti, WAS-378), an online payment with its card, and cash as before (WAS-354); the
-/// brand's logo stands for its name and its name for a logo that is missing (WAS-380); the
+/// brand's logo stands for its name, keeps its place before its file arrives, and leaves the name when it is missing (WAS-380); the
 /// delivery fee inside or outside the total and the discount (WAS-355); on the details page, in the Live Screen's dialog and
 /// in its Focus panel. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder, each view of the amounts is saved there. Same
 /// browser and CDN prerequisites as the other headless-browser tests.
@@ -90,6 +90,70 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
 
         Assert.Null(_host.ServerErrors);
     }
+
+    /// <summary>
+    /// A logo that arrives late moves nothing: with its file held back, everything in the order stands where it stands once
+    /// the logo is there, and the sentence with the brand's name is already read to a screen reader.
+    /// </summary>
+    [Theory]
+    [InlineData("details", "tr-TR", 1440, "light")]
+    [InlineData("details", "ar-SA", 390, "dark")]
+    [InlineData("dialog", "ru-RU", 1100, "light")]
+    [InlineData("dialog", "tr-TR", 390, "dark")]
+    [InlineData("focus", "tr-TR", 1440, "dark")]
+    [InlineData("focus", "ru-RU", 1100, "light")]
+    [InlineData("focus", "ar-SA", 390, "light")]
+    [InlineData("focus", "tr-TR", 390, "dark")]
+    public async Task ALogoThatArrivesLate_MovesNothing(string view, string culture, int width, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, theme, view == "focus" ? "focus" : "board", ct);
+        var context = $"{view} {culture} {width} {theme}";
+        var file = _host.HoldNextRequest("GET", "/images/meal-cards/metropolcard.svg");
+        string root;
+        if (view == "details")
+        {
+            // The page is not loaded while its logo is missing, so its order is waited for instead of its load.
+            root = ".wasla-od";
+            await browser.EvaluateAsync<bool>($"(() => {{ setTimeout(() => location.assign('/orders/details/{CardId}')); return true; }})()", ct);
+        }
+        else
+            root = await OpenAsync(browser, view, CardId, ct);
+
+        await file.Reached.WaitAsync(Wait, ct);
+        // Everything else that can still move the page is there: styles, scripts, fonts and the other pictures.
+        var logo = $"{Shown(root)}[0]?.querySelector('img.wasla-payment__logo')";
+        Assert.True(await browser.WaitForAsync(
+            $"document.readyState !== 'loading' && {logo}?.complete === false && document.fonts.status === 'loaded' && [...document.querySelectorAll(\"{root} img\")].every(i => i.classList.contains('wasla-payment__logo') || i.complete || !i.getClientRects().length)", Wait, ct),
+            $"{context}: the order did not stand without its logo. {_host.ServerErrors}");
+        var before = await PlacesAsync(browser, root, ct);
+        var line = Assert.Single(await browser.AccessibleNodesAsync($"{root} [data-order-payment] .wasla-payment", ct), node => !node.Ignored);
+        Assert.Equal(Expected(culture)[CardId], line.Name);
+        await SaveScreenshotAsync(browser, $"late-{context.Replace(' ', '-')}", ct);
+
+        file.Release();
+        Assert.True(await browser.WaitForAsync($"{logo}?.complete === true && {logo}.naturalWidth > 0", Wait, ct), $"{context}: the logo did not arrive.");
+        Assert.Equal(before, await PlacesAsync(browser, root, ct));
+        await AssertPaymentAsync(browser, root, Expected(culture)[CardId], context, ct);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// Where the logo, the words beside it and every part of the order around them stand, one per line. The parts are the
+    /// logo's ancestors up to the order and what lies directly in them, so a waiting time that ticks is not measured by its width.
+    /// </summary>
+    private static Task<string> PlacesAsync(HeadlessChromium browser, string root, CancellationToken ct) =>
+        browser.EvaluateAsync<string>($$"""
+            (() => {
+              const line = {{Shown(root)}}[0].querySelector('.wasla-payment'), top = line.closest("{{root}}");
+              const place = (name, r) => name + ' ' + [r.left, r.top, r.width, r.height].map(v => Math.round(v * 10) / 10).join(' ');
+              const words = [...line.childNodes].filter(n => n.nodeType === 3).flatMap(n => { const w = document.createRange(); w.selectNodeContents(n); return [...w.getClientRects()].map(r => place('words', r)); });
+              const parts = [place('order', top.getBoundingClientRect())];
+              for (let e = line; e !== top; e = e.parentElement)
+                parts.push(...[...e.parentElement.children].map(c => place(c.className || c.tagName, c.getBoundingClientRect())));
+              return [place('logo', line.querySelector('img').getBoundingClientRect()), ...words, ...parts, 'page ' + document.documentElement.scrollHeight].join('\n');
+            })()
+            """, ct);
 
     /// <summary>A logo that does not load leaves the brand's name in its place, and the sentence is whole.</summary>
     [Fact]
@@ -228,8 +292,10 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
     /// with a logo shows it instead of its name, on a light ground at night, and makes no row higher than one of words. In
     /// Turkish everything stands on one row; the longer languages may take a second one in the Focus panel on a phone.
     /// </summary>
-    private static async Task AssertPaymentAsync(HeadlessChromium browser, string root, string expected, string context, CancellationToken ct)
+    private async Task AssertPaymentAsync(HeadlessChromium browser, string root, string expected, string context, CancellationToken ct)
     {
+        // The logo's file is asked for when the order is shown, so it comes after the order itself.
+        Assert.True(await browser.WaitForAsync($"[...({Shown(root)}[0]?.querySelectorAll('img') ?? [])].every(i => i.complete && i.naturalWidth > 0)", Wait, ct), $"{context}: the logo did not arrive. {_host.ServerErrors}");
         var shown = await browser.EvaluateAsync<JsonElement>($$"""
             (() => {
               const { parse, ratio, behind } = (() => { {{TenantDarkModeBrowserTests.Library}} return { parse, ratio, behind }; })();
