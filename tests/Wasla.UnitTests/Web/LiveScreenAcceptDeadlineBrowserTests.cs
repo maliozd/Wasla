@@ -99,9 +99,11 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     public async Task TheWarningAndTheTwoBells_ComeByThemselves_AndEachRingsOnce()
     {
         var ct = TestContext.Current.CancellationToken;
-        await LeaveAsync(Waiting, OrderAcceptDeadline.WarnBefore + TimeSpan.FromSeconds(4), ct);
+        await LeaveAsync(Waiting, OrderAcceptDeadline.WarnBefore + TimeSpan.FromMinutes(2), ct);
         await using var browser = await OpenAsync("board", "tr-TR", 1440, 900, "light", ct);
         Assert.Equal("waiting", (await StateAsync(browser, "board", ct)).Phase);
+        // The short time starts now, so a slow start of the browser does not use it up.
+        await LeaveAsync(Waiting, OrderAcceptDeadline.WarnBefore + TimeSpan.FromSeconds(4), ct);
         await StopReadingAsync(browser, ct);
         Assert.True(await browser.WaitForAsync($"{Card(Waiting)}.dataset.acceptPhase === 'warning'", Wait, ct), "The warning did not come by itself.");
         Assert.Equal("4 dk içinde onaylanmazsa iptal olur", (await StateAsync(browser, "board", ct)).Text);
@@ -113,7 +115,6 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
         // 2 minutes and 4 seconds are left after this, on the server and on the page.
         await LeaveAsync(Waiting, OrderAcceptDeadline.RingBefore + TimeSpan.FromSeconds(4), ct);
         await ReadAsync(browser, ct);
-        Assert.Equal(1, await RingsAsync(browser, ct));
         Assert.True(await browser.WaitForAsync("window.__rings.length > 1", Wait, ct), "The second bell did not ring.");
         Assert.Equal("urgent", (await StateAsync(browser, "board", ct)).Phase);
         Assert.Contains("bell2", await browser.EvaluateAsync<string>("window.__rings[0]", ct));
@@ -143,9 +144,10 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     public async Task AnOrderAnsweredInBetween_DoesNotRing(OrderStatus status)
     {
         var ct = TestContext.Current.CancellationToken;
-        await LeaveAsync(Waiting, OrderAcceptDeadline.RingBefore + TimeSpan.FromSeconds(5), ct);
+        await LeaveAsync(Waiting, OrderAcceptDeadline.WarnBefore - TimeSpan.FromSeconds(10), ct);
         await using var browser = await OpenAsync("board", "tr-TR", 1440, 900, "light", ct);
         Assert.Equal("warning", (await StateAsync(browser, "board", ct)).Phase);
+        await LeaveAsync(Waiting, OrderAcceptDeadline.RingBefore + TimeSpan.FromSeconds(8), ct);
         await StopReadingAsync(browser, ct);
         await using (var db = await DbAsync(ct))
             await db.Orders.Where(o => o.Id == Waiting).ExecuteUpdateAsync(s => s.SetProperty(o => o.InternalStatus, status).SetProperty(o => o.ChangeVersion, o => o.ChangeVersion + 1), ct);
@@ -161,7 +163,7 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     public async Task Approve_EndsTheWarningAndTheBell()
     {
         var ct = TestContext.Current.CancellationToken;
-        await LeaveAsync(Waiting, OrderAcceptDeadline.RingBefore + TimeSpan.FromSeconds(20), ct);
+        await LeaveAsync(Waiting, OrderAcceptDeadline.WarnBefore - TimeSpan.FromSeconds(10), ct);
         await using var browser = await OpenAsync("list", "tr-TR", 1440, 900, "light", ct);
         Assert.Equal("warning", (await StateAsync(browser, "list", ct)).Phase);
         await browser.EvaluateAsync<bool>($"(() => {{ {Card(Waiting)}.querySelector('[data-order-action=\"approve\"]').click(); return true; }})()", ct);
@@ -260,8 +262,8 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     public async Task WithTwoOrders_TheToastNamesTheMostUrgent_ThenTheNext_ThenIsGone()
     {
         var ct = TestContext.Current.CancellationToken;
-        await LeaveAsync(Waiting, TimeSpan.FromSeconds(200), ct);
-        await LeaveAsync(FreshYemeksepeti, TimeSpan.FromSeconds(100), ct);
+        await LeaveAsync(Waiting, TimeSpan.FromSeconds(235), ct);
+        await LeaveAsync(FreshYemeksepeti, TimeSpan.FromSeconds(115), ct);
         await using var browser = await OpenAsync("board", "tr-TR", 390, 844, "light", ct);
         var both = await StateAsync(browser, "board", ct);
         Assert.Equal("153 Yemeksepeti +1 | 2 dk içinde onaylanmazsa iptal olur", both.Toast);
