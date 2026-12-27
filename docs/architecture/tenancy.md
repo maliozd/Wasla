@@ -162,7 +162,7 @@ Classification is `WaslaHostClassifier` (`src/Wasla.Application/Onboarding/Wasla
 | `/tenant-address-required` | Served | Served | Tenant resolved, then → `/auth/login` | → tenant-not-found |
 | `/tenant-not-found` | Served | Served | Served while the address has no tenant; a tenant's own address → `/auth/login` | Served |
 | `/admin/*` (Central Admin) | Served | Served | Served | → tenant-not-found |
-| `/api/print-bridge/*` | Served | Served | Served | 404 |
+| `/api/print-bridge/*` and `/hubs/print-bridge` (device hub, WAS-364) | Served | Served | Served | 404 |
 
 - "Served" without a tenant means no tenant resolution and no `CurrentTenant`. Tenant pages on the marketing or application host get no tenant and fail their authorization as before.
 - **No public site under a tenant's address** (owner decision of 2026-12-27). A restaurant's own address neither shows the marketing site, signup or checkout nor leads to them. Signup and checkout answer 404 on every tenant-looking address, with or without a tenant, so the answer says nothing about which exist. `/tenant-address-required`, `/tenant-not-found` and `/signup/pending/{id}` offer signup or the public homepage, so a tenant's own address answers them with its sign-in. `TenantHostPublicSiteTests` lists the application's routes and fails when a public one is reachable on a tenant host.
@@ -191,7 +191,7 @@ DNS, wildcard DNS, the reverse proxy, the `www.wasla.tr` redirect and TLS certif
 
 - Cache TTL: **5 minutes** (`tenant:{host}`)
 - Sets `HttpContext.Items["CurrentTenant"]` to `ResolvedTenantDto`
-- Paths answered without tenant resolution: `/admin`, `/signup`, `/checkout`, `/pilot`, static assets, `/api/print-bridge` and health/swagger; see the [host and path policy](#host-and-path-policy)
+- Paths answered without tenant resolution: `/admin`, `/signup`, `/checkout`, `/pilot`, static assets, `/api/print-bridge`, `/hubs/print-bridge` and health/swagger; see the [host and path policy](#host-and-path-policy)
 - Classifies the `Host` header with the [host contract](#host-contract-was-66); `X-Forwarded-Host` is never applied
 - Marketing hosts (the marketing domain, `www.{domain}`, and in Development `localhost` and raw IPs) skip tenant resolution for normal public routes; `/auth` on a marketing host redirects to tenant-address guidance
 - The application host redirects every non-bypass path to `/tenant-address-required`

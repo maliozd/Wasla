@@ -139,8 +139,8 @@ public sealed class TenantOperationsRulesTests
 
     [Theory]
     [InlineData(0, "Admin.Ops.PrintBridge.Online")]
-    [InlineData(60, "Admin.Ops.PrintBridge.Online")]
-    [InlineData(61, "Admin.Ops.PrintBridge.Stale")]
+    [InlineData(120, "Admin.Ops.PrintBridge.Online")]
+    [InlineData(121, "Admin.Ops.PrintBridge.Stale")]
     [InlineData(300, "Admin.Ops.PrintBridge.Stale")]
     [InlineData(301, "Admin.Ops.PrintBridge.Offline")]
     public void PrintBridgePresence_UsesTheCanonicalBoundaries(int ageSeconds, string expectedLabel)

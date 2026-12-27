@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Notifications;
 using Wasla.Application.Abstractions.Tenant;
@@ -21,19 +22,22 @@ public sealed class NotificationSettingsController : BaseController
     private readonly IValidator<UpdateNotificationSettingsCommand> _validator;
     private readonly IWebHostEnvironment _env;
     private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly IFileVersionProvider _fileVersions;
 
     public NotificationSettingsController(
         ICurrentTenantService currentTenant,
         IUserNotificationSettingsService settings,
         IValidator<UpdateNotificationSettingsCommand> validator,
         IWebHostEnvironment env,
-        IStringLocalizer<SharedResource> localizer)
+        IStringLocalizer<SharedResource> localizer,
+        IFileVersionProvider fileVersions)
     {
         _currentTenant = currentTenant;
         _settings = settings;
         _validator = validator;
         _env = env;
         _localizer = localizer;
+        _fileVersions = fileVersions;
     }
 
     [HttpGet("")]
@@ -183,13 +187,15 @@ public sealed class NotificationSettingsController : BaseController
             var match = soundFiles.FirstOrDefault(f => f.StartsWith(name + ".", StringComparison.OrdinalIgnoreCase));
 
             var fileName = match ?? (name + ".mp3");
-            var url = "/sounds/" + fileName;
+            // The content version, as asp-append-version adds it: a replaced sound keeps its name, and
+            // without the version a browser could go on playing the old file from its cache.
+            var url = _fileVersions.AddFileVersionToPath(Request.PathBase, "/sounds/" + fileName);
 
             result.Add(new NotificationSettingsViewModel.SoundOption
             {
                 Name = name,
-                // The stored name stays bell1…bell6; people see a numbered name in their own language.
-                Label = _localizer["Notification.SoundOptionLabel", i + 1].Value,
+                // The stored name (bell1…) is an identifier; people see the sound's own name in their language.
+                Label = _localizer["Notification.Sound." + name].Value,
                 Url = url
             });
         }

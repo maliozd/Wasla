@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Diagnostics;
 using Microsoft.AspNetCore.SignalR;
 using Wasla.Application.Abstractions.Auth;
+using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Security;
 using Wasla.Domain.Enums;
@@ -17,6 +18,10 @@ namespace Wasla.Web.Realtime;
 /// the streams it joined, the connection's host no longer resolves to its tenant (for example the tenant was deactivated; the same
 /// resolver and cache HTTP requests use), or a database cannot be read (fail closed). A closed browser reconnects through negotiate, where
 /// the cookie scheme decides again; a session that is no longer valid gets no new connection.
+/// <para>
+/// The connections of Print Bridge devices (<see cref="PrintBridgeHub"/>, WAS-364) are checked at the same interval with
+/// the device API's own rules (<see cref="IPrintBridgeAuthService.CheckAsync"/>), which records no contact.
+/// </para>
 /// </summary>
 public sealed class RealtimeSessionRevalidator
 {
@@ -56,11 +61,20 @@ public sealed class RealtimeSessionRevalidator
     public void Watch(HubCallerContext connection, Guid tenantId, IReadOnlySet<UserRole> roles)
     {
         var host = connection.GetHttpContext()?.Request.Host.Host;
-        // One loop per connection, bound to the connection's lifetime; it catches everything and ends with it.
-        _ = Task.Run(() => WatchAsync(connection, tenantId, host, roles), CancellationToken.None);
+        Watch(connection, closed => CheckAsync(connection, tenantId, host, roles, closed));
     }
 
-    private async Task WatchAsync(HubCallerContext connection, Guid tenantId, string? host, IReadOnlySet<UserRole> roles)
+    /// <summary>Starts the periodic check of one Print Bridge device's connection; it ends with the connection.</summary>
+    /// <param name="device">The device and tenant the connection was admitted for.</param>
+    /// <param name="token">The token it was admitted with, kept in memory only for as long as the connection's request.</param>
+    public void WatchDevice(HubCallerContext connection, PrintBridgeAuthContext device, string token, Guid? installationId) =>
+        Watch(connection, closed => CheckDeviceAsync(device, token, installationId, closed));
+
+    // One loop per connection, bound to the connection's lifetime; it catches everything and ends with it.
+    private void Watch(HubCallerContext connection, Func<CancellationToken, Task<string?>> check) =>
+        _ = Task.Run(() => WatchAsync(connection, check), CancellationToken.None);
+
+    private async Task WatchAsync(HubCallerContext connection, Func<CancellationToken, Task<string?>> check)
     {
         var closed = connection.ConnectionAborted;
         try
@@ -72,7 +86,7 @@ public sealed class RealtimeSessionRevalidator
                 string? refusal;
                 try
                 {
-                    refusal = await CheckAsync(connection, tenantId, host, roles, closed).ConfigureAwait(false);
+                    refusal = await check(closed).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !closed.IsCancellationRequested)
                 {
@@ -146,6 +160,23 @@ public sealed class RealtimeSessionRevalidator
         }
 
         return null;
+    }
+
+    private async Task<string?> CheckDeviceAsync(PrintBridgeAuthContext device, string token, Guid? installationId, CancellationToken ct)
+    {
+        await using var scope = _scopes.CreateAsyncScope();
+        var auth = await scope.ServiceProvider.GetRequiredService<IPrintBridgeAuthService>()
+            .CheckAsync(token, installationId, ct)
+            .ConfigureAwait(false);
+        if (auth.Context is { } current && current.DeviceId == device.DeviceId && current.TenantId == device.TenantId)
+            return null;
+
+        _logger.LogInformation(
+            "Print Bridge connection closed: the device is no longer accepted ({FailureCode}). DeviceId={DeviceId}, TenantId={TenantId}",
+            auth.FailureCode,
+            device.DeviceId,
+            device.TenantId);
+        return RealtimeMetrics.CloseReasons.DeviceRefused;
     }
 }
 

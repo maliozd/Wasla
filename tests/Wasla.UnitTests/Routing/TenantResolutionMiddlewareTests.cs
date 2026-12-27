@@ -346,6 +346,8 @@ public sealed class TenantResolutionMiddlewareTests
         Row("/admin", "next", "next", "next", "notfound");
         Row("/admin/auth/login", "next", "next", "next", "notfound");
         Row("/api/print-bridge/jobs/claim", "next", "next", "next", "404");
+        // The device hub (WAS-364) is served wherever the device API is; the browser hub needs a tenant host.
+        Row("/hubs/print-bridge/negotiate", "next", "next", "next", "404");
         // The tenant address page: the marketing host and the application entry.
         Row("/tenant-address-required", "next", "next", "signin", "notfound");
         // The unknown-tenant page: every host but the address of a tenant.
