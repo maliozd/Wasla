@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.PrintBridge.Configuration;
 using Wasla.PrintBridge.Ipc;
@@ -156,13 +157,13 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
         Assert.Null(await app.SavePrinterAsync(printer, autoCut: true, Ct));
 
         await WaitUntilAsync(() => app.Settings.Bridge.CutsAfterEachCopy(printer));
-        Assert.Equal(printer, new PrintBridgeSettingsStore().Load().PrintBridge.AutoCutPrinterName);
+        Assert.Equal(printer, SavedAutoCutPrinter());
 
         Assert.Null(await app.SavePrinterAsync(printer, autoCut: false, Ct));
 
         await WaitUntilAsync(() => !app.Settings.Bridge.CutsAfterEachCopy(printer));
         Assert.Equal(printer, app.Settings.Bridge.PrinterName);
-        Assert.Equal(string.Empty, new PrintBridgeSettingsStore().Load().PrintBridge.AutoCutPrinterName);
+        Assert.Equal(string.Empty, SavedAutoCutPrinter());
     }
 
     [Fact]
@@ -293,6 +294,13 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
         customize?.Invoke(document);
         store.Save(document);
     }
+
+    /// <summary>
+    /// What the running service saved. Only read: <see cref="PrintBridgeSettingsStore.Load"/> writes first settings when it
+    /// finds no file, and this process must never write into the folder of a running service.
+    /// </summary>
+    private string? SavedAutoCutPrinter() =>
+        (string?)JsonNode.Parse(PrintBridgeSettingsStore.ReadText(_dataRoot.ConfigPath))!["PrintBridge"]!["AutoCutPrinterName"];
 
     private Process StartService()
     {
