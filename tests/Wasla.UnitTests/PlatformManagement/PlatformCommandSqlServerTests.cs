@@ -443,12 +443,9 @@ public sealed class PlatformCommandSqlServerTests : IClassFixture<SqlServerTenan
         return holder;
     }
 
-    /// <summary>Ends the holder's session, which releases its lock.</summary>
-    private static async Task ReleaseAsync(SqlConnection holder)
-    {
-        SqlConnection.ClearPool(holder);
-        await holder.DisposeAsync();
-    }
+    /// <summary>Ends the holder's session, which releases its lock on the test's connection.</summary>
+    private Task ReleaseAsync(SqlConnection holder) =>
+        _database.EndSessionAsync(holder, PlatformCommandLock.ResourceFor(_connectionId), Ct);
 
     private sealed class HeldWrite
     {
