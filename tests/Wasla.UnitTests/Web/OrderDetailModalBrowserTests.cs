@@ -143,6 +143,7 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
         Assert.Equal("rtl", layout.GetProperty("dir").GetString());
         foreach (var check in new[] { "closeAtTheLeft", "platformLeftOfCode", "amountLeftOfName", "unitPriceReadsFromTheRight", "lifecycleBeforePrint" })
             Assert.True(layout.GetProperty(check).GetBoolean(), $"Arabic is not mirrored ({check}): {layout}");
+        Assert.Equal("before", await browser.EvaluateAsync<string>(OrderDetailModalSeed.QuantitySign, ct));
         Assert.Equal("ltr", layout.GetProperty("codeDirection").GetString());
         Assert.Equal("ltr", layout.GetProperty("phoneDirection").GetString());
     }
@@ -426,6 +427,23 @@ internal static class OrderDetailModalSeed
     public static readonly Guid ApprovedOrderId = Guid.Parse("82000000-0000-4000-8000-0000000000d3");
     public static readonly Guid NoProviderTimeOrderId = Guid.Parse("82000000-0000-4000-8000-0000000000d4");
     public static readonly Guid SecondNewOrderId = Guid.Parse("82000000-0000-4000-8000-0000000000d5");
+
+    /// <summary>
+    /// Where the sign stands on screen in the quantity boxes of the order details, the dialog, the side window and the page:
+    /// "after" the number (2×), or "before" it (×2) in a page read from the right, as in the Live Screen's List.
+    /// </summary>
+    public const string QuantitySign = """
+        (() => {
+          const boxes = [...document.querySelectorAll('.wasla-od-item__qty')].filter(e => e.getClientRects().length);
+          const at = (node, i) => { const range = document.createRange(); range.setStart(node, i); range.setEnd(node, i + 1); return range.getBoundingClientRect(); };
+          return [...new Set(boxes.map(box => {
+            const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+            let node = walker.nextNode();
+            while (node && !node.data.includes('×')) node = walker.nextNode();
+            return at(node, node.data.indexOf('×')).left < at(node, node.data.search(/\d/)).left ? 'before' : 'after';
+          }))].join();
+        })()
+        """;
 
     public static void Add(TenantDbContext db, DateTime now)
     {
