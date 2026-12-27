@@ -1694,7 +1694,6 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
 }
 .wasla-live-screen-page .wasla-courier-arrival--chip {
   display: inline-flex;
-  flex-wrap: nowrap;
   gap: 0 6px;
   max-inline-size: 100%;
   padding: 2px 8px;
