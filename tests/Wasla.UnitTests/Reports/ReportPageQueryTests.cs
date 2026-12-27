@@ -278,4 +278,18 @@ public sealed class ReportPageQueryTests
 
         public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
     }
+
+    /// <summary>Hours without any order in the period are one slot per run, also at both ends of the day.</summary>
+    [Theory]
+    [InlineData("", "0-23*")]
+    [InlineData("0,10,11,13,23", "0 1-9* 10 11 12-12* 13 14-22* 23")]
+    [InlineData("9", "0-8* 9 10-23*")]
+    public void HourSlots_FoldTheHoursWithoutOrders(string hoursWithOrders, string expected)
+    {
+        var busy = hoursWithOrders.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToHashSet();
+
+        var slots = ReportPresenter.HourSlots(Enumerable.Range(0, 24).Select(h => busy.Contains(h) ? 3 : 0).ToList());
+
+        Assert.Equal(expected, string.Join(' ', slots.Select(s => s.IsEmpty ? $"{s.First}-{s.Last}*" : $"{s.First}")));
+    }
 }

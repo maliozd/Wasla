@@ -3845,6 +3845,8 @@
   <data name="Reports.Hours.MapLabel" xml:space="preserve"><value>Orders by day and hour. Busiest: {0}, {1} orders. The Table view lists every value.</value></data>
   <data name="Reports.Hours.Scale" xml:space="preserve"><value>Orders in a box</value></data>
   <data name="Reports.Hours.ZeroNote" xml:space="preserve"><value>0 means no order arrived in that hour. It does not mean the business was closed.</value></data>
+  <data name="Reports.Hours.NoOrders" xml:space="preserve"><value>{0} no orders</value></data>
+  <data name="Reports.Hours.NoOrdersNote" xml:space="preserve"><value>Hours without any order in the period are folded: {0}.</value></data>
   <data name="Reports.Hours.DaysNote" xml:space="preserve"><value>The number beside a day shows how many of that day the period has.</value></data>
   <data name="Reports.Hours.Hour" xml:space="preserve"><value>Hour</value></data>
   <data name="Reports.Hours.PerDay" xml:space="preserve"><value>Average per day</value></data>

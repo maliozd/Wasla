@@ -3845,6 +3845,8 @@
   <data name="Reports.Hours.MapLabel" xml:space="preserve"><value>عدد الطلبات حسب اليوم والساعة. الأكثر ازدحامًا: {0}، {1} طلب. تجد جميع القيم في عرض الجدول.</value></data>
   <data name="Reports.Hours.Scale" xml:space="preserve"><value>عدد الطلبات في المربع</value></data>
   <data name="Reports.Hours.ZeroNote" xml:space="preserve"><value>يعني الرقم 0 أنه لم يصل أي طلب في تلك الساعة، ولا يعني أن المنشأة كانت مغلقة.</value></data>
+  <data name="Reports.Hours.NoOrders" xml:space="preserve"><value>{0} لا طلبات</value></data>
+  <data name="Reports.Hours.NoOrdersNote" xml:space="preserve"><value>الساعات التي لم يصل فيها أي طلب خلال الفترة مطوية: {0}.</value></data>
   <data name="Reports.Hours.DaysNote" xml:space="preserve"><value>يوضح الرقم بجانب اسم اليوم عدد مرات تكراره في الفترة.</value></data>
   <data name="Reports.Hours.Hour" xml:space="preserve"><value>الساعة</value></data>
   <data name="Reports.Hours.PerDay" xml:space="preserve"><value>المتوسط اليومي</value></data>

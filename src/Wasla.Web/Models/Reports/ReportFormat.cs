@@ -84,7 +84,10 @@ public static class ReportFormat
     public static string ShortWeekday(DayOfWeek weekday) => CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(weekday);
 
     /// <summary>A local hour as a 24-hour clock range, "19:00-20:00"; the last one ends at 24:00.</summary>
-    public static string HourRange(int hour) => string.Create(CultureInfo.InvariantCulture, $"{hour:00}:00-{hour + 1:00}:00");
+    public static string HourRange(int hour) => HourRange(hour, hour);
+
+    /// <summary>Several hours in a row, the last one included: "01:00-09:00".</summary>
+    public static string HourRange(int first, int last) => string.Create(CultureInfo.InvariantCulture, $"{first:00}:00-{last + 1:00}:00");
 
     /// <summary>An average with one decimal.</summary>
     public static string Average(decimal value) => value.ToString("N1", CultureInfo.CurrentCulture);

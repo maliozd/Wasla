@@ -3845,6 +3845,8 @@
   <data name="Reports.Hours.MapLabel" xml:space="preserve"><value>Gün ve saate göre sipariş sayısı. En yoğun: {0}, {1} sipariş. Tüm değerler Tablo görünümünde.</value></data>
   <data name="Reports.Hours.Scale" xml:space="preserve"><value>Kutudaki sipariş sayısı</value></data>
   <data name="Reports.Hours.ZeroNote" xml:space="preserve"><value>0, o saatte sipariş gelmediğini gösterir; işletmenin kapalı olduğu anlamına gelmez.</value></data>
+  <data name="Reports.Hours.NoOrders" xml:space="preserve"><value>{0} sipariş yok</value></data>
+  <data name="Reports.Hours.NoOrdersNote" xml:space="preserve"><value>Dönem boyunca sipariş gelmeyen saatler tek satırda toplandı: {0}.</value></data>
   <data name="Reports.Hours.DaysNote" xml:space="preserve"><value>Gün adının yanındaki sayı, dönemde o günden kaç tane olduğunu gösterir.</value></data>
   <data name="Reports.Hours.Hour" xml:space="preserve"><value>Saat</value></data>
   <data name="Reports.Hours.PerDay" xml:space="preserve"><value>Günlük ortalama</value></data>

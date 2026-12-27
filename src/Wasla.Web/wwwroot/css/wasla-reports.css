@@ -552,7 +552,12 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports .rpt-col:focus-vis
 .rpt-multiple .rpt-chart__plot { height: 6rem; }
 
 /* Busy hours (WAS-197): weekdays down and hours across; below 992 px the same cells are laid out hours down. */
-.rpt-heat { display: grid; grid-template-columns: max-content repeat(24, minmax(0, 1fr)); gap: 2px; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.rpt-heat { display: grid; grid-template-columns: var(--rpt-heat-cols); gap: 2px; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.rpt-heat__hour, .rpt-heat__cell { grid-column: var(--h); grid-row: var(--d, 1); }
+.rpt-heat__day { grid-column: 1; grid-row: var(--d); }
+/* Hours without any order in the period: a narrow hatched gap between two hours, named in the note below. */
+.rpt-heat__fold { grid-column: var(--h); grid-row: 2 / span var(--rpt-heat-days); border-radius: 3px; background: repeating-linear-gradient(135deg, var(--wasla-border) 0 1px, transparent 1px 5px); }
+.rpt-heat__fold > span { display: none; }
 .rpt-heat__hour { color: var(--wasla-text-secondary); font-size: 0.7rem; text-align: center; padding-block-end: 0.15rem; }
 .rpt-heat__day { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding-inline-end: 0.5rem; font-weight: 600; white-space: nowrap; }
 .rpt-heat__day .rpt-muted { font-size: 0.7rem; font-weight: 400; }
@@ -571,7 +576,11 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports .rpt-col:focus-vis
 .rpt-fact__value { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
 
 @media (max-width: 991.98px) {
-  .rpt-heat { grid-auto-flow: column; grid-template-columns: max-content repeat(var(--rpt-heat-days), minmax(0, 1fr)); grid-template-rows: auto repeat(24, auto); }
+  .rpt-heat { grid-template-columns: max-content repeat(var(--rpt-heat-days), minmax(0, 1fr)); }
+  .rpt-heat__hour, .rpt-heat__cell { grid-column: var(--d, 1); grid-row: var(--h); }
+  .rpt-heat__day { grid-column: var(--d); grid-row: 1; }
+  .rpt-heat__fold { grid-column: 1 / -1; grid-row: var(--h); background: none; padding: 0.3rem 0; text-align: center; color: var(--wasla-text-secondary); }
+  .rpt-heat__fold > span { display: inline; }
   .rpt-heat__hour { text-align: end; padding: 0; padding-inline-end: 0.4rem; align-self: center; }
   .rpt-heat__day { flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding: 0 0 0.2rem; }
   .rpt-heat__cell { min-height: 1.6rem; }

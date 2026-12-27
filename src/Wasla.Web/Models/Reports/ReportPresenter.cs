@@ -161,6 +161,25 @@ public sealed class ReportPresenter(IStringLocalizer localizer)
     /// <summary>Products a list shows before "Show all" (WAS-198).</summary>
     public const int ProductRowsShown = 20;
 
+    /// <summary>
+    /// The day's hours in order as the busy hours map draws them (WAS-197): every hour with an order on its own, and each
+    /// run of hours without any order in the whole period folded into one.
+    /// </summary>
+    public static IReadOnlyList<ReportHourSlot> HourSlots(IReadOnlyList<int> hourTotals)
+    {
+        var slots = new List<ReportHourSlot>();
+        for (var hour = 0; hour < hourTotals.Count; hour++)
+        {
+            var isEmpty = hourTotals[hour] == 0;
+            if (isEmpty && slots.Count > 0 && slots[^1].IsEmpty)
+                slots[^1] = slots[^1] with { Last = hour };
+            else
+                slots.Add(new ReportHourSlot(hour, hour, isEmpty));
+        }
+
+        return slots;
+    }
+
     /// <summary>The colour steps of the busy hours map above zero.</summary>
     private const int HeatLevels = 5;
 

@@ -4221,6 +4221,8 @@
   <data name="Reports.Hours.MapLabel" xml:space="preserve"><value>Заказы по дням и часам. Пик: {0}, заказов: {1}. Все значения есть в виде таблицы.</value></data>
   <data name="Reports.Hours.Scale" xml:space="preserve"><value>Заказов в ячейке</value></data>
   <data name="Reports.Hours.ZeroNote" xml:space="preserve"><value>0 означает, что в этот час заказов не было, а не что заведение было закрыто.</value></data>
+  <data name="Reports.Hours.NoOrders" xml:space="preserve"><value>{0} заказов нет</value></data>
+  <data name="Reports.Hours.NoOrdersNote" xml:space="preserve"><value>Часы, когда за период не было ни одного заказа, свёрнуты: {0}.</value></data>
   <data name="Reports.Hours.DaysNote" xml:space="preserve"><value>Число рядом с днём показывает, сколько таких дней в периоде.</value></data>
   <data name="Reports.Hours.Hour" xml:space="preserve"><value>Час</value></data>
   <data name="Reports.Hours.PerDay" xml:space="preserve"><value>В среднем за день</value></data>

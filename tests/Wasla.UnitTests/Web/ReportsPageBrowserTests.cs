@@ -408,7 +408,8 @@ public sealed class ReportsPageBrowserTests : IAsyncLifetime
 
     /// <summary>
     /// The busy hours map (WAS-197) lays hours across on a wide screen and down on a phone, in both directions: every count
-    /// fits its box, stays readable on its colour in both themes, and adds up to the table's total.
+    /// fits its box, stays readable on its colour in both themes, and adds up to the table's total. Hours without any order
+    /// are folded: a gap on a wide screen, one line on a phone.
     /// </summary>
     [Theory]
     [InlineData("tr-TR", 1280, false, "light")]
@@ -430,25 +431,30 @@ public sealed class ReportsPageBrowserTests : IAsyncLifetime
               const map = document.querySelector('.rpt-heat'), cells = [...map.querySelectorAll('.rpt-heat__cell')];
               const number = e => Number(e.textContent.replace(/[^0-9]/g, ''));
               const panel = document.querySelector('[data-rpt-panel=hours]');
-              const first = cells[0].getBoundingClientRect(), second = cells[1].getBoundingClientRect();
+              const hour = map.querySelector('.rpt-heat__hour').getBoundingClientRect();
+              const folds = [...map.querySelectorAll('.rpt-heat__fold')], fold = folds[0].getBoundingClientRect();
+              const withOrders = [...panel.querySelectorAll('tbody tr:not(.rpt-table__total) td:last-child')].slice(0, 24).filter(e => number(e) > 0).length;
               const total = [...panel.querySelectorAll('.rpt-table__total td')].map(number);
-              panel.querySelector('[data-rpt-view=table]').click();
-              return {
+              const measures = {
                 theme: document.documentElement.getAttribute('data-bs-theme'),
                 cells: cells.length,
                 sum: cells.reduce((sum, e) => sum + number(e), 0),
                 total: total[total.length - 1],
-                hoursDown: Math.abs(first.left - second.left) < 1 && second.top > first.top,
-                hoursAcross: Math.abs(first.top - second.top) < 1,
-                clipped: cells.filter(e => e.scrollWidth > e.clientWidth + 1).length,
-                contrast: Math.min(...[...document.querySelectorAll('.rpt-heat__cell, .rpt-heat__hour, .rpt-heat__day')].map(e => ratio(parse(getComputedStyle(e).color), behind(e)))),
-                tableShown: map.closest('[data-rpt-panel-chart]').hidden && panel.querySelectorAll('tbody tr').length === 26
+                withOrders,
+                hoursDown: fold.width > map.clientWidth - 2 && Math.abs(fold.top - hour.top) > 10 && folds.every(f => /^[0-9]{2}:00-[0-9]{2}:00 ./.test(f.innerText.replace(/[\u2066-\u2069]/g, ''))),
+                hoursAcross: fold.width < 20 && fold.height > 100 && Math.abs(fold.left - hour.left) > 10 && folds.every(f => f.innerText.trim() === ''),
+                clipped: [...cells, ...folds].filter(e => e.scrollWidth > e.clientWidth + 1).length,
+                contrast: Math.min(...[...document.querySelectorAll('.rpt-heat__cell, .rpt-heat__hour, .rpt-heat__day, .rpt-heat__fold > span')].filter(e => e.getClientRects().length > 0).map(e => ratio(parse(getComputedStyle(e).color), behind(e)))),
               };
+              panel.querySelector('[data-rpt-view=table]').click();
+              measures.tableShown = map.closest('[data-rpt-panel-chart]').hidden && panel.querySelectorAll('tbody tr').length === 26;
+              return measures;
             })()
             """, ct);
 
         Assert.Equal(scheme, measured.GetProperty("theme").GetString());
-        Assert.Equal(168, measured.GetProperty("cells").GetInt32());
+        Assert.InRange(measured.GetProperty("withOrders").GetInt32(), 1, 8);
+        Assert.Equal(7 * measured.GetProperty("withOrders").GetInt32(), measured.GetProperty("cells").GetInt32());
         Assert.Equal(8, measured.GetProperty("sum").GetInt32());
         Assert.Equal(8, measured.GetProperty("total").GetInt32());
         Assert.True(measured.GetProperty(mobile ? "hoursDown" : "hoursAcross").GetBoolean(), measured.ToString());

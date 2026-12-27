@@ -424,7 +424,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
 
     /// <summary>
     /// Busy hours (WAS-197) are one read of the shared report's orders: every cell, the scale and the table show the same
-    /// counts, and only weekdays of the period are listed.
+    /// counts, only weekdays of the period are listed, and hours without any order are folded.
     /// </summary>
     [Fact]
     public async Task Hours_ShowTheOrdersOfTheSharedReport_ByWeekdayAndHour_InOneRead()
@@ -440,9 +440,12 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         Assert.Contains("8.0 orders a day on average", html, StringComparison.Ordinal);
         Assert.Contains("does not mean the business was closed", html, StringComparison.Ordinal);
         var map = html[html.IndexOf("class=\"rpt-heat\"", StringComparison.Ordinal)..html.IndexOf("rpt-heat-scale", StringComparison.Ordinal)];
-        Assert.Equal(24, Regex.Matches(map, "rpt-heat__cell--").Count);
-        Assert.Equal(2, Regex.Matches(map, "rpt-heat__cell--5\"><bdi>4</bdi>").Count);
-        Assert.Equal(22, Regex.Matches(map, "rpt-heat__cell--0\"><bdi>0</bdi>").Count);
+        // Orders at 00:00 and 19:00 only: the hours between and after them are one line each, and the table keeps all 24.
+        Assert.Equal(2, Regex.Matches(map, "rpt-heat__cell--").Count);
+        Assert.Equal(2, Regex.Matches(map, "rpt-heat__cell--5\"[^>]*><bdi>4</bdi>").Count);
+        Assert.Equal(["01:00-19:00", "20:00-24:00"], Regex.Matches(map, "([0-9:-]+) no orders").Select(m => m.Groups[1].Value));
+        Assert.Contains("folded: 01:00-19:00, 20:00-24:00.", html, StringComparison.Ordinal);
+        Assert.Equal(24, Regex.Matches(html, "<th scope=\"row\"><bdi>[0-9]{2}:00-").Count);
 
         Reset(ReportMode.Empty);
         Assert.Contains("No orders in this period", await PageAsync("/reports?preset=yesterday&section=hours"), StringComparison.Ordinal);
