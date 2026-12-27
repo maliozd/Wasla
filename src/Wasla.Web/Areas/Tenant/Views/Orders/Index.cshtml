@@ -61,32 +61,35 @@
                     <input id="ordersSearch" class="form-control" type="search" name="search" value="@f.Search"
                            placeholder="@(Model.CustomerNameHidden ? L["Orders.History.SearchPlaceholderCodeOnly"] : L["Orders.History.SearchPlaceholder"])" autocomplete="off" />
                 </div>
-                @* WAS-324: links that set both dates in the address, as a range chosen by hand does, and keep every other
-                   filter. *@
-                <div class="wasla-orders-filters__shortcuts" role="group" aria-label="@L["Reports.PeriodLabel"]">
-                    @foreach (var shortcut in Model.DateShortcuts)
-                    {
-                        var shortcutSelected = shortcut.IsSelected(f);
-                        <a class="wasla-orders-chip@(shortcutSelected ? " is-selected" : "")" href="@OrderListUrlHelper.BuildWithDates(Model.ListBasePath, f, shortcut.StartDate, shortcut.EndDate)"
-                           aria-current="@(shortcutSelected ? "true" : null)">@L[shortcut.LabelKey]</a>
-                    }
-                </div>
-                <div class="wasla-orders-filters__dates">
-                    <div class="wasla-orders-filters__date">
-                        <label class="wasla-orders-filters__date-label" for="ordersStartDate">@L["Orders.StartDate"]</label>
-                        <input id="ordersStartDate" class="form-control@(startDateInvalid ? " is-invalid" : "")" type="date" name="startDate" value="@DateValue(f.StartDate)"
-                               aria-invalid="@(startDateInvalid ? "true" : null)" aria-describedby="@(startDateInvalid ? "ordersFilterErrors" : null)" />
+                @* One group, so the search leaves its line as a whole when the two do not fit beside each other. *@
+                <div class="wasla-orders-filters__controls">
+                    @* WAS-324: links that set both dates in the address, as a range chosen by hand does, and keep every other
+                       filter. *@
+                    <div class="wasla-orders-filters__shortcuts" role="group" aria-label="@L["Reports.PeriodLabel"]">
+                        @foreach (var shortcut in Model.DateShortcuts)
+                        {
+                            var shortcutSelected = shortcut.IsSelected(f);
+                            <a class="wasla-orders-chip@(shortcutSelected ? " is-selected" : "")" href="@OrderListUrlHelper.BuildWithDates(Model.ListBasePath, f, shortcut.StartDate, shortcut.EndDate)"
+                               aria-current="@(shortcutSelected ? "true" : null)">@L[shortcut.LabelKey]</a>
+                        }
                     </div>
-                    <span class="wasla-orders-filters__dash" aria-hidden="true">–</span>
-                    <div class="wasla-orders-filters__date">
-                        <label class="wasla-orders-filters__date-label" for="ordersEndDate">@L["Orders.EndDate"]</label>
-                        <input id="ordersEndDate" class="form-control@(endDateInvalid ? " is-invalid" : "")" type="date" name="endDate" value="@DateValue(f.EndDate)"
-                               aria-invalid="@(endDateInvalid ? "true" : null)" aria-describedby="@(endDateInvalid ? "ordersFilterErrors" : null)" />
+                    <div class="wasla-orders-filters__dates">
+                        <div class="wasla-orders-filters__date">
+                            <label class="wasla-orders-filters__date-label" for="ordersStartDate">@L["Orders.StartDate"]</label>
+                            <input id="ordersStartDate" class="form-control@(startDateInvalid ? " is-invalid" : "")" type="date" name="startDate" value="@DateValue(f.StartDate)"
+                                   aria-invalid="@(startDateInvalid ? "true" : null)" aria-describedby="@(startDateInvalid ? "ordersFilterErrors" : null)" />
+                        </div>
+                        <span class="wasla-orders-filters__dash" aria-hidden="true">–</span>
+                        <div class="wasla-orders-filters__date">
+                            <label class="wasla-orders-filters__date-label" for="ordersEndDate">@L["Orders.EndDate"]</label>
+                            <input id="ordersEndDate" class="form-control@(endDateInvalid ? " is-invalid" : "")" type="date" name="endDate" value="@DateValue(f.EndDate)"
+                                   aria-invalid="@(endDateInvalid ? "true" : null)" aria-describedby="@(endDateInvalid ? "ordersFilterErrors" : null)" />
+                        </div>
                     </div>
-                </div>
-                <div class="wasla-orders-filters__buttons">
-                    <button class="btn btn-primary" type="submit">@L["Orders.Filter"]</button>
-                    <a class="btn btn-link wasla-orders-filters__clear" href="/orders">@L["Orders.Clear"]</a>
+                    <div class="wasla-orders-filters__buttons">
+                        <button class="btn btn-primary" type="submit">@L["Orders.Filter"]</button>
+                        <a class="btn btn-link wasla-orders-filters__clear" href="/orders">@L["Orders.Clear"]</a>
+                    </div>
                 </div>
             </div>
 
