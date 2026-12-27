@@ -884,12 +884,15 @@ public sealed partial class GuidedSetupWebTests
     [Fact]
     public void OrderTraining_AddsNoRealtimeTransport_TheLiveScreenStillPolls()
     {
-        // The live print status channel (WAS-23) is the only realtime transport, and it lives in these files only.
+        // The live print status channel (WAS-23) is the only realtime transport of the web app, and it lives in these files
+        // only. Print Bridge is the other end of its device hub (WAS-364): one file and its package.
         // Order training, the Live Screen snapshot and every other file must not open one of their own.
         var realtimeModule = new[]
         {
             Path.Combine("src", "Wasla.Web", "Realtime") + Path.DirectorySeparatorChar,
-            Path.Combine("src", "Wasla.Web", "wwwroot", "js", "realtime", "wasla-realtime.js")
+            Path.Combine("src", "Wasla.Web", "wwwroot", "js", "realtime", "wasla-realtime.js"),
+            Path.Combine("src", "Wasla.PrintBridge.Core", "Services", "PrintBridgeNoticeChannel.cs"),
+            Path.Combine("src", "Wasla.PrintBridge.Core", "Wasla.PrintBridge.Core.csproj")
         };
         var source = Directory.EnumerateFiles(Path.Combine(Root(), "src"), "*.*", SearchOption.AllDirectories)
             .Where(path => path.EndsWith(".cs", StringComparison.Ordinal) || path.EndsWith(".js", StringComparison.Ordinal)

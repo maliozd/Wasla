@@ -134,7 +134,12 @@ internal sealed class DeviceApiEngine : IDisposable
 
     public PrintBridgeSettingsHolder Holder => _app.Holder;
 
-    public static DeviceApiEngine Create(string serverUrl, CapturedLogs? logs = null)
+    /// <param name="notices">Where the engine hears of new receipts (WAS-364); without it, by polling only.</param>
+    public static DeviceApiEngine Create(
+        string serverUrl,
+        CapturedLogs? logs = null,
+        IPrintBridgeNoticeChannel? notices = null,
+        Action<PrintBridgeOptions>? configure = null)
     {
         var printerName = FirstInstalledPrinterOrSkip();
         var store = new PrintBridgeSettingsStore();
@@ -146,6 +151,7 @@ internal sealed class DeviceApiEngine : IDisposable
         document.PrintBridge.IdlePollIntervalSeconds = 1;
         document.PrintBridge.BusyPollIntervalSeconds = 1;
         document.PrintBridge.ErrorPollIntervalSeconds = 1;
+        configure?.Invoke(document.PrintBridge);
         store.Save(document);
 
         var app = DeviceApiApp.Create(serverUrl, logs ?? new CapturedLogs());
@@ -161,7 +167,9 @@ internal sealed class DeviceApiEngine : IDisposable
             new PrintBridgeDeviceMetadataSync(store, app.Holder, loggers.CreateLogger<PrintBridgeDeviceMetadataSync>()),
             new LocalPrintJobHistoryStore(loggers.CreateLogger<LocalPrintJobHistoryStore>()),
             new AppVersionInfo(typeof(DeviceApiEngine).Assembly),
-            loggers.CreateLogger<PrintBridgeRuntime>());
+            loggers.CreateLogger<PrintBridgeRuntime>(),
+            journal: null,
+            notices);
         return new DeviceApiEngine(app, runtime, printer);
     }
 
@@ -210,9 +218,19 @@ internal sealed class JobContractServer : HttpMessageHandler
 
     public void Add(Guid jobId) => _states[jobId] = "Pending";
 
+    /// <summary>While set, a poll is answered only once it completes.</summary>
+    public TaskCompletionSource? HoldPending { get; set; }
+
     public string State(Guid jobId) => _states[jobId];
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (request.RequestUri!.AbsolutePath.Trim('/') == DeviceApi.PendingPath && HoldPending is { } held)
+            await held.Task.WaitAsync(cancellationToken);
+        return await AnswerAsync(request);
+    }
+
+    private Task<HttpResponseMessage> AnswerAsync(HttpRequestMessage request)
     {
         var path = request.RequestUri!.AbsolutePath.Trim('/');
         if (path == DeviceApi.HealthPath)

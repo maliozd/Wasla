@@ -52,7 +52,8 @@ The project map is in `AGENTS.md` section 6.
 - The device name shown is the one assigned in the Wasla Web panel, or "unknown
   device". The desktop app does not show the Windows machine name.
 - The polling defaults are Idle 5 seconds, Busy 1 second, Error 15 seconds and
-  3 jobs per poll.
+  3 jobs per poll. While live notices are connected, an idle engine polls every
+  30 seconds (WAS-364); notices never replace polling.
 
 ## Localization
 
