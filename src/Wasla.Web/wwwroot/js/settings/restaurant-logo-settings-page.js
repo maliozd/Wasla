@@ -1,9 +1,9 @@
 /**
  * Account settings: previews the chosen restaurant logo before it is saved and refuses, with the page's
- * localized messages, a missing file or one the server would refuse for its type or size. The server checks
- * the content again on save; this only saves a round trip. The input is deliberately not `required`: the
- * browser's own bubble would speak the browser's language, and the field would be announced as invalid
- * before anyone touched it.
+ * localized messages, a missing file, one the server would refuse for its type or size, or one the browser
+ * cannot draw. The server checks the content again on save; this only saves a round trip. The input is
+ * deliberately not `required`: the browser's own bubble would speak the browser's language, and the field
+ * would be announced as invalid before anyone touched it.
  *
  * At rest the row offers "Replace logo" (the file input's label) and "Remove logo" (WAS-301). A previewed file
  * brings "Save logo" and "Cancel" in place of "Remove logo"; Cancel drops the file and the preview.
@@ -67,8 +67,13 @@
         img.className = 'wasla-restaurant-logo-frame__image';
         img.alt = form.dataset.previewAlt || '';
         img.src = previewUrl;
-        // A file the browser cannot draw is no logo: keep the current state and let the server explain on save.
-        img.addEventListener('error', restorePreview, { once: true });
+        // A file the browser cannot draw is no logo: say so and keep the current state. A preview replaced or cancelled
+        // meanwhile no longer counts.
+        img.addEventListener('error', function () {
+            if (img.parentNode !== mark) return;
+            restorePreview();
+            setError(form.dataset.messageInvalid);
+        }, { once: true });
         mark.innerHTML = '';
         mark.appendChild(img);
         mark.classList.add('wasla-restaurant-logo-frame--logo');

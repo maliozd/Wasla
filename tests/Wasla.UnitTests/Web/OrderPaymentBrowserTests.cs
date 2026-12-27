@@ -11,7 +11,7 @@ namespace Wasla.UnitTests.Web;
 
 /// <summary>
 /// How an order is paid and what its total holds, in a real headless browser against <see cref="TenantVisualWebHost"/>: a
-/// meal card at the door with its brand and form, an online payment with its card, and cash as before (WAS-354); the
+/// meal card at the door with its brand and form, or with the brand alone (Yemeksepeti, WAS-378), an online payment with its card, and cash as before (WAS-354); the
 /// delivery fee inside or outside the total and the discount (WAS-355); on the details page, in the Live Screen's dialog and
 /// in its Focus panel. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder, each view of the amounts is saved there. Same
 /// browser and CDN prerequisites as the other headless-browser tests.
@@ -24,6 +24,7 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
     private static readonly Guid CodeId = Guid.Parse("87000000-0000-4000-8000-000000000002");
     private static readonly Guid OnlineId = Guid.Parse("87000000-0000-4000-8000-000000000003");
     private static readonly Guid CashId = Guid.Parse("87000000-0000-4000-8000-000000000004");
+    private static readonly Guid BrandId = Guid.Parse("87000000-0000-4000-8000-000000000005");
     private TenantVisualWebHost _host = null!;
 
     public async ValueTask InitializeAsync() => _host = await TenantVisualWebHost.StartAsync(seed: Seed);
@@ -76,13 +77,13 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, theme, "focus", ct);
-        await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector('[data-focus-select][data-order-id=\"{CodeId}\"]')", ct);
+        foreach (var id in new[] { CodeId, BrandId })
+        {
+            var panel = await OpenAsync(browser, "focus", id, ct);
+            await AssertPaymentAsync(browser, panel, Expected(culture)[id], $"focus {culture} {width} {theme}", ct);
+            await SaveScreenshotAsync(browser, $"way-focus-{culture}-{width}-{theme}-{id.ToString("N")[^1..]}", ct);
+        }
 
-        await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-focus-select][data-order-id=\"{CodeId}\"]').click(); return true; }})()", ct);
-
-        var panel = $"#ordersLiveFocusDetail [data-order-id=\\\"{CodeId}\\\"]";
-        Assert.True(await browser.WaitForAsync($"{Shown(panel)}.length === 1", Wait, ct), _host.ServerErrors);
-        await AssertPaymentAsync(browser, panel, Expected(culture)[CodeId], $"focus {culture} {width} {theme}", ct);
         Assert.Null(_host.ServerErrors);
     }
 
@@ -195,7 +196,8 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
             [CardId] = Text("PaymentMethod.MealCard.Card", "MetropolCard"),
             [CodeId] = Text("PaymentMethod.MealCard.Code", "Multinet"),
             [OnlineId] = Text("PaymentMethod.OnlinePayment.Brand", "Pluxee"),
-            [CashId] = Text("PaymentMethod.Cash", string.Empty)
+            [CashId] = Text("PaymentMethod.Cash", string.Empty),
+            [BrandId] = Text("PaymentMethod.MealCard.Brand", "Multinet")
         };
     }
 
@@ -251,7 +253,7 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
 
     /// <summary>
     /// Four invented Trendyol Go orders, each paid in another way, with 200 for the lines: a fee and a discount in the total, a
-    /// fee outside it (as in the documentation's example), a fee in it, and none.
+    /// fee outside it (as in the documentation's example), a fee in it, and none. One of Yemeksepeti, which named a brand only.
     /// </summary>
     private static void Seed(TenantDbContext db, DateTime now)
     {
@@ -266,7 +268,9 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
         (card.DeliveryFee, card.DiscountAmount, card.TotalAmount) = (25m, 30m, 195m);
         code.DeliveryFee = 15.99m;
         (online.DeliveryFee, online.TotalAmount) = (15.99m, 215.99m);
-        db.Orders.AddRange(card, code, online, cash);
+        var brandOnly = Make(BrandId, now.AddSeconds(-40), PaymentMethod.MealCard, MealCardBrand.Multinet, null);
+        brandOnly.Platform = FoodPlatform.Yemeksepeti;
+        db.Orders.AddRange(card, code, online, cash, brandOnly);
     }
 
     private static Order Make(Guid id, DateTime at, PaymentMethod method, MealCardBrand? brand, MealCardForm? form)

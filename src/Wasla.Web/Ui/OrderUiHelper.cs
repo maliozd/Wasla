@@ -162,7 +162,7 @@ public static class OrderUiHelper
         return (order.PaymentMethod, order.MealCardForm) switch
         {
             (PaymentMethod.MealCard, { } form) => localizer[$"{key}.{form}", name].Value,
-            (PaymentMethod.OnlinePayment, _) => localizer[$"{key}.Brand", name].Value,
+            (PaymentMethod.MealCard or PaymentMethod.OnlinePayment, _) => localizer[$"{key}.Brand", name].Value,
             _ => localizer[key].Value
         };
     }

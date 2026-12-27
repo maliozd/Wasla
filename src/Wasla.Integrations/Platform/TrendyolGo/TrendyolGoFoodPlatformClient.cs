@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -421,10 +422,10 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         // A Model 2 package (deliveryType GO) is delivered by the platform's courier and carries no delivery address:
         // nothing from its address fields is stored, whatever text they hold.
         var platformCourier = string.Equals(package.DeliveryType?.Trim(), PlatformCourierDeliveryType, StringComparison.OrdinalIgnoreCase);
-        var address = platformCourier ? string.Empty : BuildAddress(package.Address);
+        var fulfillmentMode = FulfillmentMode(package);
+        var address = platformCourier ? string.Empty : BuildAddress(package.Address, withWorkplace: fulfillmentMode != ProviderFulfillmentMode.CustomerPickup);
         // Directions belong to an address: a package without one has none to show.
         var directions = address.Length == 0 ? null : WithoutPlaceholder(package.Address?.AddressDescription);
-        var fulfillmentMode = FulfillmentMode(package);
         // So do the parts and the location (WAS-365), and a pickup has none whatever its address fields hold.
         var addressParts = address.Length == 0 || fulfillmentMode == ProviderFulfillmentMode.CustomerPickup ? null : package.Address?.Parts();
 
@@ -792,14 +793,18 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     private static bool IsAddressPlaceholder(string value) =>
         AddressPlaceholders.Any(placeholder => string.Equals(value.Trim(), placeholder, StringComparison.OrdinalIgnoreCase));
 
-    private static string BuildAddress(TrendyolGoAddress? a)
+    /// <summary>
+    /// The address as one text: the full address, the workplace the customer named (WAS-377; nothing is delivered on a
+    /// pickup, so it has none), the neighbourhood and the city.
+    /// </summary>
+    private static string BuildAddress(TrendyolGoAddress? a, bool withWorkplace)
     {
         if (a is null) return string.Empty;
         // A placeholder street means the package has no delivery address: a neighbourhood or city alone is not one.
         if (a.Address1 is not null && IsAddressPlaceholder(a.Address1)) return string.Empty;
 
         var parts = new List<string>();
-        foreach (var part in new[] { a.Address1, a.Neighborhood, a.City })
+        foreach (var part in new[] { a.Address1, withWorkplace ? a.Workplace() : null, a.Neighborhood, a.City })
         {
             if (!string.IsNullOrWhiteSpace(part) && !IsAddressPlaceholder(part))
                 parts.Add(part);
@@ -1064,6 +1069,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         private string? _postalCode;
         private string? _latitude;
         private string? _longitude;
+        private string? _company;
 
         public string? Phone { get; set; }
         public string? Address1 { get; set; }
@@ -1080,8 +1086,8 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         [JsonConverter(typeof(TextOrNumberConverter))]
         public string? PinCode { get; set; }
 
-        // Read for Parts only. They have no getter, so they are never written to the stored raw payload: the location of
-        // a placeholder address must not be stored there either (WAS-365).
+        // Read for Parts and Workplace only. They have no getter, so they are never written to the stored raw payload: the
+        // location of a placeholder address must not be stored there either (WAS-365).
 
         [JsonConverter(typeof(TextOrNumberConverter))]
         public string? ApartmentNumber { set => _apartmentNumber = value; }
@@ -1103,6 +1109,29 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
         [JsonConverter(typeof(TextOrNumberConverter))]
         public string? Longitude { set => _longitude = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? Company { set => _company = value; }
+
+        /// <summary>
+        /// The workplace the customer named (<c>company</c>, WAS-377); null for a blank or placeholder text and when another
+        /// part of the address, or a piece of <see cref="Address1"/> between commas, already says the same.
+        /// </summary>
+        public string? Workplace()
+        {
+            if (string.IsNullOrWhiteSpace(_company) || Part(_company) is not { } name)
+                return null;
+
+            name = Cut(name.Trim(), MaxWorkplaceLength);
+            return (Address1 ?? string.Empty).Split(',').Append(Neighborhood).Append(_district).Append(City).Any(part => SameText(part, name)) ? null : name;
+        }
+
+        /// <summary>A longer name is cut: the address column holds 1000 characters, and a name never refuses an order.</summary>
+        private const int MaxWorkplaceLength = 200;
+
+        /// <summary>The same words whatever their case, with the Turkish i and ı.</summary>
+        private static bool SameText(string? left, string right) =>
+            string.Compare(left?.Trim(), right, CultureInfo.GetCultureInfo("tr-TR"), CompareOptions.IgnoreCase) == 0;
 
         /// <summary>
         /// The address parts and the location (WAS-365). <see cref="Address1"/> is the whole address as one text that the

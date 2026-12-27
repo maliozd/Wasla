@@ -1267,6 +1267,31 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
     }
 
     private DateTime? FailureOf(string remoteId) => Setups().Single(s => s.RemoteId == remoteId).LastOrderFailureAtUtc;
+    /// <summary>
+    /// WAS-378: a payment text with a word Wasla does not know is logged when the order is new, alone and with its digits
+    /// hidden, and not again when the order is delivered again. A known text is not logged.
+    /// </summary>
+    [Fact]
+    public async Task AnUnknownPaymentText_IsLoggedOnce_AndAlone()
+    {
+        await StartAsync();
+        string Paid(string token, string type) => Order(token).Replace("{ \"status\": \"paid\", \"type\": \"online\" }", $"{{ \"status\": \"pending\", \"type\": \"{type}\" }}", StringComparison.Ordinal);
+
+        for (var time = 0; time < 2; time++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, Paid("ys-pay-1", "Örnekpay 5555 4444"), Token(Secret))).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, Paid("ys-pay-2", "Multinet Kartı"), Token(Secret))).StatusCode);
+        }
+
+        var orders = await OrdersAsync(_web.AlphaId);
+        Assert.Equal(PaymentMethod.Unknown, orders.Single(o => o.ExternalOrderId == "ys-pay-1").PaymentMethod);
+        var card = orders.Single(o => o.ExternalOrderId == "ys-pay-2");
+        Assert.Equal((PaymentMethod.MealCard, MealCardBrand.Multinet, MealCardForm.Card), (card.PaymentMethod, card.MealCardBrand, card.MealCardForm));
+        var entry = Assert.Single(_api.Logs.Entries, e => e.Contains("payment.type", StringComparison.Ordinal));
+        Assert.Contains("PaymentType=Örnekpay #### ####", entry, StringComparison.Ordinal);
+        foreach (var other in new[] { "ys-pay-1", "hb54", "Müşteri", "5555", orders[0].Id.ToString() })
+            Assert.DoesNotContain(other, entry, StringComparison.Ordinal);
+    }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 

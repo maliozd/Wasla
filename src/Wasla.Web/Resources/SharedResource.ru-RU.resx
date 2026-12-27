@@ -403,7 +403,7 @@
     <value>Фильтр</value>
   </data>
   <data name="Orders.Clear" xml:space="preserve">
-    <value>Прозрачный</value>
+    <value>Сбросить</value>
   </data>
   <data name="Orders.History.Search" xml:space="preserve">
     <value>Поиск</value>
@@ -706,6 +706,9 @@
   <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve">
     <value>Приложение {0} при получении</value>
   </data>
+  <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
+    <value>{0} при получении</value>
+  </data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Онлайн оплата ({0})</value>
   </data>
@@ -801,6 +804,9 @@
   </data>
   <data name="Branches.NoBranchesFound" xml:space="preserve">
     <value>Филиалов пока не добавлено.</value>
+  </data>
+  <data name="Branches.Created" xml:space="preserve">
+    <value>Филиал создан.</value>
   </data>
   <data name="Notification.Settings" xml:space="preserve">
     <value>Настройки уведомлений</value>
@@ -1034,10 +1040,10 @@
     <value>Требуется идентификатор магазина.</value>
   </data>
   <data name="Validation.ApiKeyRequired" xml:space="preserve">
-    <value>Требуется ключ API.</value>
+    <value>Требуется API Ключ.</value>
   </data>
   <data name="Validation.ApiSecretRequired" xml:space="preserve">
-    <value>Требуется секретный ключ API.</value>
+    <value>Требуется API Секрет.</value>
   </data>
   <data name="PlatformConnections.CreateFailed" xml:space="preserve">
     <value>Не удалось создать соединение с платформой.</value>
@@ -1790,13 +1796,13 @@
     <value>Номер контрагента</value>
   </data>
   <data name="Validation.StoreIdMaxLength" xml:space="preserve">
-    <value>Максимальная длина StoreId — 100.</value>
+    <value>Идентификатор магазина может содержать не более 100 символов.</value>
   </data>
   <data name="Validation.ApiKeyMaxLength" xml:space="preserve">
-    <value>Максимальная длина ApiKey — 500.</value>
+    <value>API Ключ может содержать не более 500 символов.</value>
   </data>
   <data name="Validation.ApiSecretMaxLength" xml:space="preserve">
-    <value>Максимальная длина ApiSecret — 500.</value>
+    <value>API Секрет может содержать не более 500 символов.</value>
   </data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
     <value>Номер контрагента может содержать не более 64 символов.</value>

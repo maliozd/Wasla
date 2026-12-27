@@ -278,7 +278,7 @@ public class Order : BaseEntity
     /// </summary>
     public MealCardBrand? MealCardBrand { get; set; }
 
-    /// <summary>What the customer shows at the door, beside <see cref="MealCardBrand"/>; null for an online payment.</summary>
+    /// <summary>What the customer shows at the door, beside <see cref="MealCardBrand"/>; null for an online payment and when the platform did not say.</summary>
     public MealCardForm? MealCardForm { get; set; }
 
     // --- Timestamps (all UTC) ---

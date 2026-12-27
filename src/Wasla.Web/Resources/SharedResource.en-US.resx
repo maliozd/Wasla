@@ -706,6 +706,9 @@
   <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve">
     <value>{0} mobile at the door</value>
   </data>
+  <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
+    <value>{0} at the door</value>
+  </data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Online Payment ({0})</value>
   </data>
@@ -801,6 +804,9 @@
   </data>
   <data name="Branches.NoBranchesFound" xml:space="preserve">
     <value>No branches added yet.</value>
+  </data>
+  <data name="Branches.Created" xml:space="preserve">
+    <value>Branch created.</value>
   </data>
   <data name="Notification.Settings" xml:space="preserve">
     <value>Notification settings</value>
@@ -1031,13 +1037,13 @@
     <value>Please select a platform.</value>
   </data>
   <data name="Validation.StoreIdRequired" xml:space="preserve">
-    <value>Store id is required.</value>
+    <value>Store ID is required.</value>
   </data>
   <data name="Validation.ApiKeyRequired" xml:space="preserve">
-    <value>API key is required.</value>
+    <value>API Key is required.</value>
   </data>
   <data name="Validation.ApiSecretRequired" xml:space="preserve">
-    <value>API secret is required.</value>
+    <value>API Secret is required.</value>
   </data>
   <data name="PlatformConnections.CreateFailed" xml:space="preserve">
     <value>Platform connection could not be created.</value>
@@ -1790,13 +1796,13 @@
     <value>Supplier account number</value>
   </data>
   <data name="Validation.StoreIdMaxLength" xml:space="preserve">
-    <value>StoreId max length is 100.</value>
+    <value>Store ID can be at most 100 characters.</value>
   </data>
   <data name="Validation.ApiKeyMaxLength" xml:space="preserve">
-    <value>ApiKey max length is 500.</value>
+    <value>API Key can be at most 500 characters.</value>
   </data>
   <data name="Validation.ApiSecretMaxLength" xml:space="preserve">
-    <value>ApiSecret max length is 500.</value>
+    <value>API Secret can be at most 500 characters.</value>
   </data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve">
     <value>The supplier account number can be at most 64 characters.</value>

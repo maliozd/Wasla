@@ -81,7 +81,8 @@ public sealed record ExternalOrderDto(
 
     /// <summary>
     /// The meal card <see cref="PaymentMethod"/> is about (WAS-354): always with <see cref="ProviderPaymentMethod.MealCard"/>
-    /// from Trendyol GO, and with an online payment whose payload names a known brand. It belongs to the payment method: an
+    /// from Trendyol GO, from Yemeksepeti only when its text names one brand (WAS-378), and with an online payment whose
+    /// payload names a known brand. It belongs to the payment method: an
     /// observation without it clears the stored one.
     /// </summary>
     public ProviderMealCard? MealCard { get; init; }

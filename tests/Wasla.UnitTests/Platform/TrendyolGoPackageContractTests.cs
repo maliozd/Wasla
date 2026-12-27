@@ -470,6 +470,64 @@ public sealed class TrendyolGoPackageContractTests
     }
 
     /// <summary>
+    /// The workplace the customer named (WAS-377) stands in the address after address1, unless it is a placeholder or the
+    /// address already says the same: as a part, or as a piece of address1. It is in the address text and nowhere else.
+    /// </summary>
+    [Theory]
+    [InlineData("\"Örnek Teknoloji\"", "Örnek Teknoloji")]
+    [InlineData("\"  Örnek Teknoloji \"", "Örnek Teknoloji")]
+    [InlineData("\"Kontrat\"", "Kontrat")]
+    [InlineData("\"KONTRAT SOKAK 1\"", null)]
+    [InlineData("\"moda\"", null)]
+    [InlineData("\"KADIKÖY\"", null)]
+    [InlineData("\"istanbul\"", null)]
+    [InlineData("\"TGO Yemek\"", null)]
+    [InlineData("\"2TGO Yemek\"", null)]
+    [InlineData("\"Uber Eats Trendyol Go - Meal\"", null)]
+    [InlineData("\"   \"", null)]
+    [InlineData("null", null)]
+    [InlineData("{ \"name\": \"Örnek\" }", null)]
+    public async Task Fetch_TheWorkplace_StandsInTheAddress_AndNeverTwice(string company, string? shown)
+    {
+        var page = Page.Replace("\"company\": \"\"", $"\"company\": {company}", StringComparison.Ordinal);
+        Assert.NotEqual(Page, page);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(shown is null ? "Kontrat Sokak 1, 9 kat 2 daire, Moda, İstanbul" : $"Kontrat Sokak 1, 9 kat 2 daire, {shown}, Moda, İstanbul", order.CustomerAddress);
+        Assert.DoesNotContain("company", order.RawPayloadJson, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(Assert.Single(await FetchAsync()).AddressParts, order.AddressParts);
+    }
+
+    /// <summary>Nothing is delivered to a workplace by the restaurant on these: the platform's courier, a pickup, a placeholder address.</summary>
+    [Theory]
+    [InlineData("GO", false, "Kontrat Sokak 1, 9 kat 2 daire", "")]
+    [InlineData("STORE", true, "Kontrat Sokak 1, 9 kat 2 daire", "Kontrat Sokak 1, 9 kat 2 daire, Moda, İstanbul")]
+    [InlineData("STORE", true, "Uber Eats Trendyol Go - Yemek", "")]
+    [InlineData("STORE", false, "TGO Yemek", "")]
+    public async Task Fetch_TheWorkplace_IsOnlyForAnAddressTheRestaurantDeliversTo(string deliveryType, bool storePickup, string address1, string expected)
+    {
+        var page = Page
+            .Replace("\"company\": \"\"", "\"company\": \"Örnek Teknoloji\"", StringComparison.Ordinal)
+            .Replace("\"deliveryType\": \"STORE\"", $"\"deliveryType\": \"{deliveryType}\"", StringComparison.Ordinal)
+            .Replace("\"storePickupSelected\": false", $"\"storePickupSelected\": {(storePickup ? "true" : "false")}", StringComparison.Ordinal)
+            .Replace("\"address1\": \"Kontrat Sokak 1, 9 kat 2 daire\"", $"\"address1\": \"{address1}\"", StringComparison.Ordinal);
+
+        var order = Assert.Single(await FetchAsync(page));
+
+        Assert.Equal(expected, order.CustomerAddress);
+        Assert.DoesNotContain("rnek Teknoloji", JsonSerializer.Serialize(order), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Fetch_AnOverlongWorkplace_IsCut()
+    {
+        var page = Page.Replace("\"company\": \"\"", $"\"company\": \"{new string('x', 5000)}\"", StringComparison.Ordinal);
+
+        Assert.Equal($"Kontrat Sokak 1, 9 kat 2 daire, {new string('x', 200)}, Moda, İstanbul", Assert.Single(await FetchAsync(page)).CustomerAddress);
+    }
+
+    /// <summary>
     /// The documented Model 1 example (deliveryType STORE, the restaurant's courier; Get Order Packages, checked
     /// 2026-12-21): <c>addressDescription</c> holds the directions and <c>pinCode</c> the code to enter after dialling the
     /// call-centre number in <c>phone</c> (WAS-330).
