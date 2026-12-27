@@ -848,11 +848,13 @@ public sealed partial class PrintBridgeInstallerTests : IAsyncDisposable
         return buffer.ToString();
     }
 
+    /// <summary>The app's texts. Their line ends, like those of <see cref="WindowText"/>, are made equal: a build keeps the
+    /// file's own, and reading the file as XML does not.</summary>
     private static Dictionary<string, string> LoadResources(string culture)
     {
         var root = PrintBridgeRuntimeLifecycleTestsHelpers.FindRepositoryRoot();
         var document = System.Xml.Linq.XDocument.Load(Path.Combine(root, "src", "Wasla.PrintBridge", "Resources", $"PrintBridgeResources{culture}.resx"));
-        return document.Root!.Elements("data").ToDictionary(d => (string)d.Attribute("name")!, d => (string)d.Element("value")!);
+        return document.Root!.Elements("data").ToDictionary(d => (string)d.Attribute("name")!, d => ((string)d.Element("value")!).ReplaceLineEndings());
     }
 
     /// <summary>
@@ -988,7 +990,7 @@ public sealed partial class PrintBridgeInstallerTests : IAsyncDisposable
     {
         var buffer = new StringBuilder(2048);
         GetWindowText(window, buffer, buffer.Capacity);
-        return buffer.ToString();
+        return buffer.ToString().ReplaceLineEndings();
     }
 
     private static bool IsElevated()
