@@ -1,0 +1,34 @@
+@model Wasla.Application.Abstractions.Reports.ProductReportList
+@using Wasla.Web.Models.Reports
+@{
+    var caption = Model.Platform is { } platform ? $"{L["Reports.Products.HoursTitle"].Value}, {L[ReportFormat.PlatformKey(platform)].Value}" : L["Reports.Products.HoursTitle"].Value;
+}
+<div class="wasla-table-wrap">
+    <table class="wasla-table rpt-table">
+        <caption class="visually-hidden">@caption</caption>
+        <thead>
+            <tr>
+                <th scope="col">@L["Reports.Hours.Hour"]</th>
+                <th scope="col" class="wasla-table__num">@L["Reports.Products.Quantity"]</th>
+                <th scope="col">@L["Reports.Products.TopOfHour"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var hour in Model.Hours)
+            {
+                <tr>
+                    <th scope="row"><bdi>@ReportFormat.HourRange(hour.Hour)</bdi></th>
+                    <td class="wasla-table__num"><bdi>@ReportFormat.Count(hour.Quantity)</bdi></td>
+                    <td>
+                        <ol class="rpt-products__top">
+                            @foreach (var top in hour.Top)
+                            {
+                                <li><bdi>@(top.Name.Length == 0 ? L["Reports.Products.Unnamed"].Value : top.Name)</bdi> <strong><bdi>@ReportFormat.Count(top.Quantity)</bdi></strong></li>
+                            }
+                        </ol>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

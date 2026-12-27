@@ -54,7 +54,7 @@ public sealed class ReportPageQueryTests
     public void DatesWithoutAPreset_AreACustomRange() => Assert.True(Parse("?startDate=2026-10-01&endDate=2026-10-02").IsCustom);
 
     [Fact]
-    public void AnUnreleasedSection_FallsBackToTheOverview() => Assert.Equal(ReportSections.Overview, Parse("?section=products").Section);
+    public void AnUnreleasedSection_FallsBackToTheOverview() => Assert.Equal(ReportSections.Overview, Parse("?section=durations").Section);
 
     [Fact]
     public void AParameterGivenTwice_IsReported() => Assert.Equal(["platform"], Parse("?platform=1&platform=2").DuplicatedParameters);
@@ -91,7 +91,7 @@ public sealed class ReportPageQueryTests
 
     [Fact]
     public void ReleasedSections_AreExactlyTheDataSupportedOnes() =>
-        Assert.Equal(["overview", "platforms", "hours", "cancellations"], ReportSections.All);
+        Assert.Equal(["overview", "platforms", "products", "hours", "cancellations"], ReportSections.All);
 
     [Fact]
     public void PresetLinks_DropCustomDates_AndKeepTheRest()

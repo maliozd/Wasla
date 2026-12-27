@@ -135,6 +135,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPendingRegistrationProvisioningService, PendingRegistrationProvisioningService>();
         services.AddScoped<IOrderReportService, OrderReportService>();
         services.AddScoped<IOrderHoursReportService, OrderReportService>();
+        services.AddScoped<IProductReportService, ProductReportService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<ITenantSetupStatusService, TenantSetupStatusService>();
         services.AddScoped<IUserProductTourService, UserProductTourService>();

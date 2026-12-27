@@ -221,6 +221,23 @@
     return null;
   }
 
+  /** A product name for searching: letter case aside, with the four letters i, İ, ı and I as one (ProductNames.Fold on the server). */
+  function foldName(name) {
+    return name.trim().normalize("NFC").replace(/[İIı]/g, "i").toLowerCase();
+  }
+
+  /**
+   * The product rows to show, in order. The server ranks them by quantity and by amount; this only picks which rank
+   * orders the list, which rows match the search, and how many show before "Show all".
+   */
+  function chooseProducts(rows, choice, limit) {
+    const search = foldName(choice.search);
+    const found = rows
+      .filter(function (row) { return foldName(row.name).indexOf(search) >= 0; })
+      .sort(function (a, b) { return a.ranks[choice.sort] - b.ranks[choice.sort]; });
+    return { shown: choice.all || search ? found : found.slice(0, limit), found: found.length };
+  }
+
   function init(document) {
     const root = document.getElementById("rptRoot");
     if (!root) return;
@@ -242,6 +259,7 @@
     const pageUrl = root.dataset.pageUrl;
     const contentUrl = root.dataset.contentUrl;
     const viewModes = new Map();
+    const products = { group: "total", sort: "quantity", search: "", all: false };
 
     const firstAnswer = result.querySelector("[data-rpt-result-root]");
     const openedBare = !global.location.search;
@@ -415,6 +433,41 @@
       scope.querySelectorAll("[data-rpt-panel]").forEach(function (panel) {
         setPanelView(panel, viewModes.get(panel.dataset.rptPanel) || "chart");
       });
+      applyProducts(scope);
+    }
+
+    /** Puts the products section in the chosen list, order and search; a new result keeps the choices. */
+    function applyProducts(scope) {
+      const section = scope.querySelector("[data-rpt-products]");
+      if (!section) return;
+      const groups = Array.from(section.querySelectorAll("[data-rpt-products-group]"));
+      const group = groups.some(function (g) { return g.dataset.rptProductsGroup === products.group; }) ? products.group : groups[0].dataset.rptProductsGroup;
+      groups.forEach(function (element) { element.hidden = element.dataset.rptProductsGroup !== group; });
+      section.querySelectorAll("[data-rpt-products-show]").forEach(function (button) {
+        button.setAttribute("aria-pressed", button.dataset.rptProductsShow === group ? "true" : "false");
+      });
+      section.querySelectorAll("[data-rpt-products-sort]").forEach(function (button) {
+        button.setAttribute("aria-pressed", button.dataset.rptProductsSort === products.sort ? "true" : "false");
+      });
+      const search = section.querySelector("[data-rpt-products-search]");
+      if (search.value !== products.search) search.value = products.search;
+
+      section.querySelectorAll("[data-rpt-products-list]").forEach(function (list) {
+        const body = list.querySelector("tbody");
+        const rows = Array.from(body.rows).map(function (element) {
+          return { element, name: element.dataset.name, ranks: { quantity: Number(element.dataset.rankQuantity), amount: Number(element.dataset.rankAmount) } };
+        });
+        const chosen = chooseProducts(rows, products, Number(section.dataset.rptProductsLimit));
+        rows.forEach(function (row) { row.element.hidden = true; });
+        chosen.shown.forEach(function (row) {
+          row.element.hidden = false;
+          row.element.querySelector("[data-rpt-products-rank]").textContent = row.element.dataset["rankText" + (products.sort === "amount" ? "Amount" : "Quantity")];
+          body.appendChild(row.element);
+        });
+        list.querySelector("[data-rpt-products-table]").hidden = chosen.found === 0;
+        list.querySelector("[data-rpt-products-none]").hidden = chosen.found > 0;
+        list.querySelector("[data-rpt-products-all]").hidden = chosen.shown.length === chosen.found;
+      });
     }
 
     function setPanelView(panel, view) {
@@ -555,12 +608,29 @@
         return;
       }
 
+      const productButton = event.target.closest("[data-rpt-products-show], [data-rpt-products-sort], [data-rpt-products-all]");
+      if (productButton) {
+        if (productButton.dataset.rptProductsShow) products.group = productButton.dataset.rptProductsShow;
+        else if (productButton.dataset.rptProductsSort) products.sort = productButton.dataset.rptProductsSort;
+        else products.all = true;
+        applyProducts(result);
+        // The button that showed the rest is gone now: the keyboard goes on from its list.
+        if (productButton.hidden) productButton.closest("[data-rpt-products-list]").focus({ preventScroll: true });
+        return;
+      }
+
       const viewButton = event.target.closest("[data-rpt-view]");
       if (viewButton) {
         const panel = viewButton.closest("[data-rpt-panel]");
         viewModes.set(panel.dataset.rptPanel, viewButton.dataset.rptView);
         setPanelView(panel, viewButton.dataset.rptView);
       }
+    });
+
+    result.addEventListener("input", function (event) {
+      if (!event.target.matches("[data-rpt-products-search]")) return;
+      products.search = event.target.value;
+      applyProducts(result);
     });
 
     resetLink.addEventListener("click", function (event) {
@@ -635,6 +705,7 @@
       navigate(readState(global.location.search), { fromHistory: true });
     } else {
       adopt(firstAnswer);
+      applyProducts(result);
       if (firstAnswer.dataset.state !== "InvalidFilter") remember();
     }
   }
@@ -738,7 +809,7 @@
   }
 
   if (typeof module === "object" && module.exports) {
-    module.exports = { readState, toQuery, isDefaultFilter, withChanges, createLoader, nextColumnIndex, exportQuery, exportFileName, createExporter, closeMenuThenMarkBusy };
+    module.exports = { readState, toQuery, isDefaultFilter, withChanges, createLoader, nextColumnIndex, foldName, chooseProducts, exportQuery, exportFileName, createExporter, closeMenuThenMarkBusy };
   } else {
     global.document.addEventListener("DOMContentLoaded", function () {
       init(global.document);

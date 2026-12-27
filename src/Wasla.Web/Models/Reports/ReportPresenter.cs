@@ -97,6 +97,9 @@ public sealed class ReportPresenter(IStringLocalizer localizer)
         .Select(p => new ReportStripSegment(p.Platform, (double)p.Figures.CompletedOrderValue, Share(p.Figures.CompletedOrderValue, report.Summary.CompletedOrderValue) ?? 0m, ReportFormat.Money(p.Figures.CompletedOrderValue)))
         .ToList();
 
+    /// <summary>Products a list shows before "Show all" (WAS-198).</summary>
+    public const int ProductRowsShown = 20;
+
     /// <summary>The colour steps of the busy hours map above zero.</summary>
     private const int HeatLevels = 5;
 

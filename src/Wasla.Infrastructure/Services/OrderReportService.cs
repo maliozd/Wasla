@@ -58,7 +58,7 @@ public sealed class OrderReportService : IOrderReportService, IOrderHoursReportS
         int Hour = 0);
 
     /// <summary>The report's orders: placed inside the period, on the filter's platform when it names one.</summary>
-    private static IQueryable<Order> Cohort(TenantDbContext db, OrderReportFilter filter)
+    internal static IQueryable<Order> Cohort(TenantDbContext db, OrderReportFilter filter)
     {
         var start = filter.Period.UtcStartInclusive;
         var end = filter.Period.UtcEndExclusive;
@@ -307,6 +307,15 @@ public sealed class OrderReportService : IOrderReportService, IOrderHoursReportS
         var day = new ReplaceParameter(localDay.Parameters[0], order).Visit(localDay.Body);
         var body = new ReplaceParameter(key.Parameters[1], day).Visit(key.Body);
         return Expression.Lambda<Func<Order, TKey>>(body, order);
+    }
+
+    /// <summary>Puts the local hour of the order time in place of the second parameter of <paramref name="selector"/>.</summary>
+    internal static Expression<Func<Order, TResult>> WithLocalHour<TResult>(OrderReportPeriod period, Expression<Func<Order, int, TResult>> selector)
+    {
+        var order = selector.Parameters[0];
+        var localHour = LocalClockExpression<int>(period, nameof(DateTime.Hour));
+        var hour = new ReplaceParameter(localHour.Parameters[0], order).Visit(localHour.Body);
+        return Expression.Lambda<Func<Order, TResult>>(new ReplaceParameter(selector.Parameters[1], hour).Visit(selector.Body), order);
     }
 
     /// <summary>Puts the local day and hour in place of the second and third parameters of <paramref name="key"/>.</summary>

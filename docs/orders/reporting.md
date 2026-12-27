@@ -87,12 +87,26 @@ Reason rows exist for the whole report and per platform, not per day; the missin
 - **Today's partial day is included**, with the page's partial-period badge.
 - **0 is not "closed".** It says that no order arrived in that hour. Wasla does not compare it with opening hours, and the page says so.
 
+### Products (WAS-198)
+
+`IProductReportService.GetProductsAsync` returns which products sold, how many, for how much and at which hours, for the shared filter. One SQL statement groups the items by platform, stored name and local hour; every list and every hour is summed from those rows.
+
+- **What counts:** the items of the cohort's **`Delivered`** orders, each with its stored `Quantity` and `TotalPrice`. A line the platform cancelled inside a delivered order is stored with quantity 0 and does not count. The hour is the clock hour of the order time, as in [Busy hours](#busy-hours-was-197).
+- **Item amount** is the sum of the items' own totals. It is **not** `CompletedOrderValue`: an order's total can hold delivery fees, discounts and other amounts that are not item lines. The page says so and never adds the two together.
+- **A product has no id.** Wasla stores no product id from the platforms, so a product is its name:
+  - **A platform's list** keeps every stored name apart, exactly as the platform sent it (compared by binary collation, whatever the database's own collation; only spaces at the end are not told apart).
+  - **The total list** (owner's decision of 2026-12-27) adds up the same name over the platforms. Letter case and surrounding spaces do not matter, and i, İ, ı and I count as one letter, because a capital I belongs to ı in a Turkish name and to i in an English one (`ProductNames.Fold`). Nothing is matched by similarity: "Lahmacun" and "Lahmacun (Acılı)" stay two products. The spelling that sold most names the row.
+  - **A renamed product** appears as a new product (WAS-199 would change that).
+- **Hours:** each product has its best hour, and each hour with sales lists its three best sellers. Of equals, the earlier hour and the product higher in the list come first. Hours without sales are left out.
+- **Limit:** a report reads at most 500 products (a platform and a stored name), the best selling ones, with all their hours. Beyond that, the page says that it shows only those (`IsLimited`).
+- Item notes, options, customer data and payloads are never read.
+
 ### What is in the cohort
 
 - **Each stored order once.** Orders are unique by platform and external order id (`IdempotencyKey`, [lifecycle.md](./lifecycle.md#idempotency-and-parent-row)). A repeated webhook or polling delivery updates the same row and never adds a second order.
 - **Practice orders are not orders.** Guided setup's practice orders live in `GuidedDemoSessions` and never in `Orders`, so no report can see them. Orders that came through a Mock provider are ordinary stored orders and are counted: nothing stored marks them as test data.
 - **One tenant.** The service reads the database of the tenant resolved from the signed-in session; the tenant id never comes from the request.
-- **No order customer data.** Report results carry counts, amounts, platforms, dates and statuses only: no customer names, phones, addresses, notes, items or raw payloads.
+- **No order customer data.** Report results carry counts, amounts, platforms, dates and statuses only: no customer names, phones, addresses, notes or raw payloads. Only the [product report](#products-was-198) reads items: their names, quantities and totals.
 
 ## Filter
 
@@ -146,22 +160,24 @@ Errors (`OrderReportFilterError`): `UnknownPreset`, `StartDateInvalid`, `EndDate
 | `GET /api/dashboard/report` (`CanViewReports`) | The full contract: filter in the query string, `OrderReportDto` out | Invalid filters answer 400 with the error codes by parameter. The data route WAS-184 builds on. WAS-200 only added fields: the split and missing-reason counts in every figures object, and `CancellationReasons` |
 | Web report page (`/reports`, `/reports/content`, `CanViewReports`, WAS-183) | `IOrderReportService` directly, with the same filter rules | See [Report page](#report-page) |
 | Web report page, Busy hours (`section=hours`, WAS-197) | One read of `IOrderHoursReportService`, which brings the report of the same read | See [Busy hours](#busy-hours-was-197). Not in the Api and not in the export |
+| Web report page, Products (`section=products`, WAS-198) | `IProductReportService`, beside the shared report for the period | See [Products](#products-was-198). Not in the Api and not in the export |
 | Web report export (`/reports/export`, `CanViewReports`, WAS-184) | One read of `IOrderReportService` per file, with the page's filter rules and default | See [Export](#export) |
 
 ## Report page
 
-`/reports` shows Overview, Platforms, Busy hours and Cancellations. `ReportsController` resolves the filter with `OrderReportFilters` and reads `IOrderReportService`; the views scale and format those figures and calculate none of their own.
+`/reports` shows Overview, Platforms, Products, Busy hours and Cancellations. `ReportsController` resolves the filter with `OrderReportFilters` and reads `IOrderReportService`; the views scale and format those figures and calculate none of their own.
 
-- **Filter state** is in the query string with the API's parameter names, plus `compare=1` and `section` (`overview`, `platforms`, `hours`, `cancellations`). The page's default period is the last 30 days, because the Dashboard already covers today. Without a preset or dates the shared contract still means today; only this page passes `last30days`.
+- **Filter state** is in the query string with the API's parameter names, plus `compare=1` and `section` (`overview`, `platforms`, `products`, `hours`, `cancellations`). The page's default period is the last 30 days, because the Dashboard already covers today. Without a preset or dates the shared contract still means today; only this page passes `last30days`.
 - **Canonical form.** Every accepted form of a filter (a preset in any letter case, a platform by name in any letter case or by number) is written back in one form: lowercase preset, platform name, dates only for `custom`, defaults left out. The form comes from the filter `OrderReportFilters` accepted. Each answer carries it (`data-query`), and the browser takes its URL, links and controls from it, so it decides nothing about validity itself.
 - **Refused filters** answer 400 and show the state without running a report. A duplicate parameter is refused as on the API. A refused filter is never tidied: its values stay as submitted, repeated ones included, in the URL and in every link that keeps the filter, and it is not remembered for the next visit.
 - **Platforms** takes the platform rows and the daily chart per platform from the same report as the summary (`PlatformDays`), so they cannot disagree. One platform filter shows that platform and a link to all.
+- **Products** shows the best seller, the product with the highest amount and the number of items sold, then the products and the hours, as one total list or one list per platform. With a platform chosen there is only that platform's list. The server ranks the rows by quantity and by amount; the browser reorders, searches and shows them (20 before "Show all") and calculates nothing. These choices stay while the filter changes and are not in the URL.
 - **Busy hours** shows the busiest hour, weekday and day-with-hour, a map of weekday and hour with every count written in its box, the colour scale with the counts of each step (fifths of the busiest box), and the same values as a table with totals and the average per day.
 - **Chart axes** only scale the bars and label the gridlines. They are calculated in decimal, so any stored amount fits, and every figure and tooltip keeps its exact value. An axis widens when its labels need it, up to 45% of the chart.
 - **Cancellations** shows `CancelledOrderCount` and `CancellationRate`, labelled "cancelled or rejected", then, from the same report, how those orders ended (the three groups, the restaurant-origin and no-origin parts of the unknown group, and one row per platform when more than one has any), the reasons per platform with their codes and a no-reason row, and the daily chart and table with the split. When any order lacks a classification or reason, a notice says older records may have none and that missing information does not mean it did not happen. With no cancelled or rejected order the split and reasons are replaced by one statement. Labels come from `ProviderCancellationReasons.LabelKey`: a code an operator can also choose keeps its existing label, and a stored code without a label is shown by its number.
 - **Comparison** is on Overview only. It reads the report of `PrecedingPeriod` and shows both periods with their dates, the difference and the percentage change. A change against a previous value of 0, or where either average does not exist, is shown as not comparable. A period that includes today is not compared: the page offers the same number of complete days ending yesterday.
 
-Products (WAS-198) and durations (WAS-202) are not on the page.
+Durations (WAS-202) are not on the page.
 
 ## Export
 

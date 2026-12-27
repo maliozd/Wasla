@@ -39,6 +39,9 @@ public sealed class ReportPageViewModel
     /// <summary>The busy hours section only; its <see cref="OrderHoursReport.Report"/> is <see cref="Report"/>.</summary>
     public OrderHoursReport? Hours { get; init; }
 
+    /// <summary>The products section only (WAS-198).</summary>
+    public ProductReport? Products { get; init; }
+
     public ReportComparisonState Comparison { get; init; } = ReportComparisonState.Off;
 
     public OrderReport? Previous { get; init; }

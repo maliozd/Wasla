@@ -25,6 +25,7 @@ public sealed class ReportsController : BaseController
     private readonly ICurrentTenantService _currentTenant;
     private readonly IOrderReportService _reports;
     private readonly IOrderHoursReportService _hours;
+    private readonly IProductReportService _products;
     private readonly TimeProvider _time;
     private readonly ILogger<ReportsController> _logger;
 
@@ -32,12 +33,14 @@ public sealed class ReportsController : BaseController
         ICurrentTenantService currentTenant,
         IOrderReportService reports,
         IOrderHoursReportService hours,
+        IProductReportService products,
         TimeProvider time,
         ILogger<ReportsController> logger)
     {
         _currentTenant = currentTenant;
         _reports = reports;
         _hours = hours;
+        _products = products;
         _time = time;
         _logger = logger;
     }
@@ -87,6 +90,8 @@ public sealed class ReportsController : BaseController
             var hours = query.Section == ReportSections.Hours ? await _hours.GetHoursAsync(tenantId, filter, ct) : null;
             var report = hours?.Report ?? await _reports.GetAsync(tenantId, filter, ct);
 
+            var products = query.Section == ReportSections.Products ? await _products.GetProductsAsync(tenantId, filter, ct) : null;
+
             var comparison = ReportComparisonState.Off;
             OrderReport? previous = null;
             string? completeDaysUrl = null;
@@ -117,6 +122,7 @@ public sealed class ReportsController : BaseController
                 Today = today,
                 Report = report,
                 Hours = hours,
+                Products = products,
                 Comparison = comparison,
                 Previous = previous,
                 CompleteDaysUrl = completeDaysUrl,

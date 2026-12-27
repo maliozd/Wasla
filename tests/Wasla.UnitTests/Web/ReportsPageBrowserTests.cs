@@ -395,13 +395,13 @@ public sealed class ReportsPageBrowserTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, mobile, ct);
 
-        foreach (var path in new[] { "/reports", "/reports?section=platforms", "/reports?section=hours", "/reports?section=cancellations" })
+        foreach (var path in new[] { "/reports", "/reports?section=platforms", "/reports?section=products", "/reports?section=hours", "/reports?section=cancellations" })
         {
             await OpenAsync(browser, path, ct);
             Assert.True(await SettledAsync(browser, ct));
             Assert.Equal(direction, await browser.EvaluateAsync<string>("document.documentElement.dir", ct));
             Assert.False(await browser.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1", ct), $"{path} {culture} {width}px scrolls sideways");
-            Assert.Equal(4, await browser.EvaluateAsync<int>("document.querySelectorAll('.rpt-tabs a').length", ct));
+            Assert.Equal(5, await browser.EvaluateAsync<int>("document.querySelectorAll('.rpt-tabs a').length", ct));
         }
     }
 
@@ -455,6 +455,74 @@ public sealed class ReportsPageBrowserTests : IAsyncLifetime
         Assert.True(measured.GetProperty("contrast").GetDouble() >= 4.5, $"Busy hours text: {measured.GetProperty("contrast").GetDouble():0.00}:1 is below 4.5:1.");
         Assert.True(measured.GetProperty("tableShown").GetBoolean(), measured.ToString());
     }
+
+    /// <summary>
+    /// The products section (WAS-198) in the browser: list, order and search are choices about the same rows, they stay
+    /// when a filter brings a new result, and the keyboard keeps its place when "Show all" goes away.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1280, false)]
+    [InlineData("ar-SA", 390, true)]
+    public async Task Products_ListOrderAndSearch_StayWhenTheFilterChanges(string culture, int width, bool mobile)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, now) => db.Orders.AddRange(Enumerable.Range(1, 25).Select(n => ProductOrder(n, now.AddDays(-1)))));
+        await using var browser = await host.BrowserAsync(culture, width, 900, mobile, ct);
+        if (browser is null)
+            Assert.Skip("No Chromium browser is installed.");
+        await browser.NavigateAsync(new Uri(host.BaseAddress, "/reports?section=products"), ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-rpt-products]')", TimeSpan.FromSeconds(15), ct), host.ServerErrors);
+
+        const string Visible = "[...document.querySelectorAll('[data-rpt-products-group]:not([hidden]) [data-rpt-products-list] tbody tr:not([hidden])')]";
+        Task<string> NamesAsync() => browser.EvaluateAsync<string>($"{Visible}.map(r => r.dataset.name).join('|')", ct);
+        Task<int> CountAsync() => browser.EvaluateAsync<int>($"{Visible}.length", ct);
+        Task ClickAsync(string selector) => browser.EvaluateAsync<bool>($"(document.querySelector('{selector}').click(), true)", ct);
+        Task SearchAsync(string text) => browser.EvaluateAsync<bool>($"(() => {{ const s = document.querySelector('[data-rpt-products-search]'); s.value = {JsonSerializer.Serialize(text)}; s.dispatchEvent(new Event('input', {{ bubbles: true }})); return true; }})()", ct);
+
+        Assert.Equal(20, await CountAsync());
+        Assert.StartsWith("Ürün 25|", await NamesAsync());
+        await ClickAsync("[data-rpt-products-sort=amount]");
+        Assert.StartsWith("Ürün 1|", await NamesAsync());
+        await browser.EvaluateAsync<bool>("(document.querySelector('[data-rpt-products-group=total] [data-rpt-products-all]').focus(), true)", ct);
+        await ClickAsync("[data-rpt-products-group=total] [data-rpt-products-all]");
+        Assert.True(await CountAsync() >= 25);
+        Assert.True(await browser.EvaluateAsync<bool>("document.activeElement.matches('[data-rpt-products-list]')", ct));
+
+        await SearchAsync("ürün 1");
+        Assert.Equal(11, await CountAsync());
+        await ClickAsync("[data-rpt-products-show=platforms]");
+        Assert.Equal(11, await CountAsync());
+        await SearchAsync("ÜRÜN 25");
+        Assert.Equal("Ürün 25", await NamesAsync());
+
+        await browser.EvaluateAsync<bool>("(document.querySelector('a[data-rpt-section=platforms]').click(), true)", ct);
+        Assert.True(await browser.WaitForAsync("!document.querySelector('[data-rpt-products]') && document.getElementById('rptResult').getAttribute('aria-busy') === 'false'", TimeSpan.FromSeconds(15), ct));
+        await browser.EvaluateAsync<bool>("(document.querySelector('a[data-rpt-section=products]').click(), true)", ct);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-rpt-products]') && document.getElementById('rptResult').getAttribute('aria-busy') === 'false'", TimeSpan.FromSeconds(15), ct));
+        Assert.Equal("Ürün 25", await NamesAsync());
+        Assert.True(await browser.EvaluateAsync<bool>("document.querySelector('[data-rpt-products-show=platforms]').getAttribute('aria-pressed') === 'true'", ct));
+
+        await SearchAsync("yok böyle bir ürün");
+        Assert.Equal(0, await CountAsync());
+        Assert.True(await browser.EvaluateAsync<bool>("[...document.querySelectorAll('[data-rpt-products-group=platforms] [data-rpt-products-none]')].every(e => !e.hidden)", ct));
+        Assert.False(await browser.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1", ct));
+    }
+
+    /// <summary>Product n: n sold, with an amount that falls as n grows.</summary>
+    private static Wasla.Domain.Entities.TenantDb.Order ProductOrder(int n, DateTime placed) => new()
+    {
+        Platform = Wasla.Domain.Enums.FoodPlatform.TrendyolYemek,
+        ExternalOrderId = $"product-{n}",
+        ExternalOrderCode = $"product-{n}",
+        IdempotencyKey = $"product-{n}",
+        InternalStatus = Wasla.Domain.Enums.OrderStatus.Delivered,
+        PlatformStatus = "synthetic",
+        CustomerName = "Test",
+        CreatedAtPlatform = placed,
+        ReceivedAt = placed,
+        RawPayloadJson = "{}",
+        Items = [new() { ProductName = $"Ürün {n}", Quantity = n + 5, UnitPrice = 1m, TotalPrice = 100_000m - n }]
+    };
 
     [Fact]
     public async Task OnAPhone_FilterChoicesWaitForApply()
