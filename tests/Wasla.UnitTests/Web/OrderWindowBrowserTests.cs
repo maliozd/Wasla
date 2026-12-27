@@ -721,11 +721,9 @@ public sealed class OrderWindowBrowserTests : IAsyncLifetime
         });
     }
 
-    /// <summary>The list of the last two days, so the seed is on it whatever the hour in Türkiye.</summary>
     private async Task LoadListAsync(HeadlessChromium browser, CancellationToken ct, string more = "")
     {
-        var today = Wasla.Application.Orders.OrdersReceivedAtQueryRange.GetTurkeyLocalToday();
-        await browser.NavigateAsync(new Uri(_host.BaseAddress, $"/orders?startDate={today.AddDays(-1):yyyy-MM-dd}&endDate={today:yyyy-MM-dd}&pageSize=50{more}"), ct);
+        await browser.NavigateAsync(new Uri(_host.BaseAddress, $"{TenantVisualWebHost.RecentOrdersPath}&pageSize=50{more}"), ct);
         Assert.True(await browser.WaitForAsync(
             "!!document.querySelector('.wasla-orders-row') && document.readyState === 'complete' && !!window.bootstrap && !!window.WaslaOrders?.orderWindow",
             TimeSpan.FromSeconds(15), ct), (_host.ServerErrors ?? "") + " The Orders list did not load.");

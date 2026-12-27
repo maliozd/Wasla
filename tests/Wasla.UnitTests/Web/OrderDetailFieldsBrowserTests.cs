@@ -62,7 +62,7 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, theme, ct);
-        await LoadAsync(browser, "/orders", "!!document.querySelector('.wasla-orders-table [data-preorder-badge]')", ct);
+        await LoadAsync(browser, TenantVisualWebHost.RecentOrdersPath, "!!document.querySelector('.wasla-orders-table [data-preorder-badge]')", ct);
 
         await AssertBadgesAsync(browser, ".wasla-orders-table", $"orders {culture} {width}", ct);
         Assert.Null(_host.ServerErrors);

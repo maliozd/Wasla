@@ -717,7 +717,7 @@ public sealed class OrderActionConfirmBrowserTests : IAsyncLifetime
 
     private async Task LoadAsync(HeadlessChromium browser, string path, string host, string action, Guid orderId, CancellationToken ct)
     {
-        await browser.NavigateAsync(new Uri(_host.BaseAddress, path), ct);
+        await browser.NavigateAsync(new Uri(_host.BaseAddress, path == "/orders" ? TenantVisualWebHost.RecentOrdersPath : path), ct);
         Assert.True(await browser.WaitForAsync(
             $"!!document.querySelector('{host} [data-order-action=\"{action}\"][data-order-id=\"{orderId}\"]')", TimeSpan.FromSeconds(15), ct),
             (_host.ServerErrors ?? "") + $" {path} did not render {action} for {orderId}.");

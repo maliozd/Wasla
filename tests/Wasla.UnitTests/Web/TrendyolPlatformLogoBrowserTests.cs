@@ -66,7 +66,7 @@ public sealed class TrendyolPlatformLogoBrowserTests
         foreach (var (name, path, view) in Screens)
         {
             var label = $"{name} ({culture}, {theme}, {width}px)";
-            await browser.NavigateAsync(new Uri(host.BaseAddress, path), ct);
+            await browser.NavigateAsync(new Uri(host.BaseAddress, path == "/orders" ? TenantVisualWebHost.RecentOrdersPath : path), ct);
             if (!await browser.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", Wait, ct))
                 Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the tenant layout cannot be exercised.");
             if (view is not null)

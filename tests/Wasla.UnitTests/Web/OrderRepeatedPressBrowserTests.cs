@@ -428,11 +428,9 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
 
     private async Task OpenAsync(HeadlessChromium browser, string view, CancellationToken ct, string action = "approve", bool asks = false)
     {
-        // Yesterday too: the page shows only today, and an order placed a minute ago is yesterday's just after midnight.
-        var today = DateTime.UtcNow.AddHours(3);
         var path = view switch
         {
-            "orders" or "window" => $"/orders?from={today.AddDays(-1):yyyy-MM-dd}&to={today:yyyy-MM-dd}",
+            "orders" or "window" => TenantVisualWebHost.RecentOrdersPath,
             "details" => $"/orders/details/{New[0]}",
             _ => "/orders/live-display"
         };

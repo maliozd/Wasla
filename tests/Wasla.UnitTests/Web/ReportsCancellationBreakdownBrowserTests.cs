@@ -19,19 +19,25 @@ public sealed class ReportsCancellationBreakdownBrowserTests : IAsyncLifetime
 
     private TenantVisualWebHost _host = null!;
 
-    public async ValueTask InitializeAsync() => _host = await TenantVisualWebHost.StartAsync(seed: SeedEndings);
+    // The seeded day, kept: a test that starts just before midnight in Türkiye asks for the same days after it.
+    private DateOnly _seededOn;
+
+    public async ValueTask InitializeAsync() => _host = await TenantVisualWebHost.StartAsync(seed: (db, now) =>
+    {
+        _seededOn = DateOnly.FromDateTime(now.AddHours(3));
+        SeedEndings(db, now);
+    });
 
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();
 
     /// <summary>A fixed local day; the standard seed has no orders this far back.</summary>
-    private static string Day(int daysAgo) =>
-        DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3)).AddDays(-daysAgo).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    private string Day(int daysAgo) => _seededOn.AddDays(-daysAgo).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private const int MixedDay = 4;
     private const int UnknownDay = 6;
     private const int NoCancellationDay = 8;
 
-    private static string Section(int firstDay, int lastDay, string extra = "") =>
+    private string Section(int firstDay, int lastDay, string extra = "") =>
         $"/reports?preset=custom&startDate={Day(firstDay)}&endDate={Day(lastDay)}{extra}&section=cancellations";
 
     private static void SeedEndings(TenantDbContext db, DateTime now)

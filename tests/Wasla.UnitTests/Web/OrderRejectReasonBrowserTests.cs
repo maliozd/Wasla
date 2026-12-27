@@ -163,7 +163,7 @@ public sealed class OrderRejectReasonBrowserTests : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, ct);
-        await LoadAsync(browser, "/orders", "#ordersTableHost", ct);
+        await LoadAsync(browser, TenantVisualWebHost.RecentOrdersPath, "#ordersTableHost", ct);
 
         await ClickRejectAsync(browser, "#ordersTableHost", TrendyolOrderId, ct);
         await DialogAsync(browser, ct);

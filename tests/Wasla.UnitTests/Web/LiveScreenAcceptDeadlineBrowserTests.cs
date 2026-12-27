@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wasla.Application.Orders;
+using Wasla.Application.Time;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Central;
@@ -37,7 +38,13 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _host = await TenantVisualWebHost.StartAsync(seed: Seed, configureServices: services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(_clock)));
+        // The top bar names the last order's time, with its date once the day has changed in Türkiye. A test moves the clock
+        // by five minutes, so it starts after a midnight that is near.
+        var untilMidnight = TimeSpan.FromDays(1) - TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneHelper.ResolveTurkeyTimeZone()).TimeOfDay;
+        if (untilMidnight < TimeSpan.FromMinutes(10))
+            _clock.Advance(untilMidnight + TimeSpan.FromSeconds(1));
+        _host = await TenantVisualWebHost.StartAsync(
+            seed: (db, _) => Seed(db, _clock.GetUtcNow().UtcDateTime), configureServices: services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(_clock)));
         // Print Bridge counts as seen however far a test moves the clock, so the header above the orders stays as it is.
         await using var scope = _host.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<CentralDbContext>().PrintBridgeDevices.ExecuteUpdateAsync(s => s.SetProperty(d => d.LastSeenAt, DateTime.UtcNow.AddHours(1)));

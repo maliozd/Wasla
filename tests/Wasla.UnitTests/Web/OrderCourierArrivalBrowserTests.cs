@@ -298,7 +298,7 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         var (path, opener, root) = place switch
         {
             "page" => ($"/orders/details/{id}", null, ".wasla-od"),
-            "window" => ("/orders", $"#order-{id} a.wasla-orders-row__link", "[data-order-window] [data-od-sheet]"),
+            "window" => (TenantVisualWebHost.RecentOrdersPath, $"#order-{id} a.wasla-orders-row__link", "[data-order-window] [data-od-sheet]"),
             "dialog" => ("/orders/live-display", $"#ordersLiveScreenHost [data-order-detail=\"{id}\"]", ".modal.show [data-od-sheet]"),
             _ => ("/orders/live-display", $"[data-focus-select][data-order-id=\"{id}\"]", $"#ordersLiveFocusDetail .wasla-live-detail[data-order-id=\"{id}\"]")
         };
