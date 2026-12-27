@@ -1,0 +1,21 @@
+@model Wasla.Web.Models.Orders.OrderDetailViewModel
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* When the platform's courier is expected (WAS-357), as one line: an estimate, never an arrival. Hidden without one, so the
+   Live Screen can fill it from its snapshot. orders-courier-arrival.js counts on from the server's time of this read. *@
+@{
+    var now = DateTime.UtcNow;
+    var arrival = Model.CourierArrival;
+    string? InMilliseconds(DateTime? at) => at is { } time ? Math.Round((time - now).TotalMilliseconds).ToString(CultureInfo.InvariantCulture) : null;
+}
+<p class="wasla-courier-arrival" data-courier-host hidden="@(arrival is null ? "hidden" : null)" data-courier-arrival="@OrderUiHelper.CourierArrivalPhase(arrival, now)"
+   data-courier-state="@arrival?.State" data-courier-starts="@InMilliseconds(arrival?.EarliestAtUtc)" data-courier-ends="@InMilliseconds(arrival?.LatestAtUtc)">
+    @if (arrival is not null)
+    {
+        <span class="wasla-courier-arrival__icon" data-courier-icon aria-hidden="true"></span>
+        <span class="wasla-courier-arrival__text" data-courier-text>@OrderUiHelper.CourierArrivalText(arrival, now, L)</span>
+        <bdi class="wasla-courier-arrival__times" data-courier-times hidden="@(arrival.EarliestAtUtc is null ? "hidden" : null)">@OrderUiHelper.CourierArrivalTimes(arrival)</bdi>
+    }
+</p>

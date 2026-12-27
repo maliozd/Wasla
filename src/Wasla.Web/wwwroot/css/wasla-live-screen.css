@@ -1683,6 +1683,31 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
 }
 .wasla-live-screen-page .wasla-focus-order__head .wasla-accept-deadline { order: 8; }
 
+/* The courier's expected arrival (WAS-357, wasla-theme.css): on the Board from edge to edge under the card's head, in the
+   List a small chip among the markers, in the Focus panel between the steps and what the order says. */
+.wasla-live-screen-page .wasla-live-board .wasla-courier-arrival {
+  margin-inline: -.875rem;
+  padding: 5px .875rem;
+  border-radius: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.wasla-live-screen-page .wasla-courier-arrival--chip {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0 6px;
+  max-inline-size: 100%;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.wasla-live-screen-page .wasla-courier-arrival--chip .wasla-courier-arrival__icon { inline-size: 16px; block-size: 16px; }
+.wasla-live-screen-page .wasla-courier-arrival--chip .wasla-courier-arrival__times { margin-inline-start: -2px; font-weight: inherit; }
+.wasla-live-screen-page .wasla-courier-arrival--chip .wasla-courier-arrival__times::before { content: "\00B7"; margin-inline-end: 4px; }
+.wasla-live-screen-page .wasla-focus-order > .wasla-courier-arrival { grid-area: courier; margin: 16px var(--lf-side) 0; }
+
 /* The toast: the app's own toast (wasla-toast.css) in the card's red tones, for the order with the least time left. It
    lies under the bar at the end of the line (--lv-bar-height comes from orders-accept-toast.js), above the orders and below
    the bar's settings menu and every dialog. It is low enough to end above the actions of Focus and of the first List row.
@@ -2317,10 +2342,11 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
   display: grid;
   flex: 1 1 auto;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto auto minmax(7rem, 1fr) auto auto;
+  grid-template-rows: auto auto auto auto minmax(7rem, 1fr) auto auto;
   grid-template-areas:
     "head actions"
     "steps steps"
+    "courier courier"
     "info info"
     "products products"
     "totals totals"
@@ -2891,8 +2917,8 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
 @media (max-width: 1199.98px) {
   .wasla-focus-order {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto minmax(7rem, 1fr) auto auto;
-    grid-template-areas: "head" "actions" "steps" "info" "products" "totals" "facts";
+    grid-template-rows: auto auto auto auto auto minmax(7rem, 1fr) auto auto;
+    grid-template-areas: "head" "actions" "steps" "courier" "info" "products" "totals" "facts";
   }
   .wasla-live-screen-page .wasla-live-focus .wasla-focus-order__actions {
     flex-direction: row;

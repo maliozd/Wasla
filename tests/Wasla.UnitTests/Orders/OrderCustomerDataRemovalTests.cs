@@ -42,10 +42,13 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
         nameof(Order.TotalAmount), nameof(Order.DeliveryFee), nameof(Order.ServiceFee), nameof(Order.VatAmount), nameof(Order.DiscountAmount)
     ];
 
+    /// <summary>A receipt has the delivery fee under this name or as <c>deliveryFee</c>, never both (WAS-355).</summary>
+    private const string FeeOutsideTotal = "deliveryFeeOutsideTotal";
+
     private static readonly string[] KeptOnTheReceipt =
     [
         "tenantDisplayName", "platform", "platformDisplayName", "externalOrderId", "externalOrderCode", "shortOrderCode", "waslaOrderNumber",
-        "receivedAtUtc", "preOrder", "subtotal", "deliveryFee", "discountAmount", "vatAmount", "totalAmount", "paymentMethod", "template", "items"
+        "receivedAtUtc", "preOrder", "subtotal", "deliveryFee", FeeOutsideTotal, "discountAmount", "vatAmount", "totalAmount", "paymentMethod", "template", "items"
     ];
 
     private static readonly string[] KeptOnTheReceiptItem = ["productName", "quantity", "unitPrice", "lineTotal", "options"];
@@ -187,9 +190,12 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
     {
         var id = await SeedAsync(OrderStatus.Delivered, _clock.UtcNow.AddDays(-31));
         var before = await ReceiptsAsync(id);
+        Assert.Equal(KeptOnTheReceipt.Concat(ReceiptPayloadCustomerData.OrderProperties).Order(), Declared("ReceiptPayloadSnapshot"));
+        Assert.Equal(KeptOnTheReceiptItem.Concat(ReceiptPayloadCustomerData.ItemProperties).Order(), Declared("ReceiptItemSnapshot"));
+        var kept = KeptOnTheReceipt.Where(n => n != FeeOutsideTotal).ToArray();
         foreach (var receipt in before.Select(j => JsonDocument.Parse(j.PayloadJson).RootElement))
         {
-            Assert.Equal(KeptOnTheReceipt.Concat(ReceiptPayloadCustomerData.OrderProperties).Order(), receipt.EnumerateObject().Select(p => p.Name).Order());
+            Assert.Equal(kept.Concat(ReceiptPayloadCustomerData.OrderProperties).Order(), receipt.EnumerateObject().Select(p => p.Name).Order());
             Assert.Equal(
                 KeptOnTheReceiptItem.Concat(ReceiptPayloadCustomerData.ItemProperties).Order(),
                 receipt.GetProperty("items").EnumerateArray().SelectMany(i => i.EnumerateObject()).Select(p => p.Name).Distinct().Order());
@@ -204,17 +210,23 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
             Assert.DoesNotContain(Personal, now.PayloadJson, StringComparison.OrdinalIgnoreCase);
             Assert.Equal((was.Id, was.Status, was.StatusVersion, was.UpdatedAt), (now.Id, now.Status, now.StatusVersion, now.UpdatedAt));
             var (wasReceipt, nowReceipt) = (JsonDocument.Parse(was.PayloadJson).RootElement, JsonDocument.Parse(now.PayloadJson).RootElement);
-            Assert.Equal(KeptOnTheReceipt.Order(), nowReceipt.EnumerateObject().Select(p => p.Name).Order());
-            foreach (var name in KeptOnTheReceipt.Where(n => n != "items"))
+            Assert.Equal(kept.Order(), nowReceipt.EnumerateObject().Select(p => p.Name).Order());
+            foreach (var name in kept.Where(n => n != "items"))
                 Assert.Equal(wasReceipt.GetProperty(name).GetRawText(), nowReceipt.GetProperty(name).GetRawText());
             Assert.Equal("Örnek Lahmacun", nowReceipt.GetProperty("items")[0].GetProperty("productName").GetString());
         }
+
+        // Every property the builder can write, also one it leaves out of this receipt.
+        static IEnumerable<string> Declared(string snapshot) =>
+            typeof(ReceiptPayloadBuilder).GetNestedType(snapshot, System.Reflection.BindingFlags.NonPublic)!
+                .GetProperties().Select(p => JsonNamingPolicy.CamelCase.ConvertName(p.Name)).Order();
     }
 
     [Theory]
     [InlineData("""{"totalAmount":10,"items":[{"productName":"Ayran"}]}""", null)]
     [InlineData("""{"CustomerName":"personal","TotalAmount":10}""", """{"TotalAmount":10}""")]
     [InlineData("""{"totalAmount":10,"items":null,"customerNote":"personal"}""", """{"totalAmount":10,"items":null}""")]
+    [InlineData("""{"totalAmount":10,"deliveryFeeOutsideTotal":5,"customerPhone":"personal"}""", """{"totalAmount":10,"deliveryFeeOutsideTotal":5}""")]
     [InlineData("{}", null)]
     [InlineData("""{"customerName":"personal" """, "{}")]
     [InlineData("""{"customerName":"personal","customerName":"personal"}""", "{}")]
@@ -533,7 +545,13 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
             DiscountAmount = 10m,
             CustomerAddressLatitude = 41.015137m,
             CustomerAddressLongitude = 28.979530m,
-            PaymentMethod = PaymentMethod.CreditCard,
+            PaymentMethod = PaymentMethod.MealCard,
+            MealCardBrand = MealCardBrand.Multinet,
+            MealCardForm = MealCardForm.Card,
+            CourierArrivalState = OrderCourierArrivalState.Waiting,
+            CourierArrivalEarliestAt = placed.AddMinutes(20),
+            CourierArrivalLatestAt = placed.AddMinutes(25),
+            CourierWaitingNoticeAt = placed.AddMinutes(22),
             PaymentStatus = PaymentStatus.Paid,
             CreatedAtPlatform = placed,
             ReceivedAt = placed,

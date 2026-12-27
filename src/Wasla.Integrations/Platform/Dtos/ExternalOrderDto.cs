@@ -5,6 +5,10 @@
 /// none or it cannot be read: a client must not substitute its own clock (WAS-125).
 /// </param>
 /// <param name="ModifiedAtUtc">The provider's latest modification time for the order, when the payload has one.</param>
+/// <param name="DeliveryFee">
+/// The delivery fee the platform states (Trendyol GO <c>totalDeliveryPrice</c>), 0 when none. Whether <paramref name="Total"/>
+/// includes it differs by platform and is not decided here.
+/// </param>
 public sealed record ExternalOrderDto(
     ProviderPlatform Platform,
     string ExternalOrderId,
@@ -76,10 +80,23 @@ public sealed record ExternalOrderDto(
     public string? CustomerCallCode { get; init; }
 
     /// <summary>
+    /// The meal card <see cref="PaymentMethod"/> is about (WAS-354): always with <see cref="ProviderPaymentMethod.MealCard"/>
+    /// from Trendyol GO, and with an online payment whose payload names a known brand. It belongs to the payment method: an
+    /// observation without it clears the stored one.
+    /// </summary>
+    public ProviderMealCard? MealCard { get; init; }
+
+    /// <summary>
     /// Who takes the order to the order customer, as the payload states it (WAS-318). Null when the payload does not say:
     /// ingestion then keeps the mode it has stored, and never replaces a known mode with an unknown one.
     /// </summary>
     public ProviderFulfillmentMode? FulfillmentMode { get; init; }
+
+    /// <summary>
+    /// When the platform's courier is expected at the restaurant, or that none is assigned (WAS-357), as the payload states
+    /// it now: an observation without it clears the stored one. Null for every order another courier or the customer takes.
+    /// </summary>
+    public ProviderCourierArrival? CourierArrival { get; init; }
 
     /// <summary>
     /// The code the customer gives to collect a pickup order (WAS-320), when the payload has a non-empty one; at most 64
@@ -125,9 +142,9 @@ public sealed record ExternalOrderDto(
     public decimal? VatAmount { get; init; }
 
     /// <summary>
-    /// The sum of the discounts on the whole order (Yemeksepeti <c>discounts</c>), always positive: an order without one
-    /// has null, never 0. It says nothing about whether the item prices already have it taken off. Null keeps the stored
-    /// amount.
+    /// The sum of the discounts on the whole order (Yemeksepeti <c>discounts</c>, Trendyol GO <c>coupon</c> and
+    /// <c>promotions</c>), always positive: an order without one has null, never 0. It says nothing about whether the item
+    /// prices already have it taken off. Null keeps the stored amount.
     /// </summary>
     public decimal? DiscountAmount { get; init; }
 }

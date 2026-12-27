@@ -23,7 +23,10 @@ public sealed class ProviderEnumParityTests
         { typeof(ProviderPlatform), typeof(FoodPlatform) },
         { typeof(ProviderPaymentMethod), typeof(PaymentMethod) },
         { typeof(ProviderPaymentStatus), typeof(PaymentStatus) },
+        { typeof(ProviderMealCardBrand), typeof(MealCardBrand) },
+        { typeof(ProviderMealCardForm), typeof(MealCardForm) },
         { typeof(ProviderFulfillmentMode), typeof(OrderFulfillmentMode) },
+        { typeof(ProviderCourierArrivalState), typeof(OrderCourierArrivalState) },
         { typeof(ProviderItemUnavailabilityHandling), typeof(OrderItemUnavailabilityHandling) },
         // WAS-334: the branch closure enums, mirrored between the library and Application.
         { typeof(ProviderCloseReason), typeof(AppCloseReason) },
@@ -70,6 +73,11 @@ public sealed class ProviderEnumParityTests
             Assert.Equal((int)status, (int)status.ToPaymentStatus());
             Assert.Equal(status, status.ToPaymentStatus().ToProviderPaymentStatus());
         }
+
+        foreach (var brand in Enum.GetValues<ProviderMealCardBrand>())
+            Assert.Equal(brand.ToString(), brand.ToMealCardBrand().ToString());
+        foreach (var form in Enum.GetValues<ProviderMealCardForm>())
+            Assert.Equal(form.ToString(), form.ToMealCardForm().ToString());
     }
 
     [Fact]
@@ -100,6 +108,9 @@ public sealed class ProviderEnumParityTests
 
         foreach (var mode in Enum.GetValues<OrderFulfillmentMode>())
             Assert.Equal(mode, mode.ToProviderFulfillmentMode().ToOrderFulfillmentMode());
+
+        foreach (var state in Enum.GetValues<ProviderCourierArrivalState>())
+            Assert.Equal(state.ToString(), state.ToOrderCourierArrivalState().ToString());
     }
 
     [Fact]

@@ -397,7 +397,7 @@ Source: `OrderIngestion.IsSemanticallyUnchanged`.
 Before opening a mutation transaction:
 
 1. Load persisted item snapshots.
-2. Semantically compare parent fields and items/options to the inbound external order (including mapped internal status). Optional fields that the order does not state, such as the fulfillment mode, the short code, or the [pre-order, time, door code, VAT, discount and unavailable-item fields](lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items), are not compared.
+2. Semantically compare parent fields and items/options to the inbound external order (including mapped internal status). Optional fields that the order does not state, such as the fulfillment mode, the short code, or the [pre-order, time, door code, VAT, discount and unavailable-item fields](lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items), are not compared. The [courier's expected arrival](lifecycle.md#the-platform-couriers-expected-arrival-was-357) is a change only from a minute on.
 3. If unchanged: return immediately with `Unchanged = true`.
 
 For an unchanged order the sync path does **not**:

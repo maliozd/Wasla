@@ -1375,6 +1375,9 @@ body.wasla-tenant.wasla-app .wasla-od-order__title {
 
 .wasla-od-order .wasla-od-items:first-child { border-block-start: 1px solid var(--od-line); }
 
+/* The courier's expected arrival (wasla-theme.css) above everything else the order says. */
+.wasla-od-order__body > .wasla-courier-arrival { margin-block-end: 10px; }
+
 .wasla-od-order .wasla-od-item {
   gap: 14px;
   padding-block: 15px;

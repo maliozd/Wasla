@@ -254,8 +254,11 @@ public sealed class OrderReadService : IOrderReadService
             ServiceFee = order.ServiceFee,
             DiscountRowAmount = totalRows.Discount,
             VatRowAmount = totalRows.Vat,
+            DeliveryFeeOutsideTotal = totalRows.DeliveryFeeOutsideTotal,
             PaymentMethod = order.PaymentMethod,
             PaymentStatus = order.PaymentStatus,
+            MealCardBrand = order.MealCardBrand,
+            MealCardForm = order.MealCardForm,
             Status = order.InternalStatus,
             PlatformStatus = order.PlatformStatus,
             AutoApproveUnconfirmed = order.AutoApproveState == OrderAutoApproveState.Unconfirmed,
@@ -264,6 +267,9 @@ public sealed class OrderReadService : IOrderReadService
             PickupAtUtc = order.PickupAt is null ? null : SpecifyUtc(order.PickupAt.Value),
             IsPreOrder = order.IsPreOrder,
             RequestedTime = OrderRequestedTime.For(order.FulfillmentMode, order.ExpectedDeliveryAt, order.CourierPickupAt, order.PickupAt),
+            CourierArrival = OrderCourierArrival.For(
+                order.FulfillmentMode, order.InternalStatus, order.CourierArrivalState, order.CourierArrivalEarliestAt, order.CourierArrivalLatestAt,
+                _timeProvider.GetUtcNow().UtcDateTime),
             CreatedAtPlatformUtc = order.CreatedAtPlatform,
             PlatformModifiedAtUtc = order.PlatformModifiedAt,
             OrderedAtUtc = order.OrderedAt,
@@ -331,6 +337,9 @@ public sealed class OrderReadService : IOrderReadService
                 o.ExpectedDeliveryAt,
                 o.CourierPickupAt,
                 o.PickupAt,
+                o.CourierArrivalState,
+                o.CourierArrivalEarliestAt,
+                o.CourierArrivalLatestAt,
                 o.CustomerDoorCode,
                 // OrderItemOrdering's order: provider position, stored time, Id; the same for each item's options.
                 Items = o.Items
@@ -373,6 +382,8 @@ public sealed class OrderReadService : IOrderReadService
             IsPreOrder = o.IsPreOrder,
             RequestedTime = OrderRequestedTime.For(o.FulfillmentMode, o.ExpectedDeliveryAt, o.CourierPickupAt, o.PickupAt),
             CustomerDoorCode = TrimmedOrNull(o.CustomerDoorCode),
+            CourierArrival = OrderCourierArrival.For(
+                o.FulfillmentMode, o.InternalStatus, o.CourierArrivalState, o.CourierArrivalEarliestAt, o.CourierArrivalLatestAt, serverTimeUtc),
             AcceptDeadline = OrderAcceptDeadline.For(
                 o.Platform, o.InternalStatus, o.AutoApproveUnconfirmed, o.IsPreOrder, o.CreatedAtPlatform, o.ReceivedAt)
         }).ToList();

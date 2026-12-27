@@ -1295,7 +1295,7 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
     }
 
     /// <summary>
-    /// A payload that does not state them, as every Trendyol GO order, keeps what is stored and is no change; an order
+    /// A payload that does not state them, as a Trendyol GO order without a discount, keeps what is stored and is no change; an order
     /// that never had them stays without them.
     /// </summary>
     [Fact]
@@ -1405,6 +1405,152 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         var item = Assert.Single(stored.Items);
         Assert.Equal(("Lahmacun", null, 2), (item.ProductName, item.Notes, item.Options.Count));
         Assert.Equal(1, (await SyncAsync(sync, order with { ExternalStatus = "Returned", Total = 95m })).UnchangedCount);
+    }
+
+    /// <summary>
+    /// WAS-354: an order stored while Wasla did not know its meal card is corrected by the next poll, once, and repeated
+    /// polls then write nothing. The card goes with the payment method: when the customer pays another way it is gone. An
+    /// order without a card stays as it is, whatever its platform.
+    /// </summary>
+    [Fact]
+    public async Task MealCard_CorrectsAnOlderOrderOnce_AndFollowsThePaymentMethod()
+    {
+        var sync = await CreateSyncAsync();
+        var before = Sample("card", paymentMethod: PaymentMethod.Unknown, paymentStatus: PaymentStatus.Pending);
+        var online = Sample("online", paymentMethod: PaymentMethod.OnlinePayment);
+        await SyncAsync(sync, before, online);
+        Assert.Equal((PaymentMethod.Unknown, null, null, 1L), await ReadPaymentAsync("card"));
+        var approvals = _autoApprove.Calls;
+
+        (ExternalOrderDto Order, (PaymentMethod, MealCardBrand?, MealCardForm?, long) Stored)[] steps =
+        [
+            (before with { PaymentMethod = ProviderPaymentMethod.MealCard, MealCard = new(ProviderMealCardBrand.Multinet, ProviderMealCardForm.Card) }, (PaymentMethod.MealCard, MealCardBrand.Multinet, MealCardForm.Card, 2L)),
+            (before with { PaymentMethod = ProviderPaymentMethod.MealCard, MealCard = new(ProviderMealCardBrand.Multinet, ProviderMealCardForm.Code) }, (PaymentMethod.MealCard, MealCardBrand.Multinet, MealCardForm.Code, 3L)),
+            (before with { PaymentMethod = ProviderPaymentMethod.MealCard, MealCard = new(ProviderMealCardBrand.Edenred, ProviderMealCardForm.Code) }, (PaymentMethod.MealCard, MealCardBrand.Edenred, MealCardForm.Code, 4L)),
+            (before with { PaymentMethod = ProviderPaymentMethod.Cash }, (PaymentMethod.Cash, null, null, 5L))
+        ];
+        foreach (var (order, stored) in steps)
+        {
+            Assert.Equal(1, (await SyncAsync(sync, order)).UpdatedCount);
+            Assert.Equal(stored, await ReadPaymentAsync("card"));
+
+            _writes.Clear();
+            for (var i = 0; i < 3; i++)
+                Assert.Equal(1, (await SyncAsync(sync, order with { RawPayloadJson = "{\"again\":" + i + "}" })).UnchangedCount);
+            Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
+        }
+
+        // An online payment that now names its card gets the brand once and stays paid online.
+        var named = online with { MealCard = new(ProviderMealCardBrand.Pluxee) };
+        Assert.Equal(1, (await SyncAsync(sync, named)).UpdatedCount);
+        Assert.Equal(1, (await SyncAsync(sync, named)).UnchangedCount);
+        Assert.Equal((PaymentMethod.OnlinePayment, MealCardBrand.Pluxee, null, 2L), await ReadPaymentAsync("online"));
+        Assert.Equal((approvals, 0), (_autoApprove.Calls, _receipts.Calls));
+    }
+
+    /// <summary>
+    /// WAS-355: an order stored while Wasla kept no delivery fee (0) and no discount is corrected by the next poll, once;
+    /// polling it again writes nothing, and neither do amounts inside the stored cent.
+    /// </summary>
+    [Fact]
+    public async Task DeliveryFeeAndDiscount_CorrectAnOlderOrderOnce()
+    {
+        var sync = await CreateSyncAsync();
+        var before = Sample(total: 110m, deliveryFee: 0m, serviceFee: 0m);
+        await SyncAsync(sync, before);
+        var now = before with { DeliveryFee = 15.99m, DiscountAmount = 5.99m };
+
+        Assert.Equal(1, (await SyncAsync(sync, now)).UpdatedCount);
+        _writes.Clear();
+        for (var i = 0; i < 3; i++)
+            Assert.Equal(1, (await SyncAsync(sync, now with { DeliveryFee = 15.992m, DiscountAmount = 5.988m, RawPayloadJson = "{\"again\":" + i + "}" })).UnchangedCount);
+
+        Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
+        var stored = await ReadAsync(before.ExternalOrderId);
+        Assert.Equal((110m, 15.99m), (stored.TotalAmount, stored.DeliveryFee));
+        var details = await ReadOrderDetailsAsync(before.ExternalOrderId);
+        Assert.Equal((5.99m, 2L), (details.Discount, details.ChangeVersion));
+        Assert.Equal(0, _receipts.Calls);
+    }
+
+    private async Task<(PaymentMethod Method, MealCardBrand? Brand, MealCardForm? Form, long ChangeVersion)> ReadPaymentAsync(string externalOrderId)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        var order = await db.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderId == externalOrderId, CancellationToken);
+        return (order.PaymentMethod, order.MealCardBrand, order.MealCardForm, order.ChangeVersion);
+    }
+
+    private static readonly DateTime CourierAt = new(2026, 9, 26, 9, 0, 0, DateTimeKind.Utc);
+
+    private static ProviderCourierArrival Arriving(double fromSeconds = 0, double toSeconds = 0) =>
+        new(ProviderCourierArrivalState.Estimated, CourierAt.AddSeconds(fromSeconds), CourierAt.AddMinutes(5).AddSeconds(toSeconds));
+
+    /// <summary>
+    /// WAS-357: a state and an estimate that moves by a minute are written, each as one update of the same order; smaller
+    /// shifts write nothing, also when the platform moves its modification time with them, until they add up to a minute.
+    /// Nothing of it approves an order or prints a receipt.
+    /// </summary>
+    [Fact]
+    public async Task CourierArrival_IsWrittenByStateAndByWholeMinutes()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample("go", externalStatus: "Picking") with { FulfillmentMode = ProviderFulfillmentMode.PlatformCourier, ModifiedAtUtc = OrderedAt };
+        await SyncAsync(sync, order);
+        Assert.Equal((null, null, null, 1L), await ReadCourierAsync("go"));
+        var before = await ReadAsync("go");
+        var (approvals, receipts) = (_autoApprove.Calls, _receipts.Calls);
+        var minute = 0;
+        ExternalOrderDto With(ProviderCourierArrival? arrival) => order with { CourierArrival = arrival, ModifiedAtUtc = OrderedAt.AddMinutes(++minute) };
+
+        await AssertWrittenAsync(new ProviderCourierArrival(ProviderCourierArrivalState.NotAssigned), 2L);
+        // A later assignment replaces it.
+        await AssertWrittenAsync(Arriving(), 3L);
+
+        _writes.Clear();
+        foreach (var (from, to) in new[] { (20, 0), (-59, 59), (59, -59), (40, 40) })
+            Assert.Equal(1, (await SyncAsync(sync, With(Arriving(from, to)))).UnchangedCount);
+        Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
+        Assert.Equal((OrderCourierArrivalState.Estimated, CourierAt, CourierAt.AddMinutes(5), 3L), await ReadCourierAsync("go"));
+
+        // Measured from what is stored, not from the last poll: together the small shifts are a minute.
+        await AssertWrittenAsync(Arriving(60, 40), 4L);
+        await AssertWrittenAsync(Arriving(60, 100), 5L);
+        await AssertWrittenAsync(new ProviderCourierArrival(ProviderCourierArrivalState.NotAssigned), 6L);
+        await AssertWrittenAsync(null, 7L);
+
+        var after = await ReadAsync("go");
+        Assert.Equal((before.Id, before.CreatedAt, before.InternalStatus, before.AcceptedAt), (after.Id, after.CreatedAt, after.InternalStatus, after.AcceptedAt));
+        Assert.Equal((approvals, receipts), (_autoApprove.Calls, _receipts.Calls));
+
+        async Task AssertWrittenAsync(ProviderCourierArrival? arrival, long version)
+        {
+            var observed = With(arrival);
+            Assert.Equal(1, (await SyncAsync(sync, observed)).UpdatedCount);
+            Assert.Equal((arrival is null ? null : (OrderCourierArrivalState)(int)arrival.State, arrival?.EarliestAtUtc, arrival?.LatestAtUtc, version), await ReadCourierAsync("go"));
+            Assert.Equal(1, (await SyncAsync(sync, observed)).UnchangedCount);
+        }
+    }
+
+    /// <summary>A small shift hides no other change of the order, and that change brings the newest estimate with it.</summary>
+    [Fact]
+    public async Task CourierArrival_ASmallShift_HidesNoOtherChange()
+    {
+        var sync = await CreateSyncAsync();
+        var order = Sample("go", externalStatus: "Picking") with { FulfillmentMode = ProviderFulfillmentMode.PlatformCourier, ModifiedAtUtc = OrderedAt, CourierArrival = Arriving() };
+        await SyncAsync(sync, order);
+
+        Assert.Equal(1, (await SyncAsync(sync, order with { ExternalStatus = "Invoiced", CourierArrival = Arriving(20, 20) })).UpdatedCount);
+        Assert.Equal((OrderCourierArrivalState.Estimated, CourierAt.AddSeconds(20), CourierAt.AddMinutes(5).AddSeconds(20), 2L), await ReadCourierAsync("go"));
+
+        // Without any shift a new modification time is a change, as before.
+        Assert.Equal(1, (await SyncAsync(sync, order with { ExternalStatus = "Invoiced", CourierArrival = Arriving(20, 20), ModifiedAtUtc = OrderedAt.AddMinutes(1) })).UpdatedCount);
+    }
+
+    private async Task<(OrderCourierArrivalState? State, DateTime? Earliest, DateTime? Latest, long ChangeVersion)> ReadCourierAsync(string externalOrderId)
+    {
+        await using var db = await _db.CreateAsync(_tenantId, CancellationToken);
+        var order = await db.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderId == externalOrderId, CancellationToken);
+        return (order.CourierArrivalState, order.CourierArrivalEarliestAt, order.CourierArrivalLatestAt, order.ChangeVersion);
     }
 
     private sealed record StoredDetails(
