@@ -395,13 +395,13 @@ public sealed class ReportsPageBrowserTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, mobile, ct);
 
-        foreach (var path in new[] { "/reports", "/reports?section=platforms", "/reports?section=products", "/reports?section=hours", "/reports?section=cancellations" })
+        foreach (var path in new[] { "/reports", "/reports?section=platforms", "/reports?section=products", "/reports?section=hours", "/reports?section=durations", "/reports?section=cancellations" })
         {
             await OpenAsync(browser, path, ct);
             Assert.True(await SettledAsync(browser, ct));
             Assert.Equal(direction, await browser.EvaluateAsync<string>("document.documentElement.dir", ct));
             Assert.False(await browser.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1", ct), $"{path} {culture} {width}px scrolls sideways");
-            Assert.Equal(5, await browser.EvaluateAsync<int>("document.querySelectorAll('.rpt-tabs a').length", ct));
+            Assert.Equal(6, await browser.EvaluateAsync<int>("document.querySelectorAll('.rpt-tabs a').length", ct));
         }
     }
 

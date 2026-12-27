@@ -2197,6 +2197,32 @@
   <data name="Reports.Section.Platforms" xml:space="preserve"><value>Platformlar</value></data>
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>İptaller</value></data>
   <data name="Reports.Section.Hours" xml:space="preserve"><value>Yoğunluk</value></data>
+  <data name="Reports.Section.Durations" xml:space="preserve"><value>Süreler</value></data>
+  <data name="Reports.Durations.Title" xml:space="preserve"><value>Siparişler hangi aşamada ne kadar bekliyor</value></data>
+  <data name="Reports.Durations.Hint" xml:space="preserve"><value>Wasla'nın ölçümü. Yalnızca saati kesin bilinen siparişler hesaba katılır.</value></data>
+  <data name="Reports.Durations.Stage.Acceptance" xml:space="preserve"><value>Onay bekleme</value></data>
+  <data name="Reports.Durations.Stage.AcceptanceHint" xml:space="preserve"><value>Siparişin verilmesinden onaylanmasına kadar</value></data>
+  <data name="Reports.Durations.Stage.Preparation" xml:space="preserve"><value>Hazırlık</value></data>
+  <data name="Reports.Durations.Stage.PreparationHint" xml:space="preserve"><value>Onaydan "Hazır" işaretine kadar</value></data>
+  <data name="Reports.Durations.Stage.CourierWait" xml:space="preserve"><value>Kurye bekleme</value></data>
+  <data name="Reports.Durations.Stage.CourierWaitHint" xml:space="preserve"><value>"Hazır" işaretinden siparişin yola çıkmasına kadar</value></data>
+  <data name="Reports.Durations.Median" xml:space="preserve"><value>Tipik süre</value></data>
+  <data name="Reports.Durations.MedianHint" xml:space="preserve"><value>Siparişlerin yarısı bundan kısa sürdü</value></data>
+  <data name="Reports.Durations.Percentile90" xml:space="preserve"><value>10 siparişin 9'unda en fazla</value></data>
+  <data name="Reports.Durations.Measured" xml:space="preserve"><value>{1} siparişten {0} tanesi ölçüldü ({2})</value></data>
+  <data name="Reports.Durations.NotMeasured" xml:space="preserve"><value>Ölçüm yok</value></data>
+  <data name="Reports.Durations.NotMeasuredHint" xml:space="preserve"><value>Bu dönemde bu aşama için kesin saat kaydı yok. Eski siparişler için tahmin yapılmaz.</value></data>
+  <data name="Reports.Durations.TooFew" xml:space="preserve"><value>Yeterli ölçüm yok</value></data>
+  <data name="Reports.Durations.TooFewHint" xml:space="preserve"><value>Süre göstermek için en az {0} ölçülmüş sipariş gerekir.</value></data>
+  <data name="Reports.Durations.NoOrders" xml:space="preserve"><value>Bu aşamadan geçen sipariş yok</value></data>
+  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>{0} tanesi otomatik onaylandı.</value></data>
+  <data name="Reports.Durations.ObservedNote" xml:space="preserve"><value>{0} siparişte çıkış saati, değişikliğin platformda görüldüğü andır; gerçek süre biraz daha kısadır.</value></data>
+  <data name="Reports.Durations.ImplausibleNote" xml:space="preserve"><value>{0} sipariş, süresi 4 saati aştığı veya saatleri tutarsız olduğu için hesaba katılmadı.</value></data>
+  <data name="Reports.Durations.SourceNote" xml:space="preserve"><value>Onay ve hazır saatleri yalnızca Wasla'da yapılan işlemlerden alınır. Platformun kendi panelinde yapılan işlemlerin saati kesin bilinmediği için ölçülmez.</value></data>
+  <data name="Reports.Durations.PreOrderNote" xml:space="preserve"><value>Ön siparişler bu hesaba katılmaz.</value></data>
+  <data name="Reports.Durations.MinutesSeconds" xml:space="preserve"><value>{0} dk {1} sn</value></data>
+  <data name="Reports.Durations.Minutes" xml:space="preserve"><value>{0} dk</value></data>
+  <data name="Reports.Durations.Seconds" xml:space="preserve"><value>{0} sn</value></data>
   <data name="Reports.Section.Products" xml:space="preserve"><value>Ürünler</value></data>
   <data name="Reports.Products.Title" xml:space="preserve"><value>En çok satan ürünler</value></data>
   <data name="Reports.Products.Hint" xml:space="preserve"><value>Teslim edilen siparişlerdeki ürünler</value></data>

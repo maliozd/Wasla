@@ -4541,6 +4541,32 @@
   <data name="Reports.Section.Platforms" xml:space="preserve"><value>Platforms</value></data>
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>Cancellations</value></data>
   <data name="Reports.Section.Hours" xml:space="preserve"><value>Busy hours</value></data>
+  <data name="Reports.Section.Durations" xml:space="preserve"><value>Times</value></data>
+  <data name="Reports.Durations.Title" xml:space="preserve"><value>How long orders take at each stage</value></data>
+  <data name="Reports.Durations.Hint" xml:space="preserve"><value>Measured by Wasla. Only orders with reliable times count.</value></data>
+  <data name="Reports.Durations.Stage.Acceptance" xml:space="preserve"><value>Waiting for approval</value></data>
+  <data name="Reports.Durations.Stage.AcceptanceHint" xml:space="preserve"><value>From the order being placed until it is approved</value></data>
+  <data name="Reports.Durations.Stage.Preparation" xml:space="preserve"><value>Preparation</value></data>
+  <data name="Reports.Durations.Stage.PreparationHint" xml:space="preserve"><value>From approval until the order is marked ready</value></data>
+  <data name="Reports.Durations.Stage.CourierWait" xml:space="preserve"><value>Waiting for the courier</value></data>
+  <data name="Reports.Durations.Stage.CourierWaitHint" xml:space="preserve"><value>From ready until the order leaves</value></data>
+  <data name="Reports.Durations.Median" xml:space="preserve"><value>Typical time</value></data>
+  <data name="Reports.Durations.MedianHint" xml:space="preserve"><value>Half of the orders took less</value></data>
+  <data name="Reports.Durations.Percentile90" xml:space="preserve"><value>9 of 10 orders took at most</value></data>
+  <data name="Reports.Durations.Measured" xml:space="preserve"><value>{0} of {1} orders measured ({2})</value></data>
+  <data name="Reports.Durations.NotMeasured" xml:space="preserve"><value>Not measured</value></data>
+  <data name="Reports.Durations.NotMeasuredHint" xml:space="preserve"><value>This period has no reliable times for this stage. Nothing is estimated for older orders.</value></data>
+  <data name="Reports.Durations.TooFew" xml:space="preserve"><value>Not enough measurements</value></data>
+  <data name="Reports.Durations.TooFewHint" xml:space="preserve"><value>Times are shown from {0} measured orders on.</value></data>
+  <data name="Reports.Durations.NoOrders" xml:space="preserve"><value>No order went through this stage</value></data>
+  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>{0} of them were approved automatically.</value></data>
+  <data name="Reports.Durations.ObservedNote" xml:space="preserve"><value>For {0} orders, the departure is when Wasla saw it on the platform; the real time is a little shorter.</value></data>
+  <data name="Reports.Durations.ImplausibleNote" xml:space="preserve"><value>{0} orders were left out because they took more than 4 hours or their times contradict each other.</value></data>
+  <data name="Reports.Durations.SourceNote" xml:space="preserve"><value>Approval and ready times come only from steps taken in Wasla. Steps taken on a platform's own panel have no exact time, so they are not measured.</value></data>
+  <data name="Reports.Durations.PreOrderNote" xml:space="preserve"><value>Pre-orders are not included.</value></data>
+  <data name="Reports.Durations.MinutesSeconds" xml:space="preserve"><value>{0} min {1} sec</value></data>
+  <data name="Reports.Durations.Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Reports.Durations.Seconds" xml:space="preserve"><value>{0} sec</value></data>
   <data name="Reports.Section.Products" xml:space="preserve"><value>Products</value></data>
   <data name="Reports.Products.Title" xml:space="preserve"><value>Best selling products</value></data>
   <data name="Reports.Products.Hint" xml:space="preserve"><value>Products of delivered orders</value></data>

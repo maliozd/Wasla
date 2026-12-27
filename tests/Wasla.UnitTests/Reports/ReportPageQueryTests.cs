@@ -54,7 +54,7 @@ public sealed class ReportPageQueryTests
     public void DatesWithoutAPreset_AreACustomRange() => Assert.True(Parse("?startDate=2026-10-01&endDate=2026-10-02").IsCustom);
 
     [Fact]
-    public void AnUnreleasedSection_FallsBackToTheOverview() => Assert.Equal(ReportSections.Overview, Parse("?section=durations").Section);
+    public void AnUnreleasedSection_FallsBackToTheOverview() => Assert.Equal(ReportSections.Overview, Parse("?section=stock").Section);
 
     [Fact]
     public void AParameterGivenTwice_IsReported() => Assert.Equal(["platform"], Parse("?platform=1&platform=2").DuplicatedParameters);
@@ -89,9 +89,33 @@ public sealed class ReportPageQueryTests
             Assert.Equal(Assert.Single(scale, s => s.From <= count && count <= s.To).Level, ReportPresenter.HeatLevel(count, busiest));
     }
 
+    [Theory]
+    [InlineData(0, "0 sec")]
+    [InlineData(59, "59 sec")]
+    [InlineData(60, "1 min")]
+    [InlineData(95, "1 min 35 sec")]
+    [InlineData(599, "9 min 59 sec")]
+    [InlineData(600, "10 min")]
+    [InlineData(870, "15 min")]
+    [InlineData(4_500, "75 min")]
+    public void Durations_AreSecondsThenMinutes(int seconds, string expected)
+    {
+        var language = CultureInfo.CurrentUICulture;
+        using var culture = new CultureScope("en-US");
+        CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture;
+        try
+        {
+            Assert.Equal(expected, new ReportPresenter(ReportExportFixtures.Localizer).Duration(TimeSpan.FromSeconds(seconds)));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = language;
+        }
+    }
+
     [Fact]
     public void ReleasedSections_AreExactlyTheDataSupportedOnes() =>
-        Assert.Equal(["overview", "platforms", "products", "hours", "cancellations"], ReportSections.All);
+        Assert.Equal(["overview", "platforms", "products", "hours", "durations", "cancellations"], ReportSections.All);
 
     [Fact]
     public void PresetLinks_DropCustomDates_AndKeepTheRest()

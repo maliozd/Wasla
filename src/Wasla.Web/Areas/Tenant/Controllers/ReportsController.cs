@@ -26,6 +26,7 @@ public sealed class ReportsController : BaseController
     private readonly IOrderReportService _reports;
     private readonly IOrderHoursReportService _hours;
     private readonly IProductReportService _products;
+    private readonly IOrderDurationReportService _durations;
     private readonly TimeProvider _time;
     private readonly ILogger<ReportsController> _logger;
 
@@ -34,6 +35,7 @@ public sealed class ReportsController : BaseController
         IOrderReportService reports,
         IOrderHoursReportService hours,
         IProductReportService products,
+        IOrderDurationReportService durations,
         TimeProvider time,
         ILogger<ReportsController> logger)
     {
@@ -41,6 +43,7 @@ public sealed class ReportsController : BaseController
         _reports = reports;
         _hours = hours;
         _products = products;
+        _durations = durations;
         _time = time;
         _logger = logger;
     }
@@ -91,6 +94,7 @@ public sealed class ReportsController : BaseController
             var report = hours?.Report ?? await _reports.GetAsync(tenantId, filter, ct);
 
             var products = query.Section == ReportSections.Products ? await _products.GetProductsAsync(tenantId, filter, ct) : null;
+            var durations = query.Section == ReportSections.Durations ? await _durations.GetDurationsAsync(tenantId, filter, ct) : [];
             var cancelledProducts = query.Section == ReportSections.Cancellations && report.Summary.CancelledOrderCount > 0
                 ? await _products.GetCancelledProductsAsync(tenantId, filter, ct)
                 : [];
@@ -127,6 +131,7 @@ public sealed class ReportsController : BaseController
                 Hours = hours,
                 Products = products,
                 CancelledProducts = cancelledProducts,
+                Durations = durations,
                 Comparison = comparison,
                 Previous = previous,
                 CompleteDaysUrl = completeDaysUrl,

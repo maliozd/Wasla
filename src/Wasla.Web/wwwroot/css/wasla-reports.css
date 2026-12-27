@@ -602,6 +602,24 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-reports .rpt-col:focus-vis
   .rpt-products__controls .rpt-segmented__btn { min-height: 2.1rem; }
 }
 
+/* Times (WAS-202) */
+.rpt-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 1.75rem; margin-block-start: 0.9rem; }
+.rpt-stage { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.rpt-stage + .rpt-stage { border-inline-start: 1px solid var(--wasla-border); padding-inline-start: 1.75rem; }
+.rpt-stage > .rpt-muted { margin: 0; }
+.rpt-stage__times { display: flex; flex-direction: column; gap: 0.7rem; margin: 0.4rem 0; }
+.rpt-stage__times dt { font-size: 0.78rem; font-weight: 500; color: var(--wasla-text-secondary); }
+.rpt-stage__times dd { margin: 0; }
+.rpt-stage__none { margin-block: 0.4rem; }
+.rpt-stage__coverage { display: flex; flex-direction: column; gap: 0.3rem; }
+.rpt-stage__track { display: block; height: 0.45rem; border-radius: 3px; background: var(--wasla-surface-muted); overflow: hidden; }
+.rpt-stage__bar { display: block; height: 100%; background: var(--rpt-bar); }
+
+@media (max-width: 991.98px) {
+  .rpt-stages { grid-template-columns: minmax(0, 1fr); }
+  .rpt-stage + .rpt-stage { border-inline-start: 0; padding-inline-start: 0; border-block-start: 1px solid var(--wasla-border); padding-block-start: 1rem; }
+}
+
 /* Comparison */
 .rpt-periods { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; margin-block-end: 0.9rem; }
 .rpt-line-key { display: inline-block; width: 1rem; border-block-start: 2px solid var(--rpt-bar); vertical-align: middle; margin-inline-end: 0.35rem; }

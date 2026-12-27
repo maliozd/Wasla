@@ -228,6 +228,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddWaslaPasswordResetRequests();
         // The panel's 404 and outdated-form pages (WAS-118), as in Web Program.cs.
         services.AddWaslaStatusPages();
+        // SQLite has no DATEDIFF, which the report's stage times need (WAS-202).
+        services.AddSingleton<Wasla.Application.Abstractions.Reports.IOrderDurationReportService>(new Wasla.UnitTests.Reports.FixedDurations());
         configureServices?.Invoke(services);
 
         var app = builder.Build();

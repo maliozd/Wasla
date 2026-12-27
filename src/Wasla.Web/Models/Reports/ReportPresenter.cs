@@ -97,6 +97,19 @@ public sealed class ReportPresenter(IStringLocalizer localizer)
         .Select(p => new ReportStripSegment(p.Platform, (double)p.Figures.CompletedOrderValue, Share(p.Figures.CompletedOrderValue, report.Summary.CompletedOrderValue) ?? 0m, ReportFormat.Money(p.Figures.CompletedOrderValue)))
         .ToList();
 
+    /// <summary>A duration in words: seconds below a minute, minutes and seconds below ten minutes, whole minutes from there on.</summary>
+    public string Duration(TimeSpan value)
+    {
+        var seconds = (int)Math.Round(value.TotalSeconds, MidpointRounding.AwayFromZero);
+        string Text(string key, params object[] values) => string.Format(CultureInfo.CurrentCulture, L(key), values);
+        return seconds switch
+        {
+            < 60 => Text("Reports.Durations.Seconds", ReportFormat.Count(seconds)),
+            < 600 when seconds % 60 != 0 => Text("Reports.Durations.MinutesSeconds", ReportFormat.Count(seconds / 60), ReportFormat.Count(seconds % 60)),
+            _ => Text("Reports.Durations.Minutes", ReportFormat.Count(Math.Round(seconds / 60m, MidpointRounding.AwayFromZero)))
+        };
+    }
+
     /// <summary>Products a list shows before "Show all" (WAS-198).</summary>
     public const int ProductRowsShown = 20;
 

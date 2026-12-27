@@ -504,7 +504,7 @@ public sealed class OrderReportSqlServerTests : IClassFixture<SqlServerTenantDat
                 O($"LATE-T-{reads}", FoodPlatform.TrendyolYemek, OrderStatus.Delivered, 7.77m, placed: Utc(11, 6, 12)),
                 O($"LATE-Y-{reads}", FoodPlatform.Yemeksepeti, OrderStatus.Delivered, 8.88m, placed: Utc(11, 7, 8)));
         });
-        var controller = new TenantReportsController(new FixedTenant(_tenantId), reports, Service(), new ProductReportService(_database.Instance("products")), new FixedTime(Now), NullLogger<TenantReportsController>.Instance)
+        var controller = new TenantReportsController(new FixedTenant(_tenantId), reports, Service(), new ProductReportService(_database.Instance("products")), new FixedDurations(), new FixedTime(Now), NullLogger<TenantReportsController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };

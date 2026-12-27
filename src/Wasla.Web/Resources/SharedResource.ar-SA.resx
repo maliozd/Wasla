@@ -4541,6 +4541,32 @@
   <data name="Reports.Section.Platforms" xml:space="preserve"><value>المنصات</value></data>
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>الإلغاءات</value></data>
   <data name="Reports.Section.Hours" xml:space="preserve"><value>أوقات الذروة</value></data>
+  <data name="Reports.Section.Durations" xml:space="preserve"><value>المدد</value></data>
+  <data name="Reports.Durations.Title" xml:space="preserve"><value>كم تستغرق الطلبات في كل مرحلة</value></data>
+  <data name="Reports.Durations.Hint" xml:space="preserve"><value>وفق قياس Wasla. لا تُحتسب إلا الطلبات ذات الأوقات الموثوقة.</value></data>
+  <data name="Reports.Durations.Stage.Acceptance" xml:space="preserve"><value>انتظار الموافقة</value></data>
+  <data name="Reports.Durations.Stage.AcceptanceHint" xml:space="preserve"><value>من وقت الطلب حتى الموافقة عليه</value></data>
+  <data name="Reports.Durations.Stage.Preparation" xml:space="preserve"><value>التحضير</value></data>
+  <data name="Reports.Durations.Stage.PreparationHint" xml:space="preserve"><value>من الموافقة حتى وضع علامة «جاهز»</value></data>
+  <data name="Reports.Durations.Stage.CourierWait" xml:space="preserve"><value>انتظار المندوب</value></data>
+  <data name="Reports.Durations.Stage.CourierWaitHint" xml:space="preserve"><value>من علامة «جاهز» حتى خروج الطلب</value></data>
+  <data name="Reports.Durations.Median" xml:space="preserve"><value>المدة المعتادة</value></data>
+  <data name="Reports.Durations.MedianHint" xml:space="preserve"><value>استغرق نصف الطلبات وقتًا أقل</value></data>
+  <data name="Reports.Durations.Percentile90" xml:space="preserve"><value>9 من كل 10 طلبات بحد أقصى</value></data>
+  <data name="Reports.Durations.Measured" xml:space="preserve"><value>تم قياس {0} من {1} طلب ({2})</value></data>
+  <data name="Reports.Durations.NotMeasured" xml:space="preserve"><value>لا يوجد قياس</value></data>
+  <data name="Reports.Durations.NotMeasuredHint" xml:space="preserve"><value>لا توجد أوقات موثوقة لهذه المرحلة في هذه الفترة. لا تُقدَّر المدد للطلبات القديمة.</value></data>
+  <data name="Reports.Durations.TooFew" xml:space="preserve"><value>القياسات غير كافية</value></data>
+  <data name="Reports.Durations.TooFewHint" xml:space="preserve"><value>تظهر المدد عند توفر {0} طلبًا مقيسًا على الأقل.</value></data>
+  <data name="Reports.Durations.NoOrders" xml:space="preserve"><value>لم يمر أي طلب بهذه المرحلة</value></data>
+  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>تمت الموافقة تلقائيًا على {0} منها.</value></data>
+  <data name="Reports.Durations.ObservedNote" xml:space="preserve"><value>في {0} من الطلبات، وقت الخروج هو لحظة رصده على المنصة؛ والمدة الفعلية أقصر قليلًا.</value></data>
+  <data name="Reports.Durations.ImplausibleNote" xml:space="preserve"><value>استُبعد {0} من الطلبات لأن مدتها تجاوزت 4 ساعات أو لأن أوقاتها متناقضة.</value></data>
+  <data name="Reports.Durations.SourceNote" xml:space="preserve"><value>تُؤخذ أوقات الموافقة والجاهزية من الخطوات المنفذة في Wasla فقط. الخطوات المنفذة في لوحة المنصة ليس لها وقت دقيق، لذلك لا تُقاس.</value></data>
+  <data name="Reports.Durations.PreOrderNote" xml:space="preserve"><value>لا تُحتسب الطلبات المسبقة.</value></data>
+  <data name="Reports.Durations.MinutesSeconds" xml:space="preserve"><value>{0} د {1} ث</value></data>
+  <data name="Reports.Durations.Minutes" xml:space="preserve"><value>{0} د</value></data>
+  <data name="Reports.Durations.Seconds" xml:space="preserve"><value>{0} ث</value></data>
   <data name="Reports.Section.Products" xml:space="preserve"><value>المنتجات</value></data>
   <data name="Reports.Products.Title" xml:space="preserve"><value>المنتجات الأكثر مبيعًا</value></data>
   <data name="Reports.Products.Hint" xml:space="preserve"><value>منتجات الطلبات المُسلَّمة</value></data>

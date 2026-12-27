@@ -112,6 +112,25 @@ Reason rows exist for the whole report and per platform, not per day; the missin
 - **Share** is the product's cancelled or rejected orders divided by all orders of the filter that held it, in every status. It puts a popular product into proportion, which appears in more cancelled orders only because it is ordered more.
 - **Never a cause.** The page says that a product on the list is not the reason the order ended, and labels the list as Wasla's measurement. Scores and thresholds of the platforms are not shown.
 
+### Times (WAS-202)
+
+`IOrderDurationReportService.GetDurationsAsync` returns how long the filter's orders took at three stages, from the milestone times and sources of WAS-201 ([lifecycle.md](./lifecycle.md#milestone-times)). Each stage is one SQL statement.
+
+| Stage | From | Until | Sources that count | Orders of the stage |
+| --- | --- | --- | --- | --- |
+| Waiting for approval | `CreatedAtPlatform` | `AcceptedAt` | `OperatorAction`, `AutomaticApproval` | Accepted: `AcceptedAt` set, or any status from `Preparing` to `Delivered` |
+| Preparation | `AcceptedAt` | `ReadyAt` | Accepted as above, ready by `OperatorAction` | Ready: `ReadyAt` set, or `ReadyForPickup`, `OnTheWay`, `Delivered` |
+| Waiting for the courier | `ReadyAt` | `OnTheWayAt` | Ready by `OperatorAction`; left by `OperatorAction` or `ObservedBySync` | Left with a courier: `OnTheWayAt` set, or `OnTheWay`, `Delivered`; no customer pickups |
+
+- **Unknown sources never count**, so orders stored before WAS-201 ran are not measured and nothing is estimated for them. The approval stage needs the platform's own order time: without one, Wasla knows only when it received the order.
+- **Observed times** (`ObservedBySync`) are later than the change itself. Approval and ready times seen on the platform are left out. A platform courier's departure can only be seen there, so it counts, and the page says for how many orders it is such a time and that the real wait was a little shorter.
+- **Automatic approvals** count in the approval stage, because they are exact, and the page says how many there were.
+- **Pre-orders** are left out of every stage: they wait for their hour, not for the kitchen.
+- **Implausible intervals**, negative or longer than 4 hours (a forgotten button), are not part of the times. They are counted and shown.
+- **Coverage:** every stage shows measured orders out of all orders of the stage, and the share.
+- **Typical time** is the median and **"9 of 10 orders"** the 90th percentile, interpolated as SQL's `PERCENTILE_CONT` and rounded to a second. They are shown from **20** measured orders on (`OrderDurations.MinimumSample`); below that the stage says that it has too few.
+- **An order belongs to the day it was placed**, however long it took. The time on the way and the delivery itself are not measured.
+
 ### What is in the cohort
 
 - **Each stored order once.** Orders are unique by platform and external order id (`IdempotencyKey`, [lifecycle.md](./lifecycle.md#idempotency-and-parent-row)). A repeated webhook or polling delivery updates the same row and never adds a second order.
@@ -172,23 +191,23 @@ Errors (`OrderReportFilterError`): `UnknownPreset`, `StartDateInvalid`, `EndDate
 | Web report page (`/reports`, `/reports/content`, `CanViewReports`, WAS-183) | `IOrderReportService` directly, with the same filter rules | See [Report page](#report-page) |
 | Web report page, Busy hours (`section=hours`, WAS-197) | One read of `IOrderHoursReportService`, which brings the report of the same read | See [Busy hours](#busy-hours-was-197). Not in the Api and not in the export |
 | Web report page, Products (`section=products`, WAS-198) | `IProductReportService`, beside the shared report for the period | See [Products](#products-was-198). Not in the Api and not in the export |
+| Web report page, Times (`section=durations`, WAS-202) | `IOrderDurationReportService`, beside the shared report for the period | See [Times](#times-was-202). Not in the Api and not in the export |
 | Web report export (`/reports/export`, `CanViewReports`, WAS-184) | One read of `IOrderReportService` per file, with the page's filter rules and default | See [Export](#export) |
 
 ## Report page
 
-`/reports` shows Overview, Platforms, Products, Busy hours and Cancellations. `ReportsController` resolves the filter with `OrderReportFilters` and reads `IOrderReportService`; the views scale and format those figures and calculate none of their own.
+`/reports` shows Overview, Platforms, Products, Busy hours, Times and Cancellations. `ReportsController` resolves the filter with `OrderReportFilters` and reads `IOrderReportService`; the views scale and format those figures and calculate none of their own.
 
-- **Filter state** is in the query string with the API's parameter names, plus `compare=1` and `section` (`overview`, `platforms`, `products`, `hours`, `cancellations`). The page's default period is the last 30 days, because the Dashboard already covers today. Without a preset or dates the shared contract still means today; only this page passes `last30days`.
+- **Filter state** is in the query string with the API's parameter names, plus `compare=1` and `section` (`overview`, `platforms`, `products`, `hours`, `durations`, `cancellations`). The page's default period is the last 30 days, because the Dashboard already covers today. Without a preset or dates the shared contract still means today; only this page passes `last30days`.
 - **Canonical form.** Every accepted form of a filter (a preset in any letter case, a platform by name in any letter case or by number) is written back in one form: lowercase preset, platform name, dates only for `custom`, defaults left out. The form comes from the filter `OrderReportFilters` accepted. Each answer carries it (`data-query`), and the browser takes its URL, links and controls from it, so it decides nothing about validity itself.
 - **Refused filters** answer 400 and show the state without running a report. A duplicate parameter is refused as on the API. A refused filter is never tidied: its values stay as submitted, repeated ones included, in the URL and in every link that keeps the filter, and it is not remembered for the next visit.
 - **Platforms** takes the platform rows and the daily chart per platform from the same report as the summary (`PlatformDays`), so they cannot disagree. One platform filter shows that platform and a link to all.
 - **Products** shows the best seller, the product with the highest amount and the number of items sold, then the products and the hours, as one total list or one list per platform. With a platform chosen there is only that platform's list. The server ranks the rows by quantity and by amount; the browser reorders, searches and shows them (20 before "Show all") and calculates nothing. These choices stay while the filter changes and are not in the URL.
+- **Times** shows the three stages side by side: the typical time, the time nine in ten orders stayed within, how many orders were measured, and what was left out or is not exact.
 - **Busy hours** shows the busiest hour, weekday and day-with-hour, a map of weekday and hour with every count written in its box, the colour scale with the counts of each step (fifths of the busiest box), and the same values as a table with totals and the average per day.
 - **Chart axes** only scale the bars and label the gridlines. They are calculated in decimal, so any stored amount fits, and every figure and tooltip keeps its exact value. An axis widens when its labels need it, up to 45% of the chart.
 - **Cancellations** shows `CancelledOrderCount` and `CancellationRate`, labelled "cancelled or rejected", then, from the same report, how those orders ended (the three groups, the restaurant-origin and no-origin parts of the unknown group, and one row per platform when more than one has any), the reasons per platform with their codes and a no-reason row, and the daily chart and table with the split. When any order lacks a classification or reason, a notice says older records may have none and that missing information does not mean it did not happen. With no cancelled or rejected order the split and reasons are replaced by one statement. Then the [products of those orders](#products-of-cancelled-orders-was-281), one table per platform, read only when something was cancelled or rejected. Labels come from `ProviderCancellationReasons.LabelKey`: a code an operator can also choose keeps its existing label, and a stored code without a label is shown by its number.
 - **Comparison** is on Overview only. It reads the report of `PrecedingPeriod` and shows both periods with their dates, the difference and the percentage change. A change against a previous value of 0, or where either average does not exist, is shown as not comparable. A period that includes today is not compared: the page offers the same number of complete days ending yesterday.
-
-Durations (WAS-202) are not on the page.
 
 ## Export
 

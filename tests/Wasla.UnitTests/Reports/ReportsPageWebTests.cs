@@ -31,6 +31,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     {
         hosts.Reports.Calls.Clear();
         hosts.Reports.ProductCalls.Clear();
+        hosts.Durations.Calls.Clear();
         hosts.Reports.CancelledProductCalls.Clear();
         hosts.Reports.Mode = mode;
     }
@@ -475,6 +476,35 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     }
 
     /// <summary>
+    /// Times (WAS-202): every stage says how many orders it measured, times appear only with enough of them, and what is not
+    /// exact or was left out is said.
+    /// </summary>
+    [Fact]
+    public async Task Durations_ShowTheirCoverage_AndNoTimeWithoutEnoughMeasurements()
+    {
+        Reset();
+        var html = await PageAsync("/reports?preset=yesterday&section=durations");
+
+        Assert.Equal(hosts.AlphaId, Assert.Single(hosts.Durations.Calls).TenantId);
+        string Stage(string name)
+        {
+            var from = html[html.IndexOf($"data-rpt-stage=\"{name}\"", StringComparison.Ordinal)..];
+            return from[..from.IndexOf("</section>", StringComparison.Ordinal)];
+        }
+
+        var acceptance = Stage("Acceptance");
+        foreach (var text in new[] { "1 min 35 sec", "4 min", "160 of 200 orders measured (80.0%)", "40 of them were approved automatically." })
+            Assert.Contains(text, acceptance, StringComparison.Ordinal);
+        var preparation = Stage("Preparation");
+        foreach (var text in new[] { "Not enough measurements", "from 20 measured orders on", "12 of 180 orders measured", "3 orders were left out" })
+            Assert.Contains(text, preparation, StringComparison.Ordinal);
+        Assert.DoesNotContain("Typical time", preparation, StringComparison.Ordinal);
+        var courier = Stage("CourierWait");
+        Assert.Contains("Nothing is estimated for older orders", courier, StringComparison.Ordinal);
+        Assert.DoesNotContain("Typical time", courier, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// WAS-281: the products of cancelled orders are counts beside their base, with the split and the stock reason, and the
     /// page says that they are not the cause. They are read only when something was cancelled.
     /// </summary>
@@ -512,12 +542,12 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
         Reset();
         var html = await PageAsync("/reports");
 
-        foreach (var section in new[] { "data-rpt-section=\"overview\"", "data-rpt-section=\"platforms\"", "data-rpt-section=\"products\"", "data-rpt-section=\"hours\"", "data-rpt-section=\"cancellations\"" })
+        foreach (var section in new[] { "data-rpt-section=\"overview\"", "data-rpt-section=\"platforms\"", "data-rpt-section=\"products\"", "data-rpt-section=\"hours\"", "data-rpt-section=\"durations\"", "data-rpt-section=\"cancellations\"" })
             Assert.Contains(section, html, StringComparison.Ordinal);
-        Assert.Equal(5, html.Split("data-rpt-section=").Length - 1);
+        Assert.Equal(6, html.Split("data-rpt-section=").Length - 1);
         // The export (WAS-184) offers the shipped report only: CSV, PDF and Excel (ReportsExportWebTests).
         Assert.Equal(["csv", "pdf", "xlsx"], System.Text.RegularExpressions.Regex.Matches(html, "data-rpt-export=\"([a-z]+)\"").Select(m => m.Groups[1].Value));
-        foreach (var absent in new[] { "Timing", "Reason" })
+        foreach (var absent in new[] { "Reason" })
             Assert.DoesNotContain(absent, html, StringComparison.Ordinal);
     }
 
@@ -530,7 +560,7 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
     public async Task OnlyReportRoles_ReachThePageAndItsData(string role, HttpStatusCode expected)
     {
         Reset();
-        foreach (var path in new[] { "/reports?preset=yesterday", "/reports/content?preset=yesterday", "/reports/content?preset=yesterday&section=cancellations", "/reports/content?preset=yesterday&section=hours", "/reports/content?preset=yesterday&section=products" })
+        foreach (var path in new[] { "/reports?preset=yesterday", "/reports/content?preset=yesterday", "/reports/content?preset=yesterday&section=cancellations", "/reports/content?preset=yesterday&section=hours", "/reports/content?preset=yesterday&section=products", "/reports/content?preset=yesterday&section=durations" })
         {
             using var response = await hosts.Client(role).GetAsync(path);
             Assert.Equal(expected, response.StatusCode);
@@ -538,7 +568,8 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
                 Assert.Contains("access-denied", response.Headers.Location!.ToString(), StringComparison.OrdinalIgnoreCase);
         }
 
-        Assert.Equal(expected == HttpStatusCode.OK ? 5 : 0, hosts.Reports.Calls.Count);
+        Assert.Equal(expected == HttpStatusCode.OK ? 6 : 0, hosts.Reports.Calls.Count);
+        Assert.Equal(expected == HttpStatusCode.OK ? 1 : 0, hosts.Durations.Calls.Count);
         Assert.Equal(expected == HttpStatusCode.OK ? 1 : 0, hosts.Reports.ProductCalls.Count);
     }
 
@@ -600,6 +631,8 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
 
         public FixedReports Reports { get; } = new();
 
+        public FixedDurations Durations { get; } = new();
+
         public Guid AlphaId => _web.AlphaId;
 
         public Guid BetaId => _web.BetaId;
@@ -620,6 +653,8 @@ public sealed class ReportsPageWebTests(ReportsPageWebTests.Hosts hosts) : IClas
                 services.AddSingleton<IOrderHoursReportService>(Reports);
                 services.RemoveAll<IProductReportService>();
                 services.AddSingleton<IProductReportService>(Reports);
+                services.RemoveAll<IOrderDurationReportService>();
+                services.AddSingleton<IOrderDurationReportService>(Durations);
             });
 
             foreach (var (name, role) in new[] { ("owner", UserRole.Owner), ("manager", UserRole.Manager), ("viewer", UserRole.Viewer), ("kitchen", UserRole.Kitchen), ("cashier", UserRole.Cashier) })

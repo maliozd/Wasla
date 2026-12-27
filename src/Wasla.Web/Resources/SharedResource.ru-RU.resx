@@ -4967,6 +4967,32 @@
   <data name="Reports.Section.Platforms" xml:space="preserve"><value>Платформы</value></data>
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>Отмены</value></data>
   <data name="Reports.Section.Hours" xml:space="preserve"><value>Загруженность</value></data>
+  <data name="Reports.Section.Durations" xml:space="preserve"><value>Время</value></data>
+  <data name="Reports.Durations.Title" xml:space="preserve"><value>Сколько длится каждый этап заказа</value></data>
+  <data name="Reports.Durations.Hint" xml:space="preserve"><value>По данным Wasla. Учитываются только заказы с надёжно известным временем.</value></data>
+  <data name="Reports.Durations.Stage.Acceptance" xml:space="preserve"><value>Ожидание подтверждения</value></data>
+  <data name="Reports.Durations.Stage.AcceptanceHint" xml:space="preserve"><value>От оформления заказа до подтверждения</value></data>
+  <data name="Reports.Durations.Stage.Preparation" xml:space="preserve"><value>Приготовление</value></data>
+  <data name="Reports.Durations.Stage.PreparationHint" xml:space="preserve"><value>От подтверждения до отметки «Готов»</value></data>
+  <data name="Reports.Durations.Stage.CourierWait" xml:space="preserve"><value>Ожидание курьера</value></data>
+  <data name="Reports.Durations.Stage.CourierWaitHint" xml:space="preserve"><value>От отметки «Готов» до выезда заказа</value></data>
+  <data name="Reports.Durations.Median" xml:space="preserve"><value>Обычное время</value></data>
+  <data name="Reports.Durations.MedianHint" xml:space="preserve"><value>Половина заказов заняла меньше</value></data>
+  <data name="Reports.Durations.Percentile90" xml:space="preserve"><value>9 из 10 заказов заняли не больше</value></data>
+  <data name="Reports.Durations.Measured" xml:space="preserve"><value>Измерено заказов: {0} из {1} ({2})</value></data>
+  <data name="Reports.Durations.NotMeasured" xml:space="preserve"><value>Нет измерений</value></data>
+  <data name="Reports.Durations.NotMeasuredHint" xml:space="preserve"><value>В этом периоде нет надёжного времени для этого этапа. Для старых заказов ничего не оценивается.</value></data>
+  <data name="Reports.Durations.TooFew" xml:space="preserve"><value>Недостаточно измерений</value></data>
+  <data name="Reports.Durations.TooFewHint" xml:space="preserve"><value>Время показывается, если измерено не меньше {0} заказов.</value></data>
+  <data name="Reports.Durations.NoOrders" xml:space="preserve"><value>Ни один заказ не прошёл этот этап</value></data>
+  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>Из них подтверждено автоматически: {0}.</value></data>
+  <data name="Reports.Durations.ObservedNote" xml:space="preserve"><value>Для {0} заказов время выезда — это момент, когда изменение стало видно на платформе; на самом деле ожидание чуть короче.</value></data>
+  <data name="Reports.Durations.ImplausibleNote" xml:space="preserve"><value>Не учтено заказов: {0} — этап длился больше 4 часов или время противоречиво.</value></data>
+  <data name="Reports.Durations.SourceNote" xml:space="preserve"><value>Время подтверждения и готовности берётся только из действий в Wasla. Для действий в кабинете платформы точное время неизвестно, поэтому они не измеряются.</value></data>
+  <data name="Reports.Durations.PreOrderNote" xml:space="preserve"><value>Предзаказы не учитываются.</value></data>
+  <data name="Reports.Durations.MinutesSeconds" xml:space="preserve"><value>{0} мин {1} с</value></data>
+  <data name="Reports.Durations.Minutes" xml:space="preserve"><value>{0} мин</value></data>
+  <data name="Reports.Durations.Seconds" xml:space="preserve"><value>{0} с</value></data>
   <data name="Reports.Section.Products" xml:space="preserve"><value>Товары</value></data>
   <data name="Reports.Products.Title" xml:space="preserve"><value>Самые продаваемые товары</value></data>
   <data name="Reports.Products.Hint" xml:space="preserve"><value>Товары доставленных заказов</value></data>

@@ -56,6 +56,10 @@
             {
                 @await Html.PartialAsync("_ReportHours", Model.Hours!)
             }
+            else if (q.Section == ReportSections.Durations)
+            {
+                @await Html.PartialAsync("_ReportDurations", Model.Durations)
+            }
             else if (q.Section == ReportSections.Cancellations)
             {
                 @await Html.PartialAsync("_ReportCancellations", Model)
