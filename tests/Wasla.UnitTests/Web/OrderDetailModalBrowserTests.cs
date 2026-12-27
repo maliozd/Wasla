@@ -125,11 +125,15 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
             (() => {
               const m = document.getElementById('ordersLiveDetailModal');
               const r = s => m.querySelector(s).getBoundingClientRect();
+              // "2 × 45": in Arabic the quantity stands at the right, the sign next to it and the price at the left.
+              const price = m.querySelector('[data-order-unit-price]').firstChild, sign = price.data.indexOf('×'), digit = price.data.slice(sign).search(/\d/) + sign;
+              const at = i => { const range = document.createRange(); range.setStart(price, i); range.setEnd(price, i + 1); return range.getBoundingClientRect(); };
               return {
                 dir: document.documentElement.dir,
                 closeAtTheLeft: r('.wasla-od-window__close').right <= r('[data-od-heading]').left,
                 platformLeftOfCode: r('.wasla-od-platform').right <= r('[data-od-heading]').left + 1,
                 amountLeftOfName: r('.wasla-od-item__amount').right <= r('.wasla-od-item__name').left,
+                unitPriceReadsFromTheRight: at(0).left >= at(sign).right - 0.5 && at(sign).left >= at(digit).right - 0.5,
                 lifecycleBeforePrint: r('.wasla-orders-actions .btn').left >= r('[data-order-print]').right,
                 codeDirection: getComputedStyle(m.querySelector('[data-od-heading] bdi')).direction,
                 phoneDirection: m.querySelector('.wasla-od-customer__phone').dir
@@ -137,7 +141,7 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
             })()
             """, ct);
         Assert.Equal("rtl", layout.GetProperty("dir").GetString());
-        foreach (var check in new[] { "closeAtTheLeft", "platformLeftOfCode", "amountLeftOfName", "lifecycleBeforePrint" })
+        foreach (var check in new[] { "closeAtTheLeft", "platformLeftOfCode", "amountLeftOfName", "unitPriceReadsFromTheRight", "lifecycleBeforePrint" })
             Assert.True(layout.GetProperty(check).GetBoolean(), $"Arabic is not mirrored ({check}): {layout}");
         Assert.Equal("ltr", layout.GetProperty("codeDirection").GetString());
         Assert.Equal("ltr", layout.GetProperty("phoneDirection").GetString());

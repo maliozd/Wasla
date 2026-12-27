@@ -42,7 +42,7 @@ else
                     }
                 </div>
                 <span class="wasla-od-item__amount">@OrderUiHelper.FormatMoney(item.TotalPrice)@if (Model.InDialog && item.Quantity > 1)
-                    {<span class="wasla-od-item__unit" data-order-unit-price><bdi dir="ltr">@item.Quantity ×</bdi> @OrderUiHelper.FormatMoney(item.UnitPrice)</span>}</span>
+                    {<span class="wasla-od-item__unit" data-order-unit-price>@item.Quantity × @OrderUiHelper.FormatMoney(item.UnitPrice)</span>}</span>
             </li>
         }
     </ul>
