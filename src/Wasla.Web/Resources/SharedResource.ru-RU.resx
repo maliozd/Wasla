@@ -609,6 +609,7 @@
   <data name="Orders.Details.Title" xml:space="preserve">
     <value>Детали заказа</value>
   </data>
+  <data name="Orders.CustomerDataRemoved" xml:space="preserve"><value>Данные клиента удалены через {0} дней.</value></data>
   <data name="Orders.Details.Customer" xml:space="preserve">
     <value>Клиент</value>
   </data>

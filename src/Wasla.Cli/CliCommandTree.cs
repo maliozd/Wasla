@@ -3,6 +3,7 @@ using System.CommandLine.Invocation;
 using Microsoft.Extensions.Hosting;
 using Wasla.Application.Abstractions.Contact;
 using Wasla.Application.Abstractions.Onboarding.PilotInvitations;
+using Wasla.Application.Orders;
 using Wasla.Infrastructure.Services;
 
 namespace Wasla.Cli;
@@ -231,6 +232,8 @@ internal static class CliCommandTree
         var optMcTenantId = new Option<string?>("--tenant-id", "Tenant id (GUID) in CentralDb");
         migrateTenant.AddOption(optMcSlug);
         migrateTenant.AddOption(optMcTenantId);
+        var optMcIncludeInactive = new Option<bool>("--include-inactive", "Migrate the tenant's database although the tenant is inactive (its order customer data can only be removed then)");
+        migrateTenant.AddOption(optMcIncludeInactive);
 
         migrateTenant.SetHandler(async (InvocationContext context) =>
         {
@@ -239,6 +242,7 @@ internal static class CliCommandTree
                 host,
                 p.GetValueForOption(optMcSlug),
                 p.GetValueForOption(optMcTenantId),
+                p.GetValueForOption(optMcIncludeInactive),
                 context.GetCancellationToken());
         });
 
@@ -599,6 +603,15 @@ internal static class CliCommandTree
                 context.GetCancellationToken());
         });
 
+        // --- count-order-customer-data (WAS-369) ---
+        var countCustomerData = new Command(
+            "count-order-customer-data",
+            $"Count the ended orders whose customer data is due for removal ({OrderCustomerDataRetention.PeriodDays} days after their end), per tenant. Changes nothing.");
+        countCustomerData.SetHandler(async (InvocationContext context) =>
+        {
+            context.ExitCode = await CliOrderCustomerDataCommands.CountAsync(host, context.GetCancellationToken());
+        });
+
         return new RootCommand("Wasla CLI — operational tool for tenant onboarding, migrations, and secrets.")
         {
             addTenant,
@@ -629,7 +642,8 @@ internal static class CliCommandTree
             listPrintJobs,
             mealWebhookIntegrator,
             mealWebhookInbox,
-            pilotRetention
+            pilotRetention,
+            countCustomerData
         };
     }
 }

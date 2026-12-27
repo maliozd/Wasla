@@ -609,6 +609,7 @@
   <data name="Orders.Details.Title" xml:space="preserve">
     <value>تفاصيل الطلب</value>
   </data>
+  <data name="Orders.CustomerDataRemoved" xml:space="preserve"><value>حُذفت بيانات العميل بعد {0} يومًا.</value></data>
   <data name="Orders.Details.Customer" xml:space="preserve">
     <value>العميل</value>
   </data>

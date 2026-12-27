@@ -131,6 +131,11 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             .IsDescending()
             .HasDatabaseName("IX_Orders_OrderedAt");
 
+        // WAS-369: the nightly removal of customer data reads only orders that still have it, oldest first. Once the backlog
+        // is done the index holds the last weeks and the orders that never ended, however long the history is.
+        builder.HasIndex(o => o.OrderedAt, "IX_Orders_OrderedAt_CustomerDataKept")
+            .HasFilter("[CustomerDataRemovedAt] IS NULL");
+
         // WAS-178: the Worker's recovery reads only the few orders with pending automation, never the whole table.
         builder.HasIndex(o => o.AutoApproveState)
             .HasFilter("[AutoApproveState] IS NOT NULL")

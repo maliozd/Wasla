@@ -680,6 +680,7 @@ public sealed class OrdersController : BaseController
             CustomerCallCode = order.CustomerCallCode,
             CustomerDoorCode = order.CustomerDoorCode,
             CustomerNote = order.CustomerNote,
+            CustomerDataRemoved = order.CustomerDataRemoved,
             TotalAmount = order.TotalAmount,
             DeliveryFee = order.DeliveryFee,
             ServiceFee = order.ServiceFee,

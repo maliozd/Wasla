@@ -248,6 +248,7 @@ public sealed class OrderReadService : IOrderReadService
             CustomerCallCode = TrimmedOrNull(order.CustomerCallCode),
             CustomerDoorCode = TrimmedOrNull(order.CustomerDoorCode),
             CustomerNote = string.IsNullOrWhiteSpace(order.CustomerNote) ? null : order.CustomerNote.Trim(),
+            CustomerDataRemoved = order.CustomerDataRemovedAt is not null,
             TotalAmount = order.TotalAmount,
             DeliveryFee = order.DeliveryFee,
             ServiceFee = order.ServiceFee,

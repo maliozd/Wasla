@@ -368,9 +368,25 @@ After the first assignment other than Orders, the rollback targets and the backu
 
 `wasla-backup` takes a full backup with `CHECKSUM` of `WaslaProd_Central` and every database owned by `waslaprod_tenant`, verifies each with `RESTORE VERIFYONLY`, and deletes its nightly files older than 14 days. A failure leaves `wasla-backup.service` failed (`systemctl --failed`). SQL Server Express has no Agent and no backup compression, hence a systemd timer (03:30) and plain `.bak` files.
 
+**Backups hold the personal data of the people who ordered,** also after Wasla removed it from the database (WAS-369). A nightly file is gone after 14 days. A backup taken by hand (`PRE-*`, also one moved to `pre-floor/`) is deleted by nothing, so **delete it by hand at the latest 30 days after it was taken** (owner's decision of 2026-12-27). Look once a week: `sudo find /var/opt/mssql/backup/wasla-prod -name '*.bak' -mtime +22` lists every file that reaches 30 days before the next look. Check that no running release or restore needs one of them, then delete them. A restored backup brings removed data back; the next night removes it again while the removal is on.
+
 **The backups are local.** They do not survive the loss of the server. Encrypted off-site copies and a restore drill are still open (WAS-79).
 
 Every restore of CentralDb or of a tenant database follows [Restore](#restore). Its case decides whether the units are held and what is checked before they start.
+
+## Removing order customer data (WAS-369)
+
+The rule is in [lifecycle.md](../orders/lifecycle.md#customer-data-is-removed-30-days-after-the-end-was-369). The removal is final and off by default. Before it is turned on in production, in this order:
+
+1. **The legal look** at the 30 days and at what a restaurant has to keep itself is done.
+2. **The databases are ready.** The release with `AddOrderCustomerDataRemovedAt` is installed, and the database of each inactive restaurant is migrated: `sudo wasla-cli -- migrate-tenant --slug <slug> --include-inactive`.
+3. **Count:** `sudo wasla-cli -- count-order-customer-data`. It changes nothing. Every restaurant must be counted (exit 0). Give the numbers to the owner, with the orders that never ended apart.
+4. **Back up:** `sudo wasla-backup PRE-CUSTOMER-DATA`. It must exit 0. It follows the 30-day rule of [Backups and restore](#backups-and-restore) like every backup taken by hand.
+5. **The owner's yes,** for the numbers of step 3.
+6. Set `OrderCustomerDataRemoval__Enabled="true"` in `/etc/wasla/wasla.env` and restart `wasla-worker`. Its log names the next run; the first removal is at the next 05:00 Turkey time, not at the restart.
+7. The next morning read the Worker's `Order customer data removal finished` line ([observability.md](observability.md#removal-of-order-customer-data-was-369)) and count again.
+
+To stop it, set the value to `false` and restart the Worker. What was removed does not come back.
 
 ## Product floor and restore reconciliation (WAS-236)
 

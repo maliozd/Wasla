@@ -445,6 +445,13 @@ body.wasla-tenant.wasla-app .wasla-od-code.wasla-od-code--long {
   white-space: pre-line;
 }
 
+/* In place of the customer, once Wasla removed the data. */
+.wasla-od-customer__removed {
+  color: var(--od-muted);
+  font-size: 15px;
+  line-height: 24px;
+}
+
 .wasla-od .wasla-order-directions {
   font-size: 14px;
   font-weight: 500;

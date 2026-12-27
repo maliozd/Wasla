@@ -1353,6 +1353,60 @@ public sealed class OrderSyncUnchangedShortCircuitTests : IDisposable
         Assert.Equal(0, _receipts.Calls);
     }
 
+    /// <summary>
+    /// WAS-369: once Wasla removed an order's customer data, no later payload brings it back. The same payload again, or one
+    /// with another customer, is no change; one with a new status or amount is applied without the customer, the raw message
+    /// and the item notes.
+    /// </summary>
+    [Fact]
+    public async Task ALatePlatformUpdate_NeverBringsRemovedCustomerDataBack()
+    {
+        var sync = await CreateSyncAsync();
+        var parts = ExternalAddressParts.From("Örnek Sk.", "7", "Örnek Apt.", "B", "3", "12", "Moda", "Kadıköy", "İstanbul", "34710", "41.015137", "28.979530", null);
+        var order = Sample(externalStatus: "Delivered") with
+        {
+            CustomerAddressDirections = "Köşedeki bina",
+            CustomerCallCode = "123",
+            CustomerDoorCode = "1907#",
+            PickupCode = "42",
+            AddressParts = parts
+        };
+        await SyncAsync(sync, order);
+        await using (var db = await _db.CreateAsync(_tenantId, CancellationToken))
+        {
+            await db.Orders.ExecuteUpdateAsync(s => s.SetProperty(o => o.ReceivedAt, OrderedAt).SetProperty(o => o.UpdatedAt, OrderedAt), CancellationToken);
+            var removed = await Wasla.Infrastructure.CustomerData.OrderCustomerDataRemover.RemoveDueAsync(
+                db, OrderedAt.AddDays(31), () => true, TimeSpan.Zero, NullLogger.Instance, CancellationToken);
+            Assert.Equal(1, removed.Orders);
+        }
+
+        _writes.Clear();
+        Assert.Equal(1, (await SyncAsync(sync, order)).UnchangedCount);
+        Assert.Equal(1, (await SyncAsync(sync, order with { CustomerName = "Mehmet Örnek", CustomerNote = "Zile basmayın", PickupCode = "43" })).UnchangedCount);
+        Assert.DoesNotContain(_writes.Commands, TouchesOrderTables);
+
+        Assert.Equal(1, (await SyncAsync(sync, order with { ExternalStatus = "Returned", Total = 95m })).UpdatedCount);
+
+        await using var read = await _db.CreateAsync(_tenantId, CancellationToken);
+        var stored = await read.Orders.AsNoTracking().Include(o => o.Items).ThenInclude(i => i.Options).SingleAsync(CancellationToken);
+        Assert.Equal(("Returned", 95m), (stored.PlatformStatus, stored.TotalAmount));
+        Assert.NotNull(stored.CustomerDataRemovedAt);
+        Assert.Equal(("", "", "", ""), (stored.CustomerName, stored.CustomerPhone, stored.CustomerAddress, stored.RawPayloadJson));
+        Assert.All(
+            new[]
+            {
+                stored.CustomerNote, stored.CustomerAddressDirections, stored.CustomerCallCode, stored.CustomerDoorCode, stored.PickupCode,
+                stored.CustomerAddressStreet, stored.CustomerAddressHouseNumber, stored.CustomerAddressBuilding, stored.CustomerAddressEntrance,
+                stored.CustomerAddressFloor, stored.CustomerAddressFlat, stored.CustomerAddressArea, stored.CustomerAddressMainArea,
+                stored.CustomerAddressCity, stored.CustomerAddressPostcode, stored.CustomerAddressMapUrl
+            },
+            value => Assert.Null(value));
+        Assert.Equal((null, null), (stored.CustomerAddressLatitude, stored.CustomerAddressLongitude));
+        var item = Assert.Single(stored.Items);
+        Assert.Equal(("Lahmacun", null, 2), (item.ProductName, item.Notes, item.Options.Count));
+        Assert.Equal(1, (await SyncAsync(sync, order with { ExternalStatus = "Returned", Total = 95m })).UnchangedCount);
+    }
+
     private sealed record StoredDetails(
         bool IsPreOrder, DateTime? ExpectedDeliveryAt, DateTime? CourierPickupAt, string? DoorCode, decimal? Vat, decimal? Discount, OrderItemUnavailabilityHandling? Handling, long ChangeVersion);
 

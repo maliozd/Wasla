@@ -745,6 +745,7 @@ internal static class CliCommands
         IHost host,
         string? slug,
         string? tenantIdArg,
+        bool includeInactive,
         CancellationToken ct)
     {
         var hasSlug = !string.IsNullOrWhiteSpace(slug);
@@ -791,9 +792,9 @@ internal static class CliCommands
                 WriteError("Tenant not found.");
                 return 2;
             }
-            if (!tenant.IsActive)
+            if (!tenant.IsActive && !includeInactive)
             {
-                WriteError("Tenant is inactive.");
+                WriteError("Tenant is inactive. Add --include-inactive to migrate its database all the same.");
                 return 2;
             }
 
