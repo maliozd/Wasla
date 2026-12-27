@@ -257,8 +257,8 @@
     <dl class="wasla-focus-order__totals">
         @if (Model.DeliveryFee != 0)
         {
-            <div>
-                <dt>@L["Orders.Details.DeliveryFee"]</dt>
+            <div data-order-delivery-fee>
+                <dt>@(Model.DeliveryFeeOutsideTotal ? L["Orders.Details.DeliveryFeeOutsideTotal"] : L["Orders.Details.DeliveryFee"])</dt>
                 <dd data-money="@InvariantAmount(Model.DeliveryFee)">@OrderUiHelper.FormatAmount(Model.DeliveryFee)</dd>
             </div>
         }
@@ -309,7 +309,7 @@
         </section>
         <section class="wasla-focus-order__fact wasla-focus-order__fact--payment" aria-labelledby="focus-payment-@Model.Id">
             <h4 class="wasla-focus-order__fact-title" id="focus-payment-@Model.Id">@L["Orders.Details.PaymentMethod"]</h4>
-            <p class="wasla-focus-order__fact-text">@OrderUiHelper.PaymentMethodLabel(Model.PaymentMethod, L)</p>
+            <p class="wasla-focus-order__fact-text" data-order-payment>@OrderUiHelper.PaymentMethodLabel(Model, L)</p>
         </section>
         @if (canManualPrint)
         {

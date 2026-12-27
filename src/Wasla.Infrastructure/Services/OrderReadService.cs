@@ -253,8 +253,11 @@ public sealed class OrderReadService : IOrderReadService
             ServiceFee = order.ServiceFee,
             DiscountRowAmount = totalRows.Discount,
             VatRowAmount = totalRows.Vat,
+            DeliveryFeeOutsideTotal = totalRows.DeliveryFeeOutsideTotal,
             PaymentMethod = order.PaymentMethod,
             PaymentStatus = order.PaymentStatus,
+            MealCardBrand = order.MealCardBrand,
+            MealCardForm = order.MealCardForm,
             Status = order.InternalStatus,
             PlatformStatus = order.PlatformStatus,
             AutoApproveUnconfirmed = order.AutoApproveState == OrderAutoApproveState.Unconfirmed,
@@ -371,7 +374,9 @@ public sealed class OrderReadService : IOrderReadService
             DeliveryIsKnownOnlyToWasla = OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla(o.Platform, o.FulfillmentMode),
             IsPreOrder = o.IsPreOrder,
             RequestedTime = OrderRequestedTime.For(o.FulfillmentMode, o.ExpectedDeliveryAt, o.CourierPickupAt, o.PickupAt),
-            CustomerDoorCode = TrimmedOrNull(o.CustomerDoorCode)
+            CustomerDoorCode = TrimmedOrNull(o.CustomerDoorCode),
+            AcceptDeadline = OrderAcceptDeadline.For(
+                o.Platform, o.InternalStatus, o.AutoApproveUnconfirmed, o.IsPreOrder, o.CreatedAtPlatform, o.ReceivedAt)
         }).ToList();
 
         var utcServer = SpecifyUtc(serverTimeUtc);

@@ -73,8 +73,9 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         await LoadAsync(browser, ct);
 
         var card = await CardAsync(browser, LiveScreenBoardSeed.NoteAndOptionsId, ct);
-        // Products, then the order note, then the bottom row; the option and the item note under their product.
-        Assert.Equal("wasla-live-card__identity,wasla-live-board-items,wasla-live-board-order-note,wasla-live-card__footer", card.GetProperty("regions").GetString());
+        // Products, then the order note, then the bottom row; the option and the item note under their product. Before the
+        // bottom row stands the line for the time left to accept the order, unseen until its warning (WAS-367).
+        Assert.Equal("wasla-live-card__identity,wasla-live-board-items,wasla-live-board-order-note,wasla-accept-deadline,wasla-live-card__footer", card.GetProperty("regions").GetString());
         Assert.Equal("Acısız · Soğan ve közlenmiş domates ayrı paket", card.GetProperty("firstOptions").GetString());
         Assert.True(card.GetProperty("optionUnderName").GetBoolean(), $"The option is not under its product: {card}");
         Assert.False(card.GetProperty("lineBeforeFooter").GetBoolean(), "A card with an order note draws no extra line.");

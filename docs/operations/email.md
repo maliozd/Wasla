@@ -24,6 +24,7 @@ field can name a sender or a From address.
 | Contact form notification | `ContactMessageEmailFactory` | `ContactMessageService` (form submit and the Central Admin resend) | Turkish | Support | `Wasla:Contact:RecipientEmail` |
 | Pilot application notification | `ContactMessageEmailFactory` | `ContactMessageService` | Turkish | Support | `Wasla:Contact:PilotRecipientEmail`, else `Wasla:Contact:RecipientEmail` |
 | Store change request notification (WAS-347) | `StoreChangeRequestEmailFactory` | `StoreChangeRequestService` | Turkish | Support | the Support sender's own address and `mehmetaliozdemir@wasla.tr` (owner decision, 2026-12-24; no setting), one message each; see [../integrations/store-change-requests.md](../integrations/store-change-requests.md#e-mail-to-the-team) |
+| Order report (WAS-215) | `ReportMailEmailFactory` | `ReportMailRun`, from Wasla.Web's background sender | the user's email language | Information | the user who switched it on, never another address; with a PDF or Excel file. See [../orders/reporting.md](../orders/reporting.md#report-by-email) |
 
 `EmailSenderSelection` is the one place that turns an email's language and purpose into its profile (WAS-300):
 

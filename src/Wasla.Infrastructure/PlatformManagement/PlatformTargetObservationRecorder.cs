@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.PlatformManagement;
+using Wasla.Application.PlatformManagement;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -45,9 +46,40 @@ public sealed class PlatformTargetObservationRecorder : IPlatformTargetObservati
 
         await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
         var connection = await FindConnectionAsync(db, report.ConnectionId, report.StoreId, report.SupplierId, report.TargetKind, ct).ConfigureAwait(false);
-        return connection is null
-            ? PlatformTargetObservationResult.NotRecorded
-            : await RecordTargetAsync(db, connection, report, ct).ConfigureAwait(false);
+        if (connection is null)
+            return PlatformTargetObservationResult.NotRecorded;
+
+        var result = await RecordTargetAsync(db, connection, report, ct).ConfigureAwait(false);
+        if (report.TargetKind == PlatformTargetKind.Store && result != PlatformTargetObservationResult.NotRecorded)
+            await RecordHistoryAsync(db, connection, report, ct).ConfigureAwait(false);
+        return result;
+    }
+
+    /// <summary>The branch's status history (WAS-282). Only a report reads it, so a failure never fails the observation.</summary>
+    private async Task RecordHistoryAsync(TenantDbContext db, PlatformConnection connection, PlatformTargetObservationReport report, CancellationToken ct)
+    {
+        try
+        {
+            if (!await PlatformBranchStatusHistory.RecordAsync(
+                    db,
+                    connection,
+                    report.ObservedStatus,
+                    BranchWorkingHours.Format(report.WorkingHours),
+                    report.ObservedAt,
+                    _time.GetUtcNow().UtcDateTime,
+                    ct).ConfigureAwait(false))
+            {
+                _logger.LogDebug("Branch status history not extended: it kept changing meanwhile. ConnectionId={ConnectionId}", connection.Id);
+            }
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                ex,
+                "Branch status history not written; the time until the next observation is not measured. ConnectionId={ConnectionId} Platform={Platform}",
+                connection.Id,
+                connection.Platform);
+        }
     }
 
     public async Task RecordProductsAsync(Guid tenantId, PlatformProductObservationsReport report, CancellationToken ct)

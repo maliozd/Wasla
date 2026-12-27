@@ -24,17 +24,29 @@ public sealed class ReportsController : BaseController
 {
     private readonly ICurrentTenantService _currentTenant;
     private readonly IOrderReportService _reports;
+    private readonly IOrderHoursReportService _hours;
+    private readonly IProductReportService _products;
+    private readonly IOrderDurationReportService _durations;
+    private readonly IOpenTimeReportService _openTime;
     private readonly TimeProvider _time;
     private readonly ILogger<ReportsController> _logger;
 
     public ReportsController(
         ICurrentTenantService currentTenant,
         IOrderReportService reports,
+        IOrderHoursReportService hours,
+        IProductReportService products,
+        IOrderDurationReportService durations,
+        IOpenTimeReportService openTime,
         TimeProvider time,
         ILogger<ReportsController> logger)
     {
         _currentTenant = currentTenant;
         _reports = reports;
+        _hours = hours;
+        _products = products;
+        _durations = durations;
+        _openTime = openTime;
         _time = time;
         _logger = logger;
     }
@@ -80,7 +92,16 @@ public sealed class ReportsController : BaseController
         query = query.Canonicalized(filter);
         try
         {
-            var report = await _reports.GetAsync(tenantId, filter, ct);
+            // The busy hours come with the report of the same read, so the page's order count is the sum of its cells.
+            var hours = query.Section == ReportSections.Hours ? await _hours.GetHoursAsync(tenantId, filter, ct) : null;
+            var report = hours?.Report ?? await _reports.GetAsync(tenantId, filter, ct);
+
+            var products = query.Section == ReportSections.Products ? await _products.GetProductsAsync(tenantId, filter, ct) : null;
+            var durations = query.Section == ReportSections.Durations ? await _durations.GetDurationsAsync(tenantId, filter, ct) : [];
+            var openTime = query.Section == ReportSections.OpenTime ? await _openTime.GetOpenTimeAsync(tenantId, filter, ct) : [];
+            var cancelledProducts = query.Section == ReportSections.Cancellations && report.Summary.CancelledOrderCount > 0
+                ? await _products.GetCancelledProductsAsync(tenantId, filter, ct)
+                : [];
 
             var comparison = ReportComparisonState.Off;
             OrderReport? previous = null;
@@ -104,13 +125,19 @@ public sealed class ReportsController : BaseController
                 }
             }
 
-            var hasOrders = report.Summary.OrderCount > 0 || previous?.Summary.OrderCount > 0;
+            // Being open does not depend on orders: that section shows a period without any.
+            var hasOrders = report.Summary.OrderCount > 0 || previous?.Summary.OrderCount > 0 || query.Section == ReportSections.OpenTime;
             return new ReportPageViewModel
             {
                 Query = query,
                 State = hasOrders ? ReportResultState.Report : ReportResultState.NoOrders,
                 Today = today,
                 Report = report,
+                Hours = hours,
+                Products = products,
+                CancelledProducts = cancelledProducts,
+                Durations = durations,
+                OpenTime = openTime,
                 Comparison = comparison,
                 Previous = previous,
                 CompleteDaysUrl = completeDaysUrl,
