@@ -166,6 +166,30 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ASettingsFileHeldAtStart_EndsTheServiceWithAnError_AndItsNextStartPrintsWithTheSavedConnection()
+    {
+        Configure();
+        var saved = await File.ReadAllBytesAsync(_dataRoot.ConfigPath, Ct);
+        using (new FileStream(_dataRoot.ConfigPath, FileMode.Open, FileAccess.Read, FileShare.Delete))
+        {
+            // The Service Control Manager starts a service that ended with an error again (5 s, 10 s, then every 60 s).
+            var refused = StartService();
+            await refused.WaitForExitAsync(Ct).WaitAsync(Wait, Ct);
+            Assert.Equal(1, refused.ExitCode);
+        }
+
+        Assert.Equal(saved, await File.ReadAllBytesAsync(_dataRoot.ConfigPath, Ct));
+        Assert.Empty(Directory.GetFiles(_dataRoot.Path, "*.corrupt-*"));
+
+        StartService();
+        var app = Connect();
+        await app.Connected.WaitAsync(Wait, Ct);
+        await WaitUntilAsync(() => app.IsRunning);
+        var job = _server.AddJob();
+        await _server.JobFinished(job).WaitAsync(Wait, Ct);
+    }
+
+    [Fact]
     public async Task ASecondServiceProcessOnTheSameFolder_StartsNoEngine_UntilTheFirstIsGone()
     {
         Configure();

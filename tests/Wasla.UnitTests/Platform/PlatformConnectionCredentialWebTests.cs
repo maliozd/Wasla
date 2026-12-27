@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
@@ -227,6 +229,55 @@ public sealed class PlatformConnectionCredentialWebTests : IAsyncLifetime
         Assert.Equal(before.StoreId, after.StoreId);
         Assert.Equal(before.SupplierId, after.SupplierId);
         Assert.Equal(before.UpdatedAt, after.UpdatedAt);
+    }
+
+    /// <summary>
+    /// WAS-374: each message under a field of the create and the edit form calls the field by the name its label shows, in
+    /// every culture: left empty and too long, checked on the page's own data attributes and on the server.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR")]
+    [InlineData("en-US")]
+    [InlineData("ar-SA")]
+    [InlineData("ru-RU")]
+    public async Task TheMessages_CallEachFieldByTheNameItsLabelShows(string culture)
+    {
+        using var owner = await OwnerAsync(_host.AlphaId, TenantSessionWebHost.AlphaHost);
+        owner.Cookies[CookieRequestCultureProvider.DefaultCookieName] =
+            Uri.EscapeDataString(CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)));
+
+        var empty = await PostedAsync("/platform-connections/create", CreateForm("", "", ""));
+        var tooLong = await PostedAsync("/platform-connections/create", CreateForm(new string('7', 101), new string('k', 501), new string('s', 501)));
+        foreach (var html in new[] { empty, tooLong })
+            foreach (var field in new[] { "StoreId", "ApiKey", "ApiSecret" })
+                AssertNames(html, field, Message(html, field));
+
+        var id = Seed(_host.AlphaId, FoodPlatform.TrendyolYemek, "TY-STORE-1");
+        var edit = await PostedAsync($"/platform-connections/{id}/edit", EditForm(FoodPlatform.TrendyolYemek, "", new string('k', 501), new string('s', 501)));
+        foreach (var field in new[] { "StoreId", "ApiKey", "ApiSecret" })
+            AssertNames(edit, field, Message(edit, field));
+        foreach (var field in new[] { "ApiKey", "ApiSecret" })
+            AssertNames(edit, field, WebUtility.HtmlDecode(Regex.Match(Input(edit, field), "data-val-length=\"([^\"]*)\"").Groups[1].Value));
+
+        async Task<string> PostedAsync(string path, Dictionary<string, string> form)
+        {
+            form["__RequestVerificationToken"] = await owner.AntiforgeryTokenAsync(path);
+            var response = await owner.PostFormAsync(path, form);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        }
+
+        string Message(string html, string field) => WebUtility.HtmlDecode(
+            Regex.Match(html, $"<span class=\"[^\"]*field-validation-error[^\"]*\" data-valmsg-for=\"{field}\"[^>]*>([^<]*)</span>").Groups[1].Value);
+
+        void AssertNames(string html, string field, string message)
+        {
+            var label = WebUtility.HtmlDecode(Regex.Match(html, $"<label[^>]* for=\"{field}\"[^>]*>([^<]*)</label>").Groups[1].Value);
+            Assert.False(string.IsNullOrWhiteSpace(label), $"{culture}: {field} has no label.");
+            Assert.False(string.IsNullOrWhiteSpace(message), $"{culture}: {field} has no message.");
+            Assert.True(CultureInfo.GetCultureInfo(culture).CompareInfo.IndexOf(message, label, CompareOptions.IgnoreCase) >= 0,
+                $"{culture}: the message \"{message}\" does not name the field \"{label}\".");
+        }
     }
 
     [Fact]
