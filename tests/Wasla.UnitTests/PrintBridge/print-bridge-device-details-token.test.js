@@ -50,7 +50,8 @@ function element(id, extra = {}) {
   }, extra.props || {});
 }
 
-function page({ responses }) {
+/** With <timers>, a timeout waits there until the test runs it; without, it runs at once. */
+function page({ responses, timers }) {
   const els = {};
   const add = (id, extra) => { els[id] = element(id, extra); };
   add("printBridgeDeviceAntiForgery", { props: { querySelector: () => ({ value: "antiforgery" }) } });
@@ -80,7 +81,9 @@ function page({ responses }) {
     },
     navigator: { clipboard: { writeText: (text) => { clipboard.push(text); return Promise.resolve(); } } },
     fetch: (url) => { posts.push(url); const body = queue.shift(); return Promise.resolve({ ok: true, json: () => Promise.resolve(body) }); },
-    URLSearchParams, setTimeout: (fn) => fn(), Promise
+    URLSearchParams, Promise,
+    setTimeout: (fn) => { if (!timers) return fn(); const id = timers.size + 1; timers.set(id, fn); return id; },
+    clearTimeout: (id) => { if (timers && timers.has(id)) timers.set(id, null); }
   };
   vm.runInNewContext(inlineScript(), sandbox);
   (documentListeners.DOMContentLoaded || []).forEach((h) => h());
@@ -132,6 +135,28 @@ test("Copy copies the exact token while the field stays masked", async () => {
   await flush();
   assert.deepEqual(clipboard, ["tok-first-0123456789"]);
   assert.equal(els.printBridgeDetailTokenValue.type, "password");
+});
+
+test("a double press on Copy shows \"Copied\" and then the button's own label again", async () => {
+  const timers = new Map();
+  const { els, clipboard } = page({ responses: [issued("tok-first-0123456789")], timers });
+  const copy = els.printBridgeDetailCopyTokenBtn;
+  copy.innerHTML = "<i></i>Copy token";
+  els.printBridgeDetailRegenerateTokenBtn.click();
+  await flush();
+
+  for (let round = 0; round < 2; round++) {
+    copy.click();
+    copy.click();
+    await flush();
+    assert.match(copy.innerHTML, /Copied/);
+    assert.equal([...timers.values()].filter(Boolean).length, 1, "the second press only shows it longer");
+
+    [...timers.values()].filter(Boolean).forEach((run) => run());
+    timers.forEach((_, id) => timers.set(id, null));
+    assert.equal(copy.innerHTML, "<i></i>Copy token");
+  }
+  assert.equal(clipboard.length, 4);
 });
 
 test("a later token starts masked even if the previous one was shown", async () => {

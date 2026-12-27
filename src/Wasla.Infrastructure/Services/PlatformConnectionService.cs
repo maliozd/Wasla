@@ -154,8 +154,8 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
             };
         }
 
-        var (encKey, keyVer1) = await _secret.EncryptAsync(command.ApiKey, ct);
-        var (encSecret, keyVer2) = await _secret.EncryptAsync(command.ApiSecret, ct);
+        var (encKey, keyVer1) = await _secret.EncryptAsync(CredentialAsStored(command.ApiKey), ct);
+        var (encSecret, keyVer2) = await _secret.EncryptAsync(CredentialAsStored(command.ApiSecret), ct);
         var keyVer = Math.Max(keyVer1, keyVer2);
 
         var now = DateTime.UtcNow;
@@ -217,7 +217,7 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
 
         // Credentials: a blank value keeps the stored one, a non-blank value replaces only that credential. The
         // effective pair (stored plus replacements) is checked before any field is written, so a refused edit leaves
-        // the whole row, credentials included, as it was. Replacements are stored exactly as sent.
+        // the whole row, credentials included, as it was. Replacements are stored trimmed, as on create.
         // StoreId scopes the provider fetch and the ownership check of every fetched order (WAS-18). The create rule
         // applies to edits too, before any field is written; the Web edit form already requires it.
         if (string.IsNullOrWhiteSpace(command.StoreId))
@@ -275,8 +275,8 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
             };
         }
 
-        var newApiKey = string.IsNullOrWhiteSpace(command.ApiKey) ? null : command.ApiKey;
-        var newApiSecret = string.IsNullOrWhiteSpace(command.ApiSecret) ? null : command.ApiSecret;
+        var newApiKey = string.IsNullOrWhiteSpace(command.ApiKey) ? null : CredentialAsStored(command.ApiKey);
+        var newApiSecret = string.IsNullOrWhiteSpace(command.ApiSecret) ? null : CredentialAsStored(command.ApiSecret);
         var credentialError =
             CredentialError(newApiKey, entity.EncryptedApiKey, "Validation.ApiKeyRequired", "Validation.ApiKeyMaxLength")
             ?? CredentialError(newApiSecret, entity.EncryptedApiSecret, "Validation.ApiSecretRequired", "Validation.ApiSecretMaxLength");
@@ -329,6 +329,13 @@ public sealed class PlatformConnectionService : IPlatformConnectionService
 
         return new CreatePlatformConnectionResult { Succeeded = true, Id = entity.Id };
     }
+
+    /// <summary>
+    /// A typed credential as it is stored: without the spaces and line breaks around it that are copied along from the
+    /// platform's panel (WAS-374). The clients send the stored value as it is, inside the Basic credentials, so the
+    /// platform would refuse them. A value stored before is not changed.
+    /// </summary>
+    private static string CredentialAsStored(string typed) => typed.Trim();
 
     /// <summary>The resource key of the problem with one effective credential, or null when it is usable.</summary>
     private static string? CredentialError(string? replacement, string stored, string requiredKey, string maxLengthKey)
