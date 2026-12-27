@@ -508,10 +508,13 @@
     <value>Courier is nearby</value>
   </data>
   <data name="Orders.CourierArrival.AtRestaurant" xml:space="preserve">
-    <value>Courier is at the restaurant</value>
+    <value>Courier has arrived</value>
   </data>
   <data name="Orders.CourierArrival.Waiting" xml:space="preserve">
-    <value>Courier is waiting</value>
+    <value>Courier is waiting at the restaurant</value>
+  </data>
+  <data name="Orders.CourierArrival.WaitingShort" xml:space="preserve">
+    <value>Courier here, waiting</value>
   </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} min</value>

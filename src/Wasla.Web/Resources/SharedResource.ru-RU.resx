@@ -508,10 +508,13 @@
     <value>Курьер рядом</value>
   </data>
   <data name="Orders.CourierArrival.AtRestaurant" xml:space="preserve">
-    <value>Курьер в ресторане</value>
+    <value>Курьер приехал</value>
   </data>
   <data name="Orders.CourierArrival.Waiting" xml:space="preserve">
-    <value>Курьер ждёт</value>
+    <value>Курьер ждёт в ресторане</value>
+  </data>
+  <data name="Orders.CourierArrival.WaitingShort" xml:space="preserve">
+    <value>Курьер ждёт в ресторане</value>
   </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} мин</value>

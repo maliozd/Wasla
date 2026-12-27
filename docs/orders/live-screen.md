@@ -264,7 +264,7 @@ An order that the platform's courier collects says when that courier is expected
 | Between the two times | "Kurye gelmek üzere", the same times | The same |
 | No courier assigned (`FAILED`) | "Kurye henüz atanmadı", in the amber of New | The same |
 | The courier is near (Trendyol GO, WAS-376) | "Kurye yaklaştı", without a time | The same |
-| The courier has arrived, or waits (Yemeksepeti, WAS-376) | "Kurye restoranda", or "Kurye bekliyor" in the amber of New | The same |
+| The courier has arrived, or waits (Yemeksepeti, WAS-376) | "Kurye geldi", or "Kurye restoranda bekliyor" in the amber of New | The same; in English "Courier here, waiting", which fits the column |
 | The latest time has passed, no estimate, another kind of order | Nothing, and no room kept for it | Nothing |
 
 - **Where.** On the Board one line from edge to edge under the card's head; in the List a chip among the row's markers; in the Focus panel and in the order's sheet (this dialog, the side window, the phone) between the steps and the rest; on the order's page above its contents. Board summary lines and the lines of the Focus list do not have it. Texts: `Orders.CourierArrival.*`; styles: `.wasla-courier-arrival` in `wasla-theme.css`.

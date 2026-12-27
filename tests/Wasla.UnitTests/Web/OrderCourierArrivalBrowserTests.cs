@@ -104,13 +104,25 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
 
     /// <summary>
     /// WAS-376: near (Trendyol Go), at the restaurant and waiting (Yemeksepeti), in the same places, without times. Each
-    /// is set on the orders the other checks use, so what it replaces was there before.
+    /// is set on the orders the other checks use, so what it replaces was there before. The Board and the List are the
+    /// narrow places, so every language is measured there on a phone, and in the List on a tablet, where its column is narrowest.
     /// </summary>
     [Theory]
     [InlineData("board", "tr-TR", 1440, "light")]
+    [InlineData("board", "ru-RU", 1100, "light")]
     [InlineData("board", "tr-TR", 390, "dark")]
+    [InlineData("board", "en-US", 390, "light")]
+    [InlineData("board", "ar-SA", 390, "light")]
+    [InlineData("board", "ru-RU", 390, "light")]
     [InlineData("list", "tr-TR", 1440, "light")]
+    [InlineData("list", "tr-TR", 1100, "light")]
+    [InlineData("list", "en-US", 1100, "light")]
+    [InlineData("list", "ar-SA", 1100, "light")]
+    [InlineData("list", "ru-RU", 1100, "light")]
+    [InlineData("list", "tr-TR", 390, "light")]
+    [InlineData("list", "en-US", 390, "light")]
     [InlineData("list", "ar-SA", 390, "light")]
+    [InlineData("list", "ru-RU", 390, "light")]
     [InlineData("focus", "tr-TR", 1440, "light")]
     [InlineData("focus", "ru-RU", 390, "dark")]
     [InlineData("dialog", "en-US", 1440, "light")]
@@ -121,7 +133,7 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         var states = new (Guid Id, OrderCourierArrivalState State, FoodPlatform Platform, string Key)[]
         {
             (ExpectedId, OrderCourierArrivalState.Nearby, FoodPlatform.TrendyolYemek, "Orders.CourierArrival.Nearby"),
-            (UnassignedId, OrderCourierArrivalState.Waiting, FoodPlatform.Yemeksepeti, "Orders.CourierArrival.Waiting"),
+            (UnassignedId, OrderCourierArrivalState.Waiting, FoodPlatform.Yemeksepeti, place == "list" ? "Orders.CourierArrival.WaitingShort" : "Orders.CourierArrival.Waiting"),
             (ReadyId, OrderCourierArrivalState.AtRestaurant, FoodPlatform.Yemeksepeti, "Orders.CourierArrival.AtRestaurant")
         };
         await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
@@ -137,6 +149,9 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
             await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector('{Card(ExpectedId)} [data-courier-text]')", ct);
             foreach (var (id, _, _, key) in states)
                 await AssertLineAsync(browser, Card(id), Text(culture, key), hasTimes: false, context, ct);
+            // A phone shows two cards at a time: its picture is of the one that waits.
+            if (width < 992)
+                await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('{Card(UnassignedId)}').scrollIntoView({{ block: 'center', behavior: 'instant' }}); return true; }})()", ct);
             await SaveScreenshotAsync(browser, $"there-{place}-{culture}-{width}-{theme}", ct);
         }
         else
@@ -228,8 +243,9 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// One visible line under the root with the words and, when there are any, two times; whole, at least 12 px, readable
-    /// on its own ground, not moving, and without scrolling the page sideways. A null text checks everything but the words.
+    /// One visible line under the root with the words and, when there are any, two times; whole, words without
+    /// times on one row beside the icon, at least 12 px, readable on its own ground, not moving, and without scrolling the page sideways. A null text
+    /// checks everything but the words.
     /// </summary>
     private static async Task AssertLineAsync(HeadlessChromium browser, string root, string? words, bool hasTimes, string context, CancellationToken ct)
     {
@@ -241,7 +257,11 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
               const host = lines[0], box = host.getBoundingClientRect(), style = getComputedStyle(host);
               const text = host.querySelector('[data-courier-text]'), times = host.querySelector('[data-courier-times]'), icon = host.querySelector('[data-courier-icon]');
               const inside = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1; };
+              const words = document.createRange();
+              words.selectNodeContents(text);
+              const rows = [...words.getClientRects()], mark = icon.getBoundingClientRect();
               return {
+                oneRow: rows.length > 0 && rows.every(r => r.top < mark.bottom && r.bottom > mark.top && Math.abs(r.top - rows[0].top) < 2),
                 count: 1, text: text.textContent, times: times.getClientRects().length ? times.textContent : '',
                 whole: inside(text) && inside(icon) && (!times.getClientRects().length || inside(times)) && box.left >= -1 && box.right <= document.documentElement.clientWidth + 1,
                 size: parseFloat(style.fontSize), contrast: ratio(parse(style.color), parse(style.backgroundColor)), solid: parse(style.backgroundColor)[3] === 1,
@@ -260,6 +280,7 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         else
             Assert.Equal(string.Empty, times);
         Assert.True(line.GetProperty("whole").GetBoolean(), $"{context}: a part of the line is cut: {line}");
+        Assert.True(hasTimes || line.GetProperty("oneRow").GetBoolean(), $"{context}: the words take more than one row: {line}");
         Assert.True(line.GetProperty("size").GetDouble() >= 12, $"{context}: under 12 px: {line}");
         Assert.True(line.GetProperty("solid").GetBoolean() && line.GetProperty("contrast").GetDouble() >= 4.5, $"{context}: hard to read: {line}");
         Assert.True(line.GetProperty("still").GetBoolean(), $"{context}: the line moves.");
