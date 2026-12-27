@@ -1572,6 +1572,8 @@
   <data name="Admin.Ops.Guidance.RegistrationNotProvisioned" xml:space="preserve"><value>Bağlı kayıt başvurusu oluşturuldu olarak işaretli değil. Durumunu incelemek için açın; elle değiştirmeyin.</value></data>
   <data name="Admin.Ops.Guidance.AllClear" xml:space="preserve"><value>Şu anda dikkat gerektiren bir şey yok.</value></data>
   <data name="Settings.ReceiptContent.RequiredFieldsDescription" xml:space="preserve"><value>Fişlerde her zaman yer alır.</value></data>
+  <data name="Settings.SaveUnknown" xml:space="preserve"><value>Kaydedilip kaydedilmediği bilinmiyor. Sayfayı yenileyip kontrol edin.</value></data>
+  <data name="Settings.LoadFailed" xml:space="preserve"><value>Kayıtlı ayarlar yüklenemedi. Tekrar deneyin.</value></data>
   <data name="Settings.RestaurantLogo.Title" xml:space="preserve"><value>İşletme logosu</value></data>
   <data name="Settings.RestaurantLogo.Description" xml:space="preserve"><value>Logo, Canlı Ekran başlığında işletme adının yanında gösterilir. Logo yoksa varsayılan mağaza simgesi kullanılır.</value></data>
   <data name="Settings.RestaurantLogo.Current" xml:space="preserve"><value>Mevcut logo</value></data>

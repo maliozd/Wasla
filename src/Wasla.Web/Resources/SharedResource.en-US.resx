@@ -1887,6 +1887,8 @@
   <data name="Settings.SaveFailed" xml:space="preserve">
     <value>Settings could not be saved. Please try again.</value>
   </data>
+  <data name="Settings.SaveUnknown" xml:space="preserve"><value>It is not known whether this was saved. Refresh the page to check.</value></data>
+  <data name="Settings.LoadFailed" xml:space="preserve"><value>The saved settings could not be loaded. Try again.</value></data>
   <data name="Settings.Saving" xml:space="preserve">
     <value>Saving...</value>
   </data>
