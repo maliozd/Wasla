@@ -56,7 +56,9 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             var after = await ReadAsync(orderId);
             Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
             Assert.NotNull(after.AcceptedAt);
+            Assert.Equal(OrderMilestoneSource.OperatorAction, after.AcceptedAtSource);
             Assert.Null(after.CancelledAt);
+            Assert.Null(after.CancelledAtSource);
             Assert.Equal(before.ChangeVersion + 1, after.ChangeVersion);
             Assert.Equal([after.ChangeVersion], _notifier.VersionsFor(orderId));
         }
@@ -177,11 +179,13 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
                 Assert.Equal(["accept"], calls);
                 Assert.Equal(OrderStatus.Preparing, after.InternalStatus);
                 Assert.Equal([orderId], receipts.Created);
+                Assert.Equal(OrderMilestoneSource.AutomaticApproval, after.AcceptedAtSource);
             }
             else
             {
                 Assert.Empty(receipts.Created);
                 Assert.Equal(operatorRejects ? OrderStatus.Cancelled : OrderStatus.Preparing, after.InternalStatus);
+                Assert.Equal(OrderMilestoneSource.OperatorAction, operatorRejects ? after.CancelledAtSource : after.AcceptedAtSource);
             }
 
             Assert.False(after.AcceptedAt is not null && after.CancelledAt is not null, "Both AcceptedAt and CancelledAt are set.");
@@ -207,6 +211,10 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             Assert.Equal(["shipped"], _provider.CallsFor(orderId));
             var after = await ReadAsync(orderId);
             Assert.Equal(OrderStatus.OnTheWay, after.InternalStatus);
+            Assert.NotNull(after.OnTheWayAt);
+            Assert.Equal(OrderMilestoneSource.OperatorAction, after.OnTheWayAtSource);
+            // Accepted before sources were recorded, as the seed stores it: the source stays unknown.
+            Assert.Equal((before.AcceptedAt, null), (after.AcceptedAt, after.AcceptedAtSource));
             Assert.Null(after.ProviderCallTarget);
             Assert.Equal(before.ChangeVersion + 1, after.ChangeVersion);
             Assert.Equal([after.ChangeVersion], _notifier.VersionsFor(orderId));
@@ -242,6 +250,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             var after = await ReadAsync(orderId);
             Assert.Equal(OrderStatus.Delivered, after.InternalStatus);
             Assert.Equal(winner.MessageKey != "closed", after.DeliveredAt is not null);
+            Assert.Equal(winner.MessageKey != "closed" ? OrderMilestoneSource.OperatorAction : null, after.DeliveredAtSource);
             Assert.Equal(before.ChangeVersion + 1, after.ChangeVersion);
             Assert.Equal([after.ChangeVersion], _notifier.VersionsFor(orderId));
         }
@@ -263,6 +272,8 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             Assert.Equal(["invoiced"], _provider.CallsFor(orderId));
             var after = await ReadAsync(orderId);
             Assert.Equal(OrderStatus.ReadyForPickup, after.InternalStatus);
+            Assert.NotNull(after.ReadyAt);
+            Assert.Equal(OrderMilestoneSource.OperatorAction, after.ReadyAtSource);
             Assert.Equal(before.ChangeVersion + 1, after.ChangeVersion);
             Assert.Equal([after.ChangeVersion], _notifier.VersionsFor(orderId));
         }

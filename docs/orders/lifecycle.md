@@ -211,15 +211,25 @@ Every time is stored as a UTC instant and converted only for display.
 
 ### Milestone times
 
-`AcceptedAt`, `DeliveredAt` and `CancelledAt` are set once, when the order first reaches that status, and are never moved afterwards.
+`AcceptedAt`, `ReadyAt`, `OnTheWayAt`, `DeliveredAt` and `CancelledAt` are set once, when the order first reaches that status, and are never moved afterwards. `ReadyAt` is the entry into `ReadyForPickup` and `OnTheWayAt` the entry into `OnTheWay`, when the order left with a courier (WAS-201). A status the order skipped has no time. An order the customer collects has no `OnTheWayAt`: its handover is `DeliveredAt`.
 
-- **Operator actions** (`OrderActionService`) set them to the time of the action.
+Each time has a source beside it (`AcceptedAtSource`, `ReadyAtSource` and so on, `OrderMilestoneSource`), written by the same statement or save as the time and the status:
+
+| Source | Meaning | The time |
+| --- | --- | --- |
+| `OperatorAction` (1) | An operator took the step in Wasla | Exact: when Wasla stored the step, after the provider's answer |
+| `ObservedBySync` (2) | A poll or a webhook showed the status, recently enough to date it (below) | When Wasla saw the change, so later than the change itself |
+| `AutomaticApproval` (3) | Wasla's automatic approval accepted the order; only `AcceptedAt` can have it | Exact, but no person took the step |
+| null | Unknown: there is no time, or it was stored before sources were recorded | May be an import time; it must not be used to measure a duration |
+
+- **Operator actions** and the automatic approval (`OrderActionService`) set them to the time of the action. A refused or unanswered provider call stores no time. When sync stores the status first, during the operator's provider call, the time and its source are sync's.
 - **Synchronization** sets them to the time Wasla saw the change, and only when the fetched window proves the change is recent (`OrderSyncService.MilestoneObservationLimit`, 15 minutes). That holds for a current-pass window that starts at the checkpoint and is at most 15 minutes long, which is normal polling: five minutes before the checkpoint to now. A change found in such a window happened inside it, because the earlier windows that moved the checkpoint did not see it.
 - **Not dated (left null):** the first sync of a connection (it looks back an hour), the hot window fetched ahead of a history gap, every backfill window, and a current window longer than 15 minutes after a short outage. This covers an order first imported already accepted (`Preparing`), Delivered or Cancelled during recovery, and an order Wasla already had that changed status during an outage. No provider field dates the change: Trendyol GO `packageModificationDate` is the latest modification of any kind, not the delivery or cancellation time.
-- **Closed by Wasla (WAS-319):** a Yemeksepeti delivery Wasla [ended on its own](#a-delivery-no-platform-reports-was-319) keeps `DeliveredAt` null, because nobody knows when it was delivered. When the platform's cancellation later wins over a Delivered only Wasla recorded, `DeliveredAt` is cleared: the order was not delivered. This is the one case in which a stored milestone is removed.
+- **Closed by Wasla (WAS-319):** a Yemeksepeti delivery Wasla [ended on its own](#a-delivery-no-platform-reports-was-319) keeps `DeliveredAt` null, because nobody knows when it was delivered. When the platform's cancellation later wins over a Delivered only Wasla recorded, `DeliveredAt` is cleared: the order was not delivered. This is the one case in which a stored milestone is removed, together with its source.
 - **Effects of null:** a Delivered order without `DeliveredAt` is not shown as "recently delivered" on the Live Screen (`OrderReadService.GetLiveScreenSnapshotAsync` omits it); order details show no accepted time; the API returns null.
-- **Order Detail steps.** The steps of the order-path page and the side window show a time only where the order stores one: `CreatedAtPlatform` (without one, `ReceivedAt`), `AcceptedAt`, `DeliveredAt` and `CancelledAt` (owner's decision of 2026-12-24, option A). Preparing, Ready and the courier's pickup have no time of their own and show none; there is no status history table. See [../frontend/design-system.md](../frontend/design-system.md#order-detail-side-window-and-order-path).
+- **Order Detail steps.** The steps of the order-path page and the side window show a time only where the order stores one: `CreatedAtPlatform` (without one, `ReceivedAt`), `AcceptedAt`, `DeliveredAt` and `CancelledAt` (owner's decision of 2026-12-24, option A). Preparing has no time of its own. Ready and the courier's pickup show none: `ReadyAt` and `OnTheWayAt` are stored since WAS-201 for measuring durations (WAS-202), and no screen, API or report reads them yet. There is no status history table. See [../frontend/design-system.md](../frontend/design-system.md#order-detail-side-window-and-order-path).
 - **Rows stored before this rule** keep the times they have. Orders a recovery poll imported already Delivered, Accepted or Cancelled carry the import time there (for example the three Pilavcı Rahim orders imported on 17 October 2026 at 02:19/02:21). They cannot be told apart from live-observed times, so no data is changed.
+- **Data boundary of `ReadyAt`, `OnTheWayAt` and the sources (WAS-201).** They exist for each tenant only from the moment the tenant migration `AddOrderMilestoneSources` is applied and a release containing this code runs against it. No backfill runs: earlier orders keep their times with an unknown source, and no ready or on-the-way time. An order in progress at that moment gets only its later steps. The implementation date is not that moment; the production date is recorded here when the release is deployed. Reverting the migration drops the seven columns and what they hold, and leaves `AcceptedAt`, `DeliveredAt` and `CancelledAt`.
 - Yemeksepeti and the mock clients ignore the planned window. For them the same rule uses the window computed from the checkpoint, which is accurate in normal polling.
 
 ### How an order ended (WAS-200)
@@ -301,7 +311,7 @@ How reports group these fields, their denominators and what the page shows are i
 
 - Idempotency key = SHA-256 Base64 of `"{Platform}:{ExternalOrderId}"`, stored as `Order.IdempotencyKey`.
 - Upsert looks up by that key (`OrderIngestion.IngestPackageAsync`). Two callers inserting the same new order at once leave one row, and only the winner runs the new-order side effects ([synchronization.md](./synchronization.md#concurrent-first-observations)).
-- On update, the parent `Order` row is kept: same `Id`, same entity identity; `CreatedAt` is not rewritten by the update path (only domain timestamps such as `AcceptedAt` / `DeliveredAt` / `CancelledAt` / `UpdatedAt` change when a real update runs).
+- On update, the parent `Order` row is kept: same `Id`, same entity identity; `CreatedAt` is not rewritten by the update path (only domain timestamps such as `AcceptedAt` / `ReadyAt` / `OnTheWayAt` / `DeliveredAt` / `CancelledAt` / `UpdatedAt` change when a real update runs).
 
 ### Operator transitions (`OrderActionService`)
 
@@ -311,9 +321,9 @@ HTTP surface: `Wasla.Web` `OrdersController` under `/orders/{id}/…` (approve, 
 | --- | --- | --- | --- |
 | `New` | Approve | `Preparing` (sets `AcceptedAt`) | `AcceptOrderAsync` |
 | `New` | Reject | `Cancelled` (sets `CancelledAt`, and [how the order ended](#how-an-order-ended-was-200)) | `RejectOrderAsync` |
-| `Preparing` | Mark ready | `ReadyForPickup` | `MarkInvoicedAsync` with the stored order (shared name; means ready for all platforms). Yemeksepeti sends `preparation-completed` for a Delivery Hero rider's order only, and nothing for a pickup or vendor-delivery order (WAS-338) |
+| `Preparing` | Mark ready | `ReadyForPickup` (sets `ReadyAt`) | `MarkInvoicedAsync` with the stored order (shared name; means ready for all platforms). Yemeksepeti sends `preparation-completed` for a Delivery Hero rider's order only, and nothing for a pickup or vendor-delivery order (WAS-338) |
 | `ReadyForPickup`, a customer pickup the restaurant completes (WAS-320, WAS-315) | Picked up by customer | `Delivered` (sets `DeliveredAt`) | `MarkDeliveredAsync` with the stored order (Yemeksepeti `order_picked_up`, Trendyol GO `manual-delivered`), [recorded before it is made](#recorded-provider-calls-was-320) |
-| `ReadyForPickup`, the restaurant's own courier (WAS-319) | Courier left | `OnTheWay` | `MarkShippedAsync` with the stored order (Yemeksepeti `order_picked_up`, Trendyol GO `manual-shipped`), [recorded before it is made](#recorded-provider-calls-was-320) |
+| `ReadyForPickup`, the restaurant's own courier (WAS-319) | Courier left | `OnTheWay` (sets `OnTheWayAt`) | `MarkShippedAsync` with the stored order (Yemeksepeti `order_picked_up`, Trendyol GO `manual-shipped`), [recorded before it is made](#recorded-provider-calls-was-320) |
 | `ReadyForPickup`, any other courier | — (no restaurant action) | `OnTheWay` via provider sync | — |
 | `OnTheWay`, the restaurant's own courier on Trendyol GO (WAS-319) | Mark delivered | `Delivered` (sets `DeliveredAt`) | `MarkDeliveredAsync` (`manual-delivered`), recorded before it is made |
 | `OnTheWay`, any Yemeksepeti delivery (WAS-319) | Mark delivered | `Delivered` (sets `DeliveredAt`) | None: the order ends [in Wasla alone](#a-delivery-no-platform-reports-was-319) |
@@ -338,7 +348,7 @@ The Delivered command reads the order inside the order action claim and takes it
 Yemeksepeti has no delivered report in either direction (its answer of 2026-12-26: `order_picked_up` is the last one, and it closes the order itself after a time it does not state). `OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla` names these orders: every Yemeksepeti order that is not a customer pickup, whoever carries it. For them Delivered is Wasla's own record (owner's decisions of 2026-12-26):
 
 - **The restaurant may end it.** Delivered from `OnTheWay` writes the status with no provider call. It needs no connection and no store check, because nothing is sent, so an order whose connection was removed or changed its store can still be ended.
-- **Otherwise Wasla ends it one hour after it left** (`ClosesOnItsOwnAfter`). The Worker's pass over the restaurant (`UnreportedDeliveryCloser`, called by `OrderSyncService` before it looks at the connections) closes `OnTheWay` orders whose `UpdatedAt` is at least an hour old. `UpdatedAt` is the time the order left or of a later change, so an order can close late but never early; no column records the departure. Each order is one conditional write that checks the status and the hour again, with one `ChangeVersion` and one notification; at most 50 orders per pass, oldest first. A failure is logged, waits for the next pass and never stops the restaurant's synchronization. The first pass after the release also closes the Yemeksepeti orders that were already on the way. Without this, orders would stay on the way for ever and be missing from the reports, which count Delivered orders.
+- **Otherwise Wasla ends it one hour after it left** (`ClosesOnItsOwnAfter`). The Worker's pass over the restaurant (`UnreportedDeliveryCloser`, called by `OrderSyncService` before it looks at the connections) closes `OnTheWay` orders whose `UpdatedAt` is at least an hour old. `UpdatedAt` is the time the order left or of a later change, so an order can close late but never early. `OnTheWayAt` is not used for it, because a departure that sync could not date has none. Each order is one conditional write that checks the status and the hour again, with one `ChangeVersion` and one notification; at most 50 orders per pass, oldest first. A failure is logged, waits for the next pass and never stops the restaurant's synchronization. The first pass after the release also closes the Yemeksepeti orders that were already on the way. Without this, orders would stay on the way for ever and be missing from the reports, which count Delivered orders.
 - **A departure whose answer was lost** ([recorded call](#recorded-provider-calls-was-320)) stays Ready and is never sent again. The restaurant said that its courier left, so the hour counts from that call.
 - **A later cancellation wins.** `ORDER_CANCELLED` after such a Delivered makes the order Cancelled and clears `DeliveredAt` (see [Sync status merge](#sync-status-merge)). A pickup's completion was reported to the platform and stays.
 
@@ -470,6 +480,7 @@ An order action reaches the provider only with the store the order belongs to. B
 | Status enum | `src/Wasla.Domain/Enums/OrderStatus.cs` |
 | How an order ended | `src/Wasla.Domain/Enums/OrderCancellationOrigin.cs`, `src/Wasla.Application/Orders/OrderCancellationOrigins.cs`, `src/Wasla.Application/Orders/ProviderCancellationReasons.cs` |
 | Order / notes | `src/Wasla.Domain/Entities/TenantDb/Order.cs`, `OrderItem.cs` |
+| How a milestone time was obtained | `src/Wasla.Domain/Enums/OrderMilestoneSource.cs` |
 | Operator actions | `src/Wasla.Infrastructure/Services/OrderActionService.cs` |
 | Closing a delivery no platform reports | `src/Wasla.Infrastructure/Sync/UnreportedDeliveryCloser.cs` |
 | Fulfillment mode and the per-order delivery policy | `src/Wasla.Domain/Enums/OrderFulfillmentMode.cs`, `src/Wasla.Application/Orders/OrderDeliveryPolicy.cs` |

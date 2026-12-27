@@ -35,7 +35,6 @@ public sealed partial class GuidedDemoLocalizationTests
 
     [Theory]
     [InlineData("Demo.SuccessBody")]
-    [InlineData("Demo.SkipConfirmBody")]
     public void CopyWithAValue_TakesItFromAPlaceholder(string key)
     {
         foreach (var culture in Cultures)

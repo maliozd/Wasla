@@ -132,20 +132,11 @@
   <data name="Common.Cancel" xml:space="preserve">
     <value>Отмена</value>
   </data>
-  <data name="Common.Delete" xml:space="preserve">
-    <value>Удалить</value>
-  </data>
   <data name="Common.Edit" xml:space="preserve">
     <value>Редактировать</value>
   </data>
-  <data name="Common.Create" xml:space="preserve">
-    <value>Создавать</value>
-  </data>
   <data name="Common.Filter" xml:space="preserve">
     <value>Фильтр</value>
-  </data>
-  <data name="Common.Clear" xml:space="preserve">
-    <value>Прозрачный</value>
   </data>
   <data name="Common.Search" xml:space="preserve">
     <value>Поиск</value>
@@ -155,12 +146,6 @@
   </data>
   <data name="Common.Actions" xml:space="preserve">
     <value>Действия</value>
-  </data>
-  <data name="Common.Yes" xml:space="preserve">
-    <value>Да</value>
-  </data>
-  <data name="Common.No" xml:space="preserve">
-    <value>Нет</value>
   </data>
   <data name="Common.Active" xml:space="preserve">
     <value>Активный</value>
@@ -228,9 +213,6 @@
   <data name="Navigation.AccountSettings" xml:space="preserve">
     <value>Настройки учетной записи</value>
   </data>
-  <data name="Layout.Layout" xml:space="preserve">
-    <value>Макет</value>
-  </data>
   <data name="Layout.Guest" xml:space="preserve">
     <value>Гость</value>
   </data>
@@ -282,9 +264,6 @@
   <data name="Brand.LogoAlt" xml:space="preserve">
     <value>Wasla</value>
   </data>
-  <data name="Landing.RestaurantLogin" xml:space="preserve">
-    <value>Вход для ресторанов</value>
-  </data>
   <data name="Landing.AdminLogin" xml:space="preserve">
     <value>Вход администратора</value>
   </data>
@@ -318,9 +297,6 @@
   <data name="Auth.TenantContextMissing" xml:space="preserve">
     <value>Контекст заведения отсутствует. Откройте ссылку для входа в предоставленный вам домен заведения.</value>
   </data>
-  <data name="Auth.Logout" xml:space="preserve">
-    <value>Выйти</value>
-  </data>
   <data name="Dashboard.Title" xml:space="preserve">
     <value>Панель управления</value>
   </data>
@@ -330,14 +306,8 @@
   <data name="Dashboard.TodayOrderValue" xml:space="preserve">
     <value>Сумма заказов за сегодня</value>
   </data>
-  <data name="Dashboard.ActiveConnections" xml:space="preserve">
-    <value>Активные соединения</value>
-  </data>
   <data name="Dashboard.RecentOrders" xml:space="preserve">
     <value>Недавние заказы</value>
-  </data>
-  <data name="Dashboard.NoRecentOrders" xml:space="preserve">
-    <value>Недавних заказов нет.</value>
   </data>
   <data name="Dashboard.ActiveOrders" xml:space="preserve">
     <value>Активные заказы</value>
@@ -350,12 +320,6 @@
   </data>
   <data name="Dashboard.PlatformSummary" xml:space="preserve">
     <value>Сводная информация о платформе</value>
-  </data>
-  <data name="Dashboard.Count" xml:space="preserve">
-    <value>Считать</value>
-  </data>
-  <data name="Dashboard.Revenue" xml:space="preserve">
-    <value>Доход</value>
   </data>
   <data name="Dashboard.NoPlatformSummary" xml:space="preserve">
     <value>Сводной информации о платформе пока нет.</value>
@@ -438,53 +402,14 @@
   <data name="Orders.Filter" xml:space="preserve">
     <value>Фильтр</value>
   </data>
-  <data name="Orders.ShowFilters" xml:space="preserve">
-    <value>Показать фильтры</value>
-  </data>
-  <data name="Orders.HideFilters" xml:space="preserve">
-    <value>Скрыть фильтры</value>
-  </data>
   <data name="Orders.Clear" xml:space="preserve">
     <value>Прозрачный</value>
-  </data>
-  <data name="Orders.History.Title" xml:space="preserve">
-    <value>История заказов</value>
-  </data>
-  <data name="Orders.History.Subtitle" xml:space="preserve">
-    <value>Найдите и просмотрите предыдущие заказы.</value>
-  </data>
-  <data name="Orders.History.StartDate" xml:space="preserve">
-    <value>Дата начала</value>
-  </data>
-  <data name="Orders.History.EndDate" xml:space="preserve">
-    <value>Дата окончания</value>
-  </data>
-  <data name="Orders.History.Platform" xml:space="preserve">
-    <value>Платформа</value>
-  </data>
-  <data name="Orders.History.Status" xml:space="preserve">
-    <value>Статус</value>
   </data>
   <data name="Orders.History.Search" xml:space="preserve">
     <value>Поиск</value>
   </data>
   <data name="Orders.History.SearchPlaceholder" xml:space="preserve">
     <value>Код заказа, имя клиента или телефон</value>
-  </data>
-  <data name="Orders.History.Filter" xml:space="preserve">
-    <value>Фильтр</value>
-  </data>
-  <data name="Orders.History.Clear" xml:space="preserve">
-    <value>Прозрачный</value>
-  </data>
-  <data name="Orders.History.TotalResults" xml:space="preserve">
-    <value>Всего результатов</value>
-  </data>
-  <data name="Orders.History.NoOrdersFound" xml:space="preserve">
-    <value>Заказов не найдено.</value>
-  </data>
-  <data name="Orders.History.NoOrdersFoundDescription" xml:space="preserve">
-    <value>Попробуйте изменить диапазон дат или фильтры.</value>
   </data>
   <data name="Orders.History.ViewDetails" xml:space="preserve">
     <value>Посмотреть детали</value>
@@ -498,27 +423,6 @@
   <data name="Orders.History.Next" xml:space="preserve">
     <value>Следующий</value>
   </data>
-  <data name="Orders.History.Received" xml:space="preserve">
-    <value>Полученный</value>
-  </data>
-  <data name="Orders.History.Code" xml:space="preserve">
-    <value>Код</value>
-  </data>
-  <data name="Orders.History.Customer" xml:space="preserve">
-    <value>Клиент</value>
-  </data>
-  <data name="Orders.History.Total" xml:space="preserve">
-    <value>Общий</value>
-  </data>
-  <data name="Orders.History.Actions" xml:space="preserve">
-    <value>Действия</value>
-  </data>
-  <data name="Orders.History.ViewOrderHistory" xml:space="preserve">
-    <value>История заказов</value>
-  </data>
-  <data name="Orders.History.BackToOrders" xml:space="preserve">
-    <value>Вернуться к заказам</value>
-  </data>
   <data name="Orders.History.PageIndicator" xml:space="preserve">
     <value>Страница {0} из {1}</value>
   </data>
@@ -527,9 +431,6 @@
   </data>
   <data name="Orders.Today" xml:space="preserve">
     <value>Сегодня</value>
-  </data>
-  <data name="Orders.DefaultTodayInfo" xml:space="preserve">
-    <value>По умолчанию отображаются сегодняшние заказы.</value>
   </data>
   <data name="Orders.NoOrdersFound" xml:space="preserve">
     <value>Заказов пока не найдено.</value>
@@ -564,29 +465,11 @@
   <data name="Orders.Details.LastChangedInWasla" xml:space="preserve">
     <value>Последнее обновление в Wasla</value>
   </data>
-  <data name="Orders.Details" xml:space="preserve">
-    <value>Подробности</value>
-  </data>
-  <data name="Orders.LastUpdated" xml:space="preserve">
-    <value>Последнее обновление</value>
-  </data>
-  <data name="Orders.TotalCount" xml:space="preserve">
-    <value>Общий</value>
-  </data>
-  <data name="Orders.TotalOrders" xml:space="preserve">
-    <value>Всего заказов</value>
-  </data>
-  <data name="Orders.Fullscreen" xml:space="preserve">
-    <value>Полноэкранный</value>
-  </data>
   <data name="Orders.OpenLiveDisplay" xml:space="preserve">
     <value>Открыть живой экран</value>
   </data>
   <data name="Orders.LiveDisplay.Title" xml:space="preserve">
     <value>Живой экран</value>
-  </data>
-  <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
-    <value>Следите за активными заказами во время работы.</value>
   </data>
   <data name="Orders.LiveScreen.AcceptDeadline.Left" xml:space="preserve">
     <value>Утвердите за {0} мин, иначе отмена</value>
@@ -614,9 +497,6 @@
   </data>
   <data name="Orders.LiveScreen.ElapsedHoursMinutes" xml:space="preserve">
     <value>{0} ч {1} мин</value>
-  </data>
-  <data name="Orders.LiveScreen.ViewCards" xml:space="preserve">
-    <value>Карточки</value>
   </data>
   <data name="Orders.LiveScreen.ViewList" xml:space="preserve">
     <value>Список</value>
@@ -684,9 +564,6 @@
   <data name="Orders.LiveDisplay.FullscreenHintSuffix" xml:space="preserve">
     <value>для полноэкранного режима</value>
   </data>
-  <data name="Orders.LiveDisplay.BackToOrders" xml:space="preserve">
-    <value>Вернуться к заказам</value>
-  </data>
   <data name="Orders.LiveDisplay.LastUpdated" xml:space="preserve">
     <value>Последнее обновление</value>
   </data>
@@ -711,29 +588,8 @@
   <data name="Orders.LiveDisplay.NotificationSound" xml:space="preserve">
     <value>Звук уведомлений</value>
   </data>
-  <data name="Orders.LiveDisplay.PopupBlocked" xml:space="preserve">
-    <value>Всплывающее окно было заблокировано. Открытие живого дисплея на этой вкладке.</value>
-  </data>
   <data name="Orders.ViewMode.Label" xml:space="preserve">
     <value>Заказать просмотр дисплея</value>
-  </data>
-  <data name="Orders.ViewMode.Table" xml:space="preserve">
-    <value>Стол</value>
-  </data>
-  <data name="Orders.ViewMode.Compact" xml:space="preserve">
-    <value>Компактный</value>
-  </data>
-  <data name="Orders.ViewMode.Kitchen" xml:space="preserve">
-    <value>Кухня</value>
-  </data>
-  <data name="Orders.KitchenMode" xml:space="preserve">
-    <value>Режим кухни</value>
-  </data>
-  <data name="Orders.ExitFullscreen" xml:space="preserve">
-    <value>Выход из полноэкранного режима</value>
-  </data>
-  <data name="Orders.NormalView" xml:space="preserve">
-    <value>Обычный вид</value>
   </data>
   <data name="Orders.TodaysOrders" xml:space="preserve">
     <value>Сегодняшние заказы</value>
@@ -749,12 +605,6 @@
   </data>
   <data name="Orders.NoLiveOrdersDescription" xml:space="preserve">
     <value>Новые заказы будут появляться здесь автоматически.</value>
-  </data>
-  <data name="Orders.FullscreenEnterFailed" xml:space="preserve">
-    <value>Не удалось войти в полноэкранный режим.</value>
-  </data>
-  <data name="Orders.DetailsTitle" xml:space="preserve">
-    <value>Детали заказа</value>
   </data>
   <data name="Orders.Details.Title" xml:space="preserve">
     <value>Детали заказа</value>
@@ -819,29 +669,8 @@
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>Неизвестный</value>
   </data>
-  <data name="Orders.Summary" xml:space="preserve">
-    <value>Краткое содержание</value>
-  </data>
-  <data name="Orders.Phone" xml:space="preserve">
-    <value>Телефон</value>
-  </data>
-  <data name="Orders.Address" xml:space="preserve">
-    <value>Адрес</value>
-  </data>
   <data name="Orders.Products" xml:space="preserve">
     <value>Предметы</value>
-  </data>
-  <data name="Orders.Product" xml:space="preserve">
-    <value>Продукт</value>
-  </data>
-  <data name="Orders.Quantity" xml:space="preserve">
-    <value>Кол-во</value>
-  </data>
-  <data name="Orders.Unit" xml:space="preserve">
-    <value>Единица</value>
-  </data>
-  <data name="Orders.LineTotal" xml:space="preserve">
-    <value>Общий</value>
   </data>
   <data name="Orders.SoundPlayingTitle" xml:space="preserve">
     <value>Звук нового приказа воспроизводится</value>
@@ -891,18 +720,6 @@
   <data name="Orders.DebugBadgeEnabled" xml:space="preserve">
     <value>Включена отладка заказов (localStorage Wasla.ordersDebug)</value>
   </data>
-  <data name="Orders.NewOrdersAvailable" xml:space="preserve">
-    <value>Доступны новые заказы.</value>
-  </data>
-  <data name="Orders.RefreshToSeeNewOrders" xml:space="preserve">
-    <value>Обновите список или вернитесь к сортировке по умолчанию, чтобы увидеть новые заказы.</value>
-  </data>
-  <data name="Orders.LiveTrackingLimited" xml:space="preserve">
-    <value>Отслеживание новых заказов в реальном времени работает при сортировке по умолчанию. Чтобы мгновенно увидеть новые заказы, вернитесь к «Время получения» ↓ и странице 1.</value>
-  </data>
-  <data name="Orders.DefaultLiveView" xml:space="preserve">
-    <value>Просмотр в реальном времени по умолчанию</value>
-  </data>
   <data name="PlatformConnections.Title" xml:space="preserve">
     <value>Подключения к платформам</value>
   </data>
@@ -921,20 +738,11 @@
   <data name="PlatformConnections.ApiSecret" xml:space="preserve">
     <value>API Секрет</value>
   </data>
-  <data name="PlatformConnections.IsActive" xml:space="preserve">
-    <value>Активный</value>
-  </data>
-  <data name="PlatformConnections.NoConnectionsFound" xml:space="preserve">
-    <value>Подключения к платформе пока не добавлены.</value>
-  </data>
   <data name="PlatformConnections.DuplicateError" xml:space="preserve">
     <value>Для этой платформы подключение уже существует.</value>
   </data>
   <data name="PlatformConnections.Back" xml:space="preserve">
     <value>Назад</value>
-  </data>
-  <data name="PlatformConnections.NoteRole" xml:space="preserve">
-    <value>Управляйте платформами заказов, подключёнными к этому заведению.</value>
   </data>
   <data name="Branches.Title" xml:space="preserve">
     <value>Филиалы</value>
@@ -1014,9 +822,6 @@
   <data name="Toast.Region" xml:space="preserve">
     <value>Сообщения о состоянии</value>
   </data>
-  <data name="Notification.SelectedSound" xml:space="preserve">
-    <value>Выбранный звук</value>
-  </data>
   <data name="Notification.RepeatCount" xml:space="preserve">
     <value>Число повторов</value>
   </data>
@@ -1026,12 +831,6 @@
   <data name="Notification.BrowserNotification" xml:space="preserve">
     <value>Уведомление браузера</value>
   </data>
-  <data name="Notification.Play" xml:space="preserve">
-    <value>Прослушать</value>
-  </data>
-  <data name="Notification.SaveSuccess" xml:space="preserve">
-    <value>Настройки сохранены.</value>
-  </data>
   <data name="Notification.SettingsSaved" xml:space="preserve">
     <value>Настройки сохранены.</value>
   </data>
@@ -1040,9 +839,6 @@
   </data>
   <data name="Notification.SoundEnabled" xml:space="preserve">
     <value>Звук включен</value>
-  </data>
-  <data name="Notification.SoundCouldNotPlay" xml:space="preserve">
-    <value>Не удалось воспроизвести звук. Проверьте звуковой файл или разрешения браузера.</value>
   </data>
   <data name="Notification.NewOrderArrived" xml:space="preserve">
     <value>Пришёл новый заказ</value>
@@ -1082,9 +878,6 @@
   </data>
   <data name="Notification.TestSelectedSound" xml:space="preserve">
     <value>Проверить выбранный звук</value>
-  </data>
-  <data name="Notification.ShowBrowserNotification" xml:space="preserve">
-    <value>Показать уведомление браузера</value>
   </data>
   <data name="Notification.Highlight" xml:space="preserve">
     <value>Выделение нового заказа</value>
@@ -1209,9 +1002,6 @@
   <data name="PlatformConnections.ApiLeaveEmptyHelp" xml:space="preserve">
     <value>Оставьте пустым, чтобы сохранить существующее значение.</value>
   </data>
-  <data name="Account.Settings" xml:space="preserve">
-    <value>Настройки учетной записи</value>
-  </data>
   <data name="Account.Logout" xml:space="preserve">
     <value>Выход из системы</value>
   </data>
@@ -1223,15 +1013,6 @@
   </data>
   <data name="Landing.BackToHome" xml:space="preserve">
     <value>Вернуться домой</value>
-  </data>
-  <data name="PlatformConnections.ErrorCount" xml:space="preserve">
-    <value>Последовательные ошибки</value>
-  </data>
-  <data name="PlatformConnections.CircuitOpenUntil" xml:space="preserve">
-    <value>Цепь открыта до (UTC)</value>
-  </data>
-  <data name="PlatformConnections.LastSuccessfulSync" xml:space="preserve">
-    <value>Последняя успешная синхронизация (UTC)</value>
   </data>
   <data name="Admin.LoginTitle" xml:space="preserve">
     <value>Wasla Панель администратора</value>
@@ -1257,17 +1038,11 @@
   <data name="Admin.InactiveRestaurants" xml:space="preserve">
     <value>Неактивные заведения</value>
   </data>
-  <data name="Admin.RecentRestaurants" xml:space="preserve">
-    <value>Недавние заведения</value>
-  </data>
   <data name="Admin.ViewAllRestaurants" xml:space="preserve">
     <value>Посмотреть все заведения</value>
   </data>
   <data name="Admin.GeneralInfo" xml:space="preserve">
     <value>Общая информация</value>
-  </data>
-  <data name="Admin.TechnicalInfo" xml:space="preserve">
-    <value>Информация о системе</value>
   </data>
   <data name="Admin.RestaurantDetails" xml:space="preserve">
     <value>Подробности о заведении</value>
@@ -1284,15 +1059,6 @@
   <data name="Admin.DatabaseName" xml:space="preserve">
     <value>Системный идентификатор</value>
   </data>
-  <data name="Admin.SchemaVersion" xml:space="preserve">
-    <value>Версия структуры</value>
-  </data>
-  <data name="Admin.LastMigrationAt" xml:space="preserve">
-    <value>Последняя конфигурация</value>
-  </data>
-  <data name="Admin.LastMigrationResult" xml:space="preserve">
-    <value>Статус конфигурации</value>
-  </data>
   <data name="Admin.CreatedAt" xml:space="preserve">
     <value>Зарегистрировано на</value>
   </data>
@@ -1308,20 +1074,11 @@
   <data name="Admin.Deactivate" xml:space="preserve">
     <value>Деактивировать</value>
   </data>
-  <data name="Admin.Logout" xml:space="preserve">
-    <value>Выйти</value>
-  </data>
   <data name="Admin.InvalidCredentials" xml:space="preserve">
     <value>Неверный адрес электронной почты или пароль.</value>
   </data>
   <data name="Admin.BackToDashboard" xml:space="preserve">
     <value>Вернуться к списку заведений</value>
-  </data>
-  <data name="Admin.PublicSite" xml:space="preserve">
-    <value>Публичный сайт</value>
-  </data>
-  <data name="Admin.CentralAdmin" xml:space="preserve">
-    <value>Wasla Панель администратора</value>
   </data>
   <data name="Admin.RestaurantNotFound" xml:space="preserve">
     <value>Заведение не найдено.</value>
@@ -1479,62 +1236,20 @@
   <data name="Orders.InvalidDateRange" xml:space="preserve">
     <value>Дата окончания не может быть раньше даты начала.</value>
   </data>
-  <data name="Orders.AutoApprove" xml:space="preserve">
-    <value>Автоматическое одобрение</value>
-  </data>
-  <data name="Orders.AutoApproveHelp" xml:space="preserve">
-    <value>Автоматически утверждает новые синхронизированные заказы.</value>
-  </data>
-  <data name="Orders.AutoApproveSaveFailed" xml:space="preserve">
-    <value>Не удалось сохранить настройку автоматического одобрения.</value>
-  </data>
-  <data name="Orders.AutoPrintReceipt" xml:space="preserve">
-    <value>Создать квитанцию ​​после автоматического утверждения</value>
-  </data>
-  <data name="Orders.AutoPrintReceiptHelp" xml:space="preserve">
-    <value>Создает ожидающее задание на печать чеков для автоматически утвержденных заказов.</value>
-  </data>
-  <data name="Orders.ReceiptPrintCopyCount" xml:space="preserve">
-    <value>Количество копий квитанции</value>
-  </data>
   <data name="Orders.ReceiptPrintCopyCountHelp" xml:space="preserve">
     <value>Количество копий чека для заданий автоматической печати (максимум 3).</value>
   </data>
   <data name="Orders.ReceiptPrintCopyCountOutOfRange" xml:space="preserve">
     <value>Количество копий квитанции должно быть от 1 до 3.</value>
   </data>
-  <data name="Orders.OrderSettingsSaved" xml:space="preserve">
-    <value>Настройки заказа сохранены.</value>
-  </data>
   <data name="Orders.OrderSettingsUpdateFailed" xml:space="preserve">
     <value>Не удалось сохранить настройки заказа.</value>
-  </data>
-  <data name="Orders.OrderSyncActive" xml:space="preserve">
-    <value>Активный</value>
-  </data>
-  <data name="Orders.OrderSyncPassive" xml:space="preserve">
-    <value>Пассивный</value>
   </data>
   <data name="Orders.Active" xml:space="preserve">
     <value>Активный</value>
   </data>
   <data name="Orders.Passive" xml:space="preserve">
     <value>Пассивный</value>
-  </data>
-  <data name="Orders.AutomationStatus.AutoApproveActive" xml:space="preserve">
-    <value>Автоматическое одобрение активно</value>
-  </data>
-  <data name="Orders.AutomationStatus.AutoApproveDisabled" xml:space="preserve">
-    <value>Автоматическое одобрение отключено</value>
-  </data>
-  <data name="Orders.AutomationStatus.ReceiptPrintingActive" xml:space="preserve">
-    <value>Печать чеков активна</value>
-  </data>
-  <data name="Orders.AutomationStatus.ReceiptPrintingDisabled" xml:space="preserve">
-    <value>Печать чеков отключена</value>
-  </data>
-  <data name="Orders.ManageSettings" xml:space="preserve">
-    <value>Управление настройками</value>
   </data>
   <data name="Settings.OrderSettings.Title" xml:space="preserve">
     <value>Настройки заказа</value>
@@ -1548,20 +1263,8 @@
   <data name="Settings.AutoApproval.Description" xml:space="preserve">
     <value>Автоматически утверждайте входящие заказы, когда это возможно.</value>
   </data>
-  <data name="Settings.AutoApproval.EnableAutoApprove" xml:space="preserve">
-    <value>Включить автоматическое одобрение</value>
-  </data>
   <data name="Settings.ReceiptPrinting.Title" xml:space="preserve">
     <value>Печать чеков</value>
-  </data>
-  <data name="Settings.ReceiptPrinting.Description" xml:space="preserve">
-    <value>Настройте, когда и как создаются задания на печать чеков.</value>
-  </data>
-  <data name="Settings.ReceiptPrinting.CreateReceiptAfterAutoApprove" xml:space="preserve">
-    <value>Создать квитанцию ​​после автоматического утверждения</value>
-  </data>
-  <data name="Settings.ReceiptPrinting.ReceiptCopyCount" xml:space="preserve">
-    <value>Количество копий квитанции</value>
   </data>
   <data name="Settings.ReceiptPrinterSettings.Title" xml:space="preserve">
     <value>Настройки квитанции и принтера</value>
@@ -1598,9 +1301,6 @@
   </data>
   <data name="Settings.ReceiptCreation.ComingSoon" xml:space="preserve">
     <value>Вскоре</value>
-  </data>
-  <data name="Settings.ReceiptCreation.CreateReceiptAfterAutoApprove" xml:space="preserve">
-    <value>Создать квитанцию ​​после автоматического утверждения</value>
   </data>
   <data name="Settings.PrintCopies.Title" xml:space="preserve">
     <value>Распечатать копии</value>
@@ -1658,9 +1358,6 @@
   </data>
   <data name="Settings.ReceiptContent.RequiredFields" xml:space="preserve">
     <value>Обязательные поля</value>
-  </data>
-  <data name="Settings.ReceiptContent.RequiredFieldsDescription" xml:space="preserve">
-    <value>Всегда указывается в чеках.</value>
   </data>
   <data name="Settings.ReceiptContent.AlwaysIncluded" xml:space="preserve">
     <value>Эти поля всегда печатаются на чеках.</value>
@@ -1737,9 +1434,6 @@
   <data name="Settings.ReceiptContent.ShowFooterMessageHint" xml:space="preserve">
     <value>Показывает внизу благодарственное или информационное сообщение.</value>
   </data>
-  <data name="Settings.ReceiptContent.Required" xml:space="preserve">
-    <value>Необходимый</value>
-  </data>
   <data name="Settings.ReceiptContent.ComingSoon" xml:space="preserve">
     <value>Вскоре</value>
   </data>
@@ -1803,12 +1497,6 @@
   <data name="Settings.ReceiptContent.ShowTaxVat" xml:space="preserve">
     <value>Информация о налогах/НДС</value>
   </data>
-  <data name="Settings.ReceiptMessages.Title" xml:space="preserve">
-    <value>Получение сообщений</value>
-  </data>
-  <data name="Settings.ReceiptMessages.Description" xml:space="preserve">
-    <value>Настройте текст заголовка и нижнего колонтитула квитанции.</value>
-  </data>
   <data name="Settings.ReceiptMessages.Header" xml:space="preserve">
     <value>Заголовок квитанции</value>
   </data>
@@ -1817,9 +1505,6 @@
   </data>
   <data name="Settings.ReceiptMessages.Footer" xml:space="preserve">
     <value>Сообщение в нижнем колонтитуле</value>
-  </data>
-  <data name="Settings.ReceiptMessages.DefaultFooter" xml:space="preserve">
-    <value>Спасибо за ваш заказ.</value>
   </data>
   <data name="Settings.ReceiptMessages.HeaderMax" xml:space="preserve">
     <value>Максимальное количество символов {0}.</value>
@@ -2034,32 +1719,14 @@
   <data name="PlatformConnections.TrendyolStoreIdHelp" xml:space="preserve">
     <value>Restoran ID (идентификатор ресторана) в панели Trendyol Go by Uber Eats. Для операций с меню заполните оба поля. Если номер контрагента оставить пустым, Wasla также использует это значение как идентификатор поставщика.</value>
   </data>
-  <data name="PlatformConnections.Actions" xml:space="preserve">
-    <value>Действия</value>
-  </data>
   <data name="PlatformConnections.Edit" xml:space="preserve">
     <value>Редактировать</value>
-  </data>
-  <data name="PlatformConnections.Update" xml:space="preserve">
-    <value>Обновлять</value>
   </data>
   <data name="PlatformConnections.Updated" xml:space="preserve">
     <value>Соединение с платформой обновлено.</value>
   </data>
   <data name="PlatformConnections.UpdateFailed" xml:space="preserve">
     <value>Не удалось обновить соединение с платформой.</value>
-  </data>
-  <data name="PlatformConnections.Active" xml:space="preserve">
-    <value>Активный</value>
-  </data>
-  <data name="PlatformConnections.Inactive" xml:space="preserve">
-    <value>Неактивный</value>
-  </data>
-  <data name="PlatformConnections.ManagePermissionRequired" xml:space="preserve">
-    <value>Для управления подключениями к платформе необходима роль владельца или менеджера.</value>
-  </data>
-  <data name="PlatformConnections.ApiSecretLeaveEmptyHelp" xml:space="preserve">
-    <value>Оставьте пустым, чтобы сохранить существующую тайну.</value>
   </data>
   <data name="PlatformConnections.ShowApiKey" xml:space="preserve">
     <value>Показать API ключ</value>
@@ -2079,9 +1746,6 @@
   <data name="PlatformConnections.SupplierId" xml:space="preserve">
     <value>Номер контрагента</value>
   </data>
-  <data name="PlatformConnections.SyncIntervalSeconds" xml:space="preserve">
-    <value>Интервал синхронизации (сек)</value>
-  </data>
   <data name="Validation.StoreIdMaxLength" xml:space="preserve">
     <value>Максимальная длина StoreId — 100.</value>
   </data>
@@ -2097,77 +1761,11 @@
   <data name="PlatformConnections.SupplierIdHelp" xml:space="preserve">
     <value>Номер контрагента (Cari numarası) в панели Trendyol Go by Uber Eats. Используется для чтения списка филиалов.</value>
   </data>
-  <data name="PrintBridge.Title" xml:space="preserve">
-    <value>Wasla Print Bridge</value>
-  </data>
-  <data name="PrintBridge.Intro" xml:space="preserve">
-    <value>Wasla Print Bridge — это локальное приложение для Windows на компьютере в заведении. Он опрашивает Wasla API на предмет заданий на печать чеков и отправляет их на термопринтер USB.</value>
-  </data>
   <data name="PrintBridge.RequirementsTitle" xml:space="preserve">
     <value>Требования к установке</value>
   </data>
-  <data name="PrintBridge.RequirementWindows" xml:space="preserve">
-    <value>операционная система Windows</value>
-  </data>
-  <data name="PrintBridge.RequirementUsbPrinter" xml:space="preserve">
-    <value>USB-термопринтер чеков, установленный в Windows (например, Zilang 80 мм)</value>
-  </data>
-  <data name="PrintBridge.RequirementLocalApp" xml:space="preserve">
-    <value>Приложение Wasla Print Bridge Tray, работающее на ПК в заведении</value>
-  </data>
-  <data name="PrintBridge.SetupTitle" xml:space="preserve">
-    <value>Шаги настройки</value>
-  </data>
-  <data name="PrintBridge.SetupStepDownload" xml:space="preserve">
-    <value>Загрузите портативный пакет Windows Print Bridge.</value>
-  </data>
-  <data name="PrintBridge.SetupStepToken" xml:space="preserve">
-    <value>Создайте токен Print Bridge на этой странице и надежно сохраните его (отображается только один раз).</value>
-  </data>
-  <data name="PrintBridge.SetupStepConfig" xml:space="preserve">
-    <value>Добавьте токен и имя принтера в конфигурацию Print Bridge.</value>
-  </data>
-  <data name="PrintBridge.SetupStepRun" xml:space="preserve">
-    <value>Печать опросов Bridge для ожидающих заданий квитанции автоматически во время работы на панели задач.</value>
-  </data>
-  <data name="PrintBridge.Download" xml:space="preserve">
-    <value>Скачать пакет</value>
-  </data>
-  <data name="PrintBridge.GenerateToken" xml:space="preserve">
-    <value>Создать токен</value>
-  </data>
   <data name="PrintBridge.DeviceName" xml:space="preserve">
     <value>Имя устройства</value>
-  </data>
-  <data name="PrintBridge.DeviceNamePlaceholder" xml:space="preserve">
-    <value>например Кухонный ПК</value>
-  </data>
-  <data name="PrintBridge.TokenGeneratedOnce" xml:space="preserve">
-    <value>Печать токена моста создана. Вы можете увидеть это значение только один раз — скопируйте его сейчас:</value>
-  </data>
-  <data name="PrintBridge.TokenGenerateFailed" xml:space="preserve">
-    <value>Не удалось создать токен Print Bridge.</value>
-  </data>
-  <data name="PrintBridge.ApiHint" xml:space="preserve">
-    <value>Print Bridge вызывает конечные точки Wasla API с заголовком X-PrintBridge-Token. Идентификатор заведения не отправляется в запросах.</value>
-  </data>
-  <data name="PrintBridge.Description" xml:space="preserve">
-    <value>Управляйте локальным приложением Print Bridge на компьютере в заведении для автоматической печати чеков через USB.</value>
-  </data>
-  <data name="PrintBridge.OverviewTitle" xml:space="preserve">
-    <value>Обзор состояния</value>
-  </data>
-  <data name="PrintBridge.OverviewHelp" xml:space="preserve">
-    <value>Print Bridge получает задания на печать квитанций для утвержденных заказов и отправляет их на термопринтер USB.</value>
-  </data>
-  <data name="PrintBridge.DeviceConnected" xml:space="preserve">
-    <value>Подключено</value>
-  </data>
-  <data name="PrintBridge.DeviceNotConnected" xml:space="preserve">
-    <value>Не подключено</value>
-  </data>
-  <data name="PrintBridge.DeviceInactive" xml:space="preserve">
-    <value>Неактивное устройство</value>
   </data>
   <data name="PrintBridge.LastSeen" xml:space="preserve">
     <value>Последний раз видели</value>
@@ -2181,14 +1779,8 @@
   <data name="PrintBridge.AppVersion" xml:space="preserve">
     <value>Версия приложения</value>
   </data>
-  <data name="PrintBridge.DevicesTitle" xml:space="preserve">
-    <value>Устройства и токен</value>
-  </data>
   <data name="PrintBridge.DevicesHelp" xml:space="preserve">
     <value>Создайте по одному устройству на каждый компьютер заведения. Токен отображается только при создании или регенерации.</value>
-  </data>
-  <data name="PrintBridge.CreateDevice" xml:space="preserve">
-    <value>Создать устройство</value>
   </data>
   <data name="PrintBridge.RegenerateToken" xml:space="preserve">
     <value>Восстановить токен</value>
@@ -2211,56 +1803,11 @@
   <data name="PrintBridge.OldTokenInvalidAfterRegenerate" xml:space="preserve">
     <value>Старый токен больше не действителен. Сохраните новый токен в конфигурации Print Bridge.</value>
   </data>
-  <data name="PrintBridge.TokenNotAvailableRegenerate" xml:space="preserve">
-    <value>Токен не виден. Восстановите токен, чтобы увидеть новый.</value>
-  </data>
-  <data name="PrintBridge.Token" xml:space="preserve">
-    <value>Токен</value>
-  </data>
   <data name="PrintBridge.DismissTokenBox" xml:space="preserve">
     <value>Закрыть ящик для жетонов</value>
   </data>
   <data name="PrintBridge.TokenMasked" xml:space="preserve">
     <value>Токен больше не виден. Восстановите токен, чтобы увидеть новый.</value>
-  </data>
-  <data name="PrintBridge.NoDevices" xml:space="preserve">
-    <value>Устройств Print Bridge пока нет. Создайте устройство, чтобы начать.</value>
-  </data>
-  <data name="PrintBridge.ReceiptSettingsTitle" xml:space="preserve">
-    <value>Настройки печати чеков</value>
-  </data>
-  <data name="PrintBridge.ReceiptSettingsHelp" xml:space="preserve">
-    <value>Автоматическое утверждение новых заказов и создание квитанций после автоматического утверждения.</value>
-  </data>
-  <data name="PrintBridge.DownloadSetupTitle" xml:space="preserve">
-    <value>Скачать пакет</value>
-  </data>
-  <data name="PrintBridge.DownloadPlaceholderNotice" xml:space="preserve">
-    <value>Print Bridge распространяется в виде портативного пакета Windows (.zip). Загрузка будет доступна здесь, когда пакет будет готов.</value>
-  </data>
-  <data name="PrintBridge.SetupSteps" xml:space="preserve">
-    <value>Шаги настройки</value>
-  </data>
-  <data name="PrintBridge.SetupStepInstall" xml:space="preserve">
-    <value>Установите или запустите его на ПК с ОС Windows, подключенном к чековому USB-принтеру.</value>
-  </data>
-  <data name="PrintBridge.SetupStepPrinter" xml:space="preserve">
-    <value>Убедитесь, что принтер установлен в Windows.</value>
-  </data>
-  <data name="PrintBridge.SetupStepTest" xml:space="preserve">
-    <value>Пробная печать при новом заказе.</value>
-  </data>
-  <data name="PrintBridge.ExampleConfigTitle" xml:space="preserve">
-    <value>Пример конфигурации</value>
-  </data>
-  <data name="PrintBridge.CopyExampleConfig" xml:space="preserve">
-    <value>Скопировать пример конфигурации</value>
-  </data>
-  <data name="PrintBridge.FindPrinterTitle" xml:space="preserve">
-    <value>Найти имя принтера Windows</value>
-  </data>
-  <data name="PrintBridge.CopyPowerShellCommand" xml:space="preserve">
-    <value>Скопируйте команду PowerShell</value>
   </data>
   <data name="PrintBridge.Copied" xml:space="preserve">
     <value>Скопировано</value>
@@ -2273,36 +1820,6 @@
   </data>
   <data name="PrintBridge.DeviceUpdateFailed" xml:space="preserve">
     <value>Не удалось обновить устройство.</value>
-  </data>
-  <data name="PrintBridge.NoDevicesYet" xml:space="preserve">
-    <value>Устройств Print Bridge пока нет.</value>
-  </data>
-  <data name="PrintBridge.CreateFirstDevice" xml:space="preserve">
-    <value>Чтобы начать, создайте устройство справа.</value>
-  </data>
-  <data name="PrintBridge.StatusOverview" xml:space="preserve">
-    <value>Обзор состояния</value>
-  </data>
-  <data name="PrintBridge.Connected" xml:space="preserve">
-    <value>Подключено</value>
-  </data>
-  <data name="PrintBridge.NotConnected" xml:space="preserve">
-    <value>Не подключено</value>
-  </data>
-  <data name="PrintBridge.TokenCreatedCopyNow" xml:space="preserve">
-    <value>Токен создан. Это значение отображается только один раз — скопируйте его сейчас.</value>
-  </data>
-  <data name="PrintBridge.DeviceCreatedSuccessfully" xml:space="preserve">
-    <value>Устройство Print Bridge создано.</value>
-  </data>
-  <data name="PrintBridge.ActiveDeviceCount" xml:space="preserve">
-    <value>Активные устройства: {0}</value>
-  </data>
-  <data name="PrintBridge.ConnectedDeviceCount" xml:space="preserve">
-    <value>Подключенные устройства: {0}</value>
-  </data>
-  <data name="PrintBridge.Inactive" xml:space="preserve">
-    <value>Неактивный</value>
   </data>
   <data name="PrintBridge.StatusConnected" xml:space="preserve">
     <value>Подключено</value>
@@ -2328,15 +1845,6 @@
   <data name="PrintBridge.DeviceActive" xml:space="preserve">
     <value>Активный</value>
   </data>
-  <data name="PrintBridge.OverviewLastSeen" xml:space="preserve">
-    <value>Последний раз был здесь: {0}</value>
-  </data>
-  <data name="PrintBridge.OverallConnectionStatus" xml:space="preserve">
-    <value>Общий статус подключения</value>
-  </data>
-  <data name="PrintBridge.OverviewDevicesTitle" xml:space="preserve">
-    <value>Устройства</value>
-  </data>
   <data name="PrintBridge.NavDevices" xml:space="preserve">
     <value>Устройства</value>
   </data>
@@ -2354,9 +1862,6 @@
   </data>
   <data name="PrintBridge.SetupPageSubtitle" xml:space="preserve">
     <value>Подключите этот компьютер к Wasla для автоматической печати чеков.</value>
-  </data>
-  <data name="PrintBridge.DownloadCardTitle" xml:space="preserve">
-    <value>Пакет печати моста</value>
   </data>
   <data name="PrintBridge.PackageCardTitle" xml:space="preserve">
     <value>Программа установки Wasla Print Bridge</value>
@@ -2385,24 +1890,6 @@
   <data name="PrintBridge.PackageNotPreparedDevHint" xml:space="preserve">
     <value>В среде разработки соберите программу установки командой scripts/release/package-print-bridge.ps1 -CopyToWebDownload или запустите службу и приложение Print Bridge из исходного кода.</value>
   </data>
-  <data name="PrintBridge.DeviceTokenLabel" xml:space="preserve">
-    <value>Токен устройства</value>
-  </data>
-  <data name="PrintBridge.DeviceTokenMasked" xml:space="preserve">
-    <value>•••••••••••••••••••</value>
-  </data>
-  <data name="PrintBridge.DeviceTokenMaskedHelp" xml:space="preserve">
-    <value>Для устройства {0} создан токен. В целях безопасности токен отображается только один раз при создании. Если вы его потеряли, создайте новый токен на странице устройств.</value>
-  </data>
-  <data name="PrintBridge.NoDeviceWarning" xml:space="preserve">
-    <value>Ни одно устройство Print Bridge еще не создано.</value>
-  </data>
-  <data name="PrintBridge.CreateDeviceAction" xml:space="preserve">
-    <value>Создать устройство</value>
-  </data>
-  <data name="PrintBridge.ManageDevicesAction" xml:space="preserve">
-    <value>Управление устройствами</value>
-  </data>
   <data name="PrintBridge.SetupStepsTitle" xml:space="preserve">
     <value>Шаги настройки</value>
   </data>
@@ -2424,9 +1911,6 @@
   <data name="PrintBridge.SetupStep6" xml:space="preserve">
     <value>Выберите принтер и сохраните.</value>
   </data>
-  <data name="PrintBridge.SetupStep7" xml:space="preserve">
-    <value>Выберите свой принтер и сохраните</value>
-  </data>
   <data name="PrintBridge.Requirement1" xml:space="preserve">
     <value>Windows 10 или Windows 11</value>
   </data>
@@ -2438,9 +1922,6 @@
   </data>
   <data name="PrintBridge.Requirement4" xml:space="preserve">
     <value>Для подключения вручную: токен устройства, созданный на этой странице</value>
-  </data>
-  <data name="PrintBridge.Requirement5" xml:space="preserve">
-    <value>Компьютер, на котором установлено приложение, должен оставаться включенным.</value>
   </data>
   <data name="PrintBridge.FaqConnectionFailed" xml:space="preserve">
     <value>Что делать, если соединение не удалось?</value>
@@ -2469,9 +1950,6 @@
   <data name="PrintBridge.Copy" xml:space="preserve">
     <value>Копировать</value>
   </data>
-  <data name="PrintBridge.CreateDeviceToken" xml:space="preserve">
-    <value>Создать токен устройства</value>
-  </data>
   <data name="PrintBridge.ConnectedDevicesTitle" xml:space="preserve">
     <value>Подключенные устройства</value>
   </data>
@@ -2481,167 +1959,8 @@
   <data name="PrintBridge.GotoSetupLink" xml:space="preserve">
     <value>Перейдите в «Настройка».</value>
   </data>
-  <data name="PrintBridge.WhatIsPrintBridgeTitle" xml:space="preserve">
-    <value>Что такое Принтбридж?</value>
-  </data>
-  <data name="PrintBridge.WhatIsPrintBridgeText" xml:space="preserve">
-    <value>Print Bridge — это локальное приложение Windows, которое запускается на компьютере, подключенном к принтеру чеков. Он получает задания на печать от Wasla и отправляет их на локальный принтер Windows.</value>
-  </data>
-  <data name="PrintBridge.BeforeYouStartTitle" xml:space="preserve">
-    <value>Прежде чем начать</value>
-  </data>
-  <data name="PrintBridge.BeforeYouStartItem1" xml:space="preserve">
-    <value>Принтер чеков должен быть установлен в Windows.</value>
-  </data>
-  <data name="PrintBridge.BeforeYouStartItem2" xml:space="preserve">
-    <value>Print Bridge должен работать на компьютере Windows, подключенном к принтеру.</value>
-  </data>
-  <data name="PrintBridge.BeforeYouStartItem3" xml:space="preserve">
-    <value>Токен устройства необходимо создать на веб-панели Wasla.</value>
-  </data>
-  <data name="PrintBridge.BeforeYouStartItem4" xml:space="preserve">
-    <value>Токен необходимо вставить в настройки приложения Print Bridge.</value>
-  </data>
-  <data name="PrintBridge.BeforeYouStartItem5" xml:space="preserve">
-    <value>Для реальной печати тестовый режим должен быть отключен.</value>
-  </data>
-  <data name="PrintBridge.GuideStep1Title" xml:space="preserve">
-    <value>Шаг 1 — Загрузите пакет Print Bridge</value>
-  </data>
-  <data name="PrintBridge.GuideStep1Text" xml:space="preserve">
-    <value>Print Bridge в настоящее время предоставляется в виде переносимого пакета Windows (.zip). Загрузите пакет, распакуйте его на компьютере Windows, подключенном к принтеру чеков, и запустите Wasla.PrintBridge.exe. Откройте «Настройки», вставьте токен устройства, выберите свой принтер, отключите тестовый режим для реальной печати и сохраните настройки для подключения.</value>
-  </data>
-  <data name="PrintBridge.PackageTypeLabel" xml:space="preserve">
-    <value>Портативный пакет Windows</value>
-  </data>
-  <data name="PrintBridge.PackageNotPrepared" xml:space="preserve">
-    <value>Установочный пакет еще не готов.</value>
-  </data>
-  <data name="PrintBridge.PackageNotPreparedHint" xml:space="preserve">
-    <value>Портативный пакет будет доступен здесь после завершения развертывания упаковки.</value>
-  </data>
-  <data name="PrintBridge.GuideStep2Title" xml:space="preserve">
-    <value>Шаг 2. Создайте токен устройства.</value>
-  </data>
-  <data name="PrintBridge.GuideStep2Text" xml:space="preserve">
-    <value>Перейдите в Wasla Print Bridge &gt; Устройства. Введите имя устройства, например «Кухонный ПК», «Кассирский ПК» или «Vivo», создайте токен и скопируйте сгенерированный токен.</value>
-  </data>
-  <data name="PrintBridge.GuideStep2Action" xml:space="preserve">
-    <value>Перейти к устройствам</value>
-  </data>
-  <data name="PrintBridge.GuideStep3Title" xml:space="preserve">
-    <value>Шаг 3. Откройте вкладку «Настройки» в приложении Print Bridge.</value>
-  </data>
-  <data name="PrintBridge.GuideStep3Text" xml:space="preserve">
-    <value>Откройте приложение Windows Print Bridge и перейдите на вкладку «Настройки» вверху.</value>
-  </data>
-  <data name="PrintBridge.GuideSettingsTabPlaceholder" xml:space="preserve">
-    <value>Вкладка «Настройки»</value>
-  </data>
-  <data name="PrintBridge.GuideStep4Title" xml:space="preserve">
-    <value>Шаг 4 — Вставьте токен</value>
-  </data>
-  <data name="PrintBridge.GuideStep4Text" xml:space="preserve">
-    <value>Вставьте скопированный токен устройства в поле Токен устройства. Токен поступает с веб-панели Wasla.</value>
-  </data>
-  <data name="PrintBridge.GuideStep5Title" xml:space="preserve">
-    <value>Шаг 5 — Выберите принтер</value>
-  </data>
-  <data name="PrintBridge.GuideStep5Text" xml:space="preserve">
-    <value>Выберите установленный принтер чеков Windows в раскрывающемся списке Имя принтера. Если принтер не отображается, нажмите «Обновить». Пример: ПОС-58</value>
-  </data>
-  <data name="PrintBridge.GuideStep6Title" xml:space="preserve">
-    <value>Шаг 6 — Проверьте тестовый режим</value>
-  </data>
-  <data name="PrintBridge.GuideStep6Text" xml:space="preserve">
-    <value>Для реальной печати чеков отключите тестовый режим. Если включен параметр «Не отправлять на принтер, только журнал», Print Bridge будет записывать только журналы и не отправлять выходные данные на принтер.</value>
-  </data>
-  <data name="PrintBridge.GuideStep7Title" xml:space="preserve">
-    <value>Шаг 7. Сохраните настройки и проверьте соединение.</value>
-  </data>
-  <data name="PrintBridge.GuideStep7Text" xml:space="preserve">
-    <value>Нажмите Сохранить настройки. Приложение должно проверить токен и подключиться к серверу. В случае успеха должно появиться имя устройства, а само устройство должно появиться в сети на странице «Устройства».</value>
-  </data>
-  <data name="PrintBridge.ServerUrlInfoTitle" xml:space="preserve">
-    <value>Сервер URL (информационный)</value>
-  </data>
-  <data name="PrintBridge.ServerUrlInfoText" xml:space="preserve">
-    <value>Этот адрес предоставлен Wasla. Обычно вам не следует его менять. Приложение Print Bridge отображает сервер URL в разделе «Дополнительные настройки».</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide1" xml:space="preserve">
-    <value>Убедитесь, что приложение Print Bridge запущено.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide2" xml:space="preserve">
-    <value>Убедитесь, что принтер установлен в Windows.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide3" xml:space="preserve">
-    <value>Убедитесь, что был скопирован правильный токен устройства.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide4" xml:space="preserve">
-    <value>Если токен был продлен, старый токен больше не работает.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide5" xml:space="preserve">
-    <value>Если принтер не отображается, нажмите «Обновить».</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide6" xml:space="preserve">
-    <value>Если включен тестовый режим, чеки не будут распечатаны.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingGuide7" xml:space="preserve">
-    <value>Используйте настройки сохранения в приложении Print Bridge, чтобы проверить соединение.</value>
-  </data>
-  <data name="PrintBridge.DownloadTitle" xml:space="preserve">
-    <value>Настройка Wasla Print Bridge</value>
-  </data>
-  <data name="PrintBridge.DownloadDescription" xml:space="preserve">
-    <value>Wasla Print Bridge — это приложение Windows на вашем компьютере в заведении для автоматической печати чеков через USB.</value>
-  </data>
-  <data name="PrintBridge.DownloadRunsOnWindowsPc" xml:space="preserve">
-    <value>Он работает в системном трее в фоновом режиме. Откройте окно по значку в трее. Браузер не обязательно должен оставаться открытым.</value>
-  </data>
-  <data name="PrintBridge.DownloadBadgeUsb" xml:space="preserve">
-    <value>USB-печать чеков</value>
-  </data>
   <data name="PrintBridge.DownloadButton" xml:space="preserve">
     <value>Скачать Принтбридж</value>
-  </data>
-  <data name="PrintBridge.SetupStepInstallOnWindowsPc" xml:space="preserve">
-    <value>Установите или запустите его на ПК с ОС Windows, подключенном к чековому USB-принтеру.</value>
-  </data>
-  <data name="PrintBridge.SetupStepConfigure" xml:space="preserve">
-    <value>Откройте Print Bridge на панели задач и установите BaseUrl, AgentToken и PrinterName в настройках.</value>
-  </data>
-  <data name="PrintBridge.SetupStepStartBridge" xml:space="preserve">
-    <value>Установите и запустите Wasla Print Bridge. Он появляется на панели задач Windows; открыть окно по значку в трее.</value>
-  </data>
-  <data name="PrintBridge.SetupStepTestOrder" xml:space="preserve">
-    <value>Пробная печать при новом заказе.</value>
-  </data>
-  <data name="PrintBridge.PrinterNameHelper" xml:space="preserve">
-    <value>Найти имя принтера Windows</value>
-  </data>
-  <data name="PrintBridge.PrinterNameHelperDescription" xml:space="preserve">
-    <value>Запустите эту команду PowerShell, чтобы найти имя вашего принтера.</value>
-  </data>
-  <data name="PrintBridge.ExampleConfig" xml:space="preserve">
-    <value>Пример конфигурации</value>
-  </data>
-  <data name="PrintBridge.ExampleConfigHelp" xml:space="preserve">
-    <value>Замените AgentToken токеном, который вы создаете на странице «Устройства».</value>
-  </data>
-  <data name="PrintBridge.ReceiptAutomationSettings" xml:space="preserve">
-    <value>Настройки автоматизации получения</value>
-  </data>
-  <data name="PrintBridge.ReceiptAutomationSettingsHelp" xml:space="preserve">
-    <value>Настройте автоматическое утверждение и печать чека после утверждения.</value>
-  </data>
-  <data name="PrintBridge.AutoApproveHelp" xml:space="preserve">
-    <value>Автоматически утверждает вновь полученные заказы.</value>
-  </data>
-  <data name="PrintBridge.AutoPrintAfterApproveHelp" xml:space="preserve">
-    <value>Создает задание на печать чека после автоматического утверждения.</value>
-  </data>
-  <data name="PrintBridge.ReceiptCopyCountHelp" xml:space="preserve">
-    <value>Количество копий квитанции, создаваемых для каждого задания на печать (1–3).</value>
   </data>
   <data name="PrintBridge.PrintJobsTitle" xml:space="preserve">
     <value>Последние задания на печать чеков</value>
@@ -2694,9 +2013,6 @@
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>Отправлено</value>
   </data>
-  <data name="PrintBridge.LastAttemptAt" xml:space="preserve">
-    <value>Последняя попытка</value>
-  </data>
   <data name="PrintBridge.AttemptCount" xml:space="preserve">
     <value>Попытки</value>
   </data>
@@ -2714,9 +2030,6 @@
   </data>
   <data name="PrintBridge.CreatedAt" xml:space="preserve">
     <value>Созданный</value>
-  </data>
-  <data name="PrintBridge.Subtitle" xml:space="preserve">
-    <value>Управляйте локальными устройствами-мостами принтеров, используемыми для автоматической печати чеков.</value>
   </data>
   <data name="PrintBridge.ActiveDevices" xml:space="preserve">
     <value>Активные устройства</value>
@@ -2736,59 +2049,14 @@
   <data name="PrintBridge.NoDevicesDescription" xml:space="preserve">
     <value>Создайте устройство и установите Print Bridge на компьютер, подключенный к принтеру чеков.</value>
   </data>
-  <data name="PrintBridge.AddDevice" xml:space="preserve">
-    <value>Добавить устройство</value>
-  </data>
-  <data name="PrintBridge.SetupInformationTitle" xml:space="preserve">
-    <value>Распечатать информацию о настройке моста</value>
-  </data>
-  <data name="PrintBridge.SetupInstruction1" xml:space="preserve">
-    <value>Откройте приложение Print Bridge.</value>
-  </data>
-  <data name="PrintBridge.SetupInstruction2" xml:space="preserve">
-    <value>Вставьте сервер URL ниже в поле Сервер URL.</value>
-  </data>
-  <data name="PrintBridge.SetupInstruction3" xml:space="preserve">
-    <value>Вставьте сгенерированный токен устройства в поле «Токен доступа».</value>
-  </data>
-  <data name="PrintBridge.SetupInstruction4" xml:space="preserve">
-    <value>Выберите свой принтер и нажмите «Сохранить настройки».</value>
-  </data>
-  <data name="PrintBridge.SetupInstruction5" xml:space="preserve">
-    <value>Если подключение пройдет успешно, имя устройства появится автоматически.</value>
-  </data>
-  <data name="PrintBridge.ServerUrl" xml:space="preserve">
-    <value>Сервер URL</value>
-  </data>
   <data name="PrintBridge.DeviceToken" xml:space="preserve">
     <value>Токен устройства</value>
   </data>
   <data name="PrintBridge.ServerUrlUnavailable" xml:space="preserve">
     <value>Сервер URL не удалось определить. Откройте эту страницу из домена своего заведения или обратитесь к своему администратору.</value>
   </data>
-  <data name="PrintBridge.TokenPendingHint" xml:space="preserve">
-    <value>Добавьте устройство выше или заново создайте существующий токен устройства, чтобы просмотреть токен устройства здесь.</value>
-  </data>
-  <data name="PrintBridge.SetupDescription" xml:space="preserve">
-    <value>Print Bridge — это локальное приложение для Windows, которое подключает установленный термопринтер к Wasla.</value>
-  </data>
-  <data name="PrintBridge.SetupInstructions" xml:space="preserve">
-    <value>Инструкции по настройке</value>
-  </data>
   <data name="PrintBridge.Troubleshooting" xml:space="preserve">
     <value>Не удаётся подключиться?</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingHint1" xml:space="preserve">
-    <value>Убедитесь, что Print Bridge запущен на компьютере Windows, подключенном к принтеру.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingHint2" xml:space="preserve">
-    <value>Убедитесь, что сервер URL и токен устройства правильно сохранены в приложении Print Bridge.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingHint3" xml:space="preserve">
-    <value>Если устройство находится в автономном режиме, перезапустите Print Bridge и используйте тестовое соединение.</value>
-  </data>
-  <data name="PrintBridge.TroubleshootingHint4" xml:space="preserve">
-    <value>Убедитесь, что принтер установлен в Windows.</value>
   </data>
   <data name="PrintBridge.ReceiptPrinterSettings" xml:space="preserve">
     <value>Настройки квитанции и принтера</value>
@@ -2805,9 +2073,6 @@
   <data name="PrintBridge.VersionUnknown" xml:space="preserve">
     <value>Неизвестный</value>
   </data>
-  <data name="PrintBridge.LocalAlias" xml:space="preserve">
-    <value>Локальный псевдоним</value>
-  </data>
   <data name="PrintBridge.Status" xml:space="preserve">
     <value>Статус</value>
   </data>
@@ -2823,12 +2088,6 @@
   <data name="Pricing.Recommended" xml:space="preserve">
     <value>Рекомендуется</value>
   </data>
-  <data name="Pricing.PerMonth" xml:space="preserve">
-    <value>месяц</value>
-  </data>
-  <data name="Pricing.Monthly" xml:space="preserve">
-    <value>Ежемесячно</value>
-  </data>
   <data name="Pricing.PeriodShownMonthly" xml:space="preserve">
     <value>Показаны цены за месяц.</value>
   </data>
@@ -2837,12 +2096,6 @@
   </data>
   <data name="Pricing.ContactSales" xml:space="preserve">
     <value>Индивидуальные цены</value>
-  </data>
-  <data name="Pricing.ContactUs" xml:space="preserve">
-    <value>Связаться с нами</value>
-  </data>
-  <data name="Pricing.ChoosePlan" xml:space="preserve">
-    <value>Выбрать план</value>
   </data>
   <data name="Pricing.Cta.StartStarter" xml:space="preserve">
     <value>Начни со стартера</value>
@@ -2937,9 +2190,6 @@
   <data name="Signup.Title" xml:space="preserve">
     <value>Создайте свою учетную запись Wasla</value>
   </data>
-  <data name="Signup.Subtitle" xml:space="preserve">
-    <value>Подключите своё заведение к платформам онлайн-заказов и управляйте всем в одном месте.</value>
-  </data>
   <data name="Signup.StepPlan" xml:space="preserve">
     <value>План</value>
   </data>
@@ -2975,9 +2225,6 @@
   </data>
   <data name="Signup.BusinessType" xml:space="preserve">
     <value>Тип бизнеса</value>
-  </data>
-  <data name="Signup.BusinessTypePlaceholder" xml:space="preserve">
-    <value>например Ресторан, кафе</value>
   </data>
   <data name="Signup.CityLabel" xml:space="preserve">
     <value>Город/Провинция</value>
@@ -3018,29 +2265,8 @@
   <data name="Signup.BusinessEmailHelp" xml:space="preserve">
     <value>Если доступно, вы можете добавить общий контактный адрес электронной почты вашего заведения.</value>
   </data>
-  <data name="Signup.Phone" xml:space="preserve">
-    <value>Телефон</value>
-  </data>
-  <data name="Signup.City" xml:space="preserve">
-    <value>Город/Провинция</value>
-  </data>
   <data name="Signup.Country" xml:space="preserve">
     <value>Страна</value>
-  </data>
-  <data name="Signup.District" xml:space="preserve">
-    <value>Округ</value>
-  </data>
-  <data name="Signup.Neighborhood" xml:space="preserve">
-    <value>Район</value>
-  </data>
-  <data name="Signup.AddressLine1" xml:space="preserve">
-    <value>адрес улицы</value>
-  </data>
-  <data name="Signup.AddressLine2" xml:space="preserve">
-    <value>Адресная строка 2</value>
-  </data>
-  <data name="Signup.StreetAddress" xml:space="preserve">
-    <value>Улица/Авеню</value>
   </data>
   <data name="Signup.BuildingNumber" xml:space="preserve">
     <value>№ здания</value>
@@ -3105,9 +2331,6 @@
   <data name="Signup.SubmitRegistration" xml:space="preserve">
     <value>Отправить регистрацию</value>
   </data>
-  <data name="Signup.CreateAccount" xml:space="preserve">
-    <value>Зарегистрироваться</value>
-  </data>
   <data name="Signup.PendingTitle" xml:space="preserve">
     <value>Регистрация получена</value>
   </data>
@@ -3143,9 +2366,6 @@
   </data>
   <data name="Signup.PaymentReceivedPreparingTitle" xml:space="preserve">
     <value>Платеж получен</value>
-  </data>
-  <data name="Signup.PaymentReceivedPreparingMessage" xml:space="preserve">
-    <value>Ваш платеж был получен. Готовится панель вашего заведения.</value>
   </data>
   <data name="Signup.PendingLabelBusinessPhone" xml:space="preserve">
     <value>Рабочий телефон</value>
@@ -3201,12 +2421,6 @@
   <data name="Checkout.SectionAccountOwner" xml:space="preserve">
     <value>Владелец аккаунта</value>
   </data>
-  <data name="Checkout.SectionRegistration" xml:space="preserve">
-    <value>Сводка регистрации</value>
-  </data>
-  <data name="Checkout.SectionPricing" xml:space="preserve">
-    <value>Сводка цен</value>
-  </data>
   <data name="Checkout.AddressSummary" xml:space="preserve">
     <value>Адрес</value>
   </data>
@@ -3230,24 +2444,6 @@
   </data>
   <data name="Checkout.CancelRegistration" xml:space="preserve">
     <value>Отменить регистрацию</value>
-  </data>
-  <data name="Checkout.SuccessTitle" xml:space="preserve">
-    <value>Платеж симулируется как успешный</value>
-  </data>
-  <data name="Checkout.SuccessMessage" xml:space="preserve">
-    <value>Платеж был смоделирован как успешный.</value>
-  </data>
-  <data name="Checkout.SuccessNextPhase" xml:space="preserve">
-    <value>Панель вашего заведения будет подготовлена ​​на следующем этапе.</value>
-  </data>
-  <data name="Checkout.PanelReadyMessage" xml:space="preserve">
-    <value>Ваш платеж завершен, и панель вашего заведения создана.</value>
-  </data>
-  <data name="Checkout.GoToPanel" xml:space="preserve">
-    <value>Перейти на панель заведения</value>
-  </data>
-  <data name="Checkout.PaymentReceivedPreparingMessage" xml:space="preserve">
-    <value>Ваш платеж был получен. Готовится панель вашего заведения.</value>
   </data>
   <data name="Checkout.FailedTitle" xml:space="preserve">
     <value>Платеж смоделирован как неудавшийся</value>
@@ -3294,9 +2490,6 @@
   <data name="Checkout.StatusExpired" xml:space="preserve">
     <value>Срок действия этой регистрации истек. Пожалуйста, зарегистрируйтесь еще раз.</value>
   </data>
-  <data name="Signup.AlreadyHaveAccount" xml:space="preserve">
-    <value>У вас уже есть аккаунт?</value>
-  </data>
   <data name="Signup.SlugUnavailable" xml:space="preserve">
     <value>Этот поддомен уже занят.</value>
   </data>
@@ -3314,9 +2507,6 @@
   </data>
   <data name="Validation.BusinessNameRequired" xml:space="preserve">
     <value>Укажите название заведения.</value>
-  </data>
-  <data name="Validation.BusinessTypeRequired" xml:space="preserve">
-    <value>Выберите хотя бы один тип бизнеса.</value>
   </data>
   <data name="Validation.BusinessTypeInvalid" xml:space="preserve">
     <value>Выбранный тип деятельности недействителен.</value>
@@ -3450,9 +2640,7 @@
   <data name="TenantAddressRequired.BackToSignup" xml:space="preserve">
     <value>Вернуться к регистрации</value>
   </data>
-  <data name="PrintBridge.Auto.SectionTitle" xml:space="preserve"><value>Настройка Wasla Print Bridge</value></data>
   <data name="PrintBridge.Auto.RecommendedBadge" xml:space="preserve"><value>Рекомендуется</value></data>
-  <data name="PrintBridge.Auto.Intro" xml:space="preserve"><value>Подключите Print Bridge к этому заведению автоматически.</value></data>
   <data name="PrintBridge.Auto.OpenButton" xml:space="preserve"><value>Открыть и подключить Wasla Print Bridge</value></data>
   <data name="PrintBridge.Auto.ReconnectOpenButton" xml:space="preserve"><value>Повторно подключить Wasla Print Bridge</value></data>
   <data name="PrintBridge.Auto.Starting" xml:space="preserve"><value>Открытие Wasla Print Bridge…</value></data>
@@ -3476,7 +2664,6 @@
   <data name="PrintBridge.Auto.DeviceUnavailable" xml:space="preserve"><value>Нет доступного устройства Print Bridge. Сначала создайте его.</value></data>
   <data name="PrintBridge.Auto.ReplaceTokenConfirm" xml:space="preserve"><value>Текущий токен устройства {0} будет заменен новым. Продолжить?</value></data>
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>Перед заменой токена текущего активного устройства требуется подтверждение.</value></data>
-  <data name="PrintBridge.Auto.TokenRotationNotice" xml:space="preserve"><value>Автоматическая настройка создаст новый токен для устройства {0}; старый токен перестанет работать.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>Не удалось выполнить действие с токеном.</value></data>
   <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>Ответ не получен. Повторите попытку: второе устройство не будет создано.</value></data>
   <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Скачайте программу установки Print Bridge</value></data>
@@ -3565,7 +2752,6 @@
   <data name="PrintBridge.DeviceDisableRemoveExplanation" xml:space="preserve"><value>Отключение временное и обратимое. Удаление переводит устройство в архив, отзывает токен, скрывает его из настройки и управления, сохраняя историю.</value></data>
   <data name="PrintBridge.DeviceRemoveSucceeded" xml:space="preserve"><value>Устройство удалено. История печати сохранена.</value></data>
   <data name="PrintBridge.DeviceAlreadyRemoved" xml:space="preserve"><value>Это устройство уже удалено.</value></data>
-  <data name="PrintBridge.DeviceRemoveFailed" xml:space="preserve"><value>Не удалось удалить устройство.</value></data>
   <data name="PrintBridge.DeviceRemoveBlockedByActivePrintJob" xml:space="preserve"><value>Удаление устройства временно недоступно, пока активна задача печати.</value></data>
   <data name="PrintBridge.DeviceRenameSucceeded" xml:space="preserve"><value>Имя устройства сохранено.</value></data>
   <data name="PrintBridge.DeviceRenameFailed" xml:space="preserve"><value>Не удалось сохранить имя устройства.</value></data>
@@ -3646,7 +2832,6 @@
   <data name="TenantUsers.Title" xml:space="preserve"><value>Команда и права доступа</value></data>
   <data name="TenantUsers.Subtitle" xml:space="preserve"><value>Управляйте ролями команды заведения и статусом доступа.</value></data>
   <data name="TenantUsers.AddUser" xml:space="preserve"><value>Добавить пользователя</value></data>
-  <data name="TenantUsers.CreationDeferred" xml:space="preserve"><value>Создание новых пользователей отключено до добавления безопасного приглашения/настройки пароля.</value></data>
   <data name="TenantUsers.Details" xml:space="preserve"><value>Подробнее</value></data>
   <data name="TenantUsers.DetailsTitle" xml:space="preserve"><value>Сведения о пользователе</value></data>
   <data name="TenantUsers.Edit" xml:space="preserve"><value>Редактировать</value></data>
@@ -3666,9 +2851,7 @@
   <data name="TenantUsers.Inactive" xml:space="preserve"><value>Неактивен</value></data>
   <data name="TenantUsers.CreatedAt" xml:space="preserve"><value>Создан</value></data>
   <data name="TenantUsers.LastLogin" xml:space="preserve"><value>Последний вход</value></data>
-  <data name="TenantUsers.LastLoginUnavailable" xml:space="preserve"><value>Недоступно</value></data>
   <data name="TenantUsers.Actions" xml:space="preserve"><value>Действия</value></data>
-  <data name="TenantUsers.ChangeRole" xml:space="preserve"><value>Изменить роль</value></data>
   <data name="TenantUsers.Activate" xml:space="preserve"><value>Активировать</value></data>
   <data name="TenantUsers.Deactivate" xml:space="preserve"><value>Деактивировать</value></data>
   <data name="TenantUsers.PasswordSection" xml:space="preserve"><value>Пароль</value></data>
@@ -3680,7 +2863,6 @@
   <data name="TenantUsers.Role.Kitchen" xml:space="preserve"><value>Кухня</value></data>
   <data name="TenantUsers.Role.Cashier" xml:space="preserve"><value>Кассир</value></data>
   <data name="TenantUsers.Role.Viewer" xml:space="preserve"><value>Наблюдатель</value></data>
-  <data name="TenantUsers.RoleChanged" xml:space="preserve"><value>Роль обновлена.</value></data>
   <data name="TenantUsers.UserActivated" xml:space="preserve"><value>Пользователь активирован.</value></data>
   <data name="TenantUsers.UserDeactivated" xml:space="preserve"><value>Пользователь деактивирован.</value></data>
   <data name="TenantUsers.UserCreated" xml:space="preserve"><value>Пользователь создан.</value></data>
@@ -3786,7 +2968,6 @@
   <data name="Setup.StatusComplete" xml:space="preserve"><value>Готово</value></data>
   <data name="Setup.StatusIncomplete" xml:space="preserve"><value>Не готово</value></data>
   <data name="Setup.StatusUnavailable" xml:space="preserve"><value>Статус недоступен</value></data>
-  <data name="Setup.WelcomeTitle" xml:space="preserve"><value>{0} готов к работе в Wasla.</value></data>
   <data name="Setup.WelcomeTitleRest" xml:space="preserve"><value>готов к работе в Wasla.</value></data>
   <data name="Setup.WelcomeBody" xml:space="preserve"><value>Выполните несколько шагов, чтобы начать принимать заказы.</value></data>
   <data name="Setup.StartSetup" xml:space="preserve"><value>Начать настройку</value></data>
@@ -3840,7 +3021,6 @@
   <data name="Tour.Platform.List.Body" xml:space="preserve"><value>Здесь можно подключить платформы заказов к Wasla.</value></data>
   <data name="Tour.Platform.Connect.Title" xml:space="preserve"><value>Добавить платформу</value></data>
   <data name="Tour.Platform.Connect.Body" xml:space="preserve"><value>Здесь можно добавить новое подключение платформы.</value></data>
-  <data name="Demo.LaunchTitle" xml:space="preserve"><value>Попробуем Wasla</value></data>
   <data name="Demo.LaunchAction" xml:space="preserve"><value>Отправить демо-заказ</value></data>
   <data name="Demo.Badge" xml:space="preserve"><value>Демо</value></data>
   <data name="Demo.CustomerName" xml:space="preserve"><value>Демо-клиент</value></data>
@@ -3886,11 +3066,6 @@
   <data name="Demo.DeliveryWaitBody" xml:space="preserve"><value>Статус доставки приходит автоматически от курьера платформы. Когда доставка завершится, Wasla обновит заказ и переведёт обучение к последнему шагу.</value></data>
   <data name="Demo.ContinueLive" xml:space="preserve"><value>Перейти на живой экран</value></data>
   <data name="Demo.SkipTraining" xml:space="preserve"><value>Пропустить обучение</value></data>
-  <data name="Demo.SkipConfirmTitle" xml:space="preserve"><value>Пропустить обучение?</value></data>
-  <data name="Demo.SkipConfirmBody" xml:space="preserve"><value>Вы сможете начать это обучение заново позже с помощью кнопки «{0}» на живом экране.</value></data>
-  <data name="Demo.SkipConfirmAction" xml:space="preserve"><value>Пропустить и перейти на живой экран</value></data>
-  <data name="Demo.SkipConfirmCancel" xml:space="preserve"><value>Продолжить обучение</value></data>
-  <data name="Demo.StartFailed" xml:space="preserve"><value>Не удалось начать демозаказ. Попробуйте ещё раз.</value></data>
   <data name="Demo.SelectTitle" xml:space="preserve"><value>Выберите демозаказ</value></data>
   <data name="Demo.SelectBody" xml:space="preserve"><value>Откройте заказ с отметкой DEMO, чтобы продолжить обучение.</value></data>
   <data name="Tour.TrainingPaused" xml:space="preserve"><value>Обучение приостановлено. Продолжите, когда будете готовы.</value></data>
@@ -4447,12 +3622,7 @@
   <data name="Marketing.Pos.EcosystemTeam" xml:space="preserve"><value>Команда</value></data>
   <data name="Marketing.Pos.FinalTitle" xml:space="preserve"><value>Обновите продажи в вашем ресторане.</value></data>
   <data name="Marketing.Pos.FinalLead" xml:space="preserve"><value>Wasla POS скоро появится. Следите за новостями, а Wasla Orders для онлайн-заказов можно подключить уже сегодня.</value></data>
-  <data name="Marketing.Mock.OnlinePlatformOrders" xml:space="preserve"><value>Онлайн-заказы с платформ</value></data>
-  <data name="Marketing.Mock.OneFamily" xml:space="preserve"><value>Одно семейство</value></data>
-  <data name="Marketing.Mock.SameTeam" xml:space="preserve"><value>Тот же ресторан, та же команда</value></data>
-  <data name="Marketing.Mock.KitchenTicketPrinted" xml:space="preserve"><value>Кухонный чек напечатан</value></data>
   <data name="Marketing.Mock.LocalModeReady" xml:space="preserve"><value>Локальный режим готов</value></data>
-  <data name="Marketing.Mock.TableAndTakeaway" xml:space="preserve"><value>Заказы за столом и навынос</value></data>
   <data name="Marketing.Mock.Hall" xml:space="preserve"><value>Зал</value></data>
   <data name="Marketing.Mock.Garden" xml:space="preserve"><value>Сад</value></data>
   <data name="Marketing.Mock.Terrace" xml:space="preserve"><value>Терраса</value></data>
@@ -4468,16 +3638,13 @@
   <data name="Marketing.Mock.TableSelected" xml:space="preserve"><value>Выбран</value></data>
   <data name="Marketing.Mock.TakePayment" xml:space="preserve"><value>Принять оплату</value></data>
   <data name="Marketing.Mock.Takeaway" xml:space="preserve"><value>Доставка</value></data>
-  <data name="Marketing.Mock.OrderItems" xml:space="preserve"><value>2× Адана-дюрюм, 1× Айран</value></data>
   <data name="Marketing.Mock.OrderNumber" xml:space="preserve"><value>Заказ {0}</value></data>
   <data name="Marketing.Mock.OrderSummary" xml:space="preserve"><value>{0} · {1} позиции · {2}</value></data>
-  <data name="Marketing.Mock.Approve" xml:space="preserve"><value>Принять</value></data>
   <data name="Marketing.Mock.Approved" xml:space="preserve"><value>Подтверждён</value></data>
   <data name="Marketing.Mock.AreaGarden" xml:space="preserve"><value>Сад</value></data>
   <data name="Marketing.Mock.AreaHall" xml:space="preserve"><value>Зал</value></data>
   <data name="Marketing.Mock.AreaQuickSale" xml:space="preserve"><value>Быстрая продажа</value></data>
   <data name="Marketing.Mock.AreaTakeaway" xml:space="preserve"><value>Доставка</value></data>
-  <data name="Marketing.Mock.ReceiptPlatform" xml:space="preserve"><value>YEMEKSEPETI · ДОСТАВКА</value></data>
   <data name="Marketing.Mock.ReceiptSentToPrinter" xml:space="preserve"><value>Чек отправлен на принтер</value></data>
   <data name="Marketing.Mock.ItemAdana" xml:space="preserve"><value>Адана-кебаб</value></data>
   <data name="Marketing.Mock.ItemUrfa" xml:space="preserve"><value>Урфа-кебаб</value></data>
@@ -4494,11 +3661,8 @@
   <data name="Marketing.Mock.ItemSimit" xml:space="preserve"><value>Симит</value></data>
   <data name="Marketing.Mock.ItemLavash" xml:space="preserve"><value>Лаваш</value></data>
   <data name="Marketing.Mock.ItemKunefe" xml:space="preserve"><value>Кюнефе</value></data>
-  <data name="Marketing.Mock.NewOrderAmount" xml:space="preserve"><value>Новый заказ · {0}</value></data>
   <data name="Marketing.Mock.NewOrderCode" xml:space="preserve"><value>Новый заказ · {0}</value></data>
-  <data name="Marketing.Mock.PhoneTakeaway" xml:space="preserve"><value>Навынос #P-031 · телефон</value></data>
   <data name="Marketing.Mock.PickupAt" xml:space="preserve"><value>Самовывоз · 19:30</value></data>
-  <data name="Marketing.Mock.QuickSaleCounter" xml:space="preserve"><value>Быстрая продажа · касса</value></data>
   <data name="Marketing.Mock.ServiceTable" xml:space="preserve"><value>Стол</value></data>
   <data name="Marketing.Mock.ServiceTakeaway" xml:space="preserve"><value>Навынос</value></data>
   <data name="Marketing.Mock.ServiceQuickSale" xml:space="preserve"><value>Быстрая продажа</value></data>
@@ -5117,7 +4281,6 @@
   <data name="Reports.Loading" xml:space="preserve"><value>Загрузка отчёта</value></data>
   <data name="Reports.UpdatedSummary" xml:space="preserve"><value>Отчёт обновлён: {0}, заказов: {1}</value></data>
   <data name="Reports.Export.Button" xml:space="preserve"><value>Экспорт</value></data>
-  <data name="Reports.Export.MenuLabel" xml:space="preserve"><value>Формат экспорта</value></data>
   <data name="Reports.Export.Scope" xml:space="preserve"><value>Выбранный период и платформа: сводка, платформы и данные по дням.</value></data>
   <data name="Reports.Export.Csv" xml:space="preserve"><value>CSV</value></data>
   <data name="Reports.Export.CsvHint" xml:space="preserve"><value>Файл данных для таблиц и других программ</value></data>
@@ -5651,7 +4814,6 @@
   <data name="PlatformManagement.Branch.Hours" xml:space="preserve"><value>Часы работы на неделе</value></data>
   <data name="PlatformManagement.Branch.HoursReadOnly" xml:space="preserve"><value>Читаются с платформы; изменить их здесь нельзя.</value></data>
   <data name="PlatformManagement.Branch.HoursDay" xml:space="preserve"><value>День</value></data>
-  <data name="PlatformManagement.Branch.HoursShifts" xml:space="preserve"><value>Часы</value></data>
   <data name="PlatformManagement.Branch.HoursClosedDay" xml:space="preserve"><value>Выходной</value></data>
   <data name="PlatformManagement.Branch.HoursNextDay" xml:space="preserve"><value>на следующий день</value></data>
   <data name="PlatformManagement.Branch.HoursUnavailable" xml:space="preserve"><value>Платформа не сообщила часы работы.</value></data>

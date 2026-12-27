@@ -332,6 +332,25 @@ public sealed class OrderIngestionTests : IDisposable
         Assert.Equal(OrderStatus.New, (await SingleOrderAsync("pkg-thin-platform")).InternalStatus);
     }
 
+    /// <summary>WAS-201: a milestone observed for one tenant's order leaves another tenant's order of the same id undated.</summary>
+    [Fact]
+    public async Task MilestoneObservedForOneTenant_LeavesAnotherTenantsOrderUndated()
+    {
+        await SeedTenantAsync(_tenantId, storeId: "900002", supplierId: "900001");
+        await SeedTenantAsync(_otherTenantId, storeId: "900003", supplierId: "900001");
+        await StoreOrderWithStatusAsync("pkg-shared", OrderStatus.Preparing);
+        await Sync().SyncTenantWithResultAsync(_otherTenantId, Ct);
+
+        Assert.True((await ApplyStatusAsync("pkg-shared", OrderStatus.ReadyForPickup, "Invoiced")).Updated);
+
+        var own = await SingleOrderAsync("pkg-shared");
+        Assert.NotNull(own.ReadyAt);
+        Assert.Equal(OrderMilestoneSource.ObservedBySync, own.ReadyAtSource);
+        await using var other = await _tenants.CreateAsync(_otherTenantId, Ct);
+        var untouched = await other.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderId == "pkg-shared", Ct);
+        Assert.Equal((OrderStatus.New, null, null), (untouched.InternalStatus, untouched.ReadyAt, untouched.ReadyAtSource));
+    }
+
     // ---- Helpers ----
 
     private async Task<OrderUpsertResult> ApplyStatusAsync(string externalOrderId, OrderStatus status, string platformStatus)
