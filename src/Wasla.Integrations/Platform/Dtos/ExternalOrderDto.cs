@@ -137,8 +137,8 @@ public sealed record ExternalOrderDto(
 
     /// <summary>
     /// The sum of the discounts on the whole order (Yemeksepeti <c>discounts</c>, Trendyol GO <c>coupon</c> and
-    /// <c>promotions</c>), always positive: an order without one has null, never 0. It says nothing about whether the item prices already have it taken off. Null keeps the stored
-    /// amount.
+    /// <c>promotions</c>), always positive: an order without one has null, never 0. It says nothing about whether the item
+    /// prices already have it taken off. Null keeps the stored amount.
     /// </summary>
     public decimal? DiscountAmount { get; init; }
 }
