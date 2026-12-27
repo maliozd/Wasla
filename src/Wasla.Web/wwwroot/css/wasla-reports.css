@@ -76,12 +76,12 @@
   --rpt-cancelled: #e8797f;
   --rpt-failed: #c99a2e;
   --rpt-other: #ABA195;
-  --rpt-ty: #74d19b;
-  --rpt-ys: #d94b76;
+  --rpt-ty: #53bb7d;
+  --rpt-ys: #d6386a;
   --rpt-platform: #a39a8e;
   --rpt-rank-text: #f0a885;
   --rpt-hour: #a8552f;
-  --rpt-hour-chosen: #f0a885;
+  --rpt-hour-chosen: #e88a5c;
   --rpt-info: var(--color-info);
   --rpt-info-soft: var(--color-info-soft);
   --rpt-warning: var(--color-warning);
