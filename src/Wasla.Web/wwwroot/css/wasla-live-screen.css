@@ -1588,7 +1588,7 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
    line (an order note's box needs none). A few pixels keep it apart from the note above and the total below. */
 .wasla-live-screen-page .wasla-live-board .wasla-accept-deadline {
   position: relative;
-  margin: -8px -.875rem -5px;
+  margin: -5px -.875rem;
   padding: 2px .875rem;
 }
 .wasla-live-screen-page .wasla-live-board .wasla-live-board-order-note + .wasla-accept-deadline { margin-block-start: -3px; }
