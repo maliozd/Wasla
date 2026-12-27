@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { addRequests } = require("../Web/wasla-requests-in-page.js");
 
 // The Print Bridge Devices page: one device snapshot path (initial state, 15-second refresh, page visibility, toggles,
 // presence expiry and a future push), UTC-safe times shown in the restaurant's time zone and the UI culture.
@@ -196,6 +197,7 @@ function page({ initial = snapshot(), clientOffsetMs = 0, culture = "tr-TR", vis
     }
   };
 
+  addRequests({ window, document, fetch });
   vm.runInNewContext(source, {
     window, document, fetch, URLSearchParams, Intl: intl, Date: FakeDate, AbortController,
     setTimeout: (fn, ms) => addTimer(fn, ms, false), clearTimeout: clearTimer,
@@ -499,6 +501,27 @@ test("a failed toggle reverts the switch, shows the error and refreshes", async 
   assert.equal(toggle.badge.textContent, "Active");
   assert.match(p.els.printBridgeMessageHost.innerHTML, /Limit reached/);
   assert.equal(p.deviceRequests().length, 1);
+});
+
+test("without a network or a session a toggle says so in plain words and goes back", async () => {
+  for (const [problem, answer] of [["offline", null], ["signedOut", { ok: false, status: 401 }], ["noAnswer", null]]) {
+    const p = page();
+    const said = [];
+    const requests = p.window.WaslaRequests;
+    p.window.WaslaRequests = Object.assign({}, requests, {
+      send: () => Promise.resolve({ problem, response: answer, error: new TypeError("Failed to fetch") }),
+      showProblem: (what, options) => { said.push([what, !!options.change]); return what === "offline" || what === "signedOut"; }
+    });
+    const [toggle] = p.toggles();
+    toggle.change(false);
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+
+    assert.equal(toggle.checked, true, problem);
+    assert.deepEqual(said, [[problem, true]]);
+    assert.doesNotMatch(p.els.printBridgeMessageHost.innerHTML, /Failed to fetch|noAnswer/, problem);
+    assert.equal(/alert-danger/.test(p.els.printBridgeMessageHost.innerHTML), problem === "noAnswer", problem);
+  }
 });
 
 test("the 3-second print-job refresh keeps running alongside", async () => {

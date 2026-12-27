@@ -265,6 +265,12 @@
                         </button>
                     </div>
 
+                    @if (Context.Request.Query[TenantCookieEvents.NotSavedQueryKey] == "1")
+                    {
+                        @* Signed in again after a form was sent without a session (TenantCookieEvents). *@
+                        <div class="alert alert-warning" role="alert" data-not-saved>@L["Requests.NotSavedAfterSignIn"]</div>
+                    }
+
                     @RenderBody()
 
                 </div>
@@ -286,6 +292,8 @@
     <script src="~/js/wasla-toast.js" asp-append-version="true" data-label-region="@L["Toast.Region"]" data-label-close="@L["Common.Close"]"></script>
 
     <script src="~/js/wasla-confirm.js" asp-append-version="true"></script>
+
+    <partial name="_WaslaRequests" />
 
     <partial name="~/Views/Shared/_Notifications.cshtml" />
 

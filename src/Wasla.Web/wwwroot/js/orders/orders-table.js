@@ -364,9 +364,13 @@
 
   function buildPollUrl() {
     const u = new URL(global.location.origin + O.opts.tableUrl);
-    u.search = global.location.search || "";
+    // While the side window shows an order, the address is that order's and the window keeps the list's own search.
+    u.search = (typeof T.listSearch === "string" ? T.listSearch : global.location.search) || "";
     return u;
   }
+
+  let refreshSequence = 0;
+  let latestRefresh = null;
 
   /** Resolves to false when the Orders list could not be read and shown. */
   async function refreshOrdersTable() {
@@ -377,6 +381,14 @@
       return;
     }
 
+    refreshSequence += 1;
+    latestRefresh = readOrdersTable(refreshSequence);
+    return latestRefresh;
+  }
+
+  async function readOrdersTable(sequence) {
+    // An answer that arrives after a newer read began shows nothing: that read's result stands for both.
+    const isSuperseded = function () { return sequence !== refreshSequence; };
     const live = isDefaultLiveOrdersView();
 
     try {
@@ -390,6 +402,8 @@
         O.debugLog("orders poll", { url: u.toString(), status: resp.status, defaultLive: live });
       }
 
+      if (isSuperseded()) return latestRefresh;
+
       // Operators get a localized message; the status and other technical details stay in the debug log (WAS-129).
       if (!resp.ok) {
         O.showOrdersWarning("orders-table-failed", O.getMessage("tableRefreshFailed"));
@@ -398,6 +412,7 @@
       }
 
       const html = await resp.text();
+      if (isSuperseded()) return latestRefresh;
 
       if (html.indexOf("<html") >= 0 || html.indexOf("<!DOCTYPE") >= 0) {
         O.showOrdersWarning("orders-table-html", O.getMessage("tableReturnedFullPage"));
@@ -442,6 +457,7 @@
       updateStatusCountsFromTmp(tmp);
       updateLastUpdatedTimestamps();
       captureKnownOrderIdsFromContainer();
+      if (O.orderWindow) O.orderWindow.onListRefreshed();
 
       if (O.isDebugEnabled() && live && newIds.length > 0) {
         O.debugLog("poll", {
@@ -452,6 +468,7 @@
       }
       return true;
     } catch (error) {
+      if (isSuperseded()) return latestRefresh;
       O.showOrdersWarning("orders-table-exception", O.getMessage("tableRefreshException"));
       if (O.isDebugEnabled()) {
         O.debugWarn("refreshOrdersTable", error);

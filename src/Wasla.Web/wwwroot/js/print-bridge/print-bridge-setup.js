@@ -49,8 +49,15 @@
             body.set(key, fields[key]);
         });
 
-        return fetch(url, { method: "POST", headers: headers, body: body, credentials: "same-origin" })
-            .then(function (resp) {
+        window.WaslaRequests.clearProblem();
+        return window.WaslaRequests.send(url, { method: "POST", headers: headers, body: body, credentials: "same-origin" })
+            .then(function (answer) {
+                if (answer.problem) {
+                    var unanswered = new Error(answer.problem);
+                    unanswered.problem = answer.problem;
+                    throw unanswered;
+                }
+                var resp = answer.response;
                 return resp.json().catch(function () { return {}; }).then(function (json) {
                     if (!resp.ok) {
                         var err = new Error((json && json.message) || messages.manualTokenFailed || "Request failed");
@@ -290,9 +297,20 @@
             form.append("confirmReplaceActiveToken", "true");
         }
 
-        return fetch(cfg.sessionCreateUrl, { method: "POST", body: form, credentials: "same-origin" })
-            .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+        window.WaslaRequests.clearProblem();
+        return window.WaslaRequests.send(cfg.sessionCreateUrl, { method: "POST", body: form, credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
+            .then(function (answer) {
+                if (answer.problem) return { problem: answer.problem };
+                return answer.response.json().then(function (j) { return { ok: answer.response.ok, body: j }; });
+            })
             .then(function (res) {
+                if (window.WaslaRequests.showProblem(res.problem, { container: document.getElementById("pbAutoStatus") })) {
+                    // Said beside the button, in place of the status.
+                    clearFallbackTimer();
+                    stopSpinner();
+                    setStatus("");
+                    return;
+                }
                 if (!res.ok || !res.body || !res.body.success) {
                     finish((res.body && res.body.message) || messages.sessionError, "danger");
                     showFallback();
@@ -716,6 +734,8 @@
                         return issueManualToken(reconnectUrl, mode).then(function () {
                             return { close: true };
                         }).catch(function (err) {
+                            // Nothing was sent or done: the page says why, above the dialog's place, with a way to sign in.
+                            if (window.WaslaRequests.showProblem(err.problem, { change: true })) return { close: true };
                             // No answer: the old token may already be gone, and the new one was not received.
                             if (isUncertain(err)) return { title: messages.resultUnknownTitle, notice: messages.tokenUncertain, tone: "warning", hideBody: true };
                             return { notice: (err && err.message) || messages.manualTokenFailed, tone: "danger" };
@@ -732,6 +752,8 @@
             showManualError("");
             createManualDevice(url, false)
                 .catch(function (err) {
+                    var place = document.getElementById("pbManualTokenError");
+                    if (window.WaslaRequests.showProblem(err.problem, { change: true, container: place })) return;
                     showManualError(isUncertain(err) ? messages.manualTokenNoAnswer : ((err && err.message) || messages.manualTokenFailed));
                 })
                 .finally(function () {

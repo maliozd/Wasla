@@ -4,8 +4,8 @@ using Wasla.Web.Models.Orders;
 namespace Wasla.Web.Ui;
 
 /// <summary>
-/// The words of an order's steps (<see cref="OrderDetailTimeline"/>), shared by the order details page and the Live
-/// Screen Focus panel.
+/// The words of an order's steps (<see cref="OrderDetailTimeline"/>), shared by the order page, the side window of the
+/// Orders list and the Live Screen Focus panel.
 /// </summary>
 public static class OrderStepText
 {
@@ -33,6 +33,25 @@ public static class OrderStepText
         };
     }
 
+    /// <summary>
+    /// A step of the order path (<see cref="OrderDetailTimeline.PathSteps"/>): short words for the order's arrival and its
+    /// end, and the status itself where the platform's courier has the order.
+    /// </summary>
+    public static string PathLabel(OrderDetailStep step, IStringLocalizer localizer)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        ArgumentNullException.ThrowIfNull(localizer);
+
+        return step switch
+        {
+            { Kind: OrderDetailStepKind.Placed } => localizer["Orders.LiveScreen.Step.Placed"].Value,
+            { Kind: OrderDetailStepKind.HandedToCourier, State: OrderDetailStepState.Current } => localizer["OrderStatus.OnTheWay"].Value,
+            { Kind: OrderDetailStepKind.HandedToCustomer, State: OrderDetailStepState.Done } => localizer["OrderStatus.Delivered"].Value,
+            { Kind: OrderDetailStepKind.Cancelled } => localizer["Orders.Details.Step.Cancelled"].Value,
+            _ => Label(step, localizer)
+        };
+    }
+
     /// <summary>The step's stored time, or what it says without one; null when it says nothing.</summary>
     public static string? Note(OrderDetailStep step, IStringLocalizer localizer, Func<DateTime, string> formatTime)
     {
@@ -50,7 +69,6 @@ public static class OrderStepText
             OrderDetailStepNote.PlatformReported => localizer["Orders.Details.Step.PlatformReported"].Value,
             OrderDetailStepNote.YouMark => localizer["Orders.Details.Step.YouMark"].Value,
             OrderDetailStepNote.WaitingForCustomer => localizer["Orders.Details.Step.WaitingForCustomer"].Value,
-            OrderDetailStepNote.NotProvidedByPlatform => localizer["Orders.Details.NotProvidedByPlatform"].Value,
             _ => null
         };
     }

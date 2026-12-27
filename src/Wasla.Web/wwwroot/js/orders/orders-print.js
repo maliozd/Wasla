@@ -90,7 +90,9 @@
         initialFocus: "cancel",
         trigger: btn,
         focusFallback: function () {
-          return document.querySelector("[data-order-detail=\"" + orderId + "\"]") || document.getElementById("ordersLiveScreenHost");
+          return document.querySelector("[data-order-detail=\"" + orderId + "\"]")
+            || document.getElementById("ordersLiveScreenHost")
+            || (O.orderWindow ? O.orderWindow.focusTarget() : null);
         },
         closeFirst: btn.closest(".modal")
       });

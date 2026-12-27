@@ -26,9 +26,10 @@
         random: Math.random
       });
       root.addEventListener("pagehide", function (ev) {
-        // A page kept in the back/forward cache comes back through "pageshow" and starts again.
+        // A page kept in the back/forward cache comes back through "pageshow" and starts again, if it was running.
+        const wasRunning = !!shared && shared.isRunning();
         if (shared) shared.stop();
-        if (ev && ev.persisted) {
+        if (ev && ev.persisted && wasRunning) {
           root.addEventListener("pageshow", function () { if (shared) shared.start(); }, { once: true });
         }
       });
@@ -226,6 +227,8 @@
         return current;
       },
       state: function () { return state; },
+      /** Started and not stopped since, connected or not. */
+      isRunning: function () { return !stopped; },
       /** Counters since the page loaded: starts and failed starts, drops, closes, ready messages, reconnects, messages. */
       stats: function () { return Object.assign({ pendingStart: startTimer !== null }, counters); }
     };

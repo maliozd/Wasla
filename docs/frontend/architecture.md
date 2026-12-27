@@ -20,6 +20,7 @@ Describe the **current** frontend stack so contributors extend the existing ASP.
 - Bootstrap 5.3.3 + Bootstrap Icons 1.11.3: from jsDelivr, except on the public marketing pages, which serve pinned copies from `wwwroot/lib/` (see [Bootstrap files: CDN and pinned copies](#bootstrap-files-cdn-and-pinned-copies))
 - Vanilla JavaScript IIFEs under `src/Wasla.Web/wwwroot/js/`
 - Shared toast helper `wasla-toast.js`. The layout that loads it names the toast region and the close button in the current culture with `data-label-region` and `data-label-close` on its script tag; the script holds no UI text. Besides `key` and `durationMs`, a caller may pass `icon` and `tone` ([Toast](design-system.md#toast) lists them)
+- Shared request helper `wasla-requests.js`, loaded by both tenant layouts through `_WaslaRequests` with its sentences. `WaslaRequests.send` sends nothing without a network and tells an ended session (401 or a redirect to the sign-in page) from a missing answer; `showProblem` says "no internet" or "your session has ended" with a way to sign in, inside an open dialog when there is one; a missing answer is left to the page, because the server may have acted. `submissionStopped` lets a form be sent again after the user stopped it in the browser. Page scripts use it instead of showing an error's own text.
 - No frontend bundler requirement for orders JS (asp-append-version script tags)
 
 ### Bootstrap files: CDN and pinned copies
@@ -68,8 +69,10 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `settings/receipt-printer-settings-page.js` | Receipt settings: content, language, texts and preview. Closed until the saved settings are loaded (a failed load offers to try again); a save sends only what was changed and keeps what is typed meanwhile |
 | `orders-live-view.js` | Board/List/Focus selection |
 | `orders-live-store.js` | Snapshot coordinator + incremental render |
-| `orders-live-detail-modal.js` | Lazy detail fetch |
-| `orders-detail-page.js` | The order details page (WAS-348): collapsible sections below xl, the history panel's filter and its re-read after a receipt change, and the page's re-read after a lifecycle action (`O.detailPage`, used by `orders-actions.js`) |
+| `orders-live-detail-modal.js` | Lazy detail fetch, the one detail client of the Live Screen and the side window |
+| `orders-detail-view.js` | What the side window and the order-path page share: the history filter, the elapsed minutes, noticing a newer receipt, and restoring the focused control after a fresh read |
+| `orders-window.js` | The side window of the Orders list: opening and closing, the address and Back, focus, and its re-read after an action (`O.orderWindow`) |
+| `orders-detail-page.js` | The order-path page: its re-read after a lifecycle action (`O.detailPage`, used by `orders-actions.js`) and its history panel after a receipt change |
 | `orders-live-display-page.js` | Live Display bootstrap |
 
 ### Fetch and antiforgery

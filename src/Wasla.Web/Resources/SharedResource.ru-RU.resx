@@ -564,9 +564,6 @@
   <data name="Orders.Details.LastChangedInWasla" xml:space="preserve">
     <value>Последнее обновление в Wasla</value>
   </data>
-  <data name="Orders.Details.NotProvidedByPlatform" xml:space="preserve">
-    <value>Платформа не передала</value>
-  </data>
   <data name="Orders.Details" xml:space="preserve">
     <value>Подробности</value>
   </data>
@@ -3675,6 +3672,12 @@
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>Последнего Owner нельзя деактивировать или понизить.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>Нельзя изменить собственную роль или статус активности. Это может сделать другой Owner.</value></data>
   <data name="TenantUsers.UserChanged" xml:space="preserve"><value>Данные этого пользователя изменились после того, как вы открыли эту страницу. Ваше изменение не сохранено. Ниже показаны текущие данные: проверьте их и при необходимости внесите изменение ещё раз.</value></data>
+  <data name="Requests.Offline" xml:space="preserve"><value>Нет подключения к интернету. Повторите попытку, когда связь восстановится.</value></data>
+  <data name="Requests.SignedOut" xml:space="preserve"><value>Ваш сеанс завершён.</value></data>
+  <data name="Requests.SignedOutNotSaved" xml:space="preserve"><value>Ваш сеанс завершён, это изменение не сохранено.</value></data>
+  <data name="Requests.NotSavedAfterSignIn" xml:space="preserve"><value>Ваш сеанс был завершён, поэтому последнее изменение не сохранено. Внесите его ещё раз.</value></data>
+  <data name="Requests.PasswordMayHaveChanged" xml:space="preserve"><value>Ваш сеанс завершён. Пароль мог измениться: попробуйте сначала новый, затем старый.</value></data>
+  <data name="TenantUsers.EmailTooLong" xml:space="preserve"><value>Электронная почта может содержать не более 255 символов.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>Не удалось обновить пользователя.</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>Сводка по пользователям</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>Всего</value></data>
@@ -6723,13 +6726,9 @@
   <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>Все</value></data>
   <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>Заказ</value></data>
   <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>Чек</value></data>
-  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>Записей: {0}</value></data>
   <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>Записи о чеках показывают то, что сообщил Print Bridge. Отправка на принтер не гарантирует, что бумага вышла.</value></data>
-  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>{0} назад</value></data>
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>Отменён {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Выдан {0}</value></data>
-  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>Заказ отменён · {0}</value></data>
-  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Заказ отменён</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>Действий нет · заказ отменён</value></data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>Действий нет · заказ выдан</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Заведению ничего делать не нужно · шаги курьера сообщает платформа</value></data>
@@ -6818,4 +6817,7 @@
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Новый выбор начнёт действовать {0}. До этого номера продолжаются как раньше.</value></data>
   <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>Заказ поступил</value></data>
   <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>Далее: {0}</value></data>
+  <data name="Orders.Details.ItemCount" xml:space="preserve"><value>Товаров: {0}</value></data>
+  <data name="Orders.Details.Payment" xml:space="preserve"><value>Оплата</value></data>
+  <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>Отменён</value></data>
 </root>

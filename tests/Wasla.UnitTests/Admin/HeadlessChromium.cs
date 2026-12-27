@@ -226,6 +226,9 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         await SendAsync("Network.emulateNetworkConditions", new { offline, latency = 0, downloadThroughput = -1, uploadThroughput = -1 }, ct);
     }
 
+    /// <summary>Stops the page that is loading, as the browser's stop button does.</summary>
+    public Task StopLoadingAsync(CancellationToken ct) => SendAsync("Page.stopLoading", new { }, ct);
+
     public Task SetViewportAsync(int width, int height, bool mobile, CancellationToken ct) =>
         SendAsync("Emulation.setDeviceMetricsOverride", new { width, height, deviceScaleFactor = 1, mobile }, ct);
 
@@ -330,12 +333,15 @@ internal sealed class HeadlessChromium : IAsyncDisposable
     /// </summary>
     public Task InsertTextAsync(string text, CancellationToken ct) => SendAsync("Input.insertText", new { text }, ct);
 
-    /// <summary>A real left mouse click at a viewport point: whatever element is on top there receives it.</summary>
-    public async Task ClickAtAsync(double x, double y, CancellationToken ct)
+    /// <summary>
+    /// A real left mouse click at a viewport point: whatever element is on top there receives it. A clickCount of 2 is the
+    /// second click of a double click.
+    /// </summary>
+    public async Task ClickAtAsync(double x, double y, CancellationToken ct, int clickCount = 1)
     {
         await SendAsync("Input.dispatchMouseEvent", new { type = "mouseMoved", x, y }, ct);
-        await SendAsync("Input.dispatchMouseEvent", new { type = "mousePressed", x, y, button = "left", buttons = 1, clickCount = 1 }, ct);
-        await SendAsync("Input.dispatchMouseEvent", new { type = "mouseReleased", x, y, button = "left", buttons = 0, clickCount = 1 }, ct);
+        await SendAsync("Input.dispatchMouseEvent", new { type = "mousePressed", x, y, button = "left", buttons = 1, clickCount }, ct);
+        await SendAsync("Input.dispatchMouseEvent", new { type = "mouseReleased", x, y, button = "left", buttons = 0, clickCount }, ct);
     }
 
     /// <summary>Moves the mouse to a viewport point without pressing a button: whatever element is on top there is hovered.</summary>

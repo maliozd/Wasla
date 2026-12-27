@@ -1,0 +1,33 @@
+@model Wasla.Web.Models.Orders.OrderDetailViewModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The amounts beside the total, as rows of the caller's description list; only the ones the order has. *@
+@if (Model.DeliveryFee != 0)
+{
+    <div class="wasla-od-fee">
+        <dt>@L["Orders.Details.DeliveryFee"]</dt>
+        <dd>@OrderUiHelper.FormatMoney(Model.DeliveryFee)</dd>
+    </div>
+}
+@if (Model.ServiceFee != 0)
+{
+    <div class="wasla-od-fee">
+        <dt>@L["Orders.Details.ServiceFee"]</dt>
+        <dd>@OrderUiHelper.FormatMoney(Model.ServiceFee)</dd>
+    </div>
+}
+@if (Model.DiscountRowAmount is { } discount)
+{
+    <div class="wasla-od-fee" data-order-discount>
+        <dt>@L["Orders.Details.Discount"]</dt>
+        <dd>@OrderUiHelper.FormatMoney(-discount)</dd>
+    </div>
+}
+@if (Model.VatRowAmount is { } vat)
+{
+    <div class="wasla-od-fee" data-order-vat>
+        <dt>@L["Orders.Details.Vat"]</dt>
+        <dd>@OrderUiHelper.FormatMoney(vat)</dd>
+    </div>
+}

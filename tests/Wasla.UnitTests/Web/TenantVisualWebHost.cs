@@ -55,6 +55,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     public static readonly Guid DetailOrderId = Guid.Parse("81000000-0000-4000-8000-0000000000a1");
     public static readonly Guid KitchenUserId = Guid.Parse("81000000-0000-4000-8000-000000000004");
     public static readonly Guid ManagerId = Guid.Parse("81000000-0000-4000-8000-000000000005");
+    /// <summary>A Viewer session (<c>?as=viewer</c>); the seeded Viewer of the users list is another user.</summary>
+    public static readonly Guid ViewerSessionUserId = Guid.Parse("81000000-0000-4000-8000-0000000000f6");
 
     private readonly WebApplication _app;
     private readonly string _contentRoot;
@@ -274,16 +276,20 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         app.MapGet(SignInPath, async (HttpContext http) =>
         {
             // ?as=new or ?as=resume signs in one of the Owners seeded for a tenant in setup; ?as=kitchen a Kitchen user,
-            // ?as=manager the Manager.
+            // ?as=manager the Manager, ?as=viewer a Viewer.
             var userId = http.Request.Query["as"].ToString() switch
             {
                 "new" => NewOwnerId,
                 "resume" => ResumingOwnerId,
                 "kitchen" => KitchenUserId,
                 "manager" => ManagerId,
+                "viewer" => ViewerSessionUserId,
                 _ => OwnerId
             };
-            var role = userId == KitchenUserId ? UserRole.Kitchen : userId == ManagerId ? UserRole.Manager : UserRole.Owner;
+            var role = userId == KitchenUserId ? UserRole.Kitchen
+                : userId == ManagerId ? UserRole.Manager
+                : userId == ViewerSessionUserId ? UserRole.Viewer
+                : UserRole.Owner;
             // The session claims the real sign-in issues, with the user's stored security stamp (a new one for a user that is
             // not seeded) and a login session id, so that actions for the session's own user, such as the name and password
             // changes of Account settings (WAS-301), find it. This host does not revalidate sessions, so no session is stored.

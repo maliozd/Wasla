@@ -199,8 +199,11 @@
   }
 
   // Where focus goes when the action's own button is gone or inside a closed modal: the order's details button on the
-  // Live Screen (the detail modal was closed for the dialog, or the card was re-rendered), otherwise the order host.
+  // Live Screen (the detail modal was closed for the dialog, or the card was re-rendered), otherwise the order host; on
+  // the Orders list the side window when it is open.
   function focusFallback(orderId) {
+    const inWindow = O.orderWindow ? O.orderWindow.focusTarget() : null;
+    if (inWindow) return inWindow;
     const host = document.getElementById("ordersLiveScreenHost");
     const details = host ? host.querySelectorAll("[data-order-detail]") : [];
     for (let i = 0; i < details.length; i++) {
@@ -470,9 +473,17 @@
       const page = document.querySelector("[data-order-details-root][data-order-id=\"" + orderId + "\"]");
       return page ? page.getAttribute("data-order-status") : null;
     }
-    if (await O.table.refreshOrdersTable() === false) return null;
+    // The side window reads the order itself, so its answer also holds for an order the list's filters leave out.
+    const reads = await Promise.all([O.table.refreshOrdersTable(), refreshWindow(orderId)]);
+    if (reads[1]) return O.orderWindow.status(orderId);
+    if (reads[0] === false) return null;
     const row = document.querySelector("[data-order-status][data-order-id=\"" + orderId + "\"]");
     return row ? row.getAttribute("data-order-status") : null;
+  }
+
+  /** The side window of the Orders list shows the order: it is read again. Resolves to false when it is not. */
+  function refreshWindow(orderId) {
+    return O.orderWindow ? O.orderWindow.refresh(orderId) : Promise.resolve(false);
   }
 
   function announceCompleted(orderId, action, demo) {
@@ -527,10 +538,10 @@
             || (action === "approve" || action === "reject" ? "ordersActionFailed" : "ordersOrderActionFailed");
           const msgKey = (result.payload && result.payload.message) ? String(result.payload.message) : defaultErr;
           toastError(msgKey, "order-action-error");
-          // A refusal usually means the order moved on: the Orders list and the order page read it again. The Live
-          // Screen does by itself.
+          // A refusal usually means the order moved on: the Orders list with its side window, and the order page, read it
+          // again. The Live Screen does by itself.
           if (!denied && detailPage) await detailPage.refresh();
-          else if (!denied && !liveStore) await O.table.refreshOrdersTable();
+          else if (!denied && !liveStore) await Promise.all([O.table.refreshOrdersTable(), refreshWindow(orderId)]);
         }
       } else {
         accepted = true;
@@ -543,7 +554,7 @@
           await detailPage.refresh();
         } else if (!liveStore) {
           try {
-            await O.table.refreshOrdersTable();
+            await Promise.all([O.table.refreshOrdersTable(), refreshWindow(orderId)]);
           } catch (e2) {
             toastError("tableRefreshFailed", "orders-table-refresh-error", "refresh");
             if (O.isDebugEnabled()) O.debugWarn("orders table refresh failed after order action", e2);
@@ -572,6 +583,8 @@
   // works. While somebody keeps pressing, the pause ends
   // only REPEAT_MS after the last press. The control there looks unavailable meanwhile (aria-disabled, so it keeps the
   // focus). Presses at other places work at once. For Enter and Space the spot is the focused control.
+  // A question answered by key counts too: the focus moves on to the next step, and the same key would open and answer its
+  // question again.
   const PAUSE_MS = 3000;
   const REPEAT_MS = 1200;
   const CHANGE_MS = 10000;
@@ -672,6 +685,8 @@
     }, true);
     // Scrolling moves other orders there on purpose.
     document.addEventListener("wheel", function () { endPauses(false); }, { capture: true, passive: true });
+    // What is pressed next, a question's answer too, is not the keyboard's.
+    document.addEventListener("pointerdown", function () { keyPress = null; }, true);
     document.addEventListener("pointercancel", function () { endPauses(false); }, true);
     document.addEventListener("click", function (ev) {
       const control = hostedControl(ev.target);
@@ -709,7 +724,9 @@
     try {
       const decision = await resolveConfirmation(btn, orderId, action, spec, demo);
       if (!decision) return;
-      if (!decision.direct || !spot) {
+      // An answered question leaves the pointer elsewhere, but the keyboard on this order's next step.
+      if (!decision.direct) spot = keyPress ? { key: true, x: 0, y: 0, action: controlIdentity(btn), until: 0 } : null;
+      if (!spot) {
         await submitAction(btn, orderId, action, spec, demo, decision.reasonId || null);
         return;
       }
@@ -717,7 +734,7 @@
       spots.push(spot);
       showPauses();
       try {
-        spot.accepted = await submitAction(btn, orderId, action, spec, demo, null);
+        spot.accepted = await submitAction(btn, orderId, action, spec, demo, decision.reasonId || null);
       } finally {
         spot.waiting = spot.accepted === true;
         spot.until = performance.now() + (spot.waiting ? CHANGE_MS : PAUSE_MS);

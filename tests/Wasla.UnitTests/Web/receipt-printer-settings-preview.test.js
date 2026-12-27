@@ -7,6 +7,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const { addRequests } = require("./wasla-requests-in-page.js");
 
 const source = fs.readFileSync(
   require.resolve("../../../src/Wasla.Web/wwwroot/js/settings/receipt-printer-settings-page.js"),
@@ -56,7 +57,7 @@ async function renderedPreview(template, extraSample, preOrderBlock) {
   const fetch = function () {
     return Promise.resolve({ ok: true, json: function () { return Promise.resolve(template); } });
   };
-  vm.runInNewContext(source, { window: window, document: document, fetch: fetch });
+  vm.runInNewContext(source, addRequests({ window: window, document: document, fetch: fetch }));
   ready();
   await new Promise(function (resolve) { setImmediate(resolve); });
   return panel.innerHTML;

@@ -1,0 +1,79 @@
+@model Wasla.Web.Models.Orders.OrderDetailScreenModel
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using Wasla.Domain.Enums
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* Steps and receipts together, newest first (WAS-348): the history panel of the order page and the history of the side
+   window. Server-rendered; it is read again when it opens after the receipt state changed. Receipt rows only for a user
+   who may print. *@
+@{
+    var order = Model.Order;
+    var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
+    string Time(DateTime utc) => OrderUiHelper.FormatReceivedAtUtc(utc, tz, turkeyToday);
+    var steps = OrderDetailTimeline.Steps(order);
+    var history = OrderDetailTimeline.History(steps, order.ReceiptJobs);
+    var orderEntryCount = history.Count(h => h.Kind == OrderDetailHistoryKind.Order);
+    var receiptEntryCount = history.Count - orderEntryCount;
+
+    string ReceiptLabel(PrintJobStatus status) => status switch
+    {
+        PrintJobStatus.Printed => L["Orders.Print.Status.Printed"].Value,
+        PrintJobStatus.Failed => L["Orders.Print.Status.Failed"].Value,
+        PrintJobStatus.Cancelled => L["PrintBridge.PrintJobStatusCancelled"].Value,
+        PrintJobStatus.Printing => L["Orders.Print.Printing"].Value,
+        _ => L["Orders.Print.InQueue"].Value
+    };
+}
+<div data-od-history-body>
+    @if (receiptEntryCount > 0)
+    {
+        <div class="wasla-od-history__filters" role="group" aria-label="@L["Orders.Details.HistoryFilterLabel"]">
+            <button type="button" class="wasla-od-chip" aria-pressed="true" data-od-history-filter="all">@L["Orders.Details.HistoryFilter.All"] <span class="wasla-od-chip__count">@history.Count</span></button>
+            <button type="button" class="wasla-od-chip" aria-pressed="false" data-od-history-filter="order">@L["Orders.Details.HistoryFilter.Order"] <span class="wasla-od-chip__count">@orderEntryCount</span></button>
+            <button type="button" class="wasla-od-chip" aria-pressed="false" data-od-history-filter="receipt">@L["Orders.Details.HistoryFilter.Receipt"] <span class="wasla-od-chip__count">@receiptEntryCount</span></button>
+        </div>
+    }
+    <ol class="wasla-od-history__list" data-od-history-list>
+        @foreach (var entry in history)
+        {
+            var isReceipt = entry.Kind == OrderDetailHistoryKind.Receipt;
+            var tone = isReceipt
+                ? entry.ReceiptStatus switch
+                {
+                    PrintJobStatus.Printed => "printed",
+                    PrintJobStatus.Failed => "failed",
+                    PrintJobStatus.Cancelled => "cancelled",
+                    _ => "pending"
+                }
+                : entry.Step is OrderDetailStepKind.Cancelled ? "cancelled" : "done";
+            <li class="wasla-od-history__entry wasla-od-history__entry--@tone" data-od-history-kind="@(isReceipt ? "receipt" : "order")">
+                <span class="wasla-od-history__icon" aria-hidden="true"><i class="bi @(isReceipt ? "bi-printer" : tone == "cancelled" ? "bi-x-lg" : "bi-check2")"></i></span>
+                <span class="wasla-od-history__text">
+                    <span class="visually-hidden">@(isReceipt ? L["Orders.Details.HistoryFilter.Receipt"] : L["Orders.Details.HistoryFilter.Order"]): </span>
+                    <span class="wasla-od-history__what">@(isReceipt ? ReceiptLabel(entry.ReceiptStatus!.Value) : OrderStepText.Label(steps.First(s => s.Kind == entry.Step), L))</span>
+                </span>
+                <time class="wasla-od-history__time" datetime="@DateTime.SpecifyKind(entry.AtUtc, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture)">@Time(entry.AtUtc)</time>
+            </li>
+        }
+    </ol>
+    @if (Model.CanManualPrint)
+    {
+        <p class="wasla-od-history__note">@L["Orders.Details.HistoryReceiptNote"]</p>
+    }
+    @* WAS-125: the provider's last change and Wasla's, each under its own label. *@
+    <dl class="wasla-od-history__meta">
+        @if (order.PlatformModifiedAtUtc is { } platformModifiedUtc)
+        {
+            <div data-order-time="platform-modified">
+                <dt>@L["Orders.Details.PlatformModified"]</dt>
+                <dd>@Time(platformModifiedUtc)</dd>
+            </div>
+        }
+        <div data-order-time="last-changed">
+            <dt>@L["Orders.Details.LastChangedInWasla"]</dt>
+            <dd>@Time(order.LastChangedAtUtc)</dd>
+        </div>
+    </dl>
+</div>

@@ -9,7 +9,7 @@ using Wasla.UnitTests.Admin;
 namespace Wasla.UnitTests.Web;
 
 /// <summary>
-/// Repeated presses on one spot with "Onayla ve Hazır için önce sor" off, in a real headless browser with real mouse and
+/// Repeated presses on one spot, mostly with "Onayla ve Hazır için önce sor" off, in a real headless browser with real mouse and
 /// keyboard input, the mock platforms and fictional orders. After an action another button can take the pressed one's
 /// place: the same order's next step, or the next order moving up. A press that only repeats the last one must not start
 /// it; a press somewhere else, or after a pause, must. Also what an action says when the session ended or the permission
@@ -62,13 +62,17 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
     [InlineData("board", 1440, 900, 500)]
     [InlineData("orders", 1440, 900, 500)]
     [InlineData("orders", 390, 844, 500)]
+    [InlineData("window", 1440, 900, 500)]
+    [InlineData("window", 390, 844, 500)]
+    [InlineData("details", 1440, 900, 500)]
+    [InlineData("details", 390, 844, 500)]
     public async Task RepeatedPressesOnOneSpot_StartOneAction_AndAPressAfterAPauseWorks(string view, int width, int height, int interval)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(view, width, height, ct);
         await OpenAsync(browser, view, ct);
         // The first of the New orders on the screen: when it moves on, the next one takes its place.
-        var pressed = view == "focus" ? New[0] : Guid.Parse(await browser.EvaluateAsync<string>("[...document.querySelectorAll('[data-order-action=\"approve\"]')].filter(b => b.getClientRects().length).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0].getAttribute('data-order-id')", ct));
+        var pressed = IsOneOrder(view) ? New[0] : Guid.Parse(await browser.EvaluateAsync<string>("[...document.querySelectorAll('[data-order-action=\"approve\"]')].filter(b => b.getClientRects().length).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0].getAttribute('data-order-id')", ct));
         var (x, y) = await PlaceOfAsync(browser, view, pressed, ct);
 
         // Slow presses stay inside the 3 seconds: later ones count as repeats only up to 1.2 seconds apart, which a busy
@@ -80,8 +84,9 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         }
 
         // Held back, and looks like it, for 3 seconds in all; then ready by itself, without a change of size.
-        // On the Orders list the row's own link takes the place, which has no shape of its own to dim.
-        var dims = interval == 500 && view != "orders";
+        // On the Orders list the row's own link takes the place, which has no shape of its own to dim; on the wide order page
+        // the next button is further down the path.
+        var dims = interval == 500 && view != "orders" && !(view == "details" && width >= 768);
         var control = "document.querySelector('[data-order-press-pause]')";
         if (dims)
         {
@@ -94,13 +99,13 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         if (dims)
             Assert.True(await browser.EvaluateAsync<bool>("(() => { const h = window.__held, r = h.c.getBoundingClientRect(); return !h.c.isConnected || (!h.c.hasAttribute('aria-disabled') && Math.abs(r.width - h.w) < 0.5 && Math.abs(r.height - h.h) < 0.5); })()", ct), "The control changed its size or stayed unavailable.");
         await Task.Delay(300, ct);
-        Assert.StartsWith(view == "orders" ? "/orders?" : "/orders/live-display", await browser.EvaluateAsync<string>("location.pathname + location.search", ct));
+        Assert.StartsWith(view switch { "orders" => "/orders?", "window" or "details" => $"/orders/details/{New[0]}", _ => "/orders/live-display" }, await browser.EvaluateAsync<string>("location.pathname + location.search", ct));
         var posts = await PostsAsync(browser, ct);
         Assert.True(posts.SequenceEqual([$"/orders/{pressed}/approve"]), $"Sent [{string.Join(", ", posts)}]: {await browser.EvaluateAsync<string>("window.__times.join(', ')", ct)}");
         Assert.Equal(OrderStatus.Preparing, await StatusAsync(pressed, ct));
 
         // The order's next step where it is now, after the pause.
-        var ready = view == "focus" ? "#ordersLiveFocusDetail " : "";
+        var ready = Inside(view);
         Assert.True(await browser.WaitForAsync($"!!document.querySelector('{ready}[data-order-action=\"mark-ready\"][data-order-id=\"{pressed}\"]')", Wait, ct), "Mark ready did not appear.");
         (x, y) = await PlaceOfAsync(browser, view, pressed, ct, "mark-ready");
         await browser.ClickAtAsync(x, y, ct);
@@ -128,12 +133,14 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         Assert.Equal([$"/orders/{New[2]}/approve", $"/orders/{New[0]}/approve"], await PostsAsync(browser, ct));
     }
 
-    [Fact]
-    public async Task EnterHeldDown_StartsOneAction_AndANewPressStartsTheNext()
+    [Theory]
+    [InlineData("details")]
+    [InlineData("window")]
+    public async Task EnterHeldDown_StartsOneAction_AndANewPressStartsTheNext(string view)
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var browser = await BrowserAsync("details", 1440, 900, ct);
-        await OpenAsync(browser, "details", ct);
+        await using var browser = await BrowserAsync(view, 1440, 900, ct);
+        await OpenAsync(browser, view, ct);
         await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-order-details-actions] [data-order-action=\"approve\"]').focus(); return true; }})()", ct);
 
         await browser.HoldEnterAsync(40, TimeSpan.FromMilliseconds(100), ct);
@@ -143,6 +150,85 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         await Task.Delay(1500, ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
         Assert.True(await browser.WaitForAsync("window.__posts.length === 2", Wait, ct), "A new Enter did nothing.");
+    }
+
+    /// <summary>
+    /// The same key again and again: it opens the question, answers it, and the focus moves to the order's next step. That
+    /// step must not start: not in the routine steps while they ask, nor in the steps that always ask.
+    /// </summary>
+    [Theory]
+    [InlineData("list", "Enter", 500, true, "approve", "mark-ready")]
+    [InlineData("list", " ", 1000, true, "approve", "mark-ready")]
+    [InlineData("list", "Enter", 1000, false, "hand-to-courier", "mark-delivered")]
+    [InlineData("list", " ", 500, false, "hand-to-courier", "mark-delivered")]
+    [InlineData("details", "Enter", 500, true, "approve", "mark-ready")]
+    [InlineData("details", "Enter", 1000, true, "approve", "mark-ready")]
+    [InlineData("details", " ", 500, true, "approve", "mark-ready")]
+    [InlineData("details", " ", 1000, false, "approve", "mark-ready")]
+    public async Task TheSameKeyRepeated_AfterAQuestionToo_StartsOneAction(string view, string key, int interval, bool asks, string action, string next)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await OpenForKeysAsync(view, asks, action, ct);
+
+        // Slow presses stay inside the 3 seconds, as above.
+        for (var i = 0; i < (interval == 1000 ? 4 : 8); i++)
+        {
+            await browser.PressKeyAsync(key, shift: false, ct);
+            await Task.Delay(interval, ct);
+        }
+
+        Assert.True(await browser.WaitForAsync("!document.querySelector('[data-order-press-pause]')", TimeSpan.FromSeconds(6), ct), "The next step stayed unavailable.");
+        var posts = await PostsAsync(browser, ct);
+        Assert.True(posts.SequenceEqual([$"/orders/{New[0]}/{action}"]), $"Sent [{string.Join(", ", posts)}]: {await browser.EvaluateAsync<string>("window.__times.join(', ')", ct)}");
+        Assert.False(await browser.EvaluateAsync<bool>(QuestionOpen, ct), "The next step asked its question.");
+
+        // After the pause the key works again on the next step, which has the focus.
+        Assert.Equal(next, await browser.EvaluateAsync<string>(FocusedAction, ct));
+        await browser.PressKeyAsync(key, shift: false, ct);
+        Assert.True(await browser.WaitForAsync($"window.__posts.length === 2 || {QuestionOpen}", Wait, ct), "The key did nothing after the pause.");
+        Assert.Null(_host.ServerErrors);
+    }
+
+    [Theory]
+    [InlineData("list")]
+    [InlineData("details")]
+    public async Task AfterAQuestionAnsweredByKey_TabEndsThePause(string view)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await OpenForKeysAsync(view, asks: true, "approve", ct);
+        await AnswerByKeyAsync(browser, ct);
+        Assert.True(await browser.WaitForAsync($"{FocusedAction} === 'mark-ready' && document.activeElement.hasAttribute('data-order-press-pause') && document.activeElement.getAttribute('aria-disabled') === 'true'", Wait, ct), "The next step is not shown as held.");
+
+        // Tab and back: a new choice of the same control.
+        await browser.PressKeyAsync("Tab", shift: false, ct);
+        await browser.PressKeyAsync("Tab", shift: true, ct);
+        Assert.True(await browser.EvaluateAsync<bool>($"{FocusedAction} === 'mark-ready' && !document.querySelector('[data-order-press-pause]')", ct), "Tab did not end the pause.");
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(QuestionOpen, Wait, ct), "Enter did nothing after Tab.");
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        Assert.True(await browser.WaitForAsync($"!document.querySelector('#waslaConfirmDialog.show') && {FocusedAction} === 'mark-ready'", Wait, ct), "The question did not close.");
+    }
+
+    [Theory]
+    [InlineData("list")]
+    [InlineData("details")]
+    public async Task AKeysPause_DoesNotHoldTheMouse_AndTheMouseLeavesNoneForTheKeys(string view)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await OpenForKeysAsync(view, asks: true, "approve", ct);
+        await AnswerByKeyAsync(browser, ct);
+        Assert.True(await browser.WaitForAsync($"{FocusedAction} === 'mark-ready' && document.activeElement.hasAttribute('data-order-press-pause')", Wait, ct), "The next step is not held for the keyboard.");
+        var (x, y) = await PlaceOfAsync(browser, view, New[0], ct, "mark-ready");
+        await browser.ClickAtAsync(x, y, ct);
+        Assert.True(await browser.WaitForAsync(QuestionOpen, TimeSpan.FromSeconds(2), ct), "The keyboard's pause held a mouse press.");
+
+        // Answered with the mouse once the first pause is over: the keyboard's place is not held.
+        await Task.Delay(3500, ct);
+        var accept = await browser.EvaluateAsync<double[]>("(() => { const r = document.querySelector('[data-wasla-confirm-accept]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()", ct);
+        await browser.ClickAtAsync(accept[0], accept[1], ct);
+        Assert.True(await browser.WaitForAsync($"window.__posts.length === 2 && !document.querySelector('[data-order-action=\"mark-ready\"][data-order-id=\"{New[0]}\"]')", Wait, ct), "Mark ready was not sent.");
+        await Task.Delay(300, ct);
+        Assert.False(await browser.EvaluateAsync<bool>("!!document.querySelector('[data-order-press-pause]')", ct), "A mouse answer held the keyboard's place.");
     }
 
     /// <summary>The pause lasts 3 seconds after one press too: a press after 2 seconds is held back.</summary>
@@ -192,6 +278,8 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
     [InlineData("list", "mark-delivered", OrderFulfillmentMode.RestaurantCourier, OrderStatus.OnTheWay)]
     [InlineData("focus", "mark-delivered", OrderFulfillmentMode.RestaurantCourier, OrderStatus.OnTheWay)]
     [InlineData("list", "mark-delivered", OrderFulfillmentMode.CustomerPickup, OrderStatus.ReadyForPickup)]
+    [InlineData("window", "hand-to-courier", OrderFulfillmentMode.RestaurantCourier, OrderStatus.ReadyForPickup)]
+    [InlineData("details", "mark-delivered", OrderFulfillmentMode.RestaurantCourier, OrderStatus.OnTheWay)]
     public async Task TheStepsAfterReady_AlwaysAsk(string view, string action, OrderFulfillmentMode mode, OrderStatus status)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -230,6 +318,7 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
     [Theory]
     [InlineData("orders")]
     [InlineData("details")]
+    [InlineData("window")]
     public async Task ARefusedAction_ShowsTheOrdersPresentStatus(string view)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -244,7 +333,39 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         Assert.True(await browser.WaitForAsync(
             $"!!document.querySelector('[data-order-status=\"Cancelled\"][data-order-id=\"{New[0]}\"]') && !document.querySelector('[data-order-action][data-order-id=\"{New[0]}\"]')", Wait, ct),
             "The screen kept the order's old status and buttons.");
+        if (view == "window")
+            Assert.True(await browser.WaitForAsync("document.querySelector('[data-order-window].show [data-od-sheet]')?.getAttribute('data-order-status') === 'Cancelled' && !!document.querySelector('.wasla-orders-row[data-order-status=\"Cancelled\"]')", Wait, ct),
+                "The window and its row do not both show the cancellation.");
         Assert.NotEmpty(await browser.EvaluateAsync<string[]>("window.__toasts", ct));
+    }
+
+    private const string QuestionOpen = "(!!document.querySelector('#waslaConfirmDialog.show') && document.activeElement === document.querySelector('[data-wasla-confirm-accept]'))";
+    private const string FocusedAction = "(document.activeElement?.getAttribute('data-order-action') ?? document.activeElement?.outerHTML.slice(0, 200))";
+
+    /// <summary>The first order's own button for the action has the focus; "ask first" for the routine steps is as given.</summary>
+    private async Task<HeadlessChromium> OpenForKeysAsync(string view, bool asks, string action, CancellationToken ct)
+    {
+        await using (var db = await DbAsync(ct))
+        {
+            await db.UserOrderActionPreferences.ExecuteUpdateAsync(s => s.SetProperty(p => p.ConfirmRoutineActions, asks), ct);
+            if (action == "hand-to-courier")
+                await db.Orders.Where(o => o.Id == New[0]).ExecuteUpdateAsync(s => s.SetProperty(o => o.InternalStatus, OrderStatus.ReadyForPickup), ct);
+        }
+
+        var browser = await BrowserAsync(view, 1440, 900, ct);
+        return await browser.SetUpAsync(async started =>
+        {
+            await OpenAsync(started, view, ct, action, asks);
+            Assert.True(await started.EvaluateAsync<bool>($"(() => {{ const b = [...document.querySelectorAll('[data-order-action=\"{action}\"][data-order-id=\"{New[0]}\"]')].find(e => e.getClientRects().length); b?.focus(); return !!b && document.activeElement === b; }})()", ct), $"No {action} to focus on {view}.");
+        });
+    }
+
+    private static async Task AnswerByKeyAsync(HeadlessChromium browser, CancellationToken ct)
+    {
+        await browser.PressKeyAsync("Enter", shift: false, ct);
+        Assert.True(await browser.WaitForAsync(QuestionOpen, Wait, ct), "The question did not open.");
+        await Task.Delay(300, ct);
+        await browser.PressKeyAsync("Enter", shift: false, ct);
     }
 
     private async Task<HeadlessChromium> BrowserAsync(string view, int width, int height, CancellationToken ct)
@@ -260,13 +381,13 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         });
     }
 
-    private async Task OpenAsync(HeadlessChromium browser, string view, CancellationToken ct, string action = "approve")
+    private async Task OpenAsync(HeadlessChromium browser, string view, CancellationToken ct, string action = "approve", bool asks = false)
     {
         // Yesterday too: the page shows only today, and an order placed a minute ago is yesterday's just after midnight.
         var today = DateTime.UtcNow.AddHours(3);
         var path = view switch
         {
-            "orders" => $"/orders?from={today.AddDays(-1):yyyy-MM-dd}&to={today:yyyy-MM-dd}",
+            "orders" or "window" => $"/orders?from={today.AddDays(-1):yyyy-MM-dd}&to={today:yyyy-MM-dd}",
             "details" => $"/orders/details/{New[0]}",
             _ => "/orders/live-display"
         };
@@ -274,20 +395,30 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         if (!await browser.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", Wait, ct))
             Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the tenant layout cannot be exercised.");
         Assert.True(await browser.WaitForAsync($"!!document.querySelector('[data-order-id=\"{New[0]}\"]')", Wait, ct), (_host.ServerErrors ?? "") + $" {path} did not show the seeded orders.");
-        Assert.True(await browser.WaitForAsync("window.WaslaOrders.actionPreference.confirmsRoutineActions() === false", Wait, ct), "The page did not read the stored preference.");
+        Assert.True(await browser.WaitForAsync($"window.WaslaOrders.actionPreference.confirmsRoutineActions() === {(asks ? "true" : "false")}", Wait, ct), "The page did not read the stored preference.");
         if (view == "focus")
         {
             await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-focus-select][data-order-id=\"{New[0]}\"]').click(); return true; }})()", ct);
             Assert.True(await browser.WaitForAsync($"!!document.querySelector('#ordersLiveFocusDetail [data-order-action=\"{action}\"][data-order-id=\"{New[0]}\"]')", Wait, ct), "The order did not open.");
         }
 
+        if (view == "window")
+        {
+            await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('#order-{New[0]} a.wasla-orders-row__link').click(); return true; }})()", ct);
+            Assert.True(await browser.WaitForAsync($"!!document.querySelector('[data-order-window].show:not(.showing) [data-order-action=\"{action}\"][data-order-id=\"{New[0]}\"]')", Wait, ct), "The window did not open.");
+        }
+
         await Task.Delay(400, ct);
     }
+
+    private static bool IsOneOrder(string view) => view is "focus" or "window" or "details";
+
+    private static string Inside(string view) => view switch { "focus" => "#ordersLiveFocusDetail ", "window" => "[data-order-window] ", _ => "" };
 
     /// <summary>The middle of the order's visible button, scrolled into view when it is not.</summary>
     private static async Task<(double X, double Y)> PlaceOfAsync(HeadlessChromium browser, string view, Guid id, CancellationToken ct, string action = "approve")
     {
-        var inside = view == "focus" ? "#ordersLiveFocusDetail " : "";
+        var inside = Inside(view);
         var place = await browser.EvaluateAsync<double[]>($$"""
             (() => {
               const b = [...document.querySelectorAll('{{inside}}[data-order-action="{{action}}"][data-order-id="{{id}}"]')].find(e => e.getClientRects().length);
