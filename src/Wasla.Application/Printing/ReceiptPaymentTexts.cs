@@ -6,8 +6,8 @@ namespace Wasla.Application.Printing;
 
 /// <summary>
 /// The payment line's text on the receipt. Print Bridge prints the payload's <c>paymentMethod</c> as it comes, so the
-/// server writes a meal card at the door (WAS-354) in words, in the receipt's language and as the order screens say it:
-/// every Print Bridge version prints it. The other methods go as their enum names, as before.
+/// server writes it in words, in the receipt's language and as the order screens say it (<c>PaymentMethod.*</c> in the Web
+/// resources): every Print Bridge version prints it (WAS-354, WAS-377).
 /// </summary>
 public static class ReceiptPaymentTexts
 {
@@ -21,23 +21,39 @@ public static class ReceiptPaymentTexts
             [ReceiptLanguageCodes.Russian] = ("Карта {0} при получении", "Код {0} при получении", "Приложение {0} при получении", "Карта на питание при получении")
         };
 
+    /// <summary>By language; <c>OnlineBrand</c> when the platform named the meal card that paid online.</summary>
+    private static readonly IReadOnlyDictionary<string, (string Cash, string CreditCard, string Online, string OnlineBrand)> OtherMethods =
+        new Dictionary<string, (string, string, string, string)>(StringComparer.Ordinal)
+        {
+            [ReceiptLanguageCodes.Turkish] = ("Nakit", "Kredi Kartı", "Online Ödeme", "Online Ödeme ({0})"),
+            [ReceiptLanguageCodes.English] = ("Cash", "Credit Card", "Online Payment", "Online Payment ({0})"),
+            [ReceiptLanguageCodes.Arabic] = ("نقداً", "بطاقة ائتمان", "دفع إلكتروني", "دفع إلكتروني ({0})"),
+            [ReceiptLanguageCodes.Russian] = ("Наличные", "Кредитная карта", "Онлайн оплата", "Онлайн оплата ({0})")
+        };
+
     /// <summary>The payload's <c>paymentMethod</c>; null when the method is unknown, so the receipt has no payment line.</summary>
     public static string? For(PaymentMethod method, MealCardBrand? brand, MealCardForm? form, string? language)
     {
-        if (method == PaymentMethod.Unknown)
-            return null;
-        if (method != PaymentMethod.MealCard)
-            return method.ToString();
+        var code = ReceiptLanguageCodes.Normalize(language);
+        return method switch
+        {
+            PaymentMethod.Cash => OtherMethods[code].Cash,
+            PaymentMethod.CreditCard => OtherMethods[code].CreditCard,
+            PaymentMethod.OnlinePayment => WithBrand(OtherMethods[code].OnlineBrand, brand) ?? OtherMethods[code].Online,
+            PaymentMethod.MealCard => AtTheDoor(MealCardAtTheDoor[code], brand, form),
+            _ => null
+        };
+    }
 
-        var texts = MealCardAtTheDoor[ReceiptLanguageCodes.Normalize(language)];
-        var text = form switch
+    private static string AtTheDoor((string Card, string Code, string Mobile, string Any) texts, MealCardBrand? brand, MealCardForm? form) =>
+        WithBrand(form switch
         {
             MealCardForm.Card => texts.Card,
             MealCardForm.Code => texts.Code,
             MealCardForm.Mobile => texts.Mobile,
             _ => null
-        };
+        }, brand) ?? texts.Any;
 
-        return text is null || brand is null ? texts.Any : string.Format(System.Globalization.CultureInfo.InvariantCulture, text, MealCardNames.Get(brand.Value));
-    }
+    private static string? WithBrand(string? text, MealCardBrand? brand) =>
+        text is null || brand is null ? null : string.Format(System.Globalization.CultureInfo.InvariantCulture, text, MealCardNames.Get(brand.Value));
 }
