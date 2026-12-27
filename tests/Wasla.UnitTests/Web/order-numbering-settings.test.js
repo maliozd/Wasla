@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const { addRequests } = require("./wasla-requests-in-page.js");
 
 const source = fs.readFileSync(
   require.resolve("../../../src/Wasla.Web/wwwroot/js/orders/orders-order-settings.js"),
@@ -59,7 +60,7 @@ async function page(saved, answer) {
     urls.push(url);
     return Promise.resolve(answer(body));
   };
-  vm.runInNewContext(source, { window: { WaslaOrders: O }, document: document, fetch: fetch, URLSearchParams: URLSearchParams });
+  vm.runInNewContext(source, addRequests({ window: { WaslaOrders: O }, document: document, fetch: fetch, URLSearchParams: URLSearchParams }));
   ready();
   await settle();
   return {

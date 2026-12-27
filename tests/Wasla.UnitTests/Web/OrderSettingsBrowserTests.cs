@@ -389,7 +389,7 @@ public sealed class OrderSettingsBrowserTests
         const fetchBeforeFaults = window.fetch;
         window.fetch = async (url, options) => {
           const path = String((url && url.url) || url);
-          if (!/order-settings|template-settings/.test(path)) return fetchBeforeFaults(url, options);
+          if (!/order-settings|template-settings|order-action-preference/.test(path)) return fetchBeforeFaults(url, options);
           if (options && options.method === 'POST') {
             window.__sent.push(String(options.body));
             if (window.__fault.post === 'unsent') throw new TypeError('Failed to fetch');
@@ -622,6 +622,75 @@ public sealed class OrderSettingsBrowserTests
         Assert.Equal("First line\nSecond line", saved.RootElement.GetProperty("receiptFooterText").GetString());
         Assert.False(saved.RootElement.GetProperty("showCustomerPhone").GetBoolean());
         Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The employee's "ask first" choice gets the same true answer as the order settings: saved although its answer was
+    /// lost, not saved, or not known.
+    /// </summary>
+    [Fact]
+    public async Task TheAskFirstChoice_SavedWithoutAnAnswer_SaysWhatIsSaved_OrThatItIsNotKnown()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 1200, "light", ct, extraScript: FaultyNetwork);
+
+        // On at first; the server stores "off" and the answer is lost.
+        Assert.Equal("true||", await PressAsync("post: 'lost', get: false", "off-saved"));
+        // The server never hears of it: still off.
+        Assert.Equal($"false||{Resource("tr-TR", "Orders.ActionPreference.SaveFailed")}", await PressAsync("post: 'unsent', get: false", "failed"));
+        // Stored, but nothing can be read.
+        Assert.Equal($"false||{Resource("tr-TR", "Settings.SaveUnknown")}", await PressAsync("post: 'lost', get: true", "unknown"));
+        Assert.Null(host.ServerErrors);
+
+        // Returns "the switch before|(nothing)|the error shown" once the save has ended.
+        async Task<string> PressAsync(string fault, string step)
+        {
+            await SetFaultAsync(browser, fault, ct);
+            var before = await browser.EvaluateAsync<bool>("document.getElementById('orderActionPreferenceSwitch').checked", ct);
+            await ClickAsync(browser, "#orderActionPreferenceSwitch", ct);
+            Assert.True(await browser.WaitForAsync(
+                "(g => g.getAttribute('aria-busy') === 'false' && (!g.querySelector('[data-order-action-preference-status]').hidden || !g.querySelector('[data-order-action-preference-error]').hidden))(document.querySelector('[data-order-action-preference]'))",
+                Wait, ct), $"{step}: the save did not end. {host.ServerErrors}");
+            var error = await browser.EvaluateAsync<string>(
+                "(e => e.hidden ? '' : e.querySelector('span').textContent)(document.querySelector('[data-order-action-preference-error]'))", ct);
+            return $"{(before ? "true" : "false")}||{error}";
+        }
+    }
+
+    /// <summary>
+    /// Without internet nothing is sent and one plain message says so; the switch goes back, typed receipt texts stay, and
+    /// the message goes when the connection is back.
+    /// </summary>
+    [Theory]
+    [InlineData("/settings/orders")]
+    [InlineData("/settings/receipt-printer")]
+    public async Task WithoutInternet_NothingIsSent_AndThePageSaysSo(string path)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string Notice = "document.querySelector('[data-request-notice=\"offline\"]')";
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) => db.Set<TenantOperationalSettings>().Single().AutoApproveNewOrders = false);
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, path: path, extraScript: FaultyNetwork);
+        var receipts = path == "/settings/receipt-printer";
+        if (receipts)
+        {
+            await WaitForReceiptSettingsAsync(browser, ct);
+            await TypeFooterAsync(browser, "Typed without internet", ct);
+        }
+
+        await browser.SetOfflineAsync(true, ct);
+        await ClickAsync(browser, receipts ? "#saveReceiptTemplateBtn" : "#autoApproveToggle", ct);
+        Assert.True(await browser.WaitForAsync($"!!{Notice}", Wait, ct), "The page did not say that there is no internet.");
+        Assert.Equal(Resource("tr-TR", "Requests.Offline"), await browser.EvaluateAsync<string>(Notice + ".textContent", ct));
+        await SaveScreenshotAsync(browser, receipts ? "receipt-offline" : "offline", ct);
+        Assert.Equal("[]", await browser.EvaluateAsync<string>("JSON.stringify(window.__sent)", ct));
+        if (receipts)
+            Assert.Equal("Typed without internet", (await ReceiptControlsAsync(browser, ct)).GetProperty("footer").GetString());
+        else
+            Assert.Equal("false|", await browser.EvaluateAsync<string>("(t => t.checked + '|' + t.closest('[data-settings-row]').querySelector('[data-settings-feedback]').textContent)(document.getElementById('autoApproveToggle'))", ct));
+
+        await browser.SetOfflineAsync(false, ct);
+        Assert.True(await browser.WaitForAsync($"!{Notice}", Wait, ct), "The message stayed after the connection came back.");
     }
 
     private static Task SetFaultAsync(HeadlessChromium browser, string fault, CancellationToken ct) =>

@@ -3675,6 +3675,12 @@
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>Последнего Owner нельзя деактивировать или понизить.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>Нельзя изменить собственную роль или статус активности. Это может сделать другой Owner.</value></data>
   <data name="TenantUsers.UserChanged" xml:space="preserve"><value>Данные этого пользователя изменились после того, как вы открыли эту страницу. Ваше изменение не сохранено. Ниже показаны текущие данные: проверьте их и при необходимости внесите изменение ещё раз.</value></data>
+  <data name="Requests.Offline" xml:space="preserve"><value>Нет подключения к интернету. Повторите попытку, когда связь восстановится.</value></data>
+  <data name="Requests.SignedOut" xml:space="preserve"><value>Ваш сеанс завершён.</value></data>
+  <data name="Requests.SignedOutNotSaved" xml:space="preserve"><value>Ваш сеанс завершён, это изменение не сохранено.</value></data>
+  <data name="Requests.NotSavedAfterSignIn" xml:space="preserve"><value>Ваш сеанс был завершён, поэтому последнее изменение не сохранено. Внесите его ещё раз.</value></data>
+  <data name="Requests.PasswordMayHaveChanged" xml:space="preserve"><value>Ваш сеанс завершён. Пароль мог измениться: попробуйте сначала новый, затем старый.</value></data>
+  <data name="TenantUsers.EmailTooLong" xml:space="preserve"><value>Электронная почта может содержать не более 255 символов.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>Не удалось обновить пользователя.</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>Сводка по пользователям</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>Всего</value></data>

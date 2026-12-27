@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const { addRequests } = require("../Web/wasla-requests-in-page.js");
 
 const settingsSource = fs.readFileSync(
   require.resolve("../../../src/Wasla.Web/wwwroot/js/orders/orders-notification-settings.js"),
@@ -156,6 +157,7 @@ function settingsHarness(options) {
     setTimeout: function (fn, ms) { if (!(ms >= 15000)) fn(); },
     clearTimeout: function () {}
   };
+  addRequests(context);
   vm.runInNewContext(settingsSource, context);
   return { O: O, ids: ids, calls: calls, win: win };
 }

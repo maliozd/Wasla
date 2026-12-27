@@ -226,6 +226,9 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         await SendAsync("Network.emulateNetworkConditions", new { offline, latency = 0, downloadThroughput = -1, uploadThroughput = -1 }, ct);
     }
 
+    /// <summary>Stops the page that is loading, as the browser's stop button does.</summary>
+    public Task StopLoadingAsync(CancellationToken ct) => SendAsync("Page.stopLoading", new { }, ct);
+
     public Task SetViewportAsync(int width, int height, bool mobile, CancellationToken ct) =>
         SendAsync("Emulation.setDeviceMetricsOverride", new { width, height, deviceScaleFactor = 1, mobile }, ct);
 

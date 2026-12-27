@@ -3249,6 +3249,12 @@
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>لا يمكن تعطيل آخر Owner أو خفض دوره.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>لا يمكنك تغيير دورك أو حالة تفعيل حسابك. يمكن لـ Owner آخر القيام بذلك.</value></data>
   <data name="TenantUsers.UserChanged" xml:space="preserve"><value>تم تغيير بيانات هذا المستخدم بعد أن فتحت هذه الصفحة. لم يُحفظ تغييرك. البيانات الحالية معروضة أدناه؛ راجعها وأعد إجراء التغيير إذا كان لا يزال مطلوبًا.</value></data>
+  <data name="Requests.Offline" xml:space="preserve"><value>لا يوجد اتصال بالإنترنت. حاول مرة أخرى عند عودة الاتصال.</value></data>
+  <data name="Requests.SignedOut" xml:space="preserve"><value>انتهت جلستك.</value></data>
+  <data name="Requests.SignedOutNotSaved" xml:space="preserve"><value>انتهت جلستك ولم يُحفظ هذا التغيير.</value></data>
+  <data name="Requests.NotSavedAfterSignIn" xml:space="preserve"><value>انتهت جلستك، لذلك لم يُحفظ تغييرك الأخير. يُرجى إجراؤه مرة أخرى.</value></data>
+  <data name="Requests.PasswordMayHaveChanged" xml:space="preserve"><value>انتهت جلستك. ربما تغيّرت كلمة المرور: جرّب الجديدة أولًا، ثم القديمة.</value></data>
+  <data name="TenantUsers.EmailTooLong" xml:space="preserve"><value>يمكن أن يتكون البريد الإلكتروني من 255 حرفًا كحد أقصى.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>تعذر تحديث المستخدم.</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>ملخص المستخدمين</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>الإجمالي</value></data>

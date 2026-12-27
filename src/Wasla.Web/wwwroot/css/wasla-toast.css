@@ -207,3 +207,25 @@ body.wasla-tenant.wasla-app .wasla-toast__timer {
     transform: scaleX(0);
   }
 }
+
+/* A request that could not do its work: no internet, or an ended session (wasla-requests.js). It stays until the cause is
+   gone or the next try: at the top of an open dialog, otherwise above the toasts. */
+.wasla-request-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.wasla-toast-container > .wasla-request-notice {
+  box-sizing: border-box;
+  width: min(408px, calc(100vw - 2rem));
+  margin: 0;
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18);
+  pointer-events: auto;
+}
+
+/* The night palette tints an alert with a see-through colour; over the page's text it needs a surface behind it. */
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-toast-container > .wasla-request-notice {
+  background: linear-gradient(var(--color-warning-soft), var(--color-warning-soft)), var(--wasla-surface-elevated, var(--color-surface-elevated));
+}

@@ -122,6 +122,26 @@ test("a second press before the first answer sends nothing, and the button is go
   assert.equal(p.attempts().length, 1, "the same button never makes another device");
 });
 
+test("an ended session is said beside the button that was pressed, and in no other words", async () => {
+  const ended = { ok: false, status: 401, body: {} };
+  const manual = page({ issue: () => ended });
+  await manual.issueToken();
+  assert.deepEqual(manual.problems, [["signedOut", "pbManualTokenError"]]);
+  assert.equal(manual.manualError(), "");
+
+  const automatic = page({ session: () => ended });
+  automatic.els.pbAutoOpenBtn.click();
+  await automatic.settle();
+  assert.deepEqual(automatic.problems, [["signedOut", "pbAutoStatus"]]);
+  assert.equal(automatic.message(), "");
+  assert.equal(automatic.win.location.href, "", "the app is not opened");
+
+  // Signed in again, or online again: the same button works.
+  automatic.els.pbAutoOpenBtn.click();
+  await automatic.settle();
+  assert.equal(automatic.requests.filter((r) => r.url === SESSION_URL).length, 2);
+});
+
 test("two tabs of the page are two attempts", async () => {
   const lost = () => new TypeError("Failed to fetch");
   const [one, other] = [page({ issue: lost }), page({ issue: lost })];

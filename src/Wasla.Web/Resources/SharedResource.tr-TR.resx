@@ -3249,6 +3249,12 @@
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>Son Owner devre dışı bırakılamaz veya rolü değiştirilemez.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>Kendi rolünüzü veya aktiflik durumunuzu değiştiremezsiniz. Bunu başka bir Owner yapabilir.</value></data>
   <data name="TenantUsers.UserChanged" xml:space="preserve"><value>Bu kullanıcı, siz bu sayfayı açtıktan sonra değiştirildi. Yaptığınız değişiklik kaydedilmedi. Aşağıda güncel bilgiler var; kontrol edin, gerekirse değişikliği yeniden yapıp kaydedin.</value></data>
+  <data name="Requests.Offline" xml:space="preserve"><value>İnternet bağlantısı yok. Bağlantı gelince yeniden deneyin.</value></data>
+  <data name="Requests.SignedOut" xml:space="preserve"><value>Oturumunuz kapandı.</value></data>
+  <data name="Requests.SignedOutNotSaved" xml:space="preserve"><value>Oturumunuz kapandı, bu değişiklik kaydedilmedi.</value></data>
+  <data name="Requests.NotSavedAfterSignIn" xml:space="preserve"><value>Oturumunuz kapandığı için son değişikliğiniz kaydedilmedi. Lütfen yeniden yapın.</value></data>
+  <data name="Requests.PasswordMayHaveChanged" xml:space="preserve"><value>Oturumunuz kapandı. Şifreniz değişmiş olabilir: önce yeni şifrenizi, olmazsa eskisini deneyin.</value></data>
+  <data name="TenantUsers.EmailTooLong" xml:space="preserve"><value>E-posta en fazla 255 karakter olabilir.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>Kullanıcı güncellenemedi.</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>Kullanıcı özeti</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>Toplam</value></data>
