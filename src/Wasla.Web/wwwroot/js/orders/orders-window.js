@@ -211,7 +211,7 @@
         const sessionEnded = status === 401;
         // An order that is on screen stays there; its buttons still ask the server.
         if (content.firstElementChild) {
-          O.showOrdersWarning("order-details-refresh", O.getMessage(sessionEnded ? "liveScreenSessionExpired" : "orderDetailsRefreshFailed"));
+          O.showOrdersWarning("order-details-refresh", O.getMessage(sessionEnded ? "ordersActionSessionExpired" : "orderDetailsRefreshFailed"));
           return;
         }
         // Without a session a retry cannot help: the order's page asks for the sign-in and then shows the order.

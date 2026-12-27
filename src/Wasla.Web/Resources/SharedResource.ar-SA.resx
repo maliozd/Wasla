@@ -4718,6 +4718,7 @@
   <data name="Orders.ActionChecking" xml:space="preserve"><value>تعذر تأكيد النتيجة. يجري التحقق من الطلب…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>تعذر تأكيد النتيجة. لا يزال الطلب بانتظار الإجراء؛ تحقق من لوحة المنصة قبل المحاولة مرة أخرى.</value></data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>تعذر تأكيد النتيجة. تحقق من حالة الطلب.</value></data>
+  <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>ليست لديك صلاحية لهذا الإجراء. لم يتغير الطلب.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>تعذّر التأكد من طلب الطباعة. تحقق من حالة الإيصال قبل المحاولة مرة أخرى.</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge غير متصل</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>إيصالات لم تُطبع: {0}</value></data>
@@ -4731,7 +4732,7 @@
   <data name="Orders.ConfirmGone" xml:space="preserve"><value>لم يعد هذا الطلب معروضًا. لم يعد هذا الإجراء متاحًا.</value></data>
   <data name="Orders.ActionPreference.Heading" xml:space="preserve"><value>إجراءات الطلب</value></data>
   <data name="Orders.ActionPreference.Label" xml:space="preserve"><value>اسأل قبل القبول وقبل وضع الطلب كجاهز</value></data>
-  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>عند الإيقاف يُرسل هذان الإجراءان فورًا. الرفض وإعادة الطباعة يطلبان تأكيدًا دائمًا.</value></data>
+  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>عند الإيقاف يُرسل هذان الإجراءان فورًا. الرفض وخروج المندوب وتسليم الطلب وإعادة الطباعة تتطلب تأكيدًا دائمًا.</value></data>
   <data name="Orders.ActionPreference.Saving" xml:space="preserve"><value>جارٍ الحفظ…</value></data>
   <data name="Orders.ActionPreference.Saved" xml:space="preserve"><value>تم الحفظ</value></data>
   <data name="Orders.ActionPreference.SaveFailed" xml:space="preserve"><value>تعذر الحفظ. لم يتغير الإعداد.</value></data>

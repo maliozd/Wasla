@@ -4718,6 +4718,7 @@
   <data name="Orders.ActionChecking" xml:space="preserve"><value>The result could not be confirmed. Checking the order…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>The result could not be confirmed. The order is still waiting; check the platform panel before trying again.</value></data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>The result could not be confirmed. Check the order's status.</value></data>
+  <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>You do not have permission for this action. The order was not changed.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>We could not confirm the print request. Check the receipt status before trying again.</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge not connected</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Receipts not printed: {0}</value></data>
@@ -4731,7 +4732,7 @@
   <data name="Orders.ConfirmGone" xml:space="preserve"><value>This order is no longer on the screen. This action can no longer be done.</value></data>
   <data name="Orders.ActionPreference.Heading" xml:space="preserve"><value>Order actions</value></data>
   <data name="Orders.ActionPreference.Label" xml:space="preserve"><value>Ask before Approve and Mark ready</value></data>
-  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>When off, these two actions are sent right away. Reject and reprint always ask.</value></data>
+  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>When off, these two actions are sent right away. Reject, courier left, delivery, customer pickup and reprint always ask.</value></data>
   <data name="Orders.ActionPreference.Saving" xml:space="preserve"><value>Saving…</value></data>
   <data name="Orders.ActionPreference.Saved" xml:space="preserve"><value>Saved</value></data>
   <data name="Orders.ActionPreference.SaveFailed" xml:space="preserve"><value>Could not be saved. The setting did not change.</value></data>
