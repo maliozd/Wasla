@@ -705,6 +705,9 @@
   <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve">
     <value>تطبيق {0} عند الباب</value>
   </data>
+  <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
+    <value>{0} عند الباب</value>
+  </data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>دفع إلكتروني ({0})</value>
   </data>

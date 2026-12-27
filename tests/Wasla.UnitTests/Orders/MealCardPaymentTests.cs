@@ -42,10 +42,11 @@ public sealed class MealCardPaymentTests
         foreach (var method in Enum.GetValues<PaymentMethod>().Where(m => m != PaymentMethod.Unknown))
             Assert.Equal(Screen($"PaymentMethod.{method}"), ReceiptPaymentTexts.For(method, null, null, language));
 
-        foreach (var brand in Enum.GetValues<MealCardBrand>())
+        // The brand without a form, as Yemeksepeti can name it (WAS-378).
+        foreach (var (method, brand) in Enum.GetValues<MealCardBrand>().SelectMany(b => new[] { (PaymentMethod.OnlinePayment, b), (PaymentMethod.MealCard, b) }))
             Assert.Equal(
-                string.Format(CultureInfo.InvariantCulture, Screen("PaymentMethod.OnlinePayment.Brand"), MealCardNames.Get(brand)),
-                ReceiptPaymentTexts.For(PaymentMethod.OnlinePayment, brand, null, language));
+                string.Format(CultureInfo.InvariantCulture, Screen($"PaymentMethod.{method}.Brand"), MealCardNames.Get(brand)),
+                ReceiptPaymentTexts.For(method, brand, null, language));
     }
 
     /// <summary>
@@ -83,6 +84,8 @@ public sealed class MealCardPaymentTests
     [InlineData(PaymentMethod.MealCard, MealCardBrand.Multinet, MealCardForm.Card, "tr", "Kapıda Multinet kartı")]
     [InlineData(PaymentMethod.MealCard, MealCardBrand.IWallet, MealCardForm.Code, "tr", "Kapıda iWallet kodu")]
     [InlineData(PaymentMethod.MealCard, MealCardBrand.Tokenflex, MealCardForm.Mobile, "en", "Tokenflex mobile at the door")]
+    [InlineData(PaymentMethod.MealCard, MealCardBrand.Multinet, null, "tr", "Kapıda Multinet")]
+    [InlineData(PaymentMethod.MealCard, null, null, "tr", "Kapıda yemek kartı")]
     [InlineData(PaymentMethod.Cash, null, null, "tr", "Nakit")]
     [InlineData(PaymentMethod.CreditCard, null, null, "tr", "Kredi Kartı")]
     [InlineData(PaymentMethod.OnlinePayment, null, null, "ru", "Онлайн оплата")]

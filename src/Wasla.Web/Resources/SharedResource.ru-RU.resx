@@ -705,6 +705,9 @@
   <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve">
     <value>Приложение {0} при получении</value>
   </data>
+  <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
+    <value>{0} при получении</value>
+  </data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Онлайн оплата ({0})</value>
   </data>

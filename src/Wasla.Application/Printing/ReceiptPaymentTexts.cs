@@ -11,14 +11,14 @@ namespace Wasla.Application.Printing;
 /// </summary>
 public static class ReceiptPaymentTexts
 {
-    /// <summary>By language: a card, a code, a mobile application, and a meal card whose brand or form is unknown.</summary>
-    private static readonly IReadOnlyDictionary<string, (string Card, string Code, string Mobile, string Any)> MealCardAtTheDoor =
-        new Dictionary<string, (string, string, string, string)>(StringComparer.Ordinal)
+    /// <summary>By language: a card, a code, a mobile application, a brand whose form is unknown, and a meal card whose brand is unknown.</summary>
+    private static readonly IReadOnlyDictionary<string, (string Card, string Code, string Mobile, string Brand, string Any)> MealCardAtTheDoor =
+        new Dictionary<string, (string, string, string, string, string)>(StringComparer.Ordinal)
         {
-            [ReceiptLanguageCodes.Turkish] = ("Kapıda {0} kartı", "Kapıda {0} kodu", "Kapıda {0} mobil", "Kapıda yemek kartı"),
-            [ReceiptLanguageCodes.English] = ("{0} card at the door", "{0} code at the door", "{0} mobile at the door", "Meal card at the door"),
-            [ReceiptLanguageCodes.Arabic] = ("بطاقة {0} عند الباب", "رمز {0} عند الباب", "تطبيق {0} عند الباب", "بطاقة طعام عند الباب"),
-            [ReceiptLanguageCodes.Russian] = ("Карта {0} при получении", "Код {0} при получении", "Приложение {0} при получении", "Карта на питание при получении")
+            [ReceiptLanguageCodes.Turkish] = ("Kapıda {0} kartı", "Kapıda {0} kodu", "Kapıda {0} mobil", "Kapıda {0}", "Kapıda yemek kartı"),
+            [ReceiptLanguageCodes.English] = ("{0} card at the door", "{0} code at the door", "{0} mobile at the door", "{0} at the door", "Meal card at the door"),
+            [ReceiptLanguageCodes.Arabic] = ("بطاقة {0} عند الباب", "رمز {0} عند الباب", "تطبيق {0} عند الباب", "{0} عند الباب", "بطاقة طعام عند الباب"),
+            [ReceiptLanguageCodes.Russian] = ("Карта {0} при получении", "Код {0} при получении", "Приложение {0} при получении", "{0} при получении", "Карта на питание при получении")
         };
 
     /// <summary>By language; <c>OnlineBrand</c> when the platform named the meal card that paid online.</summary>
@@ -45,15 +45,15 @@ public static class ReceiptPaymentTexts
         };
     }
 
-    private static string AtTheDoor((string Card, string Code, string Mobile, string Any) texts, MealCardBrand? brand, MealCardForm? form) =>
+    private static string AtTheDoor((string Card, string Code, string Mobile, string Brand, string Any) texts, MealCardBrand? brand, MealCardForm? form) =>
         WithBrand(form switch
         {
             MealCardForm.Card => texts.Card,
             MealCardForm.Code => texts.Code,
             MealCardForm.Mobile => texts.Mobile,
-            _ => null
+            _ => texts.Brand
         }, brand) ?? texts.Any;
 
-    private static string? WithBrand(string? text, MealCardBrand? brand) =>
-        text is null || brand is null ? null : string.Format(System.Globalization.CultureInfo.InvariantCulture, text, MealCardNames.Get(brand.Value));
+    private static string? WithBrand(string text, MealCardBrand? brand) =>
+        brand is null ? null : string.Format(System.Globalization.CultureInfo.InvariantCulture, text, MealCardNames.Get(brand.Value));
 }
