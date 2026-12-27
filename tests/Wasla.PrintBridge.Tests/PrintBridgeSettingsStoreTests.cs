@@ -137,6 +137,54 @@ public sealed class PrintBridgeSettingsStoreTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// A service that ends in the middle of a save must find its settings at the next start, so the file is there at every
+    /// moment of a save. <c>File.Replace</c> alone takes it away for a moment: ended there, the next start would find no
+    /// file and begin with defaults.
+    /// </summary>
+    [Fact]
+    public async Task WhileTheSettingsAreSaved_TheFileIsNeverMissing()
+    {
+        var store = SavedConnectedSettings();
+        var document = store.Load();
+        var path = PrintBridgePaths.ProgramDataConfigPath;
+        var saves = 0;
+        var saving = Task.Run(
+            () =>
+            {
+                for (; saves < 400; saves++)
+                    store.Save(document);
+            },
+            TestContext.Current.CancellationToken);
+
+        var missing = 0;
+        while (!saving.IsCompleted)
+        {
+            if (!File.Exists(path))
+                missing++;
+        }
+
+        await saving;
+        Assert.Equal((400, 0), (saves, missing));
+        Assert.Equal(["appsettings.json"], SettingsFiles());
+    }
+
+    /// <summary>Programs that read a file often allow it to be replaced meanwhile; the save then goes through.</summary>
+    [Fact]
+    public void ASettingsFileHeldByAReaderThatAllowsReplacing_IsStillSaved()
+    {
+        var store = SavedConnectedSettings();
+        var document = store.Load();
+        document.PrintBridge.PrinterName = "POS-80";
+
+        using (new FileStream(PrintBridgePaths.ProgramDataConfigPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            store.Save(document);
+
+        var saved = store.Load();
+        Assert.Equal(("POS-80", FakeToken), (saved.PrintBridge.PrinterName, saved.Wasla.AgentToken));
+        Assert.Equal(["appsettings.json"], SettingsFiles());
+    }
+
     [Fact]
     public void InvalidContent_IsSetAside_AndTheDefaultsAreUsed()
     {
