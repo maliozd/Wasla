@@ -178,6 +178,19 @@
     if (controls.orderNumbering) setNumberingRadio(controls.orderNumbering);
   }
 
+  // Remembers exactly what the controls show, "nothing chosen yet" included, and returns what puts it back.
+  function rememberControls() {
+    const shown = Array.from(document.querySelectorAll(
+      "#autoApproveToggle, #receiptPrintCopyCountSelect, input[name=\"receiptCreationTiming\"], input[name=\"orderNumbering\"]"
+    )).map(function (el) {
+      const property = el.type === "checkbox" || el.type === "radio" ? "checked" : "value";
+      return { el: el, property: property, value: el[property] };
+    });
+    return function () {
+      shown.forEach(function (control) { control.el[control.property] = control.value; });
+    };
+  }
+
   async function readSaved() {
     const url = O.opts.orderSettingsUrl || "/orders/order-settings";
     const resp = await fetch(url, { cache: "no-store", headers: { "X-Requested-With": "XMLHttpRequest" } });
@@ -301,6 +314,8 @@
     let saving = false;
     // The controls being saved while the saved settings are still unknown.
     let pendingControls = null;
+    // Puts back what the controls showed before the change that is being saved.
+    let showBefore = rememberControls();
 
     function onChange(ev) {
       const control = ev ? ev.target : null;
@@ -313,7 +328,8 @@
       const controls = readControls();
       const change = changeOf(control, controls);
       const known = serverAnswered;
-      // Where the screen returns when the save is refused: what was saved before, once that is known.
+      // Where the screen returns when nothing was saved: what was saved before or, while that is not known, what the
+      // controls showed before.
       const revertTo = known ? Object.assign({}, cachedSettings) : null;
       if (known) setUi(Object.assign({}, cachedSettings, change));
       else pendingControls = controls;
@@ -329,9 +345,12 @@
         }
         if (answer.result === "refused" || answer.result === "told") {
           if (revertTo) setUi(revertTo);
+          else showBefore();
           feedback(control, answer.result === "told" ? "" : "failed", answer.message);
-          // The saved settings are still unknown (the page read was set aside for this save): read them again.
-          if (!revertTo) loadCurrent();
+          // The saved settings are still unknown (the page read was set aside for this save): read them again, without
+          // internet once the connection is back.
+          if (!revertTo && answer.result === "told") global.addEventListener("online", loadCurrent, { once: true });
+          else if (!revertTo) loadCurrent();
           return;
         }
         feedback(control, "saved");
@@ -339,6 +358,7 @@
         saving = false;
         pendingControls = null;
         setControlsDisabled(false);
+        showBefore = rememberControls();
       });
     }
 
