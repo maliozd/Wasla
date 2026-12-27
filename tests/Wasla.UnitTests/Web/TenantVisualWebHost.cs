@@ -186,6 +186,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddScoped<IGuidedSetupCoordinator, GuidedSetupCoordinator>();
         // The report export endpoint's gate, as in Web Program.cs (WAS-184).
         services.AddWaslaReportExports();
+        services.AddWaslaScheduledReportMails();
         services.AddAuthorization(options =>
         {
             AddTenantRolePolicy(options, TenantPolicies.TenantOwner, UserRole.Owner);

@@ -2447,6 +2447,43 @@
   <data name="Reports.Export.AlreadyRunning" xml:space="preserve"><value>Hazırlanmakta olan bir dışa aktarmanız var. Bitmesini bekleyip tekrar deneyin.</value></data>
   <data name="Reports.Export.Busy" xml:space="preserve"><value>Şu anda çok sayıda dışa aktarma hazırlanıyor. Birazdan tekrar deneyin.</value></data>
   <data name="Reports.Export.UnknownFormat" xml:space="preserve"><value>CSV, PDF veya Excel (.xlsx) seçin.</value></data>
+  <data name="Reports.Mail.Link" xml:space="preserve"><value>E-postayla al</value></data>
+  <data name="Reports.Mail.Title" xml:space="preserve"><value>Raporu e-postayla al</value></data>
+  <data name="Reports.Mail.Subtitle" xml:space="preserve"><value>Sipariş raporunuz seçtiğiniz sıklıkta, sabah e-postanıza gelir</value></data>
+  <data name="Reports.Mail.Back" xml:space="preserve"><value>Raporlara dön</value></data>
+  <data name="Reports.Mail.Enabled" xml:space="preserve"><value>Raporu bana e-postayla gönder</value></data>
+  <data name="Reports.Mail.Frequency" xml:space="preserve"><value>Ne sıklıkta</value></data>
+  <data name="Reports.Mail.Frequency.Daily" xml:space="preserve"><value>Her gün</value></data>
+  <data name="Reports.Mail.Frequency.DailyHint" xml:space="preserve"><value>Her sabah, bir önceki gün</value></data>
+  <data name="Reports.Mail.Frequency.Weekly" xml:space="preserve"><value>Her hafta</value></data>
+  <data name="Reports.Mail.Frequency.WeeklyHint" xml:space="preserve"><value>Pazartesi sabahı, geçen hafta (pazartesiden pazara)</value></data>
+  <data name="Reports.Mail.Frequency.Monthly" xml:space="preserve"><value>Her ay</value></data>
+  <data name="Reports.Mail.Frequency.MonthlyHint" xml:space="preserve"><value>Ayın 1'inde sabah, geçen ay</value></data>
+  <data name="Reports.Mail.Format" xml:space="preserve"><value>Ekteki dosya</value></data>
+  <data name="Reports.Mail.Format.Pdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="Reports.Mail.Format.Xlsx" xml:space="preserve"><value>Excel (.xlsx)</value></data>
+  <data name="Reports.Mail.Address" xml:space="preserve"><value>Rapor yalnızca {0} adresine, {1} gönderilir. Başka bir adres eklenemez.</value></data>
+  <data name="Reports.Mail.Language.Turkish" xml:space="preserve"><value>Türkçe olarak</value></data>
+  <data name="Reports.Mail.Language.English" xml:space="preserve"><value>İngilizce olarak</value></data>
+  <data name="Reports.Mail.Language.Arabic" xml:space="preserve"><value>Arapça olarak</value></data>
+  <data name="Reports.Mail.LanguageLink" xml:space="preserve"><value>E-posta dilini Hesap ayarlarından değiştirebilirsiniz</value></data>
+  <data name="Reports.Mail.Content" xml:space="preserve"><value>E-postada tüm platformların özeti bulunur. Sipariş gelmeyen dönemler için de kısa bir e-posta gönderilir. Müşteri bilgisi gönderilmez.</value></data>
+  <data name="Reports.Mail.Save" xml:space="preserve"><value>Kaydet</value></data>
+  <data name="Reports.Mail.SavedOn" xml:space="preserve"><value>Kaydedildi. İlk rapor {0} sabahı gelir.</value></data>
+  <data name="Reports.Mail.SavedOff" xml:space="preserve"><value>Kaydedildi. Rapor artık e-postayla gönderilmeyecek.</value></data>
+  <data name="Reports.Mail.Status" xml:space="preserve"><value>Durum</value></data>
+  <data name="Reports.Mail.Next" xml:space="preserve"><value>Sıradaki rapor</value></data>
+  <data name="Reports.Mail.NextOff" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Reports.Mail.Last" xml:space="preserve"><value>Son rapor</value></data>
+  <data name="Reports.Mail.LastNone" xml:space="preserve"><value>Henüz gönderilmedi</value></data>
+  <data name="Reports.Mail.Last.Waiting" xml:space="preserve"><value>Gönderiliyor</value></data>
+  <data name="Reports.Mail.Last.Sent" xml:space="preserve"><value>Gönderildi, {0}</value></data>
+  <data name="Reports.Mail.Last.Failed" xml:space="preserve"><value>Gönderilemedi. Sıradaki rapor kendi zamanında gönderilecek.</value></data>
+  <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>Gönderildi ama onayı alınamadı. İki kez gelmemesi için yeniden gönderilmedi.</value></data>
+  <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>Gönderilmedi, e-posta kapatılmıştı</value></data>
+  <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>E-posta gönderimi şu anda kapalı. Seçiminiz kaydedilir, gönderim açıldığında geçerli olur.</value></data>
+  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>{0} sipariş, {1}</value></data>
+  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Dışa aktarma, rapor yüklendiğinde kullanılabilir.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Sipariş raporu</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>İşletme</value></data>

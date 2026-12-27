@@ -5217,6 +5217,43 @@
   <data name="Reports.Export.AlreadyRunning" xml:space="preserve"><value>Ваш экспорт уже готовится. Дождитесь его завершения и попробуйте снова.</value></data>
   <data name="Reports.Export.Busy" xml:space="preserve"><value>Сейчас готовится слишком много экспортов. Попробуйте чуть позже.</value></data>
   <data name="Reports.Export.UnknownFormat" xml:space="preserve"><value>Выберите CSV, PDF или Excel (.xlsx).</value></data>
+  <data name="Reports.Mail.Link" xml:space="preserve"><value>Получать по почте</value></data>
+  <data name="Reports.Mail.Title" xml:space="preserve"><value>Отчёт по электронной почте</value></data>
+  <data name="Reports.Mail.Subtitle" xml:space="preserve"><value>Отчёт о заказах приходит утром с выбранной вами частотой</value></data>
+  <data name="Reports.Mail.Back" xml:space="preserve"><value>Назад к отчётам</value></data>
+  <data name="Reports.Mail.Enabled" xml:space="preserve"><value>Присылать мне отчёт по почте</value></data>
+  <data name="Reports.Mail.Frequency" xml:space="preserve"><value>Как часто</value></data>
+  <data name="Reports.Mail.Frequency.Daily" xml:space="preserve"><value>Каждый день</value></data>
+  <data name="Reports.Mail.Frequency.DailyHint" xml:space="preserve"><value>Каждое утро — за предыдущий день</value></data>
+  <data name="Reports.Mail.Frequency.Weekly" xml:space="preserve"><value>Каждую неделю</value></data>
+  <data name="Reports.Mail.Frequency.WeeklyHint" xml:space="preserve"><value>Утром в понедельник — за прошлую неделю (с понедельника по воскресенье)</value></data>
+  <data name="Reports.Mail.Frequency.Monthly" xml:space="preserve"><value>Каждый месяц</value></data>
+  <data name="Reports.Mail.Frequency.MonthlyHint" xml:space="preserve"><value>Утром 1-го числа — за прошлый месяц</value></data>
+  <data name="Reports.Mail.Format" xml:space="preserve"><value>Вложенный файл</value></data>
+  <data name="Reports.Mail.Format.Pdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="Reports.Mail.Format.Xlsx" xml:space="preserve"><value>Excel (.xlsx)</value></data>
+  <data name="Reports.Mail.Address" xml:space="preserve"><value>Отчёт приходит только на {0}, язык письма — {1}. Другой адрес добавить нельзя.</value></data>
+  <data name="Reports.Mail.Language.Turkish" xml:space="preserve"><value>турецкий</value></data>
+  <data name="Reports.Mail.Language.English" xml:space="preserve"><value>английский</value></data>
+  <data name="Reports.Mail.Language.Arabic" xml:space="preserve"><value>арабский</value></data>
+  <data name="Reports.Mail.LanguageLink" xml:space="preserve"><value>Изменить язык писем в настройках аккаунта</value></data>
+  <data name="Reports.Mail.Content" xml:space="preserve"><value>В письме — сводка по всем платформам. За период без заказов тоже приходит короткое письмо. Данные клиентов не отправляются.</value></data>
+  <data name="Reports.Mail.Save" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="Reports.Mail.SavedOn" xml:space="preserve"><value>Сохранено. Первый отчёт придёт утром {0}.</value></data>
+  <data name="Reports.Mail.SavedOff" xml:space="preserve"><value>Сохранено. Отчёт больше не будет приходить по почте.</value></data>
+  <data name="Reports.Mail.Status" xml:space="preserve"><value>Состояние</value></data>
+  <data name="Reports.Mail.Next" xml:space="preserve"><value>Следующий отчёт</value></data>
+  <data name="Reports.Mail.NextOff" xml:space="preserve"><value>Выключено</value></data>
+  <data name="Reports.Mail.Last" xml:space="preserve"><value>Последний отчёт</value></data>
+  <data name="Reports.Mail.LastNone" xml:space="preserve"><value>Ещё не отправлялся</value></data>
+  <data name="Reports.Mail.Last.Waiting" xml:space="preserve"><value>Отправляется</value></data>
+  <data name="Reports.Mail.Last.Sent" xml:space="preserve"><value>Отправлен, {0}</value></data>
+  <data name="Reports.Mail.Last.Failed" xml:space="preserve"><value>Не удалось отправить. Следующий отчёт придёт в своё время.</value></data>
+  <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>Отправлен без подтверждения. Повторно не отправлялся, чтобы не пришёл дважды.</value></data>
+  <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>Не отправлен: письма были выключены</value></data>
+  <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>Отправка писем сейчас отключена. Ваш выбор сохранится и начнёт действовать, когда её включат.</value></data>
+  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>Заказов: {0}, {1}</value></data>
+  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Экспорт доступен после загрузки отчёта.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Отчёт по заказам</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>Заведение</value></data>

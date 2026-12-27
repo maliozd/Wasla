@@ -139,6 +139,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         "/reports?section=products",
         "/reports?section=durations",
         "/reports?section=opentime",
+        "/reports/schedule",
         "/reports?section=cancellations",
         "/orders",
         $"/orders/details/{TenantVisualWebHost.DetailOrderId}",

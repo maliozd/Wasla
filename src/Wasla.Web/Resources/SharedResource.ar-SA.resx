@@ -4791,6 +4791,43 @@
   <data name="Reports.Export.AlreadyRunning" xml:space="preserve"><value>يجري تجهيز عملية تصدير لك بالفعل. انتظر حتى تنتهي ثم حاول مرة أخرى.</value></data>
   <data name="Reports.Export.Busy" xml:space="preserve"><value>يجري تجهيز عدد كبير من عمليات التصدير الآن. حاول مرة أخرى بعد قليل.</value></data>
   <data name="Reports.Export.UnknownFormat" xml:space="preserve"><value>اختر CSV أو PDF أو Excel (.xlsx).</value></data>
+  <data name="Reports.Mail.Link" xml:space="preserve"><value>استلام بالبريد</value></data>
+  <data name="Reports.Mail.Title" xml:space="preserve"><value>استلام التقرير بالبريد الإلكتروني</value></data>
+  <data name="Reports.Mail.Subtitle" xml:space="preserve"><value>يصلك تقرير الطلبات صباحًا بالوتيرة التي تختارها</value></data>
+  <data name="Reports.Mail.Back" xml:space="preserve"><value>العودة إلى التقارير</value></data>
+  <data name="Reports.Mail.Enabled" xml:space="preserve"><value>أرسل لي التقرير بالبريد الإلكتروني</value></data>
+  <data name="Reports.Mail.Frequency" xml:space="preserve"><value>الوتيرة</value></data>
+  <data name="Reports.Mail.Frequency.Daily" xml:space="preserve"><value>كل يوم</value></data>
+  <data name="Reports.Mail.Frequency.DailyHint" xml:space="preserve"><value>كل صباح، عن اليوم السابق</value></data>
+  <data name="Reports.Mail.Frequency.Weekly" xml:space="preserve"><value>كل أسبوع</value></data>
+  <data name="Reports.Mail.Frequency.WeeklyHint" xml:space="preserve"><value>صباح الاثنين، عن الأسبوع الماضي (من الاثنين إلى الأحد)</value></data>
+  <data name="Reports.Mail.Frequency.Monthly" xml:space="preserve"><value>كل شهر</value></data>
+  <data name="Reports.Mail.Frequency.MonthlyHint" xml:space="preserve"><value>صباح اليوم الأول من الشهر، عن الشهر الماضي</value></data>
+  <data name="Reports.Mail.Format" xml:space="preserve"><value>الملف المرفق</value></data>
+  <data name="Reports.Mail.Format.Pdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="Reports.Mail.Format.Xlsx" xml:space="preserve"><value>Excel (.xlsx)</value></data>
+  <data name="Reports.Mail.Address" xml:space="preserve"><value>يُرسل التقرير إلى {0} فقط، باللغة {1}. لا يمكن إضافة عنوان آخر.</value></data>
+  <data name="Reports.Mail.Language.Turkish" xml:space="preserve"><value>التركية</value></data>
+  <data name="Reports.Mail.Language.English" xml:space="preserve"><value>الإنجليزية</value></data>
+  <data name="Reports.Mail.Language.Arabic" xml:space="preserve"><value>العربية</value></data>
+  <data name="Reports.Mail.LanguageLink" xml:space="preserve"><value>غيّر لغة البريد من إعدادات الحساب</value></data>
+  <data name="Reports.Mail.Content" xml:space="preserve"><value>تتضمن الرسالة ملخص جميع المنصات. تصلك رسالة قصيرة حتى عن الفترات التي لا طلبات فيها. لا تُرسل أي بيانات للعملاء.</value></data>
+  <data name="Reports.Mail.Save" xml:space="preserve"><value>حفظ</value></data>
+  <data name="Reports.Mail.SavedOn" xml:space="preserve"><value>تم الحفظ. يصلك أول تقرير صباح {0}.</value></data>
+  <data name="Reports.Mail.SavedOff" xml:space="preserve"><value>تم الحفظ. لن يُرسل التقرير بالبريد بعد الآن.</value></data>
+  <data name="Reports.Mail.Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Reports.Mail.Next" xml:space="preserve"><value>التقرير التالي</value></data>
+  <data name="Reports.Mail.NextOff" xml:space="preserve"><value>متوقف</value></data>
+  <data name="Reports.Mail.Last" xml:space="preserve"><value>آخر تقرير</value></data>
+  <data name="Reports.Mail.LastNone" xml:space="preserve"><value>لم يُرسل أي تقرير بعد</value></data>
+  <data name="Reports.Mail.Last.Waiting" xml:space="preserve"><value>قيد الإرسال</value></data>
+  <data name="Reports.Mail.Last.Sent" xml:space="preserve"><value>أُرسل، {0}</value></data>
+  <data name="Reports.Mail.Last.Failed" xml:space="preserve"><value>تعذر الإرسال. سيُرسل التقرير التالي في موعده.</value></data>
+  <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>أُرسل دون تأكيد. لم يُعَد إرساله حتى لا يصلك مرتين.</value></data>
+  <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>لم يُرسل لأن البريد كان متوقفًا</value></data>
+  <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>إرسال البريد متوقف حاليًا. يُحفظ اختيارك ويُطبق عند تفعيل الإرسال.</value></data>
+  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>الطلبات: {0}، ⁦{1}⁩</value></data>
+  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>يتوفر التصدير بعد تحميل التقرير.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>تقرير الطلبات</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>النشاط التجاري</value></data>

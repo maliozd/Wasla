@@ -34,6 +34,8 @@ public class TenantDbContext : DbContext
     public DbSet<PrintJob> PrintJobs => Set<PrintJob>();
     public DbSet<ProviderWebhookEvent> ProviderWebhookEvents => Set<ProviderWebhookEvent>();
     public DbSet<PlatformTargetState> PlatformTargetStates => Set<PlatformTargetState>();
+    public DbSet<UserReportMailSettings> UserReportMailSettings => Set<UserReportMailSettings>();
+    public DbSet<UserReportMail> UserReportMails => Set<UserReportMail>();
     public DbSet<PlatformBranchStatusPeriod> PlatformBranchStatusPeriods => Set<PlatformBranchStatusPeriod>();
     public DbSet<PlatformCommand> PlatformCommands => Set<PlatformCommand>();
 
@@ -59,6 +61,8 @@ public class TenantDbContext : DbContext
         modelBuilder.ApplyConfiguration(new IntegrationErrorConfiguration());
         modelBuilder.ApplyConfiguration(new PrintJobConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderWebhookEventConfiguration());
+        modelBuilder.ApplyConfiguration(new UserReportMailSettingsConfiguration());
+        modelBuilder.ApplyConfiguration(new UserReportMailConfiguration());
         modelBuilder.ApplyConfiguration(new PlatformTargetStateConfiguration());
         modelBuilder.ApplyConfiguration(new PlatformBranchStatusPeriodConfiguration());
         modelBuilder.ApplyConfiguration(new PlatformCommandConfiguration());

@@ -29,6 +29,9 @@ internal sealed class LoopbackSmtpServer : IAsyncDisposable
 
     public int Port { get; }
 
+    /// <summary>What the server answers once it has a whole message; null closes the connection without an answer.</summary>
+    public string? MessageAnswer { get; set; } = "250 2.0.0 Queued";
+
     public IReadOnlyList<ReceivedEmail> Received => _received.ToArray();
 
     public async ValueTask DisposeAsync()
@@ -138,7 +141,9 @@ internal sealed class LoopbackSmtpServer : IAsyncDisposable
                 using var content = new MemoryStream(Encoding.UTF8.GetBytes(data.ToString()));
                 var message = await MimeMessage.LoadAsync(content);
                 _received.Enqueue(new ReceivedEmail(login, password, mailFrom, recipients.ToArray(), message));
-                await writer.WriteLineAsync("250 2.0.0 Queued");
+                if (MessageAnswer is null)
+                    return;
+                await writer.WriteLineAsync(MessageAnswer);
             }
             else if (command is "RSET" or "NOOP")
             {

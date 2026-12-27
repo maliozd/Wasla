@@ -269,6 +269,33 @@ An Office Open XML workbook written with the Open XML SDK (`ReportXlsxWriter`): 
 - **DocumentFormat.OpenXml** 3.5.1 (Web, MIT): the Excel workbook.
 - **PdfPig** 0.1.16 (tests only, Apache-2.0): reads the PDFs back in the tests.
 
+## Report by email
+
+A user can get the order report by email (WAS-215, owner's decision of 2026-12-27). It is off until the user switches it on.
+
+**The choice** is the signed-in user's own, on `/reports/schedule` ("Get by email" on the report page, `ReportMailController`, `CanViewReports`): on or off, daily, weekly or monthly, PDF or Excel. The user and the address come from the session's account; the form can name neither, and no other address is stored anywhere. The page shows when the next email is due and what became of the last one.
+
+| Frequency | Sent | Covers |
+| --- | --- | --- |
+| Daily | every day at 08:00 | the day before |
+| Weekly | Monday at 08:00 | the last week, Monday to Sunday |
+| Monthly | the 1st at 08:00 | the month before |
+
+- **Time** is Türkiye time, like every report (`ReportMailCalendar`). Every period is complete, and all platforms are together.
+- **Content:** the summary in the email itself (orders, delivered, cancelled or rejected with its rate, completed value, average, and each platform when there are several), and the [export](#export)'s own PDF or Excel file of the same report. The labels and formats are the page's. No order customer data.
+- **A period without orders** still brings a short email that says so, without a file, so that silence always means a fault.
+- **Language and sender:** the user's email language, from the information sender ([../operations/email.md](../operations/email.md#sender-profiles)).
+- **Who gets it** is read again when the email goes out: an active user whose role may see reports, whose emails are on, of an active tenant assigned to Orders. Anyone else gets nothing more, a waiting retry included (`Withdrawn`).
+- **Switching on after 08:00**, or changing the frequency, starts with the next time it is due.
+
+**Sending.** `ReportMailWorker` runs in **Wasla.Web**, not in the Worker, because Web has the report's texts and file writers. Every minute it runs `ReportMailRun` for each tenant; one tenant's failure does not stop the next. It does nothing unless `Email:Provider` is `Smtp`; the page then says that sending is off.
+
+- **Once per user and period.** `UserReportMails` (TenantDb) has one row per user and period, by a unique index. Every step is a conditional write, so several Web processes can run at once.
+- **Tried again** after 5, 20 and 60 minutes when a failure certainly sent nothing (the report could not be read, the server was not reached or refused), then given up (`Failed`). An email that could not go out within 24 hours of its time is left out.
+- **Never sent twice.** The row says `Sending` before the handover. If the process stops then, or the server's answer is lost (`EmailDelivery.MayHaveBeenSent`), the email is `Unconfirmed` and never sent again: it may have arrived, or not.
+- **Nothing is kept:** the file exists only while it is sent. The rows hold no figure, address or file. Logs name the tenant, the user id and the kind of failure only.
+- **Storage:** `UserReportMailSettings` and `UserReportMails`, tenant migration `AddUserReportMails`; both go with their user. Old rows are not deleted yet.
+
 ## Known limits
 
 - **Data boundary of the split and reasons.** Origins and reasons exist only for orders that ended after the tenant migration `AddOrderCancellationOrigin` was applied and a release with it was running. Earlier cancelled orders stay unknown; nothing is inferred or backfilled. A report period that crosses that moment is partly unknown. The production date is not known yet and is recorded here when the release is deployed.
