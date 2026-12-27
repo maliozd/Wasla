@@ -1832,6 +1832,15 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   font-size: 0.875rem;
 }
 
+/* Date shortcuts (WAS-324): the status chips' look, before the two dates they set. */
+.wasla-orders-filters__shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+}
+
 .wasla-orders-filters__dates {
   display: flex;
   align-items: center;
@@ -2382,8 +2391,8 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   }
 }
 
-/* Below 1200 px the filters wrap: the search takes its own line. */
-@media (max-width: 1199.98px) {
+/* Below 1700 px the filters wrap: the search takes its own line, above the date shortcuts, the dates and the buttons. */
+@media (max-width: 1699.98px) {
   .wasla-orders-filters__row--search {
     flex-wrap: wrap;
   }
@@ -2534,6 +2543,7 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
     font-size: 1rem;
   }
 
+  .wasla-orders-filters__shortcuts,
   .wasla-orders-filters__dates {
     flex: 1 1 100%;
   }

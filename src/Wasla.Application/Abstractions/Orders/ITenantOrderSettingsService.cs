@@ -19,10 +19,14 @@ public sealed record TenantOrderSettingsResult(
     public DateTime? OrderNumberingChangesAtUtc { get; init; }
 }
 
+/// <summary>
+/// The order settings to change. A setting left null is not written, so a page opened before somebody else changed it
+/// cannot put its old value back.
+/// </summary>
 public sealed record UpdateTenantOrderSettingsCommand(
-    bool AutoApproveNewOrders,
-    bool AutoPrintReceiptOnAutoApprove,
-    int ReceiptPrintCopyCount);
+    bool? AutoApproveNewOrders = null,
+    bool? AutoPrintReceiptOnAutoApprove = null,
+    int? ReceiptPrintCopyCount = null);
 
 public interface ITenantOrderSettingsService
 {

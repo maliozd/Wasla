@@ -61,6 +61,16 @@
                     <input id="ordersSearch" class="form-control" type="search" name="search" value="@f.Search"
                            placeholder="@(Model.CustomerNameHidden ? L["Orders.History.SearchPlaceholderCodeOnly"] : L["Orders.History.SearchPlaceholder"])" autocomplete="off" />
                 </div>
+                @* WAS-324: links that set both dates in the address, as a range chosen by hand does, and keep every other
+                   filter. *@
+                <div class="wasla-orders-filters__shortcuts" role="group" aria-label="@L["Reports.PeriodLabel"]">
+                    @foreach (var shortcut in Model.DateShortcuts)
+                    {
+                        var shortcutSelected = shortcut.IsSelected(f);
+                        <a class="wasla-orders-chip@(shortcutSelected ? " is-selected" : "")" href="@OrderListUrlHelper.BuildWithDates(Model.ListBasePath, f, shortcut.StartDate, shortcut.EndDate)"
+                           aria-current="@(shortcutSelected ? "true" : null)">@L[shortcut.LabelKey]</a>
+                    }
+                </div>
                 <div class="wasla-orders-filters__dates">
                     <div class="wasla-orders-filters__date">
                         <label class="wasla-orders-filters__date-label" for="ordersStartDate">@L["Orders.StartDate"]</label>

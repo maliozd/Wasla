@@ -187,6 +187,42 @@ public sealed class OrderNumberPagesWebTests
         return client;
     }
 
+    /// <summary>
+    /// A form that names one setting changes that one alone, whatever the page it came from showed of the others. A form
+    /// that names none, or a value that cannot be read, is refused instead of being answered as saved.
+    /// </summary>
+    [Fact]
+    public async Task OrderSettings_WriteOnlyTheSettingTheFormNames()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: Seed);
+        using var client = await ClientAsync(host, null, ct);
+        var page = await client.GetStringAsync("/settings/orders", ct);
+        var token = Regex.Match(page, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        using (await SaveAsync(client, SettingsPath, token, OtherSettings, ct)) { }
+
+        using (var saved = await SaveAsync(client, SettingsPath, token, new() { ["autoApproveNewOrders"] = "false" }, ct))
+            Assert.Equal((false, true, 2), Values(saved));
+        using (var saved = await SaveAsync(client, SettingsPath, token, new() { ["receiptPrintCopyCount"] = "3" }, ct))
+            Assert.Equal((false, true, 3), Values(saved));
+        using (var saved = await SaveAsync(client, SettingsPath, token, new() { ["autoPrintReceiptOnAutoApprove"] = "false" }, ct))
+            Assert.Equal((false, false, 3), Values(saved));
+
+        foreach (var refusedForm in new Dictionary<string, string>[] { [], new() { ["autoApproveNewOrders"] = "maybe" }, new() { ["receiptPrintCopyCount"] = "4" } })
+        {
+            using var refused = await PostAsync(client, SettingsPath, token, refusedForm, ct);
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        }
+
+        using var now = JsonDocument.Parse(await client.GetStringAsync(SettingsPath, ct));
+        Assert.Equal((false, false, 3), Values(now));
+
+        static (bool, bool, int) Values(JsonDocument answer) => (
+            answer.RootElement.GetProperty("autoApproveNewOrders").GetBoolean(),
+            answer.RootElement.GetProperty("autoPrintReceiptOnAutoApprove").GetBoolean(),
+            answer.RootElement.GetProperty("receiptPrintCopyCount").GetInt32());
+    }
+
     private const string SettingsPath = "/orders/order-settings";
     private const string NumberingPath = "/orders/order-settings/numbering";
 

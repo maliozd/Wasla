@@ -159,7 +159,7 @@ Classification is `WaslaHostClassifier` (`src/Wasla.Application/Onboarding/Wasla
 | `/pilot*` (pilot application, WAS-217) | Served | 404 | 404, without a tenant lookup | → tenant-not-found |
 | `/tenant-address-required` | Served | Served | Tenant resolved, then served | → tenant-not-found |
 | `/admin/*` (Central Admin) | Served | Served | Served | → tenant-not-found |
-| `/api/print-bridge/*` | Served | Served | Served | 404 |
+| `/api/print-bridge/*` and `/hubs/print-bridge` (device hub, WAS-364) | Served | Served | Served | 404 |
 
 - "Served" without a tenant means no tenant resolution and no `CurrentTenant`. Tenant pages on the marketing or application host get no tenant and fail their authorization as before.
 - The marketing site's own pages other than `/` (`/pos`, `/contact`, `/privacy-notice`, the integration and feature pages) and `/robots.txt` and `/sitemap.xml` carry `MarketingHostRequired`: after the middleware passes them on, a tenant host answers 404, so no tenant address repeats them ([../frontend/design-system.md](../frontend/design-system.md#public-marketing-site)).
@@ -187,7 +187,7 @@ DNS, wildcard DNS, the reverse proxy, the `www.wasla.tr` redirect and TLS certif
 
 - Cache TTL: **5 minutes** (`tenant:{host}`)
 - Sets `HttpContext.Items["CurrentTenant"]` to `ResolvedTenantDto`
-- Bypass prefixes include `/admin`, `/signup`, `/checkout`, static assets, `/api/print-bridge`, health/swagger, and several public status/access pages
+- Bypass prefixes include `/admin`, `/signup`, `/checkout`, static assets, `/api/print-bridge`, `/hubs/print-bridge`, health/swagger, and several public status/access pages
 - Classifies the `Host` header with the [host contract](#host-contract-was-66); `X-Forwarded-Host` is never applied
 - Marketing hosts (the marketing domain, `www.{domain}`, and in Development `localhost` and raw IPs) skip tenant resolution for normal public routes; `/auth` on a marketing host redirects to tenant-address guidance
 - The application host redirects every non-bypass path to `/tenant-address-required`

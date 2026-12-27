@@ -56,5 +56,8 @@ public sealed class PrintBridgeAuthMiddlewareTests
             PrintBridgeClientInfo clientInfo,
             CancellationToken ct) =>
             Task.FromResult(PrintBridgeAuthResult.Failure(_failureCode));
+
+        public Task<PrintBridgeAuthResult> CheckAsync(string rawToken, Guid? installationId, CancellationToken ct) =>
+            throw new InvalidOperationException("A request is authenticated, not checked.");
     }
 }

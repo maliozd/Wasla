@@ -129,7 +129,7 @@ public static class TenantSetupReadiness
             device.LastSeenAtUtc,
             utcNow);
 
-        // Connected means a heartbeat within the existing 60-second window.
+        // Connected means a heartbeat within the calculator's ConnectedThreshold.
         // RecentlySeen, Disconnected, NeverConnected, and Inactive stay incomplete.
         return status == PrintBridgeConnectionStatus.Connected;
     }

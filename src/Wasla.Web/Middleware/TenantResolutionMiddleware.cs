@@ -6,6 +6,7 @@ using Wasla.Application.Onboarding;
 using Wasla.Infrastructure.Diagnostics;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Tenant;
+using Wasla.Web.Realtime;
 using Wasla.Web.Routing;
 
 namespace Wasla.Web.Middleware;
@@ -232,7 +233,7 @@ public sealed class TenantResolutionMiddleware
             return RouteGroup.MarketingOnly;
         if (IsUnder(path, "/admin"))
             return RouteGroup.CentralAdmin;
-        if (IsUnder(path, "/api/print-bridge"))
+        if (IsUnder(path, "/api/print-bridge") || IsUnder(path, PrintBridgeHub.Path))
             return RouteGroup.PrintBridgeApi;
 
         return RouteGroup.Application;
@@ -296,7 +297,7 @@ public sealed class TenantResolutionMiddleware
 
         CentralAdmin,
 
-        /// <summary>The Print Bridge device API, authenticated by <c>X-PrintBridge-Token</c>.</summary>
+        /// <summary>The Print Bridge device API and device hub (WAS-364), authenticated by <c>X-PrintBridge-Token</c>.</summary>
         PrintBridgeApi
     }
 }

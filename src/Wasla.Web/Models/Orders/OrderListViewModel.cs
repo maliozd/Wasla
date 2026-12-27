@@ -34,6 +34,17 @@ public sealed class OrderListViewModel
     /// <summary>Restaurant local (Turkey) calendar date used for "default live" and empty-state copy.</summary>
     public DateOnly TurkeyLocalToday { get; set; }
 
+    /// <summary>
+    /// Orders list only (WAS-324): the date shortcuts, as ranges of <see cref="TurkeyLocalToday"/>. They have the names
+    /// and the days of the report presets; "Last 7 days" ends today.
+    /// </summary>
+    public IReadOnlyList<DateShortcut> DateShortcuts =>
+    [
+        new("Reports.Preset.Today", TurkeyLocalToday, TurkeyLocalToday),
+        new("Reports.Preset.Yesterday", TurkeyLocalToday.AddDays(-1), TurkeyLocalToday.AddDays(-1)),
+        new("Reports.Preset.Last7Days", TurkeyLocalToday.AddDays(-6), TurkeyLocalToday)
+    ];
+
     /// <summary>When no rows, use a simple "no orders" string instead of "no matches for filters" (e.g. default today, no extra filters).</summary>
     public bool UseSimpleNoOrdersMessage { get; set; }
 
@@ -43,6 +54,12 @@ public sealed class OrderListViewModel
     public int TotalPages => Filters.PageSize > 0
         ? Math.Max(1, (int)Math.Ceiling((double)TotalCount / Filters.PageSize))
         : 1;
+
+    /// <summary>A named date range of the Orders filter; both days are included.</summary>
+    public sealed record DateShortcut(string LabelKey, DateOnly StartDate, DateOnly EndDate)
+    {
+        public bool IsSelected(OrderFilterViewModel filters) => filters.StartDate == StartDate && filters.EndDate == EndDate;
+    }
 
     public sealed class Row
     {

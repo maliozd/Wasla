@@ -27,6 +27,12 @@
 
     <div id="ordersMessageHost"></div>
     <div id="receiptTemplateMessageHost" class="mb-2"></div>
+    <div class="alert alert-warning" id="settingsLoadFailed" role="alert" hidden>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span>@L["Settings.LoadFailed"]</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="settingsLoadRetryBtn">@L["Orders.ActionPreference.Retry"]</button>
+        </div>
+    </div>
 
     <form id="orderSettingsForm" method="post" action="/orders/order-settings" class="d-none">
         @Html.AntiForgeryToken()
@@ -49,7 +55,7 @@
                              aria-label="@L["Settings.ReceiptCreation.TimingLabel"]">
                             <label class="receipt-timing-option" for="receiptTimingOnAccepted">
                                 <input class="form-check-input receipt-timing-option__radio" type="radio" name="receiptCreationTiming"
-                                       id="receiptTimingOnAccepted" value="OnAccepted" checked />
+                                       id="receiptTimingOnAccepted" value="OnAccepted" />
                                 <div class="receipt-timing-option__content">
                                     <span class="receipt-timing-option__title">@L["Settings.ReceiptCreation.OnAccepted"]</span>
                                     <p class="receipt-timing-option__desc mb-0">@L["Settings.ReceiptCreation.OnAcceptedDescription"]</p>
@@ -95,6 +101,8 @@
                         <select id="receiptPrintCopyCountSelect" class="form-select form-select-sm wasla-settings-copy-select"
                                 aria-label="@L["Settings.PrintCopies.ReceiptCopyCount"]"
                                 title="@L["Orders.ReceiptPrintCopyCountHelp"]">
+                            @* Empty until the saved count is read. *@
+                            <option value="" hidden selected></option>
                             <option value="1">1</option>
                             <option value="2">2</option>
                                 <option value="3">3</option>
@@ -103,7 +111,8 @@
                 </div>
             </section>
 
-            <section class="wasla-settings-section">
+            @* The receipt settings stay closed until the script has the saved ones (receipt-printer-settings-page.js). *@
+            <section class="wasla-settings-section opacity-50" data-receipt-template-part inert aria-busy="true">
                 <div class="wasla-settings-section-row">
                     <div class="wasla-settings-section-text">
                         <h2 class="h6 mb-1">@L["Settings.ReceiptLanguage.Title"]</h2>
@@ -125,7 +134,7 @@
         </div>
     </div>
 
-    <div class="row g-3 wasla-receipt-editor-layout">
+    <div class="row g-3 wasla-receipt-editor-layout opacity-50" data-receipt-template-part inert aria-busy="true">
         <div class="col-lg-8">
             <div class="card wasla-card wasla-settings-card wasla-receipt-editor-card h-100">
                 <div class="card-body p-0 d-flex flex-column">
@@ -141,7 +150,7 @@
 
                     <div class="wasla-settings-section wasla-settings-section--actions border-top mt-auto">
                         <div class="d-flex justify-content-end px-3 py-3">
-                            <button type="button" class="btn btn-primary btn-sm" id="saveReceiptTemplateBtn">
+                            <button type="button" class="btn btn-primary btn-sm" id="saveReceiptTemplateBtn" disabled>
                                 <i class="bi bi-check2 me-1"></i>@L["Settings.Save"]
                             </button>
                         </div>
@@ -240,6 +249,7 @@
                 ["ordersPassive"] = L["Settings.Passive"].Value,
                 ["orderSettingsSaved"] = L["Settings.SavedSuccessfully"].Value,
                 ["orderSettingsUpdateFailed"] = L["Settings.SaveFailed"].Value,
+                ["settingsSaveUnknown"] = L["Settings.SaveUnknown"].Value,
                 ["settingsSaving"] = L["Settings.Saving"].Value,
                 ["receiptPrintCopyCountOutOfRange"] = L["Orders.ReceiptPrintCopyCountOutOfRange"].Value
             }))
@@ -279,6 +289,7 @@
             {
                 ["saved"] = L["Settings.SavedSuccessfully"].Value,
                 ["saveFailed"] = L["Settings.SaveFailed"].Value,
+                ["saveUnknown"] = L["Settings.SaveUnknown"].Value,
                 ["saving"] = L["Settings.Saving"].Value,
                 ["headerTooLong"] = L["Settings.ReceiptMessages.HeaderTooLong"].Value,
                 ["footerTooLong"] = L["Settings.ReceiptMessages.FooterTooLong"].Value,
