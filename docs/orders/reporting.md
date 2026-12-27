@@ -76,12 +76,84 @@ Reason rows exist for the whole report and per platform, not per day; the missin
 
 `CancellationRate` keeps its meaning: the combined count over every order. A missing reason does not mean the order had none. Coverage says what Wasla knows; it is not how often orders end with a reason.
 
+### Busy hours (WAS-197)
+
+`IOrderHoursReportService.GetHoursAsync` returns the report of a filter together with its orders by local weekday and hour (`OrderHoursReport`). Both come from one SQL statement, the report's own grouping with the local hour added, so **the hours always add up to that report's `OrderCount`**. It loads no order rows; the database returns at most 24 times the report's groups.
+
+- **What counts:** every order of the cohort, whatever its status, once, at its order time (`OrderedAt`). An hour is the clock hour it arrived in: 19:00 up to, not including, 20:00.
+- **Time zone and days:** the period's zone and local days, as everywhere in the report. Where clocks go back, both passes of the repeated hour count in it.
+- **Weekdays** run Monday to Sunday in every language. Only weekdays the period contains are listed, each with how many such days it has (`DayCount`), because 30 days hold five of some weekdays and four of others.
+- **Busiest hour** is the hour with the most orders over all days; **busiest day and hour** the weekday and hour with the most; **busiest weekday** the one with the most orders **per day of it** (one decimal). Of equals, the first is shown, in hour or week order.
+- **Today's partial day is included**, with the page's partial-period badge.
+- **0 is not "closed".** It says that no order arrived in that hour. Wasla does not compare it with opening hours, and the page says so.
+
+### Products (WAS-198)
+
+`IProductReportService.GetProductsAsync` returns which products sold, how many, for how much and at which hours, for the shared filter. One SQL statement groups the items by platform, stored name and local hour; the products, their platforms and every hour are summed from those rows, so they always agree.
+
+- **What counts:** the items of the cohort's **`Delivered`** orders, each with its stored `Quantity` and `TotalPrice`. A line the platform cancelled inside a delivered order is stored with quantity 0 and does not count. The hour is the clock hour of the order time, as in [Busy hours](#busy-hours-was-197).
+- **Item amount** is the sum of the items' own totals. It is **not** `CompletedOrderValue`: an order's total can hold delivery fees, discounts and other amounts that are not item lines. The page says so and never adds the two together.
+- **A product has no id.** Wasla stores no product id from the platforms, so a product is its name:
+  - **With a platform filter** the list keeps every stored name apart, exactly as the platform sent it (compared by binary collation, whatever the database's own collation; only spaces at the end are not told apart).
+  - **Over all platforms** (owner's decision of 2026-12-27) the same name is one product, and its row says how much of it each platform sold. Letter case and surrounding spaces do not matter, and i, İ, ı and I count as one letter, because a capital I belongs to ı in a Turkish name and to i in an English one (`ProductNames.Fold`). Nothing is matched by similarity: "Lahmacun" and "Lahmacun (Acılı)" stay two products. The spelling that sold most names the row.
+  - **A renamed product** appears as a new product (WAS-199 would change that).
+- **Hours:** each hour with sales lists its five best sellers. Of equals, the product higher in the list comes first. Hours without sales are left out.
+- **Limit:** a report reads at most 500 products (a platform and a stored name), the best selling ones, with all their hours. Beyond that, the page says that it shows only those (`IsLimited`).
+- Item notes, options, customer data and payloads are never read.
+
+### Products of cancelled orders (WAS-281)
+
+`IProductReportService.GetCancelledProductsAsync` returns the ten products found in the most cancelled or rejected orders of the filter, with how many of those orders each platform had. One statement counts, and without a platform filter a second one picks the spelling to show.
+
+- **Orders are counted, not items.** An order that holds a product twice counts once. A line the platform set to quantity 0 when it cancelled still counts, because Trendyol GO can mark every item of a cancelled package as cancelled.
+- **Product identity** is the same as under [Products](#products-was-198): one name over all platforms, the exact stored name with a platform filter. The names are joined in SQL, by the rule of `ProductNames.Fold`, because an order that holds two spellings of a product must count once. A renamed product is a new product.
+- **Split:** known rejection, known cancellation and unknown, by the same rule as [How cancelled orders ended](#how-cancelled-orders-ended-was-200). The three add up to the product's count.
+- **For lack of stock** counts those orders whose stored reason code says so (`OutOfStockReasons`): Trendyol GO 621 (supply problem) and Yemeksepeti 2 (`ITEM_UNAVAILABLE`, only an operator's choice, because its cancellation notice has no reason). **No platform says which product was missing:** the reason belongs to the whole order.
+- **Share** is the product's cancelled or rejected orders divided by all orders of the filter that held it, in every status. It puts a popular product into proportion, which appears in more cancelled orders only because it is ordered more.
+- **Never a cause.** The page says that a product on the list is not the reason the order ended, and labels the list as Wasla's measurement. Scores and thresholds of the platforms are not shown.
+
+### Times (WAS-202)
+
+`IOrderDurationReportService.GetDurationsAsync` returns how long the filter's orders took at three stages, from the milestone times and sources of WAS-201 ([lifecycle.md](./lifecycle.md#milestone-times)). Each stage is one SQL statement.
+
+| Stage | From | Until | Sources that count | Orders of the stage |
+| --- | --- | --- | --- | --- |
+| Waiting for approval | `CreatedAtPlatform` | `AcceptedAt` | `OperatorAction` | Accepted: `AcceptedAt` set, or any status from `Preparing` to `Delivered`; no automatic approvals |
+| Preparation | `AcceptedAt` | `ReadyAt` | Accepted by `OperatorAction` or `AutomaticApproval`, ready by `OperatorAction` | Ready: `ReadyAt` set, or `ReadyForPickup`, `OnTheWay`, `Delivered` |
+| Waiting for the courier | `ReadyAt` | `OnTheWayAt` | Ready by `OperatorAction`; left by `OperatorAction` or `ObservedBySync` | Left with a courier: `OnTheWayAt` set, or `OnTheWay`, `Delivered`; no customer pickups |
+
+- **Unknown sources never count**, so orders stored before WAS-201 ran are not measured and nothing is estimated for them. The approval stage needs the platform's own order time: without one, Wasla knows only when it received the order.
+- **Observed times** (`ObservedBySync`) are later than the change itself. Approval and ready times seen on the platform are left out. A platform courier's departure can only be seen there, so it counts, and the page says for how many orders it is such a time and that the real wait was a little shorter.
+- **Automatic approvals** are in neither the times nor the coverage of the approval stage (owner's decision of 2026-12-27): they take seconds and would make the restaurant look faster than its people are. The page names their number beside the stage. They are exact, so they do start the preparation stage.
+- **Pre-orders** are left out of every stage: they wait for their hour, not for the kitchen.
+- **Implausible intervals**, negative or longer than 4 hours (a forgotten button), are not part of the times. They are counted and shown.
+- **Coverage:** every stage shows measured orders out of all orders of the stage, and the share.
+- **Typical time** is the median and **"9 of 10 orders"** the 90th percentile, interpolated as SQL's `PERCENTILE_CONT` and rounded to a second. They are shown from **20** measured orders on (`OrderDurations.MinimumSample`); below that the stage says that it has too few.
+- **An order belongs to the day it was placed**, however long it took. The time on the way and the delivery itself are not measured.
+
+### Open time (WAS-282)
+
+`IOpenTimeReportService.GetOpenTimeAsync` returns, for each platform, how long it showed the restaurant as open during its working hours, from the [branch status history](../integrations/platform-store-management.md#branch-status-history-was-282). It is **Wasla's measurement**, never the platform's own figure, and reads no order.
+
+| Figure | Meaning |
+| --- | --- |
+| Open, Closed | Working time in which the readings showed that state |
+| Not measured | Working time without a reading close enough: the Worker was down, a read failed, the store was not found, or the platform showed a state Wasla does not know. **Never open or closed** |
+| Open share | Open / (Open + Closed); no value when nothing was measured |
+| Measured time | (Open + Closed) / (Open + Closed + Not measured) |
+
+- **Working hours** are the weekly hours the platform reported with the same readings, so a past day keeps the hours it had. Time outside them is in no figure. A night shift is split at local midnight. For a gap the hours known last apply.
+- **Without reported hours** (Yemeksepeti reports none) all measured time counts, nights included, and the page says so.
+- **Nothing is estimated.** Measuring starts with a platform's first reading; the time before it is neither measured nor missed. Time after now does not count, and neither does the time after the last reading once the platform is no longer connected.
+- **Which platforms:** every platform with an active connection, and any with a history in the period. One that was never read says that nothing was measured. That is Yemeksepeti in production today: Real mode has no availability client for it ([Yemeksepeti branch lane](../integrations/platform-store-management.md#yemeksepeti-branch-lane-was-334)).
+- **Precision** is the reading interval, about 5 minutes: a state counts until the reading that shows another one.
+
 ### What is in the cohort
 
 - **Each stored order once.** Orders are unique by platform and external order id (`IdempotencyKey`, [lifecycle.md](./lifecycle.md#idempotency-and-parent-row)). A repeated webhook or polling delivery updates the same row and never adds a second order.
 - **Practice orders are not orders.** Guided setup's practice orders live in `GuidedDemoSessions` and never in `Orders`, so no report can see them. Orders that came through a Mock provider are ordinary stored orders and are counted: nothing stored marks them as test data.
 - **One tenant.** The service reads the database of the tenant resolved from the signed-in session; the tenant id never comes from the request.
-- **No order customer data.** Report results carry counts, amounts, platforms, dates and statuses only: no customer names, phones, addresses, notes, items or raw payloads.
+- **No order customer data.** Report results carry counts, amounts, platforms, dates and statuses only: no customer names, phones, addresses, notes or raw payloads. Only the [product report](#products-was-198) reads items: their names, quantities and totals.
 
 ## Filter
 
@@ -134,21 +206,32 @@ Errors (`OrderReportFilterError`): `UnknownPreset`, `StartDateInvalid`, `EndDate
 | `GET /api/dashboard/summary`, `GET /api/dashboard/today` (`CanViewReports`) | The same `today` figures through `IDashboardService` | Response fields and meanings unchanged: `revenue` / `TodayRevenue` stay the all-order value (`OrderValue`), `pendingCount` is `InProgressOrderCount`. Platform rows are now ordered as above. Sync statistics and latest orders are unchanged, except that each latest order also carries `waslaOrderNumber` (WAS-359), the restaurant's own number, null for an order stored without one |
 | `GET /api/dashboard/report` (`CanViewReports`) | The full contract: filter in the query string, `OrderReportDto` out | Invalid filters answer 400 with the error codes by parameter. The data route WAS-184 builds on. WAS-200 only added fields: the split and missing-reason counts in every figures object, and `CancellationReasons` |
 | Web report page (`/reports`, `/reports/content`, `CanViewReports`, WAS-183) | `IOrderReportService` directly, with the same filter rules | See [Report page](#report-page) |
+| Web report page, Busy hours (`section=hours`, WAS-197) | One read of `IOrderHoursReportService`, which brings the report of the same read | See [Busy hours](#busy-hours-was-197). Not in the Api and not in the export |
+| Web report page, Products (`section=products`, WAS-198) | `IProductReportService`, beside the shared report for the period | See [Products](#products-was-198). Not in the Api and not in the export |
+| Web report page, Times (`section=durations`, WAS-202) | `IOrderDurationReportService`, beside the shared report for the period | See [Times](#times-was-202). Not in the Api and not in the export |
+| Web report page, Open time (`section=opentime`, WAS-282) | `IOpenTimeReportService`, beside the shared report for the period. Shown for a period without orders too | See [Open time](#open-time-was-282). Not in the Api and not in the export |
 | Web report export (`/reports/export`, `CanViewReports`, WAS-184) | One read of `IOrderReportService` per file, with the page's filter rules and default | See [Export](#export) |
 
 ## Report page
 
-`/reports` shows Overview, Platforms and Cancellations. `ReportsController` resolves the filter with `OrderReportFilters` and reads `IOrderReportService`; the views scale and format those figures and calculate none of their own.
+`/reports` shows Overview, Platforms, Products, Busy hours, Times, Open time and Cancellations. `ReportsController` resolves the filter with `OrderReportFilters` and reads `IOrderReportService`; the views scale and format those figures and calculate none of their own.
 
-- **Filter state** is in the query string with the API's parameter names, plus `compare=1` and `section` (`overview`, `platforms`, `cancellations`). The page's default period is the last 30 days, because the Dashboard already covers today. Without a preset or dates the shared contract still means today; only this page passes `last30days`.
+- **Filter state** is in the query string with the API's parameter names, plus `compare=1` and `section` (`overview`, `platforms`, `products`, `hours`, `durations`, `opentime`, `cancellations`). The page's default period is the last 30 days, because the Dashboard already covers today. Without a preset or dates the shared contract still means today; only this page passes `last30days`.
 - **Canonical form.** Every accepted form of a filter (a preset in any letter case, a platform by name in any letter case or by number) is written back in one form: lowercase preset, platform name, dates only for `custom`, defaults left out. The form comes from the filter `OrderReportFilters` accepted. Each answer carries it (`data-query`), and the browser takes its URL, links and controls from it, so it decides nothing about validity itself.
 - **Refused filters** answer 400 and show the state without running a report. A duplicate parameter is refused as on the API. A refused filter is never tidied: its values stay as submitted, repeated ones included, in the URL and in every link that keeps the filter, and it is not remembered for the next visit.
 - **Platforms** takes the platform rows and the daily chart per platform from the same report as the summary (`PlatformDays`), so they cannot disagree. One platform filter shows that platform and a link to all.
+- **Products** (design approved by the owner on 2026-12-27) shows the best seller, the product with the highest amount and the number of items sold, then one ranked list: a row per product with one bar, the longest first, and what each platform sold under it.
+  - "Total" draws the bar in one plain colour; "By platform" divides the **same** bar in the platforms' colours. There is no separate list per platform: the platform filter shows one platform's own names, in its colour.
+  - "Quantity" and "Amount" change the order, the bars and the parts. 8 rows show before "Show all"; a search shows every match.
+  - "What sells at which hour" has a button for each hour with sales, in the order of a business day (it starts after the longest quiet stretch, so 00:00 follows 23:00). The busiest hour is chosen at first; another one shows its best sellers without a request. The hours are one tab stop with arrow keys.
+  - The server ranks and scales everything; the browser reorders, searches and shows, and calculates nothing. The choices stay while the filter changes and are not in the URL.
+- **Platform colours** come from one place, `ReportPresenter.PlatformSeries`: Trendyol Go green, Yemeksepeti pink-red, any other platform neutral, the same in every section and in the PDF. They have at least 3:1 against the card in both themes. A platform is always named beside its colour, in a fixed order (`PlatformOrder`).
+- **Times** shows the three stages side by side: the typical time, the time nine in ten orders stayed within, how many orders were measured, and what was left out or is not exact.
+- **Open time** shows one panel per platform: the open share, the time closed, how much was measured, and the days as stacked bars or as a table.
+- **Busy hours** shows the busiest hour, weekday and day-with-hour, a map of weekday and hour with every count written in its box (hours in which no order came in the whole period are folded into one line, `01:00-09:00`, and the table keeps all 24), the colour scale with the counts of each step (fifths of the busiest box), and the same values as a table with totals and the average per day.
 - **Chart axes** only scale the bars and label the gridlines. They are calculated in decimal, so any stored amount fits, and every figure and tooltip keeps its exact value. An axis widens when its labels need it, up to 45% of the chart.
-- **Cancellations** shows `CancelledOrderCount` and `CancellationRate`, labelled "cancelled or rejected", then, from the same report, how those orders ended (the three groups, the restaurant-origin and no-origin parts of the unknown group, and one row per platform when more than one has any), the reasons per platform with their codes and a no-reason row, and the daily chart and table with the split. When any order lacks a classification or reason, a notice says older records may have none and that missing information does not mean it did not happen. With no cancelled or rejected order the split and reasons are replaced by one statement. Labels come from `ProviderCancellationReasons.LabelKey`: a code an operator can also choose keeps its existing label, and a stored code without a label is shown by its number.
+- **Cancellations** shows `CancelledOrderCount` and `CancellationRate`, labelled "cancelled or rejected", then, from the same report, how those orders ended (the three groups, the restaurant-origin and no-origin parts of the unknown group, and one row per platform when more than one has any), the reasons per platform with their codes and a no-reason row, and the daily chart and table with the split. When any order lacks a classification or reason, a notice says older records may have none and that missing information does not mean it did not happen. With no cancelled or rejected order the split and reasons are replaced by one statement. Then the [products of those orders](#products-of-cancelled-orders-was-281), read only when something was cancelled or rejected: one ranked list with a bar per product and the same "Total" and "By platform" choice as Products. A row has three figures: the cancelled or rejected orders, how many of them for lack of stock, and their share of the orders that held the product. How they ended is small text under the name and names only what is not zero. Labels come from `ProviderCancellationReasons.LabelKey`: a code an operator can also choose keeps its existing label, and a stored code without a label is shown by its number.
 - **Comparison** is on Overview only. It reads the report of `PrecedingPeriod` and shows both periods with their dates, the difference and the percentage change. A change against a previous value of 0, or where either average does not exist, is shown as not comparable. A period that includes today is not compared: the page offers the same number of complete days ending yesterday.
-
-Busy hours (WAS-197), products (WAS-198) and durations (WAS-202) are not on the page.
 
 ## Export
 
@@ -190,6 +273,33 @@ An Office Open XML workbook written with the Open XML SDK (`ReportXlsxWriter`): 
 - **QuestPDF** 2026.9.1 (Web): PDF layout and text shaping, with native Skia libraries for each platform (about 11 MB for `linux-x64` in the release). It is used under the **QuestPDF Community License** (version 3.0, 6 July 2026), which is free only for organisations under USD 1 million annual gross revenue that are not publicly traded or government bodies; otherwise a paid licence is required. It is not open source. `ReportPdfWriter` declares `LicenseType.Community`; whoever runs Wasla confirms that eligibility.
 - **DocumentFormat.OpenXml** 3.5.1 (Web, MIT): the Excel workbook.
 - **PdfPig** 0.1.16 (tests only, Apache-2.0): reads the PDFs back in the tests.
+
+## Report by email
+
+A user can get the order report by email (WAS-215, owner's decision of 2026-12-27). It is off until the user switches it on.
+
+**The choice** is the signed-in user's own, on `/reports/schedule` ("Get by email" on the report page, `ReportMailController`, `CanViewReports`): on or off, daily, weekly or monthly, PDF or Excel. The user and the address come from the session's account; the form can name neither, and no other address is stored anywhere. The page shows when the next email is due and what became of the last one.
+
+| Frequency | Sent | Covers |
+| --- | --- | --- |
+| Daily | every day at 08:00 | the day before |
+| Weekly | Monday at 08:00 | the last week, Monday to Sunday |
+| Monthly | the 1st at 08:00 | the month before |
+
+- **Time** is Türkiye time, like every report (`ReportMailCalendar`). Every period is complete, and all platforms are together.
+- **Content:** the summary in the email itself (orders, delivered, cancelled or rejected with its rate, completed value, average, and each platform when there are several), and the [export](#export)'s own PDF or Excel file of the same report. The labels and formats are the page's. No order customer data.
+- **A period without orders** still brings a short email that says so, without a file, so that silence always means a fault.
+- **Language and sender:** the user's email language, from the information sender ([../operations/email.md](../operations/email.md#sender-profiles)).
+- **Who gets it** is read again when the email goes out: an active user whose role may see reports, whose emails are on, of an active tenant assigned to Orders. Anyone else gets nothing more, a waiting retry included (`Withdrawn`).
+- **Switching on after 08:00**, or changing the frequency, starts with the next time it is due.
+
+**Sending.** `ReportMailWorker` runs in **Wasla.Web**, not in the Worker, because Web has the report's texts and file writers. Every minute it runs `ReportMailRun` for each tenant; one tenant's failure does not stop the next. It does nothing unless `Email:Provider` is `Smtp`; the page then says that sending is off.
+
+- **Once per user and period.** `UserReportMails` (TenantDb) has one row per user and period, by a unique index. Every step is a conditional write, so several Web processes can run at once.
+- **Tried again** after 5, 20 and 60 minutes when a failure certainly sent nothing (the report could not be read, the server was not reached or refused), then given up (`Failed`). An email that could not go out within 24 hours of its time is left out.
+- **Never sent twice.** The row says `Sending` before the handover. If the process stops then, or the server's answer is lost (`EmailDelivery.MayHaveBeenSent`), the email is `Unconfirmed` and never sent again: it may have arrived, or not.
+- **Nothing is kept:** the file exists only while it is sent. The rows hold no figure, address or file. Logs name the tenant, the user id and the kind of failure only.
+- **Storage:** `UserReportMailSettings` and `UserReportMails`, tenant migration `AddUserReportMails`; both go with their user. Old rows are not deleted yet.
 
 ## Known limits
 

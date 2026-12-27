@@ -1,0 +1,17 @@
+Düzenli sipariş raporunuz
+{{Period}}
+
+Merhaba {{FullName}}, {{RestaurantName}} için bu dönemin özeti aşağıda. Ayrıntılar ekteki dosyada.
+
+{{FigureRows}}
+
+Raporu Wasla'da aç:
+{{ReportUrl}}
+
+Tutarlar platformların bildirdiği sipariş tutarlarıdır; kâr, ödeme veya net gelir değildir. Rakamlar siparişlerin e-posta hazırlandığı andaki durumuna göredir.
+
+Bu e-postayı, düzenli raporu açtığınız için aldınız. Sıklığını değiştirmek veya kapatmak için:
+{{SettingsUrl}}
+
+Bu e-posta Wasla tarafından otomatik olarak gönderildi.
+{{FromName}}

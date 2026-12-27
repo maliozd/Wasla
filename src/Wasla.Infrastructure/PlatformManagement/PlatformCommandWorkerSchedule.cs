@@ -13,7 +13,8 @@ public static class PlatformCommandWorkerSchedule
     public static TimeSpan RoundInterval { get; } = TimeSpan.FromSeconds(5);
 
     /// <summary>How often each tenant's active connections get a branch observation (decision record, "Branch observation").</summary>
-    public static TimeSpan BranchObservationInterval { get; } = TimeSpan.FromMinutes(5);
+    public static TimeSpan BranchObservationInterval { get; } =
+        TimeSpan.FromMinutes(Wasla.Application.Abstractions.Reports.PlatformOpenTime.ReadEveryMinutes);
 
     /// <summary>
     /// How long a Worker's claim on a command (<c>LockedUntil</c>) keeps other Worker processes from reading it. One

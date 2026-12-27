@@ -1,0 +1,68 @@
+@model IReadOnlyList<Wasla.Application.Abstractions.Reports.OrderStageDuration>
+@using Wasla.Application.Abstractions.Reports
+@using Wasla.Web.Models.Reports
+@{
+    var presenter = new ReportPresenter(L);
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<section class="rpt-panel" aria-labelledby="rptDurationsTitle">
+    <h2 class="rpt-panel__title" id="rptDurationsTitle">@L["Reports.Durations.Title"]</h2>
+    <p class="rpt-muted">@L["Reports.Durations.Hint"]</p>
+    <div class="rpt-stages">
+        @foreach (var stage in Model)
+        {
+            var share = ReportPresenter.Share(stage.MeasuredCount, stage.EligibleCount);
+            <section class="rpt-stage" data-rpt-stage="@stage.Stage" aria-labelledby="rptStage@(stage.Stage)">
+                <h3 class="rpt-label" id="rptStage@(stage.Stage)">@L["Reports.Durations.Stage." + stage.Stage]</h3>
+                <p class="rpt-muted">@L[$"Reports.Durations.Stage.{stage.Stage}Hint"]</p>
+                @if (stage.Median is { } median && stage.Percentile90 is { } percentile90)
+                {
+                    <dl class="rpt-stage__times">
+                        <div>
+                            <dt>@L["Reports.Durations.Median"]</dt>
+                            <dd class="rpt-figure rpt-figure--l">@presenter.Duration(median)</dd>
+                            <dd class="rpt-muted">@L["Reports.Durations.MedianHint"]</dd>
+                        </div>
+                        <div>
+                            <dt>@L["Reports.Durations.Percentile90"]</dt>
+                            <dd class="rpt-figure rpt-figure--s">@presenter.Duration(percentile90)</dd>
+                        </div>
+                    </dl>
+                }
+                else
+                {
+                    var (title, hint) = stage switch
+                    {
+                        { EligibleCount: 0, NotedCount: > 0 } => (L["Reports.Durations.OnlyAutomatic"].Value, ""),
+                        { EligibleCount: 0 } => (L["Reports.Durations.NoOrders"].Value, ""),
+                        { MeasuredCount: 0 } => (L["Reports.Durations.NotMeasured"].Value, L["Reports.Durations.NotMeasuredHint"].Value),
+                        _ => (L["Reports.Durations.TooFew"].Value, L["Reports.Durations.TooFewHint", ReportFormat.Count(OrderDurations.MinimumSample)].Value)
+                    };
+                    <div class="rpt-stage__none" data-rpt-stage-none>
+                        <p class="rpt-label">@title</p>
+                        @if (hint.Length > 0)
+                        {
+                            <p class="rpt-muted mb-0">@hint</p>
+                        }
+                    </div>
+                }
+                @if (stage.EligibleCount > 0)
+                {
+                    <div class="rpt-stage__coverage">
+                        <span class="rpt-stage__track"><span class="rpt-stage__bar" style="width:@(((share ?? 0m) * 100m).ToString("0.##", inv))%"></span></span>
+                        <p class="rpt-muted mb-0">@L["Reports.Durations.Measured", ReportFormat.Count(stage.MeasuredCount), ReportFormat.Count(stage.EligibleCount), ReportFormat.Percent(share)]</p>
+                    </div>
+                }
+                @if (stage.NotedCount > 0)
+                {
+                    <p class="rpt-muted mb-0" data-rpt-stage-noted>@L[stage.Stage == OrderDurationStage.Acceptance ? "Reports.Durations.AutomaticNote" : "Reports.Durations.ObservedNote", ReportFormat.Count(stage.NotedCount)]</p>
+                }
+                @if (stage.ImplausibleCount > 0)
+                {
+                    <p class="rpt-muted mb-0" data-rpt-stage-implausible>@L["Reports.Durations.ImplausibleNote", ReportFormat.Count(stage.ImplausibleCount)]</p>
+                }
+            </section>
+        }
+    </div>
+    <p class="rpt-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.Durations.SourceNote"] @L["Reports.Durations.PreOrderNote"]</span></p>
+</section>

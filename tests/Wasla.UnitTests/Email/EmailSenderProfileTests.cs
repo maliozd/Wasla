@@ -117,6 +117,49 @@ public sealed class EmailSenderProfileTests
             });
     }
 
+    /// <summary>
+    /// WAS-215: a server that takes the message and goes away may have delivered it; one that refuses it, or was never
+    /// reached, has not.
+    /// </summary>
+    [Fact]
+    public async Task AFailure_SaysWhetherTheEmailMayHaveBeenSent()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        async Task<Exception> FailAsync(int port) =>
+            (await Record.ExceptionAsync(() => Sender(SharedLoginOptions(port)).SendAsync(Message(EmailSenderProfile.Info), ct)))!;
+
+        await using var server = new LoopbackSmtpServer { MessageAnswer = null };
+        Assert.True(EmailDelivery.MayHaveBeenSent(await FailAsync(server.Port)));
+        server.MessageAnswer = "554 5.7.1 Refused";
+        Assert.False(EmailDelivery.MayHaveBeenSent(await FailAsync(server.Port)));
+
+        var closed = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        closed.Start();
+        var port = ((System.Net.IPEndPoint)closed.LocalEndpoint).Port;
+        closed.Stop();
+        Assert.False(EmailDelivery.MayHaveBeenSent(await FailAsync(port)));
+    }
+
+    [Fact]
+    public async Task Attachments_ArriveWithTheirNameTypeAndContent()
+    {
+        await using var server = new LoopbackSmtpServer();
+        var content = Enumerable.Range(0, 3000).Select(i => (byte)i).ToArray();
+        var email = new EmailMessage
+        {
+            ToEmail = "owner@example.test", Subject = "x", HtmlBody = "<p>x</p>", TextBody = "x", SenderProfile = EmailSenderProfile.Info,
+            Attachments = [new EmailAttachment("report.pdf", "application/pdf", content)]
+        };
+
+        await Sender(SharedLoginOptions(server.Port)).SendAsync(email, TestContext.Current.CancellationToken);
+
+        var part = Assert.IsType<MimeKit.MimePart>(Assert.Single(Assert.Single(server.Received).Message.Attachments));
+        using var stored = new MemoryStream();
+        part.Content.DecodeTo(stored, TestContext.Current.CancellationToken);
+        Assert.Equal(("report.pdf", "application/pdf"), (part.FileName, part.ContentType.MimeType));
+        Assert.Equal(content, stored.ToArray());
+    }
+
     [Fact]
     public async Task OwnLoginForInfo_InfoSignsInAsItself_SupportWithTheSharedLogin()
     {

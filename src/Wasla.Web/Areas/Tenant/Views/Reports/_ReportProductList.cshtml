@@ -1,0 +1,29 @@
+@model IReadOnlyList<Wasla.Application.Abstractions.Reports.ProductReportRow>
+@using Wasla.Web.Models.Reports
+@{
+    // The server ranks the rows by both measures; reports-page.js only reorders, searches and shows them.
+    var mostQuantity = Model.Max(p => p.Quantity);
+    var mostAmount = Model.Max(p => p.Amount);
+    var amountRanks = Model.Select((p, i) => (p, i)).OrderByDescending(x => x.p.Amount).ThenBy(x => x.i).Select((x, rank) => (x.i, rank)).ToDictionary(x => x.i, x => x.rank + 1);
+}
+<div data-rpt-products-list tabindex="-1">
+    <ol class="rpt-rank" data-rpt-products-rows>
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var row = Model[i];
+            var name = row.Name.Length == 0 ? L["Reports.Products.Unnamed"].Value : row.Name;
+            <li class="rpt-rank__row" data-name="@name" data-rank-quantity="@(i + 1)" data-rank-amount="@amountRanks[i]"
+                data-rank-text-quantity="@ReportFormat.Count(i + 1)" data-rank-text-amount="@ReportFormat.Count(amountRanks[i])" data-top="@(i < 3 ? "true" : "false")" hidden="@(i >= ReportPresenter.ProductRowsShown)">
+                <span class="rpt-rank__place" data-rpt-products-rank>@ReportFormat.Count(i + 1)</span>
+                <span class="rpt-rank__name"><bdi>@name</bdi></span>
+                <span class="rpt-rank__figures">
+                    <span class="rpt-rank__quantity">@L["Reports.Products.QuantityValue", ReportFormat.Count(row.Quantity)]</span>
+                    <bdi class="rpt-rank__amount">@ReportFormat.Money(row.Amount)</bdi>
+                </span>
+                @await Html.PartialAsync("_ReportPlatformBar", ReportPresenter.ProductBar(row, mostQuantity, mostAmount))
+            </li>
+        }
+    </ol>
+    <p class="rpt-muted rpt-products__none" data-rpt-products-none role="status" hidden>@L["Reports.Products.NoMatch"]</p>
+    <button type="button" class="rpt-btn rpt-products__more" data-rpt-products-all hidden="@(Model.Count <= ReportPresenter.ProductRowsShown)">@L["Reports.Products.ShowAll", ReportFormat.Count(Model.Count)]</button>
+</div>
