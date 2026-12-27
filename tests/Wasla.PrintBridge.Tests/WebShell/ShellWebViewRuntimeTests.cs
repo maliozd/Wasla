@@ -880,7 +880,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         });
 
     /// <summary>
-    /// The opening: the logo waits alone in the middle of the window, and the host's first state sends it to its place in the
+    /// The opening: the logo waits in the middle of the window over a turning ring, and the host's first state sends it to its place in the
     /// header while the rest fades in. The page is opened again here as it starts (left-to-right and busy), and the
     /// animations are stopped at their first moment and then finished, so no check depends on the computer's speed.
     /// </summary>
@@ -910,7 +910,8 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
                 document.documentElement.dir = '{{direction}}';
                 document.getElementById('app').setAttribute('aria-busy', 'false');
                 window.opening = ['.pb-brand-logo', '.pb-tabs', '.pb-main'].flatMap(s => document.querySelector(s).getAnimations());
-                window.opening.forEach(a => { a.pause(); a.currentTime = 0; });
+                window.ring = document.getElementById('app').getAnimations({ subtree: true }).filter(a => a.effect.pseudoElement === '::after' && a.effect.target.id === 'app');
+                window.opening.concat(window.ring).forEach(a => { a.pause(); a.currentTime = 0; });
                 'shown'
                 """);
             Assert.Equal("pb-settle pb-appear pb-appear", await EvalAsync(core, "window.opening.map(a => a.animationName).join(' ')"));
@@ -919,10 +920,17 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
 
             // The state is there before the window paints for the first time, so the logo rests in the middle long enough to
             // be seen; a page that cannot be seen yet takes no clicks.
-            await EvalAsync(core, "window.opening.forEach(a => { a.currentTime = 800; }); 'resting'");
+            await EvalAsync(core, "window.opening.forEach(a => { a.currentTime = 1950; }); window.ring.forEach(a => { a.currentTime = 1000; }); 'resting'");
             Assert.InRange(int.Parse((await EvalAsync(core, fromTheMiddle))!), 0, 2);
             Assert.Equal("0.001 none", await EvalAsync(core, "(s => s.opacity + ' ' + s.pointerEvents)(getComputedStyle(document.querySelector('.pb-main')))"));
 
+            // The ring turns under the logo, in the middle too, and is gone when the logo starts to move.
+            const string ring = "(s => s.opacity + ' ' + Math.round(parseFloat(s.left) + parseFloat(s.width) / 2 + parseFloat(s.borderLeftWidth) * (s.boxSizing === 'border-box' ? 0 : 1) - innerWidth / 2))(getComputedStyle(document.getElementById('app'), '::after'))";
+            Assert.Equal("pb-rest", await EvalAsync(core, "window.ring.map(a => a.animationName).join(' ')"));
+            Assert.Equal("1 0", await EvalAsync(core, ring));
+            Assert.NotEqual(0, await ColoursOutsideTheLogoAsync(core));
+            await EvalAsync(core, "window.ring.forEach(a => a.finish()); 'gone'");
+            Assert.Equal("0 0", await EvalAsync(core, ring));
             Assert.Equal(0, await ColoursOutsideTheLogoAsync(core));
 
             await EvalAsync(core, "window.opening.forEach(a => a.finish()); 'finished'");
@@ -942,6 +950,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await EvalAsync(core, "document.getElementById('app').setAttribute('aria-busy', 'true'); 'opening'");
             await EvalAsync(core, "document.getElementById('app').setAttribute('aria-busy', 'false'); 'shown'");
             Assert.Equal("0", await EvalAsync(core, "String(document.getAnimations().length)"));
+            Assert.Equal("none", await EvalAsync(core, "getComputedStyle(document.getElementById('app'), '::after').content"));
         });
 
     [Theory]

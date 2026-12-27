@@ -277,7 +277,7 @@ public sealed class ShellSnapshotFactory
             TestPrint: status.PrinterHealthStatus == PrinterHealthStatus.Ready,
             CheckConnection: configured && !requiresReconnect,
             Reconnect: requiresReconnect,
-            ConfigurePrinter: status.PrinterHealthStatus is PrinterHealthStatus.NotConfigured or PrinterHealthStatus.NotFound,
+            ConfigurePrinter: ShellPrinting.IsPrinterNotChosen(status) || status.PrinterHealthStatus == PrinterHealthStatus.NotFound,
             ResetConnection: hasToken);
     }
 
