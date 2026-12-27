@@ -588,8 +588,20 @@
   <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
     <value>Track active orders during service.</value>
   </data>
-  <data name="Orders.LiveScreen.Late" xml:space="preserve">
-    <value>Late</value>
+  <data name="Orders.LiveScreen.AcceptDeadline.Left" xml:space="preserve">
+    <value>Cancelled in {0} min if not approved</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.LeftShort" xml:space="preserve">
+    <value>{0} min left</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.Over" xml:space="preserve">
+    <value>Time is up, it may be cancelled</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.OverShort" xml:space="preserve">
+    <value>Time is up</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.Announcement" xml:space="preserve">
+    <value>Order {0}: {1}</value>
   </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} min</value>

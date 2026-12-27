@@ -588,8 +588,20 @@
   <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
     <value>Следите за активными заказами во время работы.</value>
   </data>
-  <data name="Orders.LiveScreen.Late" xml:space="preserve">
-    <value>Задерживается</value>
+  <data name="Orders.LiveScreen.AcceptDeadline.Left" xml:space="preserve">
+    <value>Утвердите за {0} мин, иначе отмена</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.LeftShort" xml:space="preserve">
+    <value>Осталось {0} мин</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.Over" xml:space="preserve">
+    <value>Время вышло, заказ могли отменить</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.OverShort" xml:space="preserve">
+    <value>Время вышло</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.Announcement" xml:space="preserve">
+    <value>Заказ {0}: {1}</value>
   </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} мин</value>

@@ -348,6 +348,7 @@
       if (order.isPreOrder != null && typeof order.isPreOrder !== "boolean") return { ok: false, reason: "isPreOrder" };
       if (order.requestedTime != null && (!isTimestamp(order.requestedTime.atUtc) || typeof order.requestedTime.kind !== "string")) return { ok: false, reason: "requestedTime" };
       if (order.customerDoorCode != null && typeof order.customerDoorCode !== "string") return { ok: false, reason: "doorCode" };
+      if (order.acceptDeadline != null && !(isTimestamp(order.acceptDeadline.dueAtUtc) && isTimestamp(order.acceptDeadline.warnAtUtc) && isTimestamp(order.acceptDeadline.ringAtUtc))) return { ok: false, reason: "acceptDeadline" };
       if (!Array.isArray(order.items)) return { ok: false, reason: "items" };
       for (let n = 0; n < order.items.length; n++) {
         const item = order.items[n];
@@ -615,6 +616,8 @@
       intervalMs: function () { return intervalMs; },
       start: function () { return start("start"); },
       lastSnapshot: function () { return lastSnapshot; },
+      /** An action is being sent; its own refresh follows. */
+      isMutating: function () { return pendingMutations > 0; },
       isBaselineReady: function () { return baselineReady; },
       /** The ids new-order detection already knows; empty before the baseline. */
       knownIds: function () { return baselineReady ? Array.from(known) : []; },
@@ -703,17 +706,6 @@
     return count > BOARD_ITEM_LIMIT ? BOARD_ITEM_LIMIT - 1 : count;
   }
 
-  /**
-   * Whether the order has waited past the limit set for its status in lateAfterMinutes ({ New: 10, ... }, whole
-   * minutes). The product has no such limit yet (an open decision): without one, no order is late.
-   */
-  function isLate(order, serverTimeUtc, lateAfterMinutes) {
-    if (!order || !lateAfterMinutes || typeof lateAfterMinutes !== "object") return false;
-    const limit = lateAfterMinutes[order.status];
-    if (!isWholeNumber(limit) || limit <= 0) return false;
-    return elapsedMinutes(serverTimeUtc, orderTimeUtc(order)) >= limit;
-  }
-
   // New-order tones (the soft tint, the arrival effect's strong tone and ring) come from orders-new-order-tones.js, which
   // the notification settings preview uses too, so the preview shows what the Board paints.
   const newOrderTones = tones ? tones.newOrderTones : function () { return null; };
@@ -724,7 +716,6 @@
     ACTIVE_STATUSES: ACTIVE_STATUSES,
     BOARD_ITEM_LIMIT: BOARD_ITEM_LIMIT,
     boardItemsShown: boardItemsShown,
-    isLate: isLate,
     newOrderTones: newOrderTones,
     contrastRatio: contrastRatio,
     applyNewOrderTone: applyNewOrderTone,
@@ -786,6 +777,18 @@ function attachBrowser(O, global, api) {
   let narrowMedia = null;
   const cardTimes = new WeakMap();
   const cardItems = new WeakMap();
+  const deadlines = O.acceptDeadline ? O.acceptDeadline.createController({
+    // The page's own running time: unlike the time of day it never jumps when the computer's clock is set.
+    now: function () { return global.performance && global.performance.now ? global.performance.now() : Date.now(); },
+    setTimeout: function (fn, ms) { return global.setTimeout(fn, ms); },
+    clearTimeout: function (id) { global.clearTimeout(id); },
+    refresh: function () { return ensureCoordinator().requestRefresh(); },
+    ring: playOrderSound,
+    // Not while an action is being sent: the refresh after it draws the orders, and gives the keyboard focus back.
+    changed: function () { if (renderedSnapshot && !(coordinator && coordinator.isMutating())) renderSnapshot(renderedSnapshot); },
+    announce: announceDeadlines,
+    storage: sessionStore()
+  }) : null;
   const lastTimings = {
     payloadBytes: 0,
     parseMs: 0,
@@ -1056,46 +1059,137 @@ function attachBrowser(O, global, api) {
     article.setAttribute("data-tour", "demo-order-card");
   }
 
-  /** The Board card's waiting time: a clock and the elapsed time, or, once the order is late, a warning and "Late". */
+  /** The Board card's waiting time: a clock, or a warning sign while the order is about to be lost, and the elapsed time. */
   function createWait(order, serverTimeUtc) {
     const wait = document.createElement("span");
     wait.className = "wasla-live-card__wait";
     wait.setAttribute("data-wait", "");
     const icon = document.createElement("span");
+    icon.className = "wasla-live-card__wait-icon bi bi-clock";
     icon.setAttribute("aria-hidden", "true");
     icon.setAttribute("data-wait-icon", "");
-    const text = document.createElement("span");
-    text.className = "wasla-live-card__wait-text";
     const elapsed = document.createElement("span");
     elapsed.className = "wasla-live-screen-card__elapsed";
     elapsed.setAttribute("data-elapsed", "");
     elapsed.setAttribute("data-tour", "live-timer");
     elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
-    const late = document.createElement("span");
-    late.className = "wasla-live-card__late";
-    late.setAttribute("data-late-label", "");
-    late.textContent = message("lateLabel");
-    text.appendChild(elapsed);
-    text.appendChild(late);
     wait.appendChild(icon);
-    wait.appendChild(text);
-    syncLate(wait, order, serverTimeUtc);
+    wait.appendChild(elapsed);
     return wait;
   }
 
-  // Lateness has no product rule yet: without O.opts.liveLateAfterMinutes no order is late (see api.isLate).
-  function syncLate(root, order, serverTimeUtc) {
-    const wait = root && root.hasAttribute && root.hasAttribute("data-wait") ? root
-      : (root && root.querySelector ? root.querySelector("[data-wait]") : null);
-    if (!wait) return;
-    const late = api.isLate(order, serverTimeUtc, O.opts && O.opts.liveLateAfterMinutes);
-    const value = late ? "true" : "false";
-    if (wait.getAttribute("data-late") !== value) wait.setAttribute("data-late", value);
-    const icon = wait.querySelector("[data-wait-icon]");
-    const iconClass = "wasla-live-card__wait-icon bi " + (late ? "bi-exclamation-circle-fill" : "bi-clock");
-    if (icon && icon.className !== iconClass) icon.className = iconClass;
-    const label = wait.querySelector("[data-late-label]");
-    if (label && label.hidden !== !late) label.hidden = !late;
+  // WAS-367: the time left to accept a New order before its platform cancels it (orders-accept-deadline.js). The deadline
+  // comes with the snapshot; here it is drawn: data-accept-phase on the card, row, Focus line or panel, and a line of
+  // words in it.
+  function deadlineOf(order) {
+    return deadlines ? deadlines.viewOf(order.id) : null;
+  }
+
+  function isExpiring(view) {
+    return !!view && (view.phase === "warning" || view.phase === "urgent");
+  }
+
+  function timeLeftText(view, short) {
+    return fillTemplate(message(short ? "acceptDeadlineLeftShort" : "acceptDeadlineLeft"), [String(view.minutes)]);
+  }
+
+  function setAcceptPhase(root, view) {
+    if (!view) root.removeAttribute("data-accept-phase");
+    else if (root.getAttribute("data-accept-phase") !== view.phase) root.setAttribute("data-accept-phase", view.phase);
+  }
+
+  /**
+   * The line that says how long is left: in host, at its end or before the part named by next. An order with a deadline
+   * has it from the start, unseen until the warning (wasla-live-screen.css), and it holds both of its texts in one place,
+   * so nothing moves when it shows.
+   */
+  function syncDeadlineLine(root, host, order, next) {
+    if (!root || !host) return;
+    const view = deadlineOf(order);
+    setAcceptPhase(root, view);
+    let line = host.querySelector("[data-accept-deadline]");
+    if (!view) {
+      if (line) line.remove();
+      return;
+    }
+    if (!line) {
+      line = document.createElement("p");
+      line.className = "wasla-accept-deadline";
+      line.setAttribute("data-accept-deadline", "");
+      const icon = document.createElement("span");
+      icon.className = "wasla-accept-deadline__icon bi bi-exclamation-circle-fill";
+      icon.setAttribute("aria-hidden", "true");
+      const texts = document.createElement("span");
+      texts.className = "wasla-accept-deadline__texts";
+      const left = document.createElement("span");
+      left.className = "wasla-accept-deadline__left";
+      left.setAttribute("data-accept-left", "");
+      const over = document.createElement("span");
+      over.className = "wasla-accept-deadline__over";
+      over.textContent = message("acceptDeadlineOver");
+      texts.appendChild(left);
+      texts.appendChild(over);
+      line.appendChild(icon);
+      line.appendChild(texts);
+      host.insertBefore(line, next ? host.querySelector(next) : null);
+    }
+    const left = line.querySelector("[data-accept-left]");
+    const text = timeLeftText(view, false);
+    if (left.textContent !== text) left.textContent = text;
+  }
+
+  function syncCardDeadline(card, order) {
+    const layout = card.getAttribute("data-live-layout");
+    if (layout === "board") {
+      syncDeadlineLine(card, card.querySelector(".orders-card-body"), order, ".wasla-live-card__footer");
+      const icon = card.querySelector("[data-wait-icon]");
+      const iconClass = "wasla-live-card__wait-icon bi " + (isExpiring(deadlineOf(order)) ? "bi-exclamation-circle-fill" : "bi-clock");
+      if (icon && icon.className !== iconClass) icon.className = iconClass;
+    } else if (layout === "list") {
+      syncDeadlineLine(card, card.querySelector(".wasla-live-list-row__identity"), order);
+    }
+  }
+
+  /** A Focus line's time: how long the order waits or, once that is what counts, how long is left to accept it. */
+  function entryTime(order, serverTimeUtc) {
+    const view = deadlineOf(order);
+    if (isExpiring(view)) return timeLeftText(view, true);
+    return view && view.phase === "over" ? message("acceptDeadlineOverShort") : formatElapsed(serverTimeUtc, orderTimeUtc(order));
+  }
+
+  /** The Focus line has no room for the whole sentence: it is read aloud and in the tooltip, and the panel shows it. */
+  function syncEntryDeadline(entry, order) {
+    const view = deadlineOf(order);
+    setAcceptPhase(entry, view);
+    const text = isExpiring(view) ? timeLeftText(view, false) : (view && view.phase === "over" ? message("acceptDeadlineOver") : "");
+    const elapsed = entry.querySelector("[data-elapsed]");
+    if (elapsed && elapsed.title !== text) elapsed.title = text;
+    let spoken = entry.querySelector("[data-accept-deadline]");
+    if (!text) {
+      if (spoken) spoken.remove();
+      return;
+    }
+    if (!spoken) {
+      spoken = document.createElement("span");
+      spoken.className = "visually-hidden";
+      spoken.setAttribute("data-accept-deadline", "");
+      entry.appendChild(spoken);
+    }
+    if (spoken.textContent !== text) spoken.textContent = text;
+  }
+
+  /** Said once per order, when its warning starts; the minutes that count down on the screen are not read aloud. */
+  function announceDeadlines(ids) {
+    const region = document.getElementById("ordersLiveAcceptDeadline");
+    if (!region) return;
+    const said = ids.map(function (id) {
+      const order = findOrder(id);
+      const view = order ? deadlineOf(order) : null;
+      return view ? fillTemplate(message("acceptDeadlineAnnouncement"), [api.orderCodes(order).main, timeLeftText(view, false)]) : "";
+    }).filter(Boolean).join(". ");
+    region.textContent = said;
+    // Not left behind for someone who reads on through the page: the minutes in it would be old.
+    global.setTimeout(function () { if (region.textContent === said) region.textContent = ""; }, 10000);
   }
 
   // Board columns whose orders sit in a collapsible summary on the side (3+2): one line per order that opens its details.
@@ -1924,9 +2018,9 @@ function attachBrowser(O, global, api) {
     }
     // The order note follows the products, right above the total and the next action: it is read after what to cook
     // and before the order is approved or handed over.
-    const footer = body.querySelector(".wasla-live-card__footer");
-    if (block.parentElement !== body || (footer && block.nextElementSibling !== footer)) {
-      if (footer) body.insertBefore(block, footer);
+    const next = body.querySelector("[data-accept-deadline]") || body.querySelector(".wasla-live-card__footer");
+    if (block.parentElement !== body || (next && block.nextElementSibling !== next)) {
+      if (next) body.insertBefore(block, next);
       else body.appendChild(block);
     }
     const textEl = block.querySelector("[data-order-note-text]");
@@ -2226,7 +2320,6 @@ function attachBrowser(O, global, api) {
     }
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
     syncListTimeLabel(card, order);
-    syncLate(card, order, serverTimeUtc);
     syncPreOrderBadge(card, order, serverTimeUtc);
     cardTimes.set(card, key);
     return changed;
@@ -2287,7 +2380,6 @@ function attachBrowser(O, global, api) {
     setText(card.querySelector("[data-elapsed]"), formatElapsed(serverTimeUtc, orderTimeUtc(order)));
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
     syncListTimeLabel(card, order);
-    syncLate(card, order, serverTimeUtc);
     const actions = card.querySelector("[data-order-actions]");
     const noticeChanged = !!actions
       && ((actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order)
@@ -2444,6 +2536,8 @@ function attachBrowser(O, global, api) {
     if (selectedOrderId) ids.add(String(selectedOrderId));
     const open = O.liveDetailModal && typeof O.liveDetailModal.getOpenOrderId === "function" ? O.liveDetailModal.getOpenOrderId() : null;
     if (open) ids.add(String(open));
+    // An order about to be lost is among the oldest New ones, so a very long column would leave it behind "Show more".
+    if (deadlines) deadlines.expiringIds().forEach(function (id) { ids.add(id); });
     return ids;
   }
 
@@ -2815,7 +2909,7 @@ function attachBrowser(O, global, api) {
     elapsed.className = "wasla-live-focus-entry__elapsed";
     elapsed.setAttribute("data-elapsed", "");
     elapsed.setAttribute("data-tour", "live-timer");
-    elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
+    elapsed.textContent = entryTime(order, serverTimeUtc);
 
     const summary = document.createElement("span");
     summary.className = "wasla-live-focus-entry__summary";
@@ -2855,7 +2949,7 @@ function attachBrowser(O, global, api) {
 
   function updateFocusEntry(entry, order, serverTimeUtc) {
     const signature = queueSignature(order);
-    const elapsed = formatElapsed(serverTimeUtc, orderTimeUtc(order));
+    const elapsed = entryTime(order, serverTimeUtc);
     syncEntryExtra(entry, order, serverTimeUtc);
     if (entry.getAttribute("data-live-signature") === signature) {
       const elapsedEl = entry.querySelector("[data-elapsed]");
@@ -2910,6 +3004,7 @@ function attachBrowser(O, global, api) {
     const elapsed = formatElapsed(serverTimeUtc, orderTimeUtc(order));
     const elapsedEl = panel.querySelector("[data-elapsed]");
     if (elapsedEl && elapsedEl.textContent !== elapsed) elapsedEl.textContent = elapsed;
+    syncDeadlineLine(panel, panel.querySelector(".wasla-focus-order__head"), order);
     if (typeof order.totalAmount === "number" && isFinite(order.totalAmount)) {
       const totalEl = panel.querySelector(".wasla-live-detail__grand dd");
       const total = formatMoney(order.totalAmount);
@@ -3307,6 +3402,7 @@ function attachBrowser(O, global, api) {
         else unchanged += 1;
       }
       syncReceiptBadge(entry.querySelector("[data-platform-host]"), order, true);
+      syncEntryDeadline(entry, order);
       const list = lists[key];
       const anchor = anchors[key];
       const expected = anchor ? anchor.nextElementSibling : list.firstElementChild;
@@ -3366,6 +3462,7 @@ function attachBrowser(O, global, api) {
   function renderSnapshot(snapshot) {
     const host = document.getElementById(hostId);
     if (!host) return { added: 0, removed: 0, changed: 0, unchanged: 0 };
+    if (deadlines && snapshot !== renderedSnapshot) deadlines.take(snapshot);
     renderedSnapshot = snapshot;
     const layout = currentLayout();
     if (layout === "focus") return renderFocusSnapshot(snapshot);
@@ -3466,6 +3563,7 @@ function attachBrowser(O, global, api) {
         unchanged += 1;
       }
       syncCardReceipt(card, order);
+      syncCardDeadline(card, order);
       const list = lists[key];
       const anchor = anchors[key];
       const expected = anchor ? anchor.nextElementSibling : list.firstElementChild;
@@ -3564,6 +3662,31 @@ function attachBrowser(O, global, api) {
         serverTimeUtc: snapshot.serverTimeUtc
       }
     }));
+    try {
+      if (deadlines) deadlines.settle(snapshot.serverTimeUtc, !meta.isBaseline && !!meta.newIds && meta.newIds.length > 0);
+    } catch (error) {
+      if (typeof O.debugWarn === "function") O.debugWarn("acceptDeadline", error);
+    }
+  }
+
+  /** The new-order sound with the user's own settings; nothing when it is off. A blocked sound is orders-audio.js's. */
+  async function playOrderSound() {
+    const settings = O.state && O.state.notificationSettings;
+    if (settings && settings.newOrderSoundEnabled && O.audio && typeof O.audio.playSoundNow === "function") {
+      try {
+        await O.audio.playSoundNow({
+          newOrderSoundEnabled: true,
+          newOrderSoundName: settings.newOrderSoundName,
+          newOrderSoundRepeatCount: settings.newOrderSoundRepeatCount,
+          newOrderSoundVolumePercent: settings.newOrderSoundVolumePercent != null
+            ? settings.newOrderSoundVolumePercent
+            : Math.round((settings.newOrderSoundVolume || 1) * 100),
+          showBrowserNotification: settings.showBrowserNotification
+        });
+      } catch (error) {
+        if (typeof O.debugWarn === "function") O.debugWarn("playSoundNow", error);
+      }
+    }
   }
 
   async function onNotify(snapshot, meta) {
@@ -3583,22 +3706,7 @@ function attachBrowser(O, global, api) {
         }));
       }
 
-      const settings = O.state && O.state.notificationSettings;
-      if (settings && settings.newOrderSoundEnabled && O.audio && typeof O.audio.playSoundNow === "function") {
-        try {
-          await O.audio.playSoundNow({
-            newOrderSoundEnabled: true,
-            newOrderSoundName: settings.newOrderSoundName,
-            newOrderSoundRepeatCount: settings.newOrderSoundRepeatCount,
-            newOrderSoundVolumePercent: settings.newOrderSoundVolumePercent != null
-              ? settings.newOrderSoundVolumePercent
-              : Math.round((settings.newOrderSoundVolume || 1) * 100),
-            showBrowserNotification: settings.showBrowserNotification
-          });
-        } catch (error) {
-          if (typeof O.debugWarn === "function") O.debugWarn("playSoundNow", error);
-        }
-      }
+      await playOrderSound();
       if (O.audio && typeof O.audio.showBrowserNotificationIfAllowed === "function") {
         O.audio.showBrowserNotificationIfAllowed();
       }

@@ -588,8 +588,20 @@
   <data name="Orders.LiveDisplay.Subtitle" xml:space="preserve">
     <value>تابع الطلبات النشطة أثناء التشغيل.</value>
   </data>
-  <data name="Orders.LiveScreen.Late" xml:space="preserve">
-    <value>متأخر</value>
+  <data name="Orders.LiveScreen.AcceptDeadline.Left" xml:space="preserve">
+    <value>يُلغى خلال {0} د إن لم يُقبل</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.LeftShort" xml:space="preserve">
+    <value>بقي {0} د</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.Over" xml:space="preserve">
+    <value>انتهت المهلة، قد يكون ملغى</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.OverShort" xml:space="preserve">
+    <value>انتهت المهلة</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.Announcement" xml:space="preserve">
+    <value>الطلب {0}: {1}</value>
   </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} د</value>

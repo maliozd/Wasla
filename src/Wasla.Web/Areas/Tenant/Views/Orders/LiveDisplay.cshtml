@@ -271,6 +271,8 @@
     <div id="ordersLiveScreenHost" class="wasla-live-screen-host wasla-live-screen-host--board" data-live-screen-view="board" data-tour="live-orders" tabindex="-1" role="region" aria-label="@L["Orders.LiveDisplay.Title"]">
         <p data-live-loading role="status" class="text-muted p-3">@L["Common.Loading"]</p>
     </div>
+    @* Read aloud once per order when its time to be accepted runs out (WAS-367, orders-accept-deadline.js). *@
+    <div id="ordersLiveAcceptDeadline" class="visually-hidden" role="status" aria-live="polite"></div>
 </div>
 
 @* Order detail (Figma 3091:6871): the sheet of the Orders list's side window in a dialog; a phone gives it the whole
@@ -475,7 +477,11 @@
                 ["itemNote"] = L["Orders.LiveScreen.ItemNote"].Value,
                 ["orderNote"] = L["Orders.LiveScreen.OrderNote"].Value,
                 ["addressDirections"] = L["Orders.Details.AddressDirections"].Value,
-                ["lateLabel"] = L["Orders.LiveScreen.Late"].Value,
+                ["acceptDeadlineLeft"] = L["Orders.LiveScreen.AcceptDeadline.Left"].Value,
+                ["acceptDeadlineLeftShort"] = L["Orders.LiveScreen.AcceptDeadline.LeftShort"].Value,
+                ["acceptDeadlineOver"] = L["Orders.LiveScreen.AcceptDeadline.Over"].Value,
+                ["acceptDeadlineOverShort"] = L["Orders.LiveScreen.AcceptDeadline.OverShort"].Value,
+                ["acceptDeadlineAnnouncement"] = L["Orders.LiveScreen.AcceptDeadline.Announcement"].Value,
                 ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
                 ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
                 ["liveScreenStale"] = L["Orders.LiveScreen.ConnectionStale"].Value,
@@ -538,6 +544,7 @@
     <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-sheet.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-detail-modal.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-accept-deadline.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-store.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-realtime.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-display-page.js" asp-append-version="true"></script>
