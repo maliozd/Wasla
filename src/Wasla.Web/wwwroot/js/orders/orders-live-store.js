@@ -1178,6 +1178,110 @@ function attachBrowser(O, global, api) {
     if (spoken.textContent !== text) spoken.textContent = text;
   }
 
+  /**
+   * The top bar's reminder of the order with the least time left, for a warned order that is below the fold: its number,
+   * its time and how many more there are, with the card's two tones. It lies over the bar's line of times
+   * (LiveDisplay.cshtml), so nothing moves when it comes and goes.
+   */
+  function syncReminder() {
+    const button = document.getElementById("ordersLiveExpiring");
+    if (!button) return;
+    const ids = deadlines ? deadlines.expiringIds() : [];
+    const order = ids.length ? findOrder(ids[0]) : null;
+    if (!order) {
+      if (button.hidden) return;
+      const hadFocus = document.activeElement === button;
+      button.hidden = true;
+      button.removeAttribute("data-expiring-order");
+      const host = document.getElementById(hostId);
+      if (hadFocus && host) host.focus({ preventScroll: true });
+      return;
+    }
+    const view = deadlineOf(order);
+    const more = ids.length - 1;
+    const set = function (name, value) {
+      const part = button.querySelector("[data-expiring-" + name + "]");
+      if (part && part.textContent !== value) part.textContent = value;
+    };
+    setAcceptPhase(button, view);
+    button.setAttribute("data-expiring-order", String(order.id));
+    set("code", api.orderCodes(order).main);
+    set("left", timeLeftText(view, true));
+    set("more", more ? "+" + more : "");
+    // The button's name: the same words as whole sentences, with where it leads.
+    set("spoken", [
+      fillTemplate(message("acceptDeadlineAnnouncement"), [api.orderCodes(order).main, timeLeftText(view, true)]) + ".",
+      more ? fillTemplate(message("acceptDeadlineReminderMore"), [String(more)]) + "." : "",
+      message("acceptDeadlineReminderGo")
+    ].filter(Boolean).join(" "));
+    button.hidden = false;
+  }
+
+  const POINTED_OUT_MS = 2400;
+  let pointedOut = null;
+
+  /** A calm ring around the order for a moment, so the eye finds it; nothing blinks and nothing moves. */
+  function pointOut(element) {
+    if (pointedOut) {
+      global.clearTimeout(pointedOut.timer);
+      pointedOut.element.classList.remove("is-pointed-out");
+    }
+    element.classList.add("is-pointed-out");
+    pointedOut = {
+      element: element,
+      timer: global.setTimeout(function () {
+        element.classList.remove("is-pointed-out");
+        pointedOut = null;
+      }, POINTED_OUT_MS)
+    };
+  }
+
+  /**
+   * Leads to an order without pressing anything: Focus selects it; Board and List scroll its card into view when it is
+   * not wholly on the screen and give the card itself the keyboard focus, so a key held down on the reminder does not
+   * approve the order. Tab goes on inside the card.
+   */
+  function goToOrder(id) {
+    const host = document.getElementById(hostId);
+    if (!host || !findOrder(id)) return;
+    const find = function () {
+      const cards = host.querySelectorAll(".wasla-live-screen-card, .wasla-live-focus-entry");
+      for (let i = 0; i < cards.length; i++) if (cards[i].getAttribute("data-order-id") === String(id)) return cards[i];
+      return null;
+    };
+    // An order in its warning is always drawn, also beyond its group's page (pinnedOrderIds).
+    const target = find();
+    if (!target) return;
+    const inFocusView = target.hasAttribute("data-focus-select");
+    if (inFocusView) {
+      selectOrder(id, true);
+      if (narrowDetail) return;
+    } else {
+      target.setAttribute("tabindex", "-1");
+    }
+    target.focus({ preventScroll: true });
+    scrollToOrder(target);
+    pointOut(target);
+  }
+
+  function scrollToOrder(target) {
+    if (typeof target.scrollIntoView !== "function") return;
+    const box = target.getBoundingClientRect();
+    // The bar stays at the top while the page scrolls, so what is behind it is not on the screen.
+    const reminder = document.getElementById("ordersLiveExpiring");
+    const header = reminder && reminder.closest ? reminder.closest(".wasla-live-display-header") : null;
+    const top = header ? header.getBoundingClientRect().bottom : 0;
+    const wide = document.documentElement.clientWidth;
+    const high = document.documentElement.clientHeight;
+    if (box.top >= top && box.bottom <= high && box.left >= 0 && box.right <= wide) return;
+    target.scrollIntoView({
+      // An order higher than the screen shows its end, where Approve is.
+      block: box.height > high - top ? "end" : "center",
+      inline: "nearest",
+      behavior: prefersReducedMotion() ? "auto" : "smooth"
+    });
+  }
+
   /** Said once per order, when its warning starts; the minutes that count down on the screen are not read aloud. */
   function announceDeadlines(ids) {
     const region = document.getElementById("ordersLiveAcceptDeadline");
@@ -2280,6 +2384,11 @@ function attachBrowser(O, global, api) {
       syncOrderNoteAttention();
     } catch (error) {
       if (typeof O.debugWarn === "function") O.debugWarn("orderNoteAttention", error);
+    }
+    try {
+      syncReminder();
+    } catch (error) {
+      if (typeof O.debugWarn === "function") O.debugWarn("acceptReminder", error);
     }
     return result;
   }
@@ -3777,6 +3886,11 @@ function attachBrowser(O, global, api) {
         retryFirstLoad(retry);
         return;
       }
+      const reminder = target && target.closest ? target.closest("#ordersLiveExpiring") : null;
+      if (reminder) {
+        goToOrder(reminder.getAttribute("data-expiring-order"));
+        return;
+      }
       const summary = target && target.closest ? target.closest("[data-board-summary-toggle]") : null;
       if (summary && summary.closest("#" + hostId)) {
         toggleSummary(summary.getAttribute("data-board-summary-toggle"));
@@ -3833,6 +3947,7 @@ function attachBrowser(O, global, api) {
       if (snapshot) renderSnapshot(snapshot);
     },
     selectOrder: selectOrder,
+    goToOrder: goToOrder,
     showMoreInGroup: showMoreInGroup,
     showQueue: showQueue,
     retrySelectedDetail: retrySelectedDetail,

@@ -59,16 +59,28 @@
                         </span>
                         <partial name="_LivePrintStatus" model="navPermissions.CanManagePrintBridgeDevices" />
                     </div>
-                    <p class="wasla-live-display-header__meta wasla-fs-header__meta mb-0">
-                        <span>@L["Orders.Today"] @today.ToString("m", System.Globalization.CultureInfo.CurrentCulture)</span>
-                        <span class="wasla-fs-header__sep" aria-hidden="true"></span>
-                        <span>@L["Orders.LiveDisplay.LastUpdated"] <span id="ordersLiveDisplayLastUpdated">-</span></span>
-                        <span id="ordersLiveDisplayLastSyncItem" class="wasla-live-display-last-sync" hidden>
+                    @* While an order is about to be cancelled because nobody accepted it, the reminder that leads to it lies
+                       over this line (WAS-367, orders-live-store.js), so nothing in the bar moves for it. *@
+                    <div class="wasla-live-display-header__line">
+                        <p class="wasla-live-display-header__meta wasla-fs-header__meta mb-0">
+                            <span>@L["Orders.Today"] @today.ToString("m", System.Globalization.CultureInfo.CurrentCulture)</span>
                             <span class="wasla-fs-header__sep" aria-hidden="true"></span>
-                            <span>@L["Orders.LiveDisplay.LastSync"] <time id="ordersLiveDisplayLastSync"></time></span>
-                        </span>
-                        <span id="ordersLiveDisplayConnection" class="wasla-live-display-connection" role="status" hidden></span>
-                    </p>
+                            <span>@L["Orders.LiveDisplay.LastUpdated"] <span id="ordersLiveDisplayLastUpdated">-</span></span>
+                            <span id="ordersLiveDisplayLastSyncItem" class="wasla-live-display-last-sync" hidden>
+                                <span class="wasla-fs-header__sep" aria-hidden="true"></span>
+                                <span>@L["Orders.LiveDisplay.LastSync"] <time id="ordersLiveDisplayLastSync"></time></span>
+                            </span>
+                            <span id="ordersLiveDisplayConnection" class="wasla-live-display-connection" role="status" hidden></span>
+                        </p>
+                        <button type="button" id="ordersLiveExpiring" class="wasla-live-expiring" hidden>
+                            <i class="wasla-live-expiring__icon bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                            <bdi class="wasla-live-expiring__code" dir="ltr" aria-hidden="true" data-expiring-code></bdi>
+                            <span aria-hidden="true">&middot;</span>
+                            <span aria-hidden="true" data-expiring-left></span>
+                            <span class="wasla-live-expiring__more" aria-hidden="true" data-expiring-more></span>
+                            <span class="visually-hidden" data-expiring-spoken></span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -482,6 +494,8 @@
                 ["acceptDeadlineOver"] = L["Orders.LiveScreen.AcceptDeadline.Over"].Value,
                 ["acceptDeadlineOverShort"] = L["Orders.LiveScreen.AcceptDeadline.OverShort"].Value,
                 ["acceptDeadlineAnnouncement"] = L["Orders.LiveScreen.AcceptDeadline.Announcement"].Value,
+                ["acceptDeadlineReminderGo"] = L["Orders.LiveScreen.AcceptDeadline.ReminderGo"].Value,
+                ["acceptDeadlineReminderMore"] = L["Orders.LiveScreen.AcceptDeadline.ReminderMore"].Value,
                 ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
                 ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
                 ["liveScreenStale"] = L["Orders.LiveScreen.ConnectionStale"].Value,

@@ -219,15 +219,15 @@
       return { phase: phaseAt(entry, now), minutes: minutesLeft(entry, now) };
     }
 
-    /** The orders about to be lost: from the warning until their time has run out. */
+    /** The orders about to be lost, the one with the least time first: from the warning until their time has run out. */
     function expiringIds() {
       const now = options.now();
-      const ids = [];
+      const expiring = [];
       entries.forEach(function (entry) {
         const phase = phaseAt(entry, now);
-        if (phase === "warning" || phase === "urgent") ids.push(entry.id);
+        if (phase === "warning" || phase === "urgent") expiring.push(entry);
       });
-      return ids;
+      return expiring.sort(function (a, b) { return a.dueAt - b.dueAt; }).map(function (entry) { return entry.id; });
     }
 
     return { take: take, settle: settle, viewOf: viewOf, expiringIds: expiringIds };

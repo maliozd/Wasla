@@ -603,6 +603,12 @@
   <data name="Orders.LiveScreen.AcceptDeadline.Announcement" xml:space="preserve">
     <value>الطلب {0}: {1}</value>
   </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.ReminderGo" xml:space="preserve">
+    <value>يُلغى إن لم يُقبل. الانتقال إلى الطلب.</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.ReminderMore" xml:space="preserve">
+    <value>طلبات أخرى: {0}</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} د</value>
   </data>

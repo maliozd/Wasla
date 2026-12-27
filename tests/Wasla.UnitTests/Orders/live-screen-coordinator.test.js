@@ -3983,6 +3983,8 @@ const deadlineMessages = key => ({
   acceptDeadlineOver: "Time is up, it may be cancelled",
   acceptDeadlineOverShort: "Time is up",
   acceptDeadlineAnnouncement: "Order {0}: {1}",
+  acceptDeadlineReminderGo: "Go to the order.",
+  acceptDeadlineReminderMore: "{0} more",
   elapsedMinutes: "{0} min",
   groupShowing: "Showing {0} of {1}"
 })[key] || key;
@@ -4088,6 +4090,92 @@ test("the page draws the warning at its moment, but not into an action that is b
   } finally { h.restore(); }
 });
 
+/** The top bar's reminder as LiveDisplay.cshtml has it. */
+function reminderButton(doc) {
+  const button = doc.createElement("button");
+  button.id = "ordersLiveExpiring";
+  button.hidden = true;
+  for (const part of ["code", "left", "more", "spoken"]) {
+    const span = doc.createElement("span");
+    span.setAttribute("data-expiring-" + part, "");
+    button.appendChild(span);
+  }
+  doc.body.appendChild(button);
+  return button;
+}
+
+test("the top bar names the warned order with the least time, says how many more there are, and goes on to the next", () => {
+  const h = deadlineHarness();
+  try {
+    const button = reminderButton(h.doc);
+    const text = part => button.querySelector("[data-expiring-" + part + "]").textContent;
+    const body = snapshot([guid(1), guid(2), guid(3)]);
+    withDeadline(body.orders[0], body.serverTimeUtc, 5);
+    withDeadline(body.orders[1], body.serverTimeUtc, 4.5);
+    body.orders[0].waslaOrderNumber = 152;
+    body.orders[1].waslaOrderNumber = 151;
+    h.browser.renderSnapshot(body);
+    assert.equal(button.hidden, true, "nothing before a warning");
+
+    h.advance(1.2);
+    for (const view of ["board", "list", "focus"]) {
+      h.view(view);
+      h.browser.renderSnapshot(body);
+      assert.deepEqual([button.hidden, text("code"), text("left"), text("more"), button.getAttribute("data-accept-phase"), button.getAttribute("data-expiring-order")],
+        [false, "151", "4 min left", "+1", "warning", guid(2)], view);
+      assert.equal(text("spoken"), "Order 151: 4 min left. 1 more. Go to the order.");
+    }
+    h.advance(1.5);
+    h.browser.renderSnapshot(body);
+    assert.deepEqual([text("code"), text("left"), button.getAttribute("data-accept-phase")], ["151", "2 min left", "urgent"]);
+
+    // The first is answered: the reminder goes to the other one.
+    body.orders[1].status = "Preparing";
+    body.orders[1].acceptDeadline = null;
+    h.browser.renderSnapshot(Object.assign({}, body));
+    assert.deepEqual([text("code"), text("left"), text("more"), text("spoken"), button.getAttribute("data-accept-phase")], ["152", "3 min left", "", "Order 152: 3 min left. Go to the order.", "warning"]);
+
+    // Its time is over: the reminder is gone and hands on the keyboard focus it had.
+    button.focus();
+    h.advance(3);
+    h.browser.renderSnapshot(body);
+    assert.equal(button.hidden, true);
+    assert.equal(h.doc.activeElement, h.host);
+  } finally { h.restore(); }
+});
+
+test("the reminder leads to the order without pressing anything, also beyond the group's page", () => {
+  const scrolls = [];
+  const h = deadlineHarness();
+  try {
+    const button = reminderButton(h.doc);
+    const body = largeBody(150, 0);
+    withDeadline(body.orders[149], body.serverTimeUtc, 3);
+    h.browser.renderSnapshot(body);
+    const card = h.card(guid(150));
+    card.scrollIntoView = options => { scrolls.push(options); };
+    card.getBoundingClientRect = () => ({ top: 5000, bottom: 5300, height: 300, left: 0, right: 300 });
+    h.doc.documentElement.clientHeight = 900;
+    h.doc.documentElement.clientWidth = 1440;
+    assert.equal(button.getAttribute("data-expiring-order"), guid(150));
+    h.browser.goToOrder(guid(150));
+    assert.equal(h.doc.activeElement, card, "the card itself, not Approve");
+    assert.deepEqual(scrolls, [{ block: "center", inline: "nearest", behavior: "smooth" }]);
+    assert.ok(card.classList.contains("is-pointed-out"));
+
+    // On the screen already: it is only pointed out.
+    card.getBoundingClientRect = () => ({ top: 200, bottom: 500, height: 300, left: 0, right: 300 });
+    h.browser.goToOrder(guid(150));
+    assert.equal(scrolls.length, 1);
+    // Higher than the screen: its end is shown, where Approve is.
+    card.getBoundingClientRect = () => ({ top: 200, bottom: 1500, height: 1300, left: 0, right: 300 });
+    h.browser.goToOrder(guid(150));
+    assert.equal(scrolls[1].block, "end");
+    h.browser.goToOrder(guid(9999));
+    assert.equal(h.doc.activeElement, card, "an order that is gone changes nothing");
+  } finally { h.restore(); }
+});
+
 test("an order about to be lost is not left behind Show more, but an old one is", () => {
   const h = deadlineHarness();
   try {
@@ -4186,7 +4274,7 @@ test("the page gives the script its words and loads it before the store", () => 
   const path = require("path");
   const read = file => fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web", file), "utf8");
   const view = read("Areas/Tenant/Views/Orders/LiveDisplay.cshtml");
-  for (const key of ["Left", "LeftShort", "Over", "OverShort", "Announcement"])
+  for (const key of ["Left", "LeftShort", "Over", "OverShort", "Announcement", "ReminderGo", "ReminderMore"])
     assert.ok(view.includes('["acceptDeadline' + key + '"] = L["Orders.LiveScreen.AcceptDeadline.' + key + '"].Value'), key);
   assert.ok(view.indexOf("js/orders/orders-accept-deadline.js") > 0 && view.indexOf("js/orders/orders-accept-deadline.js") < view.indexOf("js/orders/orders-live-store.js"));
   assert.match(view, /id="ordersLiveAcceptDeadline" class="visually-hidden" role="status"/);

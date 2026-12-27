@@ -603,6 +603,12 @@
   <data name="Orders.LiveScreen.AcceptDeadline.Announcement" xml:space="preserve">
     <value>Order {0}: {1}</value>
   </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.ReminderGo" xml:space="preserve">
+    <value>Cancelled if not approved. Go to the order.</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.ReminderMore" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
   <data name="Orders.LiveScreen.ElapsedMinutes" xml:space="preserve">
     <value>{0} min</value>
   </data>

@@ -3503,6 +3503,12 @@
   <data name="Orders.LiveScreen.AcceptDeadline.Announcement" xml:space="preserve">
     <value>Sipariş {0}: {1}</value>
   </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.ReminderGo" xml:space="preserve">
+    <value>Onaylanmazsa iptal olur. Siparişe git.</value>
+  </data>
+  <data name="Orders.LiveScreen.AcceptDeadline.ReminderMore" xml:space="preserve">
+    <value>{0} sipariş daha</value>
+  </data>
   <data name="Notification.HighlightPreviewArrival" xml:space="preserve">
     <value>Geldiğinde</value>
   </data>

@@ -229,6 +229,15 @@ Yemeksepeti cancels an order nobody accepts within 10 minutes (`NO_RESPONSE`, [.
 - A hidden status region (`#ordersLiveAcceptDeadline`) reads the warning out once per order. The minutes that count down are not read out.
 - The order dialog does not show it.
 
+**The top bar's reminder** (owner, 2026-12-27). The newest orders come first, so the warned order often stands below the fold. The bar that stays visible names it, "151 · 2 dk kaldı" (`#ordersLiveExpiring`), from the warning until the order is answered, cancelled or out of time, with the card's two tones. The order itself never moves up: a card must not slide away under a finger.
+
+- With several orders it names the one with the least time left and says how many more there are ("+1"). Once that one is answered it goes on to the next.
+- It lies over the bar's line with the date and the update times, which is hidden meanwhile and keeps its room, so nothing in the bar or below it moves at any width. What the bar says about a lost connection stays visible.
+- A press leads to the order without pressing or opening anything. On the Board and in the List the card scrolls into view when it is not wholly on the screen; an order higher than the screen shows its end, where Approve is. Focus selects the order, and a phone opens it.
+- The card itself takes the keyboard focus, not Approve, so a key held down on the reminder approves nothing. A ring marks the order for 2.4 seconds, without blinking.
+- It is a button whose name is the whole sentence, "Sipariş 151: 2 dk kaldı. Onaylanmazsa iptal olur. Siparişe git." It is no live region: the warning is still read out only once per order.
+- It is not there while a phone shows one opened order in Focus, because the bar is hidden then.
+
 **The bell** is the new-order sound with the employee's own settings, through the same call. With the sound off nothing rings, and a sound the browser blocks shows the same warning as for a new order. There is no browser notification: its text says that a new order came.
 
 - Before it rings the page reads the snapshot again, so an order approved, rejected or cancelled a moment ago does not ring. While an action is being sent the bell waits for its result. Without an answer within 3 seconds, or after a failed read, it rings on what the page knows.
@@ -391,7 +400,7 @@ The snapshot carries `printing: { waitingReceipts, stuckReceipts, failedReceipts
 | Detail modal | `wwwroot/js/orders/orders-live-detail-modal.js`, `wwwroot/js/orders/orders-detail-sheet.js` |
 | Page init | `wwwroot/js/orders/orders-live-display-page.js` |
 | Audio / notifications | `wwwroot/js/orders/orders-audio.js` |
-| Time left to accept | `src/Wasla.Application/Orders/OrderAcceptDeadline.cs` (the rule and its values), `wwwroot/js/orders/orders-accept-deadline.js` (the clock and the bell), `wwwroot/js/orders/orders-live-store.js` (the marks) |
+| Time left to accept | `src/Wasla.Application/Orders/OrderAcceptDeadline.cs` (the rule and its values), `wwwroot/js/orders/orders-accept-deadline.js` (the clock and the bell), `wwwroot/js/orders/orders-live-store.js` (the marks and the top bar's reminder) |
 | Automation indicators | `wwwroot/js/orders/orders-automation-status.js`, `src/Wasla.Application/Abstractions/Setup/TenantAutomationStatus.cs` |
 | Platform connection status | `wwwroot/js/orders/orders-platform-sync-status.js`, `src/Wasla.Application/Orders/LiveScreenSyncRules.cs`, `src/Wasla.Application/Orders/OrderSyncSchedule.cs`, `src/Wasla.Application/Orders/YemeksepetiOrderIntakeRules.cs`, `src/Wasla.Infrastructure/Services/YemeksepetiOrderIntakeReader.cs` |
 | Orders bootstrap | `wwwroot/js/orders/orders-page.js` |
