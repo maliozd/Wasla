@@ -1,0 +1,50 @@
+@model Wasla.Web.Models.Orders.OrderDetailPartModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Application.Orders
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The order's items. An ingredient the customer removed keeps a line of its own (WAS-352). *@
+@{
+    var order = Model.Screen.Order;
+}
+@if (order.Items.Count == 0)
+{
+    <p class="wasla-od-items__empty">@L["Orders.Details.NoItemsFound"]</p>
+}
+else
+{
+    <ul class="wasla-od-items" data-order-items>
+        @foreach (var item in order.Items)
+        {
+            <li class="wasla-od-item">
+                <span class="wasla-od-item__qty@(item.Quantity > 1 ? " wasla-od-item__qty--multiple" : "")">@item.Quantity×</span>
+                <div class="wasla-od-item__body">
+                    <span class="wasla-od-item__name" dir="auto">@item.ProductName</span>
+                    @if (item.Options.Count > 0)
+                    {
+                        <ul class="wasla-od-item__options">
+                            @foreach (var o in item.Options)
+                            {
+                                <li class="@(OrderItemOptionText.IsRemoved(o.Name) ? "is-removed" : null)" dir="auto">@OrderItemOptionText.Sign(o.Name) @o.Name@if (o.Price > 0)
+                                    {
+                                        <text> </text><span class="wasla-od-item__surcharge">(+@OrderUiHelper.FormatMoney(o.Price))</span>
+                                    }</li>
+                            }
+                        </ul>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.Notes))
+                    {
+                        <p class="wasla-od-item__note" dir="auto">@item.Notes</p>
+                    }
+                    @if (order.SharedUnavailabilityHandling is null)
+                    {
+                        <partial name="_OrderItemUnavailability" model="item.UnavailabilityHandling" />
+                    }
+                </div>
+                <span class="wasla-od-item__amount">@OrderUiHelper.FormatMoney(item.TotalPrice)@if (Model.InDialog && item.Quantity > 1)
+                    {<span class="wasla-od-item__unit" data-order-unit-price>@item.Quantity × @OrderUiHelper.FormatMoney(item.UnitPrice)</span>}</span>
+            </li>
+        }
+    </ul>
+    <partial name="_OrderItemUnavailability" model="order.SharedUnavailabilityHandling" />
+}

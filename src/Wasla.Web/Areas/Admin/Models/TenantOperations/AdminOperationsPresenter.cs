@@ -97,7 +97,7 @@ public static class AdminOperationsPresenter
         _ => Unknown("Admin.Ops.State.Unknown")
     };
 
-    /// <summary>Online / stale / offline from the canonical Print Bridge thresholds (60 seconds, 5 minutes).</summary>
+    /// <summary>Online / stale / offline from the canonical Print Bridge thresholds (120 seconds, 5 minutes).</summary>
     public static AdminStatus PrintBridge(PrintBridgeConnectionStatus status) => status switch
     {
         PrintBridgeConnectionStatus.Connected => new(AdminStatusTone.Success, "Admin.Ops.PrintBridge.Online", "bi-wifi"),

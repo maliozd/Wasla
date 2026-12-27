@@ -10,7 +10,7 @@ It does not replace the topic documents. Source code is authoritative when a doc
 
 ```text
 Browser
-  → Wasla.Web          tenant UI, signup, central admin, Print Bridge HTTP, live hub (/hubs/tenant-events)
+  → Wasla.Web          tenant UI, signup, central admin, Print Bridge HTTP, live hubs (/hubs/tenant-events, /hubs/print-bridge)
   → Wasla.Api          JSON + Print Bridge HTTP (separate host in local dev)
 
 Wasla.Worker           order sync and platform branch/menu command reads (no HTTP server); posts live notifications to Web over loopback

@@ -13,6 +13,7 @@
   }
 
   var TOAST_MS = 6000;
+  var MAX_CONTENTS = 100;
   var SEARCH_DEBOUNCE_MS = 300;
   // The next receipts are read when the end of the list is this close to the visible part.
   var LOAD_AHEAD_PX = 320;
@@ -32,6 +33,7 @@
     'history.reprint': 'reprint',
     'history.resolve': 'reprint',
     'settings.save': 'settingsSave',
+    'theme.save': 'themeSave',
     'update.check': 'updateCheck',
     'update.start': 'updateStart',
     'update.cancel': 'updateCancel'
@@ -48,13 +50,20 @@
   var printerWanted = null;    // the printer choice on its way to the host, { name, cut }; null shows the saved one
   var printerSent = null;      // the part of it the running request carries
   var printerJustSaved = null; // the printer the host confirmed while Settings is open
+  var themeSent = null;        // the choice the running request carries
+  var themeWanted = null;      // the light or dark choice on its way to the host; null shows the saved one
   var testModeWanted = null;   // the test mode on its way to the host; null shows the saved one
   var opsDraft = null;         // the user's unsaved check intervals; null shows the saved values
   // The receipt list: `page` is the last block to include, so the same query also refreshes what is shown.
-  var list = { range: 'today', page: 0, search: '', requestId: null, history: null };
+  var list = { page: 0, search: '', requestId: null, history: null };
   var chosen = null;           // the ref of the receipt picked in the list; null shows what the printer shows on its own
   var confirming = null;       // the ref whose reprint waits for a yes
   var onPaper = { ref: null, since: 0 }; // the receipt on the paper and when it got there
+  // What the receipts say (WAS-362), kept while the page is open. A receipt whose content could not be read is asked for
+  // again when it is chosen again or the connection changes.
+  var contents = { byRef: {}, missing: {}, requestId: null, height: 0 };
+  // The receipt settings (WAS-363): what the server has, what the user wants to have there, and unsaved texts.
+  var receiptSettings = { saved: null, wanted: null, sent: null, texts: null, defaultFooters: {}, requestId: null, message: '' };
   var toastTimer = null;
   var searchTimer = null;
   var printerTimer = null;
@@ -105,6 +114,9 @@
     } else if (type === 'settings.save') {
       testModeWanted = null;
       renderOperational(current);
+    } else if (type === 'theme.save') {
+      themeWanted = null;
+      renderTheme(current);
     }
   }
 
@@ -159,6 +171,30 @@
     languageRequestPending = false;
   }
 
+  function renderTheme(snapshot) {
+    byId('settings-theme').value = themeWanted !== null ? themeWanted : snapshot.theme;
+  }
+
+  /** Sends the newest choice; one made while a save runs follows its answer. */
+  function saveTheme() {
+    if (themeWanted !== null && !pending.themeSave) {
+      themeSent = themeWanted;
+      sendTracked('theme.save', { theme: themeWanted });
+    }
+  }
+
+  function onThemeAnswered(succeeded) {
+    if (succeeded && themeWanted !== themeSent) {
+      saveTheme();
+      return;
+    }
+    // The host's snapshot with the saved value follows a success; after a failure the saved one is shown again.
+    themeWanted = null;
+    if (!succeeded) {
+      renderTheme(current);
+    }
+  }
+
   // ---- the printer and the receipt in it -----------------------------------------------------------------
 
   function renderPrinting(snapshot) {
@@ -171,7 +207,70 @@
     byId('tool-test').hidden = !p.showTest;
     byId('tool-stop').hidden = !p.showStop;
     byId('tools').hidden = !p.showTest && !p.showStop;
-    byId('main').setAttribute('data-tools', p.showTest || p.showStop ? 'true' : 'false');
+    if (byId('tools').hidden) {
+      setToolsOpen(false);
+    }
+  }
+
+  function setToolsOpen(open) {
+    byId('tools-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    byId('tools-menu').hidden = !open;
+  }
+
+  function toolItems() {
+    return Array.prototype.slice.call(document.querySelectorAll('#tools-menu [role="menuitem"]:not([hidden])'));
+  }
+
+  function wireTools() {
+    var toggle = byId('tools-toggle');
+    var menu = byId('tools-menu');
+    toggle.addEventListener('click', function () {
+      setToolsOpen(menu.hidden);
+      if (!menu.hidden) {
+        toolItems()[0].focus();
+      }
+    });
+    menu.addEventListener('click', function (event) {
+      var item = event.target.closest('[role="menuitem"]');
+      if (item && item.getAttribute('aria-disabled') !== 'true') {
+        toggle.focus();
+        setToolsOpen(false);
+      }
+    }, true); // Before the item's own command, which marks it busy.
+    byId('tools').addEventListener('keydown', function (event) {
+      if (menu.hidden) {
+        return;
+      }
+      var items = toolItems();
+      var next = model.nextRowIndex(items.indexOf(document.activeElement), event.key, items.length);
+      if (event.key === 'Escape') {
+        // Only the menu closes; the receipt on the paper stays.
+        event.stopPropagation();
+        toggle.focus();
+        setToolsOpen(false);
+      } else if (next >= 0) {
+        event.preventDefault();
+        items[next].focus();
+      }
+    });
+    byId('tools').addEventListener('focusout', function (event) {
+      if (!byId('tools').contains(event.relatedTarget)) {
+        setToolsOpen(false);
+      }
+    });
+  }
+
+  /** The new receipt slides out of the printer. Not while nobody sees it: it would play when the window comes back. */
+  function showArrival(previous, snapshot) {
+    var paper = byId('paper');
+    if (activeTab !== 'receipts' || document.visibilityState !== 'visible'
+      || !model.receiptArrived(previous, snapshot, currentView().receipt)) {
+      return;
+    }
+    paper.removeAttribute('data-arriving');
+    // Reading a size makes the browser start the movement again when one receipt follows another.
+    paper.getBoundingClientRect();
+    paper.setAttribute('data-arriving', 'true');
   }
 
   function currentView() {
@@ -204,11 +303,64 @@
       setText(byId('paper-codes-text'), model.otherCodes(receipt));
       byId('paper-codes').hidden = model.otherCodes(receipt) === '';
       setText(byId('paper-status'), view.status);
+      renderContent(receipt.ref);
     }
     setText(byId('now-message'), view.message);
     byId('now-message').hidden = view.message === '';
     renderNowButtons(view);
     markRow(receipt === null ? null : receipt.ref);
+  }
+
+  /**
+   * The receipt's text on the paper. While it is read the paper keeps its height, so the buttons under it do not jump when
+   * the user goes through the list; without a text the paper shows the number, the platform and the codes.
+   */
+  function renderContent(ref) {
+    var known = Object.prototype.hasOwnProperty.call(contents.byRef, ref);
+    var loading = !known && contents.missing[ref] !== true;
+    var element = byId('paper-text');
+    var reserve = loading && contents.height > 0;
+    if (known && element.getAttribute('data-ref') !== ref) {
+      element.scrollTop = 0;
+    }
+    element.setAttribute('data-ref', known ? ref : '');
+    element.setAttribute('data-loading', loading ? 'true' : 'false');
+    setText(element, known ? contents.byRef[ref] : '');
+    element.style.height = reserve ? contents.height + 'px' : '';
+    element.hidden = !known && !reserve;
+    byId('paper').setAttribute('data-content', known || reserve ? 'true' : 'false');
+    if (known) {
+      contents.height = element.scrollHeight;
+    } else if (loading) {
+      loadContent(ref);
+    } else {
+      contents.height = 0;
+    }
+  }
+
+  /** One request at a time; the answer then asks for the receipt that is on the paper by that time. */
+  function loadContent(ref) {
+    if (contents.requestId !== null) {
+      return;
+    }
+    contents.requestId = model.newRequestId();
+    send('receipt.load', { requestId: contents.requestId, itemRef: ref });
+  }
+
+  function onContent(answer) {
+    if (answer.requestId !== contents.requestId) {
+      return;
+    }
+    contents.requestId = null;
+    if (answer.text === null) {
+      contents.missing[answer.itemRef] = true;
+    } else {
+      if (Object.keys(contents.byRef).length >= MAX_CONTENTS) {
+        contents.byRef = {};
+      }
+      contents.byRef[answer.itemRef] = answer.text.replace(/\s+$/, '');
+    }
+    renderNow();
   }
 
   /** Rebuilds the buttons only when they change, and keeps keyboard focus on the same or the first button. */
@@ -411,6 +563,187 @@
     renderUpdate(snapshot);
   }
 
+  // ---- receipt settings (WAS-363) ------------------------------------------------------------------------
+
+  function setReceiptSettingsOpen(open) {
+    byId('receipt-settings-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    byId('receipt-settings-panel').hidden = !open;
+    if (open) {
+      loadReceiptSettings();
+    }
+  }
+
+  /** Always from the server: they may have been changed in the web panel since the last look. */
+  function loadReceiptSettings() {
+    if (receiptSettings.requestId !== null) {
+      return;
+    }
+    receiptSettings.message = '';
+    receiptSettings.requestId = model.newRequestId();
+    send('receiptSettings.load', { requestId: receiptSettings.requestId });
+    renderReceiptSettings();
+  }
+
+  /** Sends what the user wants, unless a request is running: its answer then sends what was chosen meanwhile. */
+  function saveReceiptSettings() {
+    if (receiptSettings.requestId !== null || receiptSettings.wanted === null) {
+      return;
+    }
+    receiptSettings.sent = receiptSettings.wanted;
+    receiptSettings.requestId = model.newRequestId();
+    var w = receiptSettings.wanted;
+    send('receiptSettings.save', {
+      requestId: receiptSettings.requestId,
+      version: receiptSettings.saved.version,
+      shown: w.shown,
+      language: w.language,
+      headerText: w.headerText,
+      footerText: w.footerText
+    });
+    renderReceiptSettings();
+  }
+
+  function wantReceiptSettings(change) {
+    receiptSettings.wanted = change(receiptSettings.wanted || receiptSettings.saved);
+    saveReceiptSettings();
+    renderReceiptSettings();
+  }
+
+  function onReceiptSettings(answer) {
+    if (answer.requestId !== receiptSettings.requestId) {
+      return;
+    }
+    var sent = receiptSettings.sent;
+    receiptSettings.requestId = null;
+    receiptSettings.sent = null;
+    receiptSettings.defaultFooters = answer.defaultFooters;
+    if (answer.settings !== null) {
+      receiptSettings.saved = answer.settings;
+    }
+    if (answer.outcome === 'saved' && receiptSettings.wanted !== sent) {
+      saveReceiptSettings();
+      return;
+    }
+    if (sent !== null || answer.outcome === 'loaded') {
+      // Saved, or not saved and taken back: the server's settings are shown again.
+      receiptSettings.wanted = null;
+    }
+    if (answer.outcome === 'changed') {
+      receiptSettings.texts = null;
+    } else if ((answer.outcome === 'failed' || answer.outcome === 'unknown') && sent !== null && receiptSettings.texts === null) {
+      // What the user typed is not lost with the save.
+      receiptSettings.texts = { header: sent.headerText, footer: sent.footerText };
+    }
+    if (answer.outcome === 'unknown') {
+      // What was read before may not be what the server has any more: the section says so and offers to read it again.
+      receiptSettings.saved = null;
+    }
+    if (receiptSettings.texts !== null && receiptSettings.saved !== null
+      && model.sameReceiptTexts(typedReceiptTexts(), receiptSettings.saved)) {
+      receiptSettings.texts = null;
+    }
+    // Nothing to show yet: the section says why. Otherwise a message comes over the page, and "saved" is only read out.
+    receiptSettings.message = receiptSettings.saved === null ? answer.message : '';
+    renderReceiptSettings();
+    if (receiptSettings.saved === null) {
+      setText(byId('announcer'), answer.message);
+    } else if (answer.outcome === 'saved') {
+      setText(byId('announcer'), answer.message);
+    } else if (answer.message !== '') {
+      showToast(answer.message, 'error');
+    }
+  }
+
+  /** Another restaurant has its own settings; and a section that could not read them tries again when Wasla is reached. */
+  function followConnection(previous, snapshot) {
+    var otherRestaurant = previous.connection.title !== snapshot.connection.title;
+    if (otherRestaurant) {
+      receiptSettings.saved = null;
+      receiptSettings.wanted = null;
+      receiptSettings.sent = null;
+      receiptSettings.texts = null;
+      receiptSettings.requestId = null;
+    }
+    var reached = previous.connection.state !== snapshot.connection.state && snapshot.connection.state === 'online';
+    if ((otherRestaurant || reached) && receiptSettings.saved === null && !byId('receipt-settings-panel').hidden) {
+      loadReceiptSettings();
+    }
+  }
+
+  function typedReceiptTexts() {
+    var t = receiptSettings.texts;
+    return model.withReceiptTexts(receiptSettings.wanted || receiptSettings.saved, t.header, t.footer);
+  }
+
+  function renderReceiptSettings() {
+    var shown = receiptSettings.wanted || receiptSettings.saved;
+    var waiting = receiptSettings.requestId !== null;
+    byId('receipt-settings-panel').setAttribute('aria-busy', waiting ? 'true' : 'false');
+    byId('receipt-settings-state').hidden = shown !== null;
+    byId('receipt-settings-form').hidden = shown === null;
+    if (shown === null) {
+      setText(byId('receipt-settings-message'), waiting ? model.text(current, 'Shell.ReceiptSettings.Loading') : receiptSettings.message);
+      byId('receipt-settings-retry').hidden = waiting;
+      return;
+    }
+    var boxes = document.querySelectorAll('[data-receipt-field]');
+    for (var i = 0; i < boxes.length; i += 1) {
+      boxes[i].checked = shown.shown.indexOf(boxes[i].getAttribute('data-receipt-field')) >= 0;
+    }
+    var languages = current.languages.map(function (l) { return { value: l.culture.slice(0, 2), label: l.nativeName, lang: l.culture }; });
+    fillOptions(byId('receipt-language'), languages, languages.map(function (l) { return l.value; }).join('|'));
+    byId('receipt-language').value = shown.language;
+    byId('receipt-language-help').hidden = shown.language !== 'ar';
+    var texts = receiptSettings.texts || { header: shown.headerText, footer: shown.footerText };
+    [['receipt-header', texts.header], ['receipt-footer', texts.footer]].forEach(function (field) {
+      if (byId(field[0]).value !== field[1]) {
+        byId(field[0]).value = field[1];
+      }
+    });
+    byId('receipt-texts-save').setAttribute('aria-disabled', receiptSettings.texts === null ? 'true' : 'false');
+  }
+
+  function onReceiptTextsEdited() {
+    receiptSettings.texts = { header: byId('receipt-header').value, footer: byId('receipt-footer').value };
+    if (model.sameReceiptTexts(typedReceiptTexts(), receiptSettings.wanted || receiptSettings.saved)) {
+      receiptSettings.texts = null;
+      byId('receipt-texts-save').setAttribute('aria-disabled', 'true');
+      return;
+    }
+    byId('receipt-texts-save').setAttribute('aria-disabled', 'false');
+  }
+
+  function wireReceiptSettings() {
+    byId('receipt-settings-toggle').addEventListener('click', function (event) {
+      if (current) {
+        setReceiptSettingsOpen(event.currentTarget.getAttribute('aria-expanded') !== 'true');
+      }
+    });
+    byId('receipt-settings-retry').addEventListener('click', loadReceiptSettings);
+    document.querySelectorAll('[data-receipt-field]').forEach(function (box) {
+      box.addEventListener('change', function () {
+        wantReceiptSettings(function (settings) {
+          return model.withReceiptField(settings, box.getAttribute('data-receipt-field'), box.checked);
+        });
+      });
+    });
+    byId('receipt-language').addEventListener('change', function (event) {
+      wantReceiptSettings(function (settings) {
+        return model.withReceiptLanguage(settings, event.target.value, receiptSettings.defaultFooters);
+      });
+    });
+    byId('receipt-header').addEventListener('input', onReceiptTextsEdited);
+    byId('receipt-footer').addEventListener('input', onReceiptTextsEdited);
+    byId('receipt-texts-save').addEventListener('click', function (event) {
+      if (event.currentTarget.getAttribute('aria-disabled') === 'true') {
+        return;
+      }
+      var texts = receiptSettings.texts;
+      receiptSettings.texts = null;
+      wantReceiptSettings(function (settings) { return model.withReceiptTexts(settings, texts.header, texts.footer); });
+    });
+  }
+
   function setAdvancedOpen(open) {
     byId('advanced-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
     byId('advanced-panel').hidden = !open;
@@ -578,6 +911,13 @@
     document.documentElement.dir = snapshot.direction;
     renderStrings(snapshot);
     renderLanguages(snapshot);
+    renderTheme(snapshot);
+    if (previous !== null) {
+      if (previous.connection.state !== snapshot.connection.state) {
+        contents.missing = {};
+      }
+      followConnection(previous, snapshot);
+    }
     var focusedTool = byId('tools').contains(document.activeElement) ? document.activeElement : null;
     renderPrinting(snapshot);
     renderNow();
@@ -585,6 +925,7 @@
       // The button with keyboard focus belongs to the state before; focus goes to what the printer offers now.
       (document.querySelector('#now-actions button') || byId('printing-title')).focus({ preventScroll: true });
     }
+    showArrival(previous, snapshot);
     renderPrinter(snapshot);
     renderSettings(snapshot);
     renderButtons();
@@ -611,10 +952,10 @@
     list.requestId = model.newRequestId();
     byId('receipts-body').setAttribute('aria-busy', 'true');
     byId('receipts-loading').hidden = list.history !== null;
-    send('history.query', { requestId: list.requestId, range: list.range, page: list.page, search: list.search });
+    send('history.query', { requestId: list.requestId, page: list.page, search: list.search });
   }
 
-  /** Another range or search starts at its newest receipt. */
+  /** Another search starts at its newest receipt. */
   function restartList() {
     list.page = 0;
     byId('receipts-body').scrollTop = 0;
@@ -628,7 +969,6 @@
     list.page = history.page;
     byId('receipts-body').setAttribute('aria-busy', 'false');
     byId('receipts-loading').hidden = true;
-    setText(byId('receipts-count'), history.countLabel);
     setText(byId('receipts-empty'), history.empty || '');
     byId('receipts-empty').hidden = history.empty === null;
     renderRows(history);
@@ -643,26 +983,28 @@
   function renderRows(history) {
     var rows = byId('receipts-rows');
     rows.hidden = history.items.length === 0;
-    var signature = JSON.stringify([current.culture, history.range, history.items]);
+    var signature = JSON.stringify([current.culture, history.days, history.items]);
     if (rows.getAttribute('data-signature') === signature) {
       return;
     }
     var focused = rows.contains(document.activeElement) ? document.activeElement.getAttribute('data-ref') : null;
-    var groups = model.dayGroups(history.items, history.range).map(function (group) {
-      if (group.day === '') {
-        return group.items.map(createRow);
-      }
+    var groups = model.dayGroups(history).map(function (group) {
       var section = document.createElement('div');
       section.setAttribute('role', 'group');
-      section.setAttribute('aria-label', group.day);
+      section.setAttribute('aria-label', group.name + (group.note === '' ? '' : ', ' + group.note));
       var day = document.createElement('p');
       day.className = 'pb-day';
       day.setAttribute('aria-hidden', 'true');
-      day.textContent = group.day;
+      [['pb-day-name', group.name], ['pb-day-note', group.note]].forEach(function (part) {
+        var span = document.createElement('span');
+        span.className = part[0];
+        span.textContent = part[1];
+        day.appendChild(span);
+      });
       section.replaceChildren.apply(section, [day].concat(group.items.map(createRow)));
-      return [section];
+      return section;
     });
-    rows.replaceChildren.apply(rows, Array.prototype.concat.apply([], groups));
+    rows.replaceChildren.apply(rows, groups);
     rows.setAttribute('data-signature', signature);
     if (focused !== null) {
       (rowOf(focused) || rowElements()[0] || byId('printing-title')).focus({ preventScroll: true });
@@ -734,6 +1076,7 @@
   /** Shows the receipt with this ref on the paper; null goes back to what the printer shows on its own. */
   function choose(ref) {
     chosen = ref;
+    contents.missing = {};
     confirming = null;
     renderNow();
     renderButtons();
@@ -829,6 +1172,8 @@
       } else {
         forgetChoice('settings.save');
       }
+    } else if (result.operation === 'theme.save') {
+      onThemeAnswered(succeeded);
     }
     if (result.operation === 'history.query' && result.requestId === list.requestId) {
       // The list could not be read; what is shown stays, and the next change tries again.
@@ -837,8 +1182,9 @@
       byId('receipts-loading').hidden = true;
     }
     if (result.operation === 'history.reprint' || result.operation === 'history.resolve') {
-      if (succeeded) {
-        // Done with this receipt: the printer shows the next one to check, or the latest.
+      if (succeeded && result.operation === 'history.resolve') {
+        // Done with this receipt: the printer shows the next one to check, or the latest. A reprinted one stays on the
+        // paper: another receipt in its place looks as if the wrong one was printed.
         chosen = null;
         renderNow();
       }
@@ -855,6 +1201,10 @@
       // The row itself says "Saved", so nothing covers the page; it is still announced.
       byId('toast').hidden = true;
       setText(byId('announcer'), result.message);
+      return;
+    }
+    if (succeeded && result.operation === 'theme.save') {
+      // The new colours are the answer.
       return;
     }
     if (succeeded && result.operation.indexOf('update.') === 0) {
@@ -902,6 +1252,8 @@
   function leaveSettings() {
     printerJustSaved = null;
     opsDraft = null;
+    receiptSettings.texts = null;
+    setReceiptSettingsOpen(false);
     if (current) {
       renderPrinter(current);
       renderOperational(current);
@@ -1002,6 +1354,10 @@
       });
     });
 
+    byId('settings-theme').addEventListener('change', function (event) {
+      themeWanted = event.target.value;
+      saveTheme();
+    });
     byId('settings-language').addEventListener('change', function (event) {
       var culture = event.target.value;
       if (!current || languageRequestPending || culture === current.culture) {
@@ -1016,10 +1372,6 @@
   }
 
   function wireReceipts() {
-    byId('receipts-range').addEventListener('change', function (event) {
-      list.range = event.target.value;
-      restartList();
-    });
     byId('receipts-search').addEventListener('input', function (event) {
       list.search = event.target.value.slice(0, 64);
       clearTimeout(searchTimer);
@@ -1071,6 +1423,10 @@
       handleOperation(message.payload);
     } else if (message.kind === 'history' && message.payload.requestId === list.requestId) {
       onReceipts(message.payload.history);
+    } else if (message.kind === 'receiptContent') {
+      onContent(message.payload);
+    } else if (message.kind === 'receiptSettings') {
+      onReceiptSettings(message.payload);
     } else if (message.kind === 'navigate') {
       // The tray's Settings, or Settings after connecting without a printer.
       activateTab(message.payload.tab, true);
@@ -1090,5 +1446,8 @@
   wireTabs();
   wireCommands();
   wireReceipts();
+  wireReceiptSettings();
+  wireTools();
+  byId('paper').addEventListener('animationend', function () { byId('paper').removeAttribute('data-arriving'); });
   send('ui.ready');
 })();

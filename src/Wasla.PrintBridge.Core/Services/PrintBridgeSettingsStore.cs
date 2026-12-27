@@ -32,7 +32,12 @@ public sealed class PrintBridgeSettingsStore
         WriteDocument(PrintBridgePaths.ProgramDataConfigPath, document);
     }
 
-    public void SaveLanguage(string cultureName)
+    public void SaveLanguage(string cultureName) => SaveUiValue("Language", cultureName);
+
+    public void SaveTheme(string theme) => SaveUiValue("Theme", theme);
+
+    /// <summary>Changes one value of the <c>Ui</c> section and nothing else in the file.</summary>
+    private void SaveUiValue(string name, string value)
     {
         PrintBridgePaths.EnsureProgramDataDirectories();
         SeedProgramDataConfigIfMissing();
@@ -48,7 +53,7 @@ public sealed class PrintBridgeSettingsStore
             root["Ui"] = ui;
         }
 
-        ui["Language"] = cultureName;
+        ui[name] = value;
         WriteJson(path, root.ToJsonString(JsonOptions));
     }
 

@@ -34,6 +34,8 @@ public sealed class RealtimeMetrics
     {
         public const string PrintStatus = "print_status";
         public const string LiveScreen = "live_screen";
+        /// <summary>The Print Bridge device hub (WAS-364): its connections, and the notice that receipts are waiting.</summary>
+        public const string PrintBridge = "print_bridge";
         public const string Other = "other";
 
         /// <summary>A connection that joined both streams (<see cref="StreamsTag"/>).</summary>
@@ -128,6 +130,11 @@ public sealed class RealtimeMetrics
         public const string SessionInvalid = "session_invalid";
         /// <summary>The role no longer admits every stream the connection joined.</summary>
         public const string RoleChanged = "role_changed";
+        /// <summary>
+        /// Print Bridge would no longer be accepted (WAS-364): the device was disabled or removed, its token was replaced,
+        /// or its tenant is inactive or not assigned to Orders.
+        /// </summary>
+        public const string DeviceRefused = "device_refused";
         /// <summary>The connection's host no longer resolves to its tenant (for example the tenant was deactivated).</summary>
         public const string TenantUnresolved = "tenant_unresolved";
         /// <summary>The tenant session could not be read; closed to fail safe.</summary>
@@ -182,12 +189,16 @@ public sealed class RealtimeMetrics
             "Hub requests refused because their Origin is another host.");
     }
 
-    public void NotificationHandled(string channel, TenantChange change, string result, TimeSpan? duration = null)
+    public void NotificationHandled(string channel, TenantChange change, string result, TimeSpan? duration = null) =>
+        NotificationHandled(channel, Streams.Of(change), result, duration);
+
+    /// <param name="stream">The stream it was sent to (<see cref="Streams"/>), when the change alone does not say.</param>
+    public void NotificationHandled(string channel, string stream, string result, TimeSpan? duration = null)
     {
         var tags = new TagList
         {
             { ChannelTag, channel },
-            { StreamTag, Streams.Of(change) },
+            { StreamTag, stream },
             { ResultTag, result }
         };
         _notifications.Add(1, tags);

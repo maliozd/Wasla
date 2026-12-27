@@ -110,7 +110,7 @@ public sealed class ShellPrinting(PrintBridgeLocalizer localizer)
     public static readonly IReadOnlyList<string> ResourceKeys =
     [
         "Shell.Printing.On.Title",
-        "Shell.Printing.On.NoReceiptToday",
+        "Shell.Printing.On.NoReceipt",
         "Shell.Printing.Connecting.Title",
         "Shell.Printing.Connecting.Message",
         "Shell.Printing.Stopped.Title",
@@ -212,14 +212,14 @@ public sealed class ShellPrinting(PrintBridgeLocalizer localizer)
         _ => localizer[Key(state) + ".Title"]
     };
 
-    /// <param name="receiptToday">There is a receipt from today to show on the paper.</param>
+    /// <param name="hasReceipt">There is a receipt to show on the paper.</param>
     /// <param name="stoppedByUser">The user stopped printing (WAS-61), so a restart does not start it again.</param>
     /// <param name="userOnlyPrinter">The saved printer exists only for this Windows user, so the service cannot use it.</param>
     public ShellPrintingView Create(
         PrintBridgeRuntimeStatus status,
         bool hasSavedToken,
         ShellUpdateView update,
-        bool receiptToday,
+        bool hasReceipt,
         bool stoppedByUser,
         bool userOnlyPrinter)
     {
@@ -235,7 +235,7 @@ public sealed class ShellPrinting(PrintBridgeLocalizer localizer)
             Line: printer is not null && withHealth
                 ? $"{printer} · {localizer.GetPrinterHealthStatus(status.PrinterHealthStatus)}"
                 : printer,
-            Message: Message(status, state, update, receiptToday, stoppedByUser, userOnlyPrinter),
+            Message: Message(status, state, update, hasReceipt, stoppedByUser, userOnlyPrinter),
             Action: Action(status, state),
             PaperEdge: state == ShellPrintingStates.PrinterUnavailable,
             ShowTest: state is ShellPrintingStates.On or ShellPrintingStates.Connecting or ShellPrintingStates.Stopped
@@ -259,14 +259,14 @@ public sealed class ShellPrinting(PrintBridgeLocalizer localizer)
         PrintBridgeRuntimeStatus status,
         string state,
         ShellUpdateView update,
-        bool receiptToday,
+        bool hasReceipt,
         bool stoppedByUser,
         bool userOnlyPrinter)
     {
         var issue = status.LastIssue;
         return state switch
         {
-            ShellPrintingStates.On => receiptToday ? null : localizer["Shell.Printing.On.NoReceiptToday"],
+            ShellPrintingStates.On => hasReceipt ? null : localizer["Shell.Printing.On.NoReceipt"],
             ShellPrintingStates.Service or ShellPrintingStates.Disabled => localizer.GetRuntimeIssueDetail(issue!),
             ShellPrintingStates.Reconnect when issue!.Code == PrintBridgeRuntimeIssueCode.DuplicateInstallation
                 => localizer.GetRuntimeIssueDetail(issue),

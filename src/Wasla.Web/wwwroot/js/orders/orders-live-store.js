@@ -83,23 +83,49 @@
   }
 
   /**
-   * The lines a Board card shows an item's options on, in the provider's order: a removed ingredient (its name ends with
-   * removedMark) has a line of its own with a minus, so it is never read as an addition; the others share a line.
+   * The lines an item's options are shown on, in the provider's order: a removed ingredient (its name ends with
+   * removedMark) has a line of its own, so it is never read as an addition; the others share a line.
    */
-  function itemOptionLines(item, removedMark) {
-    const lines = [];
+  function itemOptionGroups(item, removedMark) {
+    const groups = [];
     let shared = null;
     itemOptions(item).forEach(function (name) {
       if (removedMark && name.endsWith(removedMark)) {
-        lines.push("- " + name);
+        groups.push({ removed: true, names: [name] });
         shared = null;
-      } else if (shared === null) {
-        shared = lines.push(name) - 1;
+      } else if (shared) {
+        shared.names.push(name);
       } else {
-        lines[shared] += " · " + name;
+        shared = { removed: false, names: [name] };
+        groups.push(shared);
       }
     });
-    return lines;
+    return groups;
+  }
+
+  /** The same lines as the text of a Board card: a removed ingredient with a minus. */
+  function itemOptionLines(item, removedMark) {
+    return itemOptionGroups(item, removedMark).map(function (group) {
+      return group.removed ? "- " + group.names[0] : group.names.join(" \u00b7 ");
+    });
+  }
+
+  /** How many of an order's products the Board card and the List row leave out, and how many of those have a removed ingredient. */
+  function hiddenItems(items, removedMark) {
+    const hidden = items.slice(boardItemsShown(items.length));
+    return {
+      count: hidden.length,
+      removed: hidden.filter(function (item) {
+        return itemOptionGroups(item, removedMark).some(function (group) { return group.removed; });
+      }).length
+    };
+  }
+
+  // The steps after Ready the server lets the restaurant report for this order (OrderDeliveryPolicy: WAS-320, WAS-319).
+  // A card draws its action again when they change.
+  function reportedSteps(order) {
+    return ["restaurantCompletesPickup", "restaurantReportsCourierSteps", "restaurantCompletesDelivery", "deliveryIsKnownOnlyToWasla"]
+      .filter(function (step) { return order[step] === true; }).join(" ");
   }
 
   function orderContentSignature(order) {
@@ -121,7 +147,7 @@
       order.deliveredAtUtc || "",
       order.autoApproveUnconfirmed === true ? "unconfirmed" : "",
       order.fulfillmentMode || "",
-      order.restaurantCompletesPickup === true ? "completes-pickup" : "",
+      reportedSteps(order),
       preOrderSignature(order),
       order.requestedTime ? order.requestedTime.atUtc : "",
       order.customerDoorCode || "",
@@ -315,6 +341,9 @@
       if (order.autoApproveUnconfirmed != null && typeof order.autoApproveUnconfirmed !== "boolean") return { ok: false, reason: "autoApproveUnconfirmed" };
       if (order.fulfillmentMode != null && typeof order.fulfillmentMode !== "string") return { ok: false, reason: "fulfillmentMode" };
       if (order.restaurantCompletesPickup != null && typeof order.restaurantCompletesPickup !== "boolean") return { ok: false, reason: "restaurantCompletesPickup" };
+      if (order.restaurantReportsCourierSteps != null && typeof order.restaurantReportsCourierSteps !== "boolean") return { ok: false, reason: "restaurantReportsCourierSteps" };
+      if (order.restaurantCompletesDelivery != null && typeof order.restaurantCompletesDelivery !== "boolean") return { ok: false, reason: "restaurantCompletesDelivery" };
+      if (order.deliveryIsKnownOnlyToWasla != null && typeof order.deliveryIsKnownOnlyToWasla !== "boolean") return { ok: false, reason: "deliveryIsKnownOnlyToWasla" };
       if (order.receiptProblem != null && typeof order.receiptProblem !== "string") return { ok: false, reason: "receiptProblem" };
       if (order.isPreOrder != null && typeof order.isPreOrder !== "boolean") return { ok: false, reason: "isPreOrder" };
       if (order.requestedTime != null && (!isTimestamp(order.requestedTime.atUtc) || typeof order.requestedTime.kind !== "string")) return { ok: false, reason: "requestedTime" };
@@ -664,8 +693,8 @@
   }
 
   /**
-   * A Board card lists up to this many products, each with its options and note; a longer order lists one fewer and
-   * "+N" for the rest. The card grows with its content (no fixed height), so the cap is a count, not a measurement;
+   * A Board card and a List row list up to this many products, each with its options and note; a longer order lists one
+   * fewer and "+N" for the rest. The card grows with its content (no fixed height), so the cap is a count, not a measurement;
    * the details show every product.
    */
   const BOARD_ITEM_LIMIT = 8;
@@ -700,10 +729,13 @@
     contrastRatio: contrastRatio,
     applyNewOrderTone: applyNewOrderTone,
     itemOptions: itemOptions,
+    itemOptionGroups: itemOptionGroups,
     itemOptionLines: itemOptionLines,
+    hiddenItems: hiddenItems,
     demoImageUrl: demoImageUrl,
     orderCodes: orderCodes,
     orderContentSignature: orderContentSignature,
+    reportedSteps: reportedSteps,
     preOrderSignature: preOrderSignature,
     formatAmount: formatAmount,
     formatCount: formatCount,
@@ -939,11 +971,20 @@ function attachBrowser(O, global, api) {
     }
     // Approve starts preparation (WAS-185), so a preparing order is marked ready directly.
     if (status === "Preparing") return [{ action: "mark-ready", className: "btn btn-primary btn-lg", label: message("ordersMarkReady") }];
-    // WAS-320: a customer pickup the restaurant completes (the server decides, OrderDeliveryPolicy) is handed over from
-    // Ready. Otherwise Mark ready is the restaurant's last action: the platform courier reports OnTheWay and Delivered
-    // through provider sync, so ReadyForPickup and OnTheWay have no action.
-    if (status === "ReadyForPickup" && order.restaurantCompletesPickup === true && !isDemo) {
+    // After Ready the server says what the restaurant reports (OrderDeliveryPolicy): the handover of a customer pickup
+    // (WAS-320), its own courier's departure, and a delivery that courier made or the platform never reports (WAS-319).
+    // Everything else comes from the platform's courier through provider sync, and a practice order moves on by itself.
+    if (isDemo) return [];
+    if (status === "ReadyForPickup" && order.restaurantCompletesPickup === true) {
       return [{ action: "mark-delivered", className: "btn btn-primary btn-lg", label: message("ordersMarkPickedUp") }];
+    }
+    if (status === "ReadyForPickup" && order.restaurantReportsCourierSteps === true) {
+      return [{ action: "hand-to-courier", className: "btn btn-primary btn-lg", label: message("ordersHandToCourier") }];
+    }
+    if (status === "OnTheWay" && order.restaurantCompletesDelivery === true) {
+      // The variant picks the question's words (orders-actions.js), as in _OrderLifecycleActions.cshtml.
+      const variant = order.deliveryIsKnownOnlyToWasla === true ? "delivery-in-wasla" : "delivery";
+      return [{ action: "mark-delivered", variant: variant, className: "btn btn-primary btn-lg", label: message("ordersMarkDelivered") }];
     }
     return [];
   }
@@ -973,13 +1014,13 @@ function attachBrowser(O, global, api) {
     while (container.firstChild) container.removeChild(container.firstChild);
     const unconfirmed = isAutoApproveUnconfirmed(order);
     container.setAttribute("data-auto-approve-unconfirmed", unconfirmed ? "true" : "false");
+    container.setAttribute("data-reported-steps", api.reportedSteps(order));
     if (unconfirmed) {
       container.hidden = false;
       container.removeAttribute("data-tour");
       fillAutoApproveNotice(container);
       return;
     }
-    container.setAttribute("data-completes-pickup", order.restaurantCompletesPickup === true ? "true" : "false");
     const buttons = actionButtons(order);
     if (!buttons.length) {
       container.hidden = true;
@@ -997,6 +1038,7 @@ function attachBrowser(O, global, api) {
       button.type = "button";
       button.className = spec.className;
       button.setAttribute("data-order-action", spec.action);
+      if (spec.variant) button.setAttribute("data-order-variant", spec.variant);
       button.setAttribute("data-order-id", String(order.id));
       setDialogOrder(button, order);
       if (order.isDemo) button.setAttribute("data-wasla-demo", "true");
@@ -1132,11 +1174,19 @@ function attachBrowser(O, global, api) {
     button.setAttribute("data-order-total", formatMoney(order.totalAmount));
   }
 
+  /** The order's own page, in a new tab: the Live Screen stays open and keeps its sound (as in _LiveScreenOrders.cshtml). */
+  function linkToOrderPage(link, order) {
+    link.href = "/orders/details/" + encodeURIComponent(String(order.id));
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
+
   /**
    * Writes an order's codes into its code element: the main code in the main element, whole in its tooltip and link
-   * name, and the platform's codes below it (same markup as _OrderPlatformCodes.cshtml).
+   * name, and the platform's codes below it (same markup as _OrderPlatformCodes.cshtml), or in codesHost when they stand
+   * elsewhere (the List row's line under the number).
    */
-  function syncCodes(host, main, order) {
+  function syncCodes(host, main, order, codesHost) {
     if (!host || !main) return;
     const codes = api.orderCodes(order);
     setText(main, codes.main);
@@ -1144,7 +1194,8 @@ function attachBrowser(O, global, api) {
       if (codes.platform) main.setAttribute("aria-label", codes.line);
       else main.removeAttribute("aria-label");
     }
-    let below = host.querySelector("[data-platform-codes]");
+    const place = codesHost || host;
+    let below = place.querySelector("[data-platform-codes]");
     if (!codes.platform) {
       if (below) below.remove();
       return;
@@ -1160,7 +1211,7 @@ function attachBrowser(O, global, api) {
       value.setAttribute("dir", "ltr");
       below.appendChild(label);
       below.appendChild(value);
-      host.appendChild(below);
+      place.appendChild(below);
     }
     below.title = codes.platform;
     setText(below.querySelector("bdi"), codes.platform);
@@ -1263,7 +1314,7 @@ function attachBrowser(O, global, api) {
     const code = document.createElement("div");
     code.className = "orders-card-code wasla-live-screen-card__code";
     const link = document.createElement(order.isDemo ? "span" : "a");
-    if (!order.isDemo) link.href = "/orders/details/" + encodeURIComponent(String(order.id));
+    if (!order.isDemo) linkToOrderPage(link, order);
     code.appendChild(link);
     syncCodes(code, link, order);
     // A very long code is cut to one line on the Board card; the tooltip and the details keep it whole.
@@ -1345,102 +1396,95 @@ function attachBrowser(O, global, api) {
     article.setAttribute("data-live-layout", "list");
     markDemo(article, order);
 
+    // Who (Figma 3085:6146): the number, the platform and how long the order has waited; under them the order time with
+    // the platform's codes, and the markers. The group's heading names the status, so the row does not repeat it.
     const identity = document.createElement("div");
     identity.className = "wasla-live-list-row__identity";
     const headline = document.createElement("div");
     headline.className = "wasla-live-list-row__headline";
-    const platformHost = document.createElement("div");
-    platformHost.className = "orders-card-platform";
-    platformHost.appendChild(createPlatformBadge(order.platform, order));
-    syncFulfillmentBadge(platformHost, order);
     const code = document.createElement("div");
     code.className = "orders-card-code wasla-live-screen-card__code";
     const link = document.createElement(order.isDemo ? "span" : "a");
-    if (!order.isDemo) link.href = "/orders/details/" + encodeURIComponent(String(order.id));
+    if (!order.isDemo) linkToOrderPage(link, order);
     code.appendChild(link);
-    syncCodes(code, link, order);
-    const statusSlot = document.createElement("div");
-    statusSlot.className = "wasla-live-list-row__status";
-    const status = document.createElement("span");
-    status.className = statusClass(order.status);
-    status.setAttribute("data-status-badge", "");
-    status.textContent = statusLabel(order.status);
-    const fresh = document.createElement("span");
-    fresh.className = "badge text-bg-primary d-none wasla-orders-new-badge";
-    fresh.setAttribute("data-new-badge", "");
-    fresh.textContent = message("statusNewBadge");
-    // A New order's status badge already says "New"; the arrival badge would repeat it (WAS-129).
-    fresh.hidden = order.status === "New";
-    statusSlot.appendChild(status);
-    statusSlot.appendChild(fresh);
-    headline.appendChild(platformHost);
-    headline.appendChild(code);
-    headline.appendChild(statusSlot);
-    const meta = document.createElement("div");
-    meta.className = "wasla-live-list-row__meta";
-    const received = document.createElement("div");
-    received.className = "wasla-live-list-row__received";
-    received.setAttribute("data-received-row", "");
-    const receivedLabel = document.createElement("span");
-    receivedLabel.className = "wasla-live-list-row__received-label";
-    receivedLabel.setAttribute("data-order-time-label", "");
-    receivedLabel.textContent = orderTimeLabel(order);
-    const receivedValue = document.createElement("span");
-    receivedValue.setAttribute("data-received", "");
-    receivedValue.textContent = formatReceived(orderTimeUtc(order), serverTimeUtc);
-    received.appendChild(receivedLabel);
-    received.appendChild(receivedValue);
-    markReceivedDay(received, orderTimeUtc(order), serverTimeUtc);
-    meta.appendChild(received);
-    identity.appendChild(headline);
-    identity.appendChild(meta);
-    const preOrderHost = document.createElement("div");
-    preOrderHost.className = "wasla-live-list-row__preorder";
-    preOrderHost.setAttribute("data-preorder-host", "");
-    syncPreOrderBadge(preOrderHost, order, serverTimeUtc);
-    identity.appendChild(preOrderHost);
-
-    const customer = document.createElement("div");
-    customer.className = "wasla-live-list-row__customer";
-    const customerIdentity = document.createElement("div");
-    customerIdentity.className = "wasla-live-list-row__customer-identity";
-    const customerMain = document.createElement("div");
-    customerMain.className = "wasla-live-list-row__customer-main";
-    const customerName = document.createElement("span");
-    customerName.className = "wasla-live-list-row__customer-name";
-    customerName.setAttribute("data-customer-name", "");
-    const customerAddress = document.createElement("p");
-    customerAddress.className = "wasla-live-list-row__customer-address";
-    customerAddress.setAttribute("data-customer-address", "");
-    customerMain.appendChild(customerName);
-    customerIdentity.appendChild(customerMain);
-    customerIdentity.appendChild(customerAddress);
-    customer.appendChild(customerIdentity);
-    syncListCustomer(customer, order);
-    const total = document.createElement("div");
-    total.className = "wasla-live-list-row__total";
-    const totalLabel = document.createElement("span");
-    totalLabel.className = "wasla-live-list-row__total-label";
-    totalLabel.textContent = message("listTotal");
-    const totalValue = document.createElement("span");
-    totalValue.className = "wasla-live-list-row__total-value";
-    totalValue.setAttribute("data-total", "");
-    totalValue.textContent = formatListMoney(order.totalAmount);
-    total.appendChild(totalLabel);
-    total.appendChild(totalValue);
-
-    const items = document.createElement("ul");
-    items.className = "wasla-live-screen-card__items wasla-live-list-row__items list-unstyled";
-    fillItems(items, order.items || []);
-
+    const platformHost = document.createElement("div");
+    platformHost.className = "orders-card-platform";
+    platformHost.appendChild(createPlatformBadge(order.platform, order));
     const elapsed = document.createElement("span");
     elapsed.className = "wasla-live-screen-card__elapsed wasla-live-list-row__elapsed";
     elapsed.setAttribute("data-elapsed", "");
     elapsed.setAttribute("data-tour", "live-timer");
     elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
+    headline.appendChild(code);
+    headline.appendChild(platformHost);
+    headline.appendChild(elapsed);
+    const meta = document.createElement("div");
+    meta.className = "wasla-live-list-row__meta";
+    meta.setAttribute("data-codes-host", "");
+    const received = document.createElement("span");
+    received.className = "wasla-live-list-row__received";
+    received.setAttribute("data-received-row", "");
+    const receivedLabel = document.createElement("span");
+    receivedLabel.setAttribute("data-order-time-label", "");
+    const receivedValue = document.createElement("span");
+    receivedValue.setAttribute("data-received", "");
+    receivedValue.textContent = formatReceived(orderTimeUtc(order), serverTimeUtc);
+    received.appendChild(receivedLabel);
+    received.appendChild(document.createTextNode(" "));
+    received.appendChild(receivedValue);
+    markReceivedDay(received, orderTimeUtc(order), serverTimeUtc);
+    meta.appendChild(received);
+    syncListTimeLabel(meta, order);
+    syncCodes(code, link, order, meta);
+    const marks = document.createElement("div");
+    marks.className = "wasla-live-list-row__marks";
+    marks.setAttribute("data-fulfillment-host", "");
+    marks.setAttribute("data-preorder-host", "");
+    const fresh = document.createElement("span");
+    fresh.className = "badge text-bg-primary d-none wasla-orders-new-badge";
+    fresh.setAttribute("data-new-badge", "");
+    fresh.textContent = message("statusNewBadge");
+    // The group's heading already says "New"; the arrival badge would repeat it (WAS-129).
+    fresh.hidden = order.status === "New";
+    marks.appendChild(fresh);
+    syncFulfillmentBadge(marks, order);
+    syncPreOrderBadge(marks, order, serverTimeUtc);
+    identity.appendChild(headline);
+    identity.appendChild(meta);
+    identity.appendChild(marks);
 
-    const aside = document.createElement("div");
-    aside.className = "wasla-live-list-row__aside";
+    // What: the products, and the order note beside a short list or under a longer one.
+    const content = document.createElement("div");
+    content.className = "wasla-live-list-row__content";
+    const items = document.createElement("ul");
+    items.className = "wasla-live-screen-card__items wasla-live-list-row__items list-unstyled";
+    content.appendChild(items);
+    fillItems(items, order.items || []);
+    syncListOrderNote(content, order);
+
+    // For whom: the total, the name and the whole address.
+    const customer = document.createElement("div");
+    customer.className = "wasla-live-list-row__customer";
+    const total = document.createElement("p");
+    total.className = "wasla-live-list-row__total";
+    const totalLabel = document.createElement("span");
+    totalLabel.className = "visually-hidden";
+    totalLabel.textContent = message("listTotal") + ": ";
+    const totalValue = document.createElement("span");
+    totalValue.setAttribute("data-total", "");
+    totalValue.textContent = formatListMoney(order.totalAmount);
+    total.appendChild(totalLabel);
+    total.appendChild(totalValue);
+    const customerName = document.createElement("p");
+    customerName.className = "wasla-live-list-row__customer-name";
+    customerName.setAttribute("data-customer-name", "");
+    const customerAddress = document.createElement("p");
+    customerAddress.className = "wasla-live-list-row__customer-address";
+    customerAddress.setAttribute("data-customer-address", "");
+    customer.appendChild(total);
+    customer.appendChild(customerName);
+    customer.appendChild(customerAddress);
+    syncListCustomer(customer, order);
 
     const actions = document.createElement("div");
     actions.className = "orders-card-actions wasla-orders-card__actions wasla-live-list-row__actions";
@@ -1458,14 +1502,12 @@ function attachBrowser(O, global, api) {
     if (order.isDemo) details.hidden = true;
     actions.appendChild(actionGroup);
     actions.appendChild(details);
-    aside.appendChild(actions);
 
     article.appendChild(identity);
-    article.appendChild(items);
+    article.appendChild(content);
     article.appendChild(customer);
-    article.appendChild(total);
-    article.appendChild(elapsed);
-    article.appendChild(aside);
+    article.appendChild(actions);
+    syncListDetails(article, order);
     article.setAttribute("data-live-signature", api.orderContentSignature(order));
     cardItems.set(article, JSON.stringify(order.items || []));
     cardTimes.set(article, timeKey(order, serverTimeUtc));
@@ -1671,7 +1713,7 @@ function attachBrowser(O, global, api) {
     const layout = card.getAttribute("data-live-layout");
     if (layout === "board") syncReceiptBadge(card.querySelector("[data-fulfillment-host]"), order, false);
     else if (layout === "board-summary") syncReceiptBadge(card.querySelector(".orders-card-platform"), order, true);
-    else if (layout === "list") syncReceiptBadge(card.querySelector(".orders-card-platform"), order, false);
+    else if (layout === "list") syncReceiptBadge(card.querySelector("[data-fulfillment-host]"), order, false);
   }
 
   function metaRow(label, value, valueAttr) {
@@ -1687,10 +1729,6 @@ function attachBrowser(O, global, api) {
     row.appendChild(valueEl);
     return row;
   }
-
-  // A List row shows at most this many lines of products; a longer order shows one line fewer and "+N" for the rest,
-  // so one large order does not make its row several times taller than the others. Details show every item.
-  const LIST_ITEM_LINES = 5;
 
   /**
    * A Board card's products, in the provider's order: the quantity (marked when 2 or more), the name, and under the name
@@ -1711,9 +1749,10 @@ function attachBrowser(O, global, api) {
       product.className = "wasla-live-screen-card__product";
       product.textContent = item.productName || "";
       line.appendChild(product);
-      api.itemOptionLines(item, O.opts.removedOptionMark).forEach(function (text) {
+      const removedMark = O.opts.removedOptionMark;
+      api.itemOptionLines(item, removedMark).forEach(function (text) {
         const optionText = document.createElement("span");
-        optionText.className = "wasla-live-screen-card__options";
+        optionText.className = "wasla-live-screen-card__options" + (removedMark && text.endsWith(removedMark) ? " is-removed" : "");
         optionText.textContent = text;
         line.appendChild(optionText);
       });
@@ -1746,58 +1785,105 @@ function attachBrowser(O, global, api) {
   }
 
   function fillItems(list, items) {
-    const listLayout = list.className.indexOf("wasla-live-list-row__items") >= 0;
-    if (!listLayout) {
-      fillBoardItems(list, items);
-      return;
-    }
+    if (list.className.indexOf("wasla-live-list-row__items") >= 0) fillListItems(list, items);
+    else fillBoardItems(list, items);
+  }
+
+  /**
+   * A List row's products: as many as on a Board card, each with its added options, its removed ingredients and its note.
+   * A longer order ends with "+N", and says when a product left out has a removed ingredient.
+   */
+  function fillListItems(list, items) {
     while (list.firstChild) list.removeChild(list.firstChild);
-    const shownCount = listLayout && items.length > LIST_ITEM_LINES ? LIST_ITEM_LINES - 1 : items.length;
-    items.slice(0, shownCount).forEach(function (item) {
+    const removedMark = O.opts.removedOptionMark;
+    items.slice(0, api.boardItemsShown(items.length)).forEach(function (item) {
       const li = document.createElement("li");
       li.className = "wasla-live-screen-card__item";
       const qty = document.createElement("span");
-      qty.className = "wasla-live-screen-card__qty";
-      qty.textContent = String(item.quantity) + "×";
+      qty.className = "wasla-live-screen-card__qty" + (Number(item.quantity) > 1 ? " is-multiple" : "");
+      qty.textContent = String(item.quantity) + "\u00d7";
+      const line = document.createElement("div");
+      line.className = "wasla-live-screen-card__line";
       const product = document.createElement("span");
       product.className = "wasla-live-screen-card__product";
       product.textContent = item.productName || "";
+      line.appendChild(product);
+      api.itemOptionGroups(item, removedMark).forEach(function (group) {
+        const options = document.createElement("span");
+        options.className = "wasla-live-screen-card__options" + (group.removed ? " is-removed" : "");
+        group.names.forEach(function (name, index) {
+          if (index) options.appendChild(document.createTextNode(" "));
+          const option = document.createElement("span");
+          option.textContent = (group.removed ? "- " : "+ ") + name;
+          options.appendChild(option);
+        });
+        line.appendChild(options);
+      });
+      const noteText = item.notes == null ? "" : String(item.notes).trim();
+      if (noteText) {
+        const label = document.createElement("span");
+        label.className = "visually-hidden";
+        label.textContent = message("itemNote") + ": ";
+        const note = document.createElement("span");
+        note.className = "wasla-live-screen-card__note wasla-live-list-row__item-note";
+        note.textContent = noteText;
+        line.appendChild(label);
+        line.appendChild(note);
+      }
       li.appendChild(qty);
       li.appendChild(document.createTextNode(" "));
-      li.appendChild(product);
-      const noteText = item.notes == null ? "" : String(item.notes);
-      if (noteText.trim()) {
-        const note = document.createElement("div");
-        if (listLayout) {
-          note.className = "wasla-live-screen-card__note wasla-live-list-row__item-note";
-          const icon = document.createElement("span");
-          icon.className = "bi bi-sticky wasla-live-list-row__note-icon";
-          icon.setAttribute("aria-hidden", "true");
-          const label = document.createElement("span");
-          label.className = "visually-hidden";
-          label.textContent = message("itemNote");
-          const text = document.createElement("span");
-          text.className = "wasla-live-list-row__note-text";
-          text.textContent = noteText;
-          note.appendChild(icon);
-          note.appendChild(label);
-          note.appendChild(text);
-        } else {
-          note.className = "wasla-live-screen-card__note text-muted";
-          note.textContent = noteText;
-        }
-        li.appendChild(note);
-      }
+      li.appendChild(line);
       list.appendChild(li);
     });
-    if (shownCount < items.length) {
+    const hidden = api.hiddenItems(items, removedMark);
+    if (hidden.count) {
       const more = document.createElement("li");
       more.className = "wasla-live-list-row__more";
       more.setAttribute("data-items-more", "");
-      more.textContent = fillTemplate(message("boardItemsHidden"), [formatCount(items.length - shownCount)]);
+      const count = document.createElement("span");
+      count.textContent = fillTemplate(message("boardItemsHidden"), [formatCount(hidden.count)]);
+      more.appendChild(count);
+      if (hidden.removed) {
+        const removed = document.createElement("span");
+        removed.className = "is-removed";
+        removed.setAttribute("data-items-more-removed", "");
+        removed.textContent = fillTemplate(message("hiddenItemsRemoved"), [formatCount(hidden.removed)]);
+        more.appendChild(document.createTextNode(" "));
+        more.appendChild(removed);
+      }
       list.appendChild(more);
     }
     list.hidden = items.length === 0;
+    // Two columns from four products on; the order note then goes under them.
+    const content = list.parentElement;
+    if (content) content.classList.toggle("wasla-live-list-row__content--long", items.length > 3);
+  }
+
+  // The orders whose details button has already pulsed: a poll, another view or a new row of the same order never repeats it.
+  const pulsedDetails = new Set();
+
+  /**
+   * Marks "View details" when the row leaves products out. The mark pulses three times when the order first shows it
+   * (wasla-live-screen.css; not with reduced motion) and then stays.
+   */
+  function syncListDetails(row, order) {
+    const details = row.querySelector("[data-order-detail]");
+    if (!details) return;
+    const marked = api.hiddenItems(order.items || [], O.opts.removedOptionMark).count > 0;
+    details.classList.toggle("is-marked", marked);
+    const id = String(order.id);
+    if (!marked || pulsedDetails.has(id)) return;
+    pulsedDetails.add(id);
+    details.classList.add("is-pulsing");
+    details.addEventListener("animationend", function () { details.classList.remove("is-pulsing"); }, { once: true });
+  }
+
+  /** The order time stands without its label; the import time, which stands in for a missing one, keeps its own. */
+  function syncListTimeLabel(root, order) {
+    const label = root.querySelector("[data-order-time-label]");
+    if (!label) return;
+    setText(label, orderTimeLabel(order));
+    label.className = "wasla-live-list-row__received-label" + (api.hasPlacedTime(order) ? " visually-hidden" : "");
   }
 
   function orderNoteText(order) {
@@ -1848,12 +1934,11 @@ function attachBrowser(O, global, api) {
     if (textEl) textEl.title = note;
   }
 
-  function syncListOrderNote(customer, order) {
+  function syncListOrderNote(content, order) {
     const note = orderNoteText(order);
-    let block = customer.querySelector("[data-order-note]");
+    let block = content.querySelector("[data-order-note]");
     if (!note) {
       if (block) block.remove();
-      customer.classList.toggle("wasla-live-list-row__customer--with-note", false);
       return;
     }
     if (!block) {
@@ -1868,12 +1953,9 @@ function attachBrowser(O, global, api) {
       text.setAttribute("data-order-note-text", "");
       block.appendChild(label);
       block.appendChild(text);
-      customer.appendChild(block);
+      content.appendChild(block);
     }
-    const textEl = block.querySelector("[data-order-note-text]");
-    if (textEl && textEl.textContent !== note) textEl.textContent = note;
-    if (textEl) textEl.title = note;
-    customer.classList.toggle("wasla-live-list-row__customer--with-note", true);
+    setText(block.querySelector("[data-order-note-text]"), note);
   }
 
   function syncListCustomer(root, order) {
@@ -1881,22 +1963,16 @@ function attachBrowser(O, global, api) {
       ? root
       : root.querySelector(".wasla-live-list-row__customer");
     if (!customer) return;
-    const name = order.customerName == null ? "" : String(order.customerName);
+    const name = order.customerName == null ? "" : String(order.customerName).trim();
     const address = order.customerAddress == null ? "" : String(order.customerAddress).trim();
     const nameEl = customer.querySelector("[data-customer-name]");
-    if (nameEl && nameEl.className.indexOf("wasla-live-list-row__customer-name") >= 0) {
-      if (nameEl.textContent !== name) nameEl.textContent = name;
-      nameEl.hidden = !name.trim();
-    }
+    setText(nameEl, name);
+    if (nameEl) nameEl.hidden = !name;
     const addressEl = customer.querySelector("[data-customer-address]");
-    if (addressEl) {
-      if (addressEl.textContent !== address) addressEl.textContent = address;
-      addressEl.hidden = !address;
-      addressEl.title = address;
-    }
+    setText(addressEl, address);
+    if (addressEl) addressEl.hidden = !address;
     syncListAddressDirections(customer, addressEl, order);
     syncListDoorCode(customer, addressEl, order);
-    syncListOrderNote(customer, order);
   }
 
   // WAS-330: the address directions, as the platform sent them, right under the address.
@@ -2149,7 +2225,7 @@ function attachBrowser(O, global, api) {
       changed = true;
     }
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
-    setText(card.querySelector("[data-order-time-label]"), orderTimeLabel(order));
+    syncListTimeLabel(card, order);
     syncLate(card, order, serverTimeUtc);
     syncPreOrderBadge(card, order, serverTimeUtc);
     cardTimes.set(card, key);
@@ -2181,12 +2257,14 @@ function attachBrowser(O, global, api) {
     }
     const codeHost = card.querySelector(".wasla-live-screen-card__code");
     const mainCode = codeHost ? codeHost.firstElementChild : null;
-    syncCodes(codeHost, mainCode, order);
+    syncCodes(codeHost, mainCode, order, card.querySelector("[data-codes-host]"));
     if (mainCode && card.getAttribute("data-live-layout") === "board") mainCode.title = api.orderCodes(order).line;
     syncFulfillmentBadge(card.querySelector("[data-fulfillment-host]") || card.querySelector(".orders-card-platform"), order);
     syncPreOrderBadge(card, order, serverTimeUtc);
     if (card.getAttribute("data-live-layout") === "list") {
       syncListCustomer(card, order);
+      syncListOrderNote(card.querySelector(".wasla-live-list-row__content"), order);
+      syncListDetails(card, order);
       const fresh = card.querySelector("[data-new-badge]");
       if (fresh) fresh.hidden = order.status === "New";
     } else if (card.getAttribute("data-live-layout") === "board") {
@@ -2208,12 +2286,12 @@ function attachBrowser(O, global, api) {
     setText(card.querySelector("[data-received]"), (card.getAttribute("data-live-layout") === "list" ? "" : " ") + formatReceived(orderTimeUtc(order), serverTimeUtc));
     setText(card.querySelector("[data-elapsed]"), formatElapsed(serverTimeUtc, orderTimeUtc(order)));
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
-    setText(card.querySelector("[data-order-time-label]"), orderTimeLabel(order));
+    syncListTimeLabel(card, order);
     syncLate(card, order, serverTimeUtc);
     const actions = card.querySelector("[data-order-actions]");
     const noticeChanged = !!actions
       && ((actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order)
-        || (actions.getAttribute("data-completes-pickup") === "true") !== (order.restaurantCompletesPickup === true));
+        || (actions.getAttribute("data-reported-steps") || "") !== api.reportedSteps(order));
     if (statusChanged || noticeChanged) {
       if (actions) fillActions(actions, order);
     } else {
@@ -3392,6 +3470,9 @@ function attachBrowser(O, global, api) {
       const anchor = anchors[key];
       const expected = anchor ? anchor.nextElementSibling : list.firstElementChild;
       if (card !== expected) {
+        // Moving a row would start its details button's pulse again.
+        const pulsing = kind === "list" && byId.get(id) === card ? card.querySelector(".is-pulsing") : null;
+        if (pulsing) pulsing.classList.remove("is-pulsing");
         list.insertBefore(card, expected);
         moved += 1;
       }

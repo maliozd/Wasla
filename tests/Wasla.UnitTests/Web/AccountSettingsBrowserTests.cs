@@ -306,6 +306,29 @@ public sealed class AccountSettingsBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    /// <summary>The browser's stop button while the name is being saved: Save works again, without a reload.</summary>
+    [Fact]
+    public async Task ASaveTheUserStopped_CanBeSentAgain()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 1000, "light", ct);
+        await ClickAsync(browser, "[aria-controls='profileNameForm']", ct);
+        await browser.PressSelectAllAsync(ct);
+        await browser.InsertTextAsync("Ayşe Yılmaz", ct);
+
+        var hold = host.HoldNextRequest("POST", "/settings/account/name");
+        await ClickAsync(browser, "#profileNameForm button[type='submit']", ct);
+        await hold.Reached.WaitAsync(Wait, ct);
+        await browser.StopLoadingAsync(ct);
+        Assert.Equal("Ayşe Yılmaz", await browser.EvaluateAsync<string>("document.getElementById('profileFullName').value", ct));
+
+        await ClickAsync(browser, "#profileNameForm button[type='submit']", ct);
+        Assert.True(await browser.WaitForAsync("document.readyState === 'complete' && document.querySelector('[data-profile-name]').textContent === 'Ayşe Yılmaz'", Wait, ct),
+            $"Save did nothing after the first one was stopped. {host.ServerErrors}");
+        hold.Release();
+    }
+
     [Fact]
     public async Task TheName_IsEditedInItsRow_CancelPutsItBack_AndSavingShowsItInTheSidebar()
     {

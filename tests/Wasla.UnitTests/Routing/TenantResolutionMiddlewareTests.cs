@@ -301,9 +301,10 @@ public sealed class TenantResolutionMiddlewareTests
     }
 
     // --- Host and path policy (WAS-66) ---------------------------------------------------------------
-    // Outcomes: "next" continues without a tenant, "tenant" continues with the resolved tenant, "address" redirects to
+    // Outcomes: "next" continues without a tenant, "tenant" continues with the resolved tenant, "signin" redirects to
+    // the tenant's own sign-in, "address" to
     // the tenant address page, "notfound" to the unknown-tenant page, "marketing" to the same path on the marketing host,
-    // "404" is a plain status for machine clients.
+    // "404" is a plain status without a redirect.
 
     private const string Marketing = "wasla.local";
     private const string App = "app.wasla.local";
@@ -324,30 +325,35 @@ public sealed class TenantResolutionMiddlewareTests
         }
 
         // Pages of the marketing site and the tenant application.
-        Row("/", "next", "address", "tenant", "notfound");
+        Row("/", "next", "address", "signin", "notfound");
         Row("/pos", "next", "address", "tenant", "notfound");
         Row("/auth/login", "address", "address", "tenant", "notfound");
         Row("/orders", "next", "address", "tenant", "notfound");
         Row("/signupx", "next", "address", "tenant", "notfound");
         Row("/administrator", "next", "address", "tenant", "notfound");
-        // Signup and checkout belong to the marketing host.
-        Row("/signup", "next", "marketing", "marketing", "notfound");
-        Row("/signup/", "next", "marketing", "marketing", "notfound");
-        Row("/Signup", "next", "marketing", "marketing", "notfound");
-        Row("/signup/districts", "next", "marketing", "marketing", "notfound");
-        Row("/checkout", "next", "marketing", "marketing", "notfound");
-        Row("/checkout/review/0f8fad5b-d9cb-469f-a165-70867728950e", "next", "marketing", "marketing", "notfound");
-        // A pending tenant host's status page stays on that host; the application entry sends it to the marketing host.
-        Row(Registration, "next", "marketing", "next", "notfound");
-        Row("/signup/pending/not-a-guid", "next", "marketing", "marketing", "notfound");
+        // Signup and checkout belong to the marketing host and do not exist on a tenant host.
+        Row("/signup", "next", "marketing", "404", "notfound");
+        Row("/signup/", "next", "marketing", "404", "notfound");
+        Row("/Signup", "next", "marketing", "404", "notfound");
+        Row("/signup/districts", "next", "marketing", "404", "notfound");
+        Row("/checkout", "next", "marketing", "404", "notfound");
+        Row("/checkout/review/0f8fad5b-d9cb-469f-a165-70867728950e", "next", "marketing", "404", "notfound");
+        // The status page of a registration that became a tenant is that tenant's sign-in on its own host; the
+        // application entry sends it to the marketing host.
+        Row(Registration, "next", "marketing", "signin", "notfound");
+        Row("/signup/pending/not-a-guid", "next", "marketing", "404", "notfound");
         // Central Admin and the token-authenticated Print Bridge API: every valid Wasla host, as before.
         Row("/admin", "next", "next", "next", "notfound");
         Row("/admin/auth/login", "next", "next", "next", "notfound");
         Row("/api/print-bridge/jobs/claim", "next", "next", "next", "404");
+        // The device hub (WAS-364) is served wherever the device API is; the browser hub needs a tenant host.
+        Row("/hubs/print-bridge/negotiate", "next", "next", "next", "404");
         // The tenant address page: the marketing host and the application entry.
-        Row("/tenant-address-required", "next", "next", "tenant", "notfound");
+        Row("/tenant-address-required", "next", "next", "signin", "notfound");
+        // The unknown-tenant page: every host but the address of a tenant.
+        Row("/tenant-not-found", "next", "next", "signin", "next");
         // Every host: failure pages, probes, culture and static assets, so nothing loops.
-        foreach (var path in new[] { "/tenant-not-found", "/error", "/health/live", "/health/ready", "/culture/set", "/css/site.css", "/js/x.js", "/lib/x.js", "/images/x.svg", "/favicon.ico" })
+        foreach (var path in new[] { "/error", "/health/live", "/health/ready", "/culture/set", "/css/site.css", "/js/x.js", "/lib/x.js", "/images/x.svg", "/favicon.ico" })
             Row(path, "next", "next", "next", "next");
         return data;
     }
@@ -388,6 +394,10 @@ public sealed class TenantResolutionMiddlewareTests
                 Assert.True(nextCalled, label);
                 Assert.Same(tenant, context.Items["CurrentTenant"]);
                 break;
+            case "signin":
+                Assert.False(nextCalled, label);
+                Assert.Equal("/auth/login", location);
+                break;
             case "address":
                 Assert.False(nextCalled, label);
                 Assert.StartsWith("/tenant-address-required", location);
@@ -407,6 +417,7 @@ public sealed class TenantResolutionMiddlewareTests
                 Assert.False(nextCalled, label);
                 Assert.Equal(StatusCodes.Status404NotFound, context.Response.StatusCode);
                 Assert.True(string.IsNullOrEmpty(location), label);
+                Assert.Empty(resolver.LookedUpHosts);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(outcome), outcome, null);
@@ -416,9 +427,9 @@ public sealed class TenantResolutionMiddlewareTests
     [Fact]
     public async Task InvokeAsync_MovingSignupToTheMarketingHost_KeepsThePathAndQuery_AndNeverTheRequestHostOrPort()
     {
-        var context = CreateContext(Tenant);
+        var context = CreateContext(App);
         context.Request.Scheme = "https";
-        context.Request.Host = new HostString(Tenant, 8443);
+        context.Request.Host = new HostString(App, 8443);
         context.Request.Path = "/signup";
         context.Request.QueryString = new QueryString("?plan=Pro");
         context.Request.Headers["X-Forwarded-Host"] = "evil.example";

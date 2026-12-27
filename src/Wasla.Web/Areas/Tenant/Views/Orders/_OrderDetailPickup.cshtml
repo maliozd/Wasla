@@ -1,0 +1,30 @@
+@model Wasla.Web.Models.Orders.OrderDetailPickupModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* What the customer gives at the counter and when they come (WAS-320), only what the platform sent. *@
+@{
+    var code = string.IsNullOrWhiteSpace(Model.Order.PickupCode) ? null : Model.Order.PickupCode.Trim();
+    var pickupAt = Model.ShowTime ? Model.Order.PickupAtUtc : null;
+    var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
+}
+<div class="wasla-od-pickup" data-pickup>
+    @if (code is not null)
+    {
+        <p class="wasla-od-pickup__part" data-pickup-code>
+            <span class="wasla-od-pickup__label">@L["Orders.Details.PickupCode"]</span>
+            <bdi class="wasla-od-pickup__value" dir="ltr">@code</bdi>
+        </p>
+    }
+    @if (pickupAt is { } at)
+    {
+        <p class="wasla-od-pickup__part" data-pickup-time>
+            <span class="wasla-od-pickup__label">@L["Orders.Details.PickupTime"]</span>
+            <bdi class="wasla-od-pickup__value">@OrderUiHelper.FormatReceivedAtUtc(at, tz, turkeyToday)</bdi>
+        </p>
+    }
+    @if (code is null && pickupAt is null)
+    {
+        <p class="wasla-od-pickup__hint">@L["Orders.Fulfillment.PickupHint"]</p>
+    }
+</div>

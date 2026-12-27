@@ -377,3 +377,31 @@ test("the Focus panel's receipt time goes once another receipt state is shown, a
   assert.equal(shown.hidden, true);
   assert.equal(other.hidden, false);
 });
+
+test("suspended (the side window is closed) it reads nothing and keeps no timer; resumed it reads at once when connected", async function () {
+  const view = fakeView({ [ORDER]: 1 });
+  const server = fakeServer();
+  const timers = clock();
+  const s = sync(view, server, timers);
+  s.suspend();
+  s.onConnectionState({ state: "disconnected" });
+  s.onConnectionState({ state: "connected" });
+  s.onVisible();
+  await flush();
+  assert.deepEqual(server.calls, []);
+  assert.equal(timers.timers.size, 0);
+
+  // Opened while the connection still starts: the fallback runs until it is there.
+  s.resume({ state: "connecting" });
+  assert.equal(timers.timers.size, 1);
+  s.onConnectionState({ state: "connected" });
+  await flush();
+  assert.deepEqual(server.calls, [ORDER]);
+  server.answer(2);
+  await flush();
+
+  s.suspend();
+  s.resume({ state: "connected" });
+  await flush();
+  assert.deepEqual(server.calls, [ORDER, ORDER]);
+});

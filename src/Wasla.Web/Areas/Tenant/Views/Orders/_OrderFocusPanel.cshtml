@@ -13,7 +13,7 @@
 @* The selected order of the Live Screen Focus view (Figma 3031:2008), read by GET /orders/{id}/detail-panel?view=focus.
    The actions stay at the top end, or at the bottom of a phone; only the products scroll on a wide screen. Its styles
    are in wasla-live-screen.css. orders-live-store.js keeps the elapsed time, the total and the order note in step with
-   the snapshot. The Live Screen modal has its own markup (_OrderDetailPanel). *@
+   the snapshot. The Live Screen's dialog has its own markup (_OrderDetailSheet). *@
 @{
     var canManageOrders = (await AuthorizationService.AuthorizeAsync(User, TenantPolicies.CanManageOrders)).Succeeded;
     // Receipts belong to the print permission, as on the order details page.
@@ -100,6 +100,7 @@
             CanManageOrders = canManageOrders,
             AutoApproveUnconfirmed = Model.AutoApproveUnconfirmed,
             FulfillmentMode = Model.FulfillmentMode,
+            OffersCourierSteps = true,
             ButtonSizeClass = "btn-md"
         })
         @await Html.PartialAsync("_OrderPrintAction", PrintAction(OrderPrintActionPart.Button))

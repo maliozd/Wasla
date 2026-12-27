@@ -65,7 +65,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
 
             Assert.Equal(localizer["Shell.Printing.On.Title"], await EvalAsync(core, "document.getElementById('printing-title').textContent"));
             Assert.Contains("POS-58", await EvalAsync(core, "document.getElementById('printing-line').textContent"));
-            Assert.Equal(localizer["Shell.Printing.On.NoReceiptToday"], await EvalAsync(core, "document.getElementById('now-message').textContent"));
+            Assert.Equal(localizer["Shell.Printing.On.NoReceipt"], await EvalAsync(core, "document.getElementById('now-message').textContent"));
             Assert.Equal("tr-TR", await EvalAsync(core, "document.documentElement.lang"));
 
             source.Set(Status(BridgeServerConnectionStatus.Error, new PrintBridgeRuntimeIssue(PrintBridgeRuntimeIssueCode.ServerUnreachable)));
@@ -117,19 +117,19 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
 
             // An unknown field, a non-string message, an unknown type and an oversized message change nothing.
             await EvalAsync(core, """
-                chrome.webview.postMessage('{"version":7,"type":"language.change","payload":{"culture":"en-US","tab":"settings"}}');
-                chrome.webview.postMessage('{"version":7,"type":"host.exec","payload":{"method":"Exit"}}');
-                chrome.webview.postMessage({ version: 7, type: 'language.change', payload: { culture: 'en-US' } });
+                chrome.webview.postMessage('{"version":8,"type":"language.change","payload":{"culture":"en-US","tab":"settings"}}');
+                chrome.webview.postMessage('{"version":8,"type":"host.exec","payload":{"method":"Exit"}}');
+                chrome.webview.postMessage({ version: 8, type: 'language.change', payload: { culture: 'en-US' } });
                 chrome.webview.postMessage('x'.repeat(5000));
                 'sent'
                 """);
             await EvalAsync(core, "new Promise(r => setTimeout(() => r('waited'), 500))");
             Assert.Equal(SupportedCultures.Turkish, culture.CurrentCulture.Name);
 
-            await EvalAsync(core, """chrome.webview.postMessage('{"version":7,"type":"language.change","payload":{"culture":"en-US"}}'); 'sent'""");
+            await EvalAsync(core, """chrome.webview.postMessage('{"version":8,"type":"language.change","payload":{"culture":"en-US"}}'); 'sent'""");
             await WaitUntilAsync(() => Task.FromResult(culture.CurrentCulture.Name == "en-US"));
 
-            await EvalAsync(core, """chrome.webview.postMessage('{"version":7,"type":"ui.ready","payload":{}}'); 'sent'""");
+            await EvalAsync(core, """chrome.webview.postMessage('{"version":8,"type":"ui.ready","payload":{}}'); 'sent'""");
             await WaitUntilAsync(() => Task.FromResult(form.BridgeForTests.SentSnapshotCount > sentBefore));
             Assert.Equal("0", await EvalAsync(core, "String(localStorage.length + sessionStorage.length + document.cookie.length)"));
         });
@@ -353,15 +353,26 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
             Assert.Equal(localizer["Shell.Action.Stop"], await EvalAsync(core, "document.getElementById('tool-stop').textContent"));
 
-            await EvalAsync(core, "document.getElementById('tool-stop').focus(); document.getElementById('tool-stop').click(); 'clicked'");
+            // The keyboard opens the printer's menu, moves in it and closes it again without choosing anything.
+            const string menu = "JSON.stringify([document.getElementById('tools-menu').hidden, document.getElementById('tools-toggle').getAttribute('aria-expanded'), document.activeElement.id])";
+            await EvalAsync(core, "document.getElementById('tools-toggle').focus(); document.getElementById('tools-toggle').click(); 'opened'");
+            Assert.Equal("""[false,"true","tool-test"]""", await EvalAsync(core, menu));
+            await PressAsync(core, "ArrowDown");
+            Assert.Equal("""[false,"true","tool-stop"]""", await EvalAsync(core, menu));
+            await PressAsync(core, "Escape");
+            Assert.Equal("""[true,"false","tools-toggle"]""", await EvalAsync(core, menu));
+            Assert.Equal(0, source.StopCalls);
+
+            await EvalAsync(core, "document.getElementById('tools-toggle').click(); document.getElementById('tool-stop').click(); 'clicked'");
+            Assert.Equal("""[true,"false","tools-toggle"]""", await EvalAsync(core, menu));
             await WaitUntilAsync(() => Task.FromResult(source.StopCalls == 1));
             await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('printing').dataset.state") == "stopped");
             Assert.Equal("true", await EvalAsync(core, "String(document.getElementById('tool-stop').hidden)"));
-            // The one step that prints again is the filled button, and the focused Stop button handed its focus to it.
-            Assert.Equal($"""["{localizer["Shell.Action.Start"]}",true]""", await EvalAsync(core,
-                "JSON.stringify([document.activeElement.textContent, document.activeElement.classList.contains('pb-button--primary')])"));
+            // The one step that prints again is the filled button; the focus stays on the menu's button, which is still there.
+            Assert.Equal($"""["{localizer["Shell.Action.Start"]}",true,"tools-toggle"]""", await EvalAsync(core,
+                "(b => JSON.stringify([b.textContent, b.classList.contains('pb-button--primary'), document.activeElement.id]))(document.querySelector('#now-actions button'))"));
 
-            await EvalAsync(core, "document.activeElement.click(); 'clicked'");
+            await EvalAsync(core, "(b => { b.focus(); b.click(); })(document.querySelector('#now-actions button')); 'clicked'");
             await WaitUntilAsync(() => Task.FromResult(source.StartCalls == 1));
             await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('printing').dataset.state") == "on");
             Assert.Equal("false", await EvalAsync(core, "String(document.getElementById('tool-stop').hidden)"));
@@ -399,19 +410,44 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             Assert.DoesNotContain(receipt.JobId.ToString("N"), html, StringComparison.OrdinalIgnoreCase);
         });
 
+    /// <summary>The reprinted receipt stays on the paper: after the server's answer and when the new job tops the list.</summary>
+    [Fact]
+    public Task Reprint_KeepsTheChosenReceiptOnThePaper() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            source.History = [.. Enumerable.Range(0, 5).Select(i => LongReceipt(LocalPrintJobStatus.Printed, $"{47 - i} · x7kd-{2600 - i}", minutesAgo: i))];
+            source.Set(Status(lastReceipt: source.History[0]));
+            await WaitUntilAsync(async () => await EvalAsync(core, RowCountScript) == "5");
+            await EvalAsync(core, "document.querySelectorAll('#receipts-rows [role=\"option\"]')[4].click(); 'chosen'");
+            Assert.Equal("""["43","4",1]""", await EvalAsync(core, SelectedRowScript));
+
+            await EvalAsync(core, NowClick("reprint"));
+            await EvalAsync(core, NowClick("confirmReprint"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('toast').hidden)") == "false");
+            Assert.Equal([source.History[4].JobId], source.ReprintedJobs);
+            Assert.Equal("43", await EvalAsync(core, "document.getElementById('paper-number').textContent"));
+            Assert.Equal("""["43","4",1]""", await EvalAsync(core, SelectedRowScript));
+
+            source.History = [LongReceipt(LocalPrintJobStatus.Printed, "43 · x7kd-2596"), .. source.History];
+            source.Set(Status(lastReceipt: source.History[0]));
+            await WaitUntilAsync(async () => await EvalAsync(core, RowCountScript) == "6");
+            Assert.Equal("""["43","5",1]""", await EvalAsync(core, SelectedRowScript));
+        });
+
     /// <summary>
     /// The list with the keyboard and the mouse: a row puts its receipt on the paper, the way back returns to the latest
     /// one, and the list reads on by itself when its end comes near.
     /// </summary>
     [Fact]
     public Task TheReceiptList_PutsTheChosenReceiptOnThePaper_AndReadsOnAtItsEnd() =>
-        RunShellAsync(async (_, core, source) =>
+        RunShellAsync(async (form, core, source) =>
         {
+            // Low enough for the list's end to be far from the visible part, whatever the screen gives a new window.
+            await ResizeAsync(form, core, new Size(760, 580));
             var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
             source.History = [.. Enumerable.Range(0, 45).Select(i => LongReceipt(LocalPrintJobStatus.Printed, $"{100 - i} · x7kd-{2600 - i}", minutesAgo: i))];
             source.Set(Status(lastReceipt: source.History[0]));
             await WaitUntilAsync(async () => await EvalAsync(core, RowCountScript) == "20");
-            Assert.Equal(localizer.GetPlural("Shell.History.Count", 45), await EvalAsync(core, "document.getElementById('receipts-count').textContent"));
             Assert.Equal("""["100","0",1]""", await EvalAsync(core, SelectedRowScript));
 
             // The arrow keys move along the list and show each receipt; there is one Tab stop, on the shown one.
@@ -442,10 +478,53 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await EvalAsync(core, "document.getElementById('receipts-search-toggle').click(); 'opened'");
             Assert.Equal("receipts-search", await EvalAsync(core, "document.activeElement.id"));
             await SetInputAsync(core, "receipts-search", "99");
-            await WaitUntilAsync(() => Task.FromResult(source.LastHistoryQuery == (PrintHistoryDateFilter.Today, "99")));
+            await WaitUntilAsync(() => Task.FromResult(source.LastHistoryQuery == (true, "99")));
             await PressAsync(core, "Escape");
-            await WaitUntilAsync(() => Task.FromResult(source.LastHistoryQuery == (PrintHistoryDateFilter.Today, null)));
+            await WaitUntilAsync(() => Task.FromResult(source.LastHistoryQuery == (true, null)));
             Assert.Equal("receipts-search-toggle", await EvalAsync(core, "document.activeElement.id"));
+        });
+
+    /// <summary>
+    /// The list goes back day by day without a choice of days, so nothing disappears at midnight: each day has its heading
+    /// with the number of its receipts, the heading stays in sight while its receipts scroll, and the latest receipt stays
+    /// on the paper with the day it is from.
+    /// </summary>
+    [Fact]
+    public Task TheReceiptList_GoesBackDayByDay_AndTheLatestReceiptOutlivesMidnight() =>
+        RunShellAsync(async (form, core, source) =>
+        {
+            await ResizeAsync(form, core, new Size(760, 580));
+            var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
+            const string headings = "JSON.stringify([...document.querySelectorAll('#receipts-rows .pb-day')].map(d => [...d.children].map(c => c.textContent)))";
+            source.History = [.. Enumerable.Range(0, 30).Select(i => LongReceipt(LocalPrintJobStatus.Printed, $"{100 - i} · x7kd-{2600 - i}", minutesAgo: 1440 + (i < 15 ? 0 : 1440)))];
+            source.Set(Status(lastReceipt: source.History[0]));
+            await WaitUntilAsync(async () => await EvalAsync(core, RowCountScript) == "20");
+
+            // Nothing today yet: yesterday is the first day, with its date and all its receipts counted.
+            var days = System.Text.Json.JsonDocument.Parse((await EvalAsync(core, headings))!).RootElement;
+            Assert.Equal(2, days.GetArrayLength());
+            Assert.Equal(localizer["Shell.History.Yesterday"], days[0][0].GetString());
+            Assert.EndsWith(" · " + localizer.GetPlural("Shell.History.Count", 15), days[0][1].GetString(), StringComparison.Ordinal);
+            Assert.Equal(localizer.GetPlural("Shell.History.Count", 15), days[1][1].GetString());
+            Assert.Equal("100", await EvalAsync(core, "document.getElementById('paper-number').textContent"));
+            Assert.Equal(
+                $"{localizer["Shell.Receipts.Last"]} · {localizer["Shell.History.Yesterday"]}",
+                await EvalAsync(core, "document.getElementById('paper-heading').textContent"));
+
+            // The first receipt of today comes on top, under its own heading.
+            source.History = [LongReceipt(LocalPrintJobStatus.Printed, "101 · x7kd-2601"), .. source.History];
+            source.Set(Status(lastReceipt: source.History[0]));
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.querySelector('#receipts-rows .pb-day-name').textContent") == localizer["Shell.History.Today"]);
+            Assert.Equal(localizer["Shell.Receipts.Last"], await EvalAsync(core, "document.getElementById('paper-heading').textContent"));
+
+            Assert.Equal("true true", await EvalAsync(core, """
+                (() => {
+                  const body = document.getElementById('receipts-body'), days = [...document.querySelectorAll('#receipts-rows .pb-day')];
+                  body.scrollTop = 300;
+                  const top = body.getBoundingClientRect().top;
+                  return [Math.abs(days[1].getBoundingClientRect().top - top) < 1, days[0].getBoundingClientRect().bottom <= top + 1].join(' ');
+                })()
+                """));
         });
 
     /// <summary>
@@ -517,6 +596,276 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         "(() => { const rows = [...document.querySelectorAll('#receipts-rows [role=\"option\"]')]; " +
         "return JSON.stringify([document.getElementById('paper-number').textContent, String(rows.findIndex(r => r.getAttribute('aria-selected') === 'true')), rows.filter(r => r.tabIndex === 0).length]); })()";
 
+    /// <summary>How many other colours than the background there are beside the logo, in the window as it is drawn.</summary>
+    private static async Task<int> ColoursOutsideTheLogoAsync(CoreWebView2 core)
+    {
+        var box = System.Text.Json.JsonDocument.Parse((await EvalAsync(core, """
+            (() => { const r = document.querySelector('.pb-brand-logo').getBoundingClientRect(); return JSON.stringify([r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight]); })()
+            """))!).RootElement.EnumerateArray().Select(v => v.GetDouble()).ToArray();
+        using var stream = new MemoryStream();
+        await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
+        using var picture = new Bitmap(stream);
+        var logo = Rectangle.FromLTRB(
+            (int)(box[0] * picture.Width) - 4, (int)(box[1] * picture.Height) - 4, (int)(box[2] * picture.Width) + 4, (int)(box[3] * picture.Height) + 4);
+        var background = picture.GetPixel(2, 2);
+        var colours = new HashSet<Color>();
+        for (var y = 0; y < picture.Height; y++)
+        {
+            for (var x = 0; x < picture.Width; x++)
+            {
+                if (!logo.Contains(x, y) && picture.GetPixel(x, y) is var pixel && pixel != background)
+                    colours.Add(pixel);
+            }
+        }
+
+        return colours.Count;
+    }
+
+    private static string SampleReceipt(string customer = "Deneme Müşterisi") =>
+        string.Join("\n", Enumerable.Range(1, 40).Select(i => i == 1 ? "Musteri: " + customer : $"Satir {i}")) + "\n\n\n";
+
+    private const string PaperScript =
+        "JSON.stringify([document.getElementById('paper-number').textContent, document.getElementById('paper-text').hidden ? null : document.getElementById('paper-text').textContent.split('\\n')[0], getComputedStyle(document.getElementById('paper-platform')).display])";
+
+    /// <summary>
+    /// WAS-362: the paper carries the receipt as it was printed. A long one scrolls inside the paper, so the buttons under it
+    /// stay in the window; a receipt the server does not have is shown as before, and choosing it again asks again.
+    /// </summary>
+    [Fact]
+    public Task ThePaper_ShowsTheReceiptsContent_AndTheButtonsStayInTheWindow() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            source.History = [.. Enumerable.Range(0, 3).Select(i => LongReceipt(LocalPrintJobStatus.Printed, $"{47 - i} · x7kd-{2600 - i}", minutesAgo: i))];
+            source.ReceiptTexts[source.History[0].JobId] = SampleReceipt("Bir");
+            source.ReceiptTexts[source.History[1].JobId] = SampleReceipt("Iki");
+            source.Set(Status(lastReceipt: source.History[0]));
+
+            await WaitUntilAsync(async () => await EvalAsync(core, PaperScript) == """["47","Musteri: Bir","none"]""");
+            Assert.Equal(
+                "true true true",
+                await EvalAsync(core, """
+                    (() => {
+                      const text = document.getElementById('paper-text'), main = document.getElementById('main');
+                      const button = document.querySelector('#now-actions [data-now="reprint"]').getBoundingClientRect();
+                      return [text.scrollHeight > text.clientHeight + 50, main.scrollHeight === main.clientHeight, button.bottom < innerHeight].join(' ');
+                    })()
+                    """));
+            // Trailing empty lines are paper feed, not content.
+            Assert.EndsWith("Satir 40", await EvalAsync(core, "document.getElementById('paper-text').textContent"), StringComparison.Ordinal);
+
+            await EvalAsync(core, "document.querySelectorAll('#receipts-rows [role=\"option\"]')[1].click(); 'chosen'");
+            await WaitUntilAsync(async () => await EvalAsync(core, PaperScript) == """["46","Musteri: Iki","none"]""");
+
+            await EvalAsync(core, "document.querySelectorAll('#receipts-rows [role=\"option\"]')[2].click(); 'chosen'");
+            await WaitUntilAsync(async () => await EvalAsync(core, PaperScript) == """["45",null,"block"]""");
+
+            // Read once: going back asks nothing. The one without content is asked for again when it is chosen again.
+            await EvalAsync(core, "document.querySelectorAll('#receipts-rows [role=\"option\"]')[1].click(); 'chosen'");
+            Assert.Equal("""["46","Musteri: Iki","none"]""", await EvalAsync(core, PaperScript));
+            source.ReceiptTexts[source.History[2].JobId] = SampleReceipt("Uc");
+            await EvalAsync(core, "document.querySelectorAll('#receipts-rows [role=\"option\"]')[2].click(); 'chosen'");
+            await WaitUntilAsync(async () => await EvalAsync(core, PaperScript) == """["45","Musteri: Uc","none"]""");
+            Assert.Equal(
+                [source.History[0].JobId, source.History[1].JobId, source.History[2].JobId, source.History[2].JobId],
+                source.RequestedReceipts);
+        });
+
+    /// <summary>
+    /// A new receipt slides out of the printer, and so does the reprint of the receipt the user looks at. Nothing moves when
+    /// another receipt than the one on the paper comes in, or while the receipts are not on the screen.
+    /// </summary>
+    [Fact]
+    public Task ANewReceipt_SlidesOutOfThePrinter_OnlyWhenItIsTheOneOnThePaper() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            // A computer whose Windows animations are off, as a CI runner's may be, would show no movement at all.
+            await EmulateAsync(core, "prefers-reduced-motion", "no-preference");
+            async Task<string?> ArrivesAsync(string display)
+            {
+                var before = await EvalAsync(core, "String(window.arrivals)");
+                source.History = [LongReceipt(LocalPrintJobStatus.Printed, display), .. source.History];
+                source.Set(Status(lastReceipt: source.History[0]));
+                // The list is read after the paper was drawn, so the new row means that the paper is up to date.
+                var sent = source.History.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                await WaitUntilAsync(async () =>
+                    await EvalAsync(core, RowCountScript) == sent || await EvalAsync(core, "String(document.getElementById('panel-receipts').hidden)") == "true");
+                return await EvalAsync(core, "String(window.arrivals)") == before ? "false" : "true";
+            }
+
+            source.History = [LongReceipt(LocalPrintJobStatus.Printed, "46 · x7kd-2599", minutesAgo: 1), LongReceipt(LocalPrintJobStatus.Printed, "45 · x7kd-2598", minutesAgo: 2)];
+            source.Set(Status(lastReceipt: source.History[0]));
+            await WaitUntilAsync(async () => await EvalAsync(core, RowCountScript) == "2");
+            // The very first receipt has come out of the printer too, and is at rest.
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('paper').hasAttribute('data-arriving'))") == "false");
+            // Counted in the page as they happen, so that a slow computer cannot look too late.
+            await EvalAsync(core, """
+                window.arrivals = 0;
+                window.movements = 0;
+                new MutationObserver(records => { window.arrivals += records.filter(r => r.oldValue === null).length; })
+                  .observe(document.getElementById('paper'), { attributes: true, attributeFilter: ['data-arriving'], attributeOldValue: true });
+                document.getElementById('paper').addEventListener('animationstart', e => { if (e.animationName === 'pb-feed') { window.movements += 1; } });
+                'counting'
+                """);
+
+            Assert.True(
+                await ArrivesAsync("47 · x7kd-2600") == "true",
+                "The new receipt did not arrive on the paper. visibility=" + await EvalAsync(core, "document.visibilityState"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(window.movements)") == "1");
+
+            await EvalAsync(core, "document.querySelectorAll('#receipts-rows [role=\"option\"]')[2].click(); 'chosen'");
+            Assert.Equal("false", await ArrivesAsync("48 · x7kd-2601"));
+            Assert.Equal("45", await EvalAsync(core, "document.getElementById('paper-number').textContent"));
+            Assert.Equal("true", await ArrivesAsync("45 · x7kd-2598"));
+
+            await EvalAsync(core, "document.getElementById('tab-settings').click(); 'settings'");
+            Assert.Equal("false", await ArrivesAsync("49 · x7kd-2602"));
+            // Settings is on the screen: when the page has shown the next state too, the one before is certainly handled.
+            source.Set(Status(displayName: "Kasa 9", lastReceipt: source.History[0]));
+            await WaitUntilAsync(async () => (await EvalAsync(core, "document.getElementById('connection-summary').textContent"))!.Contains("Kasa 9", StringComparison.Ordinal));
+            Assert.Equal("2", await EvalAsync(core, "String(window.arrivals)"));
+        });
+
+    /// <summary>Going through the list while an answer is on its way: the content shown is always the one of the receipt on the paper.</summary>
+    [Fact]
+    public Task ThePaper_NeverShowsAnotherReceiptsContent() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            source.ReceiptGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            source.History = [.. Enumerable.Range(0, 3).Select(i => LongReceipt(LocalPrintJobStatus.Printed, $"{47 - i} · x7kd-{2600 - i}", minutesAgo: i))];
+            source.ReceiptTexts[source.History[0].JobId] = SampleReceipt("Bir");
+            source.ReceiptTexts[source.History[2].JobId] = SampleReceipt("Uc");
+            source.Set(Status(lastReceipt: source.History[0]));
+            await WaitUntilAsync(async () => await EvalAsync(core, RowCountScript) == "3");
+            await WaitUntilAsync(() => Task.FromResult(source.RequestedReceipts.Count == 1));
+
+            await EvalAsync(core, "const rows = document.querySelectorAll('#receipts-rows [role=\"option\"]'); rows[1].click(); rows[2].click(); 'chosen'");
+            Assert.Equal("""["45",null,"block"]""", await EvalAsync(core, PaperScript));
+            source.ReceiptGate.SetResult();
+
+            await WaitUntilAsync(async () => await EvalAsync(core, PaperScript) == """["45","Musteri: Uc","none"]""");
+            Assert.Equal([source.History[0].JobId, source.History[2].JobId], source.RequestedReceipts);
+        });
+
+    private const string OpenReceiptSettings =
+        "document.getElementById('tab-settings').click(); document.getElementById('receipt-settings-toggle').click(); 'opened'";
+
+    private static string Tick(string field) => $"document.querySelector('[data-receipt-field=\"{field}\"]').click(); 'clicked'";
+
+    /// <summary>
+    /// WAS-363: a tick is saved at once and one made while a save runs follows it, from the version the server gave. The
+    /// texts wait for their button, and another language brings its own message only when the restaurant has not written one.
+    /// </summary>
+    [Fact]
+    public Task ReceiptSettings_SaveEachChoice_AndTheTextsWithTheirButton() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            await EvalAsync(core, OpenReceiptSettings);
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('receipt-settings-form').hidden)") == "false");
+            Assert.Equal("true false", await EvalAsync(core,
+                "document.querySelector('[data-receipt-field=\"customerPhone\"]').checked + ' ' + document.querySelector('[data-receipt-field=\"paymentMethod\"]').checked"));
+
+            source.ReceiptSettingsGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await EvalAsync(core, Tick("customerPhone"));
+            await EvalAsync(core, Tick("paymentMethod"));
+            await WaitUntilAsync(() => Task.FromResult(source.ReceiptSettingsChanges.Count == 1));
+            source.ReceiptSettingsGate.SetResult();
+            await WaitUntilAsync(() => Task.FromResult(source.ReceiptSettingsChanges.Count == 2));
+            Assert.Equal(["v1", "v2"], source.ReceiptSettingsChanges.Select(c => c.Version));
+            Assert.Equal((false, false), (source.ReceiptSettingsChanges[0].Fields!["customerPhone"], source.ReceiptSettingsChanges[0].Fields!["paymentMethod"]));
+            Assert.Equal((false, true), (source.ReceiptSettingsChanges[1].Fields!["customerPhone"], source.ReceiptSettingsChanges[1].Fields!["paymentMethod"]));
+
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-settings-panel').getAttribute('aria-busy')") == "false");
+            await EvalAsync(core, "(e => { e.value = 'en'; e.dispatchEvent(new Event('change')); })(document.getElementById('receipt-language')); 'chosen'");
+            await WaitUntilAsync(() => Task.FromResult(source.ReceiptSettingsChanges.Count == 3));
+            Assert.Equal(("en", "Thank you for your order."), (source.ReceiptSettingsChanges[2].Language, source.ReceiptSettingsChanges[2].FooterText));
+
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-settings-panel').getAttribute('aria-busy')") == "false");
+            Assert.Equal("true", await EvalAsync(core, "document.getElementById('receipt-texts-save').getAttribute('aria-disabled')"));
+            await EvalAsync(core, "(e => { e.value = '  Lale   Lokantası '; e.dispatchEvent(new Event('input')); })(document.getElementById('receipt-header')); 'typed'");
+            Assert.Equal(3, source.ReceiptSettingsChanges.Count);
+            await EvalAsync(core, "document.getElementById('receipt-texts-save').click(); 'saved'");
+            await WaitUntilAsync(() => Task.FromResult(source.ReceiptSettingsChanges.Count == 4));
+            Assert.Equal("Lale Lokantası", source.ReceiptSettingsChanges[3].HeaderText);
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-header').value") == "Lale Lokantası");
+        });
+
+    /// <summary>A change made in the web panel since the section opened is shown, not undone; a server that cannot be asked says so.</summary>
+    [Fact]
+    public Task ReceiptSettings_ChangedMeanwhile_AreShownAndNotOverwritten() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
+            source.ReceiptSettingsFailure = new LocalizedApplicationException("Shell.ReceiptSettings.OldServer");
+            await EvalAsync(core, OpenReceiptSettings);
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-settings-message').textContent") == localizer["Shell.ReceiptSettings.OldServer"]);
+            Assert.Equal("true false", await EvalAsync(core, "document.getElementById('receipt-settings-form').hidden + ' ' + document.getElementById('receipt-settings-retry').hidden"));
+
+            source.ReceiptSettingsFailure = null;
+            await EvalAsync(core, "document.getElementById('receipt-settings-retry').click(); 'again'");
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('receipt-settings-form').hidden)") == "false");
+
+            // Whether it was saved is not known: the section says so instead of showing what may be old, and reads it again on demand.
+            source.ReceiptSettingsFailure = new IOException("network");
+            await EvalAsync(core, Tick("subtotal"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-settings-message').textContent") == localizer["Shell.ReceiptSettings.Unknown"]);
+            Assert.Equal("true false", await EvalAsync(core, "document.getElementById('receipt-settings-form').hidden + ' ' + document.getElementById('receipt-settings-retry').hidden"));
+            source.ReceiptSettingsFailure = null;
+            await EvalAsync(core, "document.getElementById('receipt-settings-retry').click(); 'again'");
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('receipt-settings-form').hidden)") == "false");
+
+            // A save that did not reach the server keeps what was typed.
+            source.ReceiptSettingsAnswerLost = new IOException("network");
+            source.ReceiptSettingsSavedAnyway = false;
+            await EvalAsync(core, "(e => { e.value = 'Lale'; e.dispatchEvent(new Event('input')); })(document.getElementById('receipt-header')); document.getElementById('receipt-texts-save').click(); 'typed'");
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('toast-text').textContent") == localizer["Shell.Op.Failed"]);
+            Assert.Equal("Lale false", await EvalAsync(core, "document.getElementById('receipt-header').value + ' ' + document.getElementById('receipt-texts-save').getAttribute('aria-disabled')"));
+            source.ReceiptSettingsAnswerLost = null;
+
+            var web = source.ReceiptSettings with { Version = "web", Fields = source.ReceiptSettings.Fields.ToDictionary(f => f.Key, f => f.Key != "customerName") };
+            source.ReceiptSettings = web;
+            await EvalAsync(core, Tick("customerPhone"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('toast-text').textContent") == localizer["Shell.ReceiptSettings.Changed"]);
+
+            Assert.Same(web, source.ReceiptSettings);
+            Assert.Equal("false true", await EvalAsync(core,
+                "document.querySelector('[data-receipt-field=\"customerName\"]').checked + ' ' + document.querySelector('[data-receipt-field=\"customerPhone\"]').checked"));
+
+            // Connected to another restaurant while the section is open: its own settings are read.
+            source.ReceiptSettings = web with { Version = "other", HeaderText = "Çınar" };
+            source.Set(Status(tenantName: "Çınar Kafe"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-header').value") == "Çınar");
+        });
+
+    /// <summary>WAS-361: the choice made in Settings colours the page and the window at once, whatever Windows uses, and is saved.</summary>
+    [Fact]
+    public Task TheLightOrDarkChoice_AppliesAtOnce_AndAFailedSaveShowsTheSavedOne() =>
+        RunShellAsync(async (form, core, source) =>
+        {
+            static string Choose(string theme) =>
+                $"(e => {{ e.value = '{theme}'; e.dispatchEvent(new Event('change')); }})(document.getElementById('settings-theme')); 'chosen'";
+            const string dark = "String(matchMedia('(prefers-color-scheme: dark)').matches)";
+            Assert.Equal("system", await EvalAsync(core, "document.getElementById('settings-theme').value"));
+
+            foreach (var (theme, isDark) in new[] { ("dark", true), ("light", false), ("dark", true) })
+            {
+                await EvalAsync(core, Choose(theme));
+                await WaitUntilAsync(async () => await EvalAsync(core, dark) == (isDark ? "true" : "false") && form.BackColor == ShellPalette.For(isDark).Canvas);
+            }
+
+            Assert.Equal(["dark", "light", "dark"], source.SavedThemes);
+            Assert.Equal("dark", CurrentSettings!.Ui.Theme);
+
+            source.SaveThemeFailure = new IOException("disk");
+            await EvalAsync(core, Choose("light"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('settings-theme').value") == "dark");
+            Assert.Equal("true", await EvalAsync(core, dark));
+
+            source.SaveThemeFailure = null;
+            await EvalAsync(core, Choose("system"));
+            await WaitUntilAsync(() => Task.FromResult(core.Profile.PreferredColorScheme == CoreWebView2PreferredColorScheme.Auto));
+            Assert.Equal(ShellPalette.For(ShellWindowTheme.IsWindowsAppDarkModeEnabled()).Canvas, form.BackColor);
+        });
+
     [Fact]
     public Task FollowsTheWindowsLightOrDarkPreference() =>
         RunShellAsync(async (_, core, _) =>
@@ -530,6 +879,71 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             Assert.Equal("light dark", await EvalAsync(core, "document.querySelector('meta[name=\"color-scheme\"]').content"));
         });
 
+    /// <summary>
+    /// The opening: the logo waits alone in the middle of the window, and the host's first state sends it to its place in the
+    /// header while the rest fades in. The page is opened again here as it starts (left-to-right and busy), and the
+    /// animations are stopped at their first moment and then finished, so no check depends on the computer's speed.
+    /// </summary>
+    [Theory]
+    [InlineData("ltr")]
+    [InlineData("rtl")]
+    public Task Opening_TakesTheLogoFromTheMiddleOfTheWindowToTheHeader(string direction) =>
+        RunShellAsync(async (_, core, _) =>
+        {
+            const string fromTheMiddle = """
+                (() => {
+                  const r = document.querySelector('.pb-brand-logo').getBoundingClientRect();
+                  return Math.round(Math.max(Math.abs((r.left + r.right) / 2 - innerWidth / 2), Math.abs((r.top + r.bottom) / 2 - innerHeight / 2)));
+                })()
+                """;
+            await EmulateAsync(core, "prefers-reduced-motion", "no-preference");
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('app').getAttribute('aria-busy')") == "false");
+            await EvalAsync(core, "document.documentElement.dir = 'ltr'; document.getElementById('app').setAttribute('aria-busy', 'true'); 'opening'");
+
+            Assert.InRange(int.Parse((await EvalAsync(core, fromTheMiddle))!), 0, 2);
+            Assert.Equal(
+                "visible hidden hidden",
+                await EvalAsync(core, "['.pb-brand-logo', '.pb-tabs', '.pb-main'].map(s => getComputedStyle(document.querySelector(s)).visibility).join(' ')"));
+
+            // The first state sets the reading direction and shows the page in one step.
+            await EvalAsync(core, $$"""
+                document.documentElement.dir = '{{direction}}';
+                document.getElementById('app').setAttribute('aria-busy', 'false');
+                window.opening = ['.pb-brand-logo', '.pb-tabs', '.pb-main'].flatMap(s => document.querySelector(s).getAnimations());
+                window.opening.forEach(a => { a.pause(); a.currentTime = 0; });
+                'shown'
+                """);
+            Assert.Equal("pb-settle pb-appear pb-appear", await EvalAsync(core, "window.opening.map(a => a.animationName).join(' ')"));
+            Assert.InRange(int.Parse((await EvalAsync(core, fromTheMiddle))!), 0, 2);
+            Assert.Equal("0.001", await EvalAsync(core, "getComputedStyle(document.querySelector('.pb-main')).opacity"));
+
+            // The state is there before the window paints for the first time, so the logo rests in the middle long enough to
+            // be seen; a page that cannot be seen yet takes no clicks.
+            await EvalAsync(core, "window.opening.forEach(a => { a.currentTime = 800; }); 'resting'");
+            Assert.InRange(int.Parse((await EvalAsync(core, fromTheMiddle))!), 0, 2);
+            Assert.Equal("0.001 none", await EvalAsync(core, "(s => s.opacity + ' ' + s.pointerEvents)(getComputedStyle(document.querySelector('.pb-main')))"));
+
+            Assert.Equal(0, await ColoursOutsideTheLogoAsync(core));
+
+            await EvalAsync(core, "window.opening.forEach(a => a.finish()); 'finished'");
+            Assert.Equal(
+                "none 1 auto true",
+                await EvalAsync(core, """
+                    (() => {
+                      const logo = document.querySelector('.pb-brand-logo'), r = logo.getBoundingClientRect(), h = document.querySelector('.pb-header');
+                      const gutter = parseFloat(getComputedStyle(h).paddingInlineStart);
+                      const start = document.documentElement.dir === 'rtl' ? innerWidth - r.right : r.left;
+                      return [getComputedStyle(logo).transform, getComputedStyle(document.querySelector('.pb-main')).opacity, getComputedStyle(document.querySelector('.pb-main')).pointerEvents, Math.abs(start - gutter) < 1].join(' ');
+                    })()
+                    """));
+
+            // With reduced motion nothing moves or fades: the page is there at once.
+            await EmulateAsync(core, "prefers-reduced-motion", "reduce");
+            await EvalAsync(core, "document.getElementById('app').setAttribute('aria-busy', 'true'); 'opening'");
+            await EvalAsync(core, "document.getElementById('app').setAttribute('aria-busy', 'false'); 'shown'");
+            Assert.Equal("0", await EvalAsync(core, "String(document.getAnimations().length)"));
+        });
+
     [Theory]
     [InlineData("tr-TR", "ltr")]
     [InlineData("en-US", "ltr")]
@@ -538,6 +952,8 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
     public Task MinimumWindow_And200PercentZoom_NeedNoHorizontalScrolling(string culture, string direction) =>
         RunShellAsync(async (form, core, source) =>
         {
+            // The finished page is measured, not the logo on its way to the header.
+            await EmulateAsync(core, "prefers-reduced-motion", "reduce");
             source.History =
             [
                 LongReceipt(LocalPrintJobStatus.Uncertain, minutesAgo: 1),
@@ -735,7 +1151,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
 
             // The page shows host busy state while the dialog is open, and has no credential fields of its own.
             await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('settings-open-setup').getAttribute('aria-busy'))") == "true");
-            Assert.Equal("0", await EvalAsync(core, "String(document.querySelectorAll('input[type=\"password\"], input[type=\"url\"], textarea, form').length)"));
+            Assert.Equal("0", await EvalAsync(core, "String(document.querySelectorAll('input[type=\"password\"], input[type=\"url\"], textarea:not(#receipt-footer), form').length)"));
             Assert.Same(form, dialog.Owner);
             Assert.Equal(string.Empty, dialog.PartsForTests.Token.Text);
             Assert.True(dialog.PartsForTests.Token.UseSystemPasswordChar);
@@ -1205,6 +1621,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
                     var source = new FakeStatusSource();
                     var settings = ShellTestRig.NewSettings(savedToken);
                     CurrentSettings = settings;
+                    source.Settings = settings;
                     var store = new PrintBridgeSettingsStore();
                     var localizer = new PrintBridgeLocalizer(culture);
                     var updates = new FakeUpdates(source);
@@ -1279,6 +1696,17 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         return result.TryGetProperty("value", out var value)
             ? value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText()
             : null;
+    }
+
+    /// <summary>
+    /// Gives the window a size and waits until the page has it: the page learns of it a moment later, and what it shows next,
+    /// such as how much of the receipt list it reads ahead, depends on the size.
+    /// </summary>
+    private static async Task ResizeAsync(Form form, CoreWebView2 core, Size size)
+    {
+        form.ClientSize = size;
+        await WaitUntilAsync(async () =>
+            await EvalAsync(core, $"String(Math.abs(innerWidth * devicePixelRatio - {form.ClientSize.Width}) <= 2 && Math.abs(innerHeight * devicePixelRatio - {form.ClientSize.Height}) <= 2)") == "true");
     }
 
     private static async Task WaitUntilAsync(Func<Task<bool>> condition)

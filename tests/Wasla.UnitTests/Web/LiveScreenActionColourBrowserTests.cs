@@ -104,7 +104,7 @@ public sealed class LiveScreenActionColourBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
-    /// <summary>The "Pickup" marker of a List row takes a line of its own when it does not fit beside the platform.</summary>
+    /// <summary>The "Pickup" marker of a List row stands on the line under the number, and leaves the platform's logo whole.</summary>
     [Theory]
     [InlineData("tr-TR", 1440, 900)]
     [InlineData("tr-TR", 1024, 768)]
@@ -126,8 +126,8 @@ public sealed class LiveScreenActionColourBrowserTests : IAsyncLifetime
                 const row = document.querySelector(selector), host = row.querySelector('.orders-card-platform').getBoundingClientRect();
                 const box = e => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
                 const badge = row.querySelector('.platform-badge'), icon = badge.querySelector('.platform-badge__icon'), marker = row.querySelector('[data-fulfillment-badge]');
-                return { host: { left: host.left, right: host.right, top: host.top, bottom: host.bottom }, badge: box(badge), icon: box(icon), marker: marker ? box(marker) : null,
-                         others: [...row.querySelectorAll('.wasla-live-screen-card__code, [data-status-badge], .wasla-live-list-row__received, .wasla-live-list-row__items')].map(box) };
+                return { host: { left: host.left, right: host.right, top: host.top, bottom: host.bottom }, badge: box(badge), icon: box(icon), marker: marker ? box(marker) : null, column: box(row.querySelector('.wasla-live-list-row__identity')),
+                         others: [...row.querySelectorAll('.wasla-live-screen-card__code, [data-elapsed], .wasla-live-list-row__received, .wasla-live-list-row__items')].map(box) };
               };
               return { pickup: of('{{Row(LiveScreenFocusSeed.PickupId)}}'), plain: of('{{Row(LiveScreenFocusSeed.PreparingId)}}') };
             })()
@@ -146,7 +146,7 @@ public sealed class LiveScreenActionColourBrowserTests : IAsyncLifetime
                 && Math.Abs(Of(pickup.GetProperty(part), "height") - Of(row.GetProperty("plain").GetProperty(part), "height")) < 0.5, $"The {part} is not its own size: {described}");
         Assert.True(Inside(pickup.GetProperty("icon"), pickup.GetProperty("badge")), $"The logo is cut by its badge: {described}");
         Assert.True(Inside(pickup.GetProperty("badge"), pickup.GetProperty("host")), $"The logo is cut by its column: {described}");
-        Assert.True(Inside(pickup.GetProperty("marker"), pickup.GetProperty("host")), $"The marker is cut by its column: {described}");
+        Assert.True(Inside(pickup.GetProperty("marker"), pickup.GetProperty("column")), $"The marker is cut by its column: {described}");
         Assert.True(Apart(pickup.GetProperty("badge"), pickup.GetProperty("marker")), $"The marker covers the logo: {described}");
         Assert.All(pickup.GetProperty("others").EnumerateArray(), other => Assert.True(Apart(pickup.GetProperty("marker"), other) && Apart(pickup.GetProperty("badge"), other),
             $"The platform covers something else of the row: {described}"));

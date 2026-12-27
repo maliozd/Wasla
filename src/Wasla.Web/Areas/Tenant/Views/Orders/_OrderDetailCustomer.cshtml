@@ -1,0 +1,25 @@
+@model Wasla.Web.Models.Orders.OrderDetailScreenModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The customer and the address, as rows of the caller's description list. A pickup has no address to deliver to. *@
+@{
+    var order = Model.Order;
+}
+<div class="wasla-od-fact wasla-od-fact--customer">
+    <dt>@L["Orders.Details.Customer"]</dt>
+    <dd>
+        <span class="wasla-od-customer__name" dir="auto">@OrderUiHelper.DisplayOrDash(order.CustomerName)</span>
+        @* A plain number reads left to right; Trendyol GO's "Call: … · Code: …" follows the page. *@
+        <span class="wasla-od-customer__phone" dir="@(order.PhoneIsPlatformCallLine ? null : "ltr")"><span class="visually-hidden">@L["Orders.Details.Phone"]: </span><partial name="_OrderCustomerPhone" model="order" /></span>
+    </dd>
+</div>
+@if (!Model.IsPickup)
+{
+    <div class="wasla-od-fact wasla-od-fact--address">
+        <dt>@L["Orders.Details.Address"]</dt>
+        <dd class="wasla-od-customer__address" data-order-address dir="auto">@OrderUiHelper.DisplayOrDash(order.CustomerAddress)</dd>
+        <partial name="_OrderDoorCode" model="order" />
+        <partial name="_OrderAddressDirections" model="order" />
+    </div>
+}

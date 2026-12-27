@@ -190,7 +190,7 @@ public sealed class PilotApplicationBrowserTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, mobile ? 844 : 900, mobile, ct);
         await browser.NavigateAsync(new Uri($"http://{Host}:{_port}/"), ct);
-        await WaitForAsync(browser, "document.readyState === 'complete' && !!document.querySelector('[data-coming-soon-cta=\"pilot\"]')", ct);
+        await WaitForAsync(browser, "document.readyState === 'complete' && !!document.querySelector('[data-coming-soon-cta=\"pilot\"]') && document.fonts.status === 'loaded'", ct);
 
         var buttons = await Json(browser, """
             JSON.stringify([...document.querySelectorAll('[data-coming-soon-cta]')].map(a => ({ h: a.getBoundingClientRect().height, href: a.getAttribute('href') })))

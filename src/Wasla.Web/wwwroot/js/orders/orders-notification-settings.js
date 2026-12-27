@@ -478,7 +478,12 @@
       fd.set("NewOrderHighlightDurationSeconds", String(state.newOrderHighlightDurationSeconds));
 
       const url = form.action;
-      const resp = await fetch(url, { method: "POST", body: fd, headers: { "X-Requested-With": "fetch" } });
+      global.WaslaRequests.clearProblem();
+      const answer = await global.WaslaRequests.send(url, { method: "POST", body: fd, headers: { "X-Requested-With": "fetch" } });
+      // Shown inside the dialog, which holds the focus; the choices stay.
+      if (global.WaslaRequests.showProblem(answer.problem, { change: true, container: body })) return;
+      if (answer.problem) throw answer.error;
+      const resp = answer.response;
 
       const ct = (resp.headers.get("content-type") || "").toLowerCase();
       if (resp.ok && ct.indexOf("application/json") >= 0) {
@@ -532,9 +537,15 @@
   async function openNotificationSettingsModal() {
     await ensureNotificationSettingsLoaded();
 
+    global.WaslaRequests.clearProblem();
+    const answer = await global.WaslaRequests.send(O.opts.notificationSettingsUrl, { headers: { "X-Requested-With": "fetch" } });
+    // The dialog stays closed: without a session its content would be the sign-in page.
+    if (global.WaslaRequests.showProblem(answer.problem)) return false;
+
     var resp;
     try {
-      resp = await fetch(O.opts.notificationSettingsUrl, { headers: { "X-Requested-With": "fetch" } });
+      if (answer.problem) throw answer.error;
+      resp = answer.response;
     } catch (error) {
       if (global.WaslaToast) {
         global.WaslaToast.error(O.getMessage("notificationSettingsModalOpenFailed"), { key: "notification-settings-open" });

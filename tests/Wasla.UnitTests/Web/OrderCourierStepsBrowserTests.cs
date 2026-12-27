@@ -12,8 +12,9 @@ namespace Wasla.UnitTests.Web;
 /// <summary>
 /// WAS-319: the steps after Ready on the Orders list, in a real headless browser against <see cref="TenantVisualWebHost"/>
 /// with the mock platforms and fictional orders. "On its way" is offered for the restaurant's own courier only, and
-/// "Delivered" for that courier and for a Yemeksepeti delivery, whose confirmation says that nothing is sent. The Live
-/// Screen and the order details do not offer them yet. With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are
+/// "Delivered" for that courier and for a Yemeksepeti delivery, whose confirmation says that nothing is sent. The side
+/// window and the order page offer the same steps; the Live Screen has its own tests
+/// (<see cref="LiveScreenCourierStepsBrowserTests"/>). With <c>WASLA_TEST_SCREENSHOTS</c> set to a folder the screens are
 /// saved as PNG. Same browser and CDN prerequisites as the other headless-browser tests.
 /// </summary>
 [Trait("Category", "Browser")]
@@ -168,27 +169,95 @@ public sealed class OrderCourierStepsBrowserTests : IAsyncLifetime
         Assert.Null(order.DeliveredAt);
     }
 
-    /// <summary>The Live Screen, its detail window and the details page keep their buttons: these steps come to them later.</summary>
+    /// <summary>
+    /// The side window and the order page offer the steps the list offers, in the colour of Mark ready, and say who reports
+    /// the rest where they offer none.
+    /// </summary>
+    [Theory]
+    [InlineData(1440, 900, "light")]
+    [InlineData(1440, 900, "dark")]
+    [InlineData(390, 844, "light")]
+    public async Task TheOrderDetails_OfferTheStepsOfTheList(int width, int height, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", width, height, theme, ct);
+        var cases = new (Guid Id, string Expected)[]
+        {
+            (Preparing, "mark-ready"), (YemeksepetiReady, "hand-to-courier"), (YemeksepetiOnTheWay, "mark-delivered:delivery-in-wasla"),
+            (RiderReady, "idle"), (RiderOnTheWay, "mark-delivered:delivery-in-wasla"), (TrendyolReady, "hand-to-courier"),
+            (TrendyolOnTheWay, "mark-delivered:delivery"), (TrendyolCourierReady, "idle"), (TrendyolCourierOnTheWay, "idle")
+        };
+        string Offered(string scope) => $$"""
+            (() => {
+              const bar = [...document.querySelectorAll('{{scope}} [data-order-details-actions]')].find(e => e.getClientRects().length > 0);
+              if (!bar) return null;
+              const what = [...bar.querySelectorAll('[data-order-action]')]
+                .map(b => b.getAttribute('data-order-action') + (b.hasAttribute('data-order-variant') ? ':' + b.getAttribute('data-order-variant') : ''))
+                .concat(bar.querySelector('[data-od-idle]') ? ['idle'] : []).join(',');
+              const button = bar.querySelector('[data-order-action]');
+              return { what, fill: button ? getComputedStyle(button).backgroundColor : null };
+            })()
+            """;
+
+        foreach (var page in new[] { true, false })
+        {
+            var fills = new HashSet<string>();
+            foreach (var (id, expected) in cases)
+            {
+                await browser.NavigateAsync(new Uri(_host.BaseAddress, page ? $"/orders/details/{id:D}" : "/orders"), ct);
+                if (!page)
+                {
+                    await browser.WaitForAsync("!!window.WaslaOrders && !!WaslaOrders.table", TimeSpan.FromSeconds(10), ct);
+                    await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('#ordersTableHost a[href*=\"{id:D}\"]').click(); return true; }})()", ct);
+                }
+
+                var scope = page ? "main" : "[data-order-window]";
+                Assert.True(await browser.WaitForAsync($"{Offered(scope)}?.what === '{expected}'", TimeSpan.FromSeconds(10), ct),
+                    $"{(page ? "page" : "window")} {id}: {await browser.EvaluateAsync<JsonElement?>(Offered(scope), ct)} is not {expected}. {_host.ServerErrors}");
+                if (expected != "idle")
+                    fills.Add((await browser.EvaluateAsync<JsonElement>(Offered(scope), ct)).GetProperty("fill").GetString()!);
+                if (id == YemeksepetiReady || id == YemeksepetiOnTheWay)
+                {
+                    await Task.Delay(400, ct);
+                    await SaveScreenshotAsync(browser, $"{(page ? "sayfa" : "pencere")}-{(id == YemeksepetiReady ? "yola-cikti" : "teslim-edildi")}-{theme}-{width}", ct);
+                }
+            }
+
+            Assert.Equal([theme == "light" ? "rgb(42, 42, 40)" : "rgb(194, 83, 43)"], fills);
+        }
+
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>"Yola çıktı" and "Teslim edildi" pressed in the side window: the window and the list row both move on.</summary>
     [Fact]
-    public async Task TheLiveScreenAndTheOrderDetails_DoNotOfferTheStepsYet()
+    public async Task AnOwnCourierOrder_GoesFromReadyToDelivered_InTheSideWindow()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, "light", ct);
-        await browser.NavigateAsync(new Uri(_host.BaseAddress, "/orders/live-display"), ct);
+        await OpenListAsync(browser, ct);
+        await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('#ordersTableHost a[href*=\"{YemeksepetiReady:D}\"]').click(); return true; }})()", ct);
+        string Button(string host, string action) => $"document.querySelector('{host} [data-order-action=\"{action}\"][data-order-id=\"{YemeksepetiReady}\"]')";
+
+        Assert.True(await browser.WaitForAsync($"!!{Button("[data-order-window].show", "hand-to-courier")}", TimeSpan.FromSeconds(10), ct), "The window does not offer the step.");
+        await browser.EvaluateAsync<bool>($"({Button("[data-order-window]", "hand-to-courier")}.click(), true)", ct);
+        Assert.Equal("Yola çıktı", (await DialogAsync(browser, ct)).GetProperty("confirm").GetString());
+        await AcceptAsync(browser, ct);
+        await WaitStatusAsync(YemeksepetiReady, OrderStatus.OnTheWay, ct);
         Assert.True(await browser.WaitForAsync(
-            $"!!document.querySelector('#ordersLiveScreenHost [data-order-action=\"mark-ready\"][data-order-id=\"{Preparing}\"]') && !!document.querySelector('#ordersLiveScreenHost [data-order-id=\"{YemeksepetiReady}\"]')",
-            TimeSpan.FromSeconds(15), ct), (_host.ServerErrors ?? "") + " The Live Screen did not render the seeded orders.");
-        const string steps = "document.querySelectorAll('[data-order-action=\"hand-to-courier\"], [data-order-action=\"mark-delivered\"]').length";
-        Assert.Equal(0, await browser.EvaluateAsync<int>(steps, ct));
+            $"!!{Button("[data-order-window].show", "mark-delivered")} && !!{Button("#ordersTableHost", "mark-delivered")}", TimeSpan.FromSeconds(10), ct),
+            "The window and the row do not both offer Delivered.");
 
-        foreach (var id in new[] { YemeksepetiReady, YemeksepetiOnTheWay, TrendyolOnTheWay })
-        {
-            await browser.NavigateAsync(new Uri(_host.BaseAddress, $"/orders/details/{id:D}"), ct);
-            Assert.Equal(0, await browser.EvaluateAsync<int>(steps, ct));
-            await browser.NavigateAsync(new Uri(_host.BaseAddress, $"/orders/{id:D}/detail-panel"), ct);
-            Assert.Equal(0, await browser.EvaluateAsync<int>(steps, ct));
-        }
-
+        await browser.EvaluateAsync<bool>($"({Button("[data-order-window]", "mark-delivered")}.click(), true)", ct);
+        Assert.Contains("yalnızca Wasla'da tamamlanır", (await DialogAsync(browser, ct)).GetProperty("text").GetString());
+        await AcceptAsync(browser, ct);
+        await WaitStatusAsync(YemeksepetiReady, OrderStatus.Delivered, ct);
+        Assert.True(await browser.WaitForAsync(
+            $"!!document.querySelector('[data-order-window].show [data-od-idle]') && !document.querySelector('[data-order-action][data-order-id=\"{YemeksepetiReady}\"]')",
+            TimeSpan.FromSeconds(10), ct), "The delivered order still offers a step.");
+        Assert.Equal(
+            [$"/orders/{YemeksepetiReady}/hand-to-courier", $"/orders/{YemeksepetiReady}/mark-delivered"],
+            await browser.EvaluateAsync<string[]>("window.__posts", ct));
         Assert.Null(_host.ServerErrors);
     }
 

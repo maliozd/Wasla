@@ -222,6 +222,8 @@
     success: function (message, options) { show("success", message, options); },
     error: function (message, options) { show("error", message, options); },
     warning: function (message, options) { show("warning", message, options); },
-    info: function (message, options) { show("info", message, options); }
+    info: function (message, options) { show("info", message, options); },
+    // The place of the toasts, for a notice that must stand with them and not over or under them (wasla-requests.js).
+    region: ensureContainer
   };
 })(window);

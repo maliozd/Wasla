@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using Wasla.Application.Abstractions.Printing;
 using Wasla.PrintBridge.Hosting;
 using Wasla.PrintBridge.Ipc;
 using Wasla.PrintBridge.Models;
@@ -178,18 +179,16 @@ public sealed class PrintBridgeServiceClient : IPrintBridgeEngine, IPrintBridgeU
         await SendAsync<IpcEmptyPayload>(PrintBridgeIpcProtocol.PrinterTest, new IpcEmptyPayload(), ct).ConfigureAwait(false);
 
     public async Task<PrintBridgeHistoryPage> QueryPrintHistoryAsync(
-        PrintHistoryDateFilter filter,
         string? orderSearch,
         int page,
         int pageSize,
         CancellationToken ct)
     {
-        var range = PrintBridgeIpcMapping.HistoryRanges.First(r => r.Value == filter).Key;
         var result = await SendAsync<IpcHistoryResult>(
             PrintBridgeIpcProtocol.HistoryQuery,
-            new IpcHistoryQueryPayload(range, orderSearch, page, pageSize),
+            new IpcHistoryQueryPayload(orderSearch, page, pageSize),
             ct).ConfigureAwait(false);
-        return new PrintBridgeHistoryPage(result.Total, result.Page, result.Rows.Select(PrintBridgeIpcMapping.FromWire).ToArray());
+        return new PrintBridgeHistoryPage(result.Total, result.Page, result.Rows.Select(PrintBridgeIpcMapping.FromWire).ToArray(), result.Days);
     }
 
     public async Task<WaslaPrintBridgeClient.ReprintJobResult> ReprintJobAsync(Guid jobId, CancellationToken ct)
@@ -217,6 +216,25 @@ public sealed class PrintBridgeServiceClient : IPrintBridgeEngine, IPrintBridgeU
 
     public async Task SaveLanguageAsync(string culture, CancellationToken ct) =>
         await SendAsync<IpcEmptyPayload>(PrintBridgeIpcProtocol.LanguageSave, new IpcLanguageSavePayload(culture), ct).ConfigureAwait(false);
+
+    public async Task<string?> GetReceiptTextAsync(Guid jobId, CancellationToken ct) =>
+        (await SendAsync<IpcReceiptResult>(PrintBridgeIpcProtocol.ReceiptGet, new IpcReceiptGetPayload(jobId), ct).ConfigureAwait(false)).Text;
+
+    public async Task<PrintBridgeReceiptSettings> GetReceiptSettingsAsync(CancellationToken ct) =>
+        PrintBridgeIpcMapping.FromWire(
+            (await SendAsync<IpcReceiptSettingsResult>(PrintBridgeIpcProtocol.ReceiptSettingsGet, new IpcEmptyPayload(), ct).ConfigureAwait(false)).Settings);
+
+    public async Task<PrintBridgeReceiptSettingsUpdate> SaveReceiptSettingsAsync(PrintBridgeReceiptSettingsChange change, CancellationToken ct)
+    {
+        var result = await SendAsync<IpcReceiptSettingsResult>(
+            PrintBridgeIpcProtocol.ReceiptSettingsSave,
+            PrintBridgeIpcMapping.ToWire(change),
+            ct).ConfigureAwait(false);
+        return new PrintBridgeReceiptSettingsUpdate(result.Saved, PrintBridgeIpcMapping.FromWire(result.Settings));
+    }
+
+    public async Task SaveThemeAsync(string theme, CancellationToken ct) =>
+        await SendAsync<IpcEmptyPayload>(PrintBridgeIpcProtocol.ThemeSave, new IpcThemeSavePayload(theme), ct).ConfigureAwait(false);
 
     public async Task<PrintBridgeAutoSetupOutcome> ApplySetupLinkAsync(
         string link,
@@ -685,7 +703,7 @@ public sealed class PrintBridgeServiceClient : IPrintBridgeEngine, IPrintBridgeU
                 ServerDeviceNameResolved = settings?.ServerDeviceNameResolved ?? false,
                 PrintingStoppedByUser = settings?.PrintingStoppedByUser ?? false
             };
-            Ui = new UiOptions { Language = settings?.Language ?? string.Empty };
+            Ui = new UiOptions { Language = settings?.Language ?? string.Empty, Theme = UiThemes.Normalize(settings?.Theme) };
         }
 
         public string ServerUrl { get; }

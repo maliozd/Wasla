@@ -477,6 +477,13 @@ Wasla builds the order customer's address from the package's `address1`, `neighb
 - The receipt prints the call code under the phone, under its `ShowCustomerPhone` setting, the directions under the address, under `ShowDeliveryAddress`, and the order note above the products ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)). A Print Bridge that does not know `customerCallCode` skips it and prints the phone without the code.
 - Not yet verified with a Stage order of either model.
 
+**Address parts and location (WAS-365).** Beside the address text, Wasla stores `neighborhood`, `district`, `city`, `postalCode`, `latitude` and `longitude` (strings in the example), and `apartmentNumber`, `floor` and `doorNumber` as the building, floor and flat ([the fields and rules](../orders/lifecycle.md#address-parts-and-location-was-365)). Checked against Get Order Packages on 2026-12-27:
+
+- For Model 1 orders (the restaurant's own courier) the documentation says that `apartmentNumber`, `floor` and `doorNumber` always hold "TGO Yemek", that the real address is in `address1`, and that `address1` is one text that must not be split. So these orders have no building, floor or flat of their own, and Wasla stores no street or house number for them: whoever needs them reads `CustomerAddress`.
+- A part that is or contains a placeholder is left out (the documented example floor is "2TGO Yemek"). A package whose `address1` is a placeholder, one with `deliveryType` `GO` and a pickup store no parts and no location.
+- `apartmentNumber`, `floor`, `doorNumber`, `district`, `postalCode`, `latitude` and `longitude` are not written to the stored raw payload.
+- No real Model 1 order has been seen, so whether its location is filled and exact is unknown. No map link is documented.
+
 ### Trendyol GO order number and short code (WAS-353)
 
 Every package carries a long `orderNumber` and a short `orderCode`. Checked against Get Order Packages and the Uber Eats transition's Meal changes on 2026-12-25: the code is an alphanumeric string that grows from 3 to 5 characters after the transition.
@@ -554,7 +561,7 @@ When Mock clients generate orders:
 
 - Yemeksepeti: mark ready (WAS-338), the pickup handover (WAS-320) and the own courier's departure (WAS-319) are implemented, but none has been sent to a real middleware; the Direct flow is not yet verified against the Delivery Hero staging middleware ([yemeksepeti-direct.md](yemeksepeti-direct.md#release-and-verification)).
 - Yemeksepeti store availability (WAS-334) is tested against a loopback stand-in only. No request has been sent to the middleware: Delivery Hero must first enable the availability calls for the integration, the connection needs the chain code, and which host serves them in production is not confirmed (WAS-333). A test restaurant's status cannot be changed, so the first real test is on a pilot restaurant (Yemeksepeti, 2026-12-24). Product sale status is not offered in Türkiye (WAS-336, cancelled); opening hours have no usable call (WAS-337).
-- A pickup's completion is sent for Yemeksepeti (`order_picked_up`, WAS-320) and Trendyol GO (`manual-delivered`, WAS-315); neither has gone through Wasla to a real provider yet. The [own courier's steps](#the-restaurants-own-courier-was-319) are tested with fakes only, and are offered on the Orders list but not yet on the Live Screen and the order details. The receipt does not print "Gel Al" yet; that needs a Print Bridge release.
+- A pickup's completion is sent for Yemeksepeti (`order_picked_up`, WAS-320) and Trendyol GO (`manual-delivered`, WAS-315); neither has gone through Wasla to a real provider yet. The [own courier's steps](#the-restaurants-own-courier-was-319) are tested with fakes only, and are offered on the Orders list and the Live Screen but not yet on the order details page. The receipt does not print "Gel Al" yet; that needs a Print Bridge release.
 - Trendyol GO date-range limits, retention and the scope of the request limit are undocumented and not yet verified against the Stage API.
 - The Trendyol GO request limiter is per Worker process; several Workers would need a distributed limiter.
 - The [Trendyol GO reject](#trendyol-go-reject) body is not yet verified against the Stage API, including how it treats an item id that is already cancelled.

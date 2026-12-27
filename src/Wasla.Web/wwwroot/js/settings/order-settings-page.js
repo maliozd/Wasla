@@ -15,7 +15,7 @@
     });
   }
 
-  // The result of saving a switch, shown in its row: "saving", "saved", "failed" or "" (nothing). Returns false when the
+  // The result of saving a switch, shown in its row: "saving", "saved", "failed", "unknown" or "" (nothing). Returns false when the
   // control has no result line, so the caller reports the result its own way.
   function showRowFeedback(control, state) {
     const row = control && typeof control.closest === "function" ? control.closest("[data-settings-row]") : null;

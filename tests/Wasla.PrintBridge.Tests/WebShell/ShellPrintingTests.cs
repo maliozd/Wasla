@@ -59,7 +59,7 @@ public sealed class ShellPrintingTests
     [Fact]
     public void WhilePrintingWorks_ThereIsNothingToDo()
     {
-        var view = View(Status(), receiptToday: true);
+        var view = View(Status(), hasReceipt: true);
 
         Assert.Equal((ShellPrintingStates.On, ShellPrintingTones.Ok), (view.State, view.Tone));
         Assert.Equal(_localizer["Shell.Printing.On.Title"], view.Title);
@@ -68,7 +68,7 @@ public sealed class ShellPrintingTests
         Assert.Null(view.Action);
         Assert.Equal((false, true, true), (view.PaperEdge, view.ShowTest, view.ShowStop));
 
-        Assert.Equal(_localizer["Shell.Printing.On.NoReceiptToday"], View(Status(), receiptToday: false).Message);
+        Assert.Equal(_localizer["Shell.Printing.On.NoReceipt"], View(Status(), hasReceipt: false).Message);
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class ShellPrintingTests
     {
         var update = NoUpdate with { Stage = stage, TargetVersion = "1.1.0", Detail = "the update's own text" };
 
-        var view = View(Status(), receiptToday: true, update: update);
+        var view = View(Status(), hasReceipt: true, update: update);
 
         Assert.Equal(pauses ? ShellPrintingStates.Updating : ShellPrintingStates.On, view.State);
         if (!pauses)
@@ -158,7 +158,7 @@ public sealed class ShellPrintingTests
             {
                 var (state, status, token, updating) = row.Data;
                 var update = NoUpdate with { Stage = updating ? ShellUpdateStages.Installing : ShellUpdateStages.Idle, TargetVersion = "1.1.0" };
-                var view = printing.Create(status, token, update, receiptToday: false, stoppedByUser: false, userOnlyPrinter: false);
+                var view = printing.Create(status, token, update, hasReceipt: false, stoppedByUser: false, userOnlyPrinter: false);
 
                 Assert.Equal(state, view.State);
                 foreach (var text in new[] { view.Title, view.Message, view.Action?.Label ?? "-" })
@@ -179,9 +179,9 @@ public sealed class ShellPrintingTests
 
     private ShellPrintingView View(
         PrintBridgeRuntimeStatus status,
-        bool receiptToday = false,
+        bool hasReceipt = false,
         bool stoppedByUser = false,
         bool userOnlyPrinter = false,
         ShellUpdateView? update = null) =>
-        new ShellPrinting(_localizer).Create(status, hasSavedToken: true, update ?? NoUpdate, receiptToday, stoppedByUser, userOnlyPrinter);
+        new ShellPrinting(_localizer).Create(status, hasSavedToken: true, update ?? NoUpdate, hasReceipt, stoppedByUser, userOnlyPrinter);
 }
