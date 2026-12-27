@@ -56,9 +56,19 @@ public sealed class ApiOrderNumberTests(ApiOrderNumberTests.SeededApi api) : ICl
             [
                 "id", "platform", "externalOrderId", "customerName", "totalAmount", "deliveryFee", "serviceFee", "paymentMethod",
                 "paymentStatus", "internalStatus", "platformStatus", "createdAtPlatform", "receivedAt", "acceptedAt", "deliveredAt",
-                "cancelledAt", "items", "orderedAt", "platformModifiedAt", "waslaOrderNumber"
+                "cancelledAt", "items", "orderedAt", "platformModifiedAt", "waslaOrderNumber", "mealCardBrand", "mealCardForm"
             ],
             Fields(o)));
+    }
+
+    /// <summary>A meal card at the door is a method of its own with its brand and form; any other order has neither (WAS-354).</summary>
+    [Fact]
+    public async Task OneOrder_NamesItsMealCard()
+    {
+        string?[] Payment(JsonElement order) => [.. new[] { "paymentMethod", "mealCardBrand", "mealCardForm" }.Select(name => order.GetProperty(name).GetString())];
+
+        Assert.Equal(["MealCard", "Multinet", "Card"], Payment(await GetAsync($"/api/orders/{api.Numbered.Id}")));
+        Assert.Equal([api.Numberless.PaymentMethod.ToString(), null, null], Payment(await GetAsync($"/api/orders/{api.Numberless.Id}")));
     }
 
     /// <summary>The numbered order, then the one without a number: newest first, as every list answers.</summary>
@@ -97,6 +107,9 @@ public sealed class ApiOrderNumberTests(ApiOrderNumberTests.SeededApi api) : ICl
             await Hosts.InitializeAsync();
             Numbered.WaslaOrderNumber = 47;
             Numbered.WaslaOrderNumberSequence = 0;
+            Numbered.PaymentMethod = PaymentMethod.MealCard;
+            Numbered.MealCardBrand = MealCardBrand.Multinet;
+            Numbered.MealCardForm = MealCardForm.Card;
             Hosts.SeedOrders(Numbered, Numberless);
         }
 

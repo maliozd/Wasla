@@ -16,7 +16,7 @@ namespace Wasla.UnitTests.Platform;
 /// <summary>
 /// The real Trendyol GO client against one packages page shaped like the official "Sipariş Paketlerini Çekme" Model 1
 /// response (developers.tgoapps.com, checked 2026-10-16): the same field names and nesting, including fields Wasla does
-/// not read (<c>isCourierNearby</c>, <c>userInformation</c>, <c>coupon</c>, <c>promotions</c>, a 5-character
+/// not read (<c>isCourierNearby</c>, <c>userInformation</c>), empty discounts and no delivery fee, a 5-character
 /// <c>orderCode</c> and a masked <c>apartmentNumber</c> from the Uber Eats transition). Every value is synthetic. This
 /// proves the request Wasla sends and how it maps that shape, not the real provider's behaviour.
 /// <para>
@@ -175,6 +175,8 @@ public sealed class TrendyolGoPackageContractTests
         Assert.Equal(ProviderPaymentStatus.Pending, order.PaymentStatus);
         Assert.Equal(320m, order.Total);
         Assert.Equal(320m, order.Subtotal);
+        Assert.Equal(0m, order.DeliveryFee);
+        Assert.Null(order.DiscountAmount);
 
         Assert.Collection(
             order.Items,

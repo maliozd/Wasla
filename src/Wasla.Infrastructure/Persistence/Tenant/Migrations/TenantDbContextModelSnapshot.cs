@@ -390,6 +390,12 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<bool>("IsPreOrder")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("MealCardBrand")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MealCardForm")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("OnTheWayAt")
                         .HasColumnType("datetime2");
 

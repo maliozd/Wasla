@@ -4191,4 +4191,10 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>{0} ürün</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>Ödeme</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>İptal edildi</value></data>
+  <data name="PaymentMethod.MealCard" xml:space="preserve"><value>Kapıda yemek kartı</value></data>
+  <data name="PaymentMethod.MealCard.Card" xml:space="preserve"><value>Kapıda {0} kartı</value></data>
+  <data name="PaymentMethod.MealCard.Code" xml:space="preserve"><value>Kapıda {0} kodu</value></data>
+  <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve"><value>Kapıda {0} mobil</value></data>
+  <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve"><value>Online Ödeme ({0})</value></data>
+  <data name="Orders.Details.DeliveryFeeOutsideTotal" xml:space="preserve"><value>Teslimat Ücreti (toplama dahil değil)</value></data>
 </root>

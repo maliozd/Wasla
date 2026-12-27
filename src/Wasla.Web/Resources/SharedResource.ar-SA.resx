@@ -666,6 +666,9 @@
   <data name="Orders.Details.DeliveryFee" xml:space="preserve">
     <value>رسوم التوصيل</value>
   </data>
+  <data name="Orders.Details.DeliveryFeeOutsideTotal" xml:space="preserve">
+    <value>رسوم التوصيل (غير مشمولة في الإجمالي)</value>
+  </data>
   <data name="Orders.Details.ServiceFee" xml:space="preserve">
     <value>رسوم الخدمة</value>
   </data>
@@ -677,6 +680,21 @@
   </data>
   <data name="PaymentMethod.OnlinePayment" xml:space="preserve">
     <value>دفع إلكتروني</value>
+  </data>
+  <data name="PaymentMethod.MealCard" xml:space="preserve">
+    <value>بطاقة طعام عند الباب</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Card" xml:space="preserve">
+    <value>بطاقة {0} عند الباب</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Code" xml:space="preserve">
+    <value>رمز {0} عند الباب</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve">
+    <value>تطبيق {0} عند الباب</value>
+  </data>
+  <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
+    <value>دفع إلكتروني ({0})</value>
   </data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>غير معروف</value>

@@ -118,7 +118,7 @@ A platform gives an order up to two codes for people, and neither of them identi
 
 ### Pre-orders, requested time, door code, VAT, discount and unavailable items
 
-What a platform may state beyond the order itself. Only Yemeksepeti states them today ([yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md#storing-an-order)); Trendyol GO and the mock providers send none, so their orders are stored and shown as before.
+What a platform may state beyond the order itself. Yemeksepeti states them ([yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md#storing-an-order)); Trendyol GO states only the discount ([food-platforms.md](../integrations/food-platforms.md#trendyol-go-delivery-fee-and-discounts-was-355)), and the mock providers none of them.
 
 | Field | Meaning |
 | --- | --- |
@@ -140,13 +140,14 @@ What a platform may state beyond the order itself. Only Yemeksepeti states them 
   3. both, when the prices are net;
   4. the VAT alone, when there is no discount or the lines already have it taken off;
   5. none, when these amounts do not explain the difference.
+- **A delivery fee the total does not contain (WAS-355).** When no row above fits with the delivery fee and one fits without it, the total does not contain the fee. Its row then reads "Teslimat Ücreti (toplama dahil değil)", on every platform, and says nothing about who collects it. When nothing fits, the fee has its usual row, as the platform stated it.
 - **Unavailable items.** One line under the items when they all share the wish, otherwise one under each item that has one. It is information: Wasla removes, replaces and cancels nothing by itself.
 - **No effect on the automation.** Auto Approve, the automatic receipt, the age limit, the sounds and the late marking treat a pre-order like any other order. An accepted pre-order moves to Preparing and its automatic receipt prints at once, however far away its time is (owner's decision of 2026-12-26).
-- **On the receipt.** A pre-order has a large block with its time near the top, which no setting hides. The door code stands under the address, and the discount and VAT rows above the total, under the settings of the address, the discount and the subtotal. The unavailable-item wish is not printed ([print-bridge.md](../integrations/print-bridge.md#dates-theme-and-accessibility)).
+- **On the receipt.** A pre-order has a large block with its time near the top, which no setting hides. The door code stands under the address, and the discount and VAT rows above the total, under the settings of the address, the discount and the subtotal. A delivery fee the total does not contain stands below the total. The unavailable-item wish is not printed ([print-bridge.md](../integrations/print-bridge.md#dates-theme-and-accessibility)).
 - **Stored orders.** Nothing is backfilled. An order stored earlier gets the values once if the platform delivers it again.
 - **Rollout.** Two tenant migrations only add columns. `AddYemeksepetiOrderDetails` adds five on `Orders` (`IsPreOrder` with the default 0, the others nullable) and the nullable `OrderItems.UnavailabilityHandling`. `AddOrderDiscountAmount` adds the nullable `Orders.DiscountAmount`. Neither reads a stored payload. Reverting them drops the values. Apply them only with the owner's approval.
 
-Tests: `Platform/YemeksepetiOrderFieldsMapperTests` (each field present, missing and malformed), `Platform/YemeksepetiDirectReceiverTests` (a dispatched order end to end and repeated), `Orders/OrderSyncUnchangedShortCircuitTests` (stored once, no rewrite, stated changes), `Orders/OrderRequestedTimeAndVatTests`, `Orders/OrderDetailFieldsReadTests`, `Orders/OrderAutomationAgeTests` (approved and printed at once), `Orders/YemeksepetiOrderDetailsMigrationSqlServerTests`, `Orders/live-screen-coordinator.test.js` and `Web/OrderDetailFieldsBrowserTests`. For the receipt: `Orders/ReceiptPayloadPreOrderTests` and `ReceiptPreOrderTests` in Print Bridge.
+Tests: `Platform/YemeksepetiOrderFieldsMapperTests` (each field present, missing and malformed), `Platform/YemeksepetiDirectReceiverTests` (a dispatched order end to end and repeated), `Orders/OrderSyncUnchangedShortCircuitTests` (stored once, no rewrite, stated changes), `Orders/OrderRequestedTimeAndVatTests`, `Orders/OrderDetailFieldsReadTests`, `Web/OrderPaymentBrowserTests` (the fee inside and outside the total), `Orders/OrderAutomationAgeTests` (approved and printed at once), `Orders/YemeksepetiOrderDetailsMigrationSqlServerTests`, `Orders/live-screen-coordinator.test.js` and `Web/OrderDetailFieldsBrowserTests`. For the receipt: `Orders/ReceiptPayloadPreOrderTests` and `ReceiptPreOrderTests` in Print Bridge.
 
 ### The platform courier's expected arrival (WAS-357)
 
@@ -463,7 +464,7 @@ Behavior when `IsSemanticallyUnchanged` returns true:
 
 Real field/item changes still take the existing update path above (which does rewrite `RawPayloadJson`).
 
-Compared fields include merged internal status, platform status, order code, the short order code (when the payload states it), customer fields (with the address directions and call code, compared as stored: trimmed, blank as null, cut to their columns, and with every [address part](#address-parts-and-location-was-365)), note, money, payment fields, `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), the [courier's expected arrival](#the-platform-couriers-expected-arrival-was-357) (by state and whole minutes), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
+Compared fields include merged internal status, platform status, order code, the short order code (when the payload states it), customer fields (with the address directions and call code, compared as stored: trimmed, blank as null, cut to their columns, and with every [address part](#address-parts-and-location-was-365)), note, money, payment fields (with the [meal card](../integrations/food-platforms.md#trendyol-go-payment-and-meal-cards-was-354)), `CreatedAtPlatform`, `PlatformModifiedAt` and `FulfillmentMode` (when the payload sends them; a missing one keeps the stored value), the [courier's expected arrival](#the-platform-couriers-expected-arrival-was-357) (by state and whole minutes), and item/option multisets (not `Subtotal` / `ExternalItemId`, which are not persisted).
 
 ### Platform connections
 

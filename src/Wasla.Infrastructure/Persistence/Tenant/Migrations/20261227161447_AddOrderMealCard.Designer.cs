@@ -12,8 +12,8 @@ using Wasla.Infrastructure.Persistence.Tenant;
 namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 {
     [DbContext(typeof(TenantDbContext))]
-    [Migration("20261227162024_AddOrderCourierArrival")]
-    partial class AddOrderCourierArrival
+    [Migration("20261227161447_AddOrderMealCard")]
+    partial class AddOrderMealCard
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -248,15 +248,6 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("bigint");
 
-                    b.Property<DateTime?>("CourierArrivalEarliestAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("CourierArrivalLatestAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CourierArrivalState")
-                        .HasColumnType("int");
-
                     b.Property<DateTime?>("CourierPickupAt")
                         .HasColumnType("datetime2");
 
@@ -392,6 +383,12 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<bool>("IsPreOrder")
                         .HasColumnType("bit");
+
+                    b.Property<int?>("MealCardBrand")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MealCardForm")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("OnTheWayAt")
                         .HasColumnType("datetime2");

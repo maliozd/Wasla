@@ -12,7 +12,7 @@ A report is an **order-time cohort evaluated with the orders' current stored sta
 
 - An order placed yesterday and delivered today counts as yesterday's completed order, and only once the report runs after the delivery was stored.
 - When an order's status changes later (an operator action or a sync), every later report, including reports of past days, counts it in its new status group. Past figures are therefore not frozen. (The sync merge never moves an order out of `Delivered`, `Cancelled` or `Failed`, except a Yemeksepeti delivery only Wasla recorded that Yemeksepeti cancels later, WAS-319; see [lifecycle.md](./lifecycle.md#sync-status-merge).)
-- Amounts are the provider's order totals (`Order.TotalAmount`), stored as sent. They are **order values, not revenue, settled income, profit, payout or net earnings**: Wasla stores no commissions, platform fees, refunds, partial cancellations or settlements, and the report adds or subtracts nothing (`DeliveryFee` and `ServiceFee` are not added or subtracted, because whether `TotalAmount` already includes them differs by provider and is not documented).
+- Amounts are the provider's order totals (`Order.TotalAmount`), stored as sent. They are **order values, not revenue, settled income, profit, payout or net earnings**: Wasla stores no commissions, platform fees, refunds, partial cancellations or settlements, and the report adds or subtracts nothing (`DeliveryFee` and `ServiceFee` are not added or subtracted, because whether `TotalAmount` already includes them differs by provider and is not documented). Since WAS-355 a Trendyol GO order has its real `DeliveryFee`, and the provider's own example has the fee outside the total ([food-platforms.md](../integrations/food-platforms.md#trendyol-go-delivery-fee-and-discounts-was-355)): the report's figures did not change with it, and such a fee is in none of them.
 
 Reporting is deterministic: the same stored orders, filter and clock give the same figures. No language model computes or explains any figure.
 
@@ -307,4 +307,4 @@ A user can get the order report by email (WAS-215, owner's decision of 2026-12-2
 - **Reasons are not live-verified.** Provider codes are documented for Trendyol GO Meal but have not been seen on real orders, so a real package may leave them empty ([lifecycle.md](./lifecycle.md#trendyol-go-meal-provider-reasons-what-is-documented-and-what-is-not)). Only Trendyol GO has a list; other platforms show every order as having no reason.
 - Figures follow the current status, so a past day's figures can change when a later sync changes an order's status.
 - No per-tenant time zone and no currency other than TRY.
-- `DeliveryFee`, `ServiceFee`, payment method and payment status are not reported.
+- `DeliveryFee`, `ServiceFee`, `DiscountAmount`, payment method, meal card and payment status are not reported.

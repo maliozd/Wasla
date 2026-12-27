@@ -666,6 +666,9 @@
   <data name="Orders.Details.DeliveryFee" xml:space="preserve">
     <value>Стоимость доставки</value>
   </data>
+  <data name="Orders.Details.DeliveryFeeOutsideTotal" xml:space="preserve">
+    <value>Стоимость доставки (не входит в итог)</value>
+  </data>
   <data name="Orders.Details.ServiceFee" xml:space="preserve">
     <value>Плата за обслуживание</value>
   </data>
@@ -677,6 +680,21 @@
   </data>
   <data name="PaymentMethod.OnlinePayment" xml:space="preserve">
     <value>Онлайн оплата</value>
+  </data>
+  <data name="PaymentMethod.MealCard" xml:space="preserve">
+    <value>Карта на питание при получении</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Card" xml:space="preserve">
+    <value>Карта {0} при получении</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Code" xml:space="preserve">
+    <value>Код {0} при получении</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve">
+    <value>Приложение {0} при получении</value>
+  </data>
+  <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
+    <value>Онлайн оплата ({0})</value>
   </data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>Неизвестный</value>

@@ -23,6 +23,8 @@ public sealed class ProviderEnumParityTests
         { typeof(ProviderPlatform), typeof(FoodPlatform) },
         { typeof(ProviderPaymentMethod), typeof(PaymentMethod) },
         { typeof(ProviderPaymentStatus), typeof(PaymentStatus) },
+        { typeof(ProviderMealCardBrand), typeof(MealCardBrand) },
+        { typeof(ProviderMealCardForm), typeof(MealCardForm) },
         { typeof(ProviderFulfillmentMode), typeof(OrderFulfillmentMode) },
         { typeof(ProviderCourierArrivalState), typeof(OrderCourierArrivalState) },
         { typeof(ProviderItemUnavailabilityHandling), typeof(OrderItemUnavailabilityHandling) },
@@ -71,6 +73,11 @@ public sealed class ProviderEnumParityTests
             Assert.Equal((int)status, (int)status.ToPaymentStatus());
             Assert.Equal(status, status.ToPaymentStatus().ToProviderPaymentStatus());
         }
+
+        foreach (var brand in Enum.GetValues<ProviderMealCardBrand>())
+            Assert.Equal(brand.ToString(), brand.ToMealCardBrand().ToString());
+        foreach (var form in Enum.GetValues<ProviderMealCardForm>())
+            Assert.Equal(form.ToString(), form.ToMealCardForm().ToString());
     }
 
     [Fact]

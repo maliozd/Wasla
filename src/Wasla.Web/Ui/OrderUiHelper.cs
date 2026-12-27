@@ -2,6 +2,7 @@
 using Wasla.Application.Orders;
 using Wasla.Application.Time;
 using Wasla.Domain.Enums;
+using Wasla.Web.Models.Orders;
 using Microsoft.Extensions.Localization;
 
 namespace Wasla.Web.Ui;
@@ -137,6 +138,25 @@ public static class OrderUiHelper
         return digits.Length >= 7 ? "tel:" + digits : null;
     }
 
-    public static string PaymentMethodLabel(PaymentMethod method, IStringLocalizer localizer) =>
-        method == PaymentMethod.Unknown ? "—" : localizer[$"PaymentMethod.{method}"].Value;
+    /// <summary>
+    /// How the order is paid. A meal card at the door says whose it is and what the customer shows, so the courier takes the
+    /// right terminal (WAS-354); an online payment names the card when the platform did.
+    /// </summary>
+    public static string PaymentMethodLabel(OrderDetailViewModel order, IStringLocalizer localizer)
+    {
+        if (order.PaymentMethod == PaymentMethod.Unknown)
+            return "—";
+
+        var key = $"PaymentMethod.{order.PaymentMethod}";
+        if (order.MealCardBrand is not { } brand)
+            return localizer[key].Value;
+
+        var name = MealCardNames.Get(brand);
+        return (order.PaymentMethod, order.MealCardForm) switch
+        {
+            (PaymentMethod.MealCard, { } form) => localizer[$"{key}.{form}", name].Value,
+            (PaymentMethod.OnlinePayment, _) => localizer[$"{key}.Brand", name].Value,
+            _ => localizer[key].Value
+        };
+    }
 }
