@@ -484,6 +484,8 @@ Wasla's own cookies (WAS-141). Nothing else is registered, read or deleted as an
 | `.Wasla.CentralAdminAuth` | Web, scheme `WaslaCentralAdmin` | HttpOnly, SameSite Lax, Path `/`, host-only, 8-hour sliding; Secure outside Development |
 | `.Wasla.SignupRegistration` | Web, `SignupRegistrationOwnership` | HttpOnly, SameSite Strict, Path `/`, host-only, expires with the registration; Secure outside Development |
 
+Not an authentication cookie: `.Wasla.StatusPage` (Web, `StatusPageMiddleware`, WAS-118) names the drawing the browser saw last on a [not-found or not-saved page](../frontend/design-system.md#not-found-and-not-saved-pages-was-118), so the next one differs. HttpOnly, SameSite Lax, host-only, until the browser closes; Secure over HTTPS.
+
 Sign-out deletes only that audience's active cookie: tenant logout deletes `.Wasla.TenantAuth` (after revoking its stored login session, see [Tenant login sessions and logout](#tenant-login-sessions-and-logout)), Central Admin logout deletes `.Wasla.CentralAdminAuth`. The cookie names and attributes are unchanged by WAS-114. The antiforgery, request-culture and TempData cookies keep their ASP.NET Core default names.
 
 ## Password reset

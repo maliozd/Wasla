@@ -272,6 +272,8 @@ Do not invent exporters or scrape endpoints that are not in source.
 
 Outside Development, Web uses `UseExceptionHandler("/error")` (`WaslaExceptionHandlingExtensions`). Development keeps the developer exception page.
 
+A 404, and a 400 for a form from an outdated page, are not errors of the server: under a restaurant's address they get their own page without a trace id, in every environment ([../frontend/design-system.md](../frontend/design-system.md#not-found-and-not-saved-pages-was-118)).
+
 ## Related docs
 
 - [deployment.md](deployment.md)

@@ -141,7 +141,7 @@ The preference (keys, precedence, early application, cross-tab sync, tenant/Admi
   - Recently completed Live Screen orders are deliberately dimmed and may fall below AA for normal-size text.
   - Disabled options are dimmed, and an unchecked switch's knob is faint.
 
-**Not themed (light only).** Pages that do not use `_TenantLayout`, `_OrdersDisplayLayout` or `_AdminLayout` have no theme script and stay light; see [architecture.md](architecture.md#theme) for the list (sign-in and password pages, the error page, public, signup and status pages). Central Admin keeps its own dark mode, unchanged: the tenant dark tokens are scoped to `body.wasla-tenant-shell` and the Live Screen body.
+**Not themed (light only).** Pages that do not use `_TenantLayout`, `_OrdersDisplayLayout` or `_AdminLayout` have no theme script and stay light; see [architecture.md](architecture.md#theme) for the list (sign-in and password pages, the error page, public, signup and status pages). The not-found and not-saved pages are the exception: no layout, but themed ([below](#not-found-and-not-saved-pages-was-118)). Central Admin keeps its own dark mode, unchanged: the tenant dark tokens are scoped to `body.wasla-tenant-shell` and the Live Screen body.
 
 **Verification.** `TenantDarkModeBrowserTests` checks in a real browser that no visible surface is light and that visible text keeps WCAG AA contrast on the pages and states above, except the known contrast exceptions listed in How it works, which the test exempts (in dark mode the primary buttons are checked too); that light mode keeps its surfaces, and that a theme choice restyles open pages, also with storage unavailable. `TenantDarkThemeContractTests` keeps every literal colour token of the shell paired with a dark value, keeps the night palette one rule for the shell and the Live Screen with no alias of the shared dark block left to resolve on `<html>`, and keeps Central Admin's shared dark palette unchanged. See [../operations/testing.md](../operations/testing.md).
 
@@ -420,6 +420,28 @@ Tests: `Signup/SignupFlowBrowserTests` (the page in a real browser over the real
 
 Tests: `Signup/RegistrationStatusPagesRenderedTests` (state-dependent actions, owner and public visibility, the simulator only in Development, Arabic right to left, and `RegistrationStatusPresentationTests`), `Signup/CheckoutReviewPriceRenderedTests` (amount, VAT and period from the quote, nothing without one, no amount on the status page), `Signup/SignupRenderedResponseTests` and `Signup/SignupAbuseProtectionTests`.
 
+## Not-found and not-saved pages (WAS-118)
+
+**Owns:** the page a person sees under a restaurant's address instead of the browser's own error page. Design: Figma page "WAS-118 · Sayfa bulunamadı (taslak)" (`3065:7`), the owner's choice of 2026-12-27.
+
+- **When.** `StatusPageMiddleware` (`src/Wasla.Web/StatusPages/`) fills in an answer that has a status and no body. The status code does not change.
+
+  | Kind | Answer | Drawings |
+  | --- | --- | --- |
+  | `PageNotFound` | 404 | plate, pizza, bag, cat, burger, fridge, printer |
+  | `OrderNotFound` | 404 under `/orders/details` | the same seven; the title is always "order not found", with the way back to Orders and, for a user who may open it, the Live Screen |
+  | `NotSaved` | 400 because the antiforgery token was refused: the page was opened before the sign-in in this browser changed | bread, milk |
+
+- **Not for.** Requests of scripts (`Sec-Fetch-*`, or `X-Requested-With` and `Accept` where a browser does not send these), frames, `/api`, `/admin`, the marketing and application hosts, answers with a body, and an empty 400 for any other reason.
+- **Sign-in in two tabs.** A refused sign-in form shows no page: it leads to `/auth/login`, which sends a signed-in user on to the panel and gives anyone else a fresh form.
+- **Orders of other restaurants.** An unknown, a foreign and a malformed order get the same bytes. Nothing on the page comes from the address or a lookup, and the drawing is picked before anything is known about the record. Keep it so.
+- **The drawing.** Random, but never the one this browser saw last (`StatusPageScenePicker`, cookie `.Wasla.StatusPage`).
+- **On its own.** No layout, no CDN, no database: `Views/Error/StatusPage.cshtml` and `wwwroot/css/wasla-status-page.css`. The drawings are in `wwwroot/images/status-pages/`; the plate is inline, because its colours follow the theme. Text in a drawing that has to be translated or must not be mirrored (the milk's date, the pizza's number) is HTML over it.
+- **Languages.** Titles use the display font, which has no Cyrillic or Arabic letters; these fall back to the panel's font, a step smaller. In Arabic the pizza and the bag are mirrored so that they still turn to the text.
+- **Colours.** Each scene sets its background and, on a coloured one, a darker label colour. Text and buttons keep 4.5:1 in both themes. On the orange bag scene the logo is white, by a filter: there is one logo file.
+
+Tests: `Web/StatusPageWebTests` (which answers get the page, the equal answers for orders, nothing saved, every text and drawing) and `Web/StatusPageBrowserTests` (every drawing, language and theme on a computer and a phone).
+
 ---
 
 ## Future
@@ -443,5 +465,6 @@ Tests: `Signup/RegistrationStatusPagesRenderedTests` (state-dependent actions, o
 | Logo master | `docs/brand/wasla-logo-source.svg` |
 | Signup page | `src/Wasla.Web/wwwroot/css/wasla-signup.css`, `wwwroot/js/signup/*.js`, `Views/Signup/Index.cshtml`, `Views/Shared/_Signup*.cshtml` |
 | Registration status and checkout pages | `src/Wasla.Web/wwwroot/css/wasla-registration-status.css`, `Views/Shared/_RegistrationStatus*.cshtml`, `Views/Signup/Pending.cshtml`, `Views/Checkout/*.cshtml`, `Models/Signup/RegistrationStatusPresentation.cs` |
+| Not-found and not-saved pages | `src/Wasla.Web/StatusPages/`, `Views/Error/StatusPage.cshtml`, `wwwroot/css/wasla-status-page.css`, `wwwroot/images/status-pages/` |
 | Report page | `src/Wasla.Web/wwwroot/css/wasla-reports.css`, `wwwroot/js/reports/reports-page.js`, `Areas/Tenant/Views/Reports/*` |
 | Public marketing site | `src/Wasla.Web/wwwroot/css/wasla-marketing.css`, `wwwroot/js/wasla-marketing.js`, `wwwroot/fonts/`, `wwwroot/lib/bootstrap-5.3.3/`, `wwwroot/lib/bootstrap-icons-1.11.3/`, `wwwroot/images/marketing/`, `Views/Home/Index.cshtml`, `Views/Home/ComingSoon.cshtml`, `Views/Marketing/Pos.cshtml`, `Views/Marketing/PrivacyNotice.cshtml`, `Views/Contact/Index.cshtml`, `Views/Shared/_Public*.cshtml`, `Views/Shared/_Marketing*.cshtml` |

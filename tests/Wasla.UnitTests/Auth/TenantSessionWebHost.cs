@@ -34,6 +34,7 @@ using Wasla.Web.Realtime;
 using Wasla.Web.Routing;
 using Wasla.Infrastructure.Security;
 using Wasla.Web.Security;
+using Wasla.Web.StatusPages;
 using CurrentTenantService = Wasla.Web.Tenant.CurrentTenantService;
 
 namespace Wasla.UnitTests.Auth;
@@ -211,6 +212,8 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         Wasla.UnitTests.Signup.SignupWebHost.UseFakeSms(services);
         // The forgot-password queue and its background sender (WAS-99), as in Web Program.cs.
         services.AddWaslaPasswordResetRequests();
+        // The panel's 404 and outdated-form pages (WAS-118), as in Web Program.cs.
+        services.AddWaslaStatusPages();
         configureServices?.Invoke(services);
 
         var app = builder.Build();
@@ -220,6 +223,7 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         app.UseWaslaExceptionHandling(app.Environment);
         app.UseStaticFiles();
         app.UseRequestLocalization();
+        app.UseWaslaStatusPages();
         app.UseRouting();
         app.UseWaslaRealtimeOriginCheck();
         app.UseMiddleware<TenantResolutionMiddleware>();
