@@ -315,20 +315,14 @@ public sealed partial class OrdersListReturnAndPlatformTests
             Assert.Contains(button, Row(rows, "TY-92002"), StringComparison.Ordinal);
             Assert.DoesNotContain(button, Row(rows, "YS-92003"), StringComparison.Ordinal);
 
-            // The panel shows one pickup row (code and time, each with its label) in place of the address row.
-            var panel = await PageAsync(client, host, $"/orders/{pickupId:D}/detail-panel", ct);
-            Assert.Contains(button, panel, StringComparison.Ordinal);
-            Assert.Contains($"<dt>{resources["Orders.Details.PickupSection"]}</dt>", panel, StringComparison.Ordinal);
-            Assert.Contains($"{resources["Orders.Details.PickupCode"]}:</span>", panel, StringComparison.Ordinal);
-            Assert.Contains("P-4821", panel, StringComparison.Ordinal);
-            Assert.Contains($"{resources["Orders.Details.PickupTime"]}:</span>", panel, StringComparison.Ordinal);
-            Assert.Equal(1, Occurrences(panel, "wasla-live-detail__fact--pickup\""));
-            Assert.DoesNotContain("wasla-live-detail__fact--address", panel, StringComparison.Ordinal);
-
-            // The side window of the list says them once above the products, beside the action; no address row.
-            var window = await PageAsync(client, host, $"/orders/{pickupId:D}/detail-panel?view=window", ct);
-            Assert.Contains(button, window, StringComparison.Ordinal);
-            AssertPickup(window, layouts: 1);
+            // The Live Screen's dialog and the list's side window say them once above the products, beside the action; no
+            // address row.
+            foreach (var query in new[] { "", "?view=window" })
+            {
+                var sheet = await PageAsync(client, host, $"/orders/{pickupId:D}/detail-panel{query}", ct);
+                Assert.Contains(button, sheet, StringComparison.Ordinal);
+                AssertPickup(sheet, layouts: 1);
+            }
 
             // The order's page says them in the box of the Ready step, and in its phone layout like the window.
             var details = await PageAsync(client, host, $"/orders/details/{pickupId:D}", ct);
@@ -347,16 +341,13 @@ public sealed partial class OrdersListReturnAndPlatformTests
             }
 
             // A delivery order keeps its address and says nothing about a pickup.
-            foreach (var path in new[] { $"/orders/details/{courierId:D}", $"/orders/{courierId:D}/detail-panel?view=window" })
+            foreach (var path in new[] { $"/orders/details/{courierId:D}", $"/orders/{courierId:D}/detail-panel", $"/orders/{courierId:D}/detail-panel?view=window" })
             {
                 var courierDetails = await PageAsync(client, host, path, ct);
                 Assert.Contains($"<dt>{resources["Orders.Details.Address"]}</dt>", courierDetails, StringComparison.Ordinal);
                 Assert.Contains("data-order-address", courierDetails, StringComparison.Ordinal);
                 Assert.DoesNotContain("data-pickup", courierDetails, StringComparison.Ordinal);
             }
-            var courierPanel = await PageAsync(client, host, $"/orders/{courierId:D}/detail-panel", ct);
-            Assert.Contains("wasla-live-detail__fact--address", courierPanel, StringComparison.Ordinal);
-            Assert.DoesNotContain("data-pickup", courierPanel, StringComparison.Ordinal);
 
             // The Focus panel says it once above the products, and its customer part has no address.
             var focus = await PageAsync(client, host, $"/orders/{pickupId:D}/detail-panel?view=focus", ct);

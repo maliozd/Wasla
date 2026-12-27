@@ -1,11 +1,11 @@
-@model Wasla.Web.Models.Orders.OrderDetailScreenModel
+@model Wasla.Web.Models.Orders.OrderDetailPartModel
 @using Microsoft.Extensions.Localization
 @using Wasla.Application.Orders
 @using Wasla.Web.Ui
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @* The order's items. An ingredient the customer removed keeps a line of its own (WAS-352). *@
 @{
-    var order = Model.Order;
+    var order = Model.Screen.Order;
 }
 @if (order.Items.Count == 0)
 {
@@ -25,7 +25,7 @@ else
                         <ul class="wasla-od-item__options">
                             @foreach (var o in item.Options)
                             {
-                                <li class="@(OrderItemOptionText.IsRemoved(o.Name) ? "is-removed" : null)">@OrderItemOptionText.Sign(o.Name) @o.Name@if (o.Price > 0)
+                                <li class="@(OrderItemOptionText.IsRemoved(o.Name) ? "is-removed" : null)" dir="auto">@OrderItemOptionText.Sign(o.Name) @o.Name@if (o.Price > 0)
                                     {
                                         <text> </text><span class="wasla-od-item__surcharge">(+@OrderUiHelper.FormatMoney(o.Price))</span>
                                     }</li>
@@ -41,7 +41,8 @@ else
                         <partial name="_OrderItemUnavailability" model="item.UnavailabilityHandling" />
                     }
                 </div>
-                <span class="wasla-od-item__amount">@OrderUiHelper.FormatMoney(item.TotalPrice)</span>
+                <span class="wasla-od-item__amount">@OrderUiHelper.FormatMoney(item.TotalPrice)@if (Model.InDialog && item.Quantity > 1)
+                    {<span class="wasla-od-item__unit" data-order-unit-price><bdi dir="ltr">@item.Quantity ×</bdi> @OrderUiHelper.FormatMoney(item.UnitPrice)</span>}</span>
             </li>
         }
     </ul>

@@ -1413,13 +1413,6 @@ test("Board places the order note after the products, before the total and actio
     assert.notEqual(list.querySelector("[data-received]"), null);
     assert.equal(list.querySelector("[data-order-note]").className.indexOf("wasla-live-list-row__order-note") >= 0, true);
     assert.equal(list.querySelector(".wasla-live-board-order-note"), null);
-
-    const fs = require("fs");
-    const path = require("path");
-    const detail = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/Areas/Tenant/Views/Orders/_OrderDetailPanel.cshtml"), "utf8");
-    assert.match(detail, /Model\.CustomerNote/);
-    assert.match(detail, /FormatReceivedAtUtc/);
-    assert.match(detail, /@foreach \(var i in Model\.Items\)/);
   } finally { h.restore(); }
 });
 

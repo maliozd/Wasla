@@ -172,7 +172,7 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('.wasla-live-summary-row__open[data-order-detail=\"{id}\"]').focus(); return true; }})()", ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
         Assert.True(await browser.WaitForAsync(
-            $"!!document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail[data-order-id=\"{id}\"]')", TimeSpan.FromSeconds(10), ct),
+            $"!!document.querySelector('#ordersLiveDetailModal.show [data-od-sheet][data-order-id=\"{id}\"]')", TimeSpan.FromSeconds(10), ct),
             (_host.ServerErrors ?? "") + " The summary line did not open the order's details.");
         await Task.Delay(350, ct);
         await SaveScreenshotAsync(browser, "summary-detail-1440", ct);
@@ -654,7 +654,7 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-board-column=\"on-the-way\"] [data-order-detail=\"{id}\"]').focus(); return true; }})()", ct);
         await browser.PressKeyAsync("Enter", shift: false, ct);
         Assert.True(await browser.WaitForAsync(
-            $"!!document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail[data-order-id=\"{id}\"]')", TimeSpan.FromSeconds(10), ct),
+            $"!!document.querySelector('#ordersLiveDetailModal.show [data-od-sheet][data-order-id=\"{id}\"]')", TimeSpan.FromSeconds(10), ct),
             (_host.ServerErrors ?? "") + " The summary line did not open the order's details.");
         // Bootstrap ignores Escape until the dialog's opening transition has finished.
         await Task.Delay(350, ct);

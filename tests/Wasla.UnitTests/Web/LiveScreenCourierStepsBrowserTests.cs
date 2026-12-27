@@ -311,7 +311,7 @@ public sealed class LiveScreenCourierStepsBrowserTests : IAsyncLifetime
     private static async Task OpenWindowAsync(HeadlessChromium browser, Guid id, CancellationToken ct)
     {
         await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('#ordersLiveScreenHost [data-order-detail=\"{id}\"]').click(); return true; }})()", ct);
-        Assert.True(await browser.WaitForAsync($"!!document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail__actions') && document.querySelector('#ordersLiveDetailModal').innerHTML.includes('{id}')", Wait, ct),
+        Assert.True(await browser.WaitForAsync($"!!document.querySelector('#ordersLiveDetailModal.show [data-order-details-actions]') && document.querySelector('#ordersLiveDetailModal').innerHTML.includes('{id}')", Wait, ct),
             $"The window of {NumberOf(id)} did not open.");
         await Task.Delay(500, ct);
     }

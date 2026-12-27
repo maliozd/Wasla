@@ -28,7 +28,7 @@ Current implementation must keep that split. The Live Screen reads one canonical
 | `GET /orders/live-display` | Live Screen page (`LiveDisplay.cshtml`, layout `_OrdersDisplayLayout`) |
 | `GET /orders/live-data` | JSON snapshot polled by Live Screen |
 | `GET /orders/live-screen` | Legacy HTML card partial; **not** what the Live Screen coordinator polls today |
-| `GET /orders/{id}/detail-panel` | Lazy HTML detail for the modal; with `?view=focus` the Focus panel |
+| `GET /orders/{id}/detail-panel` | Lazy HTML detail for the modal; with `?view=focus` the Focus panel, with `?view=window` the side window of the Orders list |
 | `POST /orders/{id}/approve` … `mark-ready` | Lifecycle actions (shared with Orders). Approve moves the order straight to Preparing (WAS-185); after Mark ready the restaurant has a step only where it reports one itself: a pickup's handover (WAS-320), its own courier's departure and the delivery (WAS-319), see [below](#lifecycle-actions-on-live-screen). Otherwise `OnTheWay` and `Delivered` come from provider sync ([lifecycle.md](lifecycle.md)) |
 
 Controller comments that say the UI “still polls the HTML partial” are **stale relative to JS**: `orders-live-store.js` fetches `liveDataUrl` (`/orders/live-data`).
@@ -122,17 +122,15 @@ Measured in headless Edge on a developer machine with a deterministic copy of th
 
 ### Detail modal layout
 
-The modal follows the approved Figma section "Wasla Orders · Order Detail Modal Exploration" (node `232:2324`). Markup: `_OrderDetailPanel.cshtml` inside the shell in `LiveDisplay.cshtml`; styles: the "Order detail modal" section of `wasla-live-screen.css`, scoped to `.wasla-order-detail-modal`.
+The dialog shows the sheet of the Orders list's side window, one content for both, in the approved Figma frame `3091:6871` (page `2651:7`, 2026-12-27). Markup: `_OrderDetailSheet.cshtml` inside the shell in `LiveDisplay.cshtml` (`.wasla-od-dialog`); styles: `wasla-order-details.css`; scripts: `orders-live-detail-modal.js` (opening, closing, loading) and `orders-detail-sheet.js` (the history and the user's place, shared with `orders-window.js`). What the sheet holds is described in [../frontend/design-system.md](../frontend/design-system.md#order-detail-side-window-and-order-path).
 
-- From 768 px: a dialog up to 1,120 px wide. The header holds the Wasla mark, the title and Close, then the order identity: platform badge and order code (the platform's codes below the own number) as one unit, the status badge with its Live Screen icon, and on the far side the provider's order time and the elapsed time. Below it two columns: the order note and products on the leading side, and a side panel (340 px, 300 px below 1,200 px) with the customer, phone, address (with its directions under it, WAS-330), payment method and, at its foot, the fees and total. Only the products column scrolls; the header, side panel and action bar stay in place.
-- Product rows: a quantity chip (accented when 2 or more, with the unit price `OrderItem.UnitPrice` under the line total), options with their surcharges (a removed ingredient with a minus in front, WAS-352), and the item note as a small warm tag. What the customer wants when an item is not available stands under the item, or once under the list when all items share it.
-- Totals: only the authoritative values from the order: delivery fee and service fee when not 0, the discount (with a minus) and the VAT when they explain the difference between the lines and the total (`OrderTotalRows`), and the total. There is no subtotal row, because the model has no authoritative subtotal and a sum of the lines would not say whether a discount is taken off. Payment status (`Order.PaymentStatus`) is not in the view model, so the modal does not show it.
-- Order time: only the provider's time (`CreatedAtPlatformUtc`). Without one the modal says "Sipariş tarihi bilinmiyor" (`Orders.Details.OrderTimeUnknown`) and shows no elapsed time; it never shows the import time ("Wasla'ya alındı"). The requested time, when the platform stated one, closes the header on its own line with its label ("Beklenen teslimat", "Kuryenin alacağı saat"); a pickup's time stays beside its code.
-- Action bar: print (with its last outcome) and "Siparişi aç" on the leading side, the lifecycle action at the far end. The DOM order, and so the tab order, is unchanged: lifecycle first.
-- Below 768 px: full screen and one column, an app bar with a back arrow (Close), the title and the Wasla mark; print and "Siparişi aç" close the scroll, and the lifecycle buttons stay in a sticky bar at its end, so the last content is never under the bar.
-- Side panel rows: each starts with its icon (phone, address pin) and keeps its label for screen readers only. Trendyol GO's "Arama: … · Kod: …" keeps each label with its value and breaks only at the separator. A "Gel Al" pickup has no address row: its pickup code and time share one row beside the bag icon of the "Gel Al" marker, and the row is left out when the provider sent neither.
-- Arabic mirrors the whole layout; order codes, phone numbers and amounts keep left-to-right reading.
-- The Focus view has its own panel (`_OrderFocusPanel.cshtml`, [Focus layout](#focus-layout)). Elements marked `data-detail-modal-only` and the hidden import-time lines and product totals are what the two surfaces shared until 2026-12-26; the modal still shows exactly what it did.
+- From 768 px: centred, 680 px wide, as high as its order and never closer than 28 px to the screen's edges. Only the middle scrolls; the order's head and the buttons stay. Below 768 px it fills the screen, with "Sipariş Detayı" and Close on the first line.
+- Only the dialog has (`OrderDetailSheetPlace.Dialog`): "Siparişi aç" beside the codes, which opens the order's page in a new tab; the unit price of a line with a quantity above one, before the amount and on a phone under it; and, for an order without a platform time, "Sipariş tarihi bilinmiyor" (`Orders.Details.OrderTimeUnknown`) after the time Wasla received it under its own label.
+- The focus starts on the order's number and returns to what opened the dialog. The receipt history takes the order's place, and Escape steps back from it before it closes the dialog.
+- A refresh replaces what is on screen without a loading line and keeps the scroll, the focus and an open history. When a refresh fails the order stays and a message says so.
+- Totals: only the authoritative values from the order (`OrderTotalRows`). There is no subtotal row, because the model has no authoritative subtotal.
+- The Live Screen does not load `wasla-foundation.css`, so `.wasla-od-dialog` defines the tenant tokens its sheet is drawn with, for both themes.
+- The Focus view has its own panel (`_OrderFocusPanel.cshtml`, [Focus layout](#focus-layout)).
 - Browser checks: `OrderDetailModalBrowserTests`.
 
 ### Lifecycle actions on Live Screen
@@ -351,7 +349,7 @@ The snapshot carries `printing: { waitingReceipts, stuckReceipts, failedReceipts
 | Coordinator + render | `wwwroot/js/orders/orders-live-store.js` |
 | Live invalidation | `wwwroot/js/orders/orders-live-realtime.js`, `Views/Orders/_LiveConnectionScripts.cshtml` |
 | View mode | `wwwroot/js/orders/orders-live-view.js` |
-| Detail modal | `wwwroot/js/orders/orders-live-detail-modal.js` |
+| Detail modal | `wwwroot/js/orders/orders-live-detail-modal.js`, `wwwroot/js/orders/orders-detail-sheet.js` |
 | Page init | `wwwroot/js/orders/orders-live-display-page.js` |
 | Audio / notifications | `wwwroot/js/orders/orders-audio.js` |
 | Automation indicators | `wwwroot/js/orders/orders-automation-status.js`, `src/Wasla.Application/Abstractions/Setup/TenantAutomationStatus.cs` |

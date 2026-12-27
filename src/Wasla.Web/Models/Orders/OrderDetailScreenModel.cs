@@ -108,10 +108,29 @@ public sealed class OrderDetailScreenModel
 }
 
 /// <summary>
-/// The order in one column (<c>_OrderDetailSheet.cshtml</c>): the content of the side window, and the order page on a
-/// phone, where both are the same layout.
+/// The order in one column (<c>_OrderDetailSheet.cshtml</c>): the content of the side window and of the Live Screen's
+/// dialog, and the order page on a phone.
 /// </summary>
-public sealed record OrderDetailSheetModel(OrderDetailScreenModel Screen, bool InWindow);
+public sealed record OrderDetailSheetModel(OrderDetailScreenModel Screen, OrderDetailSheetPlace Place)
+{
+    /// <summary>Over a list the history opens in the sheet's own place; the page has a panel for it.</summary>
+    public bool HoldsHistory => Place != OrderDetailSheetPlace.Page;
+}
+
+public enum OrderDetailSheetPlace
+{
+    Page,
+    Window,
+
+    /// <summary>
+    /// The Live Screen's dialog (Figma 3091:6871) also links to the order's page, names the unit price of a quantity above
+    /// one and says when the platform sent no order time.
+    /// </summary>
+    Dialog
+}
+
+/// <summary>The line under the order number (<c>_OrderDetailCodes.cshtml</c>) and the items (<c>_OrderDetailItems.cshtml</c>).</summary>
+public sealed record OrderDetailPartModel(OrderDetailScreenModel Screen, bool InDialog);
 
 /// <summary>
 /// The box above the order's items (<c>_OrderDetailInfo.cshtml</c>). <paramref name="ShowPickup"/> is off where the pickup

@@ -120,7 +120,7 @@ public sealed class WaslaVisualFoundationTests
     {
         var liveScreen = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_LiveScreenOrders.cshtml");
         var table = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrdersTable.cshtml");
-        var detail = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailPanel.cshtml");
+        var detail = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderFocusPanel.cshtml");
 
         Assert.Contains("wasla-live-screen-card", liveScreen, StringComparison.Ordinal);
         Assert.DoesNotContain("oh-live-screen-card", liveScreen, StringComparison.Ordinal);

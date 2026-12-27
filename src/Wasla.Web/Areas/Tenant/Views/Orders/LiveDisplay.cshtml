@@ -22,6 +22,8 @@
     }
 }
 
+<link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
+
 <div id="ordersLiveDisplayRoot" class="wasla-orders-live-display-root wasla-live-screen-page">
     <header class="wasla-live-display-header wasla-fs-header">
         <div class="wasla-live-display-header__left wasla-fs-header__left">
@@ -271,18 +273,19 @@
     </div>
 </div>
 
-@* Order detail: two columns from 768 px (only the products scroll), a full-screen single column below it. The panel
-   markup comes from _OrderDetailPanel; wasla-live-screen.css styles it under .wasla-order-detail-modal. *@
-<div class="modal fade wasla-order-detail-modal" id="ordersLiveDetailModal" tabindex="-1" aria-hidden="true" aria-labelledby="ordersLiveDetailModalTitle">
+@* Order detail (Figma 3091:6871): the sheet of the Orders list's side window in a dialog; a phone gives it the whole
+   screen. The markup comes from _OrderDetailSheet; wasla-order-details.css styles both. *@
+<div class="modal fade wasla-od-dialog" id="ordersLiveDetailModal" tabindex="-1" aria-hidden="true" aria-labelledby="ordersLiveDetailModalTitle">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down">
         <div class="modal-content">
-            <div class="modal-header">
-                @await Html.PartialAsync("_WaslaLogo", new Wasla.Web.Models.Ui.WaslaLogoModel { CssClass = "wasla-logo--order-detail", Decorative = true })
-                <h2 class="modal-title h6 mb-0" id="ordersLiveDetailModalTitle">@L["Orders.Details.Title"]</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Common.Close"]"></button>
-            </div>
-            <div class="modal-body" id="ordersLiveDetailModalBody">
-                <p class="text-muted small mb-0">@L["Common.Loading"]</p>
+            <h2 class="wasla-od-dialog__title" id="ordersLiveDetailModalTitle">@L["Orders.Details.Title"]</h2>
+            <button type="button" class="wasla-od-window__close" data-bs-dismiss="modal" aria-label="@L["Common.Close"]">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+            <div class="wasla-od-window__body">
+                <div class="wasla-od-window__content" id="ordersLiveDetailModalBody">
+                    <p class="wasla-od-window__state">@L["Common.Loading"]</p>
+                </div>
             </div>
         </div>
     </div>
@@ -532,6 +535,8 @@
         <partial name="_OrderPrintStatusScripts" />
     }
     <script src="~/js/orders/orders-live-view.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-detail-sheet.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-detail-modal.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-store.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-realtime.js" asp-append-version="true"></script>

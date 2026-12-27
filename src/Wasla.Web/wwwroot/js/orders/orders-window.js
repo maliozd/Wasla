@@ -4,13 +4,13 @@
 // or a missing script opens the page.
 // The markup is GET /orders/{id}/detail-panel?view=window through the shared detail client. Lifecycle actions stay in
 // orders-actions.js, which reads the window again through O.orderWindow, and printing in orders-print.js and
-// orders-print-status.js. Load after orders-table.js, orders-detail-view.js and orders-live-detail-modal.js, and before
-// orders-actions.js.
+// orders-print-status.js. Load after orders-table.js, orders-detail-view.js, orders-detail-sheet.js and
+// orders-live-detail-modal.js, and before orders-actions.js.
 (function (global) {
   "use strict";
 
   const O = global.WaslaOrders;
-  if (!O || !O.table || !O.detailView || typeof O.createDetailClient !== "function") return;
+  if (!O || !O.table || !O.detailView || typeof O.createDetailClient !== "function" || typeof O.createDetailSheet !== "function") return;
 
   const doc = global.document;
   const history = global.history;
@@ -24,6 +24,7 @@
   let content = null;
   let instance = null;
   let client = null;
+  let sheet = null;
 
   // wanted is the order the window should show ({ id, href }), or null; shown is the one it was opened with. Bootstrap
   // cannot turn a half-finished opening or closing around, so settle() follows wanted only between them.
@@ -32,7 +33,6 @@
   let phase = "closed"; // closed, opening, open, closing
   let returnTimer = null; // set while history.back() has not answered yet
   let clicked = null; // a click in that time, opened after it
-  let kept = null; // what the user had in the details when a fresh read replaces them
   let lastTabWasBackwards = false;
 
   function sameId(a, b) {
@@ -143,9 +143,8 @@
     phase = "closed";
     const last = shown;
     client.cancel("window");
-    view.unfollow();
     if (O.printStatus && O.printStatus.stop) O.printStatus.stop();
-    content.textContent = "";
+    sheet.clear();
     shown = null;
     markRow();
     if (!wanted) focusRow(last.id);
@@ -205,7 +204,7 @@
       },
       getMessage: function (key) { return O.getMessage(key); },
       document: doc,
-      onReplacing: keepPlace,
+      onReplacing: function () { sheet.keepPlace(); },
       onLoaded: onLoaded,
       failWindow: function (status) {
         const sessionEnded = status === 401;
@@ -224,79 +223,12 @@
     });
   }
 
-  function scroller() {
-    return content.querySelector("[data-od-scroll]");
-  }
-
-  function keepPlace() {
-    const scroll = scroller();
-    kept = scroll
-      ? {
-        focus: dialogIsOpen() ? null : view.focusKey(doc.activeElement, content),
-        scrollTop: scroll.scrollTop,
-        contentScrollTop: content.parentElement.scrollTop,
-        history: historyIsOpen() ? view.historyFilter(content) : null
-      }
-      : null;
-  }
-
   function onLoaded() {
     showPart("content");
-    // An open history follows its receipt; a closed one is read again when it opens.
-    view.follow(content, function () { if (historyIsOpen()) read(); });
-    // A notification that came while this read was under way was not for anything on screen.
-    if (O.printStatus) O.printStatus.refresh(shown.id);
-    if (!kept) {
-      focusInside();
-      return;
-    }
-    if (kept.history) {
-      showHistory(true);
-      view.setHistoryFilter(content, kept.history);
-    }
-    if (scroller()) scroller().scrollTop = kept.scrollTop;
-    content.parentElement.scrollTop = kept.contentScrollTop;
-    view.restoreFocus(content, kept.focus, kept.history ? "#orderSheetHistoryTitle" : null);
-    kept = null;
-  }
-
-  // --- The history, in the window's own place --------------------------------------------------------------------------
-
-  function historyIsOpen() {
-    const section = content.querySelector("[data-od-history]");
-    return !!section && !section.hidden;
-  }
-
-  let detailScrollTop = 0;
-
-  function showHistory(open) {
-    const section = content.querySelector("[data-od-history]");
-    const detail = content.querySelector("[data-od-detail]");
-    if (!section || !detail) return;
-    if (open && !detail.hidden && scroller()) detailScrollTop = scroller().scrollTop;
-    section.hidden = !open;
-    detail.hidden = open;
-    if (!open && scroller()) scroller().scrollTop = detailScrollTop;
-  }
-
-  function openHistory() {
-    showHistory(true);
-    focusOn("#orderSheetHistoryTitle");
-    // The receipt moved on after the server rendered these entries.
-    if (view.isReceiptStale()) read();
-  }
-
-  function closeHistory() {
-    showHistory(false);
-    focusOn("[data-od-history-open]");
+    if (!sheet.restorePlace(shown.id)) focusInside();
   }
 
   // --- Focus and keys --------------------------------------------------------------------------------------------------
-
-  function focusOn(selector) {
-    const target = content.querySelector(selector);
-    if (target) target.focus({ preventScroll: true });
-  }
 
   /** The order's heading once it is there, before that the window itself; a control the user reached keeps the focus. */
   function focusInside() {
@@ -322,7 +254,7 @@
     if (ev.key === "Tab") lastTabWasBackwards = ev.shiftKey;
     if (ev.key !== "Escape" || !wanted || dialogIsOpen()) return;
     ev.preventDefault();
-    if (historyIsOpen()) closeHistory();
+    if (sheet.historyIsOpen()) sheet.closeHistory();
     else close();
   }
 
@@ -336,10 +268,7 @@
   }
 
   function onPanelClick(ev) {
-    if (!ev.target.closest) return;
-    if (ev.target.closest("[data-od-history-open]")) openHistory();
-    else if (ev.target.closest("[data-od-history-close]")) closeHistory();
-    else if (ev.target.closest("[data-order-window-retry]")) {
+    if (!sheet.handleClick(ev) && ev.target.closest && ev.target.closest("[data-order-window-retry]")) {
       showPart("loading");
       focusInside();
       read();
@@ -352,6 +281,7 @@
     content = panel.querySelector("[data-order-window-part=\"content\"]");
     instance = global.bootstrap.Offcanvas.getOrCreateInstance(panel);
     client = createClient();
+    sheet = O.createDetailSheet({ content: content, read: read, isCovered: dialogIsOpen });
 
     panel.addEventListener("hide.bs.offcanvas", onHide);
     panel.addEventListener("shown.bs.offcanvas", onShown);
@@ -369,8 +299,8 @@
       refresh: function (orderId) { return isShowing(orderId) ? read() : Promise.resolve(false); },
       /** The status the window shows for the order, or null. */
       status: function (orderId) {
-        const sheet = isShowing(orderId) ? content.querySelector("[data-od-sheet]") : null;
-        return sheet ? sheet.getAttribute("data-order-status") : null;
+        const details = isShowing(orderId) ? content.querySelector("[data-od-sheet]") : null;
+        return details ? details.getAttribute("data-order-status") : null;
       },
       /** Where the focus goes when an action's own button is gone; null while the window is not open. */
       focusTarget: function () {

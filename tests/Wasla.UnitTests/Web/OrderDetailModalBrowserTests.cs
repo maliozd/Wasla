@@ -9,11 +9,11 @@ using Xunit;
 namespace Wasla.UnitTests.Web;
 
 /// <summary>
-/// The Live Screen order detail modal (approved Figma section 232:2324) in a real headless browser, served by
-/// <see cref="TenantVisualWebHost"/> with the fictional orders of <see cref="OrderDetailModalSeed"/>: two columns where
-/// only the products scroll, the full-screen phone layout with its sticky lifecycle bar, Arabic mirrored, long Russian
-/// labels, the provider order time only (and its unknown state), keyboard focus, a lifecycle action submitted from the
-/// modal, and the Focus view still showing its own detail. Same browser and CDN prerequisites as the other
+/// The Live Screen's order dialog (approved Figma frame 3091:6871) in a real headless browser, served by
+/// <see cref="TenantVisualWebHost"/> with the fictional orders of <see cref="OrderDetailModalSeed"/>: the sheet of the
+/// Orders list's side window, 680 px wide and only as high as its order, where only the middle scrolls; the whole screen on
+/// a phone; Arabic mirrored, long Russian labels, the unknown order time, keyboard focus, the history, a lifecycle action
+/// submitted from the dialog, and a refresh that keeps the user's place. Same browser and CDN prerequisites as the other
 /// headless-browser tests.
 /// </summary>
 [Trait("Category", "Browser")]
@@ -26,67 +26,92 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();
 
     [Theory]
-    [InlineData(1440, 900)]
-    [InlineData(1024, 768)]
-    [InlineData(768, 1024)]
-    public async Task LongOrder_OnlyTheProductsScroll_AndNothingOverflowsSideways(int width, int height)
+    [InlineData(1440, 900, "light")]
+    [InlineData(1024, 768, "dark")]
+    [InlineData(768, 1024, "light")]
+    public async Task ALongOrder_ScrollsOnlyItsMiddle_AndAShortOneMakesALowerDialog(int width, int height, string theme)
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var browser = await BrowserAsync("tr-TR", width, height, "light", ct);
+        await using var browser = await BrowserAsync("tr-TR", width, height, theme, ct);
         await OpenAsync(browser, OrderDetailModalSeed.LongOrderId, ct);
 
         var before = await LayoutAsync(browser, ct);
-        Assert.True(before.GetProperty("columns").GetInt32() == 2, $"{width}px: the body is not two columns: {before}");
-        Assert.True(before.GetProperty("mainScrolls").GetBoolean(), $"{width}px: the long product list does not scroll: {before}");
-        Assert.False(before.GetProperty("bodyScrolls").GetBoolean(), $"{width}px: the modal body scrolls instead of the products: {before}");
+        Assert.Equal(680, before.GetProperty("width").GetDouble(), 1);
+        Assert.True(Math.Abs(before.GetProperty("offCentre").GetDouble()) <= 1, $"{width}px: the dialog is not centred: {before}");
+        Assert.True(before.GetProperty("top").GetDouble() >= 27 && before.GetProperty("bottomGap").GetDouble() >= 27, $"{width}px: the dialog comes too close to the edges: {before}");
+        Assert.True(before.GetProperty("scrolls").GetBoolean(), $"{width}px: the long order does not scroll: {before}");
+        Assert.False(before.GetProperty("othersScroll").GetBoolean(), $"{width}px: more than the middle scrolls: {before}");
         Assert.True(before.GetProperty("sideways").GetInt32() <= 0, $"{width}px: horizontal overflow: {before}");
 
-        await browser.EvaluateAsync<bool>("(() => { const m = document.querySelector('#ordersLiveDetailModal .wasla-live-detail__main'); m.scrollTop = m.scrollHeight; return true; })()", ct);
+        await browser.EvaluateAsync<bool>("(() => { const m = document.querySelector('#ordersLiveDetailModal [data-od-scroll]'); m.scrollTop = m.scrollHeight; return true; })()", ct);
         var after = await LayoutAsync(browser, ct);
-        Assert.True(after.GetProperty("mainScrollTop").GetDouble() > 0, $"{width}px: the product column did not scroll: {after}");
-        foreach (var fixedPart in new[] { "headTop", "factsTop", "summaryTop", "actionsTop" })
+        Assert.True(after.GetProperty("scrollTop").GetDouble() > 0, $"{width}px: the middle did not scroll: {after}");
+        foreach (var fixedPart in new[] { "headTop", "actionsTop" })
             Assert.Equal(before.GetProperty(fixedPart).GetDouble(), after.GetProperty(fixedPart).GetDouble(), 0.5);
 
-        // The summary in the side panel shows the authoritative fees and total; the totals under the products are hidden.
-        Assert.True(after.GetProperty("summaryVisible").GetBoolean(), $"{width}px: the side panel summary is hidden: {after}");
-        Assert.False(after.GetProperty("productTotalsVisible").GetBoolean(), $"{width}px: the totals under the products are visible: {after}");
-    }
-
-    [Theory]
-    [InlineData("light")]
-    [InlineData("dark")]
-    public async Task Phone_IsFullScreenOneColumn_AndTheStickyActionsLeaveTheLastContentVisible(string theme)
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var browser = await BrowserAsync("tr-TR", 390, 844, theme, ct);
-        await OpenAsync(browser, OrderDetailModalSeed.StandardOrderId, ct);
-
-        var layout = await browser.EvaluateAsync<JsonElement>("""
+        // The unit price stands before the amount of a line with more than one, and only there.
+        var prices = await browser.EvaluateAsync<JsonElement>("""
             (() => {
-              const modal = document.getElementById('ordersLiveDetailModal');
-              const dialog = modal.querySelector('.modal-dialog').getBoundingClientRect();
-              const body = modal.querySelector('.modal-body');
-              const bar = modal.querySelector('.wasla-orders-actions').getBoundingClientRect();
-              const main = modal.querySelector('.wasla-live-detail__main').getBoundingClientRect();
-              const facts = modal.querySelector('.wasla-live-detail__facts').getBoundingClientRect();
-              const atTop = { barBottom: bar.bottom };
-              body.scrollTop = body.scrollHeight;
-              const end = modal.querySelector('.wasla-live-detail__open').getBoundingClientRect();
-              const barAtEnd = modal.querySelector('.wasla-orders-actions').getBoundingClientRect();
+              const rows = [...document.querySelectorAll('#ordersLiveDetailModal .wasla-od-item')];
+              const many = rows.filter(r => r.querySelector('.wasla-od-item__qty--multiple'));
               return {
-                width: dialog.width, height: dialog.height, oneColumn: facts.top >= main.bottom - 1,
-                barBottom: atTop.barBottom, lastBottom: end.bottom, barTopAtEnd: barAtEnd.top,
-                sideways: document.documentElement.scrollWidth - window.innerWidth + (body.scrollWidth - body.clientWidth)
+                many: many.length,
+                named: rows.filter(r => r.querySelector('[data-order-unit-price]')).length,
+                allNamed: many.every(r => !!r.querySelector('[data-order-unit-price]')),
+                first: many[0].querySelector('[data-order-unit-price]').textContent.trim()
               };
             })()
             """, ct);
-        Assert.Equal(390, layout.GetProperty("width").GetDouble(), 1);
-        Assert.Equal(844, layout.GetProperty("height").GetDouble(), 1);
-        Assert.True(layout.GetProperty("oneColumn").GetBoolean(), $"The phone layout is not one column: {layout}");
-        Assert.Equal(844, layout.GetProperty("barBottom").GetDouble(), 1);
-        Assert.True(layout.GetProperty("lastBottom").GetDouble() <= layout.GetProperty("barTopAtEnd").GetDouble() + 0.5,
-            $"The sticky bar covers the last content: {layout}");
+        Assert.Equal(4, prices.GetProperty("many").GetInt32());
+        Assert.Equal(4, prices.GetProperty("named").GetInt32());
+        Assert.True(prices.GetProperty("allNamed").GetBoolean());
+        Assert.Matches(@"^3 ×\s₺235,00$", prices.GetProperty("first").GetString()!);
+
+        await CloseAsync(browser, ct);
+        await OpenAsync(browser, OrderDetailModalSeed.SecondNewOrderId, ct);
+        var low = await LayoutAsync(browser, ct);
+        Assert.False(low.GetProperty("scrolls").GetBoolean(), $"{width}px: a short order scrolls: {low}");
+        Assert.True(low.GetProperty("height").GetDouble() < before.GetProperty("height").GetDouble() - 40, $"{width}px: the dialog kept its height for a short order: {low}");
+        Assert.Equal(low.GetProperty("top").GetDouble(), low.GetProperty("bottomGap").GetDouble(), 2);
+    }
+
+    [Theory]
+    [InlineData("tr-TR", "light")]
+    [InlineData("ar-SA", "dark")]
+    public async Task OnAPhone_ItFillsTheScreen_WithItsTitleAboveAndItsActionsBelow(string culture, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, 390, 844, theme, ct);
+        await OpenAsync(browser, OrderDetailModalSeed.LongOrderId, ct);
+
+        var layout = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const m = document.getElementById('ordersLiveDetailModal');
+              const box = s => m.querySelector(s).getBoundingClientRect();
+              const content = box('.modal-content'), title = box('#ordersLiveDetailModalTitle'), close = box('.wasla-od-window__close');
+              const body = m.querySelector('.wasla-od-window__body');
+              body.scrollTop = body.scrollHeight;
+              const last = [...m.querySelectorAll('.wasla-od-fact')].pop().getBoundingClientRect();
+              const bar = box('[data-order-details-actions]');
+              const amount = box('.wasla-od-item:first-child .wasla-od-item__amount'), unit = box('[data-order-unit-price]');
+              return {
+                width: content.width, height: content.height, titleTop: title.top, titleShown: title.width > 60 && title.height > 20,
+                close: close.width + 'x' + close.height, closeInside: close.left >= 0 && close.right <= 390,
+                barBottom: bar.bottom, lastBottom: last.bottom, barTop: bar.top,
+                unitUnderAmount: unit.top > amount.top + 10,
+                sideways: document.documentElement.scrollWidth - innerWidth + (body.scrollWidth - body.clientWidth)
+              };
+            })()
+            """, ct);
+        Assert.Equal((390, 844), ((int)Math.Round(layout.GetProperty("width").GetDouble()), (int)Math.Round(layout.GetProperty("height").GetDouble())));
+        Assert.True(layout.GetProperty("titleShown").GetBoolean(), $"The title is not shown: {layout}");
+        Assert.Equal("40x40", layout.GetProperty("close").GetString());
+        Assert.True(layout.GetProperty("closeInside").GetBoolean(), $"The close button leaves the screen: {layout}");
+        Assert.InRange(layout.GetProperty("barBottom").GetDouble(), 843, 844.5);
+        Assert.True(layout.GetProperty("lastBottom").GetDouble() <= layout.GetProperty("barTop").GetDouble() + 0.5, $"The actions cover the last content: {layout}");
+        Assert.True(layout.GetProperty("unitUnderAmount").GetBoolean(), $"The unit price is not under the amount: {layout}");
         Assert.True(layout.GetProperty("sideways").GetDouble() <= 0, $"Horizontal overflow at 390 px: {layout}");
+        Assert.Null(_host.ServerErrors);
     }
 
     [Fact]
@@ -102,17 +127,17 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
               const r = s => m.querySelector(s).getBoundingClientRect();
               return {
                 dir: document.documentElement.dir,
-                panelLeftOfProducts: r('.wasla-live-detail__facts').right <= r('.wasla-live-detail__main').left + 1,
-                closeLeftOfTitle: r('.btn-close').right <= r('.modal-title').left,
-                platformRightOfCode: r('.wasla-live-detail__platform').left >= r('.wasla-live-detail__code').right - 1,
-                lifecycleOnTheLeft: r('.wasla-orders-actions').right <= r('.wasla-order-print').left,
-                codeDirection: getComputedStyle(m.querySelector('.wasla-live-detail__code')).direction,
-                phoneDirection: m.querySelector('.wasla-live-detail__fact--phone dd').dir
+                closeAtTheLeft: r('.wasla-od-window__close').right <= r('[data-od-heading]').left,
+                platformLeftOfCode: r('.wasla-od-platform').right <= r('[data-od-heading]').left + 1,
+                amountLeftOfName: r('.wasla-od-item__amount').right <= r('.wasla-od-item__name').left,
+                lifecycleBeforePrint: r('.wasla-orders-actions .btn').left >= r('[data-order-print]').right,
+                codeDirection: getComputedStyle(m.querySelector('[data-od-heading] bdi')).direction,
+                phoneDirection: m.querySelector('.wasla-od-customer__phone').dir
               };
             })()
             """, ct);
         Assert.Equal("rtl", layout.GetProperty("dir").GetString());
-        foreach (var check in new[] { "panelLeftOfProducts", "closeLeftOfTitle", "platformRightOfCode", "lifecycleOnTheLeft" })
+        foreach (var check in new[] { "closeAtTheLeft", "platformLeftOfCode", "amountLeftOfName", "lifecycleBeforePrint" })
             Assert.True(layout.GetProperty(check).GetBoolean(), $"Arabic is not mirrored ({check}): {layout}");
         Assert.Equal("ltr", layout.GetProperty("codeDirection").GetString());
         Assert.Equal("ltr", layout.GetProperty("phoneDirection").GetString());
@@ -129,7 +154,7 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
         {
             await OpenAsync(browser, id, ct);
             var clipped = await browser.EvaluateAsync<string[]>("""
-                [...document.querySelectorAll('#ordersLiveDetailModal .btn, #ordersLiveDetailModal dt, #ordersLiveDetailModal .wasla-live-detail__headline > *')]
+                [...document.querySelectorAll('#ordersLiveDetailModal .btn, #ordersLiveDetailModal dt, #ordersLiveDetailModal .wasla-od-sheet__head > *')]
                   .filter(e => e.getClientRects().length > 0 && getComputedStyle(e).position !== 'absolute')
                   .filter(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > e.closest('.modal-content').getBoundingClientRect().right + 0.5)
                   .map(e => e.className + ': ' + e.textContent.trim())
@@ -140,33 +165,88 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task WithoutAProviderTime_ShowsTheUnknownStateAndNeverTheImportTime()
+    public async Task WithoutAProviderTime_ItSaysSo_BesideTheTimeWaslaGotTheOrder()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync("tr-TR", 1440, 900, "light", ct);
         await OpenAsync(browser, OrderDetailModalSeed.NoProviderTimeOrderId, ct);
-
-        var state = await browser.EvaluateAsync<JsonElement>("""
-            (() => {
-              const m = document.getElementById('ordersLiveDetailModal');
-              const visible = e => !!e && e.getClientRects().length > 0;
-              return {
-                unknown: visible(m.querySelector('[data-order-time-unknown]')) ? m.querySelector('[data-order-time-unknown]').textContent.trim() : null,
-                received: visible(m.querySelector('[data-received]')),
-                elapsed: visible(m.querySelector('[data-elapsed]')),
-                text: m.querySelector('.modal-content').innerText
-              };
-            })()
-            """, ct);
-        Assert.Equal("Sipariş tarihi bilinmiyor", state.GetProperty("unknown").GetString());
-        Assert.False(state.GetProperty("received").GetBoolean());
-        Assert.False(state.GetProperty("elapsed").GetBoolean());
-        Assert.DoesNotContain("Wasla'ya alındı", state.GetProperty("text").GetString(), StringComparison.Ordinal);
+        const string codes = "document.querySelector('#ordersLiveDetailModal .wasla-od-codes').innerText.replace(/\\s+/g, ' ').trim()";
+        Assert.Matches(@"^Wasla'ya alındı .*\d\d:\d\d ?Sipariş tarihi bilinmiyor", await browser.EvaluateAsync<string>(codes, ct));
 
         await CloseAsync(browser, ct);
         await OpenAsync(browser, OrderDetailModalSeed.StandardOrderId, ct);
-        Assert.True(await browser.EvaluateAsync<bool>(
-            "(() => { const e = document.querySelector('#ordersLiveDetailModal [data-received]'); return e.getClientRects().length > 0 && e.textContent.includes('Sipariş zamanı'); })()", ct));
+        var known = await browser.EvaluateAsync<string>(codes, ct);
+        Assert.DoesNotContain("bilinmiyor", known, StringComparison.Ordinal);
+        Assert.DoesNotContain("Wasla'ya alındı", known, StringComparison.Ordinal);
+        // The order's own page opens beside the Live Screen.
+        Assert.Equal($"/orders/details/{OrderDetailModalSeed.StandardOrderId} _blank noopener noreferrer", await browser.EvaluateAsync<string>(
+            "(() => { const a = document.querySelector('#ordersLiveDetailModal [data-order-open]'); return [a.getAttribute('href'), a.target, a.rel].join(' '); })()", ct));
+    }
+
+    [Fact]
+    public async Task TheHistory_TakesTheOrdersPlace_AndEscapeStepsBackBeforeItCloses()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, "light", ct);
+        await OpenAsync(browser, OrderDetailModalSeed.LongOrderId, ct);
+        await browser.EvaluateAsync<bool>("""
+            (() => {
+              const m = document.querySelector('#ordersLiveDetailModal [data-od-scroll]');
+              m.scrollTop = m.scrollHeight;
+              document.querySelector('#ordersLiveDetailModal [data-od-history-open]').click();
+              return true;
+            })()
+            """, ct);
+        const string shown = """
+            (() => {
+              const m = document.getElementById('ordersLiveDetailModal'), visible = s => m.querySelector(s).getClientRects().length > 0;
+              return (visible('[data-od-history]') ? 'history' : '') + (visible('[data-od-detail]') ? 'order' : '') + ' ' + (document.activeElement.id || document.activeElement.hasAttribute('data-od-history-open'));
+            })()
+            """;
+        Assert.Equal("history orderSheetHistoryTitle", await browser.EvaluateAsync<string>(shown, ct));
+
+        await browser.PressKeyAsync("Escape", shift: false, ct);
+        Assert.Equal("order true", await browser.EvaluateAsync<string>(shown, ct));
+        Assert.True(await browser.EvaluateAsync<bool>("document.querySelector('#ordersLiveDetailModal.show [data-od-scroll]').scrollTop > 0", ct), "The order did not come back where it was.");
+
+        await CloseAsync(browser, ct);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>Another place changed the order: what is on screen is replaced at once, never by a loading line.</summary>
+    [Fact]
+    public async Task ARefresh_KeepsTheScrollAndTheFocus_AndNeverEmptiesTheDialog()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 1440, 900, "light", ct);
+        await OpenAsync(browser, OrderDetailModalSeed.LongOrderId, ct);
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              const body = document.getElementById('ordersLiveDetailModalBody'), sheet = body.querySelector('[data-od-sheet]');
+              body.querySelector('[data-od-scroll]').scrollTop = 120;
+              body.querySelector('[data-order-print]').focus({ preventScroll: true });
+              window.__oldSheet = sheet;
+              window.__emptied = false;
+              new MutationObserver(() => { if (!body.querySelector('[data-od-sheet]')) window.__emptied = true; }).observe(body, { childList: true });
+              document.dispatchEvent(new CustomEvent('wasla:order-action-completed', { detail: { orderId: '{{OrderDetailModalSeed.LongOrderId}}' } }));
+              return true;
+            })()
+            """, ct);
+        Assert.True(await browser.WaitForAsync("(() => { const s = document.querySelector('#ordersLiveDetailModal [data-od-sheet]'); return !!s && s !== window.__oldSheet; })()", TimeSpan.FromSeconds(10), ct), "The order was not read again.");
+        Assert.False(await browser.EvaluateAsync<bool>("window.__emptied", ct), "The dialog was empty while it was read again.");
+        Assert.Equal(120, await browser.EvaluateAsync<double>("document.querySelector('#ordersLiveDetailModal [data-od-scroll]').scrollTop", ct), 1);
+        Assert.True(await browser.EvaluateAsync<bool>("document.activeElement.hasAttribute('data-order-print') && !!document.activeElement.closest('#ordersLiveDetailModal')", ct), "The focus left the print button.");
+
+        // A read that fails leaves the order where it is.
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              window.fetch = () => Promise.reject(new TypeError('offline'));
+              document.dispatchEvent(new CustomEvent('wasla:order-action-completed', { detail: { orderId: '{{OrderDetailModalSeed.LongOrderId}}' } }));
+              return true;
+            })()
+            """, ct);
+        Assert.True(await browser.WaitForAsync("[...document.querySelectorAll('.toast, .wasla-toast, [role=\"alert\"]')].some(t => t.getClientRects().length > 0)", TimeSpan.FromSeconds(10), ct), "The failed read said nothing.");
+        Assert.True(await browser.EvaluateAsync<bool>("!!document.querySelector('#ordersLiveDetailModal.show [data-od-sheet]')", ct), "The failed read took the order away.");
     }
 
     [Fact]
@@ -178,11 +258,11 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
         var opener = $"#ordersLiveScreenHost [data-order-detail=\"{OrderDetailModalSeed.StandardOrderId}\"]";
         Assert.True(await browser.EvaluateAsync<bool>($"(() => {{ const e = document.querySelector({JsonSerializer.Serialize(opener)}); e.focus(); return document.activeElement === e; }})()", ct));
         await browser.PressKeyAsync("Enter", shift: false, ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail__actions')", TimeSpan.FromSeconds(10), ct));
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('#ordersLiveDetailModal.show [data-order-details-actions]')", TimeSpan.FromSeconds(10), ct));
         Assert.True(await browser.EvaluateAsync<bool>("document.getElementById('ordersLiveDetailModal').getAttribute('aria-modal') === 'true'", ct));
-        // Bootstrap moves focus into the dialog when its opening transition ends.
-        Assert.True(await browser.WaitForAsync("document.getElementById('ordersLiveDetailModal').contains(document.activeElement)", TimeSpan.FromSeconds(5), ct),
-            "Focus did not move into the dialog.");
+        // The focus starts on the order's number once the dialog has opened.
+        Assert.True(await browser.WaitForAsync("document.activeElement === document.querySelector('#ordersLiveDetailModal [data-od-heading]')", TimeSpan.FromSeconds(5), ct),
+            "Focus did not move to the order's number.");
 
         // Bootstrap's focus trap: after the last control focus may pass the browser's own position (the document body)
         // and comes back to the dialog on the next Tab; it never reaches a control behind the dialog.
@@ -194,7 +274,7 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
                 "document.getElementById('ordersLiveDetailModal').contains(document.activeElement) ? 'dialog' : (document.activeElement === document.body ? 'body' : document.activeElement.outerHTML.slice(0, 120))", ct);
             Assert.True(where is "dialog" or "body", $"Tab {i + 1} reached a control behind the dialog: {where}");
             if (where == "dialog") insideCount++;
-            if (where == "dialog" && await browser.EvaluateAsync<bool>("document.activeElement.matches('.btn, .btn-close, a')", ct))
+            if (where == "dialog" && await browser.EvaluateAsync<bool>("document.activeElement.matches('button, a')", ct))
                 Assert.True(await browser.EvaluateAsync<bool>(
                     "(() => { const s = getComputedStyle(document.activeElement); return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none'; })()", ct),
                     $"Tab {i + 1}: the focused control has no visible focus indicator.");
@@ -244,48 +324,24 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
             (_host.ServerErrors ?? "") + " The modal did not show Mark ready after Approve (approving starts preparation).");
         Assert.Equal(1, await browser.EvaluateAsync<int>("window.__orderActionPosts", ct));
         Assert.True(await browser.EvaluateAsync<bool>(
-            "document.querySelector('#ordersLiveDetailModal .wasla-live-detail__open').getAttribute('href') === '/orders/details/" + OrderDetailModalSeed.SecondNewOrderId + "'", ct));
-    }
-
-    [Fact]
-    public async Task FocusView_KeepsItsOwnDetail_WithoutTheModalOnlyParts()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var browser = await BrowserAsync("tr-TR", 1440, 900, "light", ct, view: "focus");
-        await LoadLiveScreenAsync(browser, ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('#ordersLiveScreenHost .wasla-live-focus .wasla-live-detail__actions')", TimeSpan.FromSeconds(15), ct));
-
-        var state = await browser.EvaluateAsync<JsonElement>("""
-            (() => {
-              const d = document.querySelector('#ordersLiveScreenHost .wasla-live-detail');
-              const visible = s => [...d.querySelectorAll(s)].some(e => e.getClientRects().length > 0);
-              return { modalOnly: visible('[data-detail-modal-only]'), totals: visible('.wasla-focus-order__totals'), received: visible('[data-received]') };
-            })()
-            """, ct);
-        Assert.False(state.GetProperty("modalOnly").GetBoolean(), $"Focus shows modal-only parts: {state}");
-        Assert.True(state.GetProperty("totals").GetBoolean(), $"Focus lost its totals: {state}");
-        Assert.True(state.GetProperty("received").GetBoolean(), $"Focus lost its order time: {state}");
+            "document.querySelector('#ordersLiveDetailModal [data-order-open]').getAttribute('href') === '/orders/details/" + OrderDetailModalSeed.SecondNewOrderId + "'", ct));
     }
 
     private static async Task<JsonElement> LayoutAsync(HeadlessChromium browser, CancellationToken ct) =>
         await browser.EvaluateAsync<JsonElement>("""
             (() => {
               const m = document.getElementById('ordersLiveDetailModal');
-              const q = s => m.querySelector(s);
-              const top = s => q(s).getBoundingClientRect().top;
-              const visible = s => q(s).getClientRects().length > 0;
-              const main = q('.wasla-live-detail__main');
-              const body = q('.modal-body');
-              const content = q('.modal-content');
+              const box = s => m.querySelector(s).getBoundingClientRect();
+              const content = box('.modal-content'), scroll = m.querySelector('[data-od-scroll]');
+              const others = ['.modal-content', '.wasla-od-window__body', '.wasla-od-window__content', '[data-od-sheet]', '[data-od-detail]'].map(s => m.querySelector(s));
               return {
-                columns: getComputedStyle(q('.wasla-live-detail__body')).gridTemplateColumns.split(' ').length,
-                mainScrolls: main.scrollHeight > main.clientHeight + 1,
-                mainScrollTop: main.scrollTop,
-                bodyScrolls: body.scrollHeight > body.clientHeight + 1,
-                sideways: Math.max(document.documentElement.scrollWidth - window.innerWidth, content.scrollWidth - content.clientWidth, main.scrollWidth - main.clientWidth),
-                headTop: top('.wasla-live-detail__head'), factsTop: top('.wasla-live-detail__facts'),
-                summaryTop: top('.wasla-live-detail__summary'), actionsTop: top('.wasla-live-detail__actions'),
-                summaryVisible: visible('.wasla-live-detail__summary'), productTotalsVisible: visible('.wasla-live-detail__totals')
+                width: content.width, height: content.height, top: content.top, bottomGap: innerHeight - content.bottom,
+                offCentre: (content.left + content.right) / 2 - document.documentElement.clientWidth / 2,
+                scrolls: scroll.scrollHeight > scroll.clientHeight + 1, scrollTop: scroll.scrollTop,
+                othersScroll: m.scrollHeight > m.clientHeight + 1 || others.some(e => e.scrollHeight > e.clientHeight + 1),
+                sizes: [m, ...others].map(e => e.scrollHeight + '/' + e.clientHeight + ' ' + e.clientWidth + '/' + e.offsetWidth).join(', '), html: document.documentElement.clientWidth + '/' + innerWidth,
+                sideways: Math.max(document.documentElement.scrollWidth - innerWidth, scroll.scrollWidth - scroll.clientWidth, ...others.map(e => e.scrollWidth - e.clientWidth)),
+                headTop: box('.wasla-od-sheet__head').top, actionsTop: box('[data-order-details-actions]').top
               };
             })()
             """, ct);
@@ -318,7 +374,7 @@ public sealed class OrderDetailModalBrowserTests : IAsyncLifetime
             await LoadLiveScreenAsync(browser, ct);
         await browser.EvaluateAsync<bool>($"(() => {{ window.WaslaOrders.liveDetailModal.open('{orderId}', null); return true; }})()", ct);
         Assert.True(await browser.WaitForAsync(
-            $"!!document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail[data-order-id=\"{orderId}\"]') && !document.querySelector('#ordersLiveDetailModal.fade:not(.show)')",
+            $"!!document.querySelector('#ordersLiveDetailModal.show [data-od-sheet][data-order-id=\"{orderId}\"]') && !document.querySelector('#ordersLiveDetailModal.fade:not(.show)')",
             TimeSpan.FromSeconds(10), ct), (_host.ServerErrors ?? "") + $" The detail modal did not open for {orderId}.");
         await Task.Delay(350, ct);
     }

@@ -125,9 +125,9 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         await using var browser = await BrowserAsync(culture, width, theme, ct);
         await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector('[data-order-detail=\"{MixedId}\"]')", ct);
         await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-order-detail=\"{MixedId}\"]').click(); return true; }})()", ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('.modal.show .wasla-live-detail__summary [data-order-vat]')", Wait, ct), _host.ServerErrors);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('.modal.show .wasla-od-total [data-order-vat]')", Wait, ct), _host.ServerErrors);
 
-        var fields = await FieldsAsync(browser, ".modal.show .wasla-live-detail", ct);
+        var fields = await FieldsAsync(browser, ".modal.show [data-od-sheet]", ct);
         Assert.Equal("CourierPickup", fields.GetProperty("requested").GetString());
         Assert.Equal("Örnek / 12", fields.GetProperty("door").GetString());
         Assert.True(fields.GetProperty("vatAboveTotal").GetBoolean());
@@ -136,8 +136,8 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         // The item's own note stays above the wish.
         Assert.True(await browser.EvaluateAsync<bool>("""
             (() => {
-              const item = document.querySelector('.modal.show .wasla-live-detail__note').closest('.wasla-live-detail__item');
-              return item.querySelector('[data-order-unavailable]').getBoundingClientRect().top >= item.querySelector('.wasla-live-detail__note').getBoundingClientRect().bottom - 1;
+              const item = document.querySelector('.modal.show .wasla-od-item__note').closest('.wasla-od-item');
+              return item.querySelector('[data-order-unavailable]').getBoundingClientRect().top >= item.querySelector('.wasla-od-item__note').getBoundingClientRect().bottom - 1;
             })()
             """, ct));
         Assert.Null(_host.ServerErrors);
@@ -212,9 +212,18 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         await using var browser = await BrowserAsync(culture, width, theme, ct);
         await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector('[data-order-detail=\"{PickupId}\"]')", ct);
         await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-order-detail=\"{PickupId}\"]').click(); return true; }})()", ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('.modal.show [data-preorder-badge]')", Wait, ct), _host.ServerErrors);
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('.modal.show [data-order-preorder]')", Wait, ct), _host.ServerErrors);
 
-        await AssertBadgesAsync(browser, ".modal.show", $"detail {culture} {width}", ct, expected: 1);
+        // The row above the items: the word and the whole time, inside the dialog, and the time only once.
+        Assert.True(await browser.EvaluateAsync<bool>("""
+            (() => {
+              const sheet = document.querySelector('.modal.show [data-od-sheet]'), row = sheet.querySelector('[data-order-preorder]');
+              const area = sheet.getBoundingClientRect(), times = [...sheet.querySelectorAll('[data-pickup-time], [data-order-requested]')].filter(e => e.getClientRects().length);
+              const parts = [row.querySelector('.wasla-od-info__label'), row.querySelector('.wasla-order-requested__time')].map(e => e.getBoundingClientRect());
+              return times.length === 1 && row.contains(times[0]) && parts.every(p => p.width > 0 && p.left >= area.left && p.right <= area.right)
+                && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
+            })()
+            """, ct));
         Assert.Null(_host.ServerErrors);
     }
 
@@ -268,7 +277,7 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
           const requested = shown('[data-order-requested]')[0];
           const door = root.querySelector('[data-order-door-code] bdi');
           const vat = shown('[data-order-vat]');
-          const total = shown('.wasla-od-total__grand, .wasla-live-detail__summary-total, .wasla-live-detail__grand')[0];
+          const total = shown('.wasla-od-total__grand, .wasla-live-detail__grand')[0];
           const discount = shown('[data-order-discount]');
           const wishes = shown('[data-order-unavailable]');
           return {

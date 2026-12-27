@@ -19,7 +19,7 @@
     var canManageOrders = permissions.CanManageOrders;
     ViewData["Title"] = L["Orders.Details.Title"];
     var screen = new OrderDetailScreenModel(Model, canManageOrders, canManualPrint);
-    var sheet = new OrderDetailSheetModel(screen, InWindow: false);
+    var sheet = new OrderDetailSheetModel(screen, OrderDetailSheetPlace.Page);
     var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
     string Time(DateTime utc) => OrderUiHelper.FormatReceivedAtUtc(utc, tz, turkeyToday);
     string FormatText(string key, string value) => string.Format(CultureInfo.CurrentCulture, L[key].Value, value);
@@ -44,7 +44,7 @@
                     <span class="wasla-od-platform">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))</span>
                     @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(Model.FulfillmentMode))
                 </div>
-                <partial name="_OrderDetailCodes" model="screen" />
+                <partial name="_OrderDetailCodes" model="new OrderDetailPartModel(screen, InDialog: false)" />
             </header>
 
             <ol class="wasla-od-path__steps" aria-label="@L["Orders.Details.StepsTitle"]">
@@ -110,7 +110,7 @@
             </header>
             <div class="wasla-od-order__body">
                 <partial name="_OrderDetailInfo" model="new OrderDetailInfoModel(screen, ShowPickup: !pickupInStep)" />
-                <partial name="_OrderDetailItems" model="screen" />
+                <partial name="_OrderDetailItems" model="new OrderDetailPartModel(screen, InDialog: false)" />
             </div>
             <dl class="wasla-od-order__foot">
                 <div class="wasla-od-order__payment">

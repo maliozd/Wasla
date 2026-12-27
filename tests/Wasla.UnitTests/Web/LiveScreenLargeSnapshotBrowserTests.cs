@@ -439,7 +439,7 @@ public sealed class LiveScreenLargeSnapshotBrowserTests : IClassFixture<LiveScre
             $"(() => {{ const b = document.querySelector('#ordersLiveScreenHost [data-order-detail=\"{orderId}\"]'); b.scrollIntoView({{ block: 'center' }}); b.focus(); b.click(); return true; }})()", ct);
         // Bootstrap ignores Escape until the dialog's opening transition has finished and focus has moved into it.
         Assert.True(await browser.WaitForAsync(
-            "document.getElementById('ordersLiveDetailModal').classList.contains('show') && document.getElementById('ordersLiveDetailModal').contains(document.activeElement) && !!document.querySelector('#ordersLiveDetailModalBody .wasla-live-detail')",
+            "document.getElementById('ordersLiveDetailModal').classList.contains('show') && document.getElementById('ordersLiveDetailModal').contains(document.activeElement) && !!document.querySelector('#ordersLiveDetailModalBody [data-od-sheet]')",
             TimeSpan.FromSeconds(10), ct), "the details dialog did not open");
         await Task.Delay(400, ct);
     }

@@ -5,12 +5,14 @@
 @using Wasla.Web.Models.Ui
 @using Wasla.Web.Ui
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
-@* The order in one column. GET /orders/{id}/detail-panel?view=window reads it into the side window of the Orders list;
-   Details.cshtml renders it for a phone, where the window and the page are the same screen. Its styles are in
+@* The order in one column. GET /orders/{id}/detail-panel reads it into the Live Screen's dialog, and with
+   ?view=window into the side window of the Orders list; Details.cshtml renders it for a phone, where the window and the
+   page are the same screen. Its styles are in
    wasla-order-details.css. *@
 @{
     var screen = Model.Screen;
     var order = screen.Order;
+    var part = new OrderDetailPartModel(screen, InDialog: Model.Place == OrderDetailSheetPlace.Dialog);
     string FormatText(string key, string value) => string.Format(CultureInfo.CurrentCulture, L[key].Value, value);
     var codeClass = "wasla-od-code" + (order.Codes.Main.Length > 6 ? " wasla-od-code--long" : "");
     // One text in a sentence: isolated, so the codes keep their left-to-right order in Arabic.
@@ -20,7 +22,7 @@
     <div class="wasla-od-sheet__detail" data-od-detail>
         <header class="wasla-od-sheet__head">
             <div class="wasla-od-sheet__id">
-                @if (Model.InWindow)
+                @if (Model.HoldsHistory)
                 {
                     <h2 class="@codeClass" id="orderSheetCode" tabindex="-1" data-od-heading><span class="visually-hidden">@L["Orders.Details.Title"]: </span><bdi dir="ltr">@order.Codes.Main</bdi></h2>
                 }
@@ -33,7 +35,7 @@
             </div>
             <span class="wasla-od-pill" data-od-status><span class="wasla-od-icon" aria-hidden="true"></span>@L["OrderStatus." + order.Status]</span>
             <partial name="_OrderDetailElapsed" model="screen" />
-            <partial name="_OrderDetailCodes" model="screen" />
+            <partial name="_OrderDetailCodes" model="part" />
         </header>
 
         <div class="wasla-od-sheet__scroll" data-od-scroll>
@@ -64,7 +66,7 @@
             <partial name="_OrderDetailInfo" model="new OrderDetailInfoModel(screen, ShowPickup: true)" />
 
             <section aria-label="@L["Orders.Details.Items"]">
-                <partial name="_OrderDetailItems" model="screen" />
+                <partial name="_OrderDetailItems" model="part" />
             </section>
 
             <dl class="wasla-od-total">
@@ -98,7 +100,7 @@
         </div>
     </div>
 
-    @if (Model.InWindow)
+    @if (Model.HoldsHistory)
     {
         <section class="wasla-od-sheet__history wasla-od-history" data-od-history hidden aria-labelledby="orderSheetHistoryTitle">
             <div class="wasla-od-history__header">

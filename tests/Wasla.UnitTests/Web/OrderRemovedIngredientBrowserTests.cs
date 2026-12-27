@@ -84,12 +84,12 @@ public sealed class OrderRemovedIngredientBrowserTests : IAsyncLifetime
         await browser.EvaluateAsync<bool>($"(() => {{ window.WaslaOrders.liveDetailModal.open('{OrderId}', null); return true; }})()", ct);
         // As long as the driver gives a page to load: in one slow CI run the options were not there after 10 seconds.
         var opened = await browser.WaitForAsync(
-            "!!document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail__options > li')", HeadlessChromium.NavigationTimeout, ct);
+            "!!document.querySelector('#ordersLiveDetailModal.show .wasla-od-item__options > li')", HeadlessChromium.NavigationTimeout, ct);
         Assert.True(opened, $"{_host.ServerErrors} The detail modal did not show the order's options: {await browser.EvaluateAsync<string>(DetailModalState, ct)}");
-        var panel = await browser.EvaluateAsync<JsonElement>(Lines("#ordersLiveDetailModal .wasla-live-detail__options > li"), ct);
-        Assert.Equal(["- Soğan (çıkarıldı)", "- Turşu (çıkarıldı)", "Kola"], Texts(panel)[1..]);
+        var panel = await browser.EvaluateAsync<JsonElement>(Lines("#ordersLiveDetailModal .wasla-od-item__options > li"), ct);
+        Assert.Equal(["- Soğan (çıkarıldı)", "- Turşu (çıkarıldı)", "+ Kola"], Texts(panel)[1..]);
         AssertLayout(panel, $"panel {culture} {width}px");
-        await AssertRedAsync(browser, "#ordersLiveDetailModal .wasla-live-detail__options > li", [false, true, true, false], ct);
+        await AssertRedAsync(browser, "#ordersLiveDetailModal .wasla-od-item__options > li", [false, true, true, false], ct);
         await SaveScreenshotAsync(browser, $"removed-panel-{width}-{culture}", ct);
 
         await browser.EvaluateAsync<bool>("(() => { localStorage.setItem('Wasla.liveScreen.viewMode', 'focus'); return true; })()", ct);
