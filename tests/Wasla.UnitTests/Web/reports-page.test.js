@@ -313,3 +313,26 @@ test("without Bootstrap, or a menu that was never opened, the toggle is still ma
     assert.equal(toggle.getAttribute("aria-busy"), "true");
   }
 });
+
+const productRows = [
+  { name: "Lahmacun", ranks: { quantity: 1, amount: 3 } },
+  { name: "KIYMALI PİDE", ranks: { quantity: 2, amount: 1 } },
+  { name: "Künefe", ranks: { quantity: 3, amount: 2 } }
+];
+const chosenNames = (choice, limit) => {
+  const result = reports.chooseProducts(productRows, Object.assign({ sort: "quantity", search: "", all: false }, choice), limit);
+  return [result.shown.map(row => row.name), result.found];
+};
+
+test("the product list follows the server's rank for the chosen order, up to the limit", () => {
+  assert.deepEqual(chosenNames({}, 2), [["Lahmacun", "KIYMALI PİDE"], 3]);
+  assert.deepEqual(chosenNames({ sort: "amount" }, 2), [["KIYMALI PİDE", "Künefe"], 3]);
+  assert.deepEqual(chosenNames({ all: true }, 2), [["Lahmacun", "KIYMALI PİDE", "Künefe"], 3]);
+});
+
+test("a product search ignores letter case, the Turkish i letters included, and shows every match", () => {
+  assert.deepEqual(chosenNames({ search: "kıymalı pide" }, 0), [["KIYMALI PİDE"], 1]);
+  assert.deepEqual(chosenNames({ search: " MACUN" }, 0), [["Lahmacun"], 1]);
+  assert.deepEqual(chosenNames({ search: "e" }, 1), [["KIYMALI PİDE", "Künefe"], 2]);
+  assert.deepEqual(chosenNames({ search: "kunefe" }, 5), [[], 0]);
+});

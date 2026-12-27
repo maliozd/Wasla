@@ -4160,6 +4160,96 @@
   <data name="Reports.Section.Overview" xml:space="preserve"><value>Обзор</value></data>
   <data name="Reports.Section.Platforms" xml:space="preserve"><value>Платформы</value></data>
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>Отмены</value></data>
+  <data name="Reports.Section.Hours" xml:space="preserve"><value>Загруженность</value></data>
+  <data name="Reports.Section.Durations" xml:space="preserve"><value>Время</value></data>
+  <data name="Reports.Section.OpenTime" xml:space="preserve"><value>Время работы</value></data>
+  <data name="Reports.OpenTime.Share" xml:space="preserve"><value>Доля открытого времени</value></data>
+  <data name="Reports.OpenTime.ShareHint" xml:space="preserve"><value>От измеренных рабочих часов</value></data>
+  <data name="Reports.OpenTime.ShareHintNoHours" xml:space="preserve"><value>От всего измеренного времени</value></data>
+  <data name="Reports.OpenTime.ClosedTime" xml:space="preserve"><value>Время, когда было закрыто</value></data>
+  <data name="Reports.OpenTime.ClosedTimeHint" xml:space="preserve"><value>В рабочие часы</value></data>
+  <data name="Reports.OpenTime.Coverage" xml:space="preserve"><value>Измеренное время</value></data>
+  <data name="Reports.OpenTime.CoverageOf" xml:space="preserve"><value>Из {0}</value></data>
+  <data name="Reports.OpenTime.Open" xml:space="preserve"><value>Открыто</value></data>
+  <data name="Reports.OpenTime.Closed" xml:space="preserve"><value>Закрыто</value></data>
+  <data name="Reports.OpenTime.NotMeasured" xml:space="preserve"><value>Не измерено</value></data>
+  <data name="Reports.OpenTime.DailyTitle" xml:space="preserve"><value>Время работы по дням</value></data>
+  <data name="Reports.OpenTime.NoneTitle" xml:space="preserve"><value>В этом периоде нет измерений</value></data>
+  <data name="Reports.OpenTime.NoneText" xml:space="preserve"><value>В этом периоде Wasla не считывала, открыты вы на этой платформе или закрыты. Прошлое не оценивается; измерение начинается с первого считывания.</value></data>
+  <data name="Reports.OpenTime.NoPlatformTitle" xml:space="preserve"><value>Нет платформ для показа</value></data>
+  <data name="Reports.OpenTime.NoPlatformText" xml:space="preserve"><value>Для этого выбора нет подключённой платформы.</value></data>
+  <data name="Reports.OpenTime.SourceNote" xml:space="preserve"><value>Это измерение Wasla, а не показатель платформы. Статус считывается примерно каждые {0} мин. Время без считывания не считается ни открытым, ни закрытым.</value></data>
+  <data name="Reports.OpenTime.HoursNote" xml:space="preserve"><value>Учитываются только рабочие часы, указанные на платформе.</value></data>
+  <data name="Reports.OpenTime.NoHoursNote" xml:space="preserve"><value>Платформа не сообщает рабочие часы, поэтому учитывается всё время, включая ночь.</value></data>
+  <data name="Reports.OpenTime.HoursMinutes" xml:space="preserve"><value>{0} ч {1} мин</value></data>
+  <data name="Reports.OpenTime.Hours" xml:space="preserve"><value>{0} ч</value></data>
+  <data name="Reports.Durations.Title" xml:space="preserve"><value>Сколько длится каждый этап заказа</value></data>
+  <data name="Reports.Durations.Hint" xml:space="preserve"><value>По данным Wasla. Учитываются только заказы с надёжно известным временем.</value></data>
+  <data name="Reports.Durations.Stage.Acceptance" xml:space="preserve"><value>Ожидание подтверждения</value></data>
+  <data name="Reports.Durations.Stage.AcceptanceHint" xml:space="preserve"><value>От оформления заказа до подтверждения</value></data>
+  <data name="Reports.Durations.Stage.Preparation" xml:space="preserve"><value>Приготовление</value></data>
+  <data name="Reports.Durations.Stage.PreparationHint" xml:space="preserve"><value>От подтверждения до отметки «Готов»</value></data>
+  <data name="Reports.Durations.Stage.CourierWait" xml:space="preserve"><value>Ожидание курьера</value></data>
+  <data name="Reports.Durations.Stage.CourierWaitHint" xml:space="preserve"><value>От отметки «Готов» до выезда заказа</value></data>
+  <data name="Reports.Durations.Median" xml:space="preserve"><value>Обычное время</value></data>
+  <data name="Reports.Durations.MedianHint" xml:space="preserve"><value>Половина заказов заняла меньше</value></data>
+  <data name="Reports.Durations.Percentile90" xml:space="preserve"><value>9 из 10 заказов заняли не больше</value></data>
+  <data name="Reports.Durations.Measured" xml:space="preserve"><value>Измерено заказов: {0} из {1} ({2})</value></data>
+  <data name="Reports.Durations.NotMeasured" xml:space="preserve"><value>Нет измерений</value></data>
+  <data name="Reports.Durations.NotMeasuredHint" xml:space="preserve"><value>В этом периоде нет надёжного времени для этого этапа. Для старых заказов ничего не оценивается.</value></data>
+  <data name="Reports.Durations.TooFew" xml:space="preserve"><value>Недостаточно измерений</value></data>
+  <data name="Reports.Durations.TooFewHint" xml:space="preserve"><value>Время показывается, если измерено не меньше {0} заказов.</value></data>
+  <data name="Reports.Durations.NoOrders" xml:space="preserve"><value>Ни один заказ не прошёл этот этап</value></data>
+  <data name="Reports.Durations.OnlyAutomatic" xml:space="preserve"><value>Нет заказов, подтверждённых вручную</value></data>
+  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>Подтверждено автоматически и не входит в это время: {0}.</value></data>
+  <data name="Reports.Durations.ObservedNote" xml:space="preserve"><value>Для {0} заказов время выезда — это момент, когда изменение стало видно на платформе; на самом деле ожидание чуть короче.</value></data>
+  <data name="Reports.Durations.ImplausibleNote" xml:space="preserve"><value>Не учтено заказов: {0} — этап длился больше 4 часов или время противоречиво.</value></data>
+  <data name="Reports.Durations.SourceNote" xml:space="preserve"><value>Время подтверждения и готовности берётся только из действий в Wasla. Для действий в кабинете платформы точное время неизвестно, поэтому они не измеряются.</value></data>
+  <data name="Reports.Durations.PreOrderNote" xml:space="preserve"><value>Предзаказы не учитываются.</value></data>
+  <data name="Reports.Durations.MinutesSeconds" xml:space="preserve"><value>{0} мин {1} с</value></data>
+  <data name="Reports.Durations.Minutes" xml:space="preserve"><value>{0} мин</value></data>
+  <data name="Reports.Durations.Seconds" xml:space="preserve"><value>{0} с</value></data>
+  <data name="Reports.Section.Products" xml:space="preserve"><value>Товары</value></data>
+  <data name="Reports.Products.Title" xml:space="preserve"><value>Самые продаваемые товары</value></data>
+  <data name="Reports.Products.GroupLabel" xml:space="preserve"><value>Список</value></data>
+  <data name="Reports.Products.GroupTotal" xml:space="preserve"><value>Всего</value></data>
+  <data name="Reports.Products.GroupPlatforms" xml:space="preserve"><value>По платформам</value></data>
+  <data name="Reports.Products.SortLabel" xml:space="preserve"><value>Сортировка</value></data>
+  <data name="Reports.Products.SortQuantity" xml:space="preserve"><value>Количество</value></data>
+  <data name="Reports.Products.SortAmount" xml:space="preserve"><value>Сумма</value></data>
+  <data name="Reports.Products.Search" xml:space="preserve"><value>Поиск товара</value></data>
+  <data name="Reports.Products.QuantityValue" xml:space="preserve"><value>{0} шт.</value></data>
+  <data name="Reports.Products.TopQuantity" xml:space="preserve"><value>Самый продаваемый товар</value></data>
+  <data name="Reports.Products.TopAmount" xml:space="preserve"><value>Товар с наибольшей суммой</value></data>
+  <data name="Reports.Products.Sold" xml:space="preserve"><value>Продано товаров</value></data>
+  <data name="Reports.Products.DifferentProducts" xml:space="preserve"><value>Разных товаров: {0}</value></data>
+  <data name="Reports.Products.ShowAll" xml:space="preserve"><value>Показать все ({0})</value></data>
+  <data name="Reports.Products.NoMatch" xml:space="preserve"><value>Нет товаров по вашему запросу.</value></data>
+  <data name="Reports.Products.HoursTitle" xml:space="preserve"><value>Что продаётся в какое время</value></data>
+  <data name="Reports.Products.AmountNote" xml:space="preserve"><value>Сумма товаров складывается только из строк товаров и может отличаться от суммы заказа.</value></data>
+  <data name="Reports.Products.HoursPick" xml:space="preserve"><value>Нажмите на час, чтобы увидеть самые продаваемые в нём товары. По времени заказа, по турецкому времени.</value></data>
+  <data name="Reports.Products.HourSold" xml:space="preserve"><value>Продано товаров: {0}</value></data>
+  <data name="Reports.Products.Note" xml:space="preserve"><value>Учитываются доставленные заказы. Товары с одинаковым названием объединяются по платформам; товар с другим написанием или новым названием показан отдельно.</value></data>
+  <data name="Reports.Products.OnePlatformNote" xml:space="preserve"><value>Учитываются доставленные заказы. Товары показаны под названием, которое прислала платформа; переименованный товар показан отдельно.</value></data>
+  <data name="Reports.Products.LimitedNote" xml:space="preserve"><value>В этом периоде больше {0} товаров; показаны {0} самых продаваемых.</value></data>
+  <data name="Reports.Products.NoneTitle" xml:space="preserve"><value>В этом периоде нет проданных товаров</value></data>
+  <data name="Reports.Products.NoneText" xml:space="preserve"><value>Для выбранного периода и платформы нет доставленных заказов.</value></data>
+  <data name="Reports.Products.Unnamed" xml:space="preserve"><value>Товар без названия</value></data>
+  <data name="Reports.Hours.Title" xml:space="preserve"><value>Когда поступают заказы: по дням и часам</value></data>
+  <data name="Reports.Hours.Hint" xml:space="preserve"><value>По времени заказа, по турецкому времени. Учитываются заказы в любом статусе.</value></data>
+  <data name="Reports.Hours.BusiestHour" xml:space="preserve"><value>Самый загруженный час</value></data>
+  <data name="Reports.Hours.BusiestHourHint" xml:space="preserve"><value>Все дни периода вместе</value></data>
+  <data name="Reports.Hours.BusiestWeekday" xml:space="preserve"><value>Самый загруженный день недели</value></data>
+  <data name="Reports.Hours.PerDayValue" xml:space="preserve"><value>В среднем заказов в день: {0}</value></data>
+  <data name="Reports.Hours.BusiestCell" xml:space="preserve"><value>Самые загруженные день и час</value></data>
+  <data name="Reports.Hours.MapLabel" xml:space="preserve"><value>Заказы по дням и часам. Пик: {0}, заказов: {1}. Все значения есть в виде таблицы.</value></data>
+  <data name="Reports.Hours.Scale" xml:space="preserve"><value>Заказов в ячейке</value></data>
+  <data name="Reports.Hours.ZeroNote" xml:space="preserve"><value>0 означает, что в этот час заказов не было, а не что заведение было закрыто.</value></data>
+  <data name="Reports.Hours.NoOrders" xml:space="preserve"><value>{0} заказов нет</value></data>
+  <data name="Reports.Hours.NoOrdersNote" xml:space="preserve"><value>Часы, когда за период не было ни одного заказа, свёрнуты: {0}.</value></data>
+  <data name="Reports.Hours.DaysNote" xml:space="preserve"><value>Число рядом с днём показывает, сколько таких дней в периоде.</value></data>
+  <data name="Reports.Hours.Hour" xml:space="preserve"><value>Час</value></data>
+  <data name="Reports.Hours.PerDay" xml:space="preserve"><value>В среднем за день</value></data>
   <data name="Reports.DayCount" xml:space="preserve"><value>дней: {0}</value></data>
   <data name="Reports.PartialPeriod" xml:space="preserve"><value>Включая сегодня, день ещё не закончился</value></data>
   <data name="Reports.CompletePeriod" xml:space="preserve"><value>Завершённый период</value></data>
@@ -4242,6 +4332,16 @@
   <data name="Reports.Reasons.NoList" xml:space="preserve"><value>Wasla пока не записывает коды причин для этой платформы.</value></data>
   <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>Проценты считаются от отменённых и отклонённых заказов каждой платформы, включая заказы без причины.</value></data>
   <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>Причина описывает, почему заказ завершился, но не говорит, кто его отменил.</value></data>
+  <data name="Reports.CancelledProducts.Title" xml:space="preserve"><value>Товары в отклонённых и отменённых заказах</value></data>
+  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>Измерено Wasla: {0} товаров, которые чаще всего встречались в этих заказах</value></data>
+  <data name="Reports.CancelledProducts.Orders" xml:space="preserve"><value>Отменено или отклонено</value></data>
+  <data name="Reports.CancelledProducts.OutOfStock" xml:space="preserve"><value>Из-за отсутствия товара</value></data>
+  <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>Доля заказов с ним</value></data>
+  <data name="Reports.CancelledProducts.RejectedPart" xml:space="preserve"><value>Отклонено {0}</value></data>
+  <data name="Reports.CancelledProducts.CancelledPart" xml:space="preserve"><value>Отменено {0}</value></data>
+  <data name="Reports.CancelledProducts.UnknownPart" xml:space="preserve"><value>Неизвестно {0}</value></data>
+  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>Наличие товара в списке не означает, что заказ отменён из-за него. Популярные товары чаще встречаются и в отменённых заказах; это видно по доле.</value></data>
+  <data name="Reports.CancelledProducts.StockNote" xml:space="preserve"><value>Причина «нет в наличии» записывается для всего заказа и не показывает, какого товара не было.</value></data>
   <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>Код причины {0}</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>Мошенничество (система)</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.601" xml:space="preserve"><value>Неверный адрес</value></data>
@@ -4306,6 +4406,43 @@
   <data name="Reports.Export.AlreadyRunning" xml:space="preserve"><value>Ваш экспорт уже готовится. Дождитесь его завершения и попробуйте снова.</value></data>
   <data name="Reports.Export.Busy" xml:space="preserve"><value>Сейчас готовится слишком много экспортов. Попробуйте чуть позже.</value></data>
   <data name="Reports.Export.UnknownFormat" xml:space="preserve"><value>Выберите CSV, PDF или Excel (.xlsx).</value></data>
+  <data name="Reports.Mail.Link" xml:space="preserve"><value>Получать по почте</value></data>
+  <data name="Reports.Mail.Title" xml:space="preserve"><value>Отчёт по электронной почте</value></data>
+  <data name="Reports.Mail.Subtitle" xml:space="preserve"><value>Отчёт о заказах приходит утром с выбранной вами частотой</value></data>
+  <data name="Reports.Mail.Back" xml:space="preserve"><value>Назад к отчётам</value></data>
+  <data name="Reports.Mail.Enabled" xml:space="preserve"><value>Присылать мне отчёт по почте</value></data>
+  <data name="Reports.Mail.Frequency" xml:space="preserve"><value>Как часто</value></data>
+  <data name="Reports.Mail.Frequency.Daily" xml:space="preserve"><value>Каждый день</value></data>
+  <data name="Reports.Mail.Frequency.DailyHint" xml:space="preserve"><value>Каждое утро — за предыдущий день</value></data>
+  <data name="Reports.Mail.Frequency.Weekly" xml:space="preserve"><value>Каждую неделю</value></data>
+  <data name="Reports.Mail.Frequency.WeeklyHint" xml:space="preserve"><value>Утром в понедельник — за прошлую неделю (с понедельника по воскресенье)</value></data>
+  <data name="Reports.Mail.Frequency.Monthly" xml:space="preserve"><value>Каждый месяц</value></data>
+  <data name="Reports.Mail.Frequency.MonthlyHint" xml:space="preserve"><value>Утром 1-го числа — за прошлый месяц</value></data>
+  <data name="Reports.Mail.Format" xml:space="preserve"><value>Вложенный файл</value></data>
+  <data name="Reports.Mail.Format.Pdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="Reports.Mail.Format.Xlsx" xml:space="preserve"><value>Excel (.xlsx)</value></data>
+  <data name="Reports.Mail.Address" xml:space="preserve"><value>Отчёт приходит только на {0}, язык письма — {1}. Другой адрес добавить нельзя.</value></data>
+  <data name="Reports.Mail.Language.Turkish" xml:space="preserve"><value>турецкий</value></data>
+  <data name="Reports.Mail.Language.English" xml:space="preserve"><value>английский</value></data>
+  <data name="Reports.Mail.Language.Arabic" xml:space="preserve"><value>арабский</value></data>
+  <data name="Reports.Mail.LanguageLink" xml:space="preserve"><value>Изменить язык писем в настройках аккаунта</value></data>
+  <data name="Reports.Mail.Content" xml:space="preserve"><value>В письме — сводка по всем платформам. За период без заказов тоже приходит короткое письмо. Данные клиентов не отправляются.</value></data>
+  <data name="Reports.Mail.Save" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="Reports.Mail.SavedOn" xml:space="preserve"><value>Сохранено. Первый отчёт придёт утром {0}.</value></data>
+  <data name="Reports.Mail.SavedOff" xml:space="preserve"><value>Сохранено. Отчёт больше не будет приходить по почте.</value></data>
+  <data name="Reports.Mail.Status" xml:space="preserve"><value>Состояние</value></data>
+  <data name="Reports.Mail.Next" xml:space="preserve"><value>Следующий отчёт</value></data>
+  <data name="Reports.Mail.NextOff" xml:space="preserve"><value>Выключено</value></data>
+  <data name="Reports.Mail.Last" xml:space="preserve"><value>Последний отчёт</value></data>
+  <data name="Reports.Mail.LastNone" xml:space="preserve"><value>Ещё не отправлялся</value></data>
+  <data name="Reports.Mail.Last.Waiting" xml:space="preserve"><value>Отправляется</value></data>
+  <data name="Reports.Mail.Last.Sent" xml:space="preserve"><value>Отправлен, {0}</value></data>
+  <data name="Reports.Mail.Last.Failed" xml:space="preserve"><value>Не удалось отправить. Следующий отчёт придёт в своё время.</value></data>
+  <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>Отправлен без подтверждения. Повторно не отправлялся, чтобы не пришёл дважды.</value></data>
+  <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>Не отправлен: письма были выключены</value></data>
+  <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>Отправка писем сейчас отключена. Ваш выбор сохранится и начнёт действовать, когда её включат.</value></data>
+  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>Заказов: {0}, {1}</value></data>
+  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Экспорт доступен после загрузки отчёта.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Отчёт по заказам</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>Заведение</value></data>

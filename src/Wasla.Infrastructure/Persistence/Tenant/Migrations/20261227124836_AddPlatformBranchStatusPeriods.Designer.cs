@@ -12,8 +12,8 @@ using Wasla.Infrastructure.Persistence.Tenant;
 namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 {
     [DbContext(typeof(TenantDbContext))]
-    [Migration("20261227152724_AddOrderCourierArrival")]
-    partial class AddOrderCourierArrival
+    [Migration("20261227124836_AddPlatformBranchStatusPeriods")]
+    partial class AddPlatformBranchStatusPeriods
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -247,15 +247,6 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("bigint");
-
-                    b.Property<DateTime?>("CourierArrivalEarliestAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("CourierArrivalLatestAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CourierArrivalState")
-                        .HasColumnType("int");
 
                     b.Property<DateTime?>("CourierPickupAt")
                         .HasColumnType("datetime2");
@@ -662,6 +653,61 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasDatabaseName("IX_PasswordResetTokens_UserId");
 
                     b.ToTable("PasswordResetTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PlatformBranchStatusPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Platform")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StoreId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("Until")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WorkingHours")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConnectionId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PlatformBranchStatusPeriods_Current")
+                        .HasFilter("[IsCurrent] = 1");
+
+                    b.HasIndex("Platform", "Until")
+                        .HasDatabaseName("IX_PlatformBranchStatusPeriods_Platform_Until");
+
+                    b.ToTable("PlatformBranchStatusPeriods", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PlatformBranchStatusPeriods_Period", "Status IN (1, 2, 5) AND Until >= StartedAt");
+                        });
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PlatformCommand", b =>

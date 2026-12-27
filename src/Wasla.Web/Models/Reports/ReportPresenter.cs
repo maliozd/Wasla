@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Reports;
 using Wasla.Application.Orders;
+using Wasla.Application.Reports;
 using Wasla.Domain.Enums;
 
 namespace Wasla.Web.Models.Reports;
@@ -24,11 +25,19 @@ public sealed class ReportPresenter(IStringLocalizer localizer)
     public const string SeriesKnownCancelled = "known-cancelled";
     public const string SeriesUnknownEnding = "unknown";
 
+    /// <summary>
+    /// The colour of a platform, the same in every report: <c>--rpt-{series}</c> in wasla-reports.css and
+    /// <c>SeriesColor</c> in the PDF. A platform without its own colour gets the neutral one.
+    /// </summary>
     public static string PlatformSeries(FoodPlatform platform) => platform switch
     {
+        FoodPlatform.TrendyolYemek => "ty",
         FoodPlatform.Yemeksepeti => "ys",
-        _ => "ty"
+        _ => "platform"
     };
+
+    /// <summary>The place of a platform inside a divided bar and its names, the same in every row.</summary>
+    public static int PlatformOrder(FoodPlatform platform) => platform == FoodPlatform.TrendyolYemek ? 0 : (int)platform;
 
     public static int OtherCount(OrderReportFigures f) => f.OrderCount - f.CompletedOrderCount;
 
@@ -95,6 +104,130 @@ public sealed class ReportPresenter(IStringLocalizer localizer)
     public IReadOnlyList<ReportStripSegment> ValueShareStrip(OrderReport report) => report.Platforms
         .Where(p => p.Figures.CompletedOrderValue > 0m)
         .Select(p => new ReportStripSegment(p.Platform, (double)p.Figures.CompletedOrderValue, Share(p.Figures.CompletedOrderValue, report.Summary.CompletedOrderValue) ?? 0m, ReportFormat.Money(p.Figures.CompletedOrderValue)))
+        .ToList();
+
+    /// <summary>A duration in words: seconds below a minute, minutes and seconds below ten minutes, whole minutes from there on.</summary>
+    public string Duration(TimeSpan value)
+    {
+        var seconds = (int)Math.Round(value.TotalSeconds, MidpointRounding.AwayFromZero);
+        string Text(string key, params object[] values) => string.Format(CultureInfo.CurrentCulture, L(key), values);
+        return seconds switch
+        {
+            < 60 => Text("Reports.Durations.Seconds", ReportFormat.Count(seconds)),
+            < 600 when seconds % 60 != 0 => Text("Reports.Durations.MinutesSeconds", ReportFormat.Count(seconds / 60), ReportFormat.Count(seconds % 60)),
+            _ => Text("Reports.Durations.Minutes", ReportFormat.Count(Math.Round(seconds / 60m, MidpointRounding.AwayFromZero)))
+        };
+    }
+
+    /// <summary>A long stretch of time in hours and minutes, to the nearest minute.</summary>
+    public string Hours(TimeSpan value)
+    {
+        var minutes = (int)Math.Round(value.TotalMinutes, MidpointRounding.AwayFromZero);
+        string Text(string key, params object[] values) => string.Format(CultureInfo.CurrentCulture, L(key), values);
+        return minutes switch
+        {
+            < 60 => Text("Reports.Durations.Minutes", ReportFormat.Count(minutes)),
+            _ when minutes % 60 == 0 => Text("Reports.OpenTime.Hours", ReportFormat.Count(minutes / 60)),
+            _ => Text("Reports.OpenTime.HoursMinutes", ReportFormat.Count(minutes / 60), ReportFormat.Count(minutes % 60))
+        };
+    }
+
+    /// <summary>One platform's days (WAS-282): open, closed and not measured time stacked to the day's working time.</summary>
+    public ReportBarChart OpenTimeChart(OrderReportPeriod period, PlatformOpenTime platform)
+    {
+        var axis = NiceMax((decimal)platform.Days.Max(d => d.Figures.Expected).TotalHours);
+        var count = platform.Days.Count;
+        var step = LabelStep(count);
+        var columns = platform.Days.Select((day, index) =>
+        {
+            var f = day.Figures;
+            var isToday = !period.IsComplete && index == count - 1;
+            var rows = new ReportChartTipRow[]
+            {
+                new(L("Reports.OpenTime.Share"), ReportFormat.Percent(f.OpenShare)),
+                new(L("Reports.OpenTime.Open"), Hours(f.Open)),
+                new(L("Reports.OpenTime.Closed"), Hours(f.Closed)),
+                new(L("Reports.OpenTime.NotMeasured"), Hours(f.NotMeasured))
+            };
+            var title = ReportFormat.DayWithWeekday(day.Date);
+            var label = isToday ? L("Common.Today")
+                : index % step == 0 && !(!period.IsComplete && count - 1 - index < step / 2 + 1) ? ReportFormat.Day(day.Date) : null;
+            var spoken = title + ": " + string.Join(", ", rows.Select(r => $"{r.Label} {r.Value}")) + (isToday ? ". " + L("Reports.TodayNotFinished") : "");
+            return new ReportChartColumn(
+                day.Date,
+                [
+                    new ReportChartSegment("open", Height((decimal)f.Open.TotalHours, axis)),
+                    new ReportChartSegment("closed", Height((decimal)f.Closed.TotalHours, axis)),
+                    new ReportChartSegment("unmeasured", Height((decimal)f.NotMeasured.TotalHours, axis))
+                ],
+                isToday, f.Expected == TimeSpan.Zero, label, isToday, spoken, title, rows);
+        }).ToList();
+        string Tick(decimal hours) => string.Format(CultureInfo.CurrentCulture, L("Reports.OpenTime.Hours"), ReportFormat.Count(hours));
+        return new ReportBarChart(L("Reports.OpenTime.DailyTitle"), columns, Ticks(Tick(axis), Tick(axis / 2m), Tick(0m)), ShowZeroLabels: false);
+    }
+
+    /// <summary>Products a list shows before "Show all" (WAS-198).</summary>
+    public const int ProductRowsShown = 8;
+
+    /// <summary>
+    /// The hours with sales in the order of a business day: they start after the longest quiet stretch, so the hour after
+    /// midnight follows 23:00 instead of standing far from its evening.
+    /// </summary>
+    public static IReadOnlyList<ProductReportHour> BusinessDay(IReadOnlyList<ProductReportHour> hours)
+    {
+        if (hours.Count == 0)
+            return hours;
+        var start = Enumerable.Range(0, hours.Count)
+            .MaxBy(i => (hours[i].Hour - hours[(i + hours.Count - 1) % hours.Count].Hour + 23) % 24);
+        return hours.Skip(start).Concat(hours.Take(start)).ToList();
+    }
+
+    /// <summary>The bar of a product: as long as its share of the longest one, and divided over the platforms that sold it.</summary>
+    public static ReportPlatformBar ProductBar(ProductReportRow row, int mostQuantity, decimal mostAmount) => new(
+        Height(row.Quantity, mostQuantity),
+        Height(row.Amount, mostAmount),
+        row.Platforms.OrderBy(p => PlatformOrder(p.Platform))
+            .Select(p => new ReportPlatformPart(p.Platform, p.Quantity, (double)p.Amount, ReportFormat.Count(p.Quantity), ReportFormat.Money(p.Amount)))
+            .ToList());
+
+    /// <summary>
+    /// The day's hours in order as the busy hours map draws them (WAS-197): every hour with an order on its own, and each
+    /// run of hours without any order in the whole period folded into one.
+    /// </summary>
+    public static IReadOnlyList<ReportHourSlot> HourSlots(IReadOnlyList<int> hourTotals)
+    {
+        var slots = new List<ReportHourSlot>();
+        for (var hour = 0; hour < hourTotals.Count; hour++)
+        {
+            var isEmpty = hourTotals[hour] == 0;
+            if (isEmpty && slots.Count > 0 && slots[^1].IsEmpty)
+                slots[^1] = slots[^1] with { Last = hour };
+            else
+                slots.Add(new ReportHourSlot(hour, hour, isEmpty));
+        }
+
+        return slots;
+    }
+
+    /// <summary>The bar of a product by the cancelled or rejected orders that held it (WAS-281).</summary>
+    public static ReportPlatformBar CancelledProductBar(CancelledProductRow row, int most) => new(
+        Height(row.CancelledOrderCount, most),
+        null,
+        row.Platforms.OrderBy(p => PlatformOrder(p.Platform))
+            .Select(p => new ReportPlatformPart(p.Platform, p.CancelledOrderCount, null, ReportFormat.Count(p.CancelledOrderCount), null))
+            .ToList());
+
+    /// <summary>The colour steps of the busy hours map above zero.</summary>
+    private const int HeatLevels = 5;
+
+    /// <summary>A cell's colour step: 0 without orders, otherwise 1 to 5 in fifths of the busiest cell.</summary>
+    public static int HeatLevel(int count, int busiest) =>
+        count <= 0 ? 0 : (int)(((long)count * HeatLevels + busiest - 1) / busiest);
+
+    /// <summary>The counts each colour step stands for; a step no whole number falls into is left out.</summary>
+    public static IReadOnlyList<ReportHeatStep> HeatScale(int busiest) => Enumerable.Range(1, HeatLevels)
+        .Select(level => new ReportHeatStep(level, (int)((long)busiest * (level - 1) / HeatLevels) + 1, (int)((long)busiest * level / HeatLevels)))
+        .Where(step => step.From <= step.To)
         .ToList();
 
     /// <summary>

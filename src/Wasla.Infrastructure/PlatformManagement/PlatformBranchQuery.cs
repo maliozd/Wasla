@@ -100,7 +100,7 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
 
         var providerRead = readProvider ? await ReadProviderAsync(client, connection, ct).ConfigureAwait(false) : null;
         if (providerRead?.Observed is { } observed)
-            await RecordAsync(tenantId, connection, observed, ct).ConfigureAwait(false);
+            await RecordAsync(tenantId, connection, observed, providerRead.WorkingHours, ct).ConfigureAwait(false);
 
         // Read after the provider call and the recording, so the card shows drift that this read found and the result of a
         // command that finished meanwhile.
@@ -124,7 +124,12 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
     /// Hands the read to the one recorder of observations and drift. The card does not depend on it: a recording that
     /// fails is logged, and the card still shows what the platform showed.
     /// </summary>
-    private async Task RecordAsync(Guid tenantId, PlatformConnection connection, PlatformTargetObservation observed, CancellationToken ct)
+    private async Task RecordAsync(
+        Guid tenantId,
+        PlatformConnection connection,
+        PlatformTargetObservation observed,
+        IReadOnlyList<PlatformWorkingPeriodView>? workingHours,
+        CancellationToken ct)
     {
         try
         {
@@ -137,7 +142,8 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
                         connection.StoreId,
                         connection.SupplierId,
                         observed.Status,
-                        observed.ObservedAt),
+                        observed.ObservedAt,
+                        workingHours),
                     ct)
                 .ConfigureAwait(false);
         }
@@ -192,9 +198,7 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
         }
 
         var branch = read.Value;
-        var hours = branch.WorkingHours?.Periods
-            .Select(p => new PlatformWorkingPeriodView(p.Day, p.Opens, p.Closes))
-            .ToList();
+        var hours = PlatformTargetReader.HoursOf(branch);
 
         return new PlatformBranchProviderRead(
             PlatformBranchReadOutcome.Succeeded,

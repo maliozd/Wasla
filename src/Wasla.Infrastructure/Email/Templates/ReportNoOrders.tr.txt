@@ -1,0 +1,13 @@
+Düzenli sipariş raporunuz
+{{Period}}
+
+Merhaba {{FullName}}, {{RestaurantName}} için bu dönemde sipariş yok. Bu yüzden e-postaya dosya eklenmedi.
+
+Raporu Wasla'da aç:
+{{ReportUrl}}
+
+Bu e-postayı, düzenli raporu açtığınız için aldınız. Sıklığını değiştirmek veya kapatmak için:
+{{SettingsUrl}}
+
+Bu e-posta Wasla tarafından otomatik olarak gönderildi.
+{{FromName}}

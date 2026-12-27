@@ -12,7 +12,7 @@ namespace Wasla.UnitTests.Orders;
 /// </summary>
 public sealed class OrderCourierArrivalMigrationSqlServerTests(SqlServerTenantDatabase database) : IClassFixture<SqlServerTenantDatabase>
 {
-    private const string PreviousMigration = "AddOrderMilestoneSources";
+    private const string PreviousMigration = "AddUserReportMails";
     private const string Migration = "AddOrderCourierArrival";
     private static readonly string[] Columns = ["CourierArrivalEarliestAt datetime2 1", "CourierArrivalLatestAt datetime2 1", "CourierArrivalState int 1"];
     private static readonly DateTime Imported = new(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);

@@ -1,0 +1,17 @@
+Your regular order report
+{{Period}}
+
+Hello {{FullName}}, here is the summary of this period for {{RestaurantName}}. The attached file has the details.
+
+{{FigureRows}}
+
+Open the report in Wasla:
+{{ReportUrl}}
+
+Amounts are the order values the platforms reported, not profit, payouts or net income. Figures follow the status the orders had when this email was written.
+
+You get this email because you switched the regular report on. To change how often it comes, or to stop it:
+{{SettingsUrl}}
+
+Wasla sent this email automatically.
+{{FromName}}
