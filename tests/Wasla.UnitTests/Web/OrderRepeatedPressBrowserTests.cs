@@ -75,6 +75,24 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         var pressed = IsOneOrder(view) ? New[0] : Guid.Parse(await browser.EvaluateAsync<string>("[...document.querySelectorAll('[data-order-action=\"approve\"]')].filter(b => b.getClientRects().length).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0].getAttribute('data-order-id')", ct));
         var (x, y) = await PlaceOfAsync(browser, view, pressed, ct);
 
+        // On the Orders list the row's own link takes the place, which has no shape of its own to dim; on the wide order page
+        // the next button is further down the path.
+        var dims = interval == 500 && view != "orders" && !(view == "details" && width >= 768);
+        var control = "document.querySelector('[data-order-press-pause]')";
+        // Noted in the page as it happens: on a slow computer the pause can be over before the test looks.
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              window.__held = null;
+              new MutationObserver(() => {
+                const c = {{control}};
+                if (!c || (window.__held && window.__held.c === c)) return;
+                const r = c.getBoundingClientRect();
+                window.__held = { c, w: r.width, h: r.height, aria: c.getAttribute('aria-disabled'), looks: !c.disabled && getComputedStyle(c).opacity === '0.45' };
+              }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-order-press-pause'] });
+              return true;
+            })()
+            """, ct);
+
         // Slow presses stay inside the 3 seconds: later ones count as repeats only up to 1.2 seconds apart, which a busy
         // computer does not keep.
         for (var i = 0; i < (interval == 900 ? 4 : 6); i++)
@@ -84,15 +102,10 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         }
 
         // Held back, and looks like it, for 3 seconds in all; then ready by itself, without a change of size.
-        // On the Orders list the row's own link takes the place, which has no shape of its own to dim; on the wide order page
-        // the next button is further down the path.
-        var dims = interval == 500 && view != "orders" && !(view == "details" && width >= 768);
-        var control = "document.querySelector('[data-order-press-pause]')";
         if (dims)
         {
-            Assert.Equal("true", await browser.EvaluateAsync<string>($"{control}?.getAttribute('aria-disabled') ?? 'nothing is dimmed'", ct));
-            Assert.True(await browser.EvaluateAsync<bool>($"!{control}.disabled && getComputedStyle({control}).opacity === '0.45'", ct), "The new control does not look unavailable.");
-            await browser.EvaluateAsync<bool>($"(() => {{ const c = {control}, r = c.getBoundingClientRect(); window.__held = {{ c, w: r.width, h: r.height }}; return true; }})()", ct);
+            Assert.Equal("true", await browser.EvaluateAsync<string>("window.__held?.aria ?? 'nothing was dimmed'", ct));
+            Assert.True(await browser.EvaluateAsync<bool>("window.__held.looks", ct), "The new control does not look unavailable.");
         }
 
         Assert.True(await browser.WaitForAsync($"!{control}", TimeSpan.FromSeconds(6), ct), "The control stayed unavailable.");
