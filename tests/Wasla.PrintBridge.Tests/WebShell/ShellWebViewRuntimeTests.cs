@@ -678,28 +678,39 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
     public Task ANewReceipt_SlidesOutOfThePrinter_OnlyWhenItIsTheOneOnThePaper() =>
         RunShellAsync(async (_, core, source) =>
         {
-            const string moves = "String(document.querySelector('#paper .pb-sheet').getAnimations().some(a => a.animationName === 'pb-feed'))";
+            // A computer whose Windows animations are off, as a CI runner's may be, would show no movement at all.
+            await EmulateAsync(core, "prefers-reduced-motion", "no-preference");
             async Task<string?> ArrivesAsync(string display)
             {
-                // The animation is held at its start, so that what is seen here does not depend on the computer's speed.
-                await EvalAsync(core, "document.querySelector('#paper .pb-sheet').getAnimations().forEach(a => a.finish()); document.getElementById('paper').removeAttribute('data-arriving'); 'still'");
+                var before = await EvalAsync(core, "String(window.arrivals)");
                 source.History = [LongReceipt(LocalPrintJobStatus.Printed, display), .. source.History];
                 source.Set(Status(lastReceipt: source.History[0]));
-                var rows = source.History.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                var seen = "false";
+                // The list is read after the paper was drawn, so the new row means that the paper is up to date.
+                var sent = source.History.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 await WaitUntilAsync(async () =>
-                {
-                    seen = await EvalAsync(core, moves) == "true" ? "true" : seen;
-                    return await EvalAsync(core, RowCountScript) == rows || await EvalAsync(core, "String(document.getElementById('panel-receipts').hidden)") == "true";
-                });
-                return await EvalAsync(core, moves) == "true" ? "true" : seen;
+                    await EvalAsync(core, RowCountScript) == sent || await EvalAsync(core, "String(document.getElementById('panel-receipts').hidden)") == "true");
+                return await EvalAsync(core, "String(window.arrivals)") == before ? "false" : "true";
             }
 
             source.History = [LongReceipt(LocalPrintJobStatus.Printed, "46 · x7kd-2599", minutesAgo: 1), LongReceipt(LocalPrintJobStatus.Printed, "45 · x7kd-2598", minutesAgo: 2)];
             source.Set(Status(lastReceipt: source.History[0]));
             await WaitUntilAsync(async () => await EvalAsync(core, RowCountScript) == "2");
+            // The very first receipt has come out of the printer too, and is at rest.
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('paper').hasAttribute('data-arriving'))") == "false");
+            // Counted in the page as they happen, so that a slow computer cannot look too late.
+            await EvalAsync(core, """
+                window.arrivals = 0;
+                window.movements = 0;
+                new MutationObserver(records => { window.arrivals += records.filter(r => r.oldValue === null).length; })
+                  .observe(document.getElementById('paper'), { attributes: true, attributeFilter: ['data-arriving'], attributeOldValue: true });
+                document.getElementById('paper').addEventListener('animationstart', e => { if (e.animationName === 'pb-feed') { window.movements += 1; } });
+                'counting'
+                """);
 
-            Assert.Equal("true", await ArrivesAsync("47 · x7kd-2600"));
+            Assert.True(
+                await ArrivesAsync("47 · x7kd-2600") == "true",
+                "The new receipt did not arrive on the paper. visibility=" + await EvalAsync(core, "document.visibilityState"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(window.movements)") == "1");
 
             await EvalAsync(core, "document.querySelectorAll('#receipts-rows [role=\"option\"]')[2].click(); 'chosen'");
             Assert.Equal("false", await ArrivesAsync("48 · x7kd-2601"));
@@ -708,6 +719,10 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
 
             await EvalAsync(core, "document.getElementById('tab-settings').click(); 'settings'");
             Assert.Equal("false", await ArrivesAsync("49 · x7kd-2602"));
+            // Settings is on the screen: when the page has shown the next state too, the one before is certainly handled.
+            source.Set(Status(displayName: "Kasa 9", lastReceipt: source.History[0]));
+            await WaitUntilAsync(async () => (await EvalAsync(core, "document.getElementById('connection-summary').textContent"))!.Contains("Kasa 9", StringComparison.Ordinal));
+            Assert.Equal("2", await EvalAsync(core, "String(window.arrivals)"));
         });
 
     /// <summary>Going through the list while an answer is on its way: the content shown is always the one of the receipt on the paper.</summary>
