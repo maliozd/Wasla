@@ -544,7 +544,7 @@
     <value>Печать</value>
   </data>
   <data name="Orders.Print.InQueue" xml:space="preserve">
-    <value>В очереди печати</value>
+    <value>Чек ждёт принтера</value>
   </data>
   <data name="Orders.Print.Hint" xml:space="preserve">
     <value>Отправить чек в Print Bridge</value>

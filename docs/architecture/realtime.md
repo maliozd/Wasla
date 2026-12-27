@@ -383,7 +383,7 @@ What the action shows (`_OrderPrintAction.cshtml`, text from SharedResource in t
 | Newest receipt | Button | Status text (`role="status"`) |
 |----------------|--------|-------------------------------|
 | none | Print (`Orders.Print.Action`) | — |
-| Pending | In print queue (`Orders.Print.InQueue`), disabled | — |
+| Pending | Waiting for the printer (`Orders.Print.InQueue`), disabled | — |
 | Printing | Printing… (`Orders.Print.Printing`), disabled | — |
 | Printed | Reprint (`PrintBridge.Reprint`) | Receipt sent to the printer (`Orders.Print.Status.Printed`) |
 | Failed | Reprint | Receipt could not be printed (`Orders.Print.Status.Failed`) |

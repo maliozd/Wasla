@@ -2075,7 +2075,7 @@ test("Completed is closed in Focus until it is opened, and the Board remembers t
       toggle: h.host.querySelector('[data-board-summary-toggle="completed"]'),
       list: h.host.querySelector('[data-board-list="completed"]')
     });
-    assert.equal(h.host.querySelectorAll("[data-board-summary-toggle]").length, 1);
+    assert.equal(h.host.querySelectorAll("[data-board-summary-toggle]").length, 5);
     assert.equal(parts().toggle.getAttribute("aria-expanded"), "false");
     assert.equal(parts().toggle.getAttribute("aria-controls"), parts().list.id);
     assert.equal(parts().list.hidden, true);
@@ -2093,6 +2093,55 @@ test("Completed is closed in Focus until it is opened, and the Board remembers t
     h.view("focus");
     h.browser.renderSnapshot(body);
     assert.equal(parts().list.hidden, true);
+  } finally { h.restore(); }
+});
+
+test("every Focus group opens and closes, and only New forgets on a new page that it was closed", () => {
+  let saved = null;
+  const localStorage = { getItem: () => saved, setItem: (key, value) => { saved = value; } };
+  const states = h => ["new", "preparing", "ready", "on-the-way", "completed"].map(key => {
+    const open = h.host.querySelector(`[data-board-summary-toggle="${key}"]`).getAttribute("aria-expanded") === "true";
+    assert.equal(h.host.querySelector(`[data-board-list="${key}"]`).hidden, !open, key);
+    return open;
+  });
+  const page = run => {
+    const h = boardHarness(true, { liveDetailModal: focusDetailModal(), global: { localStorage } });
+    try {
+      const body = snapshot([guid(1), guid(2)]);
+      body.orders[1].status = "Preparing";
+      h.view("focus");
+      h.browser.renderSnapshot(body);
+      run(h, body);
+    } finally { h.restore(); }
+  };
+  page((h, body) => {
+    assert.deepEqual(states(h), [true, true, true, true, false]);
+    h.browser.toggleSummary("new");
+    h.browser.toggleSummary("preparing");
+    assert.deepEqual(states(h), [false, false, true, true, false]);
+    // A closed group keeps its count and stays closed when the same orders are drawn again.
+    h.browser.renderSnapshot(body);
+    assert.deepEqual(states(h), [false, false, true, true, false]);
+    assert.equal(h.host.querySelector('[data-board-column="preparing"] [data-board-count]').textContent, "1");
+    // An empty closed group says nothing under its heading.
+    h.browser.toggleSummary("ready");
+    assert.equal(h.host.querySelector('[data-board-column="ready"] [data-board-empty]').hidden, true);
+    h.browser.toggleSummary("ready");
+    assert.equal(h.host.querySelector('[data-board-column="ready"] [data-board-empty]').hidden, false);
+  });
+  page(h => assert.deepEqual(states(h), [true, false, true, true, false]));
+});
+
+test("a warning that leads to an order opens its closed Focus group", () => {
+  const h = boardHarness(true, { liveDetailModal: focusDetailModal(), global: { setTimeout: () => 0 } });
+  try {
+    h.view("focus");
+    h.browser.renderSnapshot(snapshot([guid(1), guid(2)]));
+    h.browser.toggleSummary("new");
+    assert.equal(h.host.querySelector('[data-board-list="new"]').hidden, true);
+    h.browser.goToOrder(guid(2));
+    assert.equal(h.host.querySelector('[data-board-list="new"]').hidden, false);
+    assert.equal(h.host.querySelector('[data-board-summary-toggle="new"]').getAttribute("aria-expanded"), "true");
   } finally { h.restore(); }
 });
 
@@ -3949,7 +3998,7 @@ test("On the way and Completed are summaries: a heading button with the live cou
     assert.equal(completed.querySelector("[data-board-summary-toggle]").getAttribute("aria-expanded"), "true");
     assert.equal(completed.querySelector("[data-board-list]").hidden, false);
     assert.equal(completed.querySelectorAll(".wasla-live-summary-row").length, 1);
-    assert.deepEqual(JSON.parse(saved["Wasla.liveScreen.boardSummaries"]), { "on-the-way": true, completed: true });
+    assert.deepEqual(JSON.parse(saved["Wasla.liveScreen.boardSummaries"]), { preparing: true, ready: true, "on-the-way": true, completed: true });
     h.browser.toggleSummary("on-the-way");
     assert.equal(onTheWay.querySelector("[data-board-list]").hidden, true);
     assert.equal(onTheWay.querySelector("[data-board-count]").textContent, "2", "a closed summary keeps its count");

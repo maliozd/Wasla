@@ -544,7 +544,7 @@
     <value>Yazdır</value>
   </data>
   <data name="Orders.Print.InQueue" xml:space="preserve">
-    <value>Yazdırma kuyruğunda</value>
+    <value>Fiş yazıcıyı bekliyor</value>
   </data>
   <data name="Orders.Print.Hint" xml:space="preserve">
     <value>Fişi Print Bridge'e gönder</value>

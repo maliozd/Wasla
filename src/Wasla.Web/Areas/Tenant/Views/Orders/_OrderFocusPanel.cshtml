@@ -28,6 +28,9 @@
     var hasPreOrderRow = Model.IsPreOrder;
     var hasRequestedRow = !Model.IsPreOrder && Model.RequestedTimeLine is not null;
     var hasNote = !string.IsNullOrWhiteSpace(Model.CustomerNote);
+    // A platform that delivers the order itself may send no address: nothing is shown then, not a dash on its own.
+    var hasAddress = !string.IsNullOrWhiteSpace(Model.CustomerAddress);
+    var hasAddressPart = hasAddress || !string.IsNullOrWhiteSpace(Model.CustomerDoorCode) || !string.IsNullOrWhiteSpace(Model.CustomerAddressDirections);
     var hasInfo = hasPreOrderRow || hasRequestedRow || isPickup || hasNote;
 
     var steps = OrderDetailTimeline.LiveSteps(Model);
@@ -299,11 +302,14 @@
                 @* A plain number reads left to right; Trendyol GO's "Call: … · Code: …" follows the page. *@
                 <span class="wasla-focus-order__phone" dir="@(Model.PhoneIsPlatformCallLine ? "auto" : "ltr")"><span class="visually-hidden">@L["Orders.Details.Phone"]: </span><partial name="_OrderCustomerPhone" model="Model" /></span>
             </p>
-            @if (!isPickup)
+            @if (!isPickup && hasAddressPart)
             {
                 <dl class="wasla-focus-order__address">
                     <dt class="visually-hidden">@L["Orders.Details.Address"]</dt>
-                    <dd class="wasla-focus-order__address-text">@OrderUiHelper.DisplayOrDash(Model.CustomerAddress)</dd>
+                    @if (hasAddress)
+                    {
+                        <dd class="wasla-focus-order__address-text">@Model.CustomerAddress</dd>
+                    }
                     <partial name="_OrderDoorCode" model="Model" />
                     <partial name="_OrderAddressDirections" model="Model" />
                 </dl>
@@ -320,6 +326,8 @@
                 <p class="wasla-focus-order__fact-text wasla-focus-order__receipt">
                     @await Html.PartialAsync("_OrderPrintAction", PrintAction(OrderPrintActionPart.Outcome))
                     <span class="wasla-focus-order__receipt-none">@L["Orders.Details.ReceiptNone"]</span>
+                    <span class="wasla-focus-order__receipt-progress" data-receipt-progress="queued">@L["Orders.Print.InQueue"]</span>
+                    <span class="wasla-focus-order__receipt-progress" data-receipt-progress="printing">@L["Orders.Print.Printing"]</span>
                     @if (newestReceiptFinished)
                     {
                         <span class="wasla-focus-order__receipt-time" data-receipt-time-for="@Model.Id" data-receipt-version="@Model.ReceiptPrintVersion"><span aria-hidden="true">· </span>@Time(OrderDetailTimeline.ReceiptTime(newestReceipt!))</span>

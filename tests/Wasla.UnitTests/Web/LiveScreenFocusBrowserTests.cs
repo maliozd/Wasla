@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wasla.Application.Orders;
@@ -49,6 +50,50 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
             await browser.EvaluateAsync<bool>("(() => { document.activeElement?.blur(); return true; })()", ct);
             await SaveScreenshotAsync(browser, $"{prefix}-{name}", ct);
         }
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// A short order (owner, 2026-12-28): the panel is not white in light mode, the total stands right under the last
+    /// product, and the customer stays at the bottom. An order without an address shows no dash for it, and a receipt that
+    /// waits says so in the same words on the button and in the receipt line.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, 900, "light")]
+    [InlineData("tr-TR", 1440, 900, "dark")]
+    [InlineData("ar-SA", 1024, 768, "light")]
+    public async Task AShortOrder_HasItsTotalUnderItsProducts_AndSaysOnceThatTheReceiptWaits(string culture, int width, int height, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, height, theme, ct);
+        await LoadAsync(browser, ct);
+        await SelectAsync(browser, LiveScreenFocusSeed.OnTheWaySecondId, ct);
+
+        var panel = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const order = document.querySelector('.wasla-focus-order'), q = s => order.querySelector(s);
+              const shown = e => !!e && e.getClientRects().length > 0;
+              const items = [...order.querySelectorAll('.wasla-focus-item')].map(i => i.getBoundingClientRect().bottom);
+              return {
+                ground: getComputedStyle(document.querySelector('.wasla-live-focus__panel')).backgroundColor,
+                gap: q('.wasla-focus-order__totals').getBoundingClientRect().top - Math.max(...items),
+                customerEnd: innerHeight - q('.wasla-focus-order__facts').getBoundingClientRect().bottom,
+                address: [...order.querySelectorAll('.wasla-focus-order__address')].filter(shown).length,
+                button: q('[data-print-label]').textContent.trim(),
+                receipt: [...q('.wasla-focus-order__receipt').children].filter(shown).map(e => e.textContent.trim()).filter(t => t)
+              };
+            })()
+            """, ct);
+
+        if (theme == "light")
+            Assert.Equal("rgb(248, 246, 241)", panel.GetProperty("ground").GetString());
+        Assert.InRange(panel.GetProperty("gap").GetDouble(), 0, 40);
+        Assert.InRange(panel.GetProperty("customerEnd").GetDouble(), -1, 1);
+        Assert.Equal(0, panel.GetProperty("address").GetInt32());
+        var waiting = Resource(culture, "Orders.Print.InQueue");
+        Assert.Equal(waiting, panel.GetProperty("button").GetString());
+        Assert.Equal([waiting], panel.GetProperty("receipt").EnumerateArray().Select(t => t.GetString()));
+        await SaveScreenshotAsync(browser, $"short-{width}-{theme}-{culture[..2]}", ct);
         Assert.Null(_host.ServerErrors);
     }
 
@@ -141,7 +186,8 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
 
         Assert.True(page.GetProperty("pageScrolls").GetDouble() < 1, $"The page scrolls: {described}");
         Assert.True(page.GetProperty("sideways").GetDouble() < 1, $"The page scrolls sideways: {described}");
-        if (height < 1000)
+        // At 900 px of height the seven products all but fit since the texts are a step smaller (owner, 2026-12-28).
+        if (height < 900)
             Assert.True(page.GetProperty("productsScroll").GetDouble() > 20, $"The long order's products do not scroll: {described}");
         Assert.True(Of("products", "height") >= 100, $"There is no room for the products: {described}");
         Assert.True(Of("products", "bottom") <= Of("total", "top") + 1 && Of("total", "bottom") <= Of("facts", "top") + 1 && Of("facts", "bottom") <= height + 1,
@@ -345,6 +391,49 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
+    /// <summary>
+    /// Every group opens and closes from its heading (owner, 2026-12-28), and a new order opens New again: it is never
+    /// behind a closed heading.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, 900, "light")]
+    [InlineData("ar-SA", 390, 844, "dark")]
+    public async Task EveryGroup_ClosesFromItsHeading_AndANewOrderOpensNew(string culture, int width, int height, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, height, theme, ct);
+        await LoadAsync(browser, ct);
+
+        const string lines = "[...document.querySelectorAll('[data-focus-select]')].filter(e => e.getClientRects().length).length";
+        Assert.True(await browser.EvaluateAsync<int>(lines, ct) > 0, "The list has no lines.");
+        await browser.EvaluateAsync<bool>("(() => { document.querySelectorAll('.wasla-live-focus__toggle[aria-expanded=\"true\"]').forEach(t => t.click()); return true; })()", ct);
+        var closed = await browser.EvaluateAsync<JsonElement>($$"""
+            (() => {
+              const headings = [...document.querySelectorAll('.wasla-live-focus__heading')].map(h => h.getBoundingClientRect());
+              const counts = [...document.querySelectorAll('.wasla-live-focus__heading [data-board-count]')].map(c => c.getBoundingClientRect());
+              return {
+                lines: {{lines}}, empty: [...document.querySelectorAll('.wasla-live-focus__empty')].filter(e => e.getClientRects().length).length,
+                headings: headings.length, inOneColumn: new Set(counts.map(c => Math.round(document.dir === 'rtl' ? c.left : c.right))).size === 1,
+                open: document.querySelectorAll('.wasla-live-focus__toggle[aria-expanded="true"]').length
+              };
+            })()
+            """, ct);
+        Assert.Equal((0, 0, 5, true, 0), (closed.GetProperty("lines").GetInt32(), closed.GetProperty("empty").GetInt32(), closed.GetProperty("headings").GetInt32(),
+            closed.GetProperty("inOneColumn").GetBoolean(), closed.GetProperty("open").GetInt32()));
+        await SaveScreenshotAsync(browser, $"closed-{width}-{theme}-{culture[..2]}", ct);
+
+        var id = Guid.NewGuid();
+        await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
+        {
+            db.Orders.Add(LiveScreenFocusSeed.Order(id, 152, FoodPlatform.Yemeksepeti, "a1b2-2652-z9z9", "419", OrderStatus.New, DateTime.UtcNow, 120m, LiveScreenFocusSeed.Item("Lahmacun", 1, 120m)));
+            await db.SaveChangesAsync(ct);
+        }
+        await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
+        Assert.True(await browser.WaitForAsync($"!!document.querySelector('[data-focus-select][data-order-id=\"{id}\"]')?.getClientRects().length", Wait, ct), "The new order is behind a closed heading.");
+        Assert.Equal("new", await browser.EvaluateAsync<string>("[...document.querySelectorAll('.wasla-live-focus__toggle[aria-expanded=\"true\"]')].map(t => t.getAttribute('data-board-summary-toggle')).join()", ct));
+        Assert.Null(_host.ServerErrors);
+    }
+
     /// <summary>Completed opens and closes from its heading, by keyboard too, and its lines are out of reach while closed.</summary>
     [Fact]
     public async Task Completed_OpensFromItsHeading()
@@ -479,4 +568,8 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         Directory.CreateDirectory(folder);
         await File.WriteAllBytesAsync(Path.Combine(folder, $"live-focus-{name}.png"), await browser.CaptureScreenshotAsync(ct), ct);
     }
+
+    private static string Resource(string culture, string key) =>
+        XDocument.Load(TenantOperationsRulesTests.RepoFile("src", "Wasla.Web", "Resources", $"SharedResource.{culture}.resx"))
+            .Root!.Elements("data").Single(element => element.Attribute("name")?.Value == key).Element("value")!.Value;
 }
