@@ -15,6 +15,7 @@ namespace Wasla.UnitTests.ReportMail;
 public sealed class ReportMailSqlServerTests(SqlServerTenantDatabase database) : IClassFixture<SqlServerTenantDatabase>
 {
     private const string PreviousMigration = "20261227124836_AddPlatformBranchStatusPeriods";
+    private const string Migration = "20261227130155_AddUserReportMails";
     private static readonly DateTime Due = new(2026, 12, 28, 5, 0, 0, DateTimeKind.Utc);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -60,13 +61,14 @@ public sealed class ReportMailSqlServerTests(SqlServerTenantDatabase database) :
         await throwaway.InitializeAsync();
         await using var db = throwaway.Open();
         var migrator = db.GetService<IMigrator>();
-        var all = await ColumnsAsync(db);
 
         await migrator.MigrateAsync(PreviousMigration, Ct);
         var before = await ColumnsAsync(db);
-        await migrator.MigrateAsync(cancellationToken: Ct);
+        await migrator.MigrateAsync(Migration, Ct);
+        var all = await ColumnsAsync(db);
+        await migrator.MigrateAsync(PreviousMigration, Ct);
 
-        Assert.Equal(all, await ColumnsAsync(db));
+        Assert.Equal(before, await ColumnsAsync(db));
         Assert.Empty(before.Except(all));
         Assert.Equal(["UserReportMailSettings", "UserReportMails"], all.Except(before).Select(c => c.Split('.')[0]).Distinct().Order(StringComparer.Ordinal));
     }

@@ -15,6 +15,7 @@ namespace Wasla.UnitTests.PlatformManagement;
 public sealed class PlatformBranchStatusHistorySqlServerTests(SqlServerTenantDatabase database) : IClassFixture<SqlServerTenantDatabase>
 {
     private const string PreviousMigration = "20261227115657_AddOrderMilestoneSources";
+    private const string Migration = "20261227124836_AddPlatformBranchStatusPeriods";
     private static readonly DateTime Start = new(2026, 12, 21, 9, 0, 0, DateTimeKind.Utc);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -59,13 +60,15 @@ public sealed class PlatformBranchStatusHistorySqlServerTests(SqlServerTenantDat
         await throwaway.InitializeAsync();
         await using var db = throwaway.Open();
         var migrator = db.GetService<IMigrator>();
-        var all = await ColumnsAsync(db);
 
         await migrator.MigrateAsync(PreviousMigration, Ct);
         var before = await ColumnsAsync(db);
+        await migrator.MigrateAsync(Migration, Ct);
+        var all = await ColumnsAsync(db);
+        await migrator.MigrateAsync(PreviousMigration, Ct);
+        Assert.Equal(before, await ColumnsAsync(db));
         await migrator.MigrateAsync(cancellationToken: Ct);
 
-        Assert.Equal(all, await ColumnsAsync(db));
         Assert.All(all.Except(before), column => Assert.StartsWith("PlatformBranchStatusPeriods.", column, StringComparison.Ordinal));
         Assert.Equal(11, all.Except(before).Count());
         Assert.Empty(before.Except(all));
