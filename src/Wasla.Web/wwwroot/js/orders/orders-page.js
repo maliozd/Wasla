@@ -16,20 +16,40 @@
         if (platformSelect.value) url.searchParams.set("platform", platformSelect.value);
         else url.searchParams.delete("platform");
         url.searchParams.set("page", "1");
+        url.hash = "";
         global.location.href = url.toString();
       });
     }
 
-    const statusSelect = document.getElementById("statusSelect");
-    if (statusSelect) {
-      statusSelect.addEventListener("change", function () {
-        const url = new URL(global.location.href);
-        if (statusSelect.value) url.searchParams.set("status", statusSelect.value);
-        else url.searchParams.delete("status");
-        url.searchParams.set("page", "1");
-        global.location.href = url.toString();
-      });
+    // Status is a row of chip links (Index.cshtml); they keep every other filter, so no script is needed.
+
+    // The page size sits under the table, inside the refreshed fragment, so the listener is delegated.
+    document.addEventListener("change", function (event) {
+      const target = event.target;
+      if (!target || target.id !== "ordersPageSize") return;
+      const url = new URL(global.location.href);
+      url.searchParams.set("pageSize", target.value);
+      url.searchParams.set("page", "1");
+      url.hash = "";
+      global.location.href = url.toString();
+    });
+  }
+
+  // Back from an order's details, the list opens at that order's row (#order-{id}); keyboard focus goes to its link,
+  // so the next Tab continues from the order the user came from. The browser's own scroll to the fragment resets focus
+  // after the document is parsed, so the focus waits for the page to finish loading.
+  function focusReturnedRow() {
+    const hash = global.location.hash || "";
+    if (!/^#order-[0-9a-f-]{36}$/i.test(hash)) return;
+
+    function focusLink() {
+      const row = document.getElementById(hash.slice(1));
+      const link = row && row.querySelector(".wasla-orders-row__link");
+      if (link && document.activeElement === document.body) link.focus({ preventScroll: true });
     }
+
+    if (document.readyState === "complete") global.setTimeout(focusLink, 0);
+    else global.addEventListener("load", function () { global.setTimeout(focusLink, 0); }, { once: true });
   }
 
   function initDebugBadge() {
@@ -52,6 +72,7 @@
 
   function initOrdersPage() {
     initFilters();
+    focusReturnedRow();
     initDebugBadge();
   }
 

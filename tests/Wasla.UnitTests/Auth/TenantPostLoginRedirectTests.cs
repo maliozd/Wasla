@@ -549,11 +549,16 @@ public sealed class TenantPostLoginRedirectTests : IAsyncLifetime
         return await client.PostFormAsync("/auth/login", form);
     }
 
-    internal static async Task<TenantSessionWebHost> StartHostAsync(Action<IServiceCollection>? configureServices = null)
+    internal static async Task<TenantSessionWebHost> StartHostAsync(
+        Action<IServiceCollection>? configureServices = null,
+        IReadOnlyDictionary<string, string?>? configuration = null)
     {
         // Several tests sign in many times from one address; the login rate limit itself is covered by WebLoginRateLimitTests.
         var host = await TenantSessionWebHost.StartAsync(
-            configuration: new Dictionary<string, string?> { ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000" },
+            configuration: new Dictionary<string, string?>(configuration ?? new Dictionary<string, string?>())
+            {
+                ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000"
+            },
             configureServices: configureServices);
         // The Dashboard sums decimals, which SQLite cannot; read them as doubles so the landing page renders.
         foreach (var tenantId in new[] { host.AlphaId, host.BetaId })

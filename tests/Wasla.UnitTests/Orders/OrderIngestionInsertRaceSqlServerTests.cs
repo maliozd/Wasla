@@ -84,9 +84,10 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
 
         // Both passes stop at their INSERT after both have read that the order is missing, then go on together.
         var barrier = new OrderInsertBarrier(parties: 2);
+        var cycle = new CycleClock();
         var passes = await Task.WhenAll(
-            Sync("worker-a", Provider(payload), barrier).SyncTenantWithResultAsync(_tenantId, Ct),
-            Sync("worker-b", Provider(payload), barrier).SyncTenantWithResultAsync(_tenantId, Ct))
+            Sync("worker-a", Provider(payload), cycle, barrier).SyncTenantWithResultAsync(_tenantId, Ct),
+            Sync("worker-b", Provider(payload), cycle, barrier).SyncTenantWithResultAsync(_tenantId, Ct))
             .WaitAsync(Deadline, Ct);
 
         Assert.True(barrier.Released, "The two passes never reached their inserts together.");
@@ -109,9 +110,10 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
         var payload = Payload($"RACE-ACCEPTED-{Guid.NewGuid():N}", "Picking");
 
         var barrier = new OrderInsertBarrier(parties: 2);
+        var cycle = new CycleClock();
         var passes = await Task.WhenAll(
-            Sync("worker-a", Provider(payload), barrier).SyncTenantWithResultAsync(_tenantId, Ct),
-            Sync("worker-b", Provider(payload), barrier).SyncTenantWithResultAsync(_tenantId, Ct))
+            Sync("worker-a", Provider(payload), cycle, barrier).SyncTenantWithResultAsync(_tenantId, Ct),
+            Sync("worker-b", Provider(payload), cycle, barrier).SyncTenantWithResultAsync(_tenantId, Ct))
             .WaitAsync(Deadline, Ct);
 
         Assert.True(barrier.Released, "The two passes never reached their inserts together.");
@@ -162,9 +164,10 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
         var payload = Payload($"RACE-REPEAT-{Guid.NewGuid():N}", "Picking");
 
         var barrier = new OrderInsertBarrier(parties: 2);
+        var cycle = new CycleClock();
         await Task.WhenAll(
-            Sync("worker-a", Provider(payload), barrier).SyncTenantWithResultAsync(_tenantId, Ct),
-            Sync("worker-b", Provider(payload), barrier).SyncTenantWithResultAsync(_tenantId, Ct))
+            Sync("worker-a", Provider(payload), cycle, barrier).SyncTenantWithResultAsync(_tenantId, Ct),
+            Sync("worker-b", Provider(payload), cycle, barrier).SyncTenantWithResultAsync(_tenantId, Ct))
             .WaitAsync(Deadline, Ct);
         var afterRace = await SingleOrderAsync(payload.ExternalOrderId);
 
@@ -279,7 +282,6 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = SettingsId,
-                OrderSyncEnabled = true,
                 AutoApproveNewOrders = false,
                 AutoPrintReceiptOnAutoApprove = false,
                 ReceiptPrintCopyCount = 1,
@@ -330,6 +332,9 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
     }
 
     private OrderSyncService Sync(string instance, IFoodPlatformClient provider, params IInterceptor[] interceptors) =>
+        Sync(instance, provider, TimeProvider.System, interceptors);
+
+    private OrderSyncService Sync(string instance, IFoodPlatformClient provider, TimeProvider clock, params IInterceptor[] interceptors) =>
         new(
             new InterceptedFactory(_database.ConnectionString(instance), interceptors),
             [provider],
@@ -338,7 +343,8 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
             _autoApprove,
             _receipts,
             _notifier,
-            NullLogger<OrderSyncService>.Instance);
+            NullLogger<OrderSyncService>.Instance,
+            time: clock);
 
     private static FakeProvider Provider(ExternalOrderDto payload) => new(payload);
 
@@ -362,10 +368,12 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
             [new ExternalOrderItemDto(externalOrderId + "-item", "Lahmacun", 1, 100m, 100m, null, [])],
             null);
 
-    private static bool IsOrderInsert(DbCommand command) =>
-        command.CommandText.Contains("INSERT INTO [Orders]", StringComparison.Ordinal);
+    // The insert's transaction starts with the write that takes the restaurant's number lock (WAS-358). A pass held later
+    // would hold that lock, so the other pass could not store its order: the read of the missing order lies before it.
+    private static bool StartsOrderInsert(DbCommand command) =>
+        command.CommandText.Contains("[OrderNumberCounters]", StringComparison.Ordinal);
 
-    /// <summary>Holds one pass once, right before it sends its order INSERT (after it read that the order is missing).</summary>
+    /// <summary>Holds one pass once, right before it starts to insert its order (after it read that the order is missing).</summary>
     private sealed class HoldBeforeOrderInsert : DbCommandInterceptor
     {
         private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -376,13 +384,13 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
 
         public void Resume() => _resume.TrySetResult();
 
-        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
-            InterceptionResult<DbDataReader> result,
+            InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
-            if (IsOrderInsert(command) && Interlocked.Exchange(ref _held, 1) == 0)
+            if (StartsOrderInsert(command) && Interlocked.Exchange(ref _held, 1) == 0)
             {
                 _reached.TrySetResult();
                 await _resume.Task.WaitAsync(Deadline, cancellationToken).ConfigureAwait(false);
@@ -393,7 +401,7 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
     }
 
     /// <summary>
-    /// Lets the order INSERT of each pass go only when every pass has reached its own: each has read that the order is
+    /// Lets each pass start its order insert only when every pass has reached its own: each has read that the order is
     /// missing, so both inserts are real first observations and SQL Server alone decides the winner.
     /// </summary>
     private sealed class OrderInsertBarrier(int parties) : DbCommandInterceptor
@@ -403,13 +411,13 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
 
         public bool Released => _all.Task.IsCompletedSuccessfully;
 
-        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
-            InterceptionResult<DbDataReader> result,
+            InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
-            if (IsOrderInsert(command) && !_all.Task.IsCompleted)
+            if (StartsOrderInsert(command) && !_all.Task.IsCompleted)
             {
                 if (Interlocked.Increment(ref _arrived) >= parties)
                     _all.TrySetResult();
@@ -418,6 +426,19 @@ public sealed class OrderIngestionInsertRaceSqlServerTests : IClassFixture<SqlSe
 
             return result;
         }
+    }
+
+    /// <summary>
+    /// The one instant both passes of a free race read, as two Worker processes in the same cycle. A connection with a
+    /// zero interval is due once its <c>LastSyncAttempt</c> is not after the pass's clock reading; with a clock each, a
+    /// pass that read its clock just before the other stored its attempt skips the connection as not due, never reaches
+    /// its INSERT, and the barrier holds the other pass until the deadline.
+    /// </summary>
+    private sealed class CycleClock : TimeProvider
+    {
+        private readonly DateTimeOffset _now = DateTimeOffset.UtcNow;
+
+        public override DateTimeOffset GetUtcNow() => _now;
     }
 
     private sealed class InterceptedFactory(string connectionString, IInterceptor[] interceptors) : ITenantDbContextFactory

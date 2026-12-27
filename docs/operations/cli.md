@@ -104,6 +104,7 @@ Every command past `help` and `hash-password` stops when `ConnectionStrings:Cent
 | `reset-all-tenant-dbs` | Drop/recreate the databases of all active tenants assigned to Wasla Orders (destructive) |
 | `seed-tenant-admin` | Create Owner admin in an existing tenant DB if missing |
 | `update-tenant-profile` | Set the restaurant business phone, city or country the setup checklist requires (`--tenant <slug-or-id>`). Creates the membership row if missing; idempotent |
+| `adopt-yemeksepeti-connection` | Move a tenant's Yemeksepeti connection made before WAS-328 to a setup in CentralDb (`--slug`, `--restaurant <link-or-code>`). The connection's store id becomes the Remote ID; the setup is Connected when orders are stored, otherwise awaits the first order; the connection's stored credentials are cleared. Prints the plan and writes nothing unless `--apply`; running it again changes nothing more; prints no credential. Exit `0` done or planned, `2` refused (nothing written), `1` other failure. Needs the CentralDb migration `AddYemeksepetiRestaurantLinks`. Release steps: [runbook](linux-vds-runbook.md#the-release-that-brings-was-328-moving-the-test-restaurant) |
 
 ### Provisioning note
 

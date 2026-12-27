@@ -1,0 +1,55 @@
+@model Wasla.Web.Models.Orders.OrderDetailInfoModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* What the kitchen reads before the items: the pre-order's time, the pickup and the customer's note. Nothing without them. *@
+@{
+    var order = Model.Screen.Order;
+    var isPickup = Model.Screen.IsPickup;
+    var note = string.IsNullOrWhiteSpace(order.CustomerNote) ? null : order.CustomerNote.Trim();
+    var showPickup = isPickup && Model.ShowPickup;
+    var showRequested = !order.IsPreOrder && order.RequestedTimeLine is not null;
+    var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
+}
+@if (order.IsPreOrder || showRequested || showPickup || note is not null)
+{
+    <div class="wasla-od-info" data-order-info>
+        @if (order.IsPreOrder)
+        {
+            <div class="wasla-od-info__row wasla-od-info__row--preorder" data-order-preorder>
+                <span class="wasla-od-info__label">@L["Orders.PreOrder.Badge"]</span>
+                <div class="wasla-od-info__value">
+                    @if (isPickup && order.PickupAtUtc is { } pickupAt)
+                    {
+                        <p class="wasla-order-requested wasla-order-requested--preorder" data-pickup-time>
+                            <span class="wasla-order-requested__label">@L["Orders.Details.PickupTime"]</span>
+                            <bdi class="wasla-order-requested__time">@OrderUiHelper.FormatReceivedAtUtc(pickupAt, tz, turkeyToday)</bdi>
+                        </p>
+                    }
+                    else
+                    {
+                        <partial name="_OrderRequestedTime" model="order" />
+                    }
+                </div>
+            </div>
+        }
+        else if (showRequested)
+        {
+            <div class="wasla-od-info__row wasla-od-info__row--time">
+                <partial name="_OrderRequestedTime" model="order" />
+            </div>
+        }
+        @if (showPickup)
+        {
+            <partial name="_OrderDetailPickup" model="new OrderDetailPickupModel(order, ShowTime: !order.IsPreOrder)" />
+        }
+        @if (note is not null)
+        {
+            <div class="wasla-od-info__row wasla-od-info__row--note" data-order-note>
+                <span class="wasla-od-info__label">@L["Orders.LiveScreen.OrderNote"]</span>
+                <p class="wasla-od-info__value wasla-od-info__note" dir="auto">@note</p>
+            </div>
+        }
+    </div>
+}

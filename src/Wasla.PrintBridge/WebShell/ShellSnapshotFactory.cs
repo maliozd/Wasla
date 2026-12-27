@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using Wasla.PrintBridge.Localization;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.Options;
@@ -15,103 +18,102 @@ public sealed class ShellSnapshotFactory
     public static readonly IReadOnlyList<string> StringKeys =
     [
         "Common.AppTitle",
-        "Common.Dash",
         "Settings.Language",
         "Shell.Nav.Label",
-        "Shell.Tab.Overview",
-        "Shell.Tab.Printer",
-        "Tab.PrintHistory",
+        "Shell.Tab.Receipts",
         "Tab.Settings",
-        "Dashboard.ServerStatus",
-        "Dashboard.LastContact",
-        "Dashboard.LastPrint",
-        "Dashboard.JobsToday",
-        "Dashboard.FailedToday",
-        "Dashboard.PrinterStatus",
-        "Shell.Tile.Printer",
-        "Shell.Tile.Engine",
-        "Shell.LastJob.Title",
-        "Shell.Today.Title",
-        "Shell.Overview.Actions",
-        "RecentJobs.Empty",
-        "Settings.DryRunEnabledWarning",
-        "Button.StartListening",
-        "Button.StopListening",
-        "Button.TestPrinter",
-        "Button.TestConnection",
+        "Shell.Receipts.List",
+        "Shell.Receipts.Last",
+        "Shell.Receipts.Chosen",
+        "Shell.Receipts.BackToLast",
+        "Shell.Receipts.Back",
+        "Shell.Receipts.DidItPrint",
+        "Shell.Receipts.SearchClose",
+        "JobStatus.Uncertain",
+        "Shell.Action.Stop",
+        "Shell.Action.TestReceipt",
         "Button.Refresh",
-        "Button.SavePrinter",
         "Button.OpenLogsFolder",
         "Button.ResetConnection",
-        "Reprint.Button",
-        "Shell.Activity.NeedsCheck",
+        "Button.ResetConnectionConfirm",
+        "Shell.Action.Reprint",
+        "Shell.Action.Print",
         "Shell.Printer.ServiceScope",
         "Shell.History.Printed",
         "Shell.History.NotPrinted",
-        "Shell.History.ConfirmPrinted",
-        "Shell.History.ConfirmNotPrinted",
         "Shell.Action.Connect",
         "Shell.Action.ChangeConnection",
         "Shell.Action.Reconnect",
-        "Shell.Action.ConfigurePrinter",
-        "Shell.Action.ShowDiagnostics",
         "Shell.Action.Working",
-        "Shell.Action.Confirm",
         "Shell.Action.Cancel",
+        "Shell.Tile.Printer",
         "Shell.Printer.Title",
-        "Shell.Printer.Help",
+        "Shell.Printer.SavedOnChoice",
+        "Shell.Printer.Saved",
         "Shell.Printer.Placeholder",
         "Shell.Printer.NoneInstalled",
         "Shell.Printer.SavedNotInstalled",
-        "Shell.Printer.TestHelp",
         "Shell.Printer.AutoCut",
         "Shell.Printer.AutoCutHelp",
-        "Settings.PrinterName",
-        "Shell.History.Range",
-        "PrintHistory.Filter.Today",
-        "PrintHistory.Filter.Last7Days",
-        "PrintHistory.Filter.Last30Days",
         "PrintHistory.Search",
         "PrintHistory.SearchPlaceholder",
-        "PrintHistory.Column.Time",
-        "PrintHistory.Column.Order",
-        "PrintHistory.Column.Platform",
-        "PrintHistory.Column.Printer",
-        "PrintHistory.Column.Status",
-        "PrintHistory.Empty",
-        "PrintHistory.EmptyFiltered",
         "Shell.History.ConfirmReprint",
-        "Shell.History.Previous",
-        "Shell.History.Next",
         "Shell.History.Loading",
-        "Shell.Settings.Connection",
-        "Shell.Settings.ConnectionHelp",
+        "Shell.Settings.ConnectionSection",
+        "Shell.Receipts.Content",
+        "Shell.Tools",
+        "Shell.ReceiptSettings.Title",
+        "Shell.ReceiptSettings.Help",
+        "Shell.ReceiptSettings.Loading",
+        "Shell.ReceiptSettings.Retry",
+        "Shell.ReceiptSettings.Always",
+        "Shell.ReceiptSettings.Language",
+        "Shell.ReceiptSettings.ArabicNote",
+        "Shell.ReceiptSettings.Header",
+        "Shell.ReceiptSettings.HeaderHelp",
+        "Shell.ReceiptSettings.Footer",
+        "Shell.ReceiptSettings.Group.Order",
+        "Shell.ReceiptSettings.Group.Customer",
+        "Shell.ReceiptSettings.Group.Products",
+        "Shell.ReceiptSettings.Group.Amounts",
+        "Shell.ReceiptSettings.Field.RestaurantName",
+        "Shell.ReceiptSettings.Field.PlatformName",
+        "Shell.ReceiptSettings.Field.ReceivedTime",
+        "Shell.ReceiptSettings.Field.PaymentMethod",
+        "Shell.ReceiptSettings.Field.CustomerName",
+        "Shell.ReceiptSettings.Field.CustomerPhone",
+        "Shell.ReceiptSettings.Field.DeliveryAddress",
+        "Shell.ReceiptSettings.Field.ProductNotes",
+        "Shell.ReceiptSettings.Field.ProductOptions",
+        "Shell.ReceiptSettings.Field.Subtotal",
+        "Shell.ReceiptSettings.Field.Discount",
+        "Shell.ReceiptSettings.Field.DeliveryFee",
+        "Shell.Settings.Application",
+        "Shell.Settings.Theme",
+        "Shell.Settings.Theme.System",
+        "Shell.Settings.Theme.Light",
+        "Shell.Settings.Theme.Dark",
+        "Shell.Settings.Advanced",
+        "Shell.Settings.AdvancedHelp",
         "Settings.ResetConnectionHelp",
-        "Shell.Settings.Appearance",
-        "Shell.Settings.ThemeFollowsWindows",
-        "Shell.Settings.Printing",
-        "Shell.Settings.PrintingHelp",
+        "Shell.Settings.On",
+        "Shell.Settings.Off",
         "Shell.Settings.TestMode",
         "Shell.Settings.TestModeHelp",
+        "Shell.Settings.Intervals",
+        "Shell.Settings.IntervalsHelp",
+        "Shell.Settings.Seconds",
         "Shell.Settings.IdlePoll",
         "Shell.Settings.BusyPoll",
         "Shell.Settings.ErrorPoll",
         "Shell.Settings.Unsaved",
         "Shell.Settings.Invalid",
-        "Shell.Settings.Discard",
         "Button.SaveSettings",
         "Shell.Diagnostics.Title",
-        "Shell.Diagnostics.AppVersion",
-        "Shell.Diagnostics.WebView2",
-        "Shell.Diagnostics.Engine",
-        "Shell.Diagnostics.LastError",
-        "Shell.Diagnostics.None",
         "Shell.Toast.Dismiss",
-        "Shell.Update.Title",
-        "Shell.Update.Help",
-        "Shell.Update.Installed",
         "Shell.Update.Progress",
         "Shell.Update.Check",
+        "Shell.Update.CheckAgain",
         "Shell.Update.Start",
         "Shell.Update.Retry",
         "Shell.Update.Cancel"
@@ -120,24 +122,24 @@ public sealed class ShellSnapshotFactory
     /// <summary>Resource keys this projection may emit as labels or details, in addition to <see cref="StringKeys"/>.</summary>
     public static readonly IReadOnlyList<string> StateKeys =
     [
-        "Status.Online",
-        "Status.Offline",
-        "Status.Running",
-        "Status.Stopped",
-        "Shell.Connection.Connecting",
-        "ConnectionStatus.Error",
-        "ConnectionStatus.NotConfigured",
-        "ConnectionStatus.Stopped",
-        "Shell.Detail.Online",
         "Shell.Detail.Connecting",
         "Shell.Detail.Stopped",
         "Shell.Detail.NotConfigured",
         "Shell.Detail.UnexpectedError",
-        "Shell.Settings.TestModeOn",
-        "Shell.Settings.TestModeOff",
+        "Shell.Settings.Connection",
+        "Shell.Settings.Connected",
+        "Shell.Settings.ConnectedAs",
         "Shell.Settings.Range",
+        "Shell.Diagnostics.Summary",
+        "Shell.Diagnostics.SummaryWithError",
         "Shell.Diagnostics.Unavailable",
-        "Shell.Device.Unknown",
+        "Shell.ReceiptSettings.Saved",
+        "Shell.ReceiptSettings.Changed",
+        "Shell.ReceiptSettings.Unknown",
+        "Shell.ReceiptSettings.OldServer",
+        .. ShellPrinting.ResourceKeys,
+        .. ShellReceipts.ResourceKeys,
+        .. ShellHistory.ResourceKeys,
         .. ShellUpdates.ResourceKeys
     ];
 
@@ -149,11 +151,15 @@ public sealed class ShellSnapshotFactory
     private readonly string? _webView2Version;
     private readonly Func<string?, bool> _installedForThisUserOnly;
     private readonly Func<ShellUpdateView> _update;
+    private readonly ShellReceipts _receipts;
+    private readonly ShellPrinting _printing;
 
+    /// <param name="receipts">Projects the receipts with the list's handles (<see cref="ShellHistory.Receipts"/>).</param>
     /// <param name="update">The update section (WAS-63); without it the section says updates are unavailable.</param>
     public ShellSnapshotFactory(
         PrintBridgeLocalizer localizer,
         PrintBridgeCultureService cultureService,
+        ShellReceipts receipts,
         IPrintBridgeSettingsView? settings = null,
         IPrinterCatalog? printers = null,
         Func<ShellBusyState>? busy = null,
@@ -163,6 +169,8 @@ public sealed class ShellSnapshotFactory
     {
         _localizer = localizer;
         _cultureService = cultureService;
+        _receipts = receipts;
+        _printing = new ShellPrinting(localizer);
         _settings = settings;
         _printers = printers;
         _busy = busy ?? (() => ShellBusyState.Idle);
@@ -175,52 +183,43 @@ public sealed class ShellSnapshotFactory
     {
         var culture = _cultureService.CurrentCulture;
         var connection = CreateConnection(status);
-        var engine = new ShellEngineView(
-            status.IsRunning ? "running" : "stopped",
-            _localizer[status.IsRunning ? "Status.Running" : "Status.Stopped"]);
         var printerName = string.IsNullOrWhiteSpace(status.PrinterName) ? null : status.PrinterName.Trim();
         // WAS-61: the service cannot see a printer installed only in this user's profile; say so, with the fix.
-        var printerLabel = status.PrinterHealthStatus == PrinterHealthStatus.NotFound && _installedForThisUserOnly(status.PrinterName)
+        var userOnlyPrinter = status.PrinterHealthStatus == PrinterHealthStatus.NotFound && _installedForThisUserOnly(status.PrinterName);
+        var printerLabel = userOnlyPrinter
             ? _localizer["Shell.Printer.UserOnly"]
             : _localizer.GetPrinterHealthStatus(status.PrinterHealthStatus);
-        var lastContact = FormatUtc(status.LastSuccessfulContactUtc);
+        var update = _update();
+        var lastReceipt = status.LastReceipt is { } last ? _receipts.Create(last) : null;
 
         return new ShellSnapshot(
             Culture: culture.Name,
             Direction: _cultureService.IsRightToLeft ? "rtl" : "ltr",
             Connection: connection,
-            Engine: engine,
-            // The server-assigned device name only; the Windows machine name is never sent to the page.
-            Device: new ShellDeviceView(string.IsNullOrWhiteSpace(status.DisplayName)
-                ? _localizer["Shell.Device.Unknown"]
-                : status.DisplayName.Trim()),
+            Printing: _printing.Create(
+                status,
+                hasSavedToken: _settings?.HasSavedToken ?? false,
+                update,
+                hasReceipt: lastReceipt is not null,
+                stoppedByUser: _settings?.Bridge.PrintingStoppedByUser ?? false,
+                userOnlyPrinter),
             Printer: new ShellPrinterView(
                 printerName,
                 ToPrinterState(status.PrinterHealthStatus),
                 printerLabel,
                 _printers?.Installed ?? Array.Empty<string>(),
-                _settings?.Bridge is { } saved && saved.CutsAfterEachCopy(printerName)),
-            Activity: new ShellActivityView(
-                lastContact,
-                FormatUtc(status.LastPrintTimeUtc),
-                status.JobsTodayCount,
-                status.FailedTodayCount,
-                status.UncertainJobsCount),
-            LastJob: CreateLastJob(status.RecentJobs),
+                _settings?.Bridge is { } saved && saved.CutsAfterEachCopy(printerName),
+                userOnlyPrinter),
+            LastReceipt: lastReceipt,
+            ReceiptToCheck: status.ReceiptToCheck is { } check ? _receipts.Create(check) : null,
+            ReceiptsVersion: DescribeReceiptsVersion(status),
             Actions: CreateActions(status, connection.State),
             Busy: _busy(),
-            Diagnostics: new ShellDiagnosticsView(
-                AppVersion: status.AppVersion,
-                WebView2Version: string.IsNullOrWhiteSpace(_webView2Version) ? _localizer["Shell.Diagnostics.Unavailable"] : _webView2Version,
-                EngineLabel: engine.Label,
-                LastContact: lastContact,
-                LastIssue: status.LastIssue is null ? null : DescribeIssue(status.LastIssue),
-                PrinterName: printerName ?? _localizer["Common.Dash"],
-                PrinterLabel: printerLabel,
-                TestModeLabel: _localizer[status.DryRun ? "Shell.Settings.TestModeOn" : "Shell.Settings.TestModeOff"]),
+            Diagnostics: new ShellDiagnosticsView(DescribeDiagnostics(status)),
             DryRun: status.DryRun,
             Operational: CreateOperational(status),
-            Update: _update(),
+            Update: update,
+            Theme: UiThemes.Normalize(_settings?.Ui.Theme),
             Languages: SupportedCultures.All
                 .Select(c => new ShellLanguageOption(c, SupportedCultures.GetNativeName(c)))
                 .ToArray(),
@@ -279,27 +278,47 @@ public sealed class ShellSnapshotFactory
         var state = MapConnectionState(status);
         var issue = status.LastIssue;
 
-        var label = state switch
-        {
-            ShellConnectionStates.Online => _localizer["Status.Online"],
-            ShellConnectionStates.Connecting => _localizer["Shell.Connection.Connecting"],
-            ShellConnectionStates.Offline => _localizer["Status.Offline"],
-            ShellConnectionStates.NotConfigured => _localizer["ConnectionStatus.NotConfigured"],
-            ShellConnectionStates.Stopped => _localizer["ConnectionStatus.Stopped"],
-            _ when issue is { IsBlockingLifecycleIssue: true } => _localizer.GetRuntimeIssueTitle(issue),
-            _ => _localizer["ConnectionStatus.Error"]
-        };
+        // The restaurant's name and the name this computer has in the panel, both from the server. No other tenant data.
+        var title = string.IsNullOrWhiteSpace(status.TenantName) || state == ShellConnectionStates.NotConfigured
+            ? _localizer["Shell.Settings.Connection"]
+            : status.TenantName.Trim();
+        return new ShellConnectionView(state, title, Summary());
 
-        var detail = state switch
+        string Summary() => state switch
         {
-            ShellConnectionStates.Online => _localizer["Shell.Detail.Online"],
+            ShellConnectionStates.Online when string.IsNullOrWhiteSpace(status.DisplayName) => _localizer["Shell.Settings.Connected"],
+            ShellConnectionStates.Online => _localizer.GetString("Shell.Settings.ConnectedAs", status.DisplayName.Trim()),
             ShellConnectionStates.Connecting => _localizer["Shell.Detail.Connecting"],
             ShellConnectionStates.NotConfigured => _localizer["Shell.Detail.NotConfigured"],
             ShellConnectionStates.Stopped => _localizer["Shell.Detail.Stopped"],
             _ => DescribeIssue(issue)
         };
+    }
 
-        return new ShellConnectionView(state, label, detail);
+    /// <summary>
+    /// A short fingerprint of everything the list shows that can change on its own, so the page reads the list again only
+    /// when something happened. It also changes at midnight: "today" is another day then.
+    /// </summary>
+    private static string DescribeReceiptsVersion(PrintBridgeRuntimeStatus status)
+    {
+        var text = new StringBuilder()
+            .Append(CultureInfo.InvariantCulture, $"{DateTime.Now:yyyyMMdd}|{status.JobsTodayCount}|{status.FailedTodayCount}|")
+            .Append(CultureInfo.InvariantCulture, $"{status.UncertainJobsCount}|{status.LastPrintTimeUtc?.Ticks}");
+        foreach (var job in status.RecentJobs.Append(status.LastReceipt).Append(status.ReceiptToCheck).OfType<LocalPrintJobRecord>())
+            text.Append(CultureInfo.InvariantCulture, $"|{job.JobId:N}{job.Status}{job.StatusNote}{job.DisplayTimeUtc.Ticks}");
+
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())), 0, 8);
+    }
+
+    private string DescribeDiagnostics(PrintBridgeRuntimeStatus status)
+    {
+        var contact = status.LastSuccessfulContactUtc is { } utc
+            ? PrintBridgeDateTimeFormatter.FormatDashboardUtc(_cultureService.CurrentCulture, utc)
+            : _localizer["Common.Dash"];
+        var webView2 = string.IsNullOrWhiteSpace(_webView2Version) ? _localizer["Shell.Diagnostics.Unavailable"] : _webView2Version;
+        return status.LastIssue is null
+            ? _localizer.GetString("Shell.Diagnostics.Summary", contact, webView2)
+            : _localizer.GetString("Shell.Diagnostics.SummaryWithError", contact, webView2, DescribeIssue(status.LastIssue));
     }
 
     // Raw exception text is never shown: it is technical and may echo request details.
@@ -307,20 +326,6 @@ public sealed class ShellSnapshotFactory
         issue is null || issue.Code == PrintBridgeRuntimeIssueCode.Unexpected
             ? _localizer["Shell.Detail.UnexpectedError"]
             : _localizer.GetRuntimeIssueDetail(issue);
-
-    private ShellJobView? CreateLastJob(IReadOnlyList<LocalPrintJobRecord> recentJobs)
-    {
-        var job = recentJobs.Count > 0 ? recentJobs[0] : null;
-        if (job is null)
-            return null;
-
-        return new ShellJobView(
-            Status: ShellHistory.ToStatus(job.Status),
-            StatusLabel: _localizer.GetJobStatusBadge(job.Status),
-            Order: string.IsNullOrWhiteSpace(job.OrderDisplay) ? job.ShortJobId : job.OrderDisplay.Trim(),
-            TypeLabel: _localizer.GetJobType(job.JobType),
-            Time: FormatUtc(job.DisplayTimeUtc) ?? _localizer["Common.Dash"]);
-    }
 
     /// <summary>The saved values the engine uses, with the validator's ranges. No other setting is exposed.</summary>
     private ShellOperationalView CreateOperational(PrintBridgeRuntimeStatus status)
@@ -354,9 +359,4 @@ public sealed class ShellSnapshotFactory
         PrinterHealthStatus.Offline or PrinterHealthStatus.Paused or PrinterHealthStatus.Error => "unavailable",
         _ => "notConfigured"
     };
-
-    private string? FormatUtc(DateTime? utc) =>
-        utc.HasValue
-            ? PrintBridgeDateTimeFormatter.FormatDashboardUtc(_cultureService.CurrentCulture, utc.Value)
-            : null;
 }

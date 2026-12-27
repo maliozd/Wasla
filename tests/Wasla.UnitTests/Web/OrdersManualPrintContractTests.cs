@@ -102,27 +102,27 @@ public sealed class OrdersManualPrintContractTests
     [Fact]
     public void LiveModalAndFullDetailsPage_ShareTheSamePrintPartial()
     {
-        var panel = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailPanel.cshtml");
+        var sheet = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailSheet.cshtml");
         var details = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "Details.cshtml");
 
-        Assert.Contains("_OrderPrintAction", panel, StringComparison.Ordinal);
+        Assert.Contains("_OrderPrintAction", sheet, StringComparison.Ordinal);
         Assert.Contains("_OrderPrintAction", details, StringComparison.Ordinal);
 
         // Lifecycle stays the primary action in the modal footer.
         Assert.True(
-            panel.IndexOf("_OrderLifecycleActions", StringComparison.Ordinal)
-            < panel.IndexOf("_OrderPrintAction", StringComparison.Ordinal),
+            sheet.IndexOf("_OrderLifecycleActions", StringComparison.Ordinal)
+            < sheet.IndexOf("_OrderPrintAction", StringComparison.Ordinal),
             "Print action must sit after the lifecycle action in the modal footer.");
     }
 
     [Fact]
     public void ModalDetailLink_UsesOpenFullOrderWording()
     {
-        var panel = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailPanel.cshtml");
+        var codes = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailCodes.cshtml");
 
-        Assert.Contains("@L[\"Orders.Details.OpenFullOrder\"]", panel, StringComparison.Ordinal);
-        Assert.DoesNotContain("Orders.History.ViewDetails", panel, StringComparison.Ordinal);
-        Assert.Contains("href=\"/orders/details/@Model.Id\"", panel, StringComparison.Ordinal);
+        Assert.Contains("@L[\"Orders.Details.OpenFullOrder\"]", codes, StringComparison.Ordinal);
+        Assert.DoesNotContain("Orders.History.ViewDetails", codes, StringComparison.Ordinal);
+        Assert.Contains("href=\"/orders/details/@order.Id\"", codes, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public sealed class OrdersManualPrintContractTests
         var autoService = Read("src", "Wasla.Infrastructure", "Services", "OrderReceiptCreationService.cs");
 
         // Approval still runs the automatic path, and the manual path never calls it.
-        Assert.Contains("_receiptCreation.TryCreateOnOrderAcceptedAsync(tenant.Id, id, ct)", automatic, StringComparison.Ordinal);
+        Assert.Contains("_receiptCreation.TryCreateOnOrderAcceptedAsync(tenant.Id, id, CancellationToken.None)", automatic, StringComparison.Ordinal);
         Assert.DoesNotContain("IOrderReceiptCreationService", manual, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCreateOnOrderAcceptedAsync", manual, StringComparison.Ordinal);
         Assert.Contains("AutoPrintReceiptOnAutoApprove", autoService, StringComparison.Ordinal);

@@ -1,0 +1,15 @@
+@model Wasla.Web.Models.Orders.OrderDetailViewModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The time the platform stated for the order, of a pre-order and a normal order alike, under a label that says what
+   happens then. A customer pickup's time has its own place beside the pickup code. *@
+@if (Model.RequestedTimeLine is { } requested)
+{
+    var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
+    <p class="wasla-order-requested@(Model.IsPreOrder ? " wasla-order-requested--preorder" : "")" data-order-requested="@requested.Kind">
+        <i class="bi bi-calendar-event" aria-hidden="true"></i>
+        <span class="wasla-order-requested__label">@L[OrderUiHelper.RequestedTimeKey(requested.Kind)]</span>
+        <bdi class="wasla-order-requested__time">@OrderUiHelper.FormatReceivedAtUtc(requested.AtUtc, tz, turkeyToday)</bdi>
+    </p>
+}

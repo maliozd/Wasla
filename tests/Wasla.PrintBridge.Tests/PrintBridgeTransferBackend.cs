@@ -77,7 +77,7 @@ internal sealed class PrintBridgeTransferBackend : IDisposable
     public async Task<(Guid DeviceId, string Token)> CreateDeviceAsync(Guid tenantId, string name, Guid? installationId)
     {
         await using var db = OpenDb();
-        var created = await Devices(db).CreateDeviceAsync(tenantId, name, CancellationToken.None);
+        var created = await Devices(db).CreateDeviceAsync(tenantId, name, Guid.NewGuid(), CancellationToken.None);
         if (installationId.HasValue)
         {
             var device = await db.PrintBridgeDevices.SingleAsync(d => d.Id == created.DeviceId);

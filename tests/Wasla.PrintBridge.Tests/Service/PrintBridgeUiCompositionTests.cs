@@ -95,27 +95,27 @@ public sealed class PrintBridgeUiCompositionTests : IDisposable
     public void EveryServiceState_IsExplainedInEveryLanguage_AndOffersNoAction(PrintBridgeRuntimeIssueCode code)
     {
         var issue = new PrintBridgeRuntimeIssue(code);
-        var texts = new Dictionary<string, (string Title, string Detail, string Summary)>();
+        var texts = new Dictionary<string, (string Title, string Detail)>();
         foreach (var culture in SupportedCultures.All)
         {
             var service = WebShellTestSupport.Culture(culture);
             var localizer = new PrintBridgeLocalizer(service);
             var title = localizer.GetRuntimeIssueTitle(issue);
             var detail = localizer.GetRuntimeIssueDetail(issue);
-            var summary = localizer.GetRuntimeIssueConnectionSummary(issue);
             Assert.False(string.IsNullOrWhiteSpace(title));
             Assert.DoesNotContain("RuntimeIssue.", title, StringComparison.Ordinal);
             Assert.DoesNotContain("RuntimeIssue.", detail, StringComparison.Ordinal);
-            Assert.DoesNotContain("ConnectionSummary.", summary, StringComparison.Ordinal);
-            texts[culture] = (title, detail, summary);
+            texts[culture] = (title, detail);
 
             var snapshot = WebShellTestSupport.Factory(service).Create(WebShellTestSupport.Status(
                 BridgeServerConnectionStatus.Error,
                 issue,
                 isRunning: false));
             Assert.Equal(ShellConnectionStates.Error, snapshot.Connection.State);
-            Assert.Equal(title, snapshot.Connection.Label);
-            Assert.Equal(detail, snapshot.Connection.Detail);
+            Assert.Equal(detail, snapshot.Connection.Summary);
+            Assert.Equal((ShellPrintingStates.Service, title, detail), (snapshot.Printing.State, snapshot.Printing.Title, snapshot.Printing.Message));
+            Assert.Null(snapshot.Printing.Action);
+            Assert.False(snapshot.Printing.ShowTest || snapshot.Printing.ShowStop);
             Assert.Equal(new ShellActionsView(false, false, false, false, false, false, false), snapshot.Actions);
             Assert.Equal(culture == SupportedCultures.Arabic ? "rtl" : "ltr", snapshot.Direction);
         }
@@ -133,7 +133,7 @@ public sealed class PrintBridgeUiCompositionTests : IDisposable
         {
             var service = WebShellTestSupport.Culture(culture);
             var localizer = new PrintBridgeLocalizer(service);
-            var factory = new ShellSnapshotFactory(localizer, service, installedForThisUser: name => name == "POS-58");
+            var factory = new ShellSnapshotFactory(localizer, service, WebShellTestSupport.Receipts(service), installedForThisUser: name => name == "POS-58");
 
             var userOnly = factory.Create(WebShellTestSupport.Status(printerName: "POS-58", printerHealth: PrinterHealthStatus.NotFound));
             var missing = factory.Create(WebShellTestSupport.Status(printerName: "Kitchen", printerHealth: PrinterHealthStatus.NotFound));
@@ -141,6 +141,7 @@ public sealed class PrintBridgeUiCompositionTests : IDisposable
 
             Assert.Equal(localizer["Shell.Printer.UserOnly"], userOnly.Printer.Label);
             Assert.Equal("notFound", userOnly.Printer.State);
+            Assert.Equal((true, false, false), (userOnly.Printer.UserOnly, missing.Printer.UserOnly, ready.Printer.UserOnly));
             Assert.Equal(localizer.GetPrinterHealthStatus(PrinterHealthStatus.NotFound), missing.Printer.Label);
             Assert.Equal(localizer.GetPrinterHealthStatus(PrinterHealthStatus.Ready), ready.Printer.Label);
             Assert.DoesNotContain("Shell.Printer.", userOnly.Printer.Label, StringComparison.Ordinal);
@@ -149,22 +150,25 @@ public sealed class PrintBridgeUiCompositionTests : IDisposable
     }
 
     [Fact]
-    public void ReceiptsWaitingForTheUsersCheck_AreCountedOnTheOverview()
+    public void AReceiptWaitingForTheUsersCheck_ReachesThePage_WithItsQuestion()
     {
         var service = WebShellTestSupport.Culture(SupportedCultures.Arabic);
-        var status = new PrintBridgeRuntimeStatus
+        var localizer = new PrintBridgeLocalizer(service);
+        var job = new LocalPrintJobRecord
         {
-            IsRunning = true,
-            ServerConnectionStatus = BridgeServerConnectionStatus.Connected,
-            PrinterHealthStatus = PrinterHealthStatus.Ready,
-            UncertainJobsCount = 2
+            JobId = Guid.NewGuid(),
+            OrderDisplay = "45 · 10482209355 · 8F1",
+            Status = LocalPrintJobStatus.Uncertain,
+            CreatedAtUtc = DateTime.UtcNow
         };
 
-        var snapshot = WebShellTestSupport.Factory(service).Create(status);
+        var snapshot = WebShellTestSupport.Factory(service).Create(WebShellTestSupport.Status(receiptToCheck: job));
 
-        Assert.Equal(2, snapshot.Activity.NeedsCheck);
+        Assert.Equal(("45", "uncertain", true), (snapshot.ReceiptToCheck!.Number, snapshot.ReceiptToCheck.Status, snapshot.ReceiptToCheck.CanResolve));
+        Assert.Equal(localizer["JobStatus.Uncertain"], snapshot.ReceiptToCheck.StatusLabel);
+        Assert.Equal(localizer["Shell.History.Uncertain"], snapshot.ReceiptToCheck.Detail);
         Assert.Equal("rtl", snapshot.Direction);
-        Assert.NotEqual("Shell.Activity.NeedsCheck", snapshot.Strings["Shell.Activity.NeedsCheck"]);
+        Assert.NotEqual("Shell.Receipts.DidItPrint", snapshot.Strings["Shell.Receipts.DidItPrint"]);
     }
 
     [Fact]

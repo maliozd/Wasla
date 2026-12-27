@@ -25,7 +25,6 @@ public sealed class TenantSetupPanelTests
         "Setup.GuidanceCompleted",
         "Setup.NextStepBody",
         "Setup.Optional",
-        "Setup.WelcomeTitle",
         "Setup.WelcomeTitleRest",
         "Setup.WelcomeBody",
         "Setup.StartSetup",
@@ -121,7 +120,7 @@ public sealed class TenantSetupPanelTests
         }
 
         Assert.Equal("Wasla'yı kullanıma hazırla", ReadResourceValues("tr-TR")["Setup.Title"]);
-        Assert.Equal("Review restaurant information", ReadResourceValues("en-US")["Setup.Restaurant.Title"]);
+        Assert.Equal("Review business information", ReadResourceValues("en-US")["Setup.Restaurant.Title"]);
         Assert.Equal("اختياري", ReadResourceValues("ar-SA")["Setup.Optional"]);
         Assert.Equal("Необязательно", ReadResourceValues("ru-RU")["Setup.Optional"]);
     }

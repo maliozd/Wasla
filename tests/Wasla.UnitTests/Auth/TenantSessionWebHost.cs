@@ -34,6 +34,7 @@ using Wasla.Web.Realtime;
 using Wasla.Web.Routing;
 using Wasla.Infrastructure.Security;
 using Wasla.Web.Security;
+using Wasla.Web.StatusPages;
 using CurrentTenantService = Wasla.Web.Tenant.CurrentTenantService;
 
 namespace Wasla.UnitTests.Auth;
@@ -204,6 +205,8 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         services.Configure<PilotApplicationOptions>(builder.Configuration.GetSection(PilotApplicationOptions.SectionName));
         services.AddSingleton<PilotApplicationGate>();
         services.AddWaslaContactMessages(builder.Configuration);
+        // The device API answers with it (PrintBridgeApiController), as in Program.cs.
+        services.AddSingleton<Wasla.Web.PrintBridge.PrintBridgeReleaseCatalog>();
         // The live tenant hub, its notifier and (with Realtime:Internal) the loopback listener, as in Web Program.cs.
         services.AddWaslaRealtime(builder.Configuration);
         // Registration drafts with the fake SMS sender (WAS-192), as the signup page on this host needs them.
@@ -211,6 +214,8 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         Wasla.UnitTests.Signup.SignupWebHost.UseFakeSms(services);
         // The forgot-password queue and its background sender (WAS-99), as in Web Program.cs.
         services.AddWaslaPasswordResetRequests();
+        // The panel's 404 and outdated-form pages (WAS-118), as in Web Program.cs.
+        services.AddWaslaStatusPages();
         configureServices?.Invoke(services);
 
         var app = builder.Build();
@@ -220,9 +225,11 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         app.UseWaslaExceptionHandling(app.Environment);
         app.UseStaticFiles();
         app.UseRequestLocalization();
+        app.UseWaslaStatusPages();
         app.UseRouting();
         app.UseWaslaRealtimeOriginCheck();
         app.UseMiddleware<TenantResolutionMiddleware>();
+        app.UseMiddleware<PrintBridgeAuthMiddleware>();
         app.UseMiddleware<TenantLogoutFailureMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
@@ -440,6 +447,24 @@ internal sealed class TenantSessionClient : IDisposable
         var match = AntiforgeryInput.Match(html);
         Assert.True(match.Success, $"No antiforgery token on {path}.");
         return WebUtility.HtmlDecode(match.Groups[1].Value);
+    }
+
+    /// <summary>The edit page of a tenant user: its antiforgery token and the version of the user it was made from.</summary>
+    public async Task<(string Token, string? Version)> OpenUserEditAsync(Guid userId)
+    {
+        var response = await GetAsync($"/settings/users/{userId}/edit");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var token = AntiforgeryInput.Match(html);
+        Assert.True(token.Success, "No antiforgery token on the user's edit page.");
+        return (WebUtility.HtmlDecode(token.Groups[1].Value), UserVersion(html));
+    }
+
+    /// <summary>The user version a rendered edit form carries; null when it has none.</summary>
+    public static string? UserVersion(string html)
+    {
+        var match = Regex.Match(html, "name=\"Version\" value=\"(\\d+)\"");
+        return match.Success ? match.Groups[1].Value : null;
     }
 
     /// <summary>The same cookies, sent to another host: a manual replay, which a browser would not do.</summary>

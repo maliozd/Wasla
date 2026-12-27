@@ -4,28 +4,38 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Orders;
+using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Diagnostics;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
+using Wasla.Infrastructure.Sync;
 using Wasla.Integrations.Platform.Yemeksepeti;
 using Wasla.UnitTests.Auth;
 
 namespace Wasla.UnitTests.Platform;
 
 /// <summary>
-/// The Yemeksepeti Direct-flow plugin endpoints (WAS-306) through the real Wasla.Api pipeline over SQLite tenant
-/// databases, with the test restaurant's Remote ID <c>wasla-test-hb-54</c>. Accept and reject run Real mode against an
-/// in-memory Delivery Hero middleware. Every value is synthetic; the order follows the documented dispatch schema.
+/// The Yemeksepeti Direct-flow plugin endpoints (WAS-306) through the real Wasla.Api pipeline over a SQLite CentralDb and
+/// SQLite tenant databases, with the test restaurant's Remote ID <c>wasla-test-hb-54</c>. Each Remote ID is routed by its
+/// restaurant setup in CentralDb (WAS-328), read on every request. Accept and reject run Real mode against an in-memory
+/// Delivery Hero middleware, with Wasla's plugin credentials from the server's configuration. Every value is synthetic;
+/// the order follows the documented dispatch schema.
 /// </summary>
 public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
 {
     private const string Secret = "synthetic-plugin-secret-for-tests-0123456789";
     private const string RemoteId = "wasla-test-hb-54";
+    // Alpha's earlier setup, retired when its connection was removed: its Remote ID routes nothing any more.
     private const string OtherRemoteId = "wasla-test-hb-99";
+    // Beta's setup, while Beta's connection names Alpha's Remote ID: neither routes an order to Beta.
     private const string BetaRemoteId = "wasla-test-beta-1";
     private const string Middleware = "https://middleware.example";
     private const string NonTenantHost = "api.wasla.test";
@@ -34,6 +44,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
     private TenantSessionWebHost _web = null!;
     private TenantSessionApiHost _api = null!;
     private readonly FakeMiddleware _middleware = new();
+    private readonly string _captureFolder = Path.Combine(Path.GetTempPath(), "wasla-ys-capture-" + Guid.NewGuid().ToString("N"));
 
     public ValueTask InitializeAsync()
     {
@@ -48,9 +59,18 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         if (_web is not null)
             await _web.DisposeAsync();
         try { _keys.Delete(recursive: true); } catch (IOException) { }
+        try { if (Directory.Exists(_captureFolder)) Directory.Delete(_captureFolder, recursive: true); } catch (IOException) { }
     }
 
-    private async Task StartAsync(bool enabled = true, bool real = false, bool orderSync = true)
+    private async Task StartAsync(
+        bool enabled = true,
+        bool real = false,
+        bool settingsRow = false,
+        bool seedSetups = true,
+        bool autoApprove = false,
+        bool apiStopsBeforeTheApproval = false,
+        bool capture = false,
+        bool recordsFail = false)
     {
         _web = await TenantSessionWebHost.StartAsync(_keys);
         _web.Tenants.Seed(_web.AlphaId, db =>
@@ -59,35 +79,70 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
             {
                 Platform = FoodPlatform.Yemeksepeti,
                 StoreId = RemoteId,
-                EncryptedApiKey = "fake-encrypted:plugin-user",
-                EncryptedApiSecret = "fake-encrypted:plugin-password",
+                // A connection made before WAS-328 may still hold credentials; Wasla never uses them for Yemeksepeti.
+                EncryptedApiKey = "fake-encrypted:stored-user",
+                EncryptedApiSecret = "fake-encrypted:stored-password",
                 EncryptionKeyVersion = 1,
                 IsActive = true
             });
-            if (!orderSync)
-                db.TenantOperationalSettings.Add(new TenantOperationalSettings { Id = Guid.Parse("00000000-0000-0000-0000-000000000001"), OrderSyncEnabled = false });
+            if (settingsRow || autoApprove)
+            {
+                db.TenantOperationalSettings.Add(new TenantOperationalSettings
+                {
+                    Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+                    OperationalMode = TenantOperationalMode.Live,
+                    AutoApproveNewOrders = autoApprove
+                });
+            }
         });
+        _web.Tenants.Seed(_web.BetaId, db => db.PlatformConnections.Add(new PlatformConnection
+        {
+            Platform = FoodPlatform.Yemeksepeti,
+            StoreId = RemoteId,
+            EncryptedApiKey = string.Empty,
+            EncryptedApiSecret = string.Empty,
+            IsActive = true
+        }));
+        if (seedSetups)
+        {
+            AddSetup(_web.AlphaId, OtherRemoteId, YemeksepetiLinkStatus.Connected, retired: true);
+            AddSetup(_web.AlphaId, RemoteId, YemeksepetiLinkStatus.AwaitingFirstOrder);
+            AddSetup(_web.BetaId, BetaRemoteId, YemeksepetiLinkStatus.AwaitingFirstOrder);
+        }
 
         var configuration = new Dictionary<string, string?>
         {
             ["YemeksepetiDirect:Enabled"] = enabled ? "true" : "false",
             ["YemeksepetiDirect:PluginSecret"] = Secret,
-            ["YemeksepetiDirect:Vendors:0:RemoteId"] = RemoteId,
-            ["YemeksepetiDirect:Vendors:0:TenantId"] = _web.AlphaId.ToString(),
-            // A Remote ID routed to Alpha whose connection carries another store id, and one routed to Beta, which has none.
-            ["YemeksepetiDirect:Vendors:1:RemoteId"] = OtherRemoteId,
-            ["YemeksepetiDirect:Vendors:1:TenantId"] = _web.AlphaId.ToString(),
-            ["YemeksepetiDirect:Vendors:2:RemoteId"] = BetaRemoteId,
-            ["YemeksepetiDirect:Vendors:2:TenantId"] = _web.BetaId.ToString(),
-            ["Platform:Yemeksepeti:BaseUrl"] = Middleware
+            ["Platform:Yemeksepeti:BaseUrl"] = Middleware,
+            // Wasla's plugin credentials: server configuration (secrets in production), one set for every restaurant.
+            ["Platform:Yemeksepeti:PluginUsername"] = "plugin-user",
+            ["Platform:Yemeksepeti:PluginPassword"] = "plugin-password"
         };
         if (real)
             configuration["Platforms:ProviderMode"] = "Real";
+        // The provider capture, as production would set it (Real mode only).
+        if (capture)
+            configuration["ProviderCapture:Directory"] = _captureFolder;
 
         _api = await TenantSessionApiHost.StartAsync(_web, _keys, configuration, services =>
         {
             if (real)
                 services.AddHttpClient(YemeksepetiFoodPlatformClient.YemeksepetiHttpClientName).AddHttpMessageHandler(() => new FakeMiddlewareHandler(_middleware));
+            // Wasla.Api answers the dispatch, then cannot run the approval: as when it stops right after the answer.
+            if (apiStopsBeforeTheApproval)
+            {
+                services.AddSingleton(sp => new YemeksepetiDispatchAutomation(
+                    new StoppedScopeFactory(),
+                    sp.GetRequiredService<ILogger<YemeksepetiDispatchAutomation>>()));
+            }
+
+            if (recordsFail)
+            {
+                services.AddSingleton(sp => new YemeksepetiOrderFailureRecorder(
+                    new StoppedScopeFactory(),
+                    sp.GetRequiredService<ILogger<YemeksepetiOrderFailureRecorder>>()));
+            }
         });
     }
 
@@ -175,8 +230,65 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(order.Id.ToString("D"), ids[0]);
     }
 
+    /// <summary>
+    /// The optional order fields end to end: a dispatched pre-order is stored with them, the same dispatch again changes no
+    /// row, and values that cannot be read leave the order stored without them.
+    /// </summary>
+    [Fact]
+    public async Task Dispatch_StoresTheOptionalOrderFields_AndUnreadableOnesNeverRefuseTheOrder()
+    {
+        await StartAsync();
+        static string PreOrder(string token) => Order(token)
+            .Replace("\"preOrder\": false", "\"preOrder\": true", StringComparison.Ordinal)
+            .Replace("\"flatNumber\": \"7\"", "\"flatNumber\": \"7\", \"company\": \"Örnek Ofis\", \"intercom\": \"1907#\"", StringComparison.Ordinal)
+            .Replace("\"discounts\": []", "\"discounts\": [ { \"name\": \"Kampanya\", \"amount\": \"25.00\" } ]", StringComparison.Ordinal)
+            .Replace("\"id\": \"p2\"", "\"id\": \"p2\", \"itemUnavailabilityHandling\": \"REMOVE\"", StringComparison.Ordinal);
+
+        Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, PreOrder("ys-tok-pre"), Token(Secret))).StatusCode);
+
+        var order = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.True(order.IsPreOrder);
+        Assert.Equal(new DateTime(2026, 12, 18, 12, 45, 0, DateTimeKind.Utc), order.ExpectedDeliveryAt);
+        Assert.Null(order.CourierPickupAt);
+        Assert.Equal(("17", "1907#", 20m, 25m), (order.ShortOrderCode, order.CustomerDoorCode, order.VatAmount, order.DiscountAmount));
+        // The discount is only stored beside the total the platform states.
+        Assert.Equal(265m, order.TotalAmount);
+        Assert.Equal("Atatürk Cd. 12 / Örnek Ofis / A, 3, 7 / Merkez, Akyazı", order.CustomerAddress);
+        Assert.DoesNotContain("1907", order.CustomerAddress, StringComparison.Ordinal);
+        await using (var db = Tenant(_web.AlphaId))
+        {
+            var wishes = await db.OrderItems.AsNoTracking().OrderBy(i => i.ProductName).Select(i => i.UnavailabilityHandling).ToListAsync(TestContext.Current.CancellationToken);
+            Assert.Equal([OrderItemUnavailabilityHandling.Remove, null], wishes);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, PreOrder("ys-tok-pre"), Token(Secret))).StatusCode);
+        var again = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal((order.ChangeVersion, order.UpdatedAt), (again.ChangeVersion, again.UpdatedAt));
+
+        var broken = PreOrder("ys-tok-broken")
+            .Replace("\"preOrder\": true", "\"preOrder\": \"belki\"", StringComparison.Ordinal)
+            .Replace("\"shortCode\": \"17\"", "\"shortCode\": \"" + new string('1', 33) + "\"", StringComparison.Ordinal)
+            .Replace("\"1907#\"", "\"\\ud800\"", StringComparison.Ordinal)
+            .Replace("2026-12-18T12:45:00.000Z", "0001-01-01T00:00:00Z", StringComparison.Ordinal)
+            .Replace("\"vatTotal\": \"20.00\"", "\"vatTotal\": [\"20\"]", StringComparison.Ordinal)
+            .Replace("\"amount\": \"25.00\"", "\"amount\": {}", StringComparison.Ordinal)
+            .Replace("\"Örnek Ofis\"", "[\"Örnek Ofis\"]", StringComparison.Ordinal)
+            .Replace("\"REMOVE\"", "\"SOMETHING_NEW\"", StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, (await DispatchAsync(RemoteId, broken, Token(Secret))).StatusCode);
+        var plain = Assert.Single(await OrdersAsync(_web.AlphaId), o => o.ExternalOrderId == "ys-tok-broken");
+        Assert.False(plain.IsPreOrder);
+        Assert.Null(plain.ExpectedDeliveryAt);
+        Assert.Null(plain.ShortOrderCode);
+        Assert.Null(plain.CustomerDoorCode);
+        Assert.Null(plain.VatAmount);
+        Assert.Null(plain.DiscountAmount);
+        Assert.Equal("Atatürk Cd. 12 / A, 3, 7 / Merkez, Akyazı", plain.CustomerAddress);
+        Assert.Equal(265m, plain.TotalAmount);
+    }
+
     [Theory]
     [InlineData("wasla-test-unknown")]
+    [InlineData("WASLA-TEST-HB-54")]
     [InlineData(OtherRemoteId)]
     [InlineData(BetaRemoteId)]
     public async Task ARemoteIdWithoutAMatchingActiveConnection_IsRefused_AndNothingIsStoredAnywhere(string remoteId)
@@ -190,6 +302,89 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal("TECHNICAL_PROBLEM", body.RootElement.GetProperty("reason").GetString());
         Assert.Empty(await OrdersAsync(_web.AlphaId));
         Assert.Empty(await OrdersAsync(_web.BetaId));
+        // A refused order completes no setup.
+        Assert.All(Setups().Where(s => s.RetiredAtUtc is null), s => Assert.NotEqual(YemeksepetiLinkStatus.Connected, s.Status));
+    }
+
+    [Fact]
+    public async Task AnOrderNeverReachesATenantWhoseConnectionDoesNotNameIt()
+    {
+        await StartAsync();
+
+        // Beta's setup holds BetaRemoteId, but Beta's connection names Alpha's Remote ID: Beta gets nothing either way.
+        var toBetaSetup = await DispatchAsync(BetaRemoteId, Order("ys-tok-beta"), Token(Secret));
+        var toAlpha = await DispatchAsync(RemoteId, Order("ys-tok-alpha"), Token(Secret));
+
+        Assert.Equal(HttpStatusCode.BadRequest, toBetaSetup.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, toAlpha.StatusCode);
+        Assert.Equal("ys-tok-alpha", Assert.Single(await OrdersAsync(_web.AlphaId)).ExternalOrderId);
+        Assert.Empty(await OrdersAsync(_web.BetaId));
+        // A known Remote ID is not an unknown one: it is not listed for operators as one.
+        Assert.Empty(UnroutedOrders());
+    }
+
+    [Fact]
+    public async Task AnOrderForAnUnknownRemoteId_IsListedForOperators_WithItsIdentifiersOnly_AndRetriesCountOnOneRow()
+    {
+        await StartAsync();
+
+        await DispatchAsync("wasla-test-unknown", Order("ys-tok-lost"), Token(Secret));
+        await DispatchAsync("wasla-test-unknown", Order("ys-tok-lost"), Token(Secret));
+        await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => DispatchAsync("wasla-test-unknown", Order("ys-tok-lost"), Token(Secret))));
+        await DispatchAsync(OtherRemoteId, Order("ys-tok-retired"), Token(Secret));
+        // Unauthenticated requests reach no list.
+        await DispatchAsync("wasla-test-forged", Order("ys-tok-forged"), null);
+
+        var rows = UnroutedOrders().OrderBy(o => o.RemoteId).ToList();
+        Assert.Equal(["wasla-test-hb-99", "wasla-test-unknown"], rows.Select(r => r.RemoteId));
+        var lost = rows.Single(r => r.RemoteId == "wasla-test-unknown");
+        Assert.Equal("ys-tok-lost", lost.ExternalOrderId);
+        Assert.Equal("hb54-a1b2", lost.OrderCode);
+        Assert.Equal("hb54", lost.VendorCode);
+        Assert.True(lost.IsTest);
+        Assert.Equal(5, lost.Attempts);
+
+        // Nothing of the customer, the address or the items is kept in CentralDb.
+        await using var central = _web.Central.CreateContext();
+        var dump = JsonSerializer.Serialize(await central.YemeksepetiUnroutedOrders.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken));
+        Assert.DoesNotContain("Müşteri", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("5550000000", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("Atatürk", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("Hardal Burger", dump, StringComparison.Ordinal);
+        Assert.Empty(await OrdersAsync(_web.AlphaId));
+        Assert.Empty(await OrdersAsync(_web.BetaId));
+    }
+
+    [Fact]
+    public async Task TheFirstStoredOrder_CompletesTheSetup_AndLaterOrdersKeepItsTime()
+    {
+        await StartAsync();
+
+        await DispatchAsync(RemoteId, Order("ys-tok-first"), Token(Secret));
+        var completed = Setups().Single(s => s.RemoteId == RemoteId);
+        await DispatchAsync(RemoteId, Order("ys-tok-second"), Token(Secret));
+        var later = Setups().Single(s => s.RemoteId == RemoteId);
+
+        Assert.Equal(YemeksepetiLinkStatus.Connected, completed.Status);
+        Assert.NotNull(completed.FirstOrderAtUtc);
+        Assert.Equal(completed.FirstOrderAtUtc, later.FirstOrderAtUtc);
+        Assert.Equal(YemeksepetiLinkStatus.AwaitingFirstOrder, Setups().Single(s => s.RemoteId == BetaRemoteId).Status);
+    }
+
+    [Fact]
+    public async Task ASetupAddedWhileTheApiRuns_RoutesTheNextOrder_WithoutARestart()
+    {
+        await StartAsync(seedSetups: false);
+
+        var before = await DispatchAsync(RemoteId, Order("ys-tok-early"), Token(Secret));
+        AddSetup(_web.AlphaId, RemoteId, YemeksepetiLinkStatus.SentToProvider);
+        var after = await DispatchAsync(RemoteId, Order("ys-tok-late"), Token(Secret));
+
+        Assert.Equal(HttpStatusCode.BadRequest, before.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, after.StatusCode);
+        Assert.Equal("ys-tok-late", Assert.Single(await OrdersAsync(_web.AlphaId)).ExternalOrderId);
+        // Even before an operator marked it mapped, the stored order proves the mapping.
+        Assert.Equal(YemeksepetiLinkStatus.Connected, Setups().Single(s => s.RemoteId == RemoteId).Status);
     }
 
     [Fact]
@@ -204,17 +399,43 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Empty(await OrdersAsync(_web.AlphaId));
     }
 
+    /// <summary>WAS-343: no tenant setting stops order intake; a tenant with its settings row gets every order.</summary>
     [Fact]
-    public async Task OrderSyncOff_RefusesTheOrderAsClosed()
+    public async Task NoSettingRefusesAnOrder()
     {
-        await StartAsync(orderSync: false);
+        await StartAsync(settingsRow: true);
 
-        var response = await DispatchAsync(RemoteId, Order("ys-tok-sync-off"), Token(Secret));
+        var response = await DispatchAsync(RemoteId, Order("ys-tok-settings"), Token(Secret));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        Assert.Equal("CLOSED", body.RootElement.GetProperty("reason").GetString());
-        Assert.Empty(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Single(await OrdersAsync(_web.AlphaId));
+    }
+
+    /// <summary>
+    /// WAS-343, finding 4: on an inactive connection (internal state; no restaurant switch sets it) a new order is
+    /// refused, but the cancellation and the pickup of orders Wasla already has are applied, not answered 404 and lost.
+    /// </summary>
+    [Fact]
+    public async Task AnInactiveConnection_StillAppliesTheStatusOfItsStoredOrders_AndRefusesNewOnes()
+    {
+        await StartAsync();
+        var cancelId = await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-open-1"), Token(Secret)));
+        var pickupId = await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-open-2"), Token(Secret)));
+        _web.Tenants.Execute(_web.AlphaId, "UPDATE \"PlatformConnections\" SET \"IsActive\" = 0");
+
+        var cancelled = await StatusAsync(RemoteId, cancelId, "ORDER_CANCELLED", Token(Secret));
+        var pickedUp = await StatusAsync(RemoteId, pickupId, "ORDER_PICKED_UP", Token(Secret));
+        var unknownOrder = await StatusAsync(RemoteId, Guid.NewGuid().ToString("D"), "ORDER_CANCELLED", Token(Secret));
+        var newOrder = await DispatchAsync(RemoteId, Order("ys-tok-new"), Token(Secret));
+
+        Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, pickedUp.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknownOrder.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, newOrder.StatusCode);
+        var orders = await OrdersAsync(_web.AlphaId);
+        Assert.Equal(2, orders.Count);
+        Assert.Equal(OrderStatus.Cancelled, Assert.Single(orders, o => o.Id == Guid.Parse(cancelId)).InternalStatus);
+        Assert.Equal(OrderStatus.OnTheWay, Assert.Single(orders, o => o.Id == Guid.Parse(pickupId)).InternalStatus);
     }
 
     [Fact]
@@ -297,8 +518,10 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(
             ["POST /v2/login", "POST /v2/order/status/ys-tok-accept", "POST /v2/order/status/ys-tok-reject"],
             requests.Select(r => $"{r.Method} {r.Path}"));
+        // Wasla's plugin credentials from the server's configuration, never those the connection row still holds.
         Assert.Contains("username=plugin-user", requests[0].Body, StringComparison.Ordinal);
         Assert.Contains("password=plugin-password", requests[0].Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("stored", requests[0].Body, StringComparison.Ordinal);
         Assert.Contains("grant_type=client_credentials", requests[0].Body, StringComparison.Ordinal);
         Assert.All(requests.Skip(1), r => Assert.Equal("Bearer middleware-token-1", r.Authorization));
 
@@ -319,6 +542,459 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(OrderStatus.Preparing, orders.Single(o => o.Id == acceptId).InternalStatus);
         Assert.Equal(OrderStatus.Cancelled, orders.Single(o => o.Id == rejectId).InternalStatus);
         Assert.DoesNotContain(_api.Logs.Entries, e => e.Contains("plugin-password", StringComparison.Ordinal) || e.Contains("middleware-token-1", StringComparison.Ordinal));
+    }
+
+    // ── Auto Approve after the answer (WAS-339) ────────────────────────────────
+
+    /// <summary>
+    /// With Auto Approve on, the dispatch is answered before Wasla accepts the order. The middleware's accept is held
+    /// open here: an accept made inside the dispatch request would hold the answer back with it. Once the accept is
+    /// answered, the order is Preparing and was accepted exactly once.
+    /// </summary>
+    [Fact]
+    public async Task AutoApprove_AcceptsTheOrder_OnlyAfterTheDispatchIsAnswered()
+    {
+        await StartAsync(real: true, autoApprove: true);
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _middleware.HoldStatusUpdates = hold;
+
+        var response = await DispatchAsync(RemoteId, Order("ys-tok-auto"), Token(Secret)).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(response));
+
+        // Answered while no accept has been answered: the order is still New.
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(OrderStatus.New, (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId).InternalStatus);
+
+        await WaitUntilAsync(() => _middleware.Requests.Any(r => r.Path == "/v2/order/status/ys-tok-auto"));
+        hold.SetResult();
+        await WaitUntilAsync(async () => (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId).InternalStatus == OrderStatus.Preparing);
+
+        var order = (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId);
+        Assert.Null(order.AutoApproveState);
+        var accepts = _middleware.Requests.Where(r => r.Path == "/v2/order/status/ys-tok-auto").ToArray();
+        var accept = Assert.Single(accepts);
+        using var body = JsonDocument.Parse(accept.Body);
+        Assert.Equal("order_accepted", body.RootElement.GetProperty("status").GetString());
+    }
+
+    /// <summary>A repeated dispatch of an order Wasla already accepted sends no second accept.</summary>
+    [Fact]
+    public async Task AutoApprove_RepeatedDispatch_SendsNoSecondAccept()
+    {
+        await StartAsync(real: true, autoApprove: true);
+
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-auto2"), Token(Secret))));
+        await WaitUntilAsync(async () => (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId).InternalStatus == OrderStatus.Preparing);
+        var again = await DispatchAsync(RemoteId, Order("ys-tok-auto2"), Token(Secret));
+        Assert.Equal(orderId.ToString("D"), await RemoteOrderIdAsync(again));
+        // The repeated dispatch's own run, after its answer, finds nothing owed.
+        await Task.Delay(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
+
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-auto2");
+        Assert.Equal(OrderStatus.Preparing, (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId).InternalStatus);
+    }
+
+    /// <summary>
+    /// Wasla.Api answers the dispatch but does not get to the approval, as when it stops right after the answer. The
+    /// order keeps its approval owed. The Worker's next pass for the restaurant (the same <see cref="OrderSyncService"/>
+    /// pass the Worker runs) fetches nothing from Yemeksepeti, then its recovery accepts the order once.
+    /// </summary>
+    [Fact]
+    public async Task AutoApprove_LeftByAnApiThatStopped_IsAcceptedOnceByTheWorkersNextPass()
+    {
+        await StartAsync(real: true, autoApprove: true, apiStopsBeforeTheApproval: true);
+
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-recover"), Token(Secret))));
+        await WaitUntilAsync(() => _api.Logs.Entries.Any(e => e.Contains("automation after the answer failed", StringComparison.Ordinal)));
+
+        var left = (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId);
+        Assert.Equal(OrderStatus.New, left.InternalStatus);
+        Assert.Equal(OrderAutoApproveState.Due, left.AutoApproveState);
+        Assert.Empty(_middleware.Requests);
+
+        await using (var scope = _api.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<OrderSyncService>().SyncTenantWithResultAsync(_web.AlphaId, TestContext.Current.CancellationToken);
+
+        var order = (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == orderId);
+        Assert.Equal(OrderStatus.Preparing, order.InternalStatus);
+        Assert.Null(order.AutoApproveState);
+        // The pass asked Yemeksepeti for nothing else: the middleware saw only the login and the one accept.
+        Assert.Equal(
+            ["POST /v2/login", "POST /v2/order/status/ys-tok-recover"],
+            _middleware.Requests.Select(r => $"{r.Method} {r.Path}"));
+
+        // A second pass finds nothing owed.
+        await using (var scope = _api.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<OrderSyncService>().SyncTenantWithResultAsync(_web.AlphaId, TestContext.Current.CancellationToken);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-recover");
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition) => await WaitUntilAsync(() => Task.FromResult(condition()));
+
+    private static async Task WaitUntilAsync(Func<Task<bool>> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (!await condition())
+        {
+            if (DateTime.UtcNow > deadline)
+                throw new TimeoutException("The condition was not met within 20 seconds.");
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+    }
+
+    // ── Pickup ("Gel Al", WAS-320) ──────────────────────────────────────────────
+
+    /// <summary>
+    /// A pickup order is stored as a customer pickup with its code and time, and the restaurant completes it from Ready:
+    /// Wasla sends <c>order_picked_up</c> to the order's picked-up callback, then records Delivered once.
+    /// </summary>
+    [Fact]
+    public async Task APickupOrder_IsCompletedFromReady_AndTheMiddlewareGetsOrderPickedUp()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-gelal"), Token(Secret))));
+        var stored = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderFulfillmentMode.CustomerPickup, stored.FulfillmentMode);
+        Assert.Equal("P-4821", stored.PickupCode);
+        Assert.Equal(new DateTime(2026, 12, 18, 12, 40, 0, DateTimeKind.Utc), stored.PickupAt);
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var completed = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+        var again = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.True(completed.Succeeded, completed.MessageKey);
+        Assert.Equal("Orders.InvalidStatusForAction", again.MessageKey);
+        var requests = _middleware.Requests.ToArray();
+        Assert.Equal(["POST /v2/login", "POST /v2/order/status/ys-tok-gelal"], requests.Select(r => $"{r.Method} {r.Path}"));
+        Assert.Equal("Bearer middleware-token-1", requests[1].Authorization);
+        using (var body = JsonDocument.Parse(requests[1].Body))
+            Assert.Equal("""{"status":"order_picked_up"}""", JsonSerializer.Serialize(body.RootElement));
+
+        var order = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderStatus.Delivered, order.InternalStatus);
+        Assert.NotNull(order.DeliveredAt);
+        Assert.Null(order.ProviderCallTarget);
+        Assert.Null(order.ProviderCallStartedAt);
+    }
+
+    /// <summary>
+    /// A handover whose answer is lost may have reached Delivery Hero: Wasla never sends it again. The order waits, and a
+    /// later <c>ORDER_PICKED_UP</c> from the middleware settles it.
+    /// </summary>
+    [Fact]
+    public async Task AHandoverWithALostAnswer_IsNeverSentAgain_AndTheMiddlewaresPickedUpSettlesIt()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-lost"), Token(Secret))));
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+        _middleware.FailStatusUpdates = true;
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var first = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+        _middleware.FailStatusUpdates = false;
+        var retry = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.ProviderStepUnconfirmed", first.MessageKey);
+        Assert.Equal("Orders.ProviderStepUnconfirmed", retry.MessageKey);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-lost");
+        var waiting = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderStatus.ReadyForPickup, waiting.InternalStatus);
+        Assert.Equal(OrderStatus.Delivered, waiting.ProviderCallTarget);
+
+        Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, orderId.ToString(), "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+
+        var settled = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderStatus.Delivered, settled.InternalStatus);
+        Assert.NotNull(settled.DeliveredAt);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-lost");
+    }
+
+    /// <summary>
+    /// A refused authentication (401) did not change the order on Delivery Hero: the step is cleared and the operator may
+    /// try again, which sends it once more with a new token.
+    /// </summary>
+    [Fact]
+    public async Task AHandoverRefusedForItsToken_CanBeTriedAgain()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-401"), Token(Secret))));
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+        _middleware.StatusUpdateAnswer = HttpStatusCode.Unauthorized;
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var refused = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+        Assert.Null(Assert.Single(await OrdersAsync(_web.AlphaId)).ProviderCallTarget);
+        _middleware.StatusUpdateAnswer = HttpStatusCode.OK;
+        var retried = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.OrderActionFailed", refused.MessageKey);
+        Assert.True(retried.Succeeded, retried.MessageKey);
+        Assert.Equal(2, _middleware.Requests.Count(r => r.Path == "/v2/order/status/ys-tok-401"));
+        Assert.Equal(2, _middleware.Requests.Count(r => r.Path == "/v2/login"));
+        Assert.Equal(OrderStatus.Delivered, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
+    }
+
+    // ── The restaurant's own courier (WAS-319) ──────────────────────────────────
+
+    /// <summary>
+    /// A vendor-delivery order is carried by the restaurant's own courier: "on the way" sends <c>order_picked_up</c>, and
+    /// "delivered" then ends the order in Wasla alone, because Yemeksepeti takes no delivered report. The end needs no
+    /// connection: it works after the connection was closed.
+    /// </summary>
+    [Fact]
+    public async Task AnOwnCourierOrder_LeavesWithOrderPickedUp_AndIsCompletedInWaslaAlone()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-own"), Token(Secret))));
+        Assert.Equal(OrderFulfillmentMode.RestaurantCourier, Assert.Single(await OrdersAsync(_web.AlphaId)).FulfillmentMode);
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var tooEarly = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+        var left = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+        var leftAgain = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.InvalidStatusForAction", tooEarly.MessageKey);
+        Assert.Equal(new OrderActionResult(true, "Orders.HandToCourierSuccess"), left);
+        Assert.Equal("Orders.InvalidStatusForAction", leftAgain.MessageKey);
+        var requests = _middleware.Requests.ToArray();
+        Assert.Equal(["POST /v2/login", "POST /v2/order/status/ys-tok-own"], requests.Select(r => $"{r.Method} {r.Path}"));
+        using (var body = JsonDocument.Parse(requests[1].Body))
+            Assert.Equal("""{"status":"order_picked_up"}""", JsonSerializer.Serialize(body.RootElement));
+        var onTheWay = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderStatus.OnTheWay, onTheWay.InternalStatus);
+        Assert.Null(onTheWay.DeliveredAt);
+        Assert.Null(onTheWay.ProviderCallTarget);
+        Assert.Null(onTheWay.ProviderCallStartedAt);
+
+        await using (var db = Tenant(_web.AlphaId))
+            await db.PlatformConnections.ExecuteUpdateAsync(s => s.SetProperty(c => c.IsActive, false), TestContext.Current.CancellationToken);
+        var delivered = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+        var deliveredAgain = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal(new OrderActionResult(true, "Orders.MarkDeliveredSuccess"), delivered);
+        Assert.Equal("Orders.InvalidStatusForAction", deliveredAgain.MessageKey);
+        Assert.Equal(2, _middleware.Requests.Count);
+        var order = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderStatus.Delivered, order.InternalStatus);
+        Assert.NotNull(order.DeliveredAt);
+        Assert.True(order.ChangeVersion > onTheWay.ChangeVersion);
+    }
+
+    /// <summary>
+    /// A Delivery Hero rider's pickup is reported by the platform, so "on the way" is refused before any request. The
+    /// delivery is reported by nobody, so the restaurant may complete the order once it is on the way, in Wasla alone.
+    /// </summary>
+    [Fact]
+    public async Task ARidersOrder_RefusesOnTheWay_AndIsCompletedInWaslaAloneOnceItLeft()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, OwnDeliveryOrder("ys-tok-rider"), Token(Secret))));
+        Assert.Equal(OrderFulfillmentMode.PlatformCourier, Assert.Single(await OrdersAsync(_web.AlphaId)).FulfillmentMode);
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var left = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+        var tooEarly = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+        Assert.Equal(OrderStatus.ReadyForPickup, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
+        Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, orderId.ToString(), "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+        var delivered = await actions.MarkDeliveredAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal(OrderDeliveryPolicy.UserPickupNotAllowedKey, left.MessageKey);
+        Assert.Equal("Orders.InvalidStatusForAction", tooEarly.MessageKey);
+        Assert.True(delivered.Succeeded, delivered.MessageKey);
+        Assert.Empty(_middleware.Requests);
+        Assert.Equal(OrderStatus.Delivered, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
+    }
+
+    /// <summary>
+    /// "On the way" whose answer is lost may have reached Delivery Hero: Wasla never sends it again, and the order stays
+    /// Ready until the middleware's own <c>ORDER_PICKED_UP</c> settles it.
+    /// </summary>
+    [Fact]
+    public async Task AnOwnCourierDepartureWithALostAnswer_IsNeverSentAgain_AndTheMiddlewaresPickedUpSettlesIt()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-ownlost"), Token(Secret))));
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+        _middleware.FailStatusUpdates = true;
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var first = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+        _middleware.FailStatusUpdates = false;
+        var retry = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.ProviderStepUnconfirmed", first.MessageKey);
+        Assert.Equal("Orders.ProviderStepUnconfirmed", retry.MessageKey);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-ownlost");
+        var waiting = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(OrderStatus.ReadyForPickup, waiting.InternalStatus);
+        Assert.Equal(OrderStatus.OnTheWay, waiting.ProviderCallTarget);
+
+        Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, orderId.ToString(), "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+
+        Assert.Equal(OrderStatus.OnTheWay, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/order/status/ys-tok-ownlost");
+    }
+
+    /// <summary>A refused authentication (401) did not report anything: the step is cleared and may be tried again.</summary>
+    [Fact]
+    public async Task AnOwnCourierDepartureRefusedForItsToken_CanBeTriedAgain()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-own401"), Token(Secret))));
+        await SetStatusAsync(orderId, OrderStatus.ReadyForPickup);
+        _middleware.StatusUpdateAnswer = HttpStatusCode.Unauthorized;
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var refused = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+        var afterRefusal = Assert.Single(await OrdersAsync(_web.AlphaId));
+        _middleware.StatusUpdateAnswer = HttpStatusCode.OK;
+        var retried = await actions.MarkOnTheWayAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.OrderActionFailed", refused.MessageKey);
+        Assert.Equal(OrderStatus.ReadyForPickup, afterRefusal.InternalStatus);
+        Assert.Null(afterRefusal.ProviderCallTarget);
+        Assert.True(retried.Succeeded, retried.MessageKey);
+        Assert.Equal(OrderStatus.OnTheWay, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
+    }
+
+    /// <summary>
+    /// The end of a Yemeksepeti delivery is Wasla's own record, so Yemeksepeti's later cancellation wins over it and the
+    /// order stops being a delivered one, whether the restaurant or Wasla ended it. A pickup's end was reported to the
+    /// platform and stays. A late <c>ORDER_PICKED_UP</c> moves neither back.
+    /// </summary>
+    [Fact]
+    public async Task ACancellationAfterADeliveryOnlyWaslaRecorded_Wins_AndAPickupStaysDelivered()
+    {
+        await StartAsync(real: true);
+        var delivery = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-late"), Token(Secret))));
+        var pickup = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-latep"), Token(Secret))));
+        await SetStatusAsync(delivery, OrderStatus.OnTheWay);
+        await SetStatusAsync(pickup, OrderStatus.ReadyForPickup);
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        Assert.True((await actions.MarkDeliveredAsync(_web.AlphaId, delivery, CancellationToken.None)).Succeeded);
+        Assert.True((await actions.MarkDeliveredAsync(_web.AlphaId, pickup, CancellationToken.None)).Succeeded);
+
+        foreach (var id in new[] { delivery, pickup })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, id.ToString(), "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+            Assert.Equal(OrderStatus.Delivered, (await OrdersAsync(_web.AlphaId)).Single(o => o.Id == id).InternalStatus);
+            Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, id.ToString(), "ORDER_CANCELLED", Token(Secret))).StatusCode);
+        }
+
+        var orders = await OrdersAsync(_web.AlphaId);
+        var cancelled = orders.Single(o => o.Id == delivery);
+        Assert.Equal(OrderStatus.Cancelled, cancelled.InternalStatus);
+        Assert.NotNull(cancelled.CancelledAt);
+        Assert.Null(cancelled.DeliveredAt);
+        Assert.Null(cancelled.DeliveredAtSource);
+        var kept = orders.Single(o => o.Id == pickup);
+        Assert.Equal(OrderStatus.Delivered, kept.InternalStatus);
+        Assert.NotNull(kept.DeliveredAt);
+        Assert.Null(kept.CancelledAt);
+    }
+
+    /// <summary>
+    /// <c>ORDER_PICKED_UP</c> means the order left the restaurant: a pickup is then Delivered, every other order on the way.
+    /// It never moves an order back from a later or final status.
+    /// </summary>
+    [Fact]
+    public async Task PickedUpFromTheMiddleware_CompletesAPickup_AndNeverMovesAnOrderBack()
+    {
+        await StartAsync();
+        var pickup = await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-p1"), Token(Secret)));
+        var cancelledPickup = await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-p2"), Token(Secret)));
+        var courier = await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-c1"), Token(Secret)));
+        Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, cancelledPickup, "ORDER_CANCELLED", Token(Secret))).StatusCode);
+
+        foreach (var id in new[] { pickup, cancelledPickup, courier, pickup })
+            Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, id, "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+
+        var orders = await OrdersAsync(_web.AlphaId);
+        var delivered = orders.Single(o => o.Id == Guid.Parse(pickup));
+        Assert.Equal(OrderStatus.Delivered, delivered.InternalStatus);
+        Assert.Equal("DELIVERED", delivered.PlatformStatus);
+        Assert.NotNull(delivered.DeliveredAt);
+        Assert.Equal(OrderStatus.Cancelled, orders.Single(o => o.Id == Guid.Parse(cancelledPickup)).InternalStatus);
+        Assert.Equal(OrderStatus.OnTheWay, orders.Single(o => o.Id == Guid.Parse(courier)).InternalStatus);
+    }
+
+    // ── Mark ready (WAS-338) ────────────────────────────────────────────────────
+
+    /// <summary>
+    /// "Hazır" tells a Delivery Hero rider that the food is prepared (preparation-completed, an Own Delivery Order only).
+    /// A pickup and a vendor-delivery order become ready in Wasla without a request; the pickup is then handed over.
+    /// </summary>
+    [Fact]
+    public async Task MarkReady_TellsARider_AndSendsNothingForAPickupOrAVendorDelivery()
+    {
+        await StartAsync(real: true);
+        var rider = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, OwnDeliveryOrder("ys-tok-rider"), Token(Secret))));
+        var pickup = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, PickupOrder("ys-tok-pickup2"), Token(Secret))));
+        var vendor = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, Order("ys-tok-vendor2"), Token(Secret))));
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        foreach (var id in new[] { rider, pickup, vendor })
+            Assert.True((await actions.TryApproveAsync(_web.AlphaId, id, CancellationToken.None)).Succeeded);
+        var ready = new List<OrderActionResult>();
+        foreach (var id in new[] { rider, pickup, vendor })
+            ready.Add(await actions.MarkReadyForPickupAsync(_web.AlphaId, id, CancellationToken.None));
+        var handedOver = await actions.MarkDeliveredAsync(_web.AlphaId, pickup, CancellationToken.None);
+
+        Assert.All(ready, r => Assert.True(r.Succeeded, r.MessageKey));
+        Assert.True(handedOver.Succeeded, handedOver.MessageKey);
+        var calls = _middleware.Requests.Where(r => r.Path != "/v2/login").Select(r => $"{r.Method} {r.Path}").ToArray();
+        Assert.Equal(
+            [
+                "POST /v2/order/status/ys-tok-rider", "POST /v2/order/status/ys-tok-pickup2", "POST /v2/order/status/ys-tok-vendor2",
+                "POST /v2/orders/ys-tok-rider/preparation-completed",
+                "POST /v2/order/status/ys-tok-pickup2"
+            ],
+            calls);
+        Assert.Equal(string.Empty, _middleware.Requests.Single(r => r.Path.EndsWith("/preparation-completed", StringComparison.Ordinal)).Body);
+        var orders = await OrdersAsync(_web.AlphaId);
+        Assert.Equal(OrderStatus.ReadyForPickup, orders.Single(o => o.Id == rider).InternalStatus);
+        Assert.Equal(OrderStatus.Delivered, orders.Single(o => o.Id == pickup).InternalStatus);
+        Assert.Equal(OrderStatus.ReadyForPickup, orders.Single(o => o.Id == vendor).InternalStatus);
+        Assert.All(orders, o => Assert.Null(o.ProviderCallTarget));
+    }
+
+    /// <summary>
+    /// A preparation-completed call whose answer is lost is never sent again; the rider's pickup (<c>ORDER_PICKED_UP</c>)
+    /// settles the order.
+    /// </summary>
+    [Fact]
+    public async Task AMarkReadyWithALostAnswer_IsNeverSentAgain_AndTheRidersPickupSettlesIt()
+    {
+        await StartAsync(real: true);
+        var orderId = Guid.Parse(await RemoteOrderIdAsync(await DispatchAsync(RemoteId, OwnDeliveryOrder("ys-tok-ready-lost"), Token(Secret))));
+        await SetStatusAsync(orderId, OrderStatus.Preparing);
+        _middleware.FailStatusUpdates = true;
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        var actions = scope.ServiceProvider.GetRequiredService<IOrderActionService>();
+        var first = await actions.MarkReadyForPickupAsync(_web.AlphaId, orderId, CancellationToken.None);
+        _middleware.FailStatusUpdates = false;
+        var retry = await actions.MarkReadyForPickupAsync(_web.AlphaId, orderId, CancellationToken.None);
+
+        Assert.Equal("Orders.ProviderStepUnconfirmed", first.MessageKey);
+        Assert.Equal("Orders.ProviderStepUnconfirmed", retry.MessageKey);
+        Assert.Single(_middleware.Requests, r => r.Path == "/v2/orders/ys-tok-ready-lost/preparation-completed");
+        Assert.Equal(OrderStatus.ReadyForPickup, Assert.Single(await OrdersAsync(_web.AlphaId)).ProviderCallTarget);
+
+        Assert.Equal(HttpStatusCode.OK, (await StatusAsync(RemoteId, orderId.ToString(), "ORDER_PICKED_UP", Token(Secret))).StatusCode);
+        Assert.Equal(OrderStatus.OnTheWay, Assert.Single(await OrdersAsync(_web.AlphaId)).InternalStatus);
     }
 
     [Fact]
@@ -349,7 +1025,198 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Empty(await OrdersAsync(_web.AlphaId));
     }
 
+    [Fact]
+    public async Task WithTheProviderCaptureOn_ADispatchIsStoredAsBefore_AndWrittenWithItsBodyAndAnswer_WithoutTheToken()
+    {
+        await StartAsync(real: true, capture: true);
+        var token = Token(Secret);
+
+        var response = await DispatchAsync(RemoteId, Order("ys-capture-1"), token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var order = Assert.Single(await OrdersAsync(_web.AlphaId));
+        using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(order.Id.ToString(), answer.RootElement.GetProperty("remoteResponse").GetProperty("remoteOrderId").GetString());
+
+        var text = await SingleCaptureFileAsync();
+        using var record = JsonDocument.Parse(text);
+        var json = record.RootElement;
+        Assert.Equal("incoming", json.GetProperty("direction").GetString());
+        Assert.Equal("webhook-yemeksepeti", json.GetProperty("client").GetString());
+        Assert.Equal(200, json.GetProperty("status").GetInt32());
+        Assert.Equal("ys-capture-1", json.GetProperty("requestBody").GetProperty("token").GetString());
+        Assert.Equal(order.Id.ToString(), json.GetProperty("responseBody").GetProperty("remoteResponse").GetProperty("remoteOrderId").GetString());
+        foreach (var canary in new[] { token["Bearer ".Length..], Secret, "Authorization" })
+            Assert.DoesNotContain(canary, text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task WithTheProviderCaptureOn_ARefusedDispatchIsWrittenWithoutItsBody()
+    {
+        await StartAsync(real: true, capture: true);
+
+        var response = await DispatchAsync(RemoteId, Order("ys-capture-refused"), Token("another-secret-that-is-long-enough"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Empty(await OrdersAsync(_web.AlphaId));
+        var text = await SingleCaptureFileAsync();
+        using var record = JsonDocument.Parse(text);
+        Assert.Equal(401, record.RootElement.GetProperty("status").GetInt32());
+        Assert.Equal("[not captured: not read by the endpoint]", record.RootElement.GetProperty("requestBody").GetString());
+        Assert.DoesNotContain("ys-capture-refused", text, StringComparison.Ordinal);
+    }
+
+    // ── Whether orders arrive, for the Live Screen (WAS-344) ───────────────────
+
+    /// <summary>
+    /// Wasla's own check of the public address: an empty 204 while the receiver takes orders, 404 while it is off, on a
+    /// host without a tenant, without a secret, and without a capture file or a log line of its own.
+    /// </summary>
+    [Fact]
+    public async Task TheReadyPath_AnswersNoContent_WithoutASecret_AndLeavesNoTrace()
+    {
+        await StartAsync(real: true, capture: true);
+
+        var ready = await SendAsync(HttpMethod.Get, "/webhooks/yemeksepeti/ready", null, null);
+        // A dispatch after it: once that request's own file is there, a file of the check would be too.
+        var refused = await DispatchAsync(RemoteId, Order("ys-after-check"), Token("another-secret-that-is-long-enough"));
+
+        Assert.Equal(HttpStatusCode.NoContent, ready.StatusCode);
+        Assert.Empty(await ready.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        Assert.True(ready.Headers.CacheControl?.NoStore);
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.Contains("/webhooks/yemeksepeti/order/", await SingleCaptureFileAsync(), StringComparison.Ordinal);
+        // ASP.NET Core's own request lines are below Wasla.Api's log level; its completion line of a check is too.
+        Assert.DoesNotContain(_api.Logs.Entries, e => e.Contains(" Wasla.", StringComparison.Ordinal) && e.Contains("yemeksepeti/ready", StringComparison.OrdinalIgnoreCase));
+        Assert.True(RequestDiagnosticPaths.LogCompletionAtDebug("/webhooks/yemeksepeti/ready", StatusCodes.Status204NoContent));
+        Assert.True(RequestDiagnosticPaths.LogCompletionAtDebug("/webhooks/yemeksepeti/ready", StatusCodes.Status404NotFound));
+        Assert.False(RequestDiagnosticPaths.LogCompletionAtDebug("/webhooks/yemeksepeti/ready", StatusCodes.Status500InternalServerError));
+        Assert.False(RequestDiagnosticPaths.LogCompletionAtDebug("/webhooks/yemeksepeti/order/wasla-test-hb-54", StatusCodes.Status200OK));
+    }
+
+    [Fact]
+    public async Task TheReadyPath_AnswersNotFound_WhileTheReceiverIsOff()
+    {
+        await StartAsync(enabled: false);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, "/webhooks/yemeksepeti/ready", null, null)).StatusCode);
+    }
+
+    /// <summary>
+    /// The tenant database refuses the order: the middleware gets the same 500 as before and that restaurant alone is
+    /// marked. The next order Wasla takes clears the mark.
+    /// </summary>
+    [Fact]
+    public async Task AnOrderThatCannotBeStored_MarksOnlyItsRestaurant_UntilTheNextOrderIsTaken()
+    {
+        await StartAsync();
+        _web.Tenants.Execute(_web.AlphaId, "CREATE TRIGGER fail_orders BEFORE INSERT ON \"Orders\" BEGIN SELECT RAISE(ABORT, 'synthetic storage failure'); END");
+
+        var before = DateTime.UtcNow;
+        var failed = await DispatchAsync(RemoteId, Order("ys-tok-fail"), Token(Secret));
+        Assert.Equal(HttpStatusCode.InternalServerError, failed.StatusCode);
+        Assert.DoesNotContain("synthetic storage failure", await failed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        await WaitUntilAsync(() => FailureOf(RemoteId) is not null);
+
+        Assert.InRange(FailureOf(RemoteId)!.Value, before.AddSeconds(-1), DateTime.UtcNow.AddSeconds(1));
+        Assert.Null(FailureOf(BetaRemoteId));
+        Assert.Null(FailureOf(OtherRemoteId));
+
+        // The middleware retries the same order, this time with success.
+        _web.Tenants.Execute(_web.AlphaId, "DROP TRIGGER fail_orders");
+        var retried = await DispatchAsync(RemoteId, Order("ys-tok-fail"), Token(Secret));
+        Assert.Equal(HttpStatusCode.OK, retried.StatusCode);
+        await WaitUntilAsync(() => FailureOf(RemoteId) is null);
+        Assert.Single(await OrdersAsync(_web.AlphaId));
+    }
+
+    /// <summary>Even with its whole tenant database gone the restaurant is marked: the mark is in CentralDb.</summary>
+    [Fact]
+    public async Task WithTheTenantDatabaseUnreachable_TheRestaurantIsStillMarked()
+    {
+        await StartAsync();
+        _web.Tenants.Override(_web.AlphaId, _ => throw new InvalidOperationException("Synthetic: the tenant database is unreachable."));
+
+        var response = await DispatchAsync(RemoteId, Order("ys-tok-db-down"), Token(Secret));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        await WaitUntilAsync(() => FailureOf(RemoteId) is not null);
+        Assert.Null(FailureOf(BetaRemoteId));
+    }
+
+    /// <summary>
+    /// A refused order is not taken either: the answers stay what they were (400 with a reason), and the restaurant whose
+    /// Remote ID it named is marked. Beta's setup and connection disagree here, so its orders are refused.
+    /// </summary>
+    [Fact]
+    public async Task ARefusedOrder_MarksTheKnownRestaurant()
+    {
+        await StartAsync();
+
+        var beta = await DispatchAsync(BetaRemoteId, Order("ys-tok-beta-refused"), Token(Secret));
+        await WaitUntilAsync(() => FailureOf(BetaRemoteId) is not null);
+        Assert.Null(FailureOf(RemoteId));
+        var unreadable = await DispatchAsync(RemoteId, "{not json", Token(Secret));
+        await WaitUntilAsync(() => FailureOf(RemoteId) is not null);
+
+        foreach (var response in new[] { beta, unreadable })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.Equal("TECHNICAL_PROBLEM", body.RootElement.GetProperty("reason").GetString());
+        }
+    }
+
+    /// <summary>A refused token and a Remote ID nobody holds say nothing about any restaurant, and nor does a status update.</summary>
+    [Fact]
+    public async Task AWrongTokenAnUnknownRemoteIdOrAStatusUpdate_MarksNobody()
+    {
+        await StartAsync();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await DispatchAsync(RemoteId, Order("ys-tok-forged"), Token("another-secret-that-is-long-enough"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await DispatchAsync("wasla-test-unknown", Order("ys-tok-nobody"), Token(Secret))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await DispatchAsync(OtherRemoteId, Order("ys-tok-retired-id"), Token(Secret))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await StatusAsync(RemoteId, Guid.NewGuid().ToString("D"), "ORDER_CANCELLED", Token(Secret))).StatusCode);
+        // Records run in order after each answer; a failure that is recorded last shows the earlier ones had their chance.
+        await DispatchAsync(BetaRemoteId, Order("ys-tok-last"), Token(Secret));
+        await WaitUntilAsync(() => FailureOf(BetaRemoteId) is not null);
+        await Task.Delay(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
+
+        Assert.Null(FailureOf(RemoteId));
+        Assert.Null(FailureOf(OtherRemoteId));
+    }
+
+    /// <summary>A record that cannot be written changes no answer: it is attempted after the answer, and only logged.</summary>
+    [Fact]
+    public async Task ARecordThatFails_ChangesNoAnswer()
+    {
+        await StartAsync(recordsFail: true);
+
+        var refused = await DispatchAsync(RemoteId, "{not json", Token(Secret));
+        var taken = await DispatchAsync(RemoteId, Order("ys-tok-record-fails"), Token(Secret));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        await RemoteOrderIdAsync(taken);
+        await WaitUntilAsync(() => _api.Logs.Entries.Count(e => e.Contains("could not be recorded for the restaurant's Live Screen", StringComparison.Ordinal)) == 2);
+        Assert.Null(FailureOf(RemoteId));
+    }
+
+    private DateTime? FailureOf(string remoteId) => Setups().Single(s => s.RemoteId == remoteId).LastOrderFailureAtUtc;
+
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /// <summary>The single capture file; it is written after the answer has been sent, so it may appear a moment later.</summary>
+    private async Task<string> SingleCaptureFileAsync()
+    {
+        for (var attempt = 0; attempt < 50; attempt++)
+        {
+            if (Directory.Exists(_captureFolder) && Directory.GetFiles(_captureFolder, "*.json", SearchOption.AllDirectories) is [var file])
+                return await File.ReadAllTextAsync(file);
+            await Task.Delay(100);
+        }
+
+        throw new Xunit.Sdk.XunitException("No single capture file was written.");
+    }
 
     private Task<HttpResponseMessage> DispatchAsync(string remoteId, string body, string? authorization, string contentType = "application/json") =>
         SendAsync(HttpMethod.Post, $"/webhooks/yemeksepeti/order/{remoteId}", body, authorization, contentType);
@@ -378,6 +1245,59 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return body.RootElement.GetProperty("remoteResponse").GetProperty("remoteOrderId").GetString()!;
     }
+
+    private void AddSetup(Guid tenantId, string remoteId, YemeksepetiLinkStatus status, bool retired = false)
+    {
+        using var central = _web.Central.CreateContext();
+        var now = DateTime.UtcNow;
+        central.YemeksepetiRestaurantLinks.Add(new YemeksepetiRestaurantLink
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            RemoteId = remoteId,
+            RestaurantReference = "https://www.yemeksepeti.com/restaurant/hb54/hardal-burger",
+            VendorCode = "hb54",
+            Status = status,
+            RequestedAtUtc = now,
+            RetiredAtUtc = retired ? now : null,
+            UpdatedAtUtc = now
+        });
+        central.SaveChanges();
+    }
+
+    private List<YemeksepetiRestaurantLink> Setups()
+    {
+        using var central = _web.Central.CreateContext();
+        return central.YemeksepetiRestaurantLinks.AsNoTracking().ToList();
+    }
+
+    private List<YemeksepetiUnroutedOrder> UnroutedOrders()
+    {
+        using var central = _web.Central.CreateContext();
+        return central.YemeksepetiUnroutedOrders.AsNoTracking().ToList();
+    }
+    private async Task SetStatusAsync(Guid orderId, OrderStatus status)
+    {
+        await using var db = Tenant(_web.AlphaId);
+        await db.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(s => s.SetProperty(o => o.InternalStatus, status));
+    }
+
+    /// <summary>A synthetic pickup order (expeditionType pickup, no delivery object), as the plugin API documents it.</summary>
+    private static string PickupOrder(string token) => Order(token)
+        .Replace("\"expeditionType\": \"delivery\"", "\"expeditionType\": \"pickup\", \"pickup\": { \"pickupTime\": \"2026-12-18T12:40:00.000Z\", \"pickupCode\": \"P-4821\", \"pickupCity\": \"\", \"pickupAddress\": \"\" }", StringComparison.Ordinal)
+        .Replace(DeliveryObject, "\"delivery\": null", StringComparison.Ordinal);
+
+    /// <summary>A synthetic Own Delivery Order: a Delivery Hero rider collects it at <c>riderPickupTime</c>; no address.</summary>
+    private static string OwnDeliveryOrder(string token) => Order(token)
+        .Replace(DeliveryObject, "\"delivery\": { \"address\": null, \"expectedDeliveryTime\": \"2026-12-18T12:45:00.000Z\", \"riderPickupTime\": \"2026-12-18T12:25:00.000Z\" }", StringComparison.Ordinal);
+
+    private const string DeliveryObject = """
+          "delivery": {
+            "address": { "street": "Atatürk Cd.", "number": "12", "building": "A", "floor": "3", "flatNumber": "7", "city": "Akyazı", "deliveryArea": "Merkez" },
+            "expectedDeliveryTime": "2026-12-18T12:45:00.000Z",
+            "riderPickupTime": null
+          }
+        """;
 
     private TenantDbContext Tenant(Guid tenantId) =>
         new(new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(_web.Tenants.ConnectionStringFor(tenantId)).Options);
@@ -450,7 +1370,8 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
           "callbackUrls": {
             "orderAcceptedUrl": "{{callbackHost}}/v2/order/status/{{token}}",
             "orderRejectedUrl": "{{callbackHost}}/v2/order/status/{{token}}",
-            "orderPickedUpUrl": "{{callbackHost}}/v2/order/status/{{token}}"
+            "orderPickedUpUrl": "{{callbackHost}}/v2/order/status/{{token}}",
+            "orderPreparedUrl": "{{callbackHost}}/v2/orders/{{token}}/preparation-completed"
           },
           "somePropertyAddedLater": { "pad": "{{new string('x', pad)}}" }
         }
@@ -462,6 +1383,21 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
     private sealed class FakeMiddleware
     {
         public ConcurrentQueue<MiddlewareRequest> Requests { get; } = new();
+
+        /// <summary>Status updates fail like a lost connection: the request may or may not have reached the middleware.</summary>
+        public bool FailStatusUpdates { get; set; }
+
+        /// <summary>The answer to a status update; the documented 200 by default.</summary>
+        public HttpStatusCode StatusUpdateAnswer { get; set; } = HttpStatusCode.OK;
+
+        /// <summary>When set, a status update is answered only after this completes.</summary>
+        public TaskCompletionSource? HoldStatusUpdates { get; set; }
+    }
+
+    /// <summary>A scope factory of a process that has stopped: every scope fails.</summary>
+    private sealed class StoppedScopeFactory : IServiceScopeFactory
+    {
+        public IServiceScope CreateScope() => throw new InvalidOperationException("Synthetic stop before the approval.");
     }
 
     private sealed class FakeMiddlewareHandler(FakeMiddleware middleware) : DelegatingHandler
@@ -472,8 +1408,16 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
             middleware.Requests.Enqueue(new MiddlewareRequest(request.Method.Method, request.RequestUri!.AbsolutePath, request.Headers.Authorization?.ToString(), body));
             if (request.RequestUri.Host != "middleware.example")
                 return new HttpResponseMessage(HttpStatusCode.BadGateway);
-            var json = request.RequestUri.AbsolutePath == "/v2/login"
-                ? """{"access_token":"middleware-token-1","expires_in":1800,"token_type":"bearer"}"""
+            var login = request.RequestUri.AbsolutePath == "/v2/login";
+            if (!login && middleware.HoldStatusUpdates is { } hold)
+                await hold.Task.WaitAsync(cancellationToken);
+            if (!login && middleware.FailStatusUpdates)
+                throw new HttpRequestException("Synthetic connection reset after the request was sent.");
+            if (!login && middleware.StatusUpdateAnswer != HttpStatusCode.OK)
+                return new HttpResponseMessage(middleware.StatusUpdateAnswer) { Content = new StringContent("""{"code":"POS_ERROR","message":"synthetic"}""", Encoding.UTF8, "application/json") };
+            var logins = middleware.Requests.Count(r => r.Path == "/v2/login");
+            var json = login
+                ? $$"""{"access_token":"middleware-token-{{logins}}","expires_in":1800,"token_type":"bearer"}"""
                 : """{"message":"Order status successfully changed."}""";
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
         }

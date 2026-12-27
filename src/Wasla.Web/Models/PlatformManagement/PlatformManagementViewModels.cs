@@ -37,6 +37,12 @@ public sealed class PlatformManagementConnectionViewModel
     /// <summary>The menu screen of the connection (WAS-274); null when it opens no menu (inactive, or not offered).</summary>
     public string? MenuUrl { get; init; }
 
+    /// <summary>
+    /// An active Yemeksepeti connection whose menu Wasla does not open (WAS-349, <see cref="YemeksepetiPartnerPanel"/>): its
+    /// "Menu and products" text says the menu is edited in the Yemeksepeti Partner panel, with no link.
+    /// </summary>
+    public bool MenuInPartnerPanel { get; init; }
+
     /// <summary>Where the card reads the branch; null when it does not read (inactive, or not offered).</summary>
     public string? BranchReadUrl { get; init; }
 }
@@ -61,6 +67,12 @@ public sealed class PlatformBranchCardBodyViewModel
     /// <summary>Today in Turkey local time, the day the hours mark as today.</summary>
     public required DayOfWeek Today { get; init; }
 }
+
+/// <summary>
+/// One option of the close's reason or duration (WAS-334): the posted value and the resource key of its label;
+/// <see cref="Minutes"/> is the label's argument for a timed close.
+/// </summary>
+public sealed record PlatformBranchClosingChoice(string Value, string LabelKey, int? Minutes = null);
 
 /// <summary>What the main line shows as the branch's status.</summary>
 public enum PlatformBranchShownState
@@ -121,6 +133,24 @@ public sealed class PlatformBranchStatusViewModel
     public required bool CanOpen { get; init; }
 
     public required bool CanClose { get; init; }
+
+    /// <summary>
+    /// The reason of the shown closure as a resource key (WAS-334, Yemeksepeti); null when the shown status is not a
+    /// closure this response's read reported a reason for.
+    /// </summary>
+    public string? ClosedReasonKey { get; init; }
+
+    /// <summary>When the shown timed closure ends, as the platform reported it; null when none.</summary>
+    public ReceivedAtTimeModel? ClosedUntil { get; init; }
+
+    /// <summary>
+    /// The reasons a close may use, from this response's read (WAS-334); empty for a platform whose close takes none, and
+    /// whenever Close is not offered.
+    /// </summary>
+    public IReadOnlyList<PlatformBranchClosingChoice> CloseReasons { get; init; } = [];
+
+    /// <summary>The durations a close may use, from this response's read (WAS-334); empty exactly when <see cref="CloseReasons"/> is.</summary>
+    public IReadOnlyList<PlatformBranchClosingChoice> CloseDurations { get; init; } = [];
 
     /// <summary>
     /// The address the card asks again while the branch's latest command is under way (WAS-280): it reads Wasla's

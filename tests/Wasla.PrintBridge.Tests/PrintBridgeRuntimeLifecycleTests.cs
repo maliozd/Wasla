@@ -45,7 +45,7 @@ public sealed class PrintBridgeRuntimeLifecycleTests : IDisposable
     [Fact]
     public async Task DisabledDevice_ProducesDisabledState_AndDoesNotClearToken()
     {
-        var created = await _devices.CreateDeviceAsync(_tenantId, "Kitchen POS", CancellationToken.None);
+        var created = await _devices.CreateDeviceAsync(_tenantId, "Kitchen POS", Guid.NewGuid(), CancellationToken.None);
         var device = await _db.PrintBridgeDevices
             .SingleAsync(d => d.Id == created.DeviceId, TestContext.Current.CancellationToken);
         device.IsActive = false;
@@ -71,7 +71,7 @@ public sealed class PrintBridgeRuntimeLifecycleTests : IDisposable
     [Fact]
     public async Task ActiveDevice_AuthenticatesWithItsTenantsIdAndName()
     {
-        var created = await _devices.CreateDeviceAsync(_tenantId, "Kitchen POS", CancellationToken.None);
+        var created = await _devices.CreateDeviceAsync(_tenantId, "Kitchen POS", Guid.NewGuid(), CancellationToken.None);
         var auth = new PrintBridgeAuthService(_db, NullLogger<PrintBridgeAuthService>.Instance);
 
         var authResult = await auth.AuthenticateDetailedAsync(
@@ -108,6 +108,7 @@ public sealed class PrintBridgeRuntimeLifecycleTests : IDisposable
         {
             InstallationId = Guid.NewGuid().ToString("D"),
             DisplayName = "Kitchen POS",
+            TenantName = "Sushi M",
             ServerDeviceNameResolved = true,
             MachineName = "DESKTOP"
         };
@@ -123,6 +124,7 @@ public sealed class PrintBridgeRuntimeLifecycleTests : IDisposable
         Assert.Equal("https://sushim.wasla.local:7200", connection.ServerUrl);
         Assert.Equal(installationId, bridge.InstallationId);
         Assert.Equal(string.Empty, bridge.DisplayName);
+        Assert.Equal(string.Empty, bridge.TenantName);
         Assert.False(bridge.ServerDeviceNameResolved);
     }
 
@@ -428,18 +430,12 @@ public sealed class PrintBridgeRuntimeLifecycleTests : IDisposable
         {
             var issue = new PrintBridgeRuntimeIssue(code);
             var title = ReadResourceValue(root, "PrintBridgeResources.tr-TR.resx", issue.EffectiveTitleResourceKey);
-            var summary = ReadResourceValue(root, "PrintBridgeResources.tr-TR.resx", issue.EffectiveConnectionSummaryResourceKey);
             var detail = ReadResourceValue(root, "PrintBridgeResources.tr-TR.resx", issue.EffectiveDetailResourceKey);
 
             Assert.False(string.IsNullOrWhiteSpace(title));
-            Assert.False(string.IsNullOrWhiteSpace(summary));
             Assert.False(string.IsNullOrWhiteSpace(detail));
             Assert.True(title.Length < detail.Length, $"Expected title shorter than detail for {code}.");
-            Assert.True(summary.Length < detail.Length, $"Expected summary shorter than detail for {code}.");
-            if (code != PrintBridgeRuntimeIssueCode.DisabledByAdmin)
-                Assert.NotEqual(title, summary);
             Assert.DoesNotContain("Bu Print Bridge", title, StringComparison.Ordinal);
-            Assert.DoesNotContain("Bu Print Bridge", summary, StringComparison.Ordinal);
         }
     }
 

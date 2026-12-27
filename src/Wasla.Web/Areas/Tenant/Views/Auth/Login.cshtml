@@ -35,6 +35,10 @@
                 <div class="card-body p-4">
                     <h1 class="h4 mb-3">@L["Auth.LoginTitle"]</h1>
 
+                    @if (Wasla.Web.Security.TenantCookieEvents.PasswordMayHaveChangedBefore(Model.ReturnUrl))
+                    {
+                        <div class="alert alert-warning" role="alert">@L["Requests.PasswordMayHaveChanged"]</div>
+                    }
                     @if (TempData["AuthMessage"] is string authMessage && !string.IsNullOrWhiteSpace(authMessage))
                     {
                         <div class="alert alert-info">@authMessage</div>

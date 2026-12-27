@@ -34,9 +34,9 @@ public interface IReceiptPrintJobService
 
     /// <summary>
     /// The automatic receipt when an order is accepted (WAS-178): created only while the order has no receipt job at all,
-    /// in any status, decided inside the transaction that inserts it. The same transaction clears the order's
-    /// <c>FirstReceiptDue</c>, whether it creates the receipt or finds one, so the pending receipt and the created one can
-    /// never both exist and a repeated or concurrent attempt creates nothing.
+    /// in any status, and is not cancelled (WAS-341), decided inside the transaction that inserts it. The same transaction
+    /// clears the order's <c>FirstReceiptDue</c>, whether it creates the receipt or finds one, so the pending receipt and
+    /// the created one can never both exist and a repeated or concurrent attempt creates nothing.
     /// </summary>
     Task<bool> TryCreateAutomaticFirstReceiptJobAsync(
         Guid tenantId,
@@ -98,7 +98,9 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
         /// <summary>Unless a receipt is active or finished (Printed, Failed): the operator's first print (WAS-119).</summary>
         FirstPrint,
 
-        /// <summary>Unless the order has any receipt, in any status; clears <c>FirstReceiptDue</c> (WAS-178).</summary>
+        /// <summary>
+        /// Unless the order has any receipt, in any status, or is cancelled (WAS-341); clears <c>FirstReceiptDue</c> (WAS-178).
+        /// </summary>
         AutomaticFirst
     }
 
@@ -193,6 +195,21 @@ public sealed class ReceiptPrintJobService : IReceiptPrintJobService
 
             _logger.LogWarning(
                 "Receipt PrintJob creation skipped because order was not found. TenantId={TenantId}, OrderId={OrderId}",
+                tenantId,
+                orderId);
+            return false;
+        }
+
+        // WAS-341: an order cancelled before its automatic receipt was created gets none, and its pending receipt is
+        // settled. A receipt created after the cancellation is printed (PrintBridgeJobService), so only an operator's own
+        // print may create one then.
+        if (rule == ReceiptRule.AutomaticFirst && order.InternalStatus == OrderStatus.Cancelled)
+        {
+            await ClearFirstReceiptDueAsync(db, orderId, ct).ConfigureAwait(false);
+            await tx.CommitAsync(ct).ConfigureAwait(false);
+
+            _logger.LogInformation(
+                "Automatic receipt PrintJob skipped because the order is cancelled. TenantId={TenantId}, OrderId={OrderId}",
                 tenantId,
                 orderId);
             return false;

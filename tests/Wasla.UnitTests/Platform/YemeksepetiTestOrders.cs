@@ -9,7 +9,7 @@ namespace Wasla.UnitTests.Platform;
 /// <summary>
 /// Stored Yemeksepeti orders and Delivery Hero POS Integration Middleware answers for tests that drive the client's
 /// status updates (WAS-306). A stored order carries the callback addresses the middleware put into it; the client sends
-/// its bearer token only to an https address on the configured middleware host and port.
+/// its bearer token only to an https address on the configured callback host and port.
 /// </summary>
 internal static class YemeksepetiTestOrders
 {

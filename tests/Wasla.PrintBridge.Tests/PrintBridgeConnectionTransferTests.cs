@@ -74,6 +74,9 @@ public sealed class PrintBridgeConnectionTransferTests : IDisposable
         Assert.Equal(_installation.ToString("D"), saved.PrintBridge.InstallationId);
         // The destination device is named after this machine, never after the old restaurant's name for it.
         Assert.Equal(Environment.MachineName, saved.PrintBridge.DisplayName);
+        // Nor does the old restaurant's own name stay; B's comes with its first answer.
+        Assert.NotEqual(NameA, saved.PrintBridge.TenantName);
+        Assert.NotEqual(NameA, app.Holder.Bridge.TenantName);
         Assert.Equal((saved.Wasla.ServerUrl, saved.Wasla.AgentToken), (app.Holder.Connection.ServerUrl.TrimEnd('/'), app.Holder.Connection.AgentToken));
 
         // A's token no longer works anywhere; the saved one is B's.
@@ -631,6 +634,7 @@ public sealed class PrintBridgeConnectionTransferTests : IDisposable
         document.Wasla.AgentToken = tokenA;
         document.PrintBridge.InstallationId = _installation.ToString("D");
         document.PrintBridge.DisplayName = "Anadolu kitchen";
+        document.PrintBridge.TenantName = NameA;
         document.PrintBridge.ServerDeviceNameResolved = true;
         document.PrintBridge.DryRun = true;
         store.Save(document);

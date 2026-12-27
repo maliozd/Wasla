@@ -15,7 +15,7 @@ namespace Wasla.UnitTests.Web;
 
 /// <summary>
 /// WAS-273: the branch card in a real headless browser against <see cref="TenantVisualWebHost"/> (real controllers,
-/// views, scripts and Application services over SQLite) with the rollout gate open for the test tenant and a scripted
+/// views, scripts and Application services over SQLite) for the test tenant, an Orders tenant, and a scripted
 /// Trendyol GO branch client in place of the provider. It covers Open, Close with its confirmation, "result uncertain",
 /// a refresh that neither adds listeners nor breaks an open confirmation, keyboard use and status announcements, and
 /// Arabic right to left at phone width. Same browser and CDN prerequisites as the other headless-browser tests.
@@ -79,11 +79,6 @@ public sealed class PlatformBranchCardBrowserTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync() =>
         _host = await TenantVisualWebHost.StartAsync(
-            configuration: new Dictionary<string, string?>
-            {
-                ["Wasla:PlatformManagement:Enabled"] = "true",
-                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-            },
             configureServices: services =>
             {
                 services.RemoveAll<IPlatformStoreClient>();

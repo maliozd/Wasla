@@ -42,6 +42,7 @@ public sealed class CliCommandInventoryTests
         ["reset-all-tenant-dbs"] = ["--confirm", "--force-production"],
         ["seed-tenant-admin"] = ["--slug", "--admin-email", "--admin-password", "--admin-name"],
         ["update-tenant-profile"] = ["--tenant", "--business-phone", "--city", "--country"],
+        ["adopt-yemeksepeti-connection"] = ["--slug", "--restaurant", "--apply"],
         ["list-tenants"] = [],
         ["encrypt"] = [],
         ["create-user"] = ["--tenant-slug", "--email", "--password", "--role", "--name"],

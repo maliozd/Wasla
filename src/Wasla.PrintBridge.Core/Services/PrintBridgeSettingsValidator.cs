@@ -6,6 +6,7 @@ namespace Wasla.PrintBridge.Services;
 public static class PrintBridgeSettingsValidator
 {
     public const int MaxDeviceDisplayNameLength = 200;
+    public const int MaxTenantNameLength = 200;
     public const int MinIdlePollIntervalSeconds = 1;
     public const int MaxIdlePollIntervalSeconds = 300;
     public const int MinBusyPollIntervalSeconds = 1;
@@ -97,6 +98,7 @@ public static class PrintBridgeSettingsValidator
             ? Environment.MachineName
             : bridge.MachineName.Trim();
         bridge.DisplayName = Truncate(bridge.DisplayName?.Trim() ?? string.Empty, MaxDeviceDisplayNameLength);
+        bridge.TenantName = Truncate(bridge.TenantName?.Trim() ?? string.Empty, MaxTenantNameLength);
         bridge.BridgeName = bridge.BridgeName?.Trim() ?? string.Empty;
         bridge.BridgeName = Truncate(bridge.BridgeName, MaxDeviceDisplayNameLength);
 

@@ -19,11 +19,9 @@ using CentralTenant = Wasla.Domain.Entities.Central.Tenant;
 namespace Wasla.UnitTests.PlatformManagement;
 
 /// <summary>
-/// WAS-268: the rollout gate of platform branch and menu management, configuration section
-/// <c>Wasla:PlatformManagement</c>. A tenant is inside it only when <c>Enabled</c> is true and its id is on
-/// <c>TenantIds</c>; a missing section means off; an entry that is not a tenant id stops startup. Inside the gate, the
-/// tenant must still be active and assigned to Wasla Orders (AGENTS.md 5.5), and a tenant outside it is refused before
-/// anything is read.
+/// WAS-268: the tenant check of platform branch and menu management. Every active tenant assigned to Wasla Orders may use
+/// it (AGENTS.md 5.5; owner decision 2026-12-23), checked again on every call, and the Worker visits exactly those
+/// tenants. No setting narrows it: the section <c>Wasla:PlatformManagement</c> holds only the menu refresh interval.
 /// </summary>
 public sealed class PlatformManagementGateTests
 {
@@ -35,80 +33,11 @@ public sealed class PlatformManagementGateTests
     // ---- Configuration ------------------------------------------------------------------------------------------
 
     [Fact]
-    public void AMissingSection_IsOff()
+    public void TheSection_HoldsOnlyTheMenuRefreshInterval()
     {
-        var options = Bind();
-
-        Assert.False(options.Enabled);
-        Assert.Empty(options.TenantIds);
-        Assert.Empty(options.OpenTenantIds());
-    }
-
-    [Fact]
-    public void AListedTenant_IsOutsideTheGate_WhileItIsDisabled()
-    {
-        var options = Bind(("Wasla:PlatformManagement:TenantIds:0", Alpha.ToString()));
-
-        Assert.False(options.Enabled);
-        Assert.Empty(options.OpenTenantIds());
-    }
-
-    [Fact]
-    public void AnEnabledGate_OpensExactlyTheListedTenants()
-    {
-        var options = Bind(
-            ("Wasla:PlatformManagement:Enabled", "true"),
-            ("Wasla:PlatformManagement:TenantIds:0", Alpha.ToString().ToUpperInvariant()),
-            ("Wasla:PlatformManagement:TenantIds:1", $" {Alpha:B} "));
-
-        Assert.Equal([Alpha], options.OpenTenantIds());
-        Assert.DoesNotContain(Beta, options.OpenTenantIds());
-    }
-
-    [Fact]
-    public void AnEnabledGate_WithoutTenants_OpensNone()
-    {
-        Assert.Empty(Bind(("Wasla:PlatformManagement:Enabled", "true")).OpenTenantIds());
-    }
-
-    /// <summary>
-    /// Each entry needs an index (<c>Wasla__PlatformManagement__TenantIds__0</c>). A value set on the list key itself is
-    /// not an entry: it opens no tenant and does not stop startup, so the gate stays closed without an error. Gaps in the
-    /// numbering, left when an entry is removed, are fine. <c>docs/operations/deployment.md</c> says both.
-    /// </summary>
-    [Fact]
-    public void AValueWithoutAnIndex_OpensNoTenant_AndGapsInTheNumberingAreFine()
-    {
-        Assert.Empty(Bind(
-            ("Wasla:PlatformManagement:Enabled", "true"),
-            ("Wasla:PlatformManagement:TenantIds", Alpha.ToString())).OpenTenantIds());
-
         Assert.Equal(
-            new HashSet<Guid> { Alpha, Beta },
-            Bind(
-                ("Wasla:PlatformManagement:Enabled", "true"),
-                ("Wasla:PlatformManagement:TenantIds:0", Alpha.ToString()),
-                ("Wasla:PlatformManagement:TenantIds:2", Beta.ToString())).OpenTenantIds());
-    }
-
-    [Theory]
-    [InlineData("true", "not-a-tenant")]
-    [InlineData("false", "not-a-tenant")]
-    [InlineData("false", "")]
-    [InlineData("true", "00000000-0000-0000-0000-000000000000")]
-    [InlineData("true", "6f1c2a52-6c3c-4f43-9d55")]
-    public void AnEntryThatIsNotATenantId_StopsStartup_EnabledOrNot(string enabled, string entry)
-    {
-        var error = Assert.Throws<OptionsValidationException>(() => Bind(
-            ("Wasla:PlatformManagement:Enabled", enabled),
-            ("Wasla:PlatformManagement:TenantIds:0", Alpha.ToString()),
-            ("Wasla:PlatformManagement:TenantIds:1", entry)));
-
-        Assert.Contains("Wasla:PlatformManagement:TenantIds:1", error.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("TenantIds:0", error.Message, StringComparison.Ordinal);
-        // The position is named, not the value.
-        if (entry.Length > 0)
-            Assert.DoesNotContain(entry, error.Message, StringComparison.Ordinal);
+            [nameof(PlatformManagementOptions.MenuRefreshInterval)],
+            typeof(PlatformManagementOptions).GetProperties().Select(p => p.Name));
     }
 
     /// <summary>WAS-297: the menu refresh interval is the cache's 30 seconds unless set, and only 5 to 30 seconds start.</summary>
@@ -139,53 +68,46 @@ public sealed class PlatformManagementGateTests
 
     /// <summary>The hosts bind the section through <c>AddWaslaInfrastructure</c> and validate it when they start.</summary>
     [Fact]
-    public async Task AHost_DoesNotStart_WithAnEntryThatIsNotATenantId()
+    public async Task AHost_DoesNotStart_WithAMenuRefreshIntervalOutsideItsRange()
     {
-        using var host = Host(("Wasla:PlatformManagement:TenantIds:0", "pilot-restaurant"));
+        using var host = Host(("Wasla:PlatformManagement:MenuRefreshInterval", "00:01:00"));
 
         var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Ct));
 
-        Assert.Contains("Wasla:PlatformManagement:TenantIds:0", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Wasla:PlatformManagement:MenuRefreshInterval", error.Message, StringComparison.Ordinal);
     }
 
     // ---- The tenant check ---------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task OutsideTheGate_IsRefused_WithoutReadingTheAssignment()
+    public async Task ATenantNotOnOrders_IsRefused_AndAnOrdersTenantIsAllowed()
     {
-        var products = new CountingProducts(served: true);
-
-        var disabled = new PlatformManagementGate(Options.Create(new PlatformManagementOptions { TenantIds = [Alpha.ToString()] }), products);
-        var unlisted = new PlatformManagementGate(Options.Create(new PlatformManagementOptions { Enabled = true, TenantIds = [Beta.ToString()] }), products);
-
-        Assert.Equal(PlatformManagementTenantAccess.OutsideGate, await disabled.CheckTenantAsync(Alpha, Ct));
-        Assert.Equal(PlatformManagementTenantAccess.OutsideGate, await unlisted.CheckTenantAsync(Alpha, Ct));
-        Assert.Equal(PlatformManagementTenantAccess.OutsideGate, await unlisted.CheckTenantAsync(Guid.Empty, Ct));
-        Assert.Empty(disabled.OpenTenantIds);
-        Assert.Equal(0, products.Reads);
-    }
-
-    [Fact]
-    public async Task InsideTheGate_ATenantNotOnOrders_IsRefused_AndAnOrdersTenantIsAllowed()
-    {
-        var options = Options.Create(new PlatformManagementOptions { Enabled = true, TenantIds = [Alpha.ToString()] });
         var notServed = new CountingProducts(served: false);
         var served = new CountingProducts(served: true);
 
-        Assert.Equal(PlatformManagementTenantAccess.NotOrdersTenant, await new PlatformManagementGate(options, notServed).CheckTenantAsync(Alpha, Ct));
-        Assert.Equal(PlatformManagementTenantAccess.Allowed, await new PlatformManagementGate(options, served).CheckTenantAsync(Alpha, Ct));
+        Assert.Equal(PlatformManagementTenantAccess.NotOrdersTenant, await new PlatformManagementGate(notServed).CheckTenantAsync(Alpha, Ct));
+        Assert.Equal(PlatformManagementTenantAccess.Allowed, await new PlatformManagementGate(served).CheckTenantAsync(Alpha, Ct));
         // Each check reads the assignment again; nothing is cached.
-        var gate = new PlatformManagementGate(options, served);
+        var gate = new PlatformManagementGate(served);
         await gate.CheckTenantAsync(Alpha, Ct);
         await gate.CheckTenantAsync(Alpha, Ct);
         Assert.Equal((1, 3), (notServed.Reads, served.Reads));
         Assert.Equal([Alpha], served.Tenants.Distinct());
     }
 
+    [Fact]
+    public async Task TheEmptyTenantId_IsRefused_WithoutReadingTheRegistry()
+    {
+        var products = new CountingProducts(served: true);
+
+        Assert.Equal(PlatformManagementTenantAccess.NotOrdersTenant, await new PlatformManagementGate(products).CheckTenantAsync(Guid.Empty, Ct));
+        Assert.Equal(0, products.Reads);
+    }
+
     /// <summary>
-    /// The gate over the real reader and a CentralDb: a listed tenant is allowed only while it is active and on Orders, the
-    /// rule of the Worker's tenant list. An inactive tenant is refused even though tenant resolution may still hold it in
-    /// its cache (Web) or never resolves it (Worker).
+    /// The gate over the real reader and a CentralDb: a tenant is allowed only while it is active and on Orders, the rule
+    /// of the Worker's tenant list. An inactive tenant is refused even though tenant resolution may still hold it in its
+    /// cache (Web) or never resolves it (Worker).
     /// </summary>
     [Theory]
     [InlineData(true, TenantProduct.Orders, PlatformManagementTenantAccess.Allowed)]
@@ -193,70 +115,68 @@ public sealed class PlatformManagementGateTests
     [InlineData(true, TenantProduct.Pos, PlatformManagementTenantAccess.NotOrdersTenant)]
     [InlineData(true, TenantProduct.MovingToPos, PlatformManagementTenantAccess.NotOrdersTenant)]
     [InlineData(false, TenantProduct.Pos, PlatformManagementTenantAccess.NotOrdersTenant)]
-    public async Task InsideTheGate_OnlyAnActiveOrdersTenant_IsAllowed(bool active, TenantProduct product, PlatformManagementTenantAccess expected)
+    public async Task OnlyAnActiveOrdersTenant_IsAllowed(bool active, TenantProduct product, PlatformManagementTenantAccess expected)
     {
         using var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
-        var central = new DbContextOptionsBuilder<CentralDbContext>().UseSqlite(connection).Options;
-        await using (var db = new CentralDbContext(central))
-        {
-            db.Database.EnsureCreated();
-            db.Tenants.Add(new CentralTenant
-            {
-                Id = Alpha,
-                Name = "Restaurant alpha",
-                Slug = "alpha",
-                PrimaryDomain = "alpha.app.wasla.local",
-                DatabaseName = "Wasla_test_alpha",
-                EncryptedConnectionString = "unused",
-                IsActive = active,
-                Product = product
-            });
-            await db.SaveChangesAsync(Ct);
-        }
+        var central = await CentralAsync(connection, (Alpha, active, product));
 
         await using var reader = new CentralDbContext(central);
-        var gate = new PlatformManagementGate(
-            Options.Create(new PlatformManagementOptions { Enabled = true, TenantIds = [Alpha.ToString(), Beta.ToString()] }),
-            new TenantProductReader(reader));
+        var gate = new PlatformManagementGate(new TenantProductReader(reader));
 
         Assert.Equal(expected, await gate.CheckTenantAsync(Alpha, Ct));
-        // Listed but missing from the registry.
+        // Missing from the registry.
         Assert.Equal(PlatformManagementTenantAccess.NotOrdersTenant, await gate.CheckTenantAsync(Beta, Ct));
+    }
+
+    /// <summary>The Worker's tenant list over the real reader: every active Orders tenant, and no other.</summary>
+    [Fact]
+    public async Task TheTenantList_IsEveryActiveOrdersTenant()
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        var central = await CentralAsync(
+            connection,
+            (Alpha, true, TenantProduct.Orders),
+            (Beta, true, TenantProduct.Orders),
+            (Guid.NewGuid(), false, TenantProduct.Orders),
+            (Guid.NewGuid(), true, TenantProduct.Pos),
+            (Guid.NewGuid(), true, TenantProduct.MovingToPos));
+
+        await using var reader = new CentralDbContext(central);
+        var tenants = await new PlatformManagementGate(new TenantProductReader(reader)).ListTenantsAsync(Ct);
+
+        Assert.Equal(new HashSet<Guid> { Alpha, Beta }, tenants.ToHashSet());
+        Assert.Equal(2, tenants.Count);
     }
 
     [Fact]
     public void AnUnsetAnswer_Refuses()
     {
-        Assert.Equal(PlatformManagementTenantAccess.OutsideGate, default(PlatformManagementTenantAccess));
+        Assert.Equal(PlatformManagementTenantAccess.NotOrdersTenant, default(PlatformManagementTenantAccess));
     }
 
     /// <summary>
-    /// The Worker round (C5, WAS-272) visits <see cref="IPlatformManagementGate.OpenTenantIds"/>: with the gate off there is
-    /// no tenant to visit, so no round reaches a provider. The Web entry points are covered by
-    /// <c>PlatformManagementWebAccessTests</c>.
+    /// Every host composes the same gate through <c>AddWaslaInfrastructure</c>, with no setting in front of it: the tenant
+    /// registry alone decides. The Web entry points are covered by <c>PlatformManagementWebAccessTests</c>.
     /// </summary>
     [Fact]
-    public async Task TheComposedGate_IsTheSameForEveryHost_AndOpensNoTenantWhileOff()
+    public async Task TheComposedGate_ListsAndChecksThroughTheTenantRegistry_WithoutAnySetting()
     {
-        using (var off = Host(("Wasla:PlatformManagement:TenantIds:0", Alpha.ToString())))
+        var products = new CountingProducts(served: true, listed: [Alpha, Beta]);
+        using var host = Host(products);
+        await host.StartAsync(Ct);
+
+        await using (var scope = host.Services.CreateAsyncScope())
         {
-            await off.StartAsync(Ct);
-            await using var scope = off.Services.CreateAsyncScope();
             var gate = scope.ServiceProvider.GetRequiredService<IPlatformManagementGate>();
             Assert.IsType<PlatformManagementGate>(gate);
-            Assert.Empty(gate.OpenTenantIds);
-            Assert.Equal(PlatformManagementTenantAccess.OutsideGate, await gate.CheckTenantAsync(Alpha, Ct));
-            await off.StopAsync(Ct);
+            Assert.Equal([Alpha, Beta], await gate.ListTenantsAsync(Ct));
+            Assert.Equal(PlatformManagementTenantAccess.Allowed, await gate.CheckTenantAsync(Alpha, Ct));
         }
 
-        using var on = Host(
-            ("Wasla:PlatformManagement:Enabled", "true"),
-            ("Wasla:PlatformManagement:TenantIds:0", Alpha.ToString()));
-        await on.StartAsync(Ct);
-        await using (var scope = on.Services.CreateAsyncScope())
-            Assert.Equal([Alpha], scope.ServiceProvider.GetRequiredService<IPlatformManagementGate>().OpenTenantIds);
-        await on.StopAsync(Ct);
+        await host.StopAsync(Ct);
+        Assert.Equal([Alpha], products.Tenants);
     }
 
     private static PlatformManagementOptions Bind(params (string Key, string Value)[] values)
@@ -269,8 +189,10 @@ public sealed class PlatformManagementGateTests
         return provider.GetRequiredService<IOptions<PlatformManagementOptions>>().Value;
     }
 
+    private static IHost Host(params (string Key, string Value)[] values) => Host(new CountingProducts(served: true), values);
+
     /// <summary>A generic host composed with <c>AddWaslaInfrastructure</c>, as Web, Api and Worker are; it opens no database.</summary>
-    private static IHost Host(params (string Key, string Value)[] values)
+    private static IHost Host(CountingProducts products, params (string Key, string Value)[] values)
     {
         var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -287,8 +209,35 @@ public sealed class PlatformManagementGateTests
         builder.Services.AddWaslaInfrastructure(builder.Configuration);
         // AesSecretManager needs ENCRYPTION_MASTER_KEY, which CI does not have; nothing is decrypted here.
         builder.Services.AddSingleton<ISecretManager, PassthroughSecrets>();
-        builder.Services.AddScoped<ITenantProductReader>(_ => new CountingProducts(served: true));
+        builder.Services.AddScoped<ITenantProductReader>(_ => products);
         return builder.Build();
+    }
+
+    private static async Task<DbContextOptions<CentralDbContext>> CentralAsync(
+        SqliteConnection connection,
+        params (Guid Id, bool Active, TenantProduct Product)[] tenants)
+    {
+        var central = new DbContextOptionsBuilder<CentralDbContext>().UseSqlite(connection).Options;
+        await using var db = new CentralDbContext(central);
+        db.Database.EnsureCreated();
+        foreach (var (id, active, product) in tenants)
+        {
+            var slug = $"t{id:N}"[..12];
+            db.Tenants.Add(new CentralTenant
+            {
+                Id = id,
+                Name = $"Restaurant {slug}",
+                Slug = slug,
+                PrimaryDomain = $"{slug}.app.wasla.local",
+                DatabaseName = $"Wasla_test_{slug}",
+                EncryptedConnectionString = "unused",
+                IsActive = active,
+                Product = product
+            });
+        }
+
+        await db.SaveChangesAsync(Ct);
+        return central;
     }
 
     private static IConfiguration Configuration(IEnumerable<(string Key, string Value)> values) =>
@@ -297,7 +246,7 @@ public sealed class PlatformManagementGateTests
             .Build();
 
     /// <summary>Answers the gate's check; the product-only check fails the test, because it ignores whether the tenant is active.</summary>
-    private sealed class CountingProducts(bool served) : ITenantProductReader
+    private sealed class CountingProducts(bool served, IReadOnlyList<Guid>? listed = null) : ITenantProductReader
     {
         public int Reads => Tenants.Count;
 
@@ -311,5 +260,8 @@ public sealed class PlatformManagementGateTests
             Tenants.Add(tenantId);
             return Task.FromResult(served);
         }
+
+        public Task<IReadOnlyList<Guid>> ListActiveOrdersTenantIdsAsync(CancellationToken ct) =>
+            Task.FromResult(listed ?? (IReadOnlyList<Guid>)[]);
     }
 }

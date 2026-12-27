@@ -107,7 +107,7 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
         var (observation, request) = await ReadStoredStateAsync(db, connection, ct).ConfigureAwait(false);
         return new PlatformBranchReadResult(
             PlatformBranchReadAnswer.Read,
-            new PlatformBranchView(connection.Id, connection.Platform, providerRead, observation, request));
+            new PlatformBranchView(connection.Id, connection.Platform, providerRead, observation, request, client.ClosingTakesDetails));
     }
 
     private async Task<bool> IsAllowedAsync(Guid tenantId, CancellationToken ct)
@@ -200,8 +200,22 @@ public sealed class PlatformBranchQuery : IPlatformBranchQuery
             PlatformBranchReadOutcome.Succeeded,
             new PlatformTargetObservation(PlatformTargetReader.ToTargetStatus(branch.Status), readAt),
             string.IsNullOrWhiteSpace(branch.Name) ? null : branch.Name.Trim(),
-            hours);
+            hours,
+            AvailabilityOf(branch.Availability));
     }
+
+    /// <summary>The closure details of a read (WAS-334), as the card shows them; null when the platform reports none.</summary>
+    private static PlatformBranchAvailabilityView? AvailabilityOf(PlatformBranchAvailability? availability) =>
+        availability is null
+            ? null
+            : new PlatformBranchAvailabilityView(
+                availability.Changeable,
+                availability.ClosedReason?.ToAppCloseReason(),
+                availability.ClosedUntil?.UtcDateTime,
+                availability.CloseReasons.Select(r => r.ToAppCloseReason()).ToList(),
+                availability.Closings
+                    .Select(c => new PlatformBranchClosingOption(c.Kind.ToAppClosingKind(), c.Minutes))
+                    .ToList());
 
     private static PlatformBranchReadOutcome OutcomeOf(PlatformCallResult call) => call switch
     {

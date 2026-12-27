@@ -15,6 +15,7 @@ using Wasla.Integrations.Platform.Dtos;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Persistence.Tenant.Configurations;
 using Wasla.Infrastructure.Platform;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Services;
@@ -34,26 +35,33 @@ internal sealed class OrderIngestion
     private readonly IOrderReceiptCreationService _receiptCreation;
     private readonly ITenantChangeNotifier _notifier;
     private readonly ILogger _logger;
+    private readonly TimeProvider _time;
 
     /// <param name="logger">The caller's logger, so ingestion messages keep the caller's category.</param>
+    /// <param name="time">The caller's clock; an order's age for its automation is measured with it (WAS-345).</param>
     public OrderIngestion(
         IOrderStatusMapper statusMapper,
         IOrderAutoApproveService autoApprove,
         IOrderReceiptCreationService receiptCreation,
         ITenantChangeNotifier notifier,
-        ILogger logger)
+        ILogger logger,
+        TimeProvider time)
     {
         _statusMapper = statusMapper;
         _autoApprove = autoApprove;
         _receiptCreation = receiptCreation;
         _notifier = notifier;
         _logger = logger;
+        _time = time;
     }
 
     /// <summary>
     /// Applies one full package observation (every order field, items and options) to the tenant database behind
     /// <paramref name="db"/>: inserts it when the order is new, otherwise updates it through the locked re-read and the
     /// status merge. <paramref name="connection"/> is the tenant's connection the observation was fetched for.
+    /// With <paramref name="deferNewOrderAutomation"/>, a new order's automatic approval is stored as owed (Due) but not
+    /// run: the caller runs it once it has answered the provider (WAS-339), and the Worker's recovery runs it if the
+    /// caller stops first.
     /// </summary>
     internal async Task<OrderUpsertResult> IngestPackageAsync(
         Guid tenantId,
@@ -61,7 +69,8 @@ internal sealed class OrderIngestion
         PlatformConnection connection,
         ExternalOrderDto external,
         bool milestonesObservedLive,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool deferNewOrderAutomation = false)
     {
         if (string.IsNullOrWhiteSpace(external.ExternalOrderId))
         {
@@ -114,7 +123,8 @@ internal sealed class OrderIngestion
                 milestonesObservedLive: milestonesObservedLive);
 
             order.ChangeVersion = OrderChangeVersions.Initial;
-            await SetNewOrderAutomationAsync(db, order, ct).ConfigureAwait(false);
+            var tooOldForAutomation = IsTooOldForAutomation(order.Platform, order.CreatedAtPlatform, order.ReceivedAt);
+            await SetNewOrderAutomationAsync(tenantId, db, order, tooOldForAutomation, ct).ConfigureAwait(false);
             if (await TryInsertNewOrderAsync(db, order, ct).ConfigureAwait(false))
             {
                 // The new order is committed: open Live Screens read their snapshot again.
@@ -129,31 +139,38 @@ internal sealed class OrderIngestion
                     order.InternalStatus,
                     order.ReceivedAt);
 
-                // A stop requested now (the Worker is shutting down) ends the pass; what the order still owes stays
-                // stored with it, and the recovery after the restart runs it (WAS-178).
-                try
+                // A pushed order is answered first; its caller runs the approval after the answer (WAS-339).
+                if (!deferNewOrderAutomation)
                 {
-                    await _autoApprove.ProcessNewlyInsertedOrderAsync(
-                        tenantId,
-                        order.Id,
-                        order.InternalStatus,
-                        ct).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-                {
-                    _logger.LogWarning(
-                        ex,
-                        "Auto-approve processing failed but sync continued. TenantId={TenantId}, OrderId={OrderId}",
-                        tenantId,
-                        order.Id);
+                    // A stop requested now (the Worker is shutting down) ends the pass; what the order still owes stays
+                    // stored with it, and the recovery after the restart runs it (WAS-178).
+                    try
+                    {
+                        await _autoApprove.ProcessNewlyInsertedOrderAsync(
+                            tenantId,
+                            order.Id,
+                            order.InternalStatus,
+                            ct).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                    {
+                        _logger.LogWarning(
+                            ex,
+                            "Auto-approve processing failed but sync continued. TenantId={TenantId}, OrderId={OrderId}",
+                            tenantId,
+                            order.Id);
+                    }
                 }
 
-                await TryCreateReceiptIfProviderAcceptedAsync(
-                    tenantId,
-                    order.Id,
-                    oldStatus: null,
-                    newStatus: order.InternalStatus,
-                    ct).ConfigureAwait(false);
+                if (!tooOldForAutomation)
+                {
+                    await TryCreateReceiptIfProviderAcceptedAsync(
+                        tenantId,
+                        order.Id,
+                        oldStatus: null,
+                        newStatus: order.InternalStatus,
+                        ct).ConfigureAwait(false);
+                }
 
                 return new OrderUpsertResult(true, false, false, false, order.ExternalOrderId);
             }
@@ -202,7 +219,7 @@ internal sealed class OrderIngestion
 
         // EN: Provider status can lag behind local operator actions; merge instead of blindly overwriting InternalStatus so a stale New never undoes manual progress.
         // TR: Provider statüsü paneldeki manuel aksiyonların gerisinde kalabilir; InternalStatus'u körlemesine ezmemek için merge ediyoruz; eski New manuel ilerlemeyi geri almasın.
-        var mergedStatus = MergeInternalStatusForSync(existing.InternalStatus, newStatus);
+        var mergedStatus = MergeInternalStatusForSync(existing, newStatus);
 
         existing.InternalStatus = mergedStatus;
         existing.PlatformStatus = external.ExternalStatus;
@@ -217,9 +234,26 @@ internal sealed class OrderIngestion
         existing.CreatedAtPlatform = external.OrderedAtUtc ?? existing.CreatedAtPlatform;
         existing.PlatformModifiedAt = external.ModifiedAtUtc ?? existing.PlatformModifiedAt;
         existing.ExternalOrderCode = external.ExternalOrderCode;
+        // WAS-353: a payload without the short code keeps the stored one.
+        existing.ShortOrderCode = external.ShortOrderCode ?? existing.ShortOrderCode;
         existing.CustomerPhone = external.CustomerPhone;
         existing.CustomerAddress = external.CustomerAddress;
+        SetAddressParts(existing, external.AddressParts);
         existing.CustomerNote = NormalizeCustomerNote(external.CustomerNote);
+        existing.CustomerAddressDirections = NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections);
+        existing.CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode);
+        // WAS-318: a payload that does not state the mode keeps the stored one; a known mode never becomes unknown.
+        existing.FulfillmentMode = external.FulfillmentMode?.ToOrderFulfillmentMode() ?? existing.FulfillmentMode;
+        // WAS-320: the same for the pickup code and time.
+        existing.PickupCode = external.PickupCode ?? existing.PickupCode;
+        existing.PickupAt = external.PickupAtUtc ?? existing.PickupAt;
+        // The same for the pre-order flag, the planned times, the door code, the VAT and the discount: only a stated value is written.
+        existing.IsPreOrder = external.IsPreOrder ?? existing.IsPreOrder;
+        existing.ExpectedDeliveryAt = external.ExpectedDeliveryAtUtc ?? existing.ExpectedDeliveryAt;
+        existing.CourierPickupAt = external.CourierPickupAtUtc ?? existing.CourierPickupAt;
+        existing.CustomerDoorCode = external.CustomerDoorCode ?? existing.CustomerDoorCode;
+        existing.VatAmount = external.VatAmount ?? existing.VatAmount;
+        existing.DiscountAmount = external.DiscountAmount ?? existing.DiscountAmount;
         existing.UpdatedAt = nowUtc;
 
         ApplyStatusTransitionTimestamps(
@@ -228,8 +262,10 @@ internal sealed class OrderIngestion
             mergedStatus,
             nowUtc,
             milestonesObservedLive);
+        WithdrawAssumedDelivery(existing, oldStatus, mergedStatus);
         ApplyProviderCancellation(existing, oldStatus, mergedStatus, external.ExternalStatus, external.ProviderCancellationReasonCode);
-        await ApplyTransitionAutomationAsync(db, existing, oldStatus, mergedStatus, ct).ConfigureAwait(false);
+        var lateAcceptance = IsLateAcceptance(existing, milestonesObservedLive);
+        await ApplyTransitionAutomationAsync(tenantId, db, existing, oldStatus, mergedStatus, lateAcceptance, ct).ConfigureAwait(false);
 
         await db.OrderItemOptions
             .Where(o => db.OrderItems
@@ -256,6 +292,7 @@ internal sealed class OrderIngestion
                 UnitPrice = itemDto.UnitPrice,
                 TotalPrice = itemDto.TotalPrice,
                 Notes = itemDto.Notes,
+                UnavailabilityHandling = itemDto.UnavailabilityHandling?.ToOrderItemUnavailabilityHandling(),
                 Sequence = itemSequence++,
                 CreatedAt = nowUtc,
                 UpdatedAt = nowUtc
@@ -283,12 +320,15 @@ internal sealed class OrderIngestion
         await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(existing.Id, changeVersion), _logger)
             .ConfigureAwait(false);
 
-        await TryCreateReceiptIfProviderAcceptedAsync(
-            tenantId,
-            existing.Id,
-            oldStatus,
-            mergedStatus,
-            ct).ConfigureAwait(false);
+        if (!lateAcceptance)
+        {
+            await TryCreateReceiptIfProviderAcceptedAsync(
+                tenantId,
+                existing.Id,
+                oldStatus,
+                mergedStatus,
+                ct).ConfigureAwait(false);
+        }
 
         _logger.LogDebug(
             "Updated order {ExternalOrderId}. Status {OldStatus} -> {MergedStatus} (external mapped {ExternalMappedStatus}), Total {OldTotal} -> {NewTotal}, PlatformStatus {OldPlatformStatus} -> {NewPlatformStatus}",
@@ -350,7 +390,7 @@ internal sealed class OrderIngestion
             return new OrderUpsertResult(false, false, true, false, observation.ExternalOrderId);
         }
 
-        if (MergeInternalStatusForSync(existing.InternalStatus, observation.Status) == existing.InternalStatus)
+        if (MergeInternalStatusForSync(existing, observation.Status) == existing.InternalStatus)
         {
             db.Entry(existing).State = EntityState.Detached;
             return new OrderUpsertResult(false, false, false, true, existing.ExternalOrderId);
@@ -360,7 +400,7 @@ internal sealed class OrderIngestion
         var nowUtc = await LockAndRereadOrderAsync(db, existing, DateTime.UtcNow, ct).ConfigureAwait(false);
 
         var oldStatus = existing.InternalStatus;
-        var mergedStatus = MergeInternalStatusForSync(oldStatus, observation.Status);
+        var mergedStatus = MergeInternalStatusForSync(existing, observation.Status);
         if (mergedStatus == oldStatus)
         {
             // A writer committed this status or a later one meanwhile: nothing to apply.
@@ -374,8 +414,10 @@ internal sealed class OrderIngestion
             existing.PlatformStatus = observation.PlatformStatus;
         existing.UpdatedAt = nowUtc;
         ApplyStatusTransitionTimestamps(existing, oldStatus, mergedStatus, nowUtc, milestonesObservedLive);
+        WithdrawAssumedDelivery(existing, oldStatus, mergedStatus);
         ApplyProviderCancellation(existing, oldStatus, mergedStatus, observation.PlatformStatus, observation.CancellationReasonCode);
-        await ApplyTransitionAutomationAsync(db, existing, oldStatus, mergedStatus, ct).ConfigureAwait(false);
+        var lateAcceptance = IsLateAcceptance(existing, milestonesObservedLive);
+        await ApplyTransitionAutomationAsync(tenantId, db, existing, oldStatus, mergedStatus, lateAcceptance, ct).ConfigureAwait(false);
 
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         var changeVersion = await OrderChangeVersions.NextAsync(db, existing.Id, ct).ConfigureAwait(false);
@@ -383,7 +425,8 @@ internal sealed class OrderIngestion
         await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(existing.Id, changeVersion), _logger)
             .ConfigureAwait(false);
 
-        await TryCreateReceiptIfProviderAcceptedAsync(tenantId, existing.Id, oldStatus, mergedStatus, ct).ConfigureAwait(false);
+        if (!lateAcceptance)
+            await TryCreateReceiptIfProviderAcceptedAsync(tenantId, existing.Id, oldStatus, mergedStatus, ct).ConfigureAwait(false);
 
         _logger.LogDebug(
             "Applied status observation to order {ExternalOrderId}. Status {OldStatus} -> {MergedStatus} (observed {ObservedStatus})",
@@ -447,31 +490,38 @@ internal sealed class OrderIngestion
     }
 
     /// <summary>
-    /// Inserts a new order graph (order, items, options) and returns true, or returns false when the database refused it
-    /// because an order with the same identity (<c>Platform</c> + <c>ExternalOrderId</c>, see
-    /// <see cref="IsOrderIdentityConflict"/>) was committed by a concurrent insert. Every other failure is thrown.
+    /// Gives a new order its Wasla number (WAS-358), inserts its graph (order, items, options) and returns true, or
+    /// returns false when the database refused it because an order with the same identity (<c>Platform</c> +
+    /// <c>ExternalOrderId</c>, see <see cref="IsOrderIdentityConflict"/>) was committed by a concurrent insert. Every
+    /// other failure is thrown, a clash of the Wasla number included.
     /// </summary>
     /// <remarks>
-    /// The insert is <c>SaveChanges</c> in its own transaction, never one the caller opened: SQL Server holds the second
-    /// insert on the first one's key lock until that transaction ends, and reports the duplicate key only when the first
-    /// one committed (a rollback lets the second insert succeed). So a refused insert means the winner's order is
-    /// committed and readable. EF Core rolls its own transaction back before it throws and leaves the refused graph
-    /// tracked as Added; detaching that graph returns the context to the state it had before the insert, with no
-    /// transaction open, so the caller can read the winner's order and update it on the same context.
+    /// The number and the insert share one transaction of their own, never one the caller opened. The second of two
+    /// inserts waits for the first one's number lock (<see cref="OrderNumberAssigner"/>) until that transaction ends, and
+    /// SQL Server reports the duplicate key only when the first one committed (a rollback lets the second insert
+    /// succeed). So a refused insert means the winner's order is committed and readable. The rollback gives the refused
+    /// order's number back; EF Core leaves its graph tracked as Added, and detaching that graph returns the context to
+    /// the state it had before the insert, with no transaction open, so the caller can read the winner's order and
+    /// update it on the same context.
     /// </remarks>
-    private static async Task<bool> TryInsertNewOrderAsync(TenantDbContext db, Order order, CancellationToken ct)
+    private async Task<bool> TryInsertNewOrderAsync(TenantDbContext db, Order order, CancellationToken ct)
     {
         if (db.Database.CurrentTransaction is not null)
             throw new InvalidOperationException("A new order is inserted in its own transaction, not inside the caller's.");
 
+        await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await OrderNumberAssigner.AssignAsync(db, order, _time, ct).ConfigureAwait(false);
         db.Orders.Add(order);
         try
         {
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            await tx.CommitAsync(ct).ConfigureAwait(false);
             return true;
         }
         catch (DbUpdateException ex) when (IsOrderIdentityConflict(ex))
         {
+            await tx.RollbackAsync(ct).ConfigureAwait(false);
+
             // Snapshot the graph first: detaching an entity fixes up the navigations it is listed in.
             object[] graph = [order, .. order.Items, .. order.Items.SelectMany(i => i.Options)];
             foreach (var entity in graph)
@@ -512,6 +562,27 @@ internal sealed class OrderIngestion
         return false;
     }
 
+    /// <summary>
+    /// SQL Server errors that refuse the values of one order: NULL (515), a constraint (547), a duplicate key (2601, 2627),
+    /// a text too long for its column (2628, 8152), and a number or date outside its column's range or not convertible to
+    /// its type (220, 241, 242, 245, 8114, 8115).
+    /// </summary>
+    private static readonly int[] RefusedValueErrors = [220, 241, 242, 245, 515, 547, 2601, 2627, 2628, 8114, 8115, 8152];
+
+    /// <summary>
+    /// Why the database refuses this order whenever it is saved, as a text without any of its values: the SQL Server error
+    /// number, or the exception type when the driver already rejected a value (an amount too large for its column). Null
+    /// for every failure that is not about the order's values (a timeout, a deadlock, a lost connection, a row that
+    /// another writer removed, an unknown error): the next order would meet it too.
+    /// </summary>
+    internal static string? RefusedValueReason(DbUpdateException exception) => exception switch
+    {
+        DbUpdateConcurrencyException => null,
+        { InnerException: SqlException sql } => RefusedValueErrors.Contains(sql.Number) ? $"SQL error {sql.Number}" : null,
+        { InnerException: ArgumentException or OverflowException } => exception.InnerException.GetType().Name,
+        _ => null
+    };
+
     private async Task TryCreateReceiptIfProviderAcceptedAsync(
         Guid tenantId,
         Guid orderId,
@@ -541,33 +612,77 @@ internal sealed class OrderIngestion
     internal const int RecoveryBatchSize = 50;
 
     /// <summary>
+    /// The oldest an order may be for Wasla to approve it or print its first receipt without a person (WAS-345, owner's
+    /// decision of 2026-12-25). After a gap in the synchronization, an older order is stored and shown like any other,
+    /// and the operator decides. At most the length of a current fetch window
+    /// (<see cref="OrderFetchWindowPlanner"/>): an approval that was pending when a longer gap began is then always past
+    /// this limit, so the recovery never sends it before backfill has read what happened to the order meanwhile.
+    /// </summary>
+    internal static readonly TimeSpan AutomationAgeLimit = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Whether an order is older than <see cref="AutomationAgeLimit"/>. A polled order's age counts from the provider's
+    /// order time, or from its import when the provider sent none. A Yemeksepeti order is pushed when the restaurant has
+    /// to act on it and may have been placed long before (an advance order), so its age counts from its arrival.
+    /// </summary>
+    private bool IsTooOldForAutomation(FoodPlatform platform, DateTime? createdAtPlatform, DateTime receivedAt) =>
+        IsPastAutomationAgeLimit(platform == FoodPlatform.Yemeksepeti ? receivedAt : createdAtPlatform ?? receivedAt);
+
+    private bool IsPastAutomationAgeLimit(DateTime sinceUtc) =>
+        _time.GetUtcNow().UtcDateTime - sinceUtc > AutomationAgeLimit;
+
+    /// <summary>
+    /// Whether an acceptance a provider status shows is too late for the automatic receipt: the order is past the age
+    /// limit and the acceptance was not seen live, so it may be as old as the order. One seen live has just happened,
+    /// for example on the platform's own panel, and the kitchen needs its receipt whatever the order's age.
+    /// </summary>
+    private bool IsLateAcceptance(Order order, bool milestonesObservedLive) =>
+        !milestonesObservedLive && IsTooOldForAutomation(order.Platform, order.CreatedAtPlatform, order.ReceivedAt);
+
+    /// <summary>
     /// WAS-178: decides what a new order still owes, from the settings at its arrival, and stores it on the order before
     /// the insert, so it commits with the order or not at all. An automatic approval is owed only by a New order of a
     /// Live tenant with Auto Approve on; the first automatic receipt only when the tenant is Live with automatic receipts
     /// on and the order is accepted already or will be by that approval. An order that arrives during Setup owes
-    /// nothing, so going live later never replays it.
+    /// nothing, so going live later never replays it; nor does one past <see cref="AutomationAgeLimit"/> (WAS-345).
     /// </summary>
-    private static async Task SetNewOrderAutomationAsync(TenantDbContext db, Order order, CancellationToken ct)
+    private async Task SetNewOrderAutomationAsync(Guid tenantId, TenantDbContext db, Order order, bool tooOldForAutomation, CancellationToken ct)
     {
         var automation = await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false);
         var approvalDue = automation.AutoApprove == AutomationState.Active && order.InternalStatus == OrderStatus.New;
-
-        order.AutoApproveState = approvalDue ? OrderAutoApproveState.Due : null;
-        order.FirstReceiptDue = automation.AutoReceipt == AutomationState.Active
+        var receiptDue = automation.AutoReceipt == AutomationState.Active
             && (approvalDue || ShouldCreateReceiptForAcceptedProviderStatus(null, order.InternalStatus));
+
+        if (tooOldForAutomation && (approvalDue || receiptDue))
+        {
+            _logger.LogInformation(
+                "New order is too old for automation: no automatic approval or receipt. TenantId={TenantId}, OrderId={OrderId}, ExternalOrderId={ExternalOrderId}, Platform={Platform}, Status={Status}, CreatedAtPlatformUtc={CreatedAtPlatformUtc:O}",
+                tenantId,
+                order.Id,
+                order.ExternalOrderId,
+                order.Platform,
+                order.InternalStatus,
+                order.CreatedAtPlatform);
+        }
+
+        order.AutoApproveState = approvalDue && !tooOldForAutomation ? OrderAutoApproveState.Due : null;
+        order.FirstReceiptDue = receiptDue && !tooOldForAutomation;
     }
 
     /// <summary>
     /// WAS-178, inside the transaction that writes a merged status. Leaving New ends any pending automatic approval: a
     /// provider status that shows the order accepted or ended settles an unconfirmed one without another call. An
     /// acceptance owes the first automatic receipt when the tenant is Live with automatic receipts on, written with the
-    /// status so a stop after the commit does not lose it.
+    /// status so a stop after the commit does not lose it. A <paramref name="lateAcceptance"/> owes none, and ends one
+    /// the order was stored with (WAS-345).
     /// </summary>
     private async Task ApplyTransitionAutomationAsync(
+        Guid tenantId,
         TenantDbContext db,
         Order order,
         OrderStatus oldStatus,
         OrderStatus mergedStatus,
+        bool lateAcceptance,
         CancellationToken ct)
     {
         if (oldStatus == OrderStatus.New && mergedStatus != OrderStatus.New && order.AutoApproveState is { } pending)
@@ -588,7 +703,16 @@ internal sealed class OrderIngestion
         if (ShouldCreateReceiptForAcceptedProviderStatus(oldStatus, mergedStatus)
             && (await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false)).AutoReceipt == AutomationState.Active)
         {
-            order.FirstReceiptDue = true;
+            order.FirstReceiptDue = !lateAcceptance;
+            if (lateAcceptance)
+            {
+                _logger.LogInformation(
+                    "Order was accepted on the platform during a gap and is too old for an automatic receipt. TenantId={TenantId}, OrderId={OrderId}, Platform={Platform}, CreatedAtPlatformUtc={CreatedAtPlatformUtc:O}",
+                    tenantId,
+                    order.Id,
+                    order.Platform,
+                    order.CreatedAtPlatform);
+            }
         }
     }
 
@@ -597,7 +721,9 @@ internal sealed class OrderIngestion
     /// the normal flow calls right after the insert or the acceptance, with the same rules. Called after the tenant's
     /// connection passes, so a provider status fetched in this pass has already settled what it could. Unconfirmed
     /// approvals are not read: only a provider status settles them. A failure is logged and left for the next pass;
-    /// a stop requested by the host ends the recovery.
+    /// a stop requested by the host ends the recovery. Work past <see cref="AutomationAgeLimit"/> is ended without a
+    /// provider call or a receipt (WAS-345): a Due approval by the order's age, a pending receipt by the time since the
+    /// acceptance, or by the order's age when that time is unknown. A Calling approval is still resolved.
     /// </summary>
     internal async Task RecoverPendingAutomationAsync(Guid tenantId, TenantDbContext db, CancellationToken ct)
     {
@@ -608,7 +734,7 @@ internal sealed class OrderIngestion
                 .Where(o => o.AutoApproveState == OrderAutoApproveState.Due || o.AutoApproveState == OrderAutoApproveState.Calling)
                 .OrderBy(o => o.ReceivedAt)
                 .ThenBy(o => o.Id)
-                .Select(o => new { o.Id, o.InternalStatus })
+                .Select(o => new { o.Id, o.InternalStatus, o.AutoApproveState, o.Platform, o.CreatedAtPlatform, o.ReceivedAt })
                 .Take(RecoveryBatchSize)
                 .ToListAsync(ct)
                 .ConfigureAwait(false);
@@ -617,7 +743,11 @@ internal sealed class OrderIngestion
             {
                 await RecoverOrderAsync(tenantId, order.Id, async () =>
                 {
-                    if (order.InternalStatus == OrderStatus.New)
+                    if (order.InternalStatus == OrderStatus.New
+                        && order.AutoApproveState == OrderAutoApproveState.Due
+                        && IsTooOldForAutomation(order.Platform, order.CreatedAtPlatform, order.ReceivedAt))
+                        await EndLateApprovalAsync(db, tenantId, order.Id, order.Platform, ct).ConfigureAwait(false);
+                    else if (order.InternalStatus == OrderStatus.New)
                         await _autoApprove.ProcessNewlyInsertedOrderAsync(tenantId, order.Id, OrderStatus.New, ct).ConfigureAwait(false);
                     else
                         await EndApprovalOfOrderPastNewAsync(db, order.Id, ct).ConfigureAwait(false);
@@ -630,7 +760,7 @@ internal sealed class OrderIngestion
                 .Where(o => o.FirstReceiptDue && o.InternalStatus != OrderStatus.New)
                 .OrderBy(o => o.ReceivedAt)
                 .ThenBy(o => o.Id)
-                .Select(o => new { o.Id, o.InternalStatus })
+                .Select(o => new { o.Id, o.InternalStatus, o.AcceptedAt, o.Platform, o.CreatedAtPlatform, o.ReceivedAt })
                 .Take(RecoveryBatchSize)
                 .ToListAsync(ct)
                 .ConfigureAwait(false);
@@ -641,7 +771,12 @@ internal sealed class OrderIngestion
                 {
                     // The receipt the acceptance owed, as the acceptance would have created it. An order that ended or
                     // moved past preparation meanwhile gets no late receipt.
-                    if (order.InternalStatus == OrderStatus.Preparing)
+                    var late = order.AcceptedAt is { } acceptedAt
+                        ? IsPastAutomationAgeLimit(acceptedAt)
+                        : IsTooOldForAutomation(order.Platform, order.CreatedAtPlatform, order.ReceivedAt);
+                    if (order.InternalStatus == OrderStatus.Preparing && late)
+                        await EndLateReceiptAsync(db, tenantId, order.Id, order.Platform, ct).ConfigureAwait(false);
+                    else if (order.InternalStatus == OrderStatus.Preparing)
                         await _receiptCreation.TryCreateOnOrderAcceptedAsync(tenantId, order.Id, ct).ConfigureAwait(false);
                     else
                         await SettleReceiptOfOrderPastPreparationAsync(db, tenantId, order.Id, order.InternalStatus, ct).ConfigureAwait(false);
@@ -681,6 +816,45 @@ internal sealed class OrderIngestion
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
                 .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null), ct);
 
+    /// <summary>
+    /// Ends a Due approval past the age limit (WAS-345). The order stays New for the operator. Its pending receipt stays
+    /// too, as when the operator decides first: it follows a later acceptance, which applies its own age rule.
+    /// </summary>
+    private async Task EndLateApprovalAsync(TenantDbContext db, Guid tenantId, Guid orderId, FoodPlatform platform, CancellationToken ct)
+    {
+        var ended = await db.Orders
+            .Where(o => o.Id == orderId && o.AutoApproveState == OrderAutoApproveState.Due)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
+                .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null), ct)
+            .ConfigureAwait(false);
+        if (ended > 0)
+        {
+            _logger.LogInformation(
+                "Pending automatic approval dropped: the order is too old for automation and stays New. TenantId={TenantId}, OrderId={OrderId}, Platform={Platform}",
+                tenantId,
+                orderId,
+                platform);
+        }
+    }
+
+    /// <summary>Ends the pending first receipt of an acceptance past the age limit (WAS-345); the operator can print it.</summary>
+    private async Task EndLateReceiptAsync(TenantDbContext db, Guid tenantId, Guid orderId, FoodPlatform platform, CancellationToken ct)
+    {
+        var ended = await db.Orders
+            .Where(o => o.Id == orderId && o.FirstReceiptDue && o.InternalStatus != OrderStatus.New)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.FirstReceiptDue, false), ct)
+            .ConfigureAwait(false);
+        if (ended > 0)
+        {
+            _logger.LogInformation(
+                "Pending automatic receipt dropped: the acceptance is too old for automation. TenantId={TenantId}, OrderId={OrderId}, Platform={Platform}",
+                tenantId,
+                orderId,
+                platform);
+        }
+    }
+
     private async Task SettleReceiptOfOrderPastPreparationAsync(
         TenantDbContext db,
         Guid tenantId,
@@ -712,6 +886,16 @@ internal sealed class OrderIngestion
         return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
     }
 
+    /// <summary>Trimmed, null when blank, and cut to the column's length.</summary>
+    private static string? NormalizeOptionalText(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
+    }
+
     // Accepting an order starts its preparation (WAS-185): the provider accepted it when a new or inserted order reaches
     // preparation.
     private static bool ShouldCreateReceiptForAcceptedProviderStatus(OrderStatus? oldStatus, OrderStatus newStatus) =>
@@ -739,6 +923,14 @@ internal sealed class OrderIngestion
         var utc = time.Kind == DateTimeKind.Local ? time.ToUniversalTime() : DateTime.SpecifyKind(time, DateTimeKind.Utc);
         return utc < EarliestProviderTimeUtc || utc > nowUtc + ProviderClockTolerance ? null : utc;
     }
+
+    /// <summary>
+    /// One fetch's orders in the order in which they are stored, and so numbered (WAS-358): oldest first by the
+    /// platform's order time, because a provider may list them newest first. Equal times keep the provider's order. An
+    /// order without a plausible time comes last, as its order time becomes the moment Wasla stores it.
+    /// </summary>
+    internal static IEnumerable<ExternalOrderDto> OldestFirst(IEnumerable<ExternalOrderDto> orders, DateTime nowUtc) =>
+        orders.OrderBy(o => PlausibleProviderTime(o.OrderedAtUtc, nowUtc) ?? DateTime.MaxValue);
 
     private ExternalOrderDto WithPlausibleProviderTimes(ExternalOrderDto external, DateTime nowUtc)
     {
@@ -778,11 +970,19 @@ internal sealed class OrderIngestion
             StoreId = connection.StoreId,
             SupplierId = connection.SupplierId,
             InternalStatus = internalStatus,
+            FulfillmentMode = external.FulfillmentMode?.ToOrderFulfillmentMode(),
+            PickupCode = external.PickupCode,
+            PickupAt = external.PickupAtUtc,
+            IsPreOrder = external.IsPreOrder ?? false,
+            ExpectedDeliveryAt = external.ExpectedDeliveryAtUtc,
+            CourierPickupAt = external.CourierPickupAtUtc,
             PlatformStatus = external.ExternalStatus,
             CustomerName = external.CustomerName,
             TotalAmount = external.Total,
             DeliveryFee = external.DeliveryFee,
             ServiceFee = external.ServiceFee,
+            VatAmount = external.VatAmount,
+            DiscountAmount = external.DiscountAmount,
             PaymentMethod = external.PaymentMethod.ToPaymentMethod(),
             PaymentStatus = external.PaymentStatus.ToPaymentStatus(),
             CreatedAtPlatform = external.OrderedAtUtc,
@@ -790,10 +990,15 @@ internal sealed class OrderIngestion
             ReceivedAt = receivedAtUtc,
             RawPayloadJson = external.RawPayloadJson,
             ExternalOrderCode = external.ExternalOrderCode,
+            ShortOrderCode = external.ShortOrderCode,
             CustomerPhone = external.CustomerPhone,
             CustomerAddress = external.CustomerAddress,
-            CustomerNote = NormalizeCustomerNote(external.CustomerNote)
+            CustomerNote = NormalizeCustomerNote(external.CustomerNote),
+            CustomerAddressDirections = NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections),
+            CustomerCallCode = NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode),
+            CustomerDoorCode = external.CustomerDoorCode
         };
+        SetAddressParts(order, external.AddressParts);
 
         // An order first seen already accepted (Preparing), Delivered or Cancelled gets those times only from a live window.
         ApplyStatusTransitionTimestamps(order, OrderStatus.New, internalStatus, nowUtc, milestonesObservedLive);
@@ -811,6 +1016,7 @@ internal sealed class OrderIngestion
                 UnitPrice = itemDto.UnitPrice,
                 TotalPrice = itemDto.TotalPrice,
                 Notes = itemDto.Notes,
+                UnavailabilityHandling = itemDto.UnavailabilityHandling?.ToOrderItemUnavailabilityHandling(),
                 Sequence = itemSequence++,
             };
 
@@ -831,12 +1037,56 @@ internal sealed class OrderIngestion
         return order;
     }
 
+    /// <summary>
+    /// Writes every address part as the payload has it, together with the address text (WAS-365): a part the payload lacks
+    /// is cleared, so a stored order never mixes the parts of two addresses.
+    /// </summary>
+    private static void SetAddressParts(Order order, ExternalAddressParts? parts)
+    {
+        order.CustomerAddressStreet = parts?.Street;
+        order.CustomerAddressHouseNumber = parts?.HouseNumber;
+        order.CustomerAddressBuilding = parts?.Building;
+        order.CustomerAddressEntrance = parts?.Entrance;
+        order.CustomerAddressFloor = parts?.Floor;
+        order.CustomerAddressFlat = parts?.Flat;
+        order.CustomerAddressArea = parts?.Area;
+        order.CustomerAddressMainArea = parts?.MainArea;
+        order.CustomerAddressCity = parts?.City;
+        order.CustomerAddressPostcode = parts?.Postcode;
+        order.CustomerAddressLatitude = parts?.Latitude;
+        order.CustomerAddressLongitude = parts?.Longitude;
+        order.CustomerAddressMapUrl = parts?.MapUrl;
+    }
+
+    private static bool SameAddressParts(Order order, ExternalAddressParts? parts) =>
+        order.CustomerAddressStreet == parts?.Street
+        && order.CustomerAddressHouseNumber == parts?.HouseNumber
+        && order.CustomerAddressBuilding == parts?.Building
+        && order.CustomerAddressEntrance == parts?.Entrance
+        && order.CustomerAddressFloor == parts?.Floor
+        && order.CustomerAddressFlat == parts?.Flat
+        && order.CustomerAddressArea == parts?.Area
+        && order.CustomerAddressMainArea == parts?.MainArea
+        && order.CustomerAddressCity == parts?.City
+        && order.CustomerAddressPostcode == parts?.Postcode
+        && order.CustomerAddressLatitude == parts?.Latitude
+        && order.CustomerAddressLongitude == parts?.Longitude
+        && order.CustomerAddressMapUrl == parts?.MapUrl;
+
     // EN: Merge prevents downgrades when external/mock payloads lag behind Wasla; terminals (Delivered/Cancelled/Failed) stay locked except allowed cancel/fail propagation.
     // TR: Dış/mock payload Wasla'nın gerisinde kaldığında düşürme olmasın diye merge; terminal durumlar (Delivered/Cancelled/Failed) kilitlenir, iptal/hata ise kurallara göre geçer.
-    private static OrderStatus MergeInternalStatusForSync(OrderStatus existing, OrderStatus incomingFromExternal)
+    // EN: A Delivered that only Wasla recorded (WAS-319: a Yemeksepeti delivery) is an assumption, so the platform's cancellation wins over it.
+    // TR: Yalnızca Wasla'nın yazdığı Delivered (WAS-319: Yemeksepeti teslimatı) bir varsayımdır; platformun iptali ona üstün gelir.
+    private static OrderStatus MergeInternalStatusForSync(Order order, OrderStatus incomingFromExternal)
     {
+        var existing = order.InternalStatus;
         if (existing == OrderStatus.Delivered)
-            return existing;
+        {
+            return incomingFromExternal == OrderStatus.Cancelled
+                   && OrderDeliveryPolicy.DeliveryIsKnownOnlyToWasla(order.Platform, order.FulfillmentMode)
+                ? incomingFromExternal
+                : existing;
+        }
 
         if (existing == OrderStatus.Cancelled || existing == OrderStatus.Failed)
             return existing;
@@ -866,8 +1116,9 @@ internal sealed class OrderIngestion
     };
 
     /// <summary>
-    /// Sets the milestone a sync-observed status change reaches, once, to <paramref name="nowUtc"/> when the change was
-    /// observed live (<see cref="OrderSyncService.MilestoneObservationLimit"/>); otherwise leaves it null: the time is unknown.
+    /// Sets the milestone a sync-observed status change reaches, once and with its source (WAS-201), to
+    /// <paramref name="nowUtc"/> when the change was observed live (<see cref="OrderSyncService.MilestoneObservationLimit"/>);
+    /// otherwise leaves both null: the time is unknown.
     /// </summary>
     private static void ApplyStatusTransitionTimestamps(
         Order order,
@@ -882,13 +1133,37 @@ internal sealed class OrderIngestion
         {
             case OrderStatus.Preparing when order.AcceptedAt is null && IsAcceptance(oldStatus, newStatus):
                 order.AcceptedAt = nowUtc;
+                order.AcceptedAtSource = OrderMilestoneSource.ObservedBySync;
+                break;
+            case OrderStatus.ReadyForPickup when order.ReadyAt is null:
+                order.ReadyAt = nowUtc;
+                order.ReadyAtSource = OrderMilestoneSource.ObservedBySync;
+                break;
+            case OrderStatus.OnTheWay when order.OnTheWayAt is null:
+                order.OnTheWayAt = nowUtc;
+                order.OnTheWayAtSource = OrderMilestoneSource.ObservedBySync;
                 break;
             case OrderStatus.Delivered when order.DeliveredAt is null:
                 order.DeliveredAt = nowUtc;
+                order.DeliveredAtSource = OrderMilestoneSource.ObservedBySync;
                 break;
             case OrderStatus.Cancelled when order.CancelledAt is null:
                 order.CancelledAt = nowUtc;
+                order.CancelledAtSource = OrderMilestoneSource.ObservedBySync;
                 break;
+        }
+    }
+
+    /// <summary>
+    /// A cancellation that won over a Delivered only Wasla recorded (WAS-319) withdraws that delivery's time too: the
+    /// order was not delivered. This holds whenever the cancellation arrived, live or not.
+    /// </summary>
+    private static void WithdrawAssumedDelivery(Order order, OrderStatus oldStatus, OrderStatus newStatus)
+    {
+        if (oldStatus == OrderStatus.Delivered && newStatus == OrderStatus.Cancelled)
+        {
+            order.DeliveredAt = null;
+            order.DeliveredAtSource = null;
         }
     }
 
@@ -935,6 +1210,9 @@ internal sealed class OrderIngestion
     /// Subtotal and ExternalItemId are not persisted, so they are not compared.
     /// Money columns are decimal(18,2); values are compared at that scale.
     /// Item and modifier order is not stored, so collections are compared as multisets.
+    /// ShortOrderCode, FulfillmentMode, PickupCode, PickupAt, IsPreOrder, ExpectedDeliveryAt, CourierPickupAt,
+    /// CustomerDoorCode, VatAmount, DiscountAmount and an item's UnavailabilityHandling are compared only when the payload states them
+    /// (WAS-353, WAS-318, WAS-320).
     /// InternalStatus is compared after <see cref="MergeInternalStatusForSync"/>, so a
     /// stale provider status cannot look like a change when the merge keeps operator state.
     /// </remarks>
@@ -944,7 +1222,7 @@ internal sealed class OrderIngestion
         ExternalOrderDto external,
         OrderStatus mappedStatus)
     {
-        var mergedStatus = MergeInternalStatusForSync(existing.InternalStatus, mappedStatus);
+        var mergedStatus = MergeInternalStatusForSync(existing, mappedStatus);
         if (existing.InternalStatus != mergedStatus)
             return false;
 
@@ -952,6 +1230,11 @@ internal sealed class OrderIngestion
             return false;
 
         if (!SameStoredText(existing.ExternalOrderCode, external.ExternalOrderCode))
+            return false;
+
+        // WAS-353: only a stated short code can differ. An order stored without one gets it from the first observation
+        // that states it, once; the unchanged status then starts no approval and no receipt.
+        if (external.ShortOrderCode is { } shortOrderCode && !string.Equals(existing.ShortOrderCode, shortOrderCode, StringComparison.Ordinal))
             return false;
 
         if (!SameStoredText(existing.CustomerName, external.CustomerName))
@@ -963,9 +1246,28 @@ internal sealed class OrderIngestion
         if (!SameStoredText(existing.CustomerAddress, external.CustomerAddress))
             return false;
 
+        // WAS-365: the parts belong to the address, so a payload that changes, adds or drops one is a change even when
+        // the text stays the same.
+        if (!SameAddressParts(existing, external.AddressParts))
+            return false;
+
         if (!string.Equals(
                 NormalizeCustomerNote(existing.CustomerNote),
                 NormalizeCustomerNote(external.CustomerNote),
+                StringComparison.Ordinal))
+            return false;
+
+        // WAS-330: a payload that now sends directions or a call code (or drops them) is a change; orders stored
+        // before these fields existed get them on their next change, never from a backfill.
+        if (!string.Equals(
+                NormalizeOptionalText(existing.CustomerAddressDirections, OrderFieldLimits.AddressDirections),
+                NormalizeOptionalText(external.CustomerAddressDirections, OrderFieldLimits.AddressDirections),
+                StringComparison.Ordinal))
+            return false;
+
+        if (!string.Equals(
+                NormalizeOptionalText(existing.CustomerCallCode, OrderFieldLimits.CallCode),
+                NormalizeOptionalText(external.CustomerCallCode, OrderFieldLimits.CallCode),
                 StringComparison.Ordinal))
             return false;
 
@@ -991,6 +1293,35 @@ internal sealed class OrderIngestion
         if (external.ModifiedAtUtc is { } modifiedAt && existing.PlatformModifiedAt != modifiedAt)
             return false;
 
+        // Like the provider times: only a stated mode can differ, so an order stored without one gets it from the next
+        // observation that states it (WAS-318).
+        if (external.FulfillmentMode is { } fulfillmentMode && existing.FulfillmentMode != fulfillmentMode.ToOrderFulfillmentMode())
+            return false;
+
+        if (external.PickupCode is { } pickupCode && !string.Equals(existing.PickupCode, pickupCode, StringComparison.Ordinal))
+            return false;
+
+        if (external.PickupAtUtc is { } pickupAt && existing.PickupAt != pickupAt)
+            return false;
+
+        if (external.IsPreOrder is { } isPreOrder && existing.IsPreOrder != isPreOrder)
+            return false;
+
+        if (external.ExpectedDeliveryAtUtc is { } expectedDeliveryAt && existing.ExpectedDeliveryAt != expectedDeliveryAt)
+            return false;
+
+        if (external.CourierPickupAtUtc is { } courierPickupAt && existing.CourierPickupAt != courierPickupAt)
+            return false;
+
+        if (external.CustomerDoorCode is { } doorCode && !string.Equals(existing.CustomerDoorCode, doorCode, StringComparison.Ordinal))
+            return false;
+
+        if (external.VatAmount is { } vatAmount && (existing.VatAmount is not { } storedVat || !MoneyEquals(storedVat, vatAmount)))
+            return false;
+
+        if (external.DiscountAmount is { } discount && (existing.DiscountAmount is not { } storedDiscount || !MoneyEquals(storedDiscount, discount)))
+            return false;
+
         return ItemsSemanticallyEqual(persistedItems, external.Items);
     }
 
@@ -1011,7 +1342,8 @@ internal sealed class OrderIngestion
                 i.Quantity,
                 i.UnitPrice,
                 i.TotalPrice,
-                i.Notes
+                i.Notes,
+                i.UnavailabilityHandling
             })
             .ToListAsync(ct)
             .ConfigureAwait(false);
@@ -1043,7 +1375,8 @@ internal sealed class OrderIngestion
                 r.Notes,
                 optionsByItem[r.Id]
                     .Select(o => new PersistedOptionSnapshot(o.Name, o.Price))
-                    .ToArray()))
+                    .ToArray(),
+                r.UnavailabilityHandling))
             .ToList();
     }
 
@@ -1055,7 +1388,7 @@ internal sealed class OrderIngestion
         IReadOnlyList<PersistedOrderItemSnapshot> persistedItems,
         IReadOnlyCollection<ExternalOrderItemDto>? incomingItems)
     {
-        var incoming = incomingItems ?? [];
+        var incoming = (incomingItems ?? []).ToList();
         if (persistedItems.Count != incoming.Count)
             return false;
 
@@ -1066,6 +1399,13 @@ internal sealed class OrderIngestion
         {
             if (CompareItems(left[i], right[i]) != 0)
                 return false;
+
+            // Only a stated wish can differ, as for the order's own optional fields.
+            if (incoming[i].UnavailabilityHandling is { } handling
+                && persistedItems[i].UnavailabilityHandling != handling.ToOrderItemUnavailabilityHandling())
+            {
+                return false;
+            }
         }
 
         return true;
@@ -1160,7 +1500,8 @@ internal sealed class OrderIngestion
         decimal UnitPrice,
         decimal TotalPrice,
         string? Notes,
-        PersistedOptionSnapshot[] Options);
+        PersistedOptionSnapshot[] Options,
+        OrderItemUnavailabilityHandling? UnavailabilityHandling);
 
     private readonly record struct PersistedOptionSnapshot(string Name, decimal Price);
 

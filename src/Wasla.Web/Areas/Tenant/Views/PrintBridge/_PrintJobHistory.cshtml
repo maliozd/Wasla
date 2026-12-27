@@ -1,5 +1,4 @@
 ﻿@model Wasla.Web.Models.PrintBridge.PrintJobHistoryListViewModel
-@using System.Globalization
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.Extensions.Localization
 @using Wasla.Web.Models.PrintBridge
@@ -39,17 +38,23 @@ else
                 {
                     var badge = PrintJobStatusBadge.Get(job.Status);
                     <tr class="wasla-print-job-row @badge.RowClass" data-print-job-id="@job.Id" data-print-job-status="@job.Status">
-                        <td class="fw-semibold">@(string.IsNullOrWhiteSpace(job.OrderDisplay) ? emptyValue : job.OrderDisplay)</td>
+                        <td class="fw-semibold">
+                            @(string.IsNullOrWhiteSpace(job.OrderDisplay) ? emptyValue : job.OrderDisplay)
+                            @if (job.Codes is { } codes)
+                            {
+                                @await Html.PartialAsync("_OrderPlatformCodes", codes)
+                            }
+                        </td>
                         <td>
                             <partial name="_PlatformBadge" model="@((object?)job.Platform, (string?)job.PlatformDisplayName)" />
                         </td>
                         <td>
                             <span class="badge @badge.BadgeClass">@L[job.StatusLabelKey]</span>
                         </td>
-                        <td class="text-muted small">@job.CreatedAtUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</td>
+                        <td class="text-muted small">@UtcTimestampPresentation.ToTurkeyDisplay(job.CreatedAtUtc)</td>
                         <td class="text-muted small">
                             @(job.PrintedAtUtc.HasValue
-                                ? job.PrintedAtUtc.Value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
+                                ? UtcTimestampPresentation.ToTurkeyDisplay(job.PrintedAtUtc.Value)
                                 : emptyValue)
                         </td>
                         <td class="text-muted small">@job.AttemptCount</td>
@@ -60,7 +65,8 @@ else
                                 <button type="button"
                                         class="btn btn-sm btn-outline-primary pb-reprint-job-btn"
                                         data-job-id="@job.Id"
-                                        data-order-display="@job.OrderDisplay">
+                                        data-order-display="@job.OrderDisplay"
+                                        data-order-platform-codes="@job.Codes?.PlatformLine">
                                     <i class="bi bi-printer me-1"></i>@L["PrintBridge.Reprint"]
                                 </button>
                             }

@@ -1,3 +1,4 @@
+using Wasla.Application.Abstractions.Printing;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.Options;
 using Wasla.PrintBridge.Setup;
@@ -42,13 +43,27 @@ public interface IPrintBridgeEngine : IPrintBridgeStatusSource
     Task TestPrinterAsync(CancellationToken ct);
 
     Task<PrintBridgeHistoryPage> QueryPrintHistoryAsync(
-        PrintHistoryDateFilter filter,
         string? orderSearch,
         int page,
         int pageSize,
         CancellationToken ct);
 
     Task<WaslaPrintBridgeClient.ReprintJobResult> ReprintJobAsync(Guid jobId, CancellationToken ct);
+
+    /// <summary>
+    /// The text of a receipt this computer handled, as it is printed (WAS-362): read from the server each time, because the
+    /// service keeps no customer data on this computer. Null when the server has it no more, or is older than this request.
+    /// </summary>
+    Task<string?> GetReceiptTextAsync(Guid jobId, CancellationToken ct);
+
+    /// <summary>The restaurant's receipt settings, always read from the server (WAS-363).</summary>
+    Task<PrintBridgeReceiptSettings> GetReceiptSettingsAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Changes the restaurant's receipt settings, for every device. Not saved when they have changed since
+    /// <see cref="PrintBridgeReceiptSettingsChange.Version"/>.
+    /// </summary>
+    Task<PrintBridgeReceiptSettingsUpdate> SaveReceiptSettingsAsync(PrintBridgeReceiptSettingsChange change, CancellationToken ct);
 
     /// <summary>
     /// The user's answer for a job whose paper outcome is unknown (WAS-61): it printed, or it did not (so Wasla can print
@@ -69,6 +84,9 @@ public interface IPrintBridgeEngine : IPrintBridgeStatusSource
     Task<string?> SaveOperationalSettingsAsync(PrintBridgeOperationalSettings settings, CancellationToken ct);
 
     Task SaveLanguageAsync(string culture, CancellationToken ct);
+
+    /// <summary>Saves the app's light or dark choice, one of <see cref="UiThemes"/>.</summary>
+    Task SaveThemeAsync(string theme, CancellationToken ct);
 
     /// <summary>
     /// Applies a <c>wasla-printbridge://setup</c> link, asking <paramref name="consent"/> before a move to another
@@ -113,4 +131,12 @@ public sealed record PrintBridgeOperationalSettings(bool TestMode, int IdlePollS
 /// One page of local history. Rows from the engine carry a <see cref="LocalPrintJobRecord.FailureCategory"/> and no
 /// error text.
 /// </summary>
-public sealed record PrintBridgeHistoryPage(int Total, int Page, IReadOnlyList<LocalPrintJobRecord> Rows);
+/// <param name="Days">Every day that has a receipt, newest first, also those whose rows are on another page.</param>
+public sealed record PrintBridgeHistoryPage(
+    int Total,
+    int Page,
+    IReadOnlyList<LocalPrintJobRecord> Rows,
+    IReadOnlyList<PrintBridgeHistoryDay> Days);
+
+/// <param name="Day">The day on this computer's clock.</param>
+public sealed record PrintBridgeHistoryDay(DateOnly Day, int Count);

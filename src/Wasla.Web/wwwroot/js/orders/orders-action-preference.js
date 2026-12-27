@@ -1,7 +1,8 @@
 // The signed-in employee's choice to confirm Approve and Mark ready (WAS-119). The server holds it, per employee and
 // tenant; a missing record means confirmations stay on. Until the first read answers, and after a failed read, the page
 // keeps asking, which is the safe side. Reads happen on page load and whenever the tab becomes visible again, so another
-// open tab catches up without a new realtime channel.
+// open tab catches up without a new realtime channel. A save without a clear answer is read back, so the page never says
+// "not changed" about a choice that was stored; when that cannot be read either, it says that it is not known.
 (function (global) {
   "use strict";
 
@@ -13,6 +14,7 @@
   let readSeq = 0;
   let saving = false;
   let lastAttempt = null;
+  let failedText = null;
 
   function getCsrfToken() {
     const input = document.querySelector("input[name=\"__RequestVerificationToken\"]");
@@ -47,25 +49,40 @@
       p.status.textContent = text || "";
       p.status.hidden = !text;
     }
-    if (p.error) p.error.hidden = state !== "failed";
+    if (p.error) {
+      p.error.hidden = state !== "failed" && state !== "unknown";
+      const text = p.error.querySelector("span");
+      if (text) {
+        if (failedText === null) failedText = text.textContent;
+        text.textContent = state === "unknown" ? global.WaslaRequests.saveUnknownText() : failedText;
+      }
+    }
   }
 
-  async function read() {
-    if (!baseUrl) return;
-    const seq = ++readSeq;
+  /** The stored choice, or null when it could not be read. */
+  async function readStored() {
     try {
       const resp = await fetch(baseUrl + "/current", {
         credentials: "same-origin",
         cache: "no-store",
         headers: { "X-Requested-With": "XMLHttpRequest" }
       });
-      if (!resp.ok) return;
+      if (!resp.ok) return null;
       const body = await resp.json();
-      // A save in progress, or a newer read, decides instead.
-      if (seq !== readSeq || saving || typeof body.confirmRoutineActions !== "boolean") return;
-      confirmRoutine = body.confirmRoutineActions;
-      showValue();
-    } catch (_) { /* keeps the current value */ }
+      return typeof body.confirmRoutineActions === "boolean" ? body.confirmRoutineActions : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function read() {
+    if (!baseUrl) return;
+    const seq = ++readSeq;
+    const stored = await readStored();
+    // Keeps the current value when nothing could be read; a save in progress, or a newer read, decides instead.
+    if (stored === null || seq !== readSeq || saving) return;
+    confirmRoutine = stored;
+    showValue();
   }
 
   async function save(next) {
@@ -74,31 +91,41 @@
     lastAttempt = next;
     readSeq++;
     setState("saving");
-    let saved = false;
-    try {
-      const token = getCsrfToken();
-      const headers = { "X-Requested-With": "XMLHttpRequest", "Content-Type": "application/x-www-form-urlencoded" };
-      if (token) headers["RequestVerificationToken"] = token;
-      const resp = await fetch(baseUrl, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: headers,
-        body: "confirmRoutineActions=" + (next ? "true" : "false")
-      });
-      if (resp.ok) {
-        const body = await resp.json();
-        if (typeof body.confirmRoutineActions === "boolean") {
-          confirmRoutine = body.confirmRoutineActions;
-          saved = true;
-        }
+    const requests = global.WaslaRequests;
+    requests.clearProblem();
+    const token = getCsrfToken();
+    const headers = { "X-Requested-With": "XMLHttpRequest", "Content-Type": "application/x-www-form-urlencoded" };
+    if (token) headers["RequestVerificationToken"] = token;
+    const answer = await requests.send(baseUrl, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: headers,
+      body: "confirmRoutineActions=" + (next ? "true" : "false")
+    });
+    let state = null;
+    if (requests.showProblem(answer.problem, { change: true })) {
+      state = "";
+    } else if (answer.response && answer.response.ok && !answer.response.redirected) {
+      const body = await answer.response.json().catch(function () { return {}; });
+      if (typeof body.confirmRoutineActions === "boolean") {
+        confirmRoutine = body.confirmRoutineActions;
+        state = "saved";
       }
-    } catch (_) { /* reported below */ }
+    } else if (answer.response && requests.isRefusal(answer.response)) {
+      state = "failed";
+    }
+    if (state === null) {
+      // No clear answer: the choice may have been stored.
+      const stored = await readStored();
+      if (stored !== null) confirmRoutine = stored;
+      state = stored === null ? "unknown" : stored === next ? "saved" : "failed";
+    }
     // A read that started during this save may have seen the old value.
     readSeq++;
     saving = false;
     // The switch only ever shows a stored value.
     showValue();
-    setState(saved ? "saved" : "failed");
+    setState(state);
   }
 
   function bindSwitch() {

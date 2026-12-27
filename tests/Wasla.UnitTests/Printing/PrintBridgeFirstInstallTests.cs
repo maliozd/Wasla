@@ -251,14 +251,14 @@ public sealed partial class PrintBridgeFirstInstallTests
         var firstInstall = Section(script, "// --- Guided first install", "function bindManualSectionLinks()");
         var onLoad = Section(script, "document.addEventListener(\"DOMContentLoaded\"", "})();");
 
-        Assert.Single(Regex.Matches(script, @"fetch\(cfg\.sessionCreateUrl"));
-        Assert.Contains("fetch(cfg.sessionCreateUrl", automatic, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(script, @"WaslaRequests\.send\(cfg\.sessionCreateUrl"));
+        Assert.Contains("WaslaRequests.send(cfg.sessionCreateUrl", automatic, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(script, @"window\.location\.href = "));
         Assert.Contains("window.location.href = res.body.protocolUrl;", automatic, StringComparison.Ordinal);
         Assert.Contains("openBtn.addEventListener(\"click\", startAutomaticSetup)", script, StringComparison.Ordinal);
-        foreach (var forbidden in new[] { "fetch(", "postForm(", "startAutomaticSetup", "location.href", "manualDeviceCreateUrl", "regenerate" })
+        foreach (var forbidden in new[] { "fetch(", "WaslaRequests", "postForm(", "startAutomaticSetup", "location.href", "manualDeviceCreateUrl", "regenerate" })
             Assert.DoesNotContain(forbidden, firstInstall, StringComparison.Ordinal);
-        foreach (var forbidden in new[] { "fetch(", "postForm(", "startAutomaticSetup()", "location" })
+        foreach (var forbidden in new[] { "fetch(", "WaslaRequests", "postForm(", "startAutomaticSetup()", "location" })
             Assert.DoesNotContain(forbidden, onLoad, StringComparison.Ordinal);
         Assert.Contains("if (!cfg.guidedFirstInstall) return;", firstInstall, StringComparison.Ordinal);
     }
@@ -356,8 +356,10 @@ public sealed partial class PrintBridgeFirstInstallTests
         var desktop = LoadResx(Path.Combine(Root(), "src", "Wasla.PrintBridge", "Resources", $"PrintBridgeResources{culture}.resx"));
 
         foreach (var key in new[] { "PrintBridge.FirstInstall.Printer.Body", "Help.PrintBridge.Step5" })
-        foreach (var label in new[] { desktop["Shell.Tab.Printer"], desktop["Button.SavePrinter"], desktop["Button.TestPrinter"] })
+        foreach (var label in new[] { desktop["Tab.Settings"], desktop["Shell.Printer.Title"], desktop["Shell.Action.TestReceipt"] })
             Assert.Contains(label, copy[key], StringComparison.Ordinal);
+        foreach (var key in new[] { "GuidedSetup.PrintBridge.Printer", "Help.TestPrint.Body" })
+            Assert.Contains(desktop["Shell.Action.TestReceipt"], copy[key], StringComparison.Ordinal);
         // The setup step names the downloaded file ({0}) and the runtime it installs; the last step names setup's own
         // Launch button, which is in English (the setup's window is not localized yet).
         Assert.Contains("{0}", copy["PrintBridge.FirstInstall.Prepare.RunSetup"], StringComparison.Ordinal);

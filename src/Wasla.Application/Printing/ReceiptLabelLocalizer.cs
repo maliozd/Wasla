@@ -9,16 +9,32 @@ namespace Wasla.Application.Printing;
 public static class ReceiptLabelLocalizer
 {
     public const string Order = "order";
-    public const string Platform = "platform";
+    /// <summary>The platform's own codes for the order, below the restaurant's number (WAS-358).</summary>
+    public const string PlatformCodes = "platformCodes";
     public const string Received = "received";
+    /// <summary>Marks an order for a later time (<see cref="ReceiptPreOrderBlock"/>), in capitals.</summary>
+    public const string PreOrder = "preOrder";
+    /// <summary>What happens at a pre-order's time: the customer expects the delivery, or one of the two pickups.</summary>
+    public const string RequestedDelivery = "requestedDelivery";
+    public const string RequestedCourierPickup = "requestedCourierPickup";
+    public const string RequestedCustomerPickup = "requestedCustomerPickup";
     public const string Customer = "customer";
     public const string Phone = "phone";
+    /// <summary>The code to enter after dialling the phone, right under it; the order screens' word for it.</summary>
+    public const string CallCode = "callCode";
     public const string Address = "address";
+    /// <summary>The code to type or the name to ring at the customer's door, under the address.</summary>
+    public const string DoorCode = "doorCode";
+    /// <summary>The directions to the delivery address, under it.</summary>
+    public const string AddressDirections = "addressDirections";
+    /// <summary>The customer's note for the whole order, above the products; <see cref="Note"/> is one product's.</summary>
+    public const string OrderNote = "orderNote";
     public const string Line = "line";
     public const string Note = "note";
     public const string Subtotal = "subtotal";
     public const string Delivery = "delivery";
     public const string Discount = "discount";
+    public const string Vat = "vat";
     public const string Total = "total";
     public const string Payment = "payment";
 
@@ -28,64 +44,100 @@ public static class ReceiptLabelLocalizer
             [ReceiptLanguageCodes.Turkish] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 [Order] = "Sipariş",
-                [Platform] = "Platform",
+                [PlatformCodes] = "Platform",
                 [Received] = "Alınma",
+                [PreOrder] = "ÖN SİPARİŞ",
+                [RequestedDelivery] = "Beklenen teslimat",
+                [RequestedCourierPickup] = "Kuryenin alacağı saat",
+                [RequestedCustomerPickup] = "Müşterinin alacağı saat",
                 [Customer] = "Müşteri",
                 [Phone] = "Telefon",
+                [CallCode] = "Kod",
                 [Address] = "Adres",
+                [DoorCode] = "Kapı kodu / zil",
+                [AddressDirections] = "Adres tarifi",
+                [OrderNote] = "Sipariş notu",
                 [Line] = "Satır",
                 [Note] = "Not",
                 [Subtotal] = "Ara Toplam",
                 [Delivery] = "Teslimat",
                 [Discount] = "İndirim",
+                [Vat] = "KDV",
                 [Total] = "TOPLAM",
                 [Payment] = "Ödeme"
             },
             [ReceiptLanguageCodes.English] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 [Order] = "Order",
-                [Platform] = "Platform",
+                [PlatformCodes] = "Platform",
                 [Received] = "Received",
+                [PreOrder] = "PRE-ORDER",
+                [RequestedDelivery] = "Expected delivery",
+                [RequestedCourierPickup] = "Courier pickup",
+                [RequestedCustomerPickup] = "Customer pickup",
                 [Customer] = "Customer",
                 [Phone] = "Phone",
+                [CallCode] = "Code",
                 [Address] = "Address",
+                [DoorCode] = "Door code / bell",
+                [AddressDirections] = "Address directions",
+                [OrderNote] = "Order note",
                 [Line] = "Line",
                 [Note] = "Note",
                 [Subtotal] = "Subtotal",
                 [Delivery] = "Delivery",
                 [Discount] = "Discount",
+                [Vat] = "VAT",
                 [Total] = "TOTAL",
                 [Payment] = "Payment"
             },
             [ReceiptLanguageCodes.Arabic] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 [Order] = "الطلب",
-                [Platform] = "المنصة",
+                [PlatformCodes] = "المنصة",
                 [Received] = "وقت الاستلام",
+                [PreOrder] = "طلب مسبق",
+                [RequestedDelivery] = "التسليم المتوقع",
+                [RequestedCourierPickup] = "موعد استلام المندوب",
+                [RequestedCustomerPickup] = "موعد استلام العميل",
                 [Customer] = "العميل",
                 [Phone] = "الهاتف",
+                [CallCode] = "الرمز",
                 [Address] = "العنوان",
+                [DoorCode] = "رمز الباب / الجرس",
+                [AddressDirections] = "إرشادات العنوان",
+                [OrderNote] = "ملاحظة الطلب",
                 [Line] = "السطر",
                 [Note] = "ملاحظة",
                 [Subtotal] = "المجموع الفرعي",
                 [Delivery] = "رسوم التوصيل",
                 [Discount] = "الخصم",
+                [Vat] = "ضريبة القيمة المضافة",
                 [Total] = "الإجمالي",
                 [Payment] = "الدفع"
             },
             [ReceiptLanguageCodes.Russian] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 [Order] = "Заказ",
-                [Platform] = "Платформа",
+                [PlatformCodes] = "Платформа",
                 [Received] = "Получен",
+                [PreOrder] = "ПРЕДЗАКАЗ",
+                [RequestedDelivery] = "Ожидаемая доставка",
+                [RequestedCourierPickup] = "Курьер заберёт",
+                [RequestedCustomerPickup] = "Клиент заберёт",
                 [Customer] = "Клиент",
                 [Phone] = "Телефон",
+                [CallCode] = "Код",
                 [Address] = "Адрес",
+                [DoorCode] = "Домофон / звонок",
+                [AddressDirections] = "Указания к адресу",
+                [OrderNote] = "Примечание к заказу",
                 [Line] = "Строка",
                 [Note] = "Примечание",
                 [Subtotal] = "Промежуточный итог",
                 [Delivery] = "Доставка",
                 [Discount] = "Скидка",
+                [Vat] = "НДС",
                 [Total] = "ИТОГО",
                 [Payment] = "Оплата"
             }

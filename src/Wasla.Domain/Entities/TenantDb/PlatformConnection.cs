@@ -22,7 +22,8 @@ public class PlatformConnection : BaseEntity
     public string? SupplierId { get; set; }
 
     /// <summary>
-    /// Optional executor email used by some platforms (e.g. x-executor-user header).
+    /// The executor e-mail Trendyol GO requires on each call (<c>x-executor-user</c>). Wasla stores its own fixed address
+    /// when a Trendyol GO connection is saved; the restaurant does not enter it. Other platforms store none.
     /// </summary>
     public string? ExecutorEmail { get; set; }
 

@@ -5,7 +5,7 @@ using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Abstractions.Orders;
 
-public sealed record LiveScreenSnapshotResult(
+public sealed partial record LiveScreenSnapshotResult(
     DateTime ServerTimeUtc,
     IReadOnlyList<LiveScreenOrderDto> Orders,
     int TodayOrderCount,
@@ -25,8 +25,8 @@ public sealed record LiveScreenSnapshotResult(
     public LiveScreenAutomationStatus? Automation { get; init; }
 
     /// <summary>
-    /// Whether platform orders are actually being synchronized, from the tenant's platform connection records (see
-    /// <see cref="LiveScreenSyncStatus"/>), for every Live Screen user. Null, and serialized as null, only when the
+    /// Whether platform orders actually reach Wasla, from the tenant's platform connection records and, for Yemeksepeti,
+    /// the evidence that its pushed orders arrive (see <see cref="LiveScreenSyncStatus"/>), for every Live Screen user. Null, and serialized as null, only when the
     /// status could not be read; the page then shows a connection issue rather than a "Live" it cannot back up.
     /// </summary>
     public LiveScreenSyncStatus? Sync { get; init; }
@@ -34,7 +34,8 @@ public sealed record LiveScreenSnapshotResult(
 
 /// <summary>
 /// The Live Screen's connection indicator. An open page, a working poll or a successful request is never evidence: every
-/// state comes from the tenant's platform connection records (see <c>LiveScreenSyncRules</c>).
+/// state comes from the tenant's platform connection records and, for Yemeksepeti, from the evidence that its pushed
+/// orders arrive (see <c>LiveScreenSyncRules</c>).
 /// </summary>
 public enum LiveScreenSyncState
 {
@@ -42,30 +43,36 @@ public enum LiveScreenSyncState
     NotConnected = 0,
 
     /// <summary>
-    /// Synchronization is switched off: the tenant's Order Sync setting is off, or every connection is deactivated. For
-    /// one platform: that connection is deactivated, or the tenant's Order Sync setting is off.
+    /// Every connection's orders reach Wasla: a fetched platform completed a sync recently enough and did not fail its
+    /// last attempt; Yemeksepeti's orders can arrive (WAS-344).
     /// </summary>
-    SyncDisabled = 1,
-
-    /// <summary>Every active connection completed a sync recently enough, and none failed its last attempt.</summary>
     Live = 2,
 
     /// <summary>
-    /// An active connection failed its last attempt, is paused after repeated failures, has never completed a sync, or
-    /// has not completed one for too long. One such connection is enough: other healthy platforms do not hide it.
+    /// A connection is inactive (an internal state no restaurant switch sets, WAS-343), or an active connection failed
+    /// its last attempt, is paused after repeated failures, has never completed a sync, or has not completed one for too
+    /// long; for Yemeksepeti, orders cannot arrive or the last one was not taken (WAS-344). One such connection is
+    /// enough: other healthy platforms do not hide it.
     /// </summary>
     Issue = 3
 }
 
 /// <summary>
-/// The connection indicator: the overall state, the oldest last successful sync of the active connections (null when
-/// one has never completed a sync, or none is active), and each platform's own state. Read-only status: no store id,
-/// credential, failure count or error text.
+/// The connection indicator: the overall state, the oldest last successful sync of the active connections Wasla fetches
+/// orders from (null when one has never completed a sync, or there is none; Yemeksepeti's orders are never fetched), and
+/// each platform's own state. Read-only status: no store id, credential, failure count or error text.
 /// </summary>
 public sealed record LiveScreenSyncStatus(
     [property: JsonConverter(typeof(JsonStringEnumConverter))] LiveScreenSyncState State,
     DateTime? LastSuccessfulSyncUtc,
-    IReadOnlyList<LiveScreenPlatformSync> Platforms);
+    IReadOnlyList<LiveScreenPlatformSync> Platforms)
+{
+    /// <summary>
+    /// The time of the tenant's latest order from any platform, shown beside Live (WAS-344). Only for a tenant with a
+    /// Yemeksepeti connection, and only while the state is Live; otherwise null.
+    /// </summary>
+    public DateTime? LastOrderUtc { get; init; }
+}
 
 public sealed record LiveScreenPlatformSync(
     [property: JsonConverter(typeof(JsonStringEnumConverter))] FoodPlatform Platform,
@@ -73,15 +80,14 @@ public sealed record LiveScreenPlatformSync(
 
 /// <summary>
 /// What each automation does right now: Active, Off, or PendingSetup (configured on, waiting for the tenant to leave
-/// Setup). Order synchronization is never PendingSetup. Only effective states are sent, not the settings themselves.
+/// Setup). Only effective states are sent, not the settings themselves.
 /// </summary>
 public sealed record LiveScreenAutomationStatus(
-    [property: JsonConverter(typeof(JsonStringEnumConverter))] AutomationState OrderSync,
     [property: JsonConverter(typeof(JsonStringEnumConverter))] AutomationState AutoApprove,
     [property: JsonConverter(typeof(JsonStringEnumConverter))] AutomationState AutoReceipt)
 {
     public static LiveScreenAutomationStatus From(TenantAutomationStatus status) =>
-        new(status.OrderSync, status.AutoApprove, status.AutoReceipt);
+        new(status.AutoApprove, status.AutoReceipt);
 }
 
 /// <summary>
@@ -114,7 +120,7 @@ public sealed record LiveScreenTrainingIsolation(int WaitingRealOrders, IReadOnl
     }
 }
 
-public sealed record LiveScreenOrderDto(
+public sealed partial record LiveScreenOrderDto(
     Guid Id,
     string DisplayNumber,
     [property: JsonConverter(typeof(JsonStringEnumConverter))] FoodPlatform Platform,
@@ -141,6 +147,19 @@ public sealed record LiveScreenOrderDto(
     public long ChangeVersion { get; init; }
 
     /// <summary>
+    /// The platform's short order code (WAS-353, Trendyol GO), or null when there is none apart from
+    /// <see cref="DisplayNumber"/>, which stays the order number, and for a practice order.
+    /// </summary>
+    public string? ShortOrderCode { get; init; }
+
+    /// <summary>
+    /// The restaurant's own number (WAS-358), shown large with <see cref="DisplayNumber"/> and <see cref="ShortOrderCode"/>
+    /// below it; null for an order stored without one, which shows <see cref="DisplayNumber"/> alone. A practice order
+    /// carries a sample that no real order loses.
+    /// </summary>
+    public int? WaslaOrderNumber { get; init; }
+
+    /// <summary>
     /// When the order was placed on the platform, as the provider reported it (WAS-125); null when it sent no creation
     /// time, and for a practice order. The Live Screen shows and counts from it, and falls back to
     /// <see cref="ReceivedAtUtc"/> under the "received in Wasla" label when it is null.
@@ -156,6 +175,49 @@ public sealed record LiveScreenOrderDto(
     /// Reject, because Wasla sends nothing more for the order until a provider status settles it.
     /// </summary>
     public bool AutoApproveUnconfirmed { get; init; }
+
+    /// <summary>
+    /// Directions to the delivery address as the platform sent them (WAS-330); null when it sent none. The List card
+    /// shows them under the address.
+    /// </summary>
+    public string? CustomerAddressDirections { get; init; }
+
+    /// <summary>
+    /// Who takes the order to the customer (WAS-318): <c>PlatformCourier</c>, <c>RestaurantCourier</c> or
+    /// <c>CustomerPickup</c>, or null when unknown and for a practice order. The Live Screen marks a pickup ("Gel Al").
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public OrderFulfillmentMode? FulfillmentMode { get; init; }
+
+    /// <summary>
+    /// A customer pickup the restaurant completes on this platform (WAS-320, <c>OrderDeliveryPolicy</c>): when the order is
+    /// ready, the card offers "Picked up by customer". Decided on the server; the Live Screen only shows it.
+    /// </summary>
+    public bool RestaurantCompletesPickup { get; init; }
+
+    /// <summary>
+    /// The restaurant's own courier takes the order (WAS-319, <c>OrderDeliveryPolicy</c>): when the order is ready, the
+    /// screen offers "Courier left". Decided on the server, like the two below.
+    /// </summary>
+    public bool RestaurantReportsCourierSteps { get; init; }
+
+    /// <summary>The restaurant completes the order once it is on the way (WAS-319): the screen then offers "Mark delivered".</summary>
+    public bool RestaurantCompletesDelivery { get; init; }
+
+    /// <summary>
+    /// The platform takes no delivered report for this order (WAS-319): completing it ends it in Wasla alone, and the
+    /// confirmation says so.
+    /// </summary>
+    public bool DeliveryIsKnownOnlyToWasla { get; init; }
+
+    /// <summary>The customer ordered for a later time; the Live Screen marks the order with <see cref="RequestedTime"/>.</summary>
+    public bool IsPreOrder { get; init; }
+
+    /// <summary>The time the platform stated for the order, of a pre-order and a normal order alike; null when none.</summary>
+    public OrderRequestedTime? RequestedTime { get; init; }
+
+    /// <summary>The code to type or the name to ring at the customer's door; null when none. The List card shows it under the address.</summary>
+    public string? CustomerDoorCode { get; init; }
 }
 
 /// <summary>

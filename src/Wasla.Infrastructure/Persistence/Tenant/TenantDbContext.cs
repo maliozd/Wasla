@@ -28,6 +28,7 @@ public class TenantDbContext : DbContext
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderItemOption> OrderItemOptions => Set<OrderItemOption>();
+    public DbSet<OrderNumberCounter> OrderNumberCounters => Set<OrderNumberCounter>();
     public DbSet<SyncLog> SyncLogs => Set<SyncLog>();
     public DbSet<IntegrationError> IntegrationErrors => Set<IntegrationError>();
     public DbSet<PrintJob> PrintJobs => Set<PrintJob>();
@@ -52,6 +53,7 @@ public class TenantDbContext : DbContext
         modelBuilder.ApplyConfiguration(new OrderConfiguration());
         modelBuilder.ApplyConfiguration(new OrderItemConfiguration());
         modelBuilder.ApplyConfiguration(new OrderItemOptionConfiguration());
+        modelBuilder.ApplyConfiguration(new OrderNumberCounterConfiguration());
         modelBuilder.ApplyConfiguration(new SyncLogConfiguration());
         modelBuilder.ApplyConfiguration(new IntegrationErrorConfiguration());
         modelBuilder.ApplyConfiguration(new PrintJobConfiguration());

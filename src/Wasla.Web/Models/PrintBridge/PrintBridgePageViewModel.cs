@@ -1,4 +1,5 @@
 ﻿using Wasla.Application.Abstractions.Printing;
+using Wasla.Application.Orders;
 
 namespace Wasla.Web.Models.PrintBridge;
 
@@ -42,7 +43,10 @@ public sealed class PrintJobHistoryRowViewModel
 {
     public Guid Id { get; set; }
     public Guid OrderId { get; set; }
+    /// <summary>The code people read: the restaurant's own number, otherwise the platform's order number.</summary>
     public string OrderDisplay { get; set; } = string.Empty;
+    /// <summary>The restaurant's own number and the platform's codes below it (WAS-358); no codes without an own number.</summary>
+    public OrderCodeDisplay? Codes { get; set; }
     public string? ExternalOrderId { get; set; }
     public string Platform { get; set; } = string.Empty;
     public string PlatformDisplayName { get; set; } = string.Empty;

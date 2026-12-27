@@ -16,6 +16,7 @@ using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Sync;
 using Wasla.UnitTests.Platform;
+using Wasla.UnitTests.Setup;
 
 namespace Wasla.UnitTests.Orders;
 
@@ -36,6 +37,11 @@ public sealed class OrderIngestionTests : IDisposable
     private readonly RecordingNotifier _notifier = new();
     private readonly RecordingReceipts _receipts = new();
     private readonly RecordingAutoApprove _autoApprove = new();
+
+    private static readonly DateTime Placed = new(2026, 10, 26, 9, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>Five minutes after the packages were placed, so they are new orders (WAS-345).</summary>
+    private readonly OperationalModeTestClock _clock = new() { Now = Placed.AddMinutes(5) };
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -326,6 +332,25 @@ public sealed class OrderIngestionTests : IDisposable
         Assert.Equal(OrderStatus.New, (await SingleOrderAsync("pkg-thin-platform")).InternalStatus);
     }
 
+    /// <summary>WAS-201: a milestone observed for one tenant's order leaves another tenant's order of the same id undated.</summary>
+    [Fact]
+    public async Task MilestoneObservedForOneTenant_LeavesAnotherTenantsOrderUndated()
+    {
+        await SeedTenantAsync(_tenantId, storeId: "900002", supplierId: "900001");
+        await SeedTenantAsync(_otherTenantId, storeId: "900003", supplierId: "900001");
+        await StoreOrderWithStatusAsync("pkg-shared", OrderStatus.Preparing);
+        await Sync().SyncTenantWithResultAsync(_otherTenantId, Ct);
+
+        Assert.True((await ApplyStatusAsync("pkg-shared", OrderStatus.ReadyForPickup, "Invoiced")).Updated);
+
+        var own = await SingleOrderAsync("pkg-shared");
+        Assert.NotNull(own.ReadyAt);
+        Assert.Equal(OrderMilestoneSource.ObservedBySync, own.ReadyAtSource);
+        await using var other = await _tenants.CreateAsync(_otherTenantId, Ct);
+        var untouched = await other.Orders.AsNoTracking().SingleAsync(o => o.ExternalOrderId == "pkg-shared", Ct);
+        Assert.Equal((OrderStatus.New, null, null), (untouched.InternalStatus, untouched.ReadyAt, untouched.ReadyAtSource));
+    }
+
     // ---- Helpers ----
 
     private async Task<OrderUpsertResult> ApplyStatusAsync(string externalOrderId, OrderStatus status, string platformStatus)
@@ -389,7 +414,6 @@ public sealed class OrderIngestionTests : IDisposable
         db.TenantOperationalSettings.Add(new TenantOperationalSettings
         {
             Id = SettingsId,
-            OrderSyncEnabled = true,
             OperationalMode = TenantOperationalMode.Live,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -406,7 +430,8 @@ public sealed class OrderIngestionTests : IDisposable
             _autoApprove,
             _receipts,
             _notifier,
-            NullLogger<OrderSyncService>.Instance);
+            NullLogger<OrderSyncService>.Instance,
+            time: _clock);
 
     private OrderIngestion Ingestion() =>
         new(
@@ -414,14 +439,15 @@ public sealed class OrderIngestionTests : IDisposable
             _autoApprove,
             _receipts,
             _notifier,
-            NullLogger<OrderIngestionTests>.Instance);
+            NullLogger<OrderIngestionTests>.Instance,
+            _clock);
 
     private static ExternalOrderDto Package(string externalOrderId, string providerStatus) =>
         new(
             ProviderPlatform.TrendyolYemek,
             externalOrderId,
             "TY-" + externalOrderId,
-            new DateTime(2026, 10, 26, 9, 0, 0, DateTimeKind.Utc),
+            Placed,
             "Ingestion Customer",
             "5000000000",
             "Synthetic Street 1",
@@ -532,6 +558,8 @@ public sealed class OrderIngestionTests : IDisposable
         {
             protected override void OnModelCreating(ModelBuilder modelBuilder)
             {
+                // Its key is no "Id" convention, and every new order takes a number from it (WAS-358).
+                modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderNumberCounterConfiguration());
                 modelBuilder.Entity<TenantOperationalSettings>(builder =>
                 {
                     builder.ToTable("TenantOperationalSettings");

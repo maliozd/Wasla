@@ -48,6 +48,9 @@ public static class OrderUiHelper
             ? local.ToString("t", CultureInfo.CurrentCulture)
             : local.ToString("g", CultureInfo.CurrentCulture);
 
+    /// <summary>The label of an order's requested time: what happens then.</summary>
+    public static string RequestedTimeKey(OrderRequestedTimeKind kind) => $"Orders.RequestedTime.{kind}";
+
     /// <summary>
     /// Culture-aware amount with two fraction digits and no currency symbol, for Live Screen markup whose amounts the
     /// browser formatter replaces (<c>data-money</c>). Everywhere else use <see cref="FormatMoney(decimal)"/>.

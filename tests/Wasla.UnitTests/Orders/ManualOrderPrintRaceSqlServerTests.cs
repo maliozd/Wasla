@@ -271,7 +271,6 @@ public sealed class ManualOrderPrintRaceSqlServerTests(SqlServerTenantDatabase d
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = SettingsId,
-                OrderSyncEnabled = true,
                 AutoApproveNewOrders = false,
                 AutoPrintReceiptOnAutoApprove = false,
                 ReceiptPrintCopyCount = ConfiguredCopies,

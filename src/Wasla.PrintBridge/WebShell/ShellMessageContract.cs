@@ -1,24 +1,28 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Wasla.Application.Abstractions.Printing;
+using Wasla.PrintBridge.Ipc;
 using Wasla.PrintBridge.Localization;
 using Wasla.PrintBridge.Models;
+using Wasla.PrintBridge.Options;
 
 namespace Wasla.PrintBridge.WebShell;
 
 /// <summary>
-/// Version 5 of the message contract between the WebView2 page and the desktop host (automatic cutting added
-/// <c>printer.save</c>'s <c>autoCut</c> and the snapshot's <c>printer.autoCut</c>; version 4 was WAS-63, version 3 WAS-57,
-/// version 2 WAS-54). Every message is a JSON object <c>{ "version": 5, "type": "...", "payload": { ... } }</c>.
+/// Version 8 of the message contract between the WebView2 page and the desktop host (the light or dark choice, a
+/// receipt's content and the receipt settings: WAS-361 to WAS-363; version 7 was the Receipts screen, version 6 the one
+/// Settings page, version 5 automatic cutting, version 4 WAS-63, version 3 WAS-57, version 2 WAS-54). Every message is a
+/// JSON object <c>{ "version": 8, "type": "...", "payload": { ... } }</c>.
 /// The page may only send the commands in <see cref="CommandTypes"/>; the host only sends
-/// <see cref="SnapshotUpdated"/>, <see cref="OperationResult"/>, <see cref="HistoryResult"/> and
-/// <see cref="UiNavigate"/>.
+/// <see cref="SnapshotUpdated"/>, <see cref="OperationResult"/>, <see cref="HistoryResult"/>, <see cref="ReceiptContent"/>,
+/// <see cref="ReceiptSettingsResult"/> and <see cref="UiNavigate"/>.
 /// </summary>
 public static partial class ShellMessageContract
 {
-    public const int Version = 5;
+    public const int Version = 8;
 
     /// <summary>Upper bound for one inbound message, in UTF-16 characters, checked before parsing.</summary>
-    public const int MaxInboundMessageLength = 1024;
+    public const int MaxInboundMessageLength = 2048;
 
     public const int MaxPrinterNameLength = 256;
     public const int MaxHistorySearchLength = 64;
@@ -46,8 +50,12 @@ public static partial class ShellMessageContract
     public const string HistoryQuery = "history.query";
     public const string HistoryReprint = "history.reprint";
     public const string HistoryResolve = "history.resolve";
+    public const string ReceiptLoad = "receipt.load";
+    public const string ReceiptSettingsLoad = "receiptSettings.load";
+    public const string ReceiptSettingsSave = "receiptSettings.save";
     public const string LogsOpenFolder = "logs.openFolder";
     public const string SettingsSave = "settings.save";
+    public const string ThemeSave = "theme.save";
     public const string UpdateCheck = "update.check";
     public const string UpdateStart = "update.start";
     public const string UpdateCancel = "update.cancel";
@@ -55,20 +63,22 @@ public static partial class ShellMessageContract
     public const string SnapshotUpdated = "snapshot.updated";
     public const string OperationResult = "operation.result";
     public const string HistoryResult = "history.result";
+    public const string ReceiptContent = "receipt.content";
+    public const string ReceiptSettingsResult = "receiptSettings.result";
 
-    /// <summary>Host to page: show one of <see cref="Tabs"/> (tray Print history and Settings).</summary>
+    /// <summary>Host to page: show one of <see cref="Tabs"/> (the tray's Settings, and the printer choice after connecting).</summary>
     public const string UiNavigate = "ui.navigate";
 
-    /// <summary>The page's tabs, in order. <see cref="UiNavigate"/> names one of them.</summary>
-    public static readonly IReadOnlyList<string> Tabs = ["overview", "printer", "history", "settings"];
+    /// <summary>The page's sections, in order. <see cref="UiNavigate"/> names one of them.</summary>
+    public static readonly IReadOnlyList<string> Tabs = ["receipts", "settings"];
 
     internal enum FieldKind
     {
         RequestId,
         Culture,
+        Theme,
         PrinterName,
         AutoCut,
-        HistoryRange,
         HistoryPage,
         HistorySearch,
         HistoryItemRef,
@@ -76,7 +86,12 @@ public static partial class ShellMessageContract
         TestMode,
         IdlePollSeconds,
         BusyPollSeconds,
-        ErrorPollSeconds
+        ErrorPollSeconds,
+        ReceiptVersion,
+        ReceiptShown,
+        ReceiptLanguage,
+        ReceiptHeader,
+        ReceiptFooter
     }
 
     internal sealed record Field(string Name, FieldKind Kind, bool Required);
@@ -109,7 +124,6 @@ public static partial class ShellMessageContract
             [HistoryQuery] = new(ShellCommandType.HistoryQuery,
             [
                 RequestIdField,
-                new("range", FieldKind.HistoryRange, Required: true),
                 new("page", FieldKind.HistoryPage, Required: true),
                 new("search", FieldKind.HistorySearch, Required: false)
             ]),
@@ -121,6 +135,19 @@ public static partial class ShellMessageContract
                 new("itemRef", FieldKind.HistoryItemRef, Required: true),
                 new("printed", FieldKind.Printed, Required: true)
             ]),
+            // WAS-362: the content of a receipt in the list.
+            [ReceiptLoad] = new(ShellCommandType.ReceiptLoad, [RequestIdField, new("itemRef", FieldKind.HistoryItemRef, Required: true)]),
+            // WAS-363: the restaurant's receipt settings. `shown` names the optional parts that are printed.
+            [ReceiptSettingsLoad] = new(ShellCommandType.ReceiptSettingsLoad, [RequestIdField]),
+            [ReceiptSettingsSave] = new(ShellCommandType.ReceiptSettingsSave,
+            [
+                RequestIdField,
+                new("version", FieldKind.ReceiptVersion, Required: true),
+                new("shown", FieldKind.ReceiptShown, Required: true),
+                new("language", FieldKind.ReceiptLanguage, Required: true),
+                new("headerText", FieldKind.ReceiptHeader, Required: true),
+                new("footerText", FieldKind.ReceiptFooter, Required: true)
+            ]),
             [LogsOpenFolder] = new(ShellCommandType.LogsOpenFolder, [RequestIdField]),
             // Exactly the operational settings the app edits (test mode and poll intervals); no other setting can be named.
             [SettingsSave] = new(ShellCommandType.SettingsSave,
@@ -131,6 +158,7 @@ public static partial class ShellMessageContract
                 new("busyPollSeconds", FieldKind.BusyPollSeconds, Required: true),
                 new("errorPollSeconds", FieldKind.ErrorPollSeconds, Required: true)
             ]),
+            [ThemeSave] = new(ShellCommandType.ThemeSave, [RequestIdField, new("theme", FieldKind.Theme, Required: true)]),
             // WAS-63: only a request id. The version to install is the one the host's last check found and the setup is the
             // one the service staged; the page never names a version, a path or an attempt.
             [UpdateCheck] = new(ShellCommandType.UpdateCheck, [RequestIdField]),
@@ -139,14 +167,6 @@ public static partial class ShellMessageContract
         };
 
     public static readonly IReadOnlyList<string> CommandTypes = Commands.Keys.ToArray();
-
-    public static readonly IReadOnlyDictionary<string, PrintHistoryDateFilter> HistoryRanges =
-        new Dictionary<string, PrintHistoryDateFilter>(StringComparer.Ordinal)
-        {
-            ["today"] = PrintHistoryDateFilter.Today,
-            ["last7Days"] = PrintHistoryDateFilter.Last7Days,
-            ["last30Days"] = PrintHistoryDateFilter.Last30Days
-        };
 
     // \z rather than $: in .NET, $ also matches before a trailing newline.
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9-]{7,63}\z")]
@@ -172,8 +192,12 @@ public enum ShellCommandType
     HistoryQuery,
     HistoryReprint,
     HistoryResolve,
+    ReceiptLoad,
+    ReceiptSettingsLoad,
+    ReceiptSettingsSave,
     LogsOpenFolder,
     SettingsSave,
+    ThemeSave,
     UpdateCheck,
     UpdateStart,
     UpdateCancel
@@ -184,9 +208,9 @@ public sealed record ShellCommand(
     ShellCommandType Type,
     string? RequestId = null,
     string? Culture = null,
+    string? Theme = null,
     string? PrinterName = null,
     bool? AutoCut = null,
-    PrintHistoryDateFilter? HistoryRange = null,
     int? HistoryPage = null,
     string? HistorySearch = null,
     string? HistoryItemRef = null,
@@ -194,7 +218,8 @@ public sealed record ShellCommand(
     bool? TestMode = null,
     int? IdlePollSeconds = null,
     int? BusyPollSeconds = null,
-    int? ErrorPollSeconds = null);
+    int? ErrorPollSeconds = null,
+    ShellReceiptSettings? ReceiptSettings = null);
 
 public enum ShellMessageRejection
 {
@@ -345,6 +370,12 @@ public static class ShellMessageParser
                 command = command with { Culture = culture };
                 return true;
 
+            case ShellMessageContract.FieldKind.Theme:
+                if (!TryString(value, out var theme) || !UiThemes.IsKnown(theme))
+                    return false;
+                command = command with { Theme = theme };
+                return true;
+
             case ShellMessageContract.FieldKind.PrinterName:
                 if (!TryString(value, out var name)
                     || name.Length is 0 or > ShellMessageContract.MaxPrinterNameLength
@@ -354,12 +385,6 @@ public static class ShellMessageParser
                     return false;
                 }
                 command = command with { PrinterName = name };
-                return true;
-
-            case ShellMessageContract.FieldKind.HistoryRange:
-                if (!TryString(value, out var range) || !ShellMessageContract.HistoryRanges.TryGetValue(range, out var filter))
-                    return false;
-                command = command with { HistoryRange = filter };
                 return true;
 
             case ShellMessageContract.FieldKind.HistoryPage:
@@ -425,9 +450,60 @@ public static class ShellMessageParser
                 command = command with { ErrorPollSeconds = error };
                 return true;
 
+            case ShellMessageContract.FieldKind.ReceiptVersion:
+                if (!TryString(value, out var receiptVersion) || receiptVersion.Length is 0 or > PrintBridgeIpcMapping.MaxReceiptVersionLength || receiptVersion.Any(char.IsControl))
+                    return false;
+                command = command with { ReceiptSettings = Settings(command) with { Version = receiptVersion } };
+                return true;
+
+            case ShellMessageContract.FieldKind.ReceiptShown:
+                if (!TryReceiptFields(value, out var shown))
+                    return false;
+                command = command with { ReceiptSettings = Settings(command) with { Shown = shown } };
+                return true;
+
+            case ShellMessageContract.FieldKind.ReceiptLanguage:
+                if (!TryString(value, out var receiptLanguage) || !ReceiptLanguageCodes.Supported.Contains(receiptLanguage, StringComparer.Ordinal))
+                    return false;
+                command = command with { ReceiptSettings = Settings(command) with { Language = receiptLanguage } };
+                return true;
+
+            case ShellMessageContract.FieldKind.ReceiptHeader:
+                if (!TryString(value, out var headerText) || headerText.Length > ReceiptTemplateLimits.HeaderMaxLength || headerText.Any(char.IsControl))
+                    return false;
+                command = command with { ReceiptSettings = Settings(command) with { HeaderText = headerText } };
+                return true;
+
+            case ShellMessageContract.FieldKind.ReceiptFooter:
+                // The footer may have more than one line; no other control character.
+                if (!TryString(value, out var footerText) || footerText.Length > ReceiptTemplateLimits.FooterMaxLength || footerText.Any(c => char.IsControl(c) && c != '\n'))
+                    return false;
+                command = command with { ReceiptSettings = Settings(command) with { FooterText = footerText } };
+                return true;
+
             default:
                 return false;
         }
+    }
+
+    private static ShellReceiptSettings Settings(ShellCommand command) => command.ReceiptSettings ?? ShellReceiptSettings.Empty;
+
+    /// <summary>Names of <see cref="ReceiptFieldNames.All"/>, each at most once.</summary>
+    private static bool TryReceiptFields(JsonElement value, out IReadOnlyList<string> fields)
+    {
+        var names = new List<string>();
+        fields = names;
+        if (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() > ReceiptFieldNames.All.Count)
+            return false;
+
+        foreach (var item in value.EnumerateArray())
+        {
+            if (!TryString(item, out var name) || !ReceiptFieldNames.All.Contains(name, StringComparer.Ordinal) || names.Contains(name))
+                return false;
+            names.Add(name);
+        }
+
+        return true;
     }
 
     /// <summary>A whole JSON number (no fraction, exponent or string) inside the contract envelope.</summary>

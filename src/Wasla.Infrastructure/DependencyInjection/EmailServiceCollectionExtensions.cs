@@ -18,6 +18,7 @@ public static class EmailServiceCollectionExtensions
         services.AddSingleton<EmailTemplateRenderer>();
         services.AddSingleton<ProvisioningEmailFactory>();
         services.AddSingleton<PasswordResetEmailFactory>();
+        services.AddSingleton<StoreChangeRequestEmailFactory>();
 
         var provider = configuration.GetSection(EmailOptions.SectionName).GetValue<string>("Provider") ?? "Log";
 

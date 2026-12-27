@@ -47,6 +47,12 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
     {
         await SeedTenantAsync(_tenantA, _owner, _manager, _kitchen);
         await SeedCentralAsync();
+        await using (var before = await _tenants.CreateAsync(_tenantA, CancellationToken.None))
+        {
+            await before.OrderNumberCounters.ExecuteUpdateAsync(set => set.SetProperty(c => c.LastNumber, 47), CancellationToken.None);
+            before.OrderNumberCounters.Add(new OrderNumberCounter { Sequence = 20261225, LastNumber = 12 });
+            await before.SaveChangesAsync(CancellationToken.None);
+        }
 
         var result = await Service().ResetAsync(_tenantA, CancellationToken.None);
 
@@ -72,10 +78,13 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         Assert.Equal(0, await db.UserProductTourCompletions.CountAsync(ct));
         Assert.Equal(0, await db.UserNotificationSettings.CountAsync(ct));
 
+        // The orders are gone, so their numbers start from 1 again (WAS-358).
+        var counter = await db.OrderNumberCounters.SingleAsync(ct);
+        Assert.Equal((0, 0), (counter.Sequence, counter.LastNumber));
+
         // The settings row is replaced by the one provisioning writes: default settings, back in Setup.
         var settings = await db.TenantOperationalSettings.SingleAsync(ct);
         Assert.Equal(TenantOperationalMode.Setup, settings.OperationalMode);
-        Assert.True(settings.OrderSyncEnabled);
         Assert.False(settings.AutoApproveNewOrders);
         Assert.False(settings.AutoPrintReceiptOnAutoApprove);
         Assert.Equal(1, settings.ReceiptPrintCopyCount);
@@ -255,8 +264,7 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
 
         // The same readers the app uses; a missing row is what provisioning leaves.
-        Assert.True((await new OrderSyncSettingsService(_tenants).GetAsync(_tenantA, ct)).OrderSyncEnabled);
-        var orderSettings = await new TenantOrderSettingsService(_tenants, null!, NullLogger<TenantOrderSettingsService>.Instance).GetAsync(_tenantA, ct);
+        var orderSettings = await new TenantOrderSettingsService(_tenants, null!, TimeProvider.System, NullLogger<TenantOrderSettingsService>.Instance).GetAsync(_tenantA, ct);
         Assert.False(orderSettings.AutoApproveNewOrders);
         Assert.False(orderSettings.AutoPrintReceiptOnAutoApprove);
         Assert.Equal(1, orderSettings.ReceiptPrintCopyCount);
@@ -453,7 +461,6 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         db.TenantOperationalSettings.Add(new TenantOperationalSettings
         {
             Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-            OrderSyncEnabled = false,
             AutoApproveNewOrders = true,
             AutoPrintReceiptOnAutoApprove = true,
             ReceiptPrintCopyCount = 3,

@@ -20,13 +20,16 @@ public static partial class PrintBridgeIpcProtocol
     /// version 2 service could still send it and a version 3 app's strict reader would reject the message, so the service
     /// accepts only 3 and an app of another version is told that the versions do not match. 4 added automatic cutting:
     /// <c>printer.save</c> carries <c>autoCut</c> and the state's settings report it; either side of version 3 would reject
-    /// the other's field, so the service accepts only 4.
+    /// the other's field. 5 added the connected restaurant's name to the state's status, which a version 4 app would reject.
+    /// 6 added the newest receipt and the receipt that waits for a check to the same status. 7 added the light or dark
+    /// choice to the settings (WAS-361), the content of a receipt (WAS-362) and the receipt settings (WAS-363), and
+    /// <c>history.query</c> lost its date range and answers with the days, so the service accepts only 7.
     /// </summary>
-    public const int Version = 4;
+    public const int Version = 7;
 
     /// <summary>The oldest and newest versions this service accepts (only <see cref="Version"/> for now).</summary>
-    public const int MinSupportedVersion = 4;
-    public const int MaxSupportedVersion = 4;
+    public const int MinSupportedVersion = 7;
+    public const int MaxSupportedVersion = 7;
 
     public const int MaxClientFrameBytes = 16 * 1024;
     public const int MaxServiceFrameBytes = 1024 * 1024;
@@ -56,9 +59,13 @@ public static partial class PrintBridgeIpcProtocol
     public const string PrinterSave = "printer.save";
     public const string SettingsSave = "settings.save";
     public const string LanguageSave = "language.save";
+    public const string ThemeSave = "theme.save";
     public const string HistoryQuery = "history.query";
     public const string HistoryReprint = "history.reprint";
     public const string HistoryResolve = "history.resolve";
+    public const string ReceiptGet = "receipt.get";
+    public const string ReceiptSettingsGet = "receiptSettings.get";
+    public const string ReceiptSettingsSave = "receiptSettings.save";
     public const string SetupApply = "setup.apply";
     public const string SetupConsentAnswer = "setup.consentAnswer";
     public const string UpdateCheck = "update.check";
@@ -69,8 +76,8 @@ public static partial class PrintBridgeIpcProtocol
     public static readonly IReadOnlySet<string> Commands = new HashSet<string>(StringComparer.Ordinal)
     {
         StateGet, EngineStart, EngineStop, ConnectionTest, ConnectionCheck, ConnectionApply, ConnectionReset, PrinterTest,
-        PrintersList, PrinterSave, SettingsSave, LanguageSave, HistoryQuery, HistoryReprint, HistoryResolve, SetupApply,
-        SetupConsentAnswer, UpdateCheck, UpdatePrepare, UpdateCancel, ServiceHealth
+        PrintersList, PrinterSave, SettingsSave, LanguageSave, ThemeSave, HistoryQuery, HistoryReprint, HistoryResolve,
+        ReceiptGet, ReceiptSettingsGet, ReceiptSettingsSave, SetupApply, SetupConsentAnswer, UpdateCheck, UpdatePrepare, UpdateCancel, ServiceHealth
     };
 
     /// <summary>
@@ -80,7 +87,7 @@ public static partial class PrintBridgeIpcProtocol
     public static readonly IReadOnlySet<string> ChangingCommands = new HashSet<string>(StringComparer.Ordinal)
     {
         EngineStart, EngineStop, ConnectionApply, ConnectionReset, PrinterTest, PrinterSave, SettingsSave, LanguageSave,
-        HistoryResolve, SetupApply
+        ThemeSave, HistoryResolve, SetupApply
     };
 
     // Events.

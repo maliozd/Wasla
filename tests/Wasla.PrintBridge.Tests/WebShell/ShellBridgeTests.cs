@@ -56,7 +56,7 @@ public sealed class ShellBridgeTests : IDisposable
         Assert.Equal("snapshot.updated", message.GetProperty("type").GetString());
         Assert.Equal(1, message.GetProperty("sequence").GetInt64());
         Assert.Equal("online", message.GetProperty("payload").GetProperty("connection").GetProperty("state").GetString());
-        Assert.Equal("Kasa 1", message.GetProperty("payload").GetProperty("device").GetProperty("name").GetString());
+        Assert.Contains("Kasa 1", message.GetProperty("payload").GetProperty("connection").GetProperty("summary").GetString());
     }
 
     [Fact]
@@ -140,8 +140,8 @@ public sealed class ShellBridgeTests : IDisposable
 
     [Theory]
     [InlineData("not json")]
-    [InlineData("""{"version":5,"type":"host.exec","payload":{"method":"Exit"}}""")]
-    [InlineData("""{"version":5,"type":"ui.ready","payload":{},"extra":1}""")]
+    [InlineData("""{"version":8,"type":"host.exec","payload":{"method":"Exit"}}""")]
+    [InlineData("""{"version":8,"type":"ui.ready","payload":{},"extra":1}""")]
     public void MalformedOrUnknownMessages_AreRejectedWithoutEffect(string raw)
     {
         Assert.Equal(ShellMessageOutcome.Rejected, _bridge.HandleWebMessage(ShellDocument, raw));

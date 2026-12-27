@@ -90,7 +90,6 @@ public static class AdminOperationsPresenter
     {
         ProviderConnectionHealthState.Healthy => Ok("Admin.Ops.Connection.Healthy"),
         ProviderConnectionHealthState.Disabled => Muted("Admin.Ops.Connection.Disabled"),
-        ProviderConnectionHealthState.SyncOff => Muted("Admin.Ops.Connection.SyncOff"),
         ProviderConnectionHealthState.CircuitOpen => Bad("Admin.Ops.Connection.CircuitOpen"),
         ProviderConnectionHealthState.Failing => Warn("Admin.Ops.Connection.Failing"),
         ProviderConnectionHealthState.NeverSynced => Note("Admin.Ops.Connection.NeverSynced"),
@@ -98,7 +97,7 @@ public static class AdminOperationsPresenter
         _ => Unknown("Admin.Ops.State.Unknown")
     };
 
-    /// <summary>Online / stale / offline from the canonical Print Bridge thresholds (60 seconds, 5 minutes).</summary>
+    /// <summary>Online / stale / offline from the canonical Print Bridge thresholds (120 seconds, 5 minutes).</summary>
     public static AdminStatus PrintBridge(PrintBridgeConnectionStatus status) => status switch
     {
         PrintBridgeConnectionStatus.Connected => new(AdminStatusTone.Success, "Admin.Ops.PrintBridge.Online", "bi-wifi"),
