@@ -76,6 +76,13 @@ public static class PrintBridgePaths
     public static string ProgramDataLogDirectory =>
         Path.Combine(ProgramDataRoot, "logs");
 
+    /// <summary>
+    /// The receipts test mode writes instead of printing, one text file per job, with what the receipt says about the
+    /// customer. <c>TestReceiptCleanup</c> deletes them after 30 days (WAS-369).
+    /// </summary>
+    public static string TestReceiptDirectory =>
+        Path.Combine(ProgramDataLogDirectory, "test-receipts");
+
     public static string ProgramDataHistoryPath =>
         Path.Combine(ProgramDataRoot, "print-history.json");
 

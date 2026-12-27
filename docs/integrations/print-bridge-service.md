@@ -102,7 +102,7 @@ Secrets: the device token was never encrypted at rest. No version of Print Bridg
 | An administrator afterwards | Full access, for support and recovery. |
 | Rollback to a build without the service | `icacls "<folder>" /reset /T /C` restores ProgramData's inherited rules. |
 
-Logs: the service writes `logs\wasla-print-bridge-<yyyyMMdd>.log`; the app writes its own log per user to `%LOCALAPPDATA%\Wasla\PrintBridge\logs\wasla-print-bridge-app-<yyyyMMdd>.log`. Test-mode receipts (`logs\test-receipts`) contain receipt text, as before, and are readable by local users through the `logs` rule.
+Logs: the service writes `logs\wasla-print-bridge-<yyyyMMdd>.log`; the app writes its own log per user to `%LOCALAPPDATA%\Wasla\PrintBridge\logs\wasla-print-bridge-app-<yyyyMMdd>.log`. Test-mode receipts (`logs\test-receipts`) contain receipt text, as before, and are readable by local users through the `logs` rule; the service deletes them after 30 days ([print-bridge.md](print-bridge.md#programdata)).
 
 ## Command line and endpoints
 
