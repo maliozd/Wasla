@@ -98,6 +98,27 @@ public sealed class OrderDetailFieldsReadTests : IDisposable
         Assert.Equal(((decimal?)discountRow, (decimal?)vatRow, (decimal)total), (detail.DiscountRowAmount, detail.VatRowAmount, detail.TotalAmount));
     }
 
+    /// <summary>
+    /// Whether the total contains the delivery fee follows from the amounts, on both platforms (WAS-355). The amounts
+    /// themselves are the platform's.
+    /// </summary>
+    [Theory]
+    [InlineData(FoodPlatform.TrendyolYemek, 115.0, false)]
+    [InlineData(FoodPlatform.TrendyolYemek, 100.0, true)]
+    [InlineData(FoodPlatform.Yemeksepeti, 115.0, false)]
+    public async Task ADeliveryFee_SaysWhetherTheTotalContainsIt(FoodPlatform platform, double total, bool outside)
+    {
+        var order = NewOrder("fee");
+        order.Platform = platform;
+        order.TotalAmount = (decimal)total;
+        order.DeliveryFee = 15m;
+        await SeedAsync(order);
+
+        var detail = (await Reader().GetByIdAsync(_tenantId, order.Id, Ct))!;
+
+        Assert.Equal((15m, outside, (decimal)total), (detail.DeliveryFee, detail.DeliveryFeeOutsideTotal, detail.TotalAmount));
+    }
+
     /// <summary>A pickup keeps its one time in PickupAt (WAS-320): the marker reads it there, whatever else is stored.</summary>
     [Fact]
     public async Task APickupPreOrder_ShowsItsPickupTime()

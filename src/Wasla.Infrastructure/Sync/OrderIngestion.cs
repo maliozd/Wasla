@@ -229,6 +229,9 @@ internal sealed class OrderIngestion
         existing.ServiceFee = external.ServiceFee;
         existing.PaymentMethod = external.PaymentMethod.ToPaymentMethod();
         existing.PaymentStatus = external.PaymentStatus.ToPaymentStatus();
+        // WAS-354: the card belongs to the payment method, so it is written with it, also when it is gone.
+        existing.MealCardBrand = external.MealCard?.Brand.ToMealCardBrand();
+        existing.MealCardForm = external.MealCard?.Form?.ToMealCardForm();
         existing.RawPayloadJson = external.RawPayloadJson;
         // ReceivedAt (first import) is never written here. A provider time the payload lacks keeps the stored one.
         existing.CreatedAtPlatform = external.OrderedAtUtc ?? existing.CreatedAtPlatform;
@@ -985,6 +988,8 @@ internal sealed class OrderIngestion
             DiscountAmount = external.DiscountAmount,
             PaymentMethod = external.PaymentMethod.ToPaymentMethod(),
             PaymentStatus = external.PaymentStatus.ToPaymentStatus(),
+            MealCardBrand = external.MealCard?.Brand.ToMealCardBrand(),
+            MealCardForm = external.MealCard?.Form?.ToMealCardForm(),
             CreatedAtPlatform = external.OrderedAtUtc,
             PlatformModifiedAt = external.ModifiedAtUtc,
             ReceivedAt = receivedAtUtc,
@@ -1284,6 +1289,10 @@ internal sealed class OrderIngestion
             return false;
 
         if (existing.PaymentStatus != external.PaymentStatus.ToPaymentStatus())
+            return false;
+
+        // WAS-354: an order stored before the card was recorded gets it once, from the next observation.
+        if (existing.MealCardBrand != external.MealCard?.Brand.ToMealCardBrand() || existing.MealCardForm != external.MealCard?.Form?.ToMealCardForm())
             return false;
 
         // A provider time the payload lacks keeps the stored one (see UpdateExisting), so only a sent value can differ.

@@ -52,7 +52,7 @@ public sealed class ReceiptPayloadPreOrderTests
 
         var payload = Payload(order);
 
-        Assert.DoesNotContain(payload.EnumerateObject(), p => p.Name is "preOrder" or "customerDoorCode" or "vatAmount" or "discountAmount");
+        Assert.DoesNotContain(payload.EnumerateObject(), p => p.Name is "preOrder" or "customerDoorCode" or "vatAmount" or "discountAmount" or "deliveryFee" or "deliveryFeeOutsideTotal");
     }
 
     [Fact]
@@ -88,6 +88,26 @@ public sealed class ReceiptPayloadPreOrderTests
         Assert.Equal(vat, payload.TryGetProperty("vatAmount", out var sentVat) ? sentVat.GetRawText() : null);
         Assert.Equal((385m, order.TotalAmount), (payload.GetProperty("subtotal").GetDecimal(), payload.GetProperty("totalAmount").GetDecimal()));
         Assert.True(payload.GetProperty("template").GetProperty("showDiscount").GetBoolean());
+    }
+
+    /// <summary>
+    /// A fee the total contains goes as <c>deliveryFee</c>, as before. One it does not contain goes under a name of its own
+    /// (WAS-355), which an older Print Bridge skips: its lines keep adding up to the total.
+    /// </summary>
+    [Theory]
+    [InlineData("400.99", "15.99", null)]
+    [InlineData("385.00", null, "15.99")]
+    [InlineData("390.00", "15.99", null)]
+    public void TheDeliveryFee_IsCarriedApart_WhenTheTotalDoesNotContainIt(string total, string? inTotal, string? outside)
+    {
+        var order = Order();
+        order.DeliveryFee = 15.99m;
+        order.TotalAmount = decimal.Parse(total, CultureInfo.InvariantCulture);
+
+        var payload = Payload(order);
+
+        Assert.Equal(inTotal, payload.TryGetProperty("deliveryFee", out var fee) ? fee.GetRawText() : null);
+        Assert.Equal(outside, payload.TryGetProperty("deliveryFeeOutsideTotal", out var apart) ? apart.GetRawText() : null);
     }
 
     /// <summary>The screens' rule (<c>OrderTotalRows</c>): the row only when it is what the lines lack to the total.</summary>

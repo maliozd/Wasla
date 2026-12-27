@@ -31,6 +31,7 @@ using Wasla.Web;
 using Wasla.Web.GuidedSetup;
 using Wasla.Web.Middleware;
 using Wasla.Web.Realtime;
+using Wasla.Web.Reports.Export;
 using Wasla.Web.Routing;
 using Wasla.Infrastructure.Security;
 using Wasla.Web.Security;
@@ -214,6 +215,8 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         Wasla.UnitTests.Signup.SignupWebHost.UseFakeSms(services);
         // The forgot-password queue and its background sender (WAS-99), as in Web Program.cs.
         services.AddWaslaPasswordResetRequests();
+        // The report emails (WAS-215), as in Web Program.cs; Email:Provider is Log here, so the sender does nothing.
+        services.AddWaslaScheduledReportMails();
         // The panel's 404 and outdated-form pages (WAS-118), as in Web Program.cs.
         services.AddWaslaStatusPages();
         configureServices?.Invoke(services);

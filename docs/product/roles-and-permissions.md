@@ -77,7 +77,7 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 | Team / users | `CanManageTenantUsers` | `TenantUsersController` |
 | Print Bridge devices | `CanManagePrintBridgeDevices` | Device management actions on `PrintBridgeController` |
 | Print Bridge device security (tokens, etc.) | `CanManageDeviceSecurity` | Security-sensitive Print Bridge actions |
-| Dashboard / reports and their CSV, PDF and Excel export (`GET /reports/export`, WAS-184) | `CanViewReports` | `DashboardController`, `ReportsController` |
+| Dashboard / reports and their CSV, PDF and Excel export (`GET /reports/export`, WAS-184), and the user's own report emails (`/reports/schedule`, WAS-215) | `CanViewReports` | `DashboardController`, `ReportsController`, `ReportMailController`; read again when an email goes out |
 | Guided setup and order training (card, section panels, commands, practice order) | `TenantOwner` | `GuidedSetupController` and `GuidedDemoController` class-level; nav `CanUseGuidedSetup`. See [onboarding.md](onboarding.md) |
 | Platform branch status, product sale status and one product's price (WAS-295): the branch and menu screens and every branch, product or price write | `CanManagePlatformStoreAndMenu`, plus an active Orders tenant | `PlatformManagementController` (the entry page), `PlatformBranchController` (the branch card, A2 WAS-273) and `PlatformMenuController` (the menu screen, B2 WAS-274); nav `CanManagePlatformStoreAndMenu`. See [Platform branch and menu management](#platform-branch-and-menu-management-was-268) |
 

@@ -56,7 +56,7 @@ Since WAS-233 the provider code is its own class library, `src/Wasla.Integration
 
 - **References.** It references no Orders and no POS project. `IntegrationsReferenceDirectionTests` (`Wasla.UnitTests`) reads every project file under `src/`. `IntegrationsIndependenceTests` (`Wasla.Integrations.ConsumerTests`) checks the compiled library and a consumer's build output and loaded assemblies.
 - **Composition.** Orders composes it through `AddWaslaIntegrations`, called by `AddWaslaInfrastructure`. Only Infrastructure references it. Domain, Application and Print Bridge do not, so the Print Bridge payload carries no provider code.
-- **Enums.** The library owns `ProviderPlatform`, `ProviderPaymentMethod` and `ProviderPaymentStatus`. They mirror Domain's `FoodPlatform`, `PaymentMethod` and `PaymentStatus` member for member, with the same names and numeric values (decision D-B; `ProviderEnumParityTests`). Orders converts at its boundary by value (`ProviderEnumConversions`, `src/Wasla.Infrastructure/Platform/`), so stored values and the names written to JSON and payloads keep their meaning.
+- **Enums.** The library owns `ProviderPlatform`, `ProviderPaymentMethod`, `ProviderPaymentStatus`, `ProviderMealCardBrand` and `ProviderMealCardForm`. They mirror Domain's `FoodPlatform`, `PaymentMethod`, `PaymentStatus`, `MealCardBrand` and `MealCardForm` member for member, with the same names and numeric values (decision D-B; `ProviderEnumParityTests`). Orders converts at its boundary by value (`ProviderEnumConversions`, `src/Wasla.Infrastructure/Platform/`), so stored values and the names written to JSON and payloads keep their meaning.
 - **What the host supplies.** The host supplies each connection's credentials with every call (`IProviderCredentialSource`); the library stores none. It also supplies the Trendyol GO API routing (`ITrendyolGoApiRouter`, below). The mock clients take scenario family names and a language (`MockOrderGenerationContext`). Orders maps a tenant's business subtype codes to family names through its signup catalog (`MockScenarioNames`) and passes its normalized receipt language. `MockOrderLanguageTests` keeps both equal to what the mocks did before.
 - **Consumer tests.** `tests/Wasla.Integrations.ConsumerTests` references only the library. It composes `AddWaslaIntegrations` in Mock mode and in Real mode, where a stub handler answers the Trendyol GO client. CI runs it on Linux in the `integrations-consumer` job for every change ([../operations/testing.md](../operations/testing.md#continuous-integration)).
 
@@ -506,6 +506,47 @@ A package can carry `extraIngredients` and `removedIngredients` in two places: o
 - **Modifier level** reads a price the same way, so a `null` one is 0, and leaves a `null` entry out. Names are not cut there.
 - **Stored payload.** The stored raw payload keeps a filled line-level list as it came and writes nothing for an empty one, so a package without any is stored as before. A stored order that has such ingredients is updated once, when a poll next fetches it.
 - **Verified with Stage, not with a real order.** The Stage test-order request ("Test Siparişi Oluşturma") takes `ingredientOptions` on the product and on each modifier choice: `exclude` (`id`, `name`) and `include` (`id`, `name`, `price`). It answered 500 on 2026-12-26 and still created the orders, up to four for one request. `TrendyolGoPackageContractTests` holds the line of one of them; the other test packages are synthetic.
+
+### Trendyol GO payment and meal cards (WAS-354)
+
+The restaurant's courier has to know which terminal an order needs, so a meal card used at the door keeps its brand and its form. Checked against Get Order Packages ("Ödeme Bilgisi") on 2026-12-27.
+
+| `payment` in the package | Method | Paid | Meal card |
+| --- | --- | --- | --- |
+| `PAY_WITH_CARD` | `OnlinePayment` | Yes | None, whatever `mealCard` holds |
+| `PAY_WITH_MEAL_CARD` | `OnlinePayment` | Yes | The brand, when `mealCard.cardSourceType` is a known one |
+| `PAY_WITH_ON_DELIVERY` with `CASH` or `CARD` | `Cash`, `CreditCard` | Not yet | None |
+| `PAY_WITH_ON_DELIVERY` with one of the 15 meal card types | `MealCard` | Not yet | Brand and form |
+| `PAY_WITH_ON_DELIVERY` with anything else | `Unknown` | Not yet | None |
+| Anything else, or no payment | `Unknown` | Unknown | None |
+
+- **The 15 types** are `SODEXO`, `MULTINET`, `EDENRED`, `SETCARD`, `METROPOL` and `PAYEKART`, each with `_CARD` and `_CODE`, and `TOKENFLEX_MOBILE`, `TOKENFLEX_CODE` and `IWALLET_CODE` (`TrendyolGoMealCards`). `SODEXO` is Pluxee, as in Trendyol's own list.
+- **Storage.** `PaymentMethod.MealCard` with the nullable `Order.MealCardBrand` and `Order.MealCardForm`, all numbers that are never reused. Enums and not the provider's text, so every screen and the receipt can say the same in each language and an unlisted text is never shown. The two belong to the payment method and change with it. The tenant migration `AddOrderMealCard` only adds the two columns and reads no stored payload; apply it only with the owner's approval.
+- **Stored orders.** An order stored before this is corrected once, when a poll next fetches it: one new `ChangeVersion`, no approval and no receipt. An order no poll fetches again keeps "—".
+- **Shown** on the order details, in the side window, in the Live Screen's dialog and Focus panel: "Kapıda Multinet kartı", "Kapıda Multinet kodu", "Kapıda Tokenflex mobil", and "Online Ödeme (Multinet)" for one paid online. Brand names (`MealCardNames`) are not translated. The Orders list and its filters do not show a payment. The receipt: [print-bridge.md](print-bridge.md#dates-theme-and-accessibility). The Api's order answer has `paymentMethod` `MealCard` and two new fields at its end, `mealCardBrand` and `mealCardForm`.
+- **An unlisted value never fails the import.** It is logged as a warning with the field and the value alone, cut to 40 characters, without the order. The documentation names no `cardSourceType` value, so the brand names alone are accepted there (`PLUXEE`, `MULTINET` and `EDENRED` are examples of the Stage test-order request) and the log shows any other.
+- **Not verified:** no meal card order, real or Stage, has been seen. The Stage test order takes only `CASH` and `CARD` for a payment at the door. Tests: `TrendyolGoPaymentMappingTests`, `MealCardPaymentTests`, `OrderSyncUnchangedShortCircuitTests`, `OrderMealCardMigrationSqlServerTests`, `Web/OrderPaymentBrowserTests` and `ReceiptPaymentTests` in Print Bridge.
+
+### Trendyol GO delivery fee and discounts (WAS-355)
+
+`totalPrice` is the order's total and stays the authority: Wasla stores the fee and the discount beside it and recalculates nothing. Checked on 2026-12-27 against Get Order Packages, the webhook's `created` payload, the Stage test-order request and the Uber Eats transition's Meal changes.
+
+- **Delivery fee.** `totalDeliveryPrice` becomes `Order.DeliveryFee`. The documentation fills it when a fee was charged on an order of the restaurant's own courier and sends null otherwise, which is 0 and shows no row. Stage pickups sent 0.0, which is no fee either.
+- **Discount.** `coupon` and `promotions` become `Order.DiscountAmount`, the field Yemeksepeti's discount uses; null when there is none. After the Uber Eats transition `coupon` is always empty and every discount is a promotion. `TrendyolGoDiscounts` reads them:
+  - The documentation states each discount twice: on every unit of a line (`lines[].items[]`: `amount.seller`, `amount.trendyol`, `amount.total`, `sellerCoverageRatio`) and once on the package (`totalSellerAmount`, the seller's share alone). **Only one level is counted**, the units', because only they can state the whole discount; the package's when no unit states an amount. Coupons and promotions are looked up separately. A cancelled unit's discount is left out, like its product.
+  - A unit's discount is `total`, otherwise the two shares together. When Trendyol's share is missing, as in the webhook example, the seller's share is scaled up by `sellerCoverageRatio`, the percentage the seller bears. The Market documentation's figures agree with that: 0.18 at 90 percent, twice, beside a `discount` of 0.4.
+  - Who bears the discount is not shown.
+- **Any other shape is no fee and no discount.** It never fails the page. The stored raw payload keeps the three fields as they came, and stays as it was for a package without them.
+- **What the total contains is found out order by order** ([the rule](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items)), because the documentation does not say it:
+
+  | Question | What the documentation shows | Proven by |
+  | --- | --- | --- |
+  | Does `totalPrice` contain the delivery fee? | The Model 1 example says **no**: its lines alone are 602.70, its `totalPrice` is 602.70 and its `totalDeliveryPrice` is 15.99. The webhook example's amounts fit no reading | A real order with a delivery fee |
+  | Does it have the discount taken off? | Nothing for Meal: every example is empty or does not add up. For Market, `totalPrice` is the gross amount minus the whole discount | A real order with a restaurant's own promotion |
+  | Is a discount Trendyol pays alone in the payload? | Market leaves the fields empty for one; Meal does not say | A real order with a promotion Trendyol pays |
+
+- **Stored orders.** An order stored with a fee of 0 is corrected once, when a poll next fetches it. No migration: both columns existed.
+- **Not verified:** no order with a fee or a discount, real or Stage, has been seen. The ten Stage packages read on 2026-12-26 (nine pickups, one for the platform's courier, all paid by card online) had neither, and each `totalPrice` was the sum of its lines. Tests: `TrendyolGoAmountsTests`, `OrderSyncUnchangedShortCircuitTests` and `Web/OrderPaymentBrowserTests`.
 
 ## Fulfillment mode (WAS-318)
 

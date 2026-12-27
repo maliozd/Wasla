@@ -1,0 +1,24 @@
+@model Wasla.Web.Models.Reports.ReportPlatformBar
+@using Wasla.Web.Models.Reports
+@{
+    // --q and --a: the length or weight by quantity and by amount. The list's data-sort picks one, its data-group the colours.
+    string Css(double value) => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+    string Pair(double quantity, double? amount, string unit) => $"--q:{Css(quantity)}{unit}" + (amount is { } a ? $";--a:{Css(a)}{unit}" : "");
+}
+<span class="rpt-rank__bar" style="@Pair(Model.QuantityPercent, Model.AmountPercent, "%")" aria-hidden="true">
+    @foreach (var part in Model.Parts)
+    {
+        <span class="rpt-fill--@ReportPresenter.PlatformSeries(part.Platform)" style="@Pair(part.Quantity, part.Amount, "")"></span>
+    }
+</span>
+<span class="rpt-rank__split">
+    @foreach (var part in Model.Parts)
+    {
+        <span>
+            <span class="rpt-rank__dot rpt-fill--@ReportPresenter.PlatformSeries(part.Platform)" aria-hidden="true"></span>@L[ReportFormat.PlatformShortKey(part.Platform)]
+            <strong><bdi class="rpt-by-quantity">@part.QuantityText</bdi>@if (part.AmountText is { } amount)
+            {<bdi class="rpt-by-amount">@amount</bdi>
+            }</strong>
+        </span>
+    }
+</span>

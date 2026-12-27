@@ -22,6 +22,16 @@ public static class TenantWelcomeUrlBuilder
         return builder.Uri.GetLeftPart(UriPartial.Authority);
     }
 
+    /// <summary>
+    /// A page of the tenant's own host for an email that no request asked for (WAS-215): always https on the default port,
+    /// as every deployed tenant host answers.
+    /// </summary>
+    public static string BuildMailUrl(string primaryDomain, string pathAndQuery)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(primaryDomain);
+        return new Uri(new UriBuilder(Uri.UriSchemeHttps, primaryDomain.Trim()).Uri, pathAndQuery).AbsoluteUri;
+    }
+
     public static string BuildLoginUrl(
         HttpRequest request,
         IWebHostEnvironment environment,

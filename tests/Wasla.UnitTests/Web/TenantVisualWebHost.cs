@@ -186,6 +186,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddScoped<IGuidedSetupCoordinator, GuidedSetupCoordinator>();
         // The report export endpoint's gate, as in Web Program.cs (WAS-184).
         services.AddWaslaReportExports();
+        services.AddWaslaScheduledReportMails();
         services.AddAuthorization(options =>
         {
             AddTenantRolePolicy(options, TenantPolicies.TenantOwner, UserRole.Owner);
@@ -228,6 +229,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddWaslaPasswordResetRequests();
         // The panel's 404 and outdated-form pages (WAS-118), as in Web Program.cs.
         services.AddWaslaStatusPages();
+        // SQLite has no DATEDIFF, which the report's stage times need (WAS-202).
+        services.AddSingleton<Wasla.Application.Abstractions.Reports.IOrderDurationReportService>(new Wasla.UnitTests.Reports.FixedDurations());
         configureServices?.Invoke(services);
 
         var app = builder.Build();
@@ -559,6 +562,12 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
             Order(Guid.NewGuid(), FoodPlatform.TrendyolYemek, "TY-76002", OrderStatus.Delivered, "Ece Koç", 274.00m, now.AddDays(-1), null, deliveredAt: now.AddDays(-1).AddMinutes(30))
         };
         db.Orders.AddRange(orders);
+
+        // The report's open time (WAS-282): Trendyol GO read as open, then closed, with an unread stretch before now.
+        var readConnection = Guid.Parse("81000000-0000-4000-8000-0000000000b1");
+        db.PlatformBranchStatusPeriods.AddRange(
+            new PlatformBranchStatusPeriod { ConnectionId = readConnection, Platform = FoodPlatform.TrendyolYemek, StoreId = "visual", Status = PlatformTargetStatus.Open, StartedAt = now.AddDays(-3), Until = now.AddDays(-1) },
+            new PlatformBranchStatusPeriod { ConnectionId = readConnection, Platform = FoodPlatform.TrendyolYemek, StoreId = "visual", Status = PlatformTargetStatus.Closed, StartedAt = now.AddDays(-1), Until = now.AddHours(-20), IsCurrent = true });
 
         db.PrintJobs.Add(new PrintJob { OrderId = orders[1].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Printed, PayloadJson = "{}", AttemptCount = 1, PrintedAt = now.AddMinutes(-5) });
         db.PrintJobs.Add(new PrintJob { OrderId = orders[2].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Failed, PayloadJson = "{}", AttemptCount = 3, ErrorMessage = "Printer offline", LastAttemptAt = now.AddMinutes(-9) });

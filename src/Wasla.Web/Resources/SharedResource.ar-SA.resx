@@ -654,6 +654,9 @@
   <data name="Orders.Details.DeliveryFee" xml:space="preserve">
     <value>رسوم التوصيل</value>
   </data>
+  <data name="Orders.Details.DeliveryFeeOutsideTotal" xml:space="preserve">
+    <value>رسوم التوصيل (غير مشمولة في الإجمالي)</value>
+  </data>
   <data name="Orders.Details.ServiceFee" xml:space="preserve">
     <value>رسوم الخدمة</value>
   </data>
@@ -665,6 +668,21 @@
   </data>
   <data name="PaymentMethod.OnlinePayment" xml:space="preserve">
     <value>دفع إلكتروني</value>
+  </data>
+  <data name="PaymentMethod.MealCard" xml:space="preserve">
+    <value>بطاقة طعام عند الباب</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Card" xml:space="preserve">
+    <value>بطاقة {0} عند الباب</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Code" xml:space="preserve">
+    <value>رمز {0} عند الباب</value>
+  </data>
+  <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve">
+    <value>تطبيق {0} عند الباب</value>
+  </data>
+  <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
+    <value>دفع إلكتروني ({0})</value>
   </data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>غير معروف</value>
@@ -3775,6 +3793,96 @@
   <data name="Reports.Section.Overview" xml:space="preserve"><value>نظرة عامة</value></data>
   <data name="Reports.Section.Platforms" xml:space="preserve"><value>المنصات</value></data>
   <data name="Reports.Section.Cancellations" xml:space="preserve"><value>الإلغاءات</value></data>
+  <data name="Reports.Section.Hours" xml:space="preserve"><value>أوقات الذروة</value></data>
+  <data name="Reports.Section.Durations" xml:space="preserve"><value>المدد</value></data>
+  <data name="Reports.Section.OpenTime" xml:space="preserve"><value>وقت الفتح</value></data>
+  <data name="Reports.OpenTime.Share" xml:space="preserve"><value>نسبة الفتح</value></data>
+  <data name="Reports.OpenTime.ShareHint" xml:space="preserve"><value>من ساعات العمل المقيسة</value></data>
+  <data name="Reports.OpenTime.ShareHintNoHours" xml:space="preserve"><value>من كل الوقت المقيس</value></data>
+  <data name="Reports.OpenTime.ClosedTime" xml:space="preserve"><value>مدة الإغلاق</value></data>
+  <data name="Reports.OpenTime.ClosedTimeHint" xml:space="preserve"><value>ضمن ساعات العمل</value></data>
+  <data name="Reports.OpenTime.Coverage" xml:space="preserve"><value>الوقت المقيس</value></data>
+  <data name="Reports.OpenTime.CoverageOf" xml:space="preserve"><value>من أصل {0}</value></data>
+  <data name="Reports.OpenTime.Open" xml:space="preserve"><value>مفتوح</value></data>
+  <data name="Reports.OpenTime.Closed" xml:space="preserve"><value>مغلق</value></data>
+  <data name="Reports.OpenTime.NotMeasured" xml:space="preserve"><value>غير مقيس</value></data>
+  <data name="Reports.OpenTime.DailyTitle" xml:space="preserve"><value>وقت الفتح حسب اليوم</value></data>
+  <data name="Reports.OpenTime.NoneTitle" xml:space="preserve"><value>لا يوجد قياس لهذه الفترة</value></data>
+  <data name="Reports.OpenTime.NoneText" xml:space="preserve"><value>لم تقرأ Wasla في هذه الفترة ما إذا كانت هذه المنصة تعرضك مفتوحًا أو مغلقًا. لا يُقدَّر الماضي؛ يبدأ القياس مع أول قراءة.</value></data>
+  <data name="Reports.OpenTime.NoPlatformTitle" xml:space="preserve"><value>لا توجد منصة لعرضها</value></data>
+  <data name="Reports.OpenTime.NoPlatformText" xml:space="preserve"><value>لا توجد منصة مرتبطة لهذا الاختيار.</value></data>
+  <data name="Reports.OpenTime.SourceNote" xml:space="preserve"><value>هذا قياس Wasla وليس النسبة التي تحسبها المنصة. تُقرأ الحالة كل {0} دقائق تقريبًا. لا يُحتسب الوقت الذي تعذرت قراءته مفتوحًا أو مغلقًا.</value></data>
+  <data name="Reports.OpenTime.HoursNote" xml:space="preserve"><value>تُحتسب فقط ساعات العمل المسجلة على المنصة.</value></data>
+  <data name="Reports.OpenTime.NoHoursNote" xml:space="preserve"><value>لا تُبلغ المنصة عن ساعات العمل، لذلك يُحتسب كل الوقت بما فيه الليل.</value></data>
+  <data name="Reports.OpenTime.HoursMinutes" xml:space="preserve"><value>{0} س {1} د</value></data>
+  <data name="Reports.OpenTime.Hours" xml:space="preserve"><value>{0} س</value></data>
+  <data name="Reports.Durations.Title" xml:space="preserve"><value>كم تستغرق الطلبات في كل مرحلة</value></data>
+  <data name="Reports.Durations.Hint" xml:space="preserve"><value>وفق قياس Wasla. لا تُحتسب إلا الطلبات ذات الأوقات الموثوقة.</value></data>
+  <data name="Reports.Durations.Stage.Acceptance" xml:space="preserve"><value>انتظار الموافقة</value></data>
+  <data name="Reports.Durations.Stage.AcceptanceHint" xml:space="preserve"><value>من وقت الطلب حتى الموافقة عليه</value></data>
+  <data name="Reports.Durations.Stage.Preparation" xml:space="preserve"><value>التحضير</value></data>
+  <data name="Reports.Durations.Stage.PreparationHint" xml:space="preserve"><value>من الموافقة حتى وضع علامة «جاهز»</value></data>
+  <data name="Reports.Durations.Stage.CourierWait" xml:space="preserve"><value>انتظار المندوب</value></data>
+  <data name="Reports.Durations.Stage.CourierWaitHint" xml:space="preserve"><value>من علامة «جاهز» حتى خروج الطلب</value></data>
+  <data name="Reports.Durations.Median" xml:space="preserve"><value>المدة المعتادة</value></data>
+  <data name="Reports.Durations.MedianHint" xml:space="preserve"><value>استغرق نصف الطلبات وقتًا أقل</value></data>
+  <data name="Reports.Durations.Percentile90" xml:space="preserve"><value>9 من كل 10 طلبات بحد أقصى</value></data>
+  <data name="Reports.Durations.Measured" xml:space="preserve"><value>تم قياس {0} من {1} طلب ({2})</value></data>
+  <data name="Reports.Durations.NotMeasured" xml:space="preserve"><value>لا يوجد قياس</value></data>
+  <data name="Reports.Durations.NotMeasuredHint" xml:space="preserve"><value>لا توجد أوقات موثوقة لهذه المرحلة في هذه الفترة. لا تُقدَّر المدد للطلبات القديمة.</value></data>
+  <data name="Reports.Durations.TooFew" xml:space="preserve"><value>القياسات غير كافية</value></data>
+  <data name="Reports.Durations.TooFewHint" xml:space="preserve"><value>تظهر المدد عند توفر {0} طلبًا مقيسًا على الأقل.</value></data>
+  <data name="Reports.Durations.NoOrders" xml:space="preserve"><value>لم يمر أي طلب بهذه المرحلة</value></data>
+  <data name="Reports.Durations.OnlyAutomatic" xml:space="preserve"><value>لا توجد طلبات تمت الموافقة عليها يدويًا</value></data>
+  <data name="Reports.Durations.AutomaticNote" xml:space="preserve"><value>الطلبات التي تمت الموافقة عليها تلقائيًا ولا تدخل في هذه المدة: {0}.</value></data>
+  <data name="Reports.Durations.ObservedNote" xml:space="preserve"><value>في {0} من الطلبات، وقت الخروج هو لحظة رصده على المنصة؛ والمدة الفعلية أقصر قليلًا.</value></data>
+  <data name="Reports.Durations.ImplausibleNote" xml:space="preserve"><value>استُبعد {0} من الطلبات لأن مدتها تجاوزت 4 ساعات أو لأن أوقاتها متناقضة.</value></data>
+  <data name="Reports.Durations.SourceNote" xml:space="preserve"><value>تُؤخذ أوقات الموافقة والجاهزية من الخطوات المنفذة في Wasla فقط. الخطوات المنفذة في لوحة المنصة ليس لها وقت دقيق، لذلك لا تُقاس.</value></data>
+  <data name="Reports.Durations.PreOrderNote" xml:space="preserve"><value>لا تُحتسب الطلبات المسبقة.</value></data>
+  <data name="Reports.Durations.MinutesSeconds" xml:space="preserve"><value>{0} د {1} ث</value></data>
+  <data name="Reports.Durations.Minutes" xml:space="preserve"><value>{0} د</value></data>
+  <data name="Reports.Durations.Seconds" xml:space="preserve"><value>{0} ث</value></data>
+  <data name="Reports.Section.Products" xml:space="preserve"><value>المنتجات</value></data>
+  <data name="Reports.Products.Title" xml:space="preserve"><value>المنتجات الأكثر مبيعًا</value></data>
+  <data name="Reports.Products.GroupLabel" xml:space="preserve"><value>القائمة</value></data>
+  <data name="Reports.Products.GroupTotal" xml:space="preserve"><value>الإجمالي</value></data>
+  <data name="Reports.Products.GroupPlatforms" xml:space="preserve"><value>حسب المنصة</value></data>
+  <data name="Reports.Products.SortLabel" xml:space="preserve"><value>الترتيب</value></data>
+  <data name="Reports.Products.SortQuantity" xml:space="preserve"><value>الكمية</value></data>
+  <data name="Reports.Products.SortAmount" xml:space="preserve"><value>المبلغ</value></data>
+  <data name="Reports.Products.Search" xml:space="preserve"><value>ابحث عن منتج</value></data>
+  <data name="Reports.Products.QuantityValue" xml:space="preserve"><value>الكمية: {0}</value></data>
+  <data name="Reports.Products.TopQuantity" xml:space="preserve"><value>المنتج الأكثر مبيعًا</value></data>
+  <data name="Reports.Products.TopAmount" xml:space="preserve"><value>المنتج الأعلى مبلغًا</value></data>
+  <data name="Reports.Products.Sold" xml:space="preserve"><value>المنتجات المباعة</value></data>
+  <data name="Reports.Products.DifferentProducts" xml:space="preserve"><value>عدد المنتجات المختلفة: {0}</value></data>
+  <data name="Reports.Products.ShowAll" xml:space="preserve"><value>عرض الكل ({0})</value></data>
+  <data name="Reports.Products.NoMatch" xml:space="preserve"><value>لا يوجد منتج يطابق بحثك.</value></data>
+  <data name="Reports.Products.HoursTitle" xml:space="preserve"><value>ماذا يُباع في كل ساعة</value></data>
+  <data name="Reports.Products.AmountNote" xml:space="preserve"><value>قيمة المنتجات هي مجموع سطور المنتجات فقط، وقد تختلف عن قيمة الطلب.</value></data>
+  <data name="Reports.Products.HoursPick" xml:space="preserve"><value>اضغط على ساعة لرؤية المنتجات الأكثر مبيعًا فيها. حسب وقت الطلب، بتوقيت تركيا.</value></data>
+  <data name="Reports.Products.HourSold" xml:space="preserve"><value>المنتجات المباعة: {0}</value></data>
+  <data name="Reports.Products.Note" xml:space="preserve"><value>تُحتسب الطلبات المسلَّمة. تُجمع المنتجات ذات الاسم نفسه من كل المنصات؛ المنتج المكتوب باسم مختلف أو الذي تغيّر اسمه يظهر منفصلًا.</value></data>
+  <data name="Reports.Products.OnePlatformNote" xml:space="preserve"><value>تُحتسب الطلبات المسلَّمة. تُعرض المنتجات بالاسم الذي أرسلته المنصة تمامًا؛ المنتج الذي تغيّر اسمه يظهر منفصلًا.</value></data>
+  <data name="Reports.Products.LimitedNote" xml:space="preserve"><value>تتضمن هذه الفترة أكثر من {0} منتج؛ تظهر أكثر {0} منتج مبيعًا.</value></data>
+  <data name="Reports.Products.NoneTitle" xml:space="preserve"><value>لا توجد منتجات مباعة في هذه الفترة</value></data>
+  <data name="Reports.Products.NoneText" xml:space="preserve"><value>لا يوجد طلب مُسلَّم للفترة والمنصة المحددتين.</value></data>
+  <data name="Reports.Products.Unnamed" xml:space="preserve"><value>منتج بلا اسم</value></data>
+  <data name="Reports.Hours.Title" xml:space="preserve"><value>متى تصل الطلبات حسب اليوم والساعة</value></data>
+  <data name="Reports.Hours.Hint" xml:space="preserve"><value>حسب وقت الطلب بتوقيت تركيا. تُحتسب الطلبات بجميع حالاتها.</value></data>
+  <data name="Reports.Hours.BusiestHour" xml:space="preserve"><value>أكثر ساعة ازدحامًا</value></data>
+  <data name="Reports.Hours.BusiestHourHint" xml:space="preserve"><value>جميع أيام الفترة معًا</value></data>
+  <data name="Reports.Hours.BusiestWeekday" xml:space="preserve"><value>أكثر أيام الأسبوع ازدحامًا</value></data>
+  <data name="Reports.Hours.PerDayValue" xml:space="preserve"><value>بمتوسط {0} طلب في اليوم</value></data>
+  <data name="Reports.Hours.BusiestCell" xml:space="preserve"><value>أكثر يوم وساعة ازدحامًا</value></data>
+  <data name="Reports.Hours.MapLabel" xml:space="preserve"><value>عدد الطلبات حسب اليوم والساعة. الأكثر ازدحامًا: {0}، {1} طلب. تجد جميع القيم في عرض الجدول.</value></data>
+  <data name="Reports.Hours.Scale" xml:space="preserve"><value>عدد الطلبات في المربع</value></data>
+  <data name="Reports.Hours.ZeroNote" xml:space="preserve"><value>يعني الرقم 0 أنه لم يصل أي طلب في تلك الساعة، ولا يعني أن المنشأة كانت مغلقة.</value></data>
+  <data name="Reports.Hours.NoOrders" xml:space="preserve"><value>{0} لا طلبات</value></data>
+  <data name="Reports.Hours.NoOrdersNote" xml:space="preserve"><value>الساعات التي لم يصل فيها أي طلب خلال الفترة مطوية: {0}.</value></data>
+  <data name="Reports.Hours.DaysNote" xml:space="preserve"><value>يوضح الرقم بجانب اسم اليوم عدد مرات تكراره في الفترة.</value></data>
+  <data name="Reports.Hours.Hour" xml:space="preserve"><value>الساعة</value></data>
+  <data name="Reports.Hours.PerDay" xml:space="preserve"><value>المتوسط اليومي</value></data>
   <data name="Reports.DayCount" xml:space="preserve"><value>{0} يوم</value></data>
   <data name="Reports.PartialPeriod" xml:space="preserve"><value>يشمل اليوم، ولم ينتهِ اليوم بعد</value></data>
   <data name="Reports.CompletePeriod" xml:space="preserve"><value>فترة مكتملة</value></data>
@@ -3857,6 +3965,16 @@
   <data name="Reports.Reasons.NoList" xml:space="preserve"><value>لا يسجل Wasla رموز الأسباب لهذه المنصة بعد.</value></data>
   <data name="Reports.Reasons.Denominator" xml:space="preserve"><value>النسب من الطلبات الملغاة أو المرفوضة لكل منصة، بما فيها الطلبات بلا سبب.</value></data>
   <data name="Reports.Reasons.CauseNote" xml:space="preserve"><value>يصف السبب لماذا انتهى الطلب، ولا يحدد من ألغاه.</value></data>
+  <data name="Reports.CancelledProducts.Title" xml:space="preserve"><value>المنتجات في الطلبات المرفوضة والملغاة</value></data>
+  <data name="Reports.CancelledProducts.Hint" xml:space="preserve"><value>قياس Wasla: المنتجات الـ {0} الأكثر ظهورًا في هذه الطلبات</value></data>
+  <data name="Reports.CancelledProducts.Orders" xml:space="preserve"><value>ملغى أو مرفوض</value></data>
+  <data name="Reports.CancelledProducts.OutOfStock" xml:space="preserve"><value>بسبب نفاد المخزون</value></data>
+  <data name="Reports.CancelledProducts.Share" xml:space="preserve"><value>النسبة من طلبات المنتج</value></data>
+  <data name="Reports.CancelledProducts.RejectedPart" xml:space="preserve"><value>رفض {0}</value></data>
+  <data name="Reports.CancelledProducts.CancelledPart" xml:space="preserve"><value>إلغاء {0}</value></data>
+  <data name="Reports.CancelledProducts.UnknownPart" xml:space="preserve"><value>غير معروف {0}</value></data>
+  <data name="Reports.CancelledProducts.CauseNote" xml:space="preserve"><value>وجود المنتج في هذه القائمة لا يعني أنه سبب إلغاء الطلب. المنتجات الأكثر مبيعًا تظهر أيضًا أكثر في الطلبات الملغاة، وتساعدك النسبة على ملاحظة ذلك.</value></data>
+  <data name="Reports.CancelledProducts.StockNote" xml:space="preserve"><value>يُسجَّل سبب نفاد المخزون للطلب كاملًا، ولا يوضح أي منتج كان ناقصًا.</value></data>
   <data name="Reports.CancellationReason.Unlabelled" xml:space="preserve"><value>رمز السبب {0}</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.69" xml:space="preserve"><value>احتيال رصده النظام</value></data>
   <data name="Reports.CancellationReason.TrendyolYemek.601" xml:space="preserve"><value>العنوان خاطئ</value></data>
@@ -3921,6 +4039,43 @@
   <data name="Reports.Export.AlreadyRunning" xml:space="preserve"><value>يجري تجهيز عملية تصدير لك بالفعل. انتظر حتى تنتهي ثم حاول مرة أخرى.</value></data>
   <data name="Reports.Export.Busy" xml:space="preserve"><value>يجري تجهيز عدد كبير من عمليات التصدير الآن. حاول مرة أخرى بعد قليل.</value></data>
   <data name="Reports.Export.UnknownFormat" xml:space="preserve"><value>اختر CSV أو PDF أو Excel (.xlsx).</value></data>
+  <data name="Reports.Mail.Link" xml:space="preserve"><value>استلام بالبريد</value></data>
+  <data name="Reports.Mail.Title" xml:space="preserve"><value>استلام التقرير بالبريد الإلكتروني</value></data>
+  <data name="Reports.Mail.Subtitle" xml:space="preserve"><value>يصلك تقرير الطلبات صباحًا بالوتيرة التي تختارها</value></data>
+  <data name="Reports.Mail.Back" xml:space="preserve"><value>العودة إلى التقارير</value></data>
+  <data name="Reports.Mail.Enabled" xml:space="preserve"><value>أرسل لي التقرير بالبريد الإلكتروني</value></data>
+  <data name="Reports.Mail.Frequency" xml:space="preserve"><value>الوتيرة</value></data>
+  <data name="Reports.Mail.Frequency.Daily" xml:space="preserve"><value>كل يوم</value></data>
+  <data name="Reports.Mail.Frequency.DailyHint" xml:space="preserve"><value>كل صباح، عن اليوم السابق</value></data>
+  <data name="Reports.Mail.Frequency.Weekly" xml:space="preserve"><value>كل أسبوع</value></data>
+  <data name="Reports.Mail.Frequency.WeeklyHint" xml:space="preserve"><value>صباح الاثنين، عن الأسبوع الماضي (من الاثنين إلى الأحد)</value></data>
+  <data name="Reports.Mail.Frequency.Monthly" xml:space="preserve"><value>كل شهر</value></data>
+  <data name="Reports.Mail.Frequency.MonthlyHint" xml:space="preserve"><value>صباح اليوم الأول من الشهر، عن الشهر الماضي</value></data>
+  <data name="Reports.Mail.Format" xml:space="preserve"><value>الملف المرفق</value></data>
+  <data name="Reports.Mail.Format.Pdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="Reports.Mail.Format.Xlsx" xml:space="preserve"><value>Excel (.xlsx)</value></data>
+  <data name="Reports.Mail.Address" xml:space="preserve"><value>يُرسل التقرير إلى {0} فقط، باللغة {1}. لا يمكن إضافة عنوان آخر.</value></data>
+  <data name="Reports.Mail.Language.Turkish" xml:space="preserve"><value>التركية</value></data>
+  <data name="Reports.Mail.Language.English" xml:space="preserve"><value>الإنجليزية</value></data>
+  <data name="Reports.Mail.Language.Arabic" xml:space="preserve"><value>العربية</value></data>
+  <data name="Reports.Mail.LanguageLink" xml:space="preserve"><value>غيّر لغة البريد من إعدادات الحساب</value></data>
+  <data name="Reports.Mail.Content" xml:space="preserve"><value>تتضمن الرسالة ملخص جميع المنصات. تصلك رسالة قصيرة حتى عن الفترات التي لا طلبات فيها. لا تُرسل أي بيانات للعملاء.</value></data>
+  <data name="Reports.Mail.Save" xml:space="preserve"><value>حفظ</value></data>
+  <data name="Reports.Mail.SavedOn" xml:space="preserve"><value>تم الحفظ. يصلك أول تقرير صباح {0}.</value></data>
+  <data name="Reports.Mail.SavedOff" xml:space="preserve"><value>تم الحفظ. لن يُرسل التقرير بالبريد بعد الآن.</value></data>
+  <data name="Reports.Mail.Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Reports.Mail.Next" xml:space="preserve"><value>التقرير التالي</value></data>
+  <data name="Reports.Mail.NextOff" xml:space="preserve"><value>متوقف</value></data>
+  <data name="Reports.Mail.Last" xml:space="preserve"><value>آخر تقرير</value></data>
+  <data name="Reports.Mail.LastNone" xml:space="preserve"><value>لم يُرسل أي تقرير بعد</value></data>
+  <data name="Reports.Mail.Last.Waiting" xml:space="preserve"><value>قيد الإرسال</value></data>
+  <data name="Reports.Mail.Last.Sent" xml:space="preserve"><value>أُرسل، {0}</value></data>
+  <data name="Reports.Mail.Last.Failed" xml:space="preserve"><value>تعذر الإرسال. سيُرسل التقرير التالي في موعده.</value></data>
+  <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>أُرسل دون تأكيد. لم يُعَد إرساله حتى لا يصلك مرتين.</value></data>
+  <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>لم يُرسل لأن البريد كان متوقفًا</value></data>
+  <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>إرسال البريد متوقف حاليًا. يُحفظ اختيارك ويُطبق عند تفعيل الإرسال.</value></data>
+  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>الطلبات: {0}، ⁦{1}⁩</value></data>
+  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>يتوفر التصدير بعد تحميل التقرير.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>تقرير الطلبات</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>النشاط التجاري</value></data>
