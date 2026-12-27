@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
+using Wasla.Application.Abstractions.Printing;
 using Wasla.PrintBridge.Models;
+using Wasla.PrintBridge.Options;
 using Wasla.PrintBridge.Services;
 
 namespace Wasla.PrintBridge.Ipc;
@@ -117,6 +119,7 @@ public sealed record IpcSettings(
     string DisplayName,
     bool ServerDeviceNameResolved,
     string Language,
+    string Theme,
     bool PrinterUsable,
     bool PrintingStoppedByUser);
 
@@ -135,11 +138,19 @@ public sealed record IpcSettingsSavePayload(bool TestMode, int IdlePollSeconds, 
 
 public sealed record IpcLanguageSavePayload(string Culture);
 
-public sealed record IpcHistoryQueryPayload(string Range, string? Search, int Page, int PageSize);
+/// <param name="Theme">One of <see cref="UiThemes"/>.</param>
+public sealed record IpcThemeSavePayload(string Theme);
+
+public sealed record IpcHistoryQueryPayload(string? Search, int Page, int PageSize);
 
 public sealed record IpcHistoryReprintPayload(Guid JobId);
 
 public sealed record IpcHistoryResolvePayload(Guid JobId, bool Printed);
+
+public sealed record IpcReceiptGetPayload(Guid JobId);
+
+/// <param name="Shown">The parts of the receipt that are printed, of <see cref="ReceiptFieldNames.All"/>; the others are not.</param>
+public sealed record IpcReceiptSettingsPayload(string Version, string[] Shown, string Language, string HeaderText, string FooterText);
 
 public sealed record IpcSetupApplyPayload(string Link);
 
@@ -161,9 +172,15 @@ public sealed record IpcPrintersResult(string[] Printers);
 
 public sealed record IpcErrorKeyResult(string? ErrorKey);
 
-public sealed record IpcHistoryResult(int Total, int Page, IpcJob[] Rows);
+/// <param name="Days">Every day that has a receipt, newest first, with their number.</param>
+public sealed record IpcHistoryResult(int Total, int Page, IpcJob[] Rows, PrintBridgeHistoryDay[] Days);
 
 public sealed record IpcReprintResult(bool Success, string MessageKey, Guid? NewPrintJobId);
+
+/// <param name="Text">The receipt as it is printed: customer data, never logged.</param>
+public sealed record IpcReceiptResult(string? Text);
+
+public sealed record IpcReceiptSettingsResult(bool Saved, IpcReceiptSettingsPayload Settings);
 
 public sealed record IpcSetupApplyResult(Setup.PrintBridgeAutoSetupOutcome Outcome);
 
@@ -194,18 +211,11 @@ public static class PrintBridgeIpcMapping
     public const int MaxPrinterNameLength = 256;
     public const int MaxSearchLength = 64;
     public const int MaxLinkLength = 8 * 1024;
+    public const int MaxReceiptVersionLength = 64;
     public const int MaxHistoryPage = 1000;
     public const int MaxPollSecondsOnWire = 86400;
     public const int MaxArgs = 4;
     public const int MaxArgLength = 128;
-
-    public static readonly IReadOnlyDictionary<string, PrintHistoryDateFilter> HistoryRanges =
-        new Dictionary<string, PrintHistoryDateFilter>(StringComparer.Ordinal)
-        {
-            ["today"] = PrintHistoryDateFilter.Today,
-            ["last7Days"] = PrintHistoryDateFilter.Last7Days,
-            ["last30Days"] = PrintHistoryDateFilter.Last30Days
-        };
 
     public static readonly IReadOnlySet<string> Cultures = new HashSet<string>(StringComparer.Ordinal) { "tr-TR", "en-US", "ar-SA", "ru-RU" };
 
@@ -224,12 +234,21 @@ public static class PrintBridgeIpcMapping
                                         && p.BusyPollSeconds is >= 0 and <= MaxPollSecondsOnWire
                                         && p.ErrorPollSeconds is >= 0 and <= MaxPollSecondsOnWire,
             IpcLanguageSavePayload p => p.Culture is not null && Cultures.Contains(p.Culture),
-            IpcHistoryQueryPayload p => p.Range is not null && HistoryRanges.ContainsKey(p.Range)
-                                        && (p.Search is null || (p.Search.Length <= MaxSearchLength && !HasControlCharacters(p.Search)))
+            IpcThemeSavePayload p => UiThemes.IsKnown(p.Theme),
+            IpcHistoryQueryPayload p => (p.Search is null || (p.Search.Length <= MaxSearchLength && !HasControlCharacters(p.Search)))
                                         && p.Page is >= 0 and <= MaxHistoryPage
                                         && p.PageSize is >= 1 and <= Hosting.PrintBridgeEngineHost.MaxHistoryPageSize,
             IpcHistoryReprintPayload p => p.JobId != Guid.Empty,
             IpcHistoryResolvePayload p => p.JobId != Guid.Empty,
+            IpcReceiptGetPayload p => p.JobId != Guid.Empty,
+            IpcReceiptSettingsPayload p => p.Version is { Length: > 0 and <= MaxReceiptVersionLength }
+                                           && p.Shown is not null
+                                           && p.Shown.Length <= ReceiptFieldNames.All.Count
+                                           && p.Shown.All(f => ReceiptFieldNames.All.Contains(f, StringComparer.Ordinal))
+                                           && ReceiptLanguageCodes.Supported.Contains(p.Language, StringComparer.Ordinal)
+                                           && p.HeaderText is { Length: <= ReceiptTemplateLimits.HeaderMaxLength } && !HasControlCharacters(p.HeaderText)
+                                           && p.FooterText is { Length: <= ReceiptTemplateLimits.FooterMaxLength }
+                                           && !HasControlCharacters(p.FooterText.Replace("\n", string.Empty, StringComparison.Ordinal)),
             IpcSetupApplyPayload p => p.Link is { Length: > 0 and <= MaxLinkLength }
                                       && p.Link.StartsWith("wasla-printbridge://", StringComparison.OrdinalIgnoreCase)
                                       && !HasControlCharacters(p.Link),
@@ -374,9 +393,35 @@ public static class PrintBridgeIpcMapping
             bridge.DisplayName ?? string.Empty,
             bridge.ServerDeviceNameResolved,
             settings.Ui.Language ?? string.Empty,
+            UiThemes.Normalize(settings.Ui.Theme),
             settings.IsPrinterUsable,
             bridge.PrintingStoppedByUser);
     }
+
+    public static IpcReceiptSettingsPayload ToWire(PrintBridgeReceiptSettings settings) =>
+        new(
+            settings.Version,
+            ReceiptFieldNames.All.Where(f => settings.Fields.GetValueOrDefault(f)).ToArray(),
+            ReceiptLanguageCodes.Normalize(settings.Language),
+            settings.HeaderText ?? string.Empty,
+            settings.FooterText ?? string.Empty);
+
+    public static IpcReceiptSettingsPayload ToWire(PrintBridgeReceiptSettingsChange change) =>
+        new(
+            change.Version ?? string.Empty,
+            ReceiptFieldNames.All.Where(f => change.Fields?.GetValueOrDefault(f) == true).ToArray(),
+            change.Language ?? string.Empty,
+            change.HeaderText ?? string.Empty,
+            change.FooterText ?? string.Empty);
+
+    public static PrintBridgeReceiptSettings FromWire(IpcReceiptSettingsPayload settings) =>
+        new(settings.Version, FieldsOf(settings), settings.Language, settings.HeaderText, settings.FooterText);
+
+    public static PrintBridgeReceiptSettingsChange ToChange(IpcReceiptSettingsPayload settings) =>
+        new(settings.Version, FieldsOf(settings), settings.Language, settings.HeaderText, settings.FooterText);
+
+    private static Dictionary<string, bool> FieldsOf(IpcReceiptSettingsPayload settings) =>
+        ReceiptFieldNames.All.ToDictionary(f => f, f => settings.Shown.Contains(f, StringComparer.Ordinal), StringComparer.Ordinal);
 
     public static IpcHealth ToWire(WaslaPrintBridgeClient.PrintBridgeHealthResult health) =>
         new(health.TenantName ?? string.Empty, health.DeviceName ?? string.Empty, health.ServerTimeUtc);

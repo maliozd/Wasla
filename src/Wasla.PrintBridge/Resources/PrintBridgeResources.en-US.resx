@@ -148,18 +148,12 @@
     <value>Yemeksepeti</value>
   </data>
   <data name="PrintHistory.Empty" xml:space="preserve">
-    <value>No receipts in this range.</value>
+    <value>Printed receipts are listed here, day by day.</value>
   </data>
   <data name="PrintHistory.EmptyFiltered" xml:space="preserve">
     <value>No receipts match your search.</value>
   </data>
-  <data name="PrintHistory.Filter.Last30Days" xml:space="preserve">
-    <value>Last 30 days</value>
-  </data>
-  <data name="PrintHistory.Filter.Last7Days" xml:space="preserve">
-    <value>Last 7 days</value>
-  </data>
-  <data name="PrintHistory.Filter.Today" xml:space="preserve">
+  <data name="Shell.History.Today" xml:space="preserve">
     <value>Today</value>
   </data>
   <data name="PrintHistory.Search" xml:space="preserve">
@@ -318,9 +312,6 @@
   </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>The selected printer is not installed on this computer.</value>
-  </data>
-  <data name="Shell.History.Range" xml:space="preserve">
-    <value>Time range</value>
   </data>
   <data name="Shell.History.ConfirmReprint" xml:space="preserve">
     <value>Print this receipt once more?</value>
@@ -655,6 +646,114 @@
   <data name="Shell.Settings.Application" xml:space="preserve">
     <value>App</value>
   </data>
+  <data name="Shell.Settings.Theme" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="Shell.Settings.Theme.System" xml:space="preserve">
+    <value>Windows setting</value>
+  </data>
+  <data name="Shell.Settings.Theme.Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Shell.Settings.Theme.Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Shell.Receipts.Content" xml:space="preserve">
+    <value>Receipt content</value>
+  </data>
+  <data name="Shell.Tools" xml:space="preserve">
+    <value>More actions</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Title" xml:space="preserve">
+    <value>Receipt content</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Help" xml:space="preserve">
+    <value>What the receipt says. It is the same setting as in Wasla Web and applies to every device.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Loading" xml:space="preserve">
+    <value>Reading the settings…</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Saved" xml:space="preserve">
+    <value>Receipt content saved. It applies to receipts from now on.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Changed" xml:space="preserve">
+    <value>The receipt content was changed somewhere else meanwhile. The current settings are shown; make your change again.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Unknown" xml:space="preserve">
+    <value>The connection was lost; it is not known whether the change was saved.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
+    <value>For now the receipt content can be changed only in Wasla Web.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Always" xml:space="preserve">
+    <value>The order number, the products and the grand total are always printed.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Order" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Customer" xml:space="preserve">
+    <value>Customer and delivery</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Products" xml:space="preserve">
+    <value>Products</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Amounts" xml:space="preserve">
+    <value>Amounts</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.RestaurantName" xml:space="preserve">
+    <value>Business name</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.PlatformName" xml:space="preserve">
+    <value>Platform name</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.ReceivedTime" xml:space="preserve">
+    <value>Time the order was received</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.PaymentMethod" xml:space="preserve">
+    <value>Payment method</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.CustomerName" xml:space="preserve">
+    <value>Customer name</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.CustomerPhone" xml:space="preserve">
+    <value>Customer phone</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.DeliveryAddress" xml:space="preserve">
+    <value>Delivery address</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.ProductNotes" xml:space="preserve">
+    <value>Order and product notes</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.ProductOptions" xml:space="preserve">
+    <value>Product options and extras</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.Subtotal" xml:space="preserve">
+    <value>Subtotal</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.Discount" xml:space="preserve">
+    <value>Discount</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.DeliveryFee" xml:space="preserve">
+    <value>Delivery fee</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Language" xml:space="preserve">
+    <value>Receipt language</value>
+  </data>
+  <data name="Shell.ReceiptSettings.ArabicNote" xml:space="preserve">
+    <value>Not every printer can print Arabic; try it first.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
+    <value>Receipt header</value>
+  </data>
+  <data name="Shell.ReceiptSettings.HeaderHelp" xml:space="preserve">
+    <value>If it is empty, the business name is printed when it is chosen above.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Footer" xml:space="preserve">
+    <value>Message at the end</value>
+  </data>
   <data name="Shell.Settings.Advanced" xml:space="preserve">
     <value>Advanced</value>
   </data>
@@ -839,7 +938,7 @@
     <value>Start</value>
   </data>
   <data name="Shell.Action.Stop" xml:space="preserve">
-    <value>Stop</value>
+    <value>Stop printing</value>
   </data>
   <data name="Shell.Action.TestReceipt" xml:space="preserve">
     <value>Print test receipt</value>
@@ -871,9 +970,6 @@
   <data name="Shell.History.Yesterday" xml:space="preserve">
     <value>Yesterday</value>
   </data>
-  <data name="Shell.History.EmptyToday" xml:space="preserve">
-    <value>For earlier receipts, select “Today” and change the range.</value>
-  </data>
   <data name="Shell.History.Count.One" xml:space="preserve">
     <value>{0} receipt</value>
   </data>
@@ -895,8 +991,8 @@
   <data name="Shell.Printing.On.Title" xml:space="preserve">
     <value>Printing is on</value>
   </data>
-  <data name="Shell.Printing.On.NoReceiptToday" xml:space="preserve">
-    <value>No receipts yet today. The first one appears here once it is sent to the printer.</value>
+  <data name="Shell.Printing.On.NoReceipt" xml:space="preserve">
+    <value>No receipts yet. The first one appears here once it is sent to the printer.</value>
   </data>
   <data name="Shell.Printing.Connecting.Title" xml:space="preserve">
     <value>Connecting…</value>

@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const { addRequests } = require("../Web/wasla-requests-in-page.js");
 
 const settingsSource = fs.readFileSync(
   require.resolve("../../../src/Wasla.Web/wwwroot/js/orders/orders-notification-settings.js"),
@@ -166,6 +167,7 @@ test("opening settings without a loaded runtime uses the saved sound setting", a
     clearTimeout: function () {}
   };
   context.window.document = context.document;
+  addRequests(context);
   vm.runInNewContext(settingsSource, context);
 
   await O.notificationSettings.openNotificationSettingsModal();

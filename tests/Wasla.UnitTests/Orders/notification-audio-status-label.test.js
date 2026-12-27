@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const { addRequests } = require("../Web/wasla-requests-in-page.js");
 
 const audioSource = fs.readFileSync(
   require.resolve("../../../src/Wasla.Web/wwwroot/js/orders/orders-audio.js"),
@@ -95,6 +96,7 @@ function load(playback) {
   };
   context.window.document = context.document;
   vm.runInNewContext(audioSource, context);
+  addRequests(context);
   vm.runInNewContext(settingsSource, context);
   return { O: O, badge: ids.notificationStatusBadge };
 }

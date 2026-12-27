@@ -84,6 +84,12 @@ public sealed class WaslaHostRoutingBrowserTests : IAsyncLifetime
             """, ct);
         await WaitForAsync(browser, $"location.host === '{TenantSessionWebHost.AlphaHost}' && location.pathname === '/dashboard' && document.readyState === 'complete'", ct);
 
+        // Typing only the restaurant's address leads back to the panel, not to the public site.
+        // The marker tells the page that opens then from the Dashboard this one already shows.
+        await browser.EvaluateAsync<bool>("window.beforeTypingTheAddress = true", ct);
+        await GoAsync(browser, $"http://{TenantSessionWebHost.AlphaHost}/", ct);
+        await WaitForAsync(browser, $"!window.beforeTypingTheAddress && location.host === '{TenantSessionWebHost.AlphaHost}' && location.pathname === '/dashboard' && document.readyState === 'complete'", ct);
+
         // The tenant session stays on the tenant host: the application entry still asks for the tenant address.
         await GoAsync(browser, "http://app.wasla.local/dashboard", ct);
         await WaitForAsync(browser, "location.host === 'app.wasla.local' && location.pathname === '/tenant-address-required' && document.readyState === 'complete'", ct);

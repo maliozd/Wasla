@@ -123,10 +123,10 @@ internal channel's sends. Nothing is exported: read them on the server with `dot
 | Instrument | Type, unit | Tags | Meaning |
 |------------|-----------|------|---------|
 | `wasla.realtime.connections.active` | up-down counter, `{connection}` | `wasla.realtime.streams` | Open hub connections whose groups are joined (Web) |
-| `wasla.realtime.connection.attempts` | counter, `{connection}` | `wasla.realtime.result`, `wasla.realtime.attempt` | Authenticated connections that reached the hub: `admitted`, `refused` (no stream for the role), `failed` (joining failed). `attempt` is what the browser client declares in the hub URL: `initial`, `reconnect` (after a drop, a failed start or a back/forward-cache restore) or `unknown`; a diagnostic label only, it decides nothing |
-| `wasla.realtime.connection.closures` | counter, `{connection}` | `wasla.realtime.reason` | Admitted connections that ended: `closed` (client stopped, page closed, cookie expired, or the server's client timeout), `error` (ended with an exception), or the session check's reason: `session_invalid`, `role_changed`, `tenant_unresolved`, `check_unavailable`, `check_failed`. Opened minus closed equals active |
+| `wasla.realtime.connection.attempts` | counter, `{connection}` | `wasla.realtime.result`, `wasla.realtime.attempt` | Authenticated connections that reached the hub: `admitted`, `refused` (no stream for the role), `failed` (joining failed). `attempt` is what the browser client declares in the hub URL: `initial`, `reconnect` (after a drop, a failed start or a back/forward-cache restore) or `unknown` (Print Bridge devices declare nothing); a diagnostic label only, it decides nothing |
+| `wasla.realtime.connection.closures` | counter, `{connection}` | `wasla.realtime.reason` | Admitted connections that ended: `closed` (client stopped, page closed, cookie expired, or the server's client timeout), `error` (ended with an exception), or the session check's reason: `session_invalid`, `role_changed`, `tenant_unresolved`, `check_unavailable`, `check_failed`, or for a Print Bridge device `device_refused` (disabled, removed, token replaced, restaurant inactive or not on Orders). Opened minus closed equals active |
 | `wasla.realtime.session_checks` | counter, `{check}` | `wasla.realtime.result` | Periodic checks of open connections (every `Realtime:SessionRevalidationSeconds`): `valid` or the closure reasons above |
-| `wasla.realtime.session_check.duration` | histogram, `s` | `wasla.realtime.result` | Time of one check (host resolution and one `AppUsers` read) |
+| `wasla.realtime.session_check.duration` | histogram, `s` | `wasla.realtime.result` | Time of one check (host resolution and one `AppUsers` read; for a Print Bridge device, its CentralDb row) |
 | `wasla.realtime.notifications` | counter, `{notification}` | `wasla.realtime.channel`, `wasla.realtime.stream`, `wasla.realtime.result` | Notifications handed on after a commit. Channel `hub` (Web sends to the tenant's group): `sent`, `timeout` (the 2 s bound), `cancelled`, `failed`, `unsupported`. Channel `internal` (Worker or Api posts to Web): `sent`, `timeout`, `cancelled`, `rejected` (Web answered an error, for example a wrong secret), `unreachable`, `failed`, `paused` (dropped during the 30 s pause), `unsupported` |
 | `wasla.realtime.notification.duration` | histogram, `s` | as above | Time to hand on one notification: the hub's group send in Web, or the internal request until Web acknowledged it (which includes Web's hub send). Recorded for attempted sends only |
 | `wasla.realtime.internal.pauses` | counter, `{pause}` | `wasla.realtime.reason` | Times the internal sender started a 30 s pause, by the failure that caused it (`timeout`, `rejected`, `unreachable`, `cancelled`, `failed`) |
@@ -134,7 +134,9 @@ internal channel's sends. Nothing is exported: read them on the server with `dot
 | `wasla.realtime.origin_refusals` | counter, `{request}` | none | Hub requests refused because their `Origin` is another host |
 
 Tag values: `wasla.realtime.channel` is `hub` or `internal`; `wasla.realtime.stream` is `print_status`,
-`live_screen` or `other`; `wasla.realtime.streams` is `print_status`, `live_screen` or `live_screen+print_status`.
+`live_screen`, `print_bridge` (the devices' notice that receipts are waiting, sent beside `print_status` when a job is
+created) or `other`; `wasla.realtime.streams` is `print_status`, `live_screen`, `live_screen+print_status` or
+`print_bridge`.
 Every tag has only the values listed here. No metric carries a tenant, user, order, job or connection id, a host name,
 a URL, an exception message or a secret; `RealtimeMetricsTests` checks this. The existing warnings (failed sends, the
 internal pause, refused secrets, closed connections) keep their `TenantId` field where they had it, and never log the
@@ -151,7 +153,7 @@ Core's `http.server.request.duration` for the route of `/orders/live-data`.
 **ASP.NET Core's own metrics** cover the transport: meter `Microsoft.AspNetCore.Http.Connections` has
 `signalr.server.active_connections` and `signalr.server.connection.duration` (by `signalr.transport`, which also shows
 how many clients fall back to Server-Sent Events or long polling), and `Microsoft.AspNetCore.Hosting` has
-`http.server.request.duration` (negotiate refusals appear there as 401 or 403 on `/hubs/tenant-events/negotiate`).
+`http.server.request.duration` (negotiate refusals appear there as 401 or 403 on `/hubs/tenant-events/negotiate` and `/hubs/print-bridge/negotiate`).
 
 **Reading them.** On the server, as the account that runs the process, with the .NET diagnostics tool (no
 application change, no open port):
@@ -271,6 +273,8 @@ Do not invent exporters or scrape endpoints that are not in source.
 ## Production error page (Web)
 
 Outside Development, Web uses `UseExceptionHandler("/error")` (`WaslaExceptionHandlingExtensions`). Development keeps the developer exception page.
+
+A 404, and a 400 for a form from an outdated page, are not errors of the server: under a restaurant's address they get their own page without a trace id, in every environment ([../frontend/design-system.md](../frontend/design-system.md#not-found-and-not-saved-pages-was-118)).
 
 ## Related docs
 

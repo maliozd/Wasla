@@ -3930,13 +3930,15 @@ html[dir="rtl"] .wasla-ys-step[data-ys-step-state="Current"] {
   color: var(--wasla-success);
 }
 
-.wasla-settings-row__feedback[data-state="failed"] {
+.wasla-settings-row__feedback[data-state="failed"],
+.wasla-settings-row__feedback[data-state="unknown"] {
   color: var(--wasla-danger);
 }
 
 .wasla-settings-row__feedback[data-state="saved"]::before,
 [data-order-action-preference]:not(.is-saving) .wasla-settings-row__feedback::before,
-.wasla-settings-row__feedback[data-state="failed"]::before {
+.wasla-settings-row__feedback[data-state="failed"]::before,
+.wasla-settings-row__feedback[data-state="unknown"]::before {
   flex: 0 0 auto;
   font-family: "bootstrap-icons";
   font-size: 0.875rem;
@@ -3945,7 +3947,8 @@ html[dir="rtl"] .wasla-ys-step[data-ys-step-state="Current"] {
   content: "\f272";
 }
 
-.wasla-settings-row__feedback[data-state="failed"]::before {
+.wasla-settings-row__feedback[data-state="failed"]::before,
+.wasla-settings-row__feedback[data-state="unknown"]::before {
   content: "\f333";
 }
 

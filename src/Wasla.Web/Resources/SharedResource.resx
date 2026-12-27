@@ -749,6 +749,7 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>Mevcut aktif cihaz token'ını değiştirmek için onay gerekir.</value></data>
   <data name="PrintBridge.Auto.TokenRotationNotice" xml:space="preserve"><value>Otomatik kurulum {0} cihazı için yeni token oluşturur; eski token artık çalışmaz.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>Token işlemi tamamlanamadı.</value></data>
+  <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>Cevap alınamadı. Yeniden deneyin; ikinci bir cihaz oluşmaz.</value></data>
   <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Print Bridge kurulumunu indirin</value></data>
   <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge, 64 bit Windows 10 ve 11 için bir uygulamadır. Kurulumu fiş yazıcınızın bağlı olduğu bilgisayarda çalıştıracaksınız; kurulum için yönetici izni gerekir.</value></data>
   <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>Dosya: {0}</value></data>
@@ -965,6 +966,12 @@
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>Son Owner devre dışı bırakılamaz veya rolü değiştirilemez.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>Kendi rolünüzü veya aktiflik durumunuzu değiştiremezsiniz. Bunu başka bir Owner yapabilir.</value></data>
   <data name="TenantUsers.UserChanged" xml:space="preserve"><value>Bu kullanıcı, siz bu sayfayı açtıktan sonra değiştirildi. Yaptığınız değişiklik kaydedilmedi. Aşağıda güncel bilgiler var; kontrol edin, gerekirse değişikliği yeniden yapıp kaydedin.</value></data>
+  <data name="Requests.Offline" xml:space="preserve"><value>İnternet bağlantısı yok. Bağlantı gelince yeniden deneyin.</value></data>
+  <data name="Requests.SignedOut" xml:space="preserve"><value>Oturumunuz kapandı.</value></data>
+  <data name="Requests.SignedOutNotSaved" xml:space="preserve"><value>Oturumunuz kapandı, bu değişiklik kaydedilmedi.</value></data>
+  <data name="Requests.NotSavedAfterSignIn" xml:space="preserve"><value>Oturumunuz kapandığı için son değişikliğiniz kaydedilmedi. Lütfen yeniden yapın.</value></data>
+  <data name="Requests.PasswordMayHaveChanged" xml:space="preserve"><value>Oturumunuz kapandı. Şifreniz değişmiş olabilir: önce yeni şifrenizi, olmazsa eskisini deneyin.</value></data>
+  <data name="TenantUsers.EmailTooLong" xml:space="preserve"><value>E-posta en fazla 255 karakter olabilir.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>Kullanıcı güncellenemedi.</value></data>
   <data name="Validation.EmailRequired" xml:space="preserve"><value>E-posta gereklidir.</value></data>
   <data name="Validation.EmailInvalid" xml:space="preserve"><value>Geçerli bir e-posta adresi girin.</value></data>
@@ -1299,7 +1306,7 @@
   <data name="Help.PrintBridgeDevices.Name.Title" xml:space="preserve"><value>Cihaz adı</value></data>
   <data name="Help.PrintBridgeDevices.Name.Body" xml:space="preserve"><value>Wasla'nın tek bir Print Bridge kurulumu için gösterdiği addır; bilgisayar adıyla birlikte görünür. Print Bridge çalışan her bilgisayar ayrı bir cihazdır.</value></data>
   <data name="Help.PrintBridgeDevices.Status.Title" xml:space="preserve"><value>Bağlantı ve son görülme</value></data>
-  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>"Bağlı", Wasla'nın bu kurulumdan son bir dakika içinde haber aldığı anlamına gelir. Son görülme, kurulumun en son ne zaman bağlandığını gösterir; daha eski bir zaman genellikle uygulamanın veya bilgisayarın kapalı olduğunu gösterir.</value></data>
+  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>"Bağlı", Wasla'nın bu kurulumdan son iki dakika içinde haber aldığı anlamına gelir. Son görülme, kurulumun en son ne zaman bağlandığını gösterir; daha eski bir zaman genellikle uygulamanın veya bilgisayarın kapalı olduğunu gösterir.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Title" xml:space="preserve"><value>Cihaz tokenı</value></data>
   <data name="Help.PrintBridgeDevices.Token.Body" xml:space="preserve"><value>Cihaz tokenı, bu kurulumun Wasla'ya bağlanmasını ve yazdırma işlerini almasını sağlar. Wasla tokenın kendisini saklamaz; bu yüzden oluşturulduktan sonra bir daha gösterilemez.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Display" xml:space="preserve"><value>Yeni bir token maskeli olarak ve yalnızca bir kez gösterilir. Kontrol etmek için Tokenı göster / Tokenı gizle düğmesini, Print Bridge uygulamasına yapıştırmak için kopyalama düğmesini kullanın; kopyalama, token maskeli kalırken de çalışır.</value></data>
@@ -1325,11 +1332,11 @@
   <data name="Help.Prepare.Title" xml:space="preserve"><value>Hazırlık</value></data>
   <data name="Help.Prepare.Body" xml:space="preserve"><value>Onaylanan sipariş, ekibiniz hazırlarken "{0}" olarak görünür. Hazırlığı başlatmak için ayrı bir adım yoktur; sipariş hazır olduğunda "{1}" düğmesine basın.</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>Siparişi hazır işaretleme</value></data>
-  <data name="Help.Ready.Body" xml:space="preserve"><value>Sipariş hazır olduğunda "{0}" düğmesine basın. Bu, işletmenin siparişte yaptığı son işlemdir; bilgi platforma iletilir.</value></data>
+  <data name="Help.Ready.Body" xml:space="preserve"><value>Sipariş hazır olduğunda "{0}" düğmesine basın; bilgi platforma iletilir.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Kuryenin siparişi alması</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Siparişi platformun kuryesi alırsa platform bunu bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir; bir işlem yapmanız gerekmez. Siparişi kendi kuryeniz götürüyorsa kurye çıkınca "{2}" sayfasında "{1}" düğmesine basın.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Siparişi platformun kuryesi alırsa platform bunu bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir; bir işlem yapmanız gerekmez. Siparişi kendi kuryeniz götürüyorsa kurye çıkınca "{2}" sayfasında veya {3}'da "{1}" düğmesine basın.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Teslimatın tamamlanması</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats kuryesinin teslimatını platform bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir. Siparişi kendi kuryeniz götürdüyse teslim edince "{2}" sayfasında "{1}" düğmesine basın. Yemeksepeti teslimatı bildirmez: "{1}" düğmesine basabilirsiniz; basmazsanız sipariş yola çıktıktan 1 saat sonra kendiliğinden tamamlanır.</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats kuryesinin teslimatını platform bildirir ve Wasla siparişi otomatik olarak "{0}" durumuna geçirir. Siparişi kendi kuryeniz götürdüyse teslim edince "{2}" sayfasında veya {3}'da "{1}" düğmesine basın. Yemeksepeti teslimatı bildirmez: "{1}" düğmesine basabilirsiniz; basmazsanız sipariş yola çıktıktan 1 saat sonra kendiliğinden tamamlanır.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>Teslim edilen siparişler Canlı Ekran'da ne kadar kalır?</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>Teslim edilen siparişler Canlı Ekran'da {0} dakika görünür, ardından yalnızca bu ekrandan kaldırılır. Siparişler silinmez.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>Tamamlanan siparişleri bulma</value></data>
@@ -1420,7 +1427,7 @@
   <data name="Admin.Ops.PrintBridge.Offline" xml:space="preserve"><value>Çevrimdışı</value></data>
   <data name="Admin.Ops.PrintBridge.NeverConnected" xml:space="preserve"><value>Hiç bağlanmadı</value></data>
   <data name="Admin.Ops.PrintBridge.Disabled" xml:space="preserve"><value>Pasif</value></data>
-  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>Çevrimiçi: son sinyal en fazla 60 saniye önce. Gecikmeli: en fazla 5 dakika önce. Çevrimdışı: daha eski.</value></data>
+  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>Çevrimiçi: son sinyal en fazla 120 saniye önce. Gecikmeli: en fazla 5 dakika önce. Çevrimdışı: daha eski.</value></data>
   <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>Son eklenen işletmeler</value></data>
   <data name="Admin.Ops.LoadError.Title" xml:space="preserve"><value>Merkezi veriler okunamadı</value></data>
   <data name="Admin.Ops.LoadError.Body" xml:space="preserve"><value>Merkezi veritabanına şu anda ulaşılamıyor. Birkaç dakika sonra sayfayı yenileyin; sorun sürerse sunucu kayıtlarını kontrol edin.</value></data>
@@ -1572,6 +1579,8 @@
   <data name="Admin.Ops.Guidance.RegistrationNotProvisioned" xml:space="preserve"><value>Bağlı kayıt başvurusu oluşturuldu olarak işaretli değil. Durumunu incelemek için açın; elle değiştirmeyin.</value></data>
   <data name="Admin.Ops.Guidance.AllClear" xml:space="preserve"><value>Şu anda dikkat gerektiren bir şey yok.</value></data>
   <data name="Settings.ReceiptContent.RequiredFieldsDescription" xml:space="preserve"><value>Fişlerde her zaman yer alır.</value></data>
+  <data name="Settings.SaveUnknown" xml:space="preserve"><value>Kaydedilip kaydedilmediği bilinmiyor. Sayfayı yenileyip kontrol edin.</value></data>
+  <data name="Settings.LoadFailed" xml:space="preserve"><value>Kayıtlı ayarlar yüklenemedi. Tekrar deneyin.</value></data>
   <data name="Settings.RestaurantLogo.Title" xml:space="preserve"><value>İşletme logosu</value></data>
   <data name="Settings.RestaurantLogo.Description" xml:space="preserve"><value>Logo, Canlı Ekran başlığında işletme adının yanında gösterilir. Logo yoksa varsayılan mağaza simgesi kullanılır.</value></data>
   <data name="Settings.RestaurantLogo.Current" xml:space="preserve"><value>Mevcut logo</value></data>
@@ -1947,6 +1956,9 @@
   <data name="PlatformConnections.RemoveRowBody" xml:space="preserve"><value>Wasla bu mağazanın siparişlerini artık çekmez. Daha önce alınan siparişler Wasla'da kalır; bu platformu daha sonra yeniden bağlayabilirsiniz.</value></data>
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} ürün daha</value>
+  </data>
+  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
+    <value>{0} üründe çıkarılan malzeme var</value>
   </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>Reddetme nedeni</value>
@@ -2389,6 +2401,7 @@
   <data name="Orders.ActionChecking" xml:space="preserve"><value>Sonuç doğrulanamadı. Sipariş durumu kontrol ediliyor…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>Sonuç doğrulanamadı. Sipariş hâlâ işlem bekliyor; tekrar denemeden önce platform panelini kontrol edin.</value></data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>Sonuç doğrulanamadı. Sipariş durumunu kontrol edin.</value></data>
+  <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>Bu işlem için yetkiniz yok. Sipariş değişmedi.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>Yazdırma isteği doğrulanamadı. Tekrar denemeden önce fiş durumunu kontrol edin.</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge bağlı değil</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Basılamayan fiş: {0}</value></data>
@@ -2402,7 +2415,7 @@
   <data name="Orders.ConfirmGone" xml:space="preserve"><value>Sipariş artık listede değil. Bu işlem yapılamaz.</value></data>
   <data name="Orders.ActionPreference.Heading" xml:space="preserve"><value>Sipariş işlemleri</value></data>
   <data name="Orders.ActionPreference.Label" xml:space="preserve"><value>Onayla ve Hazır için önce sor</value></data>
-  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>Kapalıyken bu iki işlem hemen gönderilir. Reddetme ve tekrar yazdırma her zaman sorulur.</value></data>
+  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>Kapalıyken bu iki işlem hemen gönderilir. Reddetme, yola çıkma, teslim etme ve tekrar yazdırma her zaman sorulur.</value></data>
   <data name="Orders.ActionPreference.Saving" xml:space="preserve"><value>Kaydediliyor…</value></data>
   <data name="Orders.ActionPreference.Saved" xml:space="preserve"><value>Kaydedildi</value></data>
   <data name="Orders.ActionPreference.SaveFailed" xml:space="preserve"><value>Kaydedilemedi. Ayar değişmedi.</value></data>
@@ -2611,6 +2624,29 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>Durumu yenile</value>
   </data>
+  <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>Sayfa kaldırılmış, taşınmış ya da adresi eskimiş olabilir.</value></data>
+  <data name="StatusPage.Plate.Title" xml:space="preserve"><value>Bu tabak boş çıktı</value></data>
+  <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>Panelinizde her şey yerinde.</value></data>
+  <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>Bu dilimi biri yemiş</value></data>
+  <data name="StatusPage.Pizza.Reassurance" xml:space="preserve"><value>Panelinizin geri kalanı yerinde.</value></data>
+  <data name="StatusPage.Bag.Title" xml:space="preserve"><value>Buraya da baktık, yok</value></data>
+  <data name="StatusPage.Bag.Reassurance" xml:space="preserve"><value>Paneliniz yerinde duruyor.</value></data>
+  <data name="StatusPage.Cat.Title" xml:space="preserve"><value>Sayfa yerine kedi çıktı</value></data>
+  <data name="StatusPage.Cat.Reassurance" xml:space="preserve"><value>Paneliniz ise tam yerinde.</value></data>
+  <data name="StatusPage.Burger.Title" xml:space="preserve"><value>Köftesi eksik çıktı</value></data>
+  <data name="StatusPage.Burger.Reassurance" xml:space="preserve"><value>Panelinizin malzemesi tam.</value></data>
+  <data name="StatusPage.Fridge.Title" xml:space="preserve"><value>Dolapta sadece limon var</value></data>
+  <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>Paneliniz ise dopdolu.</value></data>
+  <data name="StatusPage.Printer.Title" xml:space="preserve"><value>Yazıcının dili tutuldu</value></data>
+  <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>Paneliniz çalışmaya devam ediyor.</value></data>
+  <data name="StatusPage.Order.Title" xml:space="preserve"><value>Bu sipariş bulunamadı</value></data>
+  <data name="StatusPage.Order.Body" xml:space="preserve"><value>Adresi kontrol edin ya da siparişi listeden açın.</value></data>
+  <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>KAYDEDİLMEDİ</value></data>
+  <data name="StatusPage.NotSaved.Body" xml:space="preserve"><value>Siz açtıktan sonra bu tarayıcıda oturum değişmiş, sayfa bu yüzden eskimiş. Son yaptığınız işlem kaydedilmedi. Panele dönüp tekrar deneyin.</value></data>
+  <data name="StatusPage.Bread.Title" xml:space="preserve"><value>Bu sayfa bayatlamış</value></data>
+  <data name="StatusPage.Milk.Title" xml:space="preserve"><value>Bu sayfanın tarihi geçmiş</value></data>
+  <data name="StatusPage.Milk.Stamp" xml:space="preserve"><value>SKT: DÜN</value></data>
+  <data name="StatusPage.BackToPanel" xml:space="preserve"><value>Panele dön</value></data>
   <data name="PrintBridge.OnlineDevices" xml:space="preserve"><value>Çevrimiçi Cihazlar</value></data>
   <data name="Admin.Ops.PrintBridge.Pagination" xml:space="preserve"><value>Print Bridge cihaz sayfaları</value></data>
   <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>{2} cihazdan {0}–{1} arası gösteriliyor</value></data>
@@ -3473,8 +3509,26 @@
   <data name="Settings.EmailLanguage.Saved" xml:space="preserve">
     <value>E-posta diliniz kaydedildi.</value>
   </data>
-  <data name="Notification.SoundOptionLabel" xml:space="preserve">
-    <value>Zil {0}</value>
+  <data name="Notification.Sound.bell1" xml:space="preserve">
+    <value>Servis zili</value>
+  </data>
+  <data name="Notification.Sound.bell2" xml:space="preserve">
+    <value>Çınlama</value>
+  </data>
+  <data name="Notification.Sound.bell4" xml:space="preserve">
+    <value>Tek vuruş</value>
+  </data>
+  <data name="Notification.Sound.bell5" xml:space="preserve">
+    <value>Berrak zil</value>
+  </data>
+  <data name="Notification.Sound.bell6" xml:space="preserve">
+    <value>Kısa bip</value>
+  </data>
+  <data name="Notification.Sound.bell7" xml:space="preserve">
+    <value>Çift pling</value>
+  </data>
+  <data name="Notification.Sound.bell8" xml:space="preserve">
+    <value>Bisiklet zili</value>
   </data>
   <data name="Notification.Validation.SoundRequired" xml:space="preserve">
     <value>Zil sesi seçilmelidir.</value>
@@ -3968,7 +4022,6 @@
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>Bu adım platforma gönderildi ancak sonucu doğrulanamadı. Wasla adımı tekrar göndermeyecek; siparişi platformun panelinden kontrol edin.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Teslim alma kodu</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Teslim alma zamanı</value></data>
-  <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Teslim alma</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Ön sipariş</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Beklenen teslimat</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Kuryenin alacağı saat</value></data>
@@ -4003,13 +4056,9 @@
   <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>Tümü</value></data>
   <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>Sipariş</value></data>
   <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>Fiş</value></data>
-  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>{0} kayıt</value></data>
   <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>Fiş satırları Print Bridge'in bildirdiği durumu gösterir. Yazıcıya gönderilmesi, kâğıdın çıktığını garanti etmez.</value></data>
-  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>{0} önce</value></data>
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>İptal {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Teslim {0}</value></data>
-  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>Sipariş iptal edildi · {0}</value></data>
-  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Sipariş iptal edildi</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>İşlem yok · sipariş iptal edildi</value></data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>İşlem yok · sipariş teslim edildi</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>İşletmenin işlemi yok · kurye adımlarını platform bildirir</value></data>
@@ -4102,4 +4151,7 @@
   <data name="Settings.ReceiptPreview.SampleAddressDirections" xml:space="preserve"><value>Zil bozuk, gelince arayın</value></data>
   <data name="Settings.ReceiptPreview.SampleOrderNote" xml:space="preserve"><value>Çatal bıçak koymayın</value></data>
   <data name="Settings.ReceiptPreview.PreOrderHint" xml:space="preserve"><value>Ön siparişte fişin üst kısmına bu bölüm her zaman yazılır; ayarlardan kapatılamaz. Sipariş başka bir gün içinse tarih de yazılır.</value></data>
+  <data name="Orders.Details.ItemCount" xml:space="preserve"><value>{0} ürün</value></data>
+  <data name="Orders.Details.Payment" xml:space="preserve"><value>Ödeme</value></data>
+  <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>İptal edildi</value></data>
 </root>

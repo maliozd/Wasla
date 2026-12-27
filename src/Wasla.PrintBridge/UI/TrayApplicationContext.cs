@@ -300,7 +300,7 @@ public sealed class TrayApplicationContext : ApplicationContext
                 _localizer[canRepair ? "RuntimeNotice.MessageRepair" : "RuntimeNotice.Message"],
                 _localizer["RuntimeNotice.Close"],
                 _cultureService.IsRightToLeft,
-                ShellWindowTheme.IsWindowsAppDarkModeEnabled(),
+                ShellWindowTheme.IsDark(_engine.Settings.Ui.Theme),
                 canRepair
                     ? (_localizer["RuntimeNotice.Repair"], _installedSetup.StartRepair, _localizer["RuntimeNotice.RepairFailed"])
                     : null);
@@ -597,7 +597,7 @@ public sealed class TrayApplicationContext : ApplicationContext
                         request,
                         _localizer,
                         _cultureService.IsRightToLeft,
-                        ShellWindowTheme.IsWindowsAppDarkModeEnabled());
+                        ShellWindowTheme.IsDark(_engine.Settings.Ui.Theme));
                     ConnectionTransferDialogCreatedForTests?.Invoke(dialog);
                     using var close = _lifetime.Token.Register(() => _uiContext.Post(_ => dialog.Close(), null));
                     approved = dialog.ShowDialog(_runtimeNotice is { IsDisposed: false } notice ? notice : null) == DialogResult.OK;

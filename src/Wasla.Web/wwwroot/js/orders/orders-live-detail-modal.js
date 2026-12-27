@@ -1,5 +1,7 @@
-// Live Screen order detail: one reusable modal, markup fetched only when opened.
-// Focus uses the same request helper with its own container and cancellation slot.
+// Live Screen order detail: one reusable dialog, markup fetched only when opened. It shows the same sheet as the side
+// window of the Orders list (_OrderDetailSheet through orders-detail-sheet.js).
+// Focus and the side window of the Orders list (orders-window.js) use the same request helper, each with its own
+// container and cancellation slot.
 // Lifecycle buttons inside the panel are server-rendered and posted through orders-actions.js,
 // so transition rules and authorization stay on the server.
 (function (root, factory) {
@@ -13,9 +15,21 @@
   const O = root && root.WaslaOrders;
   if (!O) return;
 
+  O.createDetailClient = api.createDetailClient;
+  O.detailUrl = api.detailUrl;
+
   let openOrderId = null;
   let returnFocus = null;
   let detailClient = null;
+  let detailSheet = null;
+  let pressedInside = false; // whether the running series of clicks began in the dialog
+
+  function sheet() {
+    if (!detailSheet && typeof O.createDetailSheet === "function" && modalBody()) {
+      detailSheet = O.createDetailSheet({ content: modalBody(), read: refreshDetail, isCovered: function () { return !!anotherModalIsOpen(); } });
+    }
+    return detailSheet;
+  }
 
   function client() {
     if (!detailClient) {
@@ -24,14 +38,26 @@
         getMessage: function (key) { return O.getMessage(key); },
         urlFor: buildDetailUrl,
         document: document,
+        onReplacing: function (container, consumer) {
+          if (consumer === "modal") sheet().keepPlace();
+        },
         onLoaded: function (container, consumer) {
-          if ((consumer !== "modal" && consumer !== "focus") || typeof O.applyDetailCurrency !== "function") return;
+          if (consumer === "modal") {
+            if (!sheet().restorePlace(openOrderId)) focusHeading();
+            return;
+          }
+          if (consumer !== "focus" || typeof O.applyDetailCurrency !== "function") return;
           const culture = (O.opts && O.opts.displayCulture)
             || (document.documentElement && document.documentElement.lang)
             || "tr-TR";
           O.applyDetailCurrency(container, culture);
         },
-        failModal: function () { renderMessage(O.getMessage("liveScreenDetailLoadFailed")); },
+        failModal: function (status) {
+          const text = O.getMessage(status === 401 ? "ordersActionSessionExpired" : "liveScreenDetailLoadFailed");
+          // An order that is on screen stays there; its buttons still ask the server.
+          if (modalBody().querySelector("[data-od-sheet]")) O.showOrdersWarning("order-details-refresh", text);
+          else renderMessage(text);
+        },
         onError: function (status) {
           if (O.isDebugEnabled()) O.debugWarn("order detail panel failed", status);
         }
@@ -66,14 +92,28 @@
   function renderMessage(message) {
     const body = modalBody();
     if (!body) return;
-    body.innerHTML = "<p class=\"text-muted small mb-0\">" + O.escapeHtml(message) + "</p>";
+    body.innerHTML = "<p class=\"wasla-od-window__state\" role=\"status\">" + O.escapeHtml(message) + "</p>";
   }
 
   async function loadDetail(orderId) {
     const body = modalBody();
     if (!body) return;
+    if (sheet()) sheet().clear();
     renderMessage(O.getMessage("commonLoading"));
     await client().load(body, orderId, "modal");
+  }
+
+  /** Reads the open order again behind what is on screen. */
+  function refreshDetail() {
+    return openOrderId ? client().load(modalBody(), openOrderId, "modal") : Promise.resolve(false);
+  }
+
+  /** The order's number, once the dialog has opened and unless the user is already somewhere in it. */
+  function focusHeading() {
+    const el = modalElement();
+    const heading = modalBody().querySelector("[data-od-heading]");
+    if (!heading || anotherModalIsOpen() || (document.activeElement !== el && document.activeElement !== document.body)) return;
+    heading.focus({ preventScroll: true });
   }
 
   function detailButton(orderId) {
@@ -127,9 +167,26 @@
     const instance = modalInstance();
     if (!instance) return;
     openOrderId = orderId;
+    pressedInside = false;
     returnFocus = trigger || detailButton(orderId);
     instance.show();
     loadDetail(orderId);
+  }
+
+  /**
+   * The List row a click on its free part belongs to (owner, 2026-12-27): its buttons and links keep their own action,
+   * selecting text opens nothing, and neither does a repeated press on the spot of an action just sent
+   * (orders-actions.js). The keyboard uses the details button.
+   */
+  function freeRow(ev) {
+    const target = ev.target;
+    const row = target && target.closest ? target.closest("#ordersLiveScreenHost .wasla-live-list-row") : null;
+    if (!row || row.hasAttribute("data-wasla-demo") || ev.defaultPrevented || ev.button !== 0) return null;
+    if (target.closest("a, button, [data-order-actions]")) return null;
+    const selection = typeof root.getSelection === "function" ? root.getSelection() : null;
+    if (selection && String(selection)) return null;
+    if (O.orderPressPause && O.orderPressPause.holds(ev)) return null;
+    return row;
   }
 
   function init() {
@@ -141,7 +198,9 @@
     // listeners would accumulate. This single listener survives re-renders.
     document.addEventListener("click", function (ev) {
       const target = ev.target;
-      const trigger = target && target.closest ? target.closest("[data-order-detail]") : null;
+      const row = freeRow(ev);
+      const trigger = row ? row.querySelector("[data-order-detail]")
+        : target && target.closest ? target.closest("[data-order-detail]") : null;
       if (!trigger) return;
       if (!trigger.closest("#ordersLiveScreenHost")) return;
       const orderId = trigger.getAttribute("data-order-detail");
@@ -150,9 +209,28 @@
       openDetail(orderId, trigger);
     });
 
+    // The second press of the double click that opened the dialog lands on whatever stands there now: a button, a link or
+    // the ground outside. It is not meant for it. A click from the keyboard has no count.
+    el.addEventListener("click", function (ev) {
+      if (ev.detail === 1) pressedInside = true;
+      if (ev.detail < 2 || pressedInside) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+    }, true);
+    el.addEventListener("shown.bs.modal", focusHeading);
+    el.addEventListener("click", function (ev) { if (sheet()) sheet().handleClick(ev); });
+    // On the way down, before Bootstrap closes the dialog: Escape steps back from the history to the order first.
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape" || !openOrderId || anotherModalIsOpen() || !sheet() || !sheet().historyIsOpen()) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      sheet().closeHistory();
+    }, true);
+
     el.addEventListener("hidden.bs.modal", function () {
       openOrderId = null;
       client().cancel("modal");
+      if (sheet()) sheet().clear();
       renderMessage(O.getMessage("commonLoading"));
       restoreDetailFocus();
     });
@@ -163,7 +241,7 @@
       if (!openOrderId) return;
       const changedId = ev && ev.detail ? ev.detail.orderId : null;
       if (changedId && String(changedId) !== String(openOrderId)) return;
-      loadDetail(openOrderId);
+      refreshDetail();
     });
   }
 
@@ -178,13 +256,15 @@
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
 
-  /** Focus has its own panel (_OrderFocusPanel); the modal gets _OrderDetailPanel. */
+  /** Focus has its own panel (_OrderFocusPanel); the dialog and the side window have the sheet (_OrderDetailSheet). */
+  const VIEWS = { modal: "", focus: "?view=focus", window: "?view=window" };
+
   function detailUrl(template, orderId, consumer) {
-    return template.replace("{id}", encodeURIComponent(orderId)) + (consumer === "focus" ? "?view=focus" : "");
+    return template.replace("{id}", encodeURIComponent(orderId)) + (VIEWS[consumer] || "");
   }
 
   function createDetailClient(deps) {
-    const requests = { modal: null, focus: null };
+    const requests = { modal: null, focus: null, window: null };
     let nextId = 0;
     const doc = deps.document;
     const Abort = deps.AbortController || AbortController;
@@ -227,12 +307,13 @@
     function fail(container, consumer, status) {
       if (!container) return;
       if (consumer === "focus") writeFocusFailure(container);
+      else if (consumer === "window") deps.failWindow(status);
       else if (deps.failModal) deps.failModal(status);
       if (deps.onError) deps.onError(status);
     }
 
     async function load(container, orderId, consumer) {
-      if (!container || !orderId || (consumer !== "modal" && consumer !== "focus")) return false;
+      if (!container || !orderId || !Object.prototype.hasOwnProperty.call(VIEWS, consumer)) return false;
       const request = begin(container, orderId, consumer);
       try {
         const resp = await deps.fetch(deps.urlFor(orderId, consumer), {
@@ -240,12 +321,14 @@
           signal: request.controller.signal
         });
         if (!isCurrent(request)) return false;
-        if (!resp.ok) {
+        // A redirect was followed to another page, which is not this order's details.
+        if (!resp.ok || resp.redirected) {
           fail(container, consumer, resp.status);
           return false;
         }
         const html = await resp.text();
         if (!isCurrent(request)) return false;
+        if (typeof deps.onReplacing === "function") deps.onReplacing(container, consumer);
         container.innerHTML = html;
         if (typeof deps.onLoaded === "function") deps.onLoaded(container, consumer);
         return true;

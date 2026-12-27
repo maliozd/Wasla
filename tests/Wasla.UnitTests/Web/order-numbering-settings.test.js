@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const { addRequests } = require("./wasla-requests-in-page.js");
 
 const source = fs.readFileSync(
   require.resolve("../../../src/Wasla.Web/wwwroot/js/orders/orders-order-settings.js"),
@@ -59,7 +60,7 @@ async function page(saved, answer) {
     urls.push(url);
     return Promise.resolve(answer(body));
   };
-  vm.runInNewContext(source, { window: { WaslaOrders: O }, document: document, fetch: fetch, URLSearchParams: URLSearchParams });
+  vm.runInNewContext(source, addRequests({ window: { WaslaOrders: O }, document: document, fetch: fetch, URLSearchParams: URLSearchParams }));
   ready();
   await settle();
   return {
@@ -106,12 +107,12 @@ test("a page opened before Auto Approve was turned off elsewhere does not turn i
   assert.deepEqual(Object.keys(p.posts[0]), ["orderNumbering"]);
   assert.equal(p.toggle.checked, false);
 
-  // The next save of another setting starts from the answer, not from what the page showed when it was opened.
+  // The next save of another setting sends that setting alone.
   p.toggle.checked = true;
   p.toggle.change();
   await settle();
   await settle();
-  assert.deepEqual(p.posts[1], { autoApproveNewOrders: "true", autoPrintReceiptOnAutoApprove: "true", receiptPrintCopyCount: "2" });
+  assert.deepEqual(p.posts[1], { autoApproveNewOrders: "true" });
   assert.equal(p.urls[1], "/orders/order-settings");
 });
 

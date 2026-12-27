@@ -7,6 +7,7 @@ using Wasla.Application.Onboarding;
 using Wasla.Infrastructure.Options;
 using Wasla.Web.Models.Marketing;
 using Wasla.Web.Routing;
+using Wasla.Web.Security;
 
 namespace Wasla.Web.Controllers;
 
@@ -39,6 +40,9 @@ public sealed class HomeController : Controller
         _logger = logger;
     }
 
+    // The conventional route also serves this page as /home and /home/index. A tenant's own "/" never gets here:
+    // TenantResolutionMiddleware sends it to the tenant's sign-in.
+    [MarketingHostRequired]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         // Until the full marketing site is published (Wasla:MarketingSite:FullSiteEnabled) the homepage is the

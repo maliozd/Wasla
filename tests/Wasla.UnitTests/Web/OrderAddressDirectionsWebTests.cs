@@ -29,6 +29,8 @@ public sealed class OrderAddressDirectionsWebTests
         { "ar-SA", "/orders/{0}/detail-panel" },
         { "ru-RU", "/orders/{0}/detail-panel" },
         { "tr-TR", "/orders/{0}/detail-panel" },
+        { "tr-TR", "/orders/{0}/detail-panel?view=window" },
+        { "ar-SA", "/orders/{0}/detail-panel?view=window" },
         { "tr-TR", "/orders/{0}/detail-panel?view=focus" },
         { "ar-SA", "/orders/{0}/detail-panel?view=focus" }
     };
@@ -43,7 +45,7 @@ public sealed class OrderAddressDirectionsWebTests
         var html = await PageAsync(host, culture, string.Format(path, TrendyolOrderId), ct);
         var text = WebUtility.HtmlDecode(html);
 
-        AssertDirectionsUnderTheAddress(html, culture, "Kontrat Sokak 1, Moda, İstanbul", "Arka kapı, 3. kat, zil bozuk");
+        AssertDirectionsUnderTheAddress(html, culture, path, "Kontrat Sokak 1, Moda, İstanbul", "Arka kapı, 3. kat, zil bozuk");
         var call = Regex.Match(text, "<span class=\"wasla-order-call\" data-order-call-line>([\\s\\S]*?)</span>\\s*</(?:dd|span)>\\s*(?:<|$)");
         Assert.True(call.Success, "The Trendyol GO call line is missing.");
         var line = Regex.Replace(Regex.Replace(call.Groups[1].Value, "<[^>]+>", " "), "\\s+", " ").Trim();
@@ -60,11 +62,11 @@ public sealed class OrderAddressDirectionsWebTests
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync(seed: Seed);
 
-        foreach (var path in new[] { $"/orders/details/{YemeksepetiOrderId}", $"/orders/{YemeksepetiOrderId}/detail-panel" })
+        foreach (var path in new[] { $"/orders/details/{YemeksepetiOrderId}", $"/orders/{YemeksepetiOrderId}/detail-panel", $"/orders/{YemeksepetiOrderId}/detail-panel?view=window" })
         {
             var html = await PageAsync(host, culture, path, ct);
 
-            AssertDirectionsUnderTheAddress(html, culture, "Cumhuriyet Cd. 5 / Merkez, Akyazı", "Siteye girişte sağ");
+            AssertDirectionsUnderTheAddress(html, culture, path, "Cumhuriyet Cd. 5 / Merkez, Akyazı", "Siteye girişte sağ");
             Assert.DoesNotContain("data-order-call-line", html, StringComparison.Ordinal);
             Assert.Contains("\">+905551112233</a>", WebUtility.HtmlDecode(html), StringComparison.Ordinal);
         }
@@ -78,7 +80,7 @@ public sealed class OrderAddressDirectionsWebTests
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync(seed: Seed);
 
-        foreach (var path in new[] { $"/orders/details/{PlainOrderId}", $"/orders/{PlainOrderId}/detail-panel" })
+        foreach (var path in new[] { $"/orders/details/{PlainOrderId}", $"/orders/{PlainOrderId}/detail-panel", $"/orders/{PlainOrderId}/detail-panel?view=window" })
         {
             var html = await PageAsync(host, "tr-TR", path, ct);
             var text = WebUtility.HtmlDecode(html);
@@ -93,15 +95,17 @@ public sealed class OrderAddressDirectionsWebTests
         Assert.Null(host.ServerErrors);
     }
 
-    private static void AssertDirectionsUnderTheAddress(string html, string culture, string address, string directions)
+    private static void AssertDirectionsUnderTheAddress(string html, string culture, string path, string address, string directions)
     {
         var text = WebUtility.HtmlDecode(html);
         // The directions are the description right after the address, inside the address term's row.
         var pattern = $"<dd[^>]*>{Regex.Escape(address)}</dd>\\s*<dd class=\"wasla-order-directions\" data-order-address-directions>\\s*"
             + $"<span class=\"wasla-order-directions__label\">{Regex.Escape(Resource(culture, "Orders.Details.AddressDirections"))}:</span>\\s*"
             + $"<span class=\"wasla-order-directions__text\" dir=\"auto\">{Regex.Escape(directions)}</span>";
-        Assert.Matches(pattern, text);
-        Assert.Single(Regex.Matches(html, "data-order-address-directions"));
+        // The order's own page holds its wide and its phone layout and shows one of them.
+        var layouts = path.StartsWith("/orders/details/", StringComparison.Ordinal) ? 2 : 1;
+        Assert.Equal(layouts, Regex.Matches(text, pattern).Count);
+        Assert.Equal(layouts, Regex.Matches(html, "data-order-address-directions").Count);
     }
 
     private static async Task<string> PageAsync(TenantVisualWebHost host, string culture, string path, CancellationToken ct)

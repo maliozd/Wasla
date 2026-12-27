@@ -17,6 +17,7 @@ using Wasla.Web.Realtime;
 using Wasla.Web.Reports.Export;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
+using Wasla.Web.StatusPages;
 using Wasla.Infrastructure.Diagnostics;
 using Wasla.Web.Tenant;
 
@@ -139,6 +140,9 @@ builder.Services
         options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResource));
     });
 
+// The panel's own 404 page, and the page for a form from an outdated page, in place of the browser's (WAS-118).
+builder.Services.AddWaslaStatusPages();
+
 builder.Services.AddScoped<ICurrentTenantService, CurrentTenantService>();
 builder.Services.AddWaslaInfrastructure(builder.Configuration);
 // The Live Screen's Yemeksepeti state (WAS-344): requests Wasla's own public webhook address about once a minute.
@@ -202,6 +206,9 @@ app.UseStaticFiles();
 
 var locOptions = app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>();
 app.UseRequestLocalization(locOptions.Value);
+
+// Around everything that may answer an empty 404 or refuse a form, tenant resolution included (WAS-118).
+app.UseWaslaStatusPages();
 
 app.UseRouting();
 

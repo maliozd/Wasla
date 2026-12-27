@@ -564,9 +564,6 @@
   <data name="Orders.Details.LastChangedInWasla" xml:space="preserve">
     <value>Last updated in Wasla</value>
   </data>
-  <data name="Orders.Details.NotProvidedByPlatform" xml:space="preserve">
-    <value>Not sent by the platform</value>
-  </data>
   <data name="Orders.Details" xml:space="preserve">
     <value>Details</value>
   </data>
@@ -951,8 +948,26 @@
   <data name="Notification.Sound" xml:space="preserve">
     <value>Sound</value>
   </data>
-  <data name="Notification.SoundOptionLabel" xml:space="preserve">
-    <value>Bell {0}</value>
+  <data name="Notification.Sound.bell1" xml:space="preserve">
+    <value>Service bell</value>
+  </data>
+  <data name="Notification.Sound.bell2" xml:space="preserve">
+    <value>Chime</value>
+  </data>
+  <data name="Notification.Sound.bell4" xml:space="preserve">
+    <value>Single strike</value>
+  </data>
+  <data name="Notification.Sound.bell5" xml:space="preserve">
+    <value>Clear bell</value>
+  </data>
+  <data name="Notification.Sound.bell6" xml:space="preserve">
+    <value>Short beep</value>
+  </data>
+  <data name="Notification.Sound.bell7" xml:space="preserve">
+    <value>Double ping</value>
+  </data>
+  <data name="Notification.Sound.bell8" xml:space="preserve">
+    <value>Bicycle bell</value>
   </data>
   <data name="Notification.Validation.SoundRequired" xml:space="preserve">
     <value>Choose a sound.</value>
@@ -1121,9 +1136,6 @@
   </data>
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>Demo customer</value>
-  </data>
-  <data name="Notification.CustomColor" xml:space="preserve">
-    <value>Custom color</value>
   </data>
   <data name="Notification.HighlightColorCustom" xml:space="preserve">
     <value>Custom</value>
@@ -1869,6 +1881,8 @@
   <data name="Settings.SaveFailed" xml:space="preserve">
     <value>Settings could not be saved. Please try again.</value>
   </data>
+  <data name="Settings.SaveUnknown" xml:space="preserve"><value>It is not known whether this was saved. Refresh the page to check.</value></data>
+  <data name="Settings.LoadFailed" xml:space="preserve"><value>The saved settings could not be loaded. Try again.</value></data>
   <data name="Settings.Saving" xml:space="preserve">
     <value>Saving...</value>
   </data>
@@ -3020,6 +3034,7 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>Confirmation is required before replacing the current active device token.</value></data>
   <data name="PrintBridge.Auto.TokenRotationNotice" xml:space="preserve"><value>Automatic setup creates a new token for {0}; the old token will stop working.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>The token action could not be completed.</value></data>
+  <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>No answer was received. Try again; no second device will be created.</value></data>
   <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Download Print Bridge setup</value></data>
   <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge is an application for 64-bit Windows 10 and 11. You'll run its setup on the computer your receipt printer is connected to; installing it needs administrator permission.</value></data>
   <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>File: {0}</value></data>
@@ -3231,6 +3246,12 @@
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>The last Owner cannot be deactivated or demoted.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>You cannot change your own role or active status. Another Owner can do this.</value></data>
   <data name="TenantUsers.UserChanged" xml:space="preserve"><value>This user was changed after you opened this page. Your change was not saved. The current details are below; check them, and make your change again if it is still needed.</value></data>
+  <data name="Requests.Offline" xml:space="preserve"><value>No internet connection. Try again when the connection is back.</value></data>
+  <data name="Requests.SignedOut" xml:space="preserve"><value>Your session has ended.</value></data>
+  <data name="Requests.SignedOutNotSaved" xml:space="preserve"><value>Your session has ended, and this change was not saved.</value></data>
+  <data name="Requests.NotSavedAfterSignIn" xml:space="preserve"><value>Your session had ended, so your last change was not saved. Please make it again.</value></data>
+  <data name="Requests.PasswordMayHaveChanged" xml:space="preserve"><value>Your session has ended. Your password may have changed: try the new one first, then the old one.</value></data>
+  <data name="TenantUsers.EmailTooLong" xml:space="preserve"><value>The email can have at most 255 characters.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>User could not be updated.</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>User summary</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>Total</value></data>
@@ -3526,7 +3547,7 @@
   <data name="Help.PrintBridgeDevices.Name.Title" xml:space="preserve"><value>Device name</value></data>
   <data name="Help.PrintBridgeDevices.Name.Body" xml:space="preserve"><value>The name Wasla shows for one Print Bridge installation, next to the computer's name. Each computer that runs Print Bridge is a separate device.</value></data>
   <data name="Help.PrintBridgeDevices.Status.Title" xml:space="preserve"><value>Connection and last seen</value></data>
-  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>"Connected" means Wasla heard from this installation within the last minute. Last seen shows when it last checked in; an older time usually means the app or the computer is off.</value></data>
+  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>"Connected" means Wasla heard from this installation within the last two minutes. Last seen shows when it last checked in; an older time usually means the app or the computer is off.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Title" xml:space="preserve"><value>Device token</value></data>
   <data name="Help.PrintBridgeDevices.Token.Body" xml:space="preserve"><value>The device token lets this installation sign in to Wasla and receive print jobs. Wasla doesn't keep the token itself, so it can never be shown again after it was created.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Display" xml:space="preserve"><value>A new token is shown only once, masked. Use Show token / Hide token to check it and the copy button to paste it into the Print Bridge app; copying works while the token stays masked.</value></data>
@@ -3552,11 +3573,11 @@
   <data name="Help.Prepare.Title" xml:space="preserve"><value>Preparation</value></data>
   <data name="Help.Prepare.Body" xml:space="preserve"><value>An approved order is shown as "{0}" while your team prepares it. There is no separate step to start preparation; when the order is ready, select "{1}".</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>Marking an order ready</value></data>
-  <data name="Help.Ready.Body" xml:space="preserve"><value>When the order is ready, select "{0}". This is the business's last action on the order; the platform is notified.</value></data>
+  <data name="Help.Ready.Body" xml:space="preserve"><value>When the order is ready, select "{0}"; the platform is notified.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Courier pickup</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>When the platform's courier collects the order, the platform reports it and Wasla moves the order to "{0}" automatically; you don't need to do anything. When your own courier takes the order, press "{1}" on the "{2}" page as the courier leaves.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>When the platform's courier collects the order, the platform reports it and Wasla moves the order to "{0}" automatically; you don't need to do anything. When your own courier takes the order, press "{1}" on the "{2}" page or the "{3}" as the courier leaves.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Delivery completion</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats reports its courier's delivery, and Wasla moves the order to "{0}" automatically. When your own courier delivered the order, press "{1}" on the "{2}" page. Yemeksepeti does not report deliveries: you can press "{1}", and if you don't, the order is completed on its own 1 hour after it left.</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats reports its courier's delivery, and Wasla moves the order to "{0}" automatically. When your own courier delivered the order, press "{1}" on the "{2}" page or the "{3}". Yemeksepeti does not report deliveries: you can press "{1}", and if you don't, the order is completed on its own 1 hour after it left.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>How long delivered orders stay on the Live Screen</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>Delivered orders stay on the Live Screen for {0} minutes and are then removed from that screen only. The orders are not deleted.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>Finding completed orders</value></data>
@@ -3641,7 +3662,7 @@
   <data name="Admin.Ops.PrintBridge.Offline" xml:space="preserve"><value>Offline</value></data>
   <data name="Admin.Ops.PrintBridge.NeverConnected" xml:space="preserve"><value>Never connected</value></data>
   <data name="Admin.Ops.PrintBridge.Disabled" xml:space="preserve"><value>Disabled</value></data>
-  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>Online: last heartbeat at most 60 seconds ago. Stale: at most 5 minutes ago. Offline: older.</value></data>
+  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>Online: last heartbeat at most 120 seconds ago. Stale: at most 5 minutes ago. Offline: older.</value></data>
   <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>Recently added businesses</value></data>
   <data name="Admin.Ops.LoadError.Title" xml:space="preserve"><value>Central data could not be read</value></data>
   <data name="Admin.Ops.LoadError.Body" xml:space="preserve"><value>The central database cannot be reached right now. Reload the page in a few minutes; if it continues, check the server logs.</value></data>
@@ -4278,6 +4299,9 @@
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} more</value>
   </data>
+  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
+    <value>Items with a removed ingredient: {0}</value>
+  </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>Contact | Wasla</value></data>
   <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Write to us about Wasla Orders, Wasla POS or setup. Fill in the form or reach us by email, phone or Instagram.</value></data>
   <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>Contact</value></data>
@@ -4721,6 +4745,7 @@
   <data name="Orders.ActionChecking" xml:space="preserve"><value>The result could not be confirmed. Checking the order…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>The result could not be confirmed. The order is still waiting; check the platform panel before trying again.</value></data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>The result could not be confirmed. Check the order's status.</value></data>
+  <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>You do not have permission for this action. The order was not changed.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>We could not confirm the print request. Check the receipt status before trying again.</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge not connected</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Receipts not printed: {0}</value></data>
@@ -4734,7 +4759,7 @@
   <data name="Orders.ConfirmGone" xml:space="preserve"><value>This order is no longer on the screen. This action can no longer be done.</value></data>
   <data name="Orders.ActionPreference.Heading" xml:space="preserve"><value>Order actions</value></data>
   <data name="Orders.ActionPreference.Label" xml:space="preserve"><value>Ask before Approve and Mark ready</value></data>
-  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>When off, these two actions are sent right away. Reject and reprint always ask.</value></data>
+  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>When off, these two actions are sent right away. Reject, courier left, delivery, customer pickup and reprint always ask.</value></data>
   <data name="Orders.ActionPreference.Saving" xml:space="preserve"><value>Saving…</value></data>
   <data name="Orders.ActionPreference.Saved" xml:space="preserve"><value>Saved</value></data>
   <data name="Orders.ActionPreference.SaveFailed" xml:space="preserve"><value>Could not be saved. The setting did not change.</value></data>
@@ -4942,6 +4967,29 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>Refresh status</value>
   </data>
+  <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>The page may have been removed or moved, or its address may be out of date.</value></data>
+  <data name="StatusPage.Plate.Title" xml:space="preserve"><value>This plate came back empty</value></data>
+  <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>Everything is in place in your panel.</value></data>
+  <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>Someone ate this slice</value></data>
+  <data name="StatusPage.Pizza.Reassurance" xml:space="preserve"><value>The rest of your panel is intact.</value></data>
+  <data name="StatusPage.Bag.Title" xml:space="preserve"><value>Not in here either</value></data>
+  <data name="StatusPage.Bag.Reassurance" xml:space="preserve"><value>Your panel is right where you left it.</value></data>
+  <data name="StatusPage.Cat.Title" xml:space="preserve"><value>No page, just a cat</value></data>
+  <data name="StatusPage.Cat.Reassurance" xml:space="preserve"><value>Your panel is right where it should be.</value></data>
+  <data name="StatusPage.Burger.Title" xml:space="preserve"><value>The patty is missing</value></data>
+  <data name="StatusPage.Burger.Reassurance" xml:space="preserve"><value>Your panel has everything in it.</value></data>
+  <data name="StatusPage.Fridge.Title" xml:space="preserve"><value>Just a lemon in the fridge</value></data>
+  <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>Your panel, though, is fully stocked.</value></data>
+  <data name="StatusPage.Printer.Title" xml:space="preserve"><value>The printer is speechless</value></data>
+  <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>Your panel is still up and running.</value></data>
+  <data name="StatusPage.Order.Title" xml:space="preserve"><value>This order was not found</value></data>
+  <data name="StatusPage.Order.Body" xml:space="preserve"><value>Check the address, or open the order from the list.</value></data>
+  <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>NOT SAVED</value></data>
+  <data name="StatusPage.NotSaved.Body" xml:space="preserve"><value>The sign-in in this browser changed after you opened it, so the page is out of date. Your last action was not saved. Go back to the panel and try again.</value></data>
+  <data name="StatusPage.Bread.Title" xml:space="preserve"><value>This page has gone stale</value></data>
+  <data name="StatusPage.Milk.Title" xml:space="preserve"><value>This page is past its date</value></data>
+  <data name="StatusPage.Milk.Stamp" xml:space="preserve"><value>EXP: YESTERDAY</value></data>
+  <data name="StatusPage.BackToPanel" xml:space="preserve"><value>Back to the panel</value></data>
   <data name="PrintBridge.OnlineDevices" xml:space="preserve"><value>Online Devices</value></data>
   <data name="Admin.Ops.PrintBridge.Pagination" xml:space="preserve"><value>Print Bridge device pages</value></data>
   <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>Showing {0}–{1} of {2} devices</value></data>
@@ -6243,7 +6291,6 @@
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>This step was sent to the platform, but its result could not be confirmed. Wasla will not send it again; check the order in the platform's panel.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Pickup code</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Pickup time</value></data>
-  <data name="Orders.Details.PickupSection" xml:space="preserve"><value>Pickup details</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Pre-order</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Expected delivery</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Courier pickup</value></data>
@@ -6278,13 +6325,9 @@
   <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>All</value></data>
   <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>Order</value></data>
   <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>Receipt</value></data>
-  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>Entries: {0}</value></data>
   <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>Receipt entries show what Print Bridge reported. Being sent to the printer does not guarantee that the paper came out.</value></data>
-  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>{0} ago</value></data>
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>Cancelled {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Delivered {0}</value></data>
-  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>Order cancelled · {0}</value></data>
-  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>Order cancelled</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>No action · the order was cancelled</value></data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>No action · the order was delivered</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>Nothing for the business to do · the platform reports the courier's steps</value></data>
@@ -6373,4 +6416,7 @@
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>Your new choice applies from {0}. Until then, numbers continue as before.</value></data>
   <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>Order placed</value></data>
   <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>Next: {0}</value></data>
+  <data name="Orders.Details.ItemCount" xml:space="preserve"><value>Items: {0}</value></data>
+  <data name="Orders.Details.Payment" xml:space="preserve"><value>Payment</value></data>
+  <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
 </root>

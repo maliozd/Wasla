@@ -146,18 +146,12 @@
     <value>Yemeksepeti</value>
   </data>
   <data name="PrintHistory.Empty" xml:space="preserve">
-    <value>لا توجد إيصالات في هذا النطاق.</value>
+    <value>تُدرج الإيصالات المطبوعة هنا يومًا بيوم.</value>
   </data>
   <data name="PrintHistory.EmptyFiltered" xml:space="preserve">
     <value>لا توجد إيصالات تطابق بحثك.</value>
   </data>
-  <data name="PrintHistory.Filter.Last30Days" xml:space="preserve">
-    <value>آخر 30 يومًا</value>
-  </data>
-  <data name="PrintHistory.Filter.Last7Days" xml:space="preserve">
-    <value>آخر 7 أيام</value>
-  </data>
-  <data name="PrintHistory.Filter.Today" xml:space="preserve">
+  <data name="Shell.History.Today" xml:space="preserve">
     <value>اليوم</value>
   </data>
   <data name="PrintHistory.Search" xml:space="preserve">
@@ -314,9 +308,6 @@
   </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>الطابعة المحددة غير مثبتة على هذا الكمبيوتر.</value>
-  </data>
-  <data name="Shell.History.Range" xml:space="preserve">
-    <value>النطاق الزمني</value>
   </data>
   <data name="Shell.History.ConfirmReprint" xml:space="preserve">
     <value>طباعة هذا الإيصال مرة أخرى؟</value>
@@ -651,6 +642,114 @@
   <data name="Shell.Settings.Application" xml:space="preserve">
     <value>التطبيق</value>
   </data>
+  <data name="Shell.Settings.Theme" xml:space="preserve">
+    <value>المظهر</value>
+  </data>
+  <data name="Shell.Settings.Theme.System" xml:space="preserve">
+    <value>إعداد Windows</value>
+  </data>
+  <data name="Shell.Settings.Theme.Light" xml:space="preserve">
+    <value>فاتح</value>
+  </data>
+  <data name="Shell.Settings.Theme.Dark" xml:space="preserve">
+    <value>داكن</value>
+  </data>
+  <data name="Shell.Receipts.Content" xml:space="preserve">
+    <value>محتوى الإيصال</value>
+  </data>
+  <data name="Shell.Tools" xml:space="preserve">
+    <value>إجراءات أخرى</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Title" xml:space="preserve">
+    <value>محتوى الإيصال</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Help" xml:space="preserve">
+    <value>ما يُكتب على الإيصال. هو نفس الإعداد الموجود في Wasla Web ويُطبَّق على جميع الأجهزة.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Loading" xml:space="preserve">
+    <value>جارٍ قراءة الإعدادات…</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Retry" xml:space="preserve">
+    <value>إعادة المحاولة</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Saved" xml:space="preserve">
+    <value>تم حفظ محتوى الإيصال. يُطبَّق على الإيصالات من الآن فصاعدًا.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Changed" xml:space="preserve">
+    <value>تغيّر محتوى الإيصال في مكان آخر في هذه الأثناء. تُعرض الإعدادات الحالية؛ أجرِ تغييرك مرة أخرى.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Unknown" xml:space="preserve">
+    <value>انقطع الاتصال؛ لا يُعرف ما إذا كان التغيير قد حُفظ.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
+    <value>لا يمكن تغيير محتوى الإيصال حاليًا إلا من Wasla Web.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Always" xml:space="preserve">
+    <value>يُطبع رقم الطلب والمنتجات والإجمالي الكلي دائمًا.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Order" xml:space="preserve">
+    <value>الطلب</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Customer" xml:space="preserve">
+    <value>العميل والتوصيل</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Products" xml:space="preserve">
+    <value>المنتجات</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Amounts" xml:space="preserve">
+    <value>المبالغ</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.RestaurantName" xml:space="preserve">
+    <value>اسم النشاط التجاري</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.PlatformName" xml:space="preserve">
+    <value>اسم المنصة</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.ReceivedTime" xml:space="preserve">
+    <value>وقت استلام الطلب</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.PaymentMethod" xml:space="preserve">
+    <value>طريقة الدفع</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.CustomerName" xml:space="preserve">
+    <value>اسم العميل</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.CustomerPhone" xml:space="preserve">
+    <value>هاتف العميل</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.DeliveryAddress" xml:space="preserve">
+    <value>عنوان التوصيل</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.ProductNotes" xml:space="preserve">
+    <value>ملاحظات الطلب والمنتجات</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.ProductOptions" xml:space="preserve">
+    <value>خيارات المنتج وإضافاته</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.Subtotal" xml:space="preserve">
+    <value>المجموع الفرعي</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.Discount" xml:space="preserve">
+    <value>الخصم</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.DeliveryFee" xml:space="preserve">
+    <value>رسوم التوصيل</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Language" xml:space="preserve">
+    <value>لغة الإيصال</value>
+  </data>
+  <data name="Shell.ReceiptSettings.ArabicNote" xml:space="preserve">
+    <value>لا تستطيع كل الطابعات الطباعة بالعربية؛ جرّب أولًا.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
+    <value>رأس الإيصال</value>
+  </data>
+  <data name="Shell.ReceiptSettings.HeaderHelp" xml:space="preserve">
+    <value>إذا تُرك فارغًا، يُطبع اسم النشاط التجاري إن كان محددًا أعلاه.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Footer" xml:space="preserve">
+    <value>رسالة في نهاية الإيصال</value>
+  </data>
   <data name="Shell.Settings.Advanced" xml:space="preserve">
     <value>إعدادات متقدمة</value>
   </data>
@@ -835,7 +934,7 @@
     <value>بدء</value>
   </data>
   <data name="Shell.Action.Stop" xml:space="preserve">
-    <value>إيقاف</value>
+    <value>إيقاف الطباعة</value>
   </data>
   <data name="Shell.Action.TestReceipt" xml:space="preserve">
     <value>طباعة إيصال تجريبي</value>
@@ -867,9 +966,6 @@
   <data name="Shell.History.Yesterday" xml:space="preserve">
     <value>أمس</value>
   </data>
-  <data name="Shell.History.EmptyToday" xml:space="preserve">
-    <value>للإيصالات السابقة، اضغط على «اليوم» وغيّر النطاق الزمني.</value>
-  </data>
   <data name="Shell.History.Count.One" xml:space="preserve">
     <value>{0} إيصال</value>
   </data>
@@ -891,8 +987,8 @@
   <data name="Shell.Printing.On.Title" xml:space="preserve">
     <value>الطباعة مفعّلة</value>
   </data>
-  <data name="Shell.Printing.On.NoReceiptToday" xml:space="preserve">
-    <value>لا توجد إيصالات اليوم بعد. سيظهر أول إيصال هنا عند إرساله إلى الطابعة.</value>
+  <data name="Shell.Printing.On.NoReceipt" xml:space="preserve">
+    <value>لا توجد إيصالات بعد. سيظهر أول إيصال هنا عند إرساله إلى الطابعة.</value>
   </data>
   <data name="Shell.Printing.Connecting.Title" xml:space="preserve">
     <value>جارٍ الاتصال…</value>

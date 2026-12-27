@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Integrations.Platform.Dtos;
 
 namespace Wasla.Infrastructure.Persistence.Tenant.Configurations;
 
@@ -62,6 +63,20 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.CustomerAddressDirections).HasMaxLength(OrderFieldLimits.AddressDirections);
         builder.Property(o => o.CustomerCallCode).HasMaxLength(OrderFieldLimits.CallCode);
         builder.Property(o => o.CustomerDoorCode).HasMaxLength(OrderFieldLimits.DoorCode);
+        // WAS-365: optional; the provider client passes only values that fit.
+        builder.Property(o => o.CustomerAddressStreet).HasMaxLength(ExternalAddressParts.StreetMaxLength);
+        builder.Property(o => o.CustomerAddressHouseNumber).HasMaxLength(ExternalAddressParts.ShortPartMaxLength);
+        builder.Property(o => o.CustomerAddressBuilding).HasMaxLength(ExternalAddressParts.BuildingMaxLength);
+        builder.Property(o => o.CustomerAddressEntrance).HasMaxLength(ExternalAddressParts.ShortPartMaxLength);
+        builder.Property(o => o.CustomerAddressFloor).HasMaxLength(ExternalAddressParts.ShortPartMaxLength);
+        builder.Property(o => o.CustomerAddressFlat).HasMaxLength(ExternalAddressParts.ShortPartMaxLength);
+        builder.Property(o => o.CustomerAddressArea).HasMaxLength(ExternalAddressParts.AreaMaxLength);
+        builder.Property(o => o.CustomerAddressMainArea).HasMaxLength(ExternalAddressParts.AreaMaxLength);
+        builder.Property(o => o.CustomerAddressCity).HasMaxLength(ExternalAddressParts.AreaMaxLength);
+        builder.Property(o => o.CustomerAddressPostcode).HasMaxLength(ExternalAddressParts.ShortPartMaxLength);
+        builder.Property(o => o.CustomerAddressMapUrl).HasMaxLength(ExternalAddressParts.MapUrlMaxLength);
+        builder.Property(o => o.CustomerAddressLatitude).HasPrecision(9, ExternalAddressParts.LocationScale);
+        builder.Property(o => o.CustomerAddressLongitude).HasPrecision(9, ExternalAddressParts.LocationScale);
         builder.Property(o => o.PickupCode).HasMaxLength(64);
         builder.Property(o => o.ChangeVersion).IsRequired();
 

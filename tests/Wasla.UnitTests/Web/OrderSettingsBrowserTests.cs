@@ -379,6 +379,455 @@ public sealed class OrderSettingsBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    /// <summary>
+    /// While the saved settings are not known yet, a change that was not saved leaves every control as it was before the
+    /// press, an empty one included. Without internet the settings are read when the connection is back.
+    /// </summary>
+    [Theory]
+    [InlineData("/settings/orders", false)]
+    [InlineData("/settings/orders", true)]
+    [InlineData("/settings/receipt-printer", false)]
+    [InlineData("/settings/receipt-printer", true)]
+    public async Task AChangeThatIsNotSaved_WhileTheFirstReadIsHeld_PutsTheControlBack(string path, bool refused)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string Controls = "JSON.stringify([...document.querySelectorAll('#autoApproveToggle, #receiptPrintCopyCountSelect, [name=\"receiptCreationTiming\"], [name=\"orderNumbering\"]')].map(e => e.id + '=' + (e.tagName === 'SELECT' ? e.value : e.checked)))";
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
+        {
+            var settings = db.Set<TenantOperationalSettings>().Single();
+            settings.AutoApproveNewOrders = false;
+            settings.AutoPrintReceiptOnAutoApprove = false;
+            settings.ReceiptPrintCopyCount = 2;
+        });
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, holdFirstRead: true, path: path);
+        Assert.True(await browser.WaitForAsync("window.__firstRead.arrived && !window.__firstRead.applied", Wait, ct),
+            $"The page did not read its order settings. {host.ServerErrors}");
+
+        if (refused)
+        {
+            // The server turns the save down, and the settings cannot be read afterwards either.
+            await browser.EvaluateAsync<bool>("""
+                (() => {
+                  const fetchBeforeRefusal = window.fetch;
+                  window.__failedReads = 0;
+                  window.fetch = (url, options) => {
+                    if (!String((url && url.url) || url).includes('/orders/order-settings')) return fetchBeforeRefusal(url, options);
+                    if (options && options.method === 'POST') return Promise.resolve(new Response('{}', { status: 400, headers: { 'Content-Type': 'application/json' } }));
+                    window.__failedReads++;
+                    return Promise.reject(new TypeError('Failed to fetch'));
+                  };
+                  return true;
+                })()
+                """, ct);
+        }
+        else
+        {
+            await browser.SetOfflineAsync(true, ct);
+        }
+
+        var receipts = path == "/settings/receipt-printer";
+        var before = await browser.EvaluateAsync<string>(Controls, ct);
+        string[] changes = receipts
+            ? ["document.getElementById('receiptTimingManual').click()", "(s => { s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); })(document.getElementById('receiptPrintCopyCountSelect'))"]
+            : ["document.getElementById('autoApproveToggle').click()", "document.querySelector('[name=\"orderNumbering\"]:not(:checked)').click()"];
+        for (var i = 0; i < changes.Length; i++)
+        {
+            var pressed = await browser.EvaluateAsync<string>($"(() => {{ {changes[i]}; return {Controls}; }})()", ct);
+            Assert.NotEqual(before, pressed);
+            var told = refused ? $"window.__failedReads === {i + 1}" : "!!document.querySelector('[data-request-notice=\"offline\"]')";
+            Assert.True(await browser.WaitForAsync(
+                $"{told} && !document.querySelector('#autoApproveToggle[aria-busy], #receiptPrintCopyCountSelect:disabled')", Wait, ct),
+                "The page did not finish the change.");
+            Assert.Equal(before, await browser.EvaluateAsync<string>(Controls, ct));
+        }
+
+        if (refused) return;
+
+        // Changed elsewhere meanwhile, so only a new read can show it.
+        await ChangeElsewhereAsync(host, s => { s.AutoApproveNewOrders = true; s.ReceiptPrintCopyCount = 3; }, ct);
+        await browser.SetOfflineAsync(false, ct);
+        Assert.True(await browser.WaitForAsync(receipts
+                ? "document.getElementById('receiptTimingManual').checked && document.getElementById('receiptPrintCopyCountSelect').value === '3'"
+                : "document.getElementById('autoApproveToggle').checked", Wait, ct),
+            "The page did not read the settings when the connection was back.");
+        Assert.Equal("[]", await browser.EvaluateAsync<string>("JSON.stringify(window.__posts)", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
+    // Settings requests that go wrong on the way. window.__fault.post: "lost" (the server saves, its answer never arrives)
+    // or "unsent" (the server never hears of it); window.__fault.get: true makes every settings read fail. window.__sent
+    // holds each POST's body.
+    private const string FaultyNetwork = """
+        window.__fault = { post: null, get: window.__faultyReads === true };
+        window.__sent = [];
+        window.__failedReads = 0;
+        const fetchBeforeFaults = window.fetch;
+        window.fetch = async (url, options) => {
+          const path = String((url && url.url) || url);
+          if (!/order-settings|template-settings|order-action-preference/.test(path)) return fetchBeforeFaults(url, options);
+          if (options && options.method === 'POST') {
+            window.__sent.push(String(options.body));
+            if (window.__fault.post === 'unsent') throw new TypeError('Failed to fetch');
+            const answer = await fetchBeforeFaults(url, options);
+            if (window.__fault.post === 'lost') throw new TypeError('Failed to fetch');
+            return answer;
+          }
+          if (window.__fault.get) {
+            window.__failedReads++;
+            throw new TypeError('Failed to fetch');
+          }
+          return fetchBeforeFaults(url, options);
+        };
+        """;
+
+    /// <summary>
+    /// A save whose answer is lost is reported by what the server has, not from memory; when that cannot be read either,
+    /// the row says that it is not known.
+    /// </summary>
+    [Fact]
+    public async Task ASaveWithoutAnAnswer_SaysWhatIsSaved_OrThatItIsNotKnown()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) => db.Set<TenantOperationalSettings>().Single().AutoApproveNewOrders = false);
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, extraScript: FaultyNetwork);
+
+        // The server saved it.
+        await SetFaultAsync(browser, "post: 'lost', get: false", ct);
+        await ClickAsync(browser, "#autoApproveToggle", ct);
+        await WaitForAutoApproveRowAsync(browser, "saved", ct);
+        Assert.True(await browser.EvaluateAsync<bool>("document.getElementById('autoApproveToggle').checked", ct));
+        Assert.True((await SavedOrderSettingsAsync(host, ct)).AutoApprove);
+
+        // The server never heard of it: the switch goes back to what is saved.
+        await SetFaultAsync(browser, "post: 'unsent', get: false", ct);
+        await ClickAsync(browser, "#autoApproveToggle", ct);
+        await WaitForAutoApproveRowAsync(browser, "failed", ct);
+        Assert.True(await browser.EvaluateAsync<bool>("document.getElementById('autoApproveToggle').checked", ct));
+
+        // Saved, but the page can find out nothing.
+        await SetFaultAsync(browser, "post: 'lost', get: true", ct);
+        await ClickAsync(browser, "#autoApproveToggle", ct);
+        await WaitForAutoApproveRowAsync(browser, "unknown", ct);
+        Assert.Equal(
+            Resource("tr-TR", "Settings.SaveUnknown"),
+            await browser.EvaluateAsync<string>("document.querySelector('#autoApproveToggle').closest('[data-settings-row]').querySelector('[data-settings-feedback]').textContent", ct));
+        Assert.False((await SavedOrderSettingsAsync(host, ct)).AutoApprove);
+        await SaveScreenshotAsync(browser, "save-not-known", ct);
+
+        // The network is back: the next change is sent and reported as usual.
+        await SetFaultAsync(browser, "post: null, get: false", ct);
+        await ClickAsync(browser, "#autoApproveToggle", ct);
+        await WaitForAutoApproveRowAsync(browser, "saved", ct);
+        Assert.True((await SavedOrderSettingsAsync(host, ct)).AutoApprove);
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The page was opened before the receipt preferences were changed elsewhere. Turning automatic approval on sends that
+    /// alone, and the page then shows the receipt choice as it is saved now.
+    /// </summary>
+    [Fact]
+    public async Task TurningOnAutoApprove_OnAPageWithOlderSettings_DoesNotPutThemBack()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
+        {
+            var settings = db.Set<TenantOperationalSettings>().Single();
+            settings.AutoApproveNewOrders = false;
+            settings.AutoPrintReceiptOnAutoApprove = true;
+            settings.ReceiptPrintCopyCount = 1;
+        });
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, extraScript: FaultyNetwork);
+        await ChangeElsewhereAsync(host, settings =>
+        {
+            settings.AutoPrintReceiptOnAutoApprove = false;
+            settings.ReceiptPrintCopyCount = 3;
+        }, ct);
+
+        await ClickAsync(browser, "#autoApproveToggle", ct);
+        await WaitForAutoApproveRowAsync(browser, "saved", ct);
+
+        Assert.Equal((true, false, 3), await SavedOrderSettingsAsync(host, ct));
+        Assert.Equal("[\"autoApproveNewOrders=true\"]", await browser.EvaluateAsync<string>("JSON.stringify(window.__sent)", ct));
+        Assert.Equal(
+            string.Format(Resource("tr-TR", "Settings.AutomaticReceipt.Current"), Resource("tr-TR", "Settings.ReceiptCreation.Manual")),
+            await browser.EvaluateAsync<string>("document.getElementById('autoReceiptCurrent').textContent", ct));
+        Assert.Null(host.ServerErrors);
+    }
+
+    private const string HiddenPhoneTemplate = "{\"showCustomerPhone\":false,\"showDiscountRow\":false,\"receiptLanguage\":\"en\",\"receiptHeaderText\":\"Saved header\",\"receiptFooterText\":\"Saved footer\"}";
+
+    /// <summary>
+    /// Until the saved receipt settings are on the page nothing can be saved, and a load that failed says so and can be
+    /// tried again: this page's defaults would print a hidden phone number again.
+    /// </summary>
+    [Fact]
+    public async Task ReceiptSettings_ThatCouldNotBeLoaded_CannotBeSaved_AndCanBeLoadedAgain()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
+        {
+            var settings = db.Set<TenantOperationalSettings>().Single();
+            settings.ReceiptTemplateSettingsJson = HiddenPhoneTemplate;
+            settings.AutoPrintReceiptOnAutoApprove = false;
+            settings.ReceiptPrintCopyCount = 2;
+        });
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, path: "/settings/receipt-printer",
+            extraScript: "window.__faultyReads = true;" + FaultyNetwork);
+
+        // The template and the order settings: neither could be read. Save must not send this page's defaults.
+        Assert.True(await browser.WaitForAsync("window.__failedReads === 2", Wait, ct), "The page did not try to read its settings.");
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('saveReceiptTemplateBtn').click(); return true; })()", ct);
+        Assert.False(await browser.WaitForAsync("window.__sent.length > 0", TimeSpan.FromSeconds(1), ct),
+            "Settings that were never loaded were saved.");
+        Assert.Equal(HiddenPhoneTemplate, await SavedTemplateAsync(host, ct));
+
+        Assert.True(await browser.WaitForAsync("(e => !!e && getComputedStyle(e).display !== 'none')(document.getElementById('settingsLoadFailed'))", Wait, ct),
+            "The page did not say that the settings could not be loaded.");
+        Assert.Contains(Resource("tr-TR", "Settings.LoadFailed"),
+            await browser.EvaluateAsync<string>("document.getElementById('settingsLoadFailed').textContent", ct), StringComparison.Ordinal);
+        var closed = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              return {
+                disabled: document.getElementById('saveReceiptTemplateBtn').disabled,
+                shown: Array.from(document.querySelectorAll('[data-receipt-template-part]')).filter(p => getComputedStyle(p).display !== 'none').length,
+                timing: document.querySelectorAll('input[name="receiptCreationTiming"]:checked').length,
+                copies: document.getElementById('receiptPrintCopyCountSelect').value
+              };
+            })()
+            """, ct);
+        Assert.True(closed.GetProperty("disabled").GetBoolean());
+        Assert.Equal((0, 0, ""), (closed.GetProperty("shown").GetInt32(), closed.GetProperty("timing").GetInt32(), closed.GetProperty("copies").GetString()));
+
+        await SaveScreenshotAsync(browser, "receipt-settings-not-loaded", ct);
+
+        // Tried again: closed while the read is under way, then the saved settings.
+        await SetFaultAsync(browser, "post: null, get: false", ct);
+        var hold = host.HoldNextRequest("GET", "/settings/receipt-printer/template-settings");
+        await ClickAsync(browser, "#settingsLoadRetryBtn", ct);
+        await hold.Reached.WaitAsync(Wait, ct);
+        Assert.True(await browser.EvaluateAsync<bool>("document.getElementById('saveReceiptTemplateBtn').disabled && document.querySelector('.wasla-receipt-editor-layout').inert", ct),
+            "The receipt settings could be changed before they were loaded.");
+        hold.Release();
+        await WaitForReceiptSettingsAsync(browser, ct);
+        var shown = await ReceiptControlsAsync(browser, ct);
+        Assert.False(shown.GetProperty("phone").GetBoolean());
+        Assert.False(shown.GetProperty("discount").GetBoolean());
+        Assert.Equal(("en", "Saved header", "Saved footer"), (shown.GetProperty("language").GetString(), shown.GetProperty("header").GetString(), shown.GetProperty("footer").GetString()));
+        Assert.True(await browser.WaitForAsync("document.getElementById('receiptTimingManual').checked && document.getElementById('receiptPrintCopyCountSelect').value === '2'", Wait, ct),
+            "The receipt timing and the copy count were not loaded again.");
+
+        Assert.Equal("[]", await browser.EvaluateAsync<string>("JSON.stringify(window.__sent)", ct));
+        Assert.Equal(HiddenPhoneTemplate, await SavedTemplateAsync(host, ct));
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The page was opened before the language, the phone and the discount were changed elsewhere: a save sends the changed
+    /// switch alone, and the page then shows the others as they are saved. What is typed while a save runs stays.
+    /// </summary>
+    [Fact]
+    public async Task ReceiptSettings_OnAPageWithOlderSettings_SendOnlyTheChange_AndKeepWhatIsTypedMeanwhile()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
+            db.Set<TenantOperationalSettings>().Single().ReceiptTemplateSettingsJson = "{\"receiptLanguage\":\"tr\"}");
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, path: "/settings/receipt-printer", extraScript: FaultyNetwork);
+        await WaitForReceiptSettingsAsync(browser, ct);
+        await ChangeElsewhereAsync(host, settings => settings.ReceiptTemplateSettingsJson = HiddenPhoneTemplate, ct);
+
+        var hold = host.HoldNextRequest("POST", "/settings/receipt-printer/template-settings");
+        await browser.EvaluateAsync<bool>("""
+            (() => {
+              const notes = document.querySelector('[data-setting="showProductNotes"]');
+              notes.checked = false;
+              notes.dispatchEvent(new Event('change', { bubbles: true }));
+              document.getElementById('saveReceiptTemplateBtn').click();
+              return true;
+            })()
+            """, ct);
+        await hold.Reached.WaitAsync(Wait, ct);
+        await TypeFooterAsync(browser, "Typed while saving ", ct);
+        hold.Release();
+        await WaitForToastAsync(browser, "Settings.SavedSuccessfully", ct);
+
+        Assert.Equal("[\"{\\\"showProductNotes\\\":false}\"]", await browser.EvaluateAsync<string>("JSON.stringify(window.__sent)", ct));
+        using (var saved = JsonDocument.Parse((await SavedTemplateAsync(host, ct))!))
+        {
+            Assert.False(saved.RootElement.GetProperty("showProductNotes").GetBoolean());
+            Assert.False(saved.RootElement.GetProperty("showCustomerPhone").GetBoolean());
+            Assert.False(saved.RootElement.GetProperty("showDiscountRow").GetBoolean());
+            Assert.Equal("en", saved.RootElement.GetProperty("receiptLanguage").GetString());
+            Assert.Equal("Saved footer", saved.RootElement.GetProperty("receiptFooterText").GetString());
+        }
+
+        var shown = await ReceiptControlsAsync(browser, ct);
+        Assert.False(shown.GetProperty("phone").GetBoolean());
+        Assert.False(shown.GetProperty("discount").GetBoolean());
+        Assert.Equal(("en", "Saved header", "Typed while saving "), (shown.GetProperty("language").GetString(), shown.GetProperty("header").GetString(), shown.GetProperty("footer").GetString()));
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>Receipt settings, too, answer a lost save by what is saved, in the page's language, and keep unsaved changes.</summary>
+    [Fact]
+    public async Task ReceiptSettings_SavedWithoutAnAnswer_SayWhatIsSaved_OrThatItIsNotKnown_AndKeepTheChanges()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) =>
+            db.Set<TenantOperationalSettings>().Single().ReceiptTemplateSettingsJson = HiddenPhoneTemplate);
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, path: "/settings/receipt-printer", extraScript: FaultyNetwork);
+        await WaitForReceiptSettingsAsync(browser, ct);
+
+        await SetFaultAsync(browser, "post: 'unsent', get: false", ct);
+        await TypeFooterAsync(browser, "First line\n\nSecond line", ct);
+        await ClickAsync(browser, "#saveReceiptTemplateBtn", ct);
+        await WaitForToastAsync(browser, "Settings.SaveFailed", ct);
+        Assert.Equal("First line\n\nSecond line", (await ReceiptControlsAsync(browser, ct)).GetProperty("footer").GetString());
+
+        await SetFaultAsync(browser, "post: 'lost', get: true", ct);
+        await ClickAsync(browser, "#saveReceiptTemplateBtn", ct);
+        await WaitForToastAsync(browser, "Settings.SaveUnknown", ct);
+
+        // Saved again, and this time the page can read what the server made of the text.
+        await SetFaultAsync(browser, "post: 'lost', get: false", ct);
+        await ClickAsync(browser, "#saveReceiptTemplateBtn", ct);
+        await WaitForToastAsync(browser, "Settings.SavedSuccessfully", ct);
+        Assert.Equal("First line\nSecond line", (await ReceiptControlsAsync(browser, ct)).GetProperty("footer").GetString());
+        using var saved = JsonDocument.Parse((await SavedTemplateAsync(host, ct))!);
+        Assert.Equal("First line\nSecond line", saved.RootElement.GetProperty("receiptFooterText").GetString());
+        Assert.False(saved.RootElement.GetProperty("showCustomerPhone").GetBoolean());
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// The employee's "ask first" choice gets the same true answer as the order settings: saved although its answer was
+    /// lost, not saved, or not known.
+    /// </summary>
+    [Fact]
+    public async Task TheAskFirstChoice_SavedWithoutAnAnswer_SaysWhatIsSaved_OrThatItIsNotKnown()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 1200, "light", ct, extraScript: FaultyNetwork);
+
+        // On at first; the server stores "off" and the answer is lost.
+        Assert.Equal("true||", await PressAsync("post: 'lost', get: false", "off-saved"));
+        // The server never hears of it: still off.
+        Assert.Equal($"false||{Resource("tr-TR", "Orders.ActionPreference.SaveFailed")}", await PressAsync("post: 'unsent', get: false", "failed"));
+        // Stored, but nothing can be read.
+        Assert.Equal($"false||{Resource("tr-TR", "Settings.SaveUnknown")}", await PressAsync("post: 'lost', get: true", "unknown"));
+        Assert.Null(host.ServerErrors);
+
+        // Returns "the switch before|(nothing)|the error shown" once the save has ended.
+        async Task<string> PressAsync(string fault, string step)
+        {
+            await SetFaultAsync(browser, fault, ct);
+            var before = await browser.EvaluateAsync<bool>("document.getElementById('orderActionPreferenceSwitch').checked", ct);
+            await ClickAsync(browser, "#orderActionPreferenceSwitch", ct);
+            Assert.True(await browser.WaitForAsync(
+                "(g => g.getAttribute('aria-busy') === 'false' && (!g.querySelector('[data-order-action-preference-status]').hidden || !g.querySelector('[data-order-action-preference-error]').hidden))(document.querySelector('[data-order-action-preference]'))",
+                Wait, ct), $"{step}: the save did not end. {host.ServerErrors}");
+            var error = await browser.EvaluateAsync<string>(
+                "(e => e.hidden ? '' : e.querySelector('span').textContent)(document.querySelector('[data-order-action-preference-error]'))", ct);
+            return $"{(before ? "true" : "false")}||{error}";
+        }
+    }
+
+    /// <summary>
+    /// Without internet nothing is sent and one plain message says so; the switch goes back, typed receipt texts stay, and
+    /// the message goes when the connection is back.
+    /// </summary>
+    [Theory]
+    [InlineData("/settings/orders")]
+    [InlineData("/settings/receipt-printer")]
+    public async Task WithoutInternet_NothingIsSent_AndThePageSaysSo(string path)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string Notice = "document.querySelector('[data-request-notice=\"offline\"]')";
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) => db.Set<TenantOperationalSettings>().Single().AutoApproveNewOrders = false);
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, 980, "light", ct, holdFirstRead: true, path: path, extraScript: FaultyNetwork);
+        // Only once the page knows its settings; before that see AChangeThatIsNotSaved_WhileTheFirstReadIsHeld.
+        Assert.True(await browser.WaitForAsync("window.__firstRead.arrived", Wait, ct), $"The page did not read its order settings. {host.ServerErrors}");
+        await browser.EvaluateAsync<bool>("(() => { window.__firstRead.release(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync("window.__firstRead.applied", Wait, ct), "The page did not receive its order settings.");
+        var receipts = path == "/settings/receipt-printer";
+        if (receipts)
+        {
+            await WaitForReceiptSettingsAsync(browser, ct);
+            await TypeFooterAsync(browser, "Typed without internet", ct);
+        }
+
+        await browser.SetOfflineAsync(true, ct);
+        await ClickAsync(browser, receipts ? "#saveReceiptTemplateBtn" : "#autoApproveToggle", ct);
+        Assert.True(await browser.WaitForAsync($"!!{Notice}", Wait, ct), "The page did not say that there is no internet.");
+        Assert.Equal(Resource("tr-TR", "Requests.Offline"), await browser.EvaluateAsync<string>(Notice + ".textContent", ct));
+        await SaveScreenshotAsync(browser, receipts ? "receipt-offline" : "offline", ct);
+        Assert.Equal("[]", await browser.EvaluateAsync<string>("JSON.stringify(window.__sent)", ct));
+        if (receipts)
+            Assert.Equal("Typed without internet", (await ReceiptControlsAsync(browser, ct)).GetProperty("footer").GetString());
+        else
+            Assert.Equal("false|", await browser.EvaluateAsync<string>("(t => t.checked + '|' + t.closest('[data-settings-row]').querySelector('[data-settings-feedback]').textContent)(document.getElementById('autoApproveToggle'))", ct));
+
+        await browser.SetOfflineAsync(false, ct);
+        Assert.True(await browser.WaitForAsync($"!{Notice}", Wait, ct), "The message stayed after the connection came back.");
+    }
+
+    private static Task SetFaultAsync(HeadlessChromium browser, string fault, CancellationToken ct) =>
+        browser.EvaluateAsync<bool>($"(() => {{ window.__fault = {{ {fault} }}; return true; }})()", ct);
+
+    private static async Task WaitForAutoApproveRowAsync(HeadlessChromium browser, string state, CancellationToken ct) =>
+        Assert.True(await browser.WaitForAsync(
+            $"(row => row.querySelector('[data-settings-feedback]').dataset.state === '{state}' && !row.querySelector('[aria-busy]'))(document.querySelector('#autoApproveToggle').closest('[data-settings-row]'))",
+            Wait, ct), $"The row did not report '{state}'.");
+
+    private static async Task WaitForReceiptSettingsAsync(HeadlessChromium browser, CancellationToken ct) =>
+        Assert.True(await browser.WaitForAsync(
+            "!document.getElementById('saveReceiptTemplateBtn').disabled && !!document.querySelector('#receiptPreviewPanel > *') && !document.querySelector('.wasla-receipt-editor-layout').inert",
+            Wait, ct), "The receipt settings did not load.");
+
+    /// <summary>Waits for the save's toast; the browser's own error text must never be in one.</summary>
+    private static async Task WaitForToastAsync(HeadlessChromium browser, string key, CancellationToken ct)
+    {
+        const string Toasts = "Array.from(document.querySelectorAll('.wasla-toast:not(.is-leaving) .wasla-toast__message')).map(t => t.textContent.trim())";
+        var found = await browser.WaitForAsync($"{Toasts}.includes({JsonSerializer.Serialize(Resource("tr-TR", key))})", Wait, ct);
+        Assert.True(found, $"The page did not say {key}, but: {await browser.EvaluateAsync<string>($"JSON.stringify({Toasts})", ct)}");
+    }
+
+    private static Task TypeFooterAsync(HeadlessChromium browser, string text, CancellationToken ct) =>
+        browser.EvaluateAsync<bool>($$"""
+            (() => {
+              const footer = document.getElementById('receiptFooterText');
+              footer.value = {{JsonSerializer.Serialize(text)}};
+              footer.dispatchEvent(new Event('input', { bubbles: true }));
+              return true;
+            })()
+            """, ct);
+
+    private static Task<JsonElement> ReceiptControlsAsync(HeadlessChromium browser, CancellationToken ct) =>
+        browser.EvaluateAsync<JsonElement>("""
+            (() => ({
+              phone: document.querySelector('[data-setting="showCustomerPhone"]').checked,
+              discount: document.querySelector('[data-setting="showDiscount"]').checked,
+              language: document.getElementById('receiptLanguageSelect').value,
+              header: document.getElementById('receiptHeaderText').value,
+              footer: document.getElementById('receiptFooterText').value
+            }))()
+            """, ct);
+
+    /// <summary>Another person changes the settings after the page was opened.</summary>
+    private static async Task ChangeElsewhereAsync(TenantVisualWebHost host, Action<TenantOperationalSettings> change, CancellationToken ct)
+    {
+        await using var db = await host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        change(await db.Set<TenantOperationalSettings>().SingleAsync(ct));
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static async Task<string?> SavedTemplateAsync(TenantVisualWebHost host, CancellationToken ct)
+    {
+        await using var db = await host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        return (await db.Set<TenantOperationalSettings>().AsNoTracking().SingleAsync(ct)).ReceiptTemplateSettingsJson;
+    }
+
     [Fact]
     public async Task TheManagerStates_InSetup_ShowTheNotes_WithoutTheReceiptLink()
     {
@@ -697,7 +1146,7 @@ public sealed class OrderSettingsBrowserTests
 
     private static async Task<HeadlessChromium> OpenAsync(
         TenantVisualWebHost host, string culture, int width, int height, string theme, CancellationToken ct, string? signInAs = null,
-        bool holdFirstRead = false, string path = "/settings/orders")
+        bool holdFirstRead = false, string path = "/settings/orders", string? extraScript = null)
     {
         var browser = await host.BrowserAsync(culture, width, height, mobile: width < 992, ct, signInAs);
         if (browser is null)
@@ -710,6 +1159,8 @@ public sealed class OrderSettingsBrowserTests
             await started.AddScriptBeforePageScriptsAsync(Recorder, ct);
             if (holdFirstRead)
                 await started.AddScriptBeforePageScriptsAsync(HoldFirstOrderSettingsRead, ct);
+            if (extraScript is not null)
+                await started.AddScriptBeforePageScriptsAsync(extraScript, ct);
         });
 
         try

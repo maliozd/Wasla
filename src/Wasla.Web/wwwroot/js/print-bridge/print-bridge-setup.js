@@ -35,7 +35,7 @@
 
     // No answer, a timeout or a server error is not proof of failure: the server may already have acted.
     function isUncertain(err) {
-        return err instanceof TypeError || err.status >= 500 || err.status === 408;
+        return !err.status || err.status >= 500 || err.status === 408;
     }
 
     function postForm(url, fields) {
@@ -49,8 +49,15 @@
             body.set(key, fields[key]);
         });
 
-        return fetch(url, { method: "POST", headers: headers, body: body, credentials: "same-origin" })
-            .then(function (resp) {
+        window.WaslaRequests.clearProblem();
+        return window.WaslaRequests.send(url, { method: "POST", headers: headers, body: body, credentials: "same-origin" })
+            .then(function (answer) {
+                if (answer.problem) {
+                    var unanswered = new Error(answer.problem);
+                    unanswered.problem = answer.problem;
+                    throw unanswered;
+                }
+                var resp = answer.response;
                 return resp.json().catch(function () { return {}; }).then(function (json) {
                     if (!resp.ok) {
                         var err = new Error((json && json.message) || messages.manualTokenFailed || "Request failed");
@@ -67,6 +74,12 @@
     function announceCopy(text) {
         var status = document.getElementById("pbManualCopyStatus");
         if (status) status.textContent = text || "";
+    }
+
+    /** What went wrong in the manual connection, beside its buttons: the page's top may be out of sight there. */
+    function showManualError(text) {
+        var error = document.getElementById("pbManualTokenError");
+        if (error) error.textContent = text || "";
     }
 
     function copyText(text, button, successMessage, announcement) {
@@ -114,7 +127,7 @@
         if (copyServerBtn && serverInput) {
             copyServerBtn.addEventListener("click", function () {
                 copyText(serverInput.value, copyServerBtn, messages.copied, messages.webPanelUrlCopied).catch(function () {
-                    showMessage(messages.copyFailed || "Copy failed", "danger");
+                    showManualError(messages.copyFailed || "Copy failed");
                 });
             });
         }
@@ -124,7 +137,7 @@
         if (copyTokenBtn && tokenInput) {
             copyTokenBtn.addEventListener("click", function () {
                 copyText(tokenInput.value, copyTokenBtn, messages.copied, messages.deviceTokenCopied).catch(function () {
-                    showMessage(messages.copyFailed || "Copy failed", "danger");
+                    showManualError(messages.copyFailed || "Copy failed");
                 });
             });
         }
@@ -132,6 +145,10 @@
 
     // --- Automatic setup (browser-to-application) ---
 
+    // The setups this page started and still watches, newest last. "Try again" starts another one while the app may still
+    // finish the one before, so all are watched: any success ends the flow, and otherwise only the newest one speaks.
+    var watchedSetups = [];
+    var startingSetup = false;
     var pollTimer = null;
     var fallbackTimer = null;
 
@@ -160,13 +177,13 @@
         if (!cfg.guidedFirstInstall) expandManualSetupSection(false);
     }
 
-    function clearTimers() {
-        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    function clearFallbackTimer() {
         if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
     }
 
     function finish(text, type) {
-        clearTimers();
+        clearFallbackTimer();
+        if (watchedSetups.length === 0 && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         stopSpinner();
         setStatus(text);
         if (type) showMessage(text, type);
@@ -184,30 +201,42 @@
         }));
     }
 
-    function pollStatus(statusUrl) {
-        pollTimer = setInterval(function () {
-            fetch(statusUrl, { headers: { "Accept": "application/json" }, credentials: "same-origin" })
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (data) {
-                    if (!data || !data.success) return;
-                    switch (data.status) {
-                        case "Completed":
-                            finish(data.connectionVerified ? messages.connected : messages.savedUnverified,
-                                data.connectionVerified ? "success" : "info");
-                            notifySetupCompleted(data);
-                            break;
-                        case "Failed":
-                            finish(data.message || messages.failed, "danger");
-                            showFallback();
-                            break;
-                        case "Expired":
-                            finish(messages.expired, "danger");
-                            showFallback();
-                            break;
-                    }
-                })
-                .catch(function () { /* keep polling */ });
-        }, 2000);
+    /** Without a success: the setup is no longer watched, and is reported only when no newer one was started. */
+    function setupEnded(setup, text) {
+        var newest = watchedSetups[watchedSetups.length - 1] === setup && !startingSetup;
+        watchedSetups = watchedSetups.filter(function (watched) { return watched !== setup; });
+        if (!newest) return;
+        finish(text, "danger");
+        showFallback();
+    }
+
+    function pollSetup(setup) {
+        fetch(setup.statusUrl, { headers: { "Accept": "application/json" }, credentials: "same-origin" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                // An answer that comes after the flow has ended says nothing any more.
+                if (!data || !data.success || watchedSetups.indexOf(setup) < 0) return;
+                switch (data.status) {
+                    case "Completed":
+                        watchedSetups = [];
+                        finish(data.connectionVerified ? messages.connected : messages.savedUnverified,
+                            data.connectionVerified ? "success" : "info");
+                        notifySetupCompleted(data);
+                        break;
+                    case "Failed":
+                        setupEnded(setup, data.message || messages.failed);
+                        break;
+                    case "Expired":
+                        setupEnded(setup, messages.expired);
+                        break;
+                }
+            })
+            .catch(function () { /* keep polling */ });
+    }
+
+    function watchSetup(statusUrl) {
+        watchedSetups.push({ statusUrl: statusUrl });
+        if (!pollTimer) pollTimer = setInterval(function () { watchedSetups.slice().forEach(pollSetup); }, 2000);
     }
 
     function getSelectedSetupMode() {
@@ -246,14 +275,16 @@
     }
 
     function startAutomaticSetup(ev) {
+        // One press starts one setup: a second one counts only once "Try again" is offered or the setup has ended.
+        if (startingSetup || fallbackTimer) return;
         if (!validateReconnectSelection()) return;
-        confirmAutomaticTokenReplacement(ev.currentTarget).then(function (confirmed) {
-            if (confirmed) createAutomaticSetupSession();
-        });
+        startingSetup = true;
+        confirmAutomaticTokenReplacement(ev.currentTarget)
+            .then(function (confirmed) { return confirmed ? createAutomaticSetupSession() : null; })
+            .finally(function () { startingSetup = false; });
     }
 
     function createAutomaticSetupSession() {
-        clearTimers();
         stopSpinnerReset();
         setStatus(messages.starting || "Opening…");
 
@@ -266,9 +297,20 @@
             form.append("confirmReplaceActiveToken", "true");
         }
 
-        fetch(cfg.sessionCreateUrl, { method: "POST", body: form, credentials: "same-origin" })
-            .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+        window.WaslaRequests.clearProblem();
+        return window.WaslaRequests.send(cfg.sessionCreateUrl, { method: "POST", body: form, credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
+            .then(function (answer) {
+                if (answer.problem) return { problem: answer.problem };
+                return answer.response.json().then(function (j) { return { ok: answer.response.ok, body: j }; });
+            })
             .then(function (res) {
+                if (window.WaslaRequests.showProblem(res.problem, { container: document.getElementById("pbAutoStatus") })) {
+                    // Said beside the button, in place of the status.
+                    clearFallbackTimer();
+                    stopSpinner();
+                    setStatus("");
+                    return;
+                }
                 if (!res.ok || !res.body || !res.body.success) {
                     finish((res.body && res.body.message) || messages.sessionError, "danger");
                     showFallback();
@@ -279,9 +321,12 @@
                 // Launch the desktop app via the custom protocol (no token in the URL).
                 window.location.href = res.body.protocolUrl;
 
-                pollStatus(res.body.statusUrl);
+                watchSetup(res.body.statusUrl);
                 // Browsers cannot confirm a protocol handler opened; offer fallback shortly.
-                fallbackTimer = setTimeout(showFallback, 6000);
+                fallbackTimer = setTimeout(function () {
+                    fallbackTimer = null;
+                    showFallback();
+                }, 6000);
             })
             .catch(function () {
                 finish(messages.sessionError, "danger");
@@ -542,6 +587,33 @@
 
     var manualTokenIssued = false;
 
+    // One setup attempt has one device on the server, however often it is sent. Its random id is kept, also over a reload,
+    // until a token has arrived. It is no secret: the server derives the device from it only for the signed-in restaurant.
+    var setupAttemptKey = "wasla.print-bridge.setup-attempt";
+    var setupAttemptId = null;
+
+    function newSetupAttemptId() {
+        var bytes = window.crypto.getRandomValues(new Uint8Array(16));
+        var hex = Array.prototype.map.call(bytes, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+        return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+    }
+
+    function currentSetupAttempt() {
+        if (!setupAttemptId) {
+            try { setupAttemptId = window.sessionStorage.getItem(setupAttemptKey); } catch (_) { /* this page view only */ }
+        }
+        if (!setupAttemptId) {
+            setupAttemptId = newSetupAttemptId();
+            try { window.sessionStorage.setItem(setupAttemptKey, setupAttemptId); } catch (_) { /* this page view only */ }
+        }
+        return setupAttemptId;
+    }
+
+    function endSetupAttempt() {
+        setupAttemptId = null;
+        try { window.sessionStorage.removeItem(setupAttemptKey); } catch (_) { /* nothing was kept */ }
+    }
+
     function formatMessage(template, value) {
         return String(template || "").replace("{0}", value == null ? "" : String(value));
     }
@@ -612,12 +684,24 @@
     }
 
     /** Asks for the token once and shows it in its read-only field. */
-    function issueManualToken(url, mode) {
-        return postForm(url, {}).then(function (data) {
+    function issueManualToken(url, mode, fields) {
+        return postForm(url, fields).then(function (data) {
             // Refusals come with an error status, so a 200 without a token is an answer that could not be read.
             if (!data || !data.success || !data.token) throw new TypeError(messages.manualTokenFailed);
             manualTokenIssued = true;
             showManualToken(data, mode);
+        });
+    }
+
+    /** Creates the attempt's device, or gets a new token for it when the attempt is sent again. */
+    function createManualDevice(url, isNewAttempt) {
+        return issueManualToken(url, "new", { setupAttemptId: currentSetupAttempt() }).then(endSetupAttempt, function (err) {
+            // Its device was used, removed or switched off since: this press starts a new setup.
+            if (!isNewAttempt && err.response && err.response.attemptClosed) {
+                endSetupAttempt();
+                return createManualDevice(url, true);
+            }
+            throw err;
         });
     }
 
@@ -650,6 +734,8 @@
                         return issueManualToken(reconnectUrl, mode).then(function () {
                             return { close: true };
                         }).catch(function (err) {
+                            // Nothing was sent or done: the page says why, above the dialog's place, with a way to sign in.
+                            if (window.WaslaRequests.showProblem(err.problem, { change: true })) return { close: true };
                             // No answer: the old token may already be gone, and the new one was not received.
                             if (isUncertain(err)) return { title: messages.resultUnknownTitle, notice: messages.tokenUncertain, tone: "warning", hideBody: true };
                             return { notice: (err && err.message) || messages.manualTokenFailed, tone: "danger" };
@@ -663,9 +749,12 @@
             if (!url) return;
 
             actionBtn.disabled = true;
-            issueManualToken(url, mode)
+            showManualError("");
+            createManualDevice(url, false)
                 .catch(function (err) {
-                    showMessage((err && err.message) || messages.manualTokenFailed, "danger");
+                    var place = document.getElementById("pbManualTokenError");
+                    if (window.WaslaRequests.showProblem(err.problem, { change: true, container: place })) return;
+                    showManualError(isUncertain(err) ? messages.manualTokenNoAnswer : ((err && err.message) || messages.manualTokenFailed));
                 })
                 .finally(function () {
                     actionBtn.disabled = false;

@@ -167,17 +167,28 @@ public sealed class OrdersController : BaseController
             autoReceipt = TenantAutomationStatus.Effective(settings.OperationalMode, settings.AutoPrintReceiptOnAutoApprove).ToString()
         };
 
+    /// <summary>
+    /// Saves the settings the form carries and leaves the others as they are, so a page that shows older values cannot
+    /// write them back. The answer has every setting as it is saved now.
+    /// </summary>
     [ValidateAntiForgeryToken]
     [HttpPost("order-settings")]
     [Authorize(Policy = TenantPolicies.TenantManagerOrOwner)]
     public async Task<IActionResult> UpdateOrderSettings(
-        [FromForm] bool autoApproveNewOrders,
-        [FromForm] bool autoPrintReceiptOnAutoApprove,
-        [FromForm] int receiptPrintCopyCount,
+        [FromForm] bool? autoApproveNewOrders,
+        [FromForm] bool? autoPrintReceiptOnAutoApprove,
+        [FromForm] int? receiptPrintCopyCount,
         CancellationToken ct = default)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
+
+        // A value that could not be read, or a form that names no setting, would otherwise be answered as saved.
+        if (!ModelState.IsValid
+            || (autoApproveNewOrders is null && autoPrintReceiptOnAutoApprove is null && receiptPrintCopyCount is null))
+        {
+            return BadRequest(new { message = _localizer["Orders.OrderSettingsUpdateFailed"].Value });
+        }
 
         var command = new UpdateTenantOrderSettingsCommand(
             autoApproveNewOrders,
@@ -584,9 +595,9 @@ public sealed class OrdersController : BaseController
     }
 
     /// <summary>
-    /// Lazy detail markup for the Live Screen: the modal's, or the Focus view's panel with <c>view=focus</c>. Same
-    /// tenant-scoped read and authorization as <see cref="Details" />; only the shell differs, so lifecycle rules are not
-    /// duplicated.
+    /// Lazy detail markup: the sheet of the Live Screen's dialog, the same sheet for the side window of the Orders list with
+    /// <c>view=window</c>, or the Focus view's panel with <c>view=focus</c>. Same tenant-scoped read and authorization as <see cref="Details" />; only
+    /// the shell differs, so lifecycle rules are not duplicated.
     /// </summary>
     [HttpGet("{id:guid}/detail-panel")]
     public async Task<IActionResult> DetailPanel(
@@ -598,12 +609,21 @@ public sealed class OrdersController : BaseController
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
 
-        if (!string.Equals(view, "focus", StringComparison.OrdinalIgnoreCase))
-            return PartialView("_OrderDetailPanel", vm);
+        if (string.Equals(view, "focus", StringComparison.OrdinalIgnoreCase))
+        {
+            // The Focus panel names the newest receipt and its time.
+            await LoadReceiptJobsAsync(vm, printJobHistory, 1, ct);
+            return PartialView("_OrderFocusPanel", vm);
+        }
 
-        // The Focus panel names the newest receipt and its time.
-        await LoadReceiptJobsAsync(vm, printJobHistory, 1, ct);
-        return PartialView("_OrderFocusPanel", vm);
+        // The sheet holds the order's history, as the order page does.
+        await LoadReceiptJobsAsync(vm, printJobHistory, PrintJobHistoryLimits.PerOrder, ct);
+        var screen = new OrderDetailScreenModel(
+            vm,
+            canManageOrders: (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManageOrders)).Succeeded,
+            canManualPrint: (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManualPrint)).Succeeded);
+        var place = string.Equals(view, "window", StringComparison.OrdinalIgnoreCase) ? OrderDetailSheetPlace.Window : OrderDetailSheetPlace.Dialog;
+        return PartialView("_OrderDetailSheet", new OrderDetailSheetModel(screen, place));
     }
 
     /// <summary>

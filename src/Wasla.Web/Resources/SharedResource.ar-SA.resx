@@ -564,9 +564,6 @@
   <data name="Orders.Details.LastChangedInWasla" xml:space="preserve">
     <value>آخر تحديث في Wasla</value>
   </data>
-  <data name="Orders.Details.NotProvidedByPlatform" xml:space="preserve">
-    <value>لم ترسله المنصة</value>
-  </data>
   <data name="Orders.Details" xml:space="preserve">
     <value>التفاصيل</value>
   </data>
@@ -951,8 +948,26 @@
   <data name="Notification.Sound" xml:space="preserve">
     <value>الصوت</value>
   </data>
-  <data name="Notification.SoundOptionLabel" xml:space="preserve">
-    <value>جرس {0}</value>
+  <data name="Notification.Sound.bell1" xml:space="preserve">
+    <value>جرس الخدمة</value>
+  </data>
+  <data name="Notification.Sound.bell2" xml:space="preserve">
+    <value>رنين</value>
+  </data>
+  <data name="Notification.Sound.bell4" xml:space="preserve">
+    <value>ضربة واحدة</value>
+  </data>
+  <data name="Notification.Sound.bell5" xml:space="preserve">
+    <value>جرس صافٍ</value>
+  </data>
+  <data name="Notification.Sound.bell6" xml:space="preserve">
+    <value>صفير قصير</value>
+  </data>
+  <data name="Notification.Sound.bell7" xml:space="preserve">
+    <value>رنتان</value>
+  </data>
+  <data name="Notification.Sound.bell8" xml:space="preserve">
+    <value>جرس الدراجة</value>
   </data>
   <data name="Notification.Validation.SoundRequired" xml:space="preserve">
     <value>اختر صوتًا.</value>
@@ -1121,9 +1136,6 @@
   </data>
   <data name="Notification.PreviewCustomer" xml:space="preserve">
     <value>عميل تجريبي</value>
-  </data>
-  <data name="Notification.CustomColor" xml:space="preserve">
-    <value>لون مخصص</value>
   </data>
   <data name="Notification.HighlightColorCustom" xml:space="preserve">
     <value>مخصص</value>
@@ -1869,6 +1881,8 @@
   <data name="Settings.SaveFailed" xml:space="preserve">
     <value>تعذر حفظ الإعدادات. يرجى المحاولة مرة أخرى.</value>
   </data>
+  <data name="Settings.SaveUnknown" xml:space="preserve"><value>لا يُعرف ما إذا كان هذا قد حُفظ. حدّث الصفحة للتحقق.</value></data>
+  <data name="Settings.LoadFailed" xml:space="preserve"><value>تعذّر تحميل الإعدادات المحفوظة. حاول مرة أخرى.</value></data>
   <data name="Settings.Saving" xml:space="preserve">
     <value>جارٍ الحفظ...</value>
   </data>
@@ -3020,6 +3034,7 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>يلزم التأكيد قبل استبدال رمز الجهاز النشط الحالي.</value></data>
   <data name="PrintBridge.Auto.TokenRotationNotice" xml:space="preserve"><value>ينشئ الإعداد التلقائي رمزًا جديدًا للجهاز {0}؛ سيتوقف الرمز القديم عن العمل.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>تعذّر إكمال إجراء الرمز.</value></data>
+  <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>لم يصل رد. حاول مرة أخرى؛ لن يُنشأ جهاز ثانٍ.</value></data>
   <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>نزّل برنامج إعداد Print Bridge</value></data>
   <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge تطبيق لنظامي Windows 10 و11 بإصدار 64 بت. ستشغّل برنامج الإعداد على الحاسوب المتصل بطابعة الإيصالات، ويتطلب التثبيت إذن المسؤول.</value></data>
   <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>الملف: {0}</value></data>
@@ -3231,6 +3246,12 @@
   <data name="TenantUsers.LastOwnerBlocked" xml:space="preserve"><value>لا يمكن تعطيل آخر Owner أو خفض دوره.</value></data>
   <data name="TenantUsers.SelfChangeBlocked" xml:space="preserve"><value>لا يمكنك تغيير دورك أو حالة تفعيل حسابك. يمكن لـ Owner آخر القيام بذلك.</value></data>
   <data name="TenantUsers.UserChanged" xml:space="preserve"><value>تم تغيير بيانات هذا المستخدم بعد أن فتحت هذه الصفحة. لم يُحفظ تغييرك. البيانات الحالية معروضة أدناه؛ راجعها وأعد إجراء التغيير إذا كان لا يزال مطلوبًا.</value></data>
+  <data name="Requests.Offline" xml:space="preserve"><value>لا يوجد اتصال بالإنترنت. حاول مرة أخرى عند عودة الاتصال.</value></data>
+  <data name="Requests.SignedOut" xml:space="preserve"><value>انتهت جلستك.</value></data>
+  <data name="Requests.SignedOutNotSaved" xml:space="preserve"><value>انتهت جلستك ولم يُحفظ هذا التغيير.</value></data>
+  <data name="Requests.NotSavedAfterSignIn" xml:space="preserve"><value>انتهت جلستك، لذلك لم يُحفظ تغييرك الأخير. يُرجى إجراؤه مرة أخرى.</value></data>
+  <data name="Requests.PasswordMayHaveChanged" xml:space="preserve"><value>انتهت جلستك. ربما تغيّرت كلمة المرور: جرّب الجديدة أولًا، ثم القديمة.</value></data>
+  <data name="TenantUsers.EmailTooLong" xml:space="preserve"><value>يمكن أن يتكون البريد الإلكتروني من 255 حرفًا كحد أقصى.</value></data>
   <data name="TenantUsers.UpdateFailed" xml:space="preserve"><value>تعذر تحديث المستخدم.</value></data>
   <data name="TenantUsers.SummaryRegion" xml:space="preserve"><value>ملخص المستخدمين</value></data>
   <data name="TenantUsers.SummaryTotal" xml:space="preserve"><value>الإجمالي</value></data>
@@ -3526,7 +3547,7 @@
   <data name="Help.PrintBridgeDevices.Name.Title" xml:space="preserve"><value>اسم الجهاز</value></data>
   <data name="Help.PrintBridgeDevices.Name.Body" xml:space="preserve"><value>الاسم الذي يعرضه Wasla لتثبيت واحد من Print Bridge، بجانب اسم الحاسوب. كل حاسوب يعمل عليه Print Bridge هو جهاز منفصل.</value></data>
   <data name="Help.PrintBridgeDevices.Status.Title" xml:space="preserve"><value>الاتصال وآخر ظهور</value></data>
-  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>تعني "متصل" أن Wasla تلقّى إشارة من هذا التثبيت خلال الدقيقة الأخيرة. ويُظهر آخر ظهور آخر مرة اتصل فيها؛ والوقت الأقدم يعني عادةً أن التطبيق أو الحاسوب مُطفأ.</value></data>
+  <data name="Help.PrintBridgeDevices.Status.Body" xml:space="preserve"><value>تعني "متصل" أن Wasla تلقّى إشارة من هذا التثبيت خلال الدقيقتين الأخيرتين. ويُظهر آخر ظهور آخر مرة اتصل فيها؛ والوقت الأقدم يعني عادةً أن التطبيق أو الحاسوب مُطفأ.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Title" xml:space="preserve"><value>رمز الجهاز</value></data>
   <data name="Help.PrintBridgeDevices.Token.Body" xml:space="preserve"><value>يتيح رمز الجهاز لهذا التثبيت تسجيل الدخول إلى Wasla واستلام مهام الطباعة. لا يحتفظ Wasla بالرمز نفسه، لذلك لا يمكن عرضه مرة أخرى بعد إنشائه.</value></data>
   <data name="Help.PrintBridgeDevices.Token.Display" xml:space="preserve"><value>يُعرض الرمز الجديد مرة واحدة فقط وبشكل مخفي. استخدم إظهار الرمز / إخفاء الرمز للتحقق منه، وزر النسخ للصقه في تطبيق Print Bridge؛ يعمل النسخ بينما يبقى الرمز مخفيًا.</value></data>
@@ -3552,11 +3573,11 @@
   <data name="Help.Prepare.Title" xml:space="preserve"><value>التحضير</value></data>
   <data name="Help.Prepare.Body" xml:space="preserve"><value>يظهر الطلب المقبول بحالة "{0}" أثناء تحضير فريقك له. لا توجد خطوة منفصلة لبدء التحضير؛ عندما يجهز الطلب اضغط "{1}".</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>وضع علامة جاهز على الطلب</value></data>
-  <data name="Help.Ready.Body" xml:space="preserve"><value>عندما يصبح الطلب جاهزًا اضغط "{0}". هذا آخر إجراء يقوم به النشاط التجاري على الطلب، ويتم إبلاغ المنصة.</value></data>
+  <data name="Help.Ready.Body" xml:space="preserve"><value>عندما يصبح الطلب جاهزًا اضغط "{0}"، ويتم إبلاغ المنصة.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>استلام المندوب للطلب</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>عندما يستلم مندوب المنصة الطلب تُبلغ المنصة بذلك وينقل Wasla الطلب تلقائيًا إلى حالة "{0}"، ولا حاجة لأي إجراء منك. وإذا كان مندوبك أنت من يوصل الطلب فاضغط "{1}" في صفحة "{2}" عند خروجه.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>عندما يستلم مندوب المنصة الطلب تُبلغ المنصة بذلك وينقل Wasla الطلب تلقائيًا إلى حالة "{0}"، ولا حاجة لأي إجراء منك. وإذا كان مندوبك أنت من يوصل الطلب فاضغط "{1}" في صفحة "{2}" أو "{3}" عند خروجه.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>اكتمال التسليم</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>تُبلغ Trendyol Go by Uber Eats عن تسليم مندوبها وينقل Wasla الطلب تلقائيًا إلى حالة "{0}". وإذا سلّم مندوبك أنت الطلب فاضغط "{1}" في صفحة "{2}". لا تُبلغ Yemeksepeti عن التسليم: يمكنك الضغط على "{1}"، وإن لم تفعل يكتمل الطلب تلقائيًا بعد ساعة واحدة من خروجه.</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>تُبلغ Trendyol Go by Uber Eats عن تسليم مندوبها وينقل Wasla الطلب تلقائيًا إلى حالة "{0}". وإذا سلّم مندوبك أنت الطلب فاضغط "{1}" في صفحة "{2}" أو "{3}". لا تُبلغ Yemeksepeti عن التسليم: يمكنك الضغط على "{1}"، وإن لم تفعل يكتمل الطلب تلقائيًا بعد ساعة واحدة من خروجه.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>مدة بقاء الطلبات المسلَّمة على الشاشة المباشرة</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>يبقى الطلب المكتمل ظاهرًا مؤقتًا قبل انتقاله إلى سجل الطلبات. المدة بالدقائق: {0}.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>العثور على الطلبات المكتملة</value></data>
@@ -3641,7 +3662,7 @@
   <data name="Admin.Ops.PrintBridge.Offline" xml:space="preserve"><value>غير متصل</value></data>
   <data name="Admin.Ops.PrintBridge.NeverConnected" xml:space="preserve"><value>لم يتصل أبدًا</value></data>
   <data name="Admin.Ops.PrintBridge.Disabled" xml:space="preserve"><value>معطّل</value></data>
-  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>متصل: آخر إشارة قبل 60 ثانية كحد أقصى. متأخر: قبل 5 دقائق كحد أقصى. غير متصل: أقدم من ذلك.</value></data>
+  <data name="Admin.Ops.PrintBridge.ThresholdNote" xml:space="preserve"><value>متصل: آخر إشارة قبل 120 ثانية كحد أقصى. متأخر: قبل 5 دقائق كحد أقصى. غير متصل: أقدم من ذلك.</value></data>
   <data name="Admin.Ops.RecentTenants" xml:space="preserve"><value>الأنشطة التجارية المضافة مؤخرًا</value></data>
   <data name="Admin.Ops.LoadError.Title" xml:space="preserve"><value>تعذّرت قراءة البيانات المركزية</value></data>
   <data name="Admin.Ops.LoadError.Body" xml:space="preserve"><value>لا يمكن الوصول إلى قاعدة البيانات المركزية حاليًا. أعد تحميل الصفحة بعد بضع دقائق، وإذا استمرت المشكلة فراجع سجلات الخادم.</value></data>
@@ -4278,6 +4299,9 @@
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} أخرى</value>
   </data>
+  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
+    <value>منتجات أُزيل منها مكوّن: {0}</value>
+  </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>تواصل معنا | Wasla</value></data>
   <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>راسلنا بخصوص Wasla Orders أو Wasla POS أو الإعداد. املأ النموذج أو تواصل معنا عبر البريد الإلكتروني أو الهاتف أو Instagram.</value></data>
   <data name="Marketing.Contact.Eyebrow" xml:space="preserve"><value>تواصل معنا</value></data>
@@ -4721,6 +4745,7 @@
   <data name="Orders.ActionChecking" xml:space="preserve"><value>تعذر تأكيد النتيجة. يجري التحقق من الطلب…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>تعذر تأكيد النتيجة. لا يزال الطلب بانتظار الإجراء؛ تحقق من لوحة المنصة قبل المحاولة مرة أخرى.</value></data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>تعذر تأكيد النتيجة. تحقق من حالة الطلب.</value></data>
+  <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>ليست لديك صلاحية لهذا الإجراء. لم يتغير الطلب.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>تعذّر التأكد من طلب الطباعة. تحقق من حالة الإيصال قبل المحاولة مرة أخرى.</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge غير متصل</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>إيصالات لم تُطبع: {0}</value></data>
@@ -4734,7 +4759,7 @@
   <data name="Orders.ConfirmGone" xml:space="preserve"><value>لم يعد هذا الطلب معروضًا. لم يعد هذا الإجراء متاحًا.</value></data>
   <data name="Orders.ActionPreference.Heading" xml:space="preserve"><value>إجراءات الطلب</value></data>
   <data name="Orders.ActionPreference.Label" xml:space="preserve"><value>اسأل قبل القبول وقبل وضع الطلب كجاهز</value></data>
-  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>عند الإيقاف يُرسل هذان الإجراءان فورًا. الرفض وإعادة الطباعة يطلبان تأكيدًا دائمًا.</value></data>
+  <data name="Orders.ActionPreference.Help" xml:space="preserve"><value>عند الإيقاف يُرسل هذان الإجراءان فورًا. الرفض وخروج المندوب وتسليم الطلب وإعادة الطباعة تتطلب تأكيدًا دائمًا.</value></data>
   <data name="Orders.ActionPreference.Saving" xml:space="preserve"><value>جارٍ الحفظ…</value></data>
   <data name="Orders.ActionPreference.Saved" xml:space="preserve"><value>تم الحفظ</value></data>
   <data name="Orders.ActionPreference.SaveFailed" xml:space="preserve"><value>تعذر الحفظ. لم يتغير الإعداد.</value></data>
@@ -4942,6 +4967,29 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>تحديث الحالة</value>
   </data>
+  <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>ربما أُزيلت الصفحة أو نُقلت أو أصبح عنوانها قديمًا.</value></data>
+  <data name="StatusPage.Plate.Title" xml:space="preserve"><value>عاد هذا الطبق فارغًا</value></data>
+  <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>كل شيء في مكانه في لوحتك.</value></data>
+  <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>أحدهم أكل هذه القطعة</value></data>
+  <data name="StatusPage.Pizza.Reassurance" xml:space="preserve"><value>بقية لوحتك كما هي.</value></data>
+  <data name="StatusPage.Bag.Title" xml:space="preserve"><value>بحثنا هنا أيضًا ولم نجدها</value></data>
+  <data name="StatusPage.Bag.Reassurance" xml:space="preserve"><value>لوحتك في مكانها.</value></data>
+  <data name="StatusPage.Cat.Title" xml:space="preserve"><value>لا صفحة هنا، بل قطة</value></data>
+  <data name="StatusPage.Cat.Reassurance" xml:space="preserve"><value>أما لوحتك ففي مكانها.</value></data>
+  <data name="StatusPage.Burger.Title" xml:space="preserve"><value>قطعة اللحم مفقودة</value></data>
+  <data name="StatusPage.Burger.Reassurance" xml:space="preserve"><value>أما لوحتك فكاملة المكونات.</value></data>
+  <data name="StatusPage.Fridge.Title" xml:space="preserve"><value>ليس في الثلاجة سوى ليمونة</value></data>
+  <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>أما لوحتك فممتلئة.</value></data>
+  <data name="StatusPage.Printer.Title" xml:space="preserve"><value>عجزت الطابعة عن الكلام</value></data>
+  <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>لوحتك ما زالت تعمل.</value></data>
+  <data name="StatusPage.Order.Title" xml:space="preserve"><value>لم يتم العثور على هذا الطلب</value></data>
+  <data name="StatusPage.Order.Body" xml:space="preserve"><value>تحقق من العنوان أو افتح الطلب من القائمة.</value></data>
+  <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>لم يُحفظ</value></data>
+  <data name="StatusPage.NotSaved.Body" xml:space="preserve"><value>تغيّر تسجيل الدخول في هذا المتصفح بعد أن فتحت الصفحة، فأصبحت قديمة. لم يُحفظ آخر إجراء قمت به. عُد إلى اللوحة وحاول مجددًا.</value></data>
+  <data name="StatusPage.Bread.Title" xml:space="preserve"><value>هذه الصفحة بائتة</value></data>
+  <data name="StatusPage.Milk.Title" xml:space="preserve"><value>انتهت صلاحية هذه الصفحة</value></data>
+  <data name="StatusPage.Milk.Stamp" xml:space="preserve"><value>انتهت أمس</value></data>
+  <data name="StatusPage.BackToPanel" xml:space="preserve"><value>العودة إلى اللوحة</value></data>
   <data name="PrintBridge.OnlineDevices" xml:space="preserve"><value>الأجهزة المتصلة الآن</value></data>
   <data name="Admin.Ops.PrintBridge.Pagination" xml:space="preserve"><value>صفحات أجهزة Print Bridge</value></data>
   <data name="Admin.Ops.PrintBridge.Showing" xml:space="preserve"><value>عرض {0}–{1} من {2} جهازًا</value></data>
@@ -6243,7 +6291,6 @@
   <data name="Orders.ProviderStepUnconfirmed" xml:space="preserve"><value>أُرسلت هذه الخطوة إلى المنصة، لكن تعذّر تأكيد نتيجتها. لن يرسلها Wasla مرة أخرى؛ تحقّق من الطلب في لوحة المنصة.</value></data>
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>رمز الاستلام</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>وقت الاستلام</value></data>
-  <data name="Orders.Details.PickupSection" xml:space="preserve"><value>تفاصيل الاستلام</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>طلب مسبق</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>التسليم المتوقع</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>موعد استلام المندوب</value></data>
@@ -6278,13 +6325,9 @@
   <data name="Orders.Details.HistoryFilter.All" xml:space="preserve"><value>الكل</value></data>
   <data name="Orders.Details.HistoryFilter.Order" xml:space="preserve"><value>الطلب</value></data>
   <data name="Orders.Details.HistoryFilter.Receipt" xml:space="preserve"><value>الإيصال</value></data>
-  <data name="Orders.Details.HistoryCount" xml:space="preserve"><value>عدد السجلات: {0}</value></data>
   <data name="Orders.Details.HistoryReceiptNote" xml:space="preserve"><value>تعرض سجلات الإيصالات ما أبلغ عنه Print Bridge. الإرسال إلى الطابعة لا يضمن خروج الورقة.</value></data>
-  <data name="Orders.Details.ElapsedAgo" xml:space="preserve"><value>منذ {0}</value></data>
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>أُلغي {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>سُلّم {0}</value></data>
-  <data name="Orders.Details.CancelledBanner" xml:space="preserve"><value>أُلغي الطلب · {0}</value></data>
-  <data name="Orders.Details.CancelledBannerNoTime" xml:space="preserve"><value>أُلغي الطلب</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>لا يوجد إجراء · أُلغي الطلب</value></data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>لا يوجد إجراء · سُلّم الطلب</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>لا إجراء على النشاط التجاري · تُبلغ المنصة عن خطوات المندوب</value></data>
@@ -6373,4 +6416,7 @@
   <data name="Settings.OrderNumbering.Pending" xml:space="preserve"><value>يُطبَّق اختيارك الجديد اعتبارًا من {0}. وحتى ذلك الحين تستمر الأرقام كما كانت.</value></data>
   <data name="Orders.LiveScreen.Step.Placed" xml:space="preserve"><value>ورد الطلب</value></data>
   <data name="Orders.LiveScreen.NextStep" xml:space="preserve"><value>التالي: {0}</value></data>
+  <data name="Orders.Details.ItemCount" xml:space="preserve"><value>المنتجات: {0}</value></data>
+  <data name="Orders.Details.Payment" xml:space="preserve"><value>الدفع</value></data>
+  <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>تم الإلغاء</value></data>
 </root>

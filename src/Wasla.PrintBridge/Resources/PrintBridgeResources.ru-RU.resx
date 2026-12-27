@@ -146,18 +146,12 @@
     <value>Yemeksepeti</value>
   </data>
   <data name="PrintHistory.Empty" xml:space="preserve">
-    <value>За этот период чеков нет.</value>
+    <value>Напечатанные чеки перечислены здесь по дням.</value>
   </data>
   <data name="PrintHistory.EmptyFiltered" xml:space="preserve">
     <value>По вашему запросу чеков не найдено.</value>
   </data>
-  <data name="PrintHistory.Filter.Last30Days" xml:space="preserve">
-    <value>Последние 30 дней</value>
-  </data>
-  <data name="PrintHistory.Filter.Last7Days" xml:space="preserve">
-    <value>Последние 7 дней</value>
-  </data>
-  <data name="PrintHistory.Filter.Today" xml:space="preserve">
+  <data name="Shell.History.Today" xml:space="preserve">
     <value>Сегодня</value>
   </data>
   <data name="PrintHistory.Search" xml:space="preserve">
@@ -314,9 +308,6 @@
   </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>Выбранный принтер не установлен на этом компьютере.</value>
-  </data>
-  <data name="Shell.History.Range" xml:space="preserve">
-    <value>Период</value>
   </data>
   <data name="Shell.History.ConfirmReprint" xml:space="preserve">
     <value>Напечатать этот чек ещё раз?</value>
@@ -651,6 +642,114 @@
   <data name="Shell.Settings.Application" xml:space="preserve">
     <value>Приложение</value>
   </data>
+  <data name="Shell.Settings.Theme" xml:space="preserve">
+    <value>Оформление</value>
+  </data>
+  <data name="Shell.Settings.Theme.System" xml:space="preserve">
+    <value>Как в Windows</value>
+  </data>
+  <data name="Shell.Settings.Theme.Light" xml:space="preserve">
+    <value>Светлое</value>
+  </data>
+  <data name="Shell.Settings.Theme.Dark" xml:space="preserve">
+    <value>Тёмное</value>
+  </data>
+  <data name="Shell.Receipts.Content" xml:space="preserve">
+    <value>Содержание чека</value>
+  </data>
+  <data name="Shell.Tools" xml:space="preserve">
+    <value>Другие действия</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Title" xml:space="preserve">
+    <value>Содержание чека</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Help" xml:space="preserve">
+    <value>Что печатается на чеке. Это та же настройка, что и в Wasla Web, она действует для всех устройств.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Loading" xml:space="preserve">
+    <value>Чтение настроек…</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Retry" xml:space="preserve">
+    <value>Повторить</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Saved" xml:space="preserve">
+    <value>Содержание чека сохранено. Оно действует для следующих чеков.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Changed" xml:space="preserve">
+    <value>Содержание чека тем временем изменили в другом месте. Показаны текущие настройки; внесите изменение ещё раз.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Unknown" xml:space="preserve">
+    <value>Связь прервалась; неизвестно, сохранилось ли изменение.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
+    <value>Пока содержание чека можно изменить только в Wasla Web.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Always" xml:space="preserve">
+    <value>Номер заказа, товары и общий итог печатаются всегда.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Order" xml:space="preserve">
+    <value>Заказ</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Customer" xml:space="preserve">
+    <value>Клиент и доставка</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Products" xml:space="preserve">
+    <value>Товары</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Group.Amounts" xml:space="preserve">
+    <value>Суммы</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.RestaurantName" xml:space="preserve">
+    <value>Название заведения</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.PlatformName" xml:space="preserve">
+    <value>Название платформы</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.ReceivedTime" xml:space="preserve">
+    <value>Время получения заказа</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.PaymentMethod" xml:space="preserve">
+    <value>Способ оплаты</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.CustomerName" xml:space="preserve">
+    <value>Имя клиента</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.CustomerPhone" xml:space="preserve">
+    <value>Телефон клиента</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.DeliveryAddress" xml:space="preserve">
+    <value>Адрес доставки</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.ProductNotes" xml:space="preserve">
+    <value>Примечания к заказу и товарам</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.ProductOptions" xml:space="preserve">
+    <value>Опции и добавки</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.Subtotal" xml:space="preserve">
+    <value>Промежуточный итог</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.Discount" xml:space="preserve">
+    <value>Скидка</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.DeliveryFee" xml:space="preserve">
+    <value>Стоимость доставки</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Language" xml:space="preserve">
+    <value>Язык чека</value>
+  </data>
+  <data name="Shell.ReceiptSettings.ArabicNote" xml:space="preserve">
+    <value>Не каждый принтер печатает по-арабски; сначала проверьте.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
+    <value>Заголовок чека</value>
+  </data>
+  <data name="Shell.ReceiptSettings.HeaderHelp" xml:space="preserve">
+    <value>Если оставить пустым, печатается название заведения, если оно выбрано выше.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Footer" xml:space="preserve">
+    <value>Сообщение в конце чека</value>
+  </data>
   <data name="Shell.Settings.Advanced" xml:space="preserve">
     <value>Дополнительно</value>
   </data>
@@ -835,7 +934,7 @@
     <value>Запустить</value>
   </data>
   <data name="Shell.Action.Stop" xml:space="preserve">
-    <value>Остановить</value>
+    <value>Остановить печать</value>
   </data>
   <data name="Shell.Action.TestReceipt" xml:space="preserve">
     <value>Тестовый чек</value>
@@ -867,9 +966,6 @@
   <data name="Shell.History.Yesterday" xml:space="preserve">
     <value>Вчера</value>
   </data>
-  <data name="Shell.History.EmptyToday" xml:space="preserve">
-    <value>Чтобы увидеть прошлые чеки, нажмите «Сегодня» и измените период.</value>
-  </data>
   <data name="Shell.History.Count.One" xml:space="preserve">
     <value>{0} чек</value>
   </data>
@@ -891,8 +987,8 @@
   <data name="Shell.Printing.On.Title" xml:space="preserve">
     <value>Печать включена</value>
   </data>
-  <data name="Shell.Printing.On.NoReceiptToday" xml:space="preserve">
-    <value>Сегодня чеков ещё не было. Первый появится здесь, когда будет отправлен на принтер.</value>
+  <data name="Shell.Printing.On.NoReceipt" xml:space="preserve">
+    <value>Чеков ещё нет. Первый появится здесь, когда будет отправлен на принтер.</value>
   </data>
   <data name="Shell.Printing.Connecting.Title" xml:space="preserve">
     <value>Подключение…</value>
