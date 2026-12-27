@@ -438,7 +438,7 @@ Tests: `Signup/RegistrationStatusPagesRenderedTests` (state-dependent actions, o
   | `OrderNotFound` | 404 under `/orders/details` | the same seven; the title is always "order not found", with the way back to Orders and, for a user who may open it, the Live Screen |
   | `NotSaved` | 400 because the antiforgery token was refused: the page was opened before the sign-in in this browser changed | bread, milk |
 
-- **Not for.** Requests of scripts (`Sec-Fetch-*`, or `X-Requested-With` and `Accept` where a browser does not send these), frames, `/api`, `/admin`, the marketing and application hosts, answers with a body, and an empty 400 for any other reason.
+- **Not for.** Requests of scripts (`Sec-Fetch-*`, or `X-Requested-With` and `Accept` where a browser does not send these), frames, `/api`, `/admin` (Central Admin has [its own page](../operations/tenant-operations-center.md#pages)), the marketing and application hosts, answers with a body, and an empty 400 for any other reason.
 - **Sign-in in two tabs.** A refused sign-in form shows no page: it leads to `/auth/login`, which sends a signed-in user on to the panel and gives anyone else a fresh form.
 - **Orders of other restaurants.** An unknown, a foreign and a malformed order get the same bytes. Nothing on the page comes from the address or a lookup, and the drawing is picked before anything is known about the record. Keep it so.
 - **The drawing.** Random, but never the one this browser saw last (`StatusPageScenePicker`, cookie `.Wasla.StatusPage`).

@@ -2427,7 +2427,7 @@
   <data name="Admin.PendingReg.NotEligible" xml:space="preserve"><value>This registration is not eligible for provisioning.</value></data>
   <data name="Admin.PendingReg.AlreadyProvisioned" xml:space="preserve"><value>This registration is already provisioned.</value></data>
   <data name="Admin.PendingReg.ProvisionSuccess" xml:space="preserve"><value>Provisioning completed successfully.</value></data>
-  <data name="Admin.PendingReg.ProvisionError" xml:space="preserve"><value>Provisioning failed.</value></data>
+  <data name="Admin.PendingReg.ProvisionError" xml:space="preserve"><value>Provisioning could not be completed. The registration is unchanged; the server log has the error details. Try again once the problem is fixed.</value></data>
   <data name="Admin.PendingReg.Provision" xml:space="preserve"><value>Provision</value></data>
   <data name="Admin.PendingReg.ProvisionConfirmTitle" xml:space="preserve"><value>Start provisioning</value></data>
   <data name="Admin.PendingReg.ProvisionConfirmMessage" xml:space="preserve"><value>Provision {0} ({1})?</value></data>
@@ -5804,4 +5804,13 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>Items: {0}</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>Payment</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>Deactivate {0}?</value></data>
+  <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>Users cannot open the panel, new orders do not reach Wasla and receipts are not printed. You can activate the business again from this page.</value></data>
+  <data name="Admin.DeactivateConfirm.Submit" xml:space="preserve"><value>Yes, deactivate</value></data>
+  <data name="Admin.DeactivateDone" xml:space="preserve"><value>{0} was deactivated.</value></data>
+  <data name="Admin.ActivateDone" xml:space="preserve"><value>{0} was activated.</value></data>
+  <data name="Admin.PendingReg.ProvisionRefused" xml:space="preserve"><value>Provisioning did not start: another attempt is running for this registration, or its status has changed. Refresh the page and check the status.</value></data>
+  <data name="Admin.PendingReg.ProvisionInvalid" xml:space="preserve"><value>Provisioning did not start: a detail of the registration or the server's provisioning setting is not valid. The server log has the reason.</value></data>
+  <data name="Admin.NotFound.Title" xml:space="preserve"><value>Page not found</value></data>
+  <data name="Admin.NotFound.Body" xml:space="preserve"><value>The address may be wrong or out of date, or the record may have been deleted.</value></data>
 </root>

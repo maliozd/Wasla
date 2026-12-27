@@ -481,6 +481,8 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
                 "admin/yemeksepeti/{id:guid}/mapped",
                 "admin/yemeksepeti/{id:guid}/problem",
                 "admin/yemeksepeti/{id:guid}/sent",
+                // Any other address: the Admin 404 page.
+                "admin/{**path}",
             ],
             templates);
     }
