@@ -306,7 +306,7 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
 
     /// <summary>
     /// The courier tables (WAS-373) hold nothing of the person who ordered, so the removal leaves them alone: ids, times,
-    /// numbers and fixed choices, and the courier's own name as the only text. A new column fails here until someone
+    /// numbers and fixed choices, and the courier's own name and phone number as the only text. A new column fails here until someone
     /// decides whether it holds the customer's data; if it does, add its removal.
     /// </summary>
     [Fact]
@@ -314,7 +314,7 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
     {
         await using var db = await _databases.CreateAsync(_tenantId, Ct);
 
-        Assert.Equal(["CreatedAt", "Id", "Name", "RemovedAt", "UpdatedAt"], Columns(typeof(Courier)));
+        Assert.Equal(["CreatedAt", "Id", "Name", "PhoneNumber", "RemovedAt", "UpdatedAt"], Columns(typeof(Courier)));
         Assert.Equal(["CourierId", "CreatedAt", "EndedAt", "Id", "StartedAt", "UpdatedAt"], Columns(typeof(DeliveryTrip)));
         Assert.Equal(
             [
@@ -324,7 +324,7 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
             Columns(typeof(Delivery)));
         Assert.Equal(["ActorId", "ActorKind", "DeliveryId", "Id", "Kind", "OccurredAt"], Columns(typeof(DeliveryEvent)));
         Assert.Equal(
-            ["Courier.Name"],
+            ["Courier.Name", "Courier.PhoneNumber"],
             new[] { typeof(Courier), typeof(DeliveryTrip), typeof(Delivery), typeof(DeliveryEvent) }
                 .SelectMany(t => db.Model.FindEntityType(t)!.GetProperties())
                 .Where(p => p.ClrType == typeof(string) || p.ClrType == typeof(byte[]))

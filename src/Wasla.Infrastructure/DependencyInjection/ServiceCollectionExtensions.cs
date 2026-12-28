@@ -10,6 +10,7 @@ using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Billing;
 using Wasla.Application.Abstractions.Branches;
 using Wasla.Application.Abstractions.Dashboard;
+using Wasla.Application.Abstractions.Couriers;
 using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.DevelopmentTools;
 using Wasla.Application.Abstractions.Notifications;
@@ -31,6 +32,7 @@ using Wasla.Application.Abstractions.GuidedSetup;
 using Wasla.Application.Abstractions.Signup;
 using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Tenant;
+using Wasla.Infrastructure.Couriers;
 using Wasla.Infrastructure.Deliveries;
 using Wasla.Infrastructure.Diagnostics;
 using Wasla.Infrastructure.Options;
@@ -156,8 +158,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IYemeksepetiOrderIntakeReader, YemeksepetiOrderIntakeReader>();
         services.AddScoped<OrderActionService>();
         services.AddScoped<IOrderActionService>(sp => sp.GetRequiredService<OrderActionService>());
-        // Orders the restaurant's own couriers carry (WAS-373). Closed for every tenant until the courier package exists.
-        services.AddSingleton<ICourierModuleGate, ClosedCourierModuleGate>();
+        // Orders the restaurant's own couriers carry (WAS-373), the couriers and their phones (WAS-381). Closed for every
+        // tenant whose courier package is closed, which is the default.
+        services.AddScoped<ICourierModuleGate, CourierModuleGate>();
+        services.AddScoped<ICourierPackageService, CourierPackageService>();
+        services.AddSingleton(_ => CourierCodes.FromMasterKey());
+        services.AddScoped<CourierCodeTryLimiter>();
+        services.AddScoped<ICourierManagementService, CourierManagementService>();
+        services.AddScoped<ICourierPhoneAccess, CourierPhoneAccess>();
         services.AddScoped<IDeliveryOrderSteps>(sp => sp.GetRequiredService<OrderActionService>());
         services.AddScoped<IDeliveryService, DeliveryService>();
         services.AddScoped<IOrderPackageFollowUp>(sp => sp.GetRequiredService<OrderActionService>());

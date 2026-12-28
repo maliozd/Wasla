@@ -20,6 +20,7 @@ Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-stat
 | [architecture/signup-registration.md](architecture/signup-registration.md) | Registration drafts, the draft cookie and lifetimes, mandatory owner phone (SMS) verification, SMS sender modes, the signup draft JSON API, the submit boundary to `PendingRegistration` (WAS-192), free pilot invitations |
 | [architecture/billing.md](architecture/billing.md) | Provider-neutral billing boundary, CentralDb plan prices, subscription and payment records, states, invariants, iyzico mapping intent, plans and packaging (no printer or device count limit, Enterprise), open price decision |
 | [orders/lifecycle.md](orders/lifecycle.md) | Statuses, operator actions, sync merge, and the removal of the order customer's data 30 days after the end (WAS-369) |
+| [orders/couriers.md](orders/couriers.md) | The courier package of a business (closed, courier, courier and location), the restaurant's own couriers, one-time connection codes, the courier's phone access, removing a courier (WAS-381) |
 | [orders/synchronization.md](orders/synchronization.md) | Worker, pagination, upsert |
 | [orders/live-screen.md](orders/live-screen.md) | Operational UI versus Orders |
 | [orders/reporting.md](orders/reporting.md) | Report metrics, the shared period and platform filter, time zone and range policy, Dashboard and report routes |
@@ -66,6 +67,7 @@ Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-stat
 | Login, roles, password reset | [architecture/tenancy.md](architecture/tenancy.md), [architecture/authentication.md](architecture/authentication.md), [product/roles-and-permissions.md](product/roles-and-permissions.md) |
 | Live Screen | [orders/live-screen.md](orders/live-screen.md), [orders/lifecycle.md](orders/lifecycle.md), [frontend/architecture.md](frontend/architecture.md), [frontend/design-system.md](frontend/design-system.md) |
 | Guided setup or order training | [product/onboarding.md](product/onboarding.md), [orders/live-screen.md](orders/live-screen.md) |
+| Couriers, the courier package or a courier's phone | [orders/couriers.md](orders/couriers.md), [orders/lifecycle.md](orders/lifecycle.md#courier-deliveries-was-373), [product/roles-and-permissions.md](product/roles-and-permissions.md) |
 | Orders management UI | [orders/lifecycle.md](orders/lifecycle.md), [frontend/architecture.md](frontend/architecture.md) |
 | Dashboard, reports or report export | [orders/reporting.md](orders/reporting.md), [orders/lifecycle.md](orders/lifecycle.md), [product/roles-and-permissions.md](product/roles-and-permissions.md) |
 | Platform connections or a store change | [architecture/tenancy.md](architecture/tenancy.md#platform-connections-tenant-db), [integrations/store-change-requests.md](integrations/store-change-requests.md), [orders/lifecycle.md](orders/lifecycle.md#the-store-an-order-was-imported-under-was-241) |

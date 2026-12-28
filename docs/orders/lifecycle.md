@@ -494,13 +494,13 @@ Tests: `Orders/OrderItemRemovalTests` (form post, provider request, polls, new p
 
 ### Courier deliveries (WAS-373)
 
-Orders the restaurant's own couriers carry (Wasla Kurye, a paid module). **Only the server side exists, and it is closed:** `ICourierModuleGate` answers no for every tenant (`ClosedCourierModuleGate`), every operation of `IDeliveryService` asks it first, and no screen, endpoint or job calls the service or adds a courier. A restaurant without couriers works as before: a status change reads that the order has no delivery and writes nothing more.
+Orders the restaurant's own couriers carry (Wasla Kurye, a paid module). **Only the server side exists, and it is closed:** every operation of `IDeliveryService` first asks `ICourierModuleGate`, which is open only for a business with a courier package, and no screen, endpoint or job calls the service. The package, adding couriers, their phones and removing them are in [couriers.md](couriers.md) (WAS-381). A restaurant without couriers works as before: a status change reads that the order has no delivery and writes nothing more.
 
 **Records** (tenant database, migration `AddCourierDeliveries`):
 
 | Table | One row is |
 | --- | --- |
-| `Couriers` | A courier's name, and when the restaurant removed them. Not a panel user: no `AppUser`, role or panel access |
+| `Couriers` | A courier's name and phone number, and when the restaurant removed them. Not a panel user: no `AppUser`, role or panel access |
 | `DeliveryTrips` | One round of a courier, from leaving with the first package until none of its packages is on the way. At most one is open per courier |
 | `Deliveries` | One order given to one courier. It points to the order and copies nothing of it. An order given again gets a new row with the next `Attempt` |
 | `DeliveryEvents` | What happened to a delivery, who did it (a user, the courier, the platform, Wasla) and when. Rows are only added; no customer data |
@@ -510,11 +510,11 @@ Orders the restaurant's own couriers carry (Wasla Kurye, a paid module). **Only 
 | Delivery | Set by | The order |
 | --- | --- | --- |
 | `Assigned` | The restaurant gives the order to a courier | Stays `ReadyForPickup`: giving is not leaving |
-| `Withdrawn` | The restaurant, before the courier left | Unchanged; can be given again |
+| `Withdrawn` | The restaurant, before the courier left, also by removing the courier | Unchanged; can be given again |
 | `Refused` | The courier, with a reason, before leaving | Unchanged; can be given again |
 | `OnTheWay` | The courier starts the trip with the packages they marked, or the restaurant does | `OnTheWay`, or still `ReadyForPickup` when the platform did not answer |
 | `Delivered` | The courier or the restaurant | `Delivered`, once its own step succeeds |
-| `Undelivered` | The courier or the restaurant, with a reason | Unchanged, so normally `OnTheWay` |
+| `Undelivered` | The courier or the restaurant, with a reason; [removing a courier](couriers.md#cutting-a-phone-and-removing-a-courier) who is out sets `CourierRemoved` | Unchanged, so normally `OnTheWay` |
 | `Cancelled` | The order was cancelled | `Cancelled` |
 
 **Rules** (owner's decisions of 2026-12-27):
@@ -534,7 +534,7 @@ Orders the restaurant's own couriers carry (Wasla Kurye, a paid module). **Only 
 
 **Who may.** The caller checks it: `CanManageOrders` for the restaurant's steps, the courier's own sign-in for a courier's. The service refuses a courier another courier's delivery, and a removed courier every delivery, as `NotFound`.
 
-**Not built yet:** the package switch and adding couriers, the courier's sign-in and phone API, the 10-second undo, screens, notifications, photos, location, the delivery report, and a courier taking a package by its number.
+**Not built yet:** the courier's phone API, the 10-second undo, screens, notifications, photos, location, the delivery report, and a courier taking a package by its number.
 
 **Rollout.** `AddCourierDeliveries` adds the four empty tables and changes no existing one. Reverting it drops them with everything they hold. It must be applied before this code runs, because every status change reads `Deliveries`. Apply it only with the owner's approval.
 

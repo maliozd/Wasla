@@ -5909,4 +5909,63 @@
   <data name="Admin.PendingReg.ProvisionInvalid" xml:space="preserve"><value>لم يبدأ التوفير: إحدى بيانات التسجيل أو إعداد التوفير على الخادم غير صالح. السبب مدوّن في سجلات الخادم.</value></data>
   <data name="Admin.NotFound.Title" xml:space="preserve"><value>الصفحة غير موجودة</value></data>
   <data name="Admin.NotFound.Body" xml:space="preserve"><value>قد يكون العنوان خاطئًا أو قديمًا، أو ربما حُذف السجل.</value></data>
+  <data name="Couriers.PageTitle" xml:space="preserve"><value>التوصيلات</value></data>
+  <data name="Couriers.PageDescription" xml:space="preserve"><value>أضف مندوب توصيل واربط هاتفه.</value></data>
+  <data name="Couriers.ListHeading" xml:space="preserve"><value>مندوبو التوصيل</value></data>
+  <data name="Couriers.Add" xml:space="preserve"><value>إضافة مندوب</value></data>
+  <data name="Couriers.Empty.Title" xml:space="preserve"><value>لا يوجد مندوبون بعد</value></data>
+  <data name="Couriers.Empty.Body" xml:space="preserve"><value>اضغط على «إضافة مندوب» واكتب اسمه. يتصل المندوب بمسح رمز QR بهاتفه.</value></data>
+  <data name="Couriers.Column.Courier" xml:space="preserve"><value>المندوب</value></data>
+  <data name="Couriers.Column.Phone" xml:space="preserve"><value>الهاتف</value></data>
+  <data name="Couriers.Column.App" xml:space="preserve"><value>التطبيق</value></data>
+  <data name="Couriers.Column.DeliveredThisWeek" xml:space="preserve"><value>توصيلات هذا الأسبوع</value></data>
+  <data name="Couriers.PhoneMissing" xml:space="preserve"><value>غير مُدخل</value></data>
+  <data name="Couriers.State.Connected" xml:space="preserve"><value>متصل</value></data>
+  <data name="Couriers.State.Waiting" xml:space="preserve"><value>بانتظار رمز QR</value></data>
+  <data name="Couriers.Menu.Label" xml:space="preserve"><value>إجراءات {0}</value></data>
+  <data name="Couriers.Menu.ShowCode" xml:space="preserve"><value>عرض رمز QR</value></data>
+  <data name="Couriers.Menu.NewPhone" xml:space="preserve"><value>ربط هاتف جديد</value></data>
+  <data name="Couriers.Menu.Disconnect" xml:space="preserve"><value>قطع اتصال الهاتف</value></data>
+  <data name="Couriers.Menu.Remove" xml:space="preserve"><value>إزالة المندوب</value></data>
+  <data name="Couriers.Form.Name" xml:space="preserve"><value>الاسم الكامل</value></data>
+  <data name="Couriers.Form.Phone" xml:space="preserve"><value>رقم الهاتف (اختياري)</value></data>
+  <data name="Couriers.Form.PhoneHint" xml:space="preserve"><value>يُستخدم الرقم للاتصال بالمندوب فقط، ولا يلزم لتسجيل الدخول.</value></data>
+  <data name="Couriers.Form.Continue" xml:space="preserve"><value>متابعة</value></data>
+  <data name="Couriers.Code.Title" xml:space="preserve"><value>{0}: ربط الهاتف</value></data>
+  <data name="Couriers.Code.QrAlt" xml:space="preserve"><value>رمز QR ليمسحه المندوب بهاتفه</value></data>
+  <data name="Couriers.Code.Step1" xml:space="preserve"><value>يثبّت المندوب تطبيق Wasla Kurye على هاتفه.</value></data>
+  <data name="Couriers.Code.Step2" xml:space="preserve"><value>يضغط في التطبيق على «مسح رمز QR».</value></data>
+  <data name="Couriers.Code.Step3" xml:space="preserve"><value>يمسح رمز QR هذا.</value></data>
+  <data name="Couriers.Code.Typed" xml:space="preserve"><value>إذا تعذّر المسح، يكتب هذا الرمز</value></data>
+  <data name="Couriers.Code.Lifetime" xml:space="preserve"><value>الرمز صالح لمدة {0} دقيقة ويُستخدم مرة واحدة.</value></data>
+  <data name="Couriers.Code.New" xml:space="preserve"><value>رمز جديد</value></data>
+  <data name="Couriers.Code.KeepsOldPhone" xml:space="preserve"><value>يبقى الهاتف المتصل حاليًا يعمل حتى يتصل الهاتف الجديد.</value></data>
+  <data name="Couriers.Code.Ended" xml:space="preserve"><value>لم يعد هذا الرمز صالحًا. احصل على رمز جديد.</value></data>
+  <data name="Couriers.Connected.Title" xml:space="preserve"><value>تم اتصال {0}</value></data>
+  <data name="Couriers.Connected.Body" xml:space="preserve"><value>الهاتف متصل. يمكنك الآن إسناد التوصيلات إليه.</value></data>
+  <data name="Couriers.Connected.AddAnother" xml:space="preserve"><value>إضافة مندوب آخر</value></data>
+  <data name="Couriers.Connected.Done" xml:space="preserve"><value>تم</value></data>
+  <data name="Couriers.Disconnect.Title" xml:space="preserve"><value>هل تريد قطع اتصال الهاتف؟</value></data>
+  <data name="Couriers.Disconnect.Body" xml:space="preserve"><value>يتوقف التطبيق على الهاتف فورًا. يبقى المندوب وتوصيلاته كما هي. لإعادة الربط اعرض رمز QR جديدًا.</value></data>
+  <data name="Couriers.Disconnect.Done" xml:space="preserve"><value>تم قطع اتصال الهاتف.</value></data>
+  <data name="Couriers.Remove.Title" xml:space="preserve"><value>هل تريد إزالة المندوب؟</value></data>
+  <data name="Couriers.Remove.Body" xml:space="preserve"><value>يتوقف هاتفه عن العمل فورًا ولا تُسند إليه توصيلات جديدة. يبقى اسمه في التوصيلات السابقة.</value></data>
+  <data name="Couriers.Remove.HintWaiting" xml:space="preserve"><value>الطرود التي لم تخرج بعد: {0}. يمكنك إسنادها إلى مندوب آخر.</value></data>
+  <data name="Couriers.Remove.HintOnTheWay" xml:space="preserve"><value>الطرود التي في الطريق: {0}. تُسجَّل كغير مُسلَّمة، وأنت تقرر كيف تنتهي طلباتها.</value></data>
+  <data name="Couriers.Remove.Done" xml:space="preserve"><value>تمت إزالة المندوب.</value></data>
+  <data name="Couriers.Remove.DoneReturned" xml:space="preserve"><value>تمت إزالة المندوب. يمكنك إسناد طروده إلى مندوب آخر.</value></data>
+  <data name="Couriers.Remove.DoneOnTheWay" xml:space="preserve"><value>تمت إزالة المندوب. سُجّلت طروده التي في الطريق كغير مُسلَّمة.</value></data>
+  <data name="Couriers.Remove.DoneBoth" xml:space="preserve"><value>تمت إزالة المندوب. سُجّلت طروده التي في الطريق كغير مُسلَّمة، ويمكنك إسناد التي لم تخرج بعد إلى مندوب آخر.</value></data>
+  <data name="Couriers.Remove.Busy" xml:space="preserve"><value>يجري الآن تنفيذ إجراء على أحد طلبات هذا المندوب. تم قطع اتصال هاتفه، لكنه لم يُزل بعد. حاول مرة أخرى بعد قليل.</value></data>
+  <data name="Couriers.Error.NameRequired" xml:space="preserve"><value>اكتب اسم المندوب.</value></data>
+  <data name="Couriers.Error.NameTooLong" xml:space="preserve"><value>يجب ألا يتجاوز الاسم {0} حرفًا.</value></data>
+  <data name="Couriers.Error.PhoneInvalid" xml:space="preserve"><value>اكتب الرقم بالشكل 0500 000 00 00 أو اتركه فارغًا.</value></data>
+  <data name="Couriers.Error.NotFound" xml:space="preserve"><value>لم يعد هذا المندوب في القائمة.</value></data>
+  <data name="Couriers.Error.Failed" xml:space="preserve"><value>تعذّر تنفيذ الإجراء. حاول مرة أخرى.</value></data>
+  <data name="Couriers.Error.Unknown" xml:space="preserve"><value>لم يصل رد من الخادم. ربما نُفّذ الإجراء، تحقق من القائمة.</value></data>
+  <data name="Couriers.Working" xml:space="preserve"><value>جارٍ التنفيذ…</value></data>
+  <data name="Admin.CourierPackage.Closed" xml:space="preserve"><value>مغلقة</value></data>
+  <data name="Admin.CourierPackage.Basic" xml:space="preserve"><value>المندوب</value></data>
+  <data name="Admin.CourierPackage.WithLocation" xml:space="preserve"><value>المندوب والموقع</value></data>
+  <data name="Admin.CourierPackage.Saved" xml:space="preserve"><value>تم حفظ باقة المندوبين: {0}.</value></data>
 </root>

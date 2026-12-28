@@ -27,6 +27,9 @@ using AuthenticationKnownNetwork = Wasla.Domain.Entities.Central.AuthenticationK
 using YemeksepetiRestaurantLink = Wasla.Domain.Entities.Central.YemeksepetiRestaurantLink;
 using YemeksepetiUnroutedOrder = Wasla.Domain.Entities.Central.YemeksepetiUnroutedOrder;
 using StoreChangeRequest = Wasla.Domain.Entities.Central.StoreChangeRequest;
+using CourierPackageChange = Wasla.Domain.Entities.Central.CourierPackageChange;
+using CourierPhone = Wasla.Domain.Entities.Central.CourierPhone;
+using CourierCodeTries = Wasla.Domain.Entities.Central.CourierCodeTries;
 using Wasla.Infrastructure.Persistence.Central.Configurations;
 
 namespace Wasla.Infrastructure.Persistence.Central;
@@ -66,6 +69,9 @@ public class CentralDbContext : DbContext
     public DbSet<YemeksepetiRestaurantLink> YemeksepetiRestaurantLinks => Set<YemeksepetiRestaurantLink>();
     public DbSet<YemeksepetiUnroutedOrder> YemeksepetiUnroutedOrders => Set<YemeksepetiUnroutedOrder>();
     public DbSet<StoreChangeRequest> StoreChangeRequests => Set<StoreChangeRequest>();
+    public DbSet<CourierPackageChange> CourierPackageChanges => Set<CourierPackageChange>();
+    public DbSet<CourierPhone> CourierPhones => Set<CourierPhone>();
+    public DbSet<CourierCodeTries> CourierCodeTries => Set<CourierCodeTries>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -97,5 +103,8 @@ public class CentralDbContext : DbContext
         modelBuilder.ApplyConfiguration(new YemeksepetiRestaurantLinkConfiguration());
         modelBuilder.ApplyConfiguration(new YemeksepetiUnroutedOrderConfiguration());
         modelBuilder.ApplyConfiguration(new StoreChangeRequestConfiguration());
+        modelBuilder.ApplyConfiguration(new CourierPackageChangeConfiguration());
+        modelBuilder.ApplyConfiguration(new CourierPhoneConfiguration());
+        modelBuilder.ApplyConfiguration(new CourierCodeTriesConfiguration());
     }
 }

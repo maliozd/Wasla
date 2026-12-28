@@ -341,6 +341,14 @@ Tests: `Web/OrderSettingsBrowserTests` (Turkish light at 1,440 px with the order
 
 Tests: `Platform/PlatformConnectionListRulesTests`, `Platform/PlatformConnectionListWebTests` (four cultures), `Web/PlatformConnectionListPresentationTests`, `Web/PlatformConnectionsBrowserTests` (Turkish light and dark and Arabic light at 1,440 px, Turkish light and Russian dark at 390 px; screenshots with `WASLA_TEST_SCREENSHOTS`), `Web/PlatformConnectionRemovalBrowserTests` and `Web/PlatformConnectionCredentialBrowserTests`.
 
+## Couriers page (WAS-381)
+
+From the approved Figma file `PgJGQLSm0FTBlulAX5Z67K`, frames `34:669`, `34:829`, `34:1010` and `34:1200`, built with the shared table, status, button and dialog. Styles: `wasla-couriers.css`.
+
+- **One dialog, three steps:** add, code, connected. The heading takes the focus when the step changes.
+- **The QR code is dark on white in both themes** with its quiet zone, because a camera needs it. A code that ended fades, and the dialog says so.
+- **Not from the drawing:** no tabs until another tab exists; no tip column; the heading names the courier without a Turkish possessive ending; the panel's polite form. Not drawn, so built from existing parts: the empty list, the row menu, the questions before disconnecting and removing, and the phone and night layouts.
+
 ## Notification settings modal
 
 **Owns:** the look of the one shared notification settings modal (`_NotificationSettingsModalShell` and `_NotificationSettingsModal`) that Order settings and the Live Screen open (WAS-301), from the Figma section `2776:1902` on the settings page `2749:7`: desktop `2776:1903`, night `2778:1957`, phone `2778:2809`, the blocked-permission and failed-save states `2778:2408`, and the notes `2779:2436`. What it saves, its options, their order, the defaults and the texts are unchanged; its behaviour is in [../orders/live-screen.md](../orders/live-screen.md) (WAS-13) and the one-modal rule in `.claude/rules/web-ui.md`.

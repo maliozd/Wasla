@@ -4290,4 +4290,63 @@
   <data name="Admin.PendingReg.ProvisionInvalid" xml:space="preserve"><value>Kurulum başlatılmadı: kayıttaki bir bilgi ya da sunucunun kurulum ayarı uygun değil. Nedeni sunucu kayıtlarında yazar.</value></data>
   <data name="Admin.NotFound.Title" xml:space="preserve"><value>Sayfa bulunamadı</value></data>
   <data name="Admin.NotFound.Body" xml:space="preserve"><value>Adres yanlış ya da eski olabilir veya kayıt silinmiş olabilir.</value></data>
+  <data name="Couriers.PageTitle" xml:space="preserve"><value>Teslimatlar</value></data>
+  <data name="Couriers.PageDescription" xml:space="preserve"><value>Kurye ekleyin, telefonunu bağlayın.</value></data>
+  <data name="Couriers.ListHeading" xml:space="preserve"><value>Kuryeler</value></data>
+  <data name="Couriers.Add" xml:space="preserve"><value>Kurye ekle</value></data>
+  <data name="Couriers.Empty.Title" xml:space="preserve"><value>Henüz kurye yok</value></data>
+  <data name="Couriers.Empty.Body" xml:space="preserve"><value>“Kurye ekle” düğmesine basın, adını yazın. Kurye telefonuyla karekodu okutunca bağlanır.</value></data>
+  <data name="Couriers.Column.Courier" xml:space="preserve"><value>Kurye</value></data>
+  <data name="Couriers.Column.Phone" xml:space="preserve"><value>Telefon</value></data>
+  <data name="Couriers.Column.App" xml:space="preserve"><value>Uygulama</value></data>
+  <data name="Couriers.Column.DeliveredThisWeek" xml:space="preserve"><value>Bu hafta teslimat</value></data>
+  <data name="Couriers.PhoneMissing" xml:space="preserve"><value>Girilmedi</value></data>
+  <data name="Couriers.State.Connected" xml:space="preserve"><value>Bağlı</value></data>
+  <data name="Couriers.State.Waiting" xml:space="preserve"><value>Karekod bekliyor</value></data>
+  <data name="Couriers.Menu.Label" xml:space="preserve"><value>{0} için işlemler</value></data>
+  <data name="Couriers.Menu.ShowCode" xml:space="preserve"><value>Karekod göster</value></data>
+  <data name="Couriers.Menu.NewPhone" xml:space="preserve"><value>Yeni telefon bağla</value></data>
+  <data name="Couriers.Menu.Disconnect" xml:space="preserve"><value>Telefonun bağlantısını kes</value></data>
+  <data name="Couriers.Menu.Remove" xml:space="preserve"><value>Kuryeyi çıkar</value></data>
+  <data name="Couriers.Form.Name" xml:space="preserve"><value>Adı soyadı</value></data>
+  <data name="Couriers.Form.Phone" xml:space="preserve"><value>Telefonu (isteğe bağlı)</value></data>
+  <data name="Couriers.Form.PhoneHint" xml:space="preserve"><value>Telefon yalnızca kuryeyi aramak için kullanılır, giriş için gerekmez.</value></data>
+  <data name="Couriers.Form.Continue" xml:space="preserve"><value>Devam et</value></data>
+  <data name="Couriers.Code.Title" xml:space="preserve"><value>{0}: telefonunu bağlayın</value></data>
+  <data name="Couriers.Code.QrAlt" xml:space="preserve"><value>Kuryenin telefonuyla okutacağı karekod</value></data>
+  <data name="Couriers.Code.Step1" xml:space="preserve"><value>Kurye telefonuna Wasla Kurye’yi yükler.</value></data>
+  <data name="Couriers.Code.Step2" xml:space="preserve"><value>Uygulamada “Karekodu okut”a basar.</value></data>
+  <data name="Couriers.Code.Step3" xml:space="preserve"><value>Bu karekodu okutur.</value></data>
+  <data name="Couriers.Code.Typed" xml:space="preserve"><value>Okutamıyorsa bu kodu yazsın</value></data>
+  <data name="Couriers.Code.Lifetime" xml:space="preserve"><value>Kod {0} dakika geçerli, bir kez kullanılır.</value></data>
+  <data name="Couriers.Code.New" xml:space="preserve"><value>Yeni kod</value></data>
+  <data name="Couriers.Code.KeepsOldPhone" xml:space="preserve"><value>Şu an bağlı olan telefon, yeni telefon bağlanana kadar çalışır.</value></data>
+  <data name="Couriers.Code.Ended" xml:space="preserve"><value>Bu kod artık geçerli değil. Yeni kod alın.</value></data>
+  <data name="Couriers.Connected.Title" xml:space="preserve"><value>{0} bağlandı</value></data>
+  <data name="Couriers.Connected.Body" xml:space="preserve"><value>Telefonu bağlı. Artık teslimat verebilirsiniz.</value></data>
+  <data name="Couriers.Connected.AddAnother" xml:space="preserve"><value>Bir kurye daha ekle</value></data>
+  <data name="Couriers.Connected.Done" xml:space="preserve"><value>Bitti</value></data>
+  <data name="Couriers.Disconnect.Title" xml:space="preserve"><value>Telefonun bağlantısı kesilsin mi?</value></data>
+  <data name="Couriers.Disconnect.Body" xml:space="preserve"><value>Telefondaki uygulama hemen çalışmaz olur. Kurye ve elindeki teslimatlar yerinde kalır. Yeniden bağlamak için yeni karekod gösterirsiniz.</value></data>
+  <data name="Couriers.Disconnect.Done" xml:space="preserve"><value>Telefonun bağlantısı kesildi.</value></data>
+  <data name="Couriers.Remove.Title" xml:space="preserve"><value>Kurye çıkarılsın mı?</value></data>
+  <data name="Couriers.Remove.Body" xml:space="preserve"><value>Telefonu hemen çalışmaz olur ve yeni teslimat verilemez. Geçmiş teslimatlarda adı kalır.</value></data>
+  <data name="Couriers.Remove.HintWaiting" xml:space="preserve"><value>Henüz yola çıkmamış paketi: {0}. Başka kuryeye verebilirsiniz.</value></data>
+  <data name="Couriers.Remove.HintOnTheWay" xml:space="preserve"><value>Yoldaki paketi: {0}. Teslim edilemedi olarak kaydedilir; siparişi siz sonuçlandırırsınız.</value></data>
+  <data name="Couriers.Remove.Done" xml:space="preserve"><value>Kurye çıkarıldı.</value></data>
+  <data name="Couriers.Remove.DoneReturned" xml:space="preserve"><value>Kurye çıkarıldı. Paketleri başka kuryeye verebilirsiniz.</value></data>
+  <data name="Couriers.Remove.DoneOnTheWay" xml:space="preserve"><value>Kurye çıkarıldı. Yoldaki paketleri teslim edilemedi olarak kaydedildi.</value></data>
+  <data name="Couriers.Remove.DoneBoth" xml:space="preserve"><value>Kurye çıkarıldı. Yoldaki paketleri teslim edilemedi olarak kaydedildi, henüz çıkmayanları başka kuryeye verebilirsiniz.</value></data>
+  <data name="Couriers.Remove.Busy" xml:space="preserve"><value>Bu kuryenin bir siparişinde şu an işlem sürüyor. Telefonunun bağlantısı kesildi, ama kurye henüz çıkarılmadı. Birazdan yeniden deneyin.</value></data>
+  <data name="Couriers.Error.NameRequired" xml:space="preserve"><value>Kuryenin adını yazın.</value></data>
+  <data name="Couriers.Error.NameTooLong" xml:space="preserve"><value>Ad en fazla {0} karakter olabilir.</value></data>
+  <data name="Couriers.Error.PhoneInvalid" xml:space="preserve"><value>Telefon numarasını 0500 000 00 00 biçiminde yazın ya da boş bırakın.</value></data>
+  <data name="Couriers.Error.NotFound" xml:space="preserve"><value>Bu kurye artık listede yok.</value></data>
+  <data name="Couriers.Error.Failed" xml:space="preserve"><value>İşlem yapılamadı. Yeniden deneyin.</value></data>
+  <data name="Couriers.Error.Unknown" xml:space="preserve"><value>Sunucudan cevap gelmedi. İşlem yapılmış olabilir, listeyi kontrol edin.</value></data>
+  <data name="Couriers.Working" xml:space="preserve"><value>Yapılıyor…</value></data>
+  <data name="Admin.CourierPackage.Closed" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Admin.CourierPackage.Basic" xml:space="preserve"><value>Kurye</value></data>
+  <data name="Admin.CourierPackage.WithLocation" xml:space="preserve"><value>Kurye ve konum</value></data>
+  <data name="Admin.CourierPackage.Saved" xml:space="preserve"><value>Kurye paketi kaydedildi: {0}.</value></data>
 </root>

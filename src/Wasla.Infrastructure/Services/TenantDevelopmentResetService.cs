@@ -182,6 +182,12 @@ public sealed class TenantDevelopmentResetService : ITenantDevelopmentResetServi
 
         await _central.SaveChangesAsync(ct).ConfigureAwait(false);
 
+        // The couriers go with the tenant's database (WAS-381).
+        await _central.CourierPhones
+            .Where(phone => phone.TenantId == tenantId)
+            .ExecuteDeleteAsync(ct)
+            .ConfigureAwait(false);
+
         await _central.PrintBridgeSetupSessions
             .Where(session => session.TenantId == tenantId && session.CompletedAtUtc == null && session.FailedAtUtc == null)
             .ExecuteUpdateAsync(set => set

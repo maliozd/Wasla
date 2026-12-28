@@ -33,6 +33,13 @@ public class TenantConfiguration : IEntityTypeConfiguration<CentralTenant>
             .HasDefaultValue(TenantProduct.Orders)
             .HasSentinel((TenantProduct)0);
 
+        // WAS-381: the database default keeps every existing row, and every insert from a build that predates the column,
+        // without the courier module.
+        builder.Property(c => c.CourierPackage)
+            .HasConversion<int>()
+            .IsRequired()
+            .HasDefaultValue(CourierPackage.Closed);
+
         // Primary lookup path for every single web request - must be indexed and unique.
         builder.HasIndex(c => c.PrimaryDomain).IsUnique().HasDatabaseName("IX_Tenants_PrimaryDomain");
 

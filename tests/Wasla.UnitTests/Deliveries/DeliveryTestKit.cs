@@ -39,20 +39,23 @@ internal sealed class DeliveryTestKit(ITenantDbContextFactory databases, Func<st
     /// <summary>Starts at the real time, because the order's own steps use the system clock.</summary>
     public OperationalModeTestClock Clock { get; } = new() { Now = DateTimeOffset.UtcNow };
     public bool ModuleOpen { get; set; } = true;
+
+    /// <summary>The gate the delivery service asks instead of <see cref="ModuleOpen"/>, for tests of the real one (WAS-381).</summary>
+    public ICourierModuleGate? Module { get; set; }
     public bool OrdersTenant { get; set; } = true;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public ScriptedPlatform Platform(FoodPlatform platform) => platform == FoodPlatform.Yemeksepeti ? Yemeksepeti : TrendyolGo;
 
-    private ITenantDbContextFactory Databases(string instance) => instances?.Invoke(instance) ?? databases;
+    public ITenantDbContextFactory Databases(string instance) => instances?.Invoke(instance) ?? databases;
 
     /// <summary>The order's own steps, as one application instance.</summary>
     public OrderActionService Orders(string instance = "orders") =>
         new(Databases(instance), [TrendyolGo, Yemeksepeti], new PassthroughSecrets(), Notifier, NullLogger<OrderActionService>.Instance);
 
     public DeliveryService Deliveries(string instance = "deliveries") =>
-        new(new Gate(this), new Products(this), Databases(instance), Orders(instance), Notifier, Clock, NullLogger<DeliveryService>.Instance);
+        new(Module ?? new Gate(this), new Products(this), Databases(instance), Orders(instance), Notifier, Clock, NullLogger<DeliveryService>.Instance);
 
     public Task<TenantDbContext> OpenAsync(string instance = "inspector") => Databases(instance).CreateAsync(TenantId, Ct);
 

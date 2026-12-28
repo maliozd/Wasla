@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Wasla.Application.Abstractions.Couriers;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 
@@ -12,8 +13,6 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Configurations;
 /// </summary>
 internal static class DeliverySchema
 {
-    internal const int CourierNameLength = 120;
-
     internal const string OpenDeliveryIndex = "IX_Deliveries_OrderId_Open";
     internal const string AttemptIndex = "IX_Deliveries_OrderId_Attempt";
     internal const string OpenTripIndex = "IX_DeliveryTrips_CourierId_Open";
@@ -49,7 +48,8 @@ public class CourierConfiguration : IEntityTypeConfiguration<Courier>
     {
         builder.ToTable("Couriers");
         builder.HasKey(courier => courier.Id);
-        builder.Property(courier => courier.Name).IsRequired().HasMaxLength(DeliverySchema.CourierNameLength);
+        builder.Property(courier => courier.Name).IsRequired().HasMaxLength(CourierLimits.NameLength);
+        builder.Property(courier => courier.PhoneNumber).HasMaxLength(CourierLimits.PhoneDigits);
     }
 }
 

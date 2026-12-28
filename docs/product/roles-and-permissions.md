@@ -57,7 +57,7 @@ The local CLI command `create-user` assigns the same five roles by name and appl
 
 Obsolete `Staff` is not listed in any of these policies.
 
-**Couriers are not a role** (WAS-373). A courier has no `AppUser`, no session and no panel access. When the courier module gets screens, giving an order to a courier and the restaurant's other delivery steps need `CanManageOrders`; adding couriers and choosing the package are the Owner's. See [../orders/lifecycle.md](../orders/lifecycle.md#courier-deliveries-was-373).
+**Couriers are not a role** (WAS-373). A courier has no `AppUser`, no session and no panel access. Adding, connecting and removing couriers is the Owner's (`TenantOwner`, WAS-381, [../orders/couriers.md](../orders/couriers.md)). When giving orders to couriers gets a screen, it and the restaurant's other delivery steps need `CanManageOrders` ([../orders/lifecycle.md](../orders/lifecycle.md#courier-deliveries-was-373)).
 
 ## Surface mapping (server-side)
 
@@ -82,6 +82,7 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 | Dashboard / reports and their CSV, PDF and Excel export (`GET /reports/export`, WAS-184), and the user's own report emails (`/reports/schedule`, WAS-215) | `CanViewReports` | `DashboardController`, `ReportsController`, `ReportMailController`; read again when an email goes out |
 | Guided setup and order training (card, section panels, commands, practice order) | `TenantOwner` | `GuidedSetupController` and `GuidedDemoController` class-level; nav `CanUseGuidedSetup`. See [onboarding.md](onboarding.md) |
 | Platform branch status, product sale status and one product's price (WAS-295): the branch and menu screens and every branch, product or price write | `CanManagePlatformStoreAndMenu`, plus an active Orders tenant | `PlatformManagementController` (the entry page), `PlatformBranchController` (the branch card, A2 WAS-273) and `PlatformMenuController` (the menu screen, B2 WAS-274); nav `CanManagePlatformStoreAndMenu`. See [Platform branch and menu management](#platform-branch-and-menu-management-was-268) |
+| Couriers: the list, adding, connection codes, disconnecting a phone, removing (WAS-381) | `TenantOwner`, plus an open courier package (`[CourierModuleRequired]`, 404 otherwise) | `CouriersController`; nav `CanManageCouriers`. A Central Admin sets the package itself |
 
 `PrintBridgeController` is authenticated under the tenant scheme; individual actions apply device vs security vs manual-print policies as above.
 
@@ -128,6 +129,7 @@ The tenant sidebar groups its links. Store status and Menu and products follow O
 | Operations | Dashboard | `/dashboard` | `CanViewReports` |
 | | Orders | `/orders` | `CanViewOrders` |
 | | Live Screen (new tab) | `/orders/live-display` | `CanViewLiveScreen` |
+| | Deliveries (WAS-381) | `/deliveries/couriers` | `TenantOwner`, only while the business has a courier package |
 | | Reports | `/reports` | `CanViewReports` |
 | (no heading) | Store status | `/platform-management` | `CanManagePlatformStoreAndMenu` |
 | | Menu and products | `/platform-management/menu` | `CanManagePlatformStoreAndMenu` |
@@ -146,7 +148,7 @@ The tenant sidebar groups its links. Store status and Menu and products follow O
 - **Setup and settings** is a disclosure button with its links. It is closed unless the current page is one of them, and the choice is not stored. Logout is its last item.
 - Every role reaches its own Account settings through this group's link, the same entry as the Owner's (owner decision of 2026-12-17, WAS-301), so every signed-in user has the group. A session without any of its links would get the Logout button in the foot instead, so every signed-in user has exactly one Logout.
 - What each role sees today:
-  - Owner: every group.
+  - Owner: every group. Deliveries only with a courier package, which no business has yet.
   - Manager: Operations, Store status and Menu and products, and Setup and settings with Order settings, Account settings and Logout.
   - Kitchen and Cashier: Orders and Live Screen, and Setup and settings with Account settings and Logout.
   - Viewer: the four Operations links, and Setup and settings with Account settings and Logout.
