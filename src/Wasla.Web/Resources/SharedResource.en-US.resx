@@ -1269,6 +1269,7 @@
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Tell them now</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>The platform has been told.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>The platform could not be reached. Try again in a moment.</value></data>
+  <data name="Orders.AnotherStepRunning" xml:space="preserve"><value>Another step of this order is running right now. Try again in a moment.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Choose a reason to reject the order.</value>
   </data>
@@ -4783,7 +4784,7 @@
     <value>I deliver with my own couriers. Can I use it?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
-    <value>For now we support only orders delivered by Trendyol Go by Uber Eats couriers.</value>
+    <value>Yes. For the orders your own courier delivers, you press “Courier left” and “Mark delivered” after “Mark ready”, and Wasla passes these steps on to Trendyol Go by Uber Eats.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
     <value>I have more than one Trendyol Go by Uber Eats store.</value>

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Deliveries;
+using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Realtime;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Orders;
@@ -165,7 +166,7 @@ internal sealed class DeliveryService(
         {
             DeliveryStatus.OnTheWay => OnTheWayOutcome(after.Order),
             DeliveryStatus.Assigned when after.Delivery.PlatformRefusedAt != before.Delivery.PlatformRefusedAt => DeliveryOutcome.PlatformRefused,
-            DeliveryStatus.Assigned when step.MessageKey == "Orders.InvalidStatusForAction" => DeliveryOutcome.Busy,
+            DeliveryStatus.Assigned when step.MessageKey == OrderActionResult.AnotherStepRunningKey => DeliveryOutcome.Busy,
             DeliveryStatus.Assigned => DeliveryOutcome.OrderStepRefused,
             _ => DeliveryOutcome.InvalidStatus
         };

@@ -165,6 +165,50 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
+    /// <summary>
+    /// WAS-383: the Orders list is read again after an action while the mouse is down on another order's button. The list
+    /// stays until the button is let go, so that press counts, and is replaced right after. Let go elsewhere, it is no
+    /// press, and the list is replaced as well.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APressDuringTheOrdersListsRefresh_IsNotLost_AndTheListFollows(bool letGoOnTheButton)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("orders", 1440, 900, ct);
+        await OpenAsync(browser, "orders", ct);
+        var first = await PlaceOfAsync(browser, "orders", New[2], ct);
+        var second = await PlaceOfAsync(browser, "orders", New[0], ct);
+        // The list's answer waits until the mouse is down.
+        await browser.EvaluateAsync<bool>("""
+            (() => {
+              const send = window.fetch;
+              const gate = new Promise(open => window.__openList = open);
+              window.fetch = (url, options) => {
+                const answer = send(url, options);
+                if (!String(url).includes('/orders/table')) return answer;
+                return Promise.all([answer, gate]).then(both => { window.__listAnswered = true; return both[0]; });
+              };
+              return true;
+            })()
+            """, ct);
+        await browser.ClickAtAsync(first.X, first.Y, ct);
+        Assert.True(await browser.WaitForAsync("window.__posts.length === 1", Wait, ct), "The first order's press did nothing.");
+
+        await browser.PressMouseAsync(second.X, second.Y, ct);
+        await browser.EvaluateAsync<bool>("(() => { window.__openList(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync("window.__listAnswered === true", Wait, ct), "The list was not read again.");
+        await Task.Delay(500, ct);
+        Assert.True(await browser.EvaluateAsync<bool>($"!!document.querySelector('[data-order-action=\"approve\"][data-order-id=\"{New[2]}\"]')", ct), "The list was replaced under the press.");
+        await browser.ReleaseMouseAsync(letGoOnTheButton ? second.X : 5, letGoOnTheButton ? second.Y : 5, ct);
+
+        foreach (var id in letGoOnTheButton ? new[] { New[2], New[0] } : [New[2]])
+            Assert.True(await browser.WaitForAsync($"!!document.querySelector('[data-order-action=\"mark-ready\"][data-order-id=\"{id}\"]')", TimeSpan.FromSeconds(4), ct), $"{id} did not move on: {string.Join(", ", await PostsAsync(browser, ct))}");
+        Assert.Equal(letGoOnTheButton ? [$"/orders/{New[2]}/approve", $"/orders/{New[0]}/approve"] : [$"/orders/{New[2]}/approve"], await PostsAsync(browser, ct));
+        Assert.Null(_host.ServerErrors);
+    }
+
     [Theory]
     [InlineData("details")]
     [InlineData("window")]

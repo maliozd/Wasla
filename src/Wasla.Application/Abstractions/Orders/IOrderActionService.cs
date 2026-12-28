@@ -2,7 +2,14 @@
 
 namespace Wasla.Application.Abstractions.Orders;
 
-public sealed record OrderActionResult(bool Succeeded, string MessageKey);
+public sealed record OrderActionResult(bool Succeeded, string MessageKey)
+{
+    /// <summary>
+    /// Refused only because another step of the same order holds its claim at this moment: the order may still take the step
+    /// a little later (WAS-383). Never used for an order whose status does not allow it.
+    /// </summary>
+    public const string AnotherStepRunningKey = "Orders.AnotherStepRunning";
+}
 
 public interface IOrderActionService
 {

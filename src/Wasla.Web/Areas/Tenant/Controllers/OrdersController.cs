@@ -985,6 +985,7 @@ public sealed class OrdersController : BaseController
         return messageKey switch
         {
             "Orders.InvalidStatusForAction" => "ordersInvalidStatusForAction",
+            OrderActionResult.AnotherStepRunningKey => "ordersAnotherStepRunning",
             // The UI never offers a step the platform reports; a direct request gets the normal invalid-action response.
             OrderDeliveryPolicy.UserPickupNotAllowedKey => "ordersInvalidStatusForAction",
             OrderDeliveryPolicy.UserDeliveryNotAllowedKey => "ordersInvalidStatusForAction",

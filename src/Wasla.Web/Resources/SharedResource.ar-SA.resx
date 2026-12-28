@@ -1269,6 +1269,7 @@
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>أبلغهم الآن</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>تم إبلاغ المنصة.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>تعذر الوصول إلى المنصة. حاول مرة أخرى بعد قليل.</value></data>
+  <data name="Orders.AnotherStepRunning" xml:space="preserve"><value>هناك خطوة أخرى قيد التنفيذ على هذا الطلب الآن. أعد المحاولة بعد قليل.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>اختر سببًا لرفض الطلب.</value>
   </data>
@@ -4783,7 +4784,7 @@
     <value>أوصل الطلبات بمندوبيّ الخاصين، فهل يمكنني استخدامه؟</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
-    <value>ندعم حاليًا الطلبات التي يوصلها مندوبو Trendyol Go by Uber Eats فقط.</value>
+    <value>نعم. في الطلبات التي يوصلها مندوبك الخاص تضغط بعد «جاهز» على «خرج للتوصيل» ثم «تم التسليم»، وتنقل Wasla هاتين الخطوتين إلى Trendyol Go by Uber Eats.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
     <value>لدي أكثر من متجر في Trendyol Go by Uber Eats.</value>

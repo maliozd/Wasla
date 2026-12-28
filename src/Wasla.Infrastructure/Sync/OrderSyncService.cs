@@ -125,13 +125,13 @@ public sealed class OrderSyncService : IOrderSyncService
 
     /// <summary>
     /// WAS-375: tells the platform about an order's new package (<c>Order.PackageStepDue</c>). Sent before, it is read first:
-    /// a package that is no longer new settles the step, and one that could not be read is left for the next pass. True when
-    /// nothing is owed any more.
+    /// a package that is no longer new settles the step, and one that could not be read is left for the next pass.
+    /// Succeeds when nothing is owed any more.
     /// </summary>
-    internal async Task<bool> RepeatOwedPackageStepAsync(Guid tenantId, Guid orderId, bool askedByAPerson, CancellationToken ct)
+    internal async Task<OrderActionResult> RepeatOwedPackageStepAsync(Guid tenantId, Guid orderId, bool askedByAPerson, CancellationToken ct)
     {
         if (_packages is null)
-            return false;
+            return new OrderActionResult(false, OrderItemRemovals.NotToldKey);
 
         Guid? connectionId;
         DateTime? modifiedAt;
@@ -143,7 +143,7 @@ public sealed class OrderSyncService : IOrderSyncService
                 .FirstOrDefaultAsync(ct)
                 .ConfigureAwait(false);
             if (order?.PackageStepDue is null)
-                return true;
+                return new OrderActionResult(true, OrderItemRemovals.ToldKey);
 
             modifiedAt = order.PlatformModifiedAt;
             connectionId = order.PackageStepTriedAt is null
@@ -160,7 +160,7 @@ public sealed class OrderSyncService : IOrderSyncService
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 _logger.LogWarning(ex, "An order's new package could not be read, so the platform is not told again yet. TenantId={TenantId}, OrderId={OrderId}", tenantId, orderId);
-                return false;
+                return new OrderActionResult(false, OrderItemRemovals.NotToldKey);
             }
         }
 
