@@ -71,7 +71,7 @@ Source: `AddWaslaIntegrations` in `src/Wasla.Integrations/DependencyInjection/Wa
 | Yemeksepeti | `MockYemeksepetiFoodPlatformClient` |
 | TrendyolYemek | `MockTrendyolYemekFoodPlatformClient` |
 
-Branch and menu (WAS-266): `MockYemeksepetiStoreClient` (WAS-334) and `MockTrendyolYemekStoreClient` (`IPlatformStoreClient`), and `MockTrendyolYemekMenuClient` (`IPlatformMenuClient`, Trendyol GO only).
+Branch and menu (WAS-266): `MockYemeksepetiStoreClient` (WAS-334) and `MockTrendyolYemekStoreClient` (`IPlatformStoreClient`), and `MockTrendyolYemekMenuClient` (`IPlatformMenuClient`, Trendyol GO only). Refund requests: `MockTrendyolYemekRefundClient` (`IPlatformRefundClient`, WAS-379), for orders the mock order client delivered.
 
 No `HttpClient` is registered against tgoapis.com or Yemeksepeti partner hosts in Mock mode.
 
@@ -82,7 +82,7 @@ No `HttpClient` is registered against tgoapis.com or Yemeksepeti partner hosts i
 | TrendyolYemek | `TrendyolGoFoodPlatformClient` | Real HTTP (Basic auth + Trendyol GO meal packages API) |
 | Yemeksepeti | `YemeksepetiFoodPlatformClient` | Real HTTP: Delivery Hero POS middleware login and order status updates (Direct flow, WAS-306; [yemeksepeti-direct.md](yemeksepeti-direct.md)). Orders are pushed, not fetched |
 
-Branch and menu: Trendyol GO offers the branch capability through `TrendyolGoStoreClient` (`IPlatformStoreClient`, WAS-270), the menu capability through `TrendyolGoMenuClient` (`IPlatformMenuClient`, WAS-271) and the product price capability through `TrendyolGoPriceClient` (`IPlatformProductPriceClient`, WAS-295), each a singleton. All three send through `TrendyolGoStoreMenuTransport`, a singleton. Yemeksepeti has a branch client, `YemeksepetiStoreClient` (WAS-334), a singleton that authorizes through the one `YemeksepetiFoodPlatformClient` instance and sends through its named HTTP client ([below](#branch-and-menu-capability-was-266)), but Real mode does not register it yet: Delivery Hero has not allowed the availability calls (WAS-333). Real mode therefore offers no Yemeksepeti branch capability. Yemeksepeti has no menu or price client.
+Branch and menu: Trendyol GO offers the branch capability through `TrendyolGoStoreClient` (`IPlatformStoreClient`, WAS-270), the menu capability through `TrendyolGoMenuClient` (`IPlatformMenuClient`, WAS-271) and the product price capability through `TrendyolGoPriceClient` (`IPlatformProductPriceClient`, WAS-295), each a singleton. All three send through `TrendyolGoStoreMenuTransport`, a singleton. Yemeksepeti has a branch client, `YemeksepetiStoreClient` (WAS-334), a singleton that authorizes through the one `YemeksepetiFoodPlatformClient` instance and sends through its named HTTP client ([below](#branch-and-menu-capability-was-266)), but Real mode does not register it yet: Delivery Hero has not allowed the availability calls (WAS-333). Real mode therefore offers no Yemeksepeti branch capability. Yemeksepeti has no menu or price client. Refund requests are read, never answered, through `TrendyolGoRefundClient` (`IPlatformRefundClient`, WAS-379) and the same transport, with a limiter of their own ([../orders/refund-requests.md](../orders/refund-requests.md)).
 
 ### Provider HTTP clients
 

@@ -1,4 +1,5 @@
-﻿using Wasla.Application.Orders;
+﻿using Wasla.Application.Abstractions.Orders;
+using Wasla.Application.Orders;
 using Wasla.Domain.Enums;
 
 namespace Wasla.Web.Models.Orders;
@@ -27,6 +28,9 @@ public sealed class OrderListViewModel
     /// order code only. The list itself never shows the name (its rows carry none).
     /// </summary>
     public bool CustomerNameHidden { get; set; }
+
+    /// <summary>Orders list only: refund requests that wait for the restaurant's answer, whatever the filters show (WAS-379).</summary>
+    public IReadOnlyList<OrderRefundNotice> WaitingRefunds { get; set; } = [];
 
     /// <summary>Live Screen only: the guided-setup decision or order training, when it applies to this user.</summary>
     public Wasla.Web.Models.GuidedSetup.GuidedTrainingViewModel? GuidedTraining { get; set; }
@@ -119,6 +123,9 @@ public sealed class OrderListViewModel
 
         /// <summary>The time the platform stated for the order; null when none.</summary>
         public OrderRequestedTime? RequestedTime { get; set; }
+
+        /// <summary>Where the order's refund request stands (WAS-379); null without one.</summary>
+        public OrderRefundState? RefundState { get; set; }
     }
 
     public sealed class LineItem

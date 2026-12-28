@@ -27,6 +27,7 @@
 }
 <link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/wasla-order-items.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-refund.css" asp-append-version="true" />
 
 <div class="wasla-orders-page">
 <div class="orders-page-header">
@@ -49,6 +50,8 @@
 </div>
 
 <div id="ordersMessageHost"></div>
+
+<partial name="_OrderRefundStrip" model="new OrderRefundStripModel(Model.WaitingRefunds)" />
 
 @* WAS-322: two rows. Search, dates, Filter and Clear on top; platform and status below. Platform and status apply on
    change (status chips are links that keep every other filter); dates and search apply with Filter, or with the next
@@ -315,5 +318,6 @@
         <partial name="_LiveConnectionScripts" />
         <partial name="_OrderPrintStatusScripts" />
     }
+    <script src="~/js/orders/orders-refund-time.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-page.js" asp-append-version="true"></script>
 }

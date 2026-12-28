@@ -5751,11 +5751,11 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 
 /* Links (Wasla buttons rendered as links, the menu screen's platform links, the Orders status chips and the links of the
    Live Screen Focus panel keep their own colors) */
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):not(:where(.wasla-focus-order a, .wasla-od a)) {
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):not(:where(.wasla-focus-order a, .wasla-od a, .wasla-refund-go)) {
   color: color-mix(in srgb, var(--color-accent) 88%, #fff);
 }
 
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):not(:where(.wasla-focus-order a, .wasla-od a)):hover {
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):not(:where(.wasla-focus-order a, .wasla-od a, .wasla-refund-go)):hover {
   color: var(--color-accent-hover);
 }
 

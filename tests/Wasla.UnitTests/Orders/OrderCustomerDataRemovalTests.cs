@@ -44,6 +44,13 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
         nameof(Order.ItemRemovalRequestJson), nameof(Order.RemovedItemsJson), nameof(Order.TotalBeforeItemsChanged)
     ];
 
+    /// <summary>Ids, the product, the platform's own words for the reason and the order's number (WAS-379).</summary>
+    private static readonly string[] KeptOnTheRefund =
+    [
+        nameof(OrderRefundRequest.ExternalRequestId), nameof(OrderRefundRequest.OrderNumber),
+        nameof(OrderRefundItem.ExternalItemId), nameof(OrderRefundItem.ProductName), nameof(OrderRefundItem.ReasonText)
+    ];
+
     /// <summary>A receipt has the delivery fee under this name or as <c>deliveryFee</c>, never both (WAS-355).</summary>
     private const string FeeOutsideTotal = "deliveryFeeOutsideTotal";
 
@@ -300,8 +307,57 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
             .Select(t => t.ClrType.Name);
 
         Assert.Equal(
-            [nameof(Delivery), nameof(OrderItem), nameof(OrderItemOption), nameof(OrderPreviousPackage), nameof(PrintJob), nameof(ProviderWebhookEvent)],
+            [nameof(Delivery), nameof(OrderItem), nameof(OrderItemOption), nameof(OrderPreviousPackage), nameof(OrderRefundRequest), nameof(PrintJob), nameof(ProviderWebhookEvent)],
             tables.Order());
+    }
+
+    /// <summary>
+    /// WAS-379: a refund request holds what the customer wrote and the links of their photos. Both go with the order's data;
+    /// the request, its products and its result stay. A new text column fails here until someone decides whose it is.
+    /// </summary>
+    [Fact]
+    public async Task ARefundRequest_LosesTheCustomersWordsAndPhotos_AndKeepsTheRest()
+    {
+        var due = await SeedAsync(OrderStatus.Delivered, _clock.UtcNow.AddDays(-31));
+        var young = await SeedAsync(OrderStatus.Delivered, _clock.UtcNow.AddDays(-5));
+        // Read at the very moment its order was cleaned: the next run finds it.
+        var late = await SeedAsync(OrderStatus.Delivered, _clock.UtcNow.AddDays(-60));
+        await RunAsync();
+        await using (var db = await _databases.CreateAsync(_tenantId, Ct))
+        {
+            await db.Orders.Where(o => o.Id == due).ExecuteUpdateAsync(s => s.SetProperty(o => o.CustomerDataRemovedAt, (DateTime?)null), Ct);
+            foreach (var order in new[] { due, young, late })
+                db.OrderRefundRequests.Add(FilledRefund(db, order));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await RunAsync();
+
+        await using var read = await _databases.CreateAsync(_tenantId, Ct);
+        var refunds = await read.OrderRefundRequests.AsNoTracking().Include(r => r.Items).ToDictionaryAsync(r => r.OrderId!.Value, Ct);
+        foreach (var order in new[] { due, late })
+        {
+            var item = Assert.Single(refunds[order].Items);
+            Assert.Equal((null, null), (item.CustomerNote, item.CustomerPhotosJson));
+            Assert.DoesNotContain(Personal, System.Text.Json.JsonSerializer.Serialize(refunds[order]), StringComparison.Ordinal);
+            Assert.Equal((OrderRefundItemState.Accepted, 43.6m, "kept ProductName", "kept ReasonText"), (item.State, item.Amount, item.ProductName, item.ReasonText));
+        }
+
+        Assert.Equal((Personal + " CustomerNote", Personal + " CustomerPhotosJson"), (refunds[young].Items[0].CustomerNote, refunds[young].Items[0].CustomerPhotosJson));
+
+        static OrderRefundRequest FilledRefund(TenantDbContext db, Guid order)
+        {
+            var item = new OrderRefundItem { State = OrderRefundItemState.Accepted, Amount = 43.6m };
+            var request = new OrderRefundRequest { Platform = FoodPlatform.Yemeksepeti, OrderId = order, Items = [item] };
+            foreach (var row in new object[] { request, item })
+            {
+                foreach (var text in db.Model.FindEntityType(row.GetType())!.GetProperties().Where(p => p.ClrType == typeof(string)))
+                    text.PropertyInfo!.SetValue(row, (KeptOnTheRefund.Contains(text.Name) ? "kept " : Personal + " ") + text.Name);
+            }
+
+            request.ExternalRequestId += order;
+            return request;
+        }
     }
 
     /// <summary>

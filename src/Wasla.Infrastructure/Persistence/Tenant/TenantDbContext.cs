@@ -29,6 +29,8 @@ public class TenantDbContext : DbContext
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderItemOption> OrderItemOptions => Set<OrderItemOption>();
     public DbSet<OrderPreviousPackage> OrderPreviousPackages => Set<OrderPreviousPackage>();
+    public DbSet<OrderRefundRequest> OrderRefundRequests => Set<OrderRefundRequest>();
+    public DbSet<OrderRefundItem> OrderRefundItems => Set<OrderRefundItem>();
     public DbSet<OrderNumberCounter> OrderNumberCounters => Set<OrderNumberCounter>();
     public DbSet<SyncLog> SyncLogs => Set<SyncLog>();
     public DbSet<IntegrationError> IntegrationErrors => Set<IntegrationError>();
@@ -62,6 +64,8 @@ public class TenantDbContext : DbContext
         modelBuilder.ApplyConfiguration(new OrderItemConfiguration());
         modelBuilder.ApplyConfiguration(new OrderItemOptionConfiguration());
         modelBuilder.ApplyConfiguration(new OrderPreviousPackageConfiguration());
+        modelBuilder.ApplyConfiguration(new OrderRefundRequestConfiguration());
+        modelBuilder.ApplyConfiguration(new OrderRefundItemConfiguration());
         modelBuilder.ApplyConfiguration(new OrderNumberCounterConfiguration());
         modelBuilder.ApplyConfiguration(new SyncLogConfiguration());
         modelBuilder.ApplyConfiguration(new IntegrationErrorConfiguration());

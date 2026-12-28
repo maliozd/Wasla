@@ -260,7 +260,8 @@
 
   function onListClick(ev) {
     if (ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
-    const link = ev.target && ev.target.closest ? ev.target.closest("#ordersTableHost " + ROW_LINK) : null;
+    // An order in the list, or the order of a refund request above it (WAS-379).
+    const link = ev.target && ev.target.closest ? ev.target.closest("#ordersTableHost " + ROW_LINK + ", a[data-refund-open]") : null;
     const row = link ? link.closest("[data-order-id]") : null;
     if (!row) return;
     ev.preventDefault();

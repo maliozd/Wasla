@@ -840,6 +840,8 @@ function attachBrowser(O, global, api) {
     return api.formatAmount(amount, culture());
   }
 
+  O.formatLiveAmount = formatMoney;
+
   function formatListMoney(amount) {
     return formatMoney(amount);
   }
@@ -3848,6 +3850,7 @@ function attachBrowser(O, global, api) {
       detail: {
         orders: snapshot.orders,
         printing: snapshot.printing || null,
+        refunds: snapshot.refunds || null,
         training: snapshot.training || null,
         automation: snapshot.automation || null,
         sync: snapshot.sync || null,

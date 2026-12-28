@@ -254,6 +254,10 @@ The newest orders come first, so the warned order often stands below the fold. A
 
 Checks: `OrderAcceptDeadlineTests`, `LiveScreenSnapshotTests`, `live-screen-accept-deadline.test.js` and `live-screen-coordinator.test.js` with a moved clock, and `LiveScreenAcceptDeadlineBrowserTests` in a real browser.
 
+### Refund requests (WAS-379)
+
+A request that waits for the restaurant's answer is a quiet toast in the place of the one above, which always goes first, or a chip in the counts row. See [refund-requests.md](refund-requests.md#screens). The page's other toasts stand under it (`--wasla-toast-below`).
+
 ### Products taken out of an order (WAS-375)
 
 The snapshot's orders carry `itemChange` (`kind`, `atUtc`, `asked[]`) and `removedItems[]`, both null for an order without any ([the rules](lifecycle.md#taking-a-sold-out-product-out-of-an-order-was-375)).

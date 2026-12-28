@@ -40,6 +40,7 @@ public sealed class LiveScreenTrainingIsolationTests : IDisposable
     private readonly OperationalModeTestDatabases _tenants = new();
     private readonly OperationalModeTestClock _clock = new();
     private readonly FakeDemos _demos = new();
+    private readonly FakeOrderRefunds _refunds = new();
     private readonly Guid _tenant = Guid.NewGuid();
     private readonly Guid _otherTenant = Guid.NewGuid();
     private readonly Guid _owner = Guid.NewGuid();
@@ -159,17 +160,21 @@ public sealed class LiveScreenTrainingIsolationTests : IDisposable
         await GuidedSetup().SaveProgressAsync(_tenant, _secondOwner, TrainingStart, Ct);
         await Seed("during-training", OrderStatus.New, _clock.UtcNow.AddMinutes(1));
         _demos.ForLiveScreen = PracticeOrder();
+        _refunds.Waiting = [new(Guid.NewGuid(), Guid.NewGuid(), FoodPlatform.TrendyolYemek, "138", 155m, _clock.UtcNow.AddHours(3), _clock.UtcNow.AddHours(2))];
 
         Assert.Equal(TenantOperationalMode.Live, await _tenants.ModeAsync(_tenant));
         var trainee = await LiveDataAsync(_secondOwner, Owner);
         Assert.True(Assert.Single(trainee.Orders).IsDemo, "only the practice order");
         Assert.Equal(2, trainee.Training!.WaitingRealOrders);
+        // A refund request belongs to a real order (WAS-379): the notice comes after the training.
+        Assert.Empty(trainee.Refunds!);
 
         // The rest of the restaurant keeps operating on the same orders.
         _demos.ForLiveScreen = null;
         var cashier = await LiveDataAsync(_cashier, Kitchen);
         Assert.Equal(2, cashier.Orders.Count);
         Assert.Null(cashier.Training);
+        Assert.Equal("138", Assert.Single(cashier.Refunds!).OrderCode);
         var firstOwner = await LiveDataAsync(_owner, Owner);
         Assert.Equal(2, firstOwner.Orders.Count);
         Assert.Null(firstOwner.Training);
@@ -353,7 +358,7 @@ public sealed class LiveScreenTrainingIsolationTests : IDisposable
             }
         };
 
-        var ok = Assert.IsType<OkObjectResult>(await controller.LiveData(coordinator ?? Coordinator(permissions), new TenantOperationalModeService(_tenants), new PlatformConnectionService(_tenants, null!, null!), new FakeYemeksepetiOrderIntake(), new FakeLiveScreenPrintStatus(), Ct));
+        var ok = Assert.IsType<OkObjectResult>(await controller.LiveData(coordinator ?? Coordinator(permissions), new TenantOperationalModeService(_tenants), new PlatformConnectionService(_tenants, null!, null!), new FakeYemeksepetiOrderIntake(), new FakeLiveScreenPrintStatus(), _refunds, Ct));
         return Assert.IsType<LiveScreenSnapshotResult>(ok.Value);
     }
 

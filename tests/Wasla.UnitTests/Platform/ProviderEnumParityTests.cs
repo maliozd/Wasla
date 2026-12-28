@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Platform;
 using Wasla.Integrations.Platform;
+using Wasla.Integrations.Platform.Refunds;
 using AppCloseReason = Wasla.Application.Abstractions.PlatformManagement.PlatformBranchCloseReason;
 using AppClosingKind = Wasla.Application.Abstractions.PlatformManagement.PlatformBranchClosingKind;
 using ProviderCloseReason = Wasla.Integrations.Platform.StoreMenu.PlatformBranchCloseReason;
@@ -28,6 +29,8 @@ public sealed class ProviderEnumParityTests
         { typeof(ProviderFulfillmentMode), typeof(OrderFulfillmentMode) },
         { typeof(ProviderCourierArrivalState), typeof(OrderCourierArrivalState) },
         { typeof(ProviderItemUnavailabilityHandling), typeof(OrderItemUnavailabilityHandling) },
+        { typeof(PlatformRefundItemState), typeof(OrderRefundItemState) },
+        { typeof(PlatformRefundSettlement), typeof(OrderRefundSettlement) },
         // WAS-334: the branch closure enums, mirrored between the library and Application.
         { typeof(ProviderCloseReason), typeof(AppCloseReason) },
         { typeof(ProviderClosingKind), typeof(AppClosingKind) }

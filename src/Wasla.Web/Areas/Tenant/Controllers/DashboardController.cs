@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Dashboard;
+using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Web.Controllers;
@@ -46,7 +47,7 @@ public sealed class DashboardController : BaseController
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index([FromServices] IOrderRefundReader refunds, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
@@ -78,6 +79,14 @@ public sealed class DashboardController : BaseController
                 })
                 .ToList()
         };
+
+        // Refund requests stand beside the figures (WAS-379); a failed read shows the page without them.
+        vm.WaitingRefunds = await refunds.GetWaitingAsync(tenant.Id, ct) ?? [];
+        if (await refunds.GetStatesAsync(tenant.Id, vm.RecentOrders.Select(o => o.Id).ToList(), ct) is { } refundStates)
+        {
+            foreach (var order in vm.RecentOrders)
+                order.RefundState = refundStates.TryGetValue(order.Id, out var state) ? state : null;
+        }
 
         var guidedSetup = GuidedSetupDashboard.None;
         var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("UserId");
