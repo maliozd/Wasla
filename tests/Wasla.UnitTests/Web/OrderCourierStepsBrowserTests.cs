@@ -204,7 +204,7 @@ public sealed class OrderCourierStepsBrowserTests : IAsyncLifetime
             var fills = new HashSet<string>();
             foreach (var (id, expected) in cases)
             {
-                await browser.NavigateAsync(new Uri(_host.BaseAddress, page ? $"/orders/details/{id:D}" : "/orders"), ct);
+                await browser.NavigateAsync(new Uri(_host.BaseAddress, page ? $"/orders/details/{id:D}" : TenantVisualWebHost.RecentOrdersPath), ct);
                 if (!page)
                 {
                     await browser.WaitForAsync("!!window.WaslaOrders && !!WaslaOrders.table", TimeSpan.FromSeconds(10), ct);
@@ -288,7 +288,7 @@ public sealed class OrderCourierStepsBrowserTests : IAsyncLifetime
 
     private async Task OpenListAsync(HeadlessChromium browser, CancellationToken ct)
     {
-        await browser.NavigateAsync(new Uri(_host.BaseAddress, "/orders"), ct);
+        await browser.NavigateAsync(new Uri(_host.BaseAddress, TenantVisualWebHost.RecentOrdersPath), ct);
         if (!await browser.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", TimeSpan.FromSeconds(15), ct))
             Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the tenant layout cannot be exercised.");
         Assert.True(await browser.WaitForAsync(

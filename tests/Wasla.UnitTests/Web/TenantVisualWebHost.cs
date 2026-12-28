@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Security;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.GuidedSetup;
+using Wasla.Application.Orders;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
@@ -582,6 +583,19 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     internal const string YemeksepetiStoreId = "YS-1001";
     internal const string TrendyolStoreId = "TY-2002";
     private const string TrendyolSupplierId = "5501";
+
+    /// <summary>
+    /// The Orders list of yesterday and today in Türkiye. The list opens on today only, and a seeded order some minutes
+    /// old is yesterday's for as many minutes after midnight there.
+    /// </summary>
+    public static string RecentOrdersPath
+    {
+        get
+        {
+            var today = OrdersReceivedAtQueryRange.GetTurkeyLocalToday();
+            return $"/orders?startDate={OrdersReceivedAtQueryRange.FormatWebDate(today.AddDays(-1))}&endDate={OrdersReceivedAtQueryRange.FormatWebDate(today)}";
+        }
+    }
 
     /// <summary>
     /// The store of the connection this host seeds for <paramref name="platform"/>. An order seeded
