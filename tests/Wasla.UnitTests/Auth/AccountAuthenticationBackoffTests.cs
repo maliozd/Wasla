@@ -838,14 +838,78 @@ public sealed class AccountAuthenticationBackoffTests : IDisposable
     }
 }
 
-/// <summary>A clock the test moves by hand. Thread-safe, so concurrent requests can read it.</summary>
+/// <summary>
+/// A clock the test moves by hand. Thread-safe, so concurrent requests can read it. Its timers are due only when the test
+/// moves it past them: a wait measured with this clock never ends because the computer is slow.
+/// </summary>
 internal sealed class ManualClock(DateTimeOffset start) : TimeProvider
 {
-    private long _utcTicks = start.UtcTicks;
+    private readonly object _gate = new();
+    private readonly List<OneShotTimer> _timers = [];
+    private DateTimeOffset _utcNow = start.ToUniversalTime();
 
-    public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref _utcTicks), TimeSpan.Zero);
+    public override DateTimeOffset GetUtcNow()
+    {
+        lock (_gate)
+            return _utcNow;
+    }
 
-    public void Advance(TimeSpan by) => Interlocked.Add(ref _utcTicks, by.Ticks);
+    public void Advance(TimeSpan by)
+    {
+        List<OneShotTimer> due;
+        lock (_gate)
+        {
+            _utcNow += by;
+            due = _timers.Where(timer => timer.DueAt <= _utcNow).ToList();
+            _timers.RemoveAll(due.Contains);
+        }
+
+        due.ForEach(timer => timer.Fire());
+    }
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        var timer = new OneShotTimer(this, () => callback(state));
+        timer.Change(dueTime, period);
+        return timer;
+    }
+
+    private sealed class OneShotTimer(ManualClock clock, Action fire) : ITimer
+    {
+        public DateTimeOffset DueAt { get; private set; }
+
+        public void Fire() => fire();
+
+        public bool Change(TimeSpan dueTime, TimeSpan period)
+        {
+            if (period != Timeout.InfiniteTimeSpan)
+                throw new NotSupportedException("The manual clock has no repeating timers.");
+
+            lock (clock._gate)
+            {
+                clock._timers.Remove(this);
+                if (dueTime != Timeout.InfiniteTimeSpan)
+                {
+                    DueAt = clock._utcNow + dueTime;
+                    clock._timers.Add(this);
+                }
+            }
+
+            return true;
+        }
+
+        public void Dispose()
+        {
+            lock (clock._gate)
+                clock._timers.Remove(this);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Dispose();
+            return ValueTask.CompletedTask;
+        }
+    }
 }
 
 /// <summary>Keeps "Level Message" lines, for asserting what a service logs.</summary>

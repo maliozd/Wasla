@@ -129,7 +129,13 @@ public sealed class OrderNumberScreensBrowserTests : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, ct);
-        await LoadAsync(browser, path == "details" ? $"/orders/details/{LiveScreenBoardSeed.NoteAndOptionsId}" : path, "!!document.querySelector('[data-platform-codes]')", ct);
+        var address = path switch
+        {
+            "details" => $"/orders/details/{LiveScreenBoardSeed.NoteAndOptionsId}",
+            "/orders" => TenantVisualWebHost.RecentOrdersPath,
+            _ => path
+        };
+        await LoadAsync(browser, address, "!!document.querySelector('[data-platform-codes]')", ct);
 
         await AssertCodesAsync(browser, $"{path} {culture} {width}", ct);
         Assert.Null(_host.ServerErrors);
