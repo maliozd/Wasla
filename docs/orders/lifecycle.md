@@ -90,7 +90,7 @@ Owner's decisions of 2026-12-27. Thirty days after an order ended, the personal 
 | **Removed** from the order | `CustomerName`, `CustomerPhone`, `CustomerCallCode`, `CustomerAddress` with its [parts and location](#address-parts-and-location-was-365), `CustomerAddressDirections`, `CustomerDoorCode`, `CustomerNote`, `PickupCode`, `RawPayloadJson`, and `OrderItem.Notes` |
 | **Removed** from every stored receipt of the order | The same data inside `PrintJob.PayloadJson` (`ReceiptPayloadCustomerData`); the rest of the receipt stays |
 | **Removed** from the Trendyol GO notice inbox | The body of each `ProviderWebhookEvent`, 30 days after it was received, unless it is still `Pending` or `Processing`. The row stays, so a repeated delivery still finds it |
-| **Kept** | Order numbers and codes, platform, items with options and amounts, totals, payment method, times, statuses, how the order ended, `UpdatedAt` and `ChangeVersion` |
+| **Kept** | Order numbers and codes, earlier package ids (`OrderPreviousPackages`), platform, items with options and amounts, products taken out of the order, totals, payment method, times, statuses, how the order ended, `UpdatedAt` and `ChangeVersion` |
 
 - **When.** An order ended when it became Delivered, Cancelled or Failed. Its end is `DeliveredAt` or `CancelledAt`. Without either, `UpdatedAt` counts, its last change, so the data can go late but never early.
 - **Courier deliveries stay whole** ([WAS-373](#courier-deliveries-was-373)). `Couriers`, `DeliveryTrips`, `Deliveries` and `DeliveryEvents` hold nothing of the customer: ids, times and fixed choices, and the courier's own name as the only text.
@@ -103,7 +103,7 @@ Owner's decisions of 2026-12-27. Thirty days after an order ended, the personal 
 - **How it runs.** `OrderCustomerDataWorker`, a hosted service of its own in Wasla.Worker, every night at 05:00 Turkey time for at most two hours; what is left waits for the next night. It takes every restaurant on Wasla Orders, inactive ones too, one after another; one that fails is logged and does not stop the others. Each order is one short transaction that finds its rows by the order's own key, so it holds no lock an incoming order needs. A stop leaves whole orders done and the rest due.
 - **Counting first.** The CLI's `count-order-customer-data` counts what is due per restaurant and changes nothing ([cli.md](../operations/cli.md#data-protection)).
 - **An inactive restaurant's database** gets the new column only from `migrate-tenant --include-inactive`; until then the count and the nightly run report that restaurant.
-- **Elsewhere.** Provider capture files have their own 30 days ([food-platforms.md](../integrations/food-platforms.md)). Backups keep the data until they are deleted ([linux-vds-runbook.md](../operations/linux-vds-runbook.md#backups-and-restore)). Print Bridge stores no customer data on the restaurant's computer, except the receipt files of its test mode, which nothing deletes yet.
+- **Elsewhere.** Provider capture files have their own 30 days ([food-platforms.md](../integrations/food-platforms.md)). Backups keep the data until they are deleted ([linux-vds-runbook.md](../operations/linux-vds-runbook.md#backups-and-restore)). Print Bridge stores no customer data on the restaurant's computer, except the receipt files of its test mode, which its service deletes 30 days after they were written ([print-bridge.md](../integrations/print-bridge.md#programdata)).
 - **New data.** A new column of an order or its items, a new receipt property or a new table with an order's id fails `OrderCustomerDataRemovalTests` until someone decides whether it is removed.
 - **Rollout.** The tenant migration `AddOrderCustomerDataRemovedAt` adds the nullable column and the filtered index `IX_Orders_OrderedAt_CustomerDataKept`, and changes no order. Reverting it drops the marks: a late payload could then store a customer again, and removed data does not come back. Apply it only with the owner's approval.
 
@@ -427,6 +427,71 @@ Rules observed in source:
 
 There is no free-form transition graph in code beyond the rows above.
 
+### Taking a sold-out product out of an order (WAS-375)
+
+When a product is sold out the restaurant takes it out of the order instead of rejecting the whole order. It moves no status. **The platform decides:** the lines, their quantities and the total change only with what the platform reports next.
+
+| Rule | |
+| --- | --- |
+| Platforms | Trendyol GO ([the request](../integrations/food-platforms.md#trendyol-go-partial-cancellation-was-375)). Yemeksepeti documents a call too, but has not said that it is open to Wasla: no button, and the service refuses (`OrderItemRemovals.IsSupported`) |
+| Statuses | `New` and `Preparing`. The stage API also takes it for a ready package; Wasla does not offer it there |
+| Who | `CanManageOrders`, like Reject |
+| What | One or more lines with a number of units each, in one request. At least one unit stays: taking out everything is a rejection, which a New order gets through the reject dialog and an accepted one on the platform's own panel |
+| Again | After an accepted removal has arrived, after a refusal, and after a try that did not work. Never while an earlier request has no known end or the order waits for its new package |
+
+`GET /orders/{id}/remove-items` reads the dialog with the order's lines as they are, `POST /orders/{id}/remove-items` sends the choice (`IOrderItemRemovalService`: `OrderItemRemovalService` with `OrderActionService.ItemRemoval.cs`) as `lines[]`, `quantities[]` and `itemsToken`, a fingerprint of the lines the dialog was drawn with: a choice made on other lines is refused. The service uses the order's claim, the connection and store checks and the refusal of an order whose automatic accept is unknown, like the other actions, and [records the request before the call](#recorded-provider-calls-was-320), in columns of its own because it has no target status.
+
+| `Order.ItemRemovalState` | Meaning | Ends |
+| --- | --- | --- |
+| `Calling` (1) | The provider is being asked | With the answer. A process that stopped leaves it |
+| `Accepted` (2) | The provider accepted | When the order moves to its new package. When a complete poll five minutes later still shows every unit: `NotDone` |
+| `Refused` (3) | A 4xx answer to the first request: the order is unchanged | With the next request |
+| `Unconfirmed` (4) | No usable answer, and the order could not be read either | With the new package, or with the first complete poll that has read everything up to 5 seconds after the request: then `NotDone` |
+| `Checking` (5) | No usable answer; Wasla reads the order | As below. A process that stopped leaves it, like `Calling`; the same poll ends both |
+| `NotDone` (6) | The order was read after the last request and still has every unit | With the next request |
+
+A request that certainly reached nothing (refused before sending, 401, 403) leaves no state, and the operator may try again. After five minutes in `Calling`, `Checking` or `Accepted` the screens say that the result is not known (`OrderItemRemovals.WaitsFor`).
+
+#### No usable answer
+
+Owner's decision of 2026-12-27 for a timeout, a lost connection or a 5xx answer on Trendyol GO. All of it happens in the operator's press, under the order's claim:
+
+1. Wasla reads the order, after 2 and after 5 seconds. When the units are out, it is done.
+2. When every unit is still there, the same request is sent once more: the same package and the same unit ids, never units looked up again. An accepted request closes its package, so the second one cannot take anything else out.
+3. Whatever the second request answers, a 4xx too, the order is read again and decides.
+4. Still unchanged: `NotDone`. The order says "Ürün çıkarılamadı" with "Yeniden dene" (`POST /orders/{id}/remove-items/retry`), which asks for the same products while the order still has them as they were.
+5. The order cannot be read: `Unconfirmed`. The Worker's polls settle it, and the Worker never sends the request.
+
+An accepted request is followed by the same two readings, so the change is usually on the screen when the dialog closes. The dialog waits at most 8 seconds; after that the order shows "kontrol ediliyor" and the result comes as a message. Reading back is one attempt without the retry pipeline (`ReconcileConnectionAsync` with `retry: false`). A client whose orders cannot be read by time (the mock) skips it. Whether a request may be sent twice is a rule of each platform (`OrderItemRemovals.ResendsWithoutAnAnswer`).
+
+#### The order goes on in a new package
+
+Trendyol GO [closes the package and opens a new one](../integrations/food-platforms.md#trendyol-go-partial-cancellation-was-375) for what is left. In Wasla it stays one order (`OrderIngestion`):
+
+- **Matching.** An unknown package joins an order of the same platform, store and order number when every one of its units is the order's own. Only an order that is New, Preparing or Ready takes one, or one on the way whose old package is known to be closed. A delivered, cancelled or failed order never does. Same number but other units: it is stored as an order of its own and logged as a warning.
+- **What moves.** `ExternalOrderId` and the idempotency key. The order keeps its id, Wasla number, times and status; `CreatedAtPlatform` stays the first package's (`PackageReplacedAt`). The old id goes to `OrderPreviousPackages` (platform ids and the preparation time only, no customer data), so a late report of the old package finds its order, changes nothing and never becomes another order. Because an order's key can change now, it is looked up in two reads, the id by the key and then the row (`OrderIngestion.FindByKeyAsync`); one read of both deadlocks with the move. What an old package or a late status of it says is dropped when the order has moved before the writer gets its row, so products that are gone do not come back.
+- **What changed.** `OrderItems` holds only what is left, so totals, reports and every reader of the items stay as they were. What is gone is added to `RemovedItemsJson`, `ItemsChangedAt` is set, and `TotalBeforeItemsChanged` once. It counts the same when somebody took the product out on the platform's panel, because the kitchen has to know either way. An open request ends, whatever its answer was.
+- **The closed package.** `UnSupplied` with only some units cancelled is no cancellation: it sets `PackageClosedAt`, the order stays as it is and nobody can take out more until the new package has come. After five minutes the screens say that the result is not known. `UnSupplied` with every unit cancelled cancels the order as before. A closed package that Wasla has never seen is skipped; its new package is the order.
+
+**Telling the platform again.** The new package is a new order there, and one that nobody accepts is cancelled. So an order that was already accepted owes the accept (`PackageStepDue`), and "ready" after it when the kitchen had finished. It is sent right after the press, or by the Worker after the poll that found the package:
+
+- With the preparation time the old package stated, otherwise the one of every accept (`OrderActionService.PreparationMinutes`).
+- At most three times by itself, at least 20 seconds apart, counted on the order before each call (`PackageStepTries`), so a restart does not begin again. Before each repetition the package is read, and it is sent only while the platform still shows it as not accepted; when it cannot be read, nothing is sent and no try is used up.
+- After the third failure the order says "Trendyol Go'ya ulaşılamadı, sipariş iptal olabilir" with "Şimdi bildir" (`POST /orders/{id}/tell-platform`), above every other notice about its products.
+- "Hazır" pressed while the accept is owed is kept in Wasla, and both are sent in their order. "Yola çıktı" and later steps are refused until the platform knows of the package, because it would refuse them.
+- An order whose package was replaced while an accept was on its way owes the accept as well.
+- The follow-up takes the order's [action claim](#concurrent-actions-was-104) only when a step is owed. A press that meets a claim is refused, so one taken for nothing would refuse a restaurant's press.
+
+**The receipt.** A printed receipt then shows products that are gone. With automatic receipts on, the same write sets `ChangedReceiptDue`, and a new receipt is created after the commit; the Worker's recovery creates it later when the process stopped or the old one was still being printed. An old receipt that Print Bridge has not taken yet is cancelled in the same transaction, so the kitchen gets one paper. Nothing is printed for a change found after a gap (WAS-345) or once the order has left the kitchen. With automatic receipts off, the screens ask for a new one. A receipt that follows an earlier one is [marked as changed](../integrations/print-bridge.md#dates-theme-and-accessibility), whoever printed it.
+
+**On the screens.** The button stands under the products in the Live Screen's dialog and Focus view, the side window and the order page (`_OrderItemRemovalOpen`), and one box above the products says how it stands (`_OrderItemChange`, `OrderItemChange.For`). Products that are gone stay at their old place, struck through. The Board and the List: [live-screen.md](live-screen.md#products-taken-out-of-an-order-was-375).
+
+**Rollout.** The tenant migration `AddOrderItemRemoval` adds eleven nullable columns, `ChangedReceiptDue` (false) and `PackageStepTries` (0) with three filtered indexes to `Orders`, and the table `OrderPreviousPackages`. It reads no stored order.
+
+Seen on the stage API with test orders, outside Wasla (2026-12-27): a subset in three statuses, a second removal, and the new package. Through Wasla's own screens, with Web and Worker (2026-12-28): a unit and a whole product out of an accepted order, a second removal, a removal before the accept, the accept of each new package by itself, "ready" on it, the changed receipt as a stored job, and a full cancellation; all with orders for the platform's courier. The same removal or accept sent a second time was answered with 200 and changed nothing. Not verified: production, a store that moved to Uber Eats, how long Trendyol GO waits for the accept of a new package, whether it also sends the `unsupplied` webhook for a part ([handled](../integrations/trendyol-go-meal-webhook-stage-pilot.md)). The mock client accepts and never returns the changed order.
+
+Tests: `Orders/OrderItemRemovalTests` (form post, provider request, polls, new packages, repeated steps and receipts end to end over a fake store that replaces packages like the stage API), `Orders/OrderItemRemovalRulesTests`, `Orders/OrderItemRemovalSqlServerTests` (migration, several people and several readers at once), `Orders/order-item-removal.test.js`, `Web/OrderItemRemovalBrowserTests`, `ReceiptChangedOrderTests` in Print Bridge.
+
 ### Courier deliveries (WAS-373)
 
 Orders the restaurant's own couriers carry (Wasla Kurye, a paid module). **Only the server side exists, and it is closed:** `ICourierModuleGate` answers no for every tenant (`ClosedCourierModuleGate`), every operation of `IDeliveryService` asks it first, and no screen, endpoint or job calls the service or adds a courier. A restaurant without couriers works as before: a status change reads that the order has no delivery and writes nothing more.
@@ -485,6 +550,7 @@ The browser's native `confirm()` is gone from tenant pages. `WaslaConfirm` (`www
 | Courier left, Mark delivered, Picked up by customer | Always, on every screen (owner, 2026-12-27). The dialog does not point to the preference, and its first focus is on the confirm button |
 | Reject | Always. A platform with reasons uses the reason dialog above; its final Reject is the confirmation |
 | Reprint | Always, because it requests another physical copy. A first print does not ask and can never create another copy: when a receipt finished after the button was drawn, the server creates nothing (`412`) and the button shows Reprint. The server decides this in the same serializable transaction that would insert the job, so a receipt finished by another request while the first one is on its way is seen too |
+| Taking a product out of an order (WAS-375) | Always: the second step of its own dialog |
 | Token regeneration, device removal, reconnect | Always, on the Print Bridge pages |
 | Device disable and enable | No (reversible) |
 | Practice orders | No, and the preference does not apply |
@@ -580,6 +646,7 @@ An order action reaches the provider only with the store the order belongs to. B
 | Order / notes | `src/Wasla.Domain/Entities/TenantDb/Order.cs`, `OrderItem.cs` |
 | How a milestone time was obtained | `src/Wasla.Domain/Enums/OrderMilestoneSource.cs` |
 | Operator actions | `src/Wasla.Infrastructure/Services/OrderActionService.cs` |
+| Taking products out of an order | `src/Wasla.Application/Orders/OrderItemRemovals.cs`, `OrderItemChange.cs`, `src/Wasla.Infrastructure/Services/OrderItemRemovalService.cs`, `OrderActionService.ItemRemoval.cs`; new packages: `src/Wasla.Integrations/Platform/TrendyolGo/TrendyolGoReplacedPackages.cs`, `OrderIngestion.cs` |
 | Courier deliveries | `src/Wasla.Application/Abstractions/Deliveries/`, `src/Wasla.Infrastructure/Deliveries/`, `src/Wasla.Domain/Entities/TenantDb/Delivery.cs` (with `Courier.cs`, `DeliveryTrip.cs`, `DeliveryEvent.cs`) |
 | Closing a delivery no platform reports | `src/Wasla.Infrastructure/Sync/UnreportedDeliveryCloser.cs` |
 | Fulfillment mode and the per-order delivery policy | `src/Wasla.Domain/Enums/OrderFulfillmentMode.cs`, `src/Wasla.Application/Orders/OrderDeliveryPolicy.cs` |

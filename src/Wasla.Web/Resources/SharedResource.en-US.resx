@@ -712,6 +712,9 @@
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Online Payment ({0})</value>
   </data>
+  <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve">
+    <value>Online Payment {0}</value>
+  </data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>Unknown</value>
   </data>
@@ -1216,6 +1219,68 @@
   <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
     <value>Menu or price error</value>
   </data>
+  <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Take out a sold-out item</value></data>
+  <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Which item is sold out?</value></data>
+  <data name="Orders.ItemRemoval.CustomerWish" xml:space="preserve"><value>The customer’s wish</value></data>
+  <data name="Orders.ItemRemoval.HowMany" xml:space="preserve"><value>How many are missing?</value></data>
+  <data name="Orders.ItemRemoval.All" xml:space="preserve"><value>{0} (all)</value></data>
+  <data name="Orders.ItemRemoval.Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Orders.ItemRemoval.NothingChosen" xml:space="preserve"><value>Choose the sold-out item first.</value></data>
+  <data name="Orders.ItemRemoval.CountMissing" xml:space="preserve"><value>Choose how many are missing.</value></data>
+  <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>At least one item has to stay in the order. If everything is sold out, reject the order.</value></data>
+  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>At least one item has to stay in the order. If everything is sold out, cancel the order in the {0} panel.</value></data>
+  <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>At least one item has to stay in the order.</value></data>
+  <data name="Orders.ItemRemoval.CancelWish" xml:space="preserve"><value>The customer asked to cancel the order if {0} is missing. Call the customer before you take it out.</value></data>
+  <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>Reject the order</value></data>
+  <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>Take these items out of the order?</value></data>
+  <data name="Orders.ItemRemoval.Part" xml:space="preserve"><value>{1} of {0} go, {2} stay</value></data>
+  <data name="Orders.ItemRemoval.NewTotal" xml:space="preserve"><value>New total</value></data>
+  <data name="Orders.ItemRemoval.TotalByPlatform" xml:space="preserve"><value>{0} decides the exact amount.</value></data>
+  <data name="Orders.ItemRemoval.TotalUnknown" xml:space="preserve"><value>{0} decides the new amount.</value></data>
+  <data name="Orders.ItemRemoval.Final" xml:space="preserve"><value>This cannot be undone.</value></data>
+  <data name="Orders.ItemRemoval.Confirm" xml:space="preserve"><value>Take out</value></data>
+  <data name="Orders.ItemRemoval.Sending" xml:space="preserve"><value>Taking out...</value></data>
+  <data name="Orders.ItemRemoval.Accepted" xml:space="preserve"><value>The items were taken out of the order.</value></data>
+  <data name="Orders.ItemRemoval.Refused" xml:space="preserve"><value>The platform refused. The order has not changed.</value></data>
+  <data name="Orders.ItemRemoval.Unconfirmed" xml:space="preserve"><value>The platform did not answer. Whether the items are out is not known.</value></data>
+  <data name="Orders.ItemRemoval.NotSent" xml:space="preserve"><value>The request could not be sent. The order has not changed; try again.</value></data>
+  <data name="Orders.ItemRemoval.ItemsChanged" xml:space="preserve"><value>The order has changed meanwhile. Choose the item again.</value></data>
+  <data name="Orders.ItemRemoval.DialogFailed" xml:space="preserve"><value>The window could not be opened. Try again.</value></data>
+  <data name="Orders.ItemChange.Waiting.TrendyolYemek" xml:space="preserve"><value>Waiting for {0}’s answer</value></data>
+  <data name="Orders.ItemChange.Waiting.Yemeksepeti" xml:space="preserve"><value>Waiting for {0}’s answer</value></data>
+  <data name="Orders.ItemChange.WaitingBody" xml:space="preserve"><value>Asked for {0} · {1}. The order does not change until the answer comes.</value></data>
+  <data name="Orders.ItemChange.Accepted" xml:space="preserve"><value>{0} accepted</value></data>
+  <data name="Orders.ItemChange.AcceptedBody" xml:space="preserve"><value>{0} being taken out · {1}. The new amount comes in a moment.</value></data>
+  <data name="Orders.ItemChange.Refused" xml:space="preserve"><value>{0} refused</value></data>
+  <data name="Orders.ItemChange.RefusedBody" xml:space="preserve"><value>The order has not changed; the items are still in it. Call the customer or use the {0} panel.</value></data>
+  <data name="Orders.ItemChange.Unknown.TrendyolYemek" xml:space="preserve"><value>No answer from {0}</value></data>
+  <data name="Orders.ItemChange.Unknown.Yemeksepeti" xml:space="preserve"><value>No answer from {0}</value></data>
+  <data name="Orders.ItemChange.UnknownBody" xml:space="preserve"><value>Whether the items are out is not known. Check it in the {0} panel.</value></data>
+  <data name="Orders.ItemChange.Changed" xml:space="preserve"><value>Order changed</value></data>
+  <data name="Orders.ItemChange.ReceiptOutdated" xml:space="preserve"><value>The printed receipt is out of date. Print the new one and give it to the kitchen.</value></data>
+  <data name="Orders.ItemChange.PrintNew" xml:space="preserve"><value>Print new receipt</value></data>
+  <data name="Orders.ItemChange.ItemOut" xml:space="preserve"><value>Taken out</value></data>
+  <data name="Orders.ItemChange.UnitsOut" xml:space="preserve"><value>{0} taken out</value></data>
+  <data name="Orders.ItemChange.ItemWaiting" xml:space="preserve"><value>Waiting for the answer</value></data>
+  <data name="Orders.ItemChange.UnitsWaiting" xml:space="preserve"><value>Waiting for the answer for {0}</value></data>
+  <data name="Orders.ItemChange.ItemLeaving" xml:space="preserve"><value>Being taken out</value></data>
+  <data name="Orders.ItemChange.UnitsLeaving" xml:space="preserve"><value>{0} being taken out</value></data>
+  <data name="Orders.ItemChange.ItemUnknown" xml:space="preserve"><value>Result not known</value></data>
+  <data name="Orders.ItemChange.UnitsUnknown" xml:space="preserve"><value>Result not known for {0}</value></data>
+  <data name="Orders.ItemRemoval.NotDone" xml:space="preserve"><value>The item could not be taken out. The order has not changed.</value></data>
+  <data name="Orders.ItemChange.Checking.TrendyolYemek" xml:space="preserve"><value>No answer from {0}, checking</value></data>
+  <data name="Orders.ItemChange.CheckingBody" xml:space="preserve"><value>Asked for {0} · {1}. Wasla is looking at the order; you do not need to do anything.</value></data>
+  <data name="Orders.ItemChange.ItemChecking" xml:space="preserve"><value>Checking</value></data>
+  <data name="Orders.ItemChange.UnitsChecking" xml:space="preserve"><value>Checking {0}</value></data>
+  <data name="Orders.ItemChange.NotDone" xml:space="preserve"><value>The item could not be taken out</value></data>
+  <data name="Orders.ItemChange.NotDoneBody" xml:space="preserve"><value>The order has not changed. {0} is still in it.</value></data>
+  <data name="Orders.ItemChange.Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Orders.ItemChange.NotTold.TrendyolYemek" xml:space="preserve"><value>{0} could not be reached; the order may be cancelled</value></data>
+  <data name="Orders.ItemChange.NotToldBody" xml:space="preserve"><value>Keep preparing it. {0} does not know yet that you are making this order.</value></data>
+  <data name="Orders.ItemChange.NotToldCard.TrendyolYemek" xml:space="preserve"><value>{0} could not be told</value></data>
+  <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Tell them now</value></data>
+  <data name="Orders.PackageStep.Told" xml:space="preserve"><value>The platform has been told.</value></data>
+  <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>The platform could not be reached. Try again in a moment.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Choose a reason to reject the order.</value>
   </data>

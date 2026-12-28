@@ -39,16 +39,21 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
     [
         nameof(Order.ExternalOrderId), nameof(Order.ExternalOrderCode), nameof(Order.ShortOrderCode), nameof(Order.IdempotencyKey),
         nameof(Order.StoreId), nameof(Order.SupplierId), nameof(Order.PlatformStatus),
-        nameof(Order.TotalAmount), nameof(Order.DeliveryFee), nameof(Order.ServiceFee), nameof(Order.VatAmount), nameof(Order.DiscountAmount)
+        nameof(Order.TotalAmount), nameof(Order.DeliveryFee), nameof(Order.ServiceFee), nameof(Order.VatAmount), nameof(Order.DiscountAmount),
+        // Products and numbers of units that were taken out of the order (WAS-375).
+        nameof(Order.ItemRemovalRequestJson), nameof(Order.RemovedItemsJson), nameof(Order.TotalBeforeItemsChanged)
     ];
 
     /// <summary>A receipt has the delivery fee under this name or as <c>deliveryFee</c>, never both (WAS-355).</summary>
     private const string FeeOutsideTotal = "deliveryFeeOutsideTotal";
 
+    /// <summary>Only on the receipt of an order that changed: when, and which products are gone (WAS-375).</summary>
+    private const string Changed = "changed";
+
     private static readonly string[] KeptOnTheReceipt =
     [
         "tenantDisplayName", "platform", "platformDisplayName", "externalOrderId", "externalOrderCode", "shortOrderCode", "waslaOrderNumber",
-        "receivedAtUtc", "preOrder", "subtotal", "deliveryFee", FeeOutsideTotal, "discountAmount", "vatAmount", "totalAmount", "paymentMethod", "template", "items"
+        "receivedAtUtc", "preOrder", "subtotal", "deliveryFee", FeeOutsideTotal, "discountAmount", "vatAmount", "totalAmount", "paymentMethod", "template", "items", Changed
     ];
 
     private static readonly string[] KeptOnTheReceiptItem = ["productName", "quantity", "unitPrice", "lineTotal", "options"];
@@ -192,7 +197,7 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
         var before = await ReceiptsAsync(id);
         Assert.Equal(KeptOnTheReceipt.Concat(ReceiptPayloadCustomerData.OrderProperties).Order(), Declared("ReceiptPayloadSnapshot"));
         Assert.Equal(KeptOnTheReceiptItem.Concat(ReceiptPayloadCustomerData.ItemProperties).Order(), Declared("ReceiptItemSnapshot"));
-        var kept = KeptOnTheReceipt.Where(n => n != FeeOutsideTotal).ToArray();
+        var kept = KeptOnTheReceipt.Where(n => n is not (FeeOutsideTotal or Changed)).ToArray();
         foreach (var receipt in before.Select(j => JsonDocument.Parse(j.PayloadJson).RootElement))
         {
             Assert.Equal(kept.Concat(ReceiptPayloadCustomerData.OrderProperties).Order(), receipt.EnumerateObject().Select(p => p.Name).Order());
@@ -282,7 +287,8 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
 
     /// <summary>
     /// The tables that hang on an order are the ones this removal knows. A new one fails here until someone decides whether
-    /// it holds personal data: add its removal, then name it here.
+    /// it holds personal data: add its removal, then name it here. <see cref="OrderPreviousPackage"/> holds platform ids and
+    /// a preparation time, nothing about the customer (WAS-375).
     /// </summary>
     [Fact]
     public async Task EveryTableOfAnOrder_IsKnownToTheRemoval()
@@ -294,7 +300,7 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
             .Select(t => t.ClrType.Name);
 
         Assert.Equal(
-            [nameof(Delivery), nameof(OrderItem), nameof(OrderItemOption), nameof(PrintJob), nameof(ProviderWebhookEvent)],
+            [nameof(Delivery), nameof(OrderItem), nameof(OrderItemOption), nameof(OrderPreviousPackage), nameof(PrintJob), nameof(ProviderWebhookEvent)],
             tables.Order());
     }
 
@@ -572,6 +578,7 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
             TotalAmount = 124m, // net prices: 114 + fees 6 - discount 10 + VAT 14, so the receipt has both rows
             DeliveryFee = 5m,
             ServiceFee = 1m,
+            TotalBeforeItemsChanged = 200m,
             VatAmount = 14m,
             DiscountAmount = 10m,
             CustomerAddressLatitude = 41.015137m,

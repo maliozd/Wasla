@@ -18,8 +18,11 @@ using Wasla.Application.Abstractions.Tenant;
 
 namespace Wasla.Infrastructure.Services;
 
-public sealed class OrderActionService : IOrderActionService, IDeliveryOrderSteps
+public sealed partial class OrderActionService : IOrderActionService, IDeliveryOrderSteps
 {
+    /// <summary>The preparation time every accept states, in minutes (WAS-356 decides another value).</summary>
+    internal const int PreparationMinutes = 0;
+
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly ILogger<OrderActionService> _logger;
     private readonly IEnumerable<IFoodPlatformClient> _clients;
@@ -158,7 +161,7 @@ public sealed class OrderActionService : IOrderActionService, IDeliveryOrderStep
         {
             if (target == OrderStatus.Preparing)
             {
-                await client!.AcceptOrderAsync(providerConnection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), preparationMinutes: 0, CancellationToken.None);
+                await client!.AcceptOrderAsync(providerConnection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), PreparationMinutes, CancellationToken.None);
             }
             else
             {
@@ -178,7 +181,7 @@ public sealed class OrderActionService : IOrderActionService, IDeliveryOrderStep
             ? new RecordedCancellation(OrderCancellationOrigin.OperatorRejected, rejectReasonId is null ? null : order.Platform, rejectReasonId)
             : null;
 
-        if (await CommitTransitionAsync(db, orderId, OrderStatus.New, target, CancellationToken.None, rejection) is not { } version)
+        if (await CommitTransitionAsync(db, orderId, OrderStatus.New, target, CancellationToken.None, rejection, calledPackage: order.ExternalOrderId) is not { } version)
         {
             if (rejection is { } lostRace)
                 await RecordRejectionOverItsEchoAsync(tenantId, db, orderId, lostRace);
@@ -249,7 +252,7 @@ public sealed class OrderActionService : IOrderActionService, IDeliveryOrderStep
         // From here the approval owns the call and the write that records its result, as an operator's action does.
         try
         {
-            await client!.AcceptOrderAsync(providerConnection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), preparationMinutes: 0, CancellationToken.None);
+            await client!.AcceptOrderAsync(providerConnection, new ProviderOrderReference(order.ExternalOrderId, order.RawPayloadJson), PreparationMinutes, CancellationToken.None);
         }
         catch (Exception ex) when (OrderAutoApprovePolicy.CertainlyNotSent(ex))
         {
@@ -273,7 +276,7 @@ public sealed class OrderActionService : IOrderActionService, IDeliveryOrderStep
             return new OrderActionResult(false, OrderAutoApprovePolicy.UnconfirmedKey);
         }
 
-        if (await CommitTransitionAsync(db, orderId, OrderStatus.New, OrderStatus.Preparing, CancellationToken.None, milestoneSource: OrderMilestoneSource.AutomaticApproval) is not { } version)
+        if (await CommitTransitionAsync(db, orderId, OrderStatus.New, OrderStatus.Preparing, CancellationToken.None, milestoneSource: OrderMilestoneSource.AutomaticApproval, calledPackage: order.ExternalOrderId) is not { } version)
             return StatusChangedAfterProviderCall(orderId, order.Platform, OrderStatus.New, OrderStatus.Preparing);
 
         await PublishChangedAsync(tenantId, orderId, version);
@@ -507,6 +510,17 @@ public sealed class OrderActionService : IOrderActionService, IDeliveryOrderStep
         if (refusal is not null)
             return new OrderActionResult(false, refusal);
 
+        // WAS-375: the platform does not know yet that the restaurant makes this order's new package, so it would refuse
+        // "ready". The kitchen's step is kept, and the follow-up tells the platform both, in their order.
+        var toldLater = nextStatus == OrderStatus.ReadyForPickup && order.PackageStepDue == OrderStatus.Preparing;
+        if (toldLater)
+            await db.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(s => s.SetProperty(o => o.PackageStepTries, 0), CancellationToken.None);
+
+        // A later step cannot wait like that: the platform refuses it for a package it still holds as new, and a recorded
+        // call without a usable answer would then block the order. The follow-up tells the platform within moments.
+        if (!toldLater && nextStatus != OrderStatus.ReadyForPickup && order.PackageStepDue is not null)
+            return new OrderActionResult(false, OrderItemRemovals.NotToldKey);
+
         // WAS-373: a courier leaves only with a package that is still assigned to them. Taking an assignment back or
         // refusing it needs this claim too, so it cannot happen between here and the write below.
         if (departure is not null
@@ -519,7 +533,7 @@ public sealed class OrderActionService : IOrderActionService, IDeliveryOrderStep
 
         // WAS-319: a step no platform knows calls no provider, so it needs no connection either: an order whose connection
         // was removed or changed its store can still be completed.
-        if (endsInWaslaAlone?.Invoke(order) == true)
+        if (toldLater || endsInWaslaAlone?.Invoke(order) == true)
         {
             if (await CommitTransitionAsync(db, orderId, requiredCurrent, nextStatus, CancellationToken.None) is not { } localVersion)
                 return new OrderActionResult(false, "Orders.InvalidStatusForAction");
@@ -725,6 +739,7 @@ public sealed class OrderActionService : IOrderActionService, IDeliveryOrderStep
         CancellationToken ct,
         RecordedCancellation? cancellation = null,
         OrderMilestoneSource milestoneSource = OrderMilestoneSource.OperatorAction,
+        string? calledPackage = null,
         DeliveryActor? actor = null)
     {
         var nowUtc = DateTime.UtcNow;
@@ -741,6 +756,8 @@ public sealed class OrderActionService : IOrderActionService, IDeliveryOrderStep
                 .SetProperty(o => o.InternalStatus, nextStatus)
                 .SetProperty(o => o.AcceptedAt, o => o.AcceptedAt ?? nowUtc)
                 .SetProperty(o => o.AcceptedAtSource, o => o.AcceptedAt == null ? source : o.AcceptedAtSource)
+                // WAS-375: the platform replaced the package while it was accepted, so the new one still needs the accept.
+                .SetProperty(o => o.PackageStepDue, o => calledPackage != null && o.ExternalOrderId != calledPackage ? nextStatus : o.PackageStepDue)
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
                 .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)null)

@@ -7,16 +7,17 @@
 @{
     var order = Model.Screen.Order;
 }
-@if (order.Items.Count == 0)
+@if (order.Items.Count == 0 && order.RemovedItems.Count == 0)
 {
     <p class="wasla-od-items__empty">@L["Orders.Details.NoItemsFound"]</p>
 }
 else
 {
     <ul class="wasla-od-items" data-order-items>
-        @foreach (var item in order.Items)
+        @foreach (var line in order.ItemLines)
         {
-            <li class="wasla-od-item">
+            var item = line.Item;
+            <li class="wasla-od-item@(line.IsOut ? " is-out" : "")">
                 <span class="wasla-od-item__qty@(item.Quantity > 1 ? " wasla-od-item__qty--multiple" : "")">@item.Quantity×</span>
                 <div class="wasla-od-item__body">
                     <span class="wasla-od-item__name" dir="auto">@item.ProductName</span>
@@ -36,15 +37,16 @@ else
                     {
                         <p class="wasla-od-item__note" dir="auto">@item.Notes</p>
                     }
+                    <partial name="_OrderItemMarks" model="line.Marks" />
                     @if (order.SharedUnavailabilityHandling is null)
                     {
                         <partial name="_OrderItemUnavailability" model="item.UnavailabilityHandling" />
                     }
                 </div>
-                <span class="wasla-od-item__amount">@OrderUiHelper.FormatMoney(item.TotalPrice)@if (Model.InDialog && item.Quantity > 1)
+                <span class="wasla-od-item__amount">@OrderUiHelper.FormatMoney(item.TotalPrice)@if (Model.InDialog && item.Quantity > 1 && !line.IsOut)
                     {<span class="wasla-od-item__unit" data-order-unit-price>@item.Quantity × @OrderUiHelper.FormatMoney(item.UnitPrice)</span>}</span>
             </li>
         }
     </ul>
-    <partial name="_OrderItemUnavailability" model="order.SharedUnavailabilityHandling" />
+    <partial name="_OrderItemRemovalOpen" model="new Wasla.Web.Models.Orders.OrderItemRemovalOpenModel(order, Model.Screen.CanManageOrders)" />
 }

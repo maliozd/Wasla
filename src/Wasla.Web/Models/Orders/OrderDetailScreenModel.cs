@@ -99,6 +99,7 @@ public sealed class OrderDetailScreenModel
         CanReprint = Order.ReceiptCanReprint,
         LatestStatus = Order.ReceiptLatestStatus,
         Version = Order.ReceiptPrintVersion,
+        Outdated = Order.ReceiptOutdated,
         OrderCode = Order.Codes.Main,
         OrderPlatformCodes = Order.Codes.PlatformLine,
         OrderTotal = OrderUiHelper.FormatMoney(Order.TotalAmount),

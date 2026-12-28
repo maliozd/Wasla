@@ -220,7 +220,11 @@ public sealed class TrendyolGoMealWebhookProcessor
         if (expectedStatus is not null && reportedStatus == expectedStatus)
         {
             var orderId = await _sync.FindOrderIdAsync(_options.TenantId, FoodPlatform.TrendyolYemek, stored.ExternalOrderId, ct).ConfigureAwait(false);
-            if (orderId is not null)
+            // WAS-375: Trendyol GO closes a package as UnSupplied also when only some of its products were taken out, and goes
+            // on with a new one. The event does not decide which it is; the package does, so it is read. An inactive
+            // connection reads nothing and keeps the event's own status.
+            var readsThePackage = connectionActive && stored.EventType == TrendyolGoMealWebhookEvents.Unsupplied;
+            if (orderId is not null && !readsThePackage)
             {
                 var observation = new OrderStatusObservation(
                     FoodPlatform.TrendyolYemek,

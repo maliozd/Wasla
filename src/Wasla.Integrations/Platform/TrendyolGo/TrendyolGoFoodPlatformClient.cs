@@ -56,6 +56,9 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     private const string RemovedMark = " (çıkarıldı)";
 
+    /// <summary>The name of a line the package sends without one.</summary>
+    internal const string UnnamedProduct = "Item";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -387,17 +390,8 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     /// </summary>
     private static List<string> PackageItemIdsToReject(ProviderOrderReference order)
     {
-        TrendyolGoPackage? package;
-        try
-        {
-            package = JsonSerializer.Deserialize<TrendyolGoPackage>(order.StoredPayloadJson, JsonOptions);
-        }
-        catch (JsonException)
-        {
-            package = null;
-        }
-
-        if (package is null || !string.Equals(package.Id, order.ExternalOrderId, StringComparison.Ordinal))
+        var package = StoredPackage(order);
+        if (package is null)
             throw new InvalidOperationException("TrendyolGo RejectOrder: the order has no stored package to reject.");
 
         var lines = package.Lines;
@@ -413,6 +407,81 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         static InvalidOperationException IncompletePackage() =>
             new("TrendyolGo RejectOrder: the stored package has no complete item id list.");
     }
+
+    /// <summary>The package stored for the order; null when it is unreadable or another package.</summary>
+    private static TrendyolGoPackage? StoredPackage(ProviderOrderReference order)
+    {
+        try
+        {
+            var package = JsonSerializer.Deserialize<TrendyolGoPackage>(order.StoredPayloadJson, JsonOptions);
+            return string.Equals(package?.Id, order.ExternalOrderId, StringComparison.Ordinal) ? package : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Partial cancellation (WAS-375) through the call of <see cref="RejectOrderAsync"/>: the documentation defines it as a
+    /// subset of the package item ids, one id for one unit. The stage API took it for a Created, a Picking and an Invoiced
+    /// package (2026-12-27) and then replaced the package (<see cref="TrendyolGoReplacedPackages"/>).
+    /// </summary>
+    public async Task RemoveItemsAsync(ProviderConnectionContext connection, ProviderOrderReference order, IReadOnlyList<ProviderItemRemoval> removals, CancellationToken ct)
+    {
+        var supplierId = EnsureSupplierAndExecutor(connection);
+        var itemIdList = PackageItemIdsToRemove(order, removals);
+        var path = $"/integrator/order/meal/suppliers/{supplierId}/packages/unsupplied";
+        using var req = await BuildRequestAsync(HttpMethod.Put, path, connection, supplierId, ct);
+        req.Content = JsonContent.Create(
+            new { packageId = order.ExternalOrderId, itemIdList, reasonId = ProviderRejectReasons.TrendyolGoSoldOut },
+            options: JsonOptions);
+        await SendAndEnsureSuccessAsync(req, "RemoveItems", order.ExternalOrderId, ct);
+    }
+
+    /// <summary>
+    /// The <c>packageItemId</c> of each unit to take out, read from the stored package like
+    /// <see cref="PackageItemIdsToReject"/>. A line is counted as <see cref="MapToExternalOrderDto"/> returns it: only lines
+    /// with a unit that is not cancelled. The line's last units go; its units are the same product with the same choices.
+    /// Throws, so no request is sent, when a line, its name or its quantity is not the stored package's, when a unit has no
+    /// id, and when nothing would be left: listing every id is a full cancellation.
+    /// </summary>
+    private static List<string> PackageItemIdsToRemove(ProviderOrderReference order, IReadOnlyList<ProviderItemRemoval> removals)
+    {
+        var lines = (StoredPackage(order)?.Lines ?? [])
+            .Where(line => line is not null)
+            .Select(line => (line.Name, Units: (line.Items ?? []).Where(item => item is { IsCancelled: false }).ToList()))
+            .Where(line => line.Units.Count > 0)
+            .ToList();
+
+        var ids = new List<string>();
+        foreach (var removal in removals)
+        {
+            if (removal.Line < 0 || removal.Line >= lines.Count || removals.Count(other => other.Line == removal.Line) > 1)
+                throw new InvalidOperationException("TrendyolGo RemoveItems: the line is not in the stored package.");
+
+            var (name, units) = lines[removal.Line];
+            if (!string.Equals(name ?? UnnamedProduct, removal.ProductName, StringComparison.Ordinal) || units.Count != removal.CurrentQuantity)
+                throw new InvalidOperationException("TrendyolGo RemoveItems: the line is not the one that was chosen.");
+            if (removal.Quantity < 1 || removal.Quantity > units.Count)
+                throw new InvalidOperationException("TrendyolGo RemoveItems: the quantity is not in the line.");
+
+            foreach (var unit in units.TakeLast(removal.Quantity))
+            {
+                if (string.IsNullOrWhiteSpace(unit.PackageItemId))
+                    throw new InvalidOperationException("TrendyolGo RemoveItems: the stored package has no complete item id list.");
+                ids.Add(unit.PackageItemId);
+            }
+        }
+
+        if (ids.Count == 0 || ids.Count >= lines.Sum(line => line.Units.Count))
+            throw new InvalidOperationException("TrendyolGo RemoveItems: at least one unit goes and one stays.");
+
+        return ids;
+    }
+
+    private static IEnumerable<TrendyolGoLineItem> Units(TrendyolGoPackage package) =>
+        (package.Lines ?? []).SelectMany(line => line.Items ?? []).Where(unit => unit is not null);
 
     private Task<HttpRequestMessage> BuildRequestAsync(HttpMethod method, string path, ProviderConnectionContext connection, string supplierId, CancellationToken ct) =>
         TrendyolGoRequests.BuildAsync(method, path, connection, supplierId, _apiRouter, _options.Value.AgentName, ct);
@@ -485,7 +554,12 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             FulfillmentMode = fulfillmentMode,
             CourierArrival = CourierArrival(package, fulfillmentMode),
             MealCard = mealCard,
-            DiscountAmount = Discount(package)
+            DiscountAmount = Discount(package),
+            ProviderOrderNumber = string.IsNullOrWhiteSpace(package.OrderNumber) ? null : package.OrderNumber.Trim(),
+            IsReplacedPackage = TrendyolGoReplacedPackages.IsReplaced(
+                package.PackageStatus,
+                cancelledUnits: Units(package).Count(unit => unit.IsCancelled),
+                otherUnits: Units(package).Count(unit => !unit.IsCancelled))
         };
     }
 
@@ -608,7 +682,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
         return new ExternalOrderItemDto(
             ExternalItemId: extId,
-            ProductName: line.Name ?? "Item",
+            ProductName: line.Name ?? UnnamedProduct,
             Quantity: qty,
             UnitPrice: unit,
             TotalPrice: total,
@@ -894,6 +968,15 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         public long? PackageModificationDate { get; set; }
         public string? PackageStatus { get; set; }
         public decimal TotalPrice { get; set; }
+
+        /// <summary>
+        /// The minutes the package was accepted with. Kept for the package that replaces this one, which is accepted with the
+        /// same (<see cref="TrendyolGoReplacedPackages.PreparationMinutes"/>); the empty value 0 is not written.
+        /// </summary>
+        [JsonConverter(typeof(EpochOrNullConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? PreparationTime { get; set; }
+
         public TrendyolGoCustomer? Customer { get; set; }
         public TrendyolGoAddress? Address { get; set; }
         public List<TrendyolGoLine>? Lines { get; set; }

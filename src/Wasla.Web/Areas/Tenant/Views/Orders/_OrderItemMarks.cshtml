@@ -1,0 +1,9 @@
+@model IReadOnlyList<Wasla.Web.Models.Orders.OrderItemMark>
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* What happened to units of this product (WAS-375). *@
+@foreach (var mark in Model)
+{
+    <span class="wasla-item-mark wasla-item-mark--@mark.Tone" data-item-mark="@mark.Tone">@(mark.Units is { } units ? string.Format(CultureInfo.CurrentCulture, L[mark.Key].Value, units) : L[mark.Key].Value)</span>
+}

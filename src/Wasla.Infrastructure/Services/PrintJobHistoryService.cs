@@ -184,7 +184,8 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
         }
 
         var copyCount = Math.Clamp(source.CopyCount, 1, 3);
-        var payloadJson = ReceiptPayloadBuilder.Build(order, tenantDisplayName, template);
+        var payloadJson = ReceiptPayloadBuilder.Build(
+            order, tenantDisplayName, template, await ChangedReceipts.ReplacesAnotherAsync(db, order, ct).ConfigureAwait(false));
 
         var nowUtc = DateTime.UtcNow;
         var statusVersion = await PrintJobStatusVersions.NextForNewJobAsync(db, source.OrderId, ct).ConfigureAwait(false);

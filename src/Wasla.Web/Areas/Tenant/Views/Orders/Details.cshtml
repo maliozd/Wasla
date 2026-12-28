@@ -30,6 +30,7 @@
 }
 
 <link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-items.css" asp-append-version="true" />
 
 <div class="wasla-od wasla-od-page wasla-od--@screen.Tone@(screen.IsEnded ? " wasla-od--ended" : "")" data-order-details-root data-order-id="@Model.Id" data-order-status="@Model.Status">
     <div class="wasla-od-page__wide">
@@ -114,17 +115,19 @@
                     <partial name="_OrderCourierArrival" model="Model" />
                 }
                 <partial name="_OrderDetailInfo" model="new OrderDetailInfoModel(screen, ShowPickup: !pickupInStep)" />
+                <partial name="_OrderItemChange" model="Model" />
                 <partial name="_OrderDetailItems" model="new OrderDetailPartModel(screen, InDialog: false)" />
             </div>
             <dl class="wasla-od-order__foot">
                 <div class="wasla-od-order__payment">
                     <dt class="visually-hidden">@L["Orders.Details.PaymentMethod"]</dt>
-                    <dd data-order-payment>@OrderUiHelper.PaymentMethodLabel(Model, L)</dd>
+                    <dd data-order-payment><partial name="_OrderPayment" model="Model" /></dd>
                 </div>
                 <partial name="_OrderDetailFees" model="Model" />
                 <div class="wasla-od-total__grand">
                     <dt>@L["Orders.Details.Total"]</dt>
-                    <dd>@OrderUiHelper.FormatMoney(Model.TotalAmount)</dd>
+                    <dd>@if (Model.PreviousTotalAmount is { } before)
+                        {<del class="wasla-item-change__before"><bdi>@OrderUiHelper.FormatMoney(before)</bdi></del>}<bdi>@OrderUiHelper.FormatMoney(Model.TotalAmount)</bdi></dd>
                 </div>
             </dl>
         </section>
@@ -155,6 +158,7 @@
 @if (canManageOrders)
 {
     @await Html.PartialAsync("_OrderRejectDialog")
+    <partial name="_OrderItemRemovalShell" />
 }
 
 <form id="ordersDetailsCsrfForm" class="d-none">
@@ -198,6 +202,17 @@
                 ["ordersApproveFailed"] = L["Orders.ApproveFailed"].Value,
                 ["ordersRejectSuccess"] = L["Orders.RejectSuccess"].Value,
                 ["ordersRejectFailed"] = L["Orders.RejectFailed"].Value,
+                ["ordersItemsRemoved"] = L["Orders.ItemRemoval.Accepted"].Value,
+                ["ordersItemsRefused"] = L["Orders.ItemRemoval.Refused"].Value,
+                ["ordersItemsUnconfirmed"] = L["Orders.ItemRemoval.Unconfirmed"].Value,
+                ["ordersItemsNotSent"] = L["Orders.ItemRemoval.NotSent"].Value,
+                ["ordersItemsNotDone"] = L["Orders.ItemRemoval.NotDone"].Value,
+                ["ordersPlatformTold"] = L["Orders.PackageStep.Told"].Value,
+                ["ordersPlatformNotTold"] = L["Orders.PackageStep.NotTold"].Value,
+                ["ordersItemsNothingChosen"] = L["Orders.ItemRemoval.NothingChosen"].Value,
+                ["ordersItemsLastProduct"] = L["Orders.ItemRemoval.LastProductRefused"].Value,
+                ["ordersItemsChanged"] = L["Orders.ItemRemoval.ItemsChanged"].Value,
+                ["ordersItemsDialogFailed"] = L["Orders.ItemRemoval.DialogFailed"].Value,
                 ["ordersRejectReasonRequired"] = L["Orders.RejectReasonRequired"].Value,
                 ["ordersRejectReasonNotSupported"] = L["Orders.RejectReasonNotSupported"].Value,
                 ["ordersInvalidStatusForAction"] = L["Orders.InvalidStatusForAction"].Value,
@@ -259,6 +274,7 @@
     {
         <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
         <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
+        <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
     }
     @if (canManualPrint)
     {

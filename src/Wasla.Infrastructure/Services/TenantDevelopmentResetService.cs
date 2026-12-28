@@ -127,6 +127,7 @@ public sealed class TenantDevelopmentResetService : ITenantDevelopmentResetServi
         await db.Couriers.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.OrderItemOptions.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.OrderItems.ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        await db.OrderPreviousPackages.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         var orders = await db.Orders.ExecuteDeleteAsync(ct).ConfigureAwait(false);
 
         // Sync history and cursors; the connection rows hold the encrypted credentials and circuit state.

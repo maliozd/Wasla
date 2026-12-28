@@ -14,6 +14,7 @@ namespace Wasla.PrintBridge.Hosting;
 /// starts; the pipe still answers, so the app can say why.</item>
 /// <item>Start the pipe.</item>
 /// <item>Take the machine-wide engine lock, retrying every <see cref="EngineLockRetry"/> while another engine holds it.</item>
+/// <item>Start the daily cleanup of old test mode receipts beside the engine (WAS-369).</item>
 /// <item>Build the engine, then start printing (unless the user stopped it) and finish a pending move.</item>
 /// <item>On stop: refuse new commands, stop the engine (a claimed job gets the WAS-56 grace period; what it still lacked
 /// is in the journal), close the pipe, release the lock.</item>
@@ -79,6 +80,9 @@ internal sealed class PrintBridgeServiceWorker : BackgroundService
         PrintBridgeEngineLock? engineLock = null;
         ServiceProvider? engineServices = null;
         PrintBridgeEngineHost? engine = null;
+        // Also ends with an engine that could not be built, not only with the service's stop.
+        using var cleanupStop = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+        var testReceiptCleanup = Task.CompletedTask;
         try
         {
             var waitingLogged = false;
@@ -105,6 +109,9 @@ internal sealed class PrintBridgeServiceWorker : BackgroundService
                 return;
 
             _logger.LogInformation("Engine lock taken; this service is the only Print Bridge engine on the computer.");
+            // On a thread of its own, so the engine and printing never wait for it. The token is not given to Task.Run: the
+            // cleanup itself ends quietly when it is cancelled.
+            testReceiptCleanup = Task.Run(() => new TestReceiptCleanup(_logger).RunAsync(cleanupStop.Token), CancellationToken.None);
             engineServices = _buildEngine();
             engine = engineServices.GetRequiredService<PrintBridgeEngineHost>();
             _backend.Activate(engine);
@@ -126,6 +133,7 @@ internal sealed class PrintBridgeServiceWorker : BackgroundService
         finally
         {
             _logger.LogInformation("Wasla Print Bridge service stopping.");
+            await cleanupStop.CancelAsync().ConfigureAwait(false);
             // Update work ends first, so a commit cannot start printing while the engine stops; its state stays on disk.
             await _backend.Updates.DisposeAsync().ConfigureAwait(false);
             _backend.Deactivate();
@@ -141,6 +149,7 @@ internal sealed class PrintBridgeServiceWorker : BackgroundService
             {
             }
 
+            await testReceiptCleanup.ConfigureAwait(false);
             engineLock?.Dispose();
             _logger.LogInformation("Wasla Print Bridge service stopped.");
         }

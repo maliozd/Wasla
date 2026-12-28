@@ -1714,7 +1714,8 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
 .wasla-live-screen-page .wasla-courier-arrival--chip .wasla-courier-arrival__icon { inline-size: 16px; block-size: 16px; }
 .wasla-live-screen-page .wasla-courier-arrival--chip .wasla-courier-arrival__times { margin-inline-start: -2px; font-weight: inherit; }
 .wasla-live-screen-page .wasla-courier-arrival--chip .wasla-courier-arrival__times::before { content: "\00B7"; margin-inline-end: 4px; }
-.wasla-live-screen-page .wasla-focus-order > .wasla-courier-arrival { grid-area: courier; margin: 16px var(--lf-side) 0; }
+.wasla-live-screen-page .wasla-focus-order > .wasla-focus-order__notices { grid-area: courier; margin-inline: var(--lf-side); }
+.wasla-live-screen-page .wasla-focus-order__notices > :is(.wasla-courier-arrival, .wasla-item-change) { margin: 16px 0 0; }
 
 /* The toast: the app's own toast (wasla-toast.css) in the card's red tones, for the order with the least time left. It
    lies under the bar at the end of the line (--lv-bar-height comes from orders-accept-toast.js), above the orders and below
@@ -2859,6 +2860,8 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 .wasla-focus-order__fact { flex: 0 0 130px; min-width: 0; }
 .wasla-focus-order__fact--customer { flex: 1 1 0; }
 .wasla-focus-order__fact--receipt { flex-basis: 236px; }
+/* A payment with a meal card's logo is as wide as its line, so the logo stays beside its words (WAS-380). */
+.wasla-focus-order__fact--payment:has(.wasla-payment) { flex-basis: auto; min-inline-size: 130px; max-inline-size: 240px; }
 body.wasla-app .wasla-live-screen-page .wasla-focus-order__fact-title {
   margin: 0 0 4px;
   color: var(--lf-ink-3);
@@ -2993,6 +2996,7 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
   .wasla-focus-order__facts { flex-wrap: wrap; gap: 14px 16px; }
   .wasla-focus-order__fact--customer { flex: 0 0 100%; }
   .wasla-focus-order__fact--receipt { flex: 1 1 0; }
+  .wasla-focus-order__fact--payment:has(.wasla-payment) { max-inline-size: 190px; }
 }
 
 @media (min-width: 768px) and (max-width: 991.98px) {

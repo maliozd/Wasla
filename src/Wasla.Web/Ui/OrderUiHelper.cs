@@ -166,4 +166,23 @@ public static class OrderUiHelper
             _ => localizer[key].Value
         };
     }
+
+    /// <summary>
+    /// The same sentence around the brand's logo (WAS-380): what stands before and after it, in the language's own order.
+    /// Null when the payment names no brand, or one without a logo. <see cref="PaymentMethodLabel"/> then says all of it.
+    /// </summary>
+    public static (string Before, MealCardLogo Logo, string After)? PaymentWithLogo(OrderDetailViewModel order, IStringLocalizer localizer)
+    {
+        if (order.MealCardBrand is not { } brand || MealCardLogos.Get(brand) is not { } logo)
+            return null;
+
+        var key = order.PaymentMethod switch
+        {
+            PaymentMethod.MealCard => $"PaymentMethod.MealCard.{order.MealCardForm?.ToString() ?? "Brand"}",
+            PaymentMethod.OnlinePayment => "PaymentMethod.OnlinePayment.Logo",
+            _ => null
+        };
+        // Without arguments the localizer returns the text with its placeholder, wherever the language puts the brand.
+        return key is not null && localizer[key].Value.Split("{0}") is [var before, var after] ? (before, logo, after) : null;
+    }
 }

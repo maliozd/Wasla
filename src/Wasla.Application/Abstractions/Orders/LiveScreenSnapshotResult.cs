@@ -230,6 +230,12 @@ public sealed partial record LiveScreenOrderDto(
     /// (WAS-367, <see cref="OrderAcceptDeadline"/>); null for any other order and for a practice order.
     /// </summary>
     public OrderAcceptDeadline? AcceptDeadline { get; init; }
+
+    /// <summary>The notice about products taken out of the order (WAS-375, <see cref="OrderItemChange"/>); null when there is none.</summary>
+    public OrderItemChange? ItemChange { get; init; }
+
+    /// <summary>The products the platform lists as taken out, shown struck through among <see cref="Items"/>; null when there are none.</summary>
+    public IReadOnlyList<OrderRemovedItem>? RemovedItems { get; init; }
 }
 
 /// <summary>

@@ -3067,6 +3067,23 @@ body.wasla-orders-live-display.wasla-orders-view-kitchen .wasla-live-display-car
   white-space: nowrap;
 }
 
+/* A meal card's logo inside the payment sentence (WAS-380). Its size comes from the markup before the file loads, and its
+   margin keeps the line as high as one without a logo. */
+.wasla-payment__logo {
+  display: inline-block;
+  max-inline-size: 100%;
+  margin: -6px 2px;
+  vertical-align: middle;
+  object-fit: contain;
+}
+/* The brands' letters are dark or red and must keep their colours, so at night they stand on a plain light ground. */
+[data-bs-theme="dark"] .wasla-payment__logo {
+  box-sizing: content-box;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #fff;
+}
+
 /* A pre-order beside the platform, with the time it is wanted. The page's own text and surface colours swapped, so it
    stands out in both themes and is never read as a status, a pickup or a receipt problem. */
 .wasla-preorder-badge {

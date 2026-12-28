@@ -664,6 +664,9 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
             string? tenantDisplayName,
             CancellationToken ct) =>
             TryCreateReceiptJobAsync(tenantId, orderId, copyCount, tenantDisplayName, ct);
+
+        public Task<bool> TryCreateChangedReceiptJobAsync(Guid tenantId, Guid orderId, int copyCount, string? tenantDisplayName, CancellationToken ct) =>
+            throw new InvalidOperationException("print queue unavailable");
     }
 
     private sealed class FixedReceiptTemplateSettings : IReceiptTemplateSettingsService
@@ -741,6 +744,7 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
         {
             // Its key is no "Id" convention, and every new order takes a number from it (WAS-358).
             modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderNumberCounterConfiguration());
+            modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderPreviousPackageConfiguration());
             modelBuilder.Entity<TenantOperationalSettings>(builder =>
             {
                 builder.ToTable("TenantOperationalSettings");
