@@ -18,12 +18,15 @@ namespace Wasla.UnitTests.Orders;
 /// <summary>
 /// WAS-104: concurrent order lifecycle actions on a real SQL Server. Every caller uses its own service, DbContext and
 /// connection pool, as separate Web or Worker processes would. A contested transition must have exactly one winner, one
-/// provider call, one ChangeVersion raise and one notification; every loser gets Orders.InvalidStatusForAction without
-/// reaching the provider.
+/// provider call, one ChangeVersion raise and one notification; every loser is refused without reaching the provider:
+/// with <see cref="OrderActionResult.AnotherStepRunningKey"/> while the winner is still at work (WAS-383), and with
+/// Orders.InvalidStatusForAction once the order has moved on.
 /// </summary>
 public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServerTenantDatabase>
 {
     private const string InvalidStatus = "Orders.InvalidStatusForAction";
+    private static readonly OrderActionResult AnotherStep = new(false, OrderActionResult.AnotherStepRunningKey);
+    private static readonly string[] LoserKeys = [InvalidStatus, OrderActionResult.AnotherStepRunningKey];
     private static readonly Guid SettingsId = Guid.Parse("00000000-0000-0000-0000-000000000001");
     private static readonly TimeSpan LoserDeadline = TimeSpan.FromSeconds(15);
 
@@ -79,7 +82,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
                 : Instance($"reject-{i}").TryRejectAsync(_tenantId, orderId, 623, Ct));
 
             var winner = Assert.Single(results, r => r.Succeeded);
-            Assert.All(results.Where(r => !r.Succeeded), r => Assert.Equal(InvalidStatus, r.MessageKey));
+            Assert.All(results.Where(r => !r.Succeeded), r => Assert.Contains(r.MessageKey, LoserKeys));
             var after = await ReadAsync(orderId);
             if (winner.MessageKey == "Orders.ApproveSuccess")
             {
@@ -123,7 +126,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         _provider.ReleaseHeldCall();
 
         Assert.True(finished == losers, "A competing caller was not refused while the winner held the transition.");
-        Assert.All(await losers, r => Assert.Equal(new OrderActionResult(false, InvalidStatus), r));
+        Assert.All(await losers, r => Assert.Equal(AnotherStep, r));
         Assert.Equal(new OrderActionResult(true, "Orders.ApproveSuccess"), await winner);
         Assert.Equal(["accept"], _provider.CallsFor(orderId));
         var after = await ReadAsync(orderId);
@@ -172,7 +175,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             var after = await ReadAsync(orderId);
             var operatorWon = operatorResults.Count(r => r.Succeeded);
             Assert.InRange(operatorWon, 0, 1);
-            Assert.All(operatorResults.Where(r => !r.Succeeded), r => Assert.Equal(InvalidStatus, r.MessageKey));
+            Assert.All(operatorResults.Where(r => !r.Succeeded), r => Assert.Contains(r.MessageKey, LoserKeys));
             if (operatorWon == 0)
             {
                 // The Worker won: it approved and created the receipt; no operator reached the provider.
@@ -245,7 +248,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
             });
 
             var winner = Assert.Single(results, r => r.Succeeded);
-            Assert.All(results.Where(r => !r.Succeeded), r => Assert.Equal(InvalidStatus, r.MessageKey));
+            Assert.All(results.Where(r => !r.Succeeded), r => Assert.Contains(r.MessageKey, LoserKeys));
             Assert.Empty(_provider.CallsFor(orderId));
             var after = await ReadAsync(orderId);
             Assert.Equal(OrderStatus.Delivered, after.InternalStatus);
@@ -297,7 +300,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         _provider.ReleaseHeldCall();
 
         Assert.True(finished == during, "A competing caller was not refused while the failing call held the transition.");
-        Assert.All(await during, r => Assert.Equal(new OrderActionResult(false, InvalidStatus), r));
+        Assert.All(await during, r => Assert.Equal(AnotherStep, r));
         Assert.Equal(new OrderActionResult(false, "Orders.ApproveFailed"), await first);
         Assert.Equal(["accept"], _provider.CallsFor(orderId));
         var unchanged = await ReadAsync(orderId);
@@ -373,7 +376,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         }
 
         var whileHeld = await Instance("operator").TryApproveAsync(_tenantId, orderId, Ct);
-        Assert.Equal(new OrderActionResult(false, InvalidStatus), whileHeld);
+        Assert.Equal(AnotherStep, whileHeld);
         Assert.Empty(_provider.CallsFor(orderId));
 
         await _database.EndSessionAsync(holder, $"Wasla.OrderAction.{orderId:D}", Ct);
@@ -381,6 +384,38 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         var afterCrash = await Instance("operator").TryApproveAsync(_tenantId, orderId, Ct);
         Assert.Equal(new OrderActionResult(true, "Orders.ApproveSuccess"), afterCrash);
         Assert.Equal(["accept"], _provider.CallsFor(orderId));
+    }
+
+    /// <summary>
+    /// WAS-383: each action on an order whose claim is held says that another step is running, whatever the order's status:
+    /// the status is not read. Once the claim is free, an order that does not allow the step gets the status text.
+    /// </summary>
+    [Fact]
+    public async Task EveryActionThatMeetsAClaim_SaysThatAnotherStepIsRunning()
+    {
+        var orderId = await SeedOrderAsync(OrderStatus.Delivered);
+        _provider.Reset();
+        (string Name, Func<Task<OrderActionResult>> Press)[] actions =
+        [
+            ("approve", () => Instance("press").TryApproveAsync(_tenantId, orderId, Ct)),
+            ("auto-approve", () => Instance("press").TryAutoApproveAsync(_tenantId, orderId, Ct)),
+            ("reject", () => Instance("press").TryRejectAsync(_tenantId, orderId, 623, Ct)),
+            ("mark-ready", () => Instance("press").MarkReadyForPickupAsync(_tenantId, orderId, Ct)),
+            ("hand-to-courier", () => Instance("press").MarkOnTheWayAsync(_tenantId, orderId, Ct)),
+            ("mark-delivered", () => Instance("press").MarkDeliveredAsync(_tenantId, orderId, Ct))
+        ];
+
+        await using (var holder = _database.Open("holder"))
+        await using (var claim = await OrderActionLock.TryAcquireAsync(holder, orderId, Ct))
+        {
+            Assert.NotNull(claim);
+            foreach (var (name, press) in actions)
+                Assert.Equal((name, AnotherStep), (name, await press()));
+        }
+
+        foreach (var (name, press) in actions)
+            Assert.Equal((name, new OrderActionResult(false, InvalidStatus)), (name, await press()));
+        Assert.Empty(_provider.CallsFor(orderId));
     }
 
     private OrderActionService Instance(string name) =>
@@ -403,7 +438,7 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
     private static void AssertSingleWinner(IReadOnlyCollection<OrderActionResult> results, string successKey)
     {
         Assert.Equal(new OrderActionResult(true, successKey), Assert.Single(results, r => r.Succeeded));
-        Assert.All(results.Where(r => !r.Succeeded), r => Assert.Equal(new OrderActionResult(false, InvalidStatus), r));
+        Assert.All(results.Where(r => !r.Succeeded), r => Assert.Contains(r.MessageKey, LoserKeys));
     }
 
     private async Task<Order> ReadAsync(Guid orderId)

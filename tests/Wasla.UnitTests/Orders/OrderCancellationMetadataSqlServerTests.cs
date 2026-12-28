@@ -57,7 +57,7 @@ public sealed class OrderCancellationMetadataSqlServerTests : IClassFixture<SqlS
             var results = await RaceAsync(reasons.Length, i => Operator($"reject-{i}").TryRejectAsync(_tenantId, orderId, reasons[i], Ct));
 
             Assert.Equal(new OrderActionResult(true, "Orders.RejectSuccess"), Assert.Single(results, r => r.Succeeded));
-            Assert.All(results.Where(r => !r.Succeeded), r => Assert.Equal(new OrderActionResult(false, InvalidStatus), r));
+            Assert.All(results.Where(r => !r.Succeeded), r => Assert.Contains(r.MessageKey, new[] { InvalidStatus, OrderActionResult.AnotherStepRunningKey }));
             var sentToProvider = Assert.Single(_provider.RejectReasonsFor(orderId));
             var after = await ReadAsync(orderId);
             Assert.Equal(OrderStatus.Cancelled, after.InternalStatus);
@@ -112,7 +112,7 @@ public sealed class OrderCancellationMetadataSqlServerTests : IClassFixture<SqlS
         var during = await Operator("during").TryRejectAsync(_tenantId, orderId, 627, Ct);
         _provider.ReleaseHeldCall();
 
-        Assert.Equal(new OrderActionResult(false, InvalidStatus), during);
+        Assert.Equal(new OrderActionResult(false, OrderActionResult.AnotherStepRunningKey), during);
         Assert.Equal(new OrderActionResult(false, "Orders.RejectFailed"), await first);
         var after = await ReadAsync(orderId);
         Assert.Equal(OrderStatus.New, after.InternalStatus);

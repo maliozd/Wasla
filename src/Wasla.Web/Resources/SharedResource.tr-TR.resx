@@ -1269,6 +1269,7 @@
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Şimdi bildir</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>Platforma bildirildi.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>Platforma ulaşılamadı. Biraz sonra yeniden deneyin.</value></data>
+  <data name="Orders.AnotherStepRunning" xml:space="preserve"><value>Bu siparişte şu anda başka bir işlem sürüyor. Birazdan yeniden deneyin.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Siparişi reddetmek için bir neden seçin.</value>
   </data>

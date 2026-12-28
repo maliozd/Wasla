@@ -1269,6 +1269,7 @@
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Сообщить сейчас</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>Платформа получила сообщение.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>Нет связи с платформой. Попробуйте ещё раз чуть позже.</value></data>
+  <data name="Orders.AnotherStepRunning" xml:space="preserve"><value>Сейчас выполняется другое действие с этим заказом. Попробуйте ещё раз чуть позже.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Выберите причину, чтобы отклонить заказ.</value>
   </data>

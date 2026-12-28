@@ -70,10 +70,8 @@ public sealed class OrderItemRemovalService : IOrderItemRemovalService
         return result;
     }
 
-    public async Task<OrderActionResult> TellPlatformAgainAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
-        await _sync.RepeatOwedPackageStepAsync(tenantId, orderId, askedByAPerson: true, CancellationToken.None)
-            ? new OrderActionResult(true, OrderItemRemovals.ToldKey)
-            : new OrderActionResult(false, OrderItemRemovals.NotToldKey);
+    public Task<OrderActionResult> TellPlatformAgainAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
+        _sync.RepeatOwedPackageStepAsync(tenantId, orderId, askedByAPerson: true, CancellationToken.None);
 
     private async Task<bool> ReadAsync(Guid tenantId, Guid connectionId, CancellationToken ct)
     {

@@ -1269,6 +1269,7 @@
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Tell them now</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>The platform has been told.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>The platform could not be reached. Try again in a moment.</value></data>
+  <data name="Orders.AnotherStepRunning" xml:space="preserve"><value>Another step of this order is running right now. Try again in a moment.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Choose a reason to reject the order.</value>
   </data>

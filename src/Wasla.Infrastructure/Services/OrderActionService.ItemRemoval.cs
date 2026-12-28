@@ -41,7 +41,7 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
         if (claim is null)
         {
             _logger.LogInformation("Taking products out refused: another action on the order is in progress. OrderId={OrderId}", orderId);
-            return new OrderActionResult(false, "Orders.InvalidStatusForAction");
+            return new OrderActionResult(false, OrderActionResult.AnotherStepRunningKey);
         }
 
         var order = await db.Orders.AsNoTracking().IncludeItemsInSequence().FirstOrDefaultAsync(o => o.Id == orderId, ct);
@@ -275,10 +275,10 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
             _logger.LogInformation("Taking products out did not work: a complete poll shows the order unchanged. OrderId={OrderId}", orderId);
     }
 
-    public async Task<bool> SendOwedStepAsync(Guid tenantId, Guid orderId, bool askedByAPerson, CancellationToken ct)
+    public async Task<OrderActionResult> SendOwedStepAsync(Guid tenantId, Guid orderId, bool askedByAPerson, CancellationToken ct)
     {
         if (await RefusesTenantAsync(tenantId, orderId, ct))
-            return false;
+            return new OrderActionResult(false, OrderItemRemovals.NotToldKey);
 
         await using var db = await _dbFactory.CreateAsync(tenantId, ct);
         // Looked at without the claim first, and again under it: a claim taken for nothing refuses a restaurant's press on the
@@ -286,20 +286,20 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
         if (!await db.Orders.AnyAsync(
                 o => o.Id == orderId && o.PackageStepDue != null
                     && (o.InternalStatus == OrderStatus.Preparing || o.InternalStatus == OrderStatus.ReadyForPickup), ct))
-            return true;
+            return new OrderActionResult(true, OrderItemRemovals.ToldKey);
 
         await using var claim = await OrderActionLock.TryAcquireAsync(db, orderId, ct);
         if (claim is null)
-            return false;
+            return new OrderActionResult(false, OrderActionResult.AnotherStepRunningKey);
 
         // Accepted, then ready when the kitchen has finished it already.
         while (true)
         {
             var order = await db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId, ct);
             if (order?.PackageStepDue is not { } due || order.InternalStatus is not (OrderStatus.Preparing or OrderStatus.ReadyForPickup))
-                return true;
+                return new OrderActionResult(true, OrderItemRemovals.ToldKey);
             if (order.PackageStepTries >= OrderItemRemovals.MaxPackageStepTries && !askedByAPerson)
-                return false;
+                return new OrderActionResult(false, OrderItemRemovals.NotToldKey);
 
             var tries = Math.Min(order.PackageStepTries + 1, OrderItemRemovals.MaxPackageStepTries);
             var triedAtUtc = DateTime.UtcNow;
@@ -309,7 +309,7 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
                     .SetProperty(o => o.PackageStepTries, tries)
                     .SetProperty(o => o.PackageStepTriedAt, (DateTime?)triedAtUtc), ct);
             if (counted <= 0)
-                return false;
+                return new OrderActionResult(false, OrderItemRemovals.NotToldKey);
 
             if (!await SendStepAsync(db, order, due, ct))
             {
@@ -317,7 +317,7 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
                 if (tries >= OrderItemRemovals.MaxPackageStepTries)
                     await UpdateAndPublishAsync(tenantId, db, orderId, db.Orders.Where(o => o.Id == orderId && o.PackageStepDue == due),
                         changes => changes.SetProperty(o => o.PackageStepTries, tries));
-                return false;
+                return new OrderActionResult(false, OrderItemRemovals.NotToldKey);
             }
 
             await UpdateAndPublishAsync(tenantId, db, orderId, db.Orders.Where(o => o.Id == orderId && o.PackageStepDue == due), changes => changes
