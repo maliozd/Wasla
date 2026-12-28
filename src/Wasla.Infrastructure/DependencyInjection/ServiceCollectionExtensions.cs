@@ -171,6 +171,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICourierPhoneAccess, CourierPhoneAccess>();
         services.AddScoped<IDeliveryOrderSteps>(sp => sp.GetRequiredService<OrderActionService>());
         services.AddScoped<IDeliveryService, DeliveryService>();
+        services.AddScoped<IDeliveryReader, DeliveryReader>();
         services.AddScoped<IOrderPackageFollowUp>(sp => sp.GetRequiredService<OrderActionService>());
         // Reads the platform's orders again after a request to take products out; it starts no polling (WAS-375).
         services.TryAddScoped<OrderSyncService>();

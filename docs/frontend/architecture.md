@@ -72,7 +72,9 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `orders-live-detail-modal.js` | Lazy detail fetch, the one detail client of the Live Screen and the side window |
 | `orders-courier-arrival.js` | The line about the platform courier's expected arrival (WAS-357), on the Live Screen and in an order's details: its words and its countdown on the server's time |
 | `orders-detail-view.js` | What the side window and the order-path page share: the history filter, the elapsed minutes, noticing a newer receipt, and restoring the focused control after a fresh read |
-| `orders-window.js` | The side window of the Orders list: opening and closing, the address and Back, focus, and its re-read after an action (`O.orderWindow`) |
+| `orders-delivery.js` | The courier steps in an order's details, on the order page and in the side window: take back, leave again, not delivered, close ([../orders/couriers.md](../orders/couriers.md#without-a-courier-app)) |
+| `deliveries/deliveries-page.js` | Deliveries → Assignment: the choice, giving and taking back, reading the board again, the courier sheet on a phone. It sets `O.table.refreshOrdersTable`, so the order's window and its actions read the board again |
+| `orders-window.js` | The side window of the Orders list and of Deliveries (`_OrderWindow`): opening and closing, the address and Back, focus, and its re-read after an action (`O.orderWindow`) |
 | `orders-detail-page.js` | The order-path page: its re-read after a lifecycle action (`O.detailPage`, used by `orders-actions.js`), its history panel after a receipt change, and Back to the Orders list after its side window was reloaded, also while the page still loads |
 | `orders-live-display-page.js` | Live Display bootstrap |
 

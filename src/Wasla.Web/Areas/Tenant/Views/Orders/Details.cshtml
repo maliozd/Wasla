@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/wasla-order-items.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/wasla-order-refund.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-delivery.css" asp-append-version="true" />
 
 <div class="wasla-od wasla-od-page wasla-od--@screen.Tone@(screen.IsEnded ? " wasla-od--ended" : "")" data-order-details-root data-order-id="@Model.Id" data-order-status="@Model.Status">
     <div class="wasla-od-page__wide">
@@ -112,6 +113,7 @@
             </header>
             <div class="wasla-od-order__body">
                 <partial name="_OrderRefunds" model="Model" />
+                <partial name="_OrderDelivery" model="screen" />
                 @if (Model.CourierArrival is not null)
                 {
                     <partial name="_OrderCourierArrival" model="Model" />
@@ -278,6 +280,7 @@
         <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
         <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
         <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
+        <script src="~/js/orders/orders-delivery.js" asp-append-version="true"></script>
     }
     @if (canManualPrint)
     {

@@ -1,0 +1,23 @@
+@model Wasla.Web.Models.Deliveries.UndeliveredStripModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Models.Deliveries
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* Above the Orders list: the orders whose package a courier brought back, until somebody closes them or they are delivered
+   (WAS-384; owner, 2026-12-28). It stands still: no sound and no blinking. It also shows without a courier package, because the
+   order can then still be closed and Deliveries is gone. The link opens the side window (orders-window.js). *@
+@if (Model.Orders.Count > 0)
+{
+    <section class="wasla-undelivered-strip" aria-labelledby="undeliveredStripTitle" data-undelivered-strip>
+        <i class="bi bi-arrow-return-left wasla-undelivered-strip__icon" aria-hidden="true"></i>
+        <h2 class="wasla-undelivered-strip__title" id="undeliveredStripTitle">@L["Deliveries.Open.Title", Model.Orders.Count]</h2>
+        <ul class="wasla-undelivered-strip__list">
+            @foreach (var order in Model.Orders)
+            {
+                <li class="wasla-undelivered-strip__row" data-order-id="@order.OrderId">
+                    <span id="undelivered-@order.OrderId"><bdi>@L["Orders.Refund.Order", order.Code]</bdi> · @DeliveryText.PlatformName(order.Platform, L) · <span class="wasla-nowrap">@DeliveryText.Time(order.UndeliveredAtUtc)</span></span>
+                    <a class="wasla-delivery-btn" href="/orders/details/@order.OrderId" data-order-open aria-describedby="undelivered-@order.OrderId">@L["Deliveries.Open.Open"]</a>
+                </li>
+            }
+        </ul>
+    </section>
+}

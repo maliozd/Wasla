@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Abstractions.Printing;
@@ -12,6 +13,7 @@ using Wasla.Application.Time;
 using Wasla.Domain.Enums;
 using Wasla.Web.Controllers;
 using Wasla.Web.GuidedSetup;
+using Wasla.Web.Models.Deliveries;
 using Wasla.Web.Models.Orders;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -73,6 +75,7 @@ public sealed class OrdersController : BaseController
     [HttpGet("")]
     public async Task<IActionResult> Index(
         [FromServices] IOrderRefundReader refunds,
+        [FromServices] IDeliveryReader deliveries,
         [FromQuery] FoodPlatform? platform,
         [FromQuery] OrderStatus? status,
         [FromQuery] string? startDate,
@@ -98,6 +101,7 @@ public sealed class OrdersController : BaseController
             includeLineItems: false, forOrdersList: true);
         await LoadRefundStatesAsync(vm, refunds, tenant.Id, ct);
         vm.WaitingRefunds = await refunds.GetWaitingAsync(tenant.Id, ct) ?? [];
+        vm.UndeliveredOrders = await deliveries.GetUndeliveredAsync(tenant.Id, ct);
 
         return View("Index", vm);
     }
@@ -268,6 +272,16 @@ public sealed class OrdersController : BaseController
         await LoadRefundStatesAsync(vm, refunds, tenant.Id, ct);
 
         return PartialView("_OrdersTable", vm);
+    }
+
+    /// <summary>The line about undelivered orders above the list (WAS-384), read again after a step that may have ended one.</summary>
+    [HttpGet("undelivered")]
+    public async Task<IActionResult> Undelivered([FromServices] IDeliveryReader deliveries, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null) return NotFound();
+
+        return PartialView("_UndeliveredStrip", new UndeliveredStripModel(await deliveries.GetUndeliveredAsync(tenant.Id, ct)));
     }
 
     /// <summary>Marks the listed orders that have a refund request (WAS-379); a failed read leaves them unmarked.</summary>
@@ -597,11 +611,13 @@ public sealed class OrdersController : BaseController
         [FromQuery] string? returnUrl,
         [FromServices] IPrintJobHistoryService printJobHistory,
         [FromServices] IOrderRefundReader refunds,
+        [FromServices] IDeliveryReader deliveries,
         CancellationToken ct)
     {
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
         vm.Refunds = await refunds.GetForOrderAsync(_currentTenant.CurrentTenant!.Id, id, ct) ?? [];
+        vm.Deliveries = await deliveries.GetForOrderAsync(_currentTenant.CurrentTenant!.Id, id, ct);
 
         vm.BackUrl = OrderListUrlHelper.ResolveReturnUrl(returnUrl);
 
@@ -622,6 +638,7 @@ public sealed class OrdersController : BaseController
         [FromQuery] string? view,
         [FromServices] IPrintJobHistoryService printJobHistory,
         [FromServices] IOrderRefundReader refunds,
+        [FromServices] IDeliveryReader deliveries,
         CancellationToken ct)
     {
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
@@ -642,6 +659,9 @@ public sealed class OrdersController : BaseController
             canManageOrders: (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManageOrders)).Succeeded,
             canManualPrint: (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManualPrint)).Succeeded);
         var place = string.Equals(view, "window", StringComparison.OrdinalIgnoreCase) ? OrderDetailSheetPlace.Window : OrderDetailSheetPlace.Dialog;
+        // The Live Screen's dialog gets its delivery part with giving orders from the Live Screen (part 7 of Wasla Kurye).
+        if (place == OrderDetailSheetPlace.Window)
+            vm.Deliveries = await deliveries.GetForOrderAsync(_currentTenant.CurrentTenant!.Id, id, ct);
         return PartialView("_OrderDetailSheet", new OrderDetailSheetModel(screen, place));
     }
 
@@ -936,6 +956,27 @@ public sealed class OrdersController : BaseController
         var result = await _actions.MarkDeliveredAsync(tenant.Id, id, ct);
         if (!result.Succeeded) return BadRequest(new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: null) });
         return Ok(new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: null) });
+    }
+
+    /// <summary>
+    /// Ends an order whose package came back undelivered (WAS-373, WAS-384): failed in Wasla, nothing is sent to the platform. It is
+    /// here and not under Deliveries, because it also works while the business has no courier package (owner, 2026-12-28).
+    /// </summary>
+    [HttpPost("{id:guid}/close-undelivered")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = TenantPolicies.CanManageOrders)]
+    public async Task<IActionResult> CloseUndelivered(Guid id, [FromServices] IDeliveryService deliveries, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null) return NotFound();
+
+        return await deliveries.CloseUndeliveredAsync(tenant.Id, id, CurrentUserId, ct) switch
+        {
+            DeliveryOutcome.Done => Json(new DeliveryAnswer(_localizer["Deliveries.Order.Close.Done"].Value, "success")),
+            DeliveryOutcome.NotFound or DeliveryOutcome.ModuleClosed => NotFound(),
+            DeliveryOutcome.Busy => Conflict(new DeliveryAnswer(_localizer["Deliveries.Fail.OrderBusy"].Value, "error")),
+            _ => Conflict(new DeliveryAnswer(_localizer["Deliveries.Fail.OrderChanged"].Value, "error"))
+        };
     }
 
     /// <summary>Maps backend <c>Orders.*</c> message keys to client dictionary keys used by <c>orders-actions.js</c>.</summary>

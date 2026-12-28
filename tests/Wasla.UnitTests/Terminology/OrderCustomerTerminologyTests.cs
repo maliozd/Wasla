@@ -22,6 +22,10 @@ public sealed class OrderCustomerTerminologyTests
     [
         "Wasla.Application.Abstractions.Dashboard.DashboardResult+RecentOrderRow.CustomerName",
         "Wasla.Application.Abstractions.Dashboard.DashboardResult+RecentOrderRow.ctor(CustomerName)",
+        "Wasla.Application.Abstractions.Deliveries.DeliveryOrder.CustomerCallCode",
+        "Wasla.Application.Abstractions.Deliveries.DeliveryOrder.CustomerPhone",
+        "Wasla.Application.Abstractions.Deliveries.DeliveryOrder.ctor(CustomerCallCode)",
+        "Wasla.Application.Abstractions.Deliveries.DeliveryOrder.ctor(CustomerPhone)",
         "Wasla.Application.Abstractions.Orders.IOrderReadService.GetListAsync(searchCustomerFields)",
         "Wasla.Application.Abstractions.Orders.IOrderReadService.GetStatusCountsAsync(searchCustomerFields)",
         "Wasla.Application.Abstractions.Orders.LiveScreenOrderDto.CustomerAddress",

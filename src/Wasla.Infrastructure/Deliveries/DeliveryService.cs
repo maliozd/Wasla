@@ -225,7 +225,8 @@ internal sealed class DeliveryService(
 
     public async Task<DeliveryOutcome> CloseUndeliveredAsync(Guid tenantId, Guid orderId, Guid userId, CancellationToken ct)
     {
-        if (!await IsOpenAsync(tenantId, ct).ConfigureAwait(false))
+        // Not the module: without it nobody else could end an order whose package came back (owner, 2026-12-28).
+        if (!await products.IsActiveOrdersTenantAsync(tenantId, ct).ConfigureAwait(false))
             return DeliveryOutcome.ModuleClosed;
 
         await using var db = await dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);

@@ -1,0 +1,17 @@
+@model Wasla.Web.Models.Deliveries.DeliveryTabsModel
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Models.Deliveries
+@using Wasla.Web.Security
+@inject IAuthorizationService Authorization
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* Assignment is for everyone who may manage orders and Couriers for the Owner: who has only one of them sees no tabs. The
+   map and the report get a tab when they exist. *@
+@if ((await Authorization.AuthorizeAsync(User, TenantPolicies.TenantOwner)).Succeeded)
+{
+    string? Current(DeliveryTab tab) => Model.Current == tab ? "page" : null;
+    <nav class="wasla-delivery-tabs" aria-label="@L["Deliveries.TabsLabel"]">
+        <a href="/deliveries" aria-current="@Current(DeliveryTab.Assignment)">@L["Deliveries.Tab.Assignment"]</a>
+        <a href="/deliveries/couriers" aria-current="@Current(DeliveryTab.Couriers)">@L["Couriers.ListHeading"]</a>
+    </nav>
+}

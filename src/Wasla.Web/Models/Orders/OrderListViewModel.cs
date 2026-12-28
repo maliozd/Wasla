@@ -32,6 +32,9 @@ public sealed class OrderListViewModel
     /// <summary>Orders list only: refund requests that wait for the restaurant's answer, whatever the filters show (WAS-379).</summary>
     public IReadOnlyList<OrderRefundNotice> WaitingRefunds { get; set; } = [];
 
+    /// <summary>Orders whose package a courier brought back and that nobody closed, whatever day they are from.</summary>
+    public IReadOnlyList<Wasla.Application.Abstractions.Deliveries.UndeliveredOrder> UndeliveredOrders { get; set; } = [];
+
     /// <summary>Live Screen only: the guided-setup decision or order training, when it applies to this user.</summary>
     public Wasla.Web.Models.GuidedSetup.GuidedTrainingViewModel? GuidedTraining { get; set; }
 

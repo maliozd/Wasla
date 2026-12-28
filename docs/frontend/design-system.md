@@ -348,7 +348,17 @@ From the approved Figma file `PgJGQLSm0FTBlulAX5Z67K`, frames `34:669`, `34:829`
 - **One dialog, three steps:** add, code, connected. The heading takes the focus when the step changes.
 - **The sidebar goes behind the backdrop** while a dialog of this page is open: the shell keeps it above dialogs, and the code dialog would reach under it below about 1,150 px.
 - **The QR code is dark on white in both themes** with its quiet zone, because a camera needs it. A code that ended fades, and the dialog says so.
-- **Not from the drawing:** no tabs until another tab exists; no tip column; the heading names the courier without a Turkish possessive ending; the panel's polite form. Not drawn, so built from existing parts: the empty list, the row menu, the questions before disconnecting and removing, and the phone and night layouts.
+- **Not from the drawing:** tabs only for what exists (Assignment and Couriers); no tip column; the heading names the courier without a Turkish possessive ending; the panel's polite form. Not drawn, so built from existing parts: the empty list, the row menu, the questions before disconnecting and removing, and the phone and night layouts.
+
+## Assignment page (WAS-384)
+
+From the approved frames of the same file: `33:292`, `33:550`, `34:456`, `79:3043`, the order's details `35:892`, `35:1136` and `79:3240`, phone `36:1083` and `36:1191`, night `36:1324`. Styles: `wasla-deliveries.css`, and `wasla-order-delivery.css` for the delivery part of an order's details, the line above the Orders list and the buttons they share. What the page does is in [../orders/couriers.md](../orders/couriers.md#giving-orders-to-couriers).
+
+- **One question at a time.** With nothing chosen a courier's card offers "Take back"; as soon as an order is chosen the heading asks who takes it and every card offers "Give" instead.
+- **Squares:** orange for a package that is out or, at a courier who is in the restaurant, waits; outlined for one that waits while the courier is out; green with a check when it was handed over. None is marked as the next stop.
+- **Phone.** The couriers stand below the orders. A bar at the bottom follows the choice and opens the couriers in a sheet.
+- **Notices stand still:** no blinking, no sound, no closing.
+- **Differences from the drawing:** "Kuryeye ver" instead of a name with a Turkish ending; the panel's polite form; İşletme instead of restoran; no "seen" by the courier, no calls the courier made, no photo and no tip, which need the courier's app; the steps stand in the delivery part of the order's details, because the bar at the bottom holds the order's own action; "Not delivered" with its reasons, "Courier left" for a package given again and "Take back" in the details are not drawn.
 
 ## Notification settings modal
 

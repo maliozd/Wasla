@@ -1,0 +1,97 @@
+@model Wasla.Web.Models.Deliveries.DeliveryBoardViewModel
+@using System.Text.Json
+@using Wasla.Web.Models.Deliveries
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Security
+@inject ITenantNavigationAuthorizationService TenantNavigation
+@{
+    ViewData["Title"] = L["Couriers.PageTitle"];
+    var canManualPrint = (await TenantNavigation.GetPermissionsAsync(User)).CanManualPrint;
+    var options = new
+    {
+        boardUrl = Url.Action("Board", "Deliveries", new { area = "Tenant" }),
+        assignUrl = Url.Action("Assign", "Deliveries", new { area = "Tenant" }),
+        withdrawUrl = Url.Action("Withdraw", "Deliveries", new { area = "Tenant" }),
+        chosenOrder = Model.ChosenOrderId,
+        messages = new
+        {
+            selected = L["Deliveries.Selected"].Value,
+            oldestFirst = L["Deliveries.OldestFirst"].Value,
+            couriers = L["Couriers.ListHeading"].Value,
+            questionOne = L["Deliveries.Question.One"].Value,
+            questionTwo = L["Deliveries.Question.Two"].Value,
+            questionMany = L["Deliveries.Question.Many"].Value,
+            giveSelected = L["Deliveries.GiveSelected"].Value,
+            failed = L["Couriers.Error.Failed"].Value,
+            unknown = L["Deliveries.Fail.Unknown"].Value
+        }
+    };
+}
+<link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-items.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-refund.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-delivery.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-deliveries.css" asp-append-version="true" />
+
+<div class="wasla-deliveries" data-deliveries>
+    <header class="wasla-page-header">
+        <div class="wasla-page-header__main">
+            <h1 class="wasla-page-header__title">@L["Couriers.PageTitle"]</h1>
+            <p class="wasla-page-header__description">@L["Deliveries.PageDescription"]</p>
+        </div>
+        <partial name="_DeliveryTabs" model="new DeliveryTabsModel(DeliveryTab.Assignment)" />
+    </header>
+
+    <p class="visually-hidden" role="status" data-delivery-status></p>
+    <div data-delivery-board-host><partial name="_Board" model="Model" /></div>
+
+    @* On a phone the couriers stand below the orders: this bar follows the choice and opens them in a sheet. *@
+    <div class="wasla-delivery-bar" data-delivery-bar hidden>
+        <button type="button" class="wasla-delivery-btn wasla-delivery-btn--primary" data-delivery-choose></button>
+    </div>
+    <div class="offcanvas offcanvas-bottom wasla-delivery-sheet" tabindex="-1" id="deliverySheet" aria-labelledby="deliverySheetTitle" data-delivery-sheet>
+        <div class="offcanvas-body">
+            <h2 id="deliverySheetTitle" data-delivery-sheet-title></h2>
+            <ul data-delivery-sheet-list></ul>
+            <button type="button" class="wasla-delivery-sheet__cancel" data-bs-dismiss="offcanvas">@L["Confirm.Cancel"]</button>
+        </div>
+    </div>
+</div>
+
+@await Html.PartialAsync("~/Areas/Tenant/Views/Orders/_OrderWindow.cshtml", L["Deliveries.BackToDeliveries"].Value)
+@await Html.PartialAsync("~/Areas/Tenant/Views/Orders/_OrderRejectDialog.cshtml")
+<partial name="~/Areas/Tenant/Views/Orders/_OrderItemRemovalShell.cshtml" />
+<form id="ordersCsrfForm" class="d-none">@Html.AntiForgeryToken()</form>
+
+@section Scripts {
+    <script>
+        window.waslaDeliveriesOptions = @Html.Raw(JsonSerializer.Serialize(options));
+        window.waslaOrdersOptions = {
+            orderDetailPanelUrl: "/orders/{id}/detail-panel",
+            orderPrintUrl: "/orders/{id}/print",
+            orderPrintStateUrl: "/orders/{id}/print-state",
+            realtimeHubUrl: @Html.Raw(JsonSerializer.Serialize(canManualPrint ? Wasla.Web.Realtime.TenantEventsHub.Path : null)),
+            printStatusOnDemand: true,
+            orderActionPreferenceUrl: "/order-action-preference",
+            messages: @Html.Raw(JsonSerializer.Serialize(OrderWindowMessages.For(L)))
+        };
+    </script>
+    <script src="~/js/orders/orders-core.js" asp-append-version="true"></script>
+    <script src="~/js/deliveries/deliveries-page.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-courier-arrival.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-detail-sheet.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-live-detail-modal.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-window.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-delivery.js" asp-append-version="true"></script>
+    @if (canManualPrint)
+    {
+        <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>
+        <partial name="~/Areas/Tenant/Views/Orders/_LiveConnectionScripts.cshtml" />
+        <partial name="~/Areas/Tenant/Views/Orders/_OrderPrintStatusScripts.cshtml" />
+    }
+    <script src="~/js/orders/orders-refund-time.js" asp-append-version="true"></script>
+}

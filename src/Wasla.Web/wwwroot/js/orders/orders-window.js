@@ -1,4 +1,5 @@
-// The side window of the Orders list: a plain click on an order opens its details beside the list (on a phone over it)
+// The side window of the Orders list, and of Deliveries, whose own script puts the focus back (deliveries-page.js): a
+// plain click on an order opens its details beside the list (on a phone over it)
 // and the list keeps its filters, page and scroll. While it is open the address is the order's own page, so a reload or
 // a copied address shows that page, and Back closes the window. The row's link stays a link: a new tab, a middle click
 // or a missing script opens the page.
@@ -260,8 +261,8 @@
 
   function onListClick(ev) {
     if (ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
-    // An order in the list, or the order of a refund request above it (WAS-379).
-    const link = ev.target && ev.target.closest ? ev.target.closest("#ordersTableHost " + ROW_LINK + ", a[data-refund-open]") : null;
+    // An order in the list, the order of a refund request above it (WAS-379), or any other link that opens an order here.
+    const link = ev.target && ev.target.closest ? ev.target.closest("#ordersTableHost " + ROW_LINK + ", a[data-refund-open], a[data-order-open]") : null;
     const row = link ? link.closest("[data-order-id]") : null;
     if (!row) return;
     ev.preventDefault();

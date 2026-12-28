@@ -8,7 +8,7 @@ namespace Wasla.Application.Abstractions.Deliveries;
 /// </summary>
 /// <remarks>
 /// The caller authorizes the person: <c>CanManageOrders</c> for the restaurant, the courier's own sign-in for a courier.
-/// The service checks the module (<see cref="ICourierModuleGate"/>), the tenant's product, and that a courier touches only
+/// The service checks the module (<see cref="ICourierModuleGate"/>, except for <see cref="CloseUndeliveredAsync"/>), the tenant's product, and that a courier touches only
 /// their own deliveries; another courier's delivery is answered as <see cref="DeliveryOutcome.NotFound"/>.
 /// </remarks>
 public interface IDeliveryService
@@ -47,7 +47,7 @@ public interface IDeliveryService
 
     /// <summary>
     /// The restaurant gives up on an order whose package came back: the order becomes <see cref="OrderStatus.Failed"/> in
-    /// Wasla and nothing is sent to the platform.
+    /// Wasla and nothing is sent to the platform. The one operation that also works while the courier package is closed.
     /// </summary>
     Task<DeliveryOutcome> CloseUndeliveredAsync(Guid tenantId, Guid orderId, Guid userId, CancellationToken ct);
 }

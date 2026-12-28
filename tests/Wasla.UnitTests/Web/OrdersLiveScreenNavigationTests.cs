@@ -182,7 +182,7 @@ public sealed class OrdersLiveScreenNavigationTests
 
         Assert.Contains("[Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanViewOrders)]", controller, StringComparison.Ordinal);
         // Approve, reject, mark ready, hand to courier, mark delivered: approving starts preparation (WAS-185).
-        Assert.Equal(9, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
+        Assert.Equal(10, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
         Assert.Contains("TenantPolicies.CanManageOrders", table, StringComparison.Ordinal);
     }
 

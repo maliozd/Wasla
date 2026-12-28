@@ -4324,6 +4324,113 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>İşlem yapılamadı. Yeniden deneyin.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>Sunucudan cevap gelmedi. İşlem yapılmış olabilir, listeyi kontrol edin.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Yapılıyor…</value></data>
+  <data name="Deliveries.PageDescription" xml:space="preserve"><value>Siparişi seçin, kuryeye verin.</value></data>
+  <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Teslimatlar bölümleri</value></data>
+  <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Atama</value></data>
+  <data name="Deliveries.OldestFirst" xml:space="preserve"><value>Eskiden yeniye</value></data>
+  <data name="Deliveries.Selected" xml:space="preserve"><value>{0} seçili</value></data>
+  <data name="Deliveries.WhenReady" xml:space="preserve"><value>Hazır olunca seçilir</value></data>
+  <data name="Deliveries.Ready.Empty" xml:space="preserve"><value>Kuryeye verilecek hazır sipariş yok.</value></data>
+  <data name="Deliveries.Question.One" xml:space="preserve"><value>{0} kime verilsin?</value></data>
+  <data name="Deliveries.Question.Two" xml:space="preserve"><value>{0} ve {1} kime verilsin?</value></data>
+  <data name="Deliveries.Question.Many" xml:space="preserve"><value>{0} sipariş kime verilsin?</value></data>
+  <data name="Deliveries.Give" xml:space="preserve"><value>Kuryeye ver</value></data>
+  <data name="Deliveries.GiveTo" xml:space="preserve"><value>Kuryeye ver: {0}</value></data>
+  <data name="Deliveries.GiveSelected" xml:space="preserve"><value>{0} siparişi kuryeye ver</value></data>
+  <data name="Deliveries.Courier.Free" xml:space="preserve"><value>Elinde teslimat yok</value></data>
+  <data name="Deliveries.Courier.Waiting.One" xml:space="preserve"><value>{0} verildi, henüz yola çıkmadı</value></data>
+  <data name="Deliveries.Courier.Waiting.Two" xml:space="preserve"><value>{0} ve {1} verildi, henüz yola çıkmadı</value></data>
+  <data name="Deliveries.Courier.Waiting.Many" xml:space="preserve"><value>{0} paket verildi, henüz yola çıkmadı</value></data>
+  <data name="Deliveries.Courier.Out" xml:space="preserve"><value>Yolda, {0} durak kaldı</value></data>
+  <data name="Deliveries.TakeBack" xml:space="preserve"><value>Geri al</value></data>
+  <data name="Deliveries.TakeBackFrom" xml:space="preserve"><value>Henüz yola çıkmayanları geri al: {0}</value></data>
+  <data name="Deliveries.Stop" xml:space="preserve"><value>Sipariş {0}, {1}. Ayrıntısını aç</value></data>
+  <data name="Deliveries.Stop.More" xml:space="preserve"><value>{0} paket daha</value></data>
+  <data name="Deliveries.Stop.PlatformRefused" xml:space="preserve"><value>{0}: {1} yola çıkışı kabul etmedi, paket işletmede.</value></data>
+  <data name="Deliveries.NoCouriers.Owner" xml:space="preserve"><value>Sipariş verebilmek için önce kurye ekleyin.</value></data>
+  <data name="Deliveries.NoCouriers.Other" xml:space="preserve"><value>Kuryeleri işletmenin sahibi ekler.</value></data>
+  <data name="Deliveries.OpenDetails" xml:space="preserve"><value>Ayrıntıyı aç</value></data>
+  <data name="Deliveries.CallCustomer" xml:space="preserve"><value>Müşteriyi ara</value></data>
+  <data name="Deliveries.Undelivered.Title" xml:space="preserve"><value>{0} teslim edilemedi, {1}</value></data>
+  <data name="Deliveries.Undelivered.By" xml:space="preserve"><value>{0}. Kurye: {1}, {2}.</value></data>
+  <data name="Deliveries.Undelivered.Waits" xml:space="preserve"><value>Sipariş siz karar verene kadar açık kalır.</value></data>
+  <data name="Deliveries.Undelivered.Reason.CustomerUnreachable" xml:space="preserve"><value>Müşteriye ulaşılamadı</value></data>
+  <data name="Deliveries.Undelivered.Reason.AddressNotFound" xml:space="preserve"><value>Adres bulunamadı</value></data>
+  <data name="Deliveries.Undelivered.Reason.CustomerDeclined" xml:space="preserve"><value>Müşteri paketi almadı</value></data>
+  <data name="Deliveries.Undelivered.Reason.PackageDamaged" xml:space="preserve"><value>Paket hasar gördü</value></data>
+  <data name="Deliveries.Undelivered.Reason.CourierRemoved" xml:space="preserve"><value>Kurye yoldayken çıkarıldı</value></data>
+  <data name="Deliveries.GiveAgain" xml:space="preserve"><value>Yeniden ver</value></data>
+  <data name="Deliveries.Refused" xml:space="preserve"><value>{0} alamıyor: {1}</value></data>
+  <data name="Deliveries.Refused.OnAnotherDelivery" xml:space="preserve"><value>başka teslimatta</value></data>
+  <data name="Deliveries.Refused.NotAvailableNow" xml:space="preserve"><value>şu an uygun değil</value></data>
+  <data name="Deliveries.Refused.VehicleProblem" xml:space="preserve"><value>aracında sorun var</value></data>
+  <data name="Deliveries.Refused.FarFromRestaurant" xml:space="preserve"><value>işletmeden uzakta</value></data>
+  <data name="Deliveries.Refused.PlatformRefused" xml:space="preserve"><value>{0} kabul etmedi, {1} paketi bıraktı</value></data>
+  <data name="Deliveries.Gap.DepartureUnanswered.Title" xml:space="preserve"><value>{0} için {1} cevap vermedi</value></data>
+  <data name="Deliveries.Gap.DepartureUnanswered.Body" xml:space="preserve"><value>{0} yola çıktı ({1}), platform bunu onaylamadı. Wasla tekrar göndermez. Siparişi {2} panelinden kontrol edin.</value></data>
+  <data name="Deliveries.Gap.DeliveryUnanswered.Title" xml:space="preserve"><value>{0} için {1} cevap vermedi</value></data>
+  <data name="Deliveries.Gap.DeliveryUnanswered.Body" xml:space="preserve"><value>Paket teslim edildi ({0}, {1}), platform bunu onaylamadı. Wasla tekrar göndermez. Siparişi {2} panelinden kontrol edin.</value></data>
+  <data name="Deliveries.Gap.DeliveryNotTaken.Title" xml:space="preserve"><value>{0} için {1} teslimatı kabul etmedi</value></data>
+  <data name="Deliveries.Gap.DeliveryNotTaken.Body" xml:space="preserve"><value>Paket teslim edildi ({0}, {1}), ama sipariş {2} tarafında hâlâ yolda. Siparişin ayrıntısında “Teslim edildi” düğmesine yeniden basın.</value></data>
+  <data name="Deliveries.Gap.GoesAway" xml:space="preserve"><value>Platformdan durum gelince bu uyarı kendiliğinden kalkar.</value></data>
+  <data name="Deliveries.Gap.NoAnswer" xml:space="preserve"><value>{0} cevap vermedi</value></data>
+  <data name="Deliveries.Gap.NotTaken" xml:space="preserve"><value>{0} teslimatı kabul etmedi</value></data>
+  <data name="Deliveries.Order.Title" xml:space="preserve"><value>Teslimat</value></data>
+  <data name="Deliveries.Order.Package" xml:space="preserve"><value>Paket</value></data>
+  <data name="Deliveries.Order.Package.Assigned" xml:space="preserve"><value>İşletmede, kurye henüz yola çıkmadı</value></data>
+  <data name="Deliveries.Order.Package.OnTheWay" xml:space="preserve"><value>Kuryede, yolda</value></data>
+  <data name="Deliveries.Order.Package.Delivered" xml:space="preserve"><value>Teslim edildi</value></data>
+  <data name="Deliveries.Order.Package.Undelivered" xml:space="preserve"><value>Teslim edilemedi</value></data>
+  <data name="Deliveries.Order.Package.Refused" xml:space="preserve"><value>İşletmede, kurye almadı</value></data>
+  <data name="Deliveries.Order.Package.Withdrawn" xml:space="preserve"><value>İşletmede, kuryeden geri alındı</value></data>
+  <data name="Deliveries.Order.Package.Cancelled" xml:space="preserve"><value>Sipariş iptal edildi</value></data>
+  <data name="Deliveries.Order.Recipient" xml:space="preserve"><value>Kime verildi</value></data>
+  <data name="Deliveries.Order.Recipient.Customer" xml:space="preserve"><value>Müşteri</value></data>
+  <data name="Deliveries.Order.Recipient.SecurityOrDoorman" xml:space="preserve"><value>Güvenlik ya da kapıcı</value></data>
+  <data name="Deliveries.Order.Recipient.LeftAtDoor" xml:space="preserve"><value>Kapıya bırakıldı</value></data>
+  <data name="Deliveries.Order.History" xml:space="preserve"><value>Teslimatın geçmişi</value></data>
+  <data name="Deliveries.Order.Event.Assigned" xml:space="preserve"><value>Kuryeye verildi: {0}</value></data>
+  <data name="Deliveries.Order.Event.Withdrawn" xml:space="preserve"><value>Geri alındı: {0}</value></data>
+  <data name="Deliveries.Order.Event.Refused" xml:space="preserve"><value>Kurye almadı: {0}</value></data>
+  <data name="Deliveries.Order.Event.DepartureRefusedByPlatform" xml:space="preserve"><value>Platform yola çıkışı kabul etmedi</value></data>
+  <data name="Deliveries.Order.Event.Departed" xml:space="preserve"><value>Yola çıktı</value></data>
+  <data name="Deliveries.Order.Event.Delivered" xml:space="preserve"><value>Teslim edildi</value></data>
+  <data name="Deliveries.Order.Event.Undelivered" xml:space="preserve"><value>Teslim edilemedi</value></data>
+  <data name="Deliveries.Order.Event.Cancelled" xml:space="preserve"><value>İptal edildi</value></data>
+  <data name="Deliveries.Order.Event.Closed" xml:space="preserve"><value>Sipariş kapatıldı</value></data>
+  <data name="Deliveries.Order.Event.Waiting" xml:space="preserve"><value>{0}: cevap bekleniyor</value></data>
+  <data name="Deliveries.Order.CameBackNote" xml:space="preserve"><value>Sipariş platformda yolda görünür. Yeniden kuryeye verebilir ya da kapatabilirsiniz.</value></data>
+  <data name="Deliveries.Order.CameBackNoteClosed" xml:space="preserve"><value>Sipariş platformda yolda görünür. Siz kapatana kadar açık kalır.</value></data>
+  <data name="Deliveries.Order.GiveAgain" xml:space="preserve"><value>Yeniden kuryeye ver</value></data>
+  <data name="Deliveries.Order.Close" xml:space="preserve"><value>Siparişi kapat</value></data>
+  <data name="Deliveries.Order.Close.Title" xml:space="preserve"><value>Sipariş kapatılsın mı?</value></data>
+  <data name="Deliveries.Order.Close.Body" xml:space="preserve"><value>Sipariş Wasla’da başarısız olarak kapanır ve satışlara sayılmaz. Platforma bir şey gönderilmez, orada {0} panelinden sonuçlandırın.</value></data>
+  <data name="Deliveries.Order.Close.Done" xml:space="preserve"><value>Sipariş kapatıldı.</value></data>
+  <data name="Deliveries.Order.Leave.Body" xml:space="preserve"><value>Paket yeniden yolda olarak kaydedilir. Platform siparişi zaten yolda gördüğü için ona bir şey gönderilmez.</value></data>
+  <data name="Deliveries.Order.Undelivered" xml:space="preserve"><value>Teslim edilemedi</value></data>
+  <data name="Deliveries.Order.Undelivered.Title" xml:space="preserve"><value>Paket teslim edilemedi mi?</value></data>
+  <data name="Deliveries.Order.Undelivered.Body" xml:space="preserve"><value>Neden: {0}. Sipariş yolda kalır, siz yeniden kuryeye verene ya da kapatana kadar açık durur. Platforma bir şey gönderilmez.</value></data>
+  <data name="Deliveries.Order.Undelivered.Done" xml:space="preserve"><value>Teslim edilemedi olarak kaydedildi.</value></data>
+  <data name="Deliveries.Order.TakeBack.Done" xml:space="preserve"><value>Paket kuryeden geri alındı.</value></data>
+  <data name="Deliveries.Order.Leave.Done" xml:space="preserve"><value>Yolda olarak kaydedildi.</value></data>
+  <data name="Deliveries.Given.One" xml:space="preserve"><value>{0} kuryeye verildi.</value></data>
+  <data name="Deliveries.Given.Two" xml:space="preserve"><value>{0} ve {1} kuryeye verildi.</value></data>
+  <data name="Deliveries.Given.Many" xml:space="preserve"><value>{0} sipariş kuryeye verildi.</value></data>
+  <data name="Deliveries.TakenBack.One" xml:space="preserve"><value>{0} geri alındı.</value></data>
+  <data name="Deliveries.TakenBack.Two" xml:space="preserve"><value>{0} ve {1} geri alındı.</value></data>
+  <data name="Deliveries.TakenBack.Many" xml:space="preserve"><value>{0} sipariş geri alındı.</value></data>
+  <data name="Deliveries.Fail.NotReady" xml:space="preserve"><value>{0}: sipariş artık verilemez, durumu değişti.</value></data>
+  <data name="Deliveries.Fail.AlreadyWithCourier" xml:space="preserve"><value>{0}: zaten bir kuryede.</value></data>
+  <data name="Deliveries.Fail.NotOwnCourier" xml:space="preserve"><value>{0}: işletmenin kuryesiyle gitmiyor.</value></data>
+  <data name="Deliveries.Fail.Changed" xml:space="preserve"><value>{0}: geri alınamadı, durumu değişti.</value></data>
+  <data name="Deliveries.Fail.Busy" xml:space="preserve"><value>{0}: şu an başka bir işlem sürüyor. Birazdan yeniden deneyin.</value></data>
+  <data name="Deliveries.Fail.NotFound" xml:space="preserve"><value>{0}: bulunamadı.</value></data>
+  <data name="Deliveries.Fail.OrderChanged" xml:space="preserve"><value>Yapılamadı, siparişin durumu bu arada değişti.</value></data>
+  <data name="Deliveries.Fail.OrderBusy" xml:space="preserve"><value>Bu siparişte şu an başka bir işlem sürüyor. Birazdan yeniden deneyin.</value></data>
+  <data name="Deliveries.Fail.Unknown" xml:space="preserve"><value>Sunucudan cevap gelmedi. İşlem yapılmış olabilir, sayfayı kontrol edin.</value></data>
+  <data name="Deliveries.Open.Title" xml:space="preserve"><value>Teslim edilemeyen, hâlâ açık sipariş: {0}</value></data>
+  <data name="Deliveries.Open.Open" xml:space="preserve"><value>Siparişi aç</value></data>
+  <data name="Deliveries.BackToDeliveries" xml:space="preserve"><value>Teslimatlara dön</value></data>
   <data name="Admin.CourierPackage.Closed" xml:space="preserve"><value>Kapalı</value></data>
   <data name="Admin.CourierPackage.Basic" xml:space="preserve"><value>Kurye</value></data>
   <data name="Admin.CourierPackage.WithLocation" xml:space="preserve"><value>Kurye ve konum</value></data>
