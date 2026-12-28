@@ -4,7 +4,7 @@ using Wasla.UnitTests.Admin;
 
 namespace Wasla.UnitTests.Couriers;
 
-/// <summary>WAS-381: who may change a business's courier package over HTTP. The page with the choice comes with the new Central Admin look.</summary>
+/// <summary>WAS-381: a business's courier package on its Central Admin page, and who may change it.</summary>
 public sealed class CourierPackageAdminWebTests : IAsyncLifetime
 {
     private readonly CentralTestDatabase _central = new();
@@ -34,7 +34,10 @@ public sealed class CourierPackageAdminWebTests : IAsyncLifetime
 
         using var admin = await _host.SignedInAdminAsync("en-US");
         var details = $"/admin/restaurants/{_tenant}";
-        var token = AdminBrowser.AntiforgeryTokenIn((await admin.GetAsync(details)).Body);
+        var page = (await admin.GetAsync(details)).Body;
+        Assert.Contains($"action=\"{Address(_tenant)}\"", page, StringComparison.Ordinal);
+        Assert.Equal("Closed", Chosen(page));
+        var token = AdminBrowser.AntiforgeryTokenIn(page);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostFormAsync(Address(_tenant), Form("Basic"), null)).Status);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostFormAsync(Address(_tenant), Form("9"), token)).Status);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(Address(_tenant), token)).Status);
@@ -44,10 +47,34 @@ public sealed class CourierPackageAdminWebTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, (await admin.PostFormAsync(Address(_tenant), Form("WithLocation"), token)).Status);
 
         Assert.Equal((CourierPackage.WithLocation, 1), Stored());
-        Assert.Contains("Courier package saved: Courier and location.", (await admin.GetAsync(details)).Body, StringComparison.Ordinal);
+        var after = (await admin.GetAsync(details)).Body;
+        Assert.Contains("Courier package saved: Courier and location.", after, StringComparison.Ordinal);
+        Assert.Equal("WithLocation", Chosen(after));
         using var db = _central.CreateContext();
         Assert.Equal(db.CentralAdminUsers.Single(a => a.Email == AdminWebHost.AdminEmail).Id, db.CourierPackageChanges.Single().ActorId);
     }
+
+    /// <summary>A business that Wasla Orders does not serve has no use for the package, so its page offers none.</summary>
+    [Fact]
+    public async Task ABusinessThatIsNotOnOrders_IsOfferedNoPackage()
+    {
+        using (var db = _central.CreateContext())
+        {
+            db.Tenants.Single(t => t.Id == _tenant).Product = TenantProduct.Pos;
+            db.SaveChanges();
+        }
+
+        using var admin = await _host.SignedInAdminAsync("en-US");
+        var page = (await admin.GetAsync($"/admin/restaurants/{_tenant}")).Body;
+
+        Assert.DoesNotContain(Address(_tenant), page, StringComparison.Ordinal);
+        Assert.Contains("The courier package can only be opened for a business that uses Wasla Orders.", page, StringComparison.Ordinal);
+    }
+
+    /// <summary>The one package the page shows as chosen.</summary>
+    private static string Chosen(string page) =>
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(page, "<input[^>]*name=\"package\"[^>]*>").Select(m => m.Value), i => i.Contains("checked", StringComparison.Ordinal))
+            .Split("value=\"")[1].Split('"')[0];
 
     private static string Address(Guid tenant) => $"/admin/restaurants/{tenant}/courier-package";
 

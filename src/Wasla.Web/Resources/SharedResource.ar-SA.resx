@@ -5999,4 +5999,10 @@
   <data name="Admin.Ops.Guidance.PrintJobsFailed.Title" xml:space="preserve"><value>تعذّرت طباعة بعض الإيصالات</value></data>
   <data name="Admin.Ops.Guidance.RegistrationNotProvisioned.Title" xml:space="preserve"><value>لم يُكتمل طلب التسجيل</value></data>
   <data name="Admin.Ops.Guidance.AllClear.Title" xml:space="preserve"><value>كل شيء على ما يرام</value></data>
+  <data name="Admin.CourierPackage.Title" xml:space="preserve"><value>باقة المندوبين</value></data>
+  <data name="Admin.CourierPackage.Closed.Text" xml:space="preserve"><value>لا يرى النشاط التجاري أي شيء عن المندوبين.</value></data>
+  <data name="Admin.CourierPackage.Basic.Text" xml:space="preserve"><value>إضافة المندوبين وإسناد الطلبات إليهم.</value></data>
+  <data name="Admin.CourierPackage.WithLocation.Text" xml:space="preserve"><value>كل ما في باقة المندوب، مع الموقع المباشر وتقرير التوصيل.</value></data>
+  <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>يسري التغيير فورًا. عند الإغلاق يتوقف تطبيق المندوبين عن العمل، وتبقى بياناتهم وسجلاتهم محفوظة وتعود عند إعادة الفتح. يُنهي النشاط التجاري الطلبات التي في الطريق من شاشات الطلبات.</value></data>
+  <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>لا تُفتح باقة المندوبين إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
 </root>

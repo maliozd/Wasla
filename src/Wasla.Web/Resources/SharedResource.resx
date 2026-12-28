@@ -4392,4 +4392,10 @@
   <data name="Admin.Ops.Guidance.PrintJobsFailed.Title" xml:space="preserve"><value>Yazdırılamayan fiş var</value></data>
   <data name="Admin.Ops.Guidance.RegistrationNotProvisioned.Title" xml:space="preserve"><value>Kayıt başvurusu tamamlanmamış</value></data>
   <data name="Admin.Ops.Guidance.AllClear.Title" xml:space="preserve"><value>Her şey yolunda</value></data>
+  <data name="Admin.CourierPackage.Title" xml:space="preserve"><value>Kurye paketi</value></data>
+  <data name="Admin.CourierPackage.Closed.Text" xml:space="preserve"><value>İşletme kuryeyle ilgili hiçbir şey görmez.</value></data>
+  <data name="Admin.CourierPackage.Basic.Text" xml:space="preserve"><value>Kurye ekleme ve siparişi kuryeye verme.</value></data>
+  <data name="Admin.CourierPackage.WithLocation.Text" xml:space="preserve"><value>Kurye paketindeki her şey, canlı konum ve teslimat raporu.</value></data>
+  <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>Değişiklik hemen geçerli olur. Kapatınca kuryelerin uygulaması çalışmaz; kuryeler ve kayıtlar silinmez, yeniden açınca geri gelir. Yoldaki siparişleri işletme sipariş ekranından bitirir.</value></data>
+  <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>Kurye paketi yalnızca Wasla Orders kullanan işletmeye açılır.</value></data>
 </root>

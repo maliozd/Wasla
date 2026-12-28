@@ -298,6 +298,7 @@ public sealed record TenantOperationsDetail(
     string DatabaseName,
     bool IsActive,
     TenantProduct Product,
+    CourierPackage CourierPackage,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
     bool DatabaseConfigured,

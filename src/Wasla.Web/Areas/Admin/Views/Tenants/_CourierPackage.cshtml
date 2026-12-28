@@ -1,0 +1,28 @@
+@model Wasla.Application.Abstractions.Admin.TenantOperationsDetail
+@using Wasla.Domain.Enums
+@* The business's Wasla Kurye package (WAS-381), chosen by hand until the business can buy it itself. No price here. *@
+<section class="wasla-admin-panel" aria-labelledby="courierPackageHeading">
+    <div class="wasla-admin-panel__head"><h2 id="courierPackageHeading">@L["Admin.CourierPackage.Title"]</h2></div>
+    @if (Model.Product != TenantProduct.Orders)
+    {
+        <p class="wasla-admin-panel__note">@L["Admin.CourierPackage.NotOrders"]</p>
+    }
+    else
+    {
+        <form class="wasla-admin-package" method="post" action="@Url.Action("Set", "CourierPackages", new { area = "Admin", id = Model.Id })">
+            @Html.AntiForgeryToken()
+            <fieldset aria-labelledby="courierPackageHeading" aria-describedby="courierPackageNote">
+                @foreach (var package in Enum.GetValues<CourierPackage>())
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="package" id="courierPackage@(package)" value="@package" checked="@(package == Model.CourierPackage)" aria-describedby="courierPackage@(package)Text" />
+                        <label class="form-check-label" for="courierPackage@(package)">@L[$"Admin.CourierPackage.{package}"]</label>
+                        <span class="wasla-admin-dim" id="courierPackage@(package)Text">@L[$"Admin.CourierPackage.{package}.Text"]</span>
+                    </div>
+                }
+            </fieldset>
+            <p class="wasla-admin-dim" id="courierPackageNote">@L["Admin.CourierPackage.Note"]</p>
+            <button type="submit" class="btn wasla-admin-action">@L["Common.Save"]</button>
+        </form>
+    }
+</section>

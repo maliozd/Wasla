@@ -632,6 +632,59 @@
     overflow-wrap: anywhere;
 }
 
+/* The courier package: three choices, what a change does, and the button that saves it. */
+.wasla-admin-ops .wasla-admin-package {
+    padding: 0 1.35rem 1.15rem;
+}
+
+.wasla-admin-ops .wasla-admin-package fieldset {
+    display: grid;
+    gap: 0.7rem;
+    margin: 0 0 0.9rem;
+    padding: 0;
+    border: 0;
+}
+
+/* A grid, not Bootstrap's float, so the circle stands before its text in both reading directions. */
+.wasla-admin-ops .wasla-admin-package .form-check {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.6rem;
+    align-items: start;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.wasla-admin-ops .wasla-admin-package .form-check-input {
+    float: none;
+    margin: 0.2rem 0 0;
+    border-color: var(--wasla-border-strong);
+}
+
+.wasla-admin-ops .wasla-admin-package .form-check-input:checked {
+    border-color: var(--wasla-action, var(--wasla-accent));
+    background-color: var(--wasla-action, var(--wasla-accent));
+}
+
+.wasla-admin-ops .wasla-admin-package .form-check .wasla-admin-dim {
+    grid-column: 2;
+}
+
+.wasla-admin-ops .wasla-admin-package .form-check-label {
+    color: var(--wasla-text);
+    font-size: max(0.9375rem, 14.5px);
+    font-weight: 600;
+}
+
+.wasla-admin-ops .wasla-admin-package .wasla-admin-dim {
+    display: block;
+}
+
+.wasla-admin-ops .wasla-admin-package .wasla-admin-action {
+    margin-top: 0.9rem;
+}
+
 .wasla-admin-ops .wasla-admin-code {
     font-family: var(--bs-font-monospace);
     font-size: max(0.8125rem, 12.5px);
@@ -705,7 +758,7 @@
         margin-top: 0.9rem;
     }
 
-    .wasla-admin-ops :is(.wasla-admin-panel__head, .wasla-admin-panel__note, .wasla-admin-sum, .wasla-admin-note, .wasla-admin-facts, .wasla-admin-state, .wasla-admin-fold > summary, .wasla-admin-rows > li, .wasla-admin-rows > .wasla-admin-note) {
+    .wasla-admin-ops :is(.wasla-admin-panel__head, .wasla-admin-panel__note, .wasla-admin-sum, .wasla-admin-note, .wasla-admin-facts, .wasla-admin-package, .wasla-admin-state, .wasla-admin-fold > summary, .wasla-admin-rows > li, .wasla-admin-rows > .wasla-admin-note) {
         padding-inline: 1rem;
     }
 
