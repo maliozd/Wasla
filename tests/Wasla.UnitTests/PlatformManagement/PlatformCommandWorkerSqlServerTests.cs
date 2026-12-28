@@ -216,12 +216,9 @@ public sealed class PlatformCommandWorkerSqlServerTests : IClassFixture<SqlServe
         return holder;
     }
 
-    /// <summary>Ends the holder's session, which releases its lock.</summary>
-    private static async Task ReleaseAsync(SqlConnection holder)
-    {
-        SqlConnection.ClearPool(holder);
-        await holder.DisposeAsync();
-    }
+    /// <summary>Ends the holder's session, which releases its lock on the test's connection.</summary>
+    private Task ReleaseAsync(SqlConnection holder) =>
+        _database.EndSessionAsync(holder, PlatformCommandLock.ResourceFor(_connectionId), Ct);
 
     /// <summary>
     /// The menu provider every simulated Worker process shares: it counts each read, can hold the next read until the

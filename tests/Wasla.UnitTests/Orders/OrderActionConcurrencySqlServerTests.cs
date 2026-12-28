@@ -376,33 +376,11 @@ public sealed class OrderActionConcurrencySqlServerTests : IClassFixture<SqlServ
         Assert.Equal(new OrderActionResult(false, InvalidStatus), whileHeld);
         Assert.Empty(_provider.CallsFor(orderId));
 
-        SqlConnection.ClearPool(holder);
-        await holder.DisposeAsync();
-        await WaitUntilClaimIsFreeAsync(orderId);
+        await _database.EndSessionAsync(holder, $"Wasla.OrderAction.{orderId:D}", Ct);
 
         var afterCrash = await Instance("operator").TryApproveAsync(_tenantId, orderId, Ct);
         Assert.Equal(new OrderActionResult(true, "Orders.ApproveSuccess"), afterCrash);
         Assert.Equal(["accept"], _provider.CallsFor(orderId));
-    }
-
-    /// <summary>
-    /// SQL Server ends a closed session a moment later when it is busy (up to 25 ms measured), and an action does not wait
-    /// for a claim.
-    /// </summary>
-    private async Task WaitUntilClaimIsFreeAsync(Guid orderId)
-    {
-        await using var connection = new SqlConnection(_database.ConnectionString("claim-probe"));
-        await connection.OpenAsync(Ct);
-        await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT APPLOCK_TEST(N'public', @resource, N'Exclusive', N'Session');";
-        command.Parameters.AddWithValue("@resource", $"Wasla.OrderAction.{orderId:D}");
-
-        var waited = System.Diagnostics.Stopwatch.StartNew();
-        while (Convert.ToInt32(await command.ExecuteScalarAsync(Ct)) != 1)
-        {
-            Assert.True(waited.Elapsed < LoserDeadline, "The closed session still holds the order's claim.");
-            await Task.Delay(10, Ct);
-        }
     }
 
     private OrderActionService Instance(string name) =>

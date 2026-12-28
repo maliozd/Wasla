@@ -105,10 +105,14 @@ public sealed class CredentialAttemptLimiterTests
             Assert.Equal(TimeSpan.FromMinutes(5), refused.RetryAfter);
         }
 
-        // A check that never ends holds its place: the attempt behind it gives up after the wait limit.
-        var slow = Create(permitLimit: 100, failureLimit: 1, waitLimit: TimeSpan.FromMilliseconds(200));
+        // A check that never ends holds its place: the attempt behind it gives up after the wait limit, not before.
+        var slow = Create(permitLimit: 100, failureLimit: 1);
         using var hung = await AcquireAsync(slow, "198.51.100.10");
-        using var gaveUp = await AcquireAsync(slow, "198.51.100.10");
+        var behind = AcquireAsync(slow, "198.51.100.10").AsTask();
+        _clock.Advance(slow.WaitLimit - TimeSpan.FromTicks(1));
+        Assert.False(behind.IsCompleted);
+        _clock.Advance(TimeSpan.FromTicks(1));
+        using var gaveUp = await behind.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.False(gaveUp.IsAcquired);
         Assert.Equal(CredentialAttemptLimiter.InFlightRetryAfter, gaveUp.RetryAfter);
     }
@@ -210,7 +214,9 @@ public sealed class CredentialAttemptLimiterTests
         var limiter = Create(permitLimit: 100, failureLimit: 2, waitLimit: TimeSpan.FromMilliseconds(100));
         var late = await AcquireAsync(limiter, "198.51.100.10");
         Assert.True(await AttemptAsync(limiter, "198.51.100.10", CredentialAttemptResult.Failed));
-        using (var full = await AcquireAsync(limiter, "198.51.100.10"))
+        var behind = AcquireAsync(limiter, "198.51.100.10").AsTask();
+        _clock.Advance(limiter.WaitLimit);
+        using (var full = await behind.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken))
             Assert.False(full.IsAcquired);
 
         _clock.Advance(TimeSpan.FromMinutes(5));

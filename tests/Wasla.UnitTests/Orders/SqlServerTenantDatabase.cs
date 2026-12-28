@@ -89,6 +89,30 @@ public sealed class SqlServerTenantDatabase : IAsyncLifetime
         await db.Database.MigrateAsync();
     }
 
+    /// <summary>
+    /// Ends the session of <paramref name="holder"/>, as when its process dies, and waits until SQL Server has given up the
+    /// application lock <paramref name="resource"/> it held. A busy server ends a closed session a moment later (up to
+    /// 25 ms measured), and Wasla's own locks never wait.
+    /// </summary>
+    public async Task EndSessionAsync(SqlConnection holder, string resource, CancellationToken ct)
+    {
+        SqlConnection.ClearPool(holder);
+        await holder.DisposeAsync();
+
+        await using var connection = new SqlConnection(ConnectionString("lock-probe"));
+        await connection.OpenAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT APPLOCK_TEST(N'public', @resource, N'Exclusive', N'Session');";
+        command.Parameters.AddWithValue("@resource", resource);
+
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (Convert.ToInt32(await command.ExecuteScalarAsync(ct)) != 1)
+        {
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30), $"The closed session still holds {resource}.");
+            await Task.Delay(10, ct);
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         _pools.Clear();
