@@ -9,19 +9,23 @@ using Wasla.Integrations.Platform.StoreMenu;
 
 namespace Wasla.Integrations.Platform.TrendyolGo;
 
-/// <summary>The Trendyol GO endpoint families whose store and menu requests have a limiter of their own.</summary>
+/// <summary>The Trendyol GO endpoint families sent through <see cref="TrendyolGoStoreMenuTransport"/>, each with a limiter of its own.</summary>
 internal enum TrendyolGoEndpointFamily
 {
     /// <summary><c>/integrator/store/meal/</c>: the store list and the store status.</summary>
     Store,
 
     /// <summary><c>/integrator/product/meal/</c>: the menu and the product status.</summary>
-    Product
+    Product,
+
+    /// <summary><c>/integrator/claim/meal/</c>: the refund requests (WAS-379), read only.</summary>
+    Claim
 }
 
 /// <summary>
 /// Sends Trendyol GO store and menu requests and classifies their answers (WAS-266). The Trendyol GO store and menu
-/// clients (WAS-270, WAS-271) build the paths and read the bodies; this class owns what every such request shares:
+/// clients (WAS-270, WAS-271) and the refund client (WAS-379) build the paths and read the bodies; this class owns what
+/// every such request shares:
 /// <list type="bullet">
 /// <item>The Trendyol GO named client (<see cref="TrendyolGoFoodPlatformClient.TrendyolGoHttpClientName"/>), the API
 /// router and the request headers of the order calls (<see cref="TrendyolGoRequests"/>).</item>
@@ -38,6 +42,7 @@ internal sealed class TrendyolGoStoreMenuTransport
 {
     internal const string StorePathPrefix = "/integrator/store/meal/";
     internal const string ProductPathPrefix = "/integrator/product/meal/";
+    internal const string ClaimPathPrefix = "/integrator/claim/meal/";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -78,7 +83,8 @@ internal sealed class TrendyolGoStoreMenuTransport
         ILogger<TrendyolGoStoreMenuTransport> logger,
         TimeProvider time,
         TrendyolRequestRateLimiter storeLimiter,
-        TrendyolRequestRateLimiter productLimiter)
+        TrendyolRequestRateLimiter productLimiter,
+        TrendyolRequestRateLimiter? claimLimiter = null)
     {
         if (ReferenceEquals(storeLimiter, productLimiter))
             throw new ArgumentException("Each endpoint family needs a limiter of its own.", nameof(productLimiter));
@@ -90,6 +96,7 @@ internal sealed class TrendyolGoStoreMenuTransport
         _time = time;
         StoreLimiter = storeLimiter;
         ProductLimiter = productLimiter;
+        ClaimLimiter = claimLimiter ?? new TrendyolRequestRateLimiter(time);
     }
 
     /// <summary>The <c>/store/meal</c> family's limiter.</summary>
@@ -98,13 +105,16 @@ internal sealed class TrendyolGoStoreMenuTransport
     /// <summary>The <c>/product/meal</c> family's limiter.</summary>
     internal TrendyolRequestRateLimiter ProductLimiter { get; }
 
+    /// <summary>The <c>/claim/meal</c> family's limiter.</summary>
+    internal TrendyolRequestRateLimiter ClaimLimiter { get; }
+
     /// <summary>
     /// Sends one GET and reads a successful answer's JSON as <typeparamref name="T"/>. A successful answer that cannot
     /// be read is <see cref="PlatformCallOutcome.Unknown"/> (<see cref="PlatformCallFailure.UnreadableResponse"/>), and so
     /// is a timeout, a dropped connection or a 5xx. Cancelling <paramref name="ct"/> throws.
     /// </summary>
     /// <param name="operation">A fixed name for the logs, such as <c>ReadStores</c>.</param>
-    /// <param name="path">A path in the store or product family, built from <paramref name="connection"/>.</param>
+    /// <param name="path">A path in one of the families, built from <paramref name="connection"/>.</param>
     internal async Task<PlatformCallResult<T>> ReadAsync<T>(
         ProviderConnectionContext connection,
         string operation,
@@ -238,7 +248,7 @@ internal sealed class TrendyolGoStoreMenuTransport
     }
 
     /// <summary>
-    /// The family of <paramref name="path"/>; throws for a path outside the store and product families. A path whose
+    /// The family of <paramref name="path"/>; throws for a path outside the families. A path whose
     /// segments could move it out of its family once the request URI is resolved is refused as well, so the prefix the
     /// family comes from is the prefix that is sent:
     /// <list type="bullet">
@@ -256,8 +266,10 @@ internal sealed class TrendyolGoStoreMenuTransport
             family = TrendyolGoEndpointFamily.Store;
         else if (path.StartsWith(ProductPathPrefix, StringComparison.Ordinal))
             family = TrendyolGoEndpointFamily.Product;
+        else if (path.StartsWith(ClaimPathPrefix, StringComparison.Ordinal))
+            family = TrendyolGoEndpointFamily.Claim;
         else
-            throw new ArgumentException("The path is not a Trendyol GO store or product path.", nameof(path));
+            throw new ArgumentException("The path is not a Trendyol GO store, product or claim path.", nameof(path));
 
         if (!StaysInItsFamily(path))
             throw new ArgumentException("The path has a segment that would leave its Trendyol GO endpoint family.", nameof(path));
@@ -282,8 +294,12 @@ internal sealed class TrendyolGoStoreMenuTransport
         return true;
     }
 
-    private TrendyolRequestRateLimiter LimiterFor(TrendyolGoEndpointFamily family) =>
-        family == TrendyolGoEndpointFamily.Store ? StoreLimiter : ProductLimiter;
+    private TrendyolRequestRateLimiter LimiterFor(TrendyolGoEndpointFamily family) => family switch
+    {
+        TrendyolGoEndpointFamily.Store => StoreLimiter,
+        TrendyolGoEndpointFamily.Product => ProductLimiter,
+        _ => ClaimLimiter
+    };
 
     private async Task<Exchange> SendAsync(
         ProviderConnectionContext connection,

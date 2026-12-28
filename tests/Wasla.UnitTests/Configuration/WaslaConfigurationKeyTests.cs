@@ -336,6 +336,8 @@ public sealed partial class WaslaConfigurationKeyTests
             "ProviderCapture:Directory", "ProviderCapture:RetentionDays",
             // WAS-369: the nightly removal of order customer data in Wasla.Worker, off by default.
             "OrderCustomerDataRemoval:Enabled",
+            // WAS-379: reading the platforms' refund requests in Wasla.Worker, off by default.
+            "OrderRefunds:Enabled",
             "TrustedProxies:KnownProxies",
             "AuthenticationRateLimiting:TenantLogin:PermitLimit",
             "TenantResolution:MissCache:Ttl",

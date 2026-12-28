@@ -113,6 +113,14 @@ public sealed class OrderCustomerTerminologyTests
         // What the order's customer wants when an item is not available: a call before it is replaced.
         "Wasla.Domain.Enums.OrderItemUnavailabilityHandling.CallCustomerAndReplace",
         "Wasla.Infrastructure.Persistence.Tenant.Migrations.AddOrderCustomerNote",
+        // WAS-379: what the order's customer wrote in a refund request, and the photos they sent with it.
+        "Wasla.Application.Abstractions.Orders.OrderRefundItemResult.CustomerNote",
+        "Wasla.Application.Abstractions.Orders.OrderRefundItemResult.CustomerPhotos",
+        "Wasla.Application.Abstractions.Orders.OrderRefundItemResult.ctor(CustomerNote)",
+        "Wasla.Application.Abstractions.Orders.OrderRefundItemResult.ctor(CustomerPhotos)",
+        "Wasla.Domain.Entities.TenantDb.OrderRefundItem.CustomerNote",
+        "Wasla.Domain.Entities.TenantDb.OrderRefundItem.CustomerPhotosJson",
+        "Wasla.Integrations.Platform.Refunds.PlatformRefundItem.CustomerNote",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.CustomerAddress",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.CustomerAddressDirections",
         "Wasla.Integrations.Platform.Dtos.ExternalOrderDto.CustomerCallCode",
