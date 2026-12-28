@@ -1,5 +1,5 @@
 // The browser makes a click only when the element that was pressed is still there at the end of the press. A part of the
-// page that is replaced by a script waits for that end, or the press is lost.
+// page that is replaced by a script waits for that end, or the press is lost (WAS-383, WAS-384).
 //   const hold = WaslaPressHold.on(function () { return element; });  element: what is replaced, or null
 //   await hold.ended();  resolves at once without a press on it
 (function (root, factory) {

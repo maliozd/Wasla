@@ -51,6 +51,7 @@ public static class OrderWindowMessages
         ("ordersRejectReasonRequired", "Orders.RejectReasonRequired"),
         ("ordersRejectReasonNotSupported", "Orders.RejectReasonNotSupported"),
         ("ordersInvalidStatusForAction", "Orders.InvalidStatusForAction"),
+        ("ordersAnotherStepRunning", "Orders.AnotherStepRunning"),
         ("ordersActionFailed", "Orders.ActionFailed"),
         ("ordersActionSessionExpired", "Orders.LiveScreen.SessionExpired"),
         ("ordersActionNotAllowed", "Orders.ActionNotAllowed"),
