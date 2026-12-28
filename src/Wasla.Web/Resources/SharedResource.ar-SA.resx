@@ -1081,18 +1081,6 @@
   <data name="Admin.Restaurants" xml:space="preserve">
     <value>الأنشطة التجارية</value>
   </data>
-  <data name="Admin.TotalRestaurants" xml:space="preserve">
-    <value>إجمالي الأنشطة التجارية</value>
-  </data>
-  <data name="Admin.ActiveRestaurants" xml:space="preserve">
-    <value>الأنشطة التجارية النشطة</value>
-  </data>
-  <data name="Admin.InactiveRestaurants" xml:space="preserve">
-    <value>الأنشطة التجارية غير النشطة</value>
-  </data>
-  <data name="Admin.ViewAllRestaurants" xml:space="preserve">
-    <value>عرض كل الأنشطة التجارية</value>
-  </data>
   <data name="Admin.GeneralInfo" xml:space="preserve">
     <value>معلومات عامة</value>
   </data>
@@ -2536,11 +2524,7 @@
   <data name="Admin.PendingReg.TenantId" xml:space="preserve"><value>معرف المستأجر</value></data>
   <data name="Admin.PendingReg.TenantDomain" xml:space="preserve"><value>عنوان اللوحة</value></data>
   <data name="Admin.PendingReg.TenantLogin" xml:space="preserve"><value>تسجيل دخول اللوحة</value></data>
-  <data name="Admin.RegPendingPayment" xml:space="preserve"><value>في انتظار الدفع</value></data>
-  <data name="Admin.RegPaymentReceivedSetupPending" xml:space="preserve"><value>تم الدفع، في انتظار الإعداد</value></data>
-  <data name="Admin.RegProvisioned" xml:space="preserve"><value>تم التوفير</value></data>
-  <data name="Admin.ViewAll" xml:space="preserve"><value>عرض الكل</value></data>
-  <data name="Admin.Dashboard.RegistrationsNeedingAttention" xml:space="preserve"><value>التسجيلات التي تحتاج إلى اهتمام</value></data>
+  <data name="Admin.Dashboard.RegistrationsNeedingAttention" xml:space="preserve"><value>تسجيلات بانتظار التجهيز</value></data>
   <data name="Auth.ForgotPassword.Link" xml:space="preserve"><value>هل نسيت كلمة المرور؟</value></data>
   <data name="Auth.ForgotPassword.Title" xml:space="preserve"><value>نسيت كلمة المرور</value></data>
   <data name="Auth.ForgotPassword.HelpText" xml:space="preserve"><value>أدخل البريد الإلكتروني المرتبط بحسابك.</value></data>
@@ -3001,19 +2985,11 @@
   <data name="DevelopmentTools.Reset.StopWorker" xml:space="preserve"><value>قبل استخدام إعادة التعيين، أوقف Wasla.Worker، وأغلق تطبيق Print Bridge، وتأكد من عدم وجود عملية إعداد لـ Print Bridge قيد التشغيل حاليًا. وإلا فقد تضيف دورة مزامنة أو عملية إعداد لا تزال قيد التشغيل بيانات من جديد بعد إعادة التعيين، كما يحتفظ المزوّد التجريبي (mock) بأرقام الطلبات في الذاكرة. شغّل Worker من جديد بعد انتهاء إعادة التعيين.</value></data>
   <data name="DevelopmentTools.Reset.Partial" xml:space="preserve"><value>لم تكتمل إعادة التعيين: أُزيلت أجهزة Print Bridge، لكن تم التراجع عن بقية البيانات. شغّل إعادة التعيين مرة أخرى لإكمالها.</value></data>
   <data name="Orders.LiveSettings.AutomationGroup" xml:space="preserve"><value>الأتمتة</value></data>
-  <data name="Admin.Ops.OverviewTitle" xml:space="preserve"><value>نظرة عامة على العمليات</value></data>
-  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>حالة الأنشطة التجارية والتسجيلات وPrint Bridge من السجل المركزي.</value></data>
-  <data name="Admin.Ops.OverviewCentralOnlyNote" xml:space="preserve"><value>تقرأ هذه الصفحة قاعدة البيانات المركزية فقط. يتم فحص قاعدة بيانات النشاط التجاري والمزامنة وحالة الطلبات فقط في صفحة عمليات ذلك النشاط التجاري.</value></data>
-  <data name="Admin.Ops.ReadAt" xml:space="preserve"><value>وقت القراءة</value></data>
-  <data name="Admin.Ops.Section.Tenants" xml:space="preserve"><value>الأنشطة التجارية</value></data>
-  <data name="Admin.Ops.Section.Signup" xml:space="preserve"><value>التسجيل والتجهيز</value></data>
+  <data name="Admin.Ops.OverviewTitle" xml:space="preserve"><value>لوحة التحكم</value></data>
+  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>الأعمال المنتظرة والحالة العامة للأنشطة التجارية</value></data>
+  <data name="Admin.Ops.Section.Signup" xml:space="preserve"><value>التسجيلات</value></data>
   <data name="Admin.Ops.Section.PrintBridgeFleet" xml:space="preserve"><value>أجهزة Print Bridge</value></data>
-  <data name="Admin.Ops.Metric.MigrationFailed" xml:space="preserve"><value>فشل آخر ترحيل</value></data>
-  <data name="Admin.Ops.Metric.MigrationNotRecorded" xml:space="preserve"><value>لا يوجد سجل ترحيل</value></data>
-  <data name="Admin.Ops.Metric.NeedsAttention" xml:space="preserve"><value>يحتاج إلى متابعة</value></data>
-  <data name="Admin.Ops.Metric.OldestWaiting" xml:space="preserve"><value>الأقدم: {0}</value></data>
   <data name="Admin.Ops.Metric.ExpiredOrCancelled" xml:space="preserve"><value>منتهية أو ملغاة</value></data>
-  <data name="Admin.Ops.Signup.ProvisioningFailuresNotTracked" xml:space="preserve"><value>لا تُسجَّل محاولات التجهيز الفاشلة كحالة منفصلة. يبقى التسجيل المدفوع غير المجهَّز ضمن عدد المدفوعات المستلمة.</value></data>
   <data name="Admin.Ops.PrintBridge.Online" xml:space="preserve"><value>متصل</value></data>
   <data name="Admin.Ops.PrintBridge.Stale" xml:space="preserve"><value>متأخر</value></data>
   <data name="Admin.Ops.PrintBridge.Offline" xml:space="preserve"><value>غير متصل</value></data>
@@ -3069,7 +3045,7 @@
   <data name="Admin.Ops.Product.Pos" xml:space="preserve"><value>Wasla POS</value></data>
   <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>قيد الانتقال إلى POS</value></data>
   <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>قيد العودة إلى Orders</value></data>
-  <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>الإعداد</value></data>
+  <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>في وضع الإعداد</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>القبول التلقائي</value></data>
   <data name="Admin.Ops.Automation.AutoReceipt" xml:space="preserve"><value>الإيصالات التلقائية</value></data>
   <data name="Admin.Ops.Automation.Active" xml:space="preserve"><value>مفعّل</value></data>
@@ -3078,18 +3054,14 @@
   <data name="Admin.Ops.GuidedSetup.Title" xml:space="preserve"><value>الإعداد الموجَّه</value></data>
   <data name="Admin.Ops.GuidedSetup.Counts" xml:space="preserve"><value>قيد التنفيذ: {0} · مكتمل: {1} · تم التخطي: {2}</value></data>
   <data name="Admin.Ops.Users.Title" xml:space="preserve"><value>المستخدمون</value></data>
-  <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>المستخدمون النشطون: {0} · المالكون النشطون: {1}</value></data>
+  <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>نشطون: {0} · مالكون: {1}</value></data>
   <data name="Admin.Ops.SectionUnavailable" xml:space="preserve"><value>تعذّرت قراءة هذا القسم.</value></data>
-  <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>الخطوات التالية</value></data>
+  <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>يحتاج إلى انتباه</value></data>
   <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>النشاط التجاري</value></data>
-  <data name="Admin.Ops.Section.Provisioning" xml:space="preserve"><value>التجهيز</value></data>
-  <data name="Admin.Ops.Section.Database" xml:space="preserve"><value>قاعدة البيانات والترحيل</value></data>
-  <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>وضع التشغيل والأتمتة</value></data>
+  <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>إعدادات العمل</value></data>
   <data name="Admin.Ops.Section.Providers" xml:space="preserve"><value>اتصالات المنصات</value></data>
   <data name="Admin.Ops.Section.Orders" xml:space="preserve"><value>الطلبات</value></data>
   <data name="Admin.Ops.Section.PrintBridge" xml:space="preserve"><value>Print Bridge</value></data>
-  <data name="Admin.Ops.Section.AdministrativeState" xml:space="preserve"><value>حالة الحساب</value></data>
-  <data name="Admin.Ops.Detail.Summary" xml:space="preserve"><value>ملخص الحالة</value></data>
   <data name="Common.OpensInNewTab" xml:space="preserve"><value>يُفتح في علامة تبويب جديدة</value></data>
   <data name="Admin.Ops.Membership" xml:space="preserve"><value>العضوية</value></data>
   <data name="Admin.Ops.Membership.Trial" xml:space="preserve"><value>تجربة</value></data>
@@ -3111,30 +3083,26 @@
   <data name="Admin.Ops.Providers.None" xml:space="preserve"><value>لا توجد منصة متصلة.</value></data>
   <data name="Admin.Ops.Providers.Platform" xml:space="preserve"><value>المنصة</value></data>
   <data name="Admin.Ops.Providers.Health" xml:space="preserve"><value>الحالة</value></data>
-  <data name="Admin.Ops.Providers.LastSuccess" xml:space="preserve"><value>آخر مزامنة ناجحة</value></data>
-  <data name="Admin.Ops.Providers.LastFailure" xml:space="preserve"><value>آخر مزامنة فاشلة (7 أيام)</value></data>
-  <data name="Admin.Ops.Providers.Client" xml:space="preserve"><value>العميل</value></data>
+  <data name="Admin.Ops.Providers.LastSuccess" xml:space="preserve"><value>آخر نجاح</value></data>
+  <data name="Admin.Ops.Providers.LastFailure" xml:space="preserve"><value>آخر فشل (7 أيام)</value></data>
   <data name="Admin.Ops.Providers.Store" xml:space="preserve"><value>المتجر</value></data>
   <data name="Admin.Ops.Providers.ConsecutiveFailures" xml:space="preserve"><value>إخفاقات متتالية: {0}</value></data>
   <data name="Admin.Ops.Providers.PausedUntil" xml:space="preserve"><value>متوقف مؤقتًا حتى</value></data>
-  <data name="Admin.Ops.Providers.Enabled" xml:space="preserve"><value>مفعّل</value></data>
-  <data name="Admin.Ops.Providers.DisabledLabel" xml:space="preserve"><value>معطّل</value></data>
   <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>لا تُعرض بيانات الاعتماد ونصوص الأخطاء. يدير مالك النشاط التجاري الاتصالات من لوحته.</value></data>
-  <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>سليم</value></data>
+  <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>يعمل</value></data>
   <data name="Admin.Ops.Connection.Disabled" xml:space="preserve"><value>معطّل</value></data>
-  <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>متوقف بعد إخفاقات متكررة</value></data>
+  <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>متوقف مؤقتًا</value></data>
   <data name="Admin.Ops.Connection.Failing" xml:space="preserve"><value>يفشل</value></data>
   <data name="Admin.Ops.Connection.NeverSynced" xml:space="preserve"><value>لم تتم المزامنة بعد</value></data>
   <data name="Admin.Ops.Connection.Stale" xml:space="preserve"><value>المزامنة متأخرة</value></data>
   <data name="Admin.Ops.Orders.Last24Hours" xml:space="preserve"><value>آخر 24 ساعة</value></data>
   <data name="Admin.Ops.Orders.Last7Days" xml:space="preserve"><value>آخر 7 أيام</value></data>
-  <data name="Admin.Ops.Orders.Open" xml:space="preserve"><value>مفتوحة</value></data>
+  <data name="Admin.Ops.Orders.Open" xml:space="preserve"><value>الطلبات المفتوحة</value></data>
   <data name="Admin.Ops.Orders.Latest" xml:space="preserve"><value>آخر طلب</value></data>
   <data name="Admin.Ops.PrintBridge.NoDevices" xml:space="preserve"><value>لا يوجد جهاز Print Bridge مسجّل.</value></data>
   <data name="Admin.Ops.PrintBridge.LastSeen" xml:space="preserve"><value>آخر ظهور</value></data>
-  <data name="Admin.Ops.PrintJobs.Counts" xml:space="preserve"><value>مهام الطباعة في الانتظار: {0} · الفاشلة خلال 24 ساعة: {1}</value></data>
+  <data name="Admin.Ops.PrintJobs.Counts" xml:space="preserve"><value>إيصالات في الانتظار: {0} · لم تُطبع خلال 24 ساعة: {1}</value></data>
   <data name="Admin.Ops.PrintJobs.Unavailable" xml:space="preserve"><value>تعذّرت قراءة أعداد مهام الطباعة.</value></data>
-  <data name="Admin.Ops.Guidance.ReadOnlyNote" xml:space="preserve"><value>تستند هذه الاقتراحات إلى الملاحظة فقط؛ لا تُصلح هذه الصفحة أي شيء ولا تغيّره.</value></data>
   <data name="Admin.Ops.Guidance.Severity.Critical" xml:space="preserve"><value>حرج</value></data>
   <data name="Admin.Ops.Guidance.Severity.Warning" xml:space="preserve"><value>تحذير</value></data>
   <data name="Admin.Ops.Guidance.Severity.Info" xml:space="preserve"><value>معلومة</value></data>
@@ -3143,7 +3111,6 @@
   <data name="Admin.Ops.Age.Minutes" xml:space="preserve"><value>قبل {0} دقيقة</value></data>
   <data name="Admin.Ops.Age.Hours" xml:space="preserve"><value>قبل {0} ساعة</value></data>
   <data name="Admin.Ops.Age.Days" xml:space="preserve"><value>قبل {0} يوم</value></data>
-  <data name="Admin.Ops.BackToTenants" xml:space="preserve"><value>العودة إلى الأنشطة التجارية</value></data>
   <data name="Admin.Ops.Guidance.TenantInactive" xml:space="preserve"><value>النشاط التجاري غير نشط: لا يمكن للمستخدمين تسجيل الدخول ولا يزامن Worker طلباته. إذا لم يكن ذلك مقصودًا، فتأكد مع المالك قبل تفعيله.</value></data>
   <data name="Admin.Ops.Guidance.DatabaseNotConfigured" xml:space="preserve"><value>لا توجد بيانات اتصال مخزنة لقاعدة بيانات هذا النشاط التجاري. على الأرجح لم يكتمل التجهيز؛ راجع طلب التسجيل ومخرجات CLI الخاصة بالتجهيز.</value></data>
   <data name="Admin.Ops.Guidance.DatabaseUnreachable" xml:space="preserve"><value>تعذّر الوصول إلى قاعدة بيانات النشاط التجاري. تحقق من تشغيل SQL Server ومن وجود قاعدة البيانات، ثم شغّل migration-status من CLI.</value></data>
@@ -5909,4 +5876,68 @@
   <data name="Admin.PendingReg.ProvisionInvalid" xml:space="preserve"><value>لم يبدأ التوفير: إحدى بيانات التسجيل أو إعداد التوفير على الخادم غير صالح. السبب مدوّن في سجلات الخادم.</value></data>
   <data name="Admin.NotFound.Title" xml:space="preserve"><value>الصفحة غير موجودة</value></data>
   <data name="Admin.NotFound.Body" xml:space="preserve"><value>قد يكون العنوان خاطئًا أو قديمًا، أو ربما حُذف السجل.</value></data>
+  <data name="Admin.Nav.General" xml:space="preserve"><value>عام</value></data>
+  <data name="Admin.Nav.Waiting" xml:space="preserve"><value>أعمال بانتظارك</value></data>
+  <data name="Admin.Nav.Settings" xml:space="preserve"><value>الإعدادات</value></data>
+  <data name="Admin.Nav.WaitingCount" xml:space="preserve"><value>{0} بالانتظار</value></data>
+  <data name="Admin.Ops.AsOf" xml:space="preserve"><value>حتى {0}</value></data>
+  <data name="Admin.Ops.Todo.Title" xml:space="preserve"><value>بانتظارك</value></data>
+  <data name="Admin.Ops.Todo.Subtitle" xml:space="preserve"><value>ما ينتظر منذ أكثر من يوم يأتي أولًا</value></data>
+  <data name="Admin.Ops.Todo.Empty" xml:space="preserve"><value>لا يوجد ما ينتظرك الآن.</value></data>
+  <data name="Admin.Ops.Todo.Oldest" xml:space="preserve"><value>الأطول انتظارًا:</value></data>
+  <data name="Admin.Ops.Todo.Registrations" xml:space="preserve"><value>تسجيلات بانتظار التجهيز</value></data>
+  <data name="Admin.Ops.Todo.Registrations.Hint" xml:space="preserve"><value>تم الدفع ولم يُفتح حساب النشاط التجاري بعد</value></data>
+  <data name="Admin.Ops.Todo.Migrations" xml:space="preserve"><value>أنشطة تجارية فشل تحديثها</value></data>
+  <data name="Admin.Ops.Todo.Migrations.Hint" xml:space="preserve"><value>لم تنتقل قاعدة البيانات إلى أحدث إصدار</value></data>
+  <data name="Admin.Ops.Todo.Yemeksepeti" xml:space="preserve"><value>إعدادات Yemeksepeti</value></data>
+  <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>قدّم النشاط التجاري بياناته والخطوة التالية عليك</value></data>
+  <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>طلبات تغيير المتجر</value></data>
+  <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>يريد النشاط التجاري الانتقال إلى متجر آخر</value></data>
+  <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>رسائل التواصل</value></data>
+  <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>لم يصلك إشعار البريد الإلكتروني</value></data>
+  <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>إجمالًا</value></data>
+  <data name="Admin.Ops.Unit.Devices" xml:space="preserve"><value>إجمالًا</value></data>
+  <data name="Admin.Ops.Unit.Registrations" xml:space="preserve"><value>إجمالًا</value></data>
+  <data name="Admin.Ops.Unit.Orders" xml:space="preserve"><value>واردة</value></data>
+  <data name="Admin.Ops.Signup.Provisioned" xml:space="preserve"><value>تم التجهيز</value></data>
+  <data name="Admin.Ops.Signup.AwaitingProvisioning" xml:space="preserve"><value>بانتظار التجهيز</value></data>
+  <data name="Admin.Ops.Signup.AwaitingPayment" xml:space="preserve"><value>بانتظار الدفع</value></data>
+  <data name="Admin.Ops.LongestWaitingFirst" xml:space="preserve"><value>الأطول انتظارًا أولًا</value></data>
+  <data name="Admin.Ops.Waiting.Column" xml:space="preserve"><value>مدة الانتظار</value></data>
+  <data name="Admin.Ops.Waiting.Minutes" xml:space="preserve"><value>{0} دقيقة</value></data>
+  <data name="Admin.Ops.Waiting.Hours" xml:space="preserve"><value>{0} ساعة</value></data>
+  <data name="Admin.Ops.Waiting.Days" xml:space="preserve"><value>{0} يوم</value></data>
+  <data name="Admin.Ops.PrintBridge.Device" xml:space="preserve"><value>الجهاز</value></data>
+  <data name="Admin.Ops.PrintBridge.Version" xml:space="preserve"><value>الإصدار</value></data>
+  <data name="Admin.Ops.Section.Account" xml:space="preserve"><value>الحساب</value></data>
+  <data name="Admin.Ops.Section.Technical" xml:space="preserve"><value>تفاصيل تقنية</value></data>
+  <data name="Admin.Ops.State.DeactivateTitle" xml:space="preserve"><value>تعطيل النشاط التجاري</value></data>
+  <data name="Admin.Ops.State.ActivateTitle" xml:space="preserve"><value>تفعيل النشاط التجاري</value></data>
+  <data name="Admin.Ops.State.ActivateEffect" xml:space="preserve"><value>يمكن للمستخدمين فتح اللوحة مجددًا وتصل الطلبات وتُطبع الإيصالات.</value></data>
+  <data name="Admin.Ops.Guidance.TenantInactive.Title" xml:space="preserve"><value>النشاط التجاري غير نشط</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseNotConfigured.Title" xml:space="preserve"><value>لا يوجد اتصال مسجّل بقاعدة البيانات</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseUnreachable.Title" xml:space="preserve"><value>تعذّر الوصول إلى قاعدة البيانات</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseTimedOut.Title" xml:space="preserve"><value>قاعدة البيانات لا تستجيب</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseConfigurationUnreadable.Title" xml:space="preserve"><value>تعذّرت قراءة بيانات الاتصال</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseReadFailed.Title" xml:space="preserve"><value>تعذّر فحص قاعدة البيانات</value></data>
+  <data name="Admin.Ops.Guidance.MigrationsPending.Title" xml:space="preserve"><value>ينقص تحديث لقاعدة البيانات</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication.Title" xml:space="preserve"><value>قاعدة البيانات أحدث من التطبيق</value></data>
+  <data name="Admin.Ops.Guidance.LastMigrationFailed.Title" xml:space="preserve"><value>فشل آخر تحديث</value></data>
+  <data name="Admin.Ops.Guidance.HealthReadIncomplete.Title" xml:space="preserve"><value>تعذّرت قراءة بعض البيانات</value></data>
+  <data name="Admin.Ops.Guidance.TenantInSetup.Title" xml:space="preserve"><value>النشاط التجاري ما زال في وضع الإعداد</value></data>
+  <data name="Admin.Ops.Guidance.NoActiveOwner.Title" xml:space="preserve"><value>لا يوجد مالك نشط</value></data>
+  <data name="Admin.Ops.Guidance.NoPlatformConnections.Title" xml:space="preserve"><value>لا توجد منصة متصلة</value></data>
+  <data name="Admin.Ops.Guidance.AllConnectionsDisabled.Title" xml:space="preserve"><value>جميع اتصالات المنصات معطّلة</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionCircuitOpen.Title" xml:space="preserve"><value>اتصال منصة متوقف مؤقتًا</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionFailing.Title" xml:space="preserve"><value>اتصال منصة يفشل</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionStale.Title" xml:space="preserve"><value>اتصال منصة متأخر</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionNeverSynced.Title" xml:space="preserve"><value>لم تصل بيانات من منصة بعد</value></data>
+  <data name="Admin.Ops.Guidance.NoRecentOrders.Title" xml:space="preserve"><value>لا طلبات منذ 7 أيام</value></data>
+  <data name="Admin.Ops.Guidance.NoPrintBridgeDevice.Title" xml:space="preserve"><value>لا يوجد جهاز Print Bridge</value></data>
+  <data name="Admin.Ops.Guidance.AutoReceiptWithoutDevice.Title" xml:space="preserve"><value>الإيصالات التلقائية مفعّلة بلا جهاز</value></data>
+  <data name="Admin.Ops.Guidance.PrintBridgeOffline.Title" xml:space="preserve"><value>لا يوجد جهاز Print Bridge متصل</value></data>
+  <data name="Admin.Ops.Guidance.PrintJobsQueuedWithoutOnlineDevice.Title" xml:space="preserve"><value>توجد إيصالات بانتظار الطباعة</value></data>
+  <data name="Admin.Ops.Guidance.PrintJobsFailed.Title" xml:space="preserve"><value>تعذّرت طباعة بعض الإيصالات</value></data>
+  <data name="Admin.Ops.Guidance.RegistrationNotProvisioned.Title" xml:space="preserve"><value>لم يُكتمل طلب التسجيل</value></data>
+  <data name="Admin.Ops.Guidance.AllClear.Title" xml:space="preserve"><value>كل شيء على ما يرام</value></data>
 </root>

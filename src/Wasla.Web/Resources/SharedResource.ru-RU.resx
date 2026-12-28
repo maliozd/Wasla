@@ -1081,18 +1081,6 @@
   <data name="Admin.Restaurants" xml:space="preserve">
     <value>Заведения</value>
   </data>
-  <data name="Admin.TotalRestaurants" xml:space="preserve">
-    <value>Всего заведений</value>
-  </data>
-  <data name="Admin.ActiveRestaurants" xml:space="preserve">
-    <value>Активные заведения</value>
-  </data>
-  <data name="Admin.InactiveRestaurants" xml:space="preserve">
-    <value>Неактивные заведения</value>
-  </data>
-  <data name="Admin.ViewAllRestaurants" xml:space="preserve">
-    <value>Посмотреть все заведения</value>
-  </data>
   <data name="Admin.GeneralInfo" xml:space="preserve">
     <value>Общая информация</value>
   </data>
@@ -2912,11 +2900,7 @@
   <data name="Admin.PendingReg.TenantId" xml:space="preserve"><value>ID арендатора</value></data>
   <data name="Admin.PendingReg.TenantDomain" xml:space="preserve"><value>Адрес панели</value></data>
   <data name="Admin.PendingReg.TenantLogin" xml:space="preserve"><value>Вход в панель</value></data>
-  <data name="Admin.RegPendingPayment" xml:space="preserve"><value>Ожидает оплаты</value></data>
-  <data name="Admin.RegPaymentReceivedSetupPending" xml:space="preserve"><value>Оплата получена, ожидает настройки</value></data>
-  <data name="Admin.RegProvisioned" xml:space="preserve"><value>Настроено</value></data>
-  <data name="Admin.ViewAll" xml:space="preserve"><value>Показать все</value></data>
-  <data name="Admin.Dashboard.RegistrationsNeedingAttention" xml:space="preserve"><value>Регистрации, требующие внимания</value></data>
+  <data name="Admin.Dashboard.RegistrationsNeedingAttention" xml:space="preserve"><value>Регистрации, ожидающие подготовки</value></data>
   <data name="Auth.ForgotPassword.Link" xml:space="preserve"><value>Забыли пароль?</value></data>
   <data name="Auth.ForgotPassword.Title" xml:space="preserve"><value>Восстановление пароля</value></data>
   <data name="Auth.ForgotPassword.HelpText" xml:space="preserve"><value>Введите адрес электронной почты, связанный с вашей учетной записью.</value></data>
@@ -3377,19 +3361,11 @@
   <data name="DevelopmentTools.Reset.StopWorker" xml:space="preserve"><value>Перед сбросом остановите Wasla.Worker, закройте приложение Print Bridge и убедитесь, что сейчас не выполняется настройка Print Bridge. Иначе ещё идущий цикл синхронизации или настройка могут снова добавить данные после сброса, а тестовый (mock) провайдер хранит номера заказов в памяти. После завершения сброса снова запустите Worker.</value></data>
   <data name="DevelopmentTools.Reset.Partial" xml:space="preserve"><value>Сброс выполнен лишь частично: устройства Print Bridge удалены, но остальные изменения отменены. Запустите сброс ещё раз, чтобы завершить его.</value></data>
   <data name="Orders.LiveSettings.AutomationGroup" xml:space="preserve"><value>Автоматизация</value></data>
-  <data name="Admin.Ops.OverviewTitle" xml:space="preserve"><value>Обзор операций</value></data>
-  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>Состояние заведений, регистраций и Print Bridge по центральному реестру.</value></data>
-  <data name="Admin.Ops.OverviewCentralOnlyNote" xml:space="preserve"><value>Эта страница читает только центральную базу данных. База данных заведения, синхронизация и заказы проверяются только на странице операций этого заведения.</value></data>
-  <data name="Admin.Ops.ReadAt" xml:space="preserve"><value>Время чтения</value></data>
-  <data name="Admin.Ops.Section.Tenants" xml:space="preserve"><value>Заведения</value></data>
-  <data name="Admin.Ops.Section.Signup" xml:space="preserve"><value>Регистрация и подготовка</value></data>
+  <data name="Admin.Ops.OverviewTitle" xml:space="preserve"><value>Панель управления</value></data>
+  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>Ожидающие дела и общее состояние заведений</value></data>
+  <data name="Admin.Ops.Section.Signup" xml:space="preserve"><value>Регистрации</value></data>
   <data name="Admin.Ops.Section.PrintBridgeFleet" xml:space="preserve"><value>Устройства Print Bridge</value></data>
-  <data name="Admin.Ops.Metric.MigrationFailed" xml:space="preserve"><value>Последняя миграция не удалась</value></data>
-  <data name="Admin.Ops.Metric.MigrationNotRecorded" xml:space="preserve"><value>Нет записи о миграции</value></data>
-  <data name="Admin.Ops.Metric.NeedsAttention" xml:space="preserve"><value>Требует внимания</value></data>
-  <data name="Admin.Ops.Metric.OldestWaiting" xml:space="preserve"><value>Самая давняя: {0}</value></data>
   <data name="Admin.Ops.Metric.ExpiredOrCancelled" xml:space="preserve"><value>Истекли или отменены</value></data>
-  <data name="Admin.Ops.Signup.ProvisioningFailuresNotTracked" xml:space="preserve"><value>Неудачные попытки подготовки не сохраняются как отдельное состояние. Оплаченная, но не подготовленная регистрация остаётся в числе полученных оплат.</value></data>
   <data name="Admin.Ops.PrintBridge.Online" xml:space="preserve"><value>В сети</value></data>
   <data name="Admin.Ops.PrintBridge.Stale" xml:space="preserve"><value>Сигнал устарел</value></data>
   <data name="Admin.Ops.PrintBridge.Offline" xml:space="preserve"><value>Не в сети</value></data>
@@ -3454,18 +3430,14 @@
   <data name="Admin.Ops.GuidedSetup.Title" xml:space="preserve"><value>Пошаговая настройка</value></data>
   <data name="Admin.Ops.GuidedSetup.Counts" xml:space="preserve"><value>В процессе: {0} · Завершили: {1} · Пропустили: {2}</value></data>
   <data name="Admin.Ops.Users.Title" xml:space="preserve"><value>Пользователи</value></data>
-  <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>Активных пользователей: {0} · Активных владельцев: {1}</value></data>
+  <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>Активные: {0} · Владельцы: {1}</value></data>
   <data name="Admin.Ops.SectionUnavailable" xml:space="preserve"><value>Этот раздел не удалось прочитать.</value></data>
-  <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>Следующие шаги</value></data>
+  <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>Требует внимания</value></data>
   <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>Заведение</value></data>
-  <data name="Admin.Ops.Section.Provisioning" xml:space="preserve"><value>Подготовка</value></data>
-  <data name="Admin.Ops.Section.Database" xml:space="preserve"><value>База данных и миграции</value></data>
-  <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>Режим работы и автоматизация</value></data>
+  <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>Рабочие настройки</value></data>
   <data name="Admin.Ops.Section.Providers" xml:space="preserve"><value>Подключения к платформам</value></data>
   <data name="Admin.Ops.Section.Orders" xml:space="preserve"><value>Заказы</value></data>
   <data name="Admin.Ops.Section.PrintBridge" xml:space="preserve"><value>Print Bridge</value></data>
-  <data name="Admin.Ops.Section.AdministrativeState" xml:space="preserve"><value>Состояние аккаунта</value></data>
-  <data name="Admin.Ops.Detail.Summary" xml:space="preserve"><value>Сводка состояния</value></data>
   <data name="Common.OpensInNewTab" xml:space="preserve"><value>откроется в новой вкладке</value></data>
   <data name="Admin.Ops.Membership" xml:space="preserve"><value>Подписка</value></data>
   <data name="Admin.Ops.Membership.Trial" xml:space="preserve"><value>Пробный период</value></data>
@@ -3487,30 +3459,26 @@
   <data name="Admin.Ops.Providers.None" xml:space="preserve"><value>Нет подключённых платформ.</value></data>
   <data name="Admin.Ops.Providers.Platform" xml:space="preserve"><value>Платформа</value></data>
   <data name="Admin.Ops.Providers.Health" xml:space="preserve"><value>Состояние</value></data>
-  <data name="Admin.Ops.Providers.LastSuccess" xml:space="preserve"><value>Последняя успешная синхронизация</value></data>
-  <data name="Admin.Ops.Providers.LastFailure" xml:space="preserve"><value>Последняя неудачная синхронизация (7 дней)</value></data>
-  <data name="Admin.Ops.Providers.Client" xml:space="preserve"><value>Клиент</value></data>
+  <data name="Admin.Ops.Providers.LastSuccess" xml:space="preserve"><value>Последний успех</value></data>
+  <data name="Admin.Ops.Providers.LastFailure" xml:space="preserve"><value>Последняя ошибка (7 дней)</value></data>
   <data name="Admin.Ops.Providers.Store" xml:space="preserve"><value>Магазин</value></data>
   <data name="Admin.Ops.Providers.ConsecutiveFailures" xml:space="preserve"><value>Ошибок подряд: {0}</value></data>
   <data name="Admin.Ops.Providers.PausedUntil" xml:space="preserve"><value>Приостановлено до</value></data>
-  <data name="Admin.Ops.Providers.Enabled" xml:space="preserve"><value>Включено</value></data>
-  <data name="Admin.Ops.Providers.DisabledLabel" xml:space="preserve"><value>Отключено</value></data>
   <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>Учётные данные и тексты ошибок не показываются. Подключениями управляет владелец заведения в своей панели.</value></data>
-  <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>Исправно</value></data>
+  <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>Работает</value></data>
   <data name="Admin.Ops.Connection.Disabled" xml:space="preserve"><value>Отключено</value></data>
-  <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>Приостановлено после повторных ошибок</value></data>
+  <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>Приостановлено</value></data>
   <data name="Admin.Ops.Connection.Failing" xml:space="preserve"><value>Ошибки</value></data>
   <data name="Admin.Ops.Connection.NeverSynced" xml:space="preserve"><value>Ещё не синхронизировано</value></data>
   <data name="Admin.Ops.Connection.Stale" xml:space="preserve"><value>Давно не синхронизировалось</value></data>
   <data name="Admin.Ops.Orders.Last24Hours" xml:space="preserve"><value>За 24 часа</value></data>
   <data name="Admin.Ops.Orders.Last7Days" xml:space="preserve"><value>За 7 дней</value></data>
-  <data name="Admin.Ops.Orders.Open" xml:space="preserve"><value>Открытые</value></data>
+  <data name="Admin.Ops.Orders.Open" xml:space="preserve"><value>Открытые заказы</value></data>
   <data name="Admin.Ops.Orders.Latest" xml:space="preserve"><value>Последний заказ</value></data>
   <data name="Admin.Ops.PrintBridge.NoDevices" xml:space="preserve"><value>Нет зарегистрированных устройств Print Bridge.</value></data>
   <data name="Admin.Ops.PrintBridge.LastSeen" xml:space="preserve"><value>Последний сигнал</value></data>
-  <data name="Admin.Ops.PrintJobs.Counts" xml:space="preserve"><value>Заданий печати в очереди: {0} · Неудачных за 24 часа: {1}</value></data>
+  <data name="Admin.Ops.PrintJobs.Counts" xml:space="preserve"><value>Чеков в очереди: {0} · Не напечатано за 24 часа: {1}</value></data>
   <data name="Admin.Ops.PrintJobs.Unavailable" xml:space="preserve"><value>Не удалось прочитать количество заданий печати.</value></data>
-  <data name="Admin.Ops.Guidance.ReadOnlyNote" xml:space="preserve"><value>Эти рекомендации основаны только на наблюдениях; страница ничего не исправляет и не изменяет.</value></data>
   <data name="Admin.Ops.Guidance.Severity.Critical" xml:space="preserve"><value>Критично</value></data>
   <data name="Admin.Ops.Guidance.Severity.Warning" xml:space="preserve"><value>Предупреждение</value></data>
   <data name="Admin.Ops.Guidance.Severity.Info" xml:space="preserve"><value>Информация</value></data>
@@ -3519,7 +3487,6 @@
   <data name="Admin.Ops.Age.Minutes" xml:space="preserve"><value>{0} мин назад</value></data>
   <data name="Admin.Ops.Age.Hours" xml:space="preserve"><value>{0} ч назад</value></data>
   <data name="Admin.Ops.Age.Days" xml:space="preserve"><value>{0} дн. назад</value></data>
-  <data name="Admin.Ops.BackToTenants" xml:space="preserve"><value>К списку заведений</value></data>
   <data name="Admin.Ops.Guidance.TenantInactive" xml:space="preserve"><value>Заведение неактивно: пользователи не могут войти, а Worker не синхронизирует его заказы. Если это не задумано, уточните у владельца перед активацией.</value></data>
   <data name="Admin.Ops.Guidance.DatabaseNotConfigured" xml:space="preserve"><value>Для базы данных этого заведения не сохранены данные подключения. Скорее всего, подготовка не завершилась; проверьте заявку и вывод CLI подготовки.</value></data>
   <data name="Admin.Ops.Guidance.DatabaseUnreachable" xml:space="preserve"><value>Не удалось подключиться к базе данных заведения. Проверьте, что SQL Server работает и база существует, затем выполните migration-status через CLI.</value></data>
@@ -6285,4 +6252,68 @@
   <data name="Admin.PendingReg.ProvisionInvalid" xml:space="preserve"><value>Настройка не запущена: данные регистрации или параметр настройки на сервере недопустимы. Причина указана в журнале сервера.</value></data>
   <data name="Admin.NotFound.Title" xml:space="preserve"><value>Страница не найдена</value></data>
   <data name="Admin.NotFound.Body" xml:space="preserve"><value>Возможно, адрес неверен или устарел, либо запись удалена.</value></data>
+  <data name="Admin.Nav.General" xml:space="preserve"><value>Общее</value></data>
+  <data name="Admin.Nav.Waiting" xml:space="preserve"><value>Ожидают действий</value></data>
+  <data name="Admin.Nav.Settings" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Admin.Nav.WaitingCount" xml:space="preserve"><value>Ожидает: {0}</value></data>
+  <data name="Admin.Ops.AsOf" xml:space="preserve"><value>по состоянию на {0}</value></data>
+  <data name="Admin.Ops.Todo.Title" xml:space="preserve"><value>Ждут вас</value></data>
+  <data name="Admin.Ops.Todo.Subtitle" xml:space="preserve"><value>Сначала то, что ждёт больше суток</value></data>
+  <data name="Admin.Ops.Todo.Empty" xml:space="preserve"><value>Сейчас вас ничего не ждёт.</value></data>
+  <data name="Admin.Ops.Todo.Oldest" xml:space="preserve"><value>Дольше всего ждёт:</value></data>
+  <data name="Admin.Ops.Todo.Registrations" xml:space="preserve"><value>Регистрации ждут подготовки</value></data>
+  <data name="Admin.Ops.Todo.Registrations.Hint" xml:space="preserve"><value>Оплачено, но аккаунт заведения ещё не открыт</value></data>
+  <data name="Admin.Ops.Todo.Migrations" xml:space="preserve"><value>Заведения с неудачным обновлением</value></data>
+  <data name="Admin.Ops.Todo.Migrations.Hint" xml:space="preserve"><value>База данных не перешла на последнюю версию</value></data>
+  <data name="Admin.Ops.Todo.Yemeksepeti" xml:space="preserve"><value>Настройки Yemeksepeti</value></data>
+  <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>Заведение прислало данные, следующий шаг за вами</value></data>
+  <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>Запросы на смену магазина</value></data>
+  <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>Заведение хочет перейти на другой магазин</value></data>
+  <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>Сообщения с сайта</value></data>
+  <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>Уведомление по эл. почте до вас не дошло</value></data>
+  <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>всего</value></data>
+  <data name="Admin.Ops.Unit.Devices" xml:space="preserve"><value>всего</value></data>
+  <data name="Admin.Ops.Unit.Registrations" xml:space="preserve"><value>всего</value></data>
+  <data name="Admin.Ops.Unit.Orders" xml:space="preserve"><value>получено</value></data>
+  <data name="Admin.Ops.Signup.Provisioned" xml:space="preserve"><value>Готово</value></data>
+  <data name="Admin.Ops.Signup.AwaitingProvisioning" xml:space="preserve"><value>Ждёт подготовки</value></data>
+  <data name="Admin.Ops.Signup.AwaitingPayment" xml:space="preserve"><value>Ждёт оплаты</value></data>
+  <data name="Admin.Ops.LongestWaitingFirst" xml:space="preserve"><value>Сначала самые давние</value></data>
+  <data name="Admin.Ops.Waiting.Column" xml:space="preserve"><value>Ожидание</value></data>
+  <data name="Admin.Ops.Waiting.Minutes" xml:space="preserve"><value>{0} мин</value></data>
+  <data name="Admin.Ops.Waiting.Hours" xml:space="preserve"><value>{0} ч</value></data>
+  <data name="Admin.Ops.Waiting.Days" xml:space="preserve"><value>{0} дн.</value></data>
+  <data name="Admin.Ops.PrintBridge.Device" xml:space="preserve"><value>Устройство</value></data>
+  <data name="Admin.Ops.PrintBridge.Version" xml:space="preserve"><value>Версия</value></data>
+  <data name="Admin.Ops.Section.Account" xml:space="preserve"><value>Аккаунт</value></data>
+  <data name="Admin.Ops.Section.Technical" xml:space="preserve"><value>Технические сведения</value></data>
+  <data name="Admin.Ops.State.DeactivateTitle" xml:space="preserve"><value>Отключить заведение</value></data>
+  <data name="Admin.Ops.State.ActivateTitle" xml:space="preserve"><value>Активировать заведение</value></data>
+  <data name="Admin.Ops.State.ActivateEffect" xml:space="preserve"><value>Пользователи снова смогут войти в панель, заказы будут поступать, а чеки печататься.</value></data>
+  <data name="Admin.Ops.Guidance.TenantInactive.Title" xml:space="preserve"><value>Заведение отключено</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseNotConfigured.Title" xml:space="preserve"><value>Подключение к базе данных не записано</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseUnreachable.Title" xml:space="preserve"><value>База данных недоступна</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseTimedOut.Title" xml:space="preserve"><value>База данных не отвечает</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseConfigurationUnreadable.Title" xml:space="preserve"><value>Не удаётся прочитать данные подключения</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseReadFailed.Title" xml:space="preserve"><value>Не удалось проверить базу данных</value></data>
+  <data name="Admin.Ops.Guidance.MigrationsPending.Title" xml:space="preserve"><value>Не установлено обновление базы данных</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication.Title" xml:space="preserve"><value>База данных новее приложения</value></data>
+  <data name="Admin.Ops.Guidance.LastMigrationFailed.Title" xml:space="preserve"><value>Последнее обновление не удалось</value></data>
+  <data name="Admin.Ops.Guidance.HealthReadIncomplete.Title" xml:space="preserve"><value>Часть сведений не удалось прочитать</value></data>
+  <data name="Admin.Ops.Guidance.TenantInSetup.Title" xml:space="preserve"><value>Заведение всё ещё настраивается</value></data>
+  <data name="Admin.Ops.Guidance.NoActiveOwner.Title" xml:space="preserve"><value>Нет активного владельца</value></data>
+  <data name="Admin.Ops.Guidance.NoPlatformConnections.Title" xml:space="preserve"><value>Нет подключённых платформ</value></data>
+  <data name="Admin.Ops.Guidance.AllConnectionsDisabled.Title" xml:space="preserve"><value>Все подключения к платформам отключены</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionCircuitOpen.Title" xml:space="preserve"><value>Подключение к платформе приостановлено</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionFailing.Title" xml:space="preserve"><value>Ошибки в подключении к платформе</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionStale.Title" xml:space="preserve"><value>Подключение к платформе запаздывает</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionNeverSynced.Title" xml:space="preserve"><value>С платформы ещё не было данных</value></data>
+  <data name="Admin.Ops.Guidance.NoRecentOrders.Title" xml:space="preserve"><value>7 дней без заказов</value></data>
+  <data name="Admin.Ops.Guidance.NoPrintBridgeDevice.Title" xml:space="preserve"><value>Нет устройства Print Bridge</value></data>
+  <data name="Admin.Ops.Guidance.AutoReceiptWithoutDevice.Title" xml:space="preserve"><value>Автоматические чеки включены, но устройства нет</value></data>
+  <data name="Admin.Ops.Guidance.PrintBridgeOffline.Title" xml:space="preserve"><value>Нет устройств Print Bridge в сети</value></data>
+  <data name="Admin.Ops.Guidance.PrintJobsQueuedWithoutOnlineDevice.Title" xml:space="preserve"><value>Есть чеки, ожидающие печати</value></data>
+  <data name="Admin.Ops.Guidance.PrintJobsFailed.Title" xml:space="preserve"><value>Некоторые чеки не напечатались</value></data>
+  <data name="Admin.Ops.Guidance.RegistrationNotProvisioned.Title" xml:space="preserve"><value>Регистрация не отмечена как завершённая</value></data>
+  <data name="Admin.Ops.Guidance.AllClear.Title" xml:space="preserve"><value>Всё в порядке</value></data>
 </root>

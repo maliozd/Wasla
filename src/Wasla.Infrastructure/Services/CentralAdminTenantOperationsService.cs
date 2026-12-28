@@ -44,6 +44,10 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
                 Active = g.Count(t => t.IsActive),
                 MigrationFailed = g.Count(t => t.LastMigrationResult != null
                     && t.LastMigrationResult.StartsWith(TenantMigrationRecords.FailedPrefix)),
+                OldestMigrationFailure = g.Min(t => t.LastMigrationResult != null
+                    && t.LastMigrationResult.StartsWith(TenantMigrationRecords.FailedPrefix)
+                        ? t.LastMigrationAt
+                        : null),
                 MigrationNotRecorded = g.Count(t => t.LastMigrationResult == null || t.LastMigrationResult == "")
             })
             // A constant-key group returns at most one row; ToList avoids an unordered-row-limit (TOP 1) query.
@@ -97,6 +101,7 @@ public sealed class CentralAdminTenantOperationsService : ICentralAdminTenantOpe
                 active,
                 total - active,
                 tenantCounts?.MigrationFailed ?? 0,
+                tenantCounts?.OldestMigrationFailure,
                 tenantCounts?.MigrationNotRecorded ?? 0),
             new RegistrationPipelineCounts(
                 Registrations(PendingRegistrationStatus.AwaitingPayment),
