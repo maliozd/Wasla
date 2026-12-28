@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -17,8 +18,10 @@ namespace Wasla.Infrastructure.Persistence;
 /// The level is set back inside the transaction, right before it commits or rolls back. SQL Server protects what was read
 /// before such a change by the earlier level until the transaction ends, so the transaction keeps every serializable lock
 /// it took. A failure to set it back on commit fails before the commit, with the server's error. When the transaction
-/// ends without a commit on a session the server or the network already closed, nothing is set back and nothing is
-/// raised: the client discards a broken connection instead of pooling it. Other providers get the plain transaction.
+/// is disposed without a commit on a session the server or the network already closed, nothing is set back and nothing is
+/// raised (WAS-383): the transaction ended with its session, the client discards a broken connection instead of pooling
+/// it, and an error raised here would hide the one that ended the work. An error on a session that still lives is raised,
+/// and so is every failed <see cref="Rollback"/>. Other providers get the plain transaction.
 /// </para>
 /// </remarks>
 internal sealed class SerializableTransaction : IDbContextTransaction, IInfrastructure<DbTransaction>
@@ -28,6 +31,7 @@ internal sealed class SerializableTransaction : IDbContextTransaction, IInfrastr
     private readonly DatabaseFacade _database;
     private readonly IDbContextTransaction _inner;
     private bool _restored;
+    private bool _sessionEnded;
 
     private SerializableTransaction(DatabaseFacade database, IDbContextTransaction inner)
     {
@@ -93,7 +97,13 @@ internal sealed class SerializableTransaction : IDbContextTransaction, IInfrastr
         }
         finally
         {
-            _inner.Dispose();
+            try
+            {
+                _inner.Dispose();
+            }
+            catch (Exception ex) when (EndedWithItsSession(ex))
+            {
+            }
         }
     }
 
@@ -105,7 +115,13 @@ internal sealed class SerializableTransaction : IDbContextTransaction, IInfrastr
         }
         finally
         {
-            await _inner.DisposeAsync().ConfigureAwait(false);
+            try
+            {
+                await _inner.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (EndedWithItsSession(ex))
+            {
+            }
         }
     }
 
@@ -135,7 +151,7 @@ internal sealed class SerializableTransaction : IDbContextTransaction, IInfrastr
                 command.ExecuteNonQuery();
                 _restored = true;
             }
-            catch (Exception) when (endingWithoutCommit && !IsOpen)
+            catch (Exception ex) when (endingWithoutCommit && EndedWithItsSession(ex))
             {
                 // The server or the network ended the session while the transaction ends without a commit: the
                 // connection is broken and is not pooled again, and the error that ended it is the caller's to report.
@@ -154,7 +170,7 @@ internal sealed class SerializableTransaction : IDbContextTransaction, IInfrastr
                 await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
                 _restored = true;
             }
-            catch (Exception) when (endingWithoutCommit && !IsOpen)
+            catch (Exception ex) when (endingWithoutCommit && EndedWithItsSession(ex))
             {
                 // The server or the network ended the session while the transaction ends without a commit: the
                 // connection is broken and is not pooled again, and the error that ended it is the caller's to report.
@@ -162,12 +178,23 @@ internal sealed class SerializableTransaction : IDbContextTransaction, IInfrastr
         }
     }
 
+    // Whether the server or the network has ended the session, and with it the transaction. The client may still call the
+    // connection open for a moment after that, so an error that is always the end of a session (severity 20 and above)
+    // counts too, and what was found once stays true: the client's later errors no longer name the cause.
+    private bool EndedWithItsSession(Exception ex) =>
+        _sessionEnded = _sessionEnded || !IsOpen || ex is SqlException { Class: >= 20 };
+
     private bool IsOpen => _database.GetDbConnection().State == ConnectionState.Open;
 
     private DbCommand? CreateRestoreCommand()
     {
-        if (_restored || !IsOpen)
+        if (_restored)
             return null;
+        if (!IsOpen)
+        {
+            _sessionEnded = true;
+            return null;
+        }
 
         var command = _database.GetDbConnection().CreateCommand();
         command.CommandText = ReadCommitted;
