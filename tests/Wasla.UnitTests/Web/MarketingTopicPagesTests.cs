@@ -248,6 +248,23 @@ public sealed partial class MarketingTopicPagesTests : IClassFixture<MarketingTo
         Assert.Equal(2, home.Count(l => l == PublicSiteUrls.MigrosYemekIntegrationPath));
     }
 
+    /// <summary>
+    /// WAS-383: the answer about the restaurant's own couriers names the steps Wasla has for them (WAS-319), in the words of
+    /// the buttons themselves.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Cultures))]
+    public async Task TheTrendyolGoPage_SaysThatOwnCouriersAreSupported_WithTheButtonsOwnNames(string culture)
+    {
+        var answer = Text(culture, "Marketing.TrendyolGoPage.Faq2Answer");
+
+        foreach (var button in new[] { "Orders.MarkReady", "Orders.HandToCourier", "Orders.MarkDelivered" })
+            Assert.Contains(Text(culture, button), answer);
+        Assert.Contains(Encoded(answer), (await GetPageAsync(PublicSiteUrls.TrendyolGoIntegrationPath, culture)).Body);
+        if (culture == "tr-TR")
+            Assert.Equal(answer, Load(Path.Combine(Root(), "src", "Wasla.Web", "Resources", "SharedResource.resx"))["Marketing.TrendyolGoPage.Faq2Answer"]);
+    }
+
     [Theory]
     [InlineData(PublicSiteUrls.TrendyolGoIntegrationPath, "Marketing.TrendyolGoPage", PublicSiteUrls.YemeksepetiIntegrationPath, "Marketing.YemeksepetiPage")]
     [InlineData(PublicSiteUrls.TiklaGelsinIntegrationPath, "Marketing.TiklaGelsinPage", PublicSiteUrls.MigrosYemekIntegrationPath, "Marketing.MigrosYemekPage")]

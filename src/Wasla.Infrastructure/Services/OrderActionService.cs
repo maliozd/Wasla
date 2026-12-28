@@ -855,7 +855,7 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
             "Order action refused: another action on the order is in progress. OrderId={OrderId} Target={Target}",
             orderId,
             target);
-        return new OrderActionResult(false, "Orders.InvalidStatusForAction");
+        return new OrderActionResult(false, OrderActionResult.AnotherStepRunningKey);
     }
 
     // The provider call succeeded, but the order left the required status meanwhile (Worker sync applied a provider

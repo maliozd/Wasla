@@ -1269,6 +1269,7 @@
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Сообщить сейчас</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>Платформа получила сообщение.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>Нет связи с платформой. Попробуйте ещё раз чуть позже.</value></data>
+  <data name="Orders.AnotherStepRunning" xml:space="preserve"><value>Сейчас выполняется другое действие с этим заказом. Попробуйте ещё раз чуть позже.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Выберите причину, чтобы отклонить заказ.</value>
   </data>
@@ -5159,7 +5160,7 @@
     <value>Я доставляю своими курьерами. Подойдёт ли это мне?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
-    <value>Пока мы поддерживаем только заказы, которые доставляют курьеры Trendyol Go by Uber Eats.</value>
+    <value>Да. Для заказов, которые доставляет ваш курьер, после «Отметить готовность» вы нажимаете «Курьер выехал» и «Доставлен», а Wasla передаёт эти шаги в Trendyol Go by Uber Eats.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
     <value>У меня несколько магазинов Trendyol Go by Uber Eats.</value>

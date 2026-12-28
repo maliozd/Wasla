@@ -1,6 +1,7 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Wasla.Application.Abstractions.Deliveries;
+using Wasla.Application.Abstractions.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Deliveries;
@@ -140,7 +141,7 @@ public abstract class DeliveryConcurrencyTests(SqlServerTenantDatabase database)
         _kit.TrendyolGo.Release();
 
         Assert.All(others, outcome => Assert.Equal(DeliveryOutcome.Busy, outcome));
-        Assert.Equal("Orders.InvalidStatusForAction", button.MessageKey);
+        Assert.Equal(OrderActionResult.AnotherStepRunningKey, button.MessageKey);
         Assert.Equal(DeliveryOutcome.Done, await leaving.WaitAsync(Deadline, Ct));
         Assert.Equal(DeliveryStatus.OnTheWay, (await _kit.ReadDeliveryAsync(deliveryId)).Status);
         Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(orderId));

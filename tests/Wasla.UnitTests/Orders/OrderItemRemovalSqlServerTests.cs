@@ -70,7 +70,7 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
             var results = await Task.WhenAll(people);
 
             Assert.Equal(OrderItemRemovals.AcceptedKey, Assert.Single(results, r => r.Succeeded).MessageKey);
-            Assert.All(results.Where(r => !r.Succeeded), r => Assert.Contains(r.MessageKey, new[] { "Orders.InvalidStatusForAction", OrderItemRemovals.UnconfirmedKey }));
+            Assert.All(results.Where(r => !r.Succeeded), r => Assert.Contains(r.MessageKey, new[] { OrderActionResult.AnotherStepRunningKey, OrderItemRemovals.UnconfirmedKey }));
             Assert.Single(store.CancelRequests, body => body.Contains(package, StringComparison.Ordinal));
             await using var after = database.Open();
             Assert.Equal(OrderItemRemovalState.Accepted, await after.Orders.Where(o => o.Id == orderId).Select(o => o.ItemRemovalState).SingleAsync(Ct));
@@ -203,10 +203,38 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
         Assert.NotNull(claim);
 
         // Somebody else holds the claim, so an answer other than "nothing is owed" would mean that it was asked for.
-        Assert.True(await Actions(store, "worker").SendOwedStepAsync(Tenant, orderId, askedByAPerson: false, Ct));
+        Assert.Equal(new OrderActionResult(true, OrderItemRemovals.ToldKey), await Actions(store, "worker").SendOwedStepAsync(Tenant, orderId, askedByAPerson: false, Ct));
 
         await holder.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(s => s.SetProperty(o => o.PackageStepDue, (OrderStatus?)OrderStatus.Preparing), Ct);
-        Assert.False(await Actions(store, "worker").SendOwedStepAsync(Tenant, orderId, askedByAPerson: false, Ct));
+        Assert.False((await Actions(store, "worker").SendOwedStepAsync(Tenant, orderId, askedByAPerson: false, Ct)).Succeeded);
+        Assert.Empty(store.Steps);
+    }
+
+    /// <summary>
+    /// WAS-383: while another step holds the order, taking products out, "Yeniden dene" and "Şimdi bildir" say that, and
+    /// never that the order cannot be worked on or that the platform was not reached. Nothing is sent.
+    /// </summary>
+    [Fact]
+    public async Task WhileAnotherStepRuns_TheRemovalAndTheRepeats_SaySo()
+    {
+        await ConnectAsync();
+        var store = new FakeTrendyolGoStore();
+        var orderId = await SeedAsync($"busy-{Guid.NewGuid():N}", "{}");
+        await using (var db = database.Open())
+            await db.Orders.Where(o => o.Id == orderId).ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.InternalStatus, OrderStatus.Preparing)
+                .SetProperty(o => o.PackageStepDue, (OrderStatus?)OrderStatus.Preparing), Ct);
+        var removals = new OrderItemRemovalService(
+            database.Instance("web"), Actions(store, "web"), Reader(store, "web"), [store.Client()], NullLogger<OrderItemRemovalService>.Instance, store.Pauses);
+        await using var holder = database.Open("holder");
+        await using var claim = await OrderActionLock.TryAcquireAsync(holder, orderId, Ct);
+        Assert.NotNull(claim);
+
+        var busy = new OrderActionResult(false, OrderActionResult.AnotherStepRunningKey);
+        Assert.Equal(busy, await removals.TryRemoveItemsAsync(Tenant, orderId, [new OrderItemRemovalChoice(0, 1)], "token", Ct));
+        Assert.Equal(busy, await removals.TryRemoveItemsAgainAsync(Tenant, orderId, Ct));
+        Assert.Equal(busy, await removals.TellPlatformAgainAsync(Tenant, orderId, Ct));
+        Assert.Empty(store.CancelRequests);
         Assert.Empty(store.Steps);
     }
 
