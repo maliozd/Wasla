@@ -1081,18 +1081,6 @@
   <data name="Admin.Restaurants" xml:space="preserve">
     <value>Businesses</value>
   </data>
-  <data name="Admin.TotalRestaurants" xml:space="preserve">
-    <value>Total businesses</value>
-  </data>
-  <data name="Admin.ActiveRestaurants" xml:space="preserve">
-    <value>Active businesses</value>
-  </data>
-  <data name="Admin.InactiveRestaurants" xml:space="preserve">
-    <value>Inactive businesses</value>
-  </data>
-  <data name="Admin.ViewAllRestaurants" xml:space="preserve">
-    <value>View all businesses</value>
-  </data>
   <data name="Admin.GeneralInfo" xml:space="preserve">
     <value>General information</value>
   </data>
@@ -2536,11 +2524,7 @@
   <data name="Admin.PendingReg.TenantId" xml:space="preserve"><value>Tenant ID</value></data>
   <data name="Admin.PendingReg.TenantDomain" xml:space="preserve"><value>Panel address</value></data>
   <data name="Admin.PendingReg.TenantLogin" xml:space="preserve"><value>Panel login</value></data>
-  <data name="Admin.RegPendingPayment" xml:space="preserve"><value>Pending payment</value></data>
-  <data name="Admin.RegPaymentReceivedSetupPending" xml:space="preserve"><value>Payment received, setup pending</value></data>
-  <data name="Admin.RegProvisioned" xml:space="preserve"><value>Provisioned</value></data>
-  <data name="Admin.ViewAll" xml:space="preserve"><value>View all</value></data>
-  <data name="Admin.Dashboard.RegistrationsNeedingAttention" xml:space="preserve"><value>Registrations needing attention</value></data>
+  <data name="Admin.Dashboard.RegistrationsNeedingAttention" xml:space="preserve"><value>Registrations awaiting setup</value></data>
   <data name="Auth.ForgotPassword.Link" xml:space="preserve"><value>Forgot password?</value></data>
   <data name="Auth.ForgotPassword.Title" xml:space="preserve"><value>Forgot password</value></data>
   <data name="Auth.ForgotPassword.HelpText" xml:space="preserve"><value>Enter the email address associated with your account.</value></data>
@@ -3001,19 +2985,11 @@
   <data name="DevelopmentTools.Reset.StopWorker" xml:space="preserve"><value>Before using the reset, stop Wasla.Worker, close the Print Bridge application and make sure no Print Bridge setup is currently in progress. Otherwise a sync cycle or setup that is still running could add data again after the reset, and the mock provider keeps order numbers in memory. Start the Worker again once the reset is done.</value></data>
   <data name="DevelopmentTools.Reset.Partial" xml:space="preserve"><value>The reset only partly finished: the Print Bridge devices were removed, but the rest was rolled back. Run the reset again to complete it.</value></data>
   <data name="Orders.LiveSettings.AutomationGroup" xml:space="preserve"><value>Automation</value></data>
-  <data name="Admin.Ops.OverviewTitle" xml:space="preserve"><value>Operations overview</value></data>
-  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>Business, signup and Print Bridge status from the central registry.</value></data>
-  <data name="Admin.Ops.OverviewCentralOnlyNote" xml:space="preserve"><value>This page reads only the central database. A business&apos;s database, synchronization and order status are checked only on that business&apos;s operations page.</value></data>
-  <data name="Admin.Ops.ReadAt" xml:space="preserve"><value>Read at</value></data>
-  <data name="Admin.Ops.Section.Tenants" xml:space="preserve"><value>Businesses</value></data>
-  <data name="Admin.Ops.Section.Signup" xml:space="preserve"><value>Signup and provisioning</value></data>
+  <data name="Admin.Ops.OverviewTitle" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>Waiting work and the state of the businesses</value></data>
+  <data name="Admin.Ops.Section.Signup" xml:space="preserve"><value>Registrations</value></data>
   <data name="Admin.Ops.Section.PrintBridgeFleet" xml:space="preserve"><value>Print Bridge devices</value></data>
-  <data name="Admin.Ops.Metric.MigrationFailed" xml:space="preserve"><value>Last migration failed</value></data>
-  <data name="Admin.Ops.Metric.MigrationNotRecorded" xml:space="preserve"><value>No migration record</value></data>
-  <data name="Admin.Ops.Metric.NeedsAttention" xml:space="preserve"><value>Needs attention</value></data>
-  <data name="Admin.Ops.Metric.OldestWaiting" xml:space="preserve"><value>Oldest: {0}</value></data>
   <data name="Admin.Ops.Metric.ExpiredOrCancelled" xml:space="preserve"><value>Expired or cancelled</value></data>
-  <data name="Admin.Ops.Signup.ProvisioningFailuresNotTracked" xml:space="preserve"><value>Failed provisioning attempts are not recorded as a separate state. A paid registration that has not been provisioned stays in the payment-received count.</value></data>
   <data name="Admin.Ops.PrintBridge.Online" xml:space="preserve"><value>Online</value></data>
   <data name="Admin.Ops.PrintBridge.Stale" xml:space="preserve"><value>Stale</value></data>
   <data name="Admin.Ops.PrintBridge.Offline" xml:space="preserve"><value>Offline</value></data>
@@ -3069,7 +3045,7 @@
   <data name="Admin.Ops.Product.Pos" xml:space="preserve"><value>Wasla POS</value></data>
   <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>Moving to POS</value></data>
   <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>Moving back to Orders</value></data>
-  <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>Setup</value></data>
+  <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>In setup</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>Auto-approve</value></data>
   <data name="Admin.Ops.Automation.AutoReceipt" xml:space="preserve"><value>Automatic receipts</value></data>
   <data name="Admin.Ops.Automation.Active" xml:space="preserve"><value>Active</value></data>
@@ -3078,18 +3054,14 @@
   <data name="Admin.Ops.GuidedSetup.Title" xml:space="preserve"><value>Guided setup</value></data>
   <data name="Admin.Ops.GuidedSetup.Counts" xml:space="preserve"><value>In progress: {0} · Completed: {1} · Skipped: {2}</value></data>
   <data name="Admin.Ops.Users.Title" xml:space="preserve"><value>Users</value></data>
-  <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>Active users: {0} · Active owners: {1}</value></data>
+  <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>Active: {0} · Owners: {1}</value></data>
   <data name="Admin.Ops.SectionUnavailable" xml:space="preserve"><value>This section could not be read.</value></data>
-  <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>Next steps</value></data>
+  <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>Needs attention</value></data>
   <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>Business</value></data>
-  <data name="Admin.Ops.Section.Provisioning" xml:space="preserve"><value>Provisioning</value></data>
-  <data name="Admin.Ops.Section.Database" xml:space="preserve"><value>Database and migrations</value></data>
-  <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>Operational mode and automation</value></data>
+  <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>Working settings</value></data>
   <data name="Admin.Ops.Section.Providers" xml:space="preserve"><value>Platform connections</value></data>
   <data name="Admin.Ops.Section.Orders" xml:space="preserve"><value>Orders</value></data>
   <data name="Admin.Ops.Section.PrintBridge" xml:space="preserve"><value>Print Bridge</value></data>
-  <data name="Admin.Ops.Section.AdministrativeState" xml:space="preserve"><value>Account state</value></data>
-  <data name="Admin.Ops.Detail.Summary" xml:space="preserve"><value>Status summary</value></data>
   <data name="Common.OpensInNewTab" xml:space="preserve"><value>opens in a new tab</value></data>
   <data name="Admin.Ops.Membership" xml:space="preserve"><value>Membership</value></data>
   <data name="Admin.Ops.Membership.Trial" xml:space="preserve"><value>Trial</value></data>
@@ -3111,30 +3083,26 @@
   <data name="Admin.Ops.Providers.None" xml:space="preserve"><value>No platform connected.</value></data>
   <data name="Admin.Ops.Providers.Platform" xml:space="preserve"><value>Platform</value></data>
   <data name="Admin.Ops.Providers.Health" xml:space="preserve"><value>Health</value></data>
-  <data name="Admin.Ops.Providers.LastSuccess" xml:space="preserve"><value>Last successful sync</value></data>
-  <data name="Admin.Ops.Providers.LastFailure" xml:space="preserve"><value>Last failed sync (7 days)</value></data>
-  <data name="Admin.Ops.Providers.Client" xml:space="preserve"><value>Client</value></data>
+  <data name="Admin.Ops.Providers.LastSuccess" xml:space="preserve"><value>Last success</value></data>
+  <data name="Admin.Ops.Providers.LastFailure" xml:space="preserve"><value>Last failure (7 days)</value></data>
   <data name="Admin.Ops.Providers.Store" xml:space="preserve"><value>Store</value></data>
   <data name="Admin.Ops.Providers.ConsecutiveFailures" xml:space="preserve"><value>Consecutive failures: {0}</value></data>
   <data name="Admin.Ops.Providers.PausedUntil" xml:space="preserve"><value>Paused until</value></data>
-  <data name="Admin.Ops.Providers.Enabled" xml:space="preserve"><value>Enabled</value></data>
-  <data name="Admin.Ops.Providers.DisabledLabel" xml:space="preserve"><value>Disabled</value></data>
   <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>Credentials and error text are not shown. The business owner manages connections in their own panel.</value></data>
-  <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>Healthy</value></data>
+  <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>Working</value></data>
   <data name="Admin.Ops.Connection.Disabled" xml:space="preserve"><value>Disabled</value></data>
-  <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>Paused after repeated failures</value></data>
+  <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>Paused</value></data>
   <data name="Admin.Ops.Connection.Failing" xml:space="preserve"><value>Failing</value></data>
   <data name="Admin.Ops.Connection.NeverSynced" xml:space="preserve"><value>Not synced yet</value></data>
   <data name="Admin.Ops.Connection.Stale" xml:space="preserve"><value>Sync overdue</value></data>
   <data name="Admin.Ops.Orders.Last24Hours" xml:space="preserve"><value>Last 24 hours</value></data>
   <data name="Admin.Ops.Orders.Last7Days" xml:space="preserve"><value>Last 7 days</value></data>
-  <data name="Admin.Ops.Orders.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Admin.Ops.Orders.Open" xml:space="preserve"><value>Open orders</value></data>
   <data name="Admin.Ops.Orders.Latest" xml:space="preserve"><value>Latest order</value></data>
   <data name="Admin.Ops.PrintBridge.NoDevices" xml:space="preserve"><value>No Print Bridge device is registered.</value></data>
   <data name="Admin.Ops.PrintBridge.LastSeen" xml:space="preserve"><value>Last seen</value></data>
-  <data name="Admin.Ops.PrintJobs.Counts" xml:space="preserve"><value>Queued print jobs: {0} · Failed in the last 24 hours: {1}</value></data>
+  <data name="Admin.Ops.PrintJobs.Counts" xml:space="preserve"><value>Receipts in the queue: {0} · Not printed in the last 24 hours: {1}</value></data>
   <data name="Admin.Ops.PrintJobs.Unavailable" xml:space="preserve"><value>Print job counts could not be read.</value></data>
-  <data name="Admin.Ops.Guidance.ReadOnlyNote" xml:space="preserve"><value>These suggestions are based only on what was observed; this page does not repair or change anything.</value></data>
   <data name="Admin.Ops.Guidance.Severity.Critical" xml:space="preserve"><value>Critical</value></data>
   <data name="Admin.Ops.Guidance.Severity.Warning" xml:space="preserve"><value>Warning</value></data>
   <data name="Admin.Ops.Guidance.Severity.Info" xml:space="preserve"><value>Info</value></data>
@@ -3143,7 +3111,6 @@
   <data name="Admin.Ops.Age.Minutes" xml:space="preserve"><value>{0} min ago</value></data>
   <data name="Admin.Ops.Age.Hours" xml:space="preserve"><value>{0} h ago</value></data>
   <data name="Admin.Ops.Age.Days" xml:space="preserve"><value>{0} d ago</value></data>
-  <data name="Admin.Ops.BackToTenants" xml:space="preserve"><value>Back to businesses</value></data>
   <data name="Admin.Ops.Guidance.TenantInactive" xml:space="preserve"><value>The business is inactive: users cannot sign in and the Worker does not sync its orders. If this was not intended, confirm with the owner before activating it.</value></data>
   <data name="Admin.Ops.Guidance.DatabaseNotConfigured" xml:space="preserve"><value>No connection details are stored for this business&apos;s database. Provisioning probably did not finish; check the registration and the provisioning CLI output.</value></data>
   <data name="Admin.Ops.Guidance.DatabaseUnreachable" xml:space="preserve"><value>The business database could not be reached. Check that SQL Server is running and that the database exists, then run migration-status from the CLI.</value></data>
@@ -5968,4 +5935,68 @@
   <data name="Admin.CourierPackage.Basic" xml:space="preserve"><value>Courier</value></data>
   <data name="Admin.CourierPackage.WithLocation" xml:space="preserve"><value>Courier and location</value></data>
   <data name="Admin.CourierPackage.Saved" xml:space="preserve"><value>Courier package saved: {0}.</value></data>
+  <data name="Admin.Nav.General" xml:space="preserve"><value>General</value></data>
+  <data name="Admin.Nav.Waiting" xml:space="preserve"><value>Waiting work</value></data>
+  <data name="Admin.Nav.Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Admin.Nav.WaitingCount" xml:space="preserve"><value>{0} waiting</value></data>
+  <data name="Admin.Ops.AsOf" xml:space="preserve"><value>as of {0}</value></data>
+  <data name="Admin.Ops.Todo.Title" xml:space="preserve"><value>Waiting for you</value></data>
+  <data name="Admin.Ops.Todo.Subtitle" xml:space="preserve"><value>What has waited over a day comes first</value></data>
+  <data name="Admin.Ops.Todo.Empty" xml:space="preserve"><value>Nothing is waiting for you right now.</value></data>
+  <data name="Admin.Ops.Todo.Oldest" xml:space="preserve"><value>Longest waiting:</value></data>
+  <data name="Admin.Ops.Todo.Registrations" xml:space="preserve"><value>Registrations to set up</value></data>
+  <data name="Admin.Ops.Todo.Registrations.Hint" xml:space="preserve"><value>Paid, but the business account is not open yet</value></data>
+  <data name="Admin.Ops.Todo.Migrations" xml:space="preserve"><value>Businesses with a failed update</value></data>
+  <data name="Admin.Ops.Todo.Migrations.Hint" xml:space="preserve"><value>The database did not move to the latest version</value></data>
+  <data name="Admin.Ops.Todo.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti setups</value></data>
+  <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>The business gave its details; the next step is yours</value></data>
+  <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>Store change requests</value></data>
+  <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>The business wants to move to another store</value></data>
+  <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>Contact messages</value></data>
+  <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>The e-mail notification did not reach you</value></data>
+  <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>in total</value></data>
+  <data name="Admin.Ops.Unit.Devices" xml:space="preserve"><value>in total</value></data>
+  <data name="Admin.Ops.Unit.Registrations" xml:space="preserve"><value>in total</value></data>
+  <data name="Admin.Ops.Unit.Orders" xml:space="preserve"><value>received</value></data>
+  <data name="Admin.Ops.Signup.Provisioned" xml:space="preserve"><value>Set up</value></data>
+  <data name="Admin.Ops.Signup.AwaitingProvisioning" xml:space="preserve"><value>Awaiting setup</value></data>
+  <data name="Admin.Ops.Signup.AwaitingPayment" xml:space="preserve"><value>Awaiting payment</value></data>
+  <data name="Admin.Ops.LongestWaitingFirst" xml:space="preserve"><value>Longest waiting first</value></data>
+  <data name="Admin.Ops.Waiting.Column" xml:space="preserve"><value>Waiting</value></data>
+  <data name="Admin.Ops.Waiting.Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Admin.Ops.Waiting.Hours" xml:space="preserve"><value>{0} h</value></data>
+  <data name="Admin.Ops.Waiting.Days" xml:space="preserve"><value>{0} d</value></data>
+  <data name="Admin.Ops.PrintBridge.Device" xml:space="preserve"><value>Device</value></data>
+  <data name="Admin.Ops.PrintBridge.Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Admin.Ops.Section.Account" xml:space="preserve"><value>Account</value></data>
+  <data name="Admin.Ops.Section.Technical" xml:space="preserve"><value>Technical details</value></data>
+  <data name="Admin.Ops.State.DeactivateTitle" xml:space="preserve"><value>Deactivate the business</value></data>
+  <data name="Admin.Ops.State.ActivateTitle" xml:space="preserve"><value>Activate the business</value></data>
+  <data name="Admin.Ops.State.ActivateEffect" xml:space="preserve"><value>Users can open the panel again, orders arrive and receipts are printed.</value></data>
+  <data name="Admin.Ops.Guidance.TenantInactive.Title" xml:space="preserve"><value>The business is inactive</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseNotConfigured.Title" xml:space="preserve"><value>No database connection is recorded</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseUnreachable.Title" xml:space="preserve"><value>The database cannot be reached</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseTimedOut.Title" xml:space="preserve"><value>The database does not answer</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseConfigurationUnreadable.Title" xml:space="preserve"><value>The connection details cannot be read</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseReadFailed.Title" xml:space="preserve"><value>The database could not be checked</value></data>
+  <data name="Admin.Ops.Guidance.MigrationsPending.Title" xml:space="preserve"><value>A database update is missing</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication.Title" xml:space="preserve"><value>The database is newer than the app</value></data>
+  <data name="Admin.Ops.Guidance.LastMigrationFailed.Title" xml:space="preserve"><value>The last update failed</value></data>
+  <data name="Admin.Ops.Guidance.HealthReadIncomplete.Title" xml:space="preserve"><value>Some details could not be read</value></data>
+  <data name="Admin.Ops.Guidance.TenantInSetup.Title" xml:space="preserve"><value>The business is still in setup</value></data>
+  <data name="Admin.Ops.Guidance.NoActiveOwner.Title" xml:space="preserve"><value>There is no active owner</value></data>
+  <data name="Admin.Ops.Guidance.NoPlatformConnections.Title" xml:space="preserve"><value>No platform is connected</value></data>
+  <data name="Admin.Ops.Guidance.AllConnectionsDisabled.Title" xml:space="preserve"><value>All platform connections are disabled</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionCircuitOpen.Title" xml:space="preserve"><value>A platform connection is paused</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionFailing.Title" xml:space="preserve"><value>A platform connection is failing</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionStale.Title" xml:space="preserve"><value>A platform connection is overdue</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionNeverSynced.Title" xml:space="preserve"><value>A platform has not sent data yet</value></data>
+  <data name="Admin.Ops.Guidance.NoRecentOrders.Title" xml:space="preserve"><value>No orders for 7 days</value></data>
+  <data name="Admin.Ops.Guidance.NoPrintBridgeDevice.Title" xml:space="preserve"><value>There is no Print Bridge device</value></data>
+  <data name="Admin.Ops.Guidance.AutoReceiptWithoutDevice.Title" xml:space="preserve"><value>Automatic receipts are on without a device</value></data>
+  <data name="Admin.Ops.Guidance.PrintBridgeOffline.Title" xml:space="preserve"><value>No Print Bridge device is online</value></data>
+  <data name="Admin.Ops.Guidance.PrintJobsQueuedWithoutOnlineDevice.Title" xml:space="preserve"><value>Receipts are waiting to be printed</value></data>
+  <data name="Admin.Ops.Guidance.PrintJobsFailed.Title" xml:space="preserve"><value>Some receipts could not be printed</value></data>
+  <data name="Admin.Ops.Guidance.RegistrationNotProvisioned.Title" xml:space="preserve"><value>The registration is not marked as set up</value></data>
+  <data name="Admin.Ops.Guidance.AllClear.Title" xml:space="preserve"><value>Everything is fine</value></data>
 </root>

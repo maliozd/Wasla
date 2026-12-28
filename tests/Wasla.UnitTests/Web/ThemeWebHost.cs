@@ -174,6 +174,7 @@ internal sealed class ThemeWebHost : IAsyncDisposable
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IWaslaPlanCatalog, WaslaPlanCatalog>();
         services.AddScoped<ICentralAdminTenantOperationsService, CentralAdminTenantOperationsService>();
+        services.AddScoped<ICentralAdminWaitingWorkService, CentralAdminWaitingWorkService>();
         services.AddScoped<ICentralAdminPendingRegistrationService, CentralAdminPendingRegistrationService>();
         services.AddSingleton<ITenantDbContextFactory>(tenants);
         services.Configure<TenantOperationalHealthOptions>(options => options.Timeout = TimeSpan.FromSeconds(10));

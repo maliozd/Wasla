@@ -131,6 +131,7 @@ internal sealed class AdminWebHost : IAsyncDisposable
         services.AddScoped<ICentralAdminTenantService, CentralAdminTenantService>();
         services.AddScoped<Wasla.Application.Abstractions.Couriers.ICourierPackageService, Wasla.Infrastructure.Couriers.CourierPackageService>();
         services.AddScoped<ICentralAdminTenantOperationsService, CentralAdminTenantOperationsService>();
+        services.AddScoped<ICentralAdminWaitingWorkService, CentralAdminWaitingWorkService>();
         services.AddScoped<ICentralAdminPendingRegistrationService, CentralAdminPendingRegistrationService>();
         services.AddScoped<IBillingPlanPriceAdminService, BillingPlanPriceAdminService>();
         services.AddScoped<ICentralAdminContactMessageService, CentralAdminContactMessageService>();
@@ -184,6 +185,9 @@ internal sealed class AdminWebHost : IAsyncDisposable
     }
 
     public AdminBrowser NewBrowser() => new(BaseAddress);
+
+    /// <summary>Whether a CentralDb statement is one of the four behind the menu's waiting counts, which every Admin page runs.</summary>
+    public static bool IsMenuCount(string sql) => sql.Contains(CentralAdminWaitingWorkService.QueryTag, StringComparison.Ordinal);
 
     /// <summary>
     /// A Central Admin cookie value protected exactly as the real cookie handler protects one, with chosen claims, so

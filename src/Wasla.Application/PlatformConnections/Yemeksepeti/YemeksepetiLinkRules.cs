@@ -42,6 +42,14 @@ public static class YemeksepetiLinkRules
         status is YemeksepetiLinkStatus.Requested or YemeksepetiLinkStatus.SentToProvider
         || (status == YemeksepetiLinkStatus.Problem && problem == YemeksepetiLinkProblem.RestaurantNotFound);
 
+    /// <summary>
+    /// Whether the setup's next step is the operator's: a new request to send, or a mapping to correct. After sending, it
+    /// waits for Yemeksepeti; a restaurant that was not found waits for the restaurant.
+    /// </summary>
+    public static bool WaitsForOperator(YemeksepetiLinkStatus status, YemeksepetiLinkProblem? problem) =>
+        status == YemeksepetiLinkStatus.Requested
+        || (status == YemeksepetiLinkStatus.Problem && problem == YemeksepetiLinkProblem.FirstOrderNotRouted);
+
     public static bool MayMarkSent(YemeksepetiLinkStatus status) => MarkSentFrom.Contains(status);
 
     public static bool MayMarkMapped(YemeksepetiLinkStatus status) => MarkMappedFrom.Contains(status);

@@ -42,12 +42,14 @@ public sealed record TenantOperationsOverview(
     DateTime ReadAtUtc);
 
 /// <param name="MigrationFailed">Tenants whose last recorded tenant-database migration failed (CentralDb record).</param>
+/// <param name="OldestMigrationFailureAtUtc">When the longest-standing of those failures was recorded, if a time was.</param>
 /// <param name="MigrationNotRecorded">Tenants with no recorded migration result.</param>
 public sealed record TenantRegistryCounts(
     int Total,
     int Active,
     int Inactive,
     int MigrationFailed,
+    DateTime? OldestMigrationFailureAtUtc,
     int MigrationNotRecorded);
 
 /// <param name="AwaitingProvisioning">Paid registrations without a tenant yet (status PaymentSucceeded).</param>
