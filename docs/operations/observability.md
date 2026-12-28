@@ -66,6 +66,16 @@ Quieter non-Development behavior:
 - Cycle completion → Debug, or Warning if any connection failed
 - Development still uses `WorkerConsole` summaries
 
+### Refund requests (WAS-379)
+
+`OrderRefundWorker` logs tenant and connection ids, counts and exception types only.
+
+| Level | Message | Meaning |
+| --- | --- | --- |
+| Information | `Refund requests are not read (OrderRefunds:Enabled is off).` or `Refund requests are read.` | At start (WAS-379) |
+| Information | `Refund requests recorded.` with `TenantId`, `ConnectionId`, `New`, `Changed`, `OtherStore`; Warning when `OtherStore` is not 0 | A round that changed something |
+| Warning | `Refund requests of a connection could not be handled`, `Refund requests of one tenant could not be handled` | Ids and the exception type; the next round tries again |
+
 ### Removal of order customer data (WAS-369)
 
 `OrderCustomerDataWorker` logs tenant and order ids, counts, exception types and SQL Server error numbers only, never a customer's data or an exception's text.
@@ -73,9 +83,6 @@ Quieter non-Development behavior:
 | Level | Message | Meaning |
 | --- | --- | --- |
 | Information | `Order customer data removal is off (OrderCustomerDataRemoval:Enabled); nothing is removed.` | At start, the default |
-| Information | `Refund requests are not read (OrderRefunds:Enabled is off).` or `Refund requests are read.` | At start (WAS-379) |
-| Information | `Refund requests recorded.` with `TenantId`, `ConnectionId`, `New`, `Changed`, `OtherStore`; Warning when `OtherStore` is not 0 | A round that changed something |
-| Warning | `Refund requests of a connection could not be handled`, `Refund requests of one tenant could not be handled` | Ids and the exception type; the next round tries again |
 | Information | `Order customer data removal is on.` with `PeriodDays`, `NextRunUtc` | At start and after each run |
 | Information | `Order customer data removed.` with `TenantId`, `Orders`, `Receipts`, `Notices`, `Finished` | One tenant that had something due |
 | Information, or Warning with problems | `Order customer data removal finished.` with the totals and `TenantsWithProblems` | Once a night. A backlog that did not fit into the run's two hours counts as a problem and goes on the next night |
