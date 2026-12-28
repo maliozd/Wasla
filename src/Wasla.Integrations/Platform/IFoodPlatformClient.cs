@@ -72,4 +72,14 @@ public interface IFoodPlatformClient
     /// request, when that payload cannot supply it.
     /// </summary>
     Task RejectOrderAsync(ProviderConnectionContext connection, ProviderOrderReference order, int? reasonId, CancellationToken ct);
+
+    /// <summary>
+    /// Takes sold-out products out of an order the provider keeps (WAS-375). <paramref name="removals"/> names lines of the
+    /// order as the client last returned it; the client checks each one against <paramref name="order"/>'s stored payload
+    /// and throws, before any request, when they differ or when nothing would be left in the order. Completing means the
+    /// provider accepted the request; what the order then holds comes with its next observation. A client whose provider
+    /// has no such request refuses it.
+    /// </summary>
+    Task RemoveItemsAsync(ProviderConnectionContext connection, ProviderOrderReference order, IReadOnlyList<ProviderItemRemoval> removals, CancellationToken ct) =>
+        throw new NotSupportedException($"{Platform} orders cannot be changed by Wasla.");
 }

@@ -52,6 +52,7 @@
         CanReprint = Model.ReceiptCanReprint,
         LatestStatus = Model.ReceiptLatestStatus,
         Version = Model.ReceiptPrintVersion,
+        Outdated = Model.ReceiptOutdated,
         OrderCode = Model.Codes.Main,
         OrderPlatformCodes = Model.Codes.PlatformLine,
         OrderTotal = OrderUiHelper.FormatMoney(Model.TotalAmount),
@@ -140,7 +141,10 @@
         </p>
     </div>
 
-    <partial name="_OrderCourierArrival" model="Model" />
+    <div class="wasla-focus-order__notices">
+        <partial name="_OrderCourierArrival" model="Model" />
+        <partial name="_OrderItemChange" model="Model" />
+    </div>
 
     <div class="wasla-focus-order__info" data-focus-info hidden="@(hasInfo ? null : "hidden")">
         @if (hasPreOrderRow)
@@ -206,18 +210,19 @@
 
     <section class="wasla-focus-order__products" aria-labelledby="focus-items-@Model.Id" data-detail-scroll>
         <h4 class="visually-hidden" id="focus-items-@Model.Id">@L["Orders.Details.Items"]</h4>
-        @if (Model.Items.Count == 0)
+        @if (Model.Items.Count == 0 && Model.RemovedItems.Count == 0)
         {
             <p class="wasla-focus-order__empty">@L["Orders.Details.NoItemsFound"]</p>
         }
         else
         {
             <ul class="wasla-focus-items">
-                @foreach (var i in Model.Items)
+                @foreach (var line in Model.ItemLines)
                 {
+                    var i = line.Item;
                     var added = i.Options.Where(o => !OrderItemOptionText.IsRemoved(o.Name)).ToList();
                     var removed = i.Options.Where(o => OrderItemOptionText.IsRemoved(o.Name)).ToList();
-                    <li class="wasla-focus-item">
+                    <li class="wasla-focus-item@(line.IsOut ? " is-out" : "")">
                         <span class="wasla-focus-item__qty@(i.Quantity > 1 ? " wasla-focus-item__qty--multiple" : "")"><bdi dir="ltr">@i.Quantity×</bdi></span>
                         <div class="wasla-focus-item__body">
                             <span class="wasla-focus-item__name">@i.ProductName</span>
@@ -246,6 +251,7 @@
                             {
                                 <p class="wasla-focus-item__note">@i.Notes</p>
                             }
+                            <partial name="_OrderItemMarks" model="line.Marks" />
                             @if (Model.SharedUnavailabilityHandling is null)
                             {
                                 <partial name="_OrderItemUnavailability" model="i.UnavailabilityHandling" />
@@ -255,7 +261,7 @@
                     </li>
                 }
             </ul>
-            <partial name="_OrderItemUnavailability" model="Model.SharedUnavailabilityHandling" />
+            <partial name="_OrderItemRemovalOpen" model="new OrderItemRemovalOpenModel(Model, canManageOrders)" />
         }
     </section>
 
@@ -289,7 +295,8 @@
             </div>
         }
         <div class="wasla-live-detail__grand">
-            <dt>@L["Orders.Details.Total"]</dt>
+            <dt>@L["Orders.Details.Total"]@if (Model.PreviousTotalAmount is { } before)
+                {<del class="wasla-item-change__before"><bdi data-money="@InvariantAmount(before)">@OrderUiHelper.FormatAmount(before)</bdi></del>}</dt>
             <dd data-money="@InvariantAmount(Model.TotalAmount)">@OrderUiHelper.FormatAmount(Model.TotalAmount)</dd>
         </div>
     </dl>

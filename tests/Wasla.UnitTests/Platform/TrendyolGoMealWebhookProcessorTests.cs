@@ -175,6 +175,40 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         Assert.Equal(OrderStatus.New, (await SingleOrderAsync("pkg-odd")).InternalStatus);
     }
 
+    /// <summary>
+    /// WAS-375: Trendyol GO closes a package as UnSupplied also when it goes on with a new one for the products that are left,
+    /// so the event cancels nothing itself: the package is read and decides. The id of an earlier package finds its order too.
+    /// </summary>
+    [Theory]
+    [InlineData("pkg-part")]
+    [InlineData("pkg-earlier")]
+    public async Task AnUnsuppliedEvent_IsReconciled_AndCancelsNothingItself(string package)
+    {
+        _client.Set(Package("pkg-part", "Created"));
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
+        var order = await SingleOrderAsync("pkg-part");
+        await using (var db = await _tenants.CreateAsync(_tenantId, Ct))
+        {
+            db.OrderPreviousPackages.Add(new OrderPreviousPackage
+            {
+                Platform = FoodPlatform.TrendyolYemek, ExternalOrderId = "pkg-earlier", OrderId = order.Id, ReplacedAt = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await AcceptAsync("unsupplied", Cancellation(package, "unsupplied", "UnSupplied"));
+        await Processor().ProcessDueAsync(10, Ct);
+
+        var stored = Assert.Single(await EventsAsync());
+        Assert.Equal(("Reconciled", (Guid?)order.Id), (stored.Outcome, stored.OrderId));
+        Assert.Equal(OrderStatus.New, (await SingleOrderAsync("pkg-part")).InternalStatus);
+
+        // The whole package cancelled is still a cancellation, by what the package itself says.
+        _client.Set(Package("pkg-part", "UnSupplied"));
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
+        Assert.Equal(OrderStatus.Cancelled, (await SingleOrderAsync("pkg-part")).InternalStatus);
+    }
+
     // WAS-200. Payloads have the documented shape of "Event Types and Event Payloads"; values are synthetic.
 
     [Theory]
@@ -184,11 +218,13 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         string eventType, string status, int code, OrderCancellationOrigin origin)
     {
         await StoreNewOrderAsync("pkg-event-reason");
+        // An unsupplied event only makes Wasla read the package (WAS-375).
+        _client.Set(Package("pkg-event-reason", status) with { ProviderCancellationReasonCode = code });
 
         await AcceptAsync(eventType, Cancellation("pkg-event-reason", eventType, status));
         await Processor().ProcessDueAsync(10, Ct);
 
-        Assert.Equal("StatusApplied", Assert.Single(await EventsAsync()).Outcome);
+        Assert.Equal(eventType == "unsupplied" ? "Reconciled" : "StatusApplied", Assert.Single(await EventsAsync()).Outcome);
         var after = await SingleOrderAsync("pkg-event-reason");
         Assert.Equal(OrderStatus.Cancelled, after.InternalStatus);
         Assert.Equal(origin, after.CancellationOrigin);

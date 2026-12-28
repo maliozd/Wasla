@@ -19,10 +19,12 @@ internal static class ReceiptPayloadBuilder
     /// Items and options are written in the order they were loaded; callers load them with
     /// <see cref="Persistence.Tenant.OrderItemOrdering.IncludeItemsInSequence"/> so the receipt matches the screens.
     /// </summary>
+    /// <param name="replacesAnother">The order changed after an earlier receipt (<see cref="ChangedReceipts"/>).</param>
     public static string Build(
         Order order,
         string? tenantDisplayName,
-        ReceiptTemplateSettings? template = null)
+        ReceiptTemplateSettings? template = null,
+        bool replacesAnother = false)
     {
         var subtotal = order.Items.Sum(i => i.TotalPrice);
         var address = NullIfEmpty(order.CustomerAddress);
@@ -40,6 +42,7 @@ internal static class ReceiptPayloadBuilder
             WaslaOrderNumber = order.WaslaOrderNumber,
             ReceivedAtUtc = order.ReceivedAt,
             PreOrder = order.IsPreOrder ? PreOrderOf(order) : null,
+            Changed = replacesAnother ? ChangeOf(order) : null,
             CustomerName = NullIfEmpty(order.CustomerName),
             CustomerPhone = NullIfEmpty(order.CustomerPhone),
             DeliveryAddress = AddressWithDirections(address, directions),
@@ -110,6 +113,14 @@ internal static class ReceiptPayloadBuilder
         return new PreOrderSnapshot { RequestedAtUtc = time?.AtUtc, Kind = time?.Kind.ToString() };
     }
 
+    private static ChangeSnapshot ChangeOf(Order order) => new()
+    {
+        ChangedAtUtc = order.ItemsChangedAt,
+        RemovedItems = OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson)
+            .Select(item => new RemovedItemSnapshot { ProductName = item.ProductName, Quantity = item.Quantity })
+            .ToList()
+    };
+
     private static string? NullIfEmpty(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
@@ -153,6 +164,13 @@ internal static class ReceiptPayloadBuilder
         /// not know this property skips it and prints the order like any other.
         /// </summary>
         public PreOrderSnapshot? PreOrder { get; init; }
+
+        /// <summary>
+        /// WAS-375: only for a receipt that replaces one with products that are no longer in the order. Print Bridge marks it
+        /// at the top and lists what was taken out; no template setting hides either. A Print Bridge that does not know this
+        /// property skips it and prints the order as it is now.
+        /// </summary>
+        public ChangeSnapshot? Changed { get; init; }
 
         public string? CustomerName { get; init; }
         public string? CustomerPhone { get; init; }
@@ -222,6 +240,18 @@ internal static class ReceiptPayloadBuilder
 
         public ReceiptTemplatePayload? Template { get; init; }
         public List<ReceiptItemSnapshot> Items { get; init; } = [];
+    }
+
+    private sealed class ChangeSnapshot
+    {
+        public DateTime? ChangedAtUtc { get; init; }
+        public List<RemovedItemSnapshot> RemovedItems { get; init; } = [];
+    }
+
+    private sealed class RemovedItemSnapshot
+    {
+        public string ProductName { get; init; } = string.Empty;
+        public int Quantity { get; init; }
     }
 
     private sealed class PreOrderSnapshot

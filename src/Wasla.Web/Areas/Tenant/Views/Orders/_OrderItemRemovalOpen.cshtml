@@ -1,0 +1,18 @@
+@model Wasla.Web.Models.Orders.OrderItemRemovalOpenModel
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The line under the products: what the customer wants when one is missing, and the action that takes a sold-out one out of
+   the order (WAS-375, orders-item-removal.js). *@
+@if (Model.Offered || Model.Order.SharedUnavailabilityHandling is not null)
+{
+    <div class="wasla-item-removal">
+        <partial name="_OrderItemUnavailability" model="Model.Order.SharedUnavailabilityHandling" />
+        @if (Model.Offered)
+        {
+            <button type="button" class="wasla-item-removal__open" data-order-remove-items="@Model.Order.Id">
+                <i class="bi bi-bag-dash" aria-hidden="true"></i>
+                <span>@L["Orders.ItemRemoval.Open"]</span>
+            </button>
+        }
+    </div>
+}

@@ -44,6 +44,13 @@ public sealed class ReceiptFormatter
 
         var sb = new StringBuilder();
 
+        // WAS-375: first of all, so the kitchen sees that this paper replaces another one. No setting hides it.
+        if (payload.Changed is not null)
+        {
+            foreach (var line in ReceiptPreOrderBlock.Band(L(ReceiptLabelLocalizer.ChangedOrder)))
+                sb.AppendLine(line);
+        }
+
         var header = ResolveHeader(payload, template, useTemplate);
         AppendCentered(sb, header);
 
@@ -76,6 +83,9 @@ public sealed class ReceiptFormatter
 
         if (ShouldShow(template, useTemplate, t => t.ShowReceivedTime) && payload.ReceivedAtUtc != default)
             AppendLine(sb, L(ReceiptLabelLocalizer.Received), payload.ReceivedAtUtc.ToLocalTime().ToString("g", culture));
+
+        if (payload.Changed?.ChangedAtUtc is { } changedAt)
+            AppendLine(sb, L(ReceiptLabelLocalizer.ChangedAt), changedAt.ToLocalTime().ToString("g", culture));
 
         // The server sends the address and its directions apart, and in deliveryAddress joined for a Print Bridge that knows
         // only that property. Without the address on its own (no directions, or an older payload) deliveryAddress is it.
@@ -141,6 +151,14 @@ public sealed class ReceiptFormatter
                     }
                 }
             }
+        }
+
+        if (payload.Changed?.RemovedItems is { Count: > 0 } removedItems)
+        {
+            AppendSeparator(sb);
+            AppendWrapped(sb, null, L(ReceiptLabelLocalizer.TakenOut) + ":");
+            foreach (var item in removedItems)
+                AppendWrapped(sb, null, $"{item.Quantity}x {item.ProductName}");
         }
 
         AppendSeparator(sb);
@@ -374,6 +392,7 @@ public sealed class ReceiptFormatter
         public int? WaslaOrderNumber { get; set; }
         public DateTime ReceivedAtUtc { get; set; }
         public PreOrderPayload? PreOrder { get; set; }
+        public ChangedPayload? Changed { get; set; }
         public string? CustomerName { get; set; }
         public string? CustomerPhone { get; set; }
         public string? CustomerCallCode { get; set; }
@@ -391,6 +410,12 @@ public sealed class ReceiptFormatter
         public string? PaymentMethod { get; set; }
         public ReceiptTemplatePayload? Template { get; set; }
         public List<ReceiptItem>? Items { get; set; }
+    }
+
+    private sealed class ChangedPayload
+    {
+        public DateTime? ChangedAtUtc { get; set; }
+        public List<ReceiptItem>? RemovedItems { get; set; }
     }
 
     private sealed class PreOrderPayload

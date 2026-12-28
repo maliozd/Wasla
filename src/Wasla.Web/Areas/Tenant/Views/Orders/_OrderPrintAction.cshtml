@@ -21,7 +21,7 @@
     {
         "queued" => L["Orders.Print.InQueue"].Value,
         "printing" => L["Orders.Print.Printing"].Value,
-        "reprint" => L["PrintBridge.Reprint"].Value,
+        "reprint" => Model.Outdated ? L["Orders.ItemChange.PrintNew"].Value : L["PrintBridge.Reprint"].Value,
         _ => L["Orders.Print.Action"].Value
     };
     var outcomeText = Model.Outcome switch
@@ -47,11 +47,12 @@
         @if (showButton)
         {
             <button type="button"
-                    class="btn btn-outline-secondary @Model.ButtonSizeClass wasla-order-print-btn"
+                    class="btn btn-outline-secondary @Model.ButtonSizeClass wasla-order-print-btn@(Model.Outdated ? " is-due" : "")"
                     data-order-print="@Model.OrderId"
                     data-print-mode="@mode"
                     data-label-print="@L["Orders.Print.Action"].Value"
                     data-label-reprint="@L["PrintBridge.Reprint"].Value"
+                    data-label-outdated="@L["Orders.ItemChange.PrintNew"].Value"
                     data-label-queued="@L["Orders.Print.InQueue"].Value"
                     data-label-printing="@L["Orders.Print.Printing"].Value"
                     data-confirm-reprint="@L["Orders.Print.ConfirmReprint"].Value"

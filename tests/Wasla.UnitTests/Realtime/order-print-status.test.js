@@ -324,6 +324,23 @@ test("a server state is written into the print action with the labels the server
   assert.equal(outcome.textWrites, writes);
 });
 
+// WAS-375: products were taken out of the order after its receipt was printed.
+test("a receipt that is out of date turns the button into a new print until there is one", function () {
+  const root = element({ "data-print-action-for": ORDER, "data-print-version": "1" });
+  const button = element({ "data-order-print": ORDER, "data-label-reprint": "Reprint", "data-label-outdated": "Print new receipt", "data-label-queued": "In print queue" });
+  const label = element({ "data-print-label": "" });
+  button.children.push(label);
+  root.children.push(button);
+
+  printStatus.applyToRoot(root, { orderId: ORDER, version: 2, mode: "reprint", outcome: "printed", outdated: true });
+  assert.equal(label.textContent, "Print new receipt");
+  assert.equal(button.classes.has("is-due"), true);
+
+  printStatus.applyToRoot(root, { orderId: ORDER, version: 3, mode: "queued", outcome: "none", outdated: false });
+  assert.equal(label.textContent, "In print queue");
+  assert.equal(button.classes.has("is-due"), false);
+});
+
 test("a receipt not printed because its order was cancelled is shown in a neutral tone, then a new print clears it", function () {
   const root = element({ "data-print-action-for": ORDER, "data-print-version": "1" });
   const button = element({

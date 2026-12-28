@@ -148,5 +148,16 @@ public sealed record ExternalOrderDto(
     /// prices already have it taken off. Null keeps the stored amount.
     /// </summary>
     public decimal? DiscountAmount { get; init; }
-}
 
+    /// <summary>
+    /// The number the platform gives the customer's order, when the payload states one. Trendyol GO keeps it when it
+    /// replaces an order's package (<see cref="IsReplacedPackage"/>), so it finds the order a new package belongs to.
+    /// </summary>
+    public string? ProviderOrderNumber { get; init; }
+
+    /// <summary>
+    /// This package is closed because products were taken out of the order, and what is left goes on in a new package
+    /// (<see cref="TrendyolGo.TrendyolGoReplacedPackages"/>). It is not a cancellation of the order.
+    /// </summary>
+    public bool IsReplacedPackage { get; init; }
+}

@@ -18,6 +18,11 @@ public static class ReceiptLabelLocalizer
     public const string RequestedDelivery = "requestedDelivery";
     public const string RequestedCourierPickup = "requestedCourierPickup";
     public const string RequestedCustomerPickup = "requestedCustomerPickup";
+    /// <summary>Marks a receipt that replaces one with other products (WAS-375), in capitals.</summary>
+    public const string ChangedOrder = "changedOrder";
+    public const string ChangedAt = "changedAt";
+    /// <summary>Above the products that were taken out of the order, in capitals.</summary>
+    public const string TakenOut = "takenOut";
     public const string Customer = "customer";
     public const string Phone = "phone";
     /// <summary>The code to enter after dialling the phone, right under it; the order screens' word for it.</summary>
@@ -52,6 +57,9 @@ public static class ReceiptLabelLocalizer
                 [RequestedDelivery] = "Beklenen teslimat",
                 [RequestedCourierPickup] = "Kuryenin alacağı saat",
                 [RequestedCustomerPickup] = "Müşterinin alacağı saat",
+                [ChangedOrder] = "DEĞİŞEN SİPARİŞ",
+                [ChangedAt] = "Değişti",
+                [TakenOut] = "SİPARİŞTEN ÇIKARILDI",
                 [Customer] = "Müşteri",
                 [Phone] = "Telefon",
                 [CallCode] = "Kod",
@@ -78,6 +86,9 @@ public static class ReceiptLabelLocalizer
                 [RequestedDelivery] = "Expected delivery",
                 [RequestedCourierPickup] = "Courier pickup",
                 [RequestedCustomerPickup] = "Customer pickup",
+                [ChangedOrder] = "CHANGED ORDER",
+                [ChangedAt] = "Changed",
+                [TakenOut] = "TAKEN OUT OF THE ORDER",
                 [Customer] = "Customer",
                 [Phone] = "Phone",
                 [CallCode] = "Code",
@@ -104,6 +115,9 @@ public static class ReceiptLabelLocalizer
                 [RequestedDelivery] = "التسليم المتوقع",
                 [RequestedCourierPickup] = "موعد استلام المندوب",
                 [RequestedCustomerPickup] = "موعد استلام العميل",
+                [ChangedOrder] = "طلب معدّل",
+                [ChangedAt] = "تم التعديل",
+                [TakenOut] = "أُزيل من الطلب",
                 [Customer] = "العميل",
                 [Phone] = "الهاتف",
                 [CallCode] = "الرمز",
@@ -130,6 +144,9 @@ public static class ReceiptLabelLocalizer
                 [RequestedDelivery] = "Ожидаемая доставка",
                 [RequestedCourierPickup] = "Курьер заберёт",
                 [RequestedCustomerPickup] = "Клиент заберёт",
+                [ChangedOrder] = "ЗАКАЗ ИЗМЕНЁН",
+                [ChangedAt] = "Изменён",
+                [TakenOut] = "УБРАНО ИЗ ЗАКАЗА",
                 [Customer] = "Клиент",
                 [Phone] = "Телефон",
                 [CallCode] = "Код",

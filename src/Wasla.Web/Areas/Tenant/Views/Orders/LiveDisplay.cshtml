@@ -23,6 +23,7 @@
 }
 
 <link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-items.css" asp-append-version="true" />
 
 <div id="ordersLiveDisplayRoot" class="wasla-orders-live-display-root wasla-live-screen-page">
     <header class="wasla-live-display-header wasla-fs-header">
@@ -316,6 +317,7 @@
 @await Html.PartialAsync("_NotificationSettingsModalShell")
 
 @await Html.PartialAsync("_OrderRejectDialog")
+<partial name="_OrderItemRemovalShell" />
 
 <form id="ordersLiveDisplayCsrfForm" class="d-none">
     @Html.AntiForgeryToken()
@@ -423,6 +425,39 @@
                 ["ordersApproveFailed"] = L["Orders.ApproveFailed"].Value,
                 ["ordersRejectSuccess"] = L["Orders.RejectSuccess"].Value,
                 ["ordersRejectFailed"] = L["Orders.RejectFailed"].Value,
+                ["ordersItemsRemoved"] = L["Orders.ItemRemoval.Accepted"].Value,
+                ["ordersItemsRefused"] = L["Orders.ItemRemoval.Refused"].Value,
+                ["ordersItemsUnconfirmed"] = L["Orders.ItemRemoval.Unconfirmed"].Value,
+                ["ordersItemsNotSent"] = L["Orders.ItemRemoval.NotSent"].Value,
+                ["ordersItemsNotDone"] = L["Orders.ItemRemoval.NotDone"].Value,
+                ["ordersPlatformTold"] = L["Orders.PackageStep.Told"].Value,
+                ["ordersPlatformNotTold"] = L["Orders.PackageStep.NotTold"].Value,
+                ["ordersItemsNothingChosen"] = L["Orders.ItemRemoval.NothingChosen"].Value,
+                ["ordersItemsLastProduct"] = L["Orders.ItemRemoval.LastProductRefused"].Value,
+                ["ordersItemsChanged"] = L["Orders.ItemRemoval.ItemsChanged"].Value,
+                ["ordersItemsDialogFailed"] = L["Orders.ItemRemoval.DialogFailed"].Value,
+                ["itemChangeChanged"] = L["Orders.ItemChange.Changed"].Value,
+                ["itemChangeChecking"] = L["Orders.ItemChange.ItemChecking"].Value,
+                ["itemChangeNotDone"] = L["Orders.ItemChange.NotDone"].Value,
+                ["itemChangeNotToldTrendyolYemek"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.NotToldCard.TrendyolYemek"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.TrendyolYemek)].Value),
+                ["itemChangeItemChecking"] = L["Orders.ItemChange.ItemChecking"].Value,
+                ["itemChangeUnitsChecking"] = L["Orders.ItemChange.UnitsChecking"].Value,
+                ["itemChangeItemOut"] = L["Orders.ItemChange.ItemOut"].Value,
+                ["itemChangeUnitsOut"] = L["Orders.ItemChange.UnitsOut"].Value,
+                ["itemChangeItemWaiting"] = L["Orders.ItemChange.ItemWaiting"].Value,
+                ["itemChangeUnitsWaiting"] = L["Orders.ItemChange.UnitsWaiting"].Value,
+                ["itemChangeItemAccepted"] = L["Orders.ItemChange.ItemLeaving"].Value,
+                ["itemChangeUnitsAccepted"] = L["Orders.ItemChange.UnitsLeaving"].Value,
+                ["itemChangeItemUnknown"] = L["Orders.ItemChange.ItemUnknown"].Value,
+                ["itemChangeUnitsUnknown"] = L["Orders.ItemChange.UnitsUnknown"].Value,
+                ["itemChangeWaitingTrendyolYemek"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Waiting.TrendyolYemek"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.TrendyolYemek)].Value),
+                ["itemChangeUnknownTrendyolYemek"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Unknown.TrendyolYemek"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.TrendyolYemek)].Value),
+                ["itemChangeAcceptedTrendyolYemek"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Accepted"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.TrendyolYemek)].Value),
+                ["itemChangeRefusedTrendyolYemek"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Refused"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.TrendyolYemek)].Value),
+                ["itemChangeWaitingYemeksepeti"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Waiting.Yemeksepeti"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.Yemeksepeti)].Value),
+                ["itemChangeUnknownYemeksepeti"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Unknown.Yemeksepeti"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.Yemeksepeti)].Value),
+                ["itemChangeAcceptedYemeksepeti"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Accepted"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.Yemeksepeti)].Value),
+                ["itemChangeRefusedYemeksepeti"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Refused"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.Yemeksepeti)].Value),
                 ["ordersRejectReasonRequired"] = L["Orders.RejectReasonRequired"].Value,
                 ["ordersRejectReasonNotSupported"] = L["Orders.RejectReasonNotSupported"].Value,
                 ["ordersInvalidStatusForAction"] = L["Orders.InvalidStatusForAction"].Value,
@@ -562,6 +597,7 @@
     <script src="~/js/orders/orders-table.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-print-status.js" asp-append-version="true"></script>
     <partial name="_LiveConnectionScripts" />
@@ -576,6 +612,7 @@
     <script src="~/js/orders/orders-live-detail-modal.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-accept-deadline.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-accept-toast.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-item-change.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-store.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-realtime.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-display-page.js" asp-append-version="true"></script>

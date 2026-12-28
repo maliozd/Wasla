@@ -251,6 +251,18 @@ The client reads a page of orders while it arrives. Above 16 KB, about six order
 
 "Ready", "courier left" and "delivered" carry the time of the step as `actualDate`. Trendyol GO refuses one that is ahead of its own clock with HTTP 400 `actualDate.invalid` (stage API, 2026-12-28; the sending clock was 0.45 s ahead). Wasla sends it 2 seconds in the past (`TrendyolGoFoodPlatformClient.ActualDateMargin`), so a server clock that runs slightly ahead does not fail the step. A time before the accept was taken.
 
+### Trendyol GO partial cancellation (WAS-375)
+
+`RemoveItemsAsync` takes single units out of an order through the call of the reject above, with a subset of the package item ids and always reason 621 (supply problem), the only documented restaurant reason that means "sold out". The rules and the states are in [lifecycle.md](../orders/lifecycle.md#taking-a-sold-out-product-out-of-an-order-was-375).
+
+- **Which ids.** One id is one unit. The client finds the chosen line among the stored package's lines that still have a unit that is not cancelled, the same lines `MapToExternalOrderDto` returns, checks its name and number of units, and takes the line's last units. Cancelled units are never listed.
+- **Refusal before any request.** No readable stored package, another name or number of units, a unit without an id, nothing chosen, or nothing left.
+- **What the stage API did (2026-12-27).** It took a subset for a `Created`, a `Picking` and an `Invoiced` package: HTTP 200 with an empty body. The package is closed as `UnSupplied` as a whole, with its total unchanged and only the removed units `isCancelled`. Within a second a **new package** goes on with the rest: another id, other `packageItemId`s, another creation date and a lower total, but the same `orderNumber`, `orderCode` and `lineItemId` per unit. It always starts as `Created`, with preparation time 0, whatever the old package's status was. A second removal gives a third package. Taking out every unit closes the package and opens none.
+- **One place for it.** `TrendyolGoReplacedPackages` tells a package that was replaced from one that was cancelled, and says whether a new package goes on with a real part of an earlier one: every unit of it, by `lineItemId`, and at least one missing. The order number alone never joins two packages. If stores that moved to Uber Eats behave otherwise, this is the class to change.
+- **In the DTO.** `ProviderOrderNumber` and `IsReplacedPackage`. Which order takes the new package is the ingestion's decision ([lifecycle.md](../orders/lifecycle.md#the-order-goes-on-in-a-new-package)).
+- **Answers.** The documentation (read 2026-12-27) says of HTTP 400 that the request has to be sent again and of 403 that the package is not the supplier's. Requests that got no usable answer are [looked up first](../orders/lifecycle.md#no-usable-answer).
+- Seen on the stage API only, with test orders. Production, and a store that moved to Uber Eats, were not tried.
+
 ## Branch and menu capability (WAS-266)
 
 The provider side of branch and menu management. The decision record, [platform-store-management.md](platform-store-management.md), owns the rules that use it: commands, read-back, the Unknown window and the connection lock. Source: `src/Wasla.Integrations/Platform/StoreMenu/` and `src/Wasla.Integrations/Platform/TrendyolGo/TrendyolGoStoreMenuTransport.cs`.

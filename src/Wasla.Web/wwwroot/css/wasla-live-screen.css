@@ -1709,7 +1709,8 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
 .wasla-live-screen-page .wasla-courier-arrival--chip .wasla-courier-arrival__icon { inline-size: 16px; block-size: 16px; }
 .wasla-live-screen-page .wasla-courier-arrival--chip .wasla-courier-arrival__times { margin-inline-start: -2px; font-weight: inherit; }
 .wasla-live-screen-page .wasla-courier-arrival--chip .wasla-courier-arrival__times::before { content: "\00B7"; margin-inline-end: 4px; }
-.wasla-live-screen-page .wasla-focus-order > .wasla-courier-arrival { grid-area: courier; margin: 16px var(--lf-side) 0; }
+.wasla-live-screen-page .wasla-focus-order > .wasla-focus-order__notices { grid-area: courier; margin-inline: var(--lf-side); }
+.wasla-live-screen-page .wasla-focus-order__notices > :is(.wasla-courier-arrival, .wasla-item-change) { margin: 16px 0 0; }
 
 /* The toast: the app's own toast (wasla-toast.css) in the card's red tones, for the order with the least time left. It
    lies under the bar at the end of the line (--lv-bar-height comes from orders-accept-toast.js), above the orders and below
