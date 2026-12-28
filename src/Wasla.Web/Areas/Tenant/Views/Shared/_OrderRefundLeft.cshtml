@@ -1,0 +1,17 @@
+@model Wasla.Web.Models.Orders.OrderRefundLeftModel
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using Wasla.Application.Orders
+@using Wasla.Web.Models.Orders
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@inject TimeProvider Time
+@* How long a refund request can still be answered (WAS-379). orders-refund-time.js counts it down from the seconds the
+   server names, so the browser's own time of day never decides. *@
+@{
+    var now = Time.GetUtcNow().UtcDateTime;
+    var left = Model.AnswerByUtc - now;
+    var minutes = OrderRefundText.MinutesLeft(Model.AnswerByUtc, now);
+}
+<span class="wasla-refund-left@(left <= OrderRefundRules.RemindBefore ? " is-late" : "")" data-refund-left="@(((long)Math.Max(0, left.TotalSeconds)).ToString(CultureInfo.InvariantCulture))"
+      data-refund-late="@(((long)OrderRefundRules.RemindBefore.TotalSeconds).ToString(CultureInfo.InvariantCulture))"
+      data-text-hours="@L["Orders.Refund.LeftHours"].Value" data-text-minutes="@L["Orders.Refund.LeftMinutes"].Value" data-text-none="@L["Orders.Refund.LeftNone"].Value"><i class="bi bi-clock" aria-hidden="true"></i><span data-refund-left-text>@OrderRefundText.Left(minutes, L)</span></span>

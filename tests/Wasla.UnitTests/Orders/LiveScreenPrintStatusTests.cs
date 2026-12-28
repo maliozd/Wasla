@@ -510,6 +510,7 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
             new FakePlatformConnections(),
             new FakeYemeksepetiOrderIntake(),
             printStatus ?? new LiveScreenPrintStatusReader(_tenants, _devices, _cache, NullLogger<LiveScreenPrintStatusReader>.Instance),
+            new FakeOrderRefunds(),
             Ct));
         return Assert.IsType<LiveScreenSnapshotResult>(ok.Value);
     }

@@ -287,7 +287,7 @@ public sealed partial class GuidedSetupWebTests
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
 
-        var view = Assert.IsType<ViewResult>(await controller.Index(CancellationToken.None));
+        var view = Assert.IsType<ViewResult>(await controller.Index(new FakeOrderRefunds(), CancellationToken.None));
         var model = Assert.IsType<Wasla.Web.Models.Dashboard.DashboardViewModel>(view.Model);
 
         Assert.Equal(expectCard, model.GuidedSetup is not null);
@@ -359,7 +359,7 @@ public sealed partial class GuidedSetupWebTests
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
 
-        var view = Assert.IsType<ViewResult>(await controller.Index(CancellationToken.None));
+        var view = Assert.IsType<ViewResult>(await controller.Index(new FakeOrderRefunds(), CancellationToken.None));
         return Assert.IsType<Wasla.Web.Models.Dashboard.DashboardViewModel>(view.Model);
     }
 

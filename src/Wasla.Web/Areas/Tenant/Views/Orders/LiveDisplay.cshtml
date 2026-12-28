@@ -24,6 +24,7 @@
 
 <link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/wasla-order-items.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-refund.css" asp-append-version="true" />
 
 <div id="ordersLiveDisplayRoot" class="wasla-orders-live-display-root wasla-live-screen-page">
     <header class="wasla-live-display-header wasla-fs-header">
@@ -239,6 +240,25 @@
         </button>
     </div>
 
+    @* Refund requests that wait for an answer (WAS-379, orders-refund-notice.js): a quiet toast in the same place, for one at a
+       time. Closed or opened it becomes the chip in the counts row. *@
+    <div id="ordersLiveRefundToast" class="wasla-refund-toast" role="group" aria-labelledby="ordersLiveRefundToastTitle" hidden>
+        <span class="wasla-refund-toast__icon" aria-hidden="true"><i class="bi bi-arrow-counterclockwise"></i></span>
+        <div class="wasla-refund-toast__text">
+            <p class="wasla-refund-toast__title" id="ordersLiveRefundToastTitle">
+                <bdi data-refund-title></bdi>
+                <span class="wasla-refund-toast__more" aria-hidden="true" data-refund-more></span>
+                <span class="visually-hidden" data-refund-more-words></span>
+            </p>
+            <p class="wasla-refund-toast__left" id="ordersLiveRefundToastLeft">@L["Orders.Refund.Title"] · <span data-refund-time></span></p>
+            <p class="wasla-refund-toast__missing" data-refund-missing hidden></p>
+        </div>
+        <button type="button" class="wasla-refund-go" data-refund-go aria-describedby="ordersLiveRefundToastTitle ordersLiveRefundToastLeft">@L["Orders.Refund.Open"]</button>
+        <button type="button" class="wasla-refund-toast__close" data-refund-close aria-label="@L["Common.Close"]">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    </div>
+
     @* Today's figures on one line, each as icon, count and label; read-only, not a control. The board's columns carry
        the per-status counts. orders-live-store.js writes the counts in the page culture's number format and marks a 0
        with is-zero (quiet colours); active and cancelled show … until the first snapshot, so a screen whose first read failed
@@ -262,6 +282,11 @@
                 <span class="wasla-live-summary__value" id="ordersLiveDisplayCancelledCount">…</span>
                 <span class="wasla-live-summary__label">@L["Orders.CancelledOrders"]</span>
             </div>
+            <button type="button" id="ordersLiveRefundChip" class="wasla-refund-chip" hidden>
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                <span data-refund-chip-count></span>
+                <span data-refund-chip-left></span>
+            </button>
         </div>
     </div>
 
@@ -294,6 +319,8 @@
     </div>
     @* Read aloud once per order when its time to be accepted runs out (WAS-367, orders-accept-deadline.js). *@
     <div id="ordersLiveAcceptDeadline" class="visually-hidden" role="status" aria-live="polite"></div>
+    @* Read aloud once for a new refund request and once in its last hour (WAS-379, orders-refund-notice.js). *@
+    <div id="ordersLiveRefundAnnouncement" class="visually-hidden" role="status" aria-live="polite"></div>
 </div>
 
 @* Order detail (Figma 3091:6871): the sheet of the Orders list's side window in a dialog; a phone gives it the whole
@@ -538,6 +565,14 @@
                 ["acceptDeadlineOverShort"] = L["Orders.LiveScreen.AcceptDeadline.OverShort"].Value,
                 ["acceptDeadlineAnnouncement"] = L["Orders.LiveScreen.AcceptDeadline.Announcement"].Value,
                 ["acceptDeadlineMoreOrders"] = L["Orders.LiveScreen.AcceptDeadline.MoreOrders"].Value,
+                ["refundLeftHours"] = L["Orders.Refund.LeftHours"].Value,
+                ["refundLeftMinutes"] = L["Orders.Refund.LeftMinutes"].Value,
+                ["refundLeftNone"] = L["Orders.Refund.LeftNone"].Value,
+                ["refundCount"] = L["Orders.Refund.Count"].Value,
+                ["refundMore"] = L["Orders.Refund.More"].Value,
+                ["refundAnnouncement"] = L["Orders.Refund.Announcement"].Value,
+                ["refundOrderMissing"] = L["Orders.Refund.OrderMissing"].Value,
+                ["refundPlatformTrendyolYemek"] = L["Orders.PlatformTrendyolGoShort"].Value,
                 ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
                 ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
                 ["courierExpected"] = L["Orders.CourierArrival.Expected"].Value,
@@ -614,6 +649,8 @@
     <script src="~/js/orders/orders-accept-toast.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-item-change.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-store.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-refund-time.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-refund-notice.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-realtime.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-display-page.js" asp-append-version="true"></script>
 }

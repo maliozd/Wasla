@@ -17,6 +17,7 @@
 
   O.createDetailClient = api.createDetailClient;
   O.detailUrl = api.detailUrl;
+  O.openOrderDetail = openDetail;
 
   let openOrderId = null;
   let returnFocus = null;

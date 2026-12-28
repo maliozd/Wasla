@@ -72,6 +72,7 @@ public sealed class OrdersController : BaseController
     /// </summary>
     [HttpGet("")]
     public async Task<IActionResult> Index(
+        [FromServices] IOrderRefundReader refunds,
         [FromQuery] FoodPlatform? platform,
         [FromQuery] OrderStatus? status,
         [FromQuery] string? startDate,
@@ -95,6 +96,8 @@ public sealed class OrdersController : BaseController
             useHistoryDefaults: false,
             addDateValidationErrors: true, logDateFilterAs: "Index", ct,
             includeLineItems: false, forOrdersList: true);
+        await LoadRefundStatesAsync(vm, refunds, tenant.Id, ct);
+        vm.WaitingRefunds = await refunds.GetWaitingAsync(tenant.Id, ct) ?? [];
 
         return View("Index", vm);
     }
@@ -241,6 +244,7 @@ public sealed class OrdersController : BaseController
     /// </summary>
     [HttpGet("table")]
     public async Task<IActionResult> Table(
+        [FromServices] IOrderRefundReader refunds,
         [FromQuery] FoodPlatform? platform,
         [FromQuery] OrderStatus? status,
         [FromQuery] string? startDate,
@@ -261,8 +265,17 @@ public sealed class OrdersController : BaseController
             useHistoryDefaults: false,
             addDateValidationErrors: false, logDateFilterAs: null, ct,
             includeLineItems: false, forOrdersList: true);
+        await LoadRefundStatesAsync(vm, refunds, tenant.Id, ct);
 
         return PartialView("_OrdersTable", vm);
+    }
+
+    /// <summary>Marks the listed orders that have a refund request (WAS-379); a failed read leaves them unmarked.</summary>
+    private static async Task LoadRefundStatesAsync(OrderListViewModel vm, IOrderRefundReader refunds, Guid tenantId, CancellationToken ct)
+    {
+        if (await refunds.GetStatesAsync(tenantId, vm.Orders.Select(o => o.Id).ToList(), ct) is not { } states) return;
+        foreach (var order in vm.Orders)
+            order.RefundState = states.TryGetValue(order.Id, out var state) ? state : null;
     }
 
     /// <summary>
@@ -375,6 +388,7 @@ public sealed class OrdersController : BaseController
         [FromServices] IPlatformConnectionService platformConnections,
         [FromServices] IYemeksepetiOrderIntakeReader yemeksepetiIntake,
         [FromServices] ILiveScreenPrintStatusReader printStatus,
+        [FromServices] IOrderRefundReader refunds,
         CancellationToken ct = default)
     {
         var tenant = _currentTenant.CurrentTenant;
@@ -382,6 +396,7 @@ public sealed class OrdersController : BaseController
 
         var snapshot = await _orders.GetLiveScreenSnapshotAsync(tenant.Id, ct);
         snapshot = await WithPrintingStatusAsync(printStatus, tenant.Id, snapshot, ct);
+        snapshot = snapshot with { Refunds = await refunds.GetWaitingAsync(tenant.Id, ct) };
 
         // The settings menu's automation indicators, for everyone who may view the Live Screen: read-only effective
         // states (Active, Off, PendingSetup), never the settings themselves. From the server on every poll, so
@@ -429,7 +444,7 @@ public sealed class OrdersController : BaseController
                 // Real orders leave the practice board, never the trainee's awareness: how many are waiting and their
                 // ids (for the one announcement per new order) come from this same snapshot.
                 var isolation = LiveScreenTrainingIsolation.Of(snapshot);
-                snapshot = snapshot with { Orders = [], Training = isolation };
+                snapshot = snapshot with { Orders = [], Training = isolation, Refunds = [] };
             }
 
             try
@@ -581,10 +596,12 @@ public sealed class OrdersController : BaseController
         Guid id,
         [FromQuery] string? returnUrl,
         [FromServices] IPrintJobHistoryService printJobHistory,
+        [FromServices] IOrderRefundReader refunds,
         CancellationToken ct)
     {
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
+        vm.Refunds = await refunds.GetForOrderAsync(_currentTenant.CurrentTenant!.Id, id, ct) ?? [];
 
         vm.BackUrl = OrderListUrlHelper.ResolveReturnUrl(returnUrl);
 
@@ -604,10 +621,12 @@ public sealed class OrdersController : BaseController
         Guid id,
         [FromQuery] string? view,
         [FromServices] IPrintJobHistoryService printJobHistory,
+        [FromServices] IOrderRefundReader refunds,
         CancellationToken ct)
     {
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
+        vm.Refunds = await refunds.GetForOrderAsync(_currentTenant.CurrentTenant!.Id, id, ct) ?? [];
 
         if (string.Equals(view, "focus", StringComparison.OrdinalIgnoreCase))
         {

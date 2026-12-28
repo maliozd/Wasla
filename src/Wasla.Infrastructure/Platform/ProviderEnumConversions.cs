@@ -1,5 +1,6 @@
 using Wasla.Domain.Enums;
 using Wasla.Integrations.Platform;
+using Wasla.Integrations.Platform.Refunds;
 using AppCloseReason = Wasla.Application.Abstractions.PlatformManagement.PlatformBranchCloseReason;
 using AppClosingKind = Wasla.Application.Abstractions.PlatformManagement.PlatformBranchClosingKind;
 using ProviderCloseReason = Wasla.Integrations.Platform.StoreMenu.PlatformBranchCloseReason;
@@ -14,7 +15,9 @@ namespace Wasla.Infrastructure.Platform;
 /// <see cref="ProviderCourierArrivalState"/> and <see cref="ProviderItemUnavailabilityHandling"/>; they mirror
 /// <see cref="FoodPlatform"/>, <see cref="PaymentMethod"/>,
 /// <see cref="PaymentStatus"/>, <see cref="MealCardBrand"/>, <see cref="MealCardForm"/>, <see cref="OrderFulfillmentMode"/>,
-/// <see cref="OrderCourierArrivalState"/> and <see cref="OrderItemUnavailabilityHandling"/> member for member, with the same names and numeric values (<c>ProviderEnumParityTests</c>). A conversion keeps the numeric value, so the value Orders
+/// <see cref="OrderCourierArrivalState"/> and <see cref="OrderItemUnavailabilityHandling"/> (and, for refund requests,
+/// <see cref="PlatformRefundItemState"/> and <see cref="PlatformRefundSettlement"/> mirror
+/// <see cref="OrderRefundItemState"/> and <see cref="OrderRefundSettlement"/>) member for member, with the same names and numeric values (<c>ProviderEnumParityTests</c>). A conversion keeps the numeric value, so the value Orders
 /// stores and the name it shows or writes to JSON mean the same on both sides of the boundary. The branch closure enums
 /// of WAS-334 (<c>PlatformBranchCloseReason</c>, <c>PlatformBranchClosingKind</c>) are mirrored the same way between
 /// the library and Application.
@@ -38,6 +41,10 @@ internal static class ProviderEnumConversions
     public static MealCardForm ToMealCardForm(this ProviderMealCardForm form) => (MealCardForm)(int)form;
 
     public static OrderCourierArrivalState ToOrderCourierArrivalState(this ProviderCourierArrivalState state) => (OrderCourierArrivalState)(int)state;
+
+    public static OrderRefundItemState ToOrderRefundItemState(this PlatformRefundItemState state) => (OrderRefundItemState)(int)state;
+
+    public static OrderRefundSettlement ToOrderRefundSettlement(this PlatformRefundSettlement settlement) => (OrderRefundSettlement)(int)settlement;
 
     public static AppCloseReason ToAppCloseReason(this ProviderCloseReason reason) => (AppCloseReason)(int)reason;
 

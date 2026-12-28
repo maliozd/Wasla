@@ -6,7 +6,8 @@ namespace Wasla.Integrations.Platform.TrendyolGo;
 /// served by this process. Each HTTP attempt (every page and every retry) takes one permit.
 /// <list type="bullet">
 /// <item>Package polling: the instance registered as a singleton, which every <see cref="TrendyolGoFoodPlatformClient"/> shares.</item>
-/// <item>Store and menu calls (WAS-266): one instance each for <c>/store/meal</c> and <c>/product/meal</c>, owned by the
+/// <item>Store, menu (WAS-266) and refund (WAS-379) calls: one instance each for <c>/store/meal</c>, <c>/product/meal</c>
+/// and <c>/claim/meal</c>, owned by the
 /// <see cref="TrendyolGoStoreMenuTransport"/> singleton and never the package instance.</item>
 /// </list>
 /// </summary>

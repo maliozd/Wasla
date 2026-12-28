@@ -24,8 +24,9 @@ public sealed class MockTrendyolYemekFoodPlatformClient : IFoodPlatformClient, I
         _ = await connection.Credentials.GetCredentialsAsync(ct);
 
         var count = Random.Shared.Next(0, 4);
-        var list = MockOrders.CreateOrders(Platform, connection, count);
-        return MockProviderOrderStatusStore.ApplyOverlays(Platform, list);
+        var list = MockProviderOrderStatusStore.ApplyOverlays(Platform, MockOrders.CreateOrders(Platform, connection, count));
+        MockTrendyolYemekRefundClient.Remember(connection.ConnectionId, list, DateTime.UtcNow);
+        return list;
     }
 
     public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct)

@@ -2,6 +2,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Orders;
+using Wasla.Domain.Entities.TenantDb;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Printing;
 
@@ -108,6 +109,9 @@ internal static class OrderCustomerDataRemover
             await Task.Delay(pause, ct).ConfigureAwait(false);
         }
 
+        // A refund request read at the very moment its order was cleaned.
+        await RemoveFromRefundsAsync(db, db.OrderRefundRequests.Where(r => db.Orders.Any(o => o.Id == r.OrderId && o.CustomerDataRemovedAt != null)), ct).ConfigureAwait(false);
+
         var (notices, noticesFinished) = await EmptyNoticesAsync(db, nowUtc, mayContinue, pause, ct).ConfigureAwait(false);
         return new OrderCustomerDataRemoved(orders, receipts, notices, failed.Count, noticesFinished);
     }
@@ -157,10 +161,19 @@ internal static class OrderCustomerDataRemover
             .Where(i => i.OrderId == orderId && i.Notes != null)
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.Notes, (string?)null), ct)
             .ConfigureAwait(false);
+        await RemoveFromRefundsAsync(db, db.OrderRefundRequests.Where(r => r.OrderId == orderId), ct).ConfigureAwait(false);
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return receipts;
     }
+
+    /// <summary>What the customer wrote and the links of their photos in a refund request (WAS-379). The request stays.</summary>
+    private static Task RemoveFromRefundsAsync(TenantDbContext db, IQueryable<OrderRefundRequest> requests, CancellationToken ct) =>
+        db.OrderRefundItems
+            .Where(i => (i.CustomerNote != null || i.CustomerPhotosJson != null) && requests.Any(r => r.Id == i.RequestId))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(i => i.CustomerNote, (string?)null)
+                .SetProperty(i => i.CustomerPhotosJson, (string?)null), ct);
 
     private static async Task<int> RemoveFromReceiptsAsync(TenantDbContext db, Guid orderId, CancellationToken ct)
     {

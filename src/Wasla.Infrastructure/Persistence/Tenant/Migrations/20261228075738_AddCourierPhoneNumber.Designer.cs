@@ -12,7 +12,7 @@ using Wasla.Infrastructure.Persistence.Tenant;
 namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 {
     [DbContext(typeof(TenantDbContext))]
-    [Migration("20261228045452_AddCourierPhoneNumber")]
+    [Migration("20261228075738_AddCourierPhoneNumber")]
     partial class AddCourierPhoneNumber
     {
         /// <inheritdoc />
@@ -885,6 +885,116 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasDatabaseName("IX_OrderPreviousPackages_OrderId");
 
                     b.ToTable("OrderPreviousPackages", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderRefundItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CustomerNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("CustomerPhotosJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ExternalItemId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<bool?>("PaidByRestaurant")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ProductName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("ReasonCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReasonText")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("State")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId", "ExternalItemId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_OrderRefundItems_RequestId_ExternalItemId");
+
+                    b.ToTable("OrderRefundItems", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderRefundRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExternalRequestId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("OrderNumber")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Platform")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Settlement")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("TotalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OpenedAt");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("Platform", "ExternalRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_OrderRefundRequests_Platform_ExternalRequestId");
+
+                    b.ToTable("OrderRefundRequests", (string)null);
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PasswordResetToken", b =>
@@ -1897,6 +2007,23 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderRefundItem", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.OrderRefundRequest", null)
+                        .WithMany("Items")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderRefundRequest", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PasswordResetToken", b =>
                 {
                     b.HasOne("Wasla.Domain.Entities.TenantDb.AppUser", "User")
@@ -2002,6 +2129,11 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderItem", b =>
                 {
                     b.Navigation("Options");
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderRefundRequest", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

@@ -24,6 +24,8 @@
     };
 }
 
+<link rel="stylesheet" href="~/css/wasla-order-refund.css" asp-append-version="true" />
+
 <div class="wasla-dashboard">
 
     <header class="wasla-tenant-page-header wasla-dash-header d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
@@ -50,6 +52,8 @@
            guided setup was completed or skipped. *@
         @await Html.PartialAsync("_TenantSetupPanel", Model.Setup, new ViewDataDictionary(ViewData) { ["HideSetupWelcome"] = Model.GuidedSetup is not null || Model.GuidedSetupFinished })
     }
+
+    <partial name="_OrderRefundStrip" model="new Wasla.Web.Models.Orders.OrderRefundStripModel(Model.WaitingRefunds)" />
 
     @* Today's figures: label first, one emphasized number, a short qualifier. Compact enough for a phone. *@
     <section class="wasla-dash-kpis mb-4" data-tour="dashboard-summary" aria-label="@L["Dashboard.TodayOverview"]">
@@ -137,7 +141,10 @@
                                         </td>
                                         <td>
                                             <span class="wasla-table__cell-label" aria-hidden="true">@L["Dashboard.Status"]</span>
-                                            @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(o.Status))
+                                            <span class="wasla-dash-order-status">
+                                                @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(o.Status))
+                                                <partial name="_OrderRefundMark" model="o.RefundState" />
+                                            </span>
                                         </td>
                                         <td class="wasla-table__num wasla-table__muted wasla-table__datetime wasla-dash-received">
                                             <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.OrderTime"]</span>
@@ -209,3 +216,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/orders/orders-refund-time.js" asp-append-version="true"></script>
+}
