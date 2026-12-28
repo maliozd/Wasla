@@ -1491,6 +1491,8 @@ public sealed class PlatformMenuBrowserTests
                 $"(() => {{ const r = {Detail}; return getComputedStyle(document.querySelector('[data-menu-detail]')).position === 'fixed' && Math.abs(r.bottom - innerHeight) <= 1 && r.top > 0; }})()",
                 Wait, ct),
             $"{label}: the details did not open as a sheet from the bottom.");
+        // Escape closes the sheet only from inside it, and it takes the focus once it has slid in.
+        Assert.True(await browser.WaitForAsync("!!document.activeElement && document.activeElement.hasAttribute('data-detail-name-heading')", Wait, ct), $"{label}: the sheet did not take the focus.");
         await browser.PressKeyAsync("Escape", shift: false, ct);
         Assert.True(await browser.WaitForAsync(
                 $"!({SheetShown}) && document.activeElement === document.querySelector({Js($"{Row("p-tatli-10")} [data-product-open]")})", Wait, ct),
