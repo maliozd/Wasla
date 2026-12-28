@@ -699,6 +699,119 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.ToTable("Countries", (string)null);
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.CourierCodeTries", b =>
+                {
+                    b.Property<byte[]>("KeyHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("binary(32)")
+                        .IsFixedLength();
+
+                    b.Property<int>("Count")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EndsAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("KeyHash");
+
+                    b.HasIndex("EndsAtUtc");
+
+                    b.ToTable("CourierCodeTries", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.CourierPackageChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ActorKind")
+                        .HasColumnType("int");
+
+                    b.Property<int>("After")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Before")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Id");
+
+                    b.ToTable("CourierPackageChanges", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.CourierPhone", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CodeExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ConnectedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CourierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("DigitsHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("binary(32)")
+                        .IsFixedLength();
+
+                    b.Property<string>("QrSecretHash")
+                        .HasMaxLength(88)
+                        .HasColumnType("nvarchar(88)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(88)
+                        .HasColumnType("nvarchar(88)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DigitsHash")
+                        .IsUnique()
+                        .HasFilter("[DigitsHash] IS NOT NULL");
+
+                    b.HasIndex("QrSecretHash")
+                        .IsUnique()
+                        .HasFilter("[QrSecretHash] IS NOT NULL");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasFilter("[TokenHash] IS NOT NULL");
+
+                    b.HasIndex("TenantId", "CourierId")
+                        .IsUnique();
+
+                    b.ToTable("CourierPhones", (string)null);
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.Central.DataDestructionRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1591,6 +1704,11 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                     b.Property<int>("BillingPaymentStatus")
                         .HasColumnType("int");
 
+                    b.Property<int>("CourierPackage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -1892,6 +2010,17 @@ namespace Wasla.Infrastructure.Persistence.Central.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.Central.CourierPhone", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.Central.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.Central.District", b =>

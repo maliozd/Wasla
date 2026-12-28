@@ -18,7 +18,13 @@ public enum UndeliveredReason
     CustomerUnreachable = 1,
     AddressNotFound = 2,
     CustomerDeclined = 3,
-    PackageDamaged = 4
+    PackageDamaged = 4,
+
+    /// <summary>
+    /// The restaurant removed the courier while they were out with the package (WAS-381). Set only by that removal: nobody
+    /// chooses it as a reason.
+    /// </summary>
+    CourierRemoved = 5
 }
 
 /// <summary>Who took the package at the door (WAS-373). Numbers are stored and never reused.</summary>

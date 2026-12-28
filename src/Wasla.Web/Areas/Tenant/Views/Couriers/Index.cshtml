@@ -1,0 +1,132 @@
+@model Wasla.Web.Models.Couriers.CourierListViewModel
+@using System.Text.Json
+@using Wasla.Application.Abstractions.Couriers
+@{
+    ViewData["Title"] = L["Couriers.PageTitle"];
+    var options = new
+    {
+        url = Url.Action("Index", "Couriers", new { area = "Tenant" }),
+        listUrl = Url.Action("List", "Couriers", new { area = "Tenant" }),
+        messages = new
+        {
+            disconnectTitle = L["Couriers.Disconnect.Title"].Value,
+            disconnectBody = L["Couriers.Disconnect.Body"].Value,
+            disconnectAction = L["Couriers.Menu.Disconnect"].Value,
+            removeTitle = L["Couriers.Remove.Title"].Value,
+            removeBody = L["Couriers.Remove.Body"].Value,
+            removeWaiting = L["Couriers.Remove.HintWaiting"].Value,
+            removeOnTheWay = L["Couriers.Remove.HintOnTheWay"].Value,
+            removeAction = L["Couriers.Menu.Remove"].Value,
+            working = L["Couriers.Working"].Value,
+            failed = L["Couriers.Error.Failed"].Value,
+            unknown = L["Couriers.Error.Unknown"].Value
+        }
+    };
+}
+<link rel="stylesheet" href="~/css/wasla-couriers.css" asp-append-version="true" />
+
+<div class="wasla-couriers" data-couriers>
+    <header class="wasla-page-header">
+        <div class="wasla-page-header__main">
+            <h1 class="wasla-page-header__title">@L["Couriers.PageTitle"]</h1>
+            <p class="wasla-page-header__description">@L["Couriers.PageDescription"]</p>
+        </div>
+        <div class="wasla-page-header__actions">
+            <button type="button" class="wasla-btn wasla-btn--primary" data-courier-add>
+                <i class="bi bi-plus-lg" aria-hidden="true"></i><span>@L["Couriers.Add"]</span>
+            </button>
+        </div>
+    </header>
+
+    <form data-couriers-antiforgery hidden>@Html.AntiForgeryToken()</form>
+
+    <section class="wasla-surface" aria-labelledby="couriersHeading">
+        <h2 id="couriersHeading" class="visually-hidden">@L["Couriers.ListHeading"]</h2>
+        <div data-couriers-list>
+            <partial name="_CourierList" model="Model" />
+        </div>
+    </section>
+
+    @* One dialog with three steps: add a courier, show the code, a phone connected. The code is written by couriers-page.js
+       from the answer that made it, and removed when the dialog closes. *@
+    <div class="modal fade wasla-couriers-dialog" id="courierDialog" tabindex="-1" aria-labelledby="courierDialogTitle" aria-hidden="true" data-courier-dialog>
+        <div class="modal-dialog modal-dialog-centered" data-courier-dialog-size>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="courierDialogTitle" tabindex="-1" data-courier-title data-title-add="@L["Couriers.Add"]"></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Common.Close"]"></button>
+                </div>
+
+                <form method="post" action="@options.url" novalidate data-courier-step="add">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label" for="courierName">@L["Couriers.Form.Name"]</label>
+                            <input type="text" class="form-control" id="courierName" name="Name" maxlength="@CourierLimits.NameLength" autocomplete="off" required
+                                   aria-describedby="courierNameError" data-courier-field="name" />
+                            <p class="invalid-feedback" id="courierNameError" data-courier-error="name"></p>
+                        </div>
+                        <div>
+                            <label class="form-label" for="courierPhone">@L["Couriers.Form.Phone"]</label>
+                            <input type="tel" class="form-control wasla-couriers-dialog__phone" id="courierPhone" name="PhoneNumber" maxlength="20" autocomplete="off" inputmode="tel" dir="ltr"
+                                   placeholder="0500 000 00 00" aria-describedby="courierPhoneError courierPhoneHint" data-courier-field="phoneNumber" />
+                            <p class="invalid-feedback" id="courierPhoneError" data-courier-error="phoneNumber"></p>
+                            <p class="form-text mb-0" id="courierPhoneHint">@L["Couriers.Form.PhoneHint"]</p>
+                        </div>
+                        <div class="alert alert-danger small mt-3 mb-0" role="alert" data-courier-alert hidden></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="wasla-btn wasla-btn--quiet" data-bs-dismiss="modal">@L["Confirm.Cancel"]</button>
+                        <button type="submit" class="wasla-btn wasla-btn--primary">@L["Couriers.Form.Continue"]</button>
+                    </div>
+                </form>
+
+                <div data-courier-step="code" hidden>
+                    <div class="modal-body wasla-couriers-code">
+                        <div class="wasla-couriers-code__qr" data-courier-qr>
+                            <img alt="@L["Couriers.Code.QrAlt"]" width="240" height="240" data-courier-qr-image />
+                        </div>
+                        <div class="wasla-couriers-code__steps">
+                            <ol>
+                                <li>@L["Couriers.Code.Step1"]</li>
+                                <li>@L["Couriers.Code.Step2"]</li>
+                                <li>@L["Couriers.Code.Step3"]</li>
+                            </ol>
+                            <div class="wasla-couriers-code__typed">
+                                <p>@L["Couriers.Code.Typed"]</p>
+                                <p class="wasla-couriers-code__digits" dir="ltr" data-courier-digits></p>
+                            </div>
+                        </div>
+                        <p class="wasla-couriers-code__note" data-courier-keeps hidden>@L["Couriers.Code.KeepsOldPhone"]</p>
+                        <div class="alert alert-warning small mb-0" role="status" data-courier-ended hidden>@L["Couriers.Code.Ended"]</div>
+                        <div class="alert alert-danger small mb-0" role="alert" data-courier-alert hidden></div>
+                    </div>
+                    <div class="modal-footer justify-content-between">
+                        <p class="wasla-couriers-code__life">@L["Couriers.Code.Lifetime", (int)CourierLimits.CodeLifetime.TotalMinutes]</p>
+                        <button type="button" class="wasla-btn wasla-btn--quiet" data-courier-new-code>
+                            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span>@L["Couriers.Code.New"]</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div data-courier-step="connected" hidden>
+                    <div class="modal-body">
+                        <div class="alert alert-success d-flex align-items-center gap-2 mb-0" role="status">
+                            <i class="bi bi-check-circle" aria-hidden="true"></i><span>@L["Couriers.Connected.Body"]</span>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="wasla-btn wasla-btn--quiet" data-courier-add-another>@L["Couriers.Connected.AddAnother"]</button>
+                        <button type="button" class="wasla-btn wasla-btn--primary" data-bs-dismiss="modal">@L["Couriers.Connected.Done"]</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        window.waslaCouriersOptions = @Html.Raw(JsonSerializer.Serialize(options));
+    </script>
+    <script src="~/js/couriers/couriers-page.js" asp-append-version="true"></script>
+}

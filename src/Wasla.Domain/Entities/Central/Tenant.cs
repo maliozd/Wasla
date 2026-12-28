@@ -67,6 +67,12 @@ public class Tenant : BaseEntity
     /// </summary>
     public TenantProduct Product { get; set; } = TenantProduct.Orders;
 
+    /// <summary>
+    /// The Wasla Kurye package (WAS-381), the one record of it. Closed unless somebody opened one (<c>ICourierPackageService</c>, which also records every change); every courier
+    /// operation reads it again (<c>ICourierModuleGate</c>).
+    /// </summary>
+    public CourierPackage CourierPackage { get; set; } = CourierPackage.Closed;
+
     /// <summary>Future billing payment state for tenant subscription (not order payment).</summary>
     public TenantBillingPaymentStatus BillingPaymentStatus { get; set; } = TenantBillingPaymentStatus.Pending;
 

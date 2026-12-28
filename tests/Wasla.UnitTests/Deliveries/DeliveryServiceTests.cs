@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.DependencyInjection;
+using Wasla.UnitTests.Admin;
 using Wasla.UnitTests.Setup;
 
 namespace Wasla.UnitTests.Deliveries;
@@ -656,18 +657,26 @@ public sealed class DeliveryServiceTests : IDisposable
         Assert.Empty(_kit.TrendyolGo.CallsFor(orderId));
     }
 
-    /// <summary>The registered gate is closed for every tenant until the courier package exists.</summary>
+    /// <summary>The application's own registration asks the tenant's courier package, which a new tenant does not have (WAS-381).</summary>
     [Fact]
-    public async Task TheRegisteredGate_IsClosed()
+    public async Task TheRegisteredGate_AsksTheTenantsPackage()
     {
+        using var central = new CentralTestDatabase();
+        var tenantId = central.AddTenant("kurgu").Id;
         var services = new ServiceCollection();
         services.AddWaslaInfrastructure(new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Platforms:ProviderMode"] = "Mock" })
             .Build());
         services.AddLogging();
+        services.AddScoped(_ => central.CreateContext());
         await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var gate = scope.ServiceProvider.GetRequiredService<ICourierModuleGate>();
 
-        Assert.False(await provider.GetRequiredService<ICourierModuleGate>().IsOpenAsync(Guid.NewGuid(), Ct));
+        Assert.False(await gate.IsOpenAsync(tenantId, Ct));
+        await using (var db = central.CreateContext())
+            await db.Tenants.Where(t => t.Id == tenantId).ExecuteUpdateAsync(s => s.SetProperty(t => t.CourierPackage, CourierPackage.Basic), Ct);
+        Assert.True(await gate.IsOpenAsync(tenantId, Ct));
         Assert.Contains(services, s => s.ServiceType == typeof(IDeliveryService));
     }
 

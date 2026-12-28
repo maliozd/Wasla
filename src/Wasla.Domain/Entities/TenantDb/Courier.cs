@@ -14,6 +14,12 @@ public class Courier : BaseEntity
 {
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>
+    /// For calling the courier, optional, never used to sign in (WAS-381): a Turkish number as ten digits without the
+    /// country code. Deleted when the courier is removed.
+    /// </summary>
+    public string? PhoneNumber { get; set; }
+
     /// <summary>When the restaurant removed the courier. Null while they work; a removed courier gets no package.</summary>
     public DateTime? RemovedAt { get; set; }
 }

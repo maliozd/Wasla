@@ -51,7 +51,7 @@ internal sealed class DeliveryService(
     {
         await using var db = await dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
         await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-        if (await LockOrderAsync(db, orderId, ct).ConfigureAwait(false) is not { } order)
+        if (await DeliveryRecords.LockOrderAsync(db, orderId, ct).ConfigureAwait(false) is not { } order)
             return new OrderAssignment(orderId, DeliveryOutcome.NotFound);
 
         if (await DeliveryRecords.OpenAsync(db, orderId, ct).ConfigureAwait(false) is not null)
@@ -215,7 +215,7 @@ internal sealed class DeliveryService(
 
     public Task<DeliveryOutcome> ReportUndeliveredAsync(
         Guid tenantId, Guid deliveryId, UndeliveredReason reason, DeliveryActor actor, CancellationToken ct) =>
-        !Enum.IsDefined(reason)
+        !Enum.IsDefined(reason) || reason == UndeliveredReason.CourierRemoved
             ? Task.FromResult(DeliveryOutcome.InvalidReason)
             : ChangeAsync(tenantId, deliveryId, DeliveryStatus.OnTheWay, actor, async (db, _, delivery, nowUtc) =>
             {
@@ -234,7 +234,7 @@ internal sealed class DeliveryService(
             return DeliveryOutcome.Busy;
 
         await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-        if (await LockOrderAsync(db, orderId, ct).ConfigureAwait(false) is not { } order)
+        if (await DeliveryRecords.LockOrderAsync(db, orderId, ct).ConfigureAwait(false) is not { } order)
             return DeliveryOutcome.NotFound;
         if (await DeliveryRecords.OpenAsync(db, orderId, ct).ConfigureAwait(false) is not null)
             return DeliveryOutcome.AlreadyWithCourier;
@@ -278,7 +278,7 @@ internal sealed class DeliveryService(
             return DeliveryOutcome.Busy;
 
         await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-        if (await LockOrderAsync(db, found.OrderId, ct).ConfigureAwait(false) is not { } order)
+        if (await DeliveryRecords.LockOrderAsync(db, found.OrderId, ct).ConfigureAwait(false) is not { } order)
             return DeliveryOutcome.NotFound;
 
         var delivery = await db.Deliveries.AsNoTracking().SingleAsync(d => d.Id == deliveryId, ct).ConfigureAwait(false);
@@ -292,22 +292,6 @@ internal sealed class DeliveryService(
         await tx.CommitAsync(CancellationToken.None).ConfigureAwait(false);
         await PublishAsync(tenantId, order).ConfigureAwait(false);
         return DeliveryOutcome.Done;
-    }
-
-    /// <summary>
-    /// Raises the order's <c>ChangeVersion</c>, which locks its row until the transaction ends, and reads the row as it
-    /// then stands. Null when there is no such order. A transaction that is not committed gives the version back.
-    /// <c>UpdatedAt</c> is left alone: an order's hour until it closes on its own counts from it (WAS-319).
-    /// </summary>
-    private static async Task<Order?> LockOrderAsync(TenantDbContext db, Guid orderId, CancellationToken ct)
-    {
-        var rows = await db.Orders
-            .Where(o => o.Id == orderId)
-            .ExecuteUpdateAsync(s => s.SetProperty(o => o.ChangeVersion, o => o.ChangeVersion + 1), ct)
-            .ConfigureAwait(false);
-        return rows <= 0
-            ? null
-            : await db.Orders.AsNoTracking().SingleAsync(o => o.Id == orderId, ct).ConfigureAwait(false);
     }
 
     /// <summary>

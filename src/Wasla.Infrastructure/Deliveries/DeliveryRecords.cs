@@ -27,6 +27,22 @@ internal static class DeliveryRecords
     internal static bool LeftUnanswered(Order order) =>
         order.InternalStatus == OrderStatus.ReadyForPickup && order.ProviderCallTarget == OrderStatus.OnTheWay;
 
+    /// <summary>
+    /// Raises the order's <c>ChangeVersion</c>, which locks its row until the transaction ends, and reads the row as it
+    /// then stands. Null when there is no such order. A transaction that is not committed gives the version back.
+    /// <c>UpdatedAt</c> is left alone: an order's hour until it closes on its own counts from it (WAS-319).
+    /// </summary>
+    internal static async Task<Order?> LockOrderAsync(TenantDbContext db, Guid orderId, CancellationToken ct)
+    {
+        var rows = await db.Orders
+            .Where(o => o.Id == orderId)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.ChangeVersion, o => o.ChangeVersion + 1), ct)
+            .ConfigureAwait(false);
+        return rows <= 0
+            ? null
+            : await db.Orders.AsNoTracking().SingleAsync(o => o.Id == orderId, ct).ConfigureAwait(false);
+    }
+
     /// <summary>The order's open delivery (Assigned or OnTheWay), of which there is at most one, or null.</summary>
     internal static Task<Delivery?> OpenAsync(TenantDbContext db, Guid orderId, CancellationToken ct) =>
         db.Deliveries

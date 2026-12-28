@@ -6252,6 +6252,65 @@
   <data name="Admin.PendingReg.ProvisionInvalid" xml:space="preserve"><value>Настройка не запущена: данные регистрации или параметр настройки на сервере недопустимы. Причина указана в журнале сервера.</value></data>
   <data name="Admin.NotFound.Title" xml:space="preserve"><value>Страница не найдена</value></data>
   <data name="Admin.NotFound.Body" xml:space="preserve"><value>Возможно, адрес неверен или устарел, либо запись удалена.</value></data>
+  <data name="Couriers.PageTitle" xml:space="preserve"><value>Доставки</value></data>
+  <data name="Couriers.PageDescription" xml:space="preserve"><value>Добавьте курьера и подключите его телефон.</value></data>
+  <data name="Couriers.ListHeading" xml:space="preserve"><value>Курьеры</value></data>
+  <data name="Couriers.Add" xml:space="preserve"><value>Добавить курьера</value></data>
+  <data name="Couriers.Empty.Title" xml:space="preserve"><value>Курьеров пока нет</value></data>
+  <data name="Couriers.Empty.Body" xml:space="preserve"><value>Нажмите «Добавить курьера» и введите имя. Курьер подключится, отсканировав QR-код телефоном.</value></data>
+  <data name="Couriers.Column.Courier" xml:space="preserve"><value>Курьер</value></data>
+  <data name="Couriers.Column.Phone" xml:space="preserve"><value>Телефон</value></data>
+  <data name="Couriers.Column.App" xml:space="preserve"><value>Приложение</value></data>
+  <data name="Couriers.Column.DeliveredThisWeek" xml:space="preserve"><value>Доставок за неделю</value></data>
+  <data name="Couriers.PhoneMissing" xml:space="preserve"><value>Не указан</value></data>
+  <data name="Couriers.State.Connected" xml:space="preserve"><value>Подключён</value></data>
+  <data name="Couriers.State.Waiting" xml:space="preserve"><value>Ожидает QR-код</value></data>
+  <data name="Couriers.Menu.Label" xml:space="preserve"><value>Действия: {0}</value></data>
+  <data name="Couriers.Menu.ShowCode" xml:space="preserve"><value>Показать QR-код</value></data>
+  <data name="Couriers.Menu.NewPhone" xml:space="preserve"><value>Подключить новый телефон</value></data>
+  <data name="Couriers.Menu.Disconnect" xml:space="preserve"><value>Отключить телефон</value></data>
+  <data name="Couriers.Menu.Remove" xml:space="preserve"><value>Удалить курьера</value></data>
+  <data name="Couriers.Form.Name" xml:space="preserve"><value>Имя и фамилия</value></data>
+  <data name="Couriers.Form.Phone" xml:space="preserve"><value>Телефон (необязательно)</value></data>
+  <data name="Couriers.Form.PhoneHint" xml:space="preserve"><value>Номер нужен только для звонков курьеру, для входа он не требуется.</value></data>
+  <data name="Couriers.Form.Continue" xml:space="preserve"><value>Продолжить</value></data>
+  <data name="Couriers.Code.Title" xml:space="preserve"><value>{0}: подключение телефона</value></data>
+  <data name="Couriers.Code.QrAlt" xml:space="preserve"><value>QR-код, который курьер сканирует телефоном</value></data>
+  <data name="Couriers.Code.Step1" xml:space="preserve"><value>Курьер устанавливает Wasla Kurye на телефон.</value></data>
+  <data name="Couriers.Code.Step2" xml:space="preserve"><value>В приложении нажимает «Сканировать QR-код».</value></data>
+  <data name="Couriers.Code.Step3" xml:space="preserve"><value>Сканирует этот QR-код.</value></data>
+  <data name="Couriers.Code.Typed" xml:space="preserve"><value>Если сканировать не получается, пусть введёт этот код</value></data>
+  <data name="Couriers.Code.Lifetime" xml:space="preserve"><value>Код действует {0} мин. и используется один раз.</value></data>
+  <data name="Couriers.Code.New" xml:space="preserve"><value>Новый код</value></data>
+  <data name="Couriers.Code.KeepsOldPhone" xml:space="preserve"><value>Подключённый сейчас телефон работает, пока не подключится новый.</value></data>
+  <data name="Couriers.Code.Ended" xml:space="preserve"><value>Этот код больше не действует. Получите новый.</value></data>
+  <data name="Couriers.Connected.Title" xml:space="preserve"><value>{0}: телефон подключён</value></data>
+  <data name="Couriers.Connected.Body" xml:space="preserve"><value>Телефон подключён. Теперь можно передавать курьеру доставки.</value></data>
+  <data name="Couriers.Connected.AddAnother" xml:space="preserve"><value>Добавить ещё курьера</value></data>
+  <data name="Couriers.Connected.Done" xml:space="preserve"><value>Готово</value></data>
+  <data name="Couriers.Disconnect.Title" xml:space="preserve"><value>Отключить телефон?</value></data>
+  <data name="Couriers.Disconnect.Body" xml:space="preserve"><value>Приложение на телефоне сразу перестанет работать. Курьер и его доставки останутся. Чтобы подключить снова, покажите новый QR-код.</value></data>
+  <data name="Couriers.Disconnect.Done" xml:space="preserve"><value>Телефон отключён.</value></data>
+  <data name="Couriers.Remove.Title" xml:space="preserve"><value>Удалить курьера?</value></data>
+  <data name="Couriers.Remove.Body" xml:space="preserve"><value>Телефон курьера сразу перестанет работать, новых доставок не будет. Имя останется в прошлых доставках.</value></data>
+  <data name="Couriers.Remove.HintWaiting" xml:space="preserve"><value>Заказов, которые ещё не отправлены: {0}. Их можно передать другому курьеру.</value></data>
+  <data name="Couriers.Remove.HintOnTheWay" xml:space="preserve"><value>Заказов в пути: {0}. Они будут записаны как недоставленные, а итог заказа определяете вы.</value></data>
+  <data name="Couriers.Remove.Done" xml:space="preserve"><value>Курьер удалён.</value></data>
+  <data name="Couriers.Remove.DoneReturned" xml:space="preserve"><value>Курьер удалён. Его заказы можно передать другому курьеру.</value></data>
+  <data name="Couriers.Remove.DoneOnTheWay" xml:space="preserve"><value>Курьер удалён. Его заказы в пути записаны как недоставленные.</value></data>
+  <data name="Couriers.Remove.DoneBoth" xml:space="preserve"><value>Курьер удалён. Заказы в пути записаны как недоставленные, а ещё не отправленные можно передать другому курьеру.</value></data>
+  <data name="Couriers.Remove.Busy" xml:space="preserve"><value>Сейчас обрабатывается один из заказов этого курьера. Телефон отключён, но курьер ещё не удалён. Повторите чуть позже.</value></data>
+  <data name="Couriers.Error.NameRequired" xml:space="preserve"><value>Введите имя курьера.</value></data>
+  <data name="Couriers.Error.NameTooLong" xml:space="preserve"><value>Имя может содержать не более {0} символов.</value></data>
+  <data name="Couriers.Error.PhoneInvalid" xml:space="preserve"><value>Введите номер в виде 0500 000 00 00 или оставьте поле пустым.</value></data>
+  <data name="Couriers.Error.NotFound" xml:space="preserve"><value>Этого курьера больше нет в списке.</value></data>
+  <data name="Couriers.Error.Failed" xml:space="preserve"><value>Не удалось выполнить действие. Попробуйте снова.</value></data>
+  <data name="Couriers.Error.Unknown" xml:space="preserve"><value>Сервер не ответил. Возможно, действие выполнено: проверьте список.</value></data>
+  <data name="Couriers.Working" xml:space="preserve"><value>Выполняется…</value></data>
+  <data name="Admin.CourierPackage.Closed" xml:space="preserve"><value>Закрыт</value></data>
+  <data name="Admin.CourierPackage.Basic" xml:space="preserve"><value>Курьер</value></data>
+  <data name="Admin.CourierPackage.WithLocation" xml:space="preserve"><value>Курьер и местоположение</value></data>
+  <data name="Admin.CourierPackage.Saved" xml:space="preserve"><value>Пакет для курьеров сохранён: {0}.</value></data>
   <data name="Admin.Nav.General" xml:space="preserve"><value>Общее</value></data>
   <data name="Admin.Nav.Waiting" xml:space="preserve"><value>Ожидают действий</value></data>
   <data name="Admin.Nav.Settings" xml:space="preserve"><value>Настройки</value></data>
@@ -6316,6 +6375,12 @@
   <data name="Admin.Ops.Guidance.PrintJobsFailed.Title" xml:space="preserve"><value>Некоторые чеки не напечатались</value></data>
   <data name="Admin.Ops.Guidance.RegistrationNotProvisioned.Title" xml:space="preserve"><value>Регистрация не отмечена как завершённая</value></data>
   <data name="Admin.Ops.Guidance.AllClear.Title" xml:space="preserve"><value>Всё в порядке</value></data>
+  <data name="Admin.CourierPackage.Title" xml:space="preserve"><value>Пакет для курьеров</value></data>
+  <data name="Admin.CourierPackage.Closed.Text" xml:space="preserve"><value>Бизнес не видит ничего о курьерах.</value></data>
+  <data name="Admin.CourierPackage.Basic.Text" xml:space="preserve"><value>Добавление курьеров и передача им заказов.</value></data>
+  <data name="Admin.CourierPackage.WithLocation.Text" xml:space="preserve"><value>Всё из пакета «Курьер», а также местоположение в реальном времени и отчёт о доставках.</value></data>
+  <data name="Admin.CourierPackage.Note" xml:space="preserve"><value>Изменение действует сразу. После закрытия приложение курьеров перестаёт работать; курьеры и записи сохраняются и вернутся при повторном открытии. Заказы в пути бизнес завершает на своих экранах заказов.</value></data>
+  <data name="Admin.CourierPackage.NotOrders" xml:space="preserve"><value>Пакет для курьеров открывается только бизнесу, который использует Wasla Orders.</value></data>
   <data name="Orders.Refund.Title" xml:space="preserve"><value>Запрос на возврат</value></data>
   <data name="Orders.Refund.LeftHours" xml:space="preserve"><value>Осталось {0} ч {1} мин</value></data>
   <data name="Orders.Refund.LeftMinutes" xml:space="preserve"><value>Осталось {0} мин</value></data>
