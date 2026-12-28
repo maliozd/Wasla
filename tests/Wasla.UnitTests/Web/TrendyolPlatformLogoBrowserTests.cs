@@ -117,16 +117,16 @@ public sealed class TrendyolPlatformLogoBrowserTests
                 var what = $"{label}: {badge}";
                 var square = name == "connections";
                 Assert.True(badge.GetProperty("square").GetBoolean() == square, what);
-                Assert.True(badge.GetProperty("ground").GetString() == "rgb(71, 189, 104)" && badge.GetProperty("edge").GetString() == "0px", what);
+                Assert.True(badge.GetProperty("ground").GetString() == "rgb(6, 193, 103)" && badge.GetProperty("edge").GetString() == "0px", what);
                 if (square)
                 {
-                    Assert.True(badge.GetProperty("file").GetString() == "/images/platforms/uber-eats-trendyol-go-square.svg", what);
+                    Assert.True(badge.GetProperty("file").GetString() == "/images/platforms/uber-eats-trendyol-go-square-06c167.svg", what);
                     Assert.True(Math.Abs(badge.GetProperty("height").GetDouble() - 48) <= 0.5 && badge.GetProperty("padding").GetString() == "0px 0px", what);
                     Assert.True(badge.GetProperty("radius").GetString() == "8px" && Math.Abs(badge.GetProperty("ratio").GetDouble() - 1) <= 0.02, what);
                 }
                 else
                 {
-                    Assert.True(badge.GetProperty("file").GetString() == "/images/platforms/uber-eats-trendyol-go.svg", what);
+                    Assert.True(badge.GetProperty("file").GetString() == "/images/platforms/uber-eats-trendyol-go-06c167.svg", what);
                     var small = badge.GetProperty("where").GetString() == "focus-line";
                     var height = badge.GetProperty("where").GetString() switch
                     {

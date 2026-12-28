@@ -89,7 +89,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
             }
           // The Trendyol Go by Uber Eats logo sits on its own green wherever it is shown, never on a second plate.
           const unplated = [...document.querySelectorAll(scope)].flatMap(root => [...root.querySelectorAll('.platform-badge--trendyol img')])
-            .filter(shown).filter(img => { const b = behind(img); return !b || b.slice(0, 3).map(Math.round).join() !== '71,189,104'; }).map(img => describe(img.closest('[class*="wasla-live"], tr, .card, body')));
+            .filter(shown).filter(img => { const b = behind(img); return !b || b.slice(0, 3).map(Math.round).join() !== '6,193,103'; }).map(img => describe(img.closest('[class*="wasla-live"], tr, .card, body')));
           return { unplated, theme: document.documentElement.getAttribute('data-bs-theme'), bodyTheme: document.body.getAttribute('data-bs-theme'),
                    dir: document.documentElement.getAttribute('dir'), bodyLum: lum(behind(document.body)), surfaces, texts,
                    light: light.slice(0, 12), lowContrast: low.slice(0, 12),

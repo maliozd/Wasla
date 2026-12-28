@@ -59,7 +59,7 @@
 
 	<!-- The platform logos of the receipt list are Wasla.Web's own files, linked in the same way. -->
 	<ItemGroup>
-		<None Include="..\Wasla.Web\wwwroot\images\platforms\uber-eats-trendyol-go.svg;..\Wasla.Web\wwwroot\images\platforms\yemeksepeti.svg" Link="shell-ui\platforms\%(Filename)%(Extension)">
+		<None Include="..\Wasla.Web\wwwroot\images\platforms\uber-eats-trendyol-go-06c167.svg;..\Wasla.Web\wwwroot\images\platforms\yemeksepeti.svg" Link="shell-ui\platforms\%(Filename)%(Extension)">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
 		</None>
