@@ -6308,6 +6308,113 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>Не удалось выполнить действие. Попробуйте снова.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>Сервер не ответил. Возможно, действие выполнено: проверьте список.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Выполняется…</value></data>
+  <data name="Deliveries.PageDescription" xml:space="preserve"><value>Выберите заказ и передайте его курьеру.</value></data>
+  <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Разделы доставок</value></data>
+  <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Назначение</value></data>
+  <data name="Deliveries.OldestFirst" xml:space="preserve"><value>Сначала старые</value></data>
+  <data name="Deliveries.Selected" xml:space="preserve"><value>Выбрано: {0}</value></data>
+  <data name="Deliveries.WhenReady" xml:space="preserve"><value>Можно выбрать, когда готов</value></data>
+  <data name="Deliveries.Ready.Empty" xml:space="preserve"><value>Нет готовых заказов для курьера.</value></data>
+  <data name="Deliveries.Question.One" xml:space="preserve"><value>Кому передать {0}?</value></data>
+  <data name="Deliveries.Question.Two" xml:space="preserve"><value>Кому передать {0} и {1}?</value></data>
+  <data name="Deliveries.Question.Many" xml:space="preserve"><value>Кому передать заказы ({0})?</value></data>
+  <data name="Deliveries.Give" xml:space="preserve"><value>Передать</value></data>
+  <data name="Deliveries.GiveTo" xml:space="preserve"><value>Передать: {0}</value></data>
+  <data name="Deliveries.GiveSelected" xml:space="preserve"><value>Передать курьеру ({0})</value></data>
+  <data name="Deliveries.Courier.Free" xml:space="preserve"><value>Нет доставок</value></data>
+  <data name="Deliveries.Courier.Waiting.One" xml:space="preserve"><value>{0}, ещё не в пути</value></data>
+  <data name="Deliveries.Courier.Waiting.Two" xml:space="preserve"><value>{0} и {1}, ещё не в пути</value></data>
+  <data name="Deliveries.Courier.Waiting.Many" xml:space="preserve"><value>Заказов: {0}, ещё не в пути</value></data>
+  <data name="Deliveries.Courier.Out" xml:space="preserve"><value>В пути, осталось остановок: {0}</value></data>
+  <data name="Deliveries.TakeBack" xml:space="preserve"><value>Забрать</value></data>
+  <data name="Deliveries.TakeBackFrom" xml:space="preserve"><value>Забрать неотправленное: {0}</value></data>
+  <data name="Deliveries.Stop" xml:space="preserve"><value>Заказ {0}, {1}. Открыть подробности</value></data>
+  <data name="Deliveries.Stop.More" xml:space="preserve"><value>Ещё заказов: {0}</value></data>
+  <data name="Deliveries.Stop.PlatformRefused" xml:space="preserve"><value>{0}: {1} не принял отправку, заказ ещё в заведении.</value></data>
+  <data name="Deliveries.NoCouriers.Owner" xml:space="preserve"><value>Сначала добавьте курьера, чтобы передавать ему заказы.</value></data>
+  <data name="Deliveries.NoCouriers.Other" xml:space="preserve"><value>Курьеров добавляет владелец заведения.</value></data>
+  <data name="Deliveries.OpenDetails" xml:space="preserve"><value>Подробности</value></data>
+  <data name="Deliveries.CallCustomer" xml:space="preserve"><value>Позвонить клиенту</value></data>
+  <data name="Deliveries.Undelivered.Title" xml:space="preserve"><value>{0} не доставлен, {1}</value></data>
+  <data name="Deliveries.Undelivered.By" xml:space="preserve"><value>{0}. Курьер: {1}, {2}.</value></data>
+  <data name="Deliveries.Undelivered.Waits" xml:space="preserve"><value>Заказ останется открытым, пока вы не решите.</value></data>
+  <data name="Deliveries.Undelivered.Reason.CustomerUnreachable" xml:space="preserve"><value>Не удалось связаться с клиентом</value></data>
+  <data name="Deliveries.Undelivered.Reason.AddressNotFound" xml:space="preserve"><value>Адрес не найден</value></data>
+  <data name="Deliveries.Undelivered.Reason.CustomerDeclined" xml:space="preserve"><value>Клиент не принял заказ</value></data>
+  <data name="Deliveries.Undelivered.Reason.PackageDamaged" xml:space="preserve"><value>Заказ повреждён</value></data>
+  <data name="Deliveries.Undelivered.Reason.CourierRemoved" xml:space="preserve"><value>Курьер был удалён, находясь в пути</value></data>
+  <data name="Deliveries.GiveAgain" xml:space="preserve"><value>Передать снова</value></data>
+  <data name="Deliveries.Refused" xml:space="preserve"><value>{0} не может взять: {1}</value></data>
+  <data name="Deliveries.Refused.OnAnotherDelivery" xml:space="preserve"><value>занят другой доставкой</value></data>
+  <data name="Deliveries.Refused.NotAvailableNow" xml:space="preserve"><value>сейчас недоступен</value></data>
+  <data name="Deliveries.Refused.VehicleProblem" xml:space="preserve"><value>проблема с транспортом</value></data>
+  <data name="Deliveries.Refused.FarFromRestaurant" xml:space="preserve"><value>далеко от заведения</value></data>
+  <data name="Deliveries.Refused.PlatformRefused" xml:space="preserve"><value>{0} не принял отправку, заказ остался здесь. Курьер: {1}</value></data>
+  <data name="Deliveries.Gap.DepartureUnanswered.Title" xml:space="preserve"><value>{1} не ответил по заказу {0}</value></data>
+  <data name="Deliveries.Gap.DepartureUnanswered.Body" xml:space="preserve"><value>{0} в пути ({1}), платформа это не подтвердила. Wasla не отправит это повторно. Проверьте заказ в панели {2}.</value></data>
+  <data name="Deliveries.Gap.DeliveryUnanswered.Title" xml:space="preserve"><value>{1} не ответил по заказу {0}</value></data>
+  <data name="Deliveries.Gap.DeliveryUnanswered.Body" xml:space="preserve"><value>Заказ доставлен ({0}, {1}), платформа это не подтвердила. Wasla не отправит это повторно. Проверьте заказ в панели {2}.</value></data>
+  <data name="Deliveries.Gap.DeliveryNotTaken.Title" xml:space="preserve"><value>{1} не принял доставку заказа {0}</value></data>
+  <data name="Deliveries.Gap.DeliveryNotTaken.Body" xml:space="preserve"><value>Заказ доставлен ({0}, {1}), но в {2} он ещё в пути. Нажмите «Доставлен» ещё раз в подробностях заказа.</value></data>
+  <data name="Deliveries.Gap.GoesAway" xml:space="preserve"><value>Уведомление исчезнет, когда платформа пришлёт статус.</value></data>
+  <data name="Deliveries.Gap.NoAnswer" xml:space="preserve"><value>{0} не ответил</value></data>
+  <data name="Deliveries.Gap.NotTaken" xml:space="preserve"><value>{0} не принял доставку</value></data>
+  <data name="Deliveries.Order.Title" xml:space="preserve"><value>Доставка</value></data>
+  <data name="Deliveries.Order.Package" xml:space="preserve"><value>Заказ</value></data>
+  <data name="Deliveries.Order.Package.Assigned" xml:space="preserve"><value>В заведении, курьер ещё не выехал</value></data>
+  <data name="Deliveries.Order.Package.OnTheWay" xml:space="preserve"><value>У курьера, в пути</value></data>
+  <data name="Deliveries.Order.Package.Delivered" xml:space="preserve"><value>Доставлен</value></data>
+  <data name="Deliveries.Order.Package.Undelivered" xml:space="preserve"><value>Не доставлен</value></data>
+  <data name="Deliveries.Order.Package.Refused" xml:space="preserve"><value>В заведении, курьер его не взял</value></data>
+  <data name="Deliveries.Order.Package.Withdrawn" xml:space="preserve"><value>В заведении, возвращён от курьера</value></data>
+  <data name="Deliveries.Order.Package.Cancelled" xml:space="preserve"><value>Заказ отменён</value></data>
+  <data name="Deliveries.Order.Recipient" xml:space="preserve"><value>Кому передан</value></data>
+  <data name="Deliveries.Order.Recipient.Customer" xml:space="preserve"><value>Клиент</value></data>
+  <data name="Deliveries.Order.Recipient.SecurityOrDoorman" xml:space="preserve"><value>Охрана или консьерж</value></data>
+  <data name="Deliveries.Order.Recipient.LeftAtDoor" xml:space="preserve"><value>Оставлен у двери</value></data>
+  <data name="Deliveries.Order.History" xml:space="preserve"><value>История доставки</value></data>
+  <data name="Deliveries.Order.Event.Assigned" xml:space="preserve"><value>Передан курьеру: {0}</value></data>
+  <data name="Deliveries.Order.Event.Withdrawn" xml:space="preserve"><value>Возвращён от курьера: {0}</value></data>
+  <data name="Deliveries.Order.Event.Refused" xml:space="preserve"><value>Курьер не взял: {0}</value></data>
+  <data name="Deliveries.Order.Event.DepartureRefusedByPlatform" xml:space="preserve"><value>Платформа не приняла отправку</value></data>
+  <data name="Deliveries.Order.Event.Departed" xml:space="preserve"><value>В пути</value></data>
+  <data name="Deliveries.Order.Event.Delivered" xml:space="preserve"><value>Доставлен</value></data>
+  <data name="Deliveries.Order.Event.Undelivered" xml:space="preserve"><value>Не доставлен</value></data>
+  <data name="Deliveries.Order.Event.Cancelled" xml:space="preserve"><value>Отменён</value></data>
+  <data name="Deliveries.Order.Event.Closed" xml:space="preserve"><value>Заказ закрыт</value></data>
+  <data name="Deliveries.Order.Event.Waiting" xml:space="preserve"><value>{0}: ожидается ответ</value></data>
+  <data name="Deliveries.Order.CameBackNote" xml:space="preserve"><value>На платформе заказ в пути. Его можно снова передать курьеру или закрыть.</value></data>
+  <data name="Deliveries.Order.CameBackNoteClosed" xml:space="preserve"><value>На платформе заказ в пути. Он останется открытым, пока вы его не закроете.</value></data>
+  <data name="Deliveries.Order.GiveAgain" xml:space="preserve"><value>Снова передать курьеру</value></data>
+  <data name="Deliveries.Order.Close" xml:space="preserve"><value>Закрыть заказ</value></data>
+  <data name="Deliveries.Order.Close.Title" xml:space="preserve"><value>Закрыть этот заказ?</value></data>
+  <data name="Deliveries.Order.Close.Body" xml:space="preserve"><value>В Wasla заказ закроется как неудачный и не войдёт в продажи. На платформу ничего не отправляется, завершите его там в панели {0}.</value></data>
+  <data name="Deliveries.Order.Close.Done" xml:space="preserve"><value>Заказ закрыт.</value></data>
+  <data name="Deliveries.Order.Leave.Body" xml:space="preserve"><value>Заказ снова будет записан как в пути. На платформу ничего не отправляется: там он уже в пути.</value></data>
+  <data name="Deliveries.Order.Undelivered" xml:space="preserve"><value>Не доставлен</value></data>
+  <data name="Deliveries.Order.Undelivered.Title" xml:space="preserve"><value>Заказ не доставлен?</value></data>
+  <data name="Deliveries.Order.Undelivered.Body" xml:space="preserve"><value>Причина: {0}. Заказ останется в пути и открытым, пока вы снова не передадите его курьеру или не закроете. На платформу ничего не отправляется.</value></data>
+  <data name="Deliveries.Order.Undelivered.Done" xml:space="preserve"><value>Записано как недоставленный.</value></data>
+  <data name="Deliveries.Order.TakeBack.Done" xml:space="preserve"><value>Заказ возвращён от курьера.</value></data>
+  <data name="Deliveries.Order.Leave.Done" xml:space="preserve"><value>Записано: в пути.</value></data>
+  <data name="Deliveries.Given.One" xml:space="preserve"><value>{0} передан курьеру.</value></data>
+  <data name="Deliveries.Given.Two" xml:space="preserve"><value>{0} и {1} переданы курьеру.</value></data>
+  <data name="Deliveries.Given.Many" xml:space="preserve"><value>Передано курьеру заказов: {0}.</value></data>
+  <data name="Deliveries.TakenBack.One" xml:space="preserve"><value>{0} возвращён.</value></data>
+  <data name="Deliveries.TakenBack.Two" xml:space="preserve"><value>{0} и {1} возвращены.</value></data>
+  <data name="Deliveries.TakenBack.Many" xml:space="preserve"><value>Возвращено заказов: {0}.</value></data>
+  <data name="Deliveries.Fail.NotReady" xml:space="preserve"><value>{0}: заказ уже нельзя передать, его статус изменился.</value></data>
+  <data name="Deliveries.Fail.AlreadyWithCourier" xml:space="preserve"><value>{0}: уже у курьера.</value></data>
+  <data name="Deliveries.Fail.NotOwnCourier" xml:space="preserve"><value>{0}: доставляет не курьер заведения.</value></data>
+  <data name="Deliveries.Fail.Changed" xml:space="preserve"><value>{0}: не удалось вернуть, статус изменился.</value></data>
+  <data name="Deliveries.Fail.Busy" xml:space="preserve"><value>{0}: сейчас выполняется другое действие. Повторите чуть позже.</value></data>
+  <data name="Deliveries.Fail.NotFound" xml:space="preserve"><value>{0}: не найден.</value></data>
+  <data name="Deliveries.Fail.OrderChanged" xml:space="preserve"><value>Не выполнено: статус заказа тем временем изменился.</value></data>
+  <data name="Deliveries.Fail.OrderBusy" xml:space="preserve"><value>По этому заказу сейчас выполняется другое действие. Повторите чуть позже.</value></data>
+  <data name="Deliveries.Fail.Unknown" xml:space="preserve"><value>Сервер не ответил. Действие могло выполниться, проверьте страницу.</value></data>
+  <data name="Deliveries.Open.Title" xml:space="preserve"><value>Недоставленные заказы, ещё открыты: {0}</value></data>
+  <data name="Deliveries.Open.Open" xml:space="preserve"><value>Открыть заказ</value></data>
+  <data name="Deliveries.BackToDeliveries" xml:space="preserve"><value>Вернуться к доставкам</value></data>
   <data name="Admin.CourierPackage.Closed" xml:space="preserve"><value>Закрыт</value></data>
   <data name="Admin.CourierPackage.Basic" xml:space="preserve"><value>Курьер</value></data>
   <data name="Admin.CourierPackage.WithLocation" xml:space="preserve"><value>Курьер и местоположение</value></data>

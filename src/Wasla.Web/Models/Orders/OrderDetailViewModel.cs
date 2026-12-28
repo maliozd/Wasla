@@ -130,6 +130,9 @@ public sealed class OrderDetailViewModel
     /// <summary>Order-scoped receipt version the print state was read at.</summary>
     public long ReceiptPrintVersion { get; set; }
 
+    /// <summary>The order's deliveries by the restaurant's own couriers (WAS-384); null when there is nothing to show.</summary>
+    public Wasla.Application.Abstractions.Deliveries.OrderDeliveries? Deliveries { get; set; }
+
     public List<ItemRow> Items { get; set; } = new();
 
     /// <summary>

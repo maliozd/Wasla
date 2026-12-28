@@ -49,7 +49,8 @@ public sealed class CourierWebTests
             .Where(t => t.GetCustomAttribute<CourierModuleRequiredAttribute>() is not null
                         || (typeof(Controller).IsAssignableFrom(t) && t.GetConstructors().SelectMany(c => c.GetParameters()).Any(p =>
                             p.ParameterType == typeof(ICourierManagementService) || p.ParameterType == typeof(ICourierPhoneAccess) || p.ParameterType == typeof(IDeliveryService))));
-        Assert.Equal(typeof(CouriersController), Assert.Single(controllers));
+        // The assignment page has its own list (DeliveryWebTests).
+        Assert.Equal([typeof(CouriersController), typeof(DeliveriesController)], controllers.OrderBy(t => t.Name));
 
         var policy = Assert.Single(typeof(CouriersController).GetCustomAttributes<AuthorizeAttribute>());
         Assert.Equal((AuthSchemes.Tenant, TenantPolicies.TenantOwner), (policy.AuthenticationSchemes, policy.Policy));
@@ -124,7 +125,7 @@ public sealed class CourierWebTests
 
         SetPackage(web, web.AlphaId, CourierPackage.WithLocation);
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(Page)).StatusCode);
-        Assert.Contains($"href=\"{Page}\"", await BodyAsync(await owner.GetAsync("/settings/account")), StringComparison.Ordinal);
+        Assert.Contains("href=\"/deliveries\"", await BodyAsync(await owner.GetAsync("/settings/account")), StringComparison.Ordinal);
 
         SetPackage(web, web.AlphaId, CourierPackage.Closed);
         await AssertClosedAsync();

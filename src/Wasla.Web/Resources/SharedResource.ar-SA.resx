@@ -5932,6 +5932,113 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>تعذّر تنفيذ الإجراء. حاول مرة أخرى.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>لم يصل رد من الخادم. ربما نُفّذ الإجراء، تحقق من القائمة.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>جارٍ التنفيذ…</value></data>
+  <data name="Deliveries.PageDescription" xml:space="preserve"><value>اختر الطلب وأسنده إلى مندوب.</value></data>
+  <data name="Deliveries.TabsLabel" xml:space="preserve"><value>أقسام التوصيلات</value></data>
+  <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>الإسناد</value></data>
+  <data name="Deliveries.OldestFirst" xml:space="preserve"><value>من الأقدم إلى الأحدث</value></data>
+  <data name="Deliveries.Selected" xml:space="preserve"><value>المحدد: {0}</value></data>
+  <data name="Deliveries.WhenReady" xml:space="preserve"><value>يمكن اختياره عندما يجهز</value></data>
+  <data name="Deliveries.Ready.Empty" xml:space="preserve"><value>لا يوجد طلب جاهز بانتظار مندوب.</value></data>
+  <data name="Deliveries.Question.One" xml:space="preserve"><value>من يأخذ {0}؟</value></data>
+  <data name="Deliveries.Question.Two" xml:space="preserve"><value>من يأخذ {0} و{1}؟</value></data>
+  <data name="Deliveries.Question.Many" xml:space="preserve"><value>من يأخذ الطلبات المحددة ({0})؟</value></data>
+  <data name="Deliveries.Give" xml:space="preserve"><value>إسناد</value></data>
+  <data name="Deliveries.GiveTo" xml:space="preserve"><value>إسناد إلى {0}</value></data>
+  <data name="Deliveries.GiveSelected" xml:space="preserve"><value>إسناد إلى مندوب ({0})</value></data>
+  <data name="Deliveries.Courier.Free" xml:space="preserve"><value>لا توجد توصيلات معه</value></data>
+  <data name="Deliveries.Courier.Waiting.One" xml:space="preserve"><value>لديه {0}، لم يخرج بعد</value></data>
+  <data name="Deliveries.Courier.Waiting.Two" xml:space="preserve"><value>لديه {0} و{1}، لم يخرج بعد</value></data>
+  <data name="Deliveries.Courier.Waiting.Many" xml:space="preserve"><value>عدد الطرود معه: {0}، لم يخرج بعد</value></data>
+  <data name="Deliveries.Courier.Out" xml:space="preserve"><value>في الطريق، المحطات المتبقية: {0}</value></data>
+  <data name="Deliveries.TakeBack" xml:space="preserve"><value>استرجاع</value></data>
+  <data name="Deliveries.TakeBackFrom" xml:space="preserve"><value>استرجاع ما لم يخرج بعد: {0}</value></data>
+  <data name="Deliveries.Stop" xml:space="preserve"><value>الطلب {0}، {1}. فتح التفاصيل</value></data>
+  <data name="Deliveries.Stop.More" xml:space="preserve"><value>طرود أخرى: {0}</value></data>
+  <data name="Deliveries.Stop.PlatformRefused" xml:space="preserve"><value>{0}: لم يقبل {1} الخروج، والطرد ما زال في النشاط التجاري.</value></data>
+  <data name="Deliveries.NoCouriers.Owner" xml:space="preserve"><value>أضف مندوبًا أولًا لتتمكن من إسناد الطلبات.</value></data>
+  <data name="Deliveries.NoCouriers.Other" xml:space="preserve"><value>صاحب النشاط التجاري هو من يضيف المندوبين.</value></data>
+  <data name="Deliveries.OpenDetails" xml:space="preserve"><value>فتح التفاصيل</value></data>
+  <data name="Deliveries.CallCustomer" xml:space="preserve"><value>الاتصال بالعميل</value></data>
+  <data name="Deliveries.Undelivered.Title" xml:space="preserve"><value>لم يُسلَّم {0}، {1}</value></data>
+  <data name="Deliveries.Undelivered.By" xml:space="preserve"><value>{0}. المندوب: {1}، {2}.</value></data>
+  <data name="Deliveries.Undelivered.Waits" xml:space="preserve"><value>يبقى الطلب مفتوحًا حتى تقرر.</value></data>
+  <data name="Deliveries.Undelivered.Reason.CustomerUnreachable" xml:space="preserve"><value>تعذّر الوصول إلى العميل</value></data>
+  <data name="Deliveries.Undelivered.Reason.AddressNotFound" xml:space="preserve"><value>لم يُعثر على العنوان</value></data>
+  <data name="Deliveries.Undelivered.Reason.CustomerDeclined" xml:space="preserve"><value>لم يستلم العميل الطرد</value></data>
+  <data name="Deliveries.Undelivered.Reason.PackageDamaged" xml:space="preserve"><value>تضرّر الطرد</value></data>
+  <data name="Deliveries.Undelivered.Reason.CourierRemoved" xml:space="preserve"><value>أُزيل المندوب وهو في الطريق</value></data>
+  <data name="Deliveries.GiveAgain" xml:space="preserve"><value>إسناد مجددًا</value></data>
+  <data name="Deliveries.Refused" xml:space="preserve"><value>{0} لا يمكنه أخذه: {1}</value></data>
+  <data name="Deliveries.Refused.OnAnotherDelivery" xml:space="preserve"><value>في توصيلة أخرى</value></data>
+  <data name="Deliveries.Refused.NotAvailableNow" xml:space="preserve"><value>غير متاح الآن</value></data>
+  <data name="Deliveries.Refused.VehicleProblem" xml:space="preserve"><value>مشكلة في المركبة</value></data>
+  <data name="Deliveries.Refused.FarFromRestaurant" xml:space="preserve"><value>بعيد عن النشاط التجاري</value></data>
+  <data name="Deliveries.Refused.PlatformRefused" xml:space="preserve"><value>لم يقبله {0}، وترك {1} الطرد</value></data>
+  <data name="Deliveries.Gap.DepartureUnanswered.Title" xml:space="preserve"><value>لم يرد {1} بشأن {0}</value></data>
+  <data name="Deliveries.Gap.DepartureUnanswered.Body" xml:space="preserve"><value>خرج {0} ({1}) ولم تؤكد المنصة ذلك. لا يرسله Wasla مرة أخرى. تحقق من الطلب في لوحة {2}.</value></data>
+  <data name="Deliveries.Gap.DeliveryUnanswered.Title" xml:space="preserve"><value>لم يرد {1} بشأن {0}</value></data>
+  <data name="Deliveries.Gap.DeliveryUnanswered.Body" xml:space="preserve"><value>سُلِّم الطرد ({0}، {1}) ولم تؤكد المنصة ذلك. لا يرسله Wasla مرة أخرى. تحقق من الطلب في لوحة {2}.</value></data>
+  <data name="Deliveries.Gap.DeliveryNotTaken.Title" xml:space="preserve"><value>لم يقبل {1} تسليم {0}</value></data>
+  <data name="Deliveries.Gap.DeliveryNotTaken.Body" xml:space="preserve"><value>سُلِّم الطرد ({0}، {1})، لكن الطلب ما زال في الطريق لدى {2}. اضغط «تم التسليم» مجددًا في تفاصيل الطلب.</value></data>
+  <data name="Deliveries.Gap.GoesAway" xml:space="preserve"><value>يختفي هذا التنبيه عندما ترسل المنصة حالة الطلب.</value></data>
+  <data name="Deliveries.Gap.NoAnswer" xml:space="preserve"><value>لم يرد {0}</value></data>
+  <data name="Deliveries.Gap.NotTaken" xml:space="preserve"><value>لم يقبل {0} التسليم</value></data>
+  <data name="Deliveries.Order.Title" xml:space="preserve"><value>التوصيل</value></data>
+  <data name="Deliveries.Order.Package" xml:space="preserve"><value>الطرد</value></data>
+  <data name="Deliveries.Order.Package.Assigned" xml:space="preserve"><value>في النشاط التجاري، لم يخرج المندوب بعد</value></data>
+  <data name="Deliveries.Order.Package.OnTheWay" xml:space="preserve"><value>مع المندوب، في الطريق</value></data>
+  <data name="Deliveries.Order.Package.Delivered" xml:space="preserve"><value>تم التسليم</value></data>
+  <data name="Deliveries.Order.Package.Undelivered" xml:space="preserve"><value>لم يُسلَّم</value></data>
+  <data name="Deliveries.Order.Package.Refused" xml:space="preserve"><value>في النشاط التجاري، لم يأخذه المندوب</value></data>
+  <data name="Deliveries.Order.Package.Withdrawn" xml:space="preserve"><value>في النشاط التجاري، استُرجع من المندوب</value></data>
+  <data name="Deliveries.Order.Package.Cancelled" xml:space="preserve"><value>أُلغي الطلب</value></data>
+  <data name="Deliveries.Order.Recipient" xml:space="preserve"><value>سُلِّم إلى</value></data>
+  <data name="Deliveries.Order.Recipient.Customer" xml:space="preserve"><value>العميل</value></data>
+  <data name="Deliveries.Order.Recipient.SecurityOrDoorman" xml:space="preserve"><value>الأمن أو البواب</value></data>
+  <data name="Deliveries.Order.Recipient.LeftAtDoor" xml:space="preserve"><value>تُرك عند الباب</value></data>
+  <data name="Deliveries.Order.History" xml:space="preserve"><value>سجل التوصيل</value></data>
+  <data name="Deliveries.Order.Event.Assigned" xml:space="preserve"><value>أُسند إلى {0}</value></data>
+  <data name="Deliveries.Order.Event.Withdrawn" xml:space="preserve"><value>استُرجع من {0}</value></data>
+  <data name="Deliveries.Order.Event.Refused" xml:space="preserve"><value>لم يأخذه {0}</value></data>
+  <data name="Deliveries.Order.Event.DepartureRefusedByPlatform" xml:space="preserve"><value>لم تقبل المنصة الخروج</value></data>
+  <data name="Deliveries.Order.Event.Departed" xml:space="preserve"><value>خرج للتوصيل</value></data>
+  <data name="Deliveries.Order.Event.Delivered" xml:space="preserve"><value>تم التسليم</value></data>
+  <data name="Deliveries.Order.Event.Undelivered" xml:space="preserve"><value>لم يُسلَّم</value></data>
+  <data name="Deliveries.Order.Event.Cancelled" xml:space="preserve"><value>أُلغي</value></data>
+  <data name="Deliveries.Order.Event.Closed" xml:space="preserve"><value>أُغلق الطلب</value></data>
+  <data name="Deliveries.Order.Event.Waiting" xml:space="preserve"><value>{0}: بانتظار الرد</value></data>
+  <data name="Deliveries.Order.CameBackNote" xml:space="preserve"><value>تعرض المنصة الطلب في الطريق. يمكنك إسناده إلى مندوب مجددًا أو إغلاقه.</value></data>
+  <data name="Deliveries.Order.CameBackNoteClosed" xml:space="preserve"><value>تعرض المنصة الطلب في الطريق. يبقى مفتوحًا حتى تغلقه.</value></data>
+  <data name="Deliveries.Order.GiveAgain" xml:space="preserve"><value>إسناد إلى مندوب مجددًا</value></data>
+  <data name="Deliveries.Order.Close" xml:space="preserve"><value>إغلاق الطلب</value></data>
+  <data name="Deliveries.Order.Close.Title" xml:space="preserve"><value>هل تريد إغلاق الطلب؟</value></data>
+  <data name="Deliveries.Order.Close.Body" xml:space="preserve"><value>ينتهي الطلب في Wasla كطلب فاشل ولا يُحسب ضمن المبيعات. لا يُرسل شيء إلى المنصة، فأنهِه هناك من لوحة {0}.</value></data>
+  <data name="Deliveries.Order.Close.Done" xml:space="preserve"><value>أُغلق الطلب.</value></data>
+  <data name="Deliveries.Order.Leave.Body" xml:space="preserve"><value>يُسجَّل الطرد في الطريق مجددًا. لا يُرسل شيء إلى المنصة لأنها تعرض الطلب في الطريق أصلًا.</value></data>
+  <data name="Deliveries.Order.Undelivered" xml:space="preserve"><value>لم يُسلَّم</value></data>
+  <data name="Deliveries.Order.Undelivered.Title" xml:space="preserve"><value>ألم يُسلَّم الطرد؟</value></data>
+  <data name="Deliveries.Order.Undelivered.Body" xml:space="preserve"><value>السبب: {0}. يبقى الطلب في الطريق ومفتوحًا حتى تسنده إلى مندوب مجددًا أو تغلقه. لا يُرسل شيء إلى المنصة.</value></data>
+  <data name="Deliveries.Order.Undelivered.Done" xml:space="preserve"><value>سُجِّل كغير مُسلَّم.</value></data>
+  <data name="Deliveries.Order.TakeBack.Done" xml:space="preserve"><value>استُرجع الطرد من المندوب.</value></data>
+  <data name="Deliveries.Order.Leave.Done" xml:space="preserve"><value>سُجِّل في الطريق.</value></data>
+  <data name="Deliveries.Given.One" xml:space="preserve"><value>أُسند {0} إلى المندوب.</value></data>
+  <data name="Deliveries.Given.Two" xml:space="preserve"><value>أُسند {0} و{1} إلى المندوب.</value></data>
+  <data name="Deliveries.Given.Many" xml:space="preserve"><value>عدد الطلبات المسندة إلى المندوب: {0}.</value></data>
+  <data name="Deliveries.TakenBack.One" xml:space="preserve"><value>استُرجع {0}.</value></data>
+  <data name="Deliveries.TakenBack.Two" xml:space="preserve"><value>استُرجع {0} و{1}.</value></data>
+  <data name="Deliveries.TakenBack.Many" xml:space="preserve"><value>عدد الطلبات المسترجعة: {0}.</value></data>
+  <data name="Deliveries.Fail.NotReady" xml:space="preserve"><value>{0}: لم يعد بالإمكان إسناد الطلب، فقد تغيّرت حالته.</value></data>
+  <data name="Deliveries.Fail.AlreadyWithCourier" xml:space="preserve"><value>{0}: لدى مندوب بالفعل.</value></data>
+  <data name="Deliveries.Fail.NotOwnCourier" xml:space="preserve"><value>{0}: لا يوصله مندوب النشاط التجاري.</value></data>
+  <data name="Deliveries.Fail.Changed" xml:space="preserve"><value>{0}: تعذّر استرجاعه، فقد تغيّرت حالته.</value></data>
+  <data name="Deliveries.Fail.Busy" xml:space="preserve"><value>{0}: هناك عملية أخرى جارية الآن. أعد المحاولة بعد قليل.</value></data>
+  <data name="Deliveries.Fail.NotFound" xml:space="preserve"><value>{0}: غير موجود.</value></data>
+  <data name="Deliveries.Fail.OrderChanged" xml:space="preserve"><value>لم يتم ذلك، فقد تغيّرت حالة الطلب في هذه الأثناء.</value></data>
+  <data name="Deliveries.Fail.OrderBusy" xml:space="preserve"><value>هناك عملية أخرى جارية على هذا الطلب الآن. أعد المحاولة بعد قليل.</value></data>
+  <data name="Deliveries.Fail.Unknown" xml:space="preserve"><value>لم يصل رد من الخادم. ربما تمت العملية، تحقق من الصفحة.</value></data>
+  <data name="Deliveries.Open.Title" xml:space="preserve"><value>طلبات لم تُسلَّم وما زالت مفتوحة: {0}</value></data>
+  <data name="Deliveries.Open.Open" xml:space="preserve"><value>فتح الطلب</value></data>
+  <data name="Deliveries.BackToDeliveries" xml:space="preserve"><value>العودة إلى التوصيلات</value></data>
   <data name="Admin.CourierPackage.Closed" xml:space="preserve"><value>مغلقة</value></data>
   <data name="Admin.CourierPackage.Basic" xml:space="preserve"><value>المندوب</value></data>
   <data name="Admin.CourierPackage.WithLocation" xml:space="preserve"><value>المندوب والموقع</value></data>

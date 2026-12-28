@@ -29,8 +29,9 @@ public sealed record TenantNavigationPermissions(
     bool CanManagePlatformStoreAndMenu = false,
     // The signed-in user's own Account settings (WAS-301): every role, through the same "Setup and settings" link.
     bool CanOpenAccountSettings = false,
-    // Couriers (WAS-381): the Owner of a tenant whose courier module is open. Every entry point checks both again.
-    bool CanManageCouriers = false)
+    // Deliveries: whoever may manage orders, in a tenant whose courier module is open. Every entry point checks both again,
+    // and the Couriers tab also asks for the Owner (WAS-381).
+    bool CanOpenDeliveries = false)
 {
     /// <summary>The sidebar's "Receipt printing" group: Print Bridge devices, device setup, receipt and printer settings.</summary>
     public bool CanViewAnyReceiptPrintingLink => CanManagePrintBridgeDevices || CanManageDeviceSecurity || CanManageTenantSettings;
@@ -55,8 +56,8 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
     /// database: the entry points check the tenant's Orders assignment.
     /// </param>
     /// <param name="courierModule">
-    /// Asked for the Owner only, one CentralDb read per page: a business without the courier package must not see the link,
-    /// and a change of the package shows with the next page. Without it the link is hidden.
+    /// Asked for a user who may manage orders, one CentralDb read per page: a business without the courier package must not see
+    /// the link, and a change of the package shows with the next page. Without it the link is hidden.
     /// </param>
     public TenantNavigationAuthorizationService(
         IAuthorizationService authorization,
@@ -87,7 +88,7 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
         var canManagePlatformStoreAndMenu = _currentTenant?.CurrentTenant is not null
             && await IsAuthorizedAsync(user, TenantPolicies.CanManagePlatformStoreAndMenu).ConfigureAwait(false);
 
-        var canManageCouriers = canUseGuidedSetup && await IsCourierModuleOpenAsync().ConfigureAwait(false);
+        var canOpenDeliveries = canManageOrders && await IsCourierModuleOpenAsync().ConfigureAwait(false);
 
         return new TenantNavigationPermissions(
             canViewReports,
@@ -103,10 +104,10 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
             canUseGuidedSetup,
             canManagePlatformStoreAndMenu,
             canOpenAccountSettings,
-            canManageCouriers);
+            canOpenDeliveries);
     }
 
-    /// <summary>A CentralDb that does not answer hides the link; it must not take every page of the Owner down with it.</summary>
+    /// <summary>A CentralDb that does not answer hides the link; it must not take every page down with it.</summary>
     private async Task<bool> IsCourierModuleOpenAsync()
     {
         if (_courierModule is null || _currentTenant?.CurrentTenant is not { } tenant)

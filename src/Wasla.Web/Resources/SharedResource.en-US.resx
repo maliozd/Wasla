@@ -5932,6 +5932,113 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>That did not work. Try again.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>No answer came from the server. It may have been done; check the list.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Working…</value></data>
+  <data name="Deliveries.PageDescription" xml:space="preserve"><value>Choose an order and give it to a courier.</value></data>
+  <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Sections of Deliveries</value></data>
+  <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Assignment</value></data>
+  <data name="Deliveries.OldestFirst" xml:space="preserve"><value>Oldest first</value></data>
+  <data name="Deliveries.Selected" xml:space="preserve"><value>{0} selected</value></data>
+  <data name="Deliveries.WhenReady" xml:space="preserve"><value>Can be chosen once ready</value></data>
+  <data name="Deliveries.Ready.Empty" xml:space="preserve"><value>No ready order waits for a courier.</value></data>
+  <data name="Deliveries.Question.One" xml:space="preserve"><value>Who takes {0}?</value></data>
+  <data name="Deliveries.Question.Two" xml:space="preserve"><value>Who takes {0} and {1}?</value></data>
+  <data name="Deliveries.Question.Many" xml:space="preserve"><value>Who takes the {0} orders?</value></data>
+  <data name="Deliveries.Give" xml:space="preserve"><value>Give</value></data>
+  <data name="Deliveries.GiveTo" xml:space="preserve"><value>Give to {0}</value></data>
+  <data name="Deliveries.GiveSelected" xml:space="preserve"><value>Give to a courier ({0})</value></data>
+  <data name="Deliveries.Courier.Free" xml:space="preserve"><value>Has no deliveries</value></data>
+  <data name="Deliveries.Courier.Waiting.One" xml:space="preserve"><value>Has {0}, not left yet</value></data>
+  <data name="Deliveries.Courier.Waiting.Two" xml:space="preserve"><value>Has {0} and {1}, not left yet</value></data>
+  <data name="Deliveries.Courier.Waiting.Many" xml:space="preserve"><value>Has {0} packages, not left yet</value></data>
+  <data name="Deliveries.Courier.Out" xml:space="preserve"><value>On the way, stops left: {0}</value></data>
+  <data name="Deliveries.TakeBack" xml:space="preserve"><value>Take back</value></data>
+  <data name="Deliveries.TakeBackFrom" xml:space="preserve"><value>Take back what has not left: {0}</value></data>
+  <data name="Deliveries.Stop" xml:space="preserve"><value>Order {0}, {1}. Open details</value></data>
+  <data name="Deliveries.Stop.More" xml:space="preserve"><value>{0} more packages</value></data>
+  <data name="Deliveries.Stop.PlatformRefused" xml:space="preserve"><value>{0}: {1} did not accept the departure, the package is still here.</value></data>
+  <data name="Deliveries.NoCouriers.Owner" xml:space="preserve"><value>Add a courier first, then you can give them orders.</value></data>
+  <data name="Deliveries.NoCouriers.Other" xml:space="preserve"><value>The owner of the business adds the couriers.</value></data>
+  <data name="Deliveries.OpenDetails" xml:space="preserve"><value>Open details</value></data>
+  <data name="Deliveries.CallCustomer" xml:space="preserve"><value>Call customer</value></data>
+  <data name="Deliveries.Undelivered.Title" xml:space="preserve"><value>{0} was not delivered, {1}</value></data>
+  <data name="Deliveries.Undelivered.By" xml:space="preserve"><value>{0}. Courier: {1}, {2}.</value></data>
+  <data name="Deliveries.Undelivered.Waits" xml:space="preserve"><value>The order stays open until you decide.</value></data>
+  <data name="Deliveries.Undelivered.Reason.CustomerUnreachable" xml:space="preserve"><value>The customer could not be reached</value></data>
+  <data name="Deliveries.Undelivered.Reason.AddressNotFound" xml:space="preserve"><value>The address was not found</value></data>
+  <data name="Deliveries.Undelivered.Reason.CustomerDeclined" xml:space="preserve"><value>The customer did not take the package</value></data>
+  <data name="Deliveries.Undelivered.Reason.PackageDamaged" xml:space="preserve"><value>The package was damaged</value></data>
+  <data name="Deliveries.Undelivered.Reason.CourierRemoved" xml:space="preserve"><value>The courier was removed while on the way</value></data>
+  <data name="Deliveries.GiveAgain" xml:space="preserve"><value>Give again</value></data>
+  <data name="Deliveries.Refused" xml:space="preserve"><value>{0} cannot take it: {1}</value></data>
+  <data name="Deliveries.Refused.OnAnotherDelivery" xml:space="preserve"><value>on another delivery</value></data>
+  <data name="Deliveries.Refused.NotAvailableNow" xml:space="preserve"><value>not available now</value></data>
+  <data name="Deliveries.Refused.VehicleProblem" xml:space="preserve"><value>a problem with the vehicle</value></data>
+  <data name="Deliveries.Refused.FarFromRestaurant" xml:space="preserve"><value>far from the business</value></data>
+  <data name="Deliveries.Refused.PlatformRefused" xml:space="preserve"><value>{0} did not accept it, {1} left the package here</value></data>
+  <data name="Deliveries.Gap.DepartureUnanswered.Title" xml:space="preserve"><value>{1} did not answer for {0}</value></data>
+  <data name="Deliveries.Gap.DepartureUnanswered.Body" xml:space="preserve"><value>{0} left ({1}), and the platform did not confirm it. Wasla does not send it again. Check the order in the {2} panel.</value></data>
+  <data name="Deliveries.Gap.DeliveryUnanswered.Title" xml:space="preserve"><value>{1} did not answer for {0}</value></data>
+  <data name="Deliveries.Gap.DeliveryUnanswered.Body" xml:space="preserve"><value>The package was delivered ({0}, {1}), and the platform did not confirm it. Wasla does not send it again. Check the order in the {2} panel.</value></data>
+  <data name="Deliveries.Gap.DeliveryNotTaken.Title" xml:space="preserve"><value>{1} did not accept the delivery of {0}</value></data>
+  <data name="Deliveries.Gap.DeliveryNotTaken.Body" xml:space="preserve"><value>The package was delivered ({0}, {1}), but the order is still on the way at {2}. Press “Mark delivered” again in the order’s details.</value></data>
+  <data name="Deliveries.Gap.GoesAway" xml:space="preserve"><value>This notice goes away when the platform sends a status.</value></data>
+  <data name="Deliveries.Gap.NoAnswer" xml:space="preserve"><value>{0} did not answer</value></data>
+  <data name="Deliveries.Gap.NotTaken" xml:space="preserve"><value>{0} did not accept the delivery</value></data>
+  <data name="Deliveries.Order.Title" xml:space="preserve"><value>Delivery</value></data>
+  <data name="Deliveries.Order.Package" xml:space="preserve"><value>Package</value></data>
+  <data name="Deliveries.Order.Package.Assigned" xml:space="preserve"><value>At the business, the courier has not left yet</value></data>
+  <data name="Deliveries.Order.Package.OnTheWay" xml:space="preserve"><value>With the courier, on the way</value></data>
+  <data name="Deliveries.Order.Package.Delivered" xml:space="preserve"><value>Delivered</value></data>
+  <data name="Deliveries.Order.Package.Undelivered" xml:space="preserve"><value>Not delivered</value></data>
+  <data name="Deliveries.Order.Package.Refused" xml:space="preserve"><value>At the business, the courier did not take it</value></data>
+  <data name="Deliveries.Order.Package.Withdrawn" xml:space="preserve"><value>At the business, taken back from the courier</value></data>
+  <data name="Deliveries.Order.Package.Cancelled" xml:space="preserve"><value>The order was cancelled</value></data>
+  <data name="Deliveries.Order.Recipient" xml:space="preserve"><value>Handed to</value></data>
+  <data name="Deliveries.Order.Recipient.Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Deliveries.Order.Recipient.SecurityOrDoorman" xml:space="preserve"><value>Security or doorman</value></data>
+  <data name="Deliveries.Order.Recipient.LeftAtDoor" xml:space="preserve"><value>Left at the door</value></data>
+  <data name="Deliveries.Order.History" xml:space="preserve"><value>History of the delivery</value></data>
+  <data name="Deliveries.Order.Event.Assigned" xml:space="preserve"><value>Given to {0}</value></data>
+  <data name="Deliveries.Order.Event.Withdrawn" xml:space="preserve"><value>Taken back from {0}</value></data>
+  <data name="Deliveries.Order.Event.Refused" xml:space="preserve"><value>{0} did not take it</value></data>
+  <data name="Deliveries.Order.Event.DepartureRefusedByPlatform" xml:space="preserve"><value>The platform did not accept the departure</value></data>
+  <data name="Deliveries.Order.Event.Departed" xml:space="preserve"><value>Left</value></data>
+  <data name="Deliveries.Order.Event.Delivered" xml:space="preserve"><value>Delivered</value></data>
+  <data name="Deliveries.Order.Event.Undelivered" xml:space="preserve"><value>Not delivered</value></data>
+  <data name="Deliveries.Order.Event.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Deliveries.Order.Event.Closed" xml:space="preserve"><value>The order was closed</value></data>
+  <data name="Deliveries.Order.Event.Waiting" xml:space="preserve"><value>{0}: waiting for an answer</value></data>
+  <data name="Deliveries.Order.CameBackNote" xml:space="preserve"><value>The platform shows the order as on the way. You can give it to a courier again or close it.</value></data>
+  <data name="Deliveries.Order.CameBackNoteClosed" xml:space="preserve"><value>The platform shows the order as on the way. It stays open until you close it.</value></data>
+  <data name="Deliveries.Order.GiveAgain" xml:space="preserve"><value>Give to a courier again</value></data>
+  <data name="Deliveries.Order.Close" xml:space="preserve"><value>Close order</value></data>
+  <data name="Deliveries.Order.Close.Title" xml:space="preserve"><value>Close this order?</value></data>
+  <data name="Deliveries.Order.Close.Body" xml:space="preserve"><value>The order ends as failed in Wasla and does not count as a sale. Nothing is sent to the platform; end it there in the {0} panel.</value></data>
+  <data name="Deliveries.Order.Close.Done" xml:space="preserve"><value>The order was closed.</value></data>
+  <data name="Deliveries.Order.Leave.Body" xml:space="preserve"><value>The package is recorded as on the way again. Nothing is sent to the platform, which already shows the order as on the way.</value></data>
+  <data name="Deliveries.Order.Undelivered" xml:space="preserve"><value>Not delivered</value></data>
+  <data name="Deliveries.Order.Undelivered.Title" xml:space="preserve"><value>Was the package not delivered?</value></data>
+  <data name="Deliveries.Order.Undelivered.Body" xml:space="preserve"><value>Reason: {0}. The order stays on the way and open until you give it to a courier again or close it. Nothing is sent to the platform.</value></data>
+  <data name="Deliveries.Order.Undelivered.Done" xml:space="preserve"><value>Recorded as not delivered.</value></data>
+  <data name="Deliveries.Order.TakeBack.Done" xml:space="preserve"><value>The package was taken back from the courier.</value></data>
+  <data name="Deliveries.Order.Leave.Done" xml:space="preserve"><value>Recorded as on the way.</value></data>
+  <data name="Deliveries.Given.One" xml:space="preserve"><value>{0} was given to the courier.</value></data>
+  <data name="Deliveries.Given.Two" xml:space="preserve"><value>{0} and {1} were given to the courier.</value></data>
+  <data name="Deliveries.Given.Many" xml:space="preserve"><value>{0} orders were given to the courier.</value></data>
+  <data name="Deliveries.TakenBack.One" xml:space="preserve"><value>{0} was taken back.</value></data>
+  <data name="Deliveries.TakenBack.Two" xml:space="preserve"><value>{0} and {1} were taken back.</value></data>
+  <data name="Deliveries.TakenBack.Many" xml:space="preserve"><value>{0} orders were taken back.</value></data>
+  <data name="Deliveries.Fail.NotReady" xml:space="preserve"><value>{0}: the order can no longer be given, its status changed.</value></data>
+  <data name="Deliveries.Fail.AlreadyWithCourier" xml:space="preserve"><value>{0}: a courier already has it.</value></data>
+  <data name="Deliveries.Fail.NotOwnCourier" xml:space="preserve"><value>{0}: not delivered by the business’s own courier.</value></data>
+  <data name="Deliveries.Fail.Changed" xml:space="preserve"><value>{0}: could not be taken back, its status changed.</value></data>
+  <data name="Deliveries.Fail.Busy" xml:space="preserve"><value>{0}: another step is running right now. Try again in a moment.</value></data>
+  <data name="Deliveries.Fail.NotFound" xml:space="preserve"><value>{0}: not found.</value></data>
+  <data name="Deliveries.Fail.OrderChanged" xml:space="preserve"><value>Not done: the order changed in the meantime.</value></data>
+  <data name="Deliveries.Fail.OrderBusy" xml:space="preserve"><value>Another step of this order is running right now. Try again in a moment.</value></data>
+  <data name="Deliveries.Fail.Unknown" xml:space="preserve"><value>No answer came from the server. It may have been done; check the page.</value></data>
+  <data name="Deliveries.Open.Title" xml:space="preserve"><value>Undelivered orders still open: {0}</value></data>
+  <data name="Deliveries.Open.Open" xml:space="preserve"><value>Open order</value></data>
+  <data name="Deliveries.BackToDeliveries" xml:space="preserve"><value>Back to Deliveries</value></data>
   <data name="Admin.CourierPackage.Closed" xml:space="preserve"><value>Closed</value></data>
   <data name="Admin.CourierPackage.Basic" xml:space="preserve"><value>Courier</value></data>
   <data name="Admin.CourierPackage.WithLocation" xml:space="preserve"><value>Courier and location</value></data>

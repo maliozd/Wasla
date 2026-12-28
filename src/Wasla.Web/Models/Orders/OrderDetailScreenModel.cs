@@ -89,6 +89,7 @@ public sealed class OrderDetailScreenModel
         AutoApproveUnconfirmed = Order.AutoApproveUnconfirmed,
         FulfillmentMode = Order.FulfillmentMode,
         OffersCourierSteps = true,
+        PackageCameBack = Order.Deliveries is { CanClose: true },
         ButtonSizeClass = buttonClass
     };
 

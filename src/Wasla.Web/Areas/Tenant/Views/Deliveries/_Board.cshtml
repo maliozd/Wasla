@@ -1,0 +1,182 @@
+@model Wasla.Web.Models.Deliveries.DeliveryBoardViewModel
+@using System.Globalization
+@using Wasla.Application.Abstractions.Deliveries
+@using Wasla.Domain.Enums
+@using Wasla.Web.Models.Deliveries
+@using Wasla.Web.Ui
+@* Everything on Deliveries → Assignment (WAS-384) that changes: read again every few seconds and after each step
+   (deliveries-page.js), which keeps the chosen orders and the focus. Without a script nothing can be chosen. *@
+@{
+    const int MaxStops = 5;
+    var board = Model.Board;
+    string OrderPage(Guid id) => $"/orders/details/{id}";
+    string Codes(IEnumerable<DeliveryStop> stops) => string.Join(", ", stops.Select(s => DeliveryText.Isolated(s.OrderCode)));
+}
+<div data-delivery-board>
+    @foreach (var order in board.CameBack)
+    {
+        var undelivered = order.Undelivered!;
+        var refused = DeliveryText.Refused(order.Last, order.Platform, L);
+        var phone = OrderUiHelper.PhoneTelHref(order.CustomerPhone);
+        <section class="wasla-delivery-notice wasla-delivery-notice--danger" data-order-id="@order.Id" data-delivery-notice="undelivered">
+            <i class="bi bi-arrow-return-left wasla-delivery-notice__icon" aria-hidden="true"></i>
+            <div class="wasla-delivery-notice__text">
+                <h2><a href="@OrderPage(order.Id)" data-order-open data-focus-key="notice-@order.Id">@L["Deliveries.Undelivered.Title", DeliveryText.Isolated(order.Code), order.Address]</a></h2>
+                <p>@DeliveryText.Undelivered(undelivered, L) @L["Deliveries.Undelivered.Waits"]</p>
+                @if (refused is not null)
+                {
+                    <p>@refused</p>
+                }
+            </div>
+            <div class="wasla-delivery-notice__actions">
+                @if (phone is not null)
+                {
+                    <span class="wasla-delivery-notice__call">
+                        <a class="wasla-delivery-btn" href="@phone" data-focus-key="call-@order.Id"><i class="bi bi-telephone" aria-hidden="true"></i>@L["Deliveries.CallCustomer"]</a>
+                        @if (order.CustomerCallCode is { } callCode)
+                        {
+                            <span>@L["Orders.Details.CallCode"]: <bdi dir="ltr">@callCode</bdi></span>
+                        }
+                    </span>
+                }
+                <button type="button" class="wasla-delivery-btn wasla-delivery-btn--primary" aria-pressed="false" data-pick="@order.Id" data-code="@order.Code" data-focus-key="pick-@order.Id"><i class="bi bi-check-lg" aria-hidden="true"></i>@L["Deliveries.GiveAgain"]</button>
+            </div>
+        </section>
+    }
+    @foreach (var order in board.WaitingForPlatform)
+    {
+        <section class="wasla-delivery-notice wasla-delivery-notice--warning" data-order-id="@order.Id" data-delivery-notice="platform">
+            <i class="bi bi-clock wasla-delivery-notice__icon" aria-hidden="true"></i>
+            <div class="wasla-delivery-notice__text">
+                <h2>@L[$"Deliveries.Gap.{order.Gap}.Title", DeliveryText.Isolated(order.Code), DeliveryText.PlatformName(order.Platform, L)]</h2>
+                <p>@DeliveryText.GapBody(order.Gap, order.Last!, order.Platform, L)</p>
+            </div>
+            <div class="wasla-delivery-notice__actions">
+                <a class="wasla-delivery-btn wasla-delivery-btn--primary" href="@OrderPage(order.Id)" data-order-open data-focus-key="notice-@order.Id">@L["Deliveries.OpenDetails"]</a>
+            </div>
+        </section>
+    }
+
+    <div class="wasla-delivery-columns">
+        <div class="wasla-delivery-orders">
+            <section aria-labelledby="deliveryReady">
+                <div class="wasla-delivery-heading">
+                    <h2 id="deliveryReady" tabindex="-1" data-delivery-ready>@L["OrderStatus.ReadyForPickup"] @board.Ready.Count.ToString(CultureInfo.CurrentCulture)</h2>
+                    @if (board.Ready.Count > 0)
+                    {
+                        <span data-delivery-selected>@L["Deliveries.OldestFirst"]</span>
+                    }
+                </div>
+                @if (board.Ready.Count == 0)
+                {
+                    <p class="wasla-delivery-empty">@L["Deliveries.Ready.Empty"]</p>
+                }
+                else
+                {
+                    <ul class="wasla-delivery-list">
+                        @foreach (var order in board.Ready)
+                        {
+                            var refused = DeliveryText.Refused(order.Last, order.Platform, L);
+                            <li>
+                                <label class="wasla-delivery-order wasla-delivery-order--ready@(refused is null ? "" : " is-refused")">
+                                    <input type="checkbox" class="form-check-input" data-pick="@order.Id" data-code="@order.Code" data-focus-key="pick-@order.Id" autocomplete="off" />
+                                    <partial name="_BoardOrder" model="order" />
+                                    @if (refused is not null)
+                                    {
+                                        <span class="wasla-delivery-order__refused"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>@refused</span></span>
+                                    }
+                                </label>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+            @if (board.Preparing.Count > 0)
+            {
+                <section aria-labelledby="deliveryPreparing">
+                    <div class="wasla-delivery-heading">
+                        <h2 id="deliveryPreparing">@L["OrderStatus.Preparing"] @board.Preparing.Count.ToString(CultureInfo.CurrentCulture)</h2>
+                        <span>@L["Deliveries.WhenReady"]</span>
+                    </div>
+                    <ul class="wasla-delivery-list">
+                        @foreach (var order in board.Preparing)
+                        {
+                            <li class="wasla-delivery-order wasla-delivery-order--preparing">
+                                <span class="wasla-delivery-order__icon" aria-hidden="true"></span>
+                                <partial name="_BoardOrder" model="order" />
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+
+        <section class="wasla-delivery-couriers" aria-labelledby="deliveryCouriers">
+            <div class="wasla-delivery-heading">
+                <h2 id="deliveryCouriers" tabindex="-1" data-delivery-question>@L["Couriers.ListHeading"]</h2>
+            </div>
+            @if (board.Couriers.Count == 0)
+            {
+                <div class="wasla-empty" data-delivery-no-couriers>
+                    <p class="wasla-empty__title">@L["Couriers.Empty.Title"]</p>
+                    <p class="wasla-empty__copy">@L[Model.ManagesCouriers ? "Deliveries.NoCouriers.Owner" : "Deliveries.NoCouriers.Other"]</p>
+                    @if (Model.ManagesCouriers)
+                    {
+                        <a class="wasla-btn wasla-btn--primary mt-3" href="/deliveries/couriers"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>@L["Couriers.Add"]</span></a>
+                    }
+                </div>
+            }
+            else
+            {
+                <ul class="wasla-delivery-list">
+                    @foreach (var courier in board.Couriers)
+                    {
+                        var says = DeliveryText.Courier(courier, L);
+                        var takeBack = courier.Waiting.Where(s => s.CanWithdraw).ToList();
+                        <li class="wasla-delivery-courier" data-courier="@courier.Id" data-courier-name="@courier.Name" data-courier-says="@says">
+                            <span class="wasla-delivery-courier__initials" aria-hidden="true">@UserInitials.FromDisplayName(courier.Name)</span>
+                            <div class="wasla-delivery-courier__text">
+                                <h3><bdi>@courier.Name</bdi></h3>
+                                <p>@says</p>
+                            </div>
+                            @if (courier.Stops.Count > 0)
+                            {
+                                <ol class="wasla-delivery-stops">
+                                    <li class="is-start" aria-hidden="true"><i class="bi bi-shop"></i></li>
+                                    @for (var i = 0; i < Math.Min(courier.Stops.Count, MaxStops); i++)
+                                    {
+                                        var stop = courier.Stops[i];
+                                        var done = stop.Status == DeliveryStatus.Delivered;
+                                        <li class="@(done ? "is-done" : courier.IsOut && stop.Status == DeliveryStatus.Assigned ? "is-waiting" : null)" data-order-id="@stop.OrderId">
+                                            <a href="@OrderPage(stop.OrderId)" data-order-open data-focus-key="stop-@stop.OrderId" title="@stop.Address"
+                                               aria-label="@L["Deliveries.Stop", DeliveryText.Isolated(stop.OrderCode), stop.Address] (@L[$"Deliveries.Order.Package.{stop.Status}"])">@if (done)
+                                                {<i class="bi bi-check-lg" aria-hidden="true"></i>}
+                                                else
+                                                {<bdi>@DeliveryText.Stop(stop, i + 1)</bdi>}</a>
+                                        </li>
+                                    }
+                                    @if (courier.Stops.Count > MaxStops)
+                                    {
+                                        var more = (courier.Stops.Count - MaxStops).ToString(CultureInfo.CurrentCulture);
+                                        <li class="is-more"><span aria-hidden="true">+@more</span><span class="visually-hidden">@L["Deliveries.Stop.More", more]</span></li>
+                                    }
+                                </ol>
+                            }
+                            @if (takeBack.Count > 0)
+                            {
+                                <button type="button" class="wasla-delivery-btn wasla-delivery-courier__back" data-take-back="@string.Join(",", takeBack.Select(s => s.DeliveryId))" data-orders="@string.Join(",", takeBack.Select(s => s.OrderId))"
+                                        data-focus-key="back-@courier.Id" aria-label="@L["Deliveries.TakeBackFrom", Codes(takeBack)]">@L["Deliveries.TakeBack"]</button>
+                            }
+                            <button type="button" class="wasla-delivery-btn @(courier.IsOut ? "" : "wasla-delivery-btn--primary") wasla-delivery-courier__give" data-give data-focus-key="give-@courier.Id" aria-label="@L["Deliveries.GiveTo", courier.Name]">@L["Deliveries.Give"]</button>
+                            @foreach (var refused in courier.Waiting.Where(s => s.PlatformRefused))
+                            {
+                                <p class="wasla-delivery-courier__refused" data-order-id="@refused.OrderId"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                    <a href="@OrderPage(refused.OrderId)" data-order-open data-focus-key="refused-@refused.OrderId">@L["Deliveries.Stop.PlatformRefused", DeliveryText.Isolated(refused.OrderCode), DeliveryText.PlatformName(refused.Platform, L)]</a></p>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+</div>

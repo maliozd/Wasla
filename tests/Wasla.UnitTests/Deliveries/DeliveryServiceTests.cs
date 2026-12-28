@@ -648,8 +648,7 @@ public sealed class DeliveryServiceTests : IDisposable
             await service.RefuseAsync(_kit.TenantId, deliveryId, courier, DeliveryRefusalReason.NotAvailableNow, Ct),
             Assert.Single(await service.StartTripAsync(_kit.TenantId, courier, [deliveryId], actor, Ct)).Outcome,
             await service.CompleteAsync(_kit.TenantId, deliveryId, null, actor, Ct),
-            await service.ReportUndeliveredAsync(_kit.TenantId, deliveryId, UndeliveredReason.AddressNotFound, actor, Ct),
-            await service.CloseUndeliveredAsync(_kit.TenantId, orderId, _kit.UserId, Ct)
+            await service.ReportUndeliveredAsync(_kit.TenantId, deliveryId, UndeliveredReason.AddressNotFound, actor, Ct)
         ];
 
         Assert.All(outcomes, outcome => Assert.Equal(DeliveryOutcome.ModuleClosed, outcome));

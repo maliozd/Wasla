@@ -1,8 +1,8 @@
 # Couriers and the courier package
 
-**Owns:** the courier package of a business, the restaurant's own couriers, their one-time connection codes and their phones' access (Wasla Kurye part 4, WAS-381).
+**Owns:** the courier package of a business, the restaurant's own couriers, their one-time connection codes and their phones' access (Wasla Kurye part 4, WAS-381), and the screens on which a restaurant gives orders to its couriers (part 6, WAS-384).
 
-**Does not own:** giving orders to couriers and the delivery rules ([lifecycle.md](lifecycle.md#courier-deliveries-was-373)), roles ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)), prices ([../architecture/billing.md](../architecture/billing.md)).
+**Does not own:** the delivery rules ([lifecycle.md](lifecycle.md#courier-deliveries-was-373)), roles ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)), prices ([../architecture/billing.md](../architecture/billing.md)).
 
 **Status:** the package is closed for every business, and nobody is meant to open it before the courier app exists. There is no HTTP address for the courier's phone yet.
 
@@ -19,16 +19,55 @@
 - **One operation sets it:** `ICourierPackageService.SetAsync`, upwards or downwards, at any time. It stores a `CourierPackageChanges` row in the same transaction: the package before and after, who or what changed it (`CourierPackageActorKind`) and when. No price or payment is stored.
 - **Who calls it.** Today only a Central Admin, on the business's page (`_CourierPackage.cshtml`, `POST /admin/restaurants/{id}/courier-package`, `CourierPackagesController`). A business that is not on Wasla Orders is offered none, and the operation refuses to open one for it; closing always works. Later the business buys the package itself in its panel (owner, 2026-12-28), and a verified payment calls the same operation. There is no "ask for the package" step in between: a closed business sees nothing.
 - **When it counts.** `ICourierModuleGate` (`CourierModuleGate`) reads CentralDb on every call and caches nothing, so a change counts from the next operation in Web, Api and Worker. It is open only for an active tenant assigned to Wasla Orders whose package is not `Closed`.
-- **Who asks.** Every operation of `ICourierManagementService`, `ICourierPhoneAccess` and `IDeliveryService`, before anything else. In Web `[CourierModuleRequired]` also answers 404 on every courier address, and the sidebar asks it for the Owner, one CentralDb read per page; when that read fails the link is hidden and the page still opens.
-- **Closing or lowering it deletes nothing.** Couriers, connected phones and deliveries stay and work again when it opens. While it is closed the couriers' phones get nothing, no order can be given to a courier, and an undelivered order cannot be closed as failed. Orders themselves do not ask the module: the restaurant finishes them with "Courier left" and "Mark delivered", and their deliveries follow. Lowering it to `Basic` changes nothing today.
+- **Who asks.** Every operation of `ICourierManagementService`, `ICourierPhoneAccess` and `IDeliveryService` except `CloseUndeliveredAsync`, before anything else. In Web `[CourierModuleRequired]` also answers 404 on every address under `/deliveries`, and the sidebar asks it for every user who may manage orders, one CentralDb read per page; when that read fails the link is hidden and the page still opens.
+- **Closing or lowering it deletes nothing.** Couriers, connected phones and deliveries stay and work again when it opens. While it is closed the couriers' phones get nothing and no order can be given to a courier. **One thing still works** (owner, 2026-12-28): an order whose package came back can be [closed as failed](#an-undelivered-order-until-somebody-closes-it), because nobody else could end it. Orders themselves do not ask the module: the restaurant finishes them with "Courier left" and "Mark delivered", and their deliveries follow. Lowering it to `Basic` changes nothing today.
 - No package limits the number of couriers or phones.
 
 ## Couriers
 
-Deliveries → Couriers (`/deliveries/couriers`, `CouriersController`), the Owner only. Assignment, map and report have no tab until they exist.
+Deliveries → Couriers (`/deliveries/couriers`, `CouriersController`), the Owner only.
 
 - **A courier** is a row of `Couriers` in the tenant's database: a name (required, 120 characters) and optionally a Turkish phone number, only for calling them. Two couriers may have the same name.
 - **The list** shows who is not removed, whether a phone is connected, and the packages handed over since Monday in the restaurant's time zone. A delivery without a time (the platform or Wasla ended it) counts by when its row last changed.
+
+## Giving orders to couriers
+
+Deliveries → Assignment (WAS-384, `/deliveries`, `DeliveriesController`), for everyone with `CanManageOrders`. The sidebar's entry leads here. The Owner also has the Couriers tab; for everybody else there is one section, so no tabs. The map and the report get a tab when they exist.
+
+`IDeliveryReader` reads what the screens show, and `IDeliveryService` and the order's own actions take every step. There is no second path to a delivery.
+
+| Part | What stands there |
+| --- | --- |
+| Ready | Orders the restaurant delivers itself, `ReadyForPickup` and with no courier, oldest first, chosen with a tick. One that a courier refused, or left behind because the platform refused the departure, names the courier and the reason until it is given again |
+| Preparing | The same orders before they are ready. They cannot be chosen |
+| Couriers | Everybody who is not removed: what waits for them, or how many stops are left. A square a package opens its order. "Take back" returns every package that has not left |
+| Undelivered (red) | Every order whose package came back and that no courier has, until it leaves again or is closed. "Give again" chooses it |
+| Platform (amber) | A courier's step whose answer from the platform is missing or was no. It goes away with a status from the platform |
+
+- **Each order is decided on its own.** Of two people who give the same order the first one wins, and the other is told which orders were not given and why.
+- **Nothing here tells a platform,** except the order's own "Courier left" and "Mark delivered" in the order's window. Giving and taking back ask no question: both are undone with one press.
+- **The squares are not a route.** Packages stand in the order they left; Wasla does not know which stop is next until the courier's app says it. A square shows the house number when the platform sent it on its own (Yemeksepeti), otherwise its place in the list ("2.").
+- **The page reads the board again** every 10 seconds while it is visible, and after each step. What was chosen, the focus and an open courier list on a phone stay; an order that is gone leaves the choice. A new board waits for the end of a press on the page (`wasla-press-hold.js`), or the press would be lost. It uses no live connection of its own.
+- **No Turkish ending on a name.** "Emre'ye ver" cannot be built from a name ("Kemal'e", "Kaan'a"), so the button says "Kuryeye ver" and its accessible name adds the courier.
+- **Not on the Live Screen yet.** Its dialog and Focus panel show nothing of a delivery (part 7).
+
+### Without a courier app
+
+A restaurant runs a delivery from start to end in the order's details, on the order page and in the side window of the Orders list and of Deliveries (`_OrderDelivery`, `orders-delivery.js`):
+
+| Step | Where |
+| --- | --- |
+| Give, take back | Assignment; taking back also in the details |
+| The courier left | The order's own "Courier left". For a package that came back and was given again: the same words in the delivery part, recorded in Wasla alone, because the platform already knows |
+| Delivered | The order's own "Mark delivered". While an undelivered order waits for a decision it is drawn as a secondary button: still possible, because the customer may fetch the package, but not the next step |
+| Not delivered | The delivery part, with one of four reasons |
+| Give again, close | The delivery part |
+
+A role without `CanManageOrders` reads the delivery part without its steps. The details of an order that never had a courier cost one more statement and show nothing.
+
+### An undelivered order until somebody closes it
+
+It keeps a quiet notice for as long as it is open (owner, 2026-12-28): on Assignment, and above the Orders list (`_UndeliveredStrip`) whatever day the order is from. No sound and no blinking. The one above the list also stands without a courier package, and is then the way to the order: its details offer only "Close order", and nothing else of the module. `POST /orders/{id}/close-undelivered` is therefore an address of `OrdersController`, with `CanManageOrders` and the tenant's assignment to Orders. The line is read again (`GET /orders/undelivered`) after a step in the window. A business that never had such an order sees no difference.
 
 ## The connection code
 
@@ -73,3 +112,5 @@ Both must be applied before the new Web, Api and Worker run: every read of a ten
 ## Tests
 
 `Couriers/CourierServiceTests` (rules, SQLite), `Couriers/CourierWebTests` (roles, tenants, the closed package at every address), `Couriers/CourierConcurrencySqlServerTests` and `Couriers/CourierMigrationsSqlServerTests` ([../operations/testing.md](../operations/testing.md#sql-server-concurrency-tests)), `Couriers/CourierPageBrowserTests` (the page in a real browser), `Couriers/CourierPackageAdminWebTests` (who may change the package). No real phone has scanned a code.
+
+The assignment screens: `Deliveries/DeliveryReaderTests` (what is shown after real steps, SQLite), `Deliveries/DeliveryWebTests` (roles, tenants, the closed package, answers), `Deliveries/DeliveryPageBrowserTests` (the page and a delivery from start to end in a real browser, with the mock platforms), and the reads during steps in `Deliveries/DeliveryConcurrencySqlServerTests`. No real platform and no real phone was used.

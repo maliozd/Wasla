@@ -164,10 +164,10 @@
                             </li>
                             }
 
-                            @if (navPermissions.CanManageCouriers)
+                            @if (navPermissions.CanOpenDeliveries)
                             {
                             <li class="nav-item">
-                                <a class="nav-link @Active(deliveriesActive)" aria-current="@Current(deliveriesActive)" asp-area="Tenant" asp-controller="Couriers" asp-action="Index">
+                                <a class="nav-link @Active(deliveriesActive)" aria-current="@Current(deliveriesActive)" asp-area="Tenant" asp-controller="Deliveries" asp-action="Index">
                                     <i class="bi bi-scooter me-2" aria-hidden="true"></i><span class="nav-text">@L["Couriers.PageTitle"]</span>
                                 </a>
                             </li>

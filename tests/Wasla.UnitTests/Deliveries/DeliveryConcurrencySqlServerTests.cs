@@ -68,6 +68,70 @@ public abstract class DeliveryConcurrencyTests(SqlServerTenantDatabase database)
     }
 
     /// <summary>
+    /// WAS-384: the assignment page, an order's details and the notice are read without a pause while packages are given, leave, come
+    /// back, are given again and closed: no read and no step fails, and a page never offers an order twice. One person takes
+    /// the steps: the subject is a reader against a step, not two steps.
+    /// </summary>
+    [Fact]
+    public async Task ThePages_AreReadWhileEveryStepRuns()
+    {
+        var couriers = await CouriersAsync(4);
+        var orders = new List<Guid>();
+        for (var i = 0; i < 4; i++)
+            orders.Add(await _kit.OrderAsync(i % 2 == 0 ? FoodPlatform.TrendyolYemek : FoodPlatform.Yemeksepeti));
+
+        using var stepsDone = new CancellationTokenSource();
+        var readers = Enumerable.Range(0, 4).Select(i => Task.Run(async () =>
+        {
+            var reader = new DeliveryReader(new OpenGate(), _kit.Databases($"screen-{i}"), Microsoft.Extensions.Logging.Abstractions.NullLogger<DeliveryReader>.Instance);
+            var reads = 0;
+            while (!stepsDone.IsCancellationRequested || reads == 0)
+            {
+                var board = (await reader.GetBoardAsync(_kit.TenantId, Ct))!;
+                var offered = board.Ready.Concat(board.CameBack).Select(o => o.Id).ToList();
+                Assert.Equal(offered.Count, offered.Distinct().Count());
+                await reader.GetForOrderAsync(_kit.TenantId, orders[reads % orders.Count], Ct);
+                await reader.GetUndeliveredAsync(_kit.TenantId, Ct);
+                reads++;
+            }
+            return reads;
+        }, Ct)).ToList();
+
+        try
+        {
+            var steps = _kit.Deliveries("person");
+            var actor = DeliveryActor.Restaurant(_kit.UserId);
+            for (var round = 0; round < Rounds; round++)
+            {
+                for (var i = 0; i < orders.Count; i++)
+                {
+                    var delivery = Assert.Single(await steps.AssignAsync(_kit.TenantId, couriers[i], [orders[i]], _kit.UserId, Ct)).DeliveryId!.Value;
+                    Assert.Equal(DeliveryOutcome.Done, Assert.Single(await steps.StartTripAsync(_kit.TenantId, couriers[i], [delivery], actor, Ct)).Outcome);
+                    Assert.Equal(DeliveryOutcome.Done, await steps.ReportUndeliveredAsync(_kit.TenantId, delivery, UndeliveredReason.AddressNotFound, actor, Ct));
+                }
+            }
+
+            foreach (var orderId in orders)
+                Assert.Equal(DeliveryOutcome.Done, await steps.CloseUndeliveredAsync(_kit.TenantId, orderId, _kit.UserId, Ct));
+        }
+        finally
+        {
+            await stepsDone.CancelAsync();
+        }
+
+        Assert.All(await Task.WhenAll(readers).WaitAsync(Deadline, Ct), reads => Assert.True(reads > 1));
+
+        // The low priority of the reads does not stay on their pooled connections.
+        await using var next = await _kit.Databases("screen-0").CreateAsync(_kit.TenantId, Ct);
+        Assert.Equal(0, await next.Database.SqlQueryRaw<int>("SELECT deadlock_priority AS [Value] FROM sys.dm_exec_sessions WHERE session_id = @@SPID").SingleAsync(Ct));
+    }
+
+    private sealed class OpenGate : ICourierModuleGate
+    {
+        public Task<bool> IsOpenAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(true);
+    }
+
+    /// <summary>
     /// The platform's cancellation holds the order while somebody gives it away. The assignment waits, then sees the
     /// cancellation: no package is ever given for a cancelled order.
     /// </summary>

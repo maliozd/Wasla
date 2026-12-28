@@ -23,6 +23,7 @@
         }
     };
 }
+<link rel="stylesheet" href="~/css/wasla-deliveries.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/wasla-couriers.css" asp-append-version="true" />
 
 <div class="wasla-couriers" data-couriers>
@@ -31,6 +32,7 @@
             <h1 class="wasla-page-header__title">@L["Couriers.PageTitle"]</h1>
             <p class="wasla-page-header__description">@L["Couriers.PageDescription"]</p>
         </div>
+        <partial name="_DeliveryTabs" model="new Wasla.Web.Models.Deliveries.DeliveryTabsModel(Wasla.Web.Models.Deliveries.DeliveryTab.Couriers)" />
         <div class="wasla-page-header__actions">
             <button type="button" class="wasla-btn wasla-btn--primary" data-courier-add>
                 <i class="bi bi-plus-lg" aria-hidden="true"></i><span>@L["Couriers.Add"]</span>

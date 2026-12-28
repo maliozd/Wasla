@@ -89,10 +89,11 @@ else if (Model.CanManageOrders && Model.Status == OrderStatus.ReadyForPickup && 
 }
 else if (Model.CanManageOrders && Model.Status == OrderStatus.OnTheWay && Model.CanCompleteDelivery)
 {
-    @* WAS-319: the restaurant's own courier delivered the order, or the platform never reports the delivery. *@
+    @* WAS-319: the restaurant's own courier delivered the order, or the platform never reports the delivery. After a package
+       came back the step is quiet: what to do next stands in the delivery part (_OrderDelivery). *@
     <div class="wasla-orders-actions" role="group" aria-label="@L["Orders.Actions"]">
         <button type="button"
-                class="btn btn-primary @sizeClass"
+                class="btn @(Model.PackageCameBack ? "btn-outline-secondary" : "btn-primary") @sizeClass"
                 data-order-action="mark-delivered"
                 data-order-variant="@Model.DeliveryVariant"
                 data-order-id="@Model.OrderId"

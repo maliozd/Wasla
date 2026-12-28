@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/wasla-order-items.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/wasla-order-refund.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-delivery.css" asp-append-version="true" />
 
 <div class="wasla-orders-page">
 <div class="orders-page-header">
@@ -52,6 +53,7 @@
 <div id="ordersMessageHost"></div>
 
 <partial name="_OrderRefundStrip" model="new OrderRefundStripModel(Model.WaitingRefunds)" />
+<div data-undelivered-host><partial name="_UndeliveredStrip" model="new Wasla.Web.Models.Deliveries.UndeliveredStripModel(Model.UndeliveredOrders)" /></div>
 
 @* WAS-322: two rows. Search, dates, Filter and Clear on top; platform and status below. Platform and status apply on
    change (status chips are links that keep every other filter); dates and search apply with Filter, or with the next
@@ -163,29 +165,7 @@
 
 </div>
 
-@* The side window: a plain click on an order opens its details here (orders-window.js). *@
-<div class="offcanvas offcanvas-end wasla-od-window" tabindex="-1" data-order-window data-bs-keyboard="false" aria-label="@L["Orders.Details.Title"]" aria-labelledby="orderSheetCode">
-    <button type="button" class="wasla-od-window__close" data-bs-dismiss="offcanvas">
-        <i class="bi bi-chevron-left wasla-od-chevron" aria-hidden="true"></i>
-        <span class="wasla-od-window__close-text">@L["Orders.Details.BackToOrders"]</span>
-        <i class="bi bi-x-lg" aria-hidden="true"></i>
-    </button>
-    <div class="wasla-od-window__body">
-        <div class="wasla-od-window__state" data-order-window-part="loading" role="status">@L["Common.Loading"]</div>
-        <div class="wasla-od-window__state" data-order-window-part="failed" role="alert" hidden>
-            <p class="mb-0">@L["Orders.LiveScreen.DetailLoadFailed"]</p>
-            <div class="wasla-od-window__state-actions">
-                <button type="button" class="btn btn-primary" data-order-window-retry>@L["Orders.LiveScreen.DetailRetry"]</button>
-                <a class="btn btn-outline-secondary" href="/orders" data-order-window-page>@L["Orders.Details.OpenFullOrder"]</a>
-            </div>
-        </div>
-        <div class="wasla-od-window__state" data-order-window-part="session" role="alert" hidden>
-            <p class="mb-0">@L["Orders.LiveScreen.SessionExpired"]</p>
-            <a class="btn btn-primary" href="/orders" data-order-window-page>@L["Auth.LoginButton"]</a>
-        </div>
-        <div class="wasla-od-window__content" data-order-window-part="content" hidden></div>
-    </div>
-</div>
+<partial name="_OrderWindow" model="@L["Orders.Details.BackToOrders"].Value" />
 
 @await Html.PartialAsync("_OrderRejectDialog")
 <partial name="_OrderItemRemovalShell" />
@@ -304,6 +284,7 @@
         };
     </script>
     <script src="~/js/orders/orders-core.js" asp-append-version="true"></script>
+    <script src="~/js/wasla-press-hold.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-table.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-courier-arrival.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
@@ -313,6 +294,7 @@
     <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-delivery.js" asp-append-version="true"></script>
     @if (navPermissions.CanManualPrint)
     {
         <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>

@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
+const pressHoldSource = fs.readFileSync(require.resolve("../../../src/Wasla.Web/wwwroot/js/wasla-press-hold.js"), "utf8");
 const source = fs.readFileSync(require.resolve("../../../src/Wasla.Web/wwwroot/js/orders/orders-table.js"), "utf8");
 
 function flush() {
@@ -28,7 +29,7 @@ function harness(search) {
     showOrdersWarning: function (key) { shown.push(key); }
   };
   const window = { WaslaOrders: O, location: { origin: "https://tenant.test", search: search || "" }, addEventListener: listen };
-  vm.runInNewContext(source, {
+  const context = {
     window: window,
     document: {
       addEventListener: listen,
@@ -46,10 +47,14 @@ function harness(search) {
         });
       });
     },
-    setTimeout: function (run, ms) { const timer = { at: now + ms, run: run }; timers.push(timer); return timer; },
-    clearTimeout: function (timer) { timers = timers.filter(function (t) { return t !== timer; }); },
     URL: URL, URLSearchParams: URLSearchParams, Date: Date, console: console
-  });
+  };
+  window.document = context.document;
+  window.setTimeout = function (run, ms) { const timer = { at: now + ms, run: run }; timers.push(timer); return timer; };
+  window.clearTimeout = function (timer) { timers = timers.filter(function (t) { return t !== timer; }); };
+  vm.createContext(context);
+  vm.runInContext(pressHoldSource, context);
+  vm.runInContext(source, context);
   O.table.initPressHold();
   return {
     O: O, window: window, requests: requests, shown: shown, container: container,

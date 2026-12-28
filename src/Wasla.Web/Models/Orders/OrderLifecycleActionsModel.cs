@@ -37,6 +37,12 @@ public sealed class OrderLifecycleActionsModel
     public bool CanCompleteDelivery => OffersCourierSteps && OrderDeliveryPolicy.RestaurantCompletesFrom(Platform, FulfillmentMode) == OrderStatus.OnTheWay;
 
     /// <summary>
+    /// The package came back and nobody closed the order (WAS-384). It can still be delivered, for example when the customer
+    /// fetches it, but "Delivered" is then not the next step and does not look like it.
+    /// </summary>
+    public bool PackageCameBack { get; init; }
+
+    /// <summary>
     /// Which text the confirmation of "Delivered" uses (orders-actions.js): the platform is told, or the order ends in Wasla
     /// alone because the platform takes no delivered report.
     /// </summary>

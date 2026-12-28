@@ -369,37 +369,11 @@
     return u;
   }
 
-  // The Orders list (WAS-383): the browser makes a click only when the element that was pressed is still there at the end of
-  // the press, so a list replaced in between would lose it. A replacement waits for the end of a press on the list.
-  // CLICK_WAIT_MS leaves room for the click, which follows the end of a touch a moment later. After PRESS_LIMIT_MS the
-  // list is replaced anyway: the end of a press can be missed.
-  const CLICK_WAIT_MS = 100;
-  const PRESS_LIMIT_MS = 5000;
-  /** @type {{ ended: Promise<void>, end: () => void, timer: number }|null} */
-  let press = null;
-
-  function endPressIn(ms) {
-    if (!press) {
-      press = { ended: null, end: null, timer: 0 };
-      press.ended = new Promise(function (resolve) { press.end = resolve; });
-    }
-    clearTimeout(press.timer);
-    press.timer = setTimeout(function () {
-      const over = press;
-      press = null;
-      over.end();
-    }, ms);
-  }
+  // The Orders list (WAS-383): a new list waits for the end of a press on the one that is shown (wasla-press-hold.js).
+  let pressHold = null;
 
   function initPressHold() {
-    document.addEventListener("pointerdown", function (ev) {
-      const container = getRefreshContainer();
-      if (ev.button === 0 && container && container.contains(ev.target)) endPressIn(PRESS_LIMIT_MS);
-    }, true);
-    const release = function () { if (press) endPressIn(CLICK_WAIT_MS); };
-    document.addEventListener("pointerup", release, true);
-    document.addEventListener("pointercancel", release, true);
-    global.addEventListener("blur", release);
+    pressHold = global.WaslaPressHold.on(getRefreshContainer);
   }
 
   let refreshSequence = 0;
@@ -455,7 +429,7 @@
         return false;
       }
 
-      while (press) await press.ended;
+      if (pressHold) await pressHold.ended();
       if (isSuperseded()) return latestRefresh;
 
       const parsed = extractOrderIdsFromHtml(html);
