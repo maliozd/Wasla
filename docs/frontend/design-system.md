@@ -346,6 +346,7 @@ Tests: `Platform/PlatformConnectionListRulesTests`, `Platform/PlatformConnection
 From the approved Figma file `PgJGQLSm0FTBlulAX5Z67K`, frames `34:669`, `34:829`, `34:1010` and `34:1200`, built with the shared table, status, button and dialog. Styles: `wasla-couriers.css`.
 
 - **One dialog, three steps:** add, code, connected. The heading takes the focus when the step changes.
+- **The sidebar goes behind the backdrop** while a dialog of this page is open: the shell keeps it above dialogs, and the code dialog would reach under it below about 1,150 px.
 - **The QR code is dark on white in both themes** with its quiet zone, because a camera needs it. A code that ended fades, and the dialog says so.
 - **Not from the drawing:** no tabs until another tab exists; no tip column; the heading names the courier without a Turkish possessive ending; the panel's polite form. Not drawn, so built from existing parts: the empty list, the row menu, the questions before disconnecting and removing, and the phone and night layouts.
 

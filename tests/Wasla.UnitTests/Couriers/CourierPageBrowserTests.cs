@@ -204,7 +204,7 @@ public sealed class CourierPageBrowserTests
         return await browser.EvaluateAsync<string>("document.querySelector('[data-courier-digits]').textContent", ct);
     }
 
-    /// <summary>Nothing scrolls sideways, and an open dialog or menu is inside the window.</summary>
+    /// <summary>Nothing scrolls sideways, an open dialog or menu is inside the window, and nothing (the sidebar) covers the dialog.</summary>
     private static async Task AssertFitsAsync(HeadlessChromium browser, string label, CancellationToken ct)
     {
         await Task.Delay(400, ct);
@@ -216,6 +216,13 @@ public sealed class CourierPageBrowserTests
               document.querySelectorAll('.modal.show .modal-content, .dropdown-menu.show').forEach(el => {
                 const r = el.getBoundingClientRect();
                 if (r.left < -1 || r.right > root.clientWidth + 1) problems.push(el.className + ' is outside: ' + r.left + '..' + r.right);
+              });
+              document.querySelectorAll('.modal.show .modal-content').forEach(el => {
+                const r = el.getBoundingClientRect();
+                [[r.left + 12, r.top + 12], [r.right - 12, r.top + 12], [r.left + 12, r.bottom - 12], [r.right - 12, r.bottom - 12]].forEach(([x, y]) => {
+                  const top = document.elementFromPoint(x, y);
+                  if (top && !el.contains(top)) problems.push('the dialog is covered at ' + Math.round(x) + ',' + Math.round(y) + ' by ' + top.className);
+                });
               });
               return problems.join('; ');
             })()

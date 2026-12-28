@@ -20,6 +20,10 @@ body.wasla-tenant.wasla-app .wasla-couriers__phone {
 
 .wasla-couriers__phone:is(:hover, :focus-visible) { text-decoration: underline; }
 
+/* The shell keeps the sidebar above every dialog, and the code dialog is wide enough to reach under it on a small desktop
+   window. While a dialog of this page is open the sidebar goes behind its backdrop, as in the drawing. */
+body.wasla-tenant.wasla-app.wasla-tenant-shell.modal-open:has(.wasla-couriers) .app-sidebar { z-index: 1040 !important; }
+
 .wasla-couriers__waiting { color: var(--wasla-warning); }
 .wasla-couriers__waiting .wasla-status__dot { background: currentColor; }
 
