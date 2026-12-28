@@ -100,6 +100,7 @@ Canonical root (Windows CommonApplicationData):
 |------|------|
 | `...\appsettings.json` | Runtime config (preferred over Program Files / repo), including the device token |
 | `...\logs\` | Service logs, one file per day: `wasla-print-bridge-<yyyyMMdd>.log`. Log files with another name were written by earlier versions and can be deleted manually |
+| `...\logs\test-receipts\` | Test mode only: each receipt as `receipt-<job id>.txt`, with what the receipt says about the customer. The service deletes such a file 30 days after it was written, at its start and then once a day, also when test mode is off (`TestReceiptCleanup`, WAS-369); other files, subfolders and links stay. A file that cannot be deleted is logged by name and tried again at the next cleanup |
 | `...\print-history.json` | Local print history store |
 | `...\print-journal.json` | Only while a claimed job's last report is not confirmed (WAS-61, see [print-bridge-service.md](print-bridge-service.md#print-journal-and-crash-recovery)) |
 | `...\pending-connection-change.json` | Only between the approval of a move to another restaurant and its saved result (WAS-91, see [Moving to another restaurant](#moving-to-another-restaurant-was-91)). Holds secrets like the settings file |
