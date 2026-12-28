@@ -90,6 +90,8 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.VatAmount).HasPrecision(18, 2);
         builder.Property(o => o.DiscountAmount).HasPrecision(18, 2);
 
+        builder.Property(o => o.TotalBeforeItemsChanged).HasPrecision(18, 2);
+
         // RawPayloadJson can be large - no max length constraint, let it be nvarchar(max).
         builder.Property(o => o.RawPayloadJson).HasColumnType("nvarchar(max)");
 
@@ -144,5 +146,15 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(o => o.FirstReceiptDue)
             .HasFilter("[FirstReceiptDue] = 1")
             .HasDatabaseName("IX_Orders_FirstReceiptDue");
+        builder.HasIndex(o => o.ChangedReceiptDue)
+            .HasFilter("[ChangedReceiptDue] = 1")
+            .HasDatabaseName("IX_Orders_ChangedReceiptDue");
+        // WAS-375: what the Worker follows up in every pass, for the few orders that have it.
+        builder.HasIndex(o => o.PackageStepDue)
+            .HasFilter("[PackageStepDue] IS NOT NULL")
+            .HasDatabaseName("IX_Orders_PackageStepDue");
+        builder.HasIndex(o => o.ItemRemovalState)
+            .HasFilter("[ItemRemovalState] IS NOT NULL")
+            .HasDatabaseName("IX_Orders_ItemRemovalState");
     }
 }

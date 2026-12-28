@@ -102,7 +102,7 @@ Secrets: the device token was never encrypted at rest. No version of Print Bridg
 | An administrator afterwards | Full access, for support and recovery. |
 | Rollback to a build without the service | `icacls "<folder>" /reset /T /C` restores ProgramData's inherited rules. |
 
-Logs: the service writes `logs\wasla-print-bridge-<yyyyMMdd>.log`; the app writes its own log per user to `%LOCALAPPDATA%\Wasla\PrintBridge\logs\wasla-print-bridge-app-<yyyyMMdd>.log`. Test-mode receipts (`logs\test-receipts`) contain receipt text, as before, and are readable by local users through the `logs` rule.
+Logs: the service writes `logs\wasla-print-bridge-<yyyyMMdd>.log`; the app writes its own log per user to `%LOCALAPPDATA%\Wasla\PrintBridge\logs\wasla-print-bridge-app-<yyyyMMdd>.log`. Test-mode receipts (`logs\test-receipts`) contain receipt text, as before, and are readable by local users through the `logs` rule; the service deletes them after 30 days ([print-bridge.md](print-bridge.md#programdata)).
 
 ## Command line and endpoints
 
@@ -240,7 +240,9 @@ Since WAS-216 a `Submitting` or `Uncertain` entry also carries the submission:
 - the printer and a random submission id;
 - per copy: its unique document name (`Wasla Receipt <id> <copy>/<copies>`), the Windows job id once known, whether the job was finished in the spooler, what Windows reported while it waited (printing, a problem, deleting), and the copy's outcome (sent, not submitted, may have printed).
 
-The stage names are unchanged on purpose: a version without WAS-216 (an update rolled back) ignores the submission and reads `Submitting` as an interrupted submission, which it makes `Uncertain` and never prints again. `Claiming` is new in WAS-342: a version without it cannot read a journal that holds one and sets the whole journal aside (as for unreadable content), so the jobs it named stay as the server has them; nothing is printed because of it.
+The stage names are unchanged on purpose: a version without WAS-216 (an update rolled back) ignores the submission and reads `Submitting` as an interrupted submission, which it makes `Uncertain` and never prints again. `Claiming` is new in WAS-342: a version without it cannot read a journal that holds one and sets the whole journal aside (as for damaged content), so the jobs it named stay as the server has them; nothing is printed because of it.
+
+The journal is read once, before the first poll for jobs. A journal with invalid content is set aside (`print-journal.json.corrupt-<yyyyMMddHHmmss>`) and printing goes on. A journal that cannot be read now (another program holds it) is kept: the engine claims no new job, the app shows a problem, and the next cycle (error interval, 15 s) tries again. The waiting receipts stay Pending in Wasla and print afterwards.
 
 At the next engine start (after a crash, a kill, a stop that outlasted its 10-second grace, or a power loss after the write), before the first poll:
 

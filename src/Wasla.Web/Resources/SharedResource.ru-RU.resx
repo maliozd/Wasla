@@ -544,7 +544,7 @@
     <value>Печать</value>
   </data>
   <data name="Orders.Print.InQueue" xml:space="preserve">
-    <value>В очереди печати</value>
+    <value>Чек ждёт принтера</value>
   </data>
   <data name="Orders.Print.Hint" xml:space="preserve">
     <value>Отправить чек в Print Bridge</value>
@@ -711,6 +711,9 @@
   </data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Онлайн оплата ({0})</value>
+  </data>
+  <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve">
+    <value>Онлайн оплата {0}</value>
   </data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>Неизвестный</value>
@@ -1204,6 +1207,68 @@
   <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
     <value>Ошибка в меню или цене</value>
   </data>
+  <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Убрать закончившееся</value></data>
+  <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Что закончилось?</value></data>
+  <data name="Orders.ItemRemoval.CustomerWish" xml:space="preserve"><value>Пожелание клиента</value></data>
+  <data name="Orders.ItemRemoval.HowMany" xml:space="preserve"><value>Сколько штук нет?</value></data>
+  <data name="Orders.ItemRemoval.All" xml:space="preserve"><value>{0} (все)</value></data>
+  <data name="Orders.ItemRemoval.Continue" xml:space="preserve"><value>Далее</value></data>
+  <data name="Orders.ItemRemoval.NothingChosen" xml:space="preserve"><value>Сначала выберите, что закончилось.</value></data>
+  <data name="Orders.ItemRemoval.CountMissing" xml:space="preserve"><value>Выберите, скольких штук нет.</value></data>
+  <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция. Если закончилось всё, отклоните заказ.</value></data>
+  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция. Если закончилось всё, отмените заказ в панели {0}.</value></data>
+  <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция.</value></data>
+  <data name="Orders.ItemRemoval.CancelWish" xml:space="preserve"><value>Клиент просил отменить заказ, если нет {0}. Позвоните клиенту, прежде чем убирать.</value></data>
+  <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>Отклонить заказ</value></data>
+  <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>Убрать эти позиции из заказа?</value></data>
+  <data name="Orders.ItemRemoval.Part" xml:space="preserve"><value>Уберём {1} из {0}, останется {2}</value></data>
+  <data name="Orders.ItemRemoval.NewTotal" xml:space="preserve"><value>Новая сумма</value></data>
+  <data name="Orders.ItemRemoval.TotalByPlatform" xml:space="preserve"><value>Точную сумму определяет {0}.</value></data>
+  <data name="Orders.ItemRemoval.TotalUnknown" xml:space="preserve"><value>Новую сумму определяет {0}.</value></data>
+  <data name="Orders.ItemRemoval.Final" xml:space="preserve"><value>Это действие нельзя отменить.</value></data>
+  <data name="Orders.ItemRemoval.Confirm" xml:space="preserve"><value>Убрать из заказа</value></data>
+  <data name="Orders.ItemRemoval.Sending" xml:space="preserve"><value>Убираем...</value></data>
+  <data name="Orders.ItemRemoval.Accepted" xml:space="preserve"><value>Позиции убраны из заказа.</value></data>
+  <data name="Orders.ItemRemoval.Refused" xml:space="preserve"><value>Платформа отказала. Заказ не изменился.</value></data>
+  <data name="Orders.ItemRemoval.Unconfirmed" xml:space="preserve"><value>Платформа не ответила. Неизвестно, убраны ли позиции.</value></data>
+  <data name="Orders.ItemRemoval.NotSent" xml:space="preserve"><value>Запрос не отправлен. Заказ не изменился, попробуйте ещё раз.</value></data>
+  <data name="Orders.ItemRemoval.ItemsChanged" xml:space="preserve"><value>Заказ тем временем изменился. Выберите позицию снова.</value></data>
+  <data name="Orders.ItemRemoval.DialogFailed" xml:space="preserve"><value>Не удалось открыть окно. Попробуйте ещё раз.</value></data>
+  <data name="Orders.ItemChange.Waiting.TrendyolYemek" xml:space="preserve"><value>Ждём ответа {0}</value></data>
+  <data name="Orders.ItemChange.Waiting.Yemeksepeti" xml:space="preserve"><value>Ждём ответа {0}</value></data>
+  <data name="Orders.ItemChange.WaitingBody" xml:space="preserve"><value>Запрошено: {0} · {1}. Заказ не изменится, пока нет ответа.</value></data>
+  <data name="Orders.ItemChange.Accepted" xml:space="preserve"><value>{0}: принято</value></data>
+  <data name="Orders.ItemChange.AcceptedBody" xml:space="preserve"><value>Убираем из заказа: {0} · {1}. Новая сумма появится через мгновение.</value></data>
+  <data name="Orders.ItemChange.Refused" xml:space="preserve"><value>{0}: отказ</value></data>
+  <data name="Orders.ItemChange.RefusedBody" xml:space="preserve"><value>Заказ не изменился, позиции всё ещё в нём. Позвоните клиенту или воспользуйтесь панелью {0}.</value></data>
+  <data name="Orders.ItemChange.Unknown.TrendyolYemek" xml:space="preserve"><value>Нет ответа от {0}</value></data>
+  <data name="Orders.ItemChange.Unknown.Yemeksepeti" xml:space="preserve"><value>Нет ответа от {0}</value></data>
+  <data name="Orders.ItemChange.UnknownBody" xml:space="preserve"><value>Неизвестно, убраны ли позиции. Проверьте в панели {0}.</value></data>
+  <data name="Orders.ItemChange.Changed" xml:space="preserve"><value>Заказ изменён</value></data>
+  <data name="Orders.ItemChange.ReceiptOutdated" xml:space="preserve"><value>Напечатанный чек устарел. Напечатайте новый и передайте на кухню.</value></data>
+  <data name="Orders.ItemChange.PrintNew" xml:space="preserve"><value>Печать нового чека</value></data>
+  <data name="Orders.ItemChange.ItemOut" xml:space="preserve"><value>Убрано</value></data>
+  <data name="Orders.ItemChange.UnitsOut" xml:space="preserve"><value>Убрано: {0}</value></data>
+  <data name="Orders.ItemChange.ItemWaiting" xml:space="preserve"><value>Ждём ответа</value></data>
+  <data name="Orders.ItemChange.UnitsWaiting" xml:space="preserve"><value>Ждём ответа по {0} шт.</value></data>
+  <data name="Orders.ItemChange.ItemLeaving" xml:space="preserve"><value>Убираем</value></data>
+  <data name="Orders.ItemChange.UnitsLeaving" xml:space="preserve"><value>Убираем: {0}</value></data>
+  <data name="Orders.ItemChange.ItemUnknown" xml:space="preserve"><value>Результат неизвестен</value></data>
+  <data name="Orders.ItemChange.UnitsUnknown" xml:space="preserve"><value>Результат неизвестен для {0} шт.</value></data>
+  <data name="Orders.ItemRemoval.NotDone" xml:space="preserve"><value>Не удалось убрать позицию. Заказ не изменился.</value></data>
+  <data name="Orders.ItemChange.Checking.TrendyolYemek" xml:space="preserve"><value>Нет ответа от {0}, проверяем</value></data>
+  <data name="Orders.ItemChange.CheckingBody" xml:space="preserve"><value>Запрошено: {0} · {1}. Wasla проверяет заказ, от вас ничего не требуется.</value></data>
+  <data name="Orders.ItemChange.ItemChecking" xml:space="preserve"><value>Проверяем</value></data>
+  <data name="Orders.ItemChange.UnitsChecking" xml:space="preserve"><value>Проверяем: {0} шт.</value></data>
+  <data name="Orders.ItemChange.NotDone" xml:space="preserve"><value>Не удалось убрать позицию</value></data>
+  <data name="Orders.ItemChange.NotDoneBody" xml:space="preserve"><value>Заказ не изменился. Всё ещё в заказе: {0}.</value></data>
+  <data name="Orders.ItemChange.Retry" xml:space="preserve"><value>Попробовать ещё раз</value></data>
+  <data name="Orders.ItemChange.NotTold.TrendyolYemek" xml:space="preserve"><value>Нет связи с {0}, заказ могут отменить</value></data>
+  <data name="Orders.ItemChange.NotToldBody" xml:space="preserve"><value>Продолжайте готовить. {0} ещё не знает, что вы готовите этот заказ.</value></data>
+  <data name="Orders.ItemChange.NotToldCard.TrendyolYemek" xml:space="preserve"><value>Не удалось сообщить в {0}</value></data>
+  <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Сообщить сейчас</value></data>
+  <data name="Orders.PackageStep.Told" xml:space="preserve"><value>Платформа получила сообщение.</value></data>
+  <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>Нет связи с платформой. Попробуйте ещё раз чуть позже.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Выберите причину, чтобы отклонить заказ.</value>
   </data>

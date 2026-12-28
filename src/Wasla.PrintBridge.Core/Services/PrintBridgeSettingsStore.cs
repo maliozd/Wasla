@@ -71,6 +71,8 @@ public sealed class PrintBridgeSettingsStore
     public void SeedProgramDataConfigIfMissing()
     {
         PrintBridgePaths.EnsureProgramDataDirectories();
+        // A save that was interrupted may have left the settings beside their place: they come before any first settings.
+        SafeFileReplace.RecoverInterrupted(PrintBridgePaths.ProgramDataConfigPath);
         if (File.Exists(PrintBridgePaths.ProgramDataConfigPath))
             return;
 
@@ -177,7 +179,7 @@ public sealed class PrintBridgeSettingsStore
     /// Reads a file that another program may hold for a moment (an antivirus scan, a backup, a write in progress): tried
     /// again a few times, then the last failure is thrown.
     /// </summary>
-    private static string ReadText(string path)
+    internal static string ReadText(string path)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -212,10 +214,10 @@ public sealed class PrintBridgeSettingsStore
         try
         {
             File.WriteAllText(tempPath, json);
-            if (!onlyIfMissing && File.Exists(path))
-                File.Replace(tempPath, path, destinationBackupFileName: null);
-            else
+            if (onlyIfMissing)
                 File.Move(tempPath, path);
+            else
+                SafeFileReplace.MoveOver(tempPath, path);
         }
         finally
         {

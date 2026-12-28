@@ -776,6 +776,26 @@
 
   O.orderPressPause = { holds: holdsPress };
 
+  // What orders-item-removal.js shares with these actions: one dialog or request for an order at a time, the token, the
+  // messages, and how each screen reads an order again.
+  O.orderActions = {
+    isBusy: function (orderId) { return busyOrders.has(orderId) || rejectDialogOpen; },
+    setBusy: function (orderId, busy) { if (busy) busyOrders.add(orderId); else busyOrders.delete(orderId); },
+    csrfToken: getCsrfToken,
+    toast: function (type, key, options) {
+      if (global.WaslaToast && typeof global.WaslaToast[type] === "function") global.WaslaToast[type](localize(key), options);
+    },
+    beginMutation: function (button) {
+      const store = O.opts.pageMode === "liveDisplay" ? O.liveStore : null;
+      return store && typeof store.beginMutation === "function" ? store.beginMutation(button) : null;
+    },
+    readAgain: function (orderId) {
+      if (detailPage) return detailPage.refresh();
+      if (O.opts.pageMode === "liveDisplay") return O.liveStore ? O.liveStore.requestRefresh() : null;
+      return Promise.all([O.table.refreshOrdersTable(), refreshWindow(orderId)]);
+    }
+  };
+
   document.addEventListener("DOMContentLoaded", function () {
     initRepeatedPressGuard();
     initActionDelegation();

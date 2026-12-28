@@ -544,7 +544,7 @@
     <value>طباعة</value>
   </data>
   <data name="Orders.Print.InQueue" xml:space="preserve">
-    <value>في قائمة الطباعة</value>
+    <value>الإيصال بانتظار الطابعة</value>
   </data>
   <data name="Orders.Print.Hint" xml:space="preserve">
     <value>إرسال الإيصال إلى Print Bridge</value>
@@ -711,6 +711,9 @@
   </data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>دفع إلكتروني ({0})</value>
+  </data>
+  <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve">
+    <value>دفع إلكتروني {0}</value>
   </data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>غير معروف</value>
@@ -1204,6 +1207,68 @@
   <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
     <value>خطأ في القائمة أو السعر</value>
   </data>
+  <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>إخراج منتج نفد</value></data>
+  <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>أي منتج نفد؟</value></data>
+  <data name="Orders.ItemRemoval.CustomerWish" xml:space="preserve"><value>رغبة العميل</value></data>
+  <data name="Orders.ItemRemoval.HowMany" xml:space="preserve"><value>كم وحدة غير متوفرة؟</value></data>
+  <data name="Orders.ItemRemoval.All" xml:space="preserve"><value>{0} (الكل)</value></data>
+  <data name="Orders.ItemRemoval.Continue" xml:space="preserve"><value>متابعة</value></data>
+  <data name="Orders.ItemRemoval.NothingChosen" xml:space="preserve"><value>اختر المنتج الذي نفد أولاً.</value></data>
+  <data name="Orders.ItemRemoval.CountMissing" xml:space="preserve"><value>اختر عدد الوحدات غير المتوفرة.</value></data>
+  <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب. إذا نفد كل شيء فارفض الطلب.</value></data>
+  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب. إذا نفد كل شيء فألغِ الطلب من لوحة {0}.</value></data>
+  <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب.</value></data>
+  <data name="Orders.ItemRemoval.CancelWish" xml:space="preserve"><value>طلب العميل إلغاء الطلب إذا لم يتوفر {0}. اتصل بالعميل قبل إخراجه.</value></data>
+  <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>رفض الطلب</value></data>
+  <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>هل تريد إخراج هذه المنتجات من الطلب؟</value></data>
+  <data name="Orders.ItemRemoval.Part" xml:space="preserve"><value>يخرج {1} من {0} ويبقى {2}</value></data>
+  <data name="Orders.ItemRemoval.NewTotal" xml:space="preserve"><value>الإجمالي الجديد</value></data>
+  <data name="Orders.ItemRemoval.TotalByPlatform" xml:space="preserve"><value>يحدد {0} المبلغ النهائي.</value></data>
+  <data name="Orders.ItemRemoval.TotalUnknown" xml:space="preserve"><value>يحدد {0} المبلغ الجديد.</value></data>
+  <data name="Orders.ItemRemoval.Final" xml:space="preserve"><value>لا يمكن التراجع عن هذا الإجراء.</value></data>
+  <data name="Orders.ItemRemoval.Confirm" xml:space="preserve"><value>إخراج من الطلب</value></data>
+  <data name="Orders.ItemRemoval.Sending" xml:space="preserve"><value>جارٍ الإخراج...</value></data>
+  <data name="Orders.ItemRemoval.Accepted" xml:space="preserve"><value>تم إخراج المنتجات من الطلب.</value></data>
+  <data name="Orders.ItemRemoval.Refused" xml:space="preserve"><value>رفضت المنصة. لم يتغير الطلب.</value></data>
+  <data name="Orders.ItemRemoval.Unconfirmed" xml:space="preserve"><value>لم تجب المنصة. من غير المعروف ما إذا كانت المنتجات قد أُخرجت.</value></data>
+  <data name="Orders.ItemRemoval.NotSent" xml:space="preserve"><value>تعذر إرسال الطلب. لم يتغير الطلب، حاول مرة أخرى.</value></data>
+  <data name="Orders.ItemRemoval.ItemsChanged" xml:space="preserve"><value>تغير الطلب في هذه الأثناء. اختر المنتج مرة أخرى.</value></data>
+  <data name="Orders.ItemRemoval.DialogFailed" xml:space="preserve"><value>تعذر فتح النافذة. حاول مرة أخرى.</value></data>
+  <data name="Orders.ItemChange.Waiting.TrendyolYemek" xml:space="preserve"><value>بانتظار رد {0}</value></data>
+  <data name="Orders.ItemChange.Waiting.Yemeksepeti" xml:space="preserve"><value>بانتظار رد {0}</value></data>
+  <data name="Orders.ItemChange.WaitingBody" xml:space="preserve"><value>تم السؤال عن {0} · {1}. لا يتغير الطلب حتى يصل الرد.</value></data>
+  <data name="Orders.ItemChange.Accepted" xml:space="preserve"><value>وافق {0}</value></data>
+  <data name="Orders.ItemChange.AcceptedBody" xml:space="preserve"><value>يتم إخراج {0} من الطلب · {1}. سيصل المبلغ الجديد بعد لحظات.</value></data>
+  <data name="Orders.ItemChange.Refused" xml:space="preserve"><value>رفض {0}</value></data>
+  <data name="Orders.ItemChange.RefusedBody" xml:space="preserve"><value>لم يتغير الطلب والمنتجات لا تزال فيه. اتصل بالعميل أو استخدم لوحة {0}.</value></data>
+  <data name="Orders.ItemChange.Unknown.TrendyolYemek" xml:space="preserve"><value>لم يصل رد من {0}</value></data>
+  <data name="Orders.ItemChange.Unknown.Yemeksepeti" xml:space="preserve"><value>لم يصل رد من {0}</value></data>
+  <data name="Orders.ItemChange.UnknownBody" xml:space="preserve"><value>من غير المعروف ما إذا كانت المنتجات قد أُخرجت. تحقق من لوحة {0}.</value></data>
+  <data name="Orders.ItemChange.Changed" xml:space="preserve"><value>تغير الطلب</value></data>
+  <data name="Orders.ItemChange.ReceiptOutdated" xml:space="preserve"><value>الإيصال المطبوع قديم. اطبع الإيصال الجديد وسلّمه للمطبخ.</value></data>
+  <data name="Orders.ItemChange.PrintNew" xml:space="preserve"><value>طباعة إيصال جديد</value></data>
+  <data name="Orders.ItemChange.ItemOut" xml:space="preserve"><value>تم إخراج المنتج</value></data>
+  <data name="Orders.ItemChange.UnitsOut" xml:space="preserve"><value>تم إخراج {0}</value></data>
+  <data name="Orders.ItemChange.ItemWaiting" xml:space="preserve"><value>بانتظار الرد</value></data>
+  <data name="Orders.ItemChange.UnitsWaiting" xml:space="preserve"><value>بانتظار الرد بشأن {0}</value></data>
+  <data name="Orders.ItemChange.ItemLeaving" xml:space="preserve"><value>جارٍ الإخراج</value></data>
+  <data name="Orders.ItemChange.UnitsLeaving" xml:space="preserve"><value>جارٍ إخراج {0}</value></data>
+  <data name="Orders.ItemChange.ItemUnknown" xml:space="preserve"><value>النتيجة غير معروفة</value></data>
+  <data name="Orders.ItemChange.UnitsUnknown" xml:space="preserve"><value>النتيجة غير معروفة لـ {0}</value></data>
+  <data name="Orders.ItemRemoval.NotDone" xml:space="preserve"><value>تعذر إخراج المنتج. لم يتغير الطلب.</value></data>
+  <data name="Orders.ItemChange.Checking.TrendyolYemek" xml:space="preserve"><value>لم يصل رد من {0}، جارٍ التحقق</value></data>
+  <data name="Orders.ItemChange.CheckingBody" xml:space="preserve"><value>تم السؤال عن {0} · {1}. يتحقق Wasla من الطلب، ولا يلزمك فعل شيء.</value></data>
+  <data name="Orders.ItemChange.ItemChecking" xml:space="preserve"><value>جارٍ التحقق</value></data>
+  <data name="Orders.ItemChange.UnitsChecking" xml:space="preserve"><value>جارٍ التحقق من {0}</value></data>
+  <data name="Orders.ItemChange.NotDone" xml:space="preserve"><value>تعذر إخراج المنتج</value></data>
+  <data name="Orders.ItemChange.NotDoneBody" xml:space="preserve"><value>لم يتغير الطلب. {0} لا يزال فيه.</value></data>
+  <data name="Orders.ItemChange.Retry" xml:space="preserve"><value>حاول مرة أخرى</value></data>
+  <data name="Orders.ItemChange.NotTold.TrendyolYemek" xml:space="preserve"><value>تعذر الوصول إلى {0}، وقد يُلغى الطلب</value></data>
+  <data name="Orders.ItemChange.NotToldBody" xml:space="preserve"><value>واصل التحضير. لا يعلم {0} بعد أنك تحضّر هذا الطلب.</value></data>
+  <data name="Orders.ItemChange.NotToldCard.TrendyolYemek" xml:space="preserve"><value>تعذر إبلاغ {0}</value></data>
+  <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>أبلغهم الآن</value></data>
+  <data name="Orders.PackageStep.Told" xml:space="preserve"><value>تم إبلاغ المنصة.</value></data>
+  <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>تعذر الوصول إلى المنصة. حاول مرة أخرى بعد قليل.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>اختر سببًا لرفض الطلب.</value>
   </data>

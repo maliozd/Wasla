@@ -45,6 +45,7 @@ using Wasla.Infrastructure.PlatformManagement;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Security;
 using Wasla.Infrastructure.Services;
+using Wasla.Infrastructure.Sync;
 using Wasla.Infrastructure.Tenant;
 using Wasla.Integrations.DependencyInjection;
 
@@ -160,6 +161,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICourierModuleGate, ClosedCourierModuleGate>();
         services.AddScoped<IDeliveryOrderSteps>(sp => sp.GetRequiredService<OrderActionService>());
         services.AddScoped<IDeliveryService, DeliveryService>();
+        services.AddScoped<IOrderPackageFollowUp>(sp => sp.GetRequiredService<OrderActionService>());
+        // Reads the platform's orders again after a request to take products out; it starts no polling (WAS-375).
+        services.TryAddScoped<OrderSyncService>();
+        services.AddScoped<IOrderItemRemovalService, OrderItemRemovalService>();
         services.AddScoped<ITenantOrderSettingsService, TenantOrderSettingsService>();
         services.AddScoped<IReceiptTemplateSettingsService, ReceiptTemplateSettingsService>();
         services.AddScoped<IRestaurantLogoService, RestaurantLogoService>();

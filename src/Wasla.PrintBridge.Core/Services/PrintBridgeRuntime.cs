@@ -1352,9 +1352,10 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 // From here until the file is written, a crash leaves the outcome unknown: such a job is never printed again.
                 _journal.Record(job.Id, PrintJournalStage.Submitting, connection);
                 // TEMPORARY: remove after the manual receipt-content verification.
-                var receiptDirectory = Path.Combine(PrintBridgePaths.ProgramDataLogDirectory, "test-receipts");
+                // TestReceiptCleanup deletes the file after 30 days (WAS-369).
+                var receiptDirectory = PrintBridgePaths.TestReceiptDirectory;
                 Directory.CreateDirectory(receiptDirectory);
-                var receiptPath = Path.Combine(receiptDirectory, $"receipt-{job.Id:N}.txt");
+                var receiptPath = Path.Combine(receiptDirectory, TestReceiptCleanup.FileName(job.Id));
                 await File.WriteAllTextAsync(receiptPath, receipt, System.Text.Encoding.UTF8, ct)
                     .ConfigureAwait(false);
                 _logger.LogInformation("DryRun receipt saved. Path={ReceiptPath}", receiptPath);

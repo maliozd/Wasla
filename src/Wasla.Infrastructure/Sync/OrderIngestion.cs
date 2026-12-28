@@ -13,6 +13,7 @@ using Wasla.Application.Abstractions.Realtime;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Orders;
 using Wasla.Integrations.Platform.Dtos;
+using Wasla.Integrations.Platform.TrendyolGo;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Deliveries;
@@ -109,9 +110,17 @@ internal sealed class OrderIngestion
             external.Platform.ToFoodPlatform(),
             external.ExternalStatus);
 
-        var existing = await db.Orders
-            .FirstOrDefaultAsync(o => o.IdempotencyKey == key, ct)
-            .ConfigureAwait(false);
+        var (existing, replacement, isEarlierPackage) = await FindOrderOfAsync(db, connection, external, key, ct).ConfigureAwait(false);
+        if (isEarlierPackage)
+            return new OrderUpsertResult(false, false, false, true, external.ExternalOrderId);
+
+        if (external.IsReplacedPackage)
+        {
+            // Closed before Wasla ever saw it: its new package is the order.
+            return existing is null
+                ? new OrderUpsertResult(false, false, false, true, external.ExternalOrderId)
+                : await NoteClosedPackageAsync(db, existing, nowUtc, ct).ConfigureAwait(false);
+        }
 
         if (existing is null)
         {
@@ -180,9 +189,7 @@ internal sealed class OrderIngestion
             // Another caller inserted this order after the read above and committed first (another Worker, or a second
             // observation of the same package). Its insert ran the new-order side effects; this observation is applied
             // to the stored order like any repeated one: unchanged, or through the locked update and the status merge.
-            existing = await db.Orders
-                .FirstOrDefaultAsync(o => o.IdempotencyKey == key, ct)
-                .ConfigureAwait(false)
+            existing = await FindByKeyAsync(db, key, ct).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("The order's identity was taken by a concurrent insert, but the order cannot be read.");
 
             _logger.LogInformation(
@@ -198,9 +205,10 @@ internal sealed class OrderIngestion
         // Read child rows before any transaction. An unchanged order must not open the
         // mutation transaction, delete children, or call SaveChanges for the order.
         var persistedItems = await LoadPersistedItemSnapshotsAsync(db, existing.Id, ct).ConfigureAwait(false);
-        if (IsSemanticallyUnchanged(existing, persistedItems, external, newStatus))
+        if (replacement is null && IsSemanticallyUnchanged(existing, persistedItems, external, newStatus))
             return new OrderUpsertResult(false, false, false, true, existing.ExternalOrderId);
 
+        var foundAs = existing.ExternalOrderId;
         await using var tx = await db.Database.BeginTransactionAsync(ct)
             .ConfigureAwait(false);
 
@@ -210,7 +218,27 @@ internal sealed class OrderIngestion
         external = WithoutRemovedCustomerData(existing, external);
         persistedItems = await LoadPersistedItemSnapshotsAsync(db, existing.Id, ct).ConfigureAwait(false);
 
-        if (IsSemanticallyUnchanged(existing, persistedItems, external, newStatus))
+        // Another caller may have moved the order meanwhile, to this package or away from it, or ended it. What this package
+        // says must never be written over the one that followed it.
+        var decideAgain = existing.ExternalOrderId != foundAs;
+        if (replacement is not null)
+        {
+            replacement = existing.InternalStatus is OrderStatus.Delivered or OrderStatus.Cancelled or OrderStatus.Failed
+                ? null
+                : TrendyolGoReplacedPackages.Compare(existing.RawPayloadJson, external.RawPayloadJson);
+            decideAgain = replacement is null && existing.ExternalOrderId != external.ExternalOrderId;
+        }
+
+        if (decideAgain)
+        {
+            // It ends, because each round needs another committed change.
+            await tx.RollbackAsync(ct).ConfigureAwait(false);
+            await tx.DisposeAsync().ConfigureAwait(false);
+            db.Entry(existing).State = EntityState.Detached;
+            return await IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive, ct, deferNewOrderAutomation).ConfigureAwait(false);
+        }
+
+        if (replacement is null && IsSemanticallyUnchanged(existing, persistedItems, external, newStatus))
         {
             // The committed row already holds what the provider reports: write nothing, as for an unchanged order.
             await tx.RollbackAsync(ct).ConfigureAwait(false);
@@ -229,6 +257,10 @@ internal sealed class OrderIngestion
         existing.InternalStatus = mergedStatus;
         existing.PlatformStatus = external.ExternalStatus;
         existing.CustomerName = external.CustomerName;
+        if (replacement is not null)
+            MoveToNewPackage(db, existing, external, replacement, newStatus, key, nowUtc);
+        else
+            SettlePackageStep(existing, newStatus);
         existing.TotalAmount = external.Total;
         existing.DeliveryFee = external.DeliveryFee;
         existing.ServiceFee = external.ServiceFee;
@@ -239,7 +271,9 @@ internal sealed class OrderIngestion
         existing.MealCardForm = external.MealCard?.Form?.ToMealCardForm();
         existing.RawPayloadJson = external.RawPayloadJson;
         // ReceivedAt (first import) is never written here. A provider time the payload lacks keeps the stored one.
-        existing.CreatedAtPlatform = external.OrderedAtUtc ?? existing.CreatedAtPlatform;
+        // A new package of the order (WAS-375) states its own opening, not when the customer ordered.
+        if (existing.PackageReplacedAt is null)
+            existing.CreatedAtPlatform = external.OrderedAtUtc ?? existing.CreatedAtPlatform;
         existing.PlatformModifiedAt = external.ModifiedAtUtc ?? existing.PlatformModifiedAt;
         existing.ExternalOrderCode = external.ExternalOrderCode;
         // WAS-353: a payload without the short code keeps the stored one.
@@ -275,6 +309,8 @@ internal sealed class OrderIngestion
         ApplyProviderCancellation(existing, oldStatus, mergedStatus, external.ExternalStatus, external.ProviderCancellationReasonCode);
         var lateAcceptance = IsLateAcceptance(existing, milestonesObservedLive);
         await ApplyTransitionAutomationAsync(tenantId, db, existing, oldStatus, mergedStatus, lateAcceptance, ct).ConfigureAwait(false);
+        if (replacement is not null)
+            existing.ChangedReceiptDue = await OwesChangedReceiptAsync(db, existing, milestonesObservedLive, ct).ConfigureAwait(false);
 
         await db.OrderItemOptions
             .Where(o => db.OrderItems
@@ -341,6 +377,9 @@ internal sealed class OrderIngestion
                 ct).ConfigureAwait(false);
         }
 
+        if (existing.ChangedReceiptDue)
+            await TryCreateChangedReceiptAsync(tenantId, existing.Id, ct).ConfigureAwait(false);
+
         _logger.LogDebug(
             "Updated order {ExternalOrderId}. Status {OldStatus} -> {MergedStatus} (external mapped {ExternalMappedStatus}), Total {OldTotal} -> {NewTotal}, PlatformStatus {OldPlatformStatus} -> {NewPlatformStatus}",
             existing.ExternalOrderId,
@@ -386,9 +425,7 @@ internal sealed class OrderIngestion
         }
 
         var key = IdempotencyKey(observation.Platform, observation.ExternalOrderId);
-        var existing = await db.Orders
-            .FirstOrDefaultAsync(o => o.IdempotencyKey == key, ct)
-            .ConfigureAwait(false);
+        var existing = await FindByKeyAsync(db, key, ct).ConfigureAwait(false);
         if (existing is null)
         {
             _logger.LogInformation(
@@ -407,14 +444,16 @@ internal sealed class OrderIngestion
             return new OrderUpsertResult(false, false, false, true, existing.ExternalOrderId);
         }
 
+        var foundAs = existing.ExternalOrderId;
         await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
         var nowUtc = await LockAndRereadOrderAsync(db, existing, DateTime.UtcNow, ct).ConfigureAwait(false);
 
         var oldStatus = existing.InternalStatus;
         var mergedStatus = MergeInternalStatusForSync(existing, observation.Status);
-        if (mergedStatus == oldStatus)
+        if (mergedStatus == oldStatus || existing.ExternalOrderId != foundAs)
         {
-            // A writer committed this status or a later one meanwhile: nothing to apply.
+            // A writer committed this status or a later one meanwhile, or moved the order to a new package (WAS-375), of
+            // which this observation says nothing: nothing to apply.
             await tx.RollbackAsync(ct).ConfigureAwait(false);
             db.Entry(existing).State = EntityState.Detached;
             return new OrderUpsertResult(false, false, false, true, existing.ExternalOrderId);
@@ -689,6 +728,264 @@ internal sealed class OrderIngestion
         }
     }
 
+    private async Task TryCreateChangedReceiptAsync(Guid tenantId, Guid orderId, CancellationToken ct)
+    {
+        try
+        {
+            await _receiptCreation.TryCreateOnItemsChangedAsync(tenantId, orderId, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                ex,
+                "Receipt creation after products were taken out failed but sync continued. TenantId={TenantId}, OrderId={OrderId}",
+                tenantId,
+                orderId);
+        }
+    }
+
+    /// <summary>
+    /// The stored order with this platform id. In two reads, the id from the key's index and then the row, because an order's
+    /// key can change (<see cref="MoveToNewPackage"/>): one read holds the index entry while it waits for the row, the move
+    /// holds the row while it waits for the index entry, and SQL Server then ends one of them or of those that wait behind.
+    /// </summary>
+    /// <remarks>
+    /// SQL Server decides both times whether the key fits, by its own rules (it ignores case); C# would disagree with it. The
+    /// second read goes by the primary key and checks the key on the row.
+    /// </remarks>
+    private static async Task<Order?> FindByKeyAsync(TenantDbContext db, string key, CancellationToken ct)
+    {
+        for (var attempt = 1; attempt <= MaxLookupAttempts; attempt++)
+        {
+            var id = await db.Orders.Where(o => o.IdempotencyKey == key).Select(o => (Guid?)o.Id).FirstOrDefaultAsync(ct).ConfigureAwait(false);
+            if (id is null)
+                return null;
+
+            var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == id && o.IdempotencyKey == key, ct).ConfigureAwait(false);
+            if (order is not null)
+            {
+                // A copy this context already had keeps its old values, from before the order moved.
+                if (order.IdempotencyKey != key)
+                    await db.Entry(order).ReloadAsync(ct).ConfigureAwait(false);
+                return order;
+            }
+
+            // It moved to another package between the two reads: the key belongs to nobody now, or to another order.
+        }
+
+        return await db.Orders.FirstOrDefaultAsync(o => o.IdempotencyKey == key, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>How often the order of a package is looked up again after SQL Server chose the lookup as a deadlock victim.</summary>
+    private const int MaxLookupAttempts = 3;
+
+    /// <summary>
+    /// The stored order of a package: the one with its id, or the one whose package it replaces (WAS-375: the platform takes
+    /// products out of an order by closing its package and opening a new one for the rest). <c>IsEarlierPackage</c>: an order
+    /// had this package before, so it says nothing any more and never becomes an order again. An order's id can change, and
+    /// a lookup by it that meets that write can be a deadlock victim (1205); nothing is written yet, so it is read again.
+    /// </summary>
+    private async Task<(Order? Existing, PackageReplacement? Replacement, bool IsEarlierPackage)> FindOrderOfAsync(
+        TenantDbContext db, PlatformConnection connection, ExternalOrderDto external, string key, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                var existing = await FindByKeyAsync(db, key, ct).ConfigureAwait(false);
+                if (existing is not null || external.IsReplacedPackage || external.ProviderOrderNumber is null)
+                    return (existing, null, false);
+                if (await db.OrderPreviousPackages.AnyAsync(p => p.Platform == connection.Platform && p.ExternalOrderId == external.ExternalOrderId, ct).ConfigureAwait(false))
+                    return (null, null, true);
+                return await FindReplacedAsync(db, connection, external, ct).ConfigureAwait(false) is { } replaced
+                    ? (replaced.Order, replaced.Replacement, false)
+                    : (null, null, false);
+            }
+            catch (Exception ex) when (attempt < MaxLookupAttempts && (ex as SqlException ?? ex.InnerException as SqlException)?.Number == 1205)
+            {
+                _logger.LogInformation("The order of a package is looked up again after a deadlock. ExternalOrderId={ExternalOrderId}, Attempt={Attempt}", external.ExternalOrderId, attempt);
+            }
+        }
+    }
+
+    /// <summary>
+    /// WAS-375: the order whose package the platform replaced with this one, or null when it is an order of its own. Asked
+    /// only for a package Wasla does not know. The order number finds the candidates; what decides is that every unit of the
+    /// new package is one of the order's own (<see cref="TrendyolGoReplacedPackages"/>), because no unit is in two open
+    /// packages. An order that ended never takes a new package. One that has left the kitchen takes it only when its old
+    /// package is known to be closed.
+    /// </summary>
+    private async Task<(Order Order, PackageReplacement Replacement)?> FindReplacedAsync(
+        TenantDbContext db, PlatformConnection connection, ExternalOrderDto external, CancellationToken ct)
+    {
+        if (external.ProviderOrderNumber is not { } number)
+            return null;
+
+        var platform = external.Platform.ToFoodPlatform();
+        var candidates = await db.Orders
+            .Where(o => o.Platform == platform
+                && o.ExternalOrderCode == number
+                && o.StoreId == connection.StoreId
+                && (o.InternalStatus == OrderStatus.New || o.InternalStatus == OrderStatus.Preparing || o.InternalStatus == OrderStatus.ReadyForPickup
+                    || o.InternalStatus == OrderStatus.OnTheWay && o.PackageClosedAt != null))
+            .OrderByDescending(o => o.ReceivedAt)
+            .Take(5)
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+
+        (Order, PackageReplacement)? found = null;
+        foreach (var candidate in candidates)
+        {
+            if (found is null && TrendyolGoReplacedPackages.Compare(candidate.RawPayloadJson, external.RawPayloadJson) is { } replacement)
+                found = (candidate, replacement);
+            else
+                db.Entry(candidate).State = EntityState.Detached;
+        }
+
+        if (found is null && candidates.Count > 0)
+        {
+            _logger.LogWarning(
+                "A package has the order number of an open order, but not a part of its products; it is stored as an order of its own. Platform={Platform}, ExternalOrderId={ExternalOrderId}, OrderId={OrderId}",
+                platform,
+                external.ExternalOrderId,
+                candidates[0].Id);
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// The platform closed the order's package because products were taken out. That is no cancellation: the order stays as it
+    /// is and waits for the package that goes on with the rest.
+    /// </summary>
+    private async Task<OrderUpsertResult> NoteClosedPackageAsync(TenantDbContext db, Order order, DateTime nowUtc, CancellationToken ct)
+    {
+        db.Entry(order).State = EntityState.Detached;
+        await db.Orders
+            .Where(o => o.Id == order.Id
+                && o.ExternalOrderId == order.ExternalOrderId
+                && o.PackageClosedAt == null
+                && o.InternalStatus != OrderStatus.Delivered && o.InternalStatus != OrderStatus.Cancelled && o.InternalStatus != OrderStatus.Failed)
+            .ExecuteUpdateAsync(set => set.SetProperty(o => o.PackageClosedAt, (DateTime?)nowUtc), ct)
+            .ConfigureAwait(false);
+        return new OrderUpsertResult(false, false, false, true, order.ExternalOrderId);
+    }
+
+    /// <summary>
+    /// Moves the order to its new package, inside the update transaction and before the update itself: the old id is kept in
+    /// <see cref="OrderPreviousPackage"/>, what is gone is added to the order's list, and the platform is owed what the
+    /// restaurant had already done, because the new package starts as a new order there. A request for it ends, whatever its
+    /// answer was. The order's own identity, number, time and status stay.
+    /// </summary>
+    private void MoveToNewPackage(
+        TenantDbContext db, Order order, ExternalOrderDto external, PackageReplacement replacement, OrderStatus newStatus, string key, DateTime nowUtc)
+    {
+        db.OrderPreviousPackages.Add(new OrderPreviousPackage
+        {
+            Platform = order.Platform,
+            ExternalOrderId = order.ExternalOrderId,
+            OrderId = order.Id,
+            PreparationMinutes = TrendyolGoReplacedPackages.PreparationMinutes(order.RawPayloadJson),
+            ReplacedAt = nowUtc
+        });
+        _logger.LogInformation(
+            "Order moved to its new package: products were taken out. OrderId={OrderId}, Platform={Platform}, PreviousExternalOrderId={PreviousExternalOrderId}, ExternalOrderId={ExternalOrderId}, Status={Status}",
+            order.Id,
+            order.Platform,
+            order.ExternalOrderId,
+            external.ExternalOrderId,
+            order.InternalStatus);
+
+        order.ExternalOrderId = external.ExternalOrderId;
+        order.IdempotencyKey = key;
+        order.PackageReplacedAt = nowUtc;
+        order.PackageClosedAt = null;
+        order.RemovedItemsJson = OrderItemRemovals.Write(WithEarlierRemovals(OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson), replacement));
+        order.ItemsChangedAt = nowUtc;
+        order.TotalBeforeItemsChanged ??= order.TotalAmount;
+
+        order.ItemRemovalState = null;
+        order.ItemRemovalRequestedAt = null;
+        order.ItemRemovalSentAt = null;
+        order.ItemRemovalRequestJson = null;
+
+        // Calls whose result was unknown were about the old package.
+        order.ProviderCallTarget = null;
+        order.ProviderCallStartedAt = null;
+        if (order.AutoApproveState is OrderAutoApproveState.Calling or OrderAutoApproveState.Unconfirmed)
+        {
+            order.AutoApproveState = null;
+            order.AutoApproveCallStartedAt = null;
+        }
+
+        order.PackageStepTries = 0;
+        order.PackageStepTriedAt = null;
+        order.PackageStepDue = order.InternalStatus is OrderStatus.Preparing or OrderStatus.ReadyForPickup ? OwedStep(order.InternalStatus, newStatus) : null;
+    }
+
+    /// <summary>What the platform has not been told yet of an order that is at <paramref name="status"/> in Wasla.</summary>
+    private static OrderStatus? OwedStep(OrderStatus status, OrderStatus onThePlatform) => (status, onThePlatform) switch
+    {
+        (OrderStatus.Preparing or OrderStatus.ReadyForPickup, OrderStatus.New) => OrderStatus.Preparing,
+        (OrderStatus.ReadyForPickup, OrderStatus.Preparing) => OrderStatus.ReadyForPickup,
+        _ => null
+    };
+
+    /// <summary>A step that the platform's own status shows as done is owed no longer; the one after it may be.</summary>
+    private static void SettlePackageStep(Order order, OrderStatus onThePlatform)
+    {
+        if (order.PackageStepDue is not { } due)
+            return;
+
+        var owed = OwedStep(order.InternalStatus, onThePlatform);
+        // An accept that was reported a moment ago is not owed again because of an older reading.
+        if (owed == due || due == OrderStatus.ReadyForPickup && owed == OrderStatus.Preparing)
+            return;
+
+        order.PackageStepDue = owed;
+        order.PackageStepTries = 0;
+        order.PackageStepTriedAt = null;
+    }
+
+    /// <summary>The units gone with this package after those that went before it, whose places are moved to the new lines.</summary>
+    internal static IReadOnlyList<OrderRemovedItem> WithEarlierRemovals(IReadOnlyList<OrderRemovedItem> earlier, PackageReplacement replacement)
+    {
+        var removed = new List<OrderRemovedItem>();
+        foreach (var item in earlier)
+        {
+            // A product that stood after the last line stays there.
+            var (line, isLeft) = item.Line < replacement.LineMap.Count
+                ? replacement.LineMap[item.Line]
+                : (replacement.LineMap.Count(l => l.IsLeft), false);
+            removed.Add(item with { Line = line, IsWholeLine = item.IsWholeLine || !isLeft });
+        }
+
+        foreach (var item in replacement.Removed)
+        {
+            // More units of a product that had already lost some are one entry.
+            var known = removed.FindIndex(r => r.Line == item.Line && r.IsWholeLine == item.IsWholeLine && r.ProductName == item.ProductName && r.UnitPrice == item.UnitPrice);
+            if (known >= 0)
+                removed[known] = removed[known] with { Quantity = removed[known].Quantity + item.Quantity };
+            else
+                removed.Add(new OrderRemovedItem(item.ProductName, item.Quantity, item.UnitPrice, item.Line, item.IsWholeLine));
+        }
+
+        return removed;
+    }
+
+    /// <summary>
+    /// Whether the change owes a new receipt (owner, 2026-12-27): automatic receipts are on, the kitchen still has the order,
+    /// and it already has a receipt, which now shows products that are gone. A change found after a gap prints nothing late
+    /// (WAS-345). An order without a receipt gets its first one with the new content.
+    /// </summary>
+    private async Task<bool> OwesChangedReceiptAsync(TenantDbContext db, Order order, bool observedLive, CancellationToken ct) =>
+        order.InternalStatus is OrderStatus.New or OrderStatus.Preparing or OrderStatus.ReadyForPickup
+        && !IsLateAcceptance(order, observedLive)
+        && (await TenantOperationalModes.ReadAutomationStatusAsync(db, ct).ConfigureAwait(false)).AutoReceipt == AutomationState.Active
+        && await db.PrintJobs
+            .AnyAsync(j => j.OrderId == order.Id && j.Type == PrintJobType.Receipt && j.Status != PrintJobStatus.Cancelled, ct)
+            .ConfigureAwait(false);
+
     /// <summary>Most orders one recovery pass handles for each kind of pending work; the rest wait for the next pass.</summary>
     internal const int RecoveryBatchSize = 50;
 
@@ -861,6 +1158,31 @@ internal sealed class OrderIngestion
                         await _receiptCreation.TryCreateOnOrderAcceptedAsync(tenantId, order.Id, ct).ConfigureAwait(false);
                     else
                         await SettleReceiptOfOrderPastPreparationAsync(db, tenantId, order.Id, order.InternalStatus, ct).ConfigureAwait(false);
+                }, ct).ConfigureAwait(false);
+            }
+
+            // WAS-375: the new receipt of a changed order, left by a stop or by an old receipt that was being printed.
+            var changed = await db.Orders
+                .AsNoTracking()
+                .Where(o => o.ChangedReceiptDue)
+                .OrderBy(o => o.ReceivedAt)
+                .ThenBy(o => o.Id)
+                .Select(o => new { o.Id, o.ItemsChangedAt })
+                .Take(RecoveryBatchSize)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+
+            foreach (var order in changed)
+            {
+                await RecoverOrderAsync(tenantId, order.Id, async () =>
+                {
+                    if (order.ItemsChangedAt is { } changedAt && !IsPastAutomationAgeLimit(changedAt))
+                        await _receiptCreation.TryCreateOnItemsChangedAsync(tenantId, order.Id, ct).ConfigureAwait(false);
+                    else
+                        await db.Orders
+                            .Where(o => o.Id == order.Id && o.ChangedReceiptDue)
+                            .ExecuteUpdateAsync(s => s.SetProperty(o => o.ChangedReceiptDue, false), ct)
+                            .ConfigureAwait(false);
                 }, ct).ConfigureAwait(false);
             }
         }
@@ -1446,7 +1768,7 @@ internal sealed class OrderIngestion
             return false;
 
         // A provider time the payload lacks keeps the stored one (see UpdateExisting), so only a sent value can differ.
-        if (external.OrderedAtUtc is { } orderedAt && existing.CreatedAtPlatform != orderedAt)
+        if (external.OrderedAtUtc is { } orderedAt && existing.PackageReplacedAt is null && existing.CreatedAtPlatform != orderedAt)
             return false;
 
         // WAS-357: a small shift of the courier's estimate may bring a new modification time with it. That time alone is

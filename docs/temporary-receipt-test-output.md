@@ -16,6 +16,9 @@ text before the job is marked printed. Normal physical printing is unaffected.
 - A file-write failure follows the existing print-failure handling.
 - Files may contain customer information enabled in the receipt settings; they
   are local test artifacts and must not be committed or shared as general logs.
+- The service deletes a file 30 days after it was written (WAS-369, owner's
+  decision of 2026-12-27), see
+  [print-bridge.md](integrations/print-bridge.md#programdata).
 
 The user confirmed that receipt content changes during the manual test. This
 does not establish physical printer compatibility or full manual test coverage.
@@ -25,5 +28,6 @@ does not establish physical printer compatibility or full manual test coverage.
 Keep the block while the user continues testing. When the user confirms testing
 is complete and requests removal, remove the marked file-output block and its
 path log, preserving the existing dry-run behavior and the reprint-template fix.
-Review generated test files with the user before deleting them; code removal
-does not delete existing files. Update this note when removal is complete.
+Keep the 30-day cleanup (`TestReceiptCleanup`) for the files that exist then, or
+review them with the user before deleting them; code removal does not delete
+existing files. Update this note when removal is complete.

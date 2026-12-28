@@ -857,7 +857,7 @@
   <data name="Validation.PasswordMinLength" xml:space="preserve"><value>Şifre en az 8 karakter olmalıdır.</value></data>
   <data name="Auth.RememberMe" xml:space="preserve"><value>Beni hatırla</value></data>
   <data name="Orders.Print.Action" xml:space="preserve"><value>Yazdır</value></data>
-  <data name="Orders.Print.InQueue" xml:space="preserve"><value>Yazdırma kuyruğunda</value></data>
+  <data name="Orders.Print.InQueue" xml:space="preserve"><value>Fiş yazıcıyı bekliyor</value></data>
   <data name="Orders.Print.Hint" xml:space="preserve"><value>Fişi Print Bridge'e gönder</value></data>
   <data name="Orders.Print.Queued" xml:space="preserve"><value>Fiş yazdırma kuyruğuna gönderildi.</value></data>
   <data name="Orders.Print.ReprintQueued" xml:space="preserve"><value>Fiş yazdırma kuyruğuna yeniden gönderildi.</value></data>
@@ -1844,6 +1844,68 @@
   <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
     <value>Menü veya fiyat hatası</value>
   </data>
+  <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Biten ürünü çıkar</value></data>
+  <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Hangi ürün bitti?</value></data>
+  <data name="Orders.ItemRemoval.CustomerWish" xml:space="preserve"><value>Müşterinin isteği</value></data>
+  <data name="Orders.ItemRemoval.HowMany" xml:space="preserve"><value>Kaç tanesi yok?</value></data>
+  <data name="Orders.ItemRemoval.All" xml:space="preserve"><value>{0} (hepsi)</value></data>
+  <data name="Orders.ItemRemoval.Continue" xml:space="preserve"><value>Devam</value></data>
+  <data name="Orders.ItemRemoval.NothingChosen" xml:space="preserve"><value>Önce biten ürünü seçin.</value></data>
+  <data name="Orders.ItemRemoval.CountMissing" xml:space="preserve"><value>Kaç tanesinin olmadığını seçin.</value></data>
+  <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı. Hepsi bittiyse siparişi reddedin.</value></data>
+  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı. Hepsi bittiyse siparişi {0} panelinden iptal edin.</value></data>
+  <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı.</value></data>
+  <data name="Orders.ItemRemoval.CancelWish" xml:space="preserve"><value>Müşteri, {0} yoksa siparişin iptal edilmesini istedi. Çıkarmadan önce müşteriyi arayın.</value></data>
+  <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>Siparişi reddet</value></data>
+  <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>Bu ürünler siparişten çıkarılsın mı?</value></data>
+  <data name="Orders.ItemRemoval.Part" xml:space="preserve"><value>{0} adetten {1} tanesi çıkar, {2} tanesi kalır</value></data>
+  <data name="Orders.ItemRemoval.NewTotal" xml:space="preserve"><value>Yeni toplam</value></data>
+  <data name="Orders.ItemRemoval.TotalByPlatform" xml:space="preserve"><value>Kesin tutarı {0} belirler.</value></data>
+  <data name="Orders.ItemRemoval.TotalUnknown" xml:space="preserve"><value>Yeni tutarı {0} belirler.</value></data>
+  <data name="Orders.ItemRemoval.Final" xml:space="preserve"><value>Bu işlem geri alınamaz.</value></data>
+  <data name="Orders.ItemRemoval.Confirm" xml:space="preserve"><value>Siparişten çıkar</value></data>
+  <data name="Orders.ItemRemoval.Sending" xml:space="preserve"><value>Çıkarılıyor...</value></data>
+  <data name="Orders.ItemRemoval.Accepted" xml:space="preserve"><value>Ürünler siparişten çıkarıldı.</value></data>
+  <data name="Orders.ItemRemoval.Refused" xml:space="preserve"><value>Platform kabul etmedi. Sipariş değişmedi.</value></data>
+  <data name="Orders.ItemRemoval.Unconfirmed" xml:space="preserve"><value>Platformdan cevap gelmedi. Ürünlerin çıkıp çıkmadığı belli değil.</value></data>
+  <data name="Orders.ItemRemoval.NotSent" xml:space="preserve"><value>İstek gönderilemedi. Sipariş değişmedi, yeniden deneyin.</value></data>
+  <data name="Orders.ItemRemoval.ItemsChanged" xml:space="preserve"><value>Sipariş bu arada değişti. Ürünü yeniden seçin.</value></data>
+  <data name="Orders.ItemRemoval.DialogFailed" xml:space="preserve"><value>Pencere açılamadı. Yeniden deneyin.</value></data>
+  <data name="Orders.ItemChange.Waiting.TrendyolYemek" xml:space="preserve"><value>{0}'nun cevabı bekleniyor</value></data>
+  <data name="Orders.ItemChange.Waiting.Yemeksepeti" xml:space="preserve"><value>{0}'nin cevabı bekleniyor</value></data>
+  <data name="Orders.ItemChange.WaitingBody" xml:space="preserve"><value>{0} için soruldu · {1}. Cevap gelene kadar sipariş değişmez.</value></data>
+  <data name="Orders.ItemChange.Accepted" xml:space="preserve"><value>{0} kabul etti</value></data>
+  <data name="Orders.ItemChange.AcceptedBody" xml:space="preserve"><value>{0} siparişten çıkıyor · {1}. Yeni tutar birazdan gelir.</value></data>
+  <data name="Orders.ItemChange.Refused" xml:space="preserve"><value>{0} kabul etmedi</value></data>
+  <data name="Orders.ItemChange.RefusedBody" xml:space="preserve"><value>Sipariş değişmedi, ürünler hâlâ siparişte. Müşteriyi arayın ya da {0} panelinden işlem yapın.</value></data>
+  <data name="Orders.ItemChange.Unknown.TrendyolYemek" xml:space="preserve"><value>{0}'dan cevap gelmedi</value></data>
+  <data name="Orders.ItemChange.Unknown.Yemeksepeti" xml:space="preserve"><value>{0}'den cevap gelmedi</value></data>
+  <data name="Orders.ItemChange.UnknownBody" xml:space="preserve"><value>Ürünlerin çıkıp çıkmadığı belli değil. {0} panelinden kontrol edin.</value></data>
+  <data name="Orders.ItemChange.Changed" xml:space="preserve"><value>Sipariş değişti</value></data>
+  <data name="Orders.ItemChange.ReceiptOutdated" xml:space="preserve"><value>Basılan fiş eski kaldı. Yeni fişi yazdırıp mutfağa verin.</value></data>
+  <data name="Orders.ItemChange.PrintNew" xml:space="preserve"><value>Yeni fiş yazdır</value></data>
+  <data name="Orders.ItemChange.ItemOut" xml:space="preserve"><value>Ürün çıkarıldı</value></data>
+  <data name="Orders.ItemChange.UnitsOut" xml:space="preserve"><value>{0} adet çıkarıldı</value></data>
+  <data name="Orders.ItemChange.ItemWaiting" xml:space="preserve"><value>Cevap bekleniyor</value></data>
+  <data name="Orders.ItemChange.UnitsWaiting" xml:space="preserve"><value>{0} adet için cevap bekleniyor</value></data>
+  <data name="Orders.ItemChange.ItemLeaving" xml:space="preserve"><value>Çıkarılıyor</value></data>
+  <data name="Orders.ItemChange.UnitsLeaving" xml:space="preserve"><value>{0} adet çıkarılıyor</value></data>
+  <data name="Orders.ItemChange.ItemUnknown" xml:space="preserve"><value>Sonuç belli değil</value></data>
+  <data name="Orders.ItemChange.UnitsUnknown" xml:space="preserve"><value>{0} adet için sonuç belli değil</value></data>
+  <data name="Orders.ItemRemoval.NotDone" xml:space="preserve"><value>Ürün çıkarılamadı. Sipariş değişmedi.</value></data>
+  <data name="Orders.ItemChange.Checking.TrendyolYemek" xml:space="preserve"><value>{0}'dan cevap gelmedi, kontrol ediliyor</value></data>
+  <data name="Orders.ItemChange.CheckingBody" xml:space="preserve"><value>{0} için soruldu · {1}. Wasla siparişe bakıyor, bir şey yapmanız gerekmez.</value></data>
+  <data name="Orders.ItemChange.ItemChecking" xml:space="preserve"><value>Kontrol ediliyor</value></data>
+  <data name="Orders.ItemChange.UnitsChecking" xml:space="preserve"><value>{0} adet kontrol ediliyor</value></data>
+  <data name="Orders.ItemChange.NotDone" xml:space="preserve"><value>Ürün çıkarılamadı</value></data>
+  <data name="Orders.ItemChange.NotDoneBody" xml:space="preserve"><value>Sipariş değişmedi. {0} hâlâ siparişte.</value></data>
+  <data name="Orders.ItemChange.Retry" xml:space="preserve"><value>Yeniden dene</value></data>
+  <data name="Orders.ItemChange.NotTold.TrendyolYemek" xml:space="preserve"><value>{0}'ya ulaşılamadı, sipariş iptal olabilir</value></data>
+  <data name="Orders.ItemChange.NotToldBody" xml:space="preserve"><value>Siz hazırlamaya devam edin. {0}, bu siparişi yaptığınızı henüz bilmiyor.</value></data>
+  <data name="Orders.ItemChange.NotToldCard.TrendyolYemek" xml:space="preserve"><value>{0}'ya bildirilemedi</value></data>
+  <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Şimdi bildir</value></data>
+  <data name="Orders.PackageStep.Told" xml:space="preserve"><value>Platforma bildirildi.</value></data>
+  <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>Platforma ulaşılamadı. Biraz sonra yeniden deneyin.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Siparişi reddetmek için bir neden seçin.</value>
   </data>
@@ -4196,6 +4258,7 @@
   <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve"><value>Kapıda {0} mobil</value></data>
   <data name="PaymentMethod.MealCard.Brand" xml:space="preserve"><value>Kapıda {0}</value></data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve"><value>Online Ödeme ({0})</value></data>
+  <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve"><value>Online Ödeme {0}</value></data>
   <data name="Orders.Details.DeliveryFeeOutsideTotal" xml:space="preserve"><value>Teslimat Ücreti (toplama dahil değil)</value></data>
   <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>{0} devre dışı bırakılsın mı?</value></data>
   <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>Kullanıcılar panele giremez, yeni siparişler Wasla'ya gelmez ve fişler yazdırılmaz. İşletmeyi bu sayfadan yeniden etkinleştirebilirsiniz.</value></data>

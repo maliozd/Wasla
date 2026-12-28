@@ -568,8 +568,8 @@ public sealed class OrderWindowBrowserTests : IAsyncLifetime
             }
 
             Assert.DoesNotContain(visited, v => v.StartsWith("page", StringComparison.Ordinal));
-            // Close, the phone number, the history, Approve, Reject and Print.
-            Assert.Equal(6, visited.Where(v => v != "browser").Distinct().Count());
+            // Close, the sold-out action, the phone number, the history, Approve, Reject and Print.
+            Assert.Equal(7, visited.Where(v => v != "browser").Distinct().Count());
         }
     }
 

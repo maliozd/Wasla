@@ -409,6 +409,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("bigint");
 
+                    b.Property<bool>("ChangedReceiptDue")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("CourierArrivalEarliestAt")
                         .HasColumnType("datetime2");
 
@@ -560,6 +563,21 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<bool>("IsPreOrder")
                         .HasColumnType("bit");
 
+                    b.Property<string>("ItemRemovalRequestJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ItemRemovalRequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ItemRemovalSentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ItemRemovalState")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ItemsChangedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("MealCardBrand")
                         .HasColumnType("int");
 
@@ -576,6 +594,21 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("datetime2")
                         .HasComputedColumnSql("COALESCE(CreatedAtPlatform, ReceivedAt)", true);
+
+                    b.Property<DateTime?>("PackageClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PackageReplacedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("PackageStepDue")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PackageStepTriedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PackageStepTries")
+                        .HasColumnType("int");
 
                     b.Property<int>("PaymentMethod")
                         .HasColumnType("int");
@@ -620,6 +653,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<DateTime>("ReceivedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("RemovedItemsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("ServiceFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -637,6 +673,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasColumnType("nvarchar(64)");
 
                     b.Property<decimal>("TotalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("TotalBeforeItemsChanged")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -659,6 +699,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasDatabaseName("IX_Orders_AutoApproveState")
                         .HasFilter("[AutoApproveState] IS NOT NULL");
 
+                    b.HasIndex("ChangedReceiptDue")
+                        .HasDatabaseName("IX_Orders_ChangedReceiptDue")
+                        .HasFilter("[ChangedReceiptDue] = 1");
+
                     b.HasIndex("FirstReceiptDue")
                         .HasDatabaseName("IX_Orders_FirstReceiptDue")
                         .HasFilter("[FirstReceiptDue] = 1");
@@ -667,9 +711,17 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_Orders_IdempotencyKey");
 
+                    b.HasIndex("ItemRemovalState")
+                        .HasDatabaseName("IX_Orders_ItemRemovalState")
+                        .HasFilter("[ItemRemovalState] IS NOT NULL");
+
                     b.HasIndex("OrderedAt")
                         .IsDescending()
                         .HasDatabaseName("IX_Orders_OrderedAt");
+
+                    b.HasIndex("PackageStepDue")
+                        .HasDatabaseName("IX_Orders_PackageStepDue")
+                        .HasFilter("[PackageStepDue] IS NOT NULL");
 
                     b.HasIndex("ReceivedAt")
                         .IsDescending()
@@ -800,6 +852,32 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                             Sequence = 0,
                             LastNumber = 0
                         });
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderPreviousPackage", b =>
+                {
+                    b.Property<int>("Platform")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExternalOrderId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("PreparationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ReplacedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Platform", "ExternalOrderId");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("IX_OrderPreviousPackages_OrderId");
+
+                    b.ToTable("OrderPreviousPackages", (string)null);
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PasswordResetToken", b =>
@@ -1799,6 +1877,17 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsRequired();
 
                     b.Navigation("OrderItem");
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderPreviousPackage", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PasswordResetToken", b =>
