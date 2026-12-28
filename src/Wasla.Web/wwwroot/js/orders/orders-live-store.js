@@ -959,7 +959,7 @@ function attachBrowser(O, global, api) {
       return { css: "platform-badge--yemeksepeti platform-badge--wordmark", icon: "/images/platforms/yemeksepeti.svg", label: message("platformYemeksepeti") };
     }
     if (platform === "TrendyolYemek") {
-      return { css: "platform-badge--trendyol platform-badge--wordmark", icon: "/images/platforms/uber-eats-trendyol-go.svg", label: message("platformTrendyolYemek") };
+      return { css: "platform-badge--trendyol platform-badge--wordmark", icon: "/images/platforms/uber-eats-trendyol-go-06c167.svg", label: message("platformTrendyolYemek") };
     }
     return { css: "", icon: "", label: platform || "" };
   }

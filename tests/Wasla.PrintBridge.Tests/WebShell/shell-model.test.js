@@ -582,7 +582,7 @@ test('a row shows the codes, or what is wrong; assistive technology always hears
 });
 
 test('a row has the logo of a platform the app knows, and otherwise its name', () => {
-  assert.equal(model.platformLogo(receipt()), 'platforms/uber-eats-trendyol-go.svg');
+  assert.equal(model.platformLogo(receipt()), 'platforms/uber-eats-trendyol-go-06c167.svg');
   assert.equal(model.platformLogo(receipt({ logo: 'yemeksepeti' })), 'platforms/yemeksepeti.svg');
   assert.equal(model.platformLogo(receipt({ logo: null })), null);
 });

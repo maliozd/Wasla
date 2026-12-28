@@ -417,7 +417,7 @@ Print Bridge shows the canonical Wasla logo owned by Wasla.Web (`src/Wasla.Web/w
 - `shell-ui/wasla-logo.svg` (copied on build and publish) for the WebView2 page header. It is served from the shell origin, which the page's `img-src 'self'` allows.
 - An embedded resource for the window icon: `WaslaLogoShape` (`UI/WaslaLogoShape.cs`) reads the SVG's vector paths and `WaslaAppIcon` draws them with GDI+. The native windows have no logo of their own.
 
-The receipt list's platform logos are Wasla.Web's files too, linked to `shell-ui/platforms/`: `uber-eats-trendyol-go.svg` in a 26 px badge of its own green and the `yemeksepeti.svg` wordmark, 16 px high with no ground, in both themes (see [Platform logos in badges](../frontend/design-system.md#platform-logos-in-badges)).
+The receipt list's platform logos are Wasla.Web's files too, linked to `shell-ui/platforms/`: `uber-eats-trendyol-go-06c167.svg` in a 26 px badge of its own green and the `yemeksepeti.svg` wordmark, 16 px high with no ground, in both themes (see [Platform logos in badges](../frontend/design-system.md#platform-logos-in-badges)).
 
 `WaslaLogoTests` check that every shipped copy equals the Web asset, and that the geometry and colour are read exactly. The tray icons (status dots drawn at runtime) and the executable have no Wasla logo; there is no dedicated icon artwork yet.
 

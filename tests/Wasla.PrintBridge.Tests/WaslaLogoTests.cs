@@ -28,7 +28,7 @@ public sealed class WaslaLogoTests
 
     /// <summary>The receipt list shows Wasla.Web's own platform logo files, linked in the same way.</summary>
     [Theory]
-    [InlineData("uber-eats-trendyol-go.svg")]
+    [InlineData("uber-eats-trendyol-go-06c167.svg")]
     [InlineData("yemeksepeti.svg")]
     public void ShippedPlatformLogos_AreTheWebAssets(string file)
     {

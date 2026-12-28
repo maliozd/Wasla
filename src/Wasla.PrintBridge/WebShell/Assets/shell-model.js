@@ -133,7 +133,7 @@
 
   // The files Wasla Web serves for these platforms, linked into the app.
   var PLATFORM_LOGOS = {
-    'trendyol-go': 'platforms/uber-eats-trendyol-go.svg',
+    'trendyol-go': 'platforms/uber-eats-trendyol-go-06c167.svg',
     yemeksepeti: 'platforms/yemeksepeti.svg'
   };
 
