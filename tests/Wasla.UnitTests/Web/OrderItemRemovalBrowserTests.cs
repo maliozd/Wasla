@@ -407,7 +407,7 @@ public sealed class OrderItemRemovalBrowserTests : IAsyncLifetime
     /// <summary>Opens the order where the test looks at it, from a fresh page.</summary>
     private async Task OpenAsync(HeadlessChromium browser, string place, Guid id)
     {
-        await GoAsync(browser, place switch { "window" => "/orders", "page" => $"/orders/details/{id}", _ => "/orders/live-display" });
+        await GoAsync(browser, place switch { "window" => TenantVisualWebHost.RecentOrdersPath, "page" => $"/orders/details/{id}", _ => "/orders/live-display" });
         var open = place switch
         {
             "dialog" => $"#ordersLiveScreenHost [data-order-detail=\"{id}\"]",

@@ -242,7 +242,7 @@ The Windows work of a scope is split into jobs that run in parallel on separate 
 | `Wasla.UnitTests` | `browser-3` | `Category=Browser`, every other class: the rest of the `Web` namespace and every other namespace | 2 | full |
 | `Wasla.PrintBridge.Tests` | `print-bridge` | The scope's Print Bridge tests, in the job that also builds the installers | default | fast and full |
 
-A new test needs no shard of its own: its traits, namespace and class name place it. A class whose namespace or first letter no rule names goes to the last shard of its group (`nonbrowser-3` or `browser-3`), so nobody edits a list for it. The prefixes were chosen from the class durations of 12 green full runs of 2026-12-27, so the shards of a group take about as long. The sum of the median class durations is about 98, 95 and 103 minutes for the three non-browser shards (four classes at once) and about 41, 46 and 48 for the three browser shards (two at once); see [Measurements of 2026-12-27](#measurements-of-2026-12-27). `SignupFlowBrowserTests` (8 minutes) is the longest browser class and `PlatformManagementWebAccessTests` (17 minutes) the longest other class; a shard cannot finish sooner than its longest class. When a shard grows much longer than the others of its group, move a prefix between them in `select-test-scope.ps1`; the accounting below proves the new rules still cover every test once.
+A new test needs no shard of its own: its traits, namespace and class name place it. A class whose namespace or first letter no rule names goes to the last shard of its group (`nonbrowser-3` or `browser-3`), so nobody edits a list for it. The prefixes were chosen from the class durations of green full runs of 2026-12-27 and 28, so the shards of a group take about as long. The sum of the median class durations is about 96, 100 and 113 minutes for the three non-browser shards (four classes at once) and about 51, 48 and 47 for the three browser shards (two at once); see [Measurements of 2026-12-28](#measurements-of-2026-12-28). `SignupFlowBrowserTests` (8 minutes) is the longest browser class and `TenantSessionRevalidationTests` (15 minutes) the longest other class; a shard cannot finish sooner than its longest class. When a shard grows much longer than the others of its group, move a prefix between them in `select-test-scope.ps1`; the accounting below proves the new rules still cover every test once.
 
 The browser shards run at most two test classes at once. In the single Windows job before WAS-243, browser classes shared the runner with the other tests, and four browser tests ran at once at most 11 % of the time (one or two most of the time). The first shard layout ran four browser classes at once for 43 % of its time; three realtime browser classes then started together and `RealtimeLifecycleBrowserTests` missed its 8-second wait for a pushed order (run [45258289534](https://github.com/maliozd/Wasla/actions/runs/45258289534)). The limit keeps every browser test at a density no higher than that job usually had; it does not change any test or wait.
 
@@ -258,19 +258,19 @@ Methods are compared by class and method name; a theory's data rows count as one
 
 To run one shard locally, take its filter and limit from the plan, for example `.\scripts\ci\select-test-scope.ps1 -EventName push`, and pass them to `dotnet test --filter "<filter>" -- xUnit.MaxParallelThreads=<limit>` (leave out the part after `--` for a shard without a limit).
 
-### Measurements of 2026-12-27
+### Measurements of 2026-12-28
 
-Minutes of each `Wasla.UnitTests` job on `windows-latest`, from its start to its end, in 12 green full runs of 2026-12-27 (from [52134078352](https://github.com/maliozd/Wasla/actions/runs/52134078352) to [52159745842](https://github.com/maliozd/Wasla/actions/runs/52159745842)). `browser-1` had grown from 26 to 45 minutes within two days, because most new browser classes start with `L`, `O` or `P`.
+Minutes of each `Wasla.UnitTests` job on `windows-latest`, from its start to its end, in five green full runs of 2026-12-27 and 28 ([52174920023](https://github.com/maliozd/Wasla/actions/runs/52174920023), [52176489286](https://github.com/maliozd/Wasla/actions/runs/52176489286), [52190540591](https://github.com/maliozd/Wasla/actions/runs/52190540591), [52191405404](https://github.com/maliozd/Wasla/actions/runs/52191405404), [52204315917](https://github.com/maliozd/Wasla/actions/runs/52204315917)). `browser-1` had grown from 26 to 52 minutes within two days, because most new browser classes start with `L`, `O` or `P`, and it was cancelled at its 60-minute limit five times between the evening of 2026-12-27 and the next morning (for example in run [52211415417](https://github.com/maliozd/Wasla/actions/runs/52211415417)).
 
-| Shard | Before, measured: median (range) | Rules before | Since 2026-12-28, expected: median (range) |
+| Shard | Before, measured: median (range) | Rules before | Now, expected: median (range) |
 | --- | --- | --- | --- |
-| `nonbrowser-1` | 26.7 (24 to 36) | without `Signup` | 30 (26 to 40) |
-| `nonbrowser-2` | 27.2 (25 to 33) | the same | 27 (25 to 33) |
-| `nonbrowser-3` | 33.6 (30 to 48) | with `Signup` | 30 (28 to 43) |
-| `browser-1` | 44.8 (39 to 56) | `Web` classes `L`, `O`, `P` | 23 (18 to 28) |
-| `browser-2` | 17.9 (17 to 28) | the other `Web` classes | 25 (23 to 32) |
-| `browser-3` | 12.4 (10 to 16) | every other namespace | 27 (25 to 38) |
-| Longest of a run | 45.2 (39 to 56) | | 35 (28 to 43) |
+| `nonbrowser-1` | 26 (26 to 26) | without `Signup` | 29 (28 to 29) |
+| `nonbrowser-2` | 30 (28 to 43) | the same | 30 (28 to 43) |
+| `nonbrowser-3` | 35 (34 to 37) | with `Signup` | 32 (31 to 34) |
+| `browser-1` | 52 (51 to 59) | `Web` classes `L`, `O`, `P` | 28 (25 to 30) |
+| `browser-2` | 18 (16 to 19) | the other `Web` classes | 28 (26 to 32) |
+| `browser-3` | 13 (13 to 15) | every other namespace | 26 (25 to 29) |
+| Longest of a run | 52 (51 to 59) | | 32 (32 to 43) |
 
 The expected minutes are calculated, not measured: each run's own class durations put into the new shards. The upper ends are runs in which one job got a slow runner; the split cannot change that. Waiting for a free runner comes on top. Replace this column with measured values after some runs.
 
