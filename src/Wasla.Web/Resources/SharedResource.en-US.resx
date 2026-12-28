@@ -712,6 +712,9 @@
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Online Payment ({0})</value>
   </data>
+  <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve">
+    <value>Online Payment {0}</value>
+  </data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>Unknown</value>
   </data>

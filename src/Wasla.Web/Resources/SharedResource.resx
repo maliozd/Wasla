@@ -4217,6 +4217,7 @@
   <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve"><value>Kapıda {0} mobil</value></data>
   <data name="PaymentMethod.MealCard.Brand" xml:space="preserve"><value>Kapıda {0}</value></data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve"><value>Online Ödeme ({0})</value></data>
+  <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve"><value>Online Ödeme {0}</value></data>
   <data name="Orders.Details.DeliveryFeeOutsideTotal" xml:space="preserve"><value>Teslimat Ücreti (toplama dahil değil)</value></data>
   <data name="Admin.DeactivateConfirm.Title" xml:space="preserve"><value>{0} devre dışı bırakılsın mı?</value></data>
   <data name="Admin.DeactivateConfirm.Effect" xml:space="preserve"><value>Kullanıcılar panele giremez, yeni siparişler Wasla'ya gelmez ve fişler yazdırılmaz. İşletmeyi bu sayfadan yeniden etkinleştirebilirsiniz.</value></data>

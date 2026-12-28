@@ -712,6 +712,9 @@
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Online Ödeme ({0})</value>
   </data>
+  <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve">
+    <value>Online Ödeme {0}</value>
+  </data>
   <data name="PaymentMethod.Unknown" xml:space="preserve">
     <value>Bilinmiyor</value>
   </data>
