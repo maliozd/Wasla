@@ -69,6 +69,10 @@ internal static class LiveScreenFocusSeed
         pickup.CustomerPhone = "0850 000 00 00";
         pickup.CustomerAddress = string.Empty;
 
+        // On its way with the platform's courier: no address, and its receipt still waits for the printer.
+        var platformCourier = Order(OnTheWaySecondId, 146, FoodPlatform.TrendyolYemek, "11900000401", "1C2", OrderStatus.OnTheWay, now.AddMinutes(-30), 430m, Item("Tavuk Kanat", 1, 430m));
+        platformCourier.CustomerAddress = string.Empty;
+
         db.Orders.AddRange(
             preOrder,
             Order(PlainNewId, 150, FoodPlatform.TrendyolYemek, "11900000490", "1F4", OrderStatus.New, now.AddMinutes(-4), 389m,
@@ -77,7 +81,7 @@ internal static class LiveScreenFocusSeed
             preparing,
             pickup,
             Order(OnTheWayId, 147, FoodPlatform.Yemeksepeti, "a1b2-2652-q8r2", "416", OrderStatus.OnTheWay, now.AddMinutes(-19), 290m, Item("Mercimek Çorbası", 2, 290m)),
-            Order(OnTheWaySecondId, 146, FoodPlatform.TrendyolYemek, "11900000401", "1C2", OrderStatus.OnTheWay, now.AddMinutes(-30), 430m, Item("Tavuk Kanat", 1, 430m)));
+            platformCourier);
         for (var i = 0; i < DeliveredCount; i++)
         {
             // Delivered a minute ago, so the tests also hold right after midnight; the order times run back in time.
@@ -90,7 +94,8 @@ internal static class LiveScreenFocusSeed
         db.PrintJobs.AddRange(
             Printed(LongId, now.AddMinutes(-5)),
             Printed(PreparingId, now.AddMinutes(-7)),
-            Printed(PickupId, now.AddMinutes(-37)));
+            Printed(PickupId, now.AddMinutes(-37)),
+            new PrintJob { OrderId = OnTheWaySecondId, Type = PrintJobType.Receipt, Status = PrintJobStatus.Pending, PayloadJson = "{}", CreatedAt = now, UpdatedAt = now, StatusVersion = 1 });
     }
 
     public static Order Order(Guid id, int number, FoodPlatform platform, string code, string shortCode, OrderStatus status, DateTime orderedAt, decimal total,

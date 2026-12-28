@@ -4,7 +4,8 @@
 
   if (global.WaslaToast) return;
 
-  const DEFAULT_DURATION = { success: 1400, info: 1800, warning: 2200, error: 3000 };
+  // Long enough to look up from the work and read two lines; what went wrong stays longest.
+  const DEFAULT_DURATION = { success: 4000, info: 5000, warning: 6000, error: 8000 };
   const MAX_VISIBLE = 3;
   const CLOSE_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">'
     + '<path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>';
@@ -161,7 +162,7 @@
     if (!msg) return;
 
     const opt = normalizeOptions(options);
-    const duration = Math.max(300, opt.durationMs != null ? opt.durationMs : (DEFAULT_DURATION[type] || 1800));
+    const duration = Math.max(300, opt.durationMs != null ? opt.durationMs : (DEFAULT_DURATION[type] || DEFAULT_DURATION.info));
     const look = TYPE_LOOK[type] || TYPE_LOOK.info;
     const icon = opt.icon || look.icon;
 
