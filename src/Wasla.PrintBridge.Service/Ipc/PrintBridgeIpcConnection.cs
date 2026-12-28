@@ -374,16 +374,22 @@ internal sealed class PrintBridgeIpcConnection
                 return new IpcEmptyPayload();
             }
 
+            case PrintBridgeIpcProtocol.ThemeSave:
+            {
+                var theme = Payload<IpcThemeSavePayload>(request);
+                await engine.SaveThemeAsync(theme.Theme, ct).ConfigureAwait(false);
+                return new IpcEmptyPayload();
+            }
+
             case PrintBridgeIpcProtocol.HistoryQuery:
             {
                 var query = Payload<IpcHistoryQueryPayload>(request);
                 var page = await engine.QueryPrintHistoryAsync(
-                    PrintBridgeIpcMapping.HistoryRanges[query.Range],
                     query.Search,
                     query.Page,
                     query.PageSize,
                     ct).ConfigureAwait(false);
-                return new IpcHistoryResult(page.Total, page.Page, page.Rows.Select(PrintBridgeIpcMapping.ToWire).ToArray());
+                return new IpcHistoryResult(page.Total, page.Page, page.Rows.Select(PrintBridgeIpcMapping.ToWire).ToArray(), [.. page.Days]);
             }
 
             case PrintBridgeIpcProtocol.HistoryReprint:
@@ -398,6 +404,25 @@ internal sealed class PrintBridgeIpcConnection
                 var resolve = Payload<IpcHistoryResolvePayload>(request);
                 await engine.ResolveUncertainJobAsync(resolve.JobId, resolve.Printed, ct).ConfigureAwait(false);
                 return new IpcEmptyPayload();
+            }
+
+            case PrintBridgeIpcProtocol.ReceiptGet:
+            {
+                var receipt = Payload<IpcReceiptGetPayload>(request);
+                return new IpcReceiptResult(await engine.GetReceiptTextAsync(receipt.JobId, ct).ConfigureAwait(false));
+            }
+
+            case PrintBridgeIpcProtocol.ReceiptSettingsGet:
+                Payload<IpcEmptyPayload>(request);
+                return new IpcReceiptSettingsResult(
+                    Saved: true,
+                    PrintBridgeIpcMapping.ToWire(await engine.GetReceiptSettingsAsync(ct).ConfigureAwait(false)));
+
+            case PrintBridgeIpcProtocol.ReceiptSettingsSave:
+            {
+                var change = PrintBridgeIpcMapping.ToChange(Payload<IpcReceiptSettingsPayload>(request));
+                var result = await engine.SaveReceiptSettingsAsync(change, ct).ConfigureAwait(false);
+                return new IpcReceiptSettingsResult(result.Saved, PrintBridgeIpcMapping.ToWire(result.Settings));
             }
 
             case PrintBridgeIpcProtocol.SetupApply:

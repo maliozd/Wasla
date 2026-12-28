@@ -82,9 +82,6 @@ public sealed class OrdersLiveScreenNavigationTests
             Assert.True(resources.TryGetValue("Layout.LiveScreen", out var navLabel), $"Layout.LiveScreen missing for {culture}.");
             Assert.False(string.IsNullOrWhiteSpace(navLabel), $"Layout.LiveScreen empty for {culture}.");
 
-            Assert.True(resources.TryGetValue("Orders.LiveDisplay.Subtitle", out var liveSubtitle), $"Orders.LiveDisplay.Subtitle missing for {culture}.");
-            Assert.False(string.IsNullOrWhiteSpace(liveSubtitle), $"Orders.LiveDisplay.Subtitle empty for {culture}.");
-
             Assert.True(resources.TryGetValue("Orders.LiveDisplay.LiveStatus", out var liveStatus), $"Orders.LiveDisplay.LiveStatus missing for {culture}.");
             Assert.False(string.IsNullOrWhiteSpace(liveStatus), $"Orders.LiveDisplay.LiveStatus empty for {culture}.");
 
@@ -185,7 +182,7 @@ public sealed class OrdersLiveScreenNavigationTests
 
         Assert.Contains("[Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanViewOrders)]", controller, StringComparison.Ordinal);
         // Approve, reject, mark ready, hand to courier, mark delivered: approving starts preparation (WAS-185).
-        Assert.Equal(5, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
+        Assert.Equal(9, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
         Assert.Contains("TenantPolicies.CanManageOrders", table, StringComparison.Ordinal);
     }
 

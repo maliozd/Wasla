@@ -3,15 +3,22 @@
   "use strict";
 
   const O = global.WaslaOrders;
-  if (!O || !O.table || typeof O.table.refreshOrdersTable !== "function") return;
+  // The Orders list and the Live Screen read orders again through O.table; an order's details page reads itself again
+  // (WAS-348, orders-detail-page.js).
+  const detailPage = O && O.opts && O.opts.pageMode === "orderDetails" && O.detailPage
+    && typeof O.detailPage.refresh === "function" ? O.detailPage : null;
+  if (!O || (!detailPage && (!O.table || typeof O.table.refreshOrdersTable !== "function"))) return;
 
   /**
    * @type {Record<string, { routine: boolean, confirmTitle: string, confirmMessage: string, confirmAction: string,
    *   confirmClass: string, pending: string, requiredStatus: string, resultStatus: string, fallbackSuccess: string,
-   *   toastKey: string }>}
+   *   toastKey: string, toastIcon: string, toastTone?: string }>}
    */
-  // Approve starts preparation (WAS-185), so Mark ready is the only lifecycle action after it. Approve and Mark ready
-  // follow the employee's confirmation preference (WAS-119); Reject always confirms.
+  // toastIcon and toastTone pick the success toast's icon and colour (WAS-351): a rejected order's confirmation is a
+  // success in the danger tone.
+  // Approve starts preparation (WAS-185), so Mark ready follows it. Approve and Mark ready (routine)
+  // follow the employee's confirmation preference (WAS-119); every other step always asks (owner, 2026-12-27). "action:variant" is a step whose texts or starting status
+  // depend on the order; the server puts the variant on the button (data-order-variant).
   const actionSpecs = {
     approve: {
       routine: true,
@@ -23,7 +30,8 @@
       requiredStatus: "New",
       resultStatus: "Preparing",
       fallbackSuccess: "ordersApproveSuccess",
-      toastKey: "order-approve-success"
+      toastKey: "order-approve-success",
+      toastIcon: "approve"
     },
     reject: {
       routine: false,
@@ -35,7 +43,9 @@
       requiredStatus: "New",
       resultStatus: "Cancelled",
       fallbackSuccess: "ordersRejectSuccess",
-      toastKey: "order-reject-success"
+      toastKey: "order-reject-success",
+      toastIcon: "reject",
+      toastTone: "danger"
     },
     "mark-ready": {
       routine: true,
@@ -47,11 +57,72 @@
       requiredStatus: "Preparing",
       resultStatus: "ReadyForPickup",
       fallbackSuccess: "ordersMarkReadySuccess",
-      toastKey: "order-mark-ready-success"
+      toastKey: "order-mark-ready-success",
+      toastIcon: "ready"
+    },
+    // WAS-320: the customer collected a pickup order. The server offers it only for a pickup whose completion Wasla
+    // reports to the platform (OrderDeliveryPolicy).
+    "mark-delivered": {
+      routine: false,
+      confirmTitle: "ordersMarkPickedUpConfirmTitle",
+      confirmMessage: "ordersMarkPickedUpConfirmMessage",
+      confirmAction: "ordersMarkPickedUpConfirmAction",
+      confirmClass: "btn-primary",
+      pending: "ordersMarkingPickedUp",
+      requiredStatus: "ReadyForPickup",
+      resultStatus: "Delivered",
+      fallbackSuccess: "ordersMarkDeliveredSuccess",
+      toastKey: "order-mark-delivered-success",
+      toastIcon: "delivered"
+    },
+    // WAS-319: the restaurant's own courier left. The server offers it only for such an order.
+    "hand-to-courier": {
+      routine: false,
+      confirmTitle: "ordersHandToCourierConfirmTitle",
+      confirmMessage: "ordersHandToCourierConfirmMessage",
+      confirmAction: "ordersHandToCourierConfirmAction",
+      confirmClass: "btn-primary",
+      pending: "ordersHandingToCourier",
+      requiredStatus: "ReadyForPickup",
+      resultStatus: "OnTheWay",
+      fallbackSuccess: "ordersHandToCourierSuccess",
+      toastKey: "order-hand-to-courier-success",
+      toastIcon: "delivered"
+    },
+    // WAS-319: an order on the way was delivered. "delivery" tells the platform; "delivery-in-wasla" ends the order in
+    // Wasla alone, because the platform (Yemeksepeti) takes no delivered report.
+    "mark-delivered:delivery": {
+      routine: false,
+      confirmTitle: "ordersMarkDeliveredConfirmTitle",
+      confirmMessage: "ordersMarkDeliveredConfirmMessage",
+      confirmAction: "ordersMarkDeliveredConfirmAction",
+      confirmClass: "btn-primary",
+      pending: "ordersMarkingDelivered",
+      requiredStatus: "OnTheWay",
+      resultStatus: "Delivered",
+      fallbackSuccess: "ordersMarkDeliveredSuccess",
+      toastKey: "order-mark-delivered-success",
+      toastIcon: "delivered"
+    },
+    "mark-delivered:delivery-in-wasla": {
+      routine: false,
+      confirmTitle: "ordersMarkDeliveredConfirmTitle",
+      confirmMessage: "ordersMarkDeliveredInWaslaConfirmMessage",
+      confirmAction: "ordersMarkDeliveredConfirmAction",
+      confirmClass: "btn-primary",
+      pending: "ordersMarkingDelivered",
+      requiredStatus: "OnTheWay",
+      resultStatus: "Delivered",
+      fallbackSuccess: "ordersMarkDeliveredSuccess",
+      toastKey: "order-mark-delivered-success",
+      toastIcon: "delivered"
     }
-    // No "hand-to-courier" or "mark-delivered": the platform courier reports OnTheWay and
-    // Delivered through provider sync.
   };
+
+  function specFor(btn, action) {
+    const variant = btn.getAttribute("data-order-variant");
+    return (variant ? actionSpecs[action + ":" + variant] : null) || actionSpecs[action];
+  }
 
   function getCsrfToken() {
     const tokenInput =
@@ -87,17 +158,17 @@
     return { resp: resp, payload: payload };
   }
 
-  function toastSuccess(key, fallbackMessageKey, toastKey) {
-    const message = localize(key || fallbackMessageKey);
+  function toastSuccess(key, spec) {
+    const message = localize(key || spec.fallbackSuccess);
     if (global.WaslaToast && typeof global.WaslaToast.success === "function") {
-      global.WaslaToast.success(message, { key: toastKey });
+      global.WaslaToast.success(message, { key: spec.toastKey, icon: spec.toastIcon, tone: spec.toastTone });
     }
   }
 
-  function toastError(messageKey, toastKey) {
+  function toastError(messageKey, toastKey, icon) {
     const message = localize(messageKey);
     if (global.WaslaToast && typeof global.WaslaToast.error === "function") {
-      global.WaslaToast.error(message, { key: toastKey });
+      global.WaslaToast.error(message, { key: toastKey, icon: icon });
     }
   }
 
@@ -128,8 +199,11 @@
   }
 
   // Where focus goes when the action's own button is gone or inside a closed modal: the order's details button on the
-  // Live Screen (the detail modal was closed for the dialog, or the card was re-rendered), otherwise the order host.
+  // Live Screen (the detail modal was closed for the dialog, or the card was re-rendered), otherwise the order host; on
+  // the Orders list the side window when it is open.
   function focusFallback(orderId) {
+    const inWindow = O.orderWindow ? O.orderWindow.focusTarget() : null;
+    if (inWindow) return inWindow;
     const host = document.getElementById("ordersLiveScreenHost");
     const details = host ? host.querySelectorAll("[data-order-detail]") : [];
     for (let i = 0; i < details.length; i++) {
@@ -149,6 +223,7 @@
     return {
       platform: scope ? scope.querySelector(".platform-badge") : null,
       primary: btn.getAttribute("data-order-code") || "",
+      codes: btn.getAttribute("data-order-platform-codes") || "",
       detail: btn.getAttribute("data-order-total") || ""
     };
   }
@@ -294,9 +369,9 @@
     return localize("ordersConfirmStale").replace("{0}", localize("status" + order.status));
   }
 
-  /** Resolves with what to send, or null when nothing should be sent. */
+  /** Resolves with what to send (direct: nobody was asked), or null when nothing should be sent. */
   async function resolveConfirmation(btn, orderId, action, spec, demo) {
-    if (demo) return {};
+    if (demo) return { direct: true };
 
     const reasons = action === "reject" ? rejectReasonGroup(btn.getAttribute("data-order-platform")) : null;
     if (reasons) {
@@ -309,7 +384,7 @@
       }
     }
 
-    if (spec.routine && O.actionPreference && !O.actionPreference.confirmsRoutineActions()) return {};
+    if (spec.routine && O.actionPreference && !O.actionPreference.confirmsRoutineActions()) return { direct: true };
     if (!global.WaslaConfirm) return null;
 
     const confirmed = await global.WaslaConfirm.ask({
@@ -319,7 +394,7 @@
       identity: orderIdentity(btn),
       confirmLabel: localize(spec.confirmAction),
       confirmClass: spec.confirmClass,
-      initialFocus: spec.routine ? "confirm" : "cancel",
+      initialFocus: action === "reject" ? "cancel" : "confirm",
       trigger: btn,
       focusFallback: function () { return focusFallback(orderId); },
       closeFirst: btn.closest(".modal"),
@@ -393,9 +468,22 @@
       const order = Array.isArray(orders) ? orders.filter(function (o) { return String(o.id) === String(orderId); })[0] : null;
       return order ? order.status : null;
     }
-    if (await O.table.refreshOrdersTable() === false) return null;
+    if (detailPage) {
+      if (await detailPage.refresh() === false) return null;
+      const page = document.querySelector("[data-order-details-root][data-order-id=\"" + orderId + "\"]");
+      return page ? page.getAttribute("data-order-status") : null;
+    }
+    // The side window reads the order itself, so its answer also holds for an order the list's filters leave out.
+    const reads = await Promise.all([O.table.refreshOrdersTable(), refreshWindow(orderId)]);
+    if (reads[1]) return O.orderWindow.status(orderId);
+    if (reads[0] === false) return null;
     const row = document.querySelector("[data-order-status][data-order-id=\"" + orderId + "\"]");
     return row ? row.getAttribute("data-order-status") : null;
+  }
+
+  /** The side window of the Orders list shows the order: it is read again. Resolves to false when it is not. */
+  function refreshWindow(orderId) {
+    return O.orderWindow ? O.orderWindow.refresh(orderId) : Promise.resolve(false);
   }
 
   function announceCompleted(orderId, action, demo) {
@@ -409,7 +497,7 @@
     toastWarning("ordersActionChecking", "order-action-error");
     const status = await readOrderStatus(orderId);
     if (status === spec.resultStatus) {
-      toastSuccess(null, spec.fallbackSuccess, spec.toastKey);
+      toastSuccess(null, spec);
       announceCompleted(orderId, action, false);
     } else if (status === spec.requiredStatus) {
       toastWarning("ordersActionStillWaiting", "order-action-error");
@@ -422,14 +510,18 @@
     }
   }
 
+  /** Resolves with true when the server accepted the action. */
   async function submitAction(btn, orderId, action, spec, demo, reasonId) {
     const liveStore = O.opts.pageMode === "liveDisplay" ? O.liveStore : null;
     const endMutation = liveStore && typeof liveStore.beginMutation === "function"
       ? liveStore.beginMutation(btn)
       : null;
-    const clearPending = demo ? null : setPending(orderId, action, spec.pending, btn.getAttribute("data-order-code"));
+    // The restaurant's own number is never named without the platform's codes (WAS-358).
+    const code = [btn.getAttribute("data-order-code"), btn.getAttribute("data-order-platform-codes")].filter(Boolean).join(" · ");
+    const clearPending = demo ? null : setPending(orderId, action, spec.pending, code);
     btn.disabled = true;
     let uncertain = false;
+    let accepted = false;
     try {
       const url = (demo ? "/orders/demo/" : "/orders/")
         + encodeURIComponent(orderId) + "/" + encodeURIComponent(action);
@@ -439,21 +531,32 @@
         if (!demo && isUncertainResponse(result.resp)) {
           uncertain = true;
         } else {
-          const defaultErr =
-            action === "approve" || action === "reject" ? "ordersActionFailed" : "ordersOrderActionFailed";
+          // 401 and 403: the order still waits, but this session may no longer act on it.
+          const denied = result.resp.status === 401 ? "ordersActionSessionExpired"
+            : result.resp.status === 403 ? "ordersActionNotAllowed" : null;
+          const defaultErr = denied
+            || (action === "approve" || action === "reject" ? "ordersActionFailed" : "ordersOrderActionFailed");
           const msgKey = (result.payload && result.payload.message) ? String(result.payload.message) : defaultErr;
           toastError(msgKey, "order-action-error");
+          // A refusal usually means the order moved on: the Orders list with its side window, and the order page, read it
+          // again. The Live Screen does by itself.
+          if (!denied && detailPage) await detailPage.refresh();
+          else if (!denied && !liveStore) await Promise.all([O.table.refreshOrdersTable(), refreshWindow(orderId)]);
         }
       } else {
+        accepted = true;
         const msgKey = (result.payload && result.payload.message) ? String(result.payload.message) : null;
-        toastSuccess(msgKey, spec.fallbackSuccess, spec.toastKey);
+        toastSuccess(msgKey, spec);
         announceCompleted(orderId, action, btn.hasAttribute("data-wasla-demo"));
 
-        if (!liveStore) {
+        if (detailPage) {
+          // Reports its own failure.
+          await detailPage.refresh();
+        } else if (!liveStore) {
           try {
-            await O.table.refreshOrdersTable();
+            await Promise.all([O.table.refreshOrdersTable(), refreshWindow(orderId)]);
           } catch (e2) {
-            toastError("tableRefreshFailed", "orders-table-refresh-error");
+            toastError("tableRefreshFailed", "orders-table-refresh-error", "refresh");
             if (O.isDebugEnabled()) O.debugWarn("orders table refresh failed after order action", e2);
           }
         }
@@ -470,13 +573,166 @@
 
     // After the Live Screen's mutation guard ends: the read below must be allowed to run.
     if (uncertain) await reconcileUncertain(orderId, action, spec);
+    return accepted;
   }
 
-  async function handleActionClick(btn) {
+  // Repeated presses. An action sent without a question changes what is under the pointer: the same order's next step, the
+  // next order moving up, or another control of the row. For PAUSE_MS after the action (owner, 2026-12-27) that spot does
+  // not start what appeared there. The pause counts from the moment the screen shows the change, which a slow connection
+  // brings after the answer; until then the button of an accepted action sends nothing again. After a refusal it still
+  // works. While somebody keeps pressing, the pause ends
+  // only REPEAT_MS after the last press. The control there looks unavailable meanwhile (aria-disabled, so it keeps the
+  // focus). Presses at other places work at once. For Enter and Space the spot is the focused control.
+  // A question answered by key counts too: the focus moves on to the next step, and the same key would open and answer its
+  // question again.
+  const PAUSE_MS = 3000;
+  const REPEAT_MS = 1200;
+  const CHANGE_MS = 10000;
+  const orderHosts = "#ordersTableHost, #ordersCardsHost, #ordersLiveDisplayCardsHost, #ordersLiveScreenHost, #ordersLiveDetailModal, [data-order-details-actions]";
+  /** @type {{ key: boolean, x: number, y: number, action: string, until: number, accepted?: boolean, waiting?: boolean }[]} */
+  let spots = [];
+  /** @type {{ held: boolean, used: boolean, click?: Event }|null} */
+  let keyPress = null;
+  let pauseTimer = null;
+
+  function controlIdentity(control) {
+    const order = control.getAttribute("data-order-id");
+    const action = control.getAttribute("data-order-action");
+    return order && action ? [order, action, control.getAttribute("data-order-variant") || ""].join("|") : "";
+  }
+
+  function hostedControl(el) {
+    const control = el && el.closest ? el.closest("a, button") : null;
+    return control && control.closest(orderHosts) ? control : null;
+  }
+
+  function currentSpots() {
+    const now = performance.now();
+    spots = spots.filter(function (spot) { return spot.until > now; });
+    return spots;
+  }
+
+  function controlAt(spot) {
+    return hostedControl(spot.key ? document.activeElement : document.elementFromPoint(spot.x, spot.y));
+  }
+
+  function isHeldBack(spot, control) {
+    return spot.accepted === true || spot.action !== controlIdentity(control);
+  }
+
+  function isAt(spot, control) {
+    const box = control.getBoundingClientRect();
+    return spot.x >= box.left && spot.x <= box.right && spot.y >= box.top && spot.y <= box.bottom;
+  }
+
+  /** The pause that holds this control back, or null. */
+  function pauseOver(control, key) {
+    return currentSpots().filter(function (spot) {
+      return spot.key === key && isHeldBack(spot, control) && controlAt(spot) === control;
+    })[0] || null;
+  }
+
+  /** A free part of the Live Screen's List: a click there opens an order, so it counts as what appeared. */
+  function isOnFreeList(spot) {
+    const el = spot.key ? null : document.elementFromPoint(spot.x, spot.y);
+    return !!el && !!el.closest(".wasla-live-screen-host--list");
+  }
+
+  function showPauses() {
+    const held = [];
+    currentSpots().forEach(function (spot) {
+      const control = controlAt(spot);
+      if (spot.waiting && (control ? spot.action !== controlIdentity(control) : isOnFreeList(spot))) {
+        spot.waiting = false;
+        spot.until = performance.now() + PAUSE_MS;
+      }
+      // An Orders row's link covers the whole row with its text elsewhere: it is held back but not dimmed.
+      if (control && isHeldBack(spot, control) && (spot.key || isAt(spot, control))) held.push(control);
+    });
+    document.querySelectorAll("[data-order-press-pause]").forEach(function (control) {
+      if (held.indexOf(control) >= 0) return;
+      control.removeAttribute("data-order-press-pause");
+      control.removeAttribute("aria-disabled");
+    });
+    held.forEach(function (control) {
+      if (control.hasAttribute("data-order-press-pause") || control.hasAttribute("aria-disabled")) return;
+      control.setAttribute("data-order-press-pause", "");
+      control.setAttribute("aria-disabled", "true");
+    });
+    if (!spots.length) {
+      clearInterval(pauseTimer);
+      pauseTimer = null;
+    } else if (!pauseTimer) {
+      pauseTimer = setInterval(showPauses, 100);
+    }
+  }
+
+  function endPauses(onlyKeys) {
+    if (!spots.length) return;
+    spots = onlyKeys ? spots.filter(function (spot) { return !spot.key; }) : [];
+    showPauses();
+  }
+
+  // A press that lands within this many pixels of the last one repeats it.
+  const SAME_SPOT_PX = 24;
+
+  /** A List row opens its details from any free part: this click repeats an action's press and must not. */
+  function holdsPress(ev) {
+    const spot = currentSpots().filter(function (s) {
+      return !s.key && Math.hypot(ev.clientX - s.x, ev.clientY - s.y) <= SAME_SPOT_PX;
+    })[0];
+    if (spot) spot.until = Math.max(spot.until, performance.now() + REPEAT_MS);
+    return !!spot;
+  }
+
+  /** Where this click was pressed; null for a click without a press (a script, an assistive tool). */
+  function spotOf(ev, control) {
+    const identity = controlIdentity(control);
+    if (ev.detail > 0) return { key: false, x: ev.clientX, y: ev.clientY, action: identity, until: 0 };
+    return keyPress && (!keyPress.used || keyPress.click === ev) ? { key: true, x: 0, y: 0, action: identity, until: 0 } : null;
+  }
+
+  function initRepeatedPressGuard() {
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || (ev.key === " " && !ev.repeat)) {
+        keyPress = { held: ev.repeat, used: false };
+      } else if (ev.key !== " ") {
+        keyPress = null;
+        endPauses(true);
+      }
+    }, true);
+    // Scrolling moves other orders there on purpose.
+    document.addEventListener("wheel", function () { endPauses(false); }, { capture: true, passive: true });
+    // What is pressed next, a question's answer too, is not the keyboard's.
+    document.addEventListener("pointerdown", function () { keyPress = null; }, true);
+    document.addEventListener("pointercancel", function () { endPauses(false); }, true);
+    document.addEventListener("click", function (ev) {
+      const control = hostedControl(ev.target);
+      if (!control) return;
+      const spot = spotOf(ev, control);
+      if (!spot) return;
+      const held = spot.key && keyPress.held && !!spot.action;
+      if (spot.key) {
+        keyPress.used = true;
+        keyPress.click = ev;
+      }
+      const pause = pauseOver(control, spot.key);
+      if (held || pause) {
+        if (pause) pause.until = Math.max(pause.until, performance.now() + REPEAT_MS);
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      } else if (!spot.action) {
+        // Choosing an order or opening something else is a new start.
+        endPauses(false);
+      }
+    }, true);
+  }
+
+  async function handleActionClick(btn, spot) {
     const orderId = btn.getAttribute("data-order-id");
     const action = btn.getAttribute("data-order-action");
     if (!orderId || !action) return;
-    const spec = actionSpecs[action];
+    const spec = specFor(btn, action);
     if (!spec) return;
 
     if (busyOrders.has(orderId) || rejectDialogOpen || (global.WaslaConfirm && global.WaslaConfirm.isOpen())) return;
@@ -485,7 +741,23 @@
     busyOrders.add(orderId);
     try {
       const decision = await resolveConfirmation(btn, orderId, action, spec, demo);
-      if (decision) await submitAction(btn, orderId, action, spec, demo, decision.reasonId || null);
+      if (!decision) return;
+      // An answered question leaves the pointer elsewhere, but the keyboard on this order's next step.
+      if (!decision.direct) spot = keyPress ? { key: true, x: 0, y: 0, action: controlIdentity(btn), until: 0 } : null;
+      if (!spot) {
+        await submitAction(btn, orderId, action, spec, demo, decision.reasonId || null);
+        return;
+      }
+      spot.until = Infinity;
+      spots.push(spot);
+      showPauses();
+      try {
+        spot.accepted = await submitAction(btn, orderId, action, spec, demo, decision.reasonId || null);
+      } finally {
+        spot.waiting = spot.accepted === true;
+        spot.until = performance.now() + (spot.waiting ? CHANGE_MS : PAUSE_MS);
+        showPauses();
+      }
     } finally {
       busyOrders.delete(orderId);
     }
@@ -496,13 +768,36 @@
       const t = ev.target;
       const btn = t && t.closest ? t.closest("[data-order-action][data-order-id]") : null;
       if (!btn) return;
-      if (!btn.closest("#ordersTableHost") && !btn.closest("#ordersCardsHost") && !btn.closest("#ordersLiveDisplayCardsHost") && !btn.closest("#ordersLiveScreenHost") && !btn.closest("#ordersLiveDetailModal")) return;
+      if (!btn.closest(orderHosts)) return;
       ev.preventDefault();
-      handleActionClick(btn);
+      handleActionClick(btn, spotOf(ev, btn));
     });
   }
 
+  O.orderPressPause = { holds: holdsPress };
+
+  // What orders-item-removal.js shares with these actions: one dialog or request for an order at a time, the token, the
+  // messages, and how each screen reads an order again.
+  O.orderActions = {
+    isBusy: function (orderId) { return busyOrders.has(orderId) || rejectDialogOpen; },
+    setBusy: function (orderId, busy) { if (busy) busyOrders.add(orderId); else busyOrders.delete(orderId); },
+    csrfToken: getCsrfToken,
+    toast: function (type, key, options) {
+      if (global.WaslaToast && typeof global.WaslaToast[type] === "function") global.WaslaToast[type](localize(key), options);
+    },
+    beginMutation: function (button) {
+      const store = O.opts.pageMode === "liveDisplay" ? O.liveStore : null;
+      return store && typeof store.beginMutation === "function" ? store.beginMutation(button) : null;
+    },
+    readAgain: function (orderId) {
+      if (detailPage) return detailPage.refresh();
+      if (O.opts.pageMode === "liveDisplay") return O.liveStore ? O.liveStore.requestRefresh() : null;
+      return Promise.all([O.table.refreshOrdersTable(), refreshWindow(orderId)]);
+    }
+  };
+
   document.addEventListener("DOMContentLoaded", function () {
+    initRepeatedPressGuard();
     initActionDelegation();
   });
 })(window);

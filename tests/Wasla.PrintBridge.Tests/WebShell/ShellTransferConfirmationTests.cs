@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Wasla.PrintBridge.Configuration;
 using Wasla.PrintBridge.Localization;
 using Wasla.PrintBridge.Setup;
 using Wasla.PrintBridge.UI;
@@ -32,7 +33,7 @@ public sealed partial class ShellTransferConfirmationTests : IDisposable
     private static readonly string[] TransferKeys =
     [
         "Auto.Transfer.Title", "Auto.Transfer.Message", "Auto.Transfer.Confirm", "Auto.Transfer.CurrentRestaurant",
-        "Auto.Transfer.CurrentServer", "Auto.Transfer.NewRestaurant", "Auto.Transfer.NewServer", "Auto.Transfer.UnknownRestaurant",
+        "Auto.Transfer.NewRestaurant", "Auto.Transfer.UnknownRestaurant",
         "Auto.Cancelled", "Auto.CurrentConnectionUnverified", "Auto.InstallationConflict",
         "Auto.InstallationRegisteredToAnotherRestaurant", "Auto.ChangePending", "Auto.DestinationDeviceDisabled", "Auto.PreviousChangeCompleted"
     ];
@@ -53,7 +54,8 @@ public sealed partial class ShellTransferConfirmationTests : IDisposable
 
             Assert.Same(dialog.Cancel, dialog.CancelButton);
             Assert.Null(dialog.AcceptButton);
-            Assert.Equal(localizer["Auto.Transfer.Title"], dialog.Text);
+            Assert.Equal(PrintBridgePaths.ProductDisplayName, dialog.Text);
+            Assert.Equal(localizer["Auto.Transfer.Title"], dialog.AccessibleName);
             Assert.Equal(localizer["Auto.Transfer.Confirm"], dialog.Confirm.Text);
             Assert.Equal(localizer["Shell.Action.Cancel"], dialog.Cancel.Text);
             Assert.Equal(localizer.GetString("Auto.Transfer.Message", CurrentName, TargetName), dialog.Message.Text);
@@ -62,7 +64,7 @@ public sealed partial class ShellTransferConfirmationTests : IDisposable
                 [CurrentName, CurrentHost, TargetName, TargetHost],
                 dialog.DetailValues.Select(v => v.Text));
             Assert.Equal(
-                [localizer["Auto.Transfer.CurrentRestaurant"], localizer["Auto.Transfer.CurrentServer"], localizer["Auto.Transfer.NewRestaurant"], localizer["Auto.Transfer.NewServer"]],
+                [localizer["Auto.Transfer.CurrentRestaurant"], localizer["Auto.Transfer.CurrentRestaurant"], localizer["Auto.Transfer.NewRestaurant"], localizer["Auto.Transfer.NewRestaurant"]],
                 dialog.DetailValues.Select(v => v.AccessibleName));
 
             // An ampersand in a restaurant name is shown, not turned into a keyboard mnemonic.
@@ -114,7 +116,7 @@ public sealed partial class ShellTransferConfirmationTests : IDisposable
         {
             await WaitUntilAsync(() => dialog.Cancel.Focused);
             Assert.True(dialog.Confirm.TabStop);
-            Assert.True(dialog.Confirm.TabIndex < dialog.Cancel.TabIndex);
+            Assert.True(dialog.Confirm.TabIndex > dialog.Cancel.TabIndex);
             dialog.SelectNextControl(dialog.Cancel, forward: true, tabStopOnly: true, nested: true, wrap: true);
             await WaitUntilAsync(() => dialog.Confirm.Focused);
             PostKey(dialog.Confirm.Handle, VkReturn);
@@ -147,7 +149,8 @@ public sealed partial class ShellTransferConfirmationTests : IDisposable
             var palette = ShellPalette.For(dark);
             Assert.Equal(palette.Surface, dialog.BackColor);
             Assert.Equal(palette.Text, dialog.Message.ForeColor);
-            Assert.All(dialog.DetailValues, v => Assert.Equal(palette.Text, v.ForeColor));
+            // The restaurants stand out, their addresses are quieter.
+            Assert.Equal([palette.Text, palette.TextSecondary, palette.Text, palette.TextSecondary], dialog.DetailValues.Select(v => v.ForeColor));
             dialog.Close();
         });
 

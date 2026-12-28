@@ -323,3 +323,102 @@ test("a server state is written into the print action with the labels the server
   printStatus.applyToRoot(root, { orderId: ORDER, version: 3, mode: "reprint", outcome: "failed" });
   assert.equal(outcome.textWrites, writes);
 });
+
+// WAS-375: products were taken out of the order after its receipt was printed.
+test("a receipt that is out of date turns the button into a new print until there is one", function () {
+  const root = element({ "data-print-action-for": ORDER, "data-print-version": "1" });
+  const button = element({ "data-order-print": ORDER, "data-label-reprint": "Reprint", "data-label-outdated": "Print new receipt", "data-label-queued": "In print queue" });
+  const label = element({ "data-print-label": "" });
+  button.children.push(label);
+  root.children.push(button);
+
+  printStatus.applyToRoot(root, { orderId: ORDER, version: 2, mode: "reprint", outcome: "printed", outdated: true });
+  assert.equal(label.textContent, "Print new receipt");
+  assert.equal(button.classes.has("is-due"), true);
+
+  printStatus.applyToRoot(root, { orderId: ORDER, version: 3, mode: "queued", outcome: "none", outdated: false });
+  assert.equal(label.textContent, "In print queue");
+  assert.equal(button.classes.has("is-due"), false);
+});
+
+test("a receipt not printed because its order was cancelled is shown in a neutral tone, then a new print clears it", function () {
+  const root = element({ "data-print-action-for": ORDER, "data-print-version": "1" });
+  const button = element({
+    "data-order-print": ORDER,
+    "data-print-mode": "queued",
+    "data-label-print": "Print",
+    "data-label-queued": "In print queue"
+  });
+  const label = element({ "data-print-label": "" });
+  label._text = "In print queue";
+  const outcome = element({
+    "data-print-outcome": "none",
+    "data-label-printed": "Receipt sent to the printer",
+    "data-label-failed": "Receipt could not be printed",
+    "data-label-cancelled": "Receipt not printed: the order was cancelled"
+  });
+  button.children.push(label);
+  root.children.push(button, outcome);
+
+  assert.equal(printStatus.isValidState({ orderId: ORDER, version: 2, mode: "print", outcome: "cancelled" }), true);
+
+  printStatus.applyToRoot(root, { orderId: ORDER, version: 2, mode: "print", outcome: "cancelled" });
+  assert.equal(button.disabled, false);
+  assert.equal(label.textContent, "Print");
+  assert.equal(outcome.textContent, "Receipt not printed: the order was cancelled");
+  assert.equal(outcome.getAttribute("data-print-outcome"), "cancelled");
+  assert.equal(outcome.classes.has("text-body-secondary"), true);
+  assert.equal(outcome.classes.has("text-success-emphasis"), false);
+  assert.equal(outcome.classes.has("text-danger-emphasis"), false);
+
+  // The operator prints it on purpose; while that receipt waits, the earlier outcome is gone.
+  printStatus.applyToRoot(root, { orderId: ORDER, version: 3, mode: "queued", outcome: "none" });
+  assert.equal(button.disabled, true);
+  assert.equal(outcome.textContent, "");
+  assert.equal(outcome.classes.has("text-body-secondary"), false);
+});
+
+test("the Focus panel's receipt time goes once another receipt state is shown, and only for that order", function () {
+  function time(orderId, version) {
+    const attrs = { "data-receipt-time-for": orderId, "data-receipt-version": String(version) };
+    return { hidden: false, getAttribute: function (name) { return attrs[name]; } };
+  }
+  const shown = time(ORDER, 2);
+  const other = time(OTHER, 2);
+  const view = printStatus.createDomView({
+    querySelectorAll: function (selector) { return selector === "[data-receipt-time-for]" ? [shown, other] : []; }
+  });
+  view.apply(ORDER, { orderId: ORDER, version: 2, mode: "reprint", outcome: "printed" });
+  assert.equal(shown.hidden, false);
+  view.apply(ORDER, { orderId: ORDER, version: 3, mode: "queued", outcome: "none" });
+  assert.equal(shown.hidden, true);
+  assert.equal(other.hidden, false);
+});
+
+test("suspended (the side window is closed) it reads nothing and keeps no timer; resumed it reads at once when connected", async function () {
+  const view = fakeView({ [ORDER]: 1 });
+  const server = fakeServer();
+  const timers = clock();
+  const s = sync(view, server, timers);
+  s.suspend();
+  s.onConnectionState({ state: "disconnected" });
+  s.onConnectionState({ state: "connected" });
+  s.onVisible();
+  await flush();
+  assert.deepEqual(server.calls, []);
+  assert.equal(timers.timers.size, 0);
+
+  // Opened while the connection still starts: the fallback runs until it is there.
+  s.resume({ state: "connecting" });
+  assert.equal(timers.timers.size, 1);
+  s.onConnectionState({ state: "connected" });
+  await flush();
+  assert.deepEqual(server.calls, [ORDER]);
+  server.answer(2);
+  await flush();
+
+  s.suspend();
+  s.resume({ state: "connected" });
+  await flush();
+  assert.deepEqual(server.calls, [ORDER, ORDER]);
+});

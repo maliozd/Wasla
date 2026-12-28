@@ -14,7 +14,9 @@ It owns the `/admin`, `/admin/restaurants` and `/admin/restaurants/{id}` pages. 
 | `/admin/restaurants` list | CentralDb only | Search, filters, sort, server-side pagination |
 | `/admin/restaurants/{id}` detail | CentralDb + that one tenant database | Identity, provisioning, database and migrations, mode and automation, providers, orders, Print Bridge, next steps |
 
-The existing activate/deactivate posts on the detail page predate this feature and are unchanged. The feature adds no write endpoint.
+Activate and deactivate on the detail page are the only writes. Deactivating asks for confirmation first, because the business stops: its users cannot open the panel, its orders do not reach Wasla and its receipts are not printed. Each change is logged once with the admin's id, the tenant and the new state (`Central Admin {AdminUserId} set tenant {TenantId} ({Slug}) active state to {IsActive}`; the id is `CentralAdminUsers.Id` in CentralDb). The log is the only record of who did it: CentralDb keeps the state, not its history.
+
+An unknown address or record under `/admin` answers 404 with a page inside the Admin layout (`AdminNotFoundPageAttribute`, `NotFoundController`). Without a Central Admin session the 404 of an unknown address stays empty.
 
 ## Data access boundaries
 
@@ -38,9 +40,9 @@ The existing activate/deactivate posts on the detail page predate this feature a
 
 Migrations compare the database's `__EFMigrationsHistory` with the migrations this build ships: Up to date, Pending (with count), Database newer than app, or Unknown. A section that cannot be read (typically because a pending migration has not created a column) is shown as unreadable while the rest of the page renders.
 
-Provider connections: Healthy, Disabled, Sync off (tenant Order Sync off), Paused after repeated failures (circuit open), Failing (consecutive failures), Not synced yet, Sync overdue (no successful sync for more than 10 minutes; an Admin presentation threshold, not a Worker setting). Mock/Real is the process's `Platforms:ProviderMode` and the registered client per platform: a client marked `IMockFoodPlatformClient` is Mock, any other is Real.
+Provider connections: Healthy, Disabled (the connection is inactive, an internal state; no restaurant switch stops order intake since WAS-343), Paused after repeated failures (circuit open), Failing (consecutive failures), Not synced yet, Sync overdue (no successful sync for more than 10 minutes; an Admin presentation threshold, not a Worker setting). Mock/Real is the process's `Platforms:ProviderMode` and the registered client per platform: a client marked `IMockFoodPlatformClient` is Mock, any other is Real.
 
-Print Bridge presence uses the canonical `PrintBridgeConnectionStatusCalculator`: Online when the last heartbeat is at most 60 seconds old, Stale up to 5 minutes, Offline after that; Never connected and Disabled are shown separately. Removed devices are excluded. A tenant may have any number of devices (there is no device limit), so the detail page lists them 50 per page, active devices first and then by name (`?devicesPage=`, previous and next links under the list; a page that does not exist shows the nearest one). The guidance (no device, auto receipt without a device, offline, jobs queued without an online device) reads counts over all of the tenant's devices, never the page shown. Before this change the list was cut at 50 devices with no way to see the rest.
+Print Bridge presence uses the canonical `PrintBridgeConnectionStatusCalculator`: Online when the last heartbeat is at most 120 seconds old, Stale up to 5 minutes, Offline after that; Never connected and Disabled are shown separately. Removed devices are excluded. A tenant may have any number of devices (there is no device limit), so the detail page lists them 50 per page, active devices first and then by name (`?devicesPage=`, previous and next links under the list; a page that does not exist shows the nearest one). The guidance (no device, auto receipt without a device, offline, jobs queued without an online device) reads counts over all of the tenant's devices, never the page shown. Before this change the list was cut at 50 devices with no way to see the rest.
 
 ## Secret redaction
 

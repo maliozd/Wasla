@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using Wasla.PrintBridge.Options;
 
 namespace Wasla.PrintBridge.WebShell;
 
@@ -19,6 +20,8 @@ internal sealed record ShellPalette(
     Color Accent,
     Color AccentHover,
     Color AccentText,
+    Color Action,
+    Color ActionHover,
     Color Danger,
     Color DangerSoft,
     Color Success,
@@ -35,26 +38,30 @@ internal sealed record ShellPalette(
         Accent: Color.FromArgb(0xE8, 0x73, 0x42),
         AccentHover: Color.FromArgb(0xB9, 0x4F, 0x2A),
         AccentText: Color.White,
+        Action: Color.FromArgb(0xC8, 0x4B, 0x0F),
+        ActionHover: Color.FromArgb(0xA9, 0x3F, 0x0C),
         Danger: Color.FromArgb(0xB4, 0x23, 0x2C),
         DangerSoft: Color.FromArgb(0xF6, 0xE1, 0xE0),
         Success: Color.FromArgb(0x2F, 0x6F, 0x4E),
         Info: Color.FromArgb(0x3B, 0x6E, 0xA5));
 
     public static readonly ShellPalette Dark = new(
-        Canvas: Color.FromArgb(0x1B, 0x18, 0x16),
-        Surface: Color.FromArgb(0x24, 0x20, 0x1D),
-        SurfaceMuted: Color.FromArgb(0x2C, 0x27, 0x24),
-        Border: Color.FromArgb(0x3A, 0x33, 0x2E),
-        BorderStrong: Color.FromArgb(0x4A, 0x42, 0x3B),
-        Text: Color.FromArgb(0xF2, 0xED, 0xE6),
-        TextSecondary: Color.FromArgb(0xB8, 0xAF, 0xA5),
+        Canvas: Color.FromArgb(0x1B, 0x19, 0x16),
+        Surface: Color.FromArgb(0x23, 0x20, 0x1C),
+        SurfaceMuted: Color.FromArgb(0x1F, 0x1C, 0x19),
+        Border: Color.FromArgb(0x3A, 0x35, 0x2F),
+        BorderStrong: Color.FromArgb(0x78, 0x70, 0x66),
+        Text: Color.FromArgb(0xE6, 0xDF, 0xD4),
+        TextSecondary: Color.FromArgb(0xB1, 0xA8, 0x9C),
         Accent: Color.FromArgb(0xE8, 0x73, 0x42),
-        AccentHover: Color.FromArgb(0xF0, 0x91, 0x5F),
+        AccentHover: Color.FromArgb(0xF0, 0x89, 0x5C),
         AccentText: Color.White,
-        Danger: Color.FromArgb(0xF2, 0x87, 0x8C),
-        DangerSoft: Color.FromArgb(0x3E, 0x26, 0x27),
-        Success: Color.FromArgb(0x7C, 0xC4, 0x9B),
-        Info: Color.FromArgb(0x93, 0xB9, 0xE6));
+        Action: Color.FromArgb(0xC2, 0x53, 0x2B),
+        ActionHover: Color.FromArgb(0xAE, 0x48, 0x24),
+        Danger: Color.FromArgb(0xF2, 0x95, 0x95),
+        DangerSoft: Color.FromArgb(0x40, 0x30, 0x29),
+        Success: Color.FromArgb(0x7F, 0xCB, 0x9A),
+        Info: Color.FromArgb(0x92, 0xB9, 0xEE));
 
     public static ShellPalette For(bool dark) => dark ? Dark : Light;
 }
@@ -74,6 +81,14 @@ internal static class ShellWindowTheme
     private static Font Font(float size, FontStyle style) =>
         Fonts.GetOrAdd((size, style), key => new Font(FontFamilyName, key.Size, key.Style, GraphicsUnit.Point));
 
+    /// <summary>Whether the app is dark: the user's choice (one of <see cref="UiThemes"/>), or what Windows asks of apps.</summary>
+    public static bool IsDark(string? theme) => UiThemes.Normalize(theme) switch
+    {
+        UiThemes.Light => false,
+        UiThemes.Dark => true,
+        _ => IsWindowsAppDarkModeEnabled()
+    };
+
     /// <summary>Whether Windows asks apps to use the dark theme (Settings → Personalization → Colors).</summary>
     public static bool IsWindowsAppDarkModeEnabled()
     {
@@ -89,19 +104,20 @@ internal static class ShellWindowTheme
     }
 
     /// <summary>
-    /// The native title bar's caption, caption text and border colours: the surface the window's top band and
-    /// dialogs use, so the title bar and the app header read as one band. Inactive windows get the secondary text
-    /// and the quiet border, as Windows does. <see langword="null"/> under high contrast, where Windows' own
-    /// system colours must win.
+    /// The native title bar's caption, caption text and border colours. The caption continues what is under it: the
+    /// canvas of the app window, whose logo and sections stand on it, or the surface of a dialog. Inactive windows get
+    /// the secondary text and the quiet border, as Windows does. <see langword="null"/> under high contrast, where
+    /// Windows' own system colours must win.
     /// </summary>
-    internal static TitleBarColors? TitleBarColorsFor(bool dark, bool active, bool highContrast)
+    /// <param name="appWindow">The app window rather than a dialog.</param>
+    internal static TitleBarColors? TitleBarColorsFor(bool dark, bool active, bool highContrast, bool appWindow)
     {
         if (highContrast)
             return null;
 
         var palette = ShellPalette.For(dark);
         return new TitleBarColors(
-            palette.Surface,
+            appWindow ? palette.Canvas : palette.Surface,
             active ? palette.Text : palette.TextSecondary,
             active ? palette.BorderStrong : palette.Border);
     }
@@ -112,14 +128,14 @@ internal static class ShellWindowTheme
     /// "Show accent colour on title bars and window borders" is on. Older builds reject what they do not know,
     /// which is ignored, so the window keeps the standard Windows frame and its behaviour everywhere.
     /// </summary>
-    public static void TryApplyTitleBar(IntPtr handle, bool dark, bool active = true)
+    public static void TryApplyTitleBar(IntPtr handle, bool dark, bool active = true, bool appWindow = false)
     {
         const int DwmwaUseImmersiveDarkMode = 20;
         const int DwmwaBorderColor = 34;
         const int DwmwaCaptionColor = 35;
         const int DwmwaTextColor = 36;
 
-        var colors = TitleBarColorsFor(dark, active, SystemInformation.HighContrast);
+        var colors = TitleBarColorsFor(dark, active, SystemInformation.HighContrast, appWindow);
         try
         {
             var enabled = dark ? 1 : 0;

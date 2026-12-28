@@ -211,7 +211,7 @@ public sealed class LiveScreenFirstLoadBrowserTests : IClassFixture<LiveScreenFi
     [InlineData("en-US", 1280)]
     [InlineData("ar-SA", 390)]
     [InlineData("ru-RU", 390)]
-    public async Task NewOrder_ShowsOneNewBadge_InListBoardAndFocus(string culture, int width)
+    public async Task NewOrder_SaysNewOnce_InListBoardAndFocus(string culture, int width)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await OpenAsync(culture, width, "/orders/live-display", ct, SnapshotProbe("0", "error"), ViewMode("list"));
@@ -229,7 +229,15 @@ public sealed class LiveScreenFirstLoadBrowserTests : IClassFixture<LiveScreenFi
 
             var newLabel = Resource(culture, "OrderStatus.New");
             Assert.Equal(newLabel, Resource(culture, "Orders.StatusNewBadge"));
-            foreach (var view in new[] { "list", "board", "focus" })
+            // A List row leaves the word to its group's heading; a card and a Focus entry carry it themselves.
+            var list = await browser.EvaluateAsync<string[]>($$"""
+                (() => {
+                  const row = document.querySelector('#ordersLiveScreenHost [data-order-id="{{orderId}}"]');
+                  return [row.closest('[data-board-column]').querySelector('h2, h3').textContent.trim(), ...[...row.querySelectorAll('[data-status-badge], [data-new-badge]')].filter(b => b.checkVisibility()).map(b => b.textContent.trim())];
+                })()
+                """, ct);
+            Assert.True(list.Length == 1 && list[0].StartsWith(newLabel, StringComparison.Ordinal), $"{culture} list: [{string.Join(", ", list)}]; expected the group's heading '{newLabel}' alone");
+            foreach (var view in new[] { "board", "focus" })
             {
                 await browser.EvaluateAsync<bool>($"(() => {{ WaslaOrders.liveView.setView('{view}', {{ animate: false, persist: false }}); return true; }})()", ct);
                 var badges = await browser.EvaluateAsync<string[]>($$"""

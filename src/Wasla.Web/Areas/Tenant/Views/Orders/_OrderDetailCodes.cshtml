@@ -1,0 +1,37 @@
+@model Wasla.Web.Models.Orders.OrderDetailPartModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The small line under the order number: when the order came and the platform's codes. WAS-125: the order time is the
+   platform's; without one the import time stands in under its own label, and a much later import is named beside it. *@
+@{
+    var order = Model.Screen.Order;
+    var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
+    string Time(DateTime utc) => OrderUiHelper.FormatReceivedAtUtc(utc, tz, turkeyToday);
+}
+<div class="wasla-od-codes">
+    @if (order.OrderedAtIsFromPlatform)
+    {
+        <span class="wasla-od-codes__time" data-order-time="ordered"><span class="visually-hidden">@L["Orders.OrderTime"] </span>@Time(order.OrderedAtUtc)</span>
+    }
+    else
+    {
+        <span class="wasla-od-codes__time" data-order-time="received">@L["Orders.Details.Received"] @Time(order.OrderedAtUtc)</span>
+    }
+    @if (OrderUiHelper.ShowReceivedSeparately(order.CreatedAtPlatformUtc, order.ReceivedAtUtc))
+    {
+        <span class="wasla-od-codes__time" data-order-time="received">@L["Orders.Details.Received"] @Time(order.ReceivedAtUtc)</span>
+    }
+    @if (Model.InDialog && !order.OrderedAtIsFromPlatform)
+    {
+        <span data-order-time-unknown>@L["Orders.Details.OrderTimeUnknown"]</span>
+    }
+    @await Html.PartialAsync("_OrderPlatformCodes", order.Codes)
+    @if (Model.InDialog)
+    {
+        <a class="wasla-od-codes__open" href="/orders/details/@order.Id" target="_blank" rel="noopener noreferrer" data-order-open>
+            <span>@L["Orders.Details.OpenFullOrder"]</span>
+            <i class="bi bi-chevron-right wasla-od-chevron" aria-hidden="true"></i>
+        </a>
+    }
+</div>

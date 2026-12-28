@@ -10,6 +10,7 @@ namespace Wasla.Web.Areas.Admin.Controllers;
 
 [Area(AreaNames.Admin)]
 [Authorize(AuthenticationSchemes = AuthSchemes.CentralAdmin)]
+[AdminNotFoundPage]
 [Route("admin")]
 public sealed class DashboardController : Controller
 {

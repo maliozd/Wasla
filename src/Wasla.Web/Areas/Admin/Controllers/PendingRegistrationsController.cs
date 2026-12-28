@@ -11,6 +11,7 @@ namespace Wasla.Web.Areas.Admin.Controllers;
 
 [Area(AreaNames.Admin)]
 [Authorize(AuthenticationSchemes = AuthSchemes.CentralAdmin)]
+[AdminNotFoundPage]
 [Route("admin/pending-registrations")]
 public sealed class PendingRegistrationsController : Controller
 {
@@ -92,8 +93,23 @@ public sealed class PendingRegistrationsController : Controller
         }
         else
         {
-            TempData["ProvisionError"] = result.Message
-                ?? _localizer["Admin.PendingReg.ProvisionError"].Value;
+            // The result's message is English and can carry a database error, so it is for the log, never for the page.
+            // The provisioning service has already logged a failure; a refusal is logged only here.
+            if (result.Outcome != ProvisioningOutcome.Failed)
+            {
+                _logger.LogWarning(
+                    "Central Admin provisioning refused for registration {RegistrationId}: {Reason}",
+                    id,
+                    result.Message);
+            }
+
+            TempData["ProvisionError"] = _localizer[result.Outcome switch
+            {
+                ProvisioningOutcome.NotFound => "Admin.PendingReg.NotFound",
+                ProvisioningOutcome.NotEligible => "Admin.PendingReg.ProvisionRefused",
+                ProvisioningOutcome.ValidationError => "Admin.PendingReg.ProvisionInvalid",
+                _ => "Admin.PendingReg.ProvisionError"
+            }].Value;
         }
 
         return RedirectToAction(nameof(Details), new { id });

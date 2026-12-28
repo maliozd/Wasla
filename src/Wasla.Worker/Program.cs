@@ -54,6 +54,10 @@ builder.Services.AddHostedService<OrderSyncWorker>();
 // Exits at once while no tenant is inside the Wasla:PlatformManagement gate.
 builder.Services.AddPlatformCommandWorker();
 
+// Removes the personal data of the people who ordered 30 days after their order ended (WAS-369), every night in a hosted
+// service of its own. Off unless OrderCustomerDataRemoval:Enabled is true.
+builder.Services.AddOrderCustomerDataWorker(builder.Configuration);
+
 // Guided order training only: moves a practice order when its stage is due, between order-sync cycles.
 builder.Services.AddSingleton<GuidedDemoSchedule>();
 builder.Services.AddHostedService<GuidedDemoScheduler>();

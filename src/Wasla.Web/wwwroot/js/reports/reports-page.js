@@ -221,6 +221,23 @@
     return null;
   }
 
+  /** A product name for searching: letter case aside, with the four letters i, İ, ı and I as one (ProductNames.Fold on the server). */
+  function foldName(name) {
+    return name.trim().normalize("NFC").replace(/[İIı]/g, "i").toLowerCase();
+  }
+
+  /**
+   * The product rows to show, in order. The server ranks them by quantity and by amount; this only picks which rank
+   * orders the list, which rows match the search, and how many show before "Show all".
+   */
+  function chooseProducts(rows, choice, limit) {
+    const search = foldName(choice.search);
+    const found = rows
+      .filter(function (row) { return foldName(row.name).indexOf(search) >= 0; })
+      .sort(function (a, b) { return a.ranks[choice.sort] - b.ranks[choice.sort]; });
+    return { shown: choice.all || search ? found : found.slice(0, limit), found: found.length };
+  }
+
   function init(document) {
     const root = document.getElementById("rptRoot");
     if (!root) return;
@@ -242,6 +259,7 @@
     const pageUrl = root.dataset.pageUrl;
     const contentUrl = root.dataset.contentUrl;
     const viewModes = new Map();
+    const products = { group: "total", sort: "quantity", search: "", all: false, hour: "" };
 
     const firstAnswer = result.querySelector("[data-rpt-result-root]");
     const openedBare = !global.location.search;
@@ -393,7 +411,17 @@
         if (current) link.setAttribute("aria-current", "page");
         else link.removeAttribute("aria-current");
         link.href = pageUrl + toQuery(Object.assign({}, state, { section: link.dataset.rptSection }));
+        if (current) showTab(link);
       });
+    }
+
+    /** On a phone the sections scroll sideways: brings the current one into their row, without moving the page. */
+    function showTab(link) {
+      const row = link.parentElement;
+      const rowBox = row.getBoundingClientRect();
+      const box = link.getBoundingClientRect();
+      if (box.left < rowBox.left) row.scrollLeft += box.left - rowBox.left;
+      else if (box.right > rowBox.right) row.scrollLeft += box.right - rowBox.right;
     }
 
     function resetState(state) {
@@ -415,6 +443,61 @@
       scope.querySelectorAll("[data-rpt-panel]").forEach(function (panel) {
         setPanelView(panel, viewModes.get(panel.dataset.rptPanel) || "chart");
       });
+      applyProducts(scope);
+    }
+
+    /** Puts the ranked lists in the chosen colours, order, search and hour; a new result keeps the choices. */
+    function applyProducts(scope) {
+      scope.querySelectorAll("[data-rpt-ranked]").forEach(function (ranked) {
+        const groups = Array.from(ranked.querySelectorAll("[data-rpt-rank-show]"));
+        if (groups.length > 0) ranked.dataset.group = products.group;
+        press(groups, "rptRankShow", products.group);
+      });
+
+      const section = scope.querySelector("[data-rpt-products]");
+      if (!section) return;
+      section.querySelector("[data-rpt-ranked]").dataset.sort = products.sort;
+      press(section.querySelectorAll("[data-rpt-products-sort]"), "rptProductsSort", products.sort);
+      const search = section.querySelector("[data-rpt-products-search]");
+      if (search.value !== products.search) search.value = products.search;
+
+      const list = section.querySelector("[data-rpt-products-rows]");
+      const rows = Array.from(list.children).map(function (element) {
+        return { element, name: element.dataset.name, ranks: { quantity: Number(element.dataset.rankQuantity), amount: Number(element.dataset.rankAmount) } };
+      });
+      const chosen = chooseProducts(rows, products, Number(section.dataset.rptProductsLimit));
+      rows.forEach(function (row) { row.element.hidden = true; });
+      chosen.shown.forEach(function (row) {
+        row.element.hidden = false;
+        row.element.dataset.top = String(row.ranks[products.sort] <= 3);
+        row.element.querySelector("[data-rpt-products-rank]").textContent = row.element.dataset["rankText" + (products.sort === "amount" ? "Amount" : "Quantity")];
+        list.appendChild(row.element);
+      });
+      section.querySelector("[data-rpt-products-none]").hidden = chosen.found > 0;
+      section.querySelector("[data-rpt-products-all]").hidden = chosen.shown.length === chosen.found;
+
+      // Without sales in the hour chosen before, the server's choice stays: the busiest one.
+      if (section.querySelector("[data-rpt-product-hour='" + products.hour + "']")) showHour(section, products.hour);
+    }
+
+    function press(buttons, name, value) {
+      buttons.forEach(function (button) {
+        button.setAttribute("aria-pressed", button.dataset[name] === value ? "true" : "false");
+      });
+    }
+
+    function showHour(section, hour) {
+      const buttons = section.querySelectorAll("[data-rpt-product-hour]");
+      press(buttons, "rptProductHour", hour);
+      buttons.forEach(function (button) { button.tabIndex = button.dataset.rptProductHour === hour ? 0 : -1; });
+      section.querySelectorAll("[data-rpt-product-hour-list]").forEach(function (list) {
+        list.hidden = list.dataset.rptProductHourList !== hour;
+      });
+    }
+
+    function chooseHour(button) {
+      products.hour = button.dataset.rptProductHour;
+      showHour(button.closest("[data-rpt-products]"), products.hour);
     }
 
     function setPanelView(panel, view) {
@@ -555,12 +638,35 @@
         return;
       }
 
+      const productButton = event.target.closest("[data-rpt-rank-show], [data-rpt-products-sort], [data-rpt-products-all]");
+      if (productButton) {
+        if (productButton.dataset.rptRankShow) products.group = productButton.dataset.rptRankShow;
+        else if (productButton.dataset.rptProductsSort) products.sort = productButton.dataset.rptProductsSort;
+        else products.all = true;
+        applyProducts(result);
+        // The button that showed the rest is gone now: the keyboard goes on from its list.
+        if (productButton.hidden) productButton.closest("[data-rpt-products-list]").focus({ preventScroll: true });
+        return;
+      }
+
+      const hourButton = event.target.closest("[data-rpt-product-hour]");
+      if (hourButton) {
+        chooseHour(hourButton);
+        return;
+      }
+
       const viewButton = event.target.closest("[data-rpt-view]");
       if (viewButton) {
         const panel = viewButton.closest("[data-rpt-panel]");
         viewModes.set(panel.dataset.rptPanel, viewButton.dataset.rptView);
         setPanelView(panel, viewButton.dataset.rptView);
       }
+    });
+
+    result.addEventListener("input", function (event) {
+      if (!event.target.matches("[data-rpt-products-search]")) return;
+      products.search = event.target.value;
+      applyProducts(result);
     });
 
     resetLink.addEventListener("click", function (event) {
@@ -635,6 +741,7 @@
       navigate(readState(global.location.search), { fromHistory: true });
     } else {
       adopt(firstAnswer);
+      applyProducts(result);
       if (firstAnswer.dataset.state !== "InvalidFilter") remember();
     }
   }
@@ -722,9 +829,9 @@
         hideTip();
         return;
       }
-      const column = event.target.closest("[data-rpt-col]");
+      const column = event.target.closest("[data-rpt-col], [data-rpt-product-hour]");
       if (!column) return;
-      const columns = Array.from(column.parentElement.querySelectorAll("[data-rpt-col]"));
+      const columns = Array.from(column.parentElement.querySelectorAll("[data-rpt-col], [data-rpt-product-hour]"));
       const isRtl = global.getComputedStyle(column.parentElement).direction === "rtl";
       const index = nextColumnIndex(event.key, columns.indexOf(column), columns.length, isRtl);
       if (index === null) return;
@@ -733,12 +840,13 @@
         item.tabIndex = i === index ? 0 : -1;
       });
       columns[index].focus();
-      showTip(columns[index]);
+      if (columns[index].matches("[data-rpt-product-hour]")) columns[index].click();
+      else showTip(columns[index]);
     });
   }
 
   if (typeof module === "object" && module.exports) {
-    module.exports = { readState, toQuery, isDefaultFilter, withChanges, createLoader, nextColumnIndex, exportQuery, exportFileName, createExporter, closeMenuThenMarkBusy };
+    module.exports = { readState, toQuery, isDefaultFilter, withChanges, createLoader, nextColumnIndex, foldName, chooseProducts, exportQuery, exportFileName, createExporter, closeMenuThenMarkBusy };
   } else {
     global.document.addEventListener("DOMContentLoaded", function () {
       init(global.document);

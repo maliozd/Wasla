@@ -106,6 +106,63 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         Assert.Equal("QA-1001", job.OrderDisplay);
     }
 
+    /// <summary>WAS-362: the preview's text is the printed text, and none of it stays on this computer.</summary>
+    [Fact]
+    public async Task ReceiptText_IsExactlyWhatWasPrinted_AndIsNotKeptOnDisk()
+    {
+        const string payload = """
+            {"tenantDisplayName":"QA","platform":"Yemeksepeti","externalOrderCode":"QA-1001","customerName":"Sentinel Customer","totalAmount":10.0,
+             "template":{"showCustomerName":true,"language":"tr"}}
+            """;
+        var jobId = Guid.NewGuid();
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(jobId, copyCount: 1, payload);
+        using var harness = CreateHarness(api, dryRun: false);
+        harness.Runtime.Start();
+        await api.JobFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await api.PolledAfterJobFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await harness.Runtime.StopAsync();
+
+        Assert.Null(await harness.Runtime.GetReceiptTextAsync(jobId, TestContext.Current.CancellationToken));
+        api.ReceiptPayloads[jobId] = payload;
+        var text = await harness.Runtime.GetReceiptTextAsync(jobId, TestContext.Current.CancellationToken);
+
+        Assert.Contains("Sentinel Customer", text, StringComparison.Ordinal);
+        // The printed data ends with the empty lines that feed the paper out; the text is the same up to there.
+        Assert.Equal(Assert.Single(harness.Printer.Calls).Text.TrimEnd(), text!.TrimEnd());
+        // A job this computer never handled is not asked for.
+        var requests = api.JobActionPaths(jobId).Length;
+        Assert.Null(await harness.Runtime.GetReceiptTextAsync(Guid.NewGuid(), TestContext.Current.CancellationToken));
+        Assert.Equal(requests, api.JobActionPaths(jobId).Length);
+        foreach (var file in Directory.EnumerateFiles(_dataRoot.Path, "*", SearchOption.AllDirectories))
+            Assert.DoesNotContain("Sentinel Customer", await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    /// <summary>A reprint asked for in the app does not wait for the next poll, here a minute away, and prints once.</summary>
+    [Fact]
+    public async Task Reprint_IsPrintedAtOnce_AndNotAtTheNextPoll()
+    {
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        var api = new FakeWaslaApi { ReprintCreates = second };
+        api.EnqueueJob(first, copyCount: 1);
+        using var harness = CreateHarness(api, dryRun: false, bridge =>
+        {
+            bridge.BusyPollIntervalSeconds = 1;
+            bridge.IdlePollIntervalSeconds = 60;
+        });
+        harness.Runtime.Start();
+        await api.PolledAfterJobFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+
+        await harness.Runtime.ReprintJobAsync(first, TestContext.Current.CancellationToken);
+        await WaitUntilAsync(() => harness.Runtime.GetStatus().RecentJobs.Any(j => j.JobId == second && j.Status == LocalPrintJobStatus.Printed));
+        var polls = api.CountRequests("api/print-bridge/jobs/pending");
+        await harness.Runtime.StopAsync();
+
+        Assert.Equal(2, harness.Printer.Calls.Count);
+        Assert.InRange(polls, 3, 4);
+    }
+
     [Fact]
     public async Task ClaimSkipped_DoesNotPrintAndDoesNotMarkPrinted()
     {
@@ -185,7 +242,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
     }
 
     [Fact]
-    public async Task SuccessfulContact_IsReportedAsConnectedWithTheServerDeviceName()
+    public async Task SuccessfulContact_IsReportedAsConnectedWithTheServersDeviceAndRestaurantNames()
     {
         var api = new FakeWaslaApi { HoldHealthRequests = false };
         using var harness = CreateHarness(api, dryRun: true);
@@ -196,9 +253,11 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         await harness.Runtime.StopAsync();
 
         Assert.Equal(BridgeServerConnectionStatus.Connected, status.ServerConnectionStatus);
-        Assert.Equal("Kasa 1", status.DisplayName);
+        Assert.Equal(("Kasa 1", "QA"), (status.DisplayName, status.TenantName));
         Assert.True(status.ServerDeviceNameResolved);
         Assert.NotNull(status.LastSuccessfulContactUtc);
+        // Kept for the next start, so the window can name the restaurant before the first contact.
+        Assert.Equal("QA", new PrintBridgeSettingsStore().Load().PrintBridge.TenantName);
     }
 
     [Fact]
@@ -348,7 +407,7 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
     private const string RepresentativeOrderReceipt =
         "           Print Test\r\n" +
         "--------------------------------\r\n" +
-        "Platform: Yemeksepeti\r\n" +
+        "          Yemeksepeti\r\n" +
         "Siparis: YS-ORDER-10001\r\n" +
         "--------------------------------\r\n" +
         "1x Mengen Pilavi\r\n" +
@@ -572,6 +631,12 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
                 createdAtUtc = DateTime.UtcNow
             });
 
+        /// <summary>The job a reprint request creates; without one such a request is not found.</summary>
+        public Guid? ReprintCreates { get; init; }
+
+        /// <summary>What <c>jobs/{id}/receipt</c> answers; any other job is not found.</summary>
+        public ConcurrentDictionary<Guid, string> ReceiptPayloads { get; } = new();
+
         public int CountRequests(string path) => _requests.Count(r => r == path);
 
         public string[] JobActionPaths(Guid jobId) =>
@@ -608,6 +673,18 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
             {
                 JobFinished.TrySetResult();
                 return Json(new { success = true, skipped = false, result = "ok" });
+            }
+
+            if (path.EndsWith("/reprint", StringComparison.Ordinal) && ReprintCreates is { } created)
+            {
+                EnqueueJob(created, copyCount: 1);
+                return Json(new { success = true, messageKey = "Reprint.Created", newPrintJobId = created });
+            }
+
+            if (path.EndsWith("/receipt", StringComparison.Ordinal)
+                && ReceiptPayloads.TryGetValue(Guid.Parse(path.Split('/')[^2]), out var receipt))
+            {
+                return Json(new { payloadJson = receipt });
             }
 
             return new HttpResponseMessage(HttpStatusCode.NotFound);

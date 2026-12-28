@@ -232,8 +232,30 @@
     return { ok: true, json: await resp.json() };
   }
 
-  async function loadNotificationSettings() {
+  function loadNotificationSettings() {
     if (currentLoad) currentLoad.cancel();
+    const load = { cancel: null, settled: null };
+    currentLoad = load;
+    load.settled = runNotificationSettingsLoad(load);
+    return load.settled;
+  }
+
+  // The modal needs the saved settings. A load already in flight (the page's first one, started at DOMContentLoaded)
+  // is awaited rather than cancelled and started again, so an early click never waits longer than that load's own
+  // deadline. Only when no load is running does the modal start one.
+  async function ensureNotificationSettingsLoaded() {
+    if (O.state.notificationSettings) return;
+    if (!currentLoad) {
+      await loadNotificationSettings();
+      return;
+    }
+    // A load that ends replaces currentLoad with null or a newer load before its promise settles.
+    while (currentLoad && !O.state.notificationSettings) {
+      await currentLoad.settled;
+    }
+  }
+
+  async function runNotificationSettingsLoad(load) {
     const controller = typeof AbortController === "function" ? new AbortController() : null;
     const timeoutMs = O.opts.notificationSettingsTimeoutMs > 0 ? O.opts.notificationSettingsTimeoutMs : LOAD_TIMEOUT_MS;
     let timer = null;
@@ -245,8 +267,7 @@
       end(reason);
       if (controller) controller.abort();
     }
-    const load = { cancel: function () { stop(SUPERSEDED); } };
-    currentLoad = load;
+    load.cancel = function () { stop(SUPERSEDED); };
     timer = setTimeout(function () { timer = null; stop(TIMED_OUT); }, timeoutMs);
     const read = readNotificationSettings(controller ? controller.signal : undefined);
     // A read still running after its load ended settles later; its result is never used.
@@ -457,7 +478,12 @@
       fd.set("NewOrderHighlightDurationSeconds", String(state.newOrderHighlightDurationSeconds));
 
       const url = form.action;
-      const resp = await fetch(url, { method: "POST", body: fd, headers: { "X-Requested-With": "fetch" } });
+      global.WaslaRequests.clearProblem();
+      const answer = await global.WaslaRequests.send(url, { method: "POST", body: fd, headers: { "X-Requested-With": "fetch" } });
+      // Shown inside the dialog, which holds the focus; the choices stay.
+      if (global.WaslaRequests.showProblem(answer.problem, { change: true, container: body })) return;
+      if (answer.problem) throw answer.error;
+      const resp = answer.response;
 
       const ct = (resp.headers.get("content-type") || "").toLowerCase();
       if (resp.ok && ct.indexOf("application/json") >= 0) {
@@ -509,13 +535,17 @@
   }
 
   async function openNotificationSettingsModal() {
-    if (!O.state.notificationSettings) {
-      await loadNotificationSettings();
-    }
+    await ensureNotificationSettingsLoaded();
+
+    global.WaslaRequests.clearProblem();
+    const answer = await global.WaslaRequests.send(O.opts.notificationSettingsUrl, { headers: { "X-Requested-With": "fetch" } });
+    // The dialog stays closed: without a session its content would be the sign-in page.
+    if (global.WaslaRequests.showProblem(answer.problem)) return false;
 
     var resp;
     try {
-      resp = await fetch(O.opts.notificationSettingsUrl, { headers: { "X-Requested-With": "fetch" } });
+      if (answer.problem) throw answer.error;
+      resp = answer.response;
     } catch (error) {
       if (global.WaslaToast) {
         global.WaslaToast.error(O.getMessage("notificationSettingsModalOpenFailed"), { key: "notification-settings-open" });

@@ -33,6 +33,7 @@ using Wasla.Web.Reports.Export;
 using Wasla.Web.Realtime;
 using Wasla.Infrastructure.Security;
 using Wasla.Web.Security;
+using Wasla.Web.StatusPages;
 using CurrentTenantService = Wasla.Web.Tenant.CurrentTenantService;
 
 namespace Wasla.UnitTests.Web;
@@ -55,6 +56,8 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
     public static readonly Guid DetailOrderId = Guid.Parse("81000000-0000-4000-8000-0000000000a1");
     public static readonly Guid KitchenUserId = Guid.Parse("81000000-0000-4000-8000-000000000004");
     public static readonly Guid ManagerId = Guid.Parse("81000000-0000-4000-8000-000000000005");
+    /// <summary>A Viewer session (<c>?as=viewer</c>); the seeded Viewer of the users list is another user.</summary>
+    public static readonly Guid ViewerSessionUserId = Guid.Parse("81000000-0000-4000-8000-0000000000f6");
 
     private readonly WebApplication _app;
     private readonly string _contentRoot;
@@ -183,6 +186,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddScoped<IGuidedSetupCoordinator, GuidedSetupCoordinator>();
         // The report export endpoint's gate, as in Web Program.cs (WAS-184).
         services.AddWaslaReportExports();
+        services.AddWaslaScheduledReportMails();
         services.AddAuthorization(options =>
         {
             AddTenantRolePolicy(options, TenantPolicies.TenantOwner, UserRole.Owner);
@@ -223,6 +227,10 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
         // The forgot-password queue the tenant AuthController takes (WAS-99), as Web Program.cs registers it.
         services.AddWaslaPasswordResetRequests();
+        // The panel's 404 and outdated-form pages (WAS-118), as in Web Program.cs.
+        services.AddWaslaStatusPages();
+        // SQLite has no DATEDIFF, which the report's stage times need (WAS-202).
+        services.AddSingleton<Wasla.Application.Abstractions.Reports.IOrderDurationReportService>(new Wasla.UnitTests.Reports.FixedDurations());
         configureServices?.Invoke(services);
 
         var app = builder.Build();
@@ -257,6 +265,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         });
         app.UseStaticFiles();
         app.UseRequestLocalization();
+        app.UseWaslaStatusPages();
         app.UseRouting();
         app.UseWaslaRealtimeOriginCheck();
 
@@ -274,16 +283,20 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         app.MapGet(SignInPath, async (HttpContext http) =>
         {
             // ?as=new or ?as=resume signs in one of the Owners seeded for a tenant in setup; ?as=kitchen a Kitchen user,
-            // ?as=manager the Manager.
+            // ?as=manager the Manager, ?as=viewer a Viewer.
             var userId = http.Request.Query["as"].ToString() switch
             {
                 "new" => NewOwnerId,
                 "resume" => ResumingOwnerId,
                 "kitchen" => KitchenUserId,
                 "manager" => ManagerId,
+                "viewer" => ViewerSessionUserId,
                 _ => OwnerId
             };
-            var role = userId == KitchenUserId ? UserRole.Kitchen : userId == ManagerId ? UserRole.Manager : UserRole.Owner;
+            var role = userId == KitchenUserId ? UserRole.Kitchen
+                : userId == ManagerId ? UserRole.Manager
+                : userId == ViewerSessionUserId ? UserRole.Viewer
+                : UserRole.Owner;
             // The session claims the real sign-in issues, with the user's stored security stamp (a new one for a user that is
             // not seeded) and a login session id, so that actions for the session's own user, such as the name and password
             // changes of Account settings (WAS-301), find it. This host does not revalidate sessions, so no session is stored.
@@ -500,7 +513,6 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         {
             Id = TenantOperationalModes.SettingsId,
             OperationalMode = tenantInSetup ? TenantOperationalMode.Setup : TenantOperationalMode.Live,
-            OrderSyncEnabled = true,
             AutoApproveNewOrders = false,
             AutoPrintReceiptOnAutoApprove = true,
             SetupGuidanceCompletedAtUtc = tenantInSetup ? null : now.AddDays(-20)
@@ -551,9 +563,19 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         };
         db.Orders.AddRange(orders);
 
+        // The report's open time (WAS-282): Trendyol GO read as open, then closed, with an unread stretch before now.
+        var readConnection = Guid.Parse("81000000-0000-4000-8000-0000000000b1");
+        db.PlatformBranchStatusPeriods.AddRange(
+            new PlatformBranchStatusPeriod { ConnectionId = readConnection, Platform = FoodPlatform.TrendyolYemek, StoreId = "visual", Status = PlatformTargetStatus.Open, StartedAt = now.AddDays(-3), Until = now.AddDays(-1) },
+            new PlatformBranchStatusPeriod { ConnectionId = readConnection, Platform = FoodPlatform.TrendyolYemek, StoreId = "visual", Status = PlatformTargetStatus.Closed, StartedAt = now.AddDays(-1), Until = now.AddHours(-20), IsCurrent = true });
+
         db.PrintJobs.Add(new PrintJob { OrderId = orders[1].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Printed, PayloadJson = "{}", AttemptCount = 1, PrintedAt = now.AddMinutes(-5) });
         db.PrintJobs.Add(new PrintJob { OrderId = orders[2].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Failed, PayloadJson = "{}", AttemptCount = 3, ErrorMessage = "Printer offline", LastAttemptAt = now.AddMinutes(-9) });
-        db.PrintJobs.Add(new PrintJob { OrderId = orders[3].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Pending, PayloadJson = "{}" });
+        // The Live Screen calls a receipt still Pending one minute after it was created a waiting receipt (WAS-340). Created
+        // with the host, this one would turn into a waiting receipt part-way through a class that shares the host, and an
+        // unchanged snapshot would suddenly add its marker (LiveScreenLargeSnapshotBrowserTests). It has waited five
+        // minutes already, so every snapshot in the host's life shows the same marker (TenantVisualWebHostReceiptTests).
+        db.PrintJobs.Add(new PrintJob { OrderId = orders[3].Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Pending, PayloadJson = "{}", CreatedAt = now.AddMinutes(-5), UpdatedAt = now.AddMinutes(-5) });
     }
 
     internal const string YemeksepetiStoreId = "YS-1001";

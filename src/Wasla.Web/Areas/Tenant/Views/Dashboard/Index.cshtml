@@ -114,11 +114,22 @@
                                         </td>
                                         <td class="wasla-table__primary">
                                             <span class="wasla-table__cell-label" aria-hidden="true">@L["Dashboard.Code"]</span>
-                                            <a href="/orders/details/@o.Id" class="wasla-table__link wasla-dash-order-code">@o.ExternalOrderCode</a>
+                                            <span>
+                                                <a href="/orders/details/@o.Id" class="wasla-table__link wasla-dash-order-code" aria-label="@(o.Codes.PlatformLine is null ? null : o.Codes.Line)">@o.Codes.Main</a>
+                                                @await Html.PartialAsync("_OrderPlatformCodes", o.Codes)
+                                            </span>
                                         </td>
                                         <td class="wasla-table__truncate wasla-dash-customer">
                                             <span class="wasla-table__cell-label" aria-hidden="true">@L["Dashboard.Customer"]</span>
-                                            <span dir="auto" title="@o.CustomerName">@OrderUiHelper.DisplayOrDash(o.CustomerName)</span>
+                                            @if (o.CustomerDataRemoved)
+                                            {
+                                                var customerRemoved = L["Orders.CustomerDataRemoved", Wasla.Application.Orders.OrderCustomerDataRetention.PeriodDays].Value;
+                                                <span class="wasla-table__muted wasla-dash-customer__removed" data-customer-removed>@customerRemoved</span>
+                                            }
+                                            else
+                                            {
+                                                <span dir="auto" title="@o.CustomerName">@OrderUiHelper.DisplayOrDash(o.CustomerName)</span>
+                                            }
                                         </td>
                                         <td class="wasla-table__num wasla-table__amount">
                                             <span class="wasla-table__cell-label" aria-hidden="true">@L["Dashboard.Total"]</span>

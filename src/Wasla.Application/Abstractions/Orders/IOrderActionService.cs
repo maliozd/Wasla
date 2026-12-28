@@ -35,14 +35,19 @@ public interface IOrderActionService
     Task<OrderActionResult> MarkReadyForPickupAsync(Guid tenantId, Guid orderId, CancellationToken ct);
 
     /// <summary>
-    /// User command ReadyForPickup → OnTheWay. Refused with <see cref="Wasla.Application.Orders.OrderDeliveryPolicy.UserPickupNotAllowedKey"/>
-    /// for platforms whose courier reports pickup (all current platforms); provider sync applies OnTheWay instead.
+    /// User command ReadyForPickup → OnTheWay for an order the restaurant's own courier takes (WAS-319), reported to the
+    /// platform. Every other order is refused with <see cref="Wasla.Application.Orders.OrderDeliveryPolicy.UserPickupNotAllowedKey"/>:
+    /// the platform's courier reports its pickup, and provider sync applies OnTheWay instead.
     /// </summary>
     Task<OrderActionResult> MarkOnTheWayAsync(Guid tenantId, Guid orderId, CancellationToken ct);
 
     /// <summary>
-    /// User command OnTheWay → Delivered. Refused with <see cref="Wasla.Application.Orders.OrderDeliveryPolicy.UserDeliveryNotAllowedKey"/>
-    /// for platforms whose courier reports delivery (all current platforms); provider sync applies Delivered instead.
+    /// User command → Delivered, decided per order by <see cref="Wasla.Application.Orders.OrderDeliveryPolicy.RestaurantCompletesFrom"/>
+    /// (WAS-318): a customer pickup on a platform whose completion Wasla sends goes from ReadyForPickup; an order the
+    /// restaurant's own courier carries, and every Yemeksepeti delivery, goes from OnTheWay (WAS-319). A Yemeksepeti
+    /// delivery is completed in Wasla alone, without a provider call or a connection. An order whose delivery the platform
+    /// reports is refused with <see cref="Wasla.Application.Orders.OrderDeliveryPolicy.UserDeliveryNotAllowedKey"/>, and
+    /// provider sync applies Delivered instead.
     /// </summary>
     Task<OrderActionResult> MarkDeliveredAsync(Guid tenantId, Guid orderId, CancellationToken ct);
 }

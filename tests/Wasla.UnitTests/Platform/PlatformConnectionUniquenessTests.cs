@@ -55,9 +55,9 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
     public async Task SamePlatformAndSameStoreId_IsRejected()
     {
         var ct = TestContext.Current.CancellationToken;
-        Assert.True((await _service.CreateAsync(_tenantId, Command(FoodPlatform.Yemeksepeti, "vendor-1"), ct)).Succeeded);
+        Assert.True((await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "vendor-1"), ct)).Succeeded);
 
-        var duplicate = await _service.CreateAsync(_tenantId, Command(FoodPlatform.Yemeksepeti, "vendor-1"), ct);
+        var duplicate = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "vendor-1"), ct);
 
         Assert.False(duplicate.Succeeded);
         Assert.Equal("Duplicate", duplicate.ErrorCode);
@@ -83,8 +83,10 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
     public async Task DifferentPlatform_Succeeds()
     {
         var ct = TestContext.Current.CancellationToken;
-        Assert.True((await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "ty"), ct)).Succeeded);
-        var second = await _service.CreateAsync(_tenantId, Command(FoodPlatform.Yemeksepeti, "ys"), ct);
+        // A Yemeksepeti connection comes from its link-or-code setup (WAS-328), not from this service.
+        await SeedAsync(Connection(FoodPlatform.Yemeksepeti, "wasla-ys"), ct);
+
+        var second = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "ty"), ct);
 
         Assert.True(second.Succeeded);
         await using var db = CreateContext();
@@ -116,7 +118,7 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
         var trendyol = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "ty"), ct);
-        Assert.True((await _service.CreateAsync(_tenantId, Command(FoodPlatform.Yemeksepeti, "ys"), ct)).Succeeded);
+        await SeedAsync(Connection(FoodPlatform.Yemeksepeti, "wasla-ys"), ct);
 
         var updated = await _service.UpdateAsync(
             _tenantId,
@@ -145,10 +147,8 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
             new UpdatePlatformConnectionCommand(
                 FoodPlatform.Yemeksepeti,
                 "moved",
-                false,
                 99,
                 "supplier",
-                "exec@example.com",
                 "new-key",
                 "new-secret"),
             ct);
@@ -164,7 +164,63 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
         Assert.Equal("api-key", row.EncryptedApiKey);
         Assert.Equal("api-secret", row.EncryptedApiSecret);
         Assert.Null(row.SupplierId);
-        Assert.Null(row.ExecutorEmail);
+        Assert.Equal("integration@wasla.tr", row.ExecutorEmail);
+    }
+
+    [Fact]
+    public async Task SavingATrendyolConnection_StoresWaslasExecutorAddress_OnCreateAndOnEveryEdit()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var created = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "ty"), ct);
+        Assert.True(created.Succeeded);
+        Assert.Equal("integration@wasla.tr", await ExecutorEmailAsync(created.Id!.Value, ct));
+
+        // A connection saved while the restaurant still entered an address gets Wasla's at its next save.
+        await using (var db = CreateContext())
+        {
+            var row = await db.PlatformConnections.SingleAsync(x => x.Id == created.Id, ct);
+            row.ExecutorEmail = "ops@example.com";
+            await db.SaveChangesAsync(ct);
+        }
+
+        var updated = await _service.UpdateAsync(_tenantId, created.Id.Value, Update(FoodPlatform.TrendyolYemek, "ty"), ct);
+
+        Assert.True(updated.Succeeded);
+        Assert.Equal("integration@wasla.tr", await ExecutorEmailAsync(created.Id.Value, ct));
+    }
+
+    [Fact]
+    public async Task AYemeksepetiConnection_IsNeitherCreatedNorEditedHere_SoItStoresNoExecutorAddressOrCredential()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var created = await _service.CreateAsync(_tenantId, Command(FoodPlatform.Yemeksepeti, "vendor-1"), ct);
+        Assert.False(created.Succeeded);
+        Assert.Equal("Validation", created.ErrorCode);
+        Assert.Equal(PlatformConnectionService.YemeksepetiConnectsByLinkKey, created.ErrorMessage);
+
+        // A connection the link-or-code setup created (WAS-328): no credential, no executor address.
+        var setup = Connection(FoodPlatform.Yemeksepeti, "wasla-ys");
+        setup.EncryptedApiKey = string.Empty;
+        setup.EncryptedApiSecret = string.Empty;
+        await SeedAsync(setup, ct);
+
+        var updated = await _service.UpdateAsync(
+            _tenantId,
+            setup.Id,
+            new UpdatePlatformConnectionCommand(FoodPlatform.Yemeksepeti, "moved", null, null, "plugin-user", "plugin-password"),
+            ct);
+
+        Assert.False(updated.Succeeded);
+        Assert.Equal(PlatformConnectionService.YemeksepetiConnectsByLinkKey, updated.ErrorMessage);
+        await using var db = CreateContext();
+        var row = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+        Assert.Equal(("wasla-ys", "", "", (string?)null), (row.StoreId, row.EncryptedApiKey, row.EncryptedApiSecret, row.ExecutorEmail));
+    }
+
+    private async Task<string?> ExecutorEmailAsync(Guid id, CancellationToken ct)
+    {
+        await using var db = CreateContext();
+        return (await db.PlatformConnections.AsNoTracking().SingleAsync(x => x.Id == id, ct)).ExecutorEmail;
     }
 
     [Theory]
@@ -181,10 +237,8 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
             new UpdatePlatformConnectionCommand(
                 FoodPlatform.TrendyolYemek,
                 storeId,
-                false,
                 99,
                 "supplier",
-                "exec@example.com",
                 "new-key",
                 "new-secret"),
             ct);
@@ -277,7 +331,7 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         var created = await _service.CreateAsync(
             _tenantId,
-            Command(FoodPlatform.TrendyolYemek, "ty") with { SupplierId = "5501", ExecutorEmail = "ops@example.com" },
+            Command(FoodPlatform.TrendyolYemek, "ty") with { SupplierId = "5501" },
             ct);
         PlatformConnection before;
         await using (var db = CreateContext())
@@ -290,10 +344,8 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
             new UpdatePlatformConnectionCommand(
                 FoodPlatform.TrendyolYemek,
                 "moved",
-                false,
                 99,
                 supplierId,
-                "new@example.com",
                 "new-key",
                 "new-secret"),
             ct);
@@ -305,12 +357,197 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
             Assert.Equivalent(before, await db.PlatformConnections.AsNoTracking().SingleAsync(ct), strict: true);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task Edit_StoresTheStoreIdTrimmed_UpTo100Characters(int padding)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var created = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "ty"), ct);
+        var spaces = new string(' ', padding);
+
+        var updated = await _service.UpdateAsync(
+            _tenantId,
+            created.Id!.Value,
+            Update(FoodPlatform.TrendyolYemek, spaces + new string('7', 100) + spaces),
+            ct);
+
+        Assert.True(updated.Succeeded, updated.ErrorMessage);
+        await using var db = CreateContext();
+        Assert.Equal(new string('7', 100), (await db.PlatformConnections.SingleAsync(ct)).StoreId);
+    }
+
+    // WAS-374: a space or a line break copied along with a credential would be sent to the platform as part of it.
+    [Fact]
+    public async Task Credentials_AreStoredWithoutTheSpacesAroundThem_OnCreateAndEdit()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var created = await _service.CreateAsync(
+            _tenantId,
+            Command(FoodPlatform.TrendyolYemek, "ty") with { ApiKey = "  first key\r\n", ApiSecret = "\tfirst-secret " },
+            ct);
+        Assert.True(created.Succeeded, created.ErrorMessage);
+        await using (var db = CreateContext())
+        {
+            var row = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+            Assert.Equal(("first key", "first-secret"), (row.EncryptedApiKey, row.EncryptedApiSecret));
+        }
+
+        var updated = await _service.UpdateAsync(
+            _tenantId,
+            created.Id!.Value,
+            Update(FoodPlatform.TrendyolYemek, "ty") with { ApiKey = "   ", ApiSecret = " second-secret\u00a0" },
+            ct);
+        Assert.True(updated.Succeeded, updated.ErrorMessage);
+        await using (var db = CreateContext())
+        {
+            var row = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+            // Spaces alone still mean "keep the stored one".
+            Assert.Equal(("first key", "second-secret"), (row.EncryptedApiKey, row.EncryptedApiSecret));
+        }
+    }
+
+    // WAS-374: only a credential that is typed again is written, so one stored with its spaces before stays as it is.
+    [Fact]
+    public async Task Edit_WithoutNewCredentials_LeavesTheStoredOnesAsTheyAre()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var connection = Connection(FoodPlatform.TrendyolYemek, "ty");
+        connection.EncryptedApiKey = " key ";
+        await SeedAsync(connection, ct);
+
+        Assert.True((await _service.UpdateAsync(_tenantId, connection.Id, Update(FoodPlatform.TrendyolYemek, "ty-2"), ct)).Succeeded);
+
+        await using var db = CreateContext();
+        var row = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+        Assert.Equal((" key ", "secret"), (row.EncryptedApiKey, row.EncryptedApiSecret));
+    }
+
+    // The column holds 128 characters: 101 would still fit, 129 would fail while saving on SQL Server.
+    [Theory]
+    [InlineData(101)]
+    [InlineData(129)]
+    [InlineData(500)]
+    public async Task Edit_RefusesAStoreIdOver100Characters_AndChangesNoField(int length)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var created = await _service.CreateAsync(
+            _tenantId,
+            Command(FoodPlatform.TrendyolYemek, "ty") with { SupplierId = "5501" },
+            ct);
+        PlatformConnection before;
+        await using (var db = CreateContext())
+            before = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+
+        // Every other field changes too, so a partial write would show.
+        var updated = await _service.UpdateAsync(
+            _tenantId,
+            created.Id!.Value,
+            new UpdatePlatformConnectionCommand(
+                FoodPlatform.TrendyolYemek,
+                new string('7', length),
+                99,
+                "5502",
+                "new-key",
+                "new-secret"),
+            ct);
+
+        Assert.False(updated.Succeeded);
+        Assert.Equal("Validation", updated.ErrorCode);
+        Assert.Equal("Validation.StoreIdMaxLength", updated.ErrorMessage);
+        await using (var db = CreateContext())
+            Assert.Equivalent(before, await db.PlatformConnections.AsNoTracking().SingleAsync(ct), strict: true);
+    }
+
+    [Fact]
+    public async Task Edit_WithAStoredStoreIdOver100Characters_ReplacesCredentialsWhenItIsUnchanged_AndRefusesAnotherLongOne()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var stored = new string('7', 110);
+        var connection = Connection(FoodPlatform.TrendyolYemek, stored);
+        await SeedAsync(connection, ct);
+
+        var unchanged = await _service.UpdateAsync(
+            _tenantId,
+            connection.Id,
+            Update(FoodPlatform.TrendyolYemek, stored) with { ApiKey = "new-key", ApiSecret = "new-secret" },
+            ct);
+        var another = await _service.UpdateAsync(
+            _tenantId,
+            connection.Id,
+            Update(FoodPlatform.TrendyolYemek, new string('8', 110)) with { ApiKey = "refused-key" },
+            ct);
+
+        Assert.True(unchanged.Succeeded, unchanged.ErrorMessage);
+        Assert.Equal("Validation.StoreIdMaxLength", another.ErrorMessage);
+        await using (var db = CreateContext())
+        {
+            var row = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+            Assert.Equal((stored, "new-key", "new-secret"), (row.StoreId, row.EncryptedApiKey, row.EncryptedApiSecret));
+        }
+
+        // The restaurant can still correct it to a number within the limit.
+        Assert.True((await _service.UpdateAsync(_tenantId, connection.Id, Update(FoodPlatform.TrendyolYemek, "ty"), ct)).Succeeded);
+        await using (var db = CreateContext())
+            Assert.Equal("ty", (await db.PlatformConnections.AsNoTracking().SingleAsync(ct)).StoreId);
+    }
+
+    // WAS-347: the length check never answers in place of the store lock, and a locked long number keeps its credentials editable.
+    [Fact]
+    public async Task Edit_OfALockedStoreIdOver100Characters_KeepsTheLock_AndReplacesCredentials()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var stored = new string('7', 110);
+        var connection = Connection(FoodPlatform.TrendyolYemek, stored);
+        connection.LastSuccessfulSync = DateTime.UtcNow;
+        await SeedAsync(connection, ct);
+
+        var changed = await _service.UpdateAsync(
+            _tenantId,
+            connection.Id,
+            Update(FoodPlatform.TrendyolYemek, new string('8', 110)) with { ApiKey = "refused-key" },
+            ct);
+        var unchanged = await _service.UpdateAsync(
+            _tenantId,
+            connection.Id,
+            Update(FoodPlatform.TrendyolYemek, stored) with { ApiSecret = "new-secret" },
+            ct);
+
+        Assert.Equal("StoreLocked", changed.ErrorCode);
+        Assert.True(unchanged.Succeeded, unchanged.ErrorMessage);
+        await using var db = CreateContext();
+        var row = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+        Assert.Equal((stored, "key", "new-secret"), (row.StoreId, row.EncryptedApiKey, row.EncryptedApiSecret));
+    }
+
+    [Fact]
+    public async Task ANewConnection_IsAlwaysActive_AndAnEditNeverChangesWhetherItIsActive()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var created = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "store-a"), ct);
+        await using (var db = CreateContext())
+            Assert.True((await db.PlatformConnections.AsNoTracking().SingleAsync(ct)).IsActive);
+
+        Assert.True((await _service.UpdateAsync(_tenantId, created.Id!.Value, Update(FoodPlatform.TrendyolYemek, "store-b"), ct)).Succeeded);
+        await using (var db = CreateContext())
+            Assert.True((await db.PlatformConnections.AsNoTracking().SingleAsync(ct)).IsActive);
+
+        await DeactivateAsync(created.Id!.Value, ct);
+        Assert.True((await _service.UpdateAsync(_tenantId, created.Id!.Value, Update(FoodPlatform.TrendyolYemek, "store-c"), ct)).Succeeded);
+        await using (var db = CreateContext())
+        {
+            var row = await db.PlatformConnections.AsNoTracking().SingleAsync(ct);
+            Assert.Equal("store-c", row.StoreId);
+            Assert.False(row.IsActive);
+        }
+    }
+
     [Fact]
     public async Task InactiveConnection_StillBlocksAnotherRow_ForSameOrDifferentStoreId()
     {
         var ct = TestContext.Current.CancellationToken;
         var created = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "store-a"), ct);
-        Assert.True(await _service.SetActiveAsync(_tenantId, created.Id!.Value, false, ct));
+        await DeactivateAsync(created.Id!.Value, ct);
 
         var sameStore = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "store-a"), ct);
         var otherStore = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "store-b"), ct);
@@ -327,25 +564,24 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
     public async Task UniqueIndexRace_IsReturnedAsDuplicate_AndOtherDatabaseErrorsPropagate()
     {
         var ct = TestContext.Current.CancellationToken;
-        Assert.True((await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "store-a"), ct)).Succeeded);
 
+        // Another request stored the platform between this one's check and its save.
         PlatformConnectionTenantDbContext.SaveChangesException = new DbUpdateException(
             "duplicate",
             new InvalidOperationException(
                 "Cannot insert duplicate key row with unique index 'IX_PlatformConnections_Platform'."));
-        var raced = await _service.CreateAsync(_tenantId, Command(FoodPlatform.Yemeksepeti, "ys"), ct);
+        var raced = await _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "store-b"), ct);
         Assert.Equal("Duplicate", raced.ErrorCode);
 
         PlatformConnectionTenantDbContext.SaveChangesException = new DbUpdateException(
             "other",
             new InvalidOperationException("UNIQUE constraint failed: AppUsers.Email"));
         await Assert.ThrowsAsync<DbUpdateException>(() =>
-            _service.CreateAsync(_tenantId, Command(FoodPlatform.Yemeksepeti, "ys-2"), ct));
+            _service.CreateAsync(_tenantId, Command(FoodPlatform.TrendyolYemek, "store-c"), ct));
 
+        PlatformConnectionTenantDbContext.SaveChangesException = null;
         await using var db = CreateContext();
-        var row = await db.PlatformConnections.SingleAsync(ct);
-        Assert.Equal(FoodPlatform.TrendyolYemek, row.Platform);
-        Assert.Equal("store-a", row.StoreId);
+        Assert.Equal(0, await db.PlatformConnections.CountAsync(ct));
     }
 
     [Fact]
@@ -362,10 +598,28 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
         new(new DbContextOptionsBuilder<TenantDbContext>().UseSqlite(_connection).Options);
 
     private static CreatePlatformConnectionCommand Command(FoodPlatform platform, string storeId) =>
-        new(platform, storeId, "api-key", "api-secret", true);
+        new(platform, storeId, "api-key", "api-secret");
 
     private static UpdatePlatformConnectionCommand Update(FoodPlatform platform, string storeId) =>
-        new(platform, storeId, true, null, null, null, null, null);
+        new(platform, storeId, null, null, null, null);
+
+    /// <summary>
+    /// An inactive connection is internal state only (WAS-343): no restaurant switch writes it, so tests set it directly,
+    /// as data that existed before the switches were removed would have it.
+    /// </summary>
+    private async Task DeactivateAsync(Guid connectionId, CancellationToken ct)
+    {
+        await using var db = CreateContext();
+        await db.PlatformConnections.Where(c => c.Id == connectionId)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsActive, false), ct);
+    }
+
+    private async Task SeedAsync(PlatformConnection connection, CancellationToken ct)
+    {
+        await using var db = CreateContext();
+        db.PlatformConnections.Add(connection);
+        await db.SaveChangesAsync(ct);
+    }
 
     private static PlatformConnection Connection(FoodPlatform platform, string storeId) =>
         new()
@@ -420,6 +674,9 @@ public sealed class PlatformConnectionUniquenessTests : IAsyncLifetime
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Its key is no "Id" convention, and every new order takes a number from it (WAS-358).
+            modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderNumberCounterConfiguration());
+            modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderPreviousPackageConfiguration());
             modelBuilder.ApplyConfiguration(new PlatformConnectionConfiguration());
         }
     }

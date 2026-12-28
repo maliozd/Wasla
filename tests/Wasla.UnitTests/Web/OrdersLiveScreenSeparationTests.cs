@@ -69,7 +69,7 @@ public sealed class OrdersLiveScreenSeparationTests
         var historyIndex = controller.IndexOf("public IActionResult History(", StringComparison.Ordinal);
         Assert.True(historyIndex > 0, "History redirect action was not found.");
 
-        var block = controller.Substring(historyIndex, controller.IndexOf("[HttpGet(\"sync-settings\")]", StringComparison.Ordinal) - historyIndex);
+        var block = controller.Substring(historyIndex, controller.IndexOf("[HttpGet(\"order-settings\")]", StringComparison.Ordinal) - historyIndex);
         foreach (var key in new[] { "platform", "status", "startDate", "endDate", "search", "sortBy", "sortDirection", "page", "pageSize" })
         {
             Assert.Contains($"new(\"{key}\"", block, StringComparison.Ordinal);
@@ -88,7 +88,7 @@ public sealed class OrdersLiveScreenSeparationTests
         Assert.Contains("[Authorize(Policy = TenantPolicies.CanViewLiveScreen)]", controller, StringComparison.Ordinal);
         Assert.Contains("[Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanViewOrders)]", controller, StringComparison.Ordinal);
         // Approve, reject, mark ready, hand to courier, mark delivered: approving starts preparation (WAS-185).
-        Assert.Equal(5, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
+        Assert.Equal(9, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
     }
 
     [Fact]
@@ -105,12 +105,14 @@ public sealed class OrdersLiveScreenSeparationTests
         Assert.Contains("endDate, search,", indexBlock, StringComparison.Ordinal);
 
         Assert.Contains("name=\"search\"", ordersView, StringComparison.Ordinal);
-        Assert.Contains("name=\"pageSize\"", ordersView, StringComparison.Ordinal);
+        // WAS-322: the page size sits with the pages (in the refreshed fragment) and still belongs to the filter form.
+        var pagination = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderListPagination.cshtml");
+        Assert.Contains("name=\"pageSize\" form=\"ordersFilterForm\"", pagination, StringComparison.Ordinal);
 
         // Live operational behaviour is gone from the management page.
         Assert.DoesNotContain("pollingIntervalMs", ordersView, StringComparison.Ordinal);
         Assert.DoesNotContain("orders-automation-status.js", ordersView, StringComparison.Ordinal);
-        Assert.DoesNotContain("automationStatusSync", ordersView, StringComparison.Ordinal);
+        Assert.DoesNotContain("automationStatusAutoApprove", ordersView, StringComparison.Ordinal);
         Assert.DoesNotContain("Orders.ManageSettings", ordersView, StringComparison.Ordinal);
         Assert.DoesNotContain("initPolling", pageJs, StringComparison.Ordinal);
     }
@@ -198,7 +200,8 @@ public sealed class OrdersLiveScreenSeparationTests
         Assert.DoesNotContain("BackFromHistory", details, StringComparison.Ordinal);
         Assert.DoesNotContain("BackFromHistory", detailVm, StringComparison.Ordinal);
         Assert.DoesNotContain("IsHistoryPage", listVm, StringComparison.Ordinal);
-        Assert.Contains("BackUrl = \"/orders\",", controller, StringComparison.Ordinal);
+        Assert.Contains("BackUrl = OrderListUrlHelper.ListPath,", controller, StringComparison.Ordinal);
+        Assert.Contains("vm.BackUrl = OrderListUrlHelper.ResolveReturnUrl(returnUrl);", controller, StringComparison.Ordinal);
 
         foreach (var culture in LocalizedCultures)
         {
@@ -225,7 +228,6 @@ public sealed class OrdersLiveScreenSeparationTests
     {
         var liveView = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "LiveDisplay.cshtml");
 
-        Assert.Contains("automationStatusSync", liveView, StringComparison.Ordinal);
         Assert.Contains("automationStatusAutoApprove", liveView, StringComparison.Ordinal);
         Assert.Contains("automationStatusReceipt", liveView, StringComparison.Ordinal);
         Assert.Contains("orders-automation-status.js", liveView, StringComparison.Ordinal);
@@ -277,16 +279,16 @@ public sealed class OrdersLiveScreenSeparationTests
         var controller = Read("src", "Wasla.Web", "Areas", "Tenant", "Controllers", "OrdersController.cs");
         var liveView = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "LiveDisplay.cshtml");
         var card = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_LiveScreenOrders.cshtml");
-        var panel = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailPanel.cshtml");
+        var sheet = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailSheet.cshtml");
         var modalJs = Read("src", "Wasla.Web", "wwwroot", "js", "orders", "orders-live-detail-modal.js");
 
         Assert.Contains("[HttpGet(\"{id:guid}/detail-panel\")]", controller, StringComparison.Ordinal);
-        Assert.Contains("return PartialView(\"_OrderDetailPanel\", vm);", controller, StringComparison.Ordinal);
+        Assert.Contains("return PartialView(\"_OrderDetailSheet\", new OrderDetailSheetModel(screen, place));", controller, StringComparison.Ordinal);
         Assert.Contains("_orders.GetByIdAsync(tenant.Id, id, ct)", controller, StringComparison.Ordinal);
 
         // The card carries a trigger only; detail markup is not rendered per order.
         Assert.Contains("data-order-detail=\"@o.Id\"", card, StringComparison.Ordinal);
-        Assert.DoesNotContain("_OrderDetailPanel", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("_OrderDetailSheet", card, StringComparison.Ordinal);
 
         Assert.Equal(1, CountOccurrences(liveView, "id=\"ordersLiveDetailModal\""));
         Assert.Contains("getOrCreateInstance", modalJs, StringComparison.Ordinal);
@@ -295,9 +297,9 @@ public sealed class OrdersLiveScreenSeparationTests
         Assert.Contains("restoreDetailFocus()", modalJs, StringComparison.Ordinal);
         Assert.Contains("anotherModalIsOpen()", modalJs, StringComparison.Ordinal);
 
-        // Lifecycle rules stay server-side: the panel renders the shared partial under CanManageOrders.
-        Assert.Contains("TenantPolicies.CanManageOrders", panel, StringComparison.Ordinal);
-        Assert.Contains("_OrderLifecycleActions", panel, StringComparison.Ordinal);
+        // Lifecycle rules stay server-side: the sheet renders the shared partial under CanManageOrders.
+        Assert.Contains("canManageOrders: (await _authorization.AuthorizeAsync(User, TenantPolicies.CanManageOrders)).Succeeded", controller, StringComparison.Ordinal);
+        Assert.Contains("_OrderLifecycleActions", sheet, StringComparison.Ordinal);
         Assert.DoesNotContain("OrderStatus.Accepted", modalJs, StringComparison.Ordinal);
     }
 
@@ -313,7 +315,7 @@ public sealed class OrdersLiveScreenSeparationTests
 
         var beforeInit = modalJs.Substring(0, initIndex);
         Assert.Equal(0, CountOccurrences(beforeInit, "addEventListener("));
-        Assert.Equal(4, CountOccurrences(modalJs, "addEventListener("));
+        Assert.Equal(8, CountOccurrences(modalJs, "addEventListener("));
         Assert.DoesNotContain("body.addEventListener", modalJs, StringComparison.Ordinal);
         Assert.Contains("client().cancel(\"modal\")", modalJs, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(modalJs, "async function loadDetail("));
@@ -343,7 +345,6 @@ public sealed class OrdersLiveScreenSeparationTests
 
             foreach (var key in new[]
             {
-                "Orders.LiveScreen.ViewCards",
                 "Orders.LiveScreen.ViewList",
                 "Orders.LiveScreen.ViewFocus",
                 "Orders.LiveScreen.ColumnOrder",
@@ -363,11 +364,9 @@ public sealed class OrdersLiveScreenSeparationTests
                 "Orders.LiveScreen.ConnectionStale",
                 "Orders.LiveScreen.SessionExpired",
                 "Orders.LiveScreen.CountUnavailable",
-                "Orders.ManageSettings",
                 "Orders.History.Search",
                 "Orders.History.SearchPlaceholder",
                 "Orders.History.PageSize",
-                "Orders.History.TotalResults",
                 "Orders.History.ViewDetails"
             })
             {
@@ -382,13 +381,13 @@ public sealed class OrdersLiveScreenSeparationTests
     {
         var liveView = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "LiveDisplay.cshtml");
         var ordersView = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "Index.cshtml");
-        var panel = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailPanel.cshtml");
+        var codes = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailCodes.cshtml");
 
         Assert.Contains("@L[\"Orders.LiveScreen.ViewBoard\"]", liveView, StringComparison.Ordinal);
         Assert.Contains("@L[\"Orders.LiveScreen.ViewList\"]", liveView, StringComparison.Ordinal);
         Assert.Contains("@L[\"Orders.LiveScreen.ViewFocus\"]", liveView, StringComparison.Ordinal);
         Assert.Contains("@L[\"Orders.History.Search\"]", ordersView, StringComparison.Ordinal);
-        Assert.Contains("@L[\"Orders.Details.OpenFullOrder\"]", panel, StringComparison.Ordinal);
+        Assert.Contains("@L[\"Orders.Details.OpenFullOrder\"]", codes, StringComparison.Ordinal);
 
         Assert.DoesNotContain(">Cards<", liveView, StringComparison.Ordinal);
         Assert.DoesNotContain(">List<", liveView, StringComparison.Ordinal);
@@ -396,9 +395,12 @@ public sealed class OrdersLiveScreenSeparationTests
     }
 
     [Fact]
-    public void LiveDetailModal_ShowsOrderNoteAndLeavesCurrencyToTheSharedFormatter()
+    public void OrderDetails_ShowTheOrderNote_AndLeaveCurrencyToTheSharedFormatters()
     {
-        var panel = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailPanel.cshtml");
+        var sheet = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailSheet.cshtml");
+        var info = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailInfo.cshtml");
+        var items = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderDetailItems.cshtml");
+        var focus = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "_OrderFocusPanel.cshtml");
         var helper = Read("src", "Wasla.Web", "Ui", "OrderUiHelper.cs");
         var details = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Orders", "Details.cshtml");
         var viewModel = Read("src", "Wasla.Web", "Models", "Orders", "OrderDetailViewModel.cs");
@@ -407,19 +409,14 @@ public sealed class OrdersLiveScreenSeparationTests
         var readService = Read("src", "Wasla.Infrastructure", "Services", "OrderReadService.cs");
         var modalJs = Read("src", "Wasla.Web", "wwwroot", "js", "orders", "orders-live-detail-modal.js");
         var storeJs = Read("src", "Wasla.Web", "wwwroot", "js", "orders", "orders-live-store.js");
-        var theme = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-theme.css");
 
-        var noteAt = panel.IndexOf("wasla-live-detail-order-note", StringComparison.Ordinal);
-        var bodyAt = panel.IndexOf("wasla-live-detail__body", StringComparison.Ordinal);
-        var itemNoteAt = panel.IndexOf("wasla-live-detail__note", StringComparison.Ordinal);
-        // The order note opens the products column (inside the body, above the first item), so it scrolls with them.
-        Assert.True(bodyAt > 0 && noteAt > bodyAt && itemNoteAt > noteAt);
+        // The order note stands above the items, so it scrolls with them.
+        var noteAt = sheet.IndexOf("_OrderDetailInfo", StringComparison.Ordinal);
+        Assert.True(noteAt > sheet.IndexOf("data-od-scroll", StringComparison.Ordinal) && sheet.IndexOf("_OrderDetailItems", StringComparison.Ordinal) > noteAt);
 
-        Assert.Contains("!string.IsNullOrWhiteSpace(Model.CustomerNote)", panel, StringComparison.Ordinal);
-        Assert.Contains("@L[\"Orders.LiveScreen.OrderNote\"]", panel, StringComparison.Ordinal);
-        Assert.Contains("@Model.CustomerNote", panel, StringComparison.Ordinal);
-        Assert.Contains("@i.Notes", panel, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-order-note", panel, StringComparison.Ordinal);
+        Assert.Contains("string.IsNullOrWhiteSpace(order.CustomerNote)", info, StringComparison.Ordinal);
+        Assert.Contains("@L[\"Orders.LiveScreen.OrderNote\"]", info, StringComparison.Ordinal);
+        Assert.Contains("@item.Notes", items, StringComparison.Ordinal);
         Assert.Contains("public string? CustomerNote { get; set; }", viewModel, StringComparison.Ordinal);
         Assert.Contains("public string? CustomerNote { get; init; }", detail, StringComparison.Ordinal);
         Assert.Contains("CustomerNote = order.CustomerNote", controller, StringComparison.Ordinal);
@@ -428,28 +425,25 @@ public sealed class OrdersLiveScreenSeparationTests
             readService,
             StringComparison.Ordinal);
 
-        Assert.Contains("data-money=\"@InvariantAmount(i.TotalPrice)\"", panel, StringComparison.Ordinal);
-        Assert.Contains("data-money=\"@InvariantAmount(o.Price)\"", panel, StringComparison.Ordinal);
-        Assert.Contains("data-money-wrap=\"surcharge\"", panel, StringComparison.Ordinal);
-        Assert.Contains("data-money=\"@InvariantAmount(Model.DeliveryFee)\"", panel, StringComparison.Ordinal);
-        Assert.Contains("data-money=\"@InvariantAmount(Model.ServiceFee)\"", panel, StringComparison.Ordinal);
-        Assert.Contains("data-money=\"@InvariantAmount(Model.TotalAmount)\"", panel, StringComparison.Ordinal);
-        Assert.Contains("OrderUiHelper.FormatAmount", panel, StringComparison.Ordinal);
-        Assert.DoesNotContain("ToString(\"C\"", panel, StringComparison.Ordinal);
-        Assert.DoesNotContain("₺", panel, StringComparison.Ordinal);
-        Assert.DoesNotContain(" TL", panel, StringComparison.Ordinal);
+        // The sheet's money is written by the server, the Focus panel's by the page's formatter.
+        foreach (var view in new[] { sheet, items, focus })
+        {
+            Assert.DoesNotContain("ToString(\"C\"", view, StringComparison.Ordinal);
+            Assert.DoesNotContain("₺", view, StringComparison.Ordinal);
+            Assert.DoesNotContain(" TL", view, StringComparison.Ordinal);
+        }
+        Assert.Contains("OrderUiHelper.FormatMoney(item.TotalPrice)", items, StringComparison.Ordinal);
+        Assert.Contains("OrderUiHelper.FormatMoney(order.TotalAmount)", sheet, StringComparison.Ordinal);
         Assert.Contains("amount.ToString(\"N2\", CultureInfo.CurrentCulture)", helper, StringComparison.Ordinal);
         // The full details page renders lira itself; the culture never picks the currency (WAS-44, OrderDataPresentationTests).
         Assert.Contains("OrderUiHelper.FormatMoney(Model.TotalAmount)", details, StringComparison.Ordinal);
         Assert.DoesNotContain("ToString(\"C\"", details, StringComparison.Ordinal);
 
-        Assert.Contains("consumer !== \"modal\" && consumer !== \"focus\"", modalJs, StringComparison.Ordinal);
+        Assert.Contains("consumer !== \"focus\"", modalJs, StringComparison.Ordinal);
         Assert.Contains("O.applyDetailCurrency(container, culture)", modalJs, StringComparison.Ordinal);
         Assert.Contains("function applyDetailCurrency", storeJs, StringComparison.Ordinal);
         Assert.Contains("formatAmount(raw, culture)", storeJs, StringComparison.Ordinal);
         Assert.Contains("String(raw).trim() === \"\"", storeJs, StringComparison.Ordinal);
-        Assert.Contains("overflow-wrap: anywhere", theme.Substring(theme.IndexOf(".wasla-live-detail-order-note__text", StringComparison.Ordinal), 280), StringComparison.Ordinal);
-        Assert.Contains(".wasla-live-focus .wasla-live-detail-order-note { display: none; }", theme, StringComparison.Ordinal);
     }
 
     private static int CountOccurrences(string source, string value)

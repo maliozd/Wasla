@@ -36,18 +36,23 @@ public sealed class TrayRuntimeNoticeTests : IDisposable
     }
 
     [Fact]
-    public Task TheTrayMenu_OffersExactlyOpenPrintHistoryPrinterTestSettingsAndExit() =>
+    public Task TheTrayMenu_SaysWhatThePrinterDoes_AndOffersOpenTestSettingsAndExit() =>
         _host.RunAsync(available: false, async (tray, localizer) =>
         {
             await _server.NextPoll().WaitAsync(Timeout);
 
             var items = tray.TrayMenuForTests.Items.Cast<ToolStripItem>().ToArray();
-            Assert.Equal(8, items.Length);
-            Assert.False(items[0].Enabled);
+            Assert.Equal(6, items.Length);
             Assert.Equal(
-                [localizer["Tray.Open"], localizer["Tray.PrintHistory"], localizer["Tray.PrinterTest"], localizer["Tray.Settings"], localizer["Tray.Exit"]],
+                [localizer["Tray.Open"], localizer["Shell.Action.TestReceipt"], localizer["Tray.Settings"], localizer["Tray.Exit"]],
                 items.OfType<ToolStripMenuItem>().Skip(1).Select(i => i.Text));
-            Assert.Equal(2, items.OfType<ToolStripSeparator>().Count());
+            Assert.IsType<ToolStripSeparator>(items[1]);
+
+            // The first line is read, not clicked, and says the same as the printer in the app window.
+            var line = Assert.IsType<TrayStatusMenuItem>(items[0]);
+            Assert.False(line.Enabled);
+            await WaitUntilAsync(() => line.Text == localizer["Shell.Printing.TestMode.Title"]);
+            Assert.NotNull(line.Image);
         }, configure: Listen);
 
     [Fact]
@@ -71,7 +76,9 @@ public sealed class TrayRuntimeNoticeTests : IDisposable
             var notice = await WaitForNoticeAsync(tray);
 
             Assert.Equal([typeof(WebView2RuntimeNotice)], VisibleWindows());
-            Assert.Equal(localizer["RuntimeNotice.Title"], notice.Text);
+            Assert.Equal(PrintBridgePaths.ProductDisplayName, notice.Text);
+            Assert.Equal(localizer["RuntimeNotice.Title"], notice.Heading.Text);
+            Assert.Equal(localizer["RuntimeNotice.Title"], notice.AccessibleName);
             Assert.Equal(localizer["RuntimeNotice.Message"], notice.Message.Text);
             Assert.Equal(localizer["RuntimeNotice.Message"], notice.AccessibleDescription);
             Assert.Null(tray.ShellFormForTests);
@@ -113,7 +120,7 @@ public sealed class TrayRuntimeNoticeTests : IDisposable
         {
             await _server.NextPoll().WaitAsync(Timeout);
 
-            foreach (var entry in new[] { "Tray.Open", "Tray.PrintHistory", "Tray.Settings" })
+            foreach (var entry in new[] { "Tray.Open", "Tray.Settings" })
             {
                 Click(tray, localizer[entry]);
                 var notice = tray.RuntimeNoticeForTests;
@@ -230,6 +237,12 @@ public sealed class TrayRuntimeNoticeTests : IDisposable
             Assert.True(notice.Visible);
             Assert.Equal(localizer["RuntimeNotice.RepairFailed"], notice.Message.Text);
             Assert.Equal(localizer["RuntimeNotice.RepairFailed"], notice.AccessibleDescription);
+            Assert.Equal(localizer["RuntimeNotice.RepairFailedTitle"], notice.Heading.Text);
+            Assert.Equal(localizer["RuntimeNotice.RepairFailedTitle"], notice.AccessibleName);
+            // Only Close is left, and Enter and Escape press it.
+            Assert.False(notice.RepairButton!.Visible);
+            Assert.Same(notice.CloseButton, notice.AcceptButton);
+            Assert.True(notice.CloseButton.Focused);
         }, installedSetup: setup);
     }
 

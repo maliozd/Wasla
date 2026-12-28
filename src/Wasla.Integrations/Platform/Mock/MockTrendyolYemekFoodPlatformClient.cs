@@ -57,4 +57,11 @@ public sealed class MockTrendyolYemekFoodPlatformClient : IFoodPlatformClient, I
         MockProviderOrderStatusStore.Set(Platform, order.ExternalOrderId, "UnSupplied");
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Accepted like by the provider, but no later mock fetch returns the order without the units: a mock update builds a
+    /// new basket and only ends an order, so the order keeps waiting for its new content.
+    /// </summary>
+    public Task RemoveItemsAsync(ProviderConnectionContext connection, ProviderOrderReference order, IReadOnlyList<ProviderItemRemoval> removals, CancellationToken ct) =>
+        Task.CompletedTask;
 }

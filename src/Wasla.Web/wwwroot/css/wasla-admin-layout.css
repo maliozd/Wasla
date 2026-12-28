@@ -140,3 +140,9 @@ nav[role=navigation]:not([aria-label]):not([aria-labelledby])::before {
 .app-main dl.row > dd {
     margin-inline-start: 0;
 }
+
+/* 6. Bootstrap's left-to-right file pushes the dialog's close button to the right edge; right to left it belongs on the left. */
+[dir="rtl"] .modal-header .btn-close {
+    margin-right: auto;
+    margin-left: calc(-0.5 * var(--bs-modal-header-padding-x));
+}

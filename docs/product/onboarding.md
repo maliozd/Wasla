@@ -70,7 +70,7 @@ The Print Bridge section panel (`_GuidedSetupSectionPanel`) shows its connected 
 
 ## Dashboard setup checklist
 
-The Owner's Dashboard checklist (`TenantSetupReadiness`, `TenantSetupStatusService`, `_TenantSetupPanel`) counts exactly two required operational steps: an active platform connection and a connected Print Bridge (a heartbeat within 60 seconds). Readiness is `n / 2`. The restaurant profile and the user's notification preferences are optional rows: they keep their information and never block readiness. The notifications row shows the effective new-order sound, which is on when no settings row has been saved (the default `/notification-settings/current` serves and the Live Screen shows); it has no action, because the preferences are changed from the Live Screen settings menu ([../orders/live-screen.md](../orders/live-screen.md)).
+The Owner's Dashboard checklist (`TenantSetupReadiness`, `TenantSetupStatusService`, `_TenantSetupPanel`) counts exactly two required operational steps: an active platform connection and a connected Print Bridge (a heartbeat within 120 seconds). Readiness is `n / 2`. The restaurant profile and the user's notification preferences are optional rows: they keep their information and never block readiness. The notifications row shows the effective new-order sound, which is on when no settings row has been saved (the default `/notification-settings/current` serves and the Live Screen shows); it has no action, because the preferences are changed from the Live Screen settings menu ([../orders/live-screen.md](../orders/live-screen.md)).
 
 Guided setup is one-shot. Once the Owner completed or skipped it (`IGuidedSetupCoordinator.GetDashboardAsync`, one read of their row), the Dashboard shows no guided-setup card and no welcome banner with “Start setup”. If both required steps are done, the whole checklist is gone as well; otherwise only the checklist of what is still missing remains. “Finish setup” (`SetupGuidanceCompletedAtUtc`) still removes the checklist for the tenant. A read failure shows neither a card nor the finished state, as before.
 
@@ -80,11 +80,10 @@ The mode never changes the saved order settings. Screens show both what is confi
 
 | Saved setting | Tenant in Setup | Tenant Live |
 | --- | --- | --- |
-| Order sync on | Active (Setup does not stop ingestion) | Active |
 | Auto-approve or automatic receipts off | Off | Off |
 | Auto-approve or automatic receipts on | PendingSetup: “active once setup is complete” | Active |
 
-Completing or skipping guided setup makes a PendingSetup automation Active by itself, with nothing to change in settings. It applies only to triggers after that moment (see [../orders/synchronization.md](../orders/synchronization.md#operational-mode-setup)). The Live Screen shows the effective states and refreshes them on every poll ([../orders/live-screen.md](../orders/live-screen.md)); the order and receipt settings pages show the saved controls with a pending note.
+Order intake is not a setting: a connected platform delivers its orders in Setup too (WAS-343). Completing or skipping guided setup makes a PendingSetup automation Active by itself, with nothing to change in settings. It applies only to triggers after that moment (see [../orders/synchronization.md](../orders/synchronization.md#operational-mode-setup)). The Live Screen shows the effective states and refreshes them on every poll ([../orders/live-screen.md](../orders/live-screen.md)); the order and receipt settings pages show the saved controls with a pending note.
 
 `ITenantOperationalModeService.GetAutomationStatusAsync` reads the mode and the saved flags from the settings row in one query and has no write. Its consumer is the Live Screen poll. The order-settings endpoints already read that row through `ITenantOrderSettingsService`, which returns the mode with the saved values, so they apply the same rule without a second query.
 

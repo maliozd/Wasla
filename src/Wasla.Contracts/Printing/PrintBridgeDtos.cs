@@ -105,3 +105,24 @@ public sealed record PrintBridgeSetupTransferResponse(
 
 public sealed record UpdatePrintBridgeDeviceNameRequest(string? DeviceName);
 
+/// <summary>The content of a receipt job (WAS-362): the payload the device was given to print.</summary>
+public sealed record PrintBridgeReceiptResponse(string PayloadJson);
+
+/// <summary>The restaurant's receipt settings (WAS-363). <c>Version</c> stands for exactly these values.</summary>
+public sealed record PrintBridgeReceiptSettingsResponse(
+    string Version,
+    IReadOnlyDictionary<string, bool> Fields,
+    string Language,
+    string? HeaderText,
+    string? FooterText);
+
+/// <summary><c>Saved</c> is false when the settings had changed meanwhile; <c>Settings</c> are always the current ones.</summary>
+public sealed record UpdatePrintBridgeReceiptSettingsResponse(bool Saved, PrintBridgeReceiptSettingsResponse Settings);
+
+/// <summary>A change that starts from <c>Version</c>. A field that is missing keeps its value.</summary>
+public sealed record UpdatePrintBridgeReceiptSettingsRequest(
+    string? Version,
+    Dictionary<string, bool>? Fields,
+    string? Language,
+    string? HeaderText,
+    string? FooterText);

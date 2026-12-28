@@ -2,6 +2,7 @@
 @using Microsoft.Extensions.Localization
 @using Wasla.Application.Abstractions.Admin
 @using Wasla.Application.Abstractions.Printing
+@using Wasla.Web.Areas.Admin.Controllers
 @using Wasla.Web.Areas.Admin.Models.TenantOperations
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @{
@@ -45,6 +46,11 @@
                 }
             </div>
         </header>
+
+        @if (TempData[TenantsController.SuccessKey] is string success)
+        {
+            <div class="alert alert-success small" role="status">@success</div>
+        }
 
         @if (!detail.IsActive)
         {
@@ -212,8 +218,6 @@
                             <dl class="row small mb-0 wasla-admin-dl">
                                 <dt class="col-sm-5">@L["Admin.Ops.Mode.Title"]</dt>
                                 <dd class="col-sm-7"><partial name="_AdminStatusBadge" model="AdminOperationsPresenter.OperationalMode(automation.Mode)" /></dd>
-                                <dt class="col-sm-5">@L["Admin.Ops.Automation.OrderSync"]</dt>
-                                <dd class="col-sm-7"><partial name="_AdminStatusBadge" model="AdminOperationsPresenter.Automation(automation.OrderSync)" /></dd>
                                 <dt class="col-sm-5">@L["Admin.Ops.Automation.AutoApprove"]</dt>
                                 <dd class="col-sm-7"><partial name="_AdminStatusBadge" model="AdminOperationsPresenter.Automation(automation.AutoApprove)" /></dd>
                                 <dt class="col-sm-5">@L["Admin.Ops.Automation.AutoReceipt"]</dt>
@@ -423,7 +427,7 @@
                 </section>
             </div>
 
-            @* Existing administrative state change, kept as it was before this page. *@
+            @* The one administrative state change. Deactivating stops the business, so it asks first. *@
             <div class="col-12">
                 <section class="card wasla-admin-card" aria-labelledby="opsAdminStateHeading">
                     <div class="card-header"><h2 id="opsAdminStateHeading" class="h6 mb-0">@L["Admin.Ops.Section.AdministrativeState"]</h2></div>
@@ -431,10 +435,7 @@
                         <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Index", "Tenants", new { area = "Admin" })">@L["Admin.Ops.BackToTenants"]</a>
                         @if (detail.IsActive)
                         {
-                            <form method="post" action="@Url.Action("Deactivate", "Tenants", new { area = "Admin", id = detail.Id })" class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-outline-warning">@L["Admin.Deactivate"]</button>
-                            </form>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#confirmDeactivateModal">@L["Admin.Deactivate"]</button>
                         }
                         else
                         {
@@ -447,5 +448,29 @@
                 </section>
             </div>
         </div>
+
+        @if (detail.IsActive)
+        {
+            <div class="modal fade" id="confirmDeactivateModal" tabindex="-1" aria-labelledby="confirmDeactivateModalLabel" aria-describedby="confirmDeactivateModalEffect" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h2 class="modal-title h5" id="confirmDeactivateModalLabel">@L["Admin.DeactivateConfirm.Title", detail.Name]</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Common.Close"]"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="mb-0" id="confirmDeactivateModalEffect">@L["Admin.DeactivateConfirm.Effect"]</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@L["Common.Cancel"]</button>
+                            <form method="post" action="@Url.Action("Deactivate", "Tenants", new { area = "Admin", id = detail.Id })" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-danger">@L["Admin.DeactivateConfirm.Submit"]</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
     }
 </div>

@@ -205,6 +205,133 @@ public sealed class LiveScreenSnapshotTests : IDisposable
         Assert.False(order.TryGetProperty("printJob", out _));
         Assert.DoesNotContain("+905551112233", json, StringComparison.Ordinal);
         Assert.DoesNotContain("platform-payload", json, StringComparison.Ordinal);
+        Assert.Equal(JsonValueKind.Null, order.GetProperty("fulfillmentMode").ValueKind);
+    }
+
+    /// <summary>WAS-318: the Live Screen marks a pickup from the snapshot's mode, sent by name.</summary>
+    [Fact]
+    public async Task SnapshotJson_SendsTheFulfillmentModeByName()
+    {
+        var pickupId = await SeedAsync(_tenantId, OrderStatus.Preparing, NowUtc.AddMinutes(-5), code: "TY-P", fulfillmentMode: OrderFulfillmentMode.CustomerPickup);
+        var courierId = await SeedAsync(_tenantId, OrderStatus.Preparing, NowUtc.AddMinutes(-4), code: "TY-C", fulfillmentMode: OrderFulfillmentMode.PlatformCourier);
+
+        var snapshot = await ReadAsync(_tenantId);
+        Assert.Equal(OrderFulfillmentMode.CustomerPickup, snapshot.Orders.Single(o => o.Id == pickupId).FulfillmentMode);
+        var json = JsonSerializer.Serialize(snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        using var document = JsonDocument.Parse(json);
+        var orders = document.RootElement.GetProperty("orders").EnumerateArray().ToDictionary(o => o.GetProperty("id").GetGuid());
+
+        Assert.Equal("CustomerPickup", orders[pickupId].GetProperty("fulfillmentMode").GetString());
+        Assert.Equal("PlatformCourier", orders[courierId].GetProperty("fulfillmentMode").GetString());
+    }
+
+    /// <summary>
+    /// WAS-320: the server decides whether the restaurant completes an order (OrderDeliveryPolicy) and the snapshot says
+    /// so; the Live Screen only shows the action. Yemeksepeti pickups only: a Trendyol GO pickup's completion is WAS-315.
+    /// </summary>
+    [Fact]
+    public async Task Snapshot_SaysWhichPickupsTheRestaurantCompletes()
+    {
+        var yemeksepeti = await SeedAsync(_tenantId, OrderStatus.ReadyForPickup, NowUtc.AddMinutes(-5), code: "YS-P", fulfillmentMode: OrderFulfillmentMode.CustomerPickup, platform: FoodPlatform.Yemeksepeti);
+        var trendyol = await SeedAsync(_tenantId, OrderStatus.ReadyForPickup, NowUtc.AddMinutes(-4), code: "TY-P", fulfillmentMode: OrderFulfillmentMode.CustomerPickup);
+        var courier = await SeedAsync(_tenantId, OrderStatus.ReadyForPickup, NowUtc.AddMinutes(-3), code: "YS-C", fulfillmentMode: OrderFulfillmentMode.PlatformCourier, platform: FoodPlatform.Yemeksepeti);
+
+        var snapshot = await ReadAsync(_tenantId);
+        using var document = JsonDocument.Parse(JsonSerializer.Serialize(snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var orders = document.RootElement.GetProperty("orders").EnumerateArray().ToDictionary(o => o.GetProperty("id").GetGuid());
+
+        Assert.True(orders[yemeksepeti].GetProperty("restaurantCompletesPickup").GetBoolean());
+        // WAS-315: Trendyol GO pickups too.
+        Assert.True(orders[trendyol].GetProperty("restaurantCompletesPickup").GetBoolean());
+        Assert.False(orders[courier].GetProperty("restaurantCompletesPickup").GetBoolean());
+    }
+
+    /// <summary>
+    /// WAS-367: the times the page warns and rings at come with the order, from the values the order was stored with
+    /// (<see cref="OrderAcceptDeadlineTests"/> has the rule itself).
+    /// </summary>
+    [Fact]
+    public async Task Snapshot_CarriesTheAcceptDeadline_OfOrdersThatWaitForAnAnswer()
+    {
+        var waiting = await SeedAsync(_tenantId, OrderStatus.New, NowUtc.AddMinutes(-5), code: "YS-W", platform: FoodPlatform.Yemeksepeti);
+        var unconfirmed = await SeedAsync(_tenantId, OrderStatus.New, NowUtc.AddMinutes(-5), code: "YS-U", platform: FoodPlatform.Yemeksepeti);
+        var preOrder = await SeedAsync(_tenantId, OrderStatus.New, NowUtc.AddMinutes(-1), code: "YS-O", platform: FoodPlatform.Yemeksepeti);
+        var accepted = await SeedAsync(_tenantId, OrderStatus.Preparing, NowUtc.AddMinutes(-5), code: "YS-A", platform: FoodPlatform.Yemeksepeti);
+        var trendyol = await SeedAsync(_tenantId, OrderStatus.New, NowUtc.AddMinutes(-5), code: "TY-W");
+        await using (var db = await _databases.CreateAsync(_tenantId, CancellationToken.None))
+        {
+            await db.Orders.Where(o => o.Id == unconfirmed).ExecuteUpdateAsync(s => s.SetProperty(o => o.AutoApproveState, OrderAutoApproveState.Unconfirmed));
+            await db.Orders.Where(o => o.Id == preOrder).ExecuteUpdateAsync(s => s.SetProperty(o => o.IsPreOrder, true).SetProperty(o => o.CreatedAtPlatform, NowUtc.AddHours(-3)));
+        }
+
+        var snapshot = await ReadAsync(_tenantId);
+        using var document = JsonDocument.Parse(JsonSerializer.Serialize(snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var deadlines = document.RootElement.GetProperty("orders").EnumerateArray().ToDictionary(o => o.GetProperty("id").GetGuid(), o => o.GetProperty("acceptDeadline"));
+
+        Assert.Equal("""{"dueAtUtc":"2026-09-23T08:05:00Z","warnAtUtc":"2026-09-23T08:01:00Z","ringAtUtc":"2026-09-23T08:03:00Z"}""", deadlines[waiting].GetRawText());
+        Assert.Equal("2026-09-23T08:09:00Z", deadlines[preOrder].GetProperty("dueAtUtc").GetString());
+        Assert.All([unconfirmed, accepted, trendyol], id => Assert.Equal(JsonValueKind.Null, deadlines[id].ValueKind));
+    }
+
+    /// <summary>
+    /// WAS-319: who reports the courier's departure and the delivery is decided on the server for each order, and the Live
+    /// Screen only shows it. An unknown mode never counts as the restaurant's own courier.
+    /// </summary>
+    [Theory]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.RestaurantCourier, true, true, true)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.RestaurantCourier, true, true, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.PlatformCourier, false, true, true)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.PlatformCourier, false, false, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, null, false, true, true)]
+    [InlineData(FoodPlatform.TrendyolYemek, null, false, false, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderFulfillmentMode.CustomerPickup, false, false, false)]
+    [InlineData(FoodPlatform.TrendyolYemek, OrderFulfillmentMode.CustomerPickup, false, false, false)]
+    public async Task Snapshot_SaysWhichCourierStepsTheRestaurantReports(FoodPlatform platform, OrderFulfillmentMode? mode, bool departure, bool delivery, bool onlyInWasla)
+    {
+        var id = await SeedAsync(_tenantId, OrderStatus.ReadyForPickup, NowUtc.AddMinutes(-5), code: "K-1", fulfillmentMode: mode, platform: platform);
+
+        var snapshot = await ReadAsync(_tenantId);
+        using var document = JsonDocument.Parse(JsonSerializer.Serialize(snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var order = document.RootElement.GetProperty("orders").EnumerateArray().Single(o => o.GetProperty("id").GetGuid() == id);
+
+        Assert.Equal(
+            (departure, delivery, onlyInWasla),
+            (order.GetProperty("restaurantReportsCourierSteps").GetBoolean(), order.GetProperty("restaurantCompletesDelivery").GetBoolean(), order.GetProperty("deliveryIsKnownOnlyToWasla").GetBoolean()));
+    }
+
+    /// <summary>
+    /// WAS-330: the List card shows the address directions under the address, so the snapshot carries them; like the
+    /// phone, the call code stays off the Live Screen snapshot. The order detail reads both.
+    /// </summary>
+    [Fact]
+    public async Task Snapshot_CarriesTheDirections_NotTheCallCode_AndTheDetailReadsBoth()
+    {
+        var withDirections = await SeedAsync(
+            _tenantId, OrderStatus.New, NowUtc.AddMinutes(-3), code: "TY-D", phone: "0212 000 00 00",
+            address: "Kontrat Sokak 1", directions: "  Arka kapı, 3. kat ", callCode: "900000557");
+        var without = await SeedAsync(_tenantId, OrderStatus.New, NowUtc.AddMinutes(-4), code: "TY-N");
+
+        var snapshot = await ReadAsync(_tenantId);
+        Assert.Equal("Arka kapı, 3. kat", snapshot.Orders.Single(o => o.Id == withDirections).CustomerAddressDirections);
+        Assert.Null(snapshot.Orders.Single(o => o.Id == without).CustomerAddressDirections);
+
+        var json = JsonSerializer.Serialize(snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        using var document = JsonDocument.Parse(json);
+        var order = document.RootElement.GetProperty("orders").EnumerateArray()
+            .Single(o => o.GetProperty("displayNumber").GetString() == "TY-D");
+        Assert.Equal("Arka kapı, 3. kat", order.GetProperty("customerAddressDirections").GetString());
+        Assert.False(order.TryGetProperty("customerCallCode", out _));
+        Assert.DoesNotContain("900000557", json, StringComparison.Ordinal);
+
+        var reader = new OrderReadService(_databases, _clock, NullLogger<OrderReadService>.Instance);
+        var detail = await reader.GetByIdAsync(_tenantId, withDirections, CancellationToken.None);
+        Assert.NotNull(detail);
+        Assert.Equal("Arka kapı, 3. kat", detail.CustomerAddressDirections);
+        Assert.Equal("900000557", detail.CustomerCallCode);
+        Assert.Equal("0212 000 00 00", detail.CustomerPhone);
+        var plain = await reader.GetByIdAsync(_tenantId, without, CancellationToken.None);
+        Assert.Null(plain!.CustomerAddressDirections);
+        Assert.Null(plain.CustomerCallCode);
     }
 
     [Fact]
@@ -240,7 +367,7 @@ public sealed class LiveScreenSnapshotTests : IDisposable
         var controller = CreateController(new FixedTenant(new ResolvedTenantDto(tenantId, "Sushi M", "sushi-m", "sushi-m.app.wasla.local")), orders);
 
         var modes = new Wasla.UnitTests.GuidedSetup.GuidedSetupCoordinatorTests.FakeTenantModes();
-        var result = await controller.LiveData(guidedSetup: null!, operationalModes: modes, platformConnections: new FakePlatformConnections(), CancellationToken.None);
+        var result = await controller.LiveData(guidedSetup: null!, operationalModes: modes, platformConnections: new FakePlatformConnections(), yemeksepetiIntake: new FakeYemeksepetiOrderIntake(), printStatus: new FakeLiveScreenPrintStatus(), CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var snapshot = Assert.IsType<LiveScreenSnapshotResult>(ok.Value);
@@ -250,10 +377,10 @@ public sealed class LiveScreenSnapshotTests : IDisposable
         Assert.Equal([tenantId], modes.ReadTenants);
 
         var missingTenant = CreateController(new FixedTenant(null), orders);
-        Assert.IsType<NotFoundResult>(await missingTenant.LiveData(guidedSetup: null!, operationalModes: modes, platformConnections: new FakePlatformConnections(), CancellationToken.None));
+        Assert.IsType<NotFoundResult>(await missingTenant.LiveData(guidedSetup: null!, operationalModes: modes, platformConnections: new FakePlatformConnections(), yemeksepetiIntake: new FakeYemeksepetiOrderIntake(), printStatus: new FakeLiveScreenPrintStatus(), CancellationToken.None));
 
         orders.Failure = new InvalidOperationException("database unavailable");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => controller.LiveData(guidedSetup: null!, operationalModes: modes, platformConnections: new FakePlatformConnections(), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => controller.LiveData(guidedSetup: null!, operationalModes: modes, platformConnections: new FakePlatformConnections(), yemeksepetiIntake: new FakeYemeksepetiOrderIntake(), printStatus: new FakeLiveScreenPrintStatus(), CancellationToken.None));
         Assert.Equal([tenantId], modes.ReadTenants);
     }
 
@@ -302,23 +429,30 @@ public sealed class LiveScreenSnapshotTests : IDisposable
         string address = "Test Address",
         string rawPayload = "{}",
         string? customerNote = null,
-        IReadOnlyList<ItemSeed>? items = null)
+        IReadOnlyList<ItemSeed>? items = null,
+        string? directions = null,
+        string? callCode = null,
+        OrderFulfillmentMode? fulfillmentMode = null,
+        FoodPlatform platform = FoodPlatform.TrendyolYemek)
     {
         var orderId = id ?? Guid.NewGuid();
         await using var db = await _databases.CreateAsync(tenantId, CancellationToken.None);
         db.Orders.Add(new Order
         {
             Id = orderId,
-            Platform = FoodPlatform.TrendyolYemek,
+            Platform = platform,
             ExternalOrderId = code,
             ExternalOrderCode = code,
             IdempotencyKey = $"{code}:{tenantId:N}",
             InternalStatus = status,
+            FulfillmentMode = fulfillmentMode,
             PlatformStatus = "Created",
             CustomerName = "Test Customer",
             CustomerPhone = phone,
             CustomerAddress = address,
             CustomerNote = customerNote,
+            CustomerAddressDirections = directions,
+            CustomerCallCode = callCode,
             TotalAmount = 100m,
             PaymentMethod = PaymentMethod.CreditCard,
             PaymentStatus = PaymentStatus.Paid,
@@ -361,10 +495,10 @@ public sealed class LiveScreenSnapshotTests : IDisposable
             tenant,
             orders,
             actions: null!,
-            orderSyncSettings: null!,
             orderSettings: null!,
             receiptCreation: null!,
             manualPrint: null!,
+            receiptTemplateSettings: null!,
             demos: null!,
             authorization: null!,
             orderSettingsValidator: null!,
@@ -416,7 +550,12 @@ public sealed class LiveScreenSnapshotTests : IDisposable
             int pageSize,
             string? search,
             CancellationToken ct,
-            bool includeLineItems = false) =>
+            bool includeLineItems = false,
+            bool searchCustomerFields = true) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyDictionary<OrderStatus, int>> GetStatusCountsAsync(Guid tenantId, FoodPlatform? platform,
+            DateTime? startDateUtc, DateTime? endDateUtc, string? search, CancellationToken ct, bool searchCustomerFields = true) =>
             throw new NotSupportedException();
 
         public Task<OrderDetailResult?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct) =>
@@ -459,6 +598,9 @@ public sealed class LiveScreenSnapshotTests : IDisposable
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Its key is no "Id" convention, and every new order takes a number from it (WAS-358).
+            modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderNumberCounterConfiguration());
+            modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderPreviousPackageConfiguration());
             modelBuilder.Entity<Order>(builder =>
             {
                 builder.ToTable("Orders");

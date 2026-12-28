@@ -7,99 +7,93 @@
     ViewData["Title"] = L["PlatformConnections.Create"];
 }
 
-<div class="wasla-connection-create">
-    @await Html.PartialAsync("_WaslaPageHeader", new WaslaPageHeaderModel
+@* The create form in the look of the connection's edit page (WAS-321); its fields, checks and flow are unchanged. *@
+<div class="wasla-connection-create wasla-settings-page">
+    <a class="wasla-btn wasla-settings-link wasla-pc-back" href="/platform-connections">
+        <i class="bi bi-chevron-left wasla-pc-back__icon" aria-hidden="true"></i><span>@L["PlatformConnections.Title"]</span>
+    </a>
+
+    @await Html.PartialAsync("_TenantPageHeader", new TenantPageHeaderModel
     {
         Title = L["PlatformConnections.Create"].Value
     })
 
-    <form class="wasla-manage-form" method="post" action="/platform-connections/create">
+    <form method="post" action="/platform-connections/create">
         @Html.AntiForgeryToken()
-        <div class="wasla-surface wasla-manage-form__surface">
+        <div class="wasla-settings-panel wasla-pc-form">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
             @if (Model.CredentialsNeedReentry)
             {
                 <div class="alert alert-warning" role="status">@L["PlatformConnections.CredentialsReenter"]</div>
             }
 
-            <div class="wasla-manage-form__grid">
-                <div class="wasla-manage-form__field">
-                    <label class="form-label" asp-for="Platform"></label>
-                    <select class="form-select" asp-for="Platform" id="platformSelect">
-                        @foreach (var p in Enum.GetValues<FoodPlatform>())
+            <div class="wasla-account-field">
+                <label class="wasla-account-field__label" asp-for="Platform"></label>
+                <select class="form-select wasla-account-input" asp-for="Platform" id="platformSelect">
+                    @* Yemeksepeti connects by its link or code on its own page (WAS-328), never with this form. *@
+                    @foreach (var p in PlatformConnectionListRules.DisplayOrder.Where(p => p != FoodPlatform.Yemeksepeti))
+                    {
+                        var name = L[PlatformConnectionListPresentation.NameKey(p)].Value;
+                        if (Model.ConfiguredPlatforms.Contains(p))
                         {
-                            var alreadyConnected = Model.ConfiguredPlatforms.Contains(p);
-                            if (alreadyConnected)
-                            {
-                                <option value="@p" disabled>@p — @L["PlatformConnections.DuplicateError"]</option>
-                            }
-                            else
-                            {
-                                <option value="@p">@p</option>
-                            }
+                            <option value="@p" disabled>@name — @L["PlatformConnections.DuplicateError"]</option>
                         }
-                    </select>
-                    <span class="text-danger" asp-validation-for="Platform"></span>
-                </div>
-
-                <div class="wasla-manage-form__field">
-                    <label class="form-label" asp-for="StoreId"></label>
-                    <input class="form-control" asp-for="StoreId" />
-                    <div id="trendyolStoreIdHelp" class="form-text d-none">@L["PlatformConnections.TrendyolStoreIdHelp"]</div>
-                    <span class="text-danger" asp-validation-for="StoreId"></span>
-                </div>
-
-                <div class="wasla-manage-form__field trendyol-only d-none">
-                    <label class="form-label" asp-for="SupplierId"></label>
-                    <input class="form-control" asp-for="SupplierId" maxlength="@CreatePlatformConnectionCommandValidator.MaxSupplierIdLength" />
-                    <div class="form-text">@L["PlatformConnections.SupplierIdHelp"]</div>
-                    <span class="text-danger" asp-validation-for="SupplierId"></span>
-                </div>
-
-                <div class="wasla-manage-form__field trendyol-only d-none">
-                    <label class="form-label" asp-for="ExecutorEmail"></label>
-                    <input class="form-control" asp-for="ExecutorEmail" type="email" autocomplete="email" />
-                    <div class="form-text">@L["PlatformConnections.ExecutorEmailHelp"]</div>
-                    <span class="text-danger" asp-validation-for="ExecutorEmail"></span>
-                </div>
-
-                @* Provider credentials: masked, never pre-filled (a failed submission clears them in the controller) and not
-                   autocompleted as a Wasla login. The reveal control only shows what was typed into this form. *@
-                <div class="wasla-manage-form__field wasla-manage-form__field--wide">
-                    <label class="form-label" asp-for="ApiKey"></label>
-                    <div class="input-group">
-                        <input class="form-control" asp-for="ApiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" />
-                        <button class="btn btn-outline-secondary" type="button" data-credential-toggle aria-controls="ApiKey" aria-pressed="false"
-                                aria-label="@L["PlatformConnections.ShowApiKey"]" title="@L["PlatformConnections.ShowApiKey"]" hidden>
-                            <i class="bi bi-eye" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                    <span class="text-danger" asp-validation-for="ApiKey"></span>
-                </div>
-
-                <div class="wasla-manage-form__field wasla-manage-form__field--wide">
-                    <label class="form-label" asp-for="ApiSecret"></label>
-                    <div class="input-group">
-                        <input class="form-control" asp-for="ApiSecret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" />
-                        <button class="btn btn-outline-secondary" type="button" data-credential-toggle aria-controls="ApiSecret" aria-pressed="false"
-                                aria-label="@L["PlatformConnections.ShowApiSecret"]" title="@L["PlatformConnections.ShowApiSecret"]" hidden>
-                            <i class="bi bi-eye" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                    <span class="text-danger" asp-validation-for="ApiSecret"></span>
-                </div>
-
-                <div class="wasla-manage-form__field wasla-manage-form__field--wide">
-                    <div class="form-check wasla-manage-form__check">
-                        <input class="form-check-input" asp-for="IsActive" />
-                        <label class="form-check-label" asp-for="IsActive"></label>
-                    </div>
+                        else
+                        {
+                            <option value="@p">@name</option>
+                        }
+                    }
+                </select>
+                <span class="text-danger" asp-validation-for="Platform"></span>
+                <div class="form-text" data-pc-yemeksepeti-hint>
+                    @L["PlatformConnections.Yemeksepeti.ConnectsByLink"]
+                    <a href="@PlatformConnectionListPresentation.YemeksepetiPageUrl">@L["PlatformConnections.Yemeksepeti.ConnectTitle"]</a>
                 </div>
             </div>
 
-            <div class="wasla-manage-form__actions">
-                <button class="wasla-btn wasla-btn--primary" type="submit">@L["Common.Save"]</button>
-                <a class="wasla-btn wasla-btn--quiet" href="/platform-connections">@L["PlatformConnections.Back"]</a>
+            <div class="wasla-account-field">
+                <label class="wasla-account-field__label" asp-for="StoreId"></label>
+                <input class="form-control wasla-account-input" asp-for="StoreId" dir="auto" />
+                <div id="trendyolStoreIdHelp" class="form-text d-none">@L["PlatformConnections.TrendyolStoreIdHelp"]</div>
+                <span class="text-danger" asp-validation-for="StoreId"></span>
+            </div>
+
+            <div class="wasla-account-field trendyol-only d-none">
+                <label class="wasla-account-field__label" asp-for="SupplierId"></label>
+                <input class="form-control wasla-account-input" asp-for="SupplierId" dir="auto" maxlength="@CreatePlatformConnectionCommandValidator.MaxSupplierIdLength" />
+                <div class="form-text">@L["PlatformConnections.SupplierIdHelp"]</div>
+                <span class="text-danger" asp-validation-for="SupplierId"></span>
+            </div>
+
+            @* Provider credentials: masked, never pre-filled (a failed submission clears them in the controller) and not
+               autocompleted as a Wasla login. The reveal control only shows what was typed into this form. *@
+            <div class="wasla-account-field">
+                <label class="wasla-account-field__label" asp-for="ApiKey"></label>
+                <div class="input-group wasla-pc-secret">
+                    <input class="form-control wasla-account-input" asp-for="ApiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" />
+                    <button class="btn btn-outline-secondary" type="button" data-credential-toggle aria-controls="ApiKey" aria-pressed="false"
+                            aria-label="@L["PlatformConnections.ShowApiKey"]" title="@L["PlatformConnections.ShowApiKey"]" hidden>
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <span class="text-danger" asp-validation-for="ApiKey"></span>
+            </div>
+
+            <div class="wasla-account-field">
+                <label class="wasla-account-field__label" asp-for="ApiSecret"></label>
+                <div class="input-group wasla-pc-secret">
+                    <input class="form-control wasla-account-input" asp-for="ApiSecret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" />
+                    <button class="btn btn-outline-secondary" type="button" data-credential-toggle aria-controls="ApiSecret" aria-pressed="false"
+                            aria-label="@L["PlatformConnections.ShowApiSecret"]" title="@L["PlatformConnections.ShowApiSecret"]" hidden>
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <span class="text-danger" asp-validation-for="ApiSecret"></span>
+            </div>
+
+            <div class="wasla-pc-form__actions">
+                <button class="btn btn-primary wasla-settings-primary" type="submit">@L["Common.Save"]</button>
+                <a class="wasla-btn wasla-settings-link" href="/platform-connections">@L["PlatformConnections.Back"]</a>
             </div>
         </div>
     </form>

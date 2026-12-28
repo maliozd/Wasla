@@ -57,7 +57,8 @@ public sealed partial class WaslaConfigurationKeyTests
         "Wasla:TenantOnboarding:ApplicationBaseDomain",
         "Wasla:TenantOnboarding:MarketingBaseDomain",
         "Wasla:TenantOnboarding:SqlAuth",
-        "Wasla:TenantOnboarding:TrialDays"
+        "Wasla:TenantOnboarding:TrialDays",
+        "YemeksepetiDirect:PublicBaseUrl"
     };
 
     /// <summary>Logging category names are open-ended; their levels live under these sections.</summary>
@@ -327,6 +328,14 @@ public sealed partial class WaslaConfigurationKeyTests
             "Wasla:PrintBridgeDownload:PackageFileName", "Wasla:PrintBridgeDownload:PackagePath",
             "DataProtection:KeyPath",
             "Platforms:ProviderMode", "Platform:TrendyolGo:BaseUrl", "Platform:Yemeksepeti:BaseUrl",
+            "Platform:Yemeksepeti:CallbackBaseUrl",
+            // WAS-328: Wasla's Yemeksepeti plugin credentials, in the secrets file.
+            "Platform:Yemeksepeti:PluginUsername", "Platform:Yemeksepeti:PluginPassword",
+            // WAS-344: Wasla's own Yemeksepeti webhook address, which Wasla.Web checks.
+            "YemeksepetiDirect:PublicBaseUrl",
+            "ProviderCapture:Directory", "ProviderCapture:RetentionDays",
+            // WAS-369: the nightly removal of order customer data in Wasla.Worker, off by default.
+            "OrderCustomerDataRemoval:Enabled",
             "TrustedProxies:KnownProxies",
             "AuthenticationRateLimiting:TenantLogin:PermitLimit",
             "TenantResolution:MissCache:Ttl",
@@ -347,7 +356,7 @@ public sealed partial class WaslaConfigurationKeyTests
             .Select(p => $"{SignupOptions.SectionName}:{nameof(SignupOptions.Draft)}:{p.Name}"));
         approved.UnionWith(typeof(PhoneVerificationOptions).GetProperties()
             .Select(p => $"{SignupOptions.SectionName}:{nameof(SignupOptions.PhoneVerification)}:{p.Name}"));
-        // The rollout gate of platform branch and menu management (WAS-268): Enabled and the TenantIds allowlist.
+        // Platform branch and menu management (WAS-268, WAS-297): the menu refresh interval.
         approved.UnionWith(typeof(PlatformManagementOptions).GetProperties()
             .Select(p => $"{PlatformManagementOptions.SectionName}:{p.Name}"));
         // The failure limit of the password checks and the account backoff (WAS-99).

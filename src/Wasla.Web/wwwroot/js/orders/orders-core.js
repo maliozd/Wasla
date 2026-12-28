@@ -103,12 +103,11 @@
   }
 
   const SETTINGS_SAVE_TOAST_KEY = "settings-save";
-  const SETTINGS_SAVE_TOAST_DURATION_MS = 3000;
 
   function showSettingsSaveSuccess(message) {
     const m = message || getMessage("orderSettingsSaved") || getMessage("settingsSaved");
     if (global.WaslaToast && typeof global.WaslaToast.success === "function") {
-      global.WaslaToast.success(m, { key: SETTINGS_SAVE_TOAST_KEY, durationMs: SETTINGS_SAVE_TOAST_DURATION_MS });
+      global.WaslaToast.success(m, { key: SETTINGS_SAVE_TOAST_KEY });
       return;
     }
     showMessage(m, "success");
@@ -117,7 +116,7 @@
   function showSettingsSaveError(message) {
     const m = message || getMessage("orderSettingsUpdateFailed") || getMessage("settingsSaveFailed");
     if (global.WaslaToast && typeof global.WaslaToast.error === "function") {
-      global.WaslaToast.error(m, { key: SETTINGS_SAVE_TOAST_KEY, durationMs: SETTINGS_SAVE_TOAST_DURATION_MS });
+      global.WaslaToast.error(m, { key: SETTINGS_SAVE_TOAST_KEY });
       return;
     }
     showMessage(m, "error");

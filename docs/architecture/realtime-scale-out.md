@@ -64,7 +64,7 @@ Facts from the code that decide the topology:
 | Web restart or release | Every connection drops. Screens report disconnected, the Live Screen polls every 10 s, print actions read every 10 s while shown; clients reconnect at 0 s and then 2, 5, 10, 30 s plus 0–50 % random jitter, each reading its state once connected | `ReconnectStorms_*` (all tabs reconnect at once); jitter spread in `realtime-resilience.test.js` |
 | Web down, seen from Worker or Api | First post fails within `TimeoutSeconds` (3 s), then 30 s pause per failure, one warning; sync and Bridge reports continue | `wasla.realtime.internal.pauses`, `result=paused` |
 | A client that stops reading (frozen tablet, dead network) | Its outgoing buffer fills; after that every send to its tenant's group waits the full 2 s bound (operator request, Bridge report or internal request is that much slower) until the server's client timeout (30 s by default) closes it. Other tabs keep receiving everything; memory stays bounded by the buffer | `AClientThatStopsReading_*`: about 2,360 small messages buffered, then 5 sends at 2 s, closed by the client timeout, healthy tab received all |
-| Session checks | One `AppUsers` primary-key read (and a cached host lookup) per open connection every 60 s: about connections ÷ 60 reads per second | `wasla.realtime.session_checks`, `wasla.realtime.session_check.duration` |
+| Session checks | One `AppUsers` primary-key read (and a cached host lookup) per open connection every 60 s: about connections ÷ 60 reads per second. A Print Bridge connection (WAS-364) costs two CentralDb key reads instead | `wasla.realtime.session_checks`, `wasla.realtime.session_check.duration` |
 | Snapshot reads triggered by notifications | Each connected Live Screen reads `/orders/live-data` at most once per second while changes keep arriving (150 ms settle, 1 s gap, one read at a time with one follow-up), plus its 30 s poll | `realtime-resilience.test.js` (1,000 events in 10 s → at most 12 reads); `http.server.request.duration` for `/orders/live-data` |
 | Process memory and threads | Each connection holds a WebSocket, its pipes and one session-check loop | Resource lines of the load tests (Evidence) |
 
@@ -74,7 +74,8 @@ The one real ceiling is the single process: CPU and memory of one Web, and one p
 
 - **Notifications reach only one instance.** A change made on instance A (an operator's Approve, a Print Bridge
   report) reaches screens connected to A only; screens on B see it at their next poll (30 s for a connected Live
-  Screen) or never, for an open print action, until reopen or reload.
+  Screen) or never, for an open print action, until reopen or reload. A Print Bridge device connected to B hears nothing
+  of a receipt created on A and prints it at its next poll (30 s while connected, WAS-364).
 - **Negotiation breaks.** The token from `/negotiate` on A is unknown on B: a WebSocket or SSE connect routed to B is
   refused (404) and the client retries or falls back unpredictably; long polling needs every poll on the same instance.
 - **The internal channel reaches one instance at most.** Two instances on the VDS cannot both bind

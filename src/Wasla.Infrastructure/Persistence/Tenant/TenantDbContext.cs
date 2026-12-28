@@ -28,12 +28,21 @@ public class TenantDbContext : DbContext
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderItemOption> OrderItemOptions => Set<OrderItemOption>();
+    public DbSet<OrderPreviousPackage> OrderPreviousPackages => Set<OrderPreviousPackage>();
+    public DbSet<OrderNumberCounter> OrderNumberCounters => Set<OrderNumberCounter>();
     public DbSet<SyncLog> SyncLogs => Set<SyncLog>();
     public DbSet<IntegrationError> IntegrationErrors => Set<IntegrationError>();
     public DbSet<PrintJob> PrintJobs => Set<PrintJob>();
     public DbSet<ProviderWebhookEvent> ProviderWebhookEvents => Set<ProviderWebhookEvent>();
     public DbSet<PlatformTargetState> PlatformTargetStates => Set<PlatformTargetState>();
+    public DbSet<UserReportMailSettings> UserReportMailSettings => Set<UserReportMailSettings>();
+    public DbSet<UserReportMail> UserReportMails => Set<UserReportMail>();
+    public DbSet<PlatformBranchStatusPeriod> PlatformBranchStatusPeriods => Set<PlatformBranchStatusPeriod>();
     public DbSet<PlatformCommand> PlatformCommands => Set<PlatformCommand>();
+    public DbSet<Courier> Couriers => Set<Courier>();
+    public DbSet<DeliveryTrip> DeliveryTrips => Set<DeliveryTrip>();
+    public DbSet<Delivery> Deliveries => Set<Delivery>();
+    public DbSet<DeliveryEvent> DeliveryEvents => Set<DeliveryEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -52,12 +61,21 @@ public class TenantDbContext : DbContext
         modelBuilder.ApplyConfiguration(new OrderConfiguration());
         modelBuilder.ApplyConfiguration(new OrderItemConfiguration());
         modelBuilder.ApplyConfiguration(new OrderItemOptionConfiguration());
+        modelBuilder.ApplyConfiguration(new OrderPreviousPackageConfiguration());
+        modelBuilder.ApplyConfiguration(new OrderNumberCounterConfiguration());
         modelBuilder.ApplyConfiguration(new SyncLogConfiguration());
         modelBuilder.ApplyConfiguration(new IntegrationErrorConfiguration());
         modelBuilder.ApplyConfiguration(new PrintJobConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderWebhookEventConfiguration());
+        modelBuilder.ApplyConfiguration(new UserReportMailSettingsConfiguration());
+        modelBuilder.ApplyConfiguration(new UserReportMailConfiguration());
         modelBuilder.ApplyConfiguration(new PlatformTargetStateConfiguration());
+        modelBuilder.ApplyConfiguration(new PlatformBranchStatusPeriodConfiguration());
         modelBuilder.ApplyConfiguration(new PlatformCommandConfiguration());
+        modelBuilder.ApplyConfiguration(new CourierConfiguration());
+        modelBuilder.ApplyConfiguration(new DeliveryTripConfiguration());
+        modelBuilder.ApplyConfiguration(new DeliveryConfiguration());
+        modelBuilder.ApplyConfiguration(new DeliveryEventConfiguration());
     }
 
     /// <summary>

@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const { addRequests } = require("../Web/wasla-requests-in-page.js");
 
 const audioSource = fs.readFileSync(
   require.resolve("../../../src/Wasla.Web/wwwroot/js/orders/orders-audio.js"),
@@ -328,6 +329,7 @@ test("closing the modal stops the active preview", async function () {
     clearTimeout: function () {}
   };
   context.window.document = context.document;
+  addRequests(context);
   vm.runInNewContext(settingsSource, context);
   await O.notificationSettings.openNotificationSettingsModal();
   (listeners["hidden.bs.modal"] || []).forEach(function (fn) { fn(); });

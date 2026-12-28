@@ -1,4 +1,5 @@
-﻿using Wasla.Domain.Enums;
+﻿using Wasla.Application.Orders;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Web.Models.Dashboard;
 
@@ -23,8 +24,21 @@ public sealed class DashboardViewModel
         public Guid Id { get; set; }
         public FoodPlatform Platform { get; set; }
         public string ExternalOrderCode { get; set; } = string.Empty;
+
+        /// <summary>The restaurant's own number for the order (WAS-358); null for an order stored without one.</summary>
+        public int? WaslaOrderNumber { get; set; }
+
+        /// <summary>The platform's short code for the order (WAS-353), when it sent one.</summary>
+        public string? ShortOrderCode { get; set; }
+
+        public OrderCodeDisplay Codes => OrderCodeDisplay.For(WaslaOrderNumber, ExternalOrderCode, ShortOrderCode);
+
         public OrderStatus Status { get; set; }
         public string CustomerName { get; set; } = string.Empty;
+
+        /// <summary>Wasla removed the order's customer data (WAS-369); the cell says so instead of a name.</summary>
+        public bool CustomerDataRemoved { get; set; }
+
         public decimal TotalAmount { get; set; }
         /// <summary>Operational order time (UTC, WAS-125): the provider's creation time, otherwise the import time.</summary>
         public DateTime OrderedAtUtc { get; set; }

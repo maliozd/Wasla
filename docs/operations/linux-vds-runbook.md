@@ -139,6 +139,65 @@ Before the first link is shared, the server runs the release's `wasla-http.conf`
 
 An expired link is replaced with `sudo wasla-cli -- renew-pilot-invitation --registration-id <id> --valid-days 7`. A pilot is not a paid signup: it writes no billing subscription or payment, and the owner's mobile number is stored unverified.
 
+## Yemeksepeti restaurants (WAS-328)
+
+A restaurant connects Yemeksepeti on its own Platform connections page with its Yemeksepeti link or code. Wasla generates the Remote ID; the operator sends the details to Yemeksepeti and records the steps in Central Admin, `/admin/yemeksepeti`. The first order completes the connection. No server setting, no restart and no CLI command is needed per restaurant. The flow and its rules are in [yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md#connecting-a-restaurant-was-328).
+
+The server needs, once:
+
+- `YemeksepetiDirect__Enabled="true"` in `/etc/wasla/wasla.env`, and `YemeksepetiDirect__PluginSecret` in `/etc/wasla/secrets.env`, as for WAS-306;
+- `Platform__Yemeksepeti__PluginUsername` and `Platform__Yemeksepeti__PluginPassword` in `/etc/wasla/secrets.env`: Wasla's plugin credentials, for every restaurant. Web, Api and Worker read them. Check only that the names are there, never the values: `sudo grep -c '^Platform__Yemeksepeti__Plugin' /etc/wasla/secrets.env` prints `2`.
+- `YemeksepetiDirect__PublicBaseUrl="https://api.wasla.tr/webhooks/yemeksepeti"` in `/etc/wasla/wasla.env`: the public address Wasla.Web checks once a minute for the Live Screen badge (WAS-344). The release already has this value in Web's production settings; the line is needed only for another address.
+
+### The Yemeksepeti badge on the Live Screen (WAS-344)
+
+The first release with WAS-344 applies the CentralDb migration `AddYemeksepetiOrderFailure` in its gate: one empty column, `YemeksepetiRestaurantLinks.LastOrderFailureAtUtc`. An older release ignores the column, so a rollback needs nothing.
+
+After installing it, check:
+
+- `curl -sS -o /dev/null -w '%{http_code}\n' https://api.wasla.tr/webhooks/yemeksepeti/ready`, run on the server, prints `204`. The server must reach its own public address: Web sends the same request.
+- The Live Screen of a restaurant with Yemeksepeti says "Canlı", with the time of its last order, within a minute after the services start.
+
+When it says "Bağlantı sorunu: Yemeksepeti":
+
+- For every restaurant with Yemeksepeti: the public address does not answer. Web's log has the Error line `Wasla's public Yemeksepeti webhook address does not answer as expected` with the reason. `status 404`: the receiver is off, `YemeksepetiDirect__Enabled`. `status 502`: Wasla.Api is not running. Anything else: Nginx, the certificate or DNS.
+- For one restaurant: Wasla.Api's log has the Warning line `A Yemeksepeti order was not taken` with its `TenantId`, and the reason just before it, unless the order's body could not be read at all. The next order Wasla takes clears it. Without that line, the restaurant's setup and connection name different Remote IDs, as for a connection made before WAS-328 that was not [moved](#the-release-that-brings-was-328-moving-the-test-restaurant).
+
+### The release that brings WAS-328: moving the test restaurant
+
+The test tenant's Yemeksepeti connection (Remote ID `wasla-test-hb-54`) was set up before WAS-328:
+
+- its tenant is routed by `YemeksepetiDirect__Vendors__*` in `wasla.env`;
+- its connection row holds the plugin credentials.
+
+A release with WAS-328 reads neither. It routes by the CentralDb setup and reads the credentials from `secrets.env`. Move the connection in the release window, with the [Update](#update) steps and an approval for each step below:
+
+1. Follow [Update](#update) steps 1 and 2: the archive, then the stop and the `PRE` backup.
+2. While the services are stopped, add the two `Platform__Yemeksepeti__Plugin*` lines to `/etc/wasla/secrets.env`, with the values the test connection holds today (Delivery Hero's plugin credentials). Check them by name only, as above.
+3. Install without starting: `sudo wasla-install-release --no-start <archive> <commit>`. Its gate applies the CentralDb migration `AddYemeksepetiRestaurantLinks`: two new tables, nothing else changed.
+4. Read the plan, which writes nothing:
+
+   ```bash
+   sudo wasla-cli -- adopt-yemeksepeti-connection --slug <test-tenant-slug> --restaurant <yemeksepeti-link-or-code>
+   ```
+
+   It must name Remote ID `wasla-test-hb-54` and the test restaurant's Yemeksepeti code. The setup is `Connected` when orders are stored, with the first one's time; otherwise `AwaitingFirstOrder`. `Stored credentials: cleared`. It prints no credential.
+5. Apply it: the same command with `--apply`. Run it again without `--apply`: the plan now says `exists already` and `Stored credentials: none`.
+6. Remove the `YemeksepetiDirect__Vendors__*` lines from `/etc/wasla/wasla.env`. Nothing reads them any more.
+7. Start the services: `sudo systemctl start wasla-web wasla-api wasla-worker`, and wait for `/health/ready`.
+8. Verify:
+   - Without the middleware token, `POST https://api.wasla.tr/webhooks/yemeksepeti/order/wasla-test-hb-54` answers 401.
+   - `/admin/yemeksepeti` lists the test restaurant as "Hazır", or "Sipariş bekleniyor" before its first order.
+   - The test tenant's Platform connections list shows Yemeksepeti with its state and no store id.
+   - Accept and reject are checked only with a real test order and the owner's approval.
+
+**Going back.** The release before WAS-328 needs the `Vendors` lines and the credentials in the connection row. The migration of step 3 also stops it from starting ([Update](#update): `migration-status --require-current`). So going back means:
+
+- restoring the `PRE` backups of step 1 ([Restore](#restore)), which also hold the credentials;
+- and putting the `Vendors` lines back in `wasla.env`.
+
+The `Platform__Yemeksepeti__Plugin*` lines may stay: the older release does not read them.
+
 ## TLS certificate
 
 The DNS provider has no API for DNS-01 validation, so the certificate is issued over HTTP-01 from `/var/www/letsencrypt` and names each host: `wasla.tr`, `www.wasla.tr`, `app.wasla.tr` and every tenant host. Issue, or extend for a new tenant, with the full list:
@@ -184,7 +243,7 @@ Install the two site files during the approved server window. The existing panel
    405. Until the Yemeksepeti receiver (WAS-306) ships, `POST /webhooks/yemeksepeti/order/<remote-id>` answers the
    Api's 404 with no redirect. With a release that has it, an unauthenticated
    `POST /webhooks/yemeksepeti/order/<remote-id>` answers 401 (404 while `YemeksepetiDirect:Enabled` is false); never
-   a redirect or a 200. Check the plain 404 on `/`, `/health/ready` and `/api/webhooks/trendyol-go/meal/created`,
+   a redirect or a 200. With a release that has WAS-344, `GET /webhooks/yemeksepeti/ready` answers 204 (404 while it is off). Check the plain 404 on `/`, `/health/ready` and `/api/webhooks/trendyol-go/meal/created`,
    and check that the panel and a tenant login page still open.
 5. For Trendyol GO, move the pilot as in [Moving the Trendyol GO pilot receiver](#moving-the-trendyol-go-pilot-receiver).
 
@@ -309,9 +368,25 @@ After the first assignment other than Orders, the rollback targets and the backu
 
 `wasla-backup` takes a full backup with `CHECKSUM` of `WaslaProd_Central` and every database owned by `waslaprod_tenant`, verifies each with `RESTORE VERIFYONLY`, and deletes its nightly files older than 14 days. A failure leaves `wasla-backup.service` failed (`systemctl --failed`). SQL Server Express has no Agent and no backup compression, hence a systemd timer (03:30) and plain `.bak` files.
 
+**Backups hold the personal data of the people who ordered,** also after Wasla removed it from the database (WAS-369). A nightly file is gone after 14 days. A backup taken by hand (`PRE-*`, also one moved to `pre-floor/`) is deleted by nothing, so **delete it by hand at the latest 30 days after it was taken** (owner's decision of 2026-12-27). Look once a week: `sudo find /var/opt/mssql/backup/wasla-prod -name '*.bak' -mtime +22` lists every file that reaches 30 days before the next look. Check that no running release or restore needs one of them, then delete them. A restored backup brings removed data back; the next night removes it again while the removal is on.
+
 **The backups are local.** They do not survive the loss of the server. Encrypted off-site copies and a restore drill are still open (WAS-79).
 
 Every restore of CentralDb or of a tenant database follows [Restore](#restore). Its case decides whether the units are held and what is checked before they start.
+
+## Removing order customer data (WAS-369)
+
+The rule is in [lifecycle.md](../orders/lifecycle.md#customer-data-is-removed-30-days-after-the-end-was-369). The removal is final and off by default. Before it is turned on in production, in this order:
+
+1. **The legal look** at the 30 days and at what a restaurant has to keep itself is done.
+2. **The databases are ready.** The release with `AddOrderCustomerDataRemovedAt` is installed, and the database of each inactive restaurant is migrated: `sudo wasla-cli -- migrate-tenant --slug <slug> --include-inactive`.
+3. **Count:** `sudo wasla-cli -- count-order-customer-data`. It changes nothing. Every restaurant must be counted (exit 0). Give the numbers to the owner, with the orders that never ended apart.
+4. **Back up:** `sudo wasla-backup PRE-CUSTOMER-DATA`. It must exit 0. It follows the 30-day rule of [Backups and restore](#backups-and-restore) like every backup taken by hand.
+5. **The owner's yes,** for the numbers of step 3.
+6. Set `OrderCustomerDataRemoval__Enabled="true"` in `/etc/wasla/wasla.env` and restart `wasla-worker`. Its log names the next run; the first removal is at the next 05:00 Turkey time, not at the restart.
+7. The next morning read the Worker's `Order customer data removal finished` line ([observability.md](observability.md#removal-of-order-customer-data-was-369)) and count again.
+
+To stop it, set the value to `false` and restart the Worker. What was removed does not come back.
 
 ## Product floor and restore reconciliation (WAS-236)
 

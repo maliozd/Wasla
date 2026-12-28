@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Admin;
+using Wasla.Application.Security;
 using Wasla.Web.Areas.Admin.Models.TenantOperations;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -13,13 +14,16 @@ namespace Wasla.Web.Areas.Admin.Controllers;
 
 /// <summary>
 /// Tenant Operations Center: the paged tenant list (CentralDb only) and one tenant's operational detail, the only
-/// place a tenant database is read. Both are read-only; the activate/deactivate posts predate these pages.
+/// place a tenant database is read. Both are read-only; activate and deactivate are the only writes.
 /// </summary>
 [Area(AreaNames.Admin)]
 [Authorize(AuthenticationSchemes = AuthSchemes.CentralAdmin)]
+[AdminNotFoundPage]
 [Route("admin/restaurants")]
 public sealed class TenantsController : Controller
 {
+    public const string SuccessKey = "Admin.Restaurants.Success";
+
     private readonly ICentralAdminTenantService _tenants;
     private readonly ICentralAdminTenantOperationsService _operations;
     private readonly ITenantOperationalHealthReader _health;
@@ -115,19 +119,24 @@ public sealed class TenantsController : Controller
 
     [ValidateAntiForgeryToken]
     [HttpPost("{id:guid}/activate")]
-    public async Task<IActionResult> Activate(Guid id, CancellationToken ct)
-    {
-        var ok = await _tenants.SetTenantActiveStateAsync(id, isActive: true, ct).ConfigureAwait(false);
-        if (!ok) return NotFound(_localizer["Admin.RestaurantNotFound"].Value);
-        return RedirectToAction(nameof(Details), new { id });
-    }
+    public Task<IActionResult> Activate(Guid id, CancellationToken ct) => SetActiveStateAsync(id, isActive: true, ct);
 
     [ValidateAntiForgeryToken]
     [HttpPost("{id:guid}/deactivate")]
-    public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
+    public Task<IActionResult> Deactivate(Guid id, CancellationToken ct) => SetActiveStateAsync(id, isActive: false, ct);
+
+    private async Task<IActionResult> SetActiveStateAsync(Guid id, bool isActive, CancellationToken ct)
     {
-        var ok = await _tenants.SetTenantActiveStateAsync(id, isActive: false, ct).ConfigureAwait(false);
-        if (!ok) return NotFound(_localizer["Admin.RestaurantNotFound"].Value);
+        if (!CentralAdminSessionClaims.TryRead(User, out var session))
+            return Forbid(AuthSchemes.CentralAdmin);
+
+        var result = await _tenants.SetTenantActiveStateAsync(id, isActive, session.AdminUserId, ct).ConfigureAwait(false);
+        if (result.Outcome == TenantActiveStateOutcome.NotFound)
+            return NotFound(_localizer["Admin.RestaurantNotFound"].Value);
+
+        if (result.Outcome == TenantActiveStateOutcome.Changed)
+            TempData[SuccessKey] = _localizer[isActive ? "Admin.ActivateDone" : "Admin.DeactivateDone", result.TenantName!].Value;
+
         return RedirectToAction(nameof(Details), new { id });
     }
 }

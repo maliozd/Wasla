@@ -109,6 +109,170 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("Branches", (string)null);
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.Courier", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime?>("RemovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Couriers", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.Delivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Attempt")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("CourierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DepartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("PlatformRefusedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("Recipient")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RefusalReason")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("TripId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UndeliveredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UndeliveredReason")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Deliveries_OrderId_Open")
+                        .HasFilter("[Status] IN (1, 2)");
+
+                    b.HasIndex("TripId");
+
+                    b.HasIndex("CourierId", "Status");
+
+                    b.HasIndex("OrderId", "Attempt")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Deliveries_OrderId_Attempt");
+
+                    b.ToTable("Deliveries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Deliveries_Reasons", "((Status = 4 AND UndeliveredReason IS NOT NULL) OR (Status <> 4 AND UndeliveredReason IS NULL)) AND ((Status = 5 AND RefusalReason IS NOT NULL) OR (Status <> 5 AND RefusalReason IS NULL))");
+
+                            t.HasCheckConstraint("CK_Deliveries_Status", "Status IN (1, 2, 3, 4, 5, 6, 7)");
+
+                            t.HasCheckConstraint("CK_Deliveries_Trip", "Status <> 2 OR TripId IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.DeliveryEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ActorKind")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("DeliveryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeliveryId", "Id");
+
+                    b.ToTable("DeliveryEvents", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.DeliveryTrip", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CourierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourierId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_DeliveryTrips_CourierId_Open")
+                        .HasFilter("[EndedAt] IS NULL");
+
+                    b.HasIndex("CourierId", "StartedAt");
+
+                    b.ToTable("DeliveryTrips", (string)null);
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.GuidedDemoSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -218,6 +382,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<DateTime?>("AcceptedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("AcceptedAtSource")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("AutoApproveCallStartedAt")
                         .HasColumnType("datetime2");
 
@@ -236,8 +403,29 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("CancelledAtSource")
+                        .HasColumnType("int");
+
                     b.Property<long>("ChangeVersion")
                         .HasColumnType("bigint");
+
+                    b.Property<bool>("ChangedReceiptDue")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("CourierArrivalEarliestAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CourierArrivalLatestAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CourierArrivalState")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CourierPickupAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CourierWaitingNoticeAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -249,6 +437,73 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("CustomerAddressArea")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CustomerAddressBuilding")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("CustomerAddressCity")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CustomerAddressDirections")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("CustomerAddressEntrance")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("CustomerAddressFlat")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("CustomerAddressFloor")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("CustomerAddressHouseNumber")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<decimal?>("CustomerAddressLatitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("CustomerAddressLongitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<string>("CustomerAddressMainArea")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CustomerAddressMapUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("CustomerAddressPostcode")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("CustomerAddressStreet")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("CustomerCallCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime?>("CustomerDataRemovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CustomerDoorCode")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<string>("CustomerName")
                         .IsRequired()
@@ -267,9 +522,19 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<DateTime?>("DeliveredAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("DeliveredAtSource")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("DeliveryFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("DiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ExpectedDeliveryAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("ExternalOrderCode")
                         .IsRequired()
@@ -284,6 +549,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<bool>("FirstReceiptDue")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("FulfillmentMode")
+                        .HasColumnType("int");
+
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
                         .HasMaxLength(88)
@@ -292,16 +560,68 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<int>("InternalStatus")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsPreOrder")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemRemovalRequestJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ItemRemovalRequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ItemRemovalSentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ItemRemovalState")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ItemsChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("MealCardBrand")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MealCardForm")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("OnTheWayAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("OnTheWayAtSource")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("OrderedAt")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("datetime2")
                         .HasComputedColumnSql("COALESCE(CreatedAtPlatform, ReceivedAt)", true);
+
+                    b.Property<DateTime?>("PackageClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PackageReplacedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("PackageStepDue")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PackageStepTriedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PackageStepTries")
+                        .HasColumnType("int");
 
                     b.Property<int>("PaymentMethod")
                         .HasColumnType("int");
 
                     b.Property<int>("PaymentStatus")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("PickupAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PickupCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<int>("Platform")
                         .HasColumnType("int");
@@ -314,16 +634,35 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<DateTime?>("ProviderCallStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ProviderCallTarget")
+                        .HasColumnType("int");
+
                     b.Property<string>("RawPayloadJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("ReadyAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReadyAtSource")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("ReceivedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("RemovedItemsJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("ServiceFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ShortOrderCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<string>("StoreId")
                         .HasMaxLength(128)
@@ -337,14 +676,32 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal?>("TotalBeforeItemsChanged")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("VatAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("WaslaOrderNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WaslaOrderNumberSequence")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AutoApproveState")
                         .HasDatabaseName("IX_Orders_AutoApproveState")
                         .HasFilter("[AutoApproveState] IS NOT NULL");
+
+                    b.HasIndex("ChangedReceiptDue")
+                        .HasDatabaseName("IX_Orders_ChangedReceiptDue")
+                        .HasFilter("[ChangedReceiptDue] = 1");
 
                     b.HasIndex("FirstReceiptDue")
                         .HasDatabaseName("IX_Orders_FirstReceiptDue")
@@ -354,9 +711,17 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_Orders_IdempotencyKey");
 
+                    b.HasIndex("ItemRemovalState")
+                        .HasDatabaseName("IX_Orders_ItemRemovalState")
+                        .HasFilter("[ItemRemovalState] IS NOT NULL");
+
                     b.HasIndex("OrderedAt")
                         .IsDescending()
                         .HasDatabaseName("IX_Orders_OrderedAt");
+
+                    b.HasIndex("PackageStepDue")
+                        .HasDatabaseName("IX_Orders_PackageStepDue")
+                        .HasFilter("[PackageStepDue] IS NOT NULL");
 
                     b.HasIndex("ReceivedAt")
                         .IsDescending()
@@ -369,9 +734,19 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_Orders_Platform_ExternalOrderId");
 
+                    b.HasIndex("WaslaOrderNumber", "WaslaOrderNumberSequence")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Orders_WaslaOrderNumber")
+                        .HasFilter("[WaslaOrderNumber] IS NOT NULL");
+
+                    b.HasIndex(new[] { "OrderedAt" }, "IX_Orders_OrderedAt_CustomerDataKept")
+                        .HasFilter("[CustomerDataRemovedAt] IS NULL");
+
                     b.ToTable("Orders", null, t =>
                         {
                             t.HasCheckConstraint("CK_Orders_CancellationMetadata", "(CancellationOrigin IS NULL OR InternalStatus = 6) AND ((CancellationReasonCode IS NULL AND CancellationReasonPlatform IS NULL) OR (CancellationOrigin IS NOT NULL AND CancellationReasonCode IS NOT NULL AND CancellationReasonPlatform IS NOT NULL AND CancellationReasonPlatform = Platform))");
+
+                            t.HasCheckConstraint("CK_Orders_WaslaOrderNumber", "(WaslaOrderNumber IS NULL AND WaslaOrderNumberSequence IS NULL) OR (WaslaOrderNumber IS NOT NULL AND WaslaOrderNumberSequence IS NOT NULL AND WaslaOrderNumber >= 1)");
                         });
                 });
 
@@ -405,6 +780,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<decimal>("TotalPrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("UnavailabilityHandling")
+                        .HasColumnType("int");
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 2)
@@ -456,6 +834,52 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("OrderItemOptions", (string)null);
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderNumberCounter", b =>
+                {
+                    b.Property<int>("Sequence")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Sequence");
+
+                    b.ToTable("OrderNumberCounters", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Sequence = 0,
+                            LastNumber = 0
+                        });
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderPreviousPackage", b =>
+                {
+                    b.Property<int>("Platform")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExternalOrderId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("PreparationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ReplacedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Platform", "ExternalOrderId");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("IX_OrderPreviousPackages_OrderId");
+
+                    b.ToTable("OrderPreviousPackages", (string)null);
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PasswordResetToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -492,6 +916,61 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasDatabaseName("IX_PasswordResetTokens_UserId");
 
                     b.ToTable("PasswordResetTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PlatformBranchStatusPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Platform")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StoreId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("Until")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WorkingHours")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConnectionId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PlatformBranchStatusPeriods_Current")
+                        .HasFilter("[IsCurrent] = 1");
+
+                    b.HasIndex("Platform", "Until")
+                        .HasDatabaseName("IX_PlatformBranchStatusPeriods_Platform_Until");
+
+                    b.ToTable("PlatformBranchStatusPeriods", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PlatformBranchStatusPeriods_Period", "Status IN (1, 2, 5) AND Until >= StartedAt");
+                        });
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PlatformCommand", b =>
@@ -1023,10 +1502,14 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.Property<int>("OperationalMode")
                         .HasColumnType("int");
 
-                    b.Property<bool>("OrderSyncEnabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
+                    b.Property<int>("OrderNumbering")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("OrderNumberingChangesAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("OrderNumberingUntilChange")
+                        .HasColumnType("int");
 
                     b.Property<int>("ReceiptPrintCopyCount")
                         .ValueGeneratedOnAdd()
@@ -1231,6 +1714,138 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                     b.ToTable("UserProductTourCompletions", (string)null);
                 });
 
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserReportMail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DueAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Frequency")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LastFailure")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("LockedUntilUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("PeriodEnd")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("SentAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "NextAttemptAtUtc")
+                        .HasDatabaseName("IX_UserReportMails_Status_NextAttemptAtUtc");
+
+                    b.HasIndex("UserId", "PeriodStart", "PeriodEnd")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserReportMails_UserId_PeriodStart_PeriodEnd");
+
+                    b.ToTable("UserReportMails", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserReportMailSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ActiveSinceUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Format")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Frequency")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserReportMailSettings_UserId");
+
+                    b.ToTable("UserReportMailSettings", (string)null);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.Delivery", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.Courier", null)
+                        .WithMany()
+                        .HasForeignKey("CourierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.DeliveryTrip", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.DeliveryEvent", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.Delivery", null)
+                        .WithMany()
+                        .HasForeignKey("DeliveryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.DeliveryTrip", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.Courier", null)
+                        .WithMany()
+                        .HasForeignKey("CourierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.GuidedDemoSession", b =>
                 {
                     b.HasOne("Wasla.Domain.Entities.TenantDb.AppUser", "User")
@@ -1262,6 +1877,17 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsRequired();
 
                     b.Navigation("OrderItem");
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.OrderPreviousPackage", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.PasswordResetToken", b =>
@@ -1329,6 +1955,28 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                 });
 
             modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserProductTourCompletion", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserReportMail", b =>
+                {
+                    b.HasOne("Wasla.Domain.Entities.TenantDb.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Wasla.Domain.Entities.TenantDb.UserReportMailSettings", b =>
                 {
                     b.HasOne("Wasla.Domain.Entities.TenantDb.AppUser", "User")
                         .WithMany()

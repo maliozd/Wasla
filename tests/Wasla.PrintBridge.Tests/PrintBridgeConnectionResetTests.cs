@@ -8,13 +8,14 @@ namespace Wasla.PrintBridge.Tests;
 public sealed class PrintBridgeConnectionResetTests
 {
     [Fact]
-    public void ApplyToSettings_ClearsPersistedTokenAndDisplayName()
+    public void ApplyToSettings_ClearsPersistedTokenDeviceNameAndRestaurantName()
     {
         var connection = new WaslaOptions { ServerUrl = "https://sushim.wasla.local", AgentToken = "secret-token" };
         var bridge = new PrintBridgeOptions
         {
             InstallationId = "11111111-1111-1111-1111-111111111111",
             DisplayName = "Kitchen POS",
+            TenantName = "Sushi M",
             ServerDeviceNameResolved = true,
             MachineName = "DESKTOP-CTFGHRE",
             PrinterName = "POS-58"
@@ -23,6 +24,7 @@ public sealed class PrintBridgeConnectionResetTests
         Assert.True(PrintBridgeConnectionReset.ApplyToSettings(connection, bridge));
         Assert.Equal(string.Empty, connection.AgentToken);
         Assert.Equal(string.Empty, bridge.DisplayName);
+        Assert.Equal(string.Empty, bridge.TenantName);
         Assert.False(bridge.ServerDeviceNameResolved);
     }
 

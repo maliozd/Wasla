@@ -67,7 +67,10 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
     [InlineData(1)] // WAS-61's protocol: an app from before WAS-63 is told that the versions do not match
     [InlineData(2)] // WAS-63's protocol: an app from before the device-limit outcome was removed
     [InlineData(3)] // an app from before automatic cutting: its printer.save has no autoCut
-    [InlineData(5)]
+    [InlineData(4)] // an app from before the restaurant's name: its strict reader would reject the state
+    [InlineData(5)] // an app from before the latest receipt and the one to check came with the state
+    [InlineData(6)] // an app from before the light or dark choice, the receipt's content and the receipt settings
+    [InlineData(8)]
     [InlineData(99)]
     public async Task AnotherProtocolVersion_IsRefused_WithTheSupportedRange_AndTheConnectionCloses(int protocol)
     {
@@ -97,6 +100,38 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
         var refused = await Assert.ThrowsAsync<LocalizedApplicationException>(() => client.StartAsync(Ct));
         Assert.Equal("RuntimeIssue.ServiceUnavailable.Detail", refused.ResourceKey);
         Assert.Equal(0, _engine.StartCalls);
+    }
+
+    /// <summary>WAS-361 to WAS-363 over the pipe: the choice, a receipt's text and the receipt settings arrive as they were sent.</summary>
+    [Fact]
+    public async Task TheThemeTheReceiptAndTheReceiptSettings_ArriveUnchanged()
+    {
+        await StartServerAsync();
+        var client = CreateClient();
+        await client.Connected.WaitAsync(Wait, Ct);
+
+        await client.SaveThemeAsync("dark", Ct);
+        Assert.Equal(["dark"], _engine.SavedThemes);
+        await WaitUntilAsync(() => client.Settings.Ui.Theme == "dark");
+
+        var jobId = Guid.NewGuid();
+        _engine.ReceiptTexts[jobId] = "Müşteri: Şule\r\nطلب\r\n";
+        Assert.Equal("Müşteri: Şule\r\nطلب\r\n", await client.GetReceiptTextAsync(jobId, Ct));
+        Assert.Null(await client.GetReceiptTextAsync(Guid.NewGuid(), Ct));
+
+        var loaded = await client.GetReceiptSettingsAsync(Ct);
+        Assert.Equal(_engine.ReceiptSettings.Fields.OrderBy(f => f.Key), loaded.Fields.OrderBy(f => f.Key));
+        var fields = loaded.Fields.ToDictionary(f => f.Key, f => f.Key == "customerPhone" ? false : f.Value);
+        var change = new Wasla.Application.Abstractions.Printing.PrintBridgeReceiptSettingsChange(loaded.Version, fields, "ru", "Başlık", "Bir\nİki");
+
+        var saved = await client.SaveReceiptSettingsAsync(change, Ct);
+        Assert.True(saved.Saved);
+        Assert.Equal(("ru", "Başlık", "Bir\nİki", false), (saved.Settings.Language, saved.Settings.HeaderText, saved.Settings.FooterText, saved.Settings.Fields["customerPhone"]));
+        Assert.Equal(fields.OrderBy(f => f.Key), Assert.Single(_engine.ReceiptSettingsChanges).Fields!.OrderBy(f => f.Key));
+
+        // The same start again: the settings have moved on since.
+        var late = await client.SaveReceiptSettingsAsync(change with { Language = "tr" }, Ct);
+        Assert.Equal((false, "ru"), (late.Saved, late.Settings.Language));
     }
 
     [Fact]
@@ -162,8 +197,13 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
     [InlineData("settings.save", """{"testMode":false,"idlePollSeconds":-1,"busyPollSeconds":1,"errorPollSeconds":1}""", "malformed")]
     [InlineData("settings.save", """{"testMode":"no","idlePollSeconds":5,"busyPollSeconds":1,"errorPollSeconds":1}""", "malformed")]
     [InlineData("language.save", """{"culture":"de-DE"}""", "malformed")]
-    [InlineData("history.query", """{"range":"forever","search":null,"page":0,"pageSize":20}""", "malformed")]
-    [InlineData("history.query", """{"range":"today","search":null,"page":0,"pageSize":51}""", "malformed")]
+    [InlineData("theme.save", """{"theme":"blue"}""", "malformed")]
+    [InlineData("receipt.get", """{"jobId":"00000000-0000-0000-0000-000000000000"}""", "malformed")]
+    [InlineData("receiptSettings.save", """{"version":"v","shown":["token"],"language":"tr","headerText":"","footerText":""}""", "malformed")]
+    [InlineData("receiptSettings.save", """{"version":"v","shown":null,"language":"tr","headerText":"","footerText":""}""", "malformed")]
+    [InlineData("receiptSettings.save", """{"version":"v","shown":[],"language":"de","headerText":"","footerText":""}""", "malformed")]
+    [InlineData("history.query", """{"range":"today","search":null,"page":0,"pageSize":20}""", "malformed")]
+    [InlineData("history.query", """{"search":null,"page":0,"pageSize":51}""", "malformed")]
     [InlineData("history.reprint", """{"jobId":"00000000-0000-0000-0000-000000000000"}""", "malformed")]
     [InlineData("setup.apply", """{"link":"https://example.test/setup"}""", "malformed")]
     [InlineData("connection.check", """{"serverUrl":"https://x.test","token":"abc","keepSavedToken":true}""", "malformed")]
@@ -252,6 +292,8 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
         await StartServerAsync();
         var client = CreateClient();
         await client.Connected.WaitAsync(Wait, Ct);
+        // The names the server gave arrive with the state.
+        Assert.Equal((_engine.GetStatus().DisplayName, WebShellTestSupport.TenantName), (client.GetStatus().DisplayName, client.GetStatus().TenantName));
 
         await _server!.StopAsync();
         await WaitUntilAsync(() => client.ConnectionState == PrintBridgeServiceConnectionState.Unavailable);

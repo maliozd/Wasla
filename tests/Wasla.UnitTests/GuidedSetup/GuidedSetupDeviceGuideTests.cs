@@ -427,9 +427,19 @@ public sealed partial class GuidedSetupDeviceGuideTests
         Assert.Equal(ui["PrintBridge.RegenerateToken"], copy["Help.PrintBridgeDevices.Regenerate.Title"]);
         Assert.Equal(ui["PrintBridge.RemoveDevice"], copy["Help.PrintBridgeDevices.Remove.Title"]);
         Assert.Equal(desktop["Settings.AgentToken"], copy["Help.PrintBridgeDevices.Token.Title"]);
-        foreach (var label in new[] { desktop["Tab.Settings"], desktop["Shell.Settings.Connection"], desktop["Shell.Setup.Connect"] })
+        foreach (var label in new[] { desktop["Tab.Settings"], desktop["Shell.Settings.ConnectionSection"], desktop["Shell.Setup.Connect"] })
             Assert.Contains(label, copy["Help.PrintBridgeDevices.Regenerate.EnterAgain"], StringComparison.Ordinal);
         Assert.Contains(ui["PrintBridge.StatusConnected"], copy["Help.PrintBridgeDevices.Status.Body"], StringComparison.Ordinal);
+        // It names how long "Connected" lasts in words: change the text when the threshold changes.
+        Assert.Equal(TimeSpan.FromMinutes(2), PrintBridgeConnectionStatusCalculator.ConnectedThreshold);
+        var twoMinutes = uiCulture switch
+        {
+            ".tr-TR" => "son iki dakika",
+            ".en-US" => "last two minutes",
+            ".ar-SA" => "الدقيقتين الأخيرتين",
+            _ => "последних двух минут"
+        };
+        Assert.Contains(twoMinutes, copy["Help.PrintBridgeDevices.Status.Body"], StringComparison.Ordinal);
         // The token presentation names the real Show/Hide toggle labels used by the setup and device details pages.
         Assert.Contains(ui["PrintBridge.Manual.ShowToken"], copy["Help.PrintBridgeDevices.Token.Display"], StringComparison.Ordinal);
         Assert.Contains(ui["PrintBridge.Manual.HideToken"], copy["Help.PrintBridgeDevices.Token.Display"], StringComparison.Ordinal);
@@ -514,6 +524,9 @@ public sealed partial class GuidedSetupDeviceGuideTests
     {
         public Task<IReadOnlyList<PrintJobHistoryItemDto>> GetRecentReceiptJobsAsync(Guid tenantId, int limit, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<PrintJobHistoryItemDto>>([]);
+
+        public Task<IReadOnlyList<OrderReceiptJobDto>> GetOrderReceiptJobsAsync(Guid tenantId, Guid orderId, int limit, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<OrderReceiptJobDto>>([]);
 
         public Task<ReprintReceiptResult> CreateReprintAsync(Guid tenantId, Guid printJobId, string? tenantDisplayName, CancellationToken ct) =>
             throw new InvalidOperationException("The device guide must not reprint.");

@@ -102,6 +102,8 @@ public sealed class GuidedDemoCountdownTests : IDisposable
         await _tenants.SeedUserAsync(_tenant, _otherOwner);
         var demos = Demos();
         var demo = await demos.StartAsync(_tenant, _owner, Ct);
+        // It looks like a new Yemeksepeti order, but no platform cancels it: no warning and no bell (WAS-367).
+        Assert.Null(GuidedDemoLiveMapper.ToLiveOrder(new KeyLocalizer(), (await demos.GetForLiveScreenAsync(_tenant, _owner, Ct))!).AcceptDeadline);
         foreach (var action in new[] { "approve" })
             Assert.True((await demos.ApplyActionAsync(_tenant, _owner, demo.Id, action, Ct)).Succeeded);
 

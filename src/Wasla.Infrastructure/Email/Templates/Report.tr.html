@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sipariş raporu</title>
+</head>
+<body style="margin:0; padding:0; background-color:#F7F3EE; font-family:Arial, Helvetica, sans-serif; color:#1F1F1F;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; background-color:#F7F3EE;">
+    <tr>
+      <td align="center" style="padding:28px 14px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:600px; background-color:#FFFFFF; border:1px solid #E8DED2; border-radius:20px; overflow:hidden;">
+          <tr>
+            <td style="padding:26px 30px 16px 30px;">
+              <p style="margin:0; font-size:22px; line-height:28px; font-weight:700; letter-spacing:0.2px; color:#D96B3B;">Wasla</p>
+              <p style="margin:4px 0 0 0; font-size:12px; line-height:18px; color:#5F5F5F;">Düzenli sipariş raporunuz</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:10px 30px 0 30px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FFF4EC; border:1px solid #E8DED2; border-radius:18px;">
+                <tr>
+                  <td style="padding:22px 24px;">
+                    <h1 style="margin:0; font-size:24px; line-height:32px; font-weight:700; color:#1F1F1F;">{{Period}}</h1>
+                    <p style="margin:10px 0 0 0; font-size:15px; line-height:24px; color:#5F5F5F;">Merhaba {{FullName}}, {{RestaurantName}} için bu dönemin özeti aşağıda. Ayrıntılar ekteki dosyada.</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 30px 4px 30px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">{{FigureRows}}</table>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:24px 30px 22px 30px;">
+              <a href="{{ReportUrl}}" style="display:inline-block; background-color:#C84B0F; color:#FFFFFF; font-size:16px; line-height:20px; font-weight:700; text-decoration:none; padding:15px 28px; border-radius:999px;">Raporu Wasla'da aç</a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 30px 24px 30px;">
+              <p style="margin:0; font-size:12px; line-height:19px; color:#5F5F5F;">Tutarlar platformların bildirdiği sipariş tutarlarıdır; kâr, ödeme veya net gelir değildir. Rakamlar siparişlerin e-posta hazırlandığı andaki durumuna göredir.</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 30px 24px 30px; background-color:#FFF4EC; border-top:1px solid #E8DED2; text-align:center;">
+              <p style="margin:0 0 6px 0; font-size:12px; line-height:19px; color:#5F5F5F;">Bu e-postayı, düzenli raporu açtığınız için aldınız. Sıklığını değiştirmek veya kapatmak için:<br /><a href="{{SettingsUrl}}" dir="ltr" style="color:#C4572C; word-break:break-all;">{{SettingsUrl}}</a></p>
+              <p style="margin:0 0 6px 0; font-size:12px; line-height:19px; color:#5F5F5F;">Bu e-posta Wasla tarafından otomatik olarak gönderildi.</p>
+              <p style="margin:0; font-size:12px; line-height:18px; color:#5F5F5F;">{{FromName}}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -29,19 +29,19 @@ public sealed class RealtimeMetricsTests
     internal static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> AllowedTags = new Dictionary<string, IReadOnlySet<string>>
     {
         [RealtimeMetrics.ChannelTag] = new HashSet<string> { "hub", "internal" },
-        [RealtimeMetrics.StreamTag] = new HashSet<string> { "print_status", "live_screen", "other" },
-        [RealtimeMetrics.StreamsTag] = new HashSet<string> { "print_status", "live_screen", "live_screen+print_status" },
+        [RealtimeMetrics.StreamTag] = new HashSet<string> { "print_status", "live_screen", "print_bridge", "other" },
+        [RealtimeMetrics.StreamsTag] = new HashSet<string> { "print_status", "live_screen", "live_screen+print_status", "print_bridge" },
         [RealtimeMetrics.ResultTag] = new HashSet<string>
         {
             "sent", "timeout", "cancelled", "rejected", "unreachable", "failed", "paused", "unsupported",
             "accepted", "unauthorized", "invalid", "not_found", "method_not_allowed",
             "admitted", "refused",
-            "valid", "session_invalid", "role_changed", "tenant_unresolved", "check_unavailable", "check_failed"
+            "valid", "device_refused", "session_invalid", "role_changed", "tenant_unresolved", "check_unavailable", "check_failed"
         },
         [RealtimeMetrics.ReasonTag] = new HashSet<string>
         {
             "timeout", "cancelled", "rejected", "unreachable", "failed",
-            "closed", "error", "session_invalid", "role_changed", "tenant_unresolved", "check_unavailable", "check_failed"
+            "closed", "error", "device_refused", "session_invalid", "role_changed", "tenant_unresolved", "check_unavailable", "check_failed"
         },
         [RealtimeMetrics.AttemptTag] = new HashSet<string> { "initial", "reconnect", "unknown" }
     };
@@ -144,9 +144,11 @@ public sealed class RealtimeMetricsTests
         const string notifications = "wasla.realtime.notifications";
         Assert.Equal(1, metrics.Sum(notifications, ("wasla.realtime.channel", "hub"), ("wasla.realtime.stream", "print_status"), ("wasla.realtime.result", "sent")));
         Assert.Equal(2, metrics.Sum(notifications, ("wasla.realtime.channel", "hub"), ("wasla.realtime.stream", "live_screen"), ("wasla.realtime.result", "sent")));
+        // A receipt that is now Pending is also told to the tenant's Print Bridge devices (WAS-364).
+        Assert.Equal(1, metrics.Sum(notifications, ("wasla.realtime.channel", "hub"), ("wasla.realtime.stream", "print_bridge"), ("wasla.realtime.result", "sent")));
         Assert.Equal(1, metrics.Sum(notifications, ("wasla.realtime.channel", "hub"), ("wasla.realtime.stream", "other"), ("wasla.realtime.result", "unsupported")));
         // A duration for every send that was attempted; none for the unsupported change.
-        Assert.Equal(3, metrics.Count("wasla.realtime.notification.duration"));
+        Assert.Equal(4, metrics.Count("wasla.realtime.notification.duration"));
         Assert.All(metrics.Measurements.Where(m => m.Instrument == "wasla.realtime.notification.duration"), m => Assert.InRange(m.Value, 0, 2.5));
         AssertBoundedTags(metrics, host.AlphaId.ToString("N"));
     }

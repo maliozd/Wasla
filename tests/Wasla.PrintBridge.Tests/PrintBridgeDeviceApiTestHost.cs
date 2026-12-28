@@ -38,7 +38,12 @@ internal static class DeviceApi
         ["printed"] = new("POST", JobPath("mark-printed"), FakeToken, null, (c, _) => c.MarkPrintedAsync(JobId, Ct)),
         ["failed"] = new("POST", JobPath("mark-failed"), FakeToken, FailureSentinel,
             (c, _) => c.MarkFailedAsync(JobId, FailureSentinel, Ct)),
+        ["claim-lost"] = new("POST", JobPath("mark-claim-lost"), FakeToken, null, (c, _) => c.MarkClaimLostAsync(JobId, Ct)),
         ["reprint"] = new("POST", JobPath("reprint"), FakeToken, null, (c, _) => c.RequestReprintAsync(JobId, Ct)),
+        ["receipt"] = new("GET", JobPath("receipt"), FakeToken, null, (c, _) => c.GetReceiptPayloadAsync(JobId, Ct)),
+        ["receipt-settings"] = new("GET", "api/print-bridge/receipt-settings", FakeToken, null, (c, _) => c.GetReceiptSettingsAsync(Ct)),
+        ["receipt-settings-save"] = new("PUT", "api/print-bridge/receipt-settings", FakeToken, DeviceNameSentinel,
+            (c, _) => c.UpdateReceiptSettingsAsync(new("v", new Dictionary<string, bool>(), "tr", DeviceNameSentinel, null), Ct)),
         ["device-name"] = new("PUT", "api/print-bridge/device/name", FakeToken, DeviceNameSentinel,
             (c, _) => c.UpdateDeviceNameAsync(DeviceNameSentinel, Ct)),
     };
@@ -129,7 +134,12 @@ internal sealed class DeviceApiEngine : IDisposable
 
     public PrintBridgeSettingsHolder Holder => _app.Holder;
 
-    public static DeviceApiEngine Create(string serverUrl, CapturedLogs? logs = null)
+    /// <param name="notices">Where the engine hears of new receipts (WAS-364); without it, by polling only.</param>
+    public static DeviceApiEngine Create(
+        string serverUrl,
+        CapturedLogs? logs = null,
+        IPrintBridgeNoticeChannel? notices = null,
+        Action<PrintBridgeOptions>? configure = null)
     {
         var printerName = FirstInstalledPrinterOrSkip();
         var store = new PrintBridgeSettingsStore();
@@ -141,6 +151,7 @@ internal sealed class DeviceApiEngine : IDisposable
         document.PrintBridge.IdlePollIntervalSeconds = 1;
         document.PrintBridge.BusyPollIntervalSeconds = 1;
         document.PrintBridge.ErrorPollIntervalSeconds = 1;
+        configure?.Invoke(document.PrintBridge);
         store.Save(document);
 
         var app = DeviceApiApp.Create(serverUrl, logs ?? new CapturedLogs());
@@ -156,7 +167,9 @@ internal sealed class DeviceApiEngine : IDisposable
             new PrintBridgeDeviceMetadataSync(store, app.Holder, loggers.CreateLogger<PrintBridgeDeviceMetadataSync>()),
             new LocalPrintJobHistoryStore(loggers.CreateLogger<LocalPrintJobHistoryStore>()),
             new AppVersionInfo(typeof(DeviceApiEngine).Assembly),
-            loggers.CreateLogger<PrintBridgeRuntime>());
+            loggers.CreateLogger<PrintBridgeRuntime>(),
+            journal: null,
+            notices);
         return new DeviceApiEngine(app, runtime, printer);
     }
 
@@ -205,9 +218,19 @@ internal sealed class JobContractServer : HttpMessageHandler
 
     public void Add(Guid jobId) => _states[jobId] = "Pending";
 
+    /// <summary>While set, a poll is answered only once it completes.</summary>
+    public TaskCompletionSource? HoldPending { get; set; }
+
     public string State(Guid jobId) => _states[jobId];
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (request.RequestUri!.AbsolutePath.Trim('/') == DeviceApi.PendingPath && HoldPending is { } held)
+            await held.Task.WaitAsync(cancellationToken);
+        return await AnswerAsync(request);
+    }
+
+    private Task<HttpResponseMessage> AnswerAsync(HttpRequestMessage request)
     {
         var path = request.RequestUri!.AbsolutePath.Trim('/');
         if (path == DeviceApi.HealthPath)

@@ -79,6 +79,44 @@ public sealed class PrintBridgeEngineHostTests : IAsyncDisposable
         Assert.False(new PrintBridgeSettingsStore().Load().PrintBridge.PrintingStoppedByUser);
     }
 
+    /// <summary>
+    /// The restaurant's name is saved when the server first answers, which can be the moment the user changes a setting.
+    /// Both are read, changed and saved as a whole file, so without one lock the later save drops the other's change.
+    /// </summary>
+    [Fact]
+    public async Task ASettingSavedWhileTheServersNamesArrive_KeepsBoth()
+    {
+        var store = new PrintBridgeSettingsStore();
+        var document = store.Load();
+        var holder = new PrintBridgeSettingsHolder();
+        holder.Replace(document.Wasla, document.PrintBridge, document.Ui);
+        await using var engine = TestEngineHost.Create(store, holder);
+        var names = new PrintBridgeDeviceMetadataSync(store, holder, NullLogger<PrintBridgeDeviceMetadataSync>.Instance);
+        using var together = new Barrier(2);
+
+        for (var round = 1; round <= 60; round++)
+        {
+            var seconds = round;
+            var name = $"Restaurant {round}";
+            var setting = Task.Run(async () =>
+            {
+                together.SignalAndWait(Ct);
+                return await engine.SaveOperationalSettingsAsync(new PrintBridgeOperationalSettings(true, seconds, 1, 15), Ct);
+            }, Ct);
+            var answer = Task.Run(() =>
+            {
+                together.SignalAndWait(Ct);
+                names.ApplyFromHealth(new WaslaPrintBridgeClient.PrintBridgeHealthResult(name, "Kasa", DateTime.UtcNow));
+            }, Ct);
+            await Task.WhenAll(setting, answer).WaitAsync(Wait, Ct);
+
+            Assert.Null(await setting);
+            var saved = store.Load().PrintBridge;
+            Assert.Equal((seconds, name), (saved.IdlePollIntervalSeconds, saved.TenantName));
+            Assert.Equal((seconds, name), (holder.Bridge.IdlePollIntervalSeconds, holder.Bridge.TenantName));
+        }
+    }
+
     [Fact]
     public async Task ClosingTheApp_IsNotAStop()
     {
@@ -139,16 +177,72 @@ public sealed class PrintBridgeEngineHostTests : IAsyncDisposable
         var service = await StartServiceAsync();
         var app = await ConnectAsync(service);
 
-        var first = await app.QueryPrintHistoryAsync(PrintHistoryDateFilter.Today, null, 0, 20, Ct);
-        var last = await app.QueryPrintHistoryAsync(PrintHistoryDateFilter.Today, null, 99, 20, Ct);
+        var first = await app.QueryPrintHistoryAsync(null, 0, 20, Ct);
+        var last = await app.QueryPrintHistoryAsync(null, 99, 20, Ct);
 
         Assert.Equal(25, first.Total);
         Assert.Equal(20, first.Rows.Count);
         Assert.Equal(1, last.Page);
         Assert.Equal(5, last.Rows.Count);
+        // Just after midnight the 25 jobs are from two days; every page counts them all.
+        Assert.Equal(25, first.Days.Sum(d => d.Count));
+        Assert.Equal(first.Days, last.Days);
+        Assert.Equal(DateOnly.FromDateTime(DateTime.Now.AddMinutes(-1)), first.Days[0].Day, (a, b) => Math.Abs(a.DayNumber - b.DayNumber) <= 1);
         var failed = Assert.Single(first.Rows.Concat(last.Rows), r => r.Status == LocalPrintJobStatus.Failed);
         Assert.Null(failed.ErrorMessage);
         Assert.Equal(LocalPrintJobFailureCategory.Printer, failed.FailureCategory);
+    }
+
+    /// <summary>
+    /// The latest receipt and the newest one that waits for the user's check come with the state, also after a restart
+    /// (they are read from the history, not from this run) and without the raw error text.
+    /// </summary>
+    [Fact]
+    public async Task TheLatestReceipt_AndTheOneToCheck_ArriveWithTheState()
+    {
+        Configure();
+        var history = new LocalPrintJobHistoryStore(NullLogger<LocalPrintJobHistoryStore>.Instance);
+        LocalPrintJobRecord Add(string display, LocalPrintJobStatus status, int minutesAgo, string? error = null, string? note = null)
+        {
+            var job = new LocalPrintJobRecord
+            {
+                JobId = Guid.NewGuid(),
+                OrderDisplay = display,
+                Status = status,
+                ErrorMessage = error,
+                StatusNote = note,
+                CreatedAtUtc = DateTime.UtcNow.AddMinutes(-minutesAgo),
+                LastAttemptAtUtc = DateTime.UtcNow.AddMinutes(-minutesAgo)
+            };
+            history.Record(job);
+            return job;
+        }
+
+        Add("44 · A", LocalPrintJobStatus.Uncertain, 40);
+        var toCheck = Add("45 · B", LocalPrintJobStatus.Uncertain, 30);
+        // Settled in Wasla, because the connection that claimed it is gone: nothing to ask here.
+        Add("46 · C", LocalPrintJobStatus.Uncertain, 20, note: PrintBridgeRuntime.UncertainResolveInWaslaNote);
+        var latest = Add("47 · D", LocalPrintJobStatus.Failed, 10, error: "mark-printed: HttpRequestException secret-host.internal");
+
+        var service = await StartServiceAsync();
+        var app = await ConnectAsync(service);
+        var status = app.GetStatus();
+
+        Assert.Equal((latest.JobId, "47 · D", LocalPrintJobStatus.Failed), (status.LastReceipt!.JobId, status.LastReceipt.OrderDisplay, status.LastReceipt.Status));
+        Assert.Equal(LocalPrintJobFailureCategory.Report, status.LastReceipt.FailureCategory);
+        Assert.Null(status.LastReceipt.ErrorMessage);
+        Assert.Equal((toCheck.JobId, LocalPrintJobStatus.Uncertain), (status.ReceiptToCheck!.JobId, status.ReceiptToCheck.Status));
+    }
+
+    [Fact]
+    public async Task WithoutAnyReceipt_TheStateHasNone()
+    {
+        Configure();
+        var service = await StartServiceAsync();
+        var app = await ConnectAsync(service);
+
+        Assert.Null(app.GetStatus().LastReceipt);
+        Assert.Null(app.GetStatus().ReceiptToCheck);
     }
 
     [Fact]

@@ -22,7 +22,7 @@ namespace Wasla.UnitTests.Web;
 [Trait("Category", "Browser")]
 public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
 {
-    private const string TenantKey = "Wasla.tenant.theme";
+    internal const string TenantKey = "Wasla.tenant.theme";
     private const string FoundationPath = "/css/wasla-foundation.css";
 
     // Shared helpers for the page checks: colour parsing, alpha compositing against what is painted behind an element,
@@ -52,11 +52,12 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
           return true;
         };
         const describe = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 3).map(c => '.' + c).join('');
-        // Light on purpose in dark mode: the printed-receipt preview, the logo plate of the black Trendyol GO wordmark, the
+        // Light on purpose in dark mode: the printed-receipt preview, the green ground of the Trendyol Go by Uber Eats logo, the
         // Account Settings preview tile of the restaurant's own logo, the light surface the Owner may choose behind it
         // (Theme-aware or Light) and the light-theme Live Screen preview beside the dark one, and the dots of the highlight
-        // colour chips and the custom colour input (they show the colours themselves; the chips around them are checked).
-        const allowedLight = '.wasla-receipt-preview-paper, .platform-badge--trendyol, .wasla-restaurant-logo-frame--logo, .wasla-logo-bg--theme-aware, .wasla-logo-bg--light, .wasla-logo-theme-preview__header[data-bs-theme="light"], .wasla-notification-settings__dot';
+        // colour chips and the custom colour input (they show the colours themselves; the chips around them are checked), and
+        // the step dots and the round status icon of an order's path, small marks in the night palette's own status colours.
+        const allowedLight = '.wasla-receipt-preview-paper, .platform-badge--trendyol, .wasla-restaurant-logo-frame--logo, .wasla-logo-bg--theme-aware, .wasla-logo-bg--light, .wasla-logo-theme-preview__header[data-bs-theme="light"], .wasla-notification-settings__dot, .wasla-od-step__dot, .wasla-od-icon';
         // White on the Wasla orange is the brand's primary-button pairing in light mode (about 3:1); in dark mode primary
         // buttons fill with the night palette's action orange and are checked like any text. Recently completed Live
         // Screen orders are deliberately dimmed in both themes; disabled controls are exempt.
@@ -74,7 +75,8 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
                 const b = behind(el); if (b && lum(b) > 0.4) light.push(describe(el) + ' ' + cs.backgroundColor);
               }
               if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
-              if (el.closest(exemptText)) continue;
+              // Text in a one-pixel box is for screen readers only, like .visually-hidden (an order's steps on a phone).
+              if (el.closest(exemptText) || (box.width <= 1 && box.height <= 1)) continue;
               const option = el.closest('label, .receipt-timing-option'); if (option && option.querySelector('input:disabled')) continue;
               const c = parse(cs.color); if (c[3] === 0) continue;
               let opacity = 1; for (let p = el; p; p = p.parentElement) opacity *= +getComputedStyle(p).opacity;
@@ -85,9 +87,9 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
               const r = ratio(fg, b);
               if (r < need) low.push(describe(el) + ' "' + el.textContent.trim().slice(0, 30) + '" ' + r.toFixed(2) + ':1 < ' + need);
             }
-          // The black Trendyol GO wordmark must sit on its light plate wherever it is shown.
+          // The Trendyol Go by Uber Eats logo sits on its own green wherever it is shown, never on a second plate.
           const unplated = [...document.querySelectorAll(scope)].flatMap(root => [...root.querySelectorAll('.platform-badge--trendyol img')])
-            .filter(shown).filter(img => { const b = behind(img); return !b || lum(b) < 0.6; }).map(img => describe(img.closest('[class*="wasla-live"], tr, .card, body')));
+            .filter(shown).filter(img => { const b = behind(img); return !b || b.slice(0, 3).map(Math.round).join() !== '71,189,104'; }).map(img => describe(img.closest('[class*="wasla-live"], tr, .card, body')));
           return { unplated, theme: document.documentElement.getAttribute('data-bs-theme'), bodyTheme: document.body.getAttribute('data-bs-theme'),
                    dir: document.documentElement.getAttribute('dir'), bodyLum: lum(behind(document.body)), surfaces, texts,
                    light: light.slice(0, 12), lowContrast: low.slice(0, 12),
@@ -133,6 +135,11 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         "/dashboard",
         "/reports",
         "/reports?section=platforms",
+        "/reports?section=hours",
+        "/reports?section=products",
+        "/reports?section=durations",
+        "/reports?section=opentime",
+        "/reports/schedule",
         "/reports?section=cancellations",
         "/orders",
         $"/orders/details/{TenantVisualWebHost.DetailOrderId}",
@@ -199,7 +206,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         // The detail modal and the settings menu, opened from the keyboard: the header and cards are re-rendered by the
         // snapshot poll, so a pointer position measured before the click can move under it.
         await PressEnterOnAsync(browser, "#ordersLiveScreenHost [data-order-detail]", ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('.modal.show .wasla-live-detail__actions')", TimeSpan.FromSeconds(10), ct), $"{page}: the detail modal did not open");
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('.modal.show [data-order-details-actions]')", TimeSpan.FromSeconds(10), ct), $"{page}: the detail modal did not open");
         await Task.Delay(400, ct);
         AssertDark(await AuditAsync(browser, ".modal.show .modal-content", ct), direction, page + " detail modal");
         await browser.PressKeyAsync("Escape", shift: false, ct);
@@ -319,22 +326,28 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         await Task.Delay(300, ct);
         AssertDark(await AuditAsync(browser, "#tenant-main", ct), direction, page + " user validation");
 
-        // The notification settings modal. It opens once the page has read its content from the server, which on a loaded CI
-        // runner can take longer than the former 10 s wait (WAS-13): wait on that request, then on the modal itself.
+        // The notification settings modal. It opens after two reads from the server, the saved settings (which the page
+        // starts at load) and then the modal's content, each of which can take longer than the former 10 s wait on a loaded
+        // CI runner (WAS-13). Each read gets its own wait: first the page's settings read, then the click and the content.
         await LoadAsync(browser, "/settings/orders", ct);
+        var settingsRead = await browser.WaitForAsync("!!(window.WaslaOrders && WaslaOrders.state && WaslaOrders.state.notificationSettings)",
+            HeadlessChromium.NavigationTimeout, ct);
         await ClickAsync(browser, "#notificationSettingsBtn", ct);
         var contentRead = await browser.WaitForAsync(
             "performance.getEntriesByType('resource').some(e => new URL(e.name).pathname === '/notification-settings')", HeadlessChromium.NavigationTimeout, ct);
         if (!contentRead || !await browser.WaitForAsync("!!document.querySelector('#notificationSettingsModal.show .wasla-color-swatch')", TimeSpan.FromSeconds(5), ct))
         {
-            // Most telling first: the CI annotation keeps only about 300 characters.
+            // Most telling first: the CI annotation keeps only about 300 characters. The page reports a failed or timed-out
+            // settings read in a Wasla toast.
             var state = await browser.EvaluateAsync<string>("""
-                (() => 'modal events [' + (window.__waslaModalEvents || []).join('; ') + '], class "' + document.getElementById('notificationSettingsModal').className
-                  + '", body "' + document.getElementById('notificationSettingsModalBody').textContent.trim().slice(0, 60)
-                  + '", messages "' + [...document.querySelectorAll('.toast, .alert')].map(t => t.textContent.trim()).join(' | ').slice(0, 120) + '"')()
+                (() => 'modal events [' + (window.__waslaModalEvents || []).join('; ') + '], messages "'
+                  + [...document.querySelectorAll('.wasla-toast, .toast, .alert')].map(t => t.textContent.trim()).join(' | ').slice(0, 120)
+                  + '", class "' + document.getElementById('notificationSettingsModal').className
+                  + '", body "' + document.getElementById('notificationSettingsModalBody').textContent.trim().slice(0, 60) + '"')()
                 """, ct);
             Assert.Fail((_host.ServerErrors is { } errors ? errors + " -- " : "")
-                + $"{page}: the notification settings modal did not open ({(contentRead ? "after its content was read" : "its content was not read")}): {state}");
+                + $"{page}: the notification settings modal did not open (settings {(settingsRead ? "read" : "not read")}, "
+                + $"content {(contentRead ? "read" : "not read")}): {state}");
         }
         await Task.Delay(400, ct);
         AssertDark(await AuditAsync(browser, "#notificationSettingsModal .modal-content", ct), direction, page + " notification modal");
@@ -571,7 +584,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         Assert.False(result.GetProperty("overflow").GetBoolean(), $"{page}: the page scrolls sideways");
         Assert.True(result.GetProperty("light").GetArrayLength() == 0, $"{page}: light surfaces in dark mode: {result.GetProperty("light")}");
         Assert.True(result.GetProperty("lowContrast").GetArrayLength() == 0, $"{page}: text below WCAG AA contrast: {result.GetProperty("lowContrast")}");
-        Assert.True(result.GetProperty("unplated").GetArrayLength() == 0, $"{page}: Trendyol GO wordmark without its light plate: {result.GetProperty("unplated")}");
+        Assert.True(result.GetProperty("unplated").GetArrayLength() == 0, $"{page}: Trendyol Go by Uber Eats logo not on its own green: {result.GetProperty("unplated")}");
     }
 
     private static Task<JsonElement> AuditAsync(HeadlessChromium browser, string scope, CancellationToken ct) =>
@@ -580,7 +593,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
     private static Task<JsonElement> SurfacesAsync(HeadlessChromium browser, CancellationToken ct) =>
         browser.EvaluateAsync<JsonElement>($$"""
             (() => {
-              const card = document.querySelector('#tenant-main .card, #tenant-main .wasla-card, #tenant-main .wasla-surface');
+              const card = document.querySelector('#tenant-main .card, #tenant-main .wasla-card, #tenant-main .wasla-surface, #tenant-main .wasla-settings-panel');
               let stored = null; try { stored = localStorage.getItem('{{TenantKey}}'); } catch (e) { }
               return { theme: document.documentElement.getAttribute('data-bs-theme'), stored,
                        body: getComputedStyle(document.body).backgroundColor,

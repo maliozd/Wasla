@@ -67,6 +67,8 @@ else
                         <div class="orders-card-badges">
                             <div class="orders-card-platform">
                                 @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)o.Platform, DisplayName: (string?)null))
+                                @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(o.FulfillmentMode))
+                                @await Html.PartialAsync("_OrderPreOrderBadge", new OrderPreOrderBadgeModel(o.IsPreOrder, o.RequestedTime))
                             </div>
                             @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(o.Status, StatusLabel(o.Status)))
                             <span class="badge text-bg-primary d-none wasla-orders-new-badge" data-new-badge>@L["Orders.StatusNewBadge"]</span>
@@ -74,7 +76,8 @@ else
                     </div>
 
                     <div class="orders-card-code wasla-live-screen-card__code">
-                        <a href="/orders/details/@o.Id">@o.ExternalOrderCode</a>
+                        <a href="/orders/details/@o.Id" target="_blank" rel="noopener noreferrer" aria-label="@(o.Codes.PlatformLine is null ? null : o.Codes.Line)">@o.Codes.Main</a>
+                        @await Html.PartialAsync("_OrderPlatformCodes", o.Codes)
                     </div>
 
                     <div class="orders-card-customer">
@@ -119,6 +122,7 @@ else
                             Platform = o.Platform,
                             CanManageOrders = canManageOrders,
                             AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
+                            FulfillmentMode = o.FulfillmentMode,
                             ButtonSizeClass = "btn-lg"
                         })
                         @* Detail markup is fetched on demand, so cards stay light. *@

@@ -20,19 +20,33 @@ public sealed class CentralAdminTenantService : ICentralAdminTenantService
         _logger = logger;
     }
 
-    public async Task<bool> SetTenantActiveStateAsync(Guid tenantId, bool isActive, CancellationToken ct)
+    public async Task<TenantActiveStateResult> SetTenantActiveStateAsync(
+        Guid tenantId,
+        bool isActive,
+        Guid adminUserId,
+        CancellationToken ct)
     {
         var entity = await _db.Tenants.FirstOrDefaultAsync(x => x.Id == tenantId, ct).ConfigureAwait(false);
         if (entity is null)
         {
             _logger.LogInformation("SetTenantActiveState: tenant {Id} not found", tenantId);
-            return false;
+            return new TenantActiveStateResult(TenantActiveStateOutcome.NotFound, null);
         }
 
-        var now = DateTime.UtcNow;
+        if (entity.IsActive == isActive)
+            return new TenantActiveStateResult(TenantActiveStateOutcome.Unchanged, entity.Name);
+
         entity.IsActive = isActive;
-        entity.UpdatedAt = now;
+        entity.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct).ConfigureAwait(false);
-        return true;
+
+        // The only record of who changed the state: CentralDb keeps the state itself, not its history.
+        _logger.LogInformation(
+            "Central Admin {AdminUserId} set tenant {TenantId} ({Slug}) active state to {IsActive}",
+            adminUserId,
+            entity.Id,
+            entity.Slug,
+            isActive);
+        return new TenantActiveStateResult(TenantActiveStateOutcome.Changed, entity.Name);
     }
 }

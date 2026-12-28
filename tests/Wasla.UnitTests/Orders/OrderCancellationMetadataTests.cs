@@ -591,7 +591,8 @@ public sealed class OrderCancellationMetadataTests : IDisposable
             new NoAutoApprove(),
             new NoReceipts(),
             new NoNotifier(),
-            NullLogger<OrderCancellationMetadataTests>.Instance);
+            NullLogger<OrderCancellationMetadataTests>.Instance,
+            TimeProvider.System);
 
     private async Task<OrderUpsertResult> ApplyObservationAsync(string externalOrderId, string? providerStatus, int? reasonCode = null)
     {
@@ -644,7 +645,6 @@ public sealed class OrderCancellationMetadataTests : IDisposable
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = SettingsId,
-                OrderSyncEnabled = true,
                 OperationalMode = TenantOperationalMode.Live,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow

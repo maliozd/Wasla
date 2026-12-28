@@ -79,7 +79,7 @@ public sealed class ReportsExportWebTests(ReportsExportWebTests.Hosts hosts) : I
         Assert.Equal("262.10", Value("Average completed order (TRY)"));
         Assert.Equal("1563.00", Value("All order value (TRY)"));
         Assert.Equal("0.1250", Value("Cancellation or rejection rate"));
-        Assert.Equal("Restaurant alpha", records.Single(r => r.Count == 2 && r[0] == "Restaurant")[1]);
+        Assert.Equal("Restaurant alpha", records.Single(r => r.Count == 2 && r[0] == "Business")[1]);
 
         // Both requests resolved the same filter for the same tenant.
         var calls = hosts.Reports.Inner.Calls.ToList();

@@ -540,6 +540,181 @@ test("a minute boundary updates elapsed labels without rebuilding item nodes", f
   }
 });
 
+// WAS-318: a customer pickup carries the "Gel Al" marker beside its platform on the Live Screen; other modes, an unknown
+// mode and practice orders do not, and a refresh that changes the mode adds or removes the marker in place.
+test("a pickup order shows the Gel Al marker, and a refresh keeps it in step with the order's mode", function () {
+  const document = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = document;
+  const host = document.createElement("div");
+  host.id = "ordersLiveScreenHost";
+  function order(n, mode, extra) {
+    return Object.assign({
+      id: guid(n),
+      displayNumber: "YS-" + n,
+      platform: "Yemeksepeti",
+      status: "Preparing",
+      receivedAtUtc: "2026-09-23T07:50:00Z",
+      deliveredAtUtc: null,
+      customerName: "Musteri " + n,
+      totalAmount: 100,
+      fulfillmentMode: mode,
+      items: [{ productName: "Lahmacun", quantity: 1, notes: null }]
+    }, extra || {});
+  }
+  function snapshot(orders) {
+    return { serverTimeUtc: "2026-09-23T08:00:00Z", orders: orders, todayOrderCount: orders.length, cancelledOrderCount: 0 };
+  }
+  function marker(id) {
+    const card = host.querySelector('[data-order-id="' + id + '"]');
+    assert.ok(card, "card " + id);
+    return card.querySelector("[data-fulfillment-badge]");
+  }
+  try {
+    const browser = store.attachBrowser({
+      opts: {
+        displayCulture: "tr-TR",
+        timeZoneId: "Europe/Istanbul",
+        canManageOrders: true,
+        messages: {
+          elapsedMinutes: "{0} dk",
+          viewDetails: "Detay",
+          statusNewBadge: "Yeni",
+          platformYemeksepeti: "Yemeksepeti",
+          ordersFullscreenTotal: "Tutar",
+          ordersActions: "İşlemler",
+          demoBadge: "Deneme",
+          fulfillmentPickup: "Gel Al",
+          fulfillmentPickupHint: "Müşteri siparişi restorandan teslim alır"
+        }
+      },
+      state: {},
+      getMessage: function (key) { return this.opts.messages[key] || key; },
+      showMessage: function () {},
+      debugWarn: function () {},
+      table: {},
+      audio: {}
+    }, { document: document, performance: { now: function () { return Date.now(); } } }, store);
+
+    browser.renderSnapshot(snapshot([
+      order(1, "CustomerPickup"),
+      order(2, "PlatformCourier"),
+      order(3, "RestaurantCourier"),
+      order(4, null),
+      order(5, "CustomerPickup", { isDemo: true })
+    ]));
+
+    const pickup = marker(guid(1));
+    assert.ok(pickup);
+    assert.equal(pickup.querySelector(".wasla-fulfillment-badge__text").textContent, "Gel Al");
+    assert.equal(pickup.title, "Müşteri siparişi restorandan teslim alır");
+    // The Board card gives the marker its own line under the head; the List row keeps it beside the platform.
+    assert.ok(/wasla-live-card__fulfillment|orders-card-platform/.test(pickup.parentElement.className), pickup.parentElement.className);
+    assert.equal(marker(guid(2)), null);
+    assert.equal(marker(guid(3)), null);
+    assert.equal(marker(guid(4)), null);
+    assert.equal(marker(guid(5)), null);
+
+    browser.renderSnapshot(snapshot([
+      order(1, "PlatformCourier"),
+      order(2, "CustomerPickup"),
+      order(3, "RestaurantCourier"),
+      order(4, null),
+      order(5, "CustomerPickup", { isDemo: true })
+    ]));
+
+    assert.equal(marker(guid(1)), null);
+    assert.ok(marker(guid(2)));
+    assert.equal(host.querySelectorAll("[data-fulfillment-badge]").length, 1);
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
+
+// WAS-320: a ready pickup the server says the restaurant completes offers "Picked up by customer"; any other ready order
+// offers nothing. A refresh that changes the server's answer redraws the action.
+test("a ready pickup the restaurant completes offers the handover, and only that order", function () {
+  const document = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = document;
+  const host = document.createElement("div");
+  host.id = "ordersLiveScreenHost";
+  function order(n, completes, extra) {
+    return Object.assign({
+      id: guid(n),
+      displayNumber: "YS-" + n,
+      platform: "Yemeksepeti",
+      status: "ReadyForPickup",
+      receivedAtUtc: "2026-09-23T07:50:00Z",
+      deliveredAtUtc: null,
+      customerName: "Musteri " + n,
+      totalAmount: 100,
+      fulfillmentMode: "CustomerPickup",
+      restaurantCompletesPickup: completes,
+      items: [{ productName: "Hardal Burger", quantity: 1, notes: null }]
+    }, extra || {});
+  }
+  function snapshot(orders) {
+    return { serverTimeUtc: "2026-09-23T08:00:00Z", orders: orders, todayOrderCount: orders.length, cancelledOrderCount: 0 };
+  }
+  function actions(id) {
+    const card = host.querySelector('[data-order-id="' + id + '"]');
+    assert.ok(card, "card " + id);
+    return card.querySelectorAll("[data-order-action]").map(function (button) {
+      return button.getAttribute("data-order-action") + ":" + button.textContent;
+    });
+  }
+  try {
+    const browser = store.attachBrowser({
+      opts: {
+        displayCulture: "tr-TR",
+        timeZoneId: "Europe/Istanbul",
+        canManageOrders: true,
+        messages: {
+          elapsedMinutes: "{0} dk",
+          viewDetails: "Detay",
+          statusNewBadge: "Yeni",
+          platformYemeksepeti: "Yemeksepeti",
+          ordersFullscreenTotal: "Tutar",
+          ordersActions: "İşlemler",
+          ordersMarkPickedUp: "Müşteriye teslim edildi",
+          fulfillmentPickup: "Gel Al",
+          fulfillmentPickupHint: "Müşteri siparişi restorandan teslim alır"
+        }
+      },
+      state: {},
+      getMessage: function (key) { return this.opts.messages[key] || key; },
+      showMessage: function () {},
+      debugWarn: function () {},
+      table: {},
+      audio: {}
+    }, { document: document, performance: { now: function () { return Date.now(); } } }, store);
+
+    browser.renderSnapshot(snapshot([
+      order(1, true),
+      order(2, false),
+      order(3, true, { status: "Preparing" }),
+      order(4, true, { isDemo: true })
+    ]));
+
+    assert.deepEqual(actions(guid(1)), ["mark-delivered:Müşteriye teslim edildi"]);
+    assert.deepEqual(actions(guid(2)), []);
+    assert.deepEqual(actions(guid(4)), []);
+
+    browser.renderSnapshot(snapshot([
+      order(1, false),
+      order(2, true),
+      order(3, true, { status: "Preparing" }),
+      order(4, true, { isDemo: true })
+    ]));
+
+    assert.deepEqual(actions(guid(1)), []);
+    assert.deepEqual(actions(guid(2)), ["mark-delivered:Müşteriye teslim edildi"]);
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
+
 test("pending audio cannot delay polling or notify the same order again after a mutation", async function () {
   const time = clock();
   const http = deferredFetch();
@@ -789,6 +964,7 @@ function fakeDocument() {
       return null;
     },
     focus: function () { doc.activeElement = this; },
+    addEventListener: function () {},
     querySelector: function (selector) { return queryAll(this, selector)[0] || null; },
     querySelectorAll: function (selector) { return queryAll(this, selector); }
   };
@@ -878,6 +1054,8 @@ function boardHarness(canManageOrders = true, extras) {
     liveView: { getView: () => view },
     getMessage: options.getMessage || (key => key),
     liveDetailModal: options.liveDetailModal,
+    acceptDeadline: options.acceptDeadline,
+    acceptToast: options.acceptToast,
     audio: options.audio
   }, options.global || {}, store);
   return { doc, host, browser,
@@ -886,6 +1064,50 @@ function boardHarness(canManageOrders = true, extras) {
     restore: () => { globalThis.document = previous; }
   };
 }
+
+// WAS-319: after Ready a card offers what the server says the restaurant reports: its own courier's departure, then the
+// delivery. The delivered button names the question it asks: whether the platform is told, or the order ends in Wasla.
+test("the courier steps follow the server's answer for each order, and a practice order has none", () => {
+  const h = boardHarness();
+  const own = { restaurantReportsCourierSteps: true, restaurantCompletesDelivery: true };
+  const inWasla = { restaurantCompletesDelivery: true, deliveryIsKnownOnlyToWasla: true };
+  const ids = [1, 2, 3, 4, 5, 6, 7].map(guid);
+  const statuses = ["ReadyForPickup", "ReadyForPickup", "OnTheWay", "OnTheWay", "OnTheWay", "ReadyForPickup", "OnTheWay"];
+  const read = answers => {
+    const body = snapshot(ids);
+    body.orders.forEach((order, i) => Object.assign(order, { status: statuses[i], isDemo: i > 4 }, answers[i]));
+    return body;
+  };
+  const steps = () => ids.map(id => h.host.querySelector('[data-order-id="' + id + '"]').querySelectorAll("[data-order-action]")
+    .map(b => [b.getAttribute("data-order-action"), b.getAttribute("data-order-variant"), b.textContent].filter(Boolean).join("/")).join());
+  const left = "hand-to-courier/ordersHandToCourier";
+  const told = "mark-delivered/delivery/ordersMarkDelivered";
+  const waslaOnly = "mark-delivered/delivery-in-wasla/ordersMarkDelivered";
+  try {
+    h.view("list");
+    h.browser.renderSnapshot(read([own, inWasla, own, inWasla, {}, own, own]));
+    assert.deepEqual(steps(), [left, "", told, waslaOnly, "", "", ""]);
+
+    // The same statuses with another answer from the server: the cards follow it.
+    h.browser.renderSnapshot(read([{}, own, inWasla, {}, own, own, own]));
+    assert.deepEqual(steps(), ["", left, waslaOnly, "", told, "", ""]);
+
+    // The Board's On the way box has one line per order, which opens the order: the step is in its window.
+    h.view("board");
+    h.browser.renderSnapshot(read([own, inWasla, own, inWasla, {}, own, own]));
+    assert.deepEqual(steps(), [left, "", "", "", "", "", ""]);
+  } finally { h.restore(); }
+});
+
+test("a snapshot whose courier steps are not yes or no is refused", () => {
+  for (const field of ["restaurantReportsCourierSteps", "restaurantCompletesDelivery", "deliveryIsKnownOnlyToWasla"]) {
+    const body = snapshot([guid(1)]);
+    body.orders[0][field] = "true";
+    assert.deepEqual(store.validateSnapshot(body), { ok: false, reason: field });
+    body.orders[0][field] = true;
+    assert.equal(store.validateSnapshot(body).ok, true);
+  }
+});
 
 test("demo cards never change operational column counts or new-order notifications in any view", () => {
   const h = boardHarness();
@@ -1070,33 +1292,22 @@ test("Grouped list uses Board groups once, shows customer and address, and reuse
     assert.equal(rows[0].getAttribute("data-live-layout"), "list");
     assert.equal(rows[0].parentElement.getAttribute("data-board-list"), "new");
     assert.equal(rows[1].parentElement.getAttribute("data-board-list"), "new");
-    assert.equal(rows[0].querySelector("[data-status-badge]").textContent, "statusNew");
-    assert.equal(rows[1].querySelector("[data-status-badge]").textContent, "statusNew");
-    assert.equal(h.host.querySelectorAll(".wasla-live-list-columns").length, 0);
-    assert.equal(rows[0].children[0].className.indexOf("wasla-live-list-row__identity") >= 0, true);
-    assert.equal(rows[0].children[1].className.indexOf("wasla-live-list-row__items") >= 0, true);
-    assert.equal(rows[0].children[2].className.indexOf("wasla-live-list-row__customer") >= 0, true);
-    assert.equal(rows[0].children[3].className.indexOf("wasla-live-list-row__total") >= 0, true);
-    assert.equal(rows[0].children[4].className.indexOf("wasla-live-list-row__elapsed") >= 0, true);
-    assert.equal(rows[0].children[5].className.indexOf("wasla-live-list-row__aside") >= 0, true);
+    assert.equal(rows[0].querySelector("[data-status-badge]"), null, "the group's heading names the status");
+    assert.deepEqual(rows[0].children.map(part => part.className.split(" ").pop()),
+      ["wasla-live-list-row__identity", "wasla-live-list-row__content", "wasla-live-list-row__customer", "wasla-live-list-row__actions"]);
     const identity = rows[0].querySelector(".wasla-live-list-row__identity");
     const headline = identity.firstElementChild;
-    assert.equal(headline.className.indexOf("wasla-live-list-row__headline") >= 0, true);
-    assert.equal(headline.querySelector(".platform-badge") !== null, true);
-    assert.equal(headline.querySelector(".wasla-live-screen-card__code") !== null, true);
-    assert.equal(identity.contains(rows[0].querySelector("[data-total]")), false);
-    assert.equal(identity.contains(rows[0].querySelector("[data-received]")), true);
-    assert.equal(identity.querySelector(".wasla-live-list-row__received-label").textContent, "ordersFullscreenReceived");
-    assert.equal(headline.contains(rows[0].querySelector("[data-status-badge]")), true);
-    assert.equal(rows[0].querySelector(".wasla-live-list-row__meta").contains(rows[0].querySelector("[data-status-badge]")), false);
-    assert.equal(rows[0].querySelector(".wasla-live-list-row__aside").contains(rows[0].querySelector("[data-elapsed]")), false);
-    assert.equal(rows[0].children[4].getAttribute("data-elapsed") !== null, true);
-    assert.equal(rows[0].querySelector(".wasla-live-list-row__aside").contains(rows[0].querySelector("[data-total]")), false);
-    assert.equal(rows[0].querySelector(".wasla-live-list-row__total").contains(rows[0].querySelector("[data-total]")), true);
-    assert.equal(rows[0].querySelector(".wasla-live-list-row__total").firstElementChild.className.indexOf("wasla-live-list-row__total-label") >= 0, true);
-    assert.equal(rows[0].querySelector(".wasla-live-list-row__total-label").textContent, "listTotal");
-    assert.equal(identity.contains(rows[0].querySelector("[data-customer-name]")), false);
-    assert.equal(rows[0].querySelector(".wasla-live-list-row__customer-main").contains(rows[0].querySelector("[data-customer-name]")), true);
+    assert.deepEqual(headline.children.map(part => part.className.split(" ").pop()),
+      ["wasla-live-screen-card__code", "orders-card-platform", "wasla-live-list-row__elapsed"], "the number, the platform, the waiting time");
+    assert.equal(headline.contains(rows[0].querySelector("[data-elapsed]")), true);
+    assert.equal(rows[0].querySelector(".wasla-live-list-row__meta").contains(rows[0].querySelector("[data-received]")), true);
+    const timeLabel = rows[0].querySelector("[data-order-time-label]");
+    assert.equal(timeLabel.textContent, "ordersFullscreenReceived");
+    assert.equal(timeLabel.className.indexOf("visually-hidden") < 0, true, "an import time that stands in for the order time says so");
+    const customer = rows[0].querySelector(".wasla-live-list-row__customer");
+    assert.equal(customer.firstElementChild.className, "wasla-live-list-row__total");
+    assert.equal(customer.firstElementChild.firstElementChild.textContent, "listTotal: ");
+    assert.equal(customer.contains(rows[0].querySelector("[data-customer-name]")), true);
     assert.equal(rows[0].querySelector("[data-customer-name]").textContent, "Ada");
     assert.equal(rows[0].querySelector("[data-customer-address]").textContent, "Ada Street 4");
     assert.equal(rows[0].querySelector("[data-customer-address]").hidden, false);
@@ -1104,12 +1315,9 @@ test("Grouped list uses Board groups once, shows customer and address, and reuse
     assert.equal(rows[1].querySelector("[data-customer-address]").hidden, true);
     const orderNote = rows[0].querySelector("[data-order-note]");
     assert.equal(orderNote !== null, true);
-    assert.equal(rows[0].querySelector(".wasla-live-list-row__customer").contains(orderNote), true);
-    assert.equal(rows[0].querySelector(".wasla-live-list-row__items").contains(orderNote), false);
+    assert.equal(rows[0].querySelector(".wasla-live-list-row__content").children[1], orderNote, "the order note follows the products");
     assert.equal(orderNote.querySelector(".wasla-live-list-row__order-note-label").textContent, "orderNote");
     assert.equal(orderNote.querySelector("[data-order-note-text]").textContent, "Zili çalmayın, arayın.");
-    assert.equal(rows[0].className.indexOf("wasla-live-list-row__customer--with-note") >= 0, false);
-    assert.equal(rows[0].querySelector(".wasla-live-list-row__customer").className.indexOf("wasla-live-list-row__customer--with-note") >= 0, true);
     assert.equal(rows[1].querySelector("[data-order-note]"), null);
     body.orders[0].customerNote = "   ";
     h.browser.renderSnapshot(body);
@@ -1118,10 +1326,9 @@ test("Grouped list uses Board groups once, shows customer and address, and reuse
     h.browser.renderSnapshot(body);
     assert.equal(rows[0].querySelector("[data-order-note-text]").textContent, "Zili çalmayın, arayın.");
     const note = rows[1].querySelector(".wasla-live-screen-card__note");
-    assert.equal(note.querySelector(".wasla-live-list-row__note-text").textContent, "<b>not html</b>");
-    assert.equal(note.querySelector(".wasla-live-list-row__note-icon").getAttribute("aria-hidden"), "true");
-    assert.equal(note.querySelector(".visually-hidden").textContent, "itemNote");
-    assert.equal(note.querySelector(".wasla-live-list-row__note-text").children.length, 0);
+    assert.equal(note.textContent, "<b>not html</b>");
+    assert.equal(note.children.length, 0);
+    assert.equal(note.parentElement.children[note.parentElement.children.indexOf(note) - 1].textContent, "itemNote: ");
     assert.equal(rows[1].querySelectorAll(".wasla-live-screen-card__note").length, 1);
     assert.notEqual(rows[0].querySelector("[data-received]").textContent, "");
     assert.equal(h.host.querySelectorAll("[data-order-action]").length, 0);
@@ -1144,7 +1351,6 @@ test("Grouped list uses Board groups once, shows customer and address, and reuse
     body.orders[1].totalAmount = 1023.9;
     const priced = h.browser.renderSnapshot(body);
     assert.equal(priced.changed, 1);
-    assert.equal(row(guid(2)).querySelector(".wasla-live-list-row__total-label").textContent, "listTotal");
     assert.equal(row(guid(2)).querySelector("[data-total]").textContent, "₺1.023,90");
 
     h.view("board");
@@ -1209,13 +1415,6 @@ test("Board places the order note after the products, before the total and actio
     assert.notEqual(list.querySelector("[data-received]"), null);
     assert.equal(list.querySelector("[data-order-note]").className.indexOf("wasla-live-list-row__order-note") >= 0, true);
     assert.equal(list.querySelector(".wasla-live-board-order-note"), null);
-
-    const fs = require("fs");
-    const path = require("path");
-    const detail = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/Areas/Tenant/Views/Orders/_OrderDetailPanel.cshtml"), "utf8");
-    assert.match(detail, /Model\.CustomerNote/);
-    assert.match(detail, /FormatReceivedAtUtc/);
-    assert.match(detail, /@foreach \(var i in Model\.Items\)/);
   } finally { h.restore(); }
 });
 
@@ -1717,6 +1916,52 @@ test("a late detail response cannot replace a newer Focus selection", async () =
   assert.equal(container.innerHTML, "<p>BBB</p>");
 });
 
+test("the Orders side window reads its own view, keeps the order on screen when a read fails, and ignores a late answer", async () => {
+  const doc = fakeDocument();
+  const container = doc.createElement("div");
+  container.isConnected = true;
+  const pending = [];
+  const events = [];
+  const client = detailModal.createDetailClient({
+    fetch: function (url, options) {
+      return new Promise(function (resolve) { pending.push({ url: url, signal: options.signal, resolve: resolve }); });
+    },
+    getMessage: function (key) { return key; },
+    urlFor: function (id, consumer) { return detailModal.detailUrl("/orders/{id}/detail-panel", id, consumer); },
+    document: doc,
+    onReplacing: function () { events.push("replacing " + container.innerHTML); },
+    onLoaded: function () { events.push("loaded " + container.innerHTML); },
+    failWindow: function (status) { events.push("failed " + status); }
+  });
+
+  const first = client.load(container, guid(1), "window");
+  assert.equal(pending[0].url, "/orders/" + guid(1) + "/detail-panel?view=window");
+  pending[0].resolve({ ok: true, text: async () => "<p>NEW</p>" });
+  assert.equal(await first, true);
+
+  const late = client.load(container, guid(1), "window");
+  const newer = client.load(container, guid(1), "window");
+  assert.equal(pending[1].signal.aborted, true);
+  pending[2].resolve({ ok: true, text: async () => "<p>PREPARING</p>" });
+  assert.equal(await newer, true);
+  pending[1].resolve({ ok: true, text: async () => "<p>LATE</p>" });
+  assert.equal(await late, false);
+  assert.equal(container.innerHTML, "<p>PREPARING</p>");
+
+  const failing = client.load(container, guid(1), "window");
+  pending[3].resolve({ ok: false, status: 503, text: async () => "" });
+  assert.equal(await failing, false);
+  assert.equal(container.innerHTML, "<p>PREPARING</p>");
+  assert.equal(events.filter(function (e) { return e.indexOf("failed") === 0; }).length, 1);
+  assert.equal(events.indexOf("replacing <p>NEW</p>") < events.indexOf("loaded <p>PREPARING</p>"), true);
+
+  // A followed redirect answers 200 with another page: never shown as the order.
+  const redirected = client.load(container, guid(1), "window");
+  pending[4].resolve({ ok: true, status: 200, redirected: true, text: async () => "<html>other page</html>" });
+  assert.equal(await redirected, false);
+  assert.equal(container.innerHTML, "<p>PREPARING</p>");
+});
+
 test("detail failure renders a retry control for the current Focus selection", async () => {
   const doc = fakeDocument();
   const container = doc.createElement("div");
@@ -1740,8 +1985,13 @@ test("detail failure renders a retry control for the current Focus selection", a
 });
 
 test("narrow Focus shows the queue until an order is chosen", () => {
+  const page = {
+    scrollY: 480,
+    scrollTo: function (to) { page.scrollY = to.behavior === "instant" ? to.top : null; },
+    matchMedia: function () { return { matches: true, addEventListener: function () {}, addListener: function () {} }; }
+  };
   const h = boardHarness(true, {
-    global: { matchMedia: function () { return { matches: true, addEventListener: function () {}, addListener: function () {} }; } },
+    global: page,
     liveDetailModal: {
       loadPanel: function (container) {
         paintDetail(container, "approve");
@@ -1760,12 +2010,177 @@ test("narrow Focus shows the queue until an order is chosen", () => {
     assert.equal(h.host.querySelector(".wasla-live-focus").className.indexOf("wasla-live-focus--show-detail"), -1);
     h.browser.selectOrder(guid(1), true);
     assert.equal(h.host.querySelector(".wasla-live-focus").className.indexOf("wasla-live-focus--show-detail") >= 0, true);
+    // The order opens at its top with focus on the way back; the queue comes back where the page was.
+    const back = h.host.querySelector("[data-focus-back]");
+    assert.equal(back.textContent, "backToQueue");
+    assert.equal(h.doc.activeElement === back, true);
+    assert.equal(page.scrollY, 0);
     const opener = h.host.querySelector("[data-focus-select]");
-    h.doc.body.focus();
     h.browser.showQueue();
     assert.equal(h.host.querySelector(".wasla-live-focus").className.indexOf("wasla-live-focus--show-detail"), -1);
-    assert.equal(h.doc.activeElement, opener);
+    assert.equal(h.doc.activeElement === opener, true);
+    assert.equal(page.scrollY, 480);
   } finally { h.restore(); }
+});
+
+test("a Focus line names the platform's codes, a pre-order and a pickup only when they apply", () => {
+  const h = boardHarness();
+  try {
+    const body = snapshot([guid(1), guid(2), guid(3), guid(4)]);
+    body.orders[0].waslaOrderNumber = 151;
+    preOrder(body.orders[1], "2026-09-23T16:30:00Z", "CustomerPickup").fulfillmentMode = "CustomerPickup";
+    body.orders[2].fulfillmentMode = "CustomerPickup";
+    body.orders[2].requestedTime = { atUtc: "2026-09-23T11:45:00Z", kind: "CustomerPickup" };
+    body.orders[3].fulfillmentMode = "CustomerPickup";
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    const line = id => focusEntry(h.host, id);
+    const pickupTime = id => { const el = line(id).querySelector("[data-pickup-line-time]"); return el && el.textContent; };
+    assert.equal(line(guid(1)).querySelector("[data-order-code]").textContent, "151");
+    assert.equal(line(guid(1)).querySelector(".wasla-live-focus-entry__code").title, "151 · TY");
+    assert.equal(line(guid(1)).querySelector("[data-preorder-badge]"), null);
+    assert.equal(line(guid(1)).querySelector("[data-fulfillment-badge]"), null);
+    // A pre-order that is collected names its time once, with the pre-order.
+    assert.equal(shownBadge(line(guid(2))).time, "19:30");
+    assert.equal(line(guid(2)).querySelector("[data-fulfillment-badge]") !== null, true);
+    assert.equal(pickupTime(guid(2)), null);
+    assert.equal(line(guid(3)).querySelector("[data-fulfillment-badge]") !== null, true);
+    assert.equal(pickupTime(guid(3)), "14:45");
+    assert.equal(line(guid(4)).querySelector("[data-fulfillment-badge]") !== null, true);
+    assert.equal(pickupTime(guid(4)), null);
+    // The status is in the group's heading; the line keeps the words for a screen reader only.
+    assert.equal(line(guid(3)).querySelector("[data-status-badge]").className, "visually-hidden");
+
+    // A later time and a cancelled pickup time reach the line that is already there.
+    const kept = line(guid(3));
+    body.orders[2].requestedTime.atUtc = "2026-09-23T12:10:00Z";
+    h.browser.renderSnapshot(body);
+    assert.equal(line(guid(3)) === kept, true);
+    assert.equal(pickupTime(guid(3)), "15:10");
+    body.orders[2].requestedTime = null;
+    h.browser.renderSnapshot(body);
+    assert.equal(pickupTime(guid(3)), null);
+  } finally { h.restore(); }
+});
+
+test("Completed is closed in Focus until it is opened, and the Board remembers the same choice", () => {
+  const h = boardHarness(true, { liveDetailModal: focusDetailModal() });
+  try {
+    const body = snapshot([guid(1), guid(2)]);
+    body.orders[1].status = "Delivered";
+    body.orders[1].deliveredAtUtc = "2026-09-23T07:40:00Z";
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    const parts = () => ({
+      toggle: h.host.querySelector('[data-board-summary-toggle="completed"]'),
+      list: h.host.querySelector('[data-board-list="completed"]')
+    });
+    assert.equal(h.host.querySelectorAll("[data-board-summary-toggle]").length, 5);
+    assert.equal(parts().toggle.getAttribute("aria-expanded"), "false");
+    assert.equal(parts().toggle.getAttribute("aria-controls"), parts().list.id);
+    assert.equal(parts().list.hidden, true);
+    assert.equal(h.host.querySelector('[data-board-list="new"]').hidden, false);
+
+    h.browser.toggleSummary("completed");
+    assert.equal(parts().toggle.getAttribute("aria-expanded"), "true");
+    assert.equal(parts().list.hidden, false);
+    h.browser.renderSnapshot(body);
+    assert.equal(parts().list.hidden, false);
+    h.view("board");
+    h.browser.renderSnapshot(body);
+    assert.equal(parts().list.hidden, false);
+    h.browser.toggleSummary("completed");
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    assert.equal(parts().list.hidden, true);
+  } finally { h.restore(); }
+});
+
+test("every Focus group opens and closes, and only New forgets on a new page that it was closed", () => {
+  let saved = null;
+  const localStorage = { getItem: () => saved, setItem: (key, value) => { saved = value; } };
+  const states = h => ["new", "preparing", "ready", "on-the-way", "completed"].map(key => {
+    const open = h.host.querySelector(`[data-board-summary-toggle="${key}"]`).getAttribute("aria-expanded") === "true";
+    assert.equal(h.host.querySelector(`[data-board-list="${key}"]`).hidden, !open, key);
+    return open;
+  });
+  const page = run => {
+    const h = boardHarness(true, { liveDetailModal: focusDetailModal(), global: { localStorage } });
+    try {
+      const body = snapshot([guid(1), guid(2)]);
+      body.orders[1].status = "Preparing";
+      h.view("focus");
+      h.browser.renderSnapshot(body);
+      run(h, body);
+    } finally { h.restore(); }
+  };
+  page((h, body) => {
+    assert.deepEqual(states(h), [true, true, true, true, false]);
+    h.browser.toggleSummary("new");
+    h.browser.toggleSummary("preparing");
+    assert.deepEqual(states(h), [false, false, true, true, false]);
+    // A closed group keeps its count and stays closed when the same orders are drawn again.
+    h.browser.renderSnapshot(body);
+    assert.deepEqual(states(h), [false, false, true, true, false]);
+    assert.equal(h.host.querySelector('[data-board-column="preparing"] [data-board-count]').textContent, "1");
+    // An empty closed group says nothing under its heading.
+    h.browser.toggleSummary("ready");
+    assert.equal(h.host.querySelector('[data-board-column="ready"] [data-board-empty]').hidden, true);
+    h.browser.toggleSummary("ready");
+    assert.equal(h.host.querySelector('[data-board-column="ready"] [data-board-empty]').hidden, false);
+  });
+  page(h => assert.deepEqual(states(h), [true, false, true, true, false]));
+});
+
+test("a warning that leads to an order opens its closed Focus group", () => {
+  const h = boardHarness(true, { liveDetailModal: focusDetailModal(), global: { setTimeout: () => 0 } });
+  try {
+    h.view("focus");
+    h.browser.renderSnapshot(snapshot([guid(1), guid(2)]));
+    h.browser.toggleSummary("new");
+    assert.equal(h.host.querySelector('[data-board-list="new"]').hidden, true);
+    h.browser.goToOrder(guid(2));
+    assert.equal(h.host.querySelector('[data-board-list="new"]').hidden, false);
+    assert.equal(h.host.querySelector('[data-board-summary-toggle="new"]').getAttribute("aria-expanded"), "true");
+  } finally { h.restore(); }
+});
+
+test("a selected order read again keeps its products where the operator scrolled them", async () => {
+  const h = boardHarness(true, { liveDetailModal: focusDetailModal() });
+  try {
+    const body = snapshot([guid(1), guid(2)]);
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    await flush();
+    const products = () => h.host.querySelector("[data-detail-scroll]");
+    const first = products();
+    first.scrollTop = 240;
+    body.orders[0].status = "Preparing";
+    h.browser.renderSnapshot(body);
+    await flush();
+    assert.equal(products() === first, false);
+    assert.equal(products().scrollTop, 240);
+    h.browser.selectOrder(guid(2), true);
+    await flush();
+    assert.equal(products().scrollTop || 0, 0);
+  } finally { h.restore(); }
+});
+
+test("Focus asks for its own panel and the modal for its own", async () => {
+  const doc = fakeDocument();
+  const asked = [];
+  const client = detailModal.createDetailClient({
+    fetch: function (url) { asked.push(url); return Promise.resolve({ ok: true, text: async () => "<p>ready</p>" }); },
+    getMessage: function (key) { return key; },
+    urlFor: (id, consumer) => detailModal.detailUrl("/orders/{id}/detail-panel", id, consumer),
+    document: doc
+  });
+  for (const consumer of ["focus", "modal"]) {
+    const container = doc.createElement("div");
+    container.isConnected = true;
+    await client.load(container, guid(1), consumer);
+  }
+  assert.deepEqual(asked, ["/orders/" + guid(1) + "/detail-panel?view=focus", "/orders/" + guid(1) + "/detail-panel"]);
 });
 
 test("during order training an empty board speaks of the practice order, never of the restaurant's orders", () => {
@@ -2476,7 +2891,6 @@ test("reduced motion uses static order-note emphasis without the pulse class", a
   assert.equal(/visibility\s*:\s*hidden/.test(pulse), false);
   assert.equal(/opacity\s*:/.test(pulse), false);
   assert.equal(/color-mix\(/.test(pulse), false);
-  assert.match(css, /\.wasla-live-list-row__order-note-text\s*\{[^}]*font-size:\s*\.75rem/);
   assert.equal(/#(?:0d6efd|6ea8fe|b6d4fe|cfe2ff|e8f2ff)/i.test(pulse), false);
   assert.match(css, /\.wasla-live-screen-host--list \.wasla-live-screen-card\.order-row-new\.color-yellow\s*\{[^}]*background-color:\s*#fff3cd/);
   assert.match(css, /\.wasla-live-screen-host--list \.wasla-live-screen-card\.order-row-new\.behavior-fade\s*\{[^}]*animation:\s*orderRowFadeBg/);
@@ -2504,40 +2918,31 @@ test("reduced motion uses static order-note emphasis without the pulse class", a
   } finally { h.restore(); }
 });
 
+/** The parts of _OrderFocusPanel the store works with: the soft area (empty here), the scrolling products, the actions. */
 function paintFocusDetail(container, orderId) {
   while (container.firstChild) container.removeChild(container.firstChild);
   const wrap = document.createElement("div");
-  wrap.className = "wasla-live-detail";
+  wrap.className = "wasla-live-detail wasla-focus-order";
   wrap.setAttribute("data-order-id", orderId);
-  const body = document.createElement("div");
-  body.className = "wasla-live-detail__body";
-  const products = document.createElement("section");
-  products.className = "wasla-live-detail__products";
-  const itemNote = document.createElement("p");
-  itemNote.className = "wasla-live-detail__note";
-  itemNote.textContent = "No onions";
-  products.appendChild(itemNote);
-  const facts = document.createElement("aside");
-  facts.className = "wasla-live-detail__facts";
-  const customer = document.createElement("p");
-  customer.className = "wasla-live-detail__customer";
-  customer.textContent = "Ada";
-  const factsList = document.createElement("dl");
-  factsList.className = "wasla-live-detail__fact-list";
-  const payment = document.createElement("div");
-  payment.setAttribute("data-payment-method", "");
-  factsList.appendChild(payment);
-  facts.appendChild(customer);
-  facts.appendChild(factsList);
-  body.appendChild(products);
-  body.appendChild(facts);
   const actions = document.createElement("div");
-  actions.className = "wasla-live-detail__actions";
+  actions.className = "wasla-live-detail__actions wasla-focus-order__actions";
   const button = document.createElement("button");
   button.setAttribute("data-order-action", "approve");
   actions.appendChild(button);
-  wrap.appendChild(body);
+  const info = document.createElement("div");
+  info.className = "wasla-focus-order__info";
+  info.setAttribute("data-focus-info", "");
+  info.hidden = true;
+  const products = document.createElement("section");
+  products.className = "wasla-focus-order__products";
+  products.setAttribute("data-detail-scroll", "");
+  const itemNote = document.createElement("p");
+  itemNote.className = "wasla-focus-item__note";
+  itemNote.textContent = "No onions";
+  products.appendChild(itemNote);
   wrap.appendChild(actions);
+  wrap.appendChild(info);
+  wrap.appendChild(products);
   container.appendChild(wrap);
 }
 
@@ -2578,20 +2983,17 @@ test("Focus renders the order note apart from the item note and omits an empty n
     await flush();
     const panel = h.host.querySelector(".wasla-live-detail");
     const orderNote = panel.querySelector("[data-order-note]");
-    const itemNote = panel.querySelector(".wasla-live-detail__note");
+    const itemNote = panel.querySelector(".wasla-focus-item__note");
     assert.equal(panel.getAttribute("data-order-id"), noted);
     assert.equal(orderNote.querySelector("[data-order-note-text]").textContent, "Zili çalmayın, arayın.");
     assert.equal(orderNote.querySelector(".wasla-live-focus-order-note__label").textContent, "orderNote");
     assert.equal(itemNote.textContent, "No onions");
     assert.equal(orderNote.contains(itemNote), false);
     assert.equal(itemNote.contains(orderNote), false);
-    assert.equal(hasClass(orderNote, "wasla-live-detail__note"), false);
-    const facts = panel.querySelector(".wasla-live-detail__facts");
-    const paymentList = facts.querySelector(".wasla-live-detail__fact-list");
-    assert.equal(facts.contains(orderNote), true);
-    assert.equal(paymentList.nextElementSibling, orderNote);
-    assert.equal(paymentList.querySelector("[data-payment-method]").nextElementSibling, null);
-    assert.equal(panel.querySelector(".wasla-live-detail__products").contains(orderNote), false);
+    const info = panel.querySelector("[data-focus-info]");
+    assert.equal(orderNote.parentElement === info, true);
+    assert.equal(info.hidden, false);
+    assert.equal(panel.querySelector("[data-detail-scroll]").contains(orderNote), false);
     assert.equal(panel.querySelectorAll("[data-order-note]").length, 1);
     assert.equal(panel.querySelector(".wasla-live-detail__actions").contains(orderNote), false);
     assert.equal(hasClass(panel, "order-row-new"), false);
@@ -2603,23 +3005,35 @@ test("Focus renders the order note apart from the item note and omits an empty n
     const next = h.host.querySelector(".wasla-live-detail");
     assert.equal(next.getAttribute("data-order-id"), plain);
     assert.equal(next.querySelector("[data-order-note]"), null);
-    assert.equal(next.querySelector(".wasla-live-detail__note") !== null, true);
+    assert.equal(next.querySelector("[data-focus-info]").hidden, true);
+    assert.equal(next.querySelector(".wasla-focus-item__note") !== null, true);
     assert.equal(hasClass(next, "order-row-new"), false);
     assert.equal(h.browser.orderNoteAttentionState(plain).phase, "idle");
+
+    // The platform sends a note later, then takes it back: the soft area comes and goes with it.
+    body.orders[1].customerNote = "Kapıda bekleyin.";
+    h.browser.renderSnapshot(body);
+    await flush();
+    const area = h.host.querySelector("[data-focus-info]");
+    assert.equal(area.hidden, false);
+    assert.equal(area.querySelector("[data-order-note-text]").textContent, "Kapıda bekleyin.");
+    body.orders[1].customerNote = "";
+    h.browser.renderSnapshot(body);
+    await flush();
+    assert.equal(h.host.querySelector("[data-focus-info]").hidden, true);
+    assert.equal(h.host.querySelector("[data-order-note]"), null);
   } finally { h.restore(); }
 });
 
 test("Focus highlight finishes before the order-note pulse and selection does not restart it", async function () {
   const clock = attentionClock(2000000);
-  const css = require("node:fs").readFileSync(require.resolve("../../../src/Wasla.Web/wwwroot/css/wasla-theme.css"), "utf8");
+  const css = liveScreenCss();
   const focusPulse = css.match(/\.wasla-live-focus \[data-order-note\]\.wasla-order-note-attention\s*\{[^}]*\}/);
   assert.equal(focusPulse !== null, true);
   assert.equal(/!important/.test(focusPulse[0]), false);
   assert.match(focusPulse[0], /animation-name:\s*waslaOrderNoteAttention/);
-  assert.match(css, /\.wasla-live-focus \.wasla-live-focus-order-note__text\s*\{[^}]*font-size:\s*\.875rem/);
-  assert.match(css, /\.wasla-live-focus \.wasla-live-focus-order-note__text\s*\{[^}]*white-space:\s*normal/);
-  assert.equal(/\.wasla-live-focus \.wasla-live-focus-order-note__text\s*\{[^}]*-webkit-line-clamp/.test(css), false);
-  assert.match(css, /\.wasla-live-focus \.wasla-live-focus-order-note\s*\{[^}]*border-inline-start:\s*3px solid #e0b48a/);
+  assert.match(css, /\.wasla-live-focus-order-note__text\s*\{[^}]*white-space:\s*pre-line/);
+  assert.equal(/\.wasla-live-focus-order-note__text\s*\{[^}]*-webkit-line-clamp/.test(css), false);
   assert.match(css, /\.wasla-live-screen-host--focus \.wasla-live-focus-entry\.order-row-new\.color-orange\s*\{[^}]*background-color:\s*#ffe4d1/);
   assert.equal(css.includes(".wasla-live-detail.order-row-new"), false);
   assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*\.wasla-live-screen-host--focus \.wasla-live-focus-entry\.order-row-new\.behavior-pulse[\s\S]*animation:\s*none !important/);
@@ -2675,7 +3089,7 @@ test("Focus highlight finishes before the order-note pulse and selection does no
     h.browser.selectOrder(fresh, true);
     await flush();
     assert.equal(note.querySelector("[data-order-note-text]").textContent, "Güvenliğe teslim.");
-    assert.equal(panel.querySelector(".wasla-live-detail__note").contains(note), false);
+    assert.equal(panel.querySelector(".wasla-focus-item__note").contains(note), false);
     assert.equal(hasClass(note, "wasla-order-note-attention"), false);
     assert.equal(h.browser.orderNoteAttentionState(fresh).phase, "idle");
 
@@ -3291,7 +3705,7 @@ test("a page knows no ids before its first snapshot, so it cannot hand over an e
 
 /** The snapshot as a Manager or Owner receives it: the orders plus the automation section. */
 function withAutomation(body, autoApprove, autoReceipt) {
-  body.automation = { orderSync: "Active", autoApprove: autoApprove, autoReceipt: autoReceipt };
+  body.automation = { autoApprove: autoApprove, autoReceipt: autoReceipt };
   return body;
 }
 
@@ -3385,7 +3799,7 @@ function siteCss() {
 function liveBoardSection() {
   const css = liveScreenCss();
   const start = css.indexOf("   Board (3+2, B2, 2026-12-16)");
-  const end = css.indexOf("   List: the same card language", start);
+  const end = css.indexOf("   List (Figma 3085:6146", start);
   assert.ok(start > 0 && end > start, "the Board section exists");
   return css.slice(start, end);
 }
@@ -3436,6 +3850,25 @@ test("Board cards grow with their content: no fixed height, no clipping preview 
   for (const gone of ["ResizeObserver", "IntersectionObserver", "has-item-overflow", "data-board-clipped"])
     assert.equal(script.includes(gone), false, gone + " is not used any more: the card shows a count, not a measurement");
   assert.equal(/wasla-board-details-nudge/.test(boardCss()), false, "Details no longer pulses for hidden products");
+});
+
+test("a removed ingredient has a line of its own with a minus on a Board card", () => {
+  const mark = " (çıkarıldı)";
+  const item = options => ({ productName: "Burger", quantity: 1, options });
+  assert.deepEqual(store.itemOptionLines(item(["Cheddar", "Mantar", "Soğan (çıkarıldı)", "Turşu (çıkarıldı)", "Kola", "Patates"]), mark),
+    ["Cheddar · Mantar", "- Soğan (çıkarıldı)", "- Turşu (çıkarıldı)", "Kola · Patates"]);
+  assert.deepEqual(store.itemOptionLines(item(["Soğan (çıkarıldı)"]), mark), ["- Soğan (çıkarıldı)"]);
+  assert.deepEqual(store.itemOptionLines(item(["Cheddar", " ", "Kola"]), mark), ["Cheddar · Kola"]);
+  assert.deepEqual(store.itemOptionLines(item([]), mark), []);
+  assert.deepEqual(store.itemOptionLines(item(["Cheddar", "Soğan (çıkarıldı)"]), undefined), ["Cheddar · Soğan (çıkarıldı)"], "nothing is lost without the mark");
+
+  const h = boardHarness(true, { opts: { removedOptionMark: mark } });
+  try {
+    const body = snapshot([guid(1)]);
+    body.orders[0].items = [item(["Cheddar", "Soğan (çıkarıldı)"])];
+    h.browser.renderSnapshot(body);
+    assert.deepEqual(h.card(guid(1)).querySelectorAll(".wasla-live-screen-card__options").map(el => el.textContent), ["Cheddar", "- Soğan (çıkarıldı)"]);
+  } finally { h.restore(); }
 });
 
 test("a Board card lists up to eight products with their options and notes; a longer order shows seven and +N", () => {
@@ -3506,7 +3939,7 @@ test("the bottom row reads the total, Details, then the action; Approve comes be
 
   const rules = cssRules(liveBoardSection());
   const rule = suffix => rules.find(r => r.selector === ".wasla-live-screen-page .wasla-live-board " + suffix);
-  assert.match(rule('.wasla-orders-actions [data-order-action="mark-ready"]').body, /flex: 0 0 auto;/);
+  assert.match(rule('.wasla-orders-actions :is([data-order-action="mark-ready"], [data-order-action="hand-to-courier"])').body, /flex: 0 0 auto;/);
   const buttons = rules.find(r => r.selector.includes(".wasla-orders-actions .btn,") && r.selector.includes(".wasla-live-screen-card__details"));
   assert.match(buttons.body, /min-height: 2\.75rem;/, "every button keeps a 44 px target");
   assert.match(rule(".wasla-live-screen-card__details").body, /font-size: \.875rem;/, "Details is 14 px text");
@@ -3565,7 +3998,7 @@ test("On the way and Completed are summaries: a heading button with the live cou
     assert.equal(completed.querySelector("[data-board-summary-toggle]").getAttribute("aria-expanded"), "true");
     assert.equal(completed.querySelector("[data-board-list]").hidden, false);
     assert.equal(completed.querySelectorAll(".wasla-live-summary-row").length, 1);
-    assert.deepEqual(JSON.parse(saved["Wasla.liveScreen.boardSummaries"]), { "on-the-way": true, completed: true });
+    assert.deepEqual(JSON.parse(saved["Wasla.liveScreen.boardSummaries"]), { preparing: true, ready: true, "on-the-way": true, completed: true });
     h.browser.toggleSummary("on-the-way");
     assert.equal(onTheWay.querySelector("[data-board-list]").hidden, true);
     assert.equal(onTheWay.querySelector("[data-board-count]").textContent, "2", "a closed summary keeps its count");
@@ -3592,43 +4025,353 @@ test("On the way and Completed are summaries: a heading button with the live cou
   } finally { reopened.restore(); }
 });
 
-test("Late is shown with a warning icon and text only when a limit exists; the product has none yet", () => {
-  const order = { status: "New", placedAtUtc: "2026-09-23T07:50:00Z", receivedAtUtc: "2026-09-23T07:50:00Z" };
-  assert.equal(store.isLate(order, "2026-09-23T08:00:00Z", undefined), false);
-  assert.equal(store.isLate(order, "2026-09-23T08:00:00Z", { Preparing: 5 }), false);
-  assert.equal(store.isLate(order, "2026-09-23T08:00:00Z", { New: 10 }), true);
-  assert.equal(store.isLate(order, "2026-09-23T07:59:00Z", { New: 10 }), false);
-  assert.equal(store.isLate(order, "2026-09-23T08:00:00Z", { New: 0 }), false);
+// WAS-367: a New order its platform cancels when nobody accepts it. The deadline itself is live-screen-accept-deadline.test.js.
+const acceptDeadline = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-accept-deadline.js");
+const acceptToastScript = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-accept-toast.js");
+const deadlineMessages = key => ({
+  acceptDeadlineLeft: "{0} min or cancelled",
+  acceptDeadlineLeftShort: "{0} min left",
+  acceptDeadlineOver: "Time is up, it may be cancelled",
+  acceptDeadlineOverShort: "Time is up",
+  acceptDeadlineAnnouncement: "Order {0}: {1}",
+  acceptDeadlineMoreOrders: "{0} more",
+  elapsedMinutes: "{0} min",
+  groupShowing: "Showing {0} of {1}"
+})[key] || key;
 
-  const off = boardHarness();
+function withDeadline(order, serverTimeUtc, minutesLeft) {
+  const due = Date.parse(serverTimeUtc) + minutesLeft * 60000;
+  const at = minutes => new Date(due - minutes * 60000).toISOString();
+  return Object.assign(order, { platform: "Yemeksepeti", acceptDeadline: { dueAtUtc: at(0), warnAtUtc: at(4), ringAtUtc: at(2) } });
+}
+
+function deadlineHarness(extras) {
+  let now = 1000;
+  const h = boardHarness(true, Object.assign({
+    getMessage: deadlineMessages, acceptDeadline, acceptToast: acceptToastScript,
+    global: { performance: { now: () => now }, setTimeout: () => 0, clearTimeout: () => {} }
+  }, extras));
+  h.advance = minutes => { now += minutes * 60000; };
+  h.entry = id => h.host.querySelector('.wasla-live-focus-entry[data-order-id="' + id + '"]');
+  return h;
+}
+
+test("the time left is drawn on Board, List and Focus, in a line that is there before the warning", () => {
+  const h = deadlineHarness();
   try {
-    off.browser.renderSnapshot(snapshot([guid(1)]));
-    const wait = off.card(guid(1)).querySelector("[data-wait]");
-    assert.equal(wait.getAttribute("data-late"), "false");
-    assert.equal(wait.querySelector("[data-late-label]").hidden, true);
-    assert.equal(wait.querySelector("[data-wait-icon]").className.includes("bi-clock"), true);
-  } finally { off.restore(); }
+    const body = snapshot([guid(1), guid(2)]);
+    withDeadline(body.orders[0], body.serverTimeUtc, 5);
+    body.orders[0].customerNote = "Ring the bell";
+    body.orders[0].waslaOrderNumber = 151;
+    h.browser.renderSnapshot(body);
+    const card = h.card(guid(1));
+    const line = card.querySelector("[data-accept-deadline]");
+    assert.equal(card.getAttribute("data-accept-phase"), "waiting");
+    assert.ok(line, "the line takes its room from the start");
+    const order = card.querySelector(".orders-card-body").children.map(c => c.className);
+    assert.deepEqual(order.slice(-3), ["wasla-live-board-order-note", "wasla-accept-deadline", "wasla-live-card__footer"]);
+    assert.equal(h.card(guid(2)).querySelector("[data-accept-deadline]"), null, "a platform without a limit has none");
+    assert.equal(h.card(guid(2)).getAttribute("data-accept-phase"), null);
+    assert.ok(card.querySelector("[data-wait-icon]").className.includes("bi-clock"));
 
-  const h = boardHarness(true, { opts: { liveLateAfterMinutes: { New: 61 } }, getMessage: key => (key === "lateLabel" ? "Late" : key) });
+    h.advance(1.5);
+    h.browser.renderSnapshot(body);
+    assert.equal(h.card(guid(1)), card, "the card is not built again");
+    assert.equal(card.querySelector("[data-accept-deadline]"), line);
+    assert.equal(card.getAttribute("data-accept-phase"), "warning");
+    assert.equal(line.querySelector("[data-accept-left]").textContent, "4 min or cancelled");
+    assert.ok(card.querySelector("[data-wait-icon]").className.includes("bi-exclamation-circle-fill"));
+
+    // A note that comes later still goes above the line.
+    delete body.orders[0].customerNote;
+    h.browser.renderSnapshot(body);
+    body.orders[0].customerNote = "Again";
+    h.browser.renderSnapshot(body);
+    assert.deepEqual(card.querySelector(".orders-card-body").children.map(c => c.className).slice(-3), order.slice(-3));
+
+    h.view("list");
+    h.advance(1);
+    h.browser.renderSnapshot(body);
+    const row = h.card(guid(1));
+    assert.equal(row.querySelector(".wasla-live-list-row__identity").children.at(-1).querySelector("[data-accept-left]").textContent, "3 min or cancelled");
+
+    h.view("focus");
+    h.advance(1);
+    h.browser.renderSnapshot(body);
+    const entry = h.entry(guid(1));
+    assert.equal(entry.getAttribute("data-accept-phase"), "urgent");
+    assert.equal(entry.querySelector("[data-elapsed]").textContent, "2 min left");
+    assert.equal(entry.querySelector("[data-elapsed]").title, "2 min or cancelled");
+    assert.equal(entry.querySelector("[data-accept-deadline]").textContent, "2 min or cancelled", "read aloud with the line");
+    h.advance(3);
+    h.browser.renderSnapshot(body);
+    assert.equal(entry.getAttribute("data-accept-phase"), "over");
+    assert.equal(entry.querySelector("[data-elapsed]").textContent, "Time is up");
+
+    // Approved: the order keeps nothing of it.
+    body.orders[0].status = "Preparing";
+    body.orders[0].acceptDeadline = null;
+    const answered = Object.assign({}, body);
+    h.browser.renderSnapshot(answered);
+    assert.equal(h.entry(guid(1)).getAttribute("data-accept-phase"), null);
+    assert.equal(h.entry(guid(1)).querySelector("[data-accept-deadline]"), null);
+    assert.equal(h.entry(guid(1)).querySelector("[data-elapsed]").textContent, "60 min", "it says how long the order waits again");
+    h.view("board");
+    h.browser.renderSnapshot(answered);
+    assert.equal(h.card(guid(1)).querySelector("[data-accept-deadline]"), null);
+  } finally { h.restore(); }
+});
+
+test("the page draws the warning at its moment, but not into an action that is being sent", () => {
+  let page = null;
+  const h = deadlineHarness({ acceptDeadline: { createController: options => { page = options; return acceptDeadline.createController(options); } } });
   try {
     const body = snapshot([guid(1)]);
+    withDeadline(body.orders[0], body.serverTimeUtc, 5);
     h.browser.renderSnapshot(body);
-    const wait = h.card(guid(1)).querySelector("[data-wait]");
-    assert.equal(wait.getAttribute("data-late"), "false");
-    body.serverTimeUtc = "2026-09-23T08:01:00Z";
-    h.browser.renderSnapshot(body);
-    assert.equal(wait.getAttribute("data-late"), "true", "the minute that crosses the limit marks it");
-    assert.equal(wait.querySelector("[data-late-label]").hidden, false);
-    assert.equal(wait.querySelector("[data-late-label]").textContent, "Late");
-    assert.equal(wait.querySelector("[data-wait-icon]").className.includes("bi-exclamation-circle-fill"), true);
-    assert.equal(wait.querySelector("[data-wait-icon]").getAttribute("aria-hidden"), "true");
+    const phase = () => h.card(guid(1)).getAttribute("data-accept-phase");
+    h.advance(1.5);
+    page.changed();
+    assert.equal(phase(), "warning", "without a new snapshot");
+    h.browser.beginMutation();
+    h.advance(2);
+    page.changed();
+    assert.equal(phase(), "warning", "the refresh after the action draws it, and gives the keyboard focus back");
   } finally { h.restore(); }
+});
 
+/** The toast as LiveDisplay.cshtml has it. */
+function acceptToast(doc) {
+  const toast = doc.createElement("div");
+  toast.id = "ordersLiveAcceptToast";
+  toast.hidden = true;
+  for (const part of ["icon", "code", "platform", "more", "more-words", "left"]) {
+    const span = doc.createElement("span");
+    span.setAttribute("data-accept-toast-" + part, "");
+    toast.appendChild(span);
+  }
+  for (const part of ["go", "close"]) {
+    const button = doc.createElement("button");
+    button.setAttribute("data-accept-toast-" + part, "");
+    toast.appendChild(button);
+  }
+  doc.body.appendChild(toast);
+  toast.text = part => toast.querySelector("[data-accept-toast-" + part + "]").textContent;
+  toast.button = part => toast.querySelector("[data-accept-toast-" + part + "]");
+  return toast;
+}
+
+test("one toast names the warned order with the least time, says how many more there are, and goes on to the next", () => {
+  const h = deadlineHarness();
+  try {
+    const toast = acceptToast(h.doc);
+    const body = snapshot([guid(1), guid(2), guid(3)]);
+    withDeadline(body.orders[0], body.serverTimeUtc, 5);
+    withDeadline(body.orders[1], body.serverTimeUtc, 4.5);
+    body.orders[0].waslaOrderNumber = 152;
+    body.orders[1].waslaOrderNumber = 151;
+    h.browser.renderSnapshot(body);
+    assert.equal(toast.hidden, true, "nothing before a warning");
+
+    h.advance(1.2);
+    for (const view of ["board", "list", "focus"]) {
+      h.view(view);
+      h.browser.renderSnapshot(body);
+      assert.deepEqual([toast.hidden, toast.text("code"), toast.text("platform"), toast.text("left"), toast.text("more"), toast.text("more-words"), toast.getAttribute("data-accept-phase"), toast.getAttribute("data-accept-toast-order")],
+        [false, "151", "platformYemeksepeti", "4 min or cancelled", "+1", ", 1 more", "warning", guid(2)], view);
+    }
+    h.advance(1.5);
+    h.browser.renderSnapshot(body);
+    assert.deepEqual([toast.text("code"), toast.text("left"), toast.getAttribute("data-accept-phase")], ["151", "2 min or cancelled", "urgent"]);
+
+    // The first is answered: the toast goes to the other one.
+    body.orders[1].status = "Preparing";
+    body.orders[1].acceptDeadline = null;
+    h.browser.renderSnapshot(Object.assign({}, body));
+    assert.deepEqual([toast.text("code"), toast.text("left"), toast.text("more"), toast.text("more-words"), toast.getAttribute("data-accept-phase")], ["152", "3 min or cancelled", "", "", "warning"]);
+
+    // Its time is over: the toast is gone and hands on the keyboard focus it had.
+    toast.button("go").focus();
+    h.advance(3);
+    h.browser.renderSnapshot(body);
+    assert.equal(toast.hidden, true);
+    assert.equal(h.doc.activeElement, h.host);
+  } finally { h.restore(); }
+});
+
+test("a closed toast comes back at the second bell or for another order, and not before", () => {
+  const h = deadlineHarness();
+  try {
+    const toast = acceptToast(h.doc);
+    const body = snapshot([guid(1), guid(2)]);
+    withDeadline(body.orders[0], body.serverTimeUtc, 3.9);
+    withDeadline(body.orders[1], body.serverTimeUtc, 5);
+    h.browser.renderSnapshot(body);
+    assert.equal(toast.hidden, false);
+    h.browser.closeAcceptToast();
+    assert.equal(toast.hidden, true);
+    h.advance(.5);
+    h.browser.renderSnapshot(Object.assign({}, body, { serverTimeUtc: "2026-09-23T08:00:30Z" }));
+    assert.equal(toast.hidden, true, "a new read does not open it again");
+    h.advance(.6);
+    h.browser.renderSnapshot(renderedAgain(body, "2026-09-23T08:01:06Z"));
+    assert.deepEqual([toast.hidden, toast.text("more")], [false, "+1"], "the second order's warning opens it");
+    h.browser.closeAcceptToast();
+    assert.equal(toast.hidden, true);
+    h.advance(1);
+    h.browser.renderSnapshot(renderedAgain(body, "2026-09-23T08:02:06Z"));
+    assert.deepEqual([toast.hidden, toast.getAttribute("data-accept-phase")], [false, "urgent"], "and so does two minutes left");
+    h.browser.closeAcceptToast();
+    h.advance(.5);
+    h.browser.renderSnapshot(renderedAgain(body, "2026-09-23T08:02:36Z"));
+    assert.equal(toast.hidden, true, "closed there it stays closed for that order");
+  } finally { h.restore(); }
+});
+
+function renderedAgain(body, serverTimeUtc) {
+  return Object.assign({}, body, { serverTimeUtc });
+}
+
+test("the toast leads to the order without pressing anything, also beyond the group's page", () => {
+  const scrolls = [];
+  const h = deadlineHarness();
+  try {
+    const toast = acceptToast(h.doc);
+    toast.getBoundingClientRect = () => ({ top: 74, bottom: 130, height: 56, left: 1000, right: 1424 });
+    const body = largeBody(150, 0);
+    withDeadline(body.orders[149], body.serverTimeUtc, 3);
+    h.browser.renderSnapshot(body);
+    const card = h.card(guid(150));
+    const at = (top, height, left = 0, right = 300) => { card.getBoundingClientRect = () => ({ top, bottom: top + height, height, left, right }); };
+    card.scrollIntoView = options => { scrolls.push(options); };
+    h.doc.documentElement.clientHeight = 900;
+    h.doc.documentElement.clientWidth = 1440;
+    assert.equal(toast.getAttribute("data-accept-toast-order"), guid(150));
+    at(5000, 300);
+    h.browser.goToOrder(guid(150));
+    assert.equal(h.doc.activeElement, card, "the card itself, not Approve");
+    assert.deepEqual(scrolls, [{ block: "center", inline: "nearest", behavior: "smooth" }]);
+    assert.ok(card.classList.contains("is-pointed-out"));
+
+    // On the screen already: it is only pointed out. Under the toast it is not on the screen.
+    at(100, 300);
+    h.browser.goToOrder(guid(150));
+    assert.equal(scrolls.length, 1);
+    at(100, 300, 0, 1400);
+    h.browser.goToOrder(guid(150));
+    assert.equal(scrolls.length, 2);
+    // Higher than the screen: its end is shown, where Approve is.
+    at(200, 1300);
+    h.browser.goToOrder(guid(150));
+    assert.equal(scrolls[2].block, "end");
+    h.browser.goToOrder(guid(9999));
+    assert.equal(h.doc.activeElement, card, "an order that is gone changes nothing");
+  } finally { h.restore(); }
+});
+
+test("an order about to be lost is not left behind Show more, but an old one is", () => {
+  const h = deadlineHarness();
+  try {
+    const body = largeBody(150, 0);
+    withDeadline(body.orders[148], body.serverTimeUtc, 3);
+    withDeadline(body.orders[149], body.serverTimeUtc, -1);
+    h.browser.renderSnapshot(body);
+    assert.ok(h.card(guid(149)));
+    assert.equal(h.card(guid(150)), null, "its time is over, and an outage can leave thousands of those");
+    assert.equal(h.host.querySelector("[data-live-more-status]").textContent, "Showing 101 of 150");
+  } finally { h.restore(); }
+});
+
+test("a snapshot whose deadline is not three times is refused", () => {
+  const body = snapshot([guid(1)]);
+  withDeadline(body.orders[0], body.serverTimeUtc, 5);
+  assert.equal(store.validateSnapshot(body).ok, true);
+  for (const bad of ["soon", { dueAtUtc: body.serverTimeUtc }, { dueAtUtc: "x", warnAtUtc: "x", ringAtUtc: "x" }]) {
+    body.orders[0].acceptDeadline = bad;
+    assert.equal(store.validateSnapshot(body).reason, "acceptDeadline");
+  }
+});
+
+for (const sound of [true, false]) {
+  test("the bell is the user's own new-order sound" + (sound ? "" : ", and none when that is off"), async () => {
+    const time = clock();
+    const http = deferredFetch();
+    const previousDocument = globalThis.document;
+    const previousFetch = globalThis.fetch;
+    const doc = fakeDocument();
+    const host = doc.createElement("div");
+    host.id = "ordersLiveScreenHost";
+    const region = doc.createElement("div");
+    region.id = "ordersLiveAcceptDeadline";
+    doc.body.appendChild(host);
+    doc.body.appendChild(region);
+    globalThis.document = doc;
+    globalThis.fetch = http.fetch;
+    let now = 0;
+    const played = [];
+    let notifications = 0;
+    const respond = body => http.pending.resolve({
+      ok: true, status: 200, redirected: false, headers: { get: () => "application/json" }, text: async () => JSON.stringify(body)
+    });
+    const advance = async ms => { now += ms; await time.advance(ms); };
+    try {
+      const browser = store.attachBrowser({
+        opts: { displayCulture: "tr-TR", timeZoneId: "Europe/Istanbul", pollingIntervalMs: 600000 },
+        state: { notificationSettings: { newOrderSoundEnabled: sound, newOrderSoundName: "bell3", newOrderSoundRepeatCount: 2, newOrderSoundVolumePercent: 40, showBrowserNotification: true } },
+        getMessage: deadlineMessages, acceptDeadline,
+        audio: { playSoundNow: async settings => { played.push(settings); }, showBrowserNotificationIfAllowed: () => { notifications += 1; } }
+      }, { setTimeout: time.setTimeout, clearTimeout: time.clearTimeout, performance: { now: () => now } }, store);
+      const body = snapshot([guid(1)]);
+      withDeadline(body.orders[0], body.serverTimeUtc, 3);
+      const started = browser.start();
+      await flush();
+      respond(body);
+      await started;
+      await flush();
+      assert.equal(region.textContent, "Order TY: 3 min or cancelled", "the warning is said when the page finds it");
+
+      await advance(60001);
+      assert.equal(http.calls, 2, "the page reads again at the bell's moment");
+      assert.deepEqual(played, [], "nothing rings before the answer");
+      respond(Object.assign({}, body, { serverTimeUtc: "2026-09-23T08:01:00Z" }));
+      await flush();
+      await flush();
+      assert.equal(played.length, sound ? 1 : 0);
+      if (sound) {
+        assert.deepEqual([played[0].newOrderSoundName, played[0].newOrderSoundRepeatCount, played[0].newOrderSoundVolumePercent], ["bell3", 2, 40]);
+      }
+      assert.equal(notifications, 0, "the browser notification says that a new order came, which is not so");
+
+      // A new order in the same read as a bell: one sound.
+      const both = snapshot([guid(1), guid(2), guid(3)], { serverTimeUtc: "2026-09-23T08:01:30Z" });
+      withDeadline(both.orders[0], "2026-09-23T08:00:00Z", 3);
+      withDeadline(both.orders[1], both.serverTimeUtc, 1);
+      withDeadline(both.orders[2], both.serverTimeUtc, 2.05);
+      await advance(29000);
+      const arrival = browser.requestRefresh();
+      await flush();
+      respond(both);
+      await arrival;
+      await flush();
+      await advance(20000);
+      assert.equal(played.length, sound ? 2 : 0);
+    } finally {
+      globalThis.document = previousDocument;
+      globalThis.fetch = previousFetch;
+    }
+  });
+}
+
+test("the page gives the script its words and loads it before the store", () => {
   const fs = require("fs");
   const path = require("path");
-  const view = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/Areas/Tenant/Views/Orders/LiveDisplay.cshtml"), "utf8");
-  assert.equal(view.includes("liveLateAfterMinutes"), false, "no lateness limit is configured until the product decides one");
-  assert.match(view, /\["lateLabel"\] = L\["Orders\.LiveScreen\.Late"\]\.Value/);
+  const read = file => fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web", file), "utf8");
+  const view = read("Areas/Tenant/Views/Orders/LiveDisplay.cshtml");
+  for (const key of ["Left", "LeftShort", "Over", "OverShort", "Announcement", "MoreOrders"])
+    assert.ok(view.includes('["acceptDeadline' + key + '"] = L["Orders.LiveScreen.AcceptDeadline.' + key + '"].Value'), key);
+  assert.ok(view.indexOf("js/orders/orders-accept-deadline.js") > 0 && view.indexOf("js/orders/orders-accept-deadline.js") < view.indexOf("js/orders/orders-live-store.js"));
+  assert.ok(view.indexOf("js/orders/orders-accept-toast.js") > 0 && view.indexOf("js/orders/orders-accept-toast.js") < view.indexOf("js/orders/orders-live-store.js"));
+  assert.match(view, /id="ordersLiveAcceptDeadline" class="visually-hidden" role="status"/);
 });
 
 test("new-order tones: the default amber is the stylesheet's, and any other colour keeps the card's text legible", () => {
@@ -3826,31 +4569,77 @@ test("the Board's rules are logical (RTL-safe) and keep their colours in tokens 
   assert.deepEqual(literal.map(r => r.selector), [], "colours come from the --lv-* tokens");
 });
 
-test("a List row shows up to five product lines; a longer order shows four and +N for the rest", () => {
-  const h = boardHarness(true, { getMessage: key => (key === "boardItemsHidden" ? "+{0} more" : key) });
+const LIST_TEXTS = { boardItemsHidden: "+{0} more", hiddenItemsRemoved: "{0} with a removed ingredient" };
+
+test("a List row shows up to eight products with their options and notes; a longer order shows seven and what the rest hides", () => {
+  const h = boardHarness(true, { opts: { removedOptionMark: " (çıkarıldı)" }, getMessage: key => LIST_TEXTS[key] || key });
   try {
     h.view("list");
-    const body = snapshot([guid(1), guid(2)]);
-    body.orders[0].items = ["A", "B", "C", "D", "E"].map(name => ({ productName: name, quantity: 1, notes: null }));
-    body.orders[1].items = ["A", "B", "C", "D", "E", "F", "G"].map(name => ({ productName: name, quantity: 2, notes: "n " + name }));
+    const names = "ABCDEFGHI".split("");
+    const item = (name, options, notes) => ({ productName: name, quantity: 1, options: options || [], notes: notes || null });
+    const body = snapshot([guid(1), guid(2), guid(3)]);
+    body.orders[0].items = names.slice(0, 8).map(name => item(name));
+    body.orders[0].items[0] = Object.assign(item("A", ["Cheddar", "Mantar", "Soğan (çıkarıldı)", "Kola"], " Acısız "), { quantity: 2 });
+    body.orders[1].items = names.map(name => item(name, name === "H" || name === "I" ? ["Tuz (çıkarıldı)", "Limon"] : ["Tuz (çıkarıldı)"]));
+    body.orders[2].items = names.slice(0, 3).map(name => item(name));
     h.browser.renderSnapshot(body);
 
-    const five = h.card(guid(1));
-    assert.deepEqual(five.querySelectorAll(".wasla-live-screen-card__product").map(node => node.textContent), ["A", "B", "C", "D", "E"]);
-    assert.equal(five.querySelector("[data-items-more]"), null);
+    const eight = h.card(guid(1));
+    const products = row => row.querySelectorAll(".wasla-live-screen-card__product").map(node => node.textContent).join("");
+    assert.equal(products(eight), "ABCDEFGH");
+    assert.equal(eight.querySelector("[data-items-more]"), null);
+    assert.deepEqual(eight.querySelectorAll(".wasla-live-screen-card__options").map(node => [node.textContent, node.className.indexOf("is-removed") > 0]),
+      [["+ Cheddar + Mantar", false], ["- Soğan (çıkarıldı)", true], ["+ Kola", false]]);
+    assert.equal(eight.querySelector(".wasla-live-list-row__item-note").textContent, "Acısız");
+    assert.deepEqual(eight.querySelectorAll(".is-multiple").map(node => node.textContent), ["2×"]);
 
-    const seven = h.card(guid(2));
-    assert.deepEqual(seven.querySelectorAll(".wasla-live-screen-card__product").map(node => node.textContent), ["A", "B", "C", "D"]);
-    assert.equal(seven.querySelector("[data-items-more]").textContent, "+3 more");
+    const nine = h.card(guid(2));
+    assert.equal(products(nine), "ABCDEFG");
+    assert.equal(nine.querySelector("[data-items-more]").textContent, "+2 more 2 with a removed ingredient");
+    const details = row => row.querySelector("[data-order-detail]").className;
+    assert.equal(details(nine).indexOf("is-marked") > 0, true, "the button that shows the rest is marked");
+    assert.equal(details(eight).indexOf("is-marked") < 0, true);
+    // Two columns from four products on, which the order note then follows below.
+    const long = row => row.querySelector(".wasla-live-list-row__content").className.indexOf("--long") > 0;
+    assert.deepEqual([long(eight), long(nine), long(h.card(guid(3)))], [true, true, false]);
 
-    // An update that shortens the order refills the row without the count.
+    // Without a removed ingredient among the hidden ones only the count is left; an order that fits again has no mark.
+    body.orders[1].items = names.map(name => item(name, name === "A" ? ["Tuz (çıkarıldı)"] : []));
+    h.browser.renderSnapshot(body);
+    assert.equal(h.card(guid(2)).querySelector("[data-items-more]").textContent, "+2 more");
     body.orders[1].items = body.orders[1].items.slice(0, 2);
     h.browser.renderSnapshot(body);
-    assert.deepEqual(h.card(guid(2)).querySelectorAll(".wasla-live-screen-card__product").map(node => node.textContent), ["A", "B"]);
+    assert.equal(products(h.card(guid(2))), "AB");
     assert.equal(h.card(guid(2)).querySelector("[data-items-more]"), null);
+    assert.equal(details(h.card(guid(2))).indexOf("is-marked") < 0, true);
   } finally { h.restore(); }
 });
 
+test("the marked details button pulses once per order: not on a refresh, after a move or in a new row", () => {
+  const h = boardHarness(true, { getMessage: key => LIST_TEXTS[key] || key });
+  try {
+    h.view("list");
+    const body = snapshot([guid(1)]);
+    body.orders[0].status = "New";
+    body.orders[0].items = "ABCDEFGHI".split("").map(name => ({ productName: name, quantity: 1, notes: null }));
+    h.browser.renderSnapshot(body);
+    const details = () => h.card(guid(1)).querySelector("[data-order-detail]");
+    const pulsing = () => details().className.indexOf("is-pulsing") > 0;
+    assert.equal(pulsing(), true);
+    h.browser.renderSnapshot(body);
+    assert.equal(pulsing(), true, "a refresh leaves a running pulse alone");
+    // Moving a row to another group would start the animation again.
+    body.orders[0].status = "Preparing";
+    h.browser.renderSnapshot(body);
+    assert.equal(pulsing(), false);
+    h.view("board");
+    h.browser.renderSnapshot(body);
+    h.view("list");
+    h.browser.renderSnapshot(body);
+    assert.equal(details().className.indexOf("is-marked") > 0, true, "the mark stays");
+    assert.equal(pulsing(), false);
+  } finally { h.restore(); }
+});
 
 test("WAS-125: the order time is the provider's placed time, and an order without one falls back to the import time", () => {
   assert.equal(store.orderTimeUtc({ placedAtUtc: "2026-09-23T07:00:00Z", receivedAtUtc: "2026-09-23T07:50:00Z" }), "2026-09-23T07:00:00Z");
@@ -4122,4 +4911,254 @@ test("the practice order is rendered but counted neither in the column nor in 'S
       assert.equal(column.querySelector("[data-live-show-more]").textContent, "Show 1 more", view);
     }
   } finally { h.restore(); }
+});
+
+// ---- WAS-358: the restaurant's own order number, with the platform's codes below it ----
+
+function numbered(ids) {
+  const body = snapshot(ids);
+  body.orders.forEach(function (order, i) {
+    order.displayNumber = "1000003250" + (i + 1);
+    order.waslaOrderNumber = 999990 + i;
+    order.shortOrderCode = "1E" + (i + 1);
+  });
+  return body;
+}
+
+test("the own number is the main code and the platform's codes stand with it; without one the platform's number stands alone", () => {
+  const codes = store.orderCodes;
+  assert.deepEqual(codes({ waslaOrderNumber: 47, displayNumber: "10000032505", shortOrderCode: "1E1" }),
+    { main: "47", platform: "10000032505 · 1E1", line: "47 · 10000032505 · 1E1" });
+  assert.deepEqual(codes({ waslaOrderNumber: 47, displayNumber: "4D5AC", shortOrderCode: null }),
+    { main: "47", platform: "4D5AC", line: "47 · 4D5AC" });
+  assert.deepEqual(codes({ waslaOrderNumber: null, displayNumber: "10000032505", shortOrderCode: "1E1" }),
+    { main: "10000032505", platform: "", line: "10000032505" });
+});
+
+test("a snapshot with a malformed own number is refused, and one without the number is accepted", () => {
+  const body = snapshot([guid(1)]);
+  assert.equal(store.validateSnapshot(body).ok, true);
+  body.orders[0].waslaOrderNumber = 47;
+  assert.equal(store.validateSnapshot(body).ok, true);
+  for (const wrong of ["47", 4.5, -1, {}]) {
+    body.orders[0].waslaOrderNumber = wrong;
+    assert.equal(store.validateSnapshot(body).ok, false, String(wrong));
+  }
+});
+
+test("Board, List and Focus show the own number with the platform's codes below it, and the buttons carry both", () => {
+  const h = boardHarness(true, { liveDetailModal: { loadPanel: () => Promise.resolve(true) } });
+  try {
+    const body = numbered([guid(1), guid(2)]);
+    // Stored before the numbers: it looks as it always did.
+    delete body.orders[1].waslaOrderNumber;
+    for (const view of ["board", "list"]) {
+      h.view(view);
+      h.browser.renderSnapshot(body);
+      const code = h.card(guid(1)).querySelector(".wasla-live-screen-card__code");
+      const link = code.querySelector("a");
+      assert.equal(link.textContent, "999990", view);
+      assert.equal(link.getAttribute("aria-label"), "999990 · 10000032501 · 1E1", view);
+      // The List row has them on the line under the number, beside the order time.
+      const codes = view === "list" ? h.card(guid(1)).querySelector(".wasla-live-list-row__meta") : code;
+      assert.equal(codes.querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1", view);
+      assert.equal(codes.querySelector("[data-platform-codes] bdi").getAttribute("dir"), "ltr", view);
+      const approve = h.card(guid(1)).querySelector('[data-order-action="approve"]');
+      assert.equal(approve.getAttribute("data-order-code"), "999990", view);
+      assert.equal(approve.getAttribute("data-order-platform-codes"), "10000032501 · 1E1", view);
+
+      const older = h.card(guid(2));
+      assert.equal(older.querySelector(".wasla-live-screen-card__code").textContent, "10000032502", view);
+      assert.equal(older.querySelector(".wasla-live-screen-card__code a").getAttribute("aria-label"), null, view);
+      assert.equal(older.querySelector('[data-order-action="approve"]').getAttribute("data-order-code"), "10000032502", view);
+      assert.equal(older.querySelector('[data-order-action="approve"]').getAttribute("data-order-platform-codes"), null, view);
+    }
+
+    h.view("focus");
+    h.browser.renderSnapshot(body);
+    const entry = focusEntry(h.host, guid(1));
+    assert.equal(entry.querySelector("[data-order-code]").textContent, "999990");
+    assert.equal(entry.querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1");
+    assert.equal(focusEntry(h.host, guid(2)).querySelector("[data-order-code]").textContent, "10000032502");
+    assert.equal(focusEntry(h.host, guid(2)).querySelector("[data-platform-codes]"), null);
+  } finally { h.restore(); }
+});
+
+test("a code that changes after the first poll reaches the card, its dialogs and the Focus entry", () => {
+  const h = boardHarness(true, { liveDetailModal: { loadPanel: () => Promise.resolve(true) } });
+  try {
+    const body = numbered([guid(1)]);
+    delete body.orders[0].shortOrderCode;
+    for (const view of ["board", "list"]) {
+      h.view(view);
+      body.orders[0].shortOrderCode = null;
+      h.browser.renderSnapshot(body);
+      const card = h.card(guid(1));
+      body.orders[0].shortOrderCode = "1E1";
+      assert.equal(h.browser.renderSnapshot(body).changed, 1, view);
+      assert.equal(h.card(guid(1)), card, view + ": the same card");
+      assert.equal(card.querySelectorAll("[data-platform-codes]").length, 1, view);
+      assert.equal(card.querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1", view);
+      assert.equal(card.querySelector('[data-order-action="approve"]').getAttribute("data-order-platform-codes"), "10000032501 · 1E1", view);
+    }
+    h.view("focus");
+    body.orders[0].shortOrderCode = null;
+    h.browser.renderSnapshot(body);
+    body.orders[0].shortOrderCode = "1E1";
+    h.browser.renderSnapshot(body);
+    assert.equal(focusEntry(h.host, guid(1)).querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1");
+  } finally { h.restore(); }
+});
+
+test("a Board summary line shows the own number and the platform's codes", () => {
+  const h = boardHarness();
+  try {
+    const body = numbered([guid(1), guid(2)]);
+    body.orders[0].status = "Delivered";
+    body.orders[1].status = "Delivered";
+    delete body.orders[1].waslaOrderNumber;
+    h.browser.renderSnapshot(body);
+    h.browser.toggleSummary("completed");
+    const code = id => h.host.querySelector('.wasla-live-summary-row[data-order-id="' + id + '"]').querySelector(".wasla-live-summary-row__code");
+    assert.equal(code(guid(1)).querySelector(".wasla-live-summary-row__main").textContent, "999990");
+    assert.equal(code(guid(1)).querySelector("[data-platform-codes] bdi").textContent, "10000032501 · 1E1");
+    assert.equal(code(guid(1)).title, "999990 · 10000032501 · 1E1");
+    assert.equal(code(guid(2)).textContent, "10000032502");
+  } finally { h.restore(); }
+});
+
+// ---- Pre-orders: the marker with the requested time ----
+
+const PRE_ORDER_WORDS = {
+  preOrder: "Ön sipariş",
+  requestedDelivery: "Beklenen teslimat",
+  requestedCourierPickup: "Kuryenin alacağı saat",
+  requestedCustomerPickup: "Müşterinin alacağı saat"
+};
+
+function preOrder(order, atUtc, kind) {
+  order.isPreOrder = true;
+  order.requestedTime = atUtc ? { atUtc: atUtc, kind: kind || "Delivery" } : null;
+  return order;
+}
+
+function preOrderHarness() {
+  return boardHarness(true, {
+    liveDetailModal: { loadPanel: () => Promise.resolve(true) },
+    getMessage: key => PRE_ORDER_WORDS[key] || key
+  });
+}
+
+function shownBadge(root) {
+  const badge = root.querySelector("[data-preorder-badge]");
+  if (!badge) return null;
+  const time = badge.querySelector("[data-preorder-time]");
+  return { word: badge.querySelector(".wasla-preorder-badge__text").textContent, time: time ? time.textContent : "", title: badge.title };
+}
+
+test("a pre-order carries its marker and time in every view, with the date when the time is not today", () => {
+  const h = preOrderHarness();
+  try {
+    // 11:00 in Istanbul on 23 September.
+    const body = snapshot([guid(1), guid(2), guid(3), guid(4), guid(5)]);
+    preOrder(body.orders[0], "2026-09-23T16:30:00Z");
+    preOrder(body.orders[1], "2026-09-24T09:30:00Z", "CourierPickup");
+    preOrder(body.orders[2], null);
+    // A normal order's requested time is not a marker, and neither is a kind this script does not know.
+    body.orders[3].isPreOrder = false;
+    body.orders[3].requestedTime = { atUtc: "2026-09-23T09:00:00Z", kind: "Delivery" };
+    preOrder(body.orders[4], "2026-09-23T16:30:00Z", "Drone");
+    for (const view of ["board", "list", "focus"]) {
+      h.view(view);
+      h.browser.renderSnapshot(body);
+      const entry = id => view === "focus" ? focusEntry(h.host, id) : h.card(id);
+      assert.deepEqual(shownBadge(entry(guid(1))), { word: "Ön sipariş", time: "19:30", title: "Beklenen teslimat: 19:30" }, view);
+      const tomorrow = shownBadge(entry(guid(2)));
+      assert.match(tomorrow.time, /24\.09\.2026.*12:30/, view);
+      assert.equal(tomorrow.title, "Kuryenin alacağı saat: " + tomorrow.time, view);
+      assert.deepEqual(shownBadge(entry(guid(3))), { word: "Ön sipariş", time: "", title: "" }, view);
+      assert.equal(shownBadge(entry(guid(4))), null, view);
+      assert.deepEqual(shownBadge(entry(guid(5))), { word: "Ön sipariş", time: "19:30", title: "19:30" }, view);
+    }
+  } finally { h.restore(); }
+});
+
+test("the marker follows the order and the day on the same card", () => {
+  const h = preOrderHarness();
+  try {
+    for (const view of ["board", "list", "focus"]) {
+      h.view(view);
+      const body = snapshot([guid(1)]);
+      const order = body.orders[0];
+      h.browser.renderSnapshot(body);
+      const entry = () => view === "focus" ? focusEntry(h.host, guid(1)) : h.card(guid(1));
+      const first = entry();
+      assert.equal(shownBadge(first), null, view);
+
+      preOrder(order, "2026-09-24T09:30:00Z");
+      h.browser.renderSnapshot(body);
+      assert.match(shownBadge(entry()).time, /24\.09\.2026/, view);
+
+      // The next day the same time needs no date.
+      body.serverTimeUtc = "2026-09-24T08:00:00Z";
+      h.browser.renderSnapshot(body);
+      assert.equal(shownBadge(entry()).time, "12:30", view);
+      assert.equal(entry().querySelectorAll("[data-preorder-badge]").length, 1, view);
+
+      order.requestedTime = { atUtc: "2026-09-24T10:00:00Z", kind: "Delivery" };
+      h.browser.renderSnapshot(body);
+      assert.equal(shownBadge(entry()).time, "13:00", view);
+
+      order.isPreOrder = false;
+      h.browser.renderSnapshot(body);
+      assert.equal(shownBadge(entry()), null, view);
+      assert.equal(entry(), first, view + ": the same entry throughout");
+    }
+  } finally { h.restore(); }
+});
+
+test("a Board summary line marks a pre-order with the icon and keeps the words for screen readers", () => {
+  const h = preOrderHarness();
+  try {
+    const body = snapshot([guid(1), guid(2)]);
+    body.orders.forEach(function (order) { order.status = "OnTheWay"; });
+    preOrder(body.orders[0], "2026-09-23T16:30:00Z", "CustomerPickup");
+    h.browser.renderSnapshot(body);
+    const badges = h.host.querySelectorAll("[data-preorder-badge]");
+    assert.equal(badges.length, 1);
+    assert.ok(badges[0].classList.contains("wasla-preorder-badge--compact"));
+    assert.equal(badges[0].title, "Ön sipariş · Müşterinin alacağı saat: 19:30");
+    assert.ok(badges[0].querySelector(".wasla-preorder-badge__text").classList.contains("visually-hidden"));
+    assert.ok(badges[0].querySelector("[data-preorder-time]").classList.contains("visually-hidden"));
+  } finally { h.restore(); }
+});
+
+test("the new order fields are part of the card's content, and malformed ones are refused", () => {
+  const order = snapshot([guid(1)]).orders[0];
+  const before = store.orderContentSignature(order);
+  for (const change of [
+    { isPreOrder: true },
+    { requestedTime: { atUtc: "2026-09-23T16:30:00Z", kind: "Delivery" } },
+    { customerDoorCode: "1907#" }
+  ]) {
+    assert.notEqual(store.orderContentSignature(Object.assign({}, order, change)), before, JSON.stringify(change));
+  }
+  assert.equal(store.preOrderSignature(Object.assign({ isDemo: true }, preOrder(Object.assign({}, order), null))), "", "a practice order is never marked");
+
+  const valid = snapshot([guid(1)]);
+  Object.assign(preOrder(valid.orders[0], "2026-09-23T16:30:00Z"), { customerDoorCode: "1907#" });
+  assert.equal(store.validateSnapshot(valid).ok, true);
+  Object.assign(valid.orders[0], { isPreOrder: null, requestedTime: null, customerDoorCode: null });
+  assert.equal(store.validateSnapshot(valid).ok, true);
+  for (const [field, value, reason] of [
+    ["isPreOrder", "true", "isPreOrder"],
+    ["requestedTime", "19:30", "requestedTime"],
+    ["requestedTime", { atUtc: "soon", kind: "Delivery" }, "requestedTime"],
+    ["requestedTime", { atUtc: "2026-09-23T16:30:00Z" }, "requestedTime"],
+    ["customerDoorCode", 1907, "doorCode"]
+  ]) {
+    const body = snapshot([guid(1)]);
+    body.orders[0][field] = value;
+    assert.equal(store.validateSnapshot(body).reason, reason, field);
+  }
 });

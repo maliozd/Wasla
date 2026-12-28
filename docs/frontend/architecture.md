@@ -19,7 +19,8 @@ Describe the **current** frontend stack so contributors extend the existing ASP.
 - ASP.NET Core MVC / Razor views and partials
 - Bootstrap 5.3.3 + Bootstrap Icons 1.11.3: from jsDelivr, except on the public marketing pages, which serve pinned copies from `wwwroot/lib/` (see [Bootstrap files: CDN and pinned copies](#bootstrap-files-cdn-and-pinned-copies))
 - Vanilla JavaScript IIFEs under `src/Wasla.Web/wwwroot/js/`
-- Shared toast helper `wasla-toast.js`. The layout that loads it names the toast region and the close button in the current culture with `data-label-region` and `data-label-close` on its script tag; the script holds no UI text
+- Shared toast helper `wasla-toast.js`. The layout that loads it names the toast region and the close button in the current culture with `data-label-region` and `data-label-close` on its script tag; the script holds no UI text. Besides `key` and `durationMs`, a caller may pass `icon` and `tone` ([Toast](design-system.md#toast) lists them)
+- Shared request helper `wasla-requests.js`, loaded by both tenant layouts through `_WaslaRequests` with its sentences. `WaslaRequests.send` sends nothing without a network and tells an ended session (401 or a redirect to the sign-in page) from a missing answer; `showProblem` says "no internet" or "your session has ended" with a way to sign in, inside an open dialog when there is one; a missing answer is left to the page, because the server may have acted. `submissionStopped` lets a form be sent again after the user stopped it in the browser. Page scripts use it instead of showing an error's own text.
 - No frontend bundler requirement for orders JS (asp-append-version script tags)
 
 ### Bootstrap files: CDN and pinned copies
@@ -63,11 +64,16 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `orders-print.js` | Shared print / reprint action UI |
 | `orders-audio.js` | Sound unlock, playback, browser notifications |
 | `orders-notification-settings.js` | Modal load/save for notification preferences |
-| `orders-automation-status.js` | Live settings chips for sync / auto-approve / receipt |
-| `orders-sync-settings.js` / `orders-order-settings.js` | Settings screens |
+| `orders-automation-status.js` | Live settings chips for auto-approve / receipt |
+| `orders-order-settings.js` | Order settings screen, and the receipt timing and copy count of Receipt settings. A save sends only the changed setting; one without a clear answer reads the saved settings and says what is true, or that it is not known |
+| `settings/receipt-printer-settings-page.js` | Receipt settings: content, language, texts and preview. Closed until the saved settings are loaded (a failed load offers to try again); a save sends only what was changed and keeps what is typed meanwhile |
 | `orders-live-view.js` | Board/List/Focus selection |
 | `orders-live-store.js` | Snapshot coordinator + incremental render |
-| `orders-live-detail-modal.js` | Lazy detail fetch |
+| `orders-live-detail-modal.js` | Lazy detail fetch, the one detail client of the Live Screen and the side window |
+| `orders-courier-arrival.js` | The line about the platform courier's expected arrival (WAS-357), on the Live Screen and in an order's details: its words and its countdown on the server's time |
+| `orders-detail-view.js` | What the side window and the order-path page share: the history filter, the elapsed minutes, noticing a newer receipt, and restoring the focused control after a fresh read |
+| `orders-window.js` | The side window of the Orders list: opening and closing, the address and Back, focus, and its re-read after an action (`O.orderWindow`) |
+| `orders-detail-page.js` | The order-path page: its re-read after a lifecycle action (`O.detailPage`, used by `orders-actions.js`), its history panel after a receipt change, and Back to the Orders list after its side window was reloaded, also while the page still loads |
 | `orders-live-display-page.js` | Live Display bootstrap |
 
 ### Fetch and antiforgery
@@ -89,7 +95,7 @@ Pass strings from Razor into a config object (`messages: { … }`). JS never emb
 ### Formatters and density
 
 - Live Screen money uses `Intl.NumberFormat` with `currency: "TRY"` and `currencyDisplay: "narrowSymbol"` so visible amounts show `₺`. UI culture changes separators and placement, not the business currency. Do not print the literal code `TRY` or concatenate `₺` in those formatters. See [../orders/live-screen.md](../orders/live-screen.md).
-- Server-rendered order amounts (Dashboard, the Orders list, order details) use `OrderUiHelper.FormatMoney`: the culture's number format with `OrderCurrency` (`Wasla.Application.Orders`, code `TRY`, symbol `₺`) as the currency (WAS-44). Never `ToString("C")`, which takes the currency from the culture (`$` in en-US, `₽` in ru-RU). The Live Screen detail markup keeps a plain number (`OrderUiHelper.FormatAmount`) in `data-money` elements for the browser formatter to replace. The two formatters agree on the symbol, separators and placement. In Arabic, `Intl` prints Arabic-Indic digits and .NET prints Latin digits, as for every other server-rendered number.
+- Server-rendered order amounts (Dashboard, the Orders list, order details, the Live Screen dialog) use `OrderUiHelper.FormatMoney`: the culture's number format with `OrderCurrency` (`Wasla.Application.Orders`, code `TRY`, symbol `₺`) as the currency (WAS-44). Never `ToString("C")`, which takes the currency from the culture (`$` in en-US, `₽` in ru-RU). The Focus panel keeps a plain number (`OrderUiHelper.FormatAmount`) in `data-money` elements for the browser formatter to replace. The two formatters agree on the symbol, separators and placement. In Arabic, `Intl` prints Arabic-Indic digits and .NET prints Latin digits, as for every other server-rendered number.
 - Dates use the Gregorian calendar in every UI culture (WAS-130). `SupportedCultures` builds each request culture with `GregorianCulture.For`, so ar-SA keeps its language, month names and right-to-left layout but not its default Umm al-Qura calendar. Browser formatters pass `calendar: "gregory"` to `Intl.DateTimeFormat` instead of relying on the browser's default for the language; they keep the culture's digits. Machine-readable dates (date input values, filter query strings, `todayYmd`) are invariant `yyyy-MM-dd` through `OrdersReceivedAtQueryRange.FormatWebDate` and are parsed only by `TryParseWebDate`, never with the request culture.
 - Operational screens favor compact Bootstrap controls and Wasla-owned classes; management screens use filter cards and dense tables.
 
@@ -133,7 +139,9 @@ Open pages of the app follow a choice made in another tab (the `storage` event),
 
 **Central Admin** keeps its existing precedence under its existing key: its stored choice, otherwise light. It does not follow the system theme. Like the tenant app, it now follows a choice made in another Admin tab and no longer writes the key when a page loads, only when the toggle is used.
 
-Not themed: every page that does not use one of the three layouts above has no theme script and no dark styles, so it stays light. That includes the tenant sign-in, forgot-password and reset-password pages, the tenant logout page and its failure page (WAS-186), the Central Admin sign-in page, the error page, the public landing, tenant-not-found and tenant-address-required pages, and the signup and status layouts. How the tenant app and the Live Screen are painted in dark mode, and what stays light on purpose, is in [design-system.md](design-system.md#dark-mode-in-the-tenant-app).
+Themed without a layout: the not-found and not-saved pages (`Views/Error/StatusPage.cshtml`, WAS-118) load the theme script with the tenant scope and carry their own dark colours; see [design-system.md](design-system.md#not-found-and-not-saved-pages-was-118).
+
+Not themed: every other page that does not use one of the three layouts above has no theme script and no dark styles, so it stays light. That includes the tenant sign-in, forgot-password and reset-password pages, the tenant logout page and its failure page (WAS-186), the Central Admin sign-in page, the error page, the public landing, tenant-not-found and tenant-address-required pages, and the signup and status layouts. How the tenant app and the Live Screen are painted in dark mode, and what stays light on purpose, is in [design-system.md](design-system.md#dark-mode-in-the-tenant-app).
 
 ---
 

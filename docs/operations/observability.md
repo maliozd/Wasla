@@ -36,7 +36,7 @@ Worker per-tenant sync scopes `TraceId` and `TenantId` around `Activity("Wasla.O
 | Host | Behavior |
 |------|----------|
 | **Web** | `RequestDiagnosticsMiddleware` logs completion by default (`RequestDiagnosticsOptions.LogRequestCompletion` default `true`). Path only (no query string in the template). 5xx → Warning; selected noisy paths → Debug. |
-| **API** | Serilog request logging enabled with `IncludeQueryInRequestPath = false`. Middleware completion logging is **disabled** (`LogRequestCompletion = false`) to avoid double lines. Template includes `TraceId` and `TenantId`. |
+| **API** | Serilog request logging enabled with `IncludeQueryInRequestPath = false`. Middleware completion logging is **disabled** (`LogRequestCompletion = false`) to avoid double lines. Template includes `TraceId` and `TenantId`. Web's check of the Yemeksepeti webhook address, once a minute, is logged at Debug below 500 (WAS-344). |
 
 ### Serilog file sinks
 
@@ -65,6 +65,19 @@ Quieter non-Development behavior:
 - Cycle start → Debug
 - Cycle completion → Debug, or Warning if any connection failed
 - Development still uses `WorkerConsole` summaries
+
+### Removal of order customer data (WAS-369)
+
+`OrderCustomerDataWorker` logs tenant and order ids, counts, exception types and SQL Server error numbers only, never a customer's data or an exception's text.
+
+| Level | Message | Meaning |
+| --- | --- | --- |
+| Information | `Order customer data removal is off (OrderCustomerDataRemoval:Enabled); nothing is removed.` | At start, the default |
+| Information | `Order customer data removal is on.` with `PeriodDays`, `NextRunUtc` | At start and after each run |
+| Information | `Order customer data removed.` with `TenantId`, `Orders`, `Receipts`, `Notices`, `Finished` | One tenant that had something due |
+| Information, or Warning with problems | `Order customer data removal finished.` with the totals and `TenantsWithProblems` | Once a night. A backlog that did not fit into the run's two hours counts as a problem and goes on the next night |
+| Error | `The customer data of an order could not be removed` with `OrderId`, `ExceptionType`, `SqlErrorNumber` | That order stays whole; the next run tries again. A tenant's pass stops after 20 of them |
+| Error | `Order customer data was not handled for a tenant` | Its database could not be used. Error 207 or 208: it misses this version's migration (`migrate-tenant`, for an inactive tenant with `--include-inactive`) |
 
 ### Sync failure vs host cancellation
 
@@ -123,10 +136,10 @@ internal channel's sends. Nothing is exported: read them on the server with `dot
 | Instrument | Type, unit | Tags | Meaning |
 |------------|-----------|------|---------|
 | `wasla.realtime.connections.active` | up-down counter, `{connection}` | `wasla.realtime.streams` | Open hub connections whose groups are joined (Web) |
-| `wasla.realtime.connection.attempts` | counter, `{connection}` | `wasla.realtime.result`, `wasla.realtime.attempt` | Authenticated connections that reached the hub: `admitted`, `refused` (no stream for the role), `failed` (joining failed). `attempt` is what the browser client declares in the hub URL: `initial`, `reconnect` (after a drop, a failed start or a back/forward-cache restore) or `unknown`; a diagnostic label only, it decides nothing |
-| `wasla.realtime.connection.closures` | counter, `{connection}` | `wasla.realtime.reason` | Admitted connections that ended: `closed` (client stopped, page closed, cookie expired, or the server's client timeout), `error` (ended with an exception), or the session check's reason: `session_invalid`, `role_changed`, `tenant_unresolved`, `check_unavailable`, `check_failed`. Opened minus closed equals active |
+| `wasla.realtime.connection.attempts` | counter, `{connection}` | `wasla.realtime.result`, `wasla.realtime.attempt` | Authenticated connections that reached the hub: `admitted`, `refused` (no stream for the role), `failed` (joining failed). `attempt` is what the browser client declares in the hub URL: `initial`, `reconnect` (after a drop, a failed start or a back/forward-cache restore) or `unknown` (Print Bridge devices declare nothing); a diagnostic label only, it decides nothing |
+| `wasla.realtime.connection.closures` | counter, `{connection}` | `wasla.realtime.reason` | Admitted connections that ended: `closed` (client stopped, page closed, cookie expired, or the server's client timeout), `error` (ended with an exception), or the session check's reason: `session_invalid`, `role_changed`, `tenant_unresolved`, `check_unavailable`, `check_failed`, or for a Print Bridge device `device_refused` (disabled, removed, token replaced, restaurant inactive or not on Orders). Opened minus closed equals active |
 | `wasla.realtime.session_checks` | counter, `{check}` | `wasla.realtime.result` | Periodic checks of open connections (every `Realtime:SessionRevalidationSeconds`): `valid` or the closure reasons above |
-| `wasla.realtime.session_check.duration` | histogram, `s` | `wasla.realtime.result` | Time of one check (host resolution and one `AppUsers` read) |
+| `wasla.realtime.session_check.duration` | histogram, `s` | `wasla.realtime.result` | Time of one check (host resolution and one `AppUsers` read; for a Print Bridge device, its CentralDb row) |
 | `wasla.realtime.notifications` | counter, `{notification}` | `wasla.realtime.channel`, `wasla.realtime.stream`, `wasla.realtime.result` | Notifications handed on after a commit. Channel `hub` (Web sends to the tenant's group): `sent`, `timeout` (the 2 s bound), `cancelled`, `failed`, `unsupported`. Channel `internal` (Worker or Api posts to Web): `sent`, `timeout`, `cancelled`, `rejected` (Web answered an error, for example a wrong secret), `unreachable`, `failed`, `paused` (dropped during the 30 s pause), `unsupported` |
 | `wasla.realtime.notification.duration` | histogram, `s` | as above | Time to hand on one notification: the hub's group send in Web, or the internal request until Web acknowledged it (which includes Web's hub send). Recorded for attempted sends only |
 | `wasla.realtime.internal.pauses` | counter, `{pause}` | `wasla.realtime.reason` | Times the internal sender started a 30 s pause, by the failure that caused it (`timeout`, `rejected`, `unreachable`, `cancelled`, `failed`) |
@@ -134,7 +147,9 @@ internal channel's sends. Nothing is exported: read them on the server with `dot
 | `wasla.realtime.origin_refusals` | counter, `{request}` | none | Hub requests refused because their `Origin` is another host |
 
 Tag values: `wasla.realtime.channel` is `hub` or `internal`; `wasla.realtime.stream` is `print_status`,
-`live_screen` or `other`; `wasla.realtime.streams` is `print_status`, `live_screen` or `live_screen+print_status`.
+`live_screen`, `print_bridge` (the devices' notice that receipts are waiting, sent beside `print_status` when a job is
+created) or `other`; `wasla.realtime.streams` is `print_status`, `live_screen`, `live_screen+print_status` or
+`print_bridge`.
 Every tag has only the values listed here. No metric carries a tenant, user, order, job or connection id, a host name,
 a URL, an exception message or a secret; `RealtimeMetricsTests` checks this. The existing warnings (failed sends, the
 internal pause, refused secrets, closed connections) keep their `TenantId` field where they had it, and never log the
@@ -151,7 +166,7 @@ Core's `http.server.request.duration` for the route of `/orders/live-data`.
 **ASP.NET Core's own metrics** cover the transport: meter `Microsoft.AspNetCore.Http.Connections` has
 `signalr.server.active_connections` and `signalr.server.connection.duration` (by `signalr.transport`, which also shows
 how many clients fall back to Server-Sent Events or long polling), and `Microsoft.AspNetCore.Hosting` has
-`http.server.request.duration` (negotiate refusals appear there as 401 or 403 on `/hubs/tenant-events/negotiate`).
+`http.server.request.duration` (negotiate refusals appear there as 401 or 403 on `/hubs/tenant-events/negotiate` and `/hubs/print-bridge/negotiate`).
 
 **Reading them.** On the server, as the account that runs the process, with the .NET diagnostics tool (no
 application change, no open port):
@@ -226,7 +241,7 @@ and status codes only: no provider body, header value or credential.
 | Information | `Platform command recorded.` | Web | A command was recorded; `CommandId`, `ConnectionId`, `TargetKind`, `TargetStatus` |
 | Information | `Platform command verified.` | Web | The request's own read-back showed the target |
 | Warning | `Platform command ended {Status}: {Outcome} ({Detail}).` | Web | The command ended `Unknown`, `Failed` or `Cancelled`, with `ProviderStatusCode` and `ReadBackStatus` |
-| Information | `Platform command refused: ...` | Web | The gate, the platform's capability or a held connection lock refused the request. Nothing was recorded |
+| Information | `Platform command refused: ...` | Web | The tenant check (not an active Orders tenant), the platform's capability or a held connection lock refused the request. Nothing was recorded |
 | Information | `Platform command not needed: the provider already shows the target.` | Web | The stored state was already in sync with the target and a check read confirmed it. No command was recorded and nothing was sent |
 | Warning | `Platform command cancelled before sending`, `... write refused by the client before sending` | Web | Nothing was sent |
 | Warning | `Platform command write ended with an exception; its result is read back.` | Web | The write's outcome is unknown, and the read-back follows |
@@ -237,7 +252,7 @@ and status codes only: no provider body, header value or credential.
 | Information | `Platform target drifted: ...` | Web or Worker | A change made outside Wasla. Wasla does not re-apply its request |
 | Warning | `Platform branch read failed.`, `Platform menu read failed.` | Web | The menu screen's provider read failed, or the branch card's read threw; the branch card's other failed reads show only in the provider request's warning (below). Nothing is recorded |
 | Warning | `Branch observation failed ...`, `Branch observation read failed: ...` | Worker | The 5-minute observation failed; the next one is due in 5 minutes |
-| Information | `Platform command worker idle: no tenant is inside the platform management gate ...` | Worker | The gate is off or lists no tenant, so no command is verified |
+| Information | `Platform command worker started. ...` | Worker | Logged once when the worker starts. Every round it visits every active Orders tenant; it has no idle state |
 
 A failed provider request itself logs a warning with provider, operation, connection id, endpoint family, status,
 outcome and duration ([../integrations/food-platforms.md](../integrations/food-platforms.md#branch-and-menu-capability-was-266)).
@@ -254,9 +269,9 @@ decision record ([Unknown resolution window](../integrations/platform-store-mana
    current state, but it never turns the old command into `Verified`.
 4. **Press again only if the platform does not show the wanted state.** A press is a new command. The old command
    stays `Unknown` once its window has ended; only one whose window is still open becomes `Superseded`.
-5. **If every command ends uncertain,** check that Wasla.Worker is running and that the tenant is inside the gate
-   (`Wasla:PlatformManagement`). Look for the idle message above. Without the Worker, a write that takes effect after
-   the request's read-back can never be verified.
+5. **If every command ends uncertain,** check that Wasla.Worker is running (its start message above) and that the
+   tenant is active and assigned to Orders. Without the Worker, a write that takes effect after the request's read-back
+   can never be verified.
 
 ## Explicit gaps
 
@@ -271,6 +286,8 @@ Do not invent exporters or scrape endpoints that are not in source.
 ## Production error page (Web)
 
 Outside Development, Web uses `UseExceptionHandler("/error")` (`WaslaExceptionHandlingExtensions`). Development keeps the developer exception page.
+
+A 404, and a 400 for a form from an outdated page, are not errors of the server: under a restaurant's address they get their own page without a trace id, in every environment ([../frontend/design-system.md](../frontend/design-system.md#not-found-and-not-saved-pages-was-118)).
 
 ## Related docs
 

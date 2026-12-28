@@ -8,7 +8,6 @@ public sealed class PrintBridgeDeviceMetadataSync
     private readonly PrintBridgeSettingsStore _store;
     private readonly PrintBridgeSettingsHolder _holder;
     private readonly ILogger<PrintBridgeDeviceMetadataSync> _logger;
-    private readonly object _sync = new();
 
     public PrintBridgeDeviceMetadataSync(
         PrintBridgeSettingsStore store,
@@ -28,33 +27,45 @@ public sealed class PrintBridgeDeviceMetadataSync
             string.IsNullOrWhiteSpace(health.DeviceName) ? "(empty)" : health.DeviceName,
             health.ServerTimeUtc);
 
+        // An answer without a name says nothing about it: the name already known stays.
         var deviceName = health.DeviceName?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(deviceName))
+        var tenantName = health.TenantName?.Trim() ?? string.Empty;
+        if (deviceName.Length == 0 && tenantName.Length == 0)
             return false;
 
-        lock (_sync)
+        lock (_holder.ChangeLock)
         {
             var (connection, bridge, ui) = _holder.Snapshot();
-            var changed = !string.Equals(bridge.DisplayName, deviceName, StringComparison.Ordinal)
-                || !bridge.ServerDeviceNameResolved;
+            var deviceChanged = deviceName.Length > 0
+                && (!string.Equals(bridge.DisplayName, deviceName, StringComparison.Ordinal)
+                    || !bridge.ServerDeviceNameResolved);
+            var tenantChanged = tenantName.Length > 0
+                && !string.Equals(bridge.TenantName, tenantName, StringComparison.Ordinal);
 
-            bridge.DisplayName = deviceName;
-            bridge.ServerDeviceNameResolved = true;
-            _holder.Replace(connection, bridge, ui);
-
-            if (changed)
+            if (deviceName.Length > 0)
             {
-                Persist(connection, bridge, ui);
-                _logger.LogInformation("Device display name updated: {DisplayName}", deviceName);
+                bridge.DisplayName = deviceName;
+                bridge.ServerDeviceNameResolved = true;
             }
 
-            return changed;
+            if (tenantName.Length > 0)
+                bridge.TenantName = tenantName;
+
+            _holder.Replace(connection, bridge, ui);
+
+            if (deviceChanged || tenantChanged)
+                Persist(connection, bridge, ui);
+
+            if (deviceChanged)
+                _logger.LogInformation("Device display name updated: {DisplayName}", deviceName);
+
+            return deviceChanged || tenantChanged;
         }
     }
 
     public void MarkUnresolved()
     {
-        lock (_sync)
+        lock (_holder.ChangeLock)
         {
             var (connection, bridge, ui) = _holder.Snapshot();
             if (!bridge.ServerDeviceNameResolved)
@@ -69,13 +80,16 @@ public sealed class PrintBridgeDeviceMetadataSync
 
     public void ClearOnTokenChange()
     {
-        lock (_sync)
+        lock (_holder.ChangeLock)
         {
             var (connection, bridge, ui) = _holder.Snapshot();
-            if (string.IsNullOrWhiteSpace(bridge.DisplayName) && !bridge.ServerDeviceNameResolved)
+            if (string.IsNullOrWhiteSpace(bridge.DisplayName)
+                && string.IsNullOrWhiteSpace(bridge.TenantName)
+                && !bridge.ServerDeviceNameResolved)
                 return;
 
             bridge.DisplayName = string.Empty;
+            bridge.TenantName = string.Empty;
             bridge.ServerDeviceNameResolved = false;
             _holder.Replace(connection, bridge, ui);
             Persist(connection, bridge, ui);
@@ -96,7 +110,7 @@ public sealed class PrintBridgeDeviceMetadataSync
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to persist device display name to settings.");
+            _logger.LogWarning(ex, "Failed to persist the device and restaurant names to settings.");
         }
     }
 }

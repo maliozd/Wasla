@@ -17,6 +17,7 @@ using Wasla.Web.Realtime;
 using Wasla.Web.Reports.Export;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
+using Wasla.Web.StatusPages;
 using Wasla.Infrastructure.Diagnostics;
 using Wasla.Web.Tenant;
 
@@ -139,8 +140,13 @@ builder.Services
         options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResource));
     });
 
+// The panel's own 404 page, and the page for a form from an outdated page, in place of the browser's (WAS-118).
+builder.Services.AddWaslaStatusPages();
+
 builder.Services.AddScoped<ICurrentTenantService, CurrentTenantService>();
 builder.Services.AddWaslaInfrastructure(builder.Configuration);
+// The Live Screen's Yemeksepeti state (WAS-344): requests Wasla's own public webhook address about once a minute.
+builder.Services.AddYemeksepetiWebhookCheck(builder.Configuration);
 // The public contact form: messages are stored in CentralDb and emailed to Wasla:Contact:RecipientEmail.
 builder.Services.AddWaslaContactMessages(builder.Configuration);
 // Registration drafts and mandatory owner phone verification (WAS-192): Wasla:Signup, and the SMS sender of
@@ -148,6 +154,8 @@ builder.Services.AddWaslaContactMessages(builder.Configuration);
 builder.Services.AddWaslaRegistrationDrafts(builder.Configuration, builder.Environment);
 // The tenant forgot-password queue and its background sender (WAS-99): in memory, so a restart drops waiting requests.
 builder.Services.AddWaslaPasswordResetRequests();
+// The order report by email (WAS-215): sent from here, because this host has the report's texts and file writers.
+builder.Services.AddWaslaScheduledReportMails();
 // Marketing and application host domains: outside Development they must be set to public host names (WAS-66).
 builder.Services.AddWaslaHostDomains(builder.Configuration, builder.Environment);
 builder.Services.AddWaslaHealthChecks();
@@ -193,10 +201,16 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+// Only the marketing site belongs in search results; every other host answers with X-Robots-Tag: noindex.
+app.UseMiddleware<SearchIndexingMiddleware>();
+
 app.UseStaticFiles();
 
 var locOptions = app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>();
 app.UseRequestLocalization(locOptions.Value);
+
+// Around everything that may answer an empty 404 or refuse a form, tenant resolution included (WAS-118).
+app.UseWaslaStatusPages();
 
 app.UseRouting();
 

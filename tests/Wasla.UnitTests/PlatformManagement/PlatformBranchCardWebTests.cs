@@ -17,8 +17,8 @@ namespace Wasla.UnitTests.PlatformManagement;
 
 /// <summary>
 /// WAS-273: the branch card over HTTP, through the real tenant pipeline (<see cref="TenantSessionWebHost"/>: tenant
-/// resolution, the session cookie, the policies, antiforgery, the gate filter, the real Application services over SQLite)
-/// with scripted provider clients. The browser behaviour is in <c>PlatformBranchCardBrowserTests</c>; the role and gate
+/// resolution, the session cookie, the policies, antiforgery, the tenant check, the real Application services over SQLite)
+/// with scripted provider clients. The browser behaviour is in <c>PlatformBranchCardBrowserTests</c>; the role and tenant
 /// matrix in <see cref="PlatformManagementWebAccessTests"/>.
 /// </summary>
 public sealed partial class PlatformBranchCardWebTests
@@ -184,7 +184,7 @@ public sealed partial class PlatformBranchCardWebTests
     }
 
     [Fact]
-    public async Task TheCheck_AnswersOnlyTheTenantsOwnConnection_AndOutsideTheGateNothing()
+    public async Task TheCheck_AnswersOnlyTheTenantsOwnConnection()
     {
         var store = new ScriptedStoreClient();
         await using var web = await StartAsync(store);
@@ -195,10 +195,6 @@ public sealed partial class PlatformBranchCardWebTests
         var plain = await AssertOkAsync(web, await owner.GetAsync($"{CardPath(ConnectionId)}/status"));
         Assert.DoesNotMatch(FollowUrl(), plain);
         Assert.Empty(store.Calls);
-
-        await using var closed = await StartAsync(new ScriptedStoreClient(), gateOpen: false);
-        using var outside = await SignInAsync(closed, UserRole.Owner);
-        Assert.Equal(HttpStatusCode.NotFound, (await outside.GetAsync($"{CardPath(ConnectionId)}/status")).StatusCode);
     }
 
     [Fact]
@@ -317,7 +313,7 @@ public sealed partial class PlatformBranchCardWebTests
     }
 
     [Fact]
-    public async Task TheEntryPage_ListsEachConnection_AndTheNavigationLinksToIt_ForOwnerAndManagerInsideTheGate()
+    public async Task TheEntryPage_ListsEachConnection_AndTheNavigationLinksToIt_ForOwnerAndManager()
     {
         var store = new ScriptedStoreClient();
         await using var web = await StartAsync(store);
@@ -335,6 +331,8 @@ public sealed partial class PlatformBranchCardWebTests
             // The connections page admits the Owner only, so only the Owner is offered its link beside the list.
             Assert.Equal(role == UserRole.Owner, page.Contains("<a class=\"wasla-btn wasla-btn--quiet\" href=\"/platform-connections\">", StringComparison.Ordinal));
             Assert.Contains("This platform connection is inactive.", page, StringComparison.Ordinal);
+            // An inactive Yemeksepeti connection gets no Partner panel text (WAS-349).
+            Assert.DoesNotContain("data-menu-partner-panel", page, StringComparison.Ordinal);
             Assert.Contains("href=\"/platform-management\"", page, StringComparison.Ordinal);
             // The page itself reads no provider; each card reads its branch over HTTP.
             Assert.Equal(0, store.Reads);
@@ -368,20 +366,106 @@ public sealed partial class PlatformBranchCardWebTests
         Assert.Equal(heading, WebUtility.HtmlDecode(OthersHeading().Match(page).Groups[1].Value));
     }
 
+    /// <summary>
+    /// WAS-349 (C): an active Yemeksepeti connection without a branch card (as in Real mode, where Wasla registers no
+    /// Yemeksepeti branch client) is listed with its "Menu and products": its menu is edited in the Yemeksepeti Partner
+    /// panel, named, not linked. Trendyol GO's card keeps its menu section and link, with no Partner panel text.
+    /// </summary>
     [Fact]
-    public async Task OutsideTheGate_TheNavigationHasNoLink()
+    public async Task AListedYemeksepetiConnection_SaysItsMenuIsEditedInThePartnerPanel_WithoutALink()
     {
         var store = new ScriptedStoreClient();
-        await using var web = await StartAsync(store, gateOpen: false);
+        await using var web = await StartAsync(store);
+        var yemeksepeti = Connection(platform: FoodPlatform.Yemeksepeti, storeId: "YS-1");
+        web.Tenants.Seed(web.AlphaId, db => db.PlatformConnections.Add(yemeksepeti));
+
+        foreach (var role in new[] { UserRole.Owner, UserRole.Manager })
+        {
+            using var user = await SignInAsync(web, role);
+            var page = await AssertOkAsync(web, await user.GetAsync("/platform-management"));
+
+            // The item runs to the next item or the list's end (its badges are a list of their own).
+            var item = Regex.Match(
+                page,
+                $"<li class=\"wasla-branch-others__item\" data-connection-id=\"{yemeksepeti.Id:D}\">.*?(?=<li class=\"wasla-branch-others__item\"|</ul>\\s*</section>)",
+                RegexOptions.Singleline);
+            Assert.True(item.Success, $"{role}: Yemeksepeti is not listed.");
+            var menu = Regex.Match(item.Value, "<div class=\"wasla-branch-others__menu\" data-menu-partner-panel>.*?</div>", RegexOptions.Singleline);
+            Assert.True(menu.Success, $"{role}: no Menu and products text.");
+            Assert.Contains("<p class=\"wasla-branch-others__menu-title\">Menu and products</p>", menu.Value, StringComparison.Ordinal);
+            Assert.Contains("You can edit your Yemeksepeti menu in the Yemeksepeti Partner panel.", menu.Value, StringComparison.Ordinal);
+            Assert.DoesNotContain("<a", item.Value, StringComparison.Ordinal);
+            Assert.Single(Regex.Matches(page, "data-menu-partner-panel"));
+
+            // Trendyol GO's card: its menu section and link as before.
+            Assert.Single(CardFrames().Matches(page));
+            Assert.Contains($"href=\"/platform-management/connections/{ConnectionId:D}/menu\"", page, StringComparison.Ordinal);
+            Assert.Equal(0, store.Reads);
+        }
+    }
+
+    /// <summary>
+    /// WAS-349 (C): a Yemeksepeti connection with a branch card (as in Mock mode) has its "Menu and products" section where
+    /// Trendyol GO has its own, with the Partner panel text and without the menu link. Deactivated, it has neither.
+    /// </summary>
+    [Fact]
+    public async Task AYemeksepetiBranchCard_HasMenuAndProducts_WithThePartnerPanelText_AndNoMenuLink()
+    {
+        var store = new ScriptedStoreClient();
+        await using var web = await StartAsync(store, services =>
+            services.AddSingleton<IPlatformStoreClient>(new ScriptedStoreClient(Wasla.Integrations.Platform.ProviderPlatform.Yemeksepeti)));
+        var yemeksepeti = Connection(platform: FoodPlatform.Yemeksepeti, storeId: "YS-1");
+        web.Tenants.Seed(web.AlphaId, db => db.PlatformConnections.Add(yemeksepeti));
+        using var manager = await SignInAsync(web, UserRole.Manager);
+
+        var page = await AssertOkAsync(web, await manager.GetAsync("/platform-management"));
+
+        var cards = BranchSections(page);
+        Assert.Equal(2, cards.Count);
+        var yemeksepetiCard = Assert.Single(cards, c => c.Contains($"data-connection-id=\"{yemeksepeti.Id:D}\"", StringComparison.Ordinal));
+        var trendyolCard = Assert.Single(cards, c => c.Contains($"data-connection-id=\"{ConnectionId:D}\"", StringComparison.Ordinal));
+        var section = Regex.Match(
+            yemeksepetiCard, "<section class=\"wasla-surface wasla-branch-panel wasla-branch-menu\"[^>]*data-menu-partner-panel>.*?</section>", RegexOptions.Singleline);
+        Assert.True(section.Success, "The Yemeksepeti card has no Menu and products section.");
+        Assert.Matches("<h3 class=\"wasla-branch-panel__title\" id=\"branch-[0-9a-f]{32}-menu\">Menu and products</h3>", section.Value);
+        Assert.Contains(
+            "<p class=\"wasla-branch-panel__note\">You can edit your Yemeksepeti menu in the Yemeksepeti Partner panel.</p>", section.Value, StringComparison.Ordinal);
+        Assert.DoesNotContain("<a", section.Value, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-menu-link", yemeksepetiCard, StringComparison.Ordinal);
+        Assert.Contains("data-menu-link", trendyolCard, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-menu-partner-panel", trendyolCard, StringComparison.Ordinal);
+        Assert.Equal(0, store.Reads);
+
+        web.Tenants.Seed(web.AlphaId, db => db.PlatformConnections.Single(c => c.Id == yemeksepeti.Id).IsActive = false);
+        var deactivated = await AssertOkAsync(web, await manager.GetAsync("/platform-management"));
+        Assert.DoesNotContain("data-menu-partner-panel", deactivated, StringComparison.Ordinal);
+    }
+
+    /// <summary>WAS-349: a tenant without a Yemeksepeti connection sees the branch page as before, with no Partner panel text.</summary>
+    [Fact]
+    public async Task WithoutAYemeksepetiConnection_TheEntryPageHasNoPartnerPanelText()
+    {
+        var store = new ScriptedStoreClient();
+        await using var web = await StartAsync(store);
         using var owner = await SignInAsync(web, UserRole.Owner);
 
-        var orders = await AssertOkAsync(web, await owner.GetAsync("/orders"));
+        var page = await AssertOkAsync(web, await owner.GetAsync("/platform-management"));
 
-        Assert.DoesNotContain("href=\"/platform-management\"", orders, StringComparison.Ordinal);
-        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync("/platform-management")).StatusCode);
+        Assert.Single(CardFrames().Matches(page));
+        Assert.Empty(OtherConnections().Matches(page));
+        Assert.Contains($"href=\"/platform-management/connections/{ConnectionId:D}/menu\"", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-menu-partner-panel", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Partner panel", page, StringComparison.Ordinal);
     }
 
     // ---- Helpers -------------------------------------------------------------------------------------------------------
+
+    /// <summary>Each branch card's frame, from its opening tag to the next card's or the end of the page.</summary>
+    private static IReadOnlyList<string> BranchSections(string page)
+    {
+        var starts = CardFrames().Matches(page).Select(m => m.Index).ToList();
+        return starts.Select((start, i) => page[start..(i + 1 < starts.Count ? starts[i + 1] : page.Length)]).ToList();
+    }
 
     private static string CardPath(Guid connectionId) => $"/platform-management/connections/{connectionId}/branch";
 
@@ -397,13 +481,12 @@ public sealed partial class PlatformBranchCardWebTests
     ];
 
     /// <summary>
-    /// A host whose gate admits alpha and beta (unless <paramref name="gateOpen"/> is false), with one active connection
-    /// in each, the scripted <paramref name="store"/> as the only branch client and the Mock menu client.
+    /// A host with one active connection in alpha and in beta, the scripted <paramref name="store"/> as the only branch
+    /// client and the Mock menu client.
     /// </summary>
     private static async Task<Host> StartAsync(
         ScriptedStoreClient store,
-        Action<IServiceCollection>? configure = null,
-        bool gateOpen = true)
+        Action<IServiceCollection>? configure = null)
     {
         var storage = new TenantSessionStorage();
         try
@@ -412,9 +495,6 @@ public sealed partial class PlatformBranchCardWebTests
                 sharedDataProtectionKeys: storage.Keys,
                 configuration: new Dictionary<string, string?>
                 {
-                    ["Wasla:PlatformManagement:Enabled"] = gateOpen ? "true" : "false",
-                    ["Wasla:PlatformManagement:TenantIds:0"] = storage.AlphaId.ToString(),
-                    ["Wasla:PlatformManagement:TenantIds:1"] = storage.BetaId.ToString(),
                     // Several sign-ins from one client network in one test.
                     ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000"
                 },

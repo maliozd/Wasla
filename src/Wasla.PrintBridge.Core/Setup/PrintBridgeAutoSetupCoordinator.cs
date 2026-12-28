@@ -433,30 +433,37 @@ public sealed class PrintBridgeAutoSetupCoordinator
         IDisposable change,
         CancellationToken ct)
     {
-        var (_, bridge, ui) = _holder.Snapshot();
         var connection = new WaslaOptions
         {
             ServerUrl = reply.ServerUrl.Trim(),
             AgentToken = pending.NewToken
         };
-        var updatedBridge = bridge.Clone();
-        updatedBridge.DisplayName = reply.DeviceName.Trim();
-        updatedBridge.ServerDeviceNameResolved = !string.IsNullOrWhiteSpace(reply.DeviceName);
-
         if (!PrintBridgeSettingsValidator.TryValidateConnectionSettings(connection, out var errorKey))
         {
             _logger.LogWarning("The moved connection produced invalid settings. ErrorKey={ErrorKey}", errorKey);
             return PrintBridgeAutoSetupOutcome.ChangePending;
         }
 
+        PrintBridgeOptions updatedBridge;
         try
         {
-            _store.Save(new PrintBridgeSettingsStore.AppSettingsDocument
+            lock (_holder.ChangeLock)
             {
-                Wasla = connection,
-                PrintBridge = updatedBridge,
-                Ui = ui
-            });
+                var (_, bridge, ui) = _holder.Snapshot();
+                updatedBridge = bridge.Clone();
+                updatedBridge.DisplayName = reply.DeviceName.Trim();
+                // The old restaurant's name goes with its token; the first answer of the new connection brings the new one.
+                updatedBridge.TenantName = string.Empty;
+                updatedBridge.ServerDeviceNameResolved = !string.IsNullOrWhiteSpace(reply.DeviceName);
+
+                _store.Save(new PrintBridgeSettingsStore.AppSettingsDocument
+                {
+                    Wasla = connection,
+                    PrintBridge = updatedBridge,
+                    Ui = ui
+                });
+                _holder.Replace(connection, updatedBridge, ui);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -465,7 +472,6 @@ public sealed class PrintBridgeAutoSetupCoordinator
             return PrintBridgeAutoSetupOutcome.ChangePending;
         }
 
-        _holder.Replace(connection, updatedBridge, ui);
         TryDeletePendingChange();
         change.Dispose();
         _logger.LogInformation("Print Bridge moved to another restaurant and saved. SessionId={SessionId}", reply.SessionId);
@@ -490,31 +496,46 @@ public sealed class PrintBridgeAutoSetupCoordinator
             return PrintBridgeAutoSetupOutcome.InvalidOrExpired;
 
         // 2. Persist via the existing settings store + holder.
-        var document = _store.Load();
-        document.Wasla.ServerUrl = config.ServerUrl.Trim();
-        document.Wasla.AgentToken = config.DeviceToken.Trim();
-
-        if (!string.IsNullOrWhiteSpace(config.DeviceName))
+        PrintBridgeSettingsStore.AppSettingsDocument document;
+        lock (_holder.ChangeLock)
         {
-            document.PrintBridge.DisplayName = config.DeviceName.Trim();
-            document.PrintBridge.ServerDeviceNameResolved = true;
+            // The running settings, as every other save uses: the code is used up now, so nothing here may depend on
+            // reading the file, which another program may hold.
+            var (_, bridge, ui) = _holder.Snapshot();
+            document = new PrintBridgeSettingsStore.AppSettingsDocument
+            {
+                Wasla = new WaslaOptions
+                {
+                    ServerUrl = config.ServerUrl.Trim(),
+                    AgentToken = config.DeviceToken.Trim()
+                },
+                PrintBridge = bridge.Clone(),
+                Ui = ui
+            };
+            document.PrintBridge.TenantName = string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(config.DeviceName))
+            {
+                document.PrintBridge.DisplayName = config.DeviceName.Trim();
+                document.PrintBridge.ServerDeviceNameResolved = true;
+            }
+
+            if (config.InstallationId != Guid.Empty)
+                document.PrintBridge.InstallationId = config.InstallationId.ToString("D");
+
+            if (string.IsNullOrWhiteSpace(document.PrintBridge.MachineName))
+                document.PrintBridge.MachineName = Environment.MachineName;
+
+            if (!PrintBridgeSettingsValidator.TryValidateConnectionSettings(document.Wasla, out var errorKey))
+            {
+                // Do not log the token; only the validation key.
+                _logger.LogWarning("Automatic setup produced invalid settings. ErrorKey={ErrorKey}", errorKey);
+                return PrintBridgeAutoSetupOutcome.Failed;
+            }
+
+            _store.Save(document);
+            _holder.Replace(document.Wasla, document.PrintBridge, document.Ui);
         }
-
-        if (config.InstallationId != Guid.Empty)
-            document.PrintBridge.InstallationId = config.InstallationId.ToString("D");
-
-        if (string.IsNullOrWhiteSpace(document.PrintBridge.MachineName))
-            document.PrintBridge.MachineName = Environment.MachineName;
-
-        if (!PrintBridgeSettingsValidator.TryValidateConnectionSettings(document.Wasla, out var errorKey))
-        {
-            // Do not log the token; only the validation key.
-            _logger.LogWarning("Automatic setup produced invalid settings. ErrorKey={ErrorKey}", errorKey);
-            return PrintBridgeAutoSetupOutcome.Failed;
-        }
-
-        _store.Save(document);
-        _holder.Replace(document.Wasla, document.PrintBridge, document.Ui);
 
         // The new connection is in place: jobs may be claimed from it again (the lease is idempotent).
         change.Dispose();

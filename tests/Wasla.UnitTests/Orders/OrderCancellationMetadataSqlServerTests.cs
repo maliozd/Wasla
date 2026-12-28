@@ -265,7 +265,6 @@ public sealed class OrderCancellationMetadataSqlServerTests : IClassFixture<SqlS
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = SettingsId,
-                OrderSyncEnabled = true,
                 OperationalMode = TenantOperationalMode.Live,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow

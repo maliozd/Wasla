@@ -6,11 +6,11 @@ using Wasla.Application.Abstractions.Tenant;
 namespace Wasla.Web.Security;
 
 /// <summary>
-/// The server-side rollout gate check of every platform branch and menu management entry point (WAS-268): the request's
-/// tenant must be inside <c>Wasla:PlatformManagement</c>, active and assigned to Wasla Orders
-/// (<see cref="IPlatformManagementGate.CheckTenantAsync"/>), read again even while tenant resolution still has the tenant
-/// in its cache. Otherwise it answers 404 without a body, as for a page that does not exist, so a tenant outside the
-/// gate, an inactive one and one that is not on Orders get the same answer and nothing runs.
+/// The server-side tenant check of every platform branch and menu management entry point (WAS-268): the request's
+/// tenant must be active and assigned to Wasla Orders (<see cref="IPlatformManagementGate.CheckTenantAsync"/>), read
+/// again even while tenant resolution still has the tenant in its cache. Otherwise it answers 404 without a body, as for
+/// a page that does not exist, so a missing tenant, an inactive one and one that is not on Orders get the same answer and
+/// nothing runs.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -32,7 +32,7 @@ public sealed class PlatformManagementRequiredAttribute : Attribute, IAsyncResou
         var services = context.HttpContext.RequestServices;
         var tenant = services.GetRequiredService<ICurrentTenantService>().CurrentTenant;
         var access = tenant is null
-            ? PlatformManagementTenantAccess.OutsideGate
+            ? PlatformManagementTenantAccess.NotOrdersTenant
             : await services.GetRequiredService<IPlatformManagementGate>()
                 .CheckTenantAsync(tenant.Id, context.HttpContext.RequestAborted);
 

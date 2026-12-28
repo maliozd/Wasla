@@ -69,7 +69,7 @@ public sealed class TenantUserCreateSqlServerTests(SqlServerTenantDatabase datab
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         // The first create is held right before its insert, inside its transaction.
-        var first = Service("Held", new BeforeUserInsert(async (insert, ct) =>
+        var first = Service("Held", new BeforeUserWrite("INSERT INTO [AppUsers]", async (insert, ct) =>
         {
             reached.TrySetResult(await SessionIdAsync(insert, ct));
             await release.Task.WaitAsync(Deadline, ct);
@@ -130,9 +130,58 @@ public sealed class TenantUserCreateSqlServerTests(SqlServerTenantDatabase datab
         var retry = Assert.Single(log.Entries);
         Assert.Equal(LogLevel.Warning, retry.Level);
         Assert.Contains("1205", retry.Text, StringComparison.Ordinal);
-        Assert.Contains($"attempt 2 of {TenantUserRoleService.MaxCreateAttempts}", retry.Text, StringComparison.Ordinal);
+        Assert.Contains($"attempt 2 of {TenantUserRoleService.MaxDeadlockAttempts}", retry.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(email, retry.Text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(FakePassword, retry.Text, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Two Owners save the same employee at the same moment: both transactions have read the user before either writes, so
+    /// SQL Server ends one as a deadlock victim. It is tried again, finds the user changed and writes nothing.
+    /// </summary>
+    [Fact]
+    public async Task TwoEditsOfOneUserAtTheSameMoment_StoreOneWholeEdit_AndAnswerTheOtherWithUserChanged()
+    {
+        var owners = new[] { await SeedOwnerAsync(), await SeedOwnerAsync() };
+        var employeeId = Guid.NewGuid();
+        await using (var db = database.Open())
+        {
+            db.AppUsers.Add(NewUser(employeeId, NewEmail(), UserRole.Manager));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var opened = (await Service("Reader").GetUserAsync(TenantId, employeeId, Ct))!;
+        var commands = new[]
+        {
+            new TenantUserUpdateCommand("Dismissed", UserRole.Viewer, false, null, opened.UpdatedAt),
+            new TenantUserUpdateCommand("Corrected Name", UserRole.Manager, true, null, opened.UpdatedAt)
+        };
+
+        // Each edit has read the user and stands right before its update when both may go on.
+        var arrived = 0;
+        var bothRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var log = new CapturingLogger<TenantUserRoleService>();
+        var edits = commands.Select((command, i) => Task.Run(() => Service(
+                $"Edit-{i}",
+                new BeforeUserWrite("UPDATE [AppUsers]", async (_, ct) =>
+                {
+                    if (Interlocked.Increment(ref arrived) == 2)
+                        bothRead.SetResult();
+                    await bothRead.Task.WaitAsync(Deadline, ct);
+                }),
+                log)
+            .UpdateUserAsync(TenantId, Actor(owners[i]), employeeId, command, Ct), Ct)).ToList();
+        var results = await Task.WhenAll(edits).WaitAsync(Deadline * 2, Ct);
+
+        var winner = Array.FindIndex(results, r => r.Outcome == TenantUserRoleUpdateOutcome.Updated);
+        Assert.True(winner >= 0, "Neither edit was stored.");
+        Assert.Equal(TenantUserRoleUpdateOutcome.UserChanged, results[1 - winner].Outcome);
+        await using var check = database.Open();
+        var stored = await check.AppUsers.AsNoTracking().SingleAsync(u => u.Id == employeeId, Ct);
+        Assert.Equal(
+            (commands[winner].FullName, commands[winner].Role, commands[winner].IsActive),
+            (stored.FullName, stored.Role, stored.IsActive));
+        Assert.Contains("1205", Assert.Single(log.Entries).Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -143,7 +192,7 @@ public sealed class TenantUserCreateSqlServerTests(SqlServerTenantDatabase datab
 
         // The same email written in the create's own transaction right before its insert stands in for a row the
         // create's check did not see: SQL Server then refuses the insert with a duplicate key on IX_AppUsers_Email.
-        var service = Service("DuplicateKey", new BeforeUserInsert(async (insert, ct) =>
+        var service = Service("DuplicateKey", new BeforeUserWrite("INSERT INTO [AppUsers]", async (insert, ct) =>
         {
             await using var duplicate = insert.Connection!.CreateCommand();
             duplicate.Transaction = insert.Transaction;
@@ -276,8 +325,8 @@ public sealed class TenantUserCreateSqlServerTests(SqlServerTenantDatabase datab
         }
     }
 
-    /// <summary>Runs a step on the create's own connection and transaction right before its user insert.</summary>
-    private sealed class BeforeUserInsert(Func<DbCommand, CancellationToken, Task> step) : DbCommandInterceptor
+    /// <summary>Runs a step on the write's own connection and transaction right before its user insert or update.</summary>
+    private sealed class BeforeUserWrite(string statement, Func<DbCommand, CancellationToken, Task> step) : DbCommandInterceptor
     {
         public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command,
@@ -285,7 +334,7 @@ public sealed class TenantUserCreateSqlServerTests(SqlServerTenantDatabase datab
             InterceptionResult<DbDataReader> result,
             CancellationToken cancellationToken = default)
         {
-            if (IsUserInsert(command))
+            if (IsUserWrite(command))
                 await step(command, cancellationToken);
             return result;
         }
@@ -296,12 +345,12 @@ public sealed class TenantUserCreateSqlServerTests(SqlServerTenantDatabase datab
             InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
-            if (IsUserInsert(command))
+            if (IsUserWrite(command))
                 await step(command, cancellationToken);
             return result;
         }
 
-        private static bool IsUserInsert(DbCommand command) =>
-            command.CommandText.Contains("INSERT INTO [AppUsers]", StringComparison.Ordinal);
+        private bool IsUserWrite(DbCommand command) =>
+            command.CommandText.Contains(statement, StringComparison.Ordinal);
     }
 }

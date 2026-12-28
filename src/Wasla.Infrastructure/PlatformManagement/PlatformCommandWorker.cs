@@ -14,12 +14,12 @@ namespace Wasla.Infrastructure.PlatformManagement;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every <see cref="PlatformCommandWorkerSchedule.RoundInterval"/> it visits the tenants inside the rollout gate
-/// (<see cref="IPlatformManagementGate.OpenTenantIds"/>, configuration read once at startup; none means the worker
-/// exits at once). Each round checks every one of them again with <see cref="IPlatformManagementGate.CheckTenantAsync"/>
-/// (the gate, then active and assigned to Orders) and skips the ones it refuses. The tenant's Order Sync setting does not
-/// apply: branch status is a separate concept. An admitted tenant gets one <see cref="PlatformCommandRound"/>, with a
-/// branch observation every <see cref="PlatformCommandWorkerSchedule.BranchObservationInterval"/>.
+/// Every <see cref="PlatformCommandWorkerSchedule.RoundInterval"/> it visits every active Wasla Orders tenant
+/// (<see cref="IPlatformManagementGate.ListTenantsAsync"/>, read from CentralDb every round; none means an empty round).
+/// Each round checks every one of them again with <see cref="IPlatformManagementGate.CheckTenantAsync"/> (active and
+/// assigned to Orders) and skips the ones it refuses. The tenant's Order Sync setting does not apply: branch status is a
+/// separate concept. An admitted tenant gets one <see cref="PlatformCommandRound"/>, with a branch observation every
+/// <see cref="PlatformCommandWorkerSchedule.BranchObservationInterval"/>.
 /// </para>
 /// <para>
 /// One tenant's failure is logged and does not stop the others. Host shutdown ends the loop without an error: a read cut
@@ -45,16 +45,8 @@ public sealed class PlatformCommandWorker : BackgroundService
         // Let the host finish starting before the first round.
         await Task.Yield();
 
-        var gated = OpenTenantIds();
-        if (gated.Count == 0)
-        {
-            _logger.LogInformation("Platform command worker idle: no tenant is inside the platform management gate (Wasla:PlatformManagement).");
-            return;
-        }
-
         _logger.LogInformation(
-            "Platform command worker started. GatedTenants={TenantCount} RoundIntervalSeconds={RoundIntervalSeconds} BranchObservationMinutes={BranchObservationMinutes}",
-            gated.Count,
+            "Platform command worker started. RoundIntervalSeconds={RoundIntervalSeconds} BranchObservationMinutes={BranchObservationMinutes}",
             PlatformCommandWorkerSchedule.RoundInterval.TotalSeconds,
             PlatformCommandWorkerSchedule.BranchObservationInterval.TotalMinutes);
 
@@ -87,10 +79,10 @@ public sealed class PlatformCommandWorker : BackgroundService
         _logger.LogInformation("Platform command worker stopped.");
     }
 
-    /// <summary>One round over every tenant inside the gate, up to <see cref="PlatformCommandWorkerSchedule.ParallelTenants"/> at a time.</summary>
+    /// <summary>One round over every active Orders tenant, up to <see cref="PlatformCommandWorkerSchedule.ParallelTenants"/> at a time.</summary>
     public async Task RunRoundAsync(CancellationToken ct)
     {
-        var tenants = OpenTenantIds();
+        var tenants = await ListTenantsAsync(ct).ConfigureAwait(false);
         foreach (var gone in _nextObservationAt.Keys.Where(id => !tenants.Contains(id)))
             _nextObservationAt.TryRemove(gone, out _);
 
@@ -108,7 +100,7 @@ public sealed class PlatformCommandWorker : BackgroundService
             await using var scope = _scopes.CreateAsyncScope();
             var services = scope.ServiceProvider;
 
-            // Every round, before the tenant database is opened: the gate, then active and assigned to Orders.
+            // Every round, before the tenant database is opened: active and assigned to Orders.
             var access = await services.GetRequiredService<IPlatformManagementGate>().CheckTenantAsync(tenantId, ct).ConfigureAwait(false);
             if (access != PlatformManagementTenantAccess.Allowed)
             {
@@ -134,9 +126,10 @@ public sealed class PlatformCommandWorker : BackgroundService
         }
     }
 
-    private IReadOnlySet<Guid> OpenTenantIds()
+    private async Task<IReadOnlySet<Guid>> ListTenantsAsync(CancellationToken ct)
     {
-        using var scope = _scopes.CreateScope();
-        return scope.ServiceProvider.GetRequiredService<IPlatformManagementGate>().OpenTenantIds;
+        await using var scope = _scopes.CreateAsyncScope();
+        var tenants = await scope.ServiceProvider.GetRequiredService<IPlatformManagementGate>().ListTenantsAsync(ct).ConfigureAwait(false);
+        return tenants.ToHashSet();
     }
 }

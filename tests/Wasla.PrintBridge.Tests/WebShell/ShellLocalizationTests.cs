@@ -21,7 +21,10 @@ public sealed partial class ShellLocalizationTests
     [
         "RuntimeNotice.Title",
         "RuntimeNotice.Message",
-        "RuntimeNotice.Close"
+        "RuntimeNotice.Close",
+        "RuntimeNotice.MessageRepair",
+        "RuntimeNotice.RepairFailedTitle",
+        "RuntimeNotice.RepairFailed"
     ];
 
     [Fact]
@@ -108,7 +111,7 @@ public sealed partial class ShellLocalizationTests
         foreach (var values in new[] { turkish, english, arabic, russian })
             Assert.Contains("Microsoft Edge WebView2 Runtime", values["RuntimeNotice.Message"], StringComparison.Ordinal);
 
-        Assert.Equal("WebView2 Runtime required", english["RuntimeNotice.Title"]);
+        Assert.Equal("The Print Bridge window cannot open", english["RuntimeNotice.Title"]);
         Assert.Contains("Receipt printing continues", english["RuntimeNotice.Message"], StringComparison.Ordinal);
         Assert.Matches(@"\p{IsArabic}", arabic["RuntimeNotice.Message"]);
         Assert.Matches(@"\p{IsArabic}", arabic["RuntimeNotice.Close"]);
@@ -129,7 +132,7 @@ public sealed partial class ShellLocalizationTests
 
         Assert.NotEmpty(pageKeys);
         Assert.All(pageKeys, key => Assert.Contains(key, ShellSnapshotFactory.StringKeys));
-        Assert.All(ShellSnapshotFactory.StringKeys.Where(k => k != "Common.Dash"), key => Assert.Contains(key, pageKeys));
+        Assert.All(ShellSnapshotFactory.StringKeys, key => Assert.Contains(key, pageKeys));
     }
 
     [Fact]
@@ -161,7 +164,7 @@ public sealed partial class ShellLocalizationTests
     [GeneratedRegex("data-i18n(?:-label|-placeholder)?=\"([^\"]+)\"")]
     private static partial Regex DataI18nRegex();
 
-    /// <summary>Resource keys referenced from script, e.g. <c>'Button.StartListening'</c> (no spaces, dotted).</summary>
+    /// <summary>Resource keys referenced from script, e.g. <c>'Shell.Action.Reprint'</c> (no spaces, dotted).</summary>
     [GeneratedRegex(@"'([A-Z][A-Za-z]+(?:\.[A-Za-z]+)+)'")]
     private static partial Regex ResourceKeyLiteralRegex();
 

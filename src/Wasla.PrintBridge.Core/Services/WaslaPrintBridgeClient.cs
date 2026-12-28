@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
+using Wasla.Application.Abstractions.Printing;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.Options;
 using Wasla.PrintBridge.Setup;
@@ -253,12 +254,88 @@ public sealed class WaslaPrintBridgeClient
             payload?.NewPrintJobId);
     }
 
+    /// <summary>
+    /// The payload of a receipt job as it was given out to print (WAS-362). Null when the server does not know the job for
+    /// this device's restaurant, or is older than this request.
+    /// </summary>
+    public async Task<string?> GetReceiptPayloadAsync(Guid jobId, CancellationToken ct)
+    {
+        try
+        {
+            using var response = await SendAsync(HttpMethod.Get, $"api/print-bridge/jobs/{jobId:D}/receipt", ct).ConfigureAwait(false);
+            return (await ReadReceiptAnswerAsync<ReceiptResponse>(response, ct).ConfigureAwait(false)).PayloadJson;
+        }
+        catch (PrintBridgeConnectionException ex) when (ex.StatusCode == 404)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The restaurant's receipt settings (WAS-363), or null from a server older than this request.</summary>
+    public async Task<PrintBridgeReceiptSettings?> GetReceiptSettingsAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var response = await SendAsync(HttpMethod.Get, ReceiptSettingsPath, ct).ConfigureAwait(false);
+            return Complete(await ReadReceiptAnswerAsync<PrintBridgeReceiptSettings>(response, ct).ConfigureAwait(false));
+        }
+        catch (PrintBridgeConnectionException ex) when (ex.StatusCode == 404)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Saves the change unless the settings have changed since; the answer always carries the current settings.</summary>
+    public async Task<PrintBridgeReceiptSettingsUpdate> UpdateReceiptSettingsAsync(PrintBridgeReceiptSettingsChange change, CancellationToken ct)
+    {
+        using var request = CreateRequest(HttpMethod.Put, BuildAbsoluteUrl(ReceiptSettingsPath));
+        request.Content = JsonContent.Create(change, options: JsonOptions);
+        using var response = await SendPreparedAsync(ReceiptSettingsPath, request, ct).ConfigureAwait(false);
+        var answer = await ReadReceiptAnswerAsync<PrintBridgeReceiptSettingsUpdate>(response, ct).ConfigureAwait(false);
+        return answer with { Settings = Complete(answer.Settings) };
+    }
+
+    private const string ReceiptSettingsPath = "api/print-bridge/receipt-settings";
+
+    /// <summary>An answer without its parts is no answer: a page that is not Wasla's may say 200 to anything.</summary>
+    private static async Task<T> ReadReceiptAnswerAsync<T>(HttpResponseMessage response, CancellationToken ct)
+        where T : class
+    {
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<T>(JsonOptions, ct).ConfigureAwait(false)
+                   ?? throw new InvalidDataException("The receipt answer is empty.");
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        {
+            // Without the inner exception: its text can quote the answer, which is customer data here.
+            throw new InvalidDataException("The receipt answer is not valid.");
+        }
+    }
+
+    private static PrintBridgeReceiptSettings Complete(PrintBridgeReceiptSettings? settings) =>
+        settings is { Version: not null, Fields: not null, Language: not null }
+            ? settings
+            : throw new InvalidDataException("The receipt settings are not complete.");
+
     public async Task<PrintJobActionResult> MarkFailedAsync(Guid jobId, string errorMessage, CancellationToken ct, WaslaOptions? connection = null)
     {
         var path = $"api/print-bridge/jobs/{jobId:D}/mark-failed";
         using var request = CreateRequest(HttpMethod.Post, BuildAbsoluteUrl(path, connection), connection);
         request.Content = JsonContent.Create(new { errorMessage });
         using var response = await SendPreparedAsync(path, request, ct, connection).ConfigureAwait(false);
+        return await ReadActionResultAsync(response, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// WAS-342: the answer to this engine's claim of the job never arrived and nothing was handed to Windows. The server
+    /// fails the job (so it can be printed by hand) only while it is Printing for this installation; otherwise it answers
+    /// skipped. A server without this report answers 404.
+    /// </summary>
+    public async Task<PrintJobActionResult> MarkClaimLostAsync(Guid jobId, CancellationToken ct, WaslaOptions? connection = null)
+    {
+        var path = $"api/print-bridge/jobs/{jobId:D}/mark-claim-lost";
+        using var response = await SendAsync(HttpMethod.Post, path, ct, connection).ConfigureAwait(false);
         return await ReadActionResultAsync(response, ct).ConfigureAwait(false);
     }
 
@@ -864,6 +941,8 @@ public sealed class WaslaPrintBridgeClient
     public sealed record PrintJobActionResult(bool Success, bool Skipped, string Result);
 
     public sealed record ReprintJobResult(bool Success, string MessageKey, Guid? NewPrintJobId);
+
+    private sealed record ReceiptResponse(string? PayloadJson);
 
     private sealed record ReprintPrintJobResponse(bool Success, string MessageKey, Guid? NewPrintJobId);
 

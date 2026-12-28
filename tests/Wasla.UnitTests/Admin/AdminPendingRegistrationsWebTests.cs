@@ -159,6 +159,31 @@ public sealed partial class AdminPendingRegistrationsWebTests : IAsyncLifetime
         Assert.Empty(_provisioning.Calls);
     }
 
+    [Theory]
+    [InlineData(ProvisioningOutcome.Failed, "Admin.PendingReg.ProvisionError")]
+    [InlineData(ProvisioningOutcome.NotEligible, "Admin.PendingReg.ProvisionRefused")]
+    [InlineData(ProvisioningOutcome.ValidationError, "Admin.PendingReg.ProvisionInvalid")]
+    [InlineData(ProvisioningOutcome.NotFound, "Admin.PendingReg.NotFound")]
+    public async Task Provision_ThatDoesNotSucceed_ShowsAnUnderstandableText_AndKeepsTheTechnicalReasonInTheLog(
+        ProvisioningOutcome outcome,
+        string textKey)
+    {
+        const string technical = "Cannot open database \"Wasla_Paid\" requested by the login.";
+        _provisioning.Next = new ProvisioningResult { Outcome = outcome, Message = technical };
+        using var browser = await _host.SignedInAdminAsync("en-US");
+        var token = await AntiforgeryTokenFromAsync(browser, _paid);
+
+        var response = await browser.PostAsync($"/admin/pending-registrations/{_paid}/provision", token);
+
+        var after = WebUtility.HtmlDecode((await browser.GetAsync(response.Location!.ToString())).Body);
+        Assert.Contains(Resource(textKey), after, StringComparison.Ordinal);
+        Assert.DoesNotContain("Cannot open database", after, StringComparison.Ordinal);
+        // The provisioning service logs a failure itself; the page logs the reason of a refusal, once.
+        Assert.Equal(
+            outcome == ProvisioningOutcome.Failed ? 0 : 1,
+            _logs.Entries.Count(entry => entry.Contains(technical, StringComparison.Ordinal)));
+    }
+
     [Fact]
     public async Task AnonymousAndTenantSessions_CannotReadOrProvisionRegistrations()
     {
@@ -266,12 +291,15 @@ public sealed partial class AdminPendingRegistrationsWebTests : IAsyncLifetime
 
         public IReadOnlyList<ProvisionCall> Calls => _calls.ToArray();
 
+        /// <summary>The answer to give; null for success.</summary>
+        public ProvisioningResult? Next { get; set; }
+
         public Task<ProvisioningResult> ProvisionAsync(
             Guid registrationId, bool force = false, string? sqlServerOverride = null, string? sqlAuthOverride = null,
             string? panelLoginUrl = null, CancellationToken ct = default)
         {
             _calls.Enqueue(new ProvisionCall(registrationId, force, panelLoginUrl));
-            return Task.FromResult(ProvisioningResult.Success(Guid.NewGuid(), "Paid Lahmacun", "paid-lahmacun.app.wasla.local"));
+            return Task.FromResult(Next ?? ProvisioningResult.Success(Guid.NewGuid(), "Paid Lahmacun", "paid-lahmacun.app.wasla.local"));
         }
     }
 }

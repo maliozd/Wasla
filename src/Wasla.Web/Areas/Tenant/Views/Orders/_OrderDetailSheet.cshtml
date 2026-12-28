@@ -1,0 +1,122 @@
+@model Wasla.Web.Models.Orders.OrderDetailSheetModel
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Models.Ui
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The order in one column. GET /orders/{id}/detail-panel reads it into the Live Screen's dialog, and with
+   ?view=window into the side window of the Orders list; Details.cshtml renders it for a phone, where the window and the
+   page are the same screen. Its styles are in
+   wasla-order-details.css. *@
+@{
+    var screen = Model.Screen;
+    var order = screen.Order;
+    var part = new OrderDetailPartModel(screen, InDialog: Model.Place == OrderDetailSheetPlace.Dialog);
+    string FormatText(string key, string value) => string.Format(CultureInfo.CurrentCulture, L[key].Value, value);
+    var codeClass = "wasla-od-code" + (order.Codes.Main.Length > 6 ? " wasla-od-code--long" : "");
+    // One text in a sentence: isolated, so the codes keep their left-to-right order in Arabic.
+    var codesInText = order.Codes.PlatformLine is null ? order.Codes.Main : $"\u2066{order.Codes.Line}\u2069";
+}
+<div class="wasla-od wasla-od-sheet wasla-od--@screen.Tone@(screen.IsEnded ? " wasla-od--ended" : "")" data-od-sheet data-order-id="@order.Id" data-order-status="@order.Status">
+    <div class="wasla-od-sheet__detail" data-od-detail>
+        <header class="wasla-od-sheet__head">
+            <div class="wasla-od-sheet__id">
+                @if (Model.HoldsHistory)
+                {
+                    <h2 class="@codeClass" id="orderSheetCode" tabindex="-1" data-od-heading><span class="visually-hidden">@L["Orders.Details.Title"]: </span><bdi dir="ltr">@order.Codes.Main</bdi></h2>
+                }
+                else
+                {
+                    <h1 class="@codeClass" id="orderSheetCode" tabindex="-1" data-od-heading><span class="visually-hidden">@L["Orders.Details.Title"]: </span><bdi dir="ltr">@order.Codes.Main</bdi></h1>
+                }
+                <span class="wasla-od-platform">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)order.Platform, DisplayName: (string?)null))</span>
+                @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(order.FulfillmentMode))
+            </div>
+            <span class="wasla-od-pill" data-od-status><span class="wasla-od-icon" aria-hidden="true"></span>@L["OrderStatus." + order.Status]</span>
+            <partial name="_OrderDetailElapsed" model="screen" />
+            <partial name="_OrderDetailCodes" model="part" />
+        </header>
+
+        <div class="wasla-od-sheet__scroll" data-od-scroll>
+            <div class="wasla-od-track">
+                <ol class="wasla-od-track__steps" aria-label="@L["Orders.Details.StepsTitle"]">
+                    @foreach (var step in screen.Steps)
+                    {
+                        <li class="wasla-od-track__step is-@step.State.ToString().ToLowerInvariant()@(step == screen.MainStep ? " is-main" : "")" data-od-step="@step.Kind"
+                            aria-current="@(step.State == OrderDetailStepState.Current ? "step" : null)">
+                            <span class="wasla-od-track__label">@OrderStepText.PathLabel(step, L)@if (step.State == OrderDetailStepState.Done)
+                            {<span class="visually-hidden"> (@L["Orders.Details.Step.StateDone"])</span>}
+                            else if (step.State == OrderDetailStepState.Upcoming)
+                            {<span class="visually-hidden"> (@L["Orders.Details.Step.StateUpcoming"])</span>}</span>
+                        </li>
+                    }
+                </ol>
+                @* A phone has no room for the words of every step: it names the current and the next one. The list above
+                   keeps all of them for a screen reader. *@
+                <p class="wasla-od-track__short" aria-hidden="true">
+                    <span class="wasla-od-track__now">@OrderStepText.PathLabel(screen.MainStep, L)</span>
+                    @if (screen.NextStep is { } next)
+                    {
+                        <span class="wasla-od-track__next">@FormatText("Orders.LiveScreen.NextStep", OrderStepText.PathLabel(next, L))</span>
+                    }
+                </p>
+            </div>
+
+            <partial name="_OrderCourierArrival" model="order" />
+            <partial name="_OrderDetailInfo" model="new OrderDetailInfoModel(screen, ShowPickup: true)" />
+            <partial name="_OrderItemChange" model="order" />
+
+            <section aria-label="@L["Orders.Details.Items"]">
+                <partial name="_OrderDetailItems" model="part" />
+            </section>
+
+            <dl class="wasla-od-total">
+                <partial name="_OrderDetailFees" model="order" />
+                <div class="wasla-od-total__grand">
+                    <dt>@L["Orders.Details.Total"]</dt>
+                    <dd>@if (order.PreviousTotalAmount is { } before)
+                        {<del class="wasla-item-change__before"><bdi>@OrderUiHelper.FormatMoney(before)</bdi></del>}<bdi>@OrderUiHelper.FormatMoney(order.TotalAmount)</bdi></dd>
+                </div>
+            </dl>
+
+            <dl class="wasla-od-facts">
+                <partial name="_OrderDetailCustomer" model="screen" />
+                <div class="wasla-od-fact wasla-od-fact--payment">
+                    <dt>@L["Orders.Details.Payment"]</dt>
+                    <dd data-order-payment><partial name="_OrderPayment" model="order" /></dd>
+                </div>
+                <div class="wasla-od-fact wasla-od-fact--receipt">
+                    <dt>@(screen.CanManualPrint ? L["Orders.Details.HistoryFilter.Receipt"] : L["Orders.Details.HistoryTitle"])</dt>
+                    <dd><partial name="_OrderDetailReceipt" model="Model" /></dd>
+                </div>
+            </dl>
+        </div>
+
+        <div class="wasla-od-actions wasla-od-sheet__actions" role="region" aria-label="@L["Orders.Actions"]" data-order-details-actions>
+            @await Html.PartialAsync("_OrderLifecycleActions", screen.LifecycleActions("wasla-od-btn"))
+            @if (screen.IdleKey is { } idleKey)
+            {
+                <p class="wasla-od-idle" data-od-idle>@L[idleKey]</p>
+            }
+            @await Html.PartialAsync("_OrderPrintAction", screen.PrintAction(OrderPrintActionPart.Button, "wasla-od-btn"))
+        </div>
+    </div>
+
+    @if (Model.HoldsHistory)
+    {
+        <section class="wasla-od-sheet__history wasla-od-history" data-od-history hidden aria-labelledby="orderSheetHistoryTitle">
+            <div class="wasla-od-history__header">
+                <button type="button" class="wasla-od-back" data-od-history-close>
+                    <i class="bi bi-chevron-left wasla-od-chevron" aria-hidden="true"></i>
+                    <span>@L["Common.Back"]</span>
+                </button>
+                <h3 class="wasla-od-history__title" id="orderSheetHistoryTitle" tabindex="-1">@L["Orders.Details.HistoryTitle"]</h3>
+                <p class="wasla-od-history__subtitle">@FormatText("Orders.Details.HistorySubtitle", codesInText)</p>
+            </div>
+            <div class="wasla-od-history__body">
+                <partial name="_OrderDetailHistory" model="screen" />
+            </div>
+        </section>
+    }
+</div>

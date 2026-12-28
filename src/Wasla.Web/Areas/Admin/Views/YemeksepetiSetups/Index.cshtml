@@ -1,0 +1,123 @@
+@model AdminYemeksepetiListViewModel
+@using System.Globalization
+@using Wasla.Web.Areas.Admin.Controllers
+@{
+    ViewData["Title"] = L["Admin.Yemeksepeti.Title"].Value;
+    static string Utc(DateTime value) => value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
+    static string Iso(DateTime value) => value.ToString("O", CultureInfo.InvariantCulture);
+}
+
+@*
+    Connecting restaurants to Yemeksepeti (WAS-328): every open setup, those that wait for an operator first, and the
+    orders that arrived with a Remote ID no restaurant holds. Identifiers only: no customer, no plugin credential.
+*@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="h4 mb-1">@L["Admin.Yemeksepeti.Title"]</h1>
+        <p class="text-muted small mb-0">@L["Admin.Yemeksepeti.Intro"]</p>
+    </div>
+</div>
+
+@if (TempData[YemeksepetiSetupsController.SuccessKey] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+
+<section class="mb-5" aria-labelledby="ysSetupsTitle">
+    <h2 class="h6 mb-2" id="ysSetupsTitle">@L["Admin.Yemeksepeti.SetupsTitle"]</h2>
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            @if (Model.Setups.Count == 0)
+            {
+                <div class="text-center text-muted py-5 px-3">
+                    <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50" aria-hidden="true"></i>
+                    <div class="fw-semibold">@L["Admin.Yemeksepeti.NoSetups"]</div>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" data-ys-setups>
+                        <thead class="table-light">
+                        <tr>
+                            <th scope="col">@L["Admin.Yemeksepeti.Restaurant"]</th>
+                            <th scope="col">@L["Admin.Yemeksepeti.RemoteId"]</th>
+                            <th scope="col">@L["Admin.Yemeksepeti.VendorCode"]</th>
+                            <th scope="col">@L["Admin.Yemeksepeti.Status"]</th>
+                            <th scope="col">@L["Admin.Yemeksepeti.RequestedAt"]</th>
+                            <th scope="col" class="text-end">@L["Admin.Actions"]</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var s in Model.Setups)
+                        {
+                            var status = AdminYemeksepetiPresentation.Status(s.Status);
+                            <tr data-ys-setup="@s.Id" data-ys-status="@s.Status">
+                                <td class="fw-medium">@s.TenantName <span class="text-muted small d-block" dir="ltr">@s.TenantSlug</span></td>
+                                <td><code dir="ltr">@s.RemoteId</code></td>
+                                <td><code dir="ltr">@s.VendorCode</code></td>
+                                <td><span class="badge @status.BadgeCss"><i class="bi @status.Icon me-1" aria-hidden="true"></i>@L[status.LabelKey]</span></td>
+                                <td class="small text-muted text-nowrap"><time datetime="@Iso(s.RequestedAtUtc)">@Utc(s.RequestedAtUtc)</time></td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-primary" href="/admin/yemeksepeti/@s.Id">@L["Admin.Yemeksepeti.Open"]</a>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section aria-labelledby="ysUnroutedTitle">
+    <h2 class="h6 mb-1" id="ysUnroutedTitle">@L["Admin.Yemeksepeti.UnroutedTitle"]</h2>
+    <p class="text-muted small mb-2">@L["Admin.Yemeksepeti.UnroutedIntro"]</p>
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            @if (Model.UnroutedOrders.Count == 0)
+            {
+                <div class="text-center text-muted py-4 px-3">
+                    <div class="fw-semibold">@L["Admin.Yemeksepeti.NoUnrouted"]</div>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" data-ys-unrouted>
+                        <thead class="table-light">
+                        <tr>
+                            <th scope="col">@L["Admin.Yemeksepeti.RemoteId"]</th>
+                            <th scope="col">@L["Admin.Yemeksepeti.OrderCode"]</th>
+                            <th scope="col">@L["Admin.Yemeksepeti.VendorCode"]</th>
+                            <th scope="col">@L["Admin.Yemeksepeti.PossibleRestaurant"]</th>
+                            <th scope="col">@L["Admin.Yemeksepeti.LastReceived"]</th>
+                            <th scope="col" class="text-end">@L["Admin.Yemeksepeti.Attempts"]</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var o in Model.UnroutedOrders)
+                        {
+                            <tr>
+                                <td><code dir="ltr">@o.RemoteId</code></td>
+                                <td>
+                                    <span dir="ltr">@(o.OrderCode ?? o.ExternalOrderId)</span>
+                                    @if (o.IsTest)
+                                    {
+                                        <span class="badge text-bg-secondary ms-1">@L["Admin.Yemeksepeti.Test"]</span>
+                                    }
+                                </td>
+                                <td><code dir="ltr">@o.VendorCode</code></td>
+                                <td>@(o.PossibleTenantName ?? "—")</td>
+                                <td class="small text-muted text-nowrap"><time datetime="@Iso(o.LastReceivedAtUtc)">@Utc(o.LastReceivedAtUtc)</time></td>
+                                <td class="text-end">@o.Attempts.ToString(CultureInfo.CurrentCulture)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</section>
