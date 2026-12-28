@@ -770,11 +770,7 @@
   <data name="Admin.PendingReg.TenantId" xml:space="preserve"><value>Tenant kimliği</value></data>
   <data name="Admin.PendingReg.TenantDomain" xml:space="preserve"><value>Panel adresi</value></data>
   <data name="Admin.PendingReg.TenantLogin" xml:space="preserve"><value>Panel girişi</value></data>
-  <data name="Admin.RegPendingPayment" xml:space="preserve"><value>Ödeme bekleyen</value></data>
-  <data name="Admin.RegPaymentReceivedSetupPending" xml:space="preserve"><value>Ödeme alındı, kurulum bekliyor</value></data>
-  <data name="Admin.RegProvisioned" xml:space="preserve"><value>Kurulmuş kayıt</value></data>
-  <data name="Admin.ViewAll" xml:space="preserve"><value>Tümünü gör</value></data>
-  <data name="Admin.Dashboard.RegistrationsNeedingAttention" xml:space="preserve"><value>Dikkat gereken kayıtlar</value></data>
+  <data name="Admin.Dashboard.RegistrationsNeedingAttention" xml:space="preserve"><value>Kurulum bekleyen kayıtlar</value></data>
   <data name="Auth.ForgotPassword.Link" xml:space="preserve"><value>Şifremi unuttum</value></data>
   <data name="Auth.ForgotPassword.Title" xml:space="preserve"><value>Şifremi unuttum</value></data>
   <data name="Auth.ForgotPassword.HelpText" xml:space="preserve"><value>Hesabınızla ilişkili e-posta adresini girin.</value></data>
@@ -1282,19 +1278,11 @@
   <data name="DevelopmentTools.Reset.Partial" xml:space="preserve"><value>Sıfırlama yarım kaldı: Print Bridge cihazları kaldırıldı, ancak diğer veriler geri alındı. Tamamlamak için sıfırlamayı yeniden çalıştırın.</value></data>
   <data name="Orders.LiveSettings.AutomationGroup" xml:space="preserve"><value>Otomasyon</value></data>
   <data name="Notification.Notifications" xml:space="preserve"><value>Bildirimler</value></data>
-  <data name="Admin.Ops.OverviewTitle" xml:space="preserve"><value>Operasyon özeti</value></data>
-  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>Merkezi kayıttan işletme, kayıt ve Print Bridge durumu.</value></data>
-  <data name="Admin.Ops.OverviewCentralOnlyNote" xml:space="preserve"><value>Bu sayfa yalnızca merkezi veritabanını okur. Bir işletmenin veritabanı, senkronizasyon ve sipariş durumu yalnızca o işletmenin operasyon sayfasında kontrol edilir.</value></data>
-  <data name="Admin.Ops.ReadAt" xml:space="preserve"><value>Okunma zamanı</value></data>
-  <data name="Admin.Ops.Section.Tenants" xml:space="preserve"><value>İşletmeler</value></data>
-  <data name="Admin.Ops.Section.Signup" xml:space="preserve"><value>Kayıt ve hesap oluşturma</value></data>
+  <data name="Admin.Ops.OverviewTitle" xml:space="preserve"><value>Panel</value></data>
+  <data name="Admin.Ops.OverviewSubtitle" xml:space="preserve"><value>Bekleyen işler ve işletmelerin genel durumu</value></data>
+  <data name="Admin.Ops.Section.Signup" xml:space="preserve"><value>Kayıtlar</value></data>
   <data name="Admin.Ops.Section.PrintBridgeFleet" xml:space="preserve"><value>Print Bridge cihazları</value></data>
-  <data name="Admin.Ops.Metric.MigrationFailed" xml:space="preserve"><value>Son geçiş başarısız</value></data>
-  <data name="Admin.Ops.Metric.MigrationNotRecorded" xml:space="preserve"><value>Geçiş kaydı yok</value></data>
-  <data name="Admin.Ops.Metric.NeedsAttention" xml:space="preserve"><value>İnceleme gerekiyor</value></data>
-  <data name="Admin.Ops.Metric.OldestWaiting" xml:space="preserve"><value>En eski: {0}</value></data>
   <data name="Admin.Ops.Metric.ExpiredOrCancelled" xml:space="preserve"><value>Süresi doldu / iptal</value></data>
-  <data name="Admin.Ops.Signup.ProvisioningFailuresNotTracked" xml:space="preserve"><value>Başarısız hesap oluşturma denemeleri ayrı bir durum olarak kaydedilmez. Ödemesi alınmış ancak oluşturulmamış bir kayıt, ödeme alınanlar sayısında kalır.</value></data>
   <data name="Admin.Ops.PrintBridge.Online" xml:space="preserve"><value>Çevrimiçi</value></data>
   <data name="Admin.Ops.PrintBridge.Stale" xml:space="preserve"><value>Gecikmeli</value></data>
   <data name="Admin.Ops.PrintBridge.Offline" xml:space="preserve"><value>Çevrimdışı</value></data>
@@ -1350,7 +1338,7 @@
   <data name="Admin.Ops.Product.Pos" xml:space="preserve"><value>Wasla POS</value></data>
   <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>POS'a geçiyor</value></data>
   <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>Orders'a dönüyor</value></data>
-  <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>Kurulum</value></data>
+  <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>Kurulum modunda</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>Otomatik onay</value></data>
   <data name="Admin.Ops.Automation.AutoReceipt" xml:space="preserve"><value>Otomatik fiş</value></data>
   <data name="Admin.Ops.Automation.Active" xml:space="preserve"><value>Etkin</value></data>
@@ -1359,18 +1347,14 @@
   <data name="Admin.Ops.GuidedSetup.Title" xml:space="preserve"><value>Rehberli kurulum</value></data>
   <data name="Admin.Ops.GuidedSetup.Counts" xml:space="preserve"><value>Devam eden: {0} · Tamamlayan: {1} · Atlayan: {2}</value></data>
   <data name="Admin.Ops.Users.Title" xml:space="preserve"><value>Kullanıcılar</value></data>
-  <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>Aktif kullanıcı: {0} · Aktif sahip: {1}</value></data>
+  <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>{0} aktif, {1} sahip</value></data>
   <data name="Admin.Ops.SectionUnavailable" xml:space="preserve"><value>Bu bölüm okunamadı.</value></data>
-  <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>Sıradaki adımlar</value></data>
+  <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>Dikkat edilecekler</value></data>
   <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>İşletme</value></data>
-  <data name="Admin.Ops.Section.Provisioning" xml:space="preserve"><value>Hesap oluşturma</value></data>
-  <data name="Admin.Ops.Section.Database" xml:space="preserve"><value>Veritabanı ve geçişler</value></data>
-  <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>Çalışma modu ve otomasyon</value></data>
+  <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>Çalışma ayarları</value></data>
   <data name="Admin.Ops.Section.Providers" xml:space="preserve"><value>Platform bağlantıları</value></data>
   <data name="Admin.Ops.Section.Orders" xml:space="preserve"><value>Siparişler</value></data>
   <data name="Admin.Ops.Section.PrintBridge" xml:space="preserve"><value>Print Bridge</value></data>
-  <data name="Admin.Ops.Section.AdministrativeState" xml:space="preserve"><value>Hesap durumu</value></data>
-  <data name="Admin.Ops.Detail.Summary" xml:space="preserve"><value>Durum özeti</value></data>
   <data name="Common.OpensInNewTab" xml:space="preserve"><value>yeni sekmede açılır</value></data>
   <data name="Admin.Ops.Membership" xml:space="preserve"><value>Üyelik</value></data>
   <data name="Admin.Ops.Membership.Trial" xml:space="preserve"><value>Deneme</value></data>
@@ -1392,30 +1376,26 @@
   <data name="Admin.Ops.Providers.None" xml:space="preserve"><value>Bağlı platform yok.</value></data>
   <data name="Admin.Ops.Providers.Platform" xml:space="preserve"><value>Platform</value></data>
   <data name="Admin.Ops.Providers.Health" xml:space="preserve"><value>Durum</value></data>
-  <data name="Admin.Ops.Providers.LastSuccess" xml:space="preserve"><value>Son başarılı senkronizasyon</value></data>
-  <data name="Admin.Ops.Providers.LastFailure" xml:space="preserve"><value>Son başarısız senkronizasyon (7 gün)</value></data>
-  <data name="Admin.Ops.Providers.Client" xml:space="preserve"><value>İstemci</value></data>
+  <data name="Admin.Ops.Providers.LastSuccess" xml:space="preserve"><value>Son başarılı</value></data>
+  <data name="Admin.Ops.Providers.LastFailure" xml:space="preserve"><value>Son hata (7 gün)</value></data>
   <data name="Admin.Ops.Providers.Store" xml:space="preserve"><value>Mağaza</value></data>
   <data name="Admin.Ops.Providers.ConsecutiveFailures" xml:space="preserve"><value>Art arda hata: {0}</value></data>
   <data name="Admin.Ops.Providers.PausedUntil" xml:space="preserve"><value>Duraklatma bitişi</value></data>
-  <data name="Admin.Ops.Providers.Enabled" xml:space="preserve"><value>Etkin</value></data>
-  <data name="Admin.Ops.Providers.DisabledLabel" xml:space="preserve"><value>Devre dışı</value></data>
   <data name="Admin.Ops.Providers.Note" xml:space="preserve"><value>Kimlik bilgileri ve hata metinleri gösterilmez. Bağlantıları işletme sahibi kendi panelinden yönetir.</value></data>
-  <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>Sağlıklı</value></data>
+  <data name="Admin.Ops.Connection.Healthy" xml:space="preserve"><value>Çalışıyor</value></data>
   <data name="Admin.Ops.Connection.Disabled" xml:space="preserve"><value>Devre dışı</value></data>
-  <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>Tekrarlanan hatalar nedeniyle duraklatıldı</value></data>
+  <data name="Admin.Ops.Connection.CircuitOpen" xml:space="preserve"><value>Duraklatıldı</value></data>
   <data name="Admin.Ops.Connection.Failing" xml:space="preserve"><value>Hata veriyor</value></data>
   <data name="Admin.Ops.Connection.NeverSynced" xml:space="preserve"><value>Henüz senkronize edilmedi</value></data>
   <data name="Admin.Ops.Connection.Stale" xml:space="preserve"><value>Senkronizasyon gecikti</value></data>
   <data name="Admin.Ops.Orders.Last24Hours" xml:space="preserve"><value>Son 24 saat</value></data>
   <data name="Admin.Ops.Orders.Last7Days" xml:space="preserve"><value>Son 7 gün</value></data>
-  <data name="Admin.Ops.Orders.Open" xml:space="preserve"><value>Açık</value></data>
+  <data name="Admin.Ops.Orders.Open" xml:space="preserve"><value>Açık siparişler</value></data>
   <data name="Admin.Ops.Orders.Latest" xml:space="preserve"><value>Son sipariş</value></data>
   <data name="Admin.Ops.PrintBridge.NoDevices" xml:space="preserve"><value>Kayıtlı Print Bridge cihazı yok.</value></data>
   <data name="Admin.Ops.PrintBridge.LastSeen" xml:space="preserve"><value>Son görülme</value></data>
-  <data name="Admin.Ops.PrintJobs.Counts" xml:space="preserve"><value>Kuyruktaki yazdırma işi: {0} · Son 24 saatte başarısız: {1}</value></data>
+  <data name="Admin.Ops.PrintJobs.Counts" xml:space="preserve"><value>Kuyruktaki fiş: {0} · Son 24 saatte yazdırılamayan: {1}</value></data>
   <data name="Admin.Ops.PrintJobs.Unavailable" xml:space="preserve"><value>Yazdırma işi sayıları okunamadı.</value></data>
-  <data name="Admin.Ops.Guidance.ReadOnlyNote" xml:space="preserve"><value>Bu öneriler yalnızca gözleme dayanır; bu sayfa hiçbir onarım veya değişiklik yapmaz.</value></data>
   <data name="Admin.Ops.Guidance.Severity.Critical" xml:space="preserve"><value>Kritik</value></data>
   <data name="Admin.Ops.Guidance.Severity.Warning" xml:space="preserve"><value>Uyarı</value></data>
   <data name="Admin.Ops.Guidance.Severity.Info" xml:space="preserve"><value>Bilgi</value></data>
@@ -1424,7 +1404,6 @@
   <data name="Admin.Ops.Age.Minutes" xml:space="preserve"><value>{0} dk önce</value></data>
   <data name="Admin.Ops.Age.Hours" xml:space="preserve"><value>{0} sa önce</value></data>
   <data name="Admin.Ops.Age.Days" xml:space="preserve"><value>{0} gün önce</value></data>
-  <data name="Admin.Ops.BackToTenants" xml:space="preserve"><value>İşletme listesine dön</value></data>
   <data name="Admin.Ops.Guidance.TenantInactive" xml:space="preserve"><value>İşletme pasif: kullanıcılar giriş yapamaz ve Worker siparişlerini senkronize etmez. Bilinçli değilse, etkinleştirmeden önce sahiple teyit edin.</value></data>
   <data name="Admin.Ops.Guidance.DatabaseNotConfigured" xml:space="preserve"><value>Bu işletmenin veritabanı için bağlantı bilgisi kayıtlı değil. Hesap oluşturma büyük olasılıkla tamamlanmadı; başvuruyu ve CLI çıktısını kontrol edin.</value></data>
   <data name="Admin.Ops.Guidance.DatabaseUnreachable" xml:space="preserve"><value>İşletme veritabanına ulaşılamadı. SQL Server&apos;ın çalıştığını ve veritabanının var olduğunu kontrol edin, ardından CLI ile migration-status çalıştırın.</value></data>
@@ -4290,6 +4269,70 @@
   <data name="Admin.PendingReg.ProvisionInvalid" xml:space="preserve"><value>Kurulum başlatılmadı: kayıttaki bir bilgi ya da sunucunun kurulum ayarı uygun değil. Nedeni sunucu kayıtlarında yazar.</value></data>
   <data name="Admin.NotFound.Title" xml:space="preserve"><value>Sayfa bulunamadı</value></data>
   <data name="Admin.NotFound.Body" xml:space="preserve"><value>Adres yanlış ya da eski olabilir veya kayıt silinmiş olabilir.</value></data>
+  <data name="Admin.Nav.General" xml:space="preserve"><value>Genel</value></data>
+  <data name="Admin.Nav.Waiting" xml:space="preserve"><value>Bekleyen işler</value></data>
+  <data name="Admin.Nav.Settings" xml:space="preserve"><value>Ayarlar</value></data>
+  <data name="Admin.Nav.WaitingCount" xml:space="preserve"><value>{0} bekliyor</value></data>
+  <data name="Admin.Ops.AsOf" xml:space="preserve"><value>{0} itibarıyla</value></data>
+  <data name="Admin.Ops.Todo.Title" xml:space="preserve"><value>Sizi bekleyenler</value></data>
+  <data name="Admin.Ops.Todo.Subtitle" xml:space="preserve"><value>Bir günden uzun bekleyen üstte</value></data>
+  <data name="Admin.Ops.Todo.Empty" xml:space="preserve"><value>Şu anda sizi bekleyen iş yok.</value></data>
+  <data name="Admin.Ops.Todo.Oldest" xml:space="preserve"><value>En uzun bekleyen:</value></data>
+  <data name="Admin.Ops.Todo.Registrations" xml:space="preserve"><value>Kayıt kurulum bekliyor</value></data>
+  <data name="Admin.Ops.Todo.Registrations.Hint" xml:space="preserve"><value>Ödemesi alındı, işletme hesabı henüz açılmadı</value></data>
+  <data name="Admin.Ops.Todo.Migrations" xml:space="preserve"><value>İşletmede güncelleme başarısız</value></data>
+  <data name="Admin.Ops.Todo.Migrations.Hint" xml:space="preserve"><value>Veritabanı son sürüme geçemedi</value></data>
+  <data name="Admin.Ops.Todo.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti kurulumu</value></data>
+  <data name="Admin.Ops.Todo.Yemeksepeti.Hint" xml:space="preserve"><value>İşletme bilgilerini verdi, sıradaki adım sizde</value></data>
+  <data name="Admin.Ops.Todo.StoreChanges" xml:space="preserve"><value>Mağaza değişikliği isteği</value></data>
+  <data name="Admin.Ops.Todo.StoreChanges.Hint" xml:space="preserve"><value>İşletme başka bir mağazaya geçmek istiyor</value></data>
+  <data name="Admin.Ops.Todo.ContactNotifications" xml:space="preserve"><value>İletişim mesajı</value></data>
+  <data name="Admin.Ops.Todo.ContactNotifications.Hint" xml:space="preserve"><value>E-posta bildirimi size ulaşmadı</value></data>
+  <data name="Admin.Ops.Unit.Businesses" xml:space="preserve"><value>işletme</value></data>
+  <data name="Admin.Ops.Unit.Devices" xml:space="preserve"><value>cihaz</value></data>
+  <data name="Admin.Ops.Unit.Registrations" xml:space="preserve"><value>kayıt</value></data>
+  <data name="Admin.Ops.Unit.Orders" xml:space="preserve"><value>sipariş</value></data>
+  <data name="Admin.Ops.Signup.Provisioned" xml:space="preserve"><value>Kuruldu</value></data>
+  <data name="Admin.Ops.Signup.AwaitingProvisioning" xml:space="preserve"><value>Kurulum bekliyor</value></data>
+  <data name="Admin.Ops.Signup.AwaitingPayment" xml:space="preserve"><value>Ödeme bekliyor</value></data>
+  <data name="Admin.Ops.LongestWaitingFirst" xml:space="preserve"><value>En uzun bekleyen üstte</value></data>
+  <data name="Admin.Ops.Waiting.Column" xml:space="preserve"><value>Bekleme</value></data>
+  <data name="Admin.Ops.Waiting.Minutes" xml:space="preserve"><value>{0} dakikadır</value></data>
+  <data name="Admin.Ops.Waiting.Hours" xml:space="preserve"><value>{0} saattir</value></data>
+  <data name="Admin.Ops.Waiting.Days" xml:space="preserve"><value>{0} gündür</value></data>
+  <data name="Admin.Ops.PrintBridge.Device" xml:space="preserve"><value>Cihaz</value></data>
+  <data name="Admin.Ops.PrintBridge.Version" xml:space="preserve"><value>Sürüm</value></data>
+  <data name="Admin.Ops.Section.Account" xml:space="preserve"><value>Hesap</value></data>
+  <data name="Admin.Ops.Section.Technical" xml:space="preserve"><value>Teknik bilgiler</value></data>
+  <data name="Admin.Ops.State.DeactivateTitle" xml:space="preserve"><value>İşletmeyi devre dışı bırak</value></data>
+  <data name="Admin.Ops.State.ActivateTitle" xml:space="preserve"><value>İşletmeyi etkinleştir</value></data>
+  <data name="Admin.Ops.State.ActivateEffect" xml:space="preserve"><value>Kullanıcılar panele yeniden girebilir, siparişler gelir ve fişler yazdırılır.</value></data>
+  <data name="Admin.Ops.Guidance.TenantInactive.Title" xml:space="preserve"><value>İşletme pasif</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseNotConfigured.Title" xml:space="preserve"><value>Veritabanı bağlantısı kayıtlı değil</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseUnreachable.Title" xml:space="preserve"><value>Veritabanına ulaşılamıyor</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseTimedOut.Title" xml:space="preserve"><value>Veritabanı yanıt vermiyor</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseConfigurationUnreadable.Title" xml:space="preserve"><value>Bağlantı bilgisi okunamıyor</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseReadFailed.Title" xml:space="preserve"><value>Veritabanı kontrol edilemedi</value></data>
+  <data name="Admin.Ops.Guidance.MigrationsPending.Title" xml:space="preserve"><value>Veritabanı güncellemesi eksik</value></data>
+  <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication.Title" xml:space="preserve"><value>Veritabanı uygulamadan yeni</value></data>
+  <data name="Admin.Ops.Guidance.LastMigrationFailed.Title" xml:space="preserve"><value>Son güncelleme başarısız oldu</value></data>
+  <data name="Admin.Ops.Guidance.HealthReadIncomplete.Title" xml:space="preserve"><value>Bazı bilgiler okunamadı</value></data>
+  <data name="Admin.Ops.Guidance.TenantInSetup.Title" xml:space="preserve"><value>İşletme hâlâ kurulum modunda</value></data>
+  <data name="Admin.Ops.Guidance.NoActiveOwner.Title" xml:space="preserve"><value>Aktif sahip yok</value></data>
+  <data name="Admin.Ops.Guidance.NoPlatformConnections.Title" xml:space="preserve"><value>Bağlı platform yok</value></data>
+  <data name="Admin.Ops.Guidance.AllConnectionsDisabled.Title" xml:space="preserve"><value>Tüm platform bağlantıları kapalı</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionCircuitOpen.Title" xml:space="preserve"><value>Platform bağlantısı duraklatıldı</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionFailing.Title" xml:space="preserve"><value>Platform bağlantısı hata veriyor</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionStale.Title" xml:space="preserve"><value>Platform bağlantısı gecikti</value></data>
+  <data name="Admin.Ops.Guidance.ConnectionNeverSynced.Title" xml:space="preserve"><value>Platformdan henüz veri gelmedi</value></data>
+  <data name="Admin.Ops.Guidance.NoRecentOrders.Title" xml:space="preserve"><value>7 gündür sipariş yok</value></data>
+  <data name="Admin.Ops.Guidance.NoPrintBridgeDevice.Title" xml:space="preserve"><value>Print Bridge cihazı yok</value></data>
+  <data name="Admin.Ops.Guidance.AutoReceiptWithoutDevice.Title" xml:space="preserve"><value>Otomatik fiş açık ama cihaz yok</value></data>
+  <data name="Admin.Ops.Guidance.PrintBridgeOffline.Title" xml:space="preserve"><value>Açık Print Bridge cihazı yok</value></data>
+  <data name="Admin.Ops.Guidance.PrintJobsQueuedWithoutOnlineDevice.Title" xml:space="preserve"><value>Yazdırılmayı bekleyen fiş var</value></data>
+  <data name="Admin.Ops.Guidance.PrintJobsFailed.Title" xml:space="preserve"><value>Yazdırılamayan fiş var</value></data>
+  <data name="Admin.Ops.Guidance.RegistrationNotProvisioned.Title" xml:space="preserve"><value>Kayıt başvurusu tamamlanmamış</value></data>
+  <data name="Admin.Ops.Guidance.AllClear.Title" xml:space="preserve"><value>Her şey yolunda</value></data>
   <data name="Orders.Refund.Title" xml:space="preserve"><value>İade talebi</value></data>
   <data name="Orders.Refund.LeftHours" xml:space="preserve"><value>{0} sa {1} dk kaldı</value></data>
   <data name="Orders.Refund.LeftMinutes" xml:space="preserve"><value>{0} dk kaldı</value></data>

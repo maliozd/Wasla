@@ -1,21 +1,22 @@
 @model Wasla.Web.Areas.Admin.Models.TenantOperations.AdminOverviewViewModel
-@using Microsoft.Extensions.Localization
+@using System.Globalization
+@using Wasla.Web.Areas.Admin.Models
 @using Wasla.Web.Areas.Admin.Models.TenantOperations
-@inject IStringLocalizer<Wasla.Web.SharedResource> L
 @{
     ViewData["Title"] = L["Admin.Ops.OverviewTitle"].Value;
     var overview = Model.Overview;
+    const string waitingRegistrations = "/admin/pending-registrations?filter=PaymentReceivedSetupPending";
 }
 
-<div class="wasla-admin-ops">
-    <header class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+<div class="wasla-admin-ops wasla-admin-ops--wide">
+    <header class="wasla-admin-page-head">
         <div>
-            <h1 class="h4 mb-1">@L["Admin.Ops.OverviewTitle"]</h1>
-            <p class="text-body-secondary small mb-0">@L["Admin.Ops.OverviewSubtitle"]</p>
+            <h1>@L["Admin.Ops.OverviewTitle"]</h1>
+            <p class="wasla-admin-dim">@L["Admin.Ops.OverviewSubtitle"]</p>
         </div>
         @if (overview is not null)
         {
-            <p class="small text-body-secondary mb-0">@L["Admin.Ops.ReadAt"]: @AdminOperationsPresenter.Time(overview.ReadAtUtc)</p>
+            <partial name="_AdminAsOf" model="overview.ReadAtUtc" />
         }
     </header>
 
@@ -25,203 +26,147 @@
     }
     else
     {
+        var now = overview.ReadAtUtc;
         var tenants = overview.Tenants;
         var registrations = overview.Registrations;
         var fleet = overview.PrintBridge;
+        var lines = Model.WaitingLines();
+        var listed = Model.AttentionRegistrations.Take(AdminOverviewViewModel.ListedRegistrations).ToList();
 
-        <section class="mb-4" aria-labelledby="opsTenantsHeading">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                <h2 id="opsTenantsHeading" class="h6 text-uppercase text-body-secondary mb-0">@L["Admin.Ops.Section.Tenants"]</h2>
-                <a class="small" href="@Url.Action("Index", "Tenants", new { area = "Admin" })">@L["Admin.ViewAllRestaurants"]</a>
-            </div>
-            <div class="row g-2 row-cols-2 row-cols-md-3 row-cols-xl-5">
-                <div class="col">
-                    <a class="wasla-admin-metric" href="@Url.Action("Index", "Tenants", new { area = "Admin" })">
-                        <span class="wasla-admin-metric__label">@L["Admin.TotalRestaurants"]</span>
-                        <span class="wasla-admin-metric__value">@tenants.Total</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a class="wasla-admin-metric" href="@Url.Action("Index", "Tenants", new { area = "Admin", status = "active" })">
-                        <span class="wasla-admin-metric__label">@L["Admin.ActiveRestaurants"]</span>
-                        <span class="wasla-admin-metric__value">@tenants.Active</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a class="wasla-admin-metric" href="@Url.Action("Index", "Tenants", new { area = "Admin", status = "inactive" })">
-                        <span class="wasla-admin-metric__label">@L["Admin.InactiveRestaurants"]</span>
-                        <span class="wasla-admin-metric__value">@tenants.Inactive</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a class="wasla-admin-metric @(tenants.MigrationFailed > 0 ? "wasla-admin-metric--danger" : "")" href="@Url.Action("Index", "Tenants", new { area = "Admin", migration = "failed" })">
-                        <span class="wasla-admin-metric__label">@L["Admin.Ops.Metric.MigrationFailed"]</span>
-                        <span class="wasla-admin-metric__value">@tenants.MigrationFailed</span>
-                        @if (tenants.MigrationFailed > 0)
+        <div class="wasla-admin-grid wasla-admin-grid--even">
+            <section class="wasla-admin-panel" aria-labelledby="opsTodoHeading">
+                <div class="wasla-admin-panel__head">
+                    <div>
+                        <h2 id="opsTodoHeading">@L["Admin.Ops.Todo.Title"]</h2>
+                        @if (lines.Count > 0)
                         {
-                            <span class="wasla-admin-metric__hint"><i class="bi bi-x-octagon" aria-hidden="true"></i> @L["Admin.Ops.Metric.NeedsAttention"]</span>
+                            <p class="wasla-admin-dim">@L["Admin.Ops.Todo.Subtitle"]</p>
                         }
-                    </a>
+                    </div>
                 </div>
-                <div class="col">
-                    <a class="wasla-admin-metric" href="@Url.Action("Index", "Tenants", new { area = "Admin", migration = "not-recorded" })">
-                        <span class="wasla-admin-metric__label">@L["Admin.Ops.Metric.MigrationNotRecorded"]</span>
-                        <span class="wasla-admin-metric__value">@tenants.MigrationNotRecorded</span>
-                    </a>
-                </div>
-            </div>
-        </section>
-
-        <section class="mb-4" aria-labelledby="opsSignupHeading">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                <h2 id="opsSignupHeading" class="h6 text-uppercase text-body-secondary mb-0">@L["Admin.Ops.Section.Signup"]</h2>
-                <a class="small" href="/admin/pending-registrations">@L["Admin.ViewAll"]</a>
-            </div>
-            <div class="row g-2 row-cols-2 row-cols-md-3 row-cols-xl-5">
-                <div class="col">
-                    <a class="wasla-admin-metric" href="/admin/pending-registrations?filter=PendingPayment">
-                        <span class="wasla-admin-metric__label">@L["Admin.RegPendingPayment"]</span>
-                        <span class="wasla-admin-metric__value">@registrations.AwaitingPayment</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a class="wasla-admin-metric @(registrations.AwaitingProvisioning > 0 ? "wasla-admin-metric--warning" : "")" href="/admin/pending-registrations?filter=PaymentReceivedSetupPending">
-                        <span class="wasla-admin-metric__label">@L["Admin.RegPaymentReceivedSetupPending"]</span>
-                        <span class="wasla-admin-metric__value">@registrations.AwaitingProvisioning</span>
-                        @if (registrations.OldestAwaitingProvisioningSinceUtc is { } oldest)
+                @if (lines.Count == 0)
+                {
+                    <p class="wasla-admin-panel__note" data-admin-todo-empty><i class="bi bi-check-circle me-1" aria-hidden="true"></i>@L["Admin.Ops.Todo.Empty"]</p>
+                }
+                else
+                {
+                    <ul class="wasla-admin-todo">
+                        @for (var i = 0; i < lines.Count; i++)
                         {
-                            <span class="wasla-admin-metric__hint"><i class="bi bi-hourglass-split" aria-hidden="true"></i> @L["Admin.Ops.Metric.OldestWaiting", AdminOperationsPresenter.Age(oldest, overview.ReadAtUtc, L) ?? ""]</span>
+                            var line = lines[i];
+                            var title = L[$"Admin.Ops.Todo.{line.Kind}"].Value;
+                            <li data-admin-todo="@line.Kind">
+                                <span class="wasla-admin-todo__count">@line.Item.Count.ToString("N0", CultureInfo.CurrentCulture)</span>
+                                <div>
+                                    <span class="wasla-admin-name">@title</span>
+                                    <span class="wasla-admin-dim wasla-admin-wide-only">@L[$"Admin.Ops.Todo.{line.Kind}.Hint"]</span>
+                                </div>
+                                @if (AdminOperationsPresenter.Waiting(line.Item.OldestSinceUtc, now, L) is { } wait)
+                                {
+                                    <span class="wasla-admin-wait @(AdminOperationsPresenter.IsLate(line.Item.OldestSinceUtc, now) ? "wasla-admin-wait--late" : "")"><i class="bi bi-clock" aria-hidden="true"></i><span class="visually-hidden">@L["Admin.Ops.Todo.Oldest"]</span> @wait</span>
+                                }
+                                else
+                                {
+                                    <span></span>
+                                }
+                                <a class="btn wasla-admin-action @(i == 0 ? "wasla-admin-action--main" : "")" href="@line.Href">@L["Admin.Yemeksepeti.Open"]<span class="visually-hidden">: @title</span></a>
+                            </li>
                         }
-                    </a>
-                </div>
-                <div class="col">
-                    <div class="wasla-admin-metric @(registrations.PaymentFailed > 0 ? "wasla-admin-metric--warning" : "")">
-                        <span class="wasla-admin-metric__label">@L["Admin.PendingReg.Status.PaymentFailed"]</span>
-                        <span class="wasla-admin-metric__value">@registrations.PaymentFailed</span>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="wasla-admin-metric">
-                        <span class="wasla-admin-metric__label">@L["Admin.Ops.Metric.ExpiredOrCancelled"]</span>
-                        <span class="wasla-admin-metric__value">@registrations.ExpiredOrCancelled</span>
-                    </div>
-                </div>
-                <div class="col">
-                    <a class="wasla-admin-metric" href="/admin/pending-registrations?filter=Provisioned">
-                        <span class="wasla-admin-metric__label">@L["Admin.RegProvisioned"]</span>
-                        <span class="wasla-admin-metric__value">@registrations.Provisioned</span>
-                    </a>
-                </div>
-            </div>
-            <p class="small text-body-secondary mt-2 mb-0">@L["Admin.Ops.Signup.ProvisioningFailuresNotTracked"]</p>
-        </section>
+                    </ul>
+                }
+            </section>
 
-        <section class="mb-4" aria-labelledby="opsPrintBridgeHeading">
-            <h2 id="opsPrintBridgeHeading" class="h6 text-uppercase text-body-secondary mb-2">@L["Admin.Ops.Section.PrintBridgeFleet"]</h2>
-            <div class="row g-2 row-cols-2 row-cols-md-3 row-cols-xl-5">
-                <div class="col">
-                    <div class="wasla-admin-metric">
-                        <span class="wasla-admin-metric__label"><i class="bi bi-wifi" aria-hidden="true"></i> @L["Admin.Ops.PrintBridge.Online"]</span>
-                        <span class="wasla-admin-metric__value">@fleet.Online</span>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="wasla-admin-metric @(fleet.Stale > 0 ? "wasla-admin-metric--warning" : "")">
-                        <span class="wasla-admin-metric__label"><i class="bi bi-hourglass-split" aria-hidden="true"></i> @L["Admin.Ops.PrintBridge.Stale"]</span>
-                        <span class="wasla-admin-metric__value">@fleet.Stale</span>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="wasla-admin-metric @(fleet.Offline > 0 ? "wasla-admin-metric--danger" : "")">
-                        <span class="wasla-admin-metric__label"><i class="bi bi-wifi-off" aria-hidden="true"></i> @L["Admin.Ops.PrintBridge.Offline"]</span>
-                        <span class="wasla-admin-metric__value">@fleet.Offline</span>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="wasla-admin-metric">
-                        <span class="wasla-admin-metric__label">@L["Admin.Ops.PrintBridge.NeverConnected"]</span>
-                        <span class="wasla-admin-metric__value">@fleet.NeverConnected</span>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="wasla-admin-metric">
-                        <span class="wasla-admin-metric__label">@L["Admin.Ops.PrintBridge.Disabled"]</span>
-                        <span class="wasla-admin-metric__value">@fleet.Disabled</span>
-                    </div>
-                </div>
+            <div class="wasla-admin-stack">
+                <partial name="_AdminSummary" model='new AdminSummary("Admin.Restaurants", "Admin.Ops.Unit.Businesses",
+                    [
+                        new("Admin.StatusActive", tenants.Active, "success", "/admin/restaurants?status=active"),
+                        new("Admin.StatusInactive", tenants.Inactive, "neutral", "/admin/restaurants?status=inactive")
+                    ], "/admin/restaurants")' />
+                <partial name="_AdminSummary" model='new AdminSummary("Admin.Ops.Section.PrintBridge", "Admin.Ops.Unit.Devices",
+                    [
+                        new("Admin.Ops.PrintBridge.Online", fleet.Online, "success"),
+                        new("Admin.Ops.PrintBridge.Stale", fleet.Stale, "warning"),
+                        new("Admin.Ops.PrintBridge.Offline", fleet.Offline, "danger"),
+                        new("Admin.Ops.PrintBridge.NeverConnected", fleet.NeverConnected, "neutral"),
+                        new("Admin.Ops.PrintBridge.Disabled", fleet.Disabled, "neutral")
+                    ])' />
+                <partial name="_AdminSummary" model='new AdminSummary("Admin.Ops.Section.Signup", "Admin.Ops.Unit.Registrations",
+                    [
+                        new("Admin.Ops.Signup.Provisioned", registrations.Provisioned, "success", "/admin/pending-registrations?filter=Provisioned"),
+                        new("Admin.Ops.Signup.AwaitingProvisioning", registrations.AwaitingProvisioning, "accent", waitingRegistrations),
+                        new("Admin.Ops.Signup.AwaitingPayment", registrations.AwaitingPayment, "warning", "/admin/pending-registrations?filter=PendingPayment"),
+                        new("Admin.PendingReg.Status.PaymentFailed", registrations.PaymentFailed, "danger"),
+                        new("Admin.Ops.Metric.ExpiredOrCancelled", registrations.ExpiredOrCancelled, "neutral")
+                    ], "/admin/pending-registrations")' />
             </div>
-            <p class="small text-body-secondary mt-2 mb-0">@L["Admin.Ops.PrintBridge.ThresholdNote"]</p>
-        </section>
+        </div>
 
-        @if (Model.AttentionRegistrations.Count > 0)
-        {
-            <section class="card wasla-admin-card mb-4" aria-labelledby="opsAttentionHeading">
-                <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <h2 id="opsAttentionHeading" class="h6 mb-0">
-                        <i class="bi bi-exclamation-triangle text-warning-emphasis me-1" aria-hidden="true"></i>@L["Admin.Dashboard.RegistrationsNeedingAttention"]
-                    </h2>
-                    <a class="btn btn-sm btn-outline-secondary" href="/admin/pending-registrations?filter=PaymentReceivedSetupPending">@L["Admin.ViewAll"]</a>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0">
+        <div class="wasla-admin-grid wasla-admin-grid--even">
+            @if (listed.Count > 0)
+            {
+                <section class="wasla-admin-panel" aria-labelledby="opsAttentionHeading">
+                    <div class="wasla-admin-panel__head">
+                        <div>
+                            <h2 id="opsAttentionHeading">@L["Admin.Dashboard.RegistrationsNeedingAttention"]</h2>
+                            <p class="wasla-admin-dim">@L["Admin.Ops.LongestWaitingFirst"]</p>
+                        </div>
+                        <a class="wasla-admin-more" href="@waitingRegistrations">@L["Dashboard.ViewAll"]<span class="visually-hidden">: @L["Admin.Dashboard.RegistrationsNeedingAttention"]</span><i class="bi bi-chevron-right wasla-admin-flip" aria-hidden="true"></i></a>
+                    </div>
+                    <table class="wasla-table">
                         <thead>
                         <tr>
-                            <th scope="col">@L["Admin.Name"]</th>
-                            <th scope="col" class="d-none d-md-table-cell">@L["Admin.Slug"]</th>
-                            <th scope="col" class="d-none d-lg-table-cell">@L["Admin.PendingReg.Plan"]</th>
+                            <th scope="col">@L["Admin.Ops.Section.Identity"]</th>
+                            <th scope="col">@L["Admin.PendingReg.Plan"]</th>
                             <th scope="col">@L["Admin.PendingReg.PaymentSucceededAt"]</th>
-                            <th scope="col" class="text-end"><span class="visually-hidden">@L["Admin.Actions"]</span></th>
+                            <th scope="col">@L["Admin.Ops.Waiting.Column"]</th>
+                            <th scope="col"><span class="visually-hidden">@L["Admin.Actions"]</span></th>
                         </tr>
                         </thead>
                         <tbody>
-                        @foreach (var r in Model.AttentionRegistrations)
+                        @foreach (var r in listed)
                         {
+                            var since = r.PaymentSucceededAtUtc ?? r.CreatedAtUtc;
                             <tr>
-                                <td class="fw-medium">@r.BusinessName</td>
-                                <td class="d-none d-md-table-cell"><code class="small">@r.Slug</code></td>
-                                <td class="small d-none d-lg-table-cell">@r.PlanCode / @r.BillingPeriod</td>
-                                <td class="small">@AdminOperationsPresenter.Time(r.PaymentSucceededAtUtc)</td>
-                                <td class="text-end">
-                                    <a class="btn btn-sm btn-outline-primary" href="/admin/pending-registrations/@r.Id">@L["Admin.Details"]<span class="visually-hidden">: @r.BusinessName</span></a>
-                                </td>
+                                <th scope="row">
+                                    <a class="wasla-admin-name" href="/admin/pending-registrations/@r.Id">@r.BusinessName</a>
+                                    <span class="wasla-admin-dim"><span dir="ltr">@r.Slug</span></span>
+                                </th>
+                                <td class="wasla-admin-wide-only">@AdminOperationsPresenter.PlanName(r.PlanCode, L)<span class="wasla-admin-dim">@L[AdminPlanPricePresenter.PeriodKey(r.BillingPeriod)]</span></td>
+                                <td class="wasla-admin-wide-only">@AdminOperationsPresenter.Time(r.PaymentSucceededAtUtc)</td>
+                                <td><span class="wasla-admin-wait @(AdminOperationsPresenter.IsLate(since, now) ? "wasla-admin-wait--late" : "")">@AdminOperationsPresenter.Waiting(since, now, L)</span></td>
+                                <td class="wasla-table__num wasla-admin-wide-only"><a class="btn wasla-admin-action" href="/admin/pending-registrations/@r.Id">@L["Admin.Yemeksepeti.Open"]<span class="visually-hidden">: @r.BusinessName</span></a></td>
                             </tr>
                         }
                         </tbody>
                     </table>
+                </section>
+            }
+
+            <section class="wasla-admin-panel" aria-labelledby="opsRecentHeading">
+                <div class="wasla-admin-panel__head">
+                    <h2 id="opsRecentHeading">@L["Admin.Ops.RecentTenants"]</h2>
+                    <a class="wasla-admin-more" href="/admin/restaurants">@L["Dashboard.ViewAll"]<span class="visually-hidden">: @L["Admin.Restaurants"]</span><i class="bi bi-chevron-right wasla-admin-flip" aria-hidden="true"></i></a>
                 </div>
+                @if (overview.RecentTenants.Count == 0)
+                {
+                    <p class="wasla-admin-panel__note">@L["Admin.NoRestaurants"] @L["Admin.NoRestaurantsHint"]</p>
+                }
+                else
+                {
+                    <ul class="wasla-admin-rows">
+                        @foreach (var t in overview.RecentTenants)
+                        {
+                            <li>
+                                <div class="min-w-0">
+                                    <a class="wasla-admin-name" href="/admin/restaurants/@t.Id">@t.Name</a>
+                                    <span class="wasla-admin-dim"><span dir="ltr">@t.Slug</span> · @AdminOperationsPresenter.Moment(t.CreatedAtUtc, now)</span>
+                                </div>
+                                <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.TenantActive(t.IsActive)" />
+                            </li>
+                        }
+                    </ul>
+                }
             </section>
-        }
-
-        <section class="card wasla-admin-card" aria-labelledby="opsRecentHeading">
-            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <h2 id="opsRecentHeading" class="h6 mb-0">@L["Admin.Ops.RecentTenants"]</h2>
-                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Index", "Tenants", new { area = "Admin" })">@L["Admin.ViewAllRestaurants"]</a>
-            </div>
-            @if (overview.RecentTenants.Count == 0)
-            {
-                <div class="text-center text-body-secondary py-4 px-3">
-                    <i class="bi bi-inbox fs-2 d-block mb-2" aria-hidden="true"></i>
-                    <p class="fw-semibold mb-1">@L["Admin.NoRestaurants"]</p>
-                    <p class="small mb-0">@L["Admin.NoRestaurantsHint"]</p>
-                </div>
-            }
-            else
-            {
-                <ul class="list-group list-group-flush">
-                    @foreach (var t in overview.RecentTenants)
-                    {
-                        <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
-                            <div class="min-w-0">
-                                <a class="fw-medium" href="@Url.Action("Details", "Tenants", new { area = "Admin", id = t.Id })">@t.Name</a>
-                                <div class="small text-body-secondary"><code>@t.Slug</code> · @AdminOperationsPresenter.Time(t.CreatedAtUtc)</div>
-                            </div>
-                            <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.TenantActive(t.IsActive)" />
-                        </li>
-                    }
-                </ul>
-            }
-        </section>
-
-        <p class="small text-body-secondary mt-3 mb-0"><i class="bi bi-info-circle" aria-hidden="true"></i> @L["Admin.Ops.OverviewCentralOnlyNote"]</p>
+        </div>
     }
 </div>

@@ -29,7 +29,7 @@ public sealed class TenantDarkThemeContractTests
     }
 
     [Fact]
-    public void TheNightPalette_IsOneBlockForTheTenantShellAndTheLiveScreen_AndCentralAdminKeepsTheSharedPalette()
+    public void TheNightPalette_IsOneBlockForTheTenantShellAndTheLiveScreen_AndTheSharedPaletteStays()
     {
         var foundation = Css("wasla-foundation.css");
         var theme = Css("wasla-theme.css");
@@ -37,7 +37,7 @@ public sealed class TenantDarkThemeContractTests
         Assert.Single(Regex.Matches(foundation, Regex.Escape(DarkShell)));
         Assert.DoesNotContain(":root {", foundation, StringComparison.Ordinal);
 
-        // The shared dark palette that Central Admin uses is unchanged.
+        // The shared dark palette under it is unchanged. Central Admin is on the tenant shell, so it shows the night palette.
         var sharedDark = Tokens(Block(theme, "[data-bs-theme=\"dark\"] {"));
         Assert.Equal("#737b89", sharedDark["--color-text-muted"]);
         Assert.Equal("#ff7d4f", sharedDark["--color-accent-hover"]);

@@ -1,10 +1,11 @@
 @model Wasla.Web.Areas.Admin.Models.TenantOperations.AdminTenantDetailViewModel
-@using Microsoft.Extensions.Localization
+@using System.Globalization
 @using Wasla.Application.Abstractions.Admin
 @using Wasla.Application.Abstractions.Printing
+@using Wasla.Application.Abstractions.Setup
 @using Wasla.Web.Areas.Admin.Controllers
+@using Wasla.Web.Areas.Admin.Models
 @using Wasla.Web.Areas.Admin.Models.TenantOperations
-@inject IStringLocalizer<Wasla.Web.SharedResource> L
 @{
     var detail = Model.Detail;
     var health = Model.Health;
@@ -14,14 +15,8 @@
     string? Age(DateTime? utc) => AdminOperationsPresenter.Age(utc, now, L);
 }
 
-<div class="wasla-admin-ops">
-    <nav aria-label="breadcrumb" class="mb-2">
-        <ol class="breadcrumb small mb-0">
-            <li class="breadcrumb-item"><a href="/admin">@L["Admin.Ops.OverviewTitle"]</a></li>
-            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Tenants", new { area = "Admin" })">@L["Admin.Restaurants"]</a></li>
-            <li class="breadcrumb-item active" aria-current="page">@(detail?.Name ?? L["Admin.RestaurantDetails"].Value)</li>
-        </ol>
-    </nav>
+<div class="wasla-admin-ops wasla-admin-ops--wide">
+    <a class="wasla-admin-crumb" href="/admin/restaurants"><i class="bi bi-chevron-left wasla-admin-flip" aria-hidden="true"></i>@L["Admin.Restaurants"]</a>
 
     @if (detail is null || health is null)
     {
@@ -30,21 +25,36 @@
     }
     else
     {
-        <header class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
-            <div class="min-w-0">
-                <h1 class="h4 mb-1 text-break">@detail.Name</h1>
-                <p class="text-body-secondary small mb-0">
-                    <code>@detail.Slug</code> · @L["Admin.Ops.ReadAt"]: @AdminOperationsPresenter.Time(health.ReadAtUtc)
-                </p>
+        <header class="wasla-admin-page-head">
+            <div class="wasla-admin-identity">
+                <span class="wasla-admin-identity__initials" aria-hidden="true">@AdminOperationsPresenter.Initials(detail.Name)</span>
+                <div class="min-w-0">
+                    <div class="wasla-admin-identity__line">
+                        <h1>@detail.Name</h1>
+                        <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.TenantActive(detail.IsActive)" />
+                        @if (health.Automation is { } mode)
+                        {
+                            <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.OperationalMode(mode.Mode)" />
+                        }
+                    </div>
+                    <div class="wasla-admin-identity__meta">
+                        @if (Model.TenantAddressUrl is { } address)
+                        {
+                            <a href="@address" target="_blank" rel="noopener noreferrer"><span dir="ltr">@detail.PrimaryDomain</span><i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i><span class="visually-hidden"> (@L["Common.OpensInNewTab"])</span></a>
+                        }
+                        else
+                        {
+                            <span dir="ltr">@detail.PrimaryDomain</span>
+                        }
+                        <span>@L[AdminOperationsPresenter.Product(detail.Product).LabelKey]</span>
+                        @if (detail.Membership is { } plan)
+                        {
+                            <span>@AdminOperationsPresenter.PlanName(plan.PlanCode, L), @L[AdminPlanPricePresenter.PeriodKey(plan.BillingPeriod)]</span>
+                        }
+                    </div>
+                </div>
             </div>
-            <div class="d-flex flex-wrap gap-2" aria-label="@L["Admin.Ops.Detail.Summary"]" role="group">
-                <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.TenantActive(detail.IsActive)" />
-                <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.Database(health.Database)" />
-                @if (health.Automation is { } headerAutomation)
-                {
-                    <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.OperationalMode(headerAutomation.Mode)" />
-                }
-            </div>
+            <partial name="_AdminAsOf" model="health.ReadAtUtc" />
         </header>
 
         @if (TempData[TenantsController.SuccessKey] is string success)
@@ -57,336 +67,173 @@
             <div class="alert alert-warning small" role="status">@L["Admin.InactiveWarning"]</div>
         }
 
-        @* 8. Operator guidance first: it answers "what next". *@
-        <section class="card wasla-admin-card mb-3" aria-labelledby="opsGuidanceHeading">
-            <div class="card-header"><h2 id="opsGuidanceHeading" class="h6 mb-0"><i class="bi bi-signpost-2 me-1" aria-hidden="true"></i>@L["Admin.Ops.Section.Guidance"]</h2></div>
-            <ul class="list-group list-group-flush">
+        @* 1. What needs attention first: it answers "what next". *@
+        <section class="wasla-admin-panel" aria-labelledby="opsGuidanceHeading">
+            <div class="wasla-admin-panel__head"><h2 id="opsGuidanceHeading">@L["Admin.Ops.Section.Guidance"]</h2></div>
+            <ul class="wasla-admin-rows">
                 @foreach (var item in Model.Guidance)
                 {
-                    <li class="list-group-item d-flex flex-wrap flex-sm-nowrap gap-2 align-items-start">
-                        <span class="flex-shrink-0"><partial name="_AdminStatusBadge" model="AdminOperationsPresenter.Guidance(item.Severity, item.Code)" /></span>
-                        <span class="small">@L[AdminOperationsPresenter.GuidanceKey(item.Code)]</span>
+                    var status = AdminOperationsPresenter.Guidance(item.Severity, item.Code);
+                    <li class="wasla-admin-note" data-admin-guidance="@item.Code">
+                        <span class="wasla-admin-note__icon wasla-admin-note__icon--@status.CssModifier"><i class="bi @status.Icon" aria-hidden="true"></i></span>
+                        <div>
+                            <span class="wasla-admin-name"><span class="visually-hidden">@L[status.LabelKey]: </span>@L[AdminOperationsPresenter.GuidanceTitleKey(item.Code)]</span>
+                            <span class="wasla-admin-dim">@L[AdminOperationsPresenter.GuidanceKey(item.Code)]</span>
+                        </div>
                     </li>
                 }
             </ul>
-            <div class="card-footer small text-body-secondary">@L["Admin.Ops.Guidance.ReadOnlyNote"]</div>
         </section>
 
-        <div class="row g-3">
-            @* 1. Identity *@
-            <div class="col-12 col-xl-6">
-                <section class="card wasla-admin-card h-100" aria-labelledby="opsIdentityHeading">
-                    <div class="card-header"><h2 id="opsIdentityHeading" class="h6 mb-0">@L["Admin.Ops.Section.Identity"]</h2></div>
-                    <div class="card-body">
-                        <dl class="row small mb-0 wasla-admin-dl">
-                            <dt class="col-sm-4">@L["Admin.Name"]</dt>
-                            <dd class="col-sm-8 text-break">@detail.Name</dd>
-                            <dt class="col-sm-4">@L["Admin.Slug"]</dt>
-                            <dd class="col-sm-8"><code>@detail.Slug</code></dd>
-                            <dt class="col-sm-4">@L["Admin.PrimaryDomain"]</dt>
-                            <dd class="col-sm-8 text-break">
-                                @if (Model.TenantAddressUrl is { } address)
-                                {
-                                    <a href="@address" target="_blank" rel="noopener noreferrer">@detail.PrimaryDomain<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i><span class="visually-hidden"> (@L["Common.OpensInNewTab"])</span></a>
-                                }
-                                else
-                                {
-                                    @detail.PrimaryDomain
-                                }
-                            </dd>
-                            <dt class="col-sm-4">@L["Common.Status"]</dt>
-                            <dd class="col-sm-8"><partial name="_AdminStatusBadge" model="AdminOperationsPresenter.TenantActive(detail.IsActive)" /></dd>
-                            <dt class="col-sm-4">@L["Admin.Ops.Product"]</dt>
-                            <dd class="col-sm-8"><partial name="_AdminStatusBadge" model="AdminOperationsPresenter.Product(detail.Product)" /></dd>
-                            <dt class="col-sm-4">@L["Admin.CreatedAt"]</dt>
-                            <dd class="col-sm-8">@AdminOperationsPresenter.Time(detail.CreatedAtUtc)</dd>
-                            <dt class="col-sm-4">@L["Admin.UpdatedAt"]</dt>
-                            <dd class="col-sm-8">@AdminOperationsPresenter.Time(detail.UpdatedAtUtc)</dd>
-                            <dt class="col-sm-4">@L["Admin.Ops.Membership"]</dt>
-                            <dd class="col-sm-8">
-                                @if (detail.Membership is { } membership)
-                                {
-                                    <span class="fw-medium">@membership.PlanCode</span>
-                                    <span class="text-body-secondary">· @membership.BillingPeriod · @L[AdminOperationsPresenter.MembershipStatusKey(membership.Status)]</span>
-                                    @if (membership.TrialEndsAtUtc is { } trialEnds)
-                                    {
-                                        <span class="d-block">@L["Admin.Ops.Membership.TrialEnds"]: @AdminOperationsPresenter.Time(trialEnds)</span>
-                                    }
-                                    @if (membership.CurrentPeriodEndsAtUtc is { } periodEnds)
-                                    {
-                                        <span class="d-block">@L["Admin.Ops.Membership.PeriodEnds"]: @AdminOperationsPresenter.Time(periodEnds)</span>
-                                    }
-                                }
-                                else
-                                {
-                                    <span class="text-body-secondary">@L["Admin.Ops.Membership.None"]</span>
-                                }
-                            </dd>
-                        </dl>
-                    </div>
-                </section>
+        @if (!health.IsReachable)
+        {
+            <div class="alert alert-warning small" role="status">
+                <p class="fw-semibold mb-1">@L["Admin.Ops.Database.UnavailablePanelTitle"]</p>
+                <p>@L["Admin.Ops.Database.UnavailablePanelBody"]</p>
             </div>
+        }
 
-            @* 2. Provisioning *@
-            <div class="col-12 col-xl-6">
-                <section class="card wasla-admin-card h-100" aria-labelledby="opsProvisioningHeading">
-                    <div class="card-header"><h2 id="opsProvisioningHeading" class="h6 mb-0">@L["Admin.Ops.Section.Provisioning"]</h2></div>
-                    <div class="card-body">
-                        <dl class="row small mb-0 wasla-admin-dl">
-                            <dt class="col-sm-4">@L["Admin.Ops.Provisioning.Registration"]</dt>
-                            <dd class="col-sm-8">
-                                @if (detail.Registration is { } registration)
-                                {
-                                    <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.Registration(registration.Status)" />
-                                    <a class="ms-1" href="/admin/pending-registrations/@registration.Id">@L["Admin.Ops.Provisioning.OpenRegistration"]</a>
-                                }
-                                else
-                                {
-                                    <span class="text-body-secondary">@L["Admin.Ops.Provisioning.NoRegistration"]</span>
-                                }
-                            </dd>
-                            @if (detail.Registration is { } reg)
-                            {
-                                <dt class="col-sm-4">@L["Admin.CreatedAt"]</dt>
-                                <dd class="col-sm-8">@AdminOperationsPresenter.Time(reg.CreatedAtUtc)</dd>
-                                <dt class="col-sm-4">@L["Admin.PendingReg.PaymentSucceededAt"]</dt>
-                                <dd class="col-sm-8">@AdminOperationsPresenter.Time(reg.PaymentSucceededAtUtc)</dd>
-                                @if (reg.PaymentFailedAtUtc is not null)
-                                {
-                                    <dt class="col-sm-4">@L["Admin.PendingReg.PaymentFailedAt"]</dt>
-                                    <dd class="col-sm-8">@AdminOperationsPresenter.Time(reg.PaymentFailedAtUtc)</dd>
-                                }
-                                <dt class="col-sm-4">@L["Admin.PendingReg.ProvisionedAt"]</dt>
-                                <dd class="col-sm-8">@AdminOperationsPresenter.Time(reg.ProvisionedAtUtc)</dd>
-                            }
-                            <dt class="col-sm-4">@L["Admin.Ops.Provisioning.LastMigrationRecord"]</dt>
-                            <dd class="col-sm-8">
-                                <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.MigrationRecord(detail.MigrationRecord)" />
-                                <span class="d-block mt-1">@AdminOperationsPresenter.Time(detail.LastMigrationAtUtc)</span>
-                            </dd>
-                        </dl>
-                        <p class="small text-body-secondary mt-3 mb-0">@L["Admin.Ops.Provisioning.Note"]</p>
-                    </div>
-                </section>
-            </div>
+        @* 2. Orders *@
+        <section class="wasla-admin-panel" aria-label="@L["Admin.Ops.Section.Orders"]">
+            @if (health.Orders is { } orders)
+            {
+                <dl class="wasla-admin-figures">
+                    <div><dt>@L["Admin.Ops.Orders.Last24Hours"]</dt><dd>@orders.ReceivedLast24Hours.ToString("N0", CultureInfo.CurrentCulture) <span class="wasla-admin-unit">@L["Admin.Ops.Unit.Orders"]</span></dd></div>
+                    <div><dt>@L["Admin.Ops.Orders.Last7Days"]</dt><dd>@orders.ReceivedLast7Days.ToString("N0", CultureInfo.CurrentCulture) <span class="wasla-admin-unit">@L["Admin.Ops.Unit.Orders"]</span></dd></div>
+                    <div><dt>@L["Admin.Ops.Orders.Open"]</dt><dd>@orders.OpenOrders.ToString("N0", CultureInfo.CurrentCulture)</dd></div>
+                    <div><dt>@L["Admin.Ops.Orders.Latest"]</dt><dd>@AdminOperationsPresenter.TimeOrDate(orders.LatestReceivedAtUtc, now) <span class="wasla-admin-unit">@Age(orders.LatestReceivedAtUtc)</span></dd></div>
+                </dl>
+            }
+            else
+            {
+                <div class="wasla-admin-panel__head"><h2>@L["Admin.Ops.Section.Orders"]</h2></div>
+                <p class="wasla-admin-panel__note">@L["Admin.Ops.SectionUnavailable"]</p>
+            }
+        </section>
 
-            @* 3. Database and migrations *@
-            <div class="col-12 col-xl-6">
-                <section class="card wasla-admin-card h-100" aria-labelledby="opsDatabaseHeading">
-                    <div class="card-header"><h2 id="opsDatabaseHeading" class="h6 mb-0">@L["Admin.Ops.Section.Database"]</h2></div>
-                    <div class="card-body">
-                        <dl class="row small mb-0 wasla-admin-dl">
-                            <dt class="col-sm-4">@L["Admin.Ops.Database.Connection"]</dt>
-                            <dd class="col-sm-8"><partial name="_AdminStatusBadge" model="AdminOperationsPresenter.Database(health.Database)" /></dd>
-                            <dt class="col-sm-4">@L["Admin.DatabaseName"]</dt>
-                            <dd class="col-sm-8"><code class="text-break">@detail.DatabaseName</code></dd>
-                            @if (health.Migrations is { } migrations)
-                            {
-                                <dt class="col-sm-4">@L["Admin.Ops.Migrations.Title"]</dt>
-                                <dd class="col-sm-8">
-                                    <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.Migrations(migrations.State)" />
-                                    @if (migrations.PendingCount > 0)
-                                    {
-                                        <span class="d-block mt-1">@L["Admin.Ops.Migrations.PendingCount", migrations.PendingCount]</span>
-                                    }
-                                </dd>
-                                <dt class="col-sm-4">@L["Admin.Ops.Migrations.Applied"]</dt>
-                                <dd class="col-sm-8"><code class="text-break">@(migrations.LatestAppliedMigration ?? "—")</code> <span class="text-body-secondary">(@migrations.AppliedCount)</span></dd>
-                                <dt class="col-sm-4">@L["Admin.Ops.Migrations.Expected"]</dt>
-                                <dd class="col-sm-8"><code class="text-break">@(migrations.LatestExpectedMigration ?? "—")</code> <span class="text-body-secondary">(@migrations.ExpectedCount)</span></dd>
-                            }
-                        </dl>
-                        @if (!health.IsReachable)
-                        {
-                            <div class="alert alert-secondary small mt-3 mb-0" role="status">
-                                <p class="fw-semibold mb-1">@L["Admin.Ops.Database.UnavailablePanelTitle"]</p>
-                                <p class="mb-0">@L["Admin.Ops.Database.UnavailablePanelBody"]</p>
-                            </div>
-                        }
-                        <p class="small text-body-secondary mt-3 mb-0">@L["Admin.Ops.Migrations.ReadOnlyNote"]</p>
-                    </div>
-                </section>
-            </div>
-
-            @* 4. Operational mode *@
-            <div class="col-12 col-xl-6">
-                <section class="card wasla-admin-card h-100" aria-labelledby="opsModeHeading">
-                    <div class="card-header"><h2 id="opsModeHeading" class="h6 mb-0">@L["Admin.Ops.Section.OperationalMode"]</h2></div>
-                    <div class="card-body">
-                        @if (health.Automation is { } automation)
-                        {
-                            <dl class="row small mb-0 wasla-admin-dl">
-                                <dt class="col-sm-5">@L["Admin.Ops.Mode.Title"]</dt>
-                                <dd class="col-sm-7"><partial name="_AdminStatusBadge" model="AdminOperationsPresenter.OperationalMode(automation.Mode)" /></dd>
-                                <dt class="col-sm-5">@L["Admin.Ops.Automation.AutoApprove"]</dt>
-                                <dd class="col-sm-7"><partial name="_AdminStatusBadge" model="AdminOperationsPresenter.Automation(automation.AutoApprove)" /></dd>
-                                <dt class="col-sm-5">@L["Admin.Ops.Automation.AutoReceipt"]</dt>
-                                <dd class="col-sm-7"><partial name="_AdminStatusBadge" model="AdminOperationsPresenter.Automation(automation.AutoReceipt)" /></dd>
-                                @if (health.GuidedSetup is { } guided)
-                                {
-                                    <dt class="col-sm-5">@L["Admin.Ops.GuidedSetup.Title"]</dt>
-                                    <dd class="col-sm-7">@L["Admin.Ops.GuidedSetup.Counts", guided.InProgress, guided.Completed, guided.Skipped]</dd>
-                                }
-                                @if (health.Users is { } users)
-                                {
-                                    <dt class="col-sm-5">@L["Admin.Ops.Users.Title"]</dt>
-                                    <dd class="col-sm-7">@L["Admin.Ops.Users.Counts", users.ActiveUsers, users.ActiveOwners]</dd>
-                                }
-                            </dl>
-                        }
-                        else
-                        {
-                            <p class="small text-body-secondary mb-0">@L["Admin.Ops.SectionUnavailable"]</p>
-                        }
-                    </div>
-                </section>
-            </div>
-
-            @* 5. Provider connections *@
-            <div class="col-12">
-                <section class="card wasla-admin-card" aria-labelledby="opsProvidersHeading">
-                    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        <h2 id="opsProvidersHeading" class="h6 mb-0">@L["Admin.Ops.Section.Providers"]</h2>
-                        <span class="small text-body-secondary">@L["Admin.Ops.ProviderMode.Process"]: <span class="fw-medium">@L[AdminOperationsPresenter.ProviderModeKey(health.ProviderMode)]</span></span>
+        <div class="wasla-admin-grid">
+            <div class="wasla-admin-stack">
+                @* 3. Provider connections *@
+                <section class="wasla-admin-panel" aria-labelledby="opsProvidersHeading">
+                    <div class="wasla-admin-panel__head">
+                        <div>
+                            <h2 id="opsProvidersHeading">@L["Admin.Ops.Section.Providers"]</h2>
+                            <p class="wasla-admin-dim">@L["Admin.Ops.Providers.Note"]</p>
+                        </div>
                     </div>
                     @if (health.Connections is not { } connections)
                     {
-                        <div class="card-body"><p class="small text-body-secondary mb-0">@L["Admin.Ops.SectionUnavailable"]</p></div>
+                        <p class="wasla-admin-panel__note">@L["Admin.Ops.SectionUnavailable"]</p>
                     }
                     else if (connections.Count == 0)
                     {
-                        <div class="card-body"><p class="small text-body-secondary mb-0">@L["Admin.Ops.Providers.None"]</p></div>
+                        <p class="wasla-admin-panel__note">@L["Admin.Ops.Providers.None"]</p>
                     }
                     else
                     {
-                        <div class="table-responsive">
-                            <table class="table table-sm align-middle mb-0">
-                                <thead>
+                        <table class="wasla-table">
+                            <thead>
+                            <tr>
+                                <th scope="col">@L["Admin.Ops.Providers.Platform"]</th>
+                                <th scope="col">@L["Admin.Ops.Providers.Health"]</th>
+                                <th scope="col">@L["Admin.Ops.Providers.LastSuccess"]</th>
+                                <th scope="col">@L["Admin.Ops.Providers.LastFailure"]</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var connection in connections)
+                            {
                                 <tr>
-                                    <th scope="col">@L["Admin.Ops.Providers.Platform"]</th>
-                                    <th scope="col">@L["Admin.Ops.Providers.Health"]</th>
-                                    <th scope="col" class="d-none d-md-table-cell">@L["Admin.Ops.Providers.LastSuccess"]</th>
-                                    <th scope="col" class="d-none d-md-table-cell">@L["Admin.Ops.Providers.LastFailure"]</th>
-                                    <th scope="col" class="d-none d-lg-table-cell">@L["Admin.Ops.Providers.Client"]</th>
+                                    <th scope="row">
+                                        <span class="wasla-admin-platform-logo">@await Html.PartialAsync("~/Areas/Tenant/Views/Shared/_PlatformBadge.cshtml", (Platform: (object?)connection.Platform, DisplayName: (string?)null))</span>
+                                        @if (connection.StoreId is { } storeId)
+                                        {
+                                            <span class="wasla-admin-dim">@L["Admin.Ops.Providers.Store"]: <span dir="ltr">@storeId</span></span>
+                                        }
+                                    </th>
+                                    <td>
+                                        <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.Connection(connection.State)" />
+                                        @if (connection.ClientKind == ProviderClientKind.NotRegistered)
+                                        {
+                                            <span class="wasla-admin-dim">@L[AdminOperationsPresenter.ClientKindKey(connection.ClientKind)]</span>
+                                        }
+                                        @if (connection.CircuitOpenUntilUtc is { } openUntil && openUntil > health.ReadAtUtc)
+                                        {
+                                            <span class="wasla-admin-dim">@L["Admin.Ops.Providers.PausedUntil"]: @AdminOperationsPresenter.Moment(openUntil, now)</span>
+                                        }
+                                    </td>
+                                    <td class="wasla-admin-cell--below">
+                                        <span class="wasla-admin-wide-only">@AdminOperationsPresenter.Moment(connection.LastSuccessfulSyncUtc, now)</span>
+                                        @if (Age(connection.LastSuccessfulSyncUtc) is { } successAge)
+                                        {
+                                            <span class="wasla-admin-dim"><span class="wasla-admin-narrow-only">@L["Admin.Ops.Providers.LastSuccess"]: </span>@successAge</span>
+                                        }
+                                    </td>
+                                    <td class="wasla-admin-cell--below">
+                                        <span class="wasla-admin-wide-only">@AdminOperationsPresenter.Moment(connection.LastFailedSyncUtc, now)</span>
+                                        @if (Age(connection.LastFailedSyncUtc) is { } failureAge)
+                                        {
+                                            <span class="wasla-admin-dim"><span class="wasla-admin-narrow-only">@L["Admin.Ops.Providers.LastFailure"]: </span>@failureAge</span>
+                                        }
+                                        @if (connection.ConsecutiveFailures > 0)
+                                        {
+                                            <span class="wasla-admin-dim">@L["Admin.Ops.Providers.ConsecutiveFailures", connection.ConsecutiveFailures]</span>
+                                        }
+                                    </td>
                                 </tr>
-                                </thead>
-                                <tbody>
-                                @foreach (var connection in connections)
-                                {
-                                    <tr>
-                                        <th scope="row" class="fw-medium">
-                                            @L[AdminOperationsPresenter.PlatformKey(connection.Platform)]
-                                            @if (connection.StoreId is { } storeId)
-                                            {
-                                                <span class="d-block small text-body-secondary fw-normal">@L["Admin.Ops.Providers.Store"]: <code>@storeId</code></span>
-                                            }
-                                        </th>
-                                        <td>
-                                            <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.Connection(connection.State)" />
-                                            @if (connection.ConsecutiveFailures > 0)
-                                            {
-                                                <span class="d-block small mt-1">@L["Admin.Ops.Providers.ConsecutiveFailures", connection.ConsecutiveFailures]</span>
-                                            }
-                                            @if (connection.CircuitOpenUntilUtc is { } openUntil && openUntil > health.ReadAtUtc)
-                                            {
-                                                <span class="d-block small">@L["Admin.Ops.Providers.PausedUntil"]: @AdminOperationsPresenter.Time(openUntil)</span>
-                                            }
-                                            <span class="d-block d-md-none small text-body-secondary mt-1">@L["Admin.Ops.Providers.LastSuccess"]: @AdminOperationsPresenter.Time(connection.LastSuccessfulSyncUtc)</span>
-                                        </td>
-                                        <td class="small d-none d-md-table-cell">
-                                            @AdminOperationsPresenter.Time(connection.LastSuccessfulSyncUtc)
-                                            @if (Age(connection.LastSuccessfulSyncUtc) is { } successAge)
-                                            {
-                                                <span class="d-block text-body-secondary">@successAge</span>
-                                            }
-                                        </td>
-                                        <td class="small d-none d-md-table-cell">
-                                            @AdminOperationsPresenter.Time(connection.LastFailedSyncUtc)
-                                            @if (Age(connection.LastFailedSyncUtc) is { } failureAge)
-                                            {
-                                                <span class="d-block text-body-secondary">@failureAge</span>
-                                            }
-                                        </td>
-                                        <td class="small d-none d-lg-table-cell">
-                                            @L[AdminOperationsPresenter.ClientKindKey(connection.ClientKind)]
-                                            <span class="d-block text-body-secondary">@(connection.IsActive ? L["Admin.Ops.Providers.Enabled"] : L["Admin.Ops.Providers.DisabledLabel"])</span>
-                                        </td>
-                                    </tr>
-                                }
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="card-footer small text-body-secondary">@L["Admin.Ops.Providers.Note"]</div>
+                            }
+                            </tbody>
+                        </table>
                     }
                 </section>
-            </div>
 
-            @* 6. Orders *@
-            <div class="col-12 col-xl-6">
-                <section class="card wasla-admin-card h-100" aria-labelledby="opsOrdersHeading">
-                    <div class="card-header"><h2 id="opsOrdersHeading" class="h6 mb-0">@L["Admin.Ops.Section.Orders"]</h2></div>
-                    <div class="card-body">
-                        @if (health.Orders is { } orders)
-                        {
-                            <div class="row g-2 row-cols-3 mb-3">
-                                <div class="col"><div class="wasla-admin-metric wasla-admin-metric--compact"><span class="wasla-admin-metric__label">@L["Admin.Ops.Orders.Last24Hours"]</span><span class="wasla-admin-metric__value">@orders.ReceivedLast24Hours</span></div></div>
-                                <div class="col"><div class="wasla-admin-metric wasla-admin-metric--compact"><span class="wasla-admin-metric__label">@L["Admin.Ops.Orders.Last7Days"]</span><span class="wasla-admin-metric__value">@orders.ReceivedLast7Days</span></div></div>
-                                <div class="col"><div class="wasla-admin-metric wasla-admin-metric--compact"><span class="wasla-admin-metric__label">@L["Admin.Ops.Orders.Open"]</span><span class="wasla-admin-metric__value">@orders.OpenOrders</span></div></div>
-                            </div>
-                            <p class="small mb-0">
-                                @L["Admin.Ops.Orders.Latest"]: @AdminOperationsPresenter.Time(orders.LatestReceivedAtUtc)
-                                @if (Age(orders.LatestReceivedAtUtc) is { } latestAge)
-                                {
-                                    <span class="text-body-secondary">(@latestAge)</span>
-                                }
-                            </p>
-                        }
-                        else
-                        {
-                            <p class="small text-body-secondary mb-0">@L["Admin.Ops.SectionUnavailable"]</p>
-                        }
+                @* 4. Print Bridge *@
+                <section class="wasla-admin-panel" aria-labelledby="opsPrintBridgeHeading">
+                    <div class="wasla-admin-panel__head">
+                        <div>
+                            <h2 id="opsPrintBridgeHeading">@L["Admin.Ops.Section.PrintBridgeFleet"]</h2>
+                            <p class="wasla-admin-dim">@(health.PrintJobs is { } jobs ? L["Admin.Ops.PrintJobs.Counts", jobs.Queued, jobs.FailedLast24Hours].Value : L["Admin.Ops.PrintJobs.Unavailable"].Value)</p>
+                        </div>
                     </div>
-                </section>
-            </div>
-
-            @* 7. Print Bridge *@
-            <div class="col-12 col-xl-6">
-                <section class="card wasla-admin-card h-100" aria-labelledby="opsPrintBridgeHeading">
-                    <div class="card-header"><h2 id="opsPrintBridgeHeading" class="h6 mb-0">@L["Admin.Ops.Section.PrintBridge"]</h2></div>
                     @if (detail.PrintBridgeDevices.Items.Count == 0)
                     {
-                        <div class="card-body"><p class="small text-body-secondary mb-0">@L["Admin.Ops.PrintBridge.NoDevices"]</p></div>
+                        <p class="wasla-admin-panel__note">@L["Admin.Ops.PrintBridge.NoDevices"]</p>
                     }
                     else
                     {
-                        <ul class="list-group list-group-flush">
+                        <table class="wasla-table">
+                            <thead>
+                            <tr>
+                                <th scope="col">@L["Admin.Ops.PrintBridge.Device"]</th>
+                                <th scope="col">@L["Admin.Ops.Providers.Health"]</th>
+                                <th scope="col">@L["Admin.Ops.PrintBridge.LastSeen"]</th>
+                                <th scope="col">@L["Admin.Ops.PrintBridge.Version"]</th>
+                            </tr>
+                            </thead>
+                            <tbody>
                             @foreach (var device in detail.PrintBridgeDevices.Items)
                             {
-                                <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
-                                    <div class="min-w-0 small">
-                                        <span class="fw-medium d-block text-break">@device.Name</span>
-                                        <span class="text-body-secondary">
-                                            @L["Admin.Ops.PrintBridge.LastSeen"]: @AdminOperationsPresenter.Time(device.LastSeenAtUtc)
-                                            @if (Age(device.LastSeenAtUtc) is { } seenAge)
-                                            {
-                                                <text>(@seenAge)</text>
-                                            }
-                                            @if (!string.IsNullOrWhiteSpace(device.AppVersion))
-                                            {
-                                                <text> · v@(device.AppVersion)</text>
-                                            }
-                                        </span>
-                                    </div>
-                                    <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.PrintBridge(device.ConnectionStatus)" />
-                                </li>
+                                <tr>
+                                    <th scope="row"><span class="wasla-admin-name">@device.Name</span></th>
+                                    <td><partial name="_AdminStatusBadge" model="AdminOperationsPresenter.PrintBridge(device.ConnectionStatus)" /></td>
+                                    <td class="wasla-admin-cell--below">
+                                        <span class="wasla-admin-wide-only">@AdminOperationsPresenter.Moment(device.LastSeenAtUtc, now)</span>
+                                        @if (Age(device.LastSeenAtUtc) is { } seenAge)
+                                        {
+                                            <span class="wasla-admin-dim"><span class="wasla-admin-narrow-only">@L["Admin.Ops.PrintBridge.LastSeen"]: </span>@seenAge</span>
+                                        }
+                                    </td>
+                                    <td class="wasla-admin-wide-only">@(string.IsNullOrWhiteSpace(device.AppVersion) ? "—" : device.AppVersion)</td>
+                                </tr>
                             }
-                        </ul>
+                            </tbody>
+                        </table>
                         @* A tenant may have any number of devices: they are shown one page at a time, never cut off. *@
                         var devicePages = detail.PrintBridgeDevices;
                         if (devicePages.TotalPages > 1)
                         {
-                            <nav class="card-body border-top d-flex flex-wrap align-items-center justify-content-between gap-2 py-2" aria-label="@L["Admin.Ops.PrintBridge.Pagination"]">
-                                <span class="small text-body-secondary">@L["Admin.Ops.PrintBridge.Showing", devicePages.FirstItemNumber, devicePages.LastItemNumber, devicePages.TotalCount]</span>
+                            <nav class="wasla-admin-panel__note d-flex flex-wrap align-items-center justify-content-between gap-2" aria-label="@L["Admin.Ops.PrintBridge.Pagination"]">
+                                <span>@L["Admin.Ops.PrintBridge.Showing", devicePages.FirstItemNumber, devicePages.LastItemNumber, devicePages.TotalCount]</span>
                                 <ul class="pagination pagination-sm mb-0">
                                     <li class="page-item @(devicePages.Page == 1 ? "disabled" : "")">
                                         @if (devicePages.Page == 1)
@@ -413,41 +260,139 @@
                             </nav>
                         }
                     }
-                    <div class="card-body border-top small">
-                        @if (health.PrintJobs is { } jobs)
-                        {
-                            <span>@L["Admin.Ops.PrintJobs.Counts", jobs.Queued, jobs.FailedLast24Hours]</span>
-                        }
-                        else
-                        {
-                            <span class="text-body-secondary">@L["Admin.Ops.PrintJobs.Unavailable"]</span>
-                        }
-                        <p class="text-body-secondary mt-2 mb-0">@L["Admin.Ops.PrintBridge.ThresholdNote"]</p>
-                    </div>
                 </section>
             </div>
 
-            @* The one administrative state change. Deactivating stops the business, so it asks first. *@
-            <div class="col-12">
-                <section class="card wasla-admin-card" aria-labelledby="opsAdminStateHeading">
-                    <div class="card-header"><h2 id="opsAdminStateHeading" class="h6 mb-0">@L["Admin.Ops.Section.AdministrativeState"]</h2></div>
-                    <div class="card-body d-flex flex-wrap align-items-center gap-2">
-                        <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Index", "Tenants", new { area = "Admin" })">@L["Admin.Ops.BackToTenants"]</a>
-                        @if (detail.IsActive)
+            <div class="wasla-admin-stack">
+                @* 5. Account *@
+                <section class="wasla-admin-panel" aria-labelledby="opsAccountHeading">
+                    <div class="wasla-admin-panel__head"><h2 id="opsAccountHeading">@L["Admin.Ops.Section.Account"]</h2></div>
+                    <dl class="wasla-admin-facts">
+                        @if (detail.Membership is { } membership)
                         {
-                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#confirmDeactivateModal">@L["Admin.Deactivate"]</button>
+                            <div><dt>@L["Admin.PendingReg.Plan"]</dt><dd>@AdminOperationsPresenter.PlanName(membership.PlanCode, L), @L[AdminPlanPricePresenter.PeriodKey(membership.BillingPeriod)]</dd></div>
+                            <div><dt>@L["Admin.Ops.Membership"]</dt><dd>@L[AdminOperationsPresenter.MembershipStatusKey(membership.Status)]</dd></div>
+                            @if (membership.TrialEndsAtUtc is { } trialEnds)
+                            {
+                                <div><dt>@L["Admin.Ops.Membership.TrialEnds"]</dt><dd>@AdminOperationsPresenter.Time(trialEnds)</dd></div>
+                            }
+                            @if (membership.CurrentPeriodEndsAtUtc is { } periodEnds)
+                            {
+                                <div><dt>@L["Admin.Ops.Membership.PeriodEnds"]</dt><dd>@AdminOperationsPresenter.Time(periodEnds)</dd></div>
+                            }
                         }
                         else
                         {
-                            <form method="post" action="@Url.Action("Activate", "Tenants", new { area = "Admin", id = detail.Id })" class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-outline-success">@L["Admin.Activate"]</button>
-                            </form>
+                            <div><dt>@L["Admin.Ops.Membership"]</dt><dd>@L["Admin.Ops.Membership.None"]</dd></div>
                         }
-                    </div>
+                        <div><dt>@L["Admin.CreatedAt"]</dt><dd>@AdminOperationsPresenter.Day(detail.CreatedAtUtc)</dd></div>
+                        @if (health.Users is { } users)
+                        {
+                            <div><dt>@L["Admin.Ops.Users.Title"]</dt><dd>@L["Admin.Ops.Users.Counts", users.ActiveUsers, users.ActiveOwners]</dd></div>
+                        }
+                        <div>
+                            <dt>@L["Admin.Ops.Provisioning.Registration"]</dt>
+                            <dd>
+                                @if (detail.Registration is { } registration)
+                                {
+                                    <a class="wasla-admin-more" href="/admin/pending-registrations/@registration.Id">@L["Admin.Ops.Provisioning.OpenRegistration"]<i class="bi bi-chevron-right wasla-admin-flip" aria-hidden="true"></i></a>
+                                    <span class="wasla-admin-dim">@L[AdminOperationsPresenter.Registration(registration.Status).LabelKey]</span>
+                                }
+                                else
+                                {
+                                    @L["Admin.Ops.Provisioning.NoRegistration"]
+                                }
+                            </dd>
+                        </div>
+                    </dl>
                 </section>
+
+                @* 6. Operational mode *@
+                <section class="wasla-admin-panel" aria-labelledby="opsModeHeading">
+                    <div class="wasla-admin-panel__head"><h2 id="opsModeHeading">@L["Admin.Ops.Section.OperationalMode"]</h2></div>
+                    @if (health.Automation is { } automation)
+                    {
+                        <dl class="wasla-admin-facts">
+                            <div><dt>@L["Admin.Ops.Mode.Title"]</dt><dd>@L[AdminOperationsPresenter.OperationalMode(automation.Mode).LabelKey]</dd></div>
+                            <div><dt>@L["Admin.Ops.Automation.AutoApprove"]</dt><dd>@L[AdminOperationsPresenter.Automation(automation.AutoApprove).LabelKey]</dd></div>
+                            <div><dt>@L["Admin.Ops.Automation.AutoReceipt"]</dt><dd>@L[AdminOperationsPresenter.Automation(automation.AutoReceipt).LabelKey]</dd></div>
+                            @if (health.GuidedSetup is { } guided)
+                            {
+                                <div><dt>@L["Admin.Ops.GuidedSetup.Title"]</dt><dd>@L["Admin.Ops.GuidedSetup.Counts", guided.InProgress, guided.Completed, guided.Skipped]</dd></div>
+                            }
+                        </dl>
+                    }
+                    else
+                    {
+                        <p class="wasla-admin-panel__note">@L["Admin.Ops.SectionUnavailable"]</p>
+                    }
+                </section>
+
+                @* 7. Technical details: closed while the database is fine, open when it is not. *@
+                @{
+                    var migrations = health.Migrations;
+                    var databaseStatus = AdminOperationsPresenter.Database(health.Database);
+                    var migrationStatus = AdminOperationsPresenter.Migrations(migrations?.State);
+                    var databaseIsFine = health.IsReachable && migrations?.State == TenantMigrationState.Current;
+                }
+                <details class="wasla-admin-panel wasla-admin-fold" data-admin-technical open="@(!databaseIsFine)">
+                    <summary>
+                        <span>
+                            <span class="wasla-admin-fold__title" role="heading" aria-level="2" id="opsDatabaseHeading">@L["Admin.Ops.Section.Technical"]</span>
+                            <span class="wasla-admin-dim">@L["Admin.Ops.Database.Connection"]: @L[databaseStatus.LabelKey]@(health.IsReachable ? $" · {L[migrationStatus.LabelKey].Value}" : "")</span>
+                        </span>
+                        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                    </summary>
+                    <dl class="wasla-admin-facts">
+                        <div><dt>@L["Admin.Slug"]</dt><dd class="wasla-admin-code" dir="ltr">@detail.Slug</dd></div>
+                        <div><dt>@L["Admin.DatabaseName"]</dt><dd class="wasla-admin-code" dir="ltr">@detail.DatabaseName</dd></div>
+                        <div><dt>@L["Admin.UpdatedAt"]</dt><dd>@AdminOperationsPresenter.Time(detail.UpdatedAtUtc)</dd></div>
+                        <div><dt>@L["Admin.Ops.Provisioning.LastMigrationRecord"]</dt><dd>@L[AdminOperationsPresenter.MigrationRecord(detail.MigrationRecord).LabelKey]<span class="wasla-admin-dim">@AdminOperationsPresenter.Time(detail.LastMigrationAtUtc)</span></dd></div>
+                        @if (migrations is not null)
+                        {
+                            <div>
+                                <dt>@L["Admin.Ops.Migrations.Title"]</dt>
+                                <dd>
+                                    @L[migrationStatus.LabelKey]
+                                    @if (migrations.PendingCount > 0)
+                                    {
+                                        <span class="wasla-admin-dim">@L["Admin.Ops.Migrations.PendingCount", migrations.PendingCount]</span>
+                                    }
+                                </dd>
+                            </div>
+                            <div><dt>@L["Admin.Ops.Migrations.Applied"] (@migrations.AppliedCount)</dt><dd class="wasla-admin-code" dir="ltr">@(migrations.LatestAppliedMigration ?? "—")</dd></div>
+                            <div><dt>@L["Admin.Ops.Migrations.Expected"] (@migrations.ExpectedCount)</dt><dd class="wasla-admin-code" dir="ltr">@(migrations.LatestExpectedMigration ?? "—")</dd></div>
+                        }
+                        <div><dt>@L["Admin.Ops.ProviderMode.Process"]</dt><dd>@L[AdminOperationsPresenter.ProviderModeKey(health.ProviderMode)]</dd></div>
+                    </dl>
+                    <p class="wasla-admin-panel__note">@L["Admin.Ops.Migrations.ReadOnlyNote"] @L["Admin.Ops.Provisioning.Note"]</p>
+                    <p class="wasla-admin-panel__note">@L["Admin.Ops.PrintBridge.ThresholdNote"]</p>
+                </details>
             </div>
         </div>
+
+        @* 8. The one administrative state change. Deactivating stops the business, so it asks first. *@
+        <section class="wasla-admin-panel wasla-admin-state" aria-labelledby="opsAdminStateHeading">
+            @if (detail.IsActive)
+            {
+                <div>
+                    <h2 id="opsAdminStateHeading">@L["Admin.Ops.State.DeactivateTitle"]</h2>
+                    <p class="wasla-admin-dim">@L["Admin.DeactivateConfirm.Effect"]</p>
+                </div>
+                <button type="button" class="btn wasla-admin-action wasla-admin-action--danger" data-bs-toggle="modal" data-bs-target="#confirmDeactivateModal">@L["Admin.Deactivate"]</button>
+            }
+            else
+            {
+                <div>
+                    <h2 id="opsAdminStateHeading">@L["Admin.Ops.State.ActivateTitle"]</h2>
+                    <p class="wasla-admin-dim">@L["Admin.Ops.State.ActivateEffect"]</p>
+                </div>
+                <form method="post" action="@Url.Action("Activate", "Tenants", new { area = "Admin", id = detail.Id })" class="d-grid">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn wasla-admin-action wasla-admin-action--main">@L["Admin.Activate"]</button>
+                </form>
+            }
+        </section>
 
         @if (detail.IsActive)
         {

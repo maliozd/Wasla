@@ -10,7 +10,7 @@ namespace Wasla.UnitTests.Admin;
 /// <summary>A Central Admin 404 is a page inside the Admin layout with the way back, for a signed-in admin only.</summary>
 public sealed class AdminNotFoundPageWebTests : IAsyncLifetime
 {
-    private const string Sidebar = "id=\"waslaAdminSidebar\"";
+    private const string Sidebar = "id=\"app-sidebar-tenant\"";
 
     private readonly CentralTestDatabase _central = new();
     private readonly RecordingTenantDbFactory _tenants = new();

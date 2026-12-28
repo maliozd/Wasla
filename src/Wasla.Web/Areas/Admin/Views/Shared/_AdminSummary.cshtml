@@ -1,0 +1,40 @@
+@model Wasla.Web.Areas.Admin.Models.TenantOperations.AdminSummary
+@using System.Globalization
+<section class="wasla-admin-panel wasla-admin-sum" data-admin-summary="@Model.TitleKey">
+    <div class="wasla-admin-sum__top">
+        <div>
+            <h2>@L[Model.TitleKey]</h2>
+            <p class="wasla-admin-sum__total">@Model.Total.ToString("N0", CultureInfo.CurrentCulture) <span class="wasla-admin-unit">@L[Model.UnitKey]</span></p>
+        </div>
+        @if (Model.Href is { } href)
+        {
+            <a class="wasla-admin-more" href="@href">@L["Dashboard.ViewAll"]<span class="visually-hidden">: @L[Model.TitleKey]</span><i class="bi bi-chevron-right wasla-admin-flip" aria-hidden="true"></i></a>
+        }
+    </div>
+    @* The bar repeats the list below it. *@
+    <div class="wasla-admin-bar" aria-hidden="true">
+        @if (Model.Total == 0)
+        {
+            <i class="wasla-admin-part--neutral" style="flex: 1"></i>
+        }
+        @foreach (var part in Model.Parts.Where(part => part.Count > 0))
+        {
+            <i class="wasla-admin-part--@part.Tone" style="flex: @part.Count.ToString(CultureInfo.InvariantCulture)"></i>
+        }
+    </div>
+    <ul class="wasla-admin-key">
+        @foreach (var part in Model.Parts)
+        {
+            <li class="wasla-admin-part--@part.Tone">
+                @if (part.Href is { } partHref)
+                {
+                    <a href="@partHref">@L[part.LabelKey] <b>@part.Count.ToString("N0", CultureInfo.CurrentCulture)</b></a>
+                }
+                else
+                {
+                    <span>@L[part.LabelKey] <b>@part.Count.ToString("N0", CultureInfo.CurrentCulture)</b></span>
+                }
+            </li>
+        }
+    </ul>
+</section>

@@ -130,6 +130,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICentralAdminSessionValidator, CentralAdminSessionValidator>();
         services.AddScoped<ICentralAdminTenantService, CentralAdminTenantService>();
         services.AddScoped<ICentralAdminTenantOperationsService, CentralAdminTenantOperationsService>();
+        services.AddScoped<ICentralAdminWaitingWorkService, CentralAdminWaitingWorkService>();
         services.AddOptions<TenantOperationalHealthOptions>();
         // Singleton so concurrent detail requests for the same tenant share one in-flight read.
         services.AddSingleton<ITenantOperationalHealthReader, TenantOperationalHealthReader>();

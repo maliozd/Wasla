@@ -798,10 +798,6 @@ body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notificati
   height: 2rem;
 }
 
-.wasla-logo--admin {
-  height: 1.75rem;
-}
-
 .wasla-logo--auth {
   height: 2.75rem;
   margin-inline: auto;
