@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -32,6 +34,7 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
     private static readonly Guid Older = Id(149);
 
     private readonly ShiftedClock _clock = new();
+    private readonly TaskCompletionSource _logos = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TenantVisualWebHost _host = null!;
 
     private static Guid Id(int number) => Guid.Parse($"89000000-0000-4000-8000-{number:D12}");
@@ -43,14 +46,21 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
         var untilMidnight = TimeSpan.FromDays(1) - TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneHelper.ResolveTurkeyTimeZone()).TimeOfDay;
         if (untilMidnight < TimeSpan.FromMinutes(10))
             _clock.Advance(untilMidnight + TimeSpan.FromSeconds(1));
-        _host = await TenantVisualWebHost.StartAsync(
-            seed: (db, _) => Seed(db, _clock.GetUtcNow().UtcDateTime), configureServices: services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(_clock)));
+        _host = await TenantVisualWebHost.StartAsync(seed: (db, _) => Seed(db, _clock.GetUtcNow().UtcDateTime), configureServices: services =>
+        {
+            services.Replace(ServiceDescriptor.Singleton<TimeProvider>(_clock));
+            services.AddSingleton<IStartupFilter>(new HeldLogos(_logos.Task));
+        });
         // Print Bridge counts as seen however far a test moves the clock, so the header above the orders stays as it is.
         await using var scope = _host.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<CentralDbContext>().PrintBridgeDevices.ExecuteUpdateAsync(s => s.SetProperty(d => d.LastSeenAt, DateTime.UtcNow.AddHours(1)));
     }
 
-    public async ValueTask DisposeAsync() => await _host.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        _logos.TrySetResult();
+        await _host.DisposeAsync();
+    }
 
     /// <summary>
     /// The order gains its marks at 4 and at 2 minutes left and keeps a calm text once its time is up, and no card, button
@@ -98,6 +108,37 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
 
         // Each phase has a look of its own, and it is not the colour alone: the words are there in every one of them.
         Assert.Equal(3, phases.Distinct().Count());
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
+    /// A platform's logo that arrives after its order moves nothing: its place is kept from the start. Without that, a row
+    /// whose first line has no room for the waiting time beside the logo grows when the logo comes.
+    /// </summary>
+    [Theory]
+    [InlineData("ru-RU", 1180, 820)]
+    [InlineData("ar-SA", 390, 844)]
+    public async Task InTheList_ALogoThatArrivesLate_MovesNothing(string culture, int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await LeaveAsync(Waiting, TimeSpan.FromSeconds(280), ct);
+        await using var browser = await OpenAsync("list", culture, width, height, "light", ct);
+        const string logos = "[...document.querySelectorAll('#ordersLiveScreenHost .platform-badge__icon')]";
+        // The same logos again as new images, whose files the server holds back.
+        Assert.True(await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              WaslaOrders.liveStore.setPollingIntervalMs(600000);
+              for (const old of {{logos}}) { const logo = new Image(); logo.className = old.className; logo.alt = ''; logo.src = old.getAttribute('src') + '?held'; old.replaceWith(logo); }
+              return {{logos}}.length > 0 && {{logos}}.every(i => !i.complete);
+            })()
+            """, ct), "The logos were there at once, so the test shows nothing.");
+        var before = await StateAsync(browser, "list", ct);
+        var places = await browser.EvaluateAsync<string>($"{logos}.map(i => i.getBoundingClientRect().width.toFixed(1)).join()", ct);
+        _logos.TrySetResult();
+        Assert.True(await browser.WaitForAsync($"{logos}.every(i => i.complete && i.naturalWidth > 0)", Wait, ct), "The logos did not arrive.");
+        var after = await StateAsync(browser, "list", ct);
+        Assert.True(after.Boxes == before.Boxes, $"Something moved: {string.Join(" | ", before.Boxes.Split(' ').Except(after.Boxes.Split(' ')).Take(3))} became {string.Join(" | ", after.Boxes.Split(' ').Except(before.Boxes.Split(' ')).Take(3))}.");
+        Assert.Equal(places, await browser.EvaluateAsync<string>($"{logos}.map(i => i.getBoundingClientRect().width.toFixed(1)).join()", ct));
         Assert.Null(_host.ServerErrors);
     }
 
@@ -748,6 +789,21 @@ public sealed class LiveScreenAcceptDeadlineBrowserTests : IAsyncLifetime
             waiting, preparing,
             LiveScreenFocusSeed.Order(Id(148), 148, FoodPlatform.TrendyolYemek, "11900000482", "1E1", OrderStatus.ReadyForPickup, now.AddMinutes(-19), 336.40m,
                 LiveScreenFocusSeed.Item("Künefe", 1, 82.50m), LiveScreenFocusSeed.Item("Tavuk Kanat", 1, 253.90m)));
+    }
+
+    /// <summary>A platform logo asked for with "?held" is answered when the test lets it go.</summary>
+    private sealed class HeldLogos(Task released) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use(async (context, callNext) =>
+            {
+                if (context.Request.QueryString.Value == "?held")
+                    await released;
+                await callNext(context);
+            });
+            next(app);
+        };
     }
 
     /// <summary>The real time plus what the test has moved it by.</summary>

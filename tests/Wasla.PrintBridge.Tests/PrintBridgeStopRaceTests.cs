@@ -475,6 +475,52 @@ public sealed class PrintBridgeStopRaceTests : IDisposable
     }
 
     [Fact]
+    public async Task AJournalThatCannotBeReadNow_IsKept_AndNoNewJobIsClaimedUntilItIsRead()
+    {
+        // Printed before a crash, the report not confirmed; at the next start another program holds the journal.
+        var server = new FakePrintServer();
+        var printedBefore = server.AddClaimedJob();
+        Journal().Record(printedBefore, PrintJournalStage.Printed, SavedConnection);
+        var waiting = server.AddJob(copies: 1);
+        var printer = new RecordingPrinter();
+        using var bridge = Bridge.Create(server, printer);
+
+        using (new FileStream(PrintBridgePaths.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Delete))
+        {
+            bridge.Runtime.Start();
+            await WaitUntilAsync(() => bridge.Runtime.GetStatus().LastIssue is not null);
+
+            Assert.Equal(JobState.Pending, server.State(waiting));
+            Assert.Empty(server.Attempted(printedBefore));
+            Assert.Equal(0, printer.Copies);
+        }
+
+        // Read once it is free, without a restart: the printed job is reported, then the waiting one is printed.
+        await WaitUntilAsync(() => server.State(waiting) == JobState.Printed);
+        Assert.Equal(JobState.Printed, server.State(printedBefore));
+        Assert.Equal(["mark-printed"], server.Received(printedBefore));
+        Assert.Equal(1, printer.Copies);
+        Assert.Empty(Directory.GetFiles(PrintBridgePaths.ProgramDataRoot, "*.corrupt-*"));
+    }
+
+    [Fact]
+    public async Task AJournalWithInvalidContent_IsSetAside_AndPrintingGoesOn()
+    {
+        PrintBridgePaths.EnsureProgramDataDirectories();
+        File.WriteAllText(PrintBridgePaths.JournalPath, "[ { \"jobId\": ");
+        var server = new FakePrintServer();
+        var jobId = server.AddJob(copies: 1);
+        var printer = new RecordingPrinter();
+        using var bridge = Bridge.Create(server, printer);
+
+        bridge.Runtime.Start();
+        await WaitUntilAsync(() => server.State(jobId) == JobState.Printed);
+
+        Assert.Equal(1, printer.Copies);
+        Assert.Single(Directory.GetFiles(PrintBridgePaths.ProgramDataRoot, "print-journal.json.corrupt-*"));
+    }
+
+    [Fact]
     public async Task TheJournal_FollowsEachStageOfAJob_AndIsEmptyOnceItIsReported()
     {
         var report = new Gate();

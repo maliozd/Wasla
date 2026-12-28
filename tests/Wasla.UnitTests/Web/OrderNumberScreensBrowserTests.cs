@@ -48,13 +48,13 @@ public sealed class OrderNumberScreensBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A Focus line is one row, so it shows the whole number and keeps the platform's codes in its tooltip and accessible
-    /// name; the opened order shows both.
+    /// A Focus line shows the whole number and, on a line of its own below it, the platform's codes (owner, 2026-12-28), which
+    /// are in its tooltip and accessible name too; the opened order shows both.
     /// </summary>
     [Theory]
     [InlineData("tr-TR", 1440)]
     [InlineData("ar-SA", 390)]
-    public async Task TheFocusView_ShowsTheWholeNumber_AndThePlatformsCodesInItsPanel(string culture, int width)
+    public async Task TheFocusView_ShowsTheWholeNumber_AndThePlatformsCodesBelowIt(string culture, int width)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, ct, "focus");
@@ -63,11 +63,12 @@ public sealed class OrderNumberScreensBrowserTests : IAsyncLifetime
 
         var lines = await browser.EvaluateAsync<JsonElement>("""
             [...document.querySelectorAll('[data-focus-select]')].filter(e => e.getClientRects().length).map(entry => {
-              const code = entry.querySelector('.wasla-live-focus-entry__code'), codes = code.querySelector('[data-platform-codes]');
-              const shown = codes ? codes.getBoundingClientRect() : { width: 0, height: 0 };
+              const code = entry.querySelector('.wasla-live-focus-entry__code'), codes = entry.querySelector('[data-platform-codes]');
+              const shown = codes?.getBoundingClientRect();
               return {
                 id: entry.getAttribute('data-order-id'), number: code.firstElementChild.textContent.trim(), codes: codes ? codes.querySelector('bdi').textContent.trim() : null,
-                title: code.title, name: entry.getAttribute('aria-label') || entry.textContent, cut: code.scrollWidth > code.clientWidth + 1, width: `${code.scrollWidth} in ${code.clientWidth}`, columns: getComputedStyle(entry).gridTemplateColumns, room: shown.width * shown.height
+                title: code.title, name: entry.getAttribute('aria-label') || entry.textContent, cut: code.scrollWidth > code.clientWidth + 1, width: `${code.scrollWidth} in ${code.clientWidth}`, columns: getComputedStyle(entry).gridTemplateColumns, size: codes ? parseFloat(getComputedStyle(codes).fontSize) : 0,
+                below: !!codes && shown.top >= code.getBoundingClientRect().bottom - 1 && shown.height > 0, codesCut: !!codes && codes.scrollWidth > codes.clientWidth + 1
               };
             })
             """, ct);
@@ -86,7 +87,8 @@ public sealed class OrderNumberScreensBrowserTests : IAsyncLifetime
             Assert.Matches("^9999\\d\\d$", entry.GetProperty("number").GetString());
             Assert.Contains(codes, entry.GetProperty("title").GetString(), StringComparison.Ordinal);
             Assert.Contains(codes, entry.GetProperty("name").GetString(), StringComparison.Ordinal);
-            Assert.True(entry.GetProperty("room").GetDouble() <= 1, $"The codes take room in the line: {entry}");
+            Assert.True(entry.GetProperty("below").GetBoolean() && !entry.GetProperty("codesCut").GetBoolean(), $"The codes are not whole below the number: {entry}");
+            Assert.True(entry.GetProperty("size").GetDouble() >= 12, $"The codes are under 12 px: {entry}");
         }
 
         await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('{line}').click(); return true; }})()", ct);

@@ -3799,8 +3799,18 @@ body.wasla-orders-live-display .wasla-live-display-header {
   opacity: .7;
 }
 
+/* The screen could not refresh: dark amber on the header, not the pale warning yellow. */
 .wasla-live-screen-page .wasla-live-display-connection {
   margin-inline-start: .25rem;
+  color: var(--wasla-order-new-ink);
+  font-weight: 600;
+}
+.wasla-live-screen-page .wasla-live-display-connection::before {
+  content: "\f33a";
+  margin-inline-end: .35rem;
+  font-family: "bootstrap-icons";
+  font-weight: 400;
+  vertical-align: -.125em;
 }
 
 [data-bs-theme="dark"] .wasla-live-display-identity__mark,

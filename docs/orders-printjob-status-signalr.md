@@ -12,7 +12,7 @@ Phase 2B5 queues a receipt through the existing Print Bridge pipeline. The open 
 
 Until the SignalR phase exists, the accepted temporary behavior is:
 
-- The clicked button changes immediately to the queued state (`In print queue`, disabled).
+- The clicked button changes immediately to the queued state (`Waiting for the printer`, disabled).
 - Reopening the lazy Live Screen order-detail modal fetches a fresh server snapshot and shows the current PrintJob state.
 - The full order-details page does not poll; it requires a reload to pick up later statuses.
 - This limitation is accepted. Do not add PrintJob-status polling as a substitute.
@@ -45,7 +45,7 @@ Update the existing shared print-action component/state:
 
 | Event status | Intended UI |
 | --- | --- |
-| `Pending` | Disabled `In print queue` |
+| `Pending` | Disabled `Waiting for the printer` |
 | `Printing` | Disabled `Printing…` |
 | `Printed` | Successful `Printed` state; enable `Reprint` |
 | `Failed` | Visible failed state; enable `Retry` / `Reprint` |

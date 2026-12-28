@@ -89,7 +89,7 @@ public sealed partial class GuidedSetupWebTests
         Assert.Contains("window.WaslaToast.success(data.success, data.successDurationMs ? { durationMs: data.successDurationMs } : undefined);", partial, StringComparison.Ordinal);
         Assert.Contains("if (data.error)   window.WaslaToast.error(data.error);", partial, StringComparison.Ordinal);
         // The shared toast keeps its defaults and its polite status announcement.
-        Assert.Contains("const DEFAULT_DURATION = { success: 1400, info: 1800, warning: 2200, error: 3000 };", toast, StringComparison.Ordinal);
+        Assert.Contains("const DEFAULT_DURATION = { success: 4000, info: 5000, warning: 6000, error: 8000 };", toast, StringComparison.Ordinal);
         Assert.Contains("toast.setAttribute(\"role\", \"status\");", toast, StringComparison.Ordinal);
         Assert.Contains("toast.setAttribute(\"aria-live\", \"polite\");", toast, StringComparison.Ordinal);
     }

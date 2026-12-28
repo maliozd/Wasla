@@ -544,7 +544,7 @@
     <value>Print</value>
   </data>
   <data name="Orders.Print.InQueue" xml:space="preserve">
-    <value>In print queue</value>
+    <value>Waiting for the printer</value>
   </data>
   <data name="Orders.Print.Hint" xml:space="preserve">
     <value>Send the receipt to Print Bridge</value>
