@@ -57,6 +57,10 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         await AssertLineAsync(browser, Card(SoonId), Text(culture, "Orders.CourierArrival.Soon"), hasTimes: true, context, ct);
         await AssertLineAsync(browser, Card(UnassignedId), Text(culture, "Orders.CourierArrival.NotAssigned"), hasTimes: false, context, ct);
         await AssertLineAsync(browser, Card(ReadyId), null, hasTimes: true, context, ct);
+        // The longest times there are, whatever the hour of the run: from ten to one o'clock English needs two more digits.
+        await browser.EvaluateAsync<bool>("(() => { document.querySelectorAll('#ordersLiveScreenHost [data-courier-times]').forEach(e => { if (/[AP]M/.test(e.textContent)) e.textContent = '12:50 AM-12:55 AM'; }); return true; })()", ct);
+        foreach (var id in new[] { ExpectedId, SoonId, ReadyId })
+            await AssertLineAsync(browser, Card(id), null, hasTimes: true, context + ", longest times", ct);
         // Not even an empty element: a card without it is as high as before.
         foreach (var id in WithoutIds)
             Assert.Equal(0, await browser.EvaluateAsync<int>($"document.querySelectorAll('[data-order-id=\"{id}\"] [data-courier-host]').length", ct));
@@ -294,7 +298,7 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         var (path, opener, root) = place switch
         {
             "page" => ($"/orders/details/{id}", null, ".wasla-od"),
-            "window" => ("/orders", $"#order-{id} a.wasla-orders-row__link", "[data-order-window] [data-od-sheet]"),
+            "window" => (TenantVisualWebHost.RecentOrdersPath, $"#order-{id} a.wasla-orders-row__link", "[data-order-window] [data-od-sheet]"),
             "dialog" => ("/orders/live-display", $"#ordersLiveScreenHost [data-order-detail=\"{id}\"]", ".modal.show [data-od-sheet]"),
             _ => ("/orders/live-display", $"[data-focus-select][data-order-id=\"{id}\"]", $"#ordersLiveFocusDetail .wasla-live-detail[data-order-id=\"{id}\"]")
         };

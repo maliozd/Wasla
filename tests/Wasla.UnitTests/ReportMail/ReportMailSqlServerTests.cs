@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -16,6 +17,7 @@ public sealed class ReportMailSqlServerTests(SqlServerTenantDatabase database) :
 {
     private const string PreviousMigration = "20261227124836_AddPlatformBranchStatusPeriods";
     private const string Migration = "20261227130155_AddUserReportMails";
+    private const int Deadlock = 1205;
     private static readonly DateTime Due = new(2026, 12, 28, 5, 0, 0, DateTimeKind.Utc);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -44,7 +46,16 @@ public sealed class ReportMailSqlServerTests(SqlServerTenantDatabase database) :
             {
                 var run = Run(database.Instance($"web-{p}"), clock, sender);
                 barrier.SignalAndWait(Ct);
-                await run.RunAsync(Tenant, Ct);
+                try
+                {
+                    await run.RunAsync(Tenant, Ct);
+                }
+                catch (Exception ex) when (ex.GetBaseException() is SqlException { Number: Deadlock })
+                {
+                    // SQL Server may end a pass that reads the waiting emails while others claim them. ReportMailWorker makes the
+                    // pass again a minute later, and still nobody gets an email twice.
+                    await Run(database.Instance($"web-{p}"), clock, sender).RunAsync(Tenant, Ct);
+                }
             }, Ct)));
         }
 

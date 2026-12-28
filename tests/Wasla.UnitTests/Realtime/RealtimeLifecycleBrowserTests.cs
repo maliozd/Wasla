@@ -116,7 +116,7 @@ public sealed class RealtimeLifecycleBrowserTests
         // notification settings (GET /notification-settings/current, loaded once when the page starts) are still on the
         // way. Compare preferences only from the moment every page has loaded them.
         Assert.True(await browser.WaitForAsync(AllPages(SettingsLoaded), Connect, ct),
-            "Notification settings did not load on every page: " + await DescribeSettingsAsync(browser, ct));
+            $"Notification settings did not load on every page: {await DescribeSettingsAsync(browser, ct)}; {browser.DescribeFailedRequests()}. {host.ServerErrors}");
         var before = await PreferencesAsync(browser, ct);
         Assert.True(await browser.WaitForAsync(AllPages(SnapshotApplied), Connect, ct), "Not every page applied its first snapshot: " + await DescribePagesAsync(browser, ct));
 

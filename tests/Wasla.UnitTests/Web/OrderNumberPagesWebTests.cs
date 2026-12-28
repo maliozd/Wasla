@@ -30,7 +30,7 @@ public sealed class OrderNumberPagesWebTests
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync(seed: Seed);
         using var client = await ClientAsync(host, null, ct);
-        var html = WebUtility.HtmlDecode(await client.GetStringAsync(path, ct));
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync(path == "/orders" ? TenantVisualWebHost.RecentOrdersPath : path, ct));
 
         var numbered = Row(html, ">999947<|>\\s*999947\\s");
         Assert.Contains($"<bdi dir=\"ltr\">{Codes}</bdi>", numbered, StringComparison.Ordinal);

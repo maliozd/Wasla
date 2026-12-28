@@ -155,6 +155,44 @@ public sealed class LiveScreenYemeksepetiBadgeBrowserTests
         Assert.Null(host.ServerErrors);
     }
 
+    /// <summary>
+    /// The header shows two times that change while people work, and their digits can differ in width (Arabic). It has one
+    /// height at every time of the day, so the orders under it do not jump.
+    /// </summary>
+    [Theory]
+    [InlineData("ar-SA", 360)]
+    [InlineData("ar-SA", 390)]
+    [InlineData("ar-SA", 412)]
+    [InlineData("tr-TR", 390)]
+    [InlineData("en-US", 390)]
+    [InlineData("ru-RU", 390)]
+    public async Task TheHeader_IsAsHighAtEveryTimeOfTheDay(string culture, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await StartAsync(withTrendyolGo: true, ct);
+        await using var browser = await OpenAsync(host, culture, width, dark: false, ct);
+        Assert.True(await browser.WaitForAsync("!!document.getElementById('ordersLiveDisplayLastSync')?.textContent && !document.querySelector('.wasla-live-display-last-sync[hidden]')", TimeSpan.FromSeconds(15), ct), "The last sync is not shown.");
+
+        // The page's own formats, at fixed times: every second of a minute in every hour.
+        var heights = await browser.EvaluateAsync<string[]>($$"""
+            (() => {
+              const updated = document.getElementById('ordersLiveDisplayLastUpdated'), sync = document.getElementById('ordersLiveDisplayLastSync');
+              const header = document.querySelector('.wasla-live-display-header'), seen = new Map();
+              for (let hour = 0; hour < 24; hour++)
+                for (let second = 0; second < 60; second++) {
+                  const at = new Date(2026, 11, 28, hour, 44, second);
+                  updated.textContent = at.toLocaleTimeString('{{culture}}');
+                  sync.textContent = new Intl.DateTimeFormat('{{culture}}', { hour: '2-digit', minute: '2-digit' }).format(at);
+                  const height = Math.round(header.getBoundingClientRect().height);
+                  if (!seen.has(height)) seen.set(height, `${height} px at ${updated.textContent}`);
+                }
+              return [...seen.values()];
+            })()
+            """, ct);
+        Assert.True(heights.Length == 1, $"{culture} {width}px: the header changes its height with the time: {string.Join(", ", heights)}");
+        Assert.Null(host.ServerErrors);
+    }
+
     private static void AssertFits(JsonElement state, string culture, int width, bool dark)
     {
         var scenario = $"{culture} {width}px: {state}";

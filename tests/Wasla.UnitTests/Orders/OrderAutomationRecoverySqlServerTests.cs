@@ -217,8 +217,7 @@ public sealed class OrderAutomationRecoverySqlServerTests(SqlServerTenantDatabas
         await Worker("worker").RecoverPendingAutomationAsync(_tenant, Ct);
         Assert.Equal(OrderAutoApproveState.Calling, (await ReadAsync(orderId)).AutoApproveState);
 
-        SqlConnection.ClearPool(holder);
-        await holder.DisposeAsync();
+        await database.EndSessionAsync(holder, OrderActionLock.ResourceFor(orderId), Ct);
 
         await Worker("worker").RecoverPendingAutomationAsync(_tenant, Ct);
         var approve = await Actions("web").TryApproveAsync(_tenant, orderId, Ct);
