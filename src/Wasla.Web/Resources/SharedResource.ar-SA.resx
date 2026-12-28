@@ -5930,12 +5930,12 @@
   <data name="Orders.Refund.Amount" xml:space="preserve"><value>مبلغ الاسترداد</value></data>
   <data name="Orders.Refund.SentAgain" xml:space="preserve"><value>لا يُسترد أي مبلغ، سيُرسل المنتج من جديد.</value></data>
   <data name="Orders.Refund.SentAgainIfAccepted" xml:space="preserve"><value>إذا قُبل الطلب فلن يُسترد أي مبلغ، بل يُرسل المنتج من جديد.</value></data>
-  <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>يتحمل المطعم المبلغ المقبول.</value></data>
-  <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>لا يتحمل المطعم المبلغ المقبول.</value></data>
+  <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>يتحمل النشاط التجاري المبلغ المقبول.</value></data>
+  <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>لا يتحمل النشاط التجاري المبلغ المقبول.</value></data>
   <data name="Orders.Refund.State.TimeIsUp" xml:space="preserve"><value>انتهى وقت الرد</value></data>
   <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>ستظهر النتيجة هنا عندما تُعرف. لمعرفتها الآن راجع لوحة {0}.</value></data>
   <data name="Orders.Refund.State.UnderReview" xml:space="preserve"><value>الاسترداد قيد المراجعة</value></data>
-  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>رفض المطعم الطلب. يراجعه {0}، وسيظهر القرار هنا.</value></data>
+  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>رفض النشاط التجاري الطلب. يراجعه {0}، وسيظهر القرار هنا.</value></data>
   <data name="Orders.Refund.State.NotDecided" xml:space="preserve"><value>لا توجد نتيجة لطلب الاسترداد بعد</value></data>
   <data name="Orders.Refund.State.NotDecidedBody" xml:space="preserve"><value>لم يُبلغ {0} عن نتيجة بعد. للتفاصيل راجع لوحة {0}.</value></data>
   <data name="Orders.Refund.State.Accepted" xml:space="preserve"><value>قُبل الاسترداد</value></data>

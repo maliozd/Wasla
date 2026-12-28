@@ -4311,12 +4311,12 @@
   <data name="Orders.Refund.Amount" xml:space="preserve"><value>İade tutarı</value></data>
   <data name="Orders.Refund.SentAgain" xml:space="preserve"><value>Para iadesi yok, ürün yeniden gönderilecek.</value></data>
   <data name="Orders.Refund.SentAgainIfAccepted" xml:space="preserve"><value>Kabul edilirse para iadesi yapılmaz, ürün yeniden gönderilir.</value></data>
-  <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>Kabul edilen tutarı restoran karşılıyor.</value></data>
-  <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>Kabul edilen tutarı restoran karşılamıyor.</value></data>
+  <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>Kabul edilen tutarı işletme karşılıyor.</value></data>
+  <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>Kabul edilen tutarı işletme karşılamıyor.</value></data>
   <data name="Orders.Refund.State.TimeIsUp" xml:space="preserve"><value>Cevap süresi doldu</value></data>
   <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>Sonuç belli olunca burada yazar. Hemen öğrenmek için {0} paneline bakın.</value></data>
   <data name="Orders.Refund.State.UnderReview" xml:space="preserve"><value>İade inceleniyor</value></data>
-  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>Restoran talebi reddetti. {0} inceliyor, karar çıkınca burada yazar.</value></data>
+  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>İşletme talebi reddetti. {0} inceliyor, karar çıkınca burada yazar.</value></data>
   <data name="Orders.Refund.State.NotDecided" xml:space="preserve"><value>İade talebinin sonucu belli değil</value></data>
   <data name="Orders.Refund.State.NotDecidedBody" xml:space="preserve"><value>{0} henüz bir sonuç bildirmedi. Ayrıntı için {0} paneline bakın.</value></data>
   <data name="Orders.Refund.State.Accepted" xml:space="preserve"><value>İade kabul edildi</value></data>

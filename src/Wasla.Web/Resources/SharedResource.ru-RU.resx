@@ -6306,12 +6306,12 @@
   <data name="Orders.Refund.Amount" xml:space="preserve"><value>Сумма возврата</value></data>
   <data name="Orders.Refund.SentAgain" xml:space="preserve"><value>Деньги не возвращаются, товар будет отправлен повторно.</value></data>
   <data name="Orders.Refund.SentAgainIfAccepted" xml:space="preserve"><value>Если запрос примут, деньги не возвращаются, товар отправляется повторно.</value></data>
-  <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>Принятую сумму оплачивает ресторан.</value></data>
-  <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>Принятую сумму ресторан не оплачивает.</value></data>
+  <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>Принятую сумму оплачивает заведение.</value></data>
+  <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>Принятую сумму заведение не оплачивает.</value></data>
   <data name="Orders.Refund.State.TimeIsUp" xml:space="preserve"><value>Время на ответ вышло</value></data>
   <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>Результат появится здесь, когда станет известен. Чтобы узнать сейчас, откройте панель {0}.</value></data>
   <data name="Orders.Refund.State.UnderReview" xml:space="preserve"><value>Возврат на рассмотрении</value></data>
-  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>Ресторан отклонил запрос. {0} рассматривает его, решение появится здесь.</value></data>
+  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>Заведение отклонило запрос. {0} рассматривает его, решение появится здесь.</value></data>
   <data name="Orders.Refund.State.NotDecided" xml:space="preserve"><value>По запросу на возврат пока нет результата</value></data>
   <data name="Orders.Refund.State.NotDecidedBody" xml:space="preserve"><value>{0} ещё не сообщил результат. Подробности в панели {0}.</value></data>
   <data name="Orders.Refund.State.Accepted" xml:space="preserve"><value>Возврат принят</value></data>

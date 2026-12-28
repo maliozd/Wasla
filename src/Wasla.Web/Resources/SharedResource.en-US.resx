@@ -5930,12 +5930,12 @@
   <data name="Orders.Refund.Amount" xml:space="preserve"><value>Refund amount</value></data>
   <data name="Orders.Refund.SentAgain" xml:space="preserve"><value>No money is refunded; the product will be sent again.</value></data>
   <data name="Orders.Refund.SentAgainIfAccepted" xml:space="preserve"><value>If it is accepted, no money is refunded and the product is sent again.</value></data>
-  <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>The restaurant pays the accepted amount.</value></data>
-  <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>The restaurant does not pay the accepted amount.</value></data>
+  <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>The business pays the accepted amount.</value></data>
+  <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>The business does not pay the accepted amount.</value></data>
   <data name="Orders.Refund.State.TimeIsUp" xml:space="preserve"><value>The time to answer is over</value></data>
   <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>The result will appear here once it is known. To see it now, check the {0} panel.</value></data>
   <data name="Orders.Refund.State.UnderReview" xml:space="preserve"><value>Refund under review</value></data>
-  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>The restaurant rejected the request. {0} is reviewing it; the decision will appear here.</value></data>
+  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>The business rejected the request. {0} is reviewing it; the decision will appear here.</value></data>
   <data name="Orders.Refund.State.NotDecided" xml:space="preserve"><value>The refund request has no result yet</value></data>
   <data name="Orders.Refund.State.NotDecidedBody" xml:space="preserve"><value>{0} has not reported a result yet. For details, check the {0} panel.</value></data>
   <data name="Orders.Refund.State.Accepted" xml:space="preserve"><value>Refund accepted</value></data>
