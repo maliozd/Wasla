@@ -56,7 +56,7 @@ public sealed class CourierPackageAdminWebTests : IAsyncLifetime
 
     /// <summary>A business that Wasla Orders does not serve has no use for the package, so its page offers none.</summary>
     [Fact]
-    public async Task ABusinessThatIsNotOnOrders_IsOfferedNoPackage()
+    public async Task ABusinessThatIsNotOnOrders_IsOfferedNoPackage_AndGetsNone()
     {
         using (var db = _central.CreateContext())
         {
@@ -69,6 +69,10 @@ public sealed class CourierPackageAdminWebTests : IAsyncLifetime
 
         Assert.DoesNotContain(Address(_tenant), page, StringComparison.Ordinal);
         Assert.Contains("The courier package can only be opened for a business that uses Wasla Orders.", page, StringComparison.Ordinal);
+
+        // A request made without the page is refused too.
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostFormAsync(Address(_tenant), Form("Basic"), AdminBrowser.AntiforgeryTokenIn(page))).Status);
+        Assert.Equal((CourierPackage.Closed, 0), Stored());
     }
 
     /// <summary>The one package the page shows as chosen.</summary>

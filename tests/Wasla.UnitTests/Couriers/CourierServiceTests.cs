@@ -332,6 +332,25 @@ public sealed class CourierServiceTests : IAsyncLifetime
             changes.Select(c => (c.TenantId, c.Before, c.After, c.ActorKind, c.ActorId, c.ChangedAtUtc)));
     }
 
+    /// <summary>Only a business on Wasla Orders gets a package. One that left with a package can still be closed.</summary>
+    [Theory]
+    [InlineData(TenantProduct.Pos)]
+    [InlineData(TenantProduct.MovingToPos)]
+    [InlineData(TenantProduct.MovingToOrders)]
+    public async Task ABusinessThatIsNotOnOrders_CannotBeOpened_OnlyClosed(TenantProduct product)
+    {
+        await _kit.ChangeTenantAsync(t => t.Product = product);
+        await using var db = _kit.OpenCentral();
+        var service = new CourierPackageService(db, _restaurant.Clock, NullLogger<CourierPackageService>.Instance);
+        var admin = CourierPackageActor.CentralAdmin(Guid.NewGuid());
+
+        Assert.Equal(CourierPackageOutcome.NotOrdersTenant, (await service.SetAsync(_kit.TenantId, CourierPackage.WithLocation, admin, Ct)).Outcome);
+        Assert.False(await db.CourierPackageChanges.AnyAsync(Ct));
+        Assert.Equal(CourierPackageOutcome.Changed, (await service.SetAsync(_kit.TenantId, CourierPackage.Closed, admin, Ct)).Outcome);
+        Assert.Equal(CourierPackageOutcome.NotOrdersTenant, (await service.SetAsync(_kit.TenantId, CourierPackage.Basic, admin, Ct)).Outcome);
+        Assert.Equal(CourierPackage.Closed, await db.Tenants.Where(t => t.Id == _kit.TenantId).Select(t => t.CourierPackage).SingleAsync(Ct));
+    }
+
     // ---- Cutting the phone and removing the courier -------------------------------------------------------------------------
 
     [Fact]

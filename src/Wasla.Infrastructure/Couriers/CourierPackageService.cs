@@ -19,7 +19,7 @@ internal sealed class CourierPackageService(CentralDbContext central, TimeProvid
         {
             var tenant = await central.Tenants.AsNoTracking()
                 .Where(t => t.Id == tenantId)
-                .Select(t => new { t.Name, t.CourierPackage })
+                .Select(t => new { t.Name, t.CourierPackage, t.Product })
                 .FirstOrDefaultAsync(ct)
                 .ConfigureAwait(false);
             if (tenant is null)
@@ -27,13 +27,17 @@ internal sealed class CourierPackageService(CentralDbContext central, TimeProvid
             if (tenant.CourierPackage == package)
                 return new CourierPackageResult(CourierPackageOutcome.Unchanged, tenant.Name);
 
+            // An open package must not wait for a tenant that comes to Orders later.
+            if (package != CourierPackage.Closed && tenant.Product != TenantProduct.Orders)
+                return new CourierPackageResult(CourierPackageOutcome.NotOrdersTenant, tenant.Name);
+
             var nowUtc = time.GetUtcNow().UtcDateTime;
             await using var tx = await central.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
 
-            // Only from the package just read, so every record says what the change really replaced. When somebody else
-            // changed it in between, it is read again.
+            // Only from the package and the product just read, so every record says what the change really replaced. When
+            // either changed in between, they are read again.
             var changed = await central.Tenants
-                .Where(t => t.Id == tenantId && t.CourierPackage == tenant.CourierPackage)
+                .Where(t => t.Id == tenantId && t.CourierPackage == tenant.CourierPackage && t.Product == tenant.Product)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(t => t.CourierPackage, package)
                     .SetProperty(t => t.UpdatedAt, nowUtc), ct)

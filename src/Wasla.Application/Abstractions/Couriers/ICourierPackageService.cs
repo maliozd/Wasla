@@ -12,7 +12,10 @@ namespace Wasla.Application.Abstractions.Couriers;
 /// </remarks>
 public interface ICourierPackageService
 {
-    /// <summary>Stores the package together with a record of who or what changed it and when.</summary>
+    /// <summary>
+    /// Stores the package together with a record of who or what changed it and when. Only a tenant assigned to Wasla Orders
+    /// gets one; closing is always possible.
+    /// </summary>
     Task<CourierPackageResult> SetAsync(Guid tenantId, CourierPackage package, CourierPackageActor actor, CancellationToken ct);
 }
 
@@ -44,5 +47,8 @@ public enum CourierPackageOutcome
     TenantNotFound = 3,
 
     /// <summary>No such package.</summary>
-    InvalidPackage = 4
+    InvalidPackage = 4,
+
+    /// <summary>The tenant is not assigned to Wasla Orders, so no package can be opened for it.</summary>
+    NotOrdersTenant = 5
 }

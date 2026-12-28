@@ -35,6 +35,9 @@ public sealed class CourierPackagesController(ICourierPackageService packages, I
                 return BadRequest();
             case CourierPackageOutcome.TenantNotFound:
                 return NotFound(localizer["Admin.RestaurantNotFound"].Value);
+            case CourierPackageOutcome.NotOrdersTenant:
+                // The page offers no choice there; this answers a request made without it.
+                return Conflict(localizer["Admin.CourierPackage.NotOrders"].Value);
             case CourierPackageOutcome.Changed:
                 TempData[TenantsController.SuccessKey] = localizer["Admin.CourierPackage.Saved", localizer[$"Admin.CourierPackage.{chosen}"].Value].Value;
                 break;
