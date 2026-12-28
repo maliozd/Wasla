@@ -30,6 +30,13 @@ public sealed partial record LiveScreenSnapshotResult(
     /// status could not be read; the page then shows a connection issue rather than a "Live" it cannot back up.
     /// </summary>
     public LiveScreenSyncStatus? Sync { get; init; }
+
+    /// <summary>
+    /// The refund requests that wait for the restaurant's answer (WAS-379), for every Live Screen user; their orders have
+    /// usually left the board. Empty for a trainee, like the real orders. Null, and serialized as null, only when they could
+    /// not be read; the page then keeps what it showed.
+    /// </summary>
+    public IReadOnlyList<OrderRefundNotice>? Refunds { get; init; }
 }
 
 /// <summary>

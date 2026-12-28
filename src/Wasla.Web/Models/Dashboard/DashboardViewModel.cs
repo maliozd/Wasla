@@ -1,4 +1,5 @@
-﻿using Wasla.Application.Orders;
+﻿using Wasla.Application.Abstractions.Orders;
+using Wasla.Application.Orders;
 using Wasla.Domain.Enums;
 
 namespace Wasla.Web.Models.Dashboard;
@@ -18,6 +19,9 @@ public sealed class DashboardViewModel
 
     /// <summary>The user completed or skipped guided setup; nothing offers to start it again.</summary>
     public bool GuidedSetupFinished { get; set; }
+
+    /// <summary>Refund requests that wait for the restaurant's answer (WAS-379).</summary>
+    public IReadOnlyList<OrderRefundNotice> WaitingRefunds { get; set; } = [];
 
     public sealed class RecentOrderRow
     {
@@ -45,6 +49,9 @@ public sealed class DashboardViewModel
 
         /// <summary>False when <see cref="OrderedAtUtc"/> is Wasla's import time because the provider sent none.</summary>
         public bool OrderedAtIsFromPlatform { get; set; }
+
+        /// <summary>Where the order's refund request stands (WAS-379); null without one.</summary>
+        public OrderRefundState? RefundState { get; set; }
     }
 
     public sealed class PlatformSummaryRow

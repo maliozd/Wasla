@@ -135,6 +135,7 @@
                         <span class="wasla-table__status">
                             @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(o.Status))
                             <span class="badge text-bg-primary d-none wasla-orders-new-badge" data-new-badge>@L["Orders.StatusNewBadge"]</span>
+                            <partial name="_OrderRefundMark" model="o.RefundState" />
                         </span>
                     </td>
                     <td class="wasla-orders-row__contents">

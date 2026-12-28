@@ -5909,4 +5909,69 @@
   <data name="Admin.PendingReg.ProvisionInvalid" xml:space="preserve"><value>لم يبدأ التوفير: إحدى بيانات التسجيل أو إعداد التوفير على الخادم غير صالح. السبب مدوّن في سجلات الخادم.</value></data>
   <data name="Admin.NotFound.Title" xml:space="preserve"><value>الصفحة غير موجودة</value></data>
   <data name="Admin.NotFound.Body" xml:space="preserve"><value>قد يكون العنوان خاطئًا أو قديمًا، أو ربما حُذف السجل.</value></data>
+  <data name="Orders.Refund.Title" xml:space="preserve"><value>طلب استرداد</value></data>
+  <data name="Orders.Refund.LeftHours" xml:space="preserve"><value>متبقٍ {0} س {1} د</value></data>
+  <data name="Orders.Refund.LeftMinutes" xml:space="preserve"><value>متبقٍ {0} د</value></data>
+  <data name="Orders.Refund.LeftNone" xml:space="preserve"><value>انتهى الوقت</value></data>
+  <data name="Orders.Refund.Open" xml:space="preserve"><value>فتح الطلب</value></data>
+  <data name="Orders.Refund.Count" xml:space="preserve"><value>طلبات الاسترداد: {0}</value></data>
+  <data name="Orders.Refund.CountWaiting" xml:space="preserve"><value>طلبات استرداد تنتظر الرد: {0}</value></data>
+  <data name="Orders.Refund.More" xml:space="preserve"><value>طلبات استرداد أخرى: {0}</value></data>
+  <data name="Orders.Refund.Order" xml:space="preserve"><value>الطلب {0}</value></data>
+  <data name="Orders.Refund.Announcement" xml:space="preserve"><value>طلب استرداد. الطلب {0}: {1}</value></data>
+  <data name="Orders.Refund.OrderMissing" xml:space="preserve"><value>هذا الطلب غير موجود في Wasla. ابحث عن طلب الاسترداد في لوحة {0}.</value></data>
+  <data name="Orders.Refund.AnswerInPanel" xml:space="preserve"><value>لا يمكن الرد على هذا الطلب من Wasla بعد. رُدّ عليه من لوحة {0}، وستظهر النتيجة هنا.</value></data>
+  <data name="Orders.Refund.Reason" xml:space="preserve"><value>سبب العميل</value></data>
+  <data name="Orders.Refund.Photo" xml:space="preserve"><value>صورة {0}</value></data>
+  <data name="Orders.Refund.PhotoOpens" xml:space="preserve"><value>تُفتح في علامة تبويب جديدة</value></data>
+  <data name="Orders.Refund.ProductUnknown" xml:space="preserve"><value>اسم المنتج غير معروف</value></data>
+  <data name="Orders.Refund.InOrder" xml:space="preserve"><value>في الطلب: {0}</value></data>
+  <data name="Orders.Refund.Whole" xml:space="preserve"><value>الطلب كاملاً</value></data>
+  <data name="Orders.Refund.Amount" xml:space="preserve"><value>مبلغ الاسترداد</value></data>
+  <data name="Orders.Refund.SentAgain" xml:space="preserve"><value>لا يُسترد أي مبلغ، سيُرسل المنتج من جديد.</value></data>
+  <data name="Orders.Refund.SentAgainIfAccepted" xml:space="preserve"><value>إذا قُبل الطلب فلن يُسترد أي مبلغ، بل يُرسل المنتج من جديد.</value></data>
+  <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>يتحمل المطعم المبلغ المقبول.</value></data>
+  <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>لا يتحمل المطعم المبلغ المقبول.</value></data>
+  <data name="Orders.Refund.State.TimeIsUp" xml:space="preserve"><value>انتهى وقت الرد</value></data>
+  <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>ستظهر النتيجة هنا عندما تُعرف. لمعرفتها الآن راجع لوحة {0}.</value></data>
+  <data name="Orders.Refund.State.UnderReview" xml:space="preserve"><value>الاسترداد قيد المراجعة</value></data>
+  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>رفض المطعم الطلب. يراجعه {0}، وسيظهر القرار هنا.</value></data>
+  <data name="Orders.Refund.State.NotDecided" xml:space="preserve"><value>لا توجد نتيجة لطلب الاسترداد بعد</value></data>
+  <data name="Orders.Refund.State.NotDecidedBody" xml:space="preserve"><value>لم يُبلغ {0} عن نتيجة بعد. للتفاصيل راجع لوحة {0}.</value></data>
+  <data name="Orders.Refund.State.Accepted" xml:space="preserve"><value>قُبل الاسترداد</value></data>
+  <data name="Orders.Refund.State.Rejected" xml:space="preserve"><value>رُفض الاسترداد</value></data>
+  <data name="Orders.Refund.State.RejectedBody" xml:space="preserve"><value>لن يُعاد أي مبلغ إلى العميل.</value></data>
+  <data name="Orders.Refund.State.PartlyAccepted" xml:space="preserve"><value>قُبل جزء من الاسترداد</value></data>
+  <data name="Orders.Refund.Item.WaitingForRestaurant" xml:space="preserve"><value>بانتظار الرد</value></data>
+  <data name="Orders.Refund.Item.UnderReview" xml:space="preserve"><value>قيد المراجعة</value></data>
+  <data name="Orders.Refund.Item.Accepted" xml:space="preserve"><value>مقبول</value></data>
+  <data name="Orders.Refund.Item.Rejected" xml:space="preserve"><value>مرفوض</value></data>
+  <data name="Orders.Refund.Item.Unknown" xml:space="preserve"><value>لا نتيجة بعد</value></data>
+  <data name="Orders.Refund.Mark.Waiting" xml:space="preserve"><value>طلب استرداد</value></data>
+  <data name="Orders.Refund.Mark.TimeIsUp" xml:space="preserve"><value>الاسترداد: انتهى الوقت</value></data>
+  <data name="Orders.Refund.Mark.UnderReview" xml:space="preserve"><value>الاسترداد قيد المراجعة</value></data>
+  <data name="Orders.Refund.Mark.NotDecided" xml:space="preserve"><value>الاسترداد: لا نتيجة بعد</value></data>
+  <data name="Orders.Refund.Mark.Accepted" xml:space="preserve"><value>قُبل الاسترداد</value></data>
+  <data name="Orders.Refund.Mark.Rejected" xml:space="preserve"><value>رُفض الاسترداد</value></data>
+  <data name="Orders.Refund.Mark.PartlyAccepted" xml:space="preserve"><value>قُبل الاسترداد جزئيًا</value></data>
+  <data name="Orders.Refund.Reason.4000" xml:space="preserve"><value>منتج منتهي الصلاحية</value></data>
+  <data name="Orders.Refund.Reason.4001" xml:space="preserve"><value>منتج قارب على انتهاء الصلاحية</value></data>
+  <data name="Orders.Refund.Reason.4002" xml:space="preserve"><value>منتج منخفض الجودة</value></data>
+  <data name="Orders.Refund.Reason.4003" xml:space="preserve"><value>وصل تالفًا</value></data>
+  <data name="Orders.Refund.Reason.4004" xml:space="preserve"><value>منتج خاطئ</value></data>
+  <data name="Orders.Refund.Reason.4005" xml:space="preserve"><value>منتج ناقص</value></data>
+  <data name="Orders.Refund.Reason.4006" xml:space="preserve"><value>وصل متأخرًا</value></data>
+  <data name="Orders.Refund.Reason.4007" xml:space="preserve"><value>تسمم أو إصابة</value></data>
+  <data name="Orders.Refund.Reason.4008" xml:space="preserve"><value>جسم غريب في المنتج</value></data>
+  <data name="Orders.Refund.Reason.4009" xml:space="preserve"><value>خطأ في رمز التسليم</value></data>
+  <data name="Orders.Refund.Reason.4011" xml:space="preserve"><value>لم يُستلم الطلب</value></data>
+  <data name="Orders.Refund.Reason.4012" xml:space="preserve"><value>لم يصل الإيصال</value></data>
+  <data name="Orders.Refund.Reason.4013" xml:space="preserve"><value>اختلطت الطلبات</value></data>
+  <data name="Orders.Refund.Reason.4014" xml:space="preserve"><value>لم تُراعَ الملاحظة</value></data>
+  <data name="Orders.Refund.Reason.4015" xml:space="preserve"><value>الإيصال لا يطابق المبلغ المدفوع</value></data>
+  <data name="Orders.Refund.Reason.4016" xml:space="preserve"><value>لم يُستلم الطلب</value></data>
+  <data name="Orders.Refund.Reason.4020" xml:space="preserve"><value>وصل باردًا</value></data>
+  <data name="Orders.Refund.Reason.4021" xml:space="preserve"><value>الحصة صغيرة</value></data>
+  <data name="Orders.Refund.Reason.4022" xml:space="preserve"><value>منتج خاطئ أو رديء لوحظ عند التسليم</value></data>
+  <data name="Orders.Refund.Reason.451" xml:space="preserve"><value>سبب آخر</value></data>
 </root>

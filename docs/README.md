@@ -22,6 +22,7 @@ Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-stat
 | [orders/lifecycle.md](orders/lifecycle.md) | Statuses, operator actions, sync merge, and the removal of the order customer's data 30 days after the end (WAS-369) |
 | [orders/synchronization.md](orders/synchronization.md) | Worker, pagination, upsert |
 | [orders/live-screen.md](orders/live-screen.md) | Operational UI versus Orders |
+| [orders/refund-requests.md](orders/refund-requests.md) | Trendyol GO refund requests (WAS-379), read only: the Worker's reads and their switch, the two tables, the time to answer, the notices and the box in the order, what the platform's documentation leaves open |
 | [orders/reporting.md](orders/reporting.md) | Report metrics, the shared period and platform filter, time zone and range policy, Dashboard and report routes |
 | [integrations/food-platforms.md](integrations/food-platforms.md) | Trendyol GO, Yemeksepeti, Mock/Real, removed platforms |
 | [integrations/yemeksepeti-direct.md](integrations/yemeksepeti-direct.md) | Yemeksepeti Direct flow through the Delivery Hero POS middleware (WAS-306): plugin endpoints in Wasla.Api, JWT check, Remote ID routing from CentralDb setups, connecting a restaurant by its link or code with the restaurant's page and the operator's Central Admin pages (WAS-328), orders for an unknown Remote ID, order mapping, accept and reject, settings, what is not verified |
@@ -66,6 +67,7 @@ Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-stat
 | Login, roles, password reset | [architecture/tenancy.md](architecture/tenancy.md), [architecture/authentication.md](architecture/authentication.md), [product/roles-and-permissions.md](product/roles-and-permissions.md) |
 | Live Screen | [orders/live-screen.md](orders/live-screen.md), [orders/lifecycle.md](orders/lifecycle.md), [frontend/architecture.md](frontend/architecture.md), [frontend/design-system.md](frontend/design-system.md) |
 | Guided setup or order training | [product/onboarding.md](product/onboarding.md), [orders/live-screen.md](orders/live-screen.md) |
+| Refund requests | [orders/refund-requests.md](orders/refund-requests.md), [integrations/food-platforms.md](integrations/food-platforms.md) |
 | Orders management UI | [orders/lifecycle.md](orders/lifecycle.md), [frontend/architecture.md](frontend/architecture.md) |
 | Dashboard, reports or report export | [orders/reporting.md](orders/reporting.md), [orders/lifecycle.md](orders/lifecycle.md), [product/roles-and-permissions.md](product/roles-and-permissions.md) |
 | Platform connections or a store change | [architecture/tenancy.md](architecture/tenancy.md#platform-connections-tenant-db), [integrations/store-change-requests.md](integrations/store-change-requests.md), [orders/lifecycle.md](orders/lifecycle.md#the-store-an-order-was-imported-under-was-241) |

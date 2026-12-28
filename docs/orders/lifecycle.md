@@ -94,6 +94,7 @@ Owner's decisions of 2026-12-27. Thirty days after an order ended, the personal 
 
 - **When.** An order ended when it became Delivered, Cancelled or Failed. Its end is `DeliveredAt` or `CancelledAt`. Without either, `UpdatedAt` counts, its last change, so the data can go late but never early.
 - **Courier deliveries stay whole** ([WAS-373](#courier-deliveries-was-373)). `Couriers`, `DeliveryTrips`, `Deliveries` and `DeliveryEvents` hold nothing of the customer: ids, times and fixed choices, and the courier's own name as the only text.
+- **Refund requests stay** ([refund-requests.md](refund-requests.md)) without what the customer wrote and the links of their photos (`OrderRefundItems.CustomerNote`, `CustomerPhotosJson`). A later read does not bring them back.
 - **Open orders are never touched,** however old they are. The count (below) shows those older than 30 days apart.
 - **The mark.** `Order.CustomerDataRemovedAt` holds when it happened. A marked order is never selected again.
 - **Nothing brings it back.** A later payload of the platform is compared and stored as if it had no customer (`OrderIngestion.WithoutRemovedCustomerData`): its status, amounts and times apply, and one that only repeats the customer is no change.

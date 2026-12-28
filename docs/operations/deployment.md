@@ -261,6 +261,7 @@ Platform__Yemeksepeti__PluginPassword          # Real mode, secrets file: its pa
 ProviderCapture__Directory                     # Optional, Real mode: folder for one JSON file per provider exchange, sent and received (relative = the service's own log folder); see food-platforms.md
 ProviderCapture__RetentionDays                 # Optional: days of files kept, 1 to 30 (default 30); older days are deleted by themselves
 OrderCustomerDataRemoval__Enabled              # Worker, default false: every night removes the customer data of orders that ended 30 days ago, for good (WAS-369); see linux-vds-runbook.md before setting it
+OrderRefunds__Enabled                         # Worker, default false: reads Trendyol GO refund requests every five minutes (WAS-379); see orders/refund-requests.md before setting it
 Wasla__TenantOnboarding__MarketingBaseDomain   # Web and Api, required outside Development: wasla.tr in production
 Wasla__TenantOnboarding__ApplicationBaseDomain # Web and Api, required outside Development: app.wasla.tr; tenants are {slug}.app.wasla.tr
 Wasla__TenantOnboarding__SqlAuth

@@ -145,6 +145,9 @@ public sealed class OrderDetailViewModel
     /// <summary>The notice about products taken out of the order; null when there is none to show.</summary>
     public OrderItemChange? ItemChange { get; set; }
 
+    /// <summary>The order's refund requests (WAS-379), the most pressing first; empty without one or when they could not be read.</summary>
+    public IReadOnlyList<Wasla.Application.Abstractions.Orders.OrderRefundRequestResult> Refunds { get; set; } = [];
+
     /// <summary>The total before products were taken out, when it was another one.</summary>
     public decimal? PreviousTotalAmount { get; set; }
 
