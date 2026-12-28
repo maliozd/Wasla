@@ -4,7 +4,7 @@ using System.Xml.Linq;
 namespace Wasla.UnitTests.Admin;
 
 /// <summary>
-/// Contracts for the shared central Admin layout: the RTL-safe AdminLTE corrections, the phone navigation drawer, the
+/// Contracts for the central Admin layout on the shared panel shell: its styles, the phone navigation drawer, the
 /// detail definition lists and the Admin title strings. The real-browser measurements are in
 /// <see cref="AdminRtlLayoutBrowserTests"/> and <see cref="AdminMobileNavigationBrowserTests"/>.
 /// </summary>
@@ -16,99 +16,49 @@ public sealed partial class AdminLayoutContractTests
     private static readonly string[] BrandNames = ["Tıkla Gelsin"];
 
     [Fact]
-    public void Layout_LoadsTheCorrections_AfterAdminLte()
+    public void Layout_LoadsTheAdminStyles_AfterTheSharedShell()
     {
         var layout = Read("src", "Wasla.Web", "Areas", "Admin", "Views", "Shared", "_AdminLayout.cshtml");
 
-        var adminLte = layout.IndexOf("adminlte.min.css", StringComparison.Ordinal);
-        var corrections = layout.IndexOf("~/css/wasla-admin-layout.css", StringComparison.Ordinal);
-        Assert.True(adminLte >= 0 && corrections > adminLte, "wasla-admin-layout.css must load after adminlte.min.css.");
+        var order = new[] { "adminlte.min.css", "~/css/wasla-theme.css", "~/css/wasla-foundation.css", "~/css/wasla-admin-layout.css" }
+            .Select(file => layout.IndexOf(file, StringComparison.Ordinal))
+            .ToList();
+        Assert.All(order, at => Assert.True(at > 0));
+        Assert.Equal(order.Order(), order);
     }
 
     [Fact]
-    public void LiveRegion_UsesTheVisuallyHiddenTechnique_WithoutALargeOffset()
+    public void AdminStyles_UseNoLargeOffsets_AndKeepTheWaitingCountNamedInTheCollapsedRail()
     {
-        var rule = Rule(Css(), ".live-region:not(.live-region-visible)");
-
-        foreach (var declaration in new[]
-                 {
-                     "position: absolute;", "width: 1px;", "height: 1px;", "overflow: hidden;",
-                     "clip: rect(0, 0, 0, 0);", "clip-path: inset(50%);", "white-space: nowrap;",
-                     "left: auto;", "right: auto;", "inset-inline-start: 0;"
-                 })
-            Assert.Contains(declaration, rule, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void LayoutCorrections_NeverHideFromAssistiveTechnology_OrUseLargeOffsets()
-    {
-        // Declarations only: the header comment quotes the AdminLTE rule it replaces.
+        // Declarations only, without the comments.
         var css = Regex.Replace(Css(), @"/\*[\s\S]*?\*/", string.Empty);
 
         Assert.DoesNotMatch(LargeNegativeOffset(), css);
-        Assert.DoesNotContain("display: none", css, StringComparison.Ordinal);
-        Assert.DoesNotContain("visibility: hidden", css, StringComparison.Ordinal);
-        Assert.DoesNotContain("aria-hidden", css, StringComparison.Ordinal);
+        // The rail hides the visible number only; its hidden text, which names it, stays.
+        Assert.Contains("body.wasla-admin.sidebar-collapsed .app-sidebar .wasla-admin-nav-count > [aria-hidden] {\n    display: none;", css, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void RtlPhoneSidebar_IsMovedOffCanvasOnTheRight()
-    {
-        var css = Css();
-
-        var media = Regex.Match(css, @"@media \(max-width: 991\.98px\) \{(?<body>[\s\S]*?)\n\}").Groups["body"].Value;
-        Assert.Contains("margin-right: calc(var(--lte-sidebar-width) * -1);", Rule(media, "[dir=\"rtl\"] .sidebar-expand-lg .app-sidebar"), StringComparison.Ordinal);
-        Assert.Contains("margin-left: 0;", Rule(media, "[dir=\"rtl\"] .sidebar-expand-lg .app-sidebar"), StringComparison.Ordinal);
-        Assert.Contains("margin-right: 0;", Rule(media, "[dir=\"rtl\"] .sidebar-expand-lg.sidebar-open .app-sidebar"), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void PhoneNavigation_UsesAdminLtesToggle_WithAnAccessibleNameAndState()
+    public void PhoneNavigation_IsTheSharedDrawer_WithAnAccessibleNameAndState()
     {
         var layout = Read("src", "Wasla.Web", "Areas", "Admin", "Views", "Shared", "_AdminLayout.cshtml");
+        var sidebar = Read("src", "Wasla.Web", "Areas", "Admin", "Views", "Shared", "Components", "AdminSidebar", "Default.cshtml");
 
-        var toggle = Element(layout, "id=\"waslaAdminNavToggle\"");
-        foreach (var attribute in new[]
-                 {
-                     "type=\"button\"", "d-lg-none", "data-lte-toggle=\"sidebar\"", "aria-controls=\"waslaAdminSidebar\"",
-                     "aria-expanded=\"false\"", "aria-label=\"@L[\"Layout.OpenNavigation\"]\""
-                 })
-            Assert.Contains(attribute, toggle, StringComparison.Ordinal);
-        Assert.True(layout.IndexOf("id=\"waslaAdminNavToggle\"", StringComparison.Ordinal) < layout.IndexOf("wasla-admin-header-brand", StringComparison.Ordinal),
-            "The toggle comes first in the bar, before the compact logo.");
-
-        var close = Element(layout, "data-wasla-admin-nav-close");
-        Assert.Contains("data-lte-toggle=\"sidebar\"", close, StringComparison.Ordinal);
-        Assert.Contains("d-lg-none", close, StringComparison.Ordinal);
-        Assert.Contains("aria-label=\"@L[\"Layout.CloseNavigation\"]\"", close, StringComparison.Ordinal);
-        Assert.Contains("<aside id=\"waslaAdminSidebar\" class=\"app-sidebar\"", layout, StringComparison.Ordinal);
-
-        var adminLte = layout.IndexOf("adminlte.min.js", StringComparison.Ordinal);
-        var nav = layout.IndexOf("~/js/wasla-admin-nav.js", StringComparison.Ordinal);
-        Assert.True(adminLte >= 0 && nav > adminLte, "wasla-admin-nav.js must load after adminlte.min.js.");
+        // The ids sidebar-toggle.js drives, on the elements it expects them on.
+        var open = Element(layout, "id=\"tenantNavOpen\"");
+        foreach (var attribute in new[] { "<button", "type=\"button\"", "aria-controls=\"app-sidebar-tenant\"", "aria-expanded=\"false\"", "aria-label=\"@L[\"Layout.OpenNavigation\"]\"" })
+            Assert.Contains(attribute, open, StringComparison.Ordinal);
+        Assert.Contains("<main", Element(layout, "id=\"tenant-main\""), StringComparison.Ordinal);
+        Assert.Contains("hidden", Element(layout, "id=\"tenantNavBackdrop\""), StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"@L[\"Layout.CloseNavigation\"]\"", Element(sidebar, "id=\"tenantNavClose\""), StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"@L[\"Layout.CentralAdmin\"]\"", Element(sidebar, "id=\"app-sidebar-tenant\""), StringComparison.Ordinal);
 
         foreach (var culture in new[] { "", ".tr-TR", ".en-US", ".ar-SA", ".ru-RU" })
         {
             var resources = Load(culture);
-            Assert.False(string.IsNullOrWhiteSpace(resources.GetValueOrDefault("Layout.OpenNavigation")), $"Layout.OpenNavigation missing in '{culture}'");
-            Assert.False(string.IsNullOrWhiteSpace(resources.GetValueOrDefault("Layout.CloseNavigation")), $"Layout.CloseNavigation missing in '{culture}'");
+            foreach (var key in new[] { "Layout.OpenNavigation", "Layout.CloseNavigation", "Admin.Nav.General", "Admin.Nav.Waiting", "Admin.Nav.Settings", "Admin.Nav.WaitingCount" })
+                Assert.False(string.IsNullOrWhiteSpace(resources.GetValueOrDefault(key)), $"{key} missing in '{culture}'");
         }
-    }
-
-    [Fact]
-    public void PhoneNavigationScript_FollowsAdminLtesState_InsteadOfKeepingItsOwn()
-    {
-        var script = Regex.Replace(Read("src", "Wasla.Web", "wwwroot", "js", "wasla-admin-nav.js"), @"/\*[\s\S]*?\*/|//[^\n]*", string.Empty);
-
-        // AdminLTE's [data-lte-toggle] handler is the only toggle handler; this script never toggles on a click itself.
-        Assert.DoesNotContain("toggle.addEventListener", script, StringComparison.Ordinal);
-        Assert.DoesNotContain("classList.add", script, StringComparison.Ordinal);
-        Assert.DoesNotContain("classList.remove", script, StringComparison.Ordinal);
-        Assert.DoesNotContain("classList.toggle", script, StringComparison.Ordinal);
-        Assert.Contains("new window.adminlte.PushMenu(sidebar, {}).collapse()", script, StringComparison.Ordinal);
-        Assert.Contains("new MutationObserver(", script, StringComparison.Ordinal);
-        // Initialises once even if the script is included twice.
-        Assert.Contains("data-wasla-admin-nav", script, StringComparison.Ordinal);
     }
 
     [Fact]

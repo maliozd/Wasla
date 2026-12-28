@@ -66,8 +66,8 @@ public sealed partial class AdminPendingRegistrationsWebTests : IAsyncLifetime
 
             Assert.Equal(HttpStatusCode.OK, page.Status);
             var commands = _central.Counter.Commands;
-            // One projection per page, plus the per-request Central Admin session revalidation.
-            Assert.Single(commands, sql => !IsSessionValidation(sql));
+            // One projection per page, plus the per-request Central Admin session revalidation and the menu's counts.
+            Assert.Single(commands, sql => !IsSessionValidation(sql) && !AdminWebHost.IsMenuCount(sql));
             Assert.All(commands, sql =>
             {
                 foreach (var column in SecretColumns)

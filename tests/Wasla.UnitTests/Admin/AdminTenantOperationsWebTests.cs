@@ -112,8 +112,11 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
         Assert.Empty(_tenants.Opened);
         // Overview: 4 aggregate queries + the existing attention list. List: count + page + the page's device ids and their
         // rows by key (WAS-205).
-        Assert.Equal(5, overviewCommands.Count(sql => !IsSessionValidation(sql)));
-        Assert.Equal(4, listCommands.Count(sql => !IsSessionValidation(sql)));
+        Assert.Equal(5, overviewCommands.Count(sql => !IsSessionValidation(sql) && !AdminWebHost.IsMenuCount(sql)));
+        Assert.Equal(4, listCommands.Count(sql => !IsSessionValidation(sql) && !AdminWebHost.IsMenuCount(sql)));
+        // Plus the menu's four waiting counts, read once even on the overview, which also lists them.
+        Assert.Equal(4, overviewCommands.Count(AdminWebHost.IsMenuCount));
+        Assert.Equal(4, listCommands.Count(AdminWebHost.IsMenuCount));
         // Plus the per-request Central Admin session revalidation.
         Assert.Equal(1, overviewCommands.Count(IsSessionValidation));
         Assert.Equal(1, listCommands.Count(IsSessionValidation));
@@ -429,6 +432,77 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
         }
     }
 
+    // What waits for the team --------------------------------------------------------------------------
+
+    [Fact]
+    public async Task TheOverviewAndTheMenu_ShowWhatWaits_WithTheLateWorkFirst()
+    {
+        var now = DateTime.UtcNow;
+        _central.AddTenant("failed", name: "Failed Update", createdAt: now.AddDays(-2), lastMigrationResult: SecretMarkers.MigrationFailureText);
+        _central.AddRegistration("fresh-pizza", PendingRegistrationStatus.PaymentSucceeded, paymentSucceededAt: now.AddHours(-3));
+        using var browser = await _host.SignedInAdminAsync("tr-TR");
+
+        var html = Html(await browser.GetAsync("/admin"));
+
+        // The failed update is two days old, so it stands before the registration paid three hours ago.
+        Assert.Equal(["Migrations", "Registrations"], TodoKinds().Matches(html).Select(m => m.Groups[1].Value));
+        Assert.Contains("2 gündür", html, StringComparison.Ordinal);
+        Assert.Contains("3 saattir", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/admin/pending-registrations?filter=PaymentReceivedSetupPending\">Aç", html, StringComparison.Ordinal);
+        // The menu counts the registration on every page; a list without waiting work has no count.
+        var list = Html(await browser.GetAsync("/admin/restaurants"));
+        Assert.Equal(["1"], MenuCounts().Matches(list).Select(m => m.Groups[1].Value));
+        Assert.Contains("1 bekliyor", list, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WhenNothingWaits_TheOverviewSaysSo_AndTheMenuShowsNoCount()
+    {
+        using var browser = await _host.SignedInAdminAsync("tr-TR");
+
+        var html = Html(await browser.GetAsync("/admin"));
+
+        Assert.Contains(Resource(".tr-TR", "Admin.Ops.Todo.Empty"), html, StringComparison.Ordinal);
+        Assert.Empty(TodoKinds().Matches(html));
+        Assert.Empty(MenuCounts().Matches(html));
+    }
+
+    [Fact]
+    public async Task WaitingCountsThatCannotBeRead_AreLeftOutOfTheMenu_AndThePageStillOpens()
+    {
+        _central.AddRegistration("paid", PendingRegistrationStatus.PaymentSucceeded, paymentSucceededAt: DateTime.UtcNow);
+        using var browser = await _host.SignedInAdminAsync();
+        using (var db = _central.CreateContext())
+            db.Database.ExecuteSqlRaw("ALTER TABLE \"StoreChangeRequests\" RENAME TO \"StoreChangeRequests_Unavailable\";");
+
+        var page = await browser.GetAsync("/admin/restaurants");
+
+        Assert.Equal(HttpStatusCode.OK, page.Status);
+        Assert.Contains("Alpha Kebap", Html(page), StringComparison.Ordinal);
+        Assert.Empty(MenuCounts().Matches(page.Body));
+    }
+
+    [Fact]
+    public async Task TheTwoPages_ShowTurkeyTime_ThePlansPublicName_AndCloseTheTechnicalDetailsOfAHealthyBusiness()
+    {
+        // 22:30 UTC on 31 December is 01:30 on 1 January in Turkey.
+        var tenant = _central.AddTenant("new-year", name: "Çiğdem Ev Yemekleri", createdAt: new DateTime(2025, 12, 31, 22, 30, 0, DateTimeKind.Utc), planCode: "ProPlus");
+        _tenants.CreateTenantDatabase(tenant.Id);
+        _tenants.Seed(tenant.Id, db => TenantSeed.HealthyTenant(db, DateTime.UtcNow));
+        var behind = _central.AddTenant("behind", name: "Behind Grill");
+        _tenants.CreateTenantDatabase(behind.Id, expected => expected.Take(expected.Count - 1));
+        using var browser = await _host.SignedInAdminAsync("tr-TR");
+
+        var html = Html(await browser.GetAsync($"/admin/restaurants/{tenant.Id}"));
+
+        Assert.Contains("<time datetime=\"2025-12-31T22:30:00Z\">1.01.2026</time>", html.Replace("01.01.2026", "1.01.2026", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("Pro+, Aylık", html, StringComparison.Ordinal);
+        Assert.Contains(">ÇE</span>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(" UTC", html, StringComparison.Ordinal);
+        Assert.Matches("<details[^>]*data-admin-technical>", html);
+        Assert.Matches("<details[^>]*data-admin-technical open=\"open\">", Html(await browser.GetAsync($"/admin/restaurants/{behind.Id}")));
+    }
+
     // Links -----------------------------------------------------------------------------------------
 
     [Fact]
@@ -490,7 +564,8 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
     [Fact]
     public async Task TheOverview_TheList_TheDetail_AndTheNavigation_LinkTheRestaurantPagesUnderAdminRestaurants()
     {
-        var closed = _central.AddTenant("charlie-pide", name: "Charlie Pide", isActive: false);
+        // A failed migration, so the overview's waiting list links the businesses with one.
+        var closed = _central.AddTenant("charlie-pide", name: "Charlie Pide", isActive: false, lastMigrationResult: SecretMarkers.MigrationFailureText);
         _tenants.CreateTenantDatabase(closed.Id);
         _tenants.Seed(closed.Id, db => TenantSeed.HealthyTenant(db, DateTime.UtcNow));
         using var browser = await _host.SignedInAdminAsync();
@@ -498,14 +573,11 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
         var overview = Html(await browser.GetAsync("/admin"));
         foreach (var link in new[]
                  {
-                     "<a class=\"small\" href=\"/admin/restaurants\">",
-                     "<a class=\"wasla-admin-metric\" href=\"/admin/restaurants\">",
-                     "<a class=\"wasla-admin-metric\" href=\"/admin/restaurants?status=active\">",
-                     "<a class=\"wasla-admin-metric\" href=\"/admin/restaurants?status=inactive\">",
+                     "<a class=\"wasla-admin-more\" href=\"/admin/restaurants\">",
+                     "<a href=\"/admin/restaurants?status=active\">",
+                     "<a href=\"/admin/restaurants?status=inactive\">",
                      "href=\"/admin/restaurants?migration=failed\">",
-                     "<a class=\"wasla-admin-metric\" href=\"/admin/restaurants?migration=not-recorded\">",
-                     "<a class=\"btn btn-sm btn-outline-secondary\" href=\"/admin/restaurants\">",
-                     $"<a class=\"fw-medium\" href=\"/admin/restaurants/{_tenantA}\">",
+                     $"<a class=\"wasla-admin-name\" href=\"/admin/restaurants/{_tenantA}\">",
                  })
             Assert.Contains(link, overview, StringComparison.Ordinal);
 
@@ -519,13 +591,12 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
         Assert.Contains("<a class=\"small\" href=\"/admin/restaurants\">", noMatch, StringComparison.Ordinal);
 
         var detail = Html(await browser.GetAsync($"/admin/restaurants/{_tenantA}"));
-        Assert.Contains("<li class=\"breadcrumb-item\"><a href=\"/admin/restaurants\">", detail, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"btn btn-sm btn-outline-secondary\" href=\"/admin/restaurants\">", detail, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"wasla-admin-crumb\" href=\"/admin/restaurants\">", detail, StringComparison.Ordinal);
         Assert.Contains($"<form method=\"post\" action=\"/admin/restaurants/{_tenantA}/deactivate\" class=\"d-inline\">", detail, StringComparison.Ordinal);
         Assert.Matches(ActiveRestaurantsNavigation(), detail);
 
         var inactive = Html(await browser.GetAsync($"/admin/restaurants/{closed.Id}"));
-        Assert.Contains($"<form method=\"post\" action=\"/admin/restaurants/{closed.Id}/activate\" class=\"d-inline\">", inactive, StringComparison.Ordinal);
+        Assert.Contains($"<form method=\"post\" action=\"/admin/restaurants/{closed.Id}/activate\" class=\"d-grid\">", inactive, StringComparison.Ordinal);
     }
 
     // Helpers ------------------------------------------------------------------------------------------
@@ -546,6 +617,12 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
 
     [GeneratedRegex("<a class=\"page-link\" href=\"([^\"]+)\"")]
     private static partial Regex PageLinks();
+
+    [GeneratedRegex("data-admin-todo=\"([A-Za-z]+)\"")]
+    private static partial Regex TodoKinds();
+
+    [GeneratedRegex("data-admin-waiting=\"([0-9]+)\"")]
+    private static partial Regex MenuCounts();
 
     [GeneratedRegex("<a class=\"nav-link active\"[^>]*href=\"/admin/restaurants\"")]
     private static partial Regex ActiveRestaurantsNavigation();

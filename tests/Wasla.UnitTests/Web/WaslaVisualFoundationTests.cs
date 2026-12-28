@@ -316,8 +316,11 @@ public sealed class WaslaVisualFoundationTests
         Assert.DoesNotContain("adminlte.min.js", layout, StringComparison.Ordinal);
         Assert.Contains("adminlte.min.css", layout, StringComparison.Ordinal);
         var admin = Read("src", "Wasla.Web", "Areas", "Admin", "Views", "Shared", "_AdminLayout.cshtml");
-        Assert.Contains("sidebar-expand-lg", admin, StringComparison.Ordinal);
-        Assert.Contains("adminlte.min.js", admin, StringComparison.Ordinal);
+        // Central Admin is on the same shell and the same script, not on AdminLTE's.
+        Assert.Contains("<body class=\"wasla-app wasla-tenant wasla-tenant-shell wasla-admin\">", admin, StringComparison.Ordinal);
+        Assert.Contains("~/js/sidebar-toggle.js", admin, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-lte-toggle", admin, StringComparison.Ordinal);
+        Assert.DoesNotContain("adminlte.min.js", admin, StringComparison.Ordinal);
         Assert.Contains("grid-template-columns: none !important", foundation, StringComparison.Ordinal);
         Assert.Contains("grid-area: auto !important", foundation, StringComparison.Ordinal);
         Assert.Contains("z-index: 1060 !important", foundation, StringComparison.Ordinal);

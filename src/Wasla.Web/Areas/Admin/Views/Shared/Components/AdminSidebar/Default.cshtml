@@ -1,0 +1,128 @@
+@model Wasla.Web.Areas.Admin.AdminSidebarViewModel
+@using System.Globalization
+@using Wasla.Web.Ui
+@*
+    The Central Admin menu. It is the restaurant panel's sidebar (same classes, same ids, same sidebar-toggle.js), with
+    the Admin links, the mark under the logo and the waiting counts.
+*@
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    var returnUrl = path + (Context.Request.QueryString.HasValue ? Context.Request.QueryString.Value : "");
+    var waiting = Model.Waiting;
+
+    bool IsAt(string href) => path.Equals(href, StringComparison.OrdinalIgnoreCase) || path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase);
+
+    var groups = new (string Id, string LabelKey, (string Href, bool Current, string Icon, string TextKey, int Waiting)[] Links)[]
+    {
+        ("general", "Admin.Nav.General",
+        [
+            ("/admin", path.TrimEnd('/').Equals("/admin", StringComparison.OrdinalIgnoreCase), "bi-speedometer2", "Layout.Dashboard", 0),
+            ("/admin/restaurants", IsAt("/admin/restaurants"), "bi-people", "Layout.Restaurants", 0)
+        ]),
+        ("waiting", "Admin.Nav.Waiting",
+        [
+            ("/admin/pending-registrations", IsAt("/admin/pending-registrations"), "bi-clock-history", "Admin.PendingRegistrations", waiting?.Registrations.Count ?? 0),
+            ("/admin/yemeksepeti", IsAt("/admin/yemeksepeti"), "bi-link-45deg", "Admin.Yemeksepeti.Title", waiting?.YemeksepetiSetups.Count ?? 0),
+            ("/admin/store-change-requests", IsAt("/admin/store-change-requests"), "bi-shop", "Admin.StoreChanges.Title", waiting?.StoreChanges.Count ?? 0),
+            ("/admin/contact-messages", IsAt("/admin/contact-messages"), "bi-envelope", "Admin.ContactMessages.Title", waiting?.ContactNotifications.Count ?? 0)
+        ]),
+        ("settings", "Admin.Nav.Settings",
+        [
+            ("/admin/billing/plan-prices", IsAt("/admin/billing/plan-prices"), "bi-tags", "Admin.PlanPrices.Title", 0)
+        ])
+    };
+}
+<aside class="app-sidebar" id="app-sidebar-tenant" data-wasla-nav="sidebar" role="navigation" aria-label="@L["Layout.CentralAdmin"]">
+    <nav class="sidebar-menu wasla-sidebar-shell">
+        <div class="wasla-sidebar-brand-area">
+            <div class="wasla-sidebar-brand-row">
+                <a class="wasla-sidebar-brand text-decoration-none min-w-0" href="/admin">
+                    @await Html.PartialAsync("_WaslaLogo", new Wasla.Web.Models.Ui.WaslaLogoModel { CssClass = "wasla-logo--sidebar" })
+                </a>
+                <button type="button" id="tenantSidebarToggle" class="wasla-sidebar-collapse-btn flex-shrink-0"
+                        data-title-collapse="@L["Layout.CollapseSidebar"]" data-title-expand="@L["Layout.ExpandSidebar"]"
+                        data-label-toggle="@L["Layout.ToggleSidebar"]" title="@L["Layout.CollapseSidebar"]" aria-expanded="true" aria-controls="app-sidebar-tenant">
+                    <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i>
+                </button>
+                <button type="button" id="tenantNavClose" class="wasla-tenant-nav-close flex-shrink-0"
+                        data-wasla-nav="close" aria-label="@L["Layout.CloseNavigation"]">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+            <partial name="_AdminMark" />
+        </div>
+
+        <ul class="nav flex-column wasla-sidebar-nav-main">
+            @foreach (var group in groups)
+            {
+                <li class="wasla-sidebar-group" data-wasla-nav-group="@group.Id">
+                    <span class="wasla-sidebar-group__label" id="adminNavGroup-@group.Id">@L[group.LabelKey]</span>
+                    <ul class="nav flex-column wasla-sidebar-group__links" aria-labelledby="adminNavGroup-@group.Id">
+                        @foreach (var link in group.Links)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(link.Current ? "active" : "")" aria-current="@(link.Current ? "page" : null)" href="@link.Href">
+                                    <i class="bi @link.Icon me-2" aria-hidden="true"></i><span class="nav-text">@L[link.TextKey]</span>
+                                    @if (link.Waiting > 0)
+                                    {
+                                        <span class="wasla-admin-nav-count" data-admin-waiting="@link.Waiting"><span aria-hidden="true">@(link.Waiting > 99 ? "99+" : link.Waiting.ToString(CultureInfo.CurrentCulture))</span><span class="visually-hidden">@L["Admin.Nav.WaitingCount", link.Waiting]</span></span>
+                                    }
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </li>
+            }
+        </ul>
+
+        <div class="wasla-sidebar-bottom">
+            <ul class="nav flex-column wasla-sidebar-nav-footer">
+                <li class="nav-item">
+                    <a class="nav-link" href="/" target="_blank" rel="noopener noreferrer">
+                        <i class="bi bi-box-arrow-up-right me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.PublicSite"]</span><span class="visually-hidden">(@L["Common.OpensInNewTab"])</span>
+                    </a>
+                </li>
+                <li class="nav-item wasla-sidebar-logout-item">
+                    <form method="post" asp-area="Admin" asp-controller="Auth" asp-action="Logout">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="nav-link wasla-sidebar-logout">
+                            <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i><span class="nav-text">@L["Layout.Logout"]</span>
+                        </button>
+                    </form>
+                </li>
+            </ul>
+            <div class="wasla-sidebar-footer-controls">
+                <div class="wasla-sidebar-action-row wasla-sidebar-action-row--split">
+                    <div class="dropup position-static wasla-sidebar-action-grow min-w-0">
+                        <button type="button" class="wasla-sidebar-action-btn dropdown-toggle wasla-sidebar-lang-toggle w-100"
+                                data-bs-toggle="dropdown" data-bs-auto-close="true" aria-label="@L["Layout.Language"]" aria-expanded="false">
+                            <i class="bi bi-translate wasla-sidebar-action-icon" aria-hidden="true"></i>
+                            <span class="wasla-sidebar-action-label nav-text">@PanelLanguageChoices.Current(CultureInfo.CurrentUICulture).Name</span>
+                        </button>
+                        <ul class="dropdown-menu wasla-sidebar-dropdown-menu wasla-sidebar-lang-menu w-100 mb-1">
+                            @foreach (var language in PanelLanguageChoices.All)
+                            {
+                                <li>
+                                    <a class="dropdown-item" asp-area="" asp-controller="Culture" asp-action="Set" asp-route-culture="@language.Culture" asp-route-returnUrl="@returnUrl">@language.Name</a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                    <button type="button" class="wasla-sidebar-icon-btn wasla-theme-toggle flex-shrink-0"
+                            aria-pressed="false" aria-label="@L["Layout.Theme"]"
+                            data-go-dark="@L["Layout.DarkMode"]" data-go-light="@L["Layout.LightMode"]">
+                        <i class="bi bi-moon-stars wasla-theme-moon" aria-hidden="true"></i>
+                        <i class="bi bi-sun wasla-theme-sun d-none" aria-hidden="true"></i>
+                    </button>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.AdminName))
+                {
+                    <div class="wasla-sidebar-user" aria-label="@L["Layout.UserMenu"]">
+                        <i class="bi bi-person-circle wasla-sidebar-action-icon" aria-hidden="true"></i>
+                        <span class="wasla-sidebar-user-label text-truncate">@Model.AdminName</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </nav>
+</aside>

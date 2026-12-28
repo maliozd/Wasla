@@ -251,7 +251,7 @@ public sealed class CentralAdminTenantOperationsServiceTests : IDisposable
 
         var overview = await Service().GetOverviewAsync(CancellationToken.None);
 
-        Assert.Equal(new TenantRegistryCounts(3, 2, 1, 1, 1), overview.Tenants);
+        Assert.Equal(new TenantRegistryCounts(3, 2, 1, 1, new DateTime(2026, 1, 1, 12, 0, 0), 1), overview.Tenants);
         Assert.Equal(1, overview.Registrations.AwaitingPayment);
         Assert.Equal(2, overview.Registrations.AwaitingProvisioning);
         Assert.Equal(Now.AddHours(-5), overview.Registrations.OldestAwaitingProvisioningSinceUtc);
@@ -267,7 +267,7 @@ public sealed class CentralAdminTenantOperationsServiceTests : IDisposable
     {
         var overview = await Service().GetOverviewAsync(CancellationToken.None);
 
-        Assert.Equal(new TenantRegistryCounts(0, 0, 0, 0, 0), overview.Tenants);
+        Assert.Equal(new TenantRegistryCounts(0, 0, 0, 0, null, 0), overview.Tenants);
         Assert.Equal(0, overview.PrintBridge.Active);
         Assert.Empty(overview.RecentTenants);
     }

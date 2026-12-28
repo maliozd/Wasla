@@ -16,15 +16,18 @@ public sealed class DashboardController : Controller
 {
     private readonly ICentralAdminTenantOperationsService _operations;
     private readonly ICentralAdminPendingRegistrationService _pendingRegs;
+    private readonly ICentralAdminWaitingWorkService _waiting;
     private readonly ILogger<DashboardController> _logger;
 
     public DashboardController(
         ICentralAdminTenantOperationsService operations,
         ICentralAdminPendingRegistrationService pendingRegs,
+        ICentralAdminWaitingWorkService waiting,
         ILogger<DashboardController> logger)
     {
         _operations = operations;
         _pendingRegs = pendingRegs;
+        _waiting = waiting;
         _logger = logger;
     }
 
@@ -36,7 +39,8 @@ public sealed class DashboardController : Controller
         {
             var overview = await _operations.GetOverviewAsync(ct).ConfigureAwait(false);
             var attention = await _pendingRegs.GetAttentionListAsync(ct).ConfigureAwait(false);
-            return View(new AdminOverviewViewModel { Overview = overview, AttentionRegistrations = attention });
+            var waiting = await _waiting.GetAsync(ct).ConfigureAwait(false);
+            return View(new AdminOverviewViewModel { Overview = overview, Waiting = waiting, AttentionRegistrations = attention });
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
