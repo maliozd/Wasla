@@ -143,6 +143,35 @@ public sealed class DeliveryPageBrowserTests
     }
 
     /// <summary>
+    /// The board is read again while the mouse is down on "Give": it stays until the button is let go, so the press counts.
+    /// Let go elsewhere, nothing is given. The new board follows in both cases.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APressDuringARefresh_IsNotLost(bool letGoOnTheButton)
+    {
+        await using var host = await StartHostAsync(busy: false);
+        await using var browser = await OpenAsync(host, "tr-TR", 1440, "light");
+        await ClickAsync(browser, $"[data-pick=\"{Cash}\"]");
+        await browser.EvaluateAsync<bool>("(() => { window.__board = document.querySelector('[data-delivery-board]'); return true; })()", Ct);
+        var at = await browser.EvaluateAsync<JsonElement>($"(() => {{ const r = document.querySelector('[data-courier=\"{Emre}\"] [data-give]').getBoundingClientRect(); return {{ x: r.left + r.width / 2, y: r.top + r.height / 2 }}; }})()", Ct);
+        var (x, y) = (at.GetProperty("x").GetDouble(), at.GetProperty("y").GetDouble());
+
+        await browser.PressMouseAsync(x, y, Ct);
+        await browser.EvaluateAsync<bool>("(() => { window.__read = false; WaslaOrders.table.refreshOrdersTable().then(() => { window.__read = true; }); return true; })()", Ct);
+        Assert.True(await browser.WaitForAsync("performance.getEntriesByType('resource').some(r => r.name.endsWith('/deliveries/board') && r.responseEnd > 0)", Wait, Ct), "The board was not read again.");
+        await Task.Delay(500, Ct);
+        Assert.True(await browser.EvaluateAsync<bool>("window.__board.isConnected && !window.__read", Ct), "The board was replaced under the press.");
+        await browser.ReleaseMouseAsync(letGoOnTheButton ? x : 5, letGoOnTheButton ? y : 5, Ct);
+
+        Assert.True(await browser.WaitForAsync("window.__read && !window.__board.isConnected", Wait, Ct), "The board did not follow after the press.");
+        if (letGoOnTheButton)
+            Assert.True(await browser.WaitForAsync($"!!document.querySelector('[data-courier=\"{Emre}\"] [data-take-back]')", Wait, Ct), $"The press was lost. {host.ServerErrors}");
+        Assert.Equal(letGoOnTheButton ? 1 : 0, await CountAsync(host, d => d.OrderId == Cash));
+    }
+
+    /// <summary>
     /// The owner's decision of 2026-12-28: an undelivered order can be closed while the package is closed. The Orders list
     /// names it until then, and offers no way to a courier.
     /// </summary>

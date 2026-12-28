@@ -1,7 +1,7 @@
 // Deliveries → Assignment (WAS-384): choosing ready orders, giving them to a courier and taking them back. The server renders the
 // board and decides every step; this script keeps what the user chose, the focus and an open courier list while the board
 // is read again, every few seconds and after each step. Giving is not leaving: nothing here tells a platform.
-// Load after orders-core.js and before the scripts of the order's side window, which read the page again through
+// Load after orders-core.js and wasla-press-hold.js, and before the scripts of the order's side window, which read the page again through
 // O.table.refreshOrdersTable.
 (function (global) {
   "use strict";
@@ -22,6 +22,9 @@
   const sheetTitle = root.querySelector("[data-delivery-sheet-title]");
   const sheetList = root.querySelector("[data-delivery-sheet-list]");
   const phone = global.matchMedia("(max-width: 767.98px)");
+
+  // A new board or courier list waits for the end of a press on this page: a control replaced under it gets no click.
+  const press = global.WaslaPressHold.on(function () { return root; });
 
   // The chosen orders in the order they were chosen: id → the code people read.
   const chosen = new Map();
@@ -115,6 +118,7 @@
     if (result.problem === "signedOut") { global.clearTimeout(timer); timer = null; global.WaslaRequests.showProblem("signedOut"); return false; }
     if (result.problem || left(result.response) || !result.response.ok) return false;
     const html = await result.response.text();
+    await press.ended();
     if (read !== reads) return true;
     const hadFocus = host.contains(doc.activeElement) && doc.activeElement !== doc.body;
     const key = focusKey();

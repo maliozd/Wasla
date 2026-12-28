@@ -47,7 +47,7 @@ Deliveries → Assignment (WAS-384, `/deliveries`, `DeliveriesController`), for 
 - **Each order is decided on its own.** Of two people who give the same order the first one wins, and the other is told which orders were not given and why.
 - **Nothing here tells a platform,** except the order's own "Courier left" and "Mark delivered" in the order's window. Giving and taking back ask no question: both are undone with one press.
 - **The squares are not a route.** Packages stand in the order they left; Wasla does not know which stop is next until the courier's app says it. A square shows the house number when the platform sent it on its own (Yemeksepeti), otherwise its place in the list ("2.").
-- **The page reads the board again** every 10 seconds while it is visible, and after each step. What was chosen, the focus and an open courier list on a phone stay; an order that is gone leaves the choice. It uses no live connection of its own.
+- **The page reads the board again** every 10 seconds while it is visible, and after each step. What was chosen, the focus and an open courier list on a phone stay; an order that is gone leaves the choice. A new board waits for the end of a press on the page (`wasla-press-hold.js`), or the press would be lost. It uses no live connection of its own.
 - **No Turkish ending on a name.** "Emre'ye ver" cannot be built from a name ("Kemal'e", "Kaan'a"), so the button says "Kuryeye ver" and its accessible name adds the courier.
 - **Not on the Live Screen yet.** Its dialog and Focus panel show nothing of a delivery (part 7).
 
@@ -59,7 +59,7 @@ A restaurant runs a delivery from start to end in the order's details, on the or
 | --- | --- |
 | Give, take back | Assignment; taking back also in the details |
 | The courier left | The order's own "Courier left". For a package that came back and was given again: the same words in the delivery part, recorded in Wasla alone, because the platform already knows |
-| Delivered | The order's own "Mark delivered" |
+| Delivered | The order's own "Mark delivered". While an undelivered order waits for a decision it is drawn as a secondary button: still possible, because the customer may fetch the package, but not the next step |
 | Not delivered | The delivery part, with one of four reasons |
 | Give again, close | The delivery part |
 

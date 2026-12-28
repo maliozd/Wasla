@@ -159,6 +159,36 @@ public sealed class DeliveryWebTests
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(cashier, $"POST /orders/{Guid.NewGuid()}/close-undelivered", token)).StatusCode);
     }
 
+    /// <summary>
+    /// "Delivered" stays possible after the package came back, but does not look like the next step: with and without the
+    /// courier package. It is the next step again as soon as a courier has the package, and on every other order.
+    /// </summary>
+    [Fact]
+    public async Task Delivered_IsQuiet_OnlyWhileAnUndeliveredOrderWaits()
+    {
+        await using var web = await StartAsync(CourierPackage.Basic);
+        using var owner = await SignInAsync(web, UserRole.Owner);
+        async Task<IReadOnlyList<string>> LooksAsync(Guid orderId, string address) =>
+            Regex.Matches(await BodyAsync(await owner.GetAsync(string.Format(System.Globalization.CultureInfo.InvariantCulture, address, orderId))),
+                    "class=\"btn (btn-[a-z-]+) [^\"]*\"\\s+data-order-action=\"mark-delivered\"")
+                .Select(m => m.Groups[1].Value).Distinct().ToList();
+
+        foreach (var package in new[] { CourierPackage.Basic, CourierPackage.Closed })
+        {
+            SetPackage(web, web.AlphaId, package);
+            foreach (var address in new[] { "/orders/details/{0}", "/orders/{0}/detail-panel?view=window" })
+            {
+                Assert.Equal(["btn-outline-secondary"], await LooksAsync(CameBack, address));
+                Assert.Equal(["btn-primary"], await LooksAsync(OnTheWay, address));
+            }
+        }
+
+        SetPackage(web, web.AlphaId, CourierPackage.Basic);
+        var token = await owner.AntiforgeryTokenAsync(Page);
+        Assert.Equal(HttpStatusCode.OK, (await AssignAsync(owner, token, Emre, CameBack)).StatusCode);
+        Assert.Equal(["btn-primary"], await LooksAsync(CameBack, "/orders/details/{0}"));
+    }
+
     /// <summary>Another business's Owner, with the package, knows every id and changes nothing.</summary>
     [Fact]
     public async Task AnotherBusiness_TouchesNothing()

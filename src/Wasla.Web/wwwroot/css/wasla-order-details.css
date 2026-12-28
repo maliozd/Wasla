@@ -548,6 +548,18 @@ body.wasla-tenant.wasla-app .wasla-od .wasla-od-btn.btn-outline-danger {
   --bs-btn-border-color: var(--wasla-border);
 }
 
+/* A step that is possible but not the next one: "Delivered" after the package came back (WAS-384). */
+body.wasla-tenant.wasla-app .wasla-od .wasla-od-btn.btn-outline-secondary[data-order-action] {
+  --bs-btn-color: var(--od-ink);
+  --bs-btn-bg: var(--od-panel);
+  --bs-btn-border-color: var(--od-line-strong);
+  --bs-btn-hover-color: var(--od-ink);
+  --bs-btn-hover-bg: var(--wasla-surface-muted);
+  --bs-btn-hover-border-color: var(--od-line-strong);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 body.wasla-tenant.wasla-app .wasla-od .wasla-od-btn.wasla-order-print-btn {
   --bs-btn-color: var(--od-ink);
   --bs-btn-bg: var(--od-panel);

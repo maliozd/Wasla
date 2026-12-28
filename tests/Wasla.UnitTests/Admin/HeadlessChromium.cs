@@ -343,10 +343,20 @@ internal sealed class HeadlessChromium : IAsyncDisposable
     /// </summary>
     public async Task ClickAtAsync(double x, double y, CancellationToken ct, int clickCount = 1)
     {
+        await PressMouseAsync(x, y, ct, clickCount);
+        await ReleaseMouseAsync(x, y, ct, clickCount);
+    }
+
+    /// <summary>Moves the mouse to a viewport point and presses the left button there, without letting it go.</summary>
+    public async Task PressMouseAsync(double x, double y, CancellationToken ct, int clickCount = 1)
+    {
         await SendAsync("Input.dispatchMouseEvent", new { type = "mouseMoved", x, y }, ct);
         await SendAsync("Input.dispatchMouseEvent", new { type = "mousePressed", x, y, button = "left", buttons = 1, clickCount }, ct);
-        await SendAsync("Input.dispatchMouseEvent", new { type = "mouseReleased", x, y, button = "left", buttons = 0, clickCount }, ct);
     }
+
+    /// <summary>Lets the left button go at a viewport point: the end of <see cref="PressMouseAsync"/>.</summary>
+    public Task ReleaseMouseAsync(double x, double y, CancellationToken ct, int clickCount = 1) =>
+        SendAsync("Input.dispatchMouseEvent", new { type = "mouseReleased", x, y, button = "left", buttons = 0, clickCount }, ct);
 
     /// <summary>Moves the mouse to a viewport point without pressing a button: whatever element is on top there is hovered.</summary>
     public Task MoveMouseAsync(double x, double y, CancellationToken ct) =>
