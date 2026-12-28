@@ -97,6 +97,7 @@
 
   function initOrdersPage() {
     initFilters();
+    O.table.initPressHold();
     focusReturnedRow();
     initDebugBadge();
   }

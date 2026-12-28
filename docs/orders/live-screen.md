@@ -396,7 +396,7 @@ The snapshot carries `printing: { waitingReceipts, stuckReceipts, failedReceipts
 
 `Index.cshtml` header exposes “Open Live Display”; Notification Settings are **not** on the Orders header.
 
-`orders-table.js` still exposes `initPolling` against `/orders/table`, but Live Display does not call it; Orders Index does not start it on load. After an action on Orders, the table refreshes once.
+`orders-table.js` still exposes `initPolling` against `/orders/table`, but Live Display does not call it; Orders Index does not start it on load. After an action on Orders, the table refreshes once; while a mouse button or a finger is down on it, the new table waits for the end of that press (at most five seconds), because the browser makes no click of a press whose element is gone (WAS-383).
 
 ---
 

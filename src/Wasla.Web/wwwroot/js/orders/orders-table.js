@@ -369,6 +369,39 @@
     return u;
   }
 
+  // The Orders list (WAS-383): the browser makes a click only when the element that was pressed is still there at the end of
+  // the press, so a list replaced in between would lose it. A replacement waits for the end of a press on the list.
+  // CLICK_WAIT_MS leaves room for the click, which follows the end of a touch a moment later. After PRESS_LIMIT_MS the
+  // list is replaced anyway: the end of a press can be missed.
+  const CLICK_WAIT_MS = 100;
+  const PRESS_LIMIT_MS = 5000;
+  /** @type {{ ended: Promise<void>, end: () => void, timer: number }|null} */
+  let press = null;
+
+  function endPressIn(ms) {
+    if (!press) {
+      press = { ended: null, end: null, timer: 0 };
+      press.ended = new Promise(function (resolve) { press.end = resolve; });
+    }
+    clearTimeout(press.timer);
+    press.timer = setTimeout(function () {
+      const over = press;
+      press = null;
+      over.end();
+    }, ms);
+  }
+
+  function initPressHold() {
+    document.addEventListener("pointerdown", function (ev) {
+      const container = getRefreshContainer();
+      if (ev.button === 0 && container && container.contains(ev.target)) endPressIn(PRESS_LIMIT_MS);
+    }, true);
+    const release = function () { if (press) endPressIn(CLICK_WAIT_MS); };
+    document.addEventListener("pointerup", release, true);
+    document.addEventListener("pointercancel", release, true);
+    global.addEventListener("blur", release);
+  }
+
   let refreshSequence = 0;
   let latestRefresh = null;
 
@@ -421,6 +454,9 @@
         }
         return false;
       }
+
+      while (press) await press.ended;
+      if (isSuperseded()) return latestRefresh;
 
       const parsed = extractOrderIdsFromHtml(html);
       const ids = parsed.ids;
@@ -494,4 +530,5 @@
   T.refreshOrdersTable = refreshOrdersTable;
   T.updateStatusCountsFromTmp = updateStatusCountsFromTmp;
   T.initPolling = initPolling;
+  T.initPressHold = initPressHold;
 })(window);
