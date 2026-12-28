@@ -35,6 +35,7 @@ const discovered = {
   'Wasla.UnitTests': [
     ['Wasla.UnitTests.Auth.LoginTests', 'SignsIn'],
     ['Wasla.UnitTests.Auth.Sessions.SessionTests', 'Revokes'],
+    ['Wasla.UnitTests.Signup.InvitationTests', 'Invites'],
     ['Wasla.UnitTests.Routing.HostTests', 'Classifies'],
     ['Wasla.UnitTests.Printing.ReceiptTests', 'Queues'],
     ['Wasla.UnitTests.Contact.PilotTests', 'Stores'],
@@ -47,6 +48,7 @@ const discovered = {
     ['Wasla.UnitTests.Web.LiveScreenBrowserTests', 'Loads', browser],
     ['Wasla.UnitTests.Web.LiveScreenBrowserTests', 'Refreshes', browser],
     ['Wasla.UnitTests.Web.OrderModalBrowserTests', 'Opens', browser],
+    ['Wasla.UnitTests.Web.PlatformMenuBrowserTests', 'Lists', browser],
     ['Wasla.UnitTests.Web.TenantDarkModeBrowserTests', 'Paints', browser],
     ['Wasla.UnitTests.Signup.SignupFlowBrowserTests', 'Submits', browser],
     ['Wasla.UnitTests.WebHosting.HostBrowserTests', 'Serves', browser],
@@ -60,7 +62,7 @@ const discovered = {
 
 const expectedShards = {
   fast: {
-    'nonbrowser-1': ['Wasla.UnitTests.Auth.LoginTests.SignsIn', 'Wasla.UnitTests.Auth.Sessions.SessionTests.Revokes', 'Wasla.UnitTests.Routing.HostTests.Classifies', 'Wasla.UnitTests.Printing.ReceiptTests.Queues', 'Wasla.UnitTests.Contact.PilotTests.Stores'],
+    'nonbrowser-1': ['Wasla.UnitTests.Auth.LoginTests.SignsIn', 'Wasla.UnitTests.Auth.Sessions.SessionTests.Revokes', 'Wasla.UnitTests.Signup.InvitationTests.Invites', 'Wasla.UnitTests.Routing.HostTests.Classifies', 'Wasla.UnitTests.Printing.ReceiptTests.Queues', 'Wasla.UnitTests.Contact.PilotTests.Stores'],
     'nonbrowser-2': ['Wasla.UnitTests.Platform.ConnectionTests.Connects', 'Wasla.UnitTests.PlatformManagement.MenuTests.Reads'],
     'nonbrowser-3': ['Wasla.UnitTests.PlatformHealth.BadgeTests.Warns', 'Wasla.UnitTests.Orders.OrderTests.Approves', 'Wasla.UnitTests.Authorization.PolicyTests.Denies', 'Wasla.UnitTests.Web.LayoutTests.Renders'],
     'print-bridge': ['Wasla.PrintBridge.Tests.EngineTests.Polls', 'Wasla.PrintBridge.Tests.WebShell.ShellTests.Routes'],
@@ -68,9 +70,9 @@ const expectedShards = {
 };
 expectedShards.full = {
   ...expectedShards.fast,
-  'browser-1': ['Wasla.UnitTests.Web.LiveScreenBrowserTests.Loads', 'Wasla.UnitTests.Web.LiveScreenBrowserTests.Refreshes', 'Wasla.UnitTests.Web.OrderModalBrowserTests.Opens'],
-  'browser-2': ['Wasla.UnitTests.Web.TenantDarkModeBrowserTests.Paints'],
-  'browser-3': ['Wasla.UnitTests.Signup.SignupFlowBrowserTests.Submits', 'Wasla.UnitTests.WebHosting.HostBrowserTests.Serves'],
+  'browser-1': ['Wasla.UnitTests.Web.OrderModalBrowserTests.Opens'],
+  'browser-2': ['Wasla.UnitTests.Web.LiveScreenBrowserTests.Loads', 'Wasla.UnitTests.Web.LiveScreenBrowserTests.Refreshes', 'Wasla.UnitTests.Web.PlatformMenuBrowserTests.Lists'],
+  'browser-3': ['Wasla.UnitTests.Web.TenantDarkModeBrowserTests.Paints', 'Wasla.UnitTests.Signup.SignupFlowBrowserTests.Submits', 'Wasla.UnitTests.WebHosting.HostBrowserTests.Serves'],
   'print-bridge': [...expectedShards.fast['print-bridge'], 'Wasla.PrintBridge.Tests.WebShell.ShellWebViewRuntimeTests.Renders'],
 };
 
@@ -158,9 +160,9 @@ test('a pull request into dev plans the fast scope: three non-browser unit shard
   assert.equal(unit.project, 'Wasla.UnitTests');
   assert.deepEqual(unit.scopeExcludesTraits, ['Category=Browser']);
   assert.deepEqual(unit.shards.map(s => [s.id, s.filter, s.maxParallelThreads]), [
-    ['nonbrowser-1', 'Category!=Browser&(FullyQualifiedName~Wasla.UnitTests.Auth.|FullyQualifiedName~Wasla.UnitTests.Routing.|FullyQualifiedName~Wasla.UnitTests.Printing.|FullyQualifiedName~Wasla.UnitTests.Contact.)', 0],
+    ['nonbrowser-1', 'Category!=Browser&(FullyQualifiedName~Wasla.UnitTests.Auth.|FullyQualifiedName~Wasla.UnitTests.Signup.|FullyQualifiedName~Wasla.UnitTests.Routing.|FullyQualifiedName~Wasla.UnitTests.Printing.|FullyQualifiedName~Wasla.UnitTests.Contact.)', 0],
     ['nonbrowser-2', 'Category!=Browser&(FullyQualifiedName~Wasla.UnitTests.Platform.|FullyQualifiedName~Wasla.UnitTests.PlatformManagement.)', 0],
-    ['nonbrowser-3', 'Category!=Browser&FullyQualifiedName!~Wasla.UnitTests.Auth.&FullyQualifiedName!~Wasla.UnitTests.Routing.&FullyQualifiedName!~Wasla.UnitTests.Printing.&FullyQualifiedName!~Wasla.UnitTests.Contact.&FullyQualifiedName!~Wasla.UnitTests.Platform.&FullyQualifiedName!~Wasla.UnitTests.PlatformManagement.', 0],
+    ['nonbrowser-3', 'Category!=Browser&FullyQualifiedName!~Wasla.UnitTests.Auth.&FullyQualifiedName!~Wasla.UnitTests.Signup.&FullyQualifiedName!~Wasla.UnitTests.Routing.&FullyQualifiedName!~Wasla.UnitTests.Printing.&FullyQualifiedName!~Wasla.UnitTests.Contact.&FullyQualifiedName!~Wasla.UnitTests.Platform.&FullyQualifiedName!~Wasla.UnitTests.PlatformManagement.', 0],
   ]);
   assert.equal(printBridge.project, 'Wasla.PrintBridge.Tests');
   assert.deepEqual(printBridge.scopeExcludesTraits, ['Category=WebView2Runtime']);
@@ -177,14 +179,36 @@ for (const [eventName, baseRef] of [['push', ''], ['workflow_dispatch', ''], ['p
       ['nonbrowser-1', fastPlan.projects[0].shards[0].filter, 0],
       ['nonbrowser-2', fastPlan.projects[0].shards[1].filter, 0],
       ['nonbrowser-3', fastPlan.projects[0].shards[2].filter, 0],
-      ['browser-1', 'Category=Browser&(FullyQualifiedName~Wasla.UnitTests.Web.L|FullyQualifiedName~Wasla.UnitTests.Web.O|FullyQualifiedName~Wasla.UnitTests.Web.P)', 2],
-      ['browser-2', 'Category=Browser&(FullyQualifiedName~Wasla.UnitTests.Web.)&FullyQualifiedName!~Wasla.UnitTests.Web.L&FullyQualifiedName!~Wasla.UnitTests.Web.O&FullyQualifiedName!~Wasla.UnitTests.Web.P', 2],
-      ['browser-3', 'Category=Browser&FullyQualifiedName!~Wasla.UnitTests.Web.', 2],
+      ['browser-1', 'Category=Browser&(FullyQualifiedName~Wasla.UnitTests.Web.O)', 2],
+      ['browser-2', 'Category=Browser&(FullyQualifiedName~Wasla.UnitTests.Web.L|FullyQualifiedName~Wasla.UnitTests.Web.P)', 2],
+      ['browser-3', 'Category=Browser&FullyQualifiedName!~Wasla.UnitTests.Web.O&FullyQualifiedName!~Wasla.UnitTests.Web.L&FullyQualifiedName!~Wasla.UnitTests.Web.P', 2],
     ]);
     assert.deepEqual(printBridge.scopeExcludesTraits, []);
     assert.deepEqual(printBridge.shards.map(s => [s.id, s.filter, s.maxParallelThreads]), [['print-bridge', '', 0]]);
   });
 }
+
+// The planned rules, applied as assert-test-shards.ps1 applies them.
+function shardsOf(testPlan, name, isBrowserTest) {
+  const hasTrait = trait => isBrowserTest && trait === 'Category=Browser';
+  return testPlan.projects[0].shards.filter(shard => shard.requireTraits.every(hasTrait)
+    && !shard.excludeTraits.some(hasTrait)
+    && (shard.prefixes.length === 0 || shard.prefixes.some(prefix => name.startsWith(prefix)))
+    && !shard.exceptPrefixes.some(prefix => name.startsWith(prefix))).map(shard => shard.id);
+}
+
+test('a new test class is in exactly one unit shard, whatever its namespace and first letter', () => {
+  const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  const namespaces = ['', ...new Set(discovered['Wasla.UnitTests'].map(([cls]) => `${cls.split('.')[2]}.`)), 'Web.Nested.', 'Orders.Nested.', 'Brand.New.'];
+  for (const namespace of namespaces) {
+    for (const letter of letters) {
+      const name = `Wasla.UnitTests.${namespace}${letter}NewTests.Works`;
+      assert.equal(shardsOf(fullPlan, name, true).length, 1, `browser test ${name}`);
+      assert.equal(shardsOf(fullPlan, name, false).length, 1, `other test ${name}`);
+      assert.deepEqual(shardsOf(fastPlan, name, false), shardsOf(fullPlan, name, false), `the same shard in both scopes: ${name}`);
+    }
+  }
+});
 
 // The step outputs and summary of a pull request into dev with these changes, as on GitHub Actions.
 function stepOutputs(changes) {
@@ -308,7 +332,7 @@ test('a result file with no test results fails the accounting', () => {
   const result = account(fullPlan, { ran: { 'browser-1': [] } });
   assert.equal(result.status, 1);
   assert.match(result.output, /browser-1: Wasla\.UnitTests\.browser-1\.trx contains no test results/);
-  assert.match(result.output, /browser-1: planned methods that did not run: 3/);
+  assert.match(result.output, /browser-1: planned methods that did not run: 1/);
 });
 
 test('a shard that tested another commit fails the accounting', () => {
@@ -348,7 +372,7 @@ test('shards that listed different tests fail the accounting', () => {
 });
 
 test('a shard the plan leaves empty fails the accounting', () => {
-  const noOtherBrowserTests = discovered['Wasla.UnitTests'].filter(([cls]) => !cls.includes('Signup') && !cls.includes('WebHosting'));
+  const noOtherBrowserTests = discovered['Wasla.UnitTests'].filter(([cls]) => !['TenantDarkMode', 'SignupFlow', 'WebHosting'].some(name => cls.includes(name)));
   const discovery = Object.fromEntries(fullPlan.projects[0].shards.map(s => [s.id, noOtherBrowserTests]));
   const result = account(fullPlan, { discovery, ran: { 'browser-3': [] } });
   assert.equal(result.status, 1);
@@ -360,10 +384,10 @@ test('shard rules that overlap or leave a test of the scope out fail the account
   overlapping.projects[0].shards[2].exceptPrefixes = [];
   let result = account(fullPlan, { planJson: JSON.stringify(overlapping) });
   assert.equal(result.status, 1);
-  assert.match(result.output, /Wasla\.UnitTests methods that more than one shard selects: 7/);
+  assert.match(result.output, /Wasla\.UnitTests methods that more than one shard selects: 8/);
 
   const gap = structuredClone(fullPlan);
-  gap.projects[0].shards[5].exceptPrefixes = ['Wasla.UnitTests.Web.', 'Wasla.UnitTests.Signup.'];
+  gap.projects[0].shards[5].exceptPrefixes.push('Wasla.UnitTests.Signup.');
   result = account(fullPlan, { planJson: JSON.stringify(gap) });
   assert.equal(result.status, 1);
   assert.match(result.output, /Wasla\.UnitTests methods of the scope that no shard selects: 1\s+Wasla\.UnitTests\.Signup\.SignupFlowBrowserTests\.Submits/);
