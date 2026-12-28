@@ -4784,7 +4784,7 @@
     <value>I deliver with my own couriers. Can I use it?</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq2Answer" xml:space="preserve">
-    <value>For now we support only orders delivered by Trendyol Go by Uber Eats couriers.</value>
+    <value>Yes. For the orders your own courier delivers, you press “Courier left” and “Mark delivered” after “Mark ready”, and Wasla passes these steps on to Trendyol Go by Uber Eats.</value>
   </data>
   <data name="Marketing.TrendyolGoPage.Faq3Question" xml:space="preserve">
     <value>I have more than one Trendyol Go by Uber Eats store.</value>
