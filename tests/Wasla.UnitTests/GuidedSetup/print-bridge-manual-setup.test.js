@@ -3,11 +3,9 @@ const assert = require("node:assert/strict");
 
 // The page harness (real setup script + real guided panel logic) is shared with print-bridge-first-install.test.js.
 const {
-  guided, page, FakeEvent, MESSAGES,
-  WEB_PANEL_URL, TOKEN, NEW_DEVICE_URL, REGENERATE_URL, READINESS_URL, SESSION_URL, PROTOCOL_URL
+  page, FakeEvent, MESSAGES,
+  WEB_PANEL_URL, TOKEN, NEW_DEVICE_URL, REGENERATE_URL, CONNECTION_URL, SESSION_URL, PROTOCOL_URL
 } = require("./print-bridge-setup-page.js");
-
-test.afterEach(() => { guided.stopWatches(); });
 
 test("the manual connection shows the Web Panel URL and a newly issued token once, and claims no connection", async () => {
   const p = page({ readiness: [{ current: true, ready: false }] });
@@ -48,27 +46,46 @@ test("the manual connection shows the Web Panel URL and a newly issued token onc
   assert.equal(JSON.stringify(p.events).includes(TOKEN), false);
 });
 
-test("only the server's readiness connects the guided panel, without a reload and without posting Continue", async () => {
-  const p = page({ readiness: [{ current: true, ready: false }, { current: true, ready: false }, { current: true, ready: true }] });
+test("the page asks the server about the new device until it is connected, and says so", async () => {
+  const p = page({ firstInstall: true, inGuide: false, connections: [{ connected: false }, { connected: false }, { connected: true }] });
 
   await p.issueToken();
-  assert.equal(p.readinessReads(), 1, "the watch reads readiness once right away");
-  assert.equal(p.panelState(), "not-ready");
-  await p.tick();
-  assert.equal(p.panelState(), "not-ready");
-  await p.tick();
+  assert.equal(p.connectionReads(), 1, "the page asks once right away");
+  assert.equal(p.status(), MESSAGES.manualNotConnectedYet);
+  await p.nextCheck();
+  assert.equal(p.els.pbFirstInstallDone.hidden, true, "nothing is claimed before the server says so");
+  await p.nextCheck();
 
+  assert.equal(p.status(), MESSAGES.manualVerified);
+  assert.equal(p.els.pbFirstInstallDone.hidden, false);
+  assert.equal(p.els.pbFirstInstallWaiting.hidden, true);
+  assert.equal(p.checksPlanned(), 0, "the page stops asking once connected");
+  assert.equal(p.connectionReads(), 3);
+  // Reads only, and nothing of the guide is asked for or posted.
+  assert.deepEqual(p.requests.map((r) => [r.method, r.url]), [["POST", NEW_DEVICE_URL], ...Array(3).fill(["GET", CONNECTION_URL])]);
+  assert.equal(p.win.location.href, "");
+});
+
+test("a user in the guided setup sees its panel connected after the page's own check, without a reload", async () => {
+  const p = page({ firstInstall: true, connections: [{ connected: false }, { connected: true }], readiness: [{ current: true, ready: true }] });
+
+  await p.issueToken();
+  assert.equal(p.readinessReads(), 0, "the panel asks nothing before the page knows");
+  assert.equal(p.panelState(), "not-ready");
+  await p.nextCheck();
+
+  assert.equal(p.status(), MESSAGES.manualVerified);
   assert.equal(p.panelState(), "ready");
   assert.deepEqual(p.visible(), ["get-to-know-your-device"], "Set up later is hidden; the device guide link is shown");
+  assert.equal(p.readinessReads(), 1);
+  assert.equal(p.requests.some((r) => r.url.startsWith("/guided-setup/") && r.method === "POST"), false, "the journey never moves by itself");
+});
+
+test("a business with a device sees the same check for a new device on the general page", async () => {
+  const p = page({ inGuide: false, connections: [{ connected: true }] });
+  await p.issueToken();
   assert.equal(p.status(), MESSAGES.manualVerified);
-  assert.equal(p.pendingTimers(), 0, "the watch stops once the connection is verified");
-  await p.tick();
-  assert.equal(p.readinessReads(), 3);
-  // Reads only; the journey never moves by itself.
-  assert.deepEqual(p.requests.filter((r) => r.url === READINESS_URL).map((r) => r.method), ["GET", "GET", "GET"]);
-  assert.deepEqual(p.requests.filter((r) => r.method === "POST").map((r) => r.url), [NEW_DEVICE_URL]);
-  assert.equal(p.requests.some((r) => r.url.startsWith("/guided-setup/") && r.method === "POST"), false);
-  assert.equal(p.win.location.href, "");
+  assert.equal(p.checksPlanned(), 0);
 });
 
 test("a failed token request shows the error, issues nothing and watches nothing", async () => {
@@ -222,64 +239,40 @@ test("a setup that runs out on its own says so and offers to try again", async (
   assert.equal(p.requests.length, reads, "nothing is read after the end");
 });
 
-test("an unverified connection leaves the panel unconnected, and the bounded watch ends with a hint", async () => {
-  const p = page({ readiness: [new Error("offline")] });
+test("a connection that never comes ends the bounded check with a hint", async () => {
+  const p = page({ firstInstall: true, connections: [new Error("offline")] });
 
   await p.issueToken();
-  for (let i = 0; i < guided.WATCH_ATTEMPTS + 5 && p.pendingTimers() > 0; i++) await p.tick();
+  for (let i = 0; i < 500 && p.checksPlanned() > 0; i++) await p.nextCheck();
 
-  assert.equal(p.readinessReads(), guided.WATCH_ATTEMPTS, "network errors and not-ready answers keep watching, up to the limit");
-  assert.equal(p.pendingTimers(), 0);
+  assert.equal(p.connectionReads(), 450, "network errors and not-connected answers go on, up to the limit");
+  assert.equal(p.checksPlanned(), 0);
   assert.equal(p.panelState(), "not-ready");
   assert.deepEqual(p.visible(), ["set-up-later"]);
   assert.equal(p.status(), MESSAGES.manualStillWaiting);
-  assert.equal(p.events.filter((e) => e.type === "wasla:guided-setup-watch-ended").length, 1);
 });
 
-test("a section that is no longer current stops the watch at once", async () => {
-  const p = page({ readiness: [{ current: false, ready: false }] });
-
+test("a page that is away asks nothing, and a restored one goes on", async () => {
+  const p = page({ firstInstall: true, inGuide: false, connections: [{ connected: false }, { connected: true }] });
   await p.issueToken();
 
-  assert.equal(p.readinessReads(), 1);
-  assert.equal(p.pendingTimers(), 0);
-  assert.equal(p.panelState(), "not-ready");
-  assert.equal(p.status(), MESSAGES.manualStillWaiting);
+  await p.windowEvent("pagehide");
+  assert.equal(p.checksPlanned(), 0);
+  await p.windowEvent("pageshow", { persisted: false });
+  assert.equal(p.connectionReads(), 1);
+
+  await p.windowEvent("pageshow", { persisted: true });
+  assert.equal(p.connectionReads(), 2);
+  assert.equal(p.els.pbFirstInstallDone.hidden, false);
 });
 
-test("repeated start events, repeated readiness answers and repeated completions are harmless", async () => {
-  const p = page({ readiness: [{ current: true, ready: false }, { current: true, ready: true }, { current: true, ready: true }] });
-
+test("a repeated completion does not ask the connected panel again", async () => {
+  const p = page({ connections: [{ connected: true }], readiness: [{ current: true, ready: true }] });
   await p.issueToken();
-  await p.raise("wasla:print-bridge-manual-setup-started");
-  await p.raise("wasla:print-bridge-manual-setup-started");
-  assert.equal(p.pendingTimers(), 1, "one watch per panel");
-  assert.equal(p.readinessReads(), 1);
-
-  await p.tick();
   assert.equal(p.panelState(), "ready");
-  const changes = p.events.filter((e) => e.type === "wasla:guided-setup-state-changed");
-  assert.deepEqual(changes.map((e) => e.detail), [{ section: "print-bridge", state: "ready" }], "the page hears about the change once");
-
-  // Once connected, more events neither read again nor notify again.
   const reads = p.readinessReads();
-  await p.raise("wasla:print-bridge-manual-setup-started");
   await p.raise("wasla:print-bridge-setup-completed");
-  await p.tick();
   assert.equal(p.readinessReads(), reads);
-  assert.equal(p.events.filter((e) => e.type === "wasla:guided-setup-state-changed").length, 1);
-  assert.deepEqual(p.visible(), ["get-to-know-your-device"]);
-});
-
-test("hiding the page stops the watch", async () => {
-  const p = page();
-  await p.issueToken();
-  assert.equal(p.pendingTimers(), 1);
-
-  assert.deepEqual(guided.stopWatches(), [p.panel]);
-  await p.tick();
-
-  assert.equal(p.readinessReads(), 1);
 });
 
 test("reconnecting manually replaces the selected device's token only after the user confirms it for that device", async () => {
@@ -396,7 +389,7 @@ test("Copy works while the token stays masked", async () => {
 });
 
 test("without the device page permission there is no management link, and the manual connection still works", async () => {
-  const p = page({ canManageDevices: false, readiness: [{ current: true, ready: true }] });
+  const p = page({ canManageDevices: false, connections: [{ connected: true }], readiness: [{ current: true, ready: true }] });
 
   await p.issueToken();
 

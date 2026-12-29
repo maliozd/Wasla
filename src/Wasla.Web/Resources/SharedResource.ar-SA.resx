@@ -2415,6 +2415,8 @@
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>اختر طابعتك واختبرها</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>في Print Bridge اختر طابعتك من القائمة، وتُحفظ فور اختيارها. جرّبها بزر "طباعة إيصال تجريبي" ثم انقر على "إنهاء".</value></data>
   <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>عندما يتحقق Wasla من الاتصال، تعرض لوحة الإعداد الموجّه أعلى هذه الصفحة "{0}". يلي ذلك دليل الجهاز ثم التدريب على الطلبات.</value></data>
+  <data name="PrintBridge.FirstInstall.Waiting" xml:space="preserve"><value>ستظهر هنا رسالة عند اكتمال الاتصال.</value></data>
+  <data name="PrintBridge.FirstInstall.Done" xml:space="preserve"><value>تم اتصال Print Bridge. إذا طُبع إيصال الاختبار فقد اكتمل الإعداد.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>رابط لوحة Wasla Web ورمز الجهاز</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>استخدم هذا إذا لم يُفتح Print Bridge من هذه الصفحة. تطلب شاشة الإعدادات في Print Bridge هاتين القيمتين تحديدًا.</value></data>
   <data name="PrintBridge.Manual.WebPanelUrlLabel" xml:space="preserve"><value>رابط لوحة Wasla Web</value></data>
@@ -2433,7 +2435,7 @@
   <data name="PrintBridge.Manual.DeviceTokenCopied" xml:space="preserve"><value>تم نسخ رمز الجهاز.</value></data>
   <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>افتح الآن Print Bridge وانقر على "الاتصال يدويًا"، والصق القيمتين في الحقلين اللذين يحملان الاسم نفسه، ثم انقر على "الاتصال والحفظ".</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>إنشاء الرمز أو نسخه لا يربط Print Bridge. لا يُعدّ متصلًا إلا بعد أن يتحقق Wasla من الاتصال القادم من Print Bridge.</value></data>
-  <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>تحقق Wasla من اتصال Print Bridge. يمكنك المتابعة من لوحة الإعداد الموجّه أعلى هذه الصفحة.</value></data>
+  <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>تحقق Wasla من اتصال Print Bridge.</value></data>
   <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>لم يتحقق Wasla من الاتصال بعد. افتح Print Bridge، وإذا ظهرت مشكلة في شاشة الإيصالات فاتبع الخطوة المذكورة هناك. ثم أعد تحميل هذه الصفحة للتحقق مرة أخرى.</value></data>
   <data name="PrintBridge.Manual.ManageDevice" xml:space="preserve"><value>إدارة هذا الجهاز: تجديد رمزه أو إزالته</value></data>
   <data name="PrintBridge.Auto.SetupModeTitle" xml:space="preserve"><value>وضع الإعداد</value></data>

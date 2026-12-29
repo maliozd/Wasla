@@ -182,9 +182,9 @@
     function showFallback() {
         var fb = document.getElementById("pbAutoFallback");
         if (fb) fb.classList.remove("d-none");
-        // In the guided first install the manual connection opens only when the user chooses it (its own button, or
+        // In the first install the manual connection opens only when the user chooses it (its own button, or
         // "Connect manually" in this fallback); the ordinary page keeps opening it here.
-        if (!cfg.guidedFirstInstall) expandManualSetupSection(false);
+        if (!cfg.firstInstall) expandManualSetupSection(false);
     }
 
     function clearFallbackTimer() {
@@ -200,12 +200,15 @@
     }
 
     /**
-     * The canonical "Print Bridge setup completed" notification of the automatic flow. Sent only for a verified
-     * server success; a guided-setup panel then re-reads the device's readiness from the server (the same fact
-     * as the setup checklist), never from this message.
+     * The server has confirmed that the new device reached Wasla: the first install shows its end, and the page raises
+     * "Print Bridge setup completed". A guided-setup panel then re-reads the readiness from the server itself (the same
+     * fact as the setup checklist), never from this message.
      */
-    function notifySetupCompleted(data) {
-        if (!data || data.status !== "Completed" || !data.connectionVerified) return;
+    function announceConnected() {
+        var waiting = document.getElementById("pbFirstInstallWaiting");
+        var done = document.getElementById("pbFirstInstallDone");
+        if (waiting) waiting.hidden = true;
+        if (done) done.hidden = false;
         document.dispatchEvent(new CustomEvent("wasla:print-bridge-setup-completed", {
             detail: { connectionVerified: true }
         }));
@@ -231,7 +234,7 @@
                         watchedSetups = [];
                         finish(data.connectionVerified ? messages.connected : messages.savedUnverified,
                             data.connectionVerified ? "success" : "info");
-                        notifySetupCompleted(data);
+                        if (data.connectionVerified) announceConnected();
                         break;
                     case "Failed":
                         setupEnded(setup, data.message || messages.failed);
@@ -494,7 +497,7 @@
 
     function expandManualSetupSection(scrollIntoView) {
         var anchor = document.getElementById("pbManualSetup");
-        // The guided first install keeps it hidden until the user tried to open the app or asked for it.
+        // The first install keeps it hidden until the user tried to open the app or asked for it.
         if (anchor) anchor.hidden = false;
         var collapse = document.getElementById("pbManualSetupCollapse");
         if (collapse && window.bootstrap && window.bootstrap.Collapse) {
@@ -503,14 +506,14 @@
         if (scrollIntoView && anchor) {
             anchor.scrollIntoView({ behavior: "smooth", block: "start" });
             // Asked for explicitly: keyboard users land on the section they just opened.
-            var header = cfg.guidedFirstInstall && typeof anchor.querySelector === "function"
+            var header = cfg.firstInstall && typeof anchor.querySelector === "function"
                 ? anchor.querySelector(".accordion-button")
                 : null;
             if (header && typeof header.focus === "function") header.focus();
         }
     }
 
-    // --- Guided first install (download, install, open and connect) ---
+    // --- First install (download, install, open and connect) ---
 
     /** Print Bridge is a Windows desktop app: phones, tablets and other systems get a notice instead. */
     function isWindowsDesktop(nav) {
@@ -549,7 +552,7 @@
      * section.
      */
     function bindFirstInstall() {
-        if (!cfg.guidedFirstInstall) return;
+        if (!cfg.firstInstall) return;
 
         var notice = document.getElementById("pbNotWindowsNotice");
         if (notice && !isWindowsDesktop(window.navigator)) notice.classList.remove("d-none");
@@ -588,7 +591,7 @@
         });
 
         // The first install shows no connection controls before step 3, whatever the address says.
-        if (!cfg.guidedFirstInstall && window.location.hash === "#pbManualSetup") {
+        if (!cfg.firstInstall && window.location.hash === "#pbManualSetup") {
             expandManualSetupSection(true);
         }
     }
@@ -658,7 +661,7 @@
     /**
      * Shows the token the server just issued. Its only copy on this page is the read-only field's value for this
      * page view: it is not stored, logged or put in any URL, and a reload cannot show it again. Issuing it says
-     * nothing about the connection; only the guided panel's server readiness check can report that.
+     * nothing about the connection; only the server's answer about the device can report that (watchConnection).
      */
     function showManualToken(data, mode) {
         var result = document.getElementById("pbManualTokenResult");
@@ -689,8 +692,8 @@
         setManualStatus(messages.manualNotConnectedYet);
         if (title && typeof title.focus === "function") title.focus();
 
-        // Lets a guided-setup panel start reading the server's readiness. It carries no token and no state.
-        document.dispatchEvent(new CustomEvent("wasla:print-bridge-manual-setup-started"));
+        // A replaced token says nothing yet: the device's last heartbeat may still be the old token's.
+        if (mode !== "reconnect") watchConnection(data.deviceId);
     }
 
     /** Asks for the token once and shows it in its read-only field. */
@@ -772,17 +775,59 @@
         });
     }
 
-    /** The guided panel reports the server's verdict; this line only mirrors it next to the token. */
-    function bindManualConnectionStatus() {
-        document.addEventListener("wasla:guided-setup-state-changed", function (event) {
-            var detail = event && event.detail;
-            if (!manualTokenIssued || !detail || detail.section !== "print-bridge") return;
-            setManualStatus(detail.state === "ready" ? messages.manualVerified : messages.manualNotConnectedYet);
+    // A manual connection has no success message of its own: only the new device's first authenticated request proves it.
+    // The page asks the server about that device every two seconds until it is connected, the page is hidden, or the
+    // attempts run out (about 15 minutes).
+    var CONNECTION_CHECK_MS = 2000;
+    var CONNECTION_CHECKS = 450;
+    var connectionWatch = null;
+
+    function watchConnection(deviceId) {
+        if (!deviceId || !cfg.deviceConnectionUrlTemplate) return;
+        connectionWatch = {
+            url: String(cfg.deviceConnectionUrlTemplate).replace("{id}", encodeURIComponent(deviceId)),
+            left: CONNECTION_CHECKS,
+            timer: null,
+            paused: false
+        };
+        checkConnection(connectionWatch);
+    }
+
+    function checkConnection(watch) {
+        watch.timer = null;
+        watch.left -= 1;
+        fetch(watch.url, { headers: { "Accept": "application/json" }, credentials: "same-origin", cache: "no-store" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; })
+            .then(function (data) {
+                if (connectionWatch !== watch) return;
+                if (data && data.connected === true) {
+                    connectionWatch = null;
+                    setManualStatus(messages.manualVerified);
+                    announceConnected();
+                    return;
+                }
+                if (watch.left <= 0) {
+                    connectionWatch = null;
+                    setManualStatus(messages.manualStillWaiting);
+                    return;
+                }
+                if (!watch.paused) watch.timer = setTimeout(function () { checkConnection(watch); }, CONNECTION_CHECK_MS);
+            });
+    }
+
+    /** Nothing is asked while the page is away (left, or in the back/forward cache); a restored page goes on asking. */
+    function bindConnectionWatch() {
+        window.addEventListener("pagehide", function () {
+            if (!connectionWatch) return;
+            connectionWatch.paused = true;
+            if (connectionWatch.timer) clearTimeout(connectionWatch.timer);
+            connectionWatch.timer = null;
         });
-        document.addEventListener("wasla:guided-setup-watch-ended", function (event) {
-            var detail = event && event.detail;
-            if (!manualTokenIssued || !detail || detail.section !== "print-bridge" || detail.state === "ready") return;
-            setManualStatus(messages.manualStillWaiting);
+        window.addEventListener("pageshow", function (event) {
+            if (!event || !event.persisted || !connectionWatch || !connectionWatch.paused) return;
+            connectionWatch.paused = false;
+            checkConnection(connectionWatch);
         });
     }
 
@@ -792,7 +837,7 @@
         bindAutomaticSetup();
         bindManualToken();
         bindTokenToggle();
-        bindManualConnectionStatus();
+        bindConnectionWatch();
         bindManualSectionLinks();
         bindFirstInstall();
     });
