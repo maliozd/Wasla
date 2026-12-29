@@ -1852,6 +1852,8 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
    end, the total and the customer at the bottom, and only the products scroll. Below 768 px the list comes first and
    an opened order takes the whole screen. Sizes are in px like the Board card's: the root is 14 px on phones.
    --------------------------------------------------------------------------------------------------------------- */
+/* The colours start at the body: the page's ground and the order dialog stand outside the page root. */
+body.wasla-orders-live-display,
 .wasla-live-screen-page {
   --lf-queue: 364px;
   --lf-row-inset: 16px;
@@ -1867,7 +1869,7 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
   --lf-hair: #e7e2d8;
   --lf-chip: #ebe6db;
   --lf-count: #fff;
-  --lf-pickup: #3b6ea5;
+  --lf-pickup: color-mix(in srgb, #3b6ea5 85%, var(--lf-ink));
   --lf-step-done: #3c8559;
   --lf-step-now: #b54a24;
   --lf-step-rest: #d3ccbf;
@@ -1890,6 +1892,7 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
 }
 
 /* The night palette: the panel and the selected line share the step above the cards' surface. */
+[data-bs-theme="dark"] body.wasla-orders-live-display,
 [data-bs-theme="dark"] .wasla-live-screen-page {
   --lf-panel: var(--color-surface-elevated);
   --lf-note: #3b3227;
@@ -3210,6 +3213,78 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-board .wasla-live-screen-car
   /* The summary wraps between metrics here; a divider would start a line, so the gap alone separates them. */
   .wasla-live-screen-page .wasla-live-summary { column-gap: 1.25rem; }
   .wasla-live-screen-page .wasla-live-summary__metric + .wasla-live-summary__metric::before { content: none; }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   The calm light look (WAS-392, owner 2026-12-29): Board, List, Focus, the top bar and the page stand on the paper
+   (--lf-panel) and sand (--lf-note) of the Focus panel instead of white and cold grey, and the List's texts are a step
+   smaller, except product names, quantities, removed ingredients and buttons. Light mode only: the night palette keeps
+   its colours and sizes. The scope adds no specificity, so a state's own rule still wins.
+   --------------------------------------------------------------------------------------------------------------- */
+:where(html:not([data-bs-theme="dark"])) body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host) { background: var(--lf-note); }
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page {
+  --lv-surface: var(--lf-panel);
+  --lv-line: var(--lf-line);
+  --lv-ink-soft: var(--lf-ink-2);
+  --lv-chip: var(--lf-chip);
+  --lv-note-bg: var(--lf-note);
+  --lv-count-bg: var(--lf-chip);
+  --lv-reject-line: var(--lf-button-line);
+  --wasla-info: var(--lf-pickup);
+  --oi-panel: var(--lf-panel);
+}
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-display-header__meta { color: var(--lf-ink-3); }
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-display-fullscreen-hint { color: var(--lf-ink-3); }
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-screen-view-switch {
+  border-color: var(--lf-line);
+  background: var(--lf-chip);
+}
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-screen-view-switch__option[aria-pressed="true"] {
+  background: var(--lf-panel);
+  color: var(--lf-step-now);
+}
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-settings__toggle:not(:hover, [aria-expanded="true"]) {
+  border-color: var(--lf-line);
+  background: var(--lf-panel);
+}
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-refund-chip:not(.is-late) {
+  border-color: var(--lf-button-line);
+  background: var(--lf-panel);
+}
+
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card { background: var(--lf-panel); }
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-board .btn.wasla-live-screen-card__details:not(:hover, :active) {
+  border-color: var(--lf-button-line);
+  background: transparent;
+  color: var(--lf-ink-2);
+}
+html:not([data-bs-theme="dark"]) body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__phone a { color: var(--lf-pickup); }
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-board__empty { color: var(--lf-ink-3); }
+
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-group:not(:has([data-board-list]:empty)) { background: var(--lf-note); }
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-group__heading { font-size: 15px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-list-row__headline { min-height: 30px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-list-row__identity:has([data-platform-codes]) .wasla-live-screen-card__code {
+  font-size: 22px;
+  line-height: 30px;
+}
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-groups .platform-badge { --wasla-trendyol-badge-height: 28px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-list-row__items .wasla-live-screen-card__options:not(.is-removed) {
+  font-size: 13px;
+  line-height: 18px;
+}
+:where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-list-row__customer > .wasla-live-list-row__total {
+  font-size: 15px;
+  line-height: 21px;
+}
+
+/* The root is 14 px on phones: these were 10.5 and 11.4 px there. */
+@media (max-width: 767.98px) {
+  :where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page :is(.wasla-live-display-header__meta.wasla-fs-header__meta, .wasla-live-summary__label),
+  :where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-board :is(.wasla-live-board__count, .wasla-live-board__empty, .wasla-live-board-order-note__label, .wasla-live-summary-row__elapsed) { font-size: 12px; }
+  /* The larger words keep the counts on as many lines as before. */
+  :where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-summary { column-gap: .75rem; }
+  :where(html:not([data-bs-theme="dark"])) .wasla-live-screen-page .wasla-live-summary__metric { gap: .375rem; }
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
