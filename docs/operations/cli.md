@@ -94,7 +94,7 @@ Every command past `help` and `hash-password` stops when `ConnectionStrings:Cent
 
 | Command | Purpose |
 |---------|---------|
-| `add-tenant` | Create tenant registry row, membership row, tenant database, migrations, first admin. Optional `--business-phone`, `--city`, `--country` feed the dashboard setup checklist. The database name is server-assigned (`Wasla_{SlugLabel}_{random}`), and an existing database is never adopted ([tenancy](../architecture/tenancy.md#tenant-database-identity-was-93)) |
+| `add-tenant` | Create tenant registry row, membership row, tenant database, migrations, first admin. Optional `--business-phone`, `--city`, `--country` are its contact fields. The database name is server-assigned (`Wasla_{SlugLabel}_{random}`), and an existing database is never adopted ([tenancy](../architecture/tenancy.md#tenant-database-identity-was-93)) |
 | `provision-signup-request` | Provision a paid `PendingRegistration` into a live tenant (`--dry-run`, `--force`, SQL options). `--force` only retries a registration marked Provisioned without a tenant row; it never adopts a database without this registration's ownership marker. A second attempt for the same registration while one runs is refused. A `PilotInvited` registration ([pilot invitations](#pilot-invitations)) is prepared the same way without an owner user and without payment |
 | `create-pilot-invitation` | Create a single-use, time-limited free pilot invitation with a fixed panel address and prefilled details; prints the link once ([pilot invitations](#pilot-invitations)) |
 | `renew-pilot-invitation` | Replace the link of an uncompleted pilot invitation and set a new validity; the previous link stops working |
@@ -103,7 +103,7 @@ Every command past `help` and `hash-password` stops when `ConnectionStrings:Cent
 | `reset-tenant-db` | Drop/recreate one tenant DB; keep CentralDb row (destructive; `--slug` or `--tenant-id`) |
 | `reset-all-tenant-dbs` | Drop/recreate the databases of all active tenants assigned to Wasla Orders (destructive) |
 | `seed-tenant-admin` | Create Owner admin in an existing tenant DB if missing |
-| `update-tenant-profile` | Set the restaurant business phone, city or country the setup checklist requires (`--tenant <slug-or-id>`). Creates the membership row if missing; idempotent |
+| `update-tenant-profile` | Set the business phone, city or country (`--tenant <slug-or-id>`). Creates the membership row if missing; idempotent |
 | `adopt-yemeksepeti-connection` | Move a tenant's Yemeksepeti connection made before WAS-328 to a setup in CentralDb (`--slug`, `--restaurant <link-or-code>`). The connection's store id becomes the Remote ID; the setup is Connected when orders are stored, otherwise awaits the first order; the connection's stored credentials are cleared. Prints the plan and writes nothing unless `--apply`; running it again changes nothing more; prints no credential. Exit `0` done or planned, `2` refused (nothing written), `1` other failure. Needs the CentralDb migration `AddYemeksepetiRestaurantLinks`. Release steps: [runbook](linux-vds-runbook.md#the-release-that-brings-was-328-moving-the-test-restaurant) |
 
 ### Provisioning note
@@ -112,7 +112,7 @@ Every command past `help` and `hash-password` stops when `ConnectionStrings:Cent
 
 `provision-signup-request` is the payment-gated signup → live tenant path. Do not mark registrations Provisioned by hand in the DB. Web middleware must not provision.
 
-Both `provision-signup-request` and `add-tenant` create the tenant's single `TenantMemberships` row. The dashboard restaurant setup step reads the business phone and city or country from it. `add-tenant` records an operator-provisioned membership (`Starter`, `Active`, no trial). Tenants that an earlier CLI version created before the CLI began recording memberships have no membership row; run `update-tenant-profile` for a tenant that needs its setup checklist completed.
+Both `provision-signup-request` and `add-tenant` create the tenant's single `TenantMemberships` row. Account settings and Central Admin show its contact fields. `add-tenant` records an operator-provisioned membership (`Starter`, `Active`, no trial). Tenants that an earlier CLI version created before the CLI began recording memberships have no membership row; run `update-tenant-profile` for a tenant that needs its setup checklist completed.
 
 ### Pilot invitations
 

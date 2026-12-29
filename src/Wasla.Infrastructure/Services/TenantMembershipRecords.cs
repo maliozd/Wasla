@@ -6,7 +6,7 @@ using Wasla.Infrastructure.Persistence.Central;
 namespace Wasla.Infrastructure.Services;
 
 /// <summary>
-/// Values for a tenant's single <see cref="TenantMembership"/> row. The restaurant setup step reads
+/// Values for a tenant's single <see cref="TenantMembership"/> row. Account settings and Central Admin read
 /// the business phone and location from this row, so every provisioning path must create it.
 /// </summary>
 public sealed record TenantMembershipSeed(

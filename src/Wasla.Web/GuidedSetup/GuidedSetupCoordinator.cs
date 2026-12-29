@@ -709,10 +709,9 @@ public sealed class GuidedSetupCoordinator : IGuidedSetupCoordinator
 
         try
         {
-            // The same persisted facts the operational setup checklist uses; nothing is contacted.
-            var status = await _setupStatus.GetAsync(tenantId, userId, ct).ConfigureAwait(false);
-            var step = sectionKey == GuidedSetupSections.PlatformConnections ? status.Platform : status.Printing;
-            return step.IsAvailable && step.IsComplete;
+            // Persisted facts only; nothing is contacted.
+            var status = await _setupStatus.GetAsync(tenantId, ct).ConfigureAwait(false);
+            return sectionKey == GuidedSetupSections.PlatformConnections ? status.Platform.IsComplete : status.PrinterConnectedNow;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -2674,52 +2674,18 @@
   <data name="Errors.UnexpectedTitle" xml:space="preserve"><value>حدث خطأ غير متوقع</value></data>
   <data name="Errors.UnexpectedMessage" xml:space="preserve"><value>تعذر إكمال العملية. أعد المحاولة. إذا استمرت المشكلة، أرسل رمز المرجع إلى الدعم.</value></data>
   <data name="Errors.ReferenceCode" xml:space="preserve"><value>رمز المرجع</value></data>
-  <data name="Setup.Title" xml:space="preserve"><value>جهّز Wasla للاستخدام</value></data>
-  <data name="Setup.Progress" xml:space="preserve"><value>اكتمل {0} / {1}</value></data>
-  <data name="Setup.ProgressLabel" xml:space="preserve"><value>تقدم الإعداد</value></data>
-  <data name="Setup.ProgressCaption" xml:space="preserve"><value>يحتسب التقدم خطوتين مطلوبتين: منصة طلبات و Wasla Print Bridge. الخطوات الأخرى اختيارية.</value></data>
-  <data name="Setup.ReadyTitle" xml:space="preserve"><value>Wasla جاهزة</value></data>
-  <data name="Setup.ReadyBody" xml:space="preserve"><value>منصة الطلبات و Wasla Print Bridge متصلان، وشاشة العمليات جاهزة للاستخدام.</value></data>
   <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>افتح الشاشة المباشرة</value></data>
-  <data name="Setup.AddTeamMember" xml:space="preserve"><value>أضف عضو فريق</value></data>
-  <data name="Setup.FinishSetup" xml:space="preserve"><value>إنهاء الإعداد</value></data>
-  <data name="Setup.GuidanceCompleted" xml:space="preserve"><value>تم إنهاء إرشاد الإعداد.</value></data>
   <data name="Setup.GuidanceCompleteFailed" xml:space="preserve"><value>تعذر إنهاء الإعداد. أعد المحاولة.</value></data>
-  <data name="Setup.NextStepLabel" xml:space="preserve"><value>الخطوة التالية</value></data>
-  <data name="Setup.NextStepBody" xml:space="preserve"><value>أضف فريقك وحدد صلاحياتهم.</value></data>
   <data name="Setup.Optional" xml:space="preserve"><value>اختياري</value></data>
-  <data name="Setup.StatusComplete" xml:space="preserve"><value>مكتمل</value></data>
-  <data name="Setup.StatusIncomplete" xml:space="preserve"><value>غير مكتمل</value></data>
-  <data name="Setup.StatusUnavailable" xml:space="preserve"><value>تعذر معرفة الحالة</value></data>
-  <data name="Setup.WelcomeTitleRest" xml:space="preserve"><value>جاهز على Wasla.</value></data>
-  <data name="Setup.WelcomeBody" xml:space="preserve"><value>أكمل بضع خطوات لبدء استلام الطلبات.</value></data>
-  <data name="Setup.StartSetup" xml:space="preserve"><value>ابدأ الإعداد</value></data>
-  <data name="Setup.BrowsePanel" xml:space="preserve"><value>تصفح اللوحة</value></data>
-  <data name="Setup.ChecklistSummary" xml:space="preserve"><value>إظهار خطوات الإعداد</value></data>
-  <data name="Setup.Restaurant.Title" xml:space="preserve"><value>راجع معلومات النشاط التجاري</value></data>
-  <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>اسم النشاط أو الهاتف أو الموقع ناقص.</value></data>
-  <data name="Setup.Restaurant.Action" xml:space="preserve"><value>فتح البيانات</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>اربط منصة الطلبات</value></data>
-  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>انقل طلبات Trendyol Go by Uber Eats أو Yemeksepeti إلى Wasla.</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>ربط المنصة</value></data>
-  <data name="Setup.Platform.ConnectedOne" xml:space="preserve"><value>{0} متصلة</value></data>
-  <data name="Setup.Platform.ConnectedMany" xml:space="preserve"><value>{0} منصات متصلة</value></data>
-  <data name="Setup.Notifications.Title" xml:space="preserve"><value>إشعارات الطلبات</value></data>
-  <data name="Setup.Notifications.Incomplete" xml:space="preserve"><value>صوت الإشعار متوقف</value></data>
-  <data name="Setup.Notifications.Hint" xml:space="preserve"><value>يُغيَّر الصوت وإشعارات المتصفح وتمييز الطلبات الجديدة من قائمة الإعدادات في الشاشة المباشرة.</value></data>
-  <data name="Setup.Notifications.Complete" xml:space="preserve"><value>صوت الإشعار مفعّل</value></data>
   <data name="Notification.BrowserPermission.Default" xml:space="preserve"><value>إشعارات المتصفح اختيارية. عند تفعيلها يطلب المتصفح الإذن مرة واحدة. يعمل الصوت والتمييز بدونها.</value></data>
   <data name="Notification.BrowserPermission.Granted" xml:space="preserve"><value>يسمح هذا المتصفح بإشعارات Wasla.</value></data>
   <data name="Notification.BrowserPermission.Denied" xml:space="preserve"><value>يحظر هذا المتصفح إشعارات Wasla. للسماح بها، غيّر إذن هذا الموقع من إعدادات المتصفح. يظل الصوت والتمييز يعملان.</value></data>
   <data name="Notification.BrowserPermission.Unsupported" xml:space="preserve"><value>لا يدعم هذا المتصفح الإشعارات. يظل الصوت والتمييز يعملان.</value></data>
   <data name="GuidedSetup.Training.Notifications.Body" xml:space="preserve"><value>عند وصول طلب حقيقي، تشغّل الشاشة المباشرة صوت الطلب الجديد وتميّز بطاقته؛ أما الطلبات التجريبية فتبقى صامتة. يمكنك أيضًا تفعيل إشعارات المتصفح لترى الطلبات الجديدة حتى عندما تكون نافذة أخرى في المقدمة. عندها يطلب المتصفح الإذن مرة واحدة، ويعمل الصوت والتمييز في كل الأحوال.</value></data>
   <data name="Setup.Printing.Title" xml:space="preserve"><value>اربط طابعة الإيصالات</value></data>
-  <data name="Setup.Printing.Complete" xml:space="preserve"><value>الطابعة متصلة</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>ربط الطابعة</value></data>
-  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>راجع الشاشة المباشرة</value></data>
-  <data name="Setup.LiveScreen.Detail" xml:space="preserve"><value>افتح شاشة العمليات وراجع عرض الطلبات الجديدة.</value></data>
-  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>افتح الشاشة المباشرة</value></data>
-  <data name="Setup.LiveScreen.Status" xml:space="preserve"><value>لا يُحفظ سجل الفتح</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>المزيد من العناصر في التفاصيل</value></data>
   <data name="Demo.Badge" xml:space="preserve"><value>تجريبي</value></data>
   <data name="Demo.CustomerName" xml:space="preserve"><value>عميل تجريبي</value></data>
@@ -6134,4 +6100,7 @@
   <data name="Orders.Refund.Reason.4021" xml:space="preserve"><value>الحصة صغيرة</value></data>
   <data name="Orders.Refund.Reason.4022" xml:space="preserve"><value>منتج خاطئ أو رديء لوحظ عند التسليم</value></data>
   <data name="Orders.Refund.Reason.451" xml:space="preserve"><value>سبب آخر</value></data>
+  <data name="Setup.Platform.Next" xml:space="preserve"><value>الخطوة التالية: طابعة الإيصالات</value></data>
+  <data name="Setup.Printing.Last" xml:space="preserve"><value>الخطوة الأخيرة</value></data>
+  <data name="Setup.Close" xml:space="preserve"><value>إغلاق وعدم الإظهار مجددًا</value></data>
 </root>

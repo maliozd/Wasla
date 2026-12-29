@@ -285,13 +285,13 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
     [Theory]
     [InlineData("en-US", "ltr", 1280)]
     [InlineData("ar-SA", "rtl", 390)]
-    public async Task GuidedSetupAndTheSetupChecklist_AreDarkAndReadable(string culture, string direction, int width)
+    public async Task GuidedSetup_IsDarkAndReadable(string culture, string direction, int width)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var setupHost = await TenantVisualWebHost.StartAsync(tenantInSetup: true);
         var cases = new (string? SignInAs, string Path, string Shown)[]
         {
-            (null, "/dashboard", ".wasla-setup"),                              // the setup checklist, with "order training next"
+            (null, "/dashboard", ".wasla-guided-setup-card"),                  // "order training next"
             (null, "/orders/live-display", ".wasla-guided-training"),          // the Live Screen order-training panel
             ("new", "/dashboard", ".wasla-guided-setup-card"),                 // the first-use card
             ("resume", "/platform-connections", ".wasla-guided-setup-panel")   // a section panel

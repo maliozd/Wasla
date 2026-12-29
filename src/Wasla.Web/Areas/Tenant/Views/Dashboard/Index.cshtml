@@ -46,11 +46,9 @@
         @await Html.PartialAsync("_GuidedSetupCard", Model.GuidedSetup)
     }
 
-    @if (Model.Setup is not null)
+    @if (Model.StartStep is { } startStep)
     {
-        @* The operational checklist stays; its welcome banner yields to the guided-setup card and never returns once
-           guided setup was completed or skipped. *@
-        @await Html.PartialAsync("_TenantSetupPanel", Model.Setup, new ViewDataDictionary(ViewData) { ["HideSetupWelcome"] = Model.GuidedSetup is not null || Model.GuidedSetupFinished })
+        <partial name="_StartCard" model="startStep" />
     }
 
     <partial name="_OrderRefundStrip" model="new Wasla.Web.Models.Orders.OrderRefundStripModel(Model.WaitingRefunds)" />

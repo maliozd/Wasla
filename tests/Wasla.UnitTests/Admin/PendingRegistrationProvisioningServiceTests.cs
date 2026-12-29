@@ -222,7 +222,7 @@ public sealed class PendingRegistrationProvisioningServiceTests : IDisposable
         Assert.Equal(reg.OwnerEmail, membership.OwnerEmail);
         Assert.Equal(MembershipStatus.Trial, membership.Status);
         Assert.NotNull(membership.TrialEndsAt);
-        // The restaurant setup step reads these contact fields.
+        // The contact fields of the business.
         Assert.Equal("+905551112233", membership.BusinessPhone);
         Assert.Equal("Istanbul", membership.City);
         Assert.Equal("TR", membership.Country);

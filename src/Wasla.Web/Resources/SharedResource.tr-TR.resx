@@ -2674,52 +2674,18 @@
   <data name="Errors.UnexpectedTitle" xml:space="preserve"><value>Beklenmeyen bir sorun oluştu</value></data>
   <data name="Errors.UnexpectedMessage" xml:space="preserve"><value>İşlem tamamlanamadı. Lütfen yeniden deneyin. Sorun sürerse destek ekibine referans kodunu iletin.</value></data>
   <data name="Errors.ReferenceCode" xml:space="preserve"><value>Referans kodu</value></data>
-  <data name="Setup.Title" xml:space="preserve"><value>Wasla'yı kullanıma hazırla</value></data>
-  <data name="Setup.Progress" xml:space="preserve"><value>{0} / {1} tamamlandı</value></data>
-  <data name="Setup.ProgressLabel" xml:space="preserve"><value>Kurulum ilerlemesi</value></data>
-  <data name="Setup.ProgressCaption" xml:space="preserve"><value>İlerleme iki zorunlu adımı sayar: bir sipariş platformu ve Wasla Print Bridge. Diğer adımlar isteğe bağlıdır.</value></data>
-  <data name="Setup.ReadyTitle" xml:space="preserve"><value>Wasla hazır</value></data>
-  <data name="Setup.ReadyBody" xml:space="preserve"><value>Sipariş platformunuz ve Wasla Print Bridge bağlı; operasyon ekranınız kullanıma hazır.</value></data>
   <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>Canlı Ekran'ı aç</value></data>
-  <data name="Setup.AddTeamMember" xml:space="preserve"><value>Ekip üyesi ekle</value></data>
-  <data name="Setup.FinishSetup" xml:space="preserve"><value>Kurulumu tamamla</value></data>
-  <data name="Setup.GuidanceCompleted" xml:space="preserve"><value>Kurulum rehberi kapatıldı.</value></data>
   <data name="Setup.GuidanceCompleteFailed" xml:space="preserve"><value>Kurulum tamamlanamadı. Lütfen yeniden deneyin.</value></data>
-  <data name="Setup.NextStepLabel" xml:space="preserve"><value>Sonraki adım</value></data>
-  <data name="Setup.NextStepBody" xml:space="preserve"><value>Ekip üyelerinizi ekleyin ve yetkilerini belirleyin.</value></data>
   <data name="Setup.Optional" xml:space="preserve"><value>İsteğe bağlı</value></data>
-  <data name="Setup.StatusComplete" xml:space="preserve"><value>Tamamlandı</value></data>
-  <data name="Setup.StatusIncomplete" xml:space="preserve"><value>Tamamlanmadı</value></data>
-  <data name="Setup.StatusUnavailable" xml:space="preserve"><value>Durum alınamadı</value></data>
-  <data name="Setup.WelcomeTitleRest" xml:space="preserve"><value>Wasla'da hazır.</value></data>
-  <data name="Setup.WelcomeBody" xml:space="preserve"><value>Sipariş almaya başlamak için birkaç adımı tamamlayın.</value></data>
-  <data name="Setup.StartSetup" xml:space="preserve"><value>Kuruluma başla</value></data>
-  <data name="Setup.BrowsePanel" xml:space="preserve"><value>Panele göz at</value></data>
-  <data name="Setup.ChecklistSummary" xml:space="preserve"><value>Kurulum adımlarını göster</value></data>
-  <data name="Setup.Restaurant.Title" xml:space="preserve"><value>İşletme bilgilerini kontrol et</value></data>
-  <data name="Setup.Restaurant.Incomplete" xml:space="preserve"><value>İşletme adı, telefon veya konum bilgisi eksik.</value></data>
-  <data name="Setup.Restaurant.Action" xml:space="preserve"><value>Bilgileri aç</value></data>
-  <data name="Setup.Platform.Title" xml:space="preserve"><value>Sipariş platformunu bağla</value></data>
-  <data name="Setup.Platform.Incomplete" xml:space="preserve"><value>Trendyol Go by Uber Eats veya Yemeksepeti siparişlerinizi Wasla'ya aktarın.</value></data>
+  <data name="Setup.Platform.Title" xml:space="preserve"><value>Sipariş platformunuzu bağlayın</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Platform bağla</value></data>
-  <data name="Setup.Platform.ConnectedOne" xml:space="preserve"><value>{0} bağlı</value></data>
-  <data name="Setup.Platform.ConnectedMany" xml:space="preserve"><value>{0} platform bağlı</value></data>
-  <data name="Setup.Notifications.Title" xml:space="preserve"><value>Sipariş bildirimleri</value></data>
-  <data name="Setup.Notifications.Incomplete" xml:space="preserve"><value>Bildirim sesi kapalı</value></data>
-  <data name="Setup.Notifications.Hint" xml:space="preserve"><value>Ses, tarayıcı bildirimi ve yeni sipariş vurgusu Canlı Ekran'daki ayarlar menüsünden değiştirilir.</value></data>
-  <data name="Setup.Notifications.Complete" xml:space="preserve"><value>Bildirim sesi açık</value></data>
   <data name="Notification.BrowserPermission.Default" xml:space="preserve"><value>Tarayıcı bildirimleri isteğe bağlıdır. Açtığınızda tarayıcınız bir kez izin ister. Ses ve vurgu bunlar olmadan da çalışır.</value></data>
   <data name="Notification.BrowserPermission.Granted" xml:space="preserve"><value>Bu tarayıcı Wasla bildirimlerine izin veriyor.</value></data>
   <data name="Notification.BrowserPermission.Denied" xml:space="preserve"><value>Bu tarayıcı Wasla bildirimlerini engelliyor. İzin vermek için tarayıcı ayarlarından bu sitenin iznini değiştirin. Ses ve vurgu yine çalışır.</value></data>
   <data name="Notification.BrowserPermission.Unsupported" xml:space="preserve"><value>Bu tarayıcı bildirimleri desteklemiyor. Ses ve vurgu yine çalışır.</value></data>
   <data name="GuidedSetup.Training.Notifications.Body" xml:space="preserve"><value>Gerçek bir sipariş geldiğinde Canlı Ekran yeni sipariş sesini çalar ve kartını vurgular; deneme siparişleri sessizdir. Başka bir pencere öndeyken de yeni siparişleri görmek için tarayıcı bildirimlerini açabilirsiniz. Tarayıcınız o zaman bir kez izin ister; ses ve vurgu her durumda çalışır.</value></data>
-  <data name="Setup.Printing.Title" xml:space="preserve"><value>Fiş yazıcısını bağla</value></data>
-  <data name="Setup.Printing.Complete" xml:space="preserve"><value>Yazıcı bağlı</value></data>
+  <data name="Setup.Printing.Title" xml:space="preserve"><value>Fiş yazıcınızı bağlayın</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>Yazıcıyı bağla</value></data>
-  <data name="Setup.LiveScreen.Title" xml:space="preserve"><value>Canlı Ekran'ı kontrol et</value></data>
-  <data name="Setup.LiveScreen.Detail" xml:space="preserve"><value>Operasyon ekranını açıp yeni sipariş görünümünü kontrol edin.</value></data>
-  <data name="Setup.LiveScreen.Action" xml:space="preserve"><value>Canlı Ekran'ı aç</value></data>
-  <data name="Setup.LiveScreen.Status" xml:space="preserve"><value>Açılış kaydı tutulmuyor</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>Devamı detaylarda</value></data>
   <data name="Demo.Badge" xml:space="preserve"><value>Demo</value></data>
   <data name="Demo.CustomerName" xml:space="preserve"><value>Demo müşteri</value></data>
@@ -6134,4 +6100,7 @@
   <data name="Orders.Refund.Reason.4021" xml:space="preserve"><value>Porsiyon küçük</value></data>
   <data name="Orders.Refund.Reason.4022" xml:space="preserve"><value>Teslimatta fark edilen yanlış ya da kalitesiz ürün</value></data>
   <data name="Orders.Refund.Reason.451" xml:space="preserve"><value>Diğer</value></data>
+  <data name="Setup.Platform.Next" xml:space="preserve"><value>Sonraki adım: fiş yazıcısı</value></data>
+  <data name="Setup.Printing.Last" xml:space="preserve"><value>Son adım</value></data>
+  <data name="Setup.Close" xml:space="preserve"><value>Kapat, bir daha gösterme</value></data>
 </root>

@@ -29,20 +29,13 @@ public sealed class TenantSetupStatusService : ITenantSetupStatusService
         _logger = logger;
     }
 
-    public async Task<TenantSetupStatus> GetAsync(Guid tenantId, Guid userId, CancellationToken ct)
+    public async Task<TenantSetupStatus> GetAsync(Guid tenantId, CancellationToken ct)
     {
-        var restaurant = await ReadRestaurantAsync(tenantId, ct).ConfigureAwait(false);
-        var tenantDb = await ReadTenantDatabaseAsync(tenantId, userId, ct).ConfigureAwait(false);
+        var tenantDb = await ReadTenantDatabaseAsync(tenantId, ct).ConfigureAwait(false);
         var printing = await ReadPrintingAsync(tenantId, ct).ConfigureAwait(false);
 
         return TenantSetupReadiness.Evaluate(
-            new TenantSetupFacts(
-                restaurant,
-                tenantDb.Platforms,
-                tenantDb.Notifications,
-                printing,
-                tenantDb.SetupGuidanceCompleted,
-                tenantDb.Team),
+            new TenantSetupFacts(tenantDb.Platforms, printing, tenantDb.SetupGuidanceCompleted),
             _time.GetUtcNow().UtcDateTime);
     }
 
@@ -82,63 +75,23 @@ public sealed class TenantSetupStatusService : ITenantSetupStatusService
         }
     }
 
-    private async Task<RestaurantProfileFacts> ReadRestaurantAsync(Guid tenantId, CancellationToken ct)
-    {
-        try
-        {
-            var name = await _central.Tenants
-                .AsNoTracking()
-                .Where(tenant => tenant.Id == tenantId)
-                .Select(tenant => tenant.Name)
-                .FirstOrDefaultAsync(ct)
-                .ConfigureAwait(false);
-
-            if (name is null)
-                return new RestaurantProfileFacts(false, null, null, null, null);
-
-            var membership = await _central.TenantMemberships
-                .AsNoTracking()
-                .Where(row => row.TenantId == tenantId)
-                .Select(row => new { row.BusinessPhone, row.City, row.Country })
-                .FirstOrDefaultAsync(ct)
-                .ConfigureAwait(false);
-
-            return new RestaurantProfileFacts(
-                true,
-                name,
-                membership?.BusinessPhone,
-                membership?.City,
-                membership?.Country);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogSourceFailure("RestaurantProfile", tenantId, ex);
-            return new RestaurantProfileFacts(false, null, null, null, null);
-        }
-    }
-
     private async Task<TenantDatabaseFacts> ReadTenantDatabaseAsync(
         Guid tenantId,
-        Guid userId,
         CancellationToken ct)
     {
         try
         {
             await using var db = await _tenantDbs.CreateAsync(tenantId, ct).ConfigureAwait(false);
             var platforms = await ReadPlatformsAsync(db, tenantId, ct).ConfigureAwait(false);
-            var notifications = await ReadNotificationsAsync(db, tenantId, userId, ct).ConfigureAwait(false);
             var guidanceCompleted = await ReadGuidanceCompletedAsync(db, tenantId, ct).ConfigureAwait(false);
-            var team = await ReadTeamAsync(db, tenantId, ct).ConfigureAwait(false);
-            return new TenantDatabaseFacts(platforms, notifications, guidanceCompleted, team);
+            return new TenantDatabaseFacts(platforms, guidanceCompleted);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogSourceFailure("TenantDatabase", tenantId, ex);
             return new TenantDatabaseFacts(
                 new PlatformConnectionFacts(false, Array.Empty<PlatformConnectionFact>()),
-                new NotificationSetupFacts(false, false),
-                false,
-                new TeamMembershipFacts(false, Array.Empty<TenantTeamMemberFact>()));
+                false);
         }
     }
 
@@ -177,32 +130,6 @@ public sealed class TenantSetupStatusService : ITenantSetupStatusService
         {
             LogSourceFailure("PlatformConnection", tenantId, ex);
             return new PlatformConnectionFacts(false, Array.Empty<PlatformConnectionFact>());
-        }
-    }
-
-    private async Task<NotificationSetupFacts> ReadNotificationsAsync(
-        TenantDbContext db,
-        Guid tenantId,
-        Guid userId,
-        CancellationToken ct)
-    {
-        try
-        {
-            var saved = await db.UserNotificationSettings
-                .AsNoTracking()
-                .Where(settings => settings.UserId == userId)
-                .Select(settings => new { settings.NewOrderSoundEnabled })
-                .FirstOrDefaultAsync(ct)
-                .ConfigureAwait(false);
-
-            // No saved row: the user gets the defaults UserNotificationSettingsService serves and the Live Screen
-            // shows, where the new-order sound is on. Not having saved settings is not "off".
-            return new NotificationSetupFacts(true, saved?.NewOrderSoundEnabled ?? true);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogSourceFailure("Notifications", tenantId, ex);
-            return new NotificationSetupFacts(false, false);
         }
     }
 
@@ -257,37 +184,9 @@ public sealed class TenantSetupStatusService : ITenantSetupStatusService
         }
     }
 
-    private async Task<TeamMembershipFacts> ReadTeamAsync(
-        TenantDbContext db,
-        Guid tenantId,
-        CancellationToken ct)
-    {
-        try
-        {
-            var rows = await db.AppUsers
-                .AsNoTracking()
-                .Select(user => new { user.Id, user.Role, user.IsActive, user.CreatedAt })
-                .ToListAsync(ct)
-                .ConfigureAwait(false);
-
-            var members = rows
-                .Select(row => new TenantTeamMemberFact(row.Id, row.Role, row.IsActive, row.CreatedAt))
-                .ToArray();
-
-            return new TeamMembershipFacts(true, members);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogSourceFailure("TeamMembership", tenantId, ex);
-            return new TeamMembershipFacts(false, Array.Empty<TenantTeamMemberFact>());
-        }
-    }
-
     private sealed record TenantDatabaseFacts(
         PlatformConnectionFacts Platforms,
-        NotificationSetupFacts Notifications,
-        bool SetupGuidanceCompleted,
-        TeamMembershipFacts Team);
+        bool SetupGuidanceCompleted);
 
     private void LogSourceFailure(string source, Guid tenantId, Exception ex) =>
         _logger.LogWarning(

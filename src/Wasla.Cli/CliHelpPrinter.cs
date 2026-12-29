@@ -87,7 +87,7 @@ internal static class CliHelpPrinter
         Console.WriteLine("  reset-tenant-db           Drop/recreate a single tenant database. Requires --confirm.");
         Console.WriteLine("  reset-all-tenant-dbs      Drop/recreate all active tenant databases. Requires --confirm.");
         Console.WriteLine("  seed-tenant-admin         Create an Owner admin user for a tenant DB if missing.");
-        Console.WriteLine("  update-tenant-profile     Set the restaurant phone, city or country used by the setup checklist.");
+        Console.WriteLine("  update-tenant-profile     Set the business phone, city or country.");
         Console.WriteLine("  adopt-yemeksepeti-connection Move a Yemeksepeti connection made before WAS-328 to a setup; plan unless --apply.");
         Console.WriteLine();
 
@@ -164,7 +164,7 @@ internal static class CliHelpPrinter
                 Console.WriteLine("  add-tenant --name <name> --slug <slug> --domain <domain> --admin-email <email> --admin-password <password> --admin-name <name>");
                 Console.WriteLine("               [--business-phone <phone>] [--city <city>] [--country <country>]");
                 Console.WriteLine();
-                Console.WriteLine("Also records the tenant membership. The dashboard setup checklist needs a business phone");
+                Console.WriteLine("Also records the tenant membership. Its contact is a business phone");
                 Console.WriteLine("and a city or country; without them, set them later with update-tenant-profile.");
                 Console.WriteLine();
                 Console.WriteLine("The tenant database is created on --sql-server, or on TenantDb:ServerInstance.");
@@ -177,7 +177,7 @@ internal static class CliHelpPrinter
             case "update-tenant-profile":
                 Console.WriteLine("update-tenant-profile");
                 Console.WriteLine();
-                Console.WriteLine("Sets the restaurant contact used by the dashboard setup checklist. Creates the tenant's");
+                Console.WriteLine("Sets the business contact. Creates the tenant's");
                 Console.WriteLine("membership row when missing. Omitted fields keep their value; repeating a call changes nothing.");
                 Console.WriteLine();
                 Console.WriteLine("Usage:");

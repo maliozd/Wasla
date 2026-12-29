@@ -1,0 +1,20 @@
+@model Wasla.Web.Models.Dashboard.DashboardStartStep
+@using Wasla.Web.Models.Dashboard
+@* The start card of a new business (WAS-47): one step, one button. Closing it, or finishing both steps, ends it for the
+   whole business (DashboardController.NextStartStepAsync). *@
+@{
+    var platform = Model == DashboardStartStep.ConnectPlatform;
+}
+<link rel="stylesheet" href="~/css/wasla-start-card.css" asp-append-version="true" />
+<section class="wasla-start-card" aria-labelledby="waslaStartCardTitle" data-start-step="@Model">
+    <i class="bi @(platform ? "bi-plug" : "bi-printer") wasla-start-card__icon" aria-hidden="true"></i>
+    <div class="wasla-start-card__text">
+        <h2 id="waslaStartCardTitle" class="wasla-start-card__title">@L[platform ? "Setup.Platform.Title" : "Setup.Printing.Title"]</h2>
+        <p class="wasla-start-card__note">@L[platform ? "Setup.Platform.Next" : "Setup.Printing.Last"]</p>
+    </div>
+    <a class="btn btn-primary wasla-start-card__action" href="@(platform ? "/platform-connections" : "/print-bridge/setup")">@L[platform ? "Setup.Platform.Action" : "Setup.Printing.Action"]</a>
+    <form class="wasla-start-card__close" method="post" action="/dashboard/complete-setup">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn-close" aria-label="@L["Setup.Close"]" title="@L["Setup.Close"]"></button>
+    </form>
+</section>

@@ -55,7 +55,7 @@ Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-stat
 | [architecture/pos-application-boundary.md](architecture/pos-application-boundary.md) | Decision: Wasla POS as a local-first installed product (POS Edge with a local API and SQLite, the WinUI 3 POS Terminal, the Android waiter app, cloud sync) in this repository; data authority, sync, restore and cloud recovery, printing, the fiscal cash register (ÖKC) boundary, devices and certificate lifecycle, licensing |
 | [product/terminology.md](product/terminology.md) | Product names, Tenant vs order customer, clean-break policy and the historical migration exception |
 | [product/roles-and-permissions.md](product/roles-and-permissions.md) | Server-side role matrix |
-| [product/onboarding.md](product/onboarding.md) | Per-user guided setup, tenant operational mode (a new tenant starts Live; tenants left in Setup), Dashboard setup readiness |
+| [product/onboarding.md](product/onboarding.md) | Per-user guided setup, tenant operational mode (a new tenant starts Live; tenants left in Setup), the Dashboard start card |
 
 ## Task → documents
 
