@@ -88,7 +88,7 @@
                 <i class="bi bi-volume-mute me-1" aria-hidden="true"></i>
                 <span>@L["Notification.StopSoundButton"]</span>
             </button>
-            <div class="wasla-live-screen-view-switch" role="group" aria-label="@L["Orders.ViewMode.Label"]" data-tour="live-view-selector">
+            <div class="wasla-live-screen-view-switch" role="group" aria-label="@L["Orders.ViewMode.Label"]">
                 <button type="button" class="wasla-live-screen-view-switch__option" data-live-screen-view="board" aria-pressed="true">
                     <i class="bi bi-layout-three-columns" aria-hidden="true"></i>
                     <span>@L["Orders.LiveScreen.ViewBoard"]</span>
@@ -314,7 +314,7 @@
     }
 
     @* The first validated snapshot renders only the selected view. *@
-    <div id="ordersLiveScreenHost" class="wasla-live-screen-host wasla-live-screen-host--board" data-live-screen-view="board" data-tour="live-orders" tabindex="-1" role="region" aria-label="@L["Orders.LiveDisplay.Title"]">
+    <div id="ordersLiveScreenHost" class="wasla-live-screen-host wasla-live-screen-host--board" data-live-screen-view="board" tabindex="-1" role="region" aria-label="@L["Orders.LiveDisplay.Title"]">
         <p data-live-loading role="status" class="text-muted p-3">@L["Common.Loading"]</p>
     </div>
     @* Read aloud once per order when its time to be accepted runs out (WAS-367, orders-accept-deadline.js). *@

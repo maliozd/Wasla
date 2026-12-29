@@ -4,21 +4,20 @@ using System.Xml.Linq;
 namespace Wasla.UnitTests.Tours;
 
 /// <summary>
-/// The guided demo and tour copy is shown in TR, EN, AR and RU. Every key must exist in each
-/// culture with the same {n} placeholders, or a culture silently loses the value (for example the
-/// Live Screen delivered-order duration in the success step).
+/// The practice order's copy is shown in TR, EN, AR and RU. Every key must exist in each
+/// culture with the same {n} placeholders, or a culture silently loses the value.
 /// </summary>
 public sealed partial class GuidedDemoLocalizationTests
 {
     private static readonly string[] Cultures = ["", ".tr-TR", ".en-US", ".ar-SA", ".ru-RU"];
 
     [Fact]
-    public void DemoAndTourKeys_ExistInEveryCulture_WithMatchingPlaceholders()
+    public void DemoKeys_ExistInEveryCulture_WithMatchingPlaceholders()
     {
         var byCulture = Cultures.ToDictionary(culture => culture, Load);
         var keys = byCulture.Values
             .SelectMany(values => values.Keys)
-            .Where(key => key.StartsWith("Demo.", StringComparison.Ordinal) || key.StartsWith("Tour.", StringComparison.Ordinal))
+            .Where(key => key.StartsWith("Demo.", StringComparison.Ordinal))
             .ToHashSet(StringComparer.Ordinal);
 
         foreach (var key in keys)
@@ -30,26 +29,6 @@ public sealed partial class GuidedDemoLocalizationTests
                 Assert.False(string.IsNullOrWhiteSpace(value), $"{key} empty in SharedResource{culture}.resx");
                 Assert.Equal(reference, Placeholders(value!));
             }
-        }
-    }
-
-    [Theory]
-    [InlineData("Demo.SuccessBody")]
-    public void CopyWithAValue_TakesItFromAPlaceholder(string key)
-    {
-        foreach (var culture in Cultures)
-            Assert.Equal(new[] { "{0}" }, Placeholders(Load(culture)[key]));
-    }
-
-    [Fact]
-    public void RemovedCourierActionCopy_IsGone()
-    {
-        foreach (var culture in Cultures)
-        {
-            var values = Load(culture);
-            Assert.DoesNotContain("Demo.CourierTitle", values.Keys);
-            Assert.DoesNotContain("Demo.DeliveredTitle", values.Keys);
-            Assert.DoesNotContain("Demo.SkipForNow", values.Keys);
         }
     }
 

@@ -11,6 +11,8 @@ namespace Wasla.UnitTests.Tours;
 
 public sealed class UserProductTourPersistenceTests : IDisposable
 {
+    private const string LiveScreenIntro = "live-screen-intro:v1";
+
     private readonly Guid _tenantA = Guid.NewGuid();
     private readonly Guid _tenantB = Guid.NewGuid();
     private readonly Guid _userA = Guid.NewGuid();
@@ -24,15 +26,15 @@ public sealed class UserProductTourPersistenceTests : IDisposable
         await SeedAsync(_tenantB, _userA, _userB);
         var service = new UserProductTourService(_tenants, new FixedTime(), NullLogger<UserProductTourService>.Instance);
 
-        Assert.True(await service.CompleteAsync(_tenantA, _userA, ProductTourKeys.LiveScreenIntro, CancellationToken.None));
-        Assert.True(await service.CompleteAsync(_tenantA, _userA, ProductTourKeys.LiveScreenIntro, CancellationToken.None));
+        Assert.True(await service.CompleteAsync(_tenantA, _userA, LiveScreenIntro, CancellationToken.None));
+        Assert.True(await service.CompleteAsync(_tenantA, _userA, LiveScreenIntro, CancellationToken.None));
 
-        Assert.True(await service.IsCompletedAsync(_tenantA, _userA, ProductTourKeys.LiveScreenIntro, CancellationToken.None));
-        Assert.False(await service.IsCompletedAsync(_tenantA, _userB, ProductTourKeys.LiveScreenIntro, CancellationToken.None));
-        Assert.False(await service.IsCompletedAsync(_tenantB, _userA, ProductTourKeys.LiveScreenIntro, CancellationToken.None));
+        Assert.True(await service.IsCompletedAsync(_tenantA, _userA, LiveScreenIntro, CancellationToken.None));
+        Assert.False(await service.IsCompletedAsync(_tenantA, _userB, LiveScreenIntro, CancellationToken.None));
+        Assert.False(await service.IsCompletedAsync(_tenantB, _userA, LiveScreenIntro, CancellationToken.None));
         Assert.False(await service.IsCompletedAsync(_tenantA, _userA, "live-screen-intro:v2", CancellationToken.None));
 
-        var timestamps = await ReadTimestampsAsync(_tenantA, _userA, ProductTourKeys.LiveScreenIntro);
+        var timestamps = await ReadTimestampsAsync(_tenantA, _userA, LiveScreenIntro);
         Assert.Single(timestamps);
         Assert.Equal(new DateTime(2026, 9, 26, 12, 0, 0, DateTimeKind.Utc), timestamps[0]);
     }

@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Wasla.Application.Abstractions.GuidedSetup;
 using Wasla.Application.GuidedSetup;
-using Wasla.Application.Tours;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -355,9 +354,9 @@ public sealed class GuidedSetupServiceTests : IDisposable
     {
         await SeedAsync(_tenantA, _owner, _manager);
         // Earlier guided-demo and screen tours, finished or skipped, are not guided-setup state.
-        await AddTourCompletionAsync(_tenantA, _owner, ProductTourKeys.GuidedDemo, _clock.UtcNow.AddDays(-3));
-        await AddTourCompletionAsync(_tenantA, _owner, ProductTourKeys.LiveScreenIntro, _clock.UtcNow.AddDays(-3));
-        await AddTourCompletionAsync(_tenantA, _manager, ProductTourKeys.GuidedDemo, _clock.UtcNow.AddDays(-2));
+        await AddTourCompletionAsync(_tenantA, _owner, "guided-demo-order:v1", _clock.UtcNow.AddDays(-3));
+        await AddTourCompletionAsync(_tenantA, _owner, "live-screen-intro:v1", _clock.UtcNow.AddDays(-3));
+        await AddTourCompletionAsync(_tenantA, _manager, "guided-demo-order:v1", _clock.UtcNow.AddDays(-2));
 
         Assert.Equal(GuidedSetupState.NotStarted, await Service().GetAsync(_tenantA, _owner, Ct));
         Assert.Equal(GuidedSetupState.NotStarted, await Service().GetAsync(_tenantA, _manager, Ct));
@@ -373,7 +372,7 @@ public sealed class GuidedSetupServiceTests : IDisposable
     public async Task ReadingState_NeverWritesToTheDatabase()
     {
         await SeedAsync(_tenantA, _owner, _manager);
-        await AddTourCompletionAsync(_tenantA, _owner, ProductTourKeys.GuidedDemo, _clock.UtcNow);
+        await AddTourCompletionAsync(_tenantA, _owner, "guided-demo-order:v1", _clock.UtcNow);
         await Service().StartAsync(_tenantA, _manager, PlatformsStart, Ct);
         var managerBefore = await Service().GetAsync(_tenantA, _manager, Ct);
 

@@ -42,7 +42,7 @@
 
     @if (Model.GuidedSetup is not null)
     {
-        @* Calm and optional: no modal and no automatic coachmark. *@
+        @* Calm and optional: no modal. *@
         @await Html.PartialAsync("_GuidedSetupCard", Model.GuidedSetup)
     }
 
@@ -56,7 +56,7 @@
     <partial name="_OrderRefundStrip" model="new Wasla.Web.Models.Orders.OrderRefundStripModel(Model.WaitingRefunds)" />
 
     @* Today's figures: label first, one emphasized number, a short qualifier. Compact enough for a phone. *@
-    <section class="wasla-dash-kpis mb-4" data-tour="dashboard-summary" aria-label="@L["Dashboard.TodayOverview"]">
+    <section class="wasla-dash-kpis mb-4" aria-label="@L["Dashboard.TodayOverview"]">
         @foreach (var kpi in kpis)
         {
             <article class="wasla-dash-kpi wasla-dash-kpi--@kpi.Modifier">
@@ -71,7 +71,7 @@
     </section>
 
     <div class="row g-3">
-        <div class="col-12" data-tour="dashboard-recent">
+        <div class="col-12" data-dash-recent>
             <div class="card wasla-card wasla-dash-section">
                 <div class="card-body">
                     <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">

@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Wasla.Application.Abstractions.Signup;
 using Wasla.Application.Demos;
 using Wasla.Application.Orders;
-using Wasla.Application.Tours;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -179,13 +178,6 @@ public sealed class GuidedDemoServiceTests : IDisposable
         _clock.Now = _clock.Now.AddHours(3);
 
         Assert.Null(await service.GetActiveAsync(_tenantA, _userA, CancellationToken.None));
-    }
-
-    [Fact]
-    public void Viewer_DoesNotReceiveTheInteractiveDemoTour()
-    {
-        Assert.Empty(ProductTourCatalog.StepsFor(ProductTourKeys.GuidedDemo, UserRole.Viewer));
-        Assert.Equal("demo-start", ProductTourCatalog.StepsFor(ProductTourKeys.GuidedDemo, UserRole.Owner)[0].PrimaryAction);
     }
 
     [Fact]

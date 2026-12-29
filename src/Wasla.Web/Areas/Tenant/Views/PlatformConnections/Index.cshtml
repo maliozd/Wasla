@@ -27,7 +27,7 @@
         @await Html.PartialAsync("_GuidedSetupSectionPanel", Model.GuidedSetup)
     }
 
-    <div data-tour="platform-list">
+    <div>
         @if (hasConnections)
         {
             <section class="wasla-settings-group" aria-labelledby="pcConnectedTitle">
@@ -36,7 +36,7 @@
                     <span class="wasla-settings-scope"><i class="bi bi-shop" aria-hidden="true"></i>@L["Settings.Scope.Restaurant"]</span>
                 </div>
 
-                <ul class="wasla-settings-panel wasla-pc-list" data-tour="@(Model.Connectable.Count == 0 ? "platform-connect" : null)">
+                <ul class="wasla-settings-panel wasla-pc-list">
                     @foreach (var c in Model.Connections)
                     {
                         var look = PlatformConnectionListPresentation.Look(c.State, c.Platform, c.YemeksepetiProblem);
@@ -73,7 +73,7 @@
 
         @if (Model.Connectable.Count > 0)
         {
-            <section class="wasla-settings-group" aria-labelledby="pcConnectableTitle" data-tour="platform-connect">
+            <section class="wasla-settings-group" aria-labelledby="pcConnectableTitle">
                 <div class="wasla-settings-group__header wasla-pc-group__header">
                     <h2 class="wasla-settings-group__title" id="pcConnectableTitle">@L["PlatformConnections.ConnectableGroup"]</h2>
                     @if (!hasConnections)
