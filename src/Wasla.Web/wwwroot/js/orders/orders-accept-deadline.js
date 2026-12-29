@@ -22,7 +22,7 @@
 
   /** The order's deadline on this page's clock, or null for an order without one. */
   function plan(order, serverTimeUtc, nowMs) {
-    const deadline = order && !order.isDemo && order.status === "New" ? order.acceptDeadline : null;
+    const deadline = order && order.status === "New" ? order.acceptDeadline : null;
     if (!deadline) return null;
     const server = Date.parse(serverTimeUtc);
     const due = Date.parse(deadline.dueAtUtc);

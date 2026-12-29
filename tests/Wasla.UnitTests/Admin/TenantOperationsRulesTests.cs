@@ -184,18 +184,16 @@ public sealed class TenantOperationsRulesTests
     }
 
     [Fact]
-    public void Guidance_OrdersBySeverity_AndExplainsSetupPendingMigrationsAndOfflinePrinting()
+    public void Guidance_OrdersBySeverity_AndExplainsPendingMigrationsAndOfflinePrinting()
     {
         var health = Health(
             migrations: new TenantMigrationStatus(TenantMigrationState.Pending, 1, 2, 1, "A", "B"),
-            automation: new TenantAutomationStatus(TenantOperationalMode.Setup, true, true),
             printJobs: new TenantPrintJobSummary(Queued: 2, FailedLast24Hours: 0));
 
         var guidance = TenantOperationsGuidanceBuilder.Build(Detail(devices: [Device(PrintBridgeConnectionStatus.Disconnected)]), health);
         var codes = guidance.Select(g => g.Code).ToList();
 
         Assert.Equal(TenantOperationsGuidanceCode.MigrationsPending, codes[0]);
-        Assert.Contains(TenantOperationsGuidanceCode.TenantInSetup, codes);
         Assert.Contains(TenantOperationsGuidanceCode.PrintBridgeOffline, codes);
         Assert.Contains(TenantOperationsGuidanceCode.PrintJobsQueuedWithoutOnlineDevice, codes);
         Assert.DoesNotContain(TenantOperationsGuidanceCode.AllClear, codes);
@@ -276,8 +274,7 @@ public sealed class TenantOperationsRulesTests
         new(
             TenantDatabaseState.Reachable,
             migrations ?? new TenantMigrationStatus(TenantMigrationState.Current, 2, 2, 0, "B", "B"),
-            automation ?? new TenantAutomationStatus(TenantOperationalMode.Live, true, true),
-            new TenantGuidedSetupSummary(0, 1, 0),
+            automation ?? new TenantAutomationStatus(true, true),
             new TenantUserSummary(2, 1),
             TenantProviderMode.Mock,
             [new TenantPlatformConnectionHealth(FoodPlatform.TrendyolYemek, "S1", true, ProviderClientKind.Mock, Now, Now, null, 0, null, ProviderConnectionHealthState.Healthy)],

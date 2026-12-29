@@ -199,19 +199,12 @@
         if (type) showMessage(text, type);
     }
 
-    /**
-     * The server has confirmed that the new device reached Wasla: the first install shows its end, and the page raises
-     * "Print Bridge setup completed". A guided-setup panel then re-reads the readiness from the server itself (the same
-     * fact as the setup checklist), never from this message.
-     */
+    /** The server has confirmed that the new device reached Wasla: the first install shows its end. */
     function announceConnected() {
         var waiting = document.getElementById("pbFirstInstallWaiting");
         var done = document.getElementById("pbFirstInstallDone");
         if (waiting) waiting.hidden = true;
         if (done) done.hidden = false;
-        document.dispatchEvent(new CustomEvent("wasla:print-bridge-setup-completed", {
-            detail: { connectionVerified: true }
-        }));
     }
 
     /** Without a success: the setup is no longer watched, and is reported only when no newer one was started. */

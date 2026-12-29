@@ -100,11 +100,6 @@
                     <p class="text-muted mb-0">@L["PrintBridge.SetupPageSubtitle"]</p>
                 </header>
 
-                @if (Model.GuidedSetup is not null)
-                {
-                    @await Html.PartialAsync("_GuidedSetupSectionPanel", Model.GuidedSetup)
-                }
-
                 @if (Model.IsFirstInstall)
                 {
                     @await Html.PartialAsync("_PrintBridgeFirstInstall", Model)

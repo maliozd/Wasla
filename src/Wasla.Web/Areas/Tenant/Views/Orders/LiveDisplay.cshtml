@@ -149,8 +149,6 @@
                                 <span class="wasla-live-settings-menu__label">@L["Settings.ReceiptPrinting.Title"]</span>
                                 <span id="automationStatusReceipt" class="wasla-live-settings-menu__value wasla-orders-status-chip--muted">…</span>
                             </div>
-                            @* Shown while an automation is configured on but waits for setup; pending indicators point to it. *@
-                            <p id="automationPendingSetupHint" class="wasla-live-settings-menu__hint" hidden>@L["Orders.Automation.PendingSetupDescription"]</p>
                         </div>
                         <div class="wasla-live-settings-menu__group" role="group" aria-labelledby="ordersLiveSettingsNotificationsHeading">
                             <div class="wasla-live-settings-menu__heading-row">
@@ -273,9 +271,7 @@
             <div class="wasla-live-summary__metric is-zero">
                 <span class="wasla-live-summary__icon wasla-live-summary__icon--active" aria-hidden="true"></span>
                 <span class="wasla-live-summary__value" id="ordersLiveDisplayActiveCount">…</span>
-                @* During order training the board holds only the practice order: this count is the real orders waiting
-                   outside it, and its label says so (the store keeps it in step with each snapshot). *@
-                <span class="wasla-live-summary__label" id="ordersLiveDisplayActiveLabel">@(Model.GuidedTraining is null ? L["Orders.ActiveOrders"] : L["Orders.LiveScreen.WaitingRealOrders"])</span>
+                <span class="wasla-live-summary__label">@L["Orders.ActiveOrders"]</span>
             </div>
             <div class="wasla-live-summary__metric wasla-live-summary__metric--cancelled is-zero">
                 <span class="wasla-live-summary__icon wasla-live-summary__icon--cancelled" aria-hidden="true"></span>
@@ -307,11 +303,6 @@
             </button>
         </div>
     </div>
-
-    @if (Model.GuidedTraining is not null)
-    {
-        @await Html.PartialAsync("_GuidedTrainingPanel", Model.GuidedTraining)
-    }
 
     @* The first validated snapshot renders only the selected view. *@
     <div id="ordersLiveScreenHost" class="wasla-live-screen-host wasla-live-screen-host--board" data-live-screen-view="board" tabindex="-1" role="region" aria-label="@L["Orders.LiveDisplay.Title"]">
@@ -411,19 +402,11 @@
                 ["automationStatusAutoApproveDisabled"] = L["Notification.Disabled"].Value,
                 ["automationStatusReceiptPrintingActive"] = L["Common.Active"].Value,
                 ["automationStatusReceiptPrintingDisabled"] = L["Notification.Disabled"].Value,
-                ["automationStatusPendingSetup"] = L["Orders.Automation.PendingSetup"].Value,
                 ["syncStatusLive"] = L["Orders.LiveDisplay.LiveStatus"].Value,
                 ["syncStatusLiveWithLastOrder"] = L["Orders.LiveDisplay.LiveStatusWithLastOrder"].Value,
                 ["syncStatusNotConnected"] = L["Orders.LiveDisplay.SyncStatus.NotConnected"].Value,
                 ["syncStatusIssue"] = L["Orders.LiveDisplay.SyncStatus.Issue"].Value,
                 ["syncStatusIssueWithPlatforms"] = L["Orders.LiveDisplay.SyncStatus.IssueWithPlatforms"].Value,
-                ["demoCountdownPickUp"] = L["Orders.DemoCountdown.PickUp"].Value,
-                ["demoCountdownDeliver"] = L["Orders.DemoCountdown.Deliver"].Value,
-                ["demoCountdownLeave"] = L["Orders.DemoCountdown.Leave"].Value,
-                ["demoCountdownWaiting"] = L["Orders.DemoCountdown.Waiting"].Value,
-                ["demoCountdownSeconds"] = L["Orders.DemoCountdown.Seconds"].Value,
-                ["demoCountdownLabel"] = L["Orders.DemoCountdown.Label"].Value,
-                ["demoCountdownHint"] = L["Orders.DemoCountdown.Hint"].Value,
                 ["liveScreenDetailLoadFailed"] = L["Orders.LiveScreen.DetailLoadFailed"].Value,
                 ["commonLoading"] = L["Common.Loading"].Value,
                 ["orderPrintAction"] = L["Orders.Print.Action"].Value,
@@ -532,7 +515,6 @@
                 ["ordersMarkingDelivered"] = L["Orders.MarkingDelivered"].Value,
                 ["ordersProviderStepUnconfirmed"] = L["Orders.ProviderStepUnconfirmed"].Value,
                 ["noLiveOrders"] = L["Orders.NoLiveOrders"].Value,
-                ["demoBadge"] = L["Demo.Badge"].Value,
                 ["platformCodes"] = L["Orders.PlatformCodes"].Value,
                 ["fulfillmentPickup"] = L["Orders.Fulfillment.Pickup"].Value,
                 ["fulfillmentPickupHint"] = L["Orders.Fulfillment.PickupHint"].Value,
@@ -591,7 +573,6 @@
                 ["liveScreenReloadPage"] = L["Orders.LiveScreen.ReloadPage"].Value,
                 ["liveScreenCountUnavailable"] = L["Orders.LiveScreen.CountUnavailable"].Value,
                 ["liveScreenActiveOrders"] = L["Orders.ActiveOrders"].Value,
-                ["liveScreenWaitingRealOrders"] = L["Orders.LiveScreen.WaitingRealOrders"].Value,
                 ["ordersApprove"] = L["Orders.Approve"].Value,
                 ["ordersReject"] = L["Orders.Reject"].Value,
                 ["ordersMarkReady"] = L["Orders.MarkReady"].Value,
@@ -601,8 +582,6 @@
                 ["selectOrderDescription"] = L["Orders.LiveScreen.SelectOrderDescription"].Value,
                 ["noDisplayableOrders"] = L["Orders.LiveScreen.NoDisplayableOrders"].Value,
                 ["noDisplayableOrdersDescription"] = L["Orders.LiveScreen.NoDisplayableOrdersDescription"].Value,
-                ["noPracticeOrder"] = L["Orders.LiveScreen.NoPracticeOrder"].Value,
-                ["noPracticeOrderDescription"] = L["Orders.LiveScreen.NoPracticeOrderDescription"].Value,
                 ["backToQueue"] = L["Orders.LiveScreen.BackToQueue"].Value,
                 ["detailRetry"] = L["Orders.LiveScreen.DetailRetry"].Value,
                 ["focusQueue"] = L["Orders.LiveScreen.Queue"].Value,
@@ -629,7 +608,6 @@
     <script src="~/js/orders/orders-notification-settings.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-automation-status.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-platform-sync-status.js" asp-append-version="true"></script>
-    <script src="~/js/orders/orders-demo-countdown.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-table.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>

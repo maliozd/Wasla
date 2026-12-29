@@ -12,7 +12,6 @@ using Wasla.Application.Orders;
 using Wasla.Application.Time;
 using Wasla.Domain.Enums;
 using Wasla.Web.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.Deliveries;
 using Wasla.Web.Models.Orders;
 using Wasla.Web.Routing;
@@ -34,7 +33,6 @@ public sealed class OrdersController : BaseController
     private readonly IOrderReceiptCreationService _receiptCreation;
     private readonly IManualOrderPrintService _manualPrint;
     private readonly IReceiptTemplateSettingsService _receiptTemplateSettings;
-    private readonly IGuidedDemoService _demos;
     private readonly IAuthorizationService _authorization;
     private readonly IValidator<UpdateTenantOrderSettingsCommand> _orderSettingsValidator;
     private readonly ILogger<OrdersController> _logger;
@@ -48,7 +46,6 @@ public sealed class OrdersController : BaseController
         IOrderReceiptCreationService receiptCreation,
         IManualOrderPrintService manualPrint,
         IReceiptTemplateSettingsService receiptTemplateSettings,
-        IGuidedDemoService demos,
         IAuthorizationService authorization,
         IValidator<UpdateTenantOrderSettingsCommand> orderSettingsValidator,
         ILogger<OrdersController> logger,
@@ -61,7 +58,6 @@ public sealed class OrdersController : BaseController
         _receiptCreation = receiptCreation;
         _manualPrint = manualPrint;
         _receiptTemplateSettings = receiptTemplateSettings;
-        _demos = demos;
         _authorization = authorization;
         _orderSettingsValidator = orderSettingsValidator;
         _logger = logger;
@@ -140,10 +136,7 @@ public sealed class OrdersController : BaseController
         return Redirect(query.Count == 0 ? "/orders" : "/orders?" + string.Join("&", query));
     }
 
-    /// <summary>
-    /// The saved order settings, as configured, plus <c>effective</c>: what automatic approval and automatic receipts do
-    /// right now (PendingSetup while the tenant is still in Setup). The saved values are never changed by the mode.
-    /// </summary>
+    /// <summary>The saved order settings.</summary>
     [HttpGet("order-settings")]
     [Authorize(Policy = TenantPolicies.TenantManagerOrOwner)]
     public async Task<IActionResult> GetOrderSettings(CancellationToken ct = default)
@@ -163,15 +156,7 @@ public sealed class OrdersController : BaseController
             receiptCreationTiming = ReceiptCreationTimingCodes.FromAutoPrintReceiptSetting(r.AutoPrintReceiptOnAutoApprove),
             receiptPrintCopyCount = r.ReceiptPrintCopyCount,
             orderNumbering = r.OrderNumbering.ToString(),
-            orderNumberingPending = OrderNumberingText.Pending(r, _localizer),
-            effective = EffectiveAutomation(r)
-        };
-
-    private static object EffectiveAutomation(TenantOrderSettingsResult settings) =>
-        new
-        {
-            autoApprove = TenantAutomationStatus.Effective(settings.OperationalMode, settings.AutoApproveNewOrders).ToString(),
-            autoReceipt = TenantAutomationStatus.Effective(settings.OperationalMode, settings.AutoPrintReceiptOnAutoApprove).ToString()
+            orderNumberingPending = OrderNumberingText.Pending(r, _localizer)
         };
 
     /// <summary>
@@ -316,7 +301,6 @@ public sealed class OrdersController : BaseController
     [HttpGet("live-display")]
     [Authorize(Policy = TenantPolicies.CanViewLiveScreen)]
     public async Task<IActionResult> LiveDisplay(
-        [FromServices] IGuidedSetupCoordinator guidedSetup,
         [FromServices] IRestaurantLogoService restaurantLogos,
         CancellationToken ct = default)
     {
@@ -334,12 +318,6 @@ public sealed class OrdersController : BaseController
             logDateFilterAs: null, ct,
             includeLineItems: true);
 
-        // Read-only; guided-setup read failures hide the guidance and never break the Live Screen.
-        var userIdValue = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-            ?? User.FindFirst("UserId")?.Value;
-        if (Guid.TryParse(userIdValue, out var userId))
-            vm.GuidedTraining = await guidedSetup.GetLiveScreenAsync(tenant.Id, userId, User, ct);
-
         ViewData["TenantName"] = tenant.Name;
         var logo = await ReadRestaurantLogoAsync(restaurantLogos, tenant.Id, ct);
         ViewData["RestaurantLogoUrl"] = Url.RestaurantLogo(logo?.Version);
@@ -351,7 +329,7 @@ public sealed class OrdersController : BaseController
     /// <summary>
     /// The receipt printing warning of the Live Screen snapshot (WAS-340), for every Live Screen user: the tenant's receipt
     /// problems and Print Bridge presence on every poll, and a marker on each order on the screen whose receipt has a
-    /// problem. Read before order training takes the real orders off the board. A failed read leaves it null and the page
+    /// problem. A failed read leaves it null and the page
     /// keeps what it showed; the orders are unaffected.
     /// </summary>
     private async Task<LiveScreenSnapshotResult> WithPrintingStatusAsync(
@@ -386,18 +364,11 @@ public sealed class OrdersController : BaseController
 
     /// <summary>
     /// Read-only Live Screen snapshot. The UI still polls the HTML partial.
-    /// <para>
-    /// While this user (an Owner; order training is Owner-only) is in order training, their snapshot leaves real orders
-    /// out (they are still synchronized, kept and listed on Orders) and carries only how many arrived since the user
-    /// started guided setup, whatever the tenant's operational mode. Every other user gets the normal snapshot. This is
-    /// presentation for one user only: automatic acceptance and printing depend on the tenant's mode, never on this.
-    /// </para>
     /// </summary>
     [HttpGet("live-data")]
     [Authorize(Policy = TenantPolicies.CanViewLiveScreen)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None, Duration = 0)]
     public async Task<IActionResult> LiveData(
-        [FromServices] IGuidedSetupCoordinator guidedSetup,
         [FromServices] ITenantOperationalModeService operationalModes,
         [FromServices] IPlatformConnectionService platformConnections,
         [FromServices] IYemeksepetiOrderIntakeReader yemeksepetiIntake,
@@ -413,8 +384,8 @@ public sealed class OrdersController : BaseController
         snapshot = snapshot with { Refunds = await refunds.GetWaitingAsync(tenant.Id, ct) };
 
         // The settings menu's automation indicators, for everyone who may view the Live Screen: read-only effective
-        // states (Active, Off, PendingSetup), never the settings themselves. From the server on every poll, so
-        // Setup → Live shows up without a reload. The settings endpoints keep their own Manager/Owner policy.
+        // states (Active, Off), never the settings themselves. From the server on every poll, so
+        // a change shows up without a reload. The settings endpoints keep their own Manager/Owner policy.
         try
         {
             var automation = await operationalModes.GetAutomationStatusAsync(tenant.Id, ct);
@@ -441,43 +412,6 @@ public sealed class OrdersController : BaseController
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogWarning("Platform sync status could not be read: {ExceptionType}", ex.GetType().Name);
-        }
-
-        var userIdValue = User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-            ?? User?.FindFirst("UserId")?.Value;
-        if (!Guid.TryParse(userIdValue, out var userId))
-            return Ok(snapshot);
-
-        // Only Owners can train or own a practice order (the same TenantOwner policy guards those endpoints); skip the
-        // per-poll lookups for everyone else.
-        if ((await _authorization.AuthorizeAsync(User!, TenantPolicies.TenantOwner)).Succeeded)
-        {
-            var currentUserOrderTraining = await guidedSetup.GetLiveScreenIsolationAsync(tenant.Id, userId, User!, ct);
-            if (currentUserOrderTraining is not null)
-            {
-                // Real orders leave the practice board, never the trainee's awareness: how many are waiting and their
-                // ids (for the one announcement per new order) come from this same snapshot.
-                var isolation = LiveScreenTrainingIsolation.Of(snapshot);
-                snapshot = snapshot with { Orders = [], Training = isolation, Refunds = [] };
-            }
-
-            try
-            {
-                var demo = await _demos.GetForLiveScreenAsync(tenant.Id, userId, ct);
-                if (demo is not null)
-                {
-                    var merged = new List<LiveScreenOrderDto>(snapshot.Orders.Count + 1)
-                    {
-                        GuidedDemoLiveMapper.ToLiveOrder(_localizer, demo)
-                    };
-                    merged.AddRange(snapshot.Orders);
-                    snapshot = snapshot with { Orders = merged };
-                }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _logger.LogWarning("Guided demo could not be read: {ExceptionType}", ex.GetType().Name);
-            }
         }
 
         return Ok(snapshot);

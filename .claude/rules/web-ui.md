@@ -35,7 +35,7 @@ canonical documents are `docs/frontend/architecture.md`,
   acts, never a styled `span` or `div`.
 - Notification Settings is one shared modal (`_NotificationSettingsModalShell`)
   with one save path (`/notification-settings`). It opens from the Live Screen
-  settings menu, the Live Screen order-training panel and Order Settings
+  settings menu and Order Settings
   (`/settings/orders`), not from the Orders page header or the account
   dropdown. Do not add a second modal or save path.
 - Browser notification permission is requested only when the user turns

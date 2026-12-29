@@ -276,55 +276,6 @@ public sealed class LiveScreenFirstLoadBrowserTests : IClassFixture<LiveScreenFi
         Assert.Equal("2× Adana Kebap, 2× Ayran, " + Resource(culture, "Orders.LiveScreen.BoardItemsHidden").Replace("{0}", one, StringComparison.Ordinal), summary);
     }
 
-    [Fact]
-    public async Task PracticeOrder_IsShown_ButNeverCounted_InBoardListAndFocus()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var host = await TenantVisualWebHost.StartAsync(tenantInSetup: true);
-        await using var browser = await host.BrowserAsync("en-US", 1280, 900, mobile: false, ct);
-        if (browser is null)
-            Assert.Skip($"No Chromium browser found; set {HeadlessChromium.BrowserVariable} to run the real-browser Live Screen checks.");
-        await LoadAsync(browser, new Uri(host.BaseAddress, "/orders/live-display"), ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('form[action=\"/guided-setup/training/practice\"]')", TimeSpan.FromSeconds(15), ct),
-            $"the order training panel offers no practice order. {host.ServerErrors}");
-        await browser.EvaluateAsync<bool>("(() => { window.__beforePractice = true; document.querySelector('form[action=\"/guided-setup/training/practice\"]').requestSubmit(); return true; })()", ct);
-        await browser.WaitForNavigationAsync("__beforePractice", ct);
-        Assert.True(await browser.WaitForAsync("!!document.querySelector('#ordersLiveScreenHost [data-wasla-demo-card], #ordersLiveScreenHost [data-wasla-demo]')", TimeSpan.FromSeconds(15), ct),
-            $"the practice order is not shown. {host.ServerErrors}");
-
-        int waiting;
-        await using (var db = await host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
-            waiting = db.Orders.Count(o => LiveScreenVisibility.ActiveStatuses.Contains(o.InternalStatus));
-        var waitingText = await browser.EvaluateAsync<string>($"new Intl.NumberFormat(document.documentElement.lang).format({waiting})", ct);
-
-        foreach (var view in new[] { "board", "list", "focus" })
-        {
-            await browser.EvaluateAsync<bool>($"(() => {{ WaslaOrders.liveView.setView('{view}', {{ animate: false, persist: false }}); return true; }})()", ct);
-            var page = await browser.EvaluateAsync<JsonElement>("""
-                (() => {
-                  const host = document.getElementById('ordersLiveScreenHost');
-                  const column = host.querySelector('[data-board-column="new"]');
-                  return {
-                    counts: [...host.querySelectorAll('[data-board-count]')].map(c => c.textContent),
-                    practiceInNew: !!column && !!column.querySelector('[data-wasla-demo]'),
-                    newEmptyHidden: !!column && column.querySelector('[data-board-empty]').hidden,
-                    more: host.querySelectorAll('[data-live-more]').length,
-                    active: document.getElementById('ordersLiveDisplayActiveCount').textContent,
-                    label: document.getElementById('ordersLiveDisplayActiveLabel').textContent.trim()
-                  };
-                })()
-                """, ct);
-            // The documented rule (live-screen.md, order training): a practice order is never counted. Its card is shown
-            // in its column, and the column does not say it is empty.
-            Assert.All(page.GetProperty("counts").EnumerateArray(), count => Assert.Equal("0", count.GetString()));
-            Assert.True(page.GetProperty("practiceInNew").GetBoolean(), $"{view}: the practice order is not in New");
-            Assert.True(page.GetProperty("newEmptyHidden").GetBoolean(), $"{view}: New says it is empty beside the practice order");
-            Assert.Equal(0, page.GetProperty("more").GetInt32());
-            Assert.Equal(waitingText, page.GetProperty("active").GetString());
-            Assert.Equal(Resource("en-US", "Orders.LiveScreen.WaitingRealOrders"), page.GetProperty("label").GetString());
-        }
-    }
-
     [Theory]
     [InlineData("tr-TR", 1280)]
     [InlineData("en-US", 1280)]

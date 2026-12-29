@@ -55,7 +55,6 @@ shows the screens without them.
 
 | Where | What |
 |-------|------|
-| Live Screen | A quiet toast, without sound and blinking (`orders-refund-notice.js`): the request with the least time, "Talebi aç" and close. Closed or opened it becomes a chip in the counts row and comes back once when one hour is left. The toast for an order about to be cancelled (WAS-367) goes first. Not shown during order training |
 | Orders and Panel | A line above the page for every waiting request, whatever the date filter shows (`_OrderRefundStrip`), and a mark beside the order's status (`_OrderRefundMark`) |
 | Order details | The box `_OrderRefunds` in the side window, the page, the Live Screen's dialog and Focus: the time left or the result, the customer's reason, note and photo links, the products and the amount |
 

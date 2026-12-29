@@ -28,7 +28,6 @@ using Wasla.Application.Abstractions.Onboarding.PendingRegistrations;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Abstractions.Tours;
 using Wasla.Application.Demos;
-using Wasla.Application.Abstractions.GuidedSetup;
 using Wasla.Application.Abstractions.Signup;
 using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Tenant;
@@ -147,9 +146,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<ITenantSetupStatusService, TenantSetupStatusService>();
         services.AddScoped<IUserProductTourService, UserProductTourService>();
-        services.AddScoped<IGuidedDemoService, GuidedDemoService>();
         services.AddScoped<IGuidedDemoDeliverySimulator, GuidedDemoDeliverySimulator>();
-        services.AddScoped<IGuidedSetupService, GuidedSetupService>();
         services.AddScoped<ITenantOperationalModeService, TenantOperationalModeService>();
         services.AddScoped<IOrderReadService, OrderReadService>();
         services.AddScoped<ILiveScreenPrintStatusReader, LiveScreenPrintStatusReader>();

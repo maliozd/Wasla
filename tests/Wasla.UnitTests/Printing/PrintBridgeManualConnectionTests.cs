@@ -12,15 +12,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Tenant;
-using Wasla.Application.GuidedSetup;
 using Wasla.Domain.Enums;
 using Wasla.UnitTests.DevelopmentTools;
 using Wasla.Web;
 using Wasla.Web.Areas.Tenant.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.PrintBridge;
 using Wasla.Web.Security;
-using static Wasla.UnitTests.GuidedSetup.GuidedSetupCoordinatorTests;
+using static Wasla.UnitTests.Web.TenantWebFakes;
 
 namespace Wasla.UnitTests.Printing;
 
@@ -68,24 +66,6 @@ public sealed partial class PrintBridgeManualConnectionTests
         Assert.Single(Regex.Matches(view, "pbManualManageDeviceLink"));
         // Issuing a token does not depend on it.
         Assert.DoesNotMatch(new Regex(@"@if \(Model\.CanManageDevices\)\s*\{\s*<button"), view);
-    }
-
-    [Theory]
-    [InlineData(true, true, true)]
-    [InlineData(false, true, false)]
-    [InlineData(true, false, false)]
-    public async Task GuidedPrintBridgeSection_IsOfferedOnlyWithBothCapabilities(bool canManageDevices, bool canManageDeviceSecurity, bool offered)
-    {
-        var permissions = new TenantNavigationPermissions(true, true, true, true, true, true, true, canManageDevices, canManageDeviceSecurity, true, CanUseGuidedSetup: true);
-        var state = new FakeGuidedSetup();
-        state.Set(_userId, GuidedSetupStatus.InProgress, GuidedSetupSections.PrintBridge);
-        var coordinator = new GuidedSetupCoordinator(state, new FixedNavigation(permissions), new FakeSetupStatus(), new FakeDemos(), new FakePrintBridgeDevices(), new CapturingLogger());
-        var controller = Controller(new RecordingDevices(), authorization: new RecordingAuthorization(canManageDevices), guidedSetup: coordinator);
-
-        var model = Assert.IsType<PrintBridgeSetupViewModel>(Assert.IsType<ViewResult>(await controller.Setup(CancellationToken.None)).Model);
-
-        Assert.Equal(offered, model.GuidedSetup is not null);
-        Assert.Equal(canManageDevices, model.CanManageDevices);
     }
 
     // Token issuance ----------------------------------------------------------------------------
@@ -424,7 +404,6 @@ public sealed partial class PrintBridgeManualConnectionTests
         string? webPanelUrl = "https://tenant.app.wasla.local/",
         ICurrentTenantService? tenant = null,
         IAuthorizationService? authorization = null,
-        IGuidedSetupCoordinator? guidedSetup = null,
         string? publicWebBaseUrl = null)
     {
         var settings = new Dictionary<string, string?>();
@@ -446,7 +425,6 @@ public sealed partial class PrintBridgeManualConnectionTests
             new TestHostEnvironment("Development"),
             new ConfigurationBuilder().AddInMemoryCollection(settings).Build(),
             new KeyLocalizer(),
-            guidedSetup ?? new GuidedSetupCoordinator(new FakeGuidedSetup(), new FixedNavigation(owner), new FakeSetupStatus(), new FakeDemos(), new FakePrintBridgeDevices(), new CapturingLogger()),
             authorization ?? new RecordingAuthorization(true))
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext },

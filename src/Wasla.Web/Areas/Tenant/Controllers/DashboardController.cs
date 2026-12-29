@@ -1,5 +1,4 @@
-﻿using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Dashboard;
@@ -7,7 +6,6 @@ using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Web.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.Dashboard;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -24,7 +22,6 @@ public sealed class DashboardController : BaseController
     private readonly IDashboardService _dashboard;
     private readonly ITenantSetupStatusService _setup;
     private readonly IAuthorizationService _authorization;
-    private readonly IGuidedSetupCoordinator _guidedSetup;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<DashboardController> _logger;
 
@@ -33,7 +30,6 @@ public sealed class DashboardController : BaseController
         IDashboardService dashboard,
         ITenantSetupStatusService setup,
         IAuthorizationService authorization,
-        IGuidedSetupCoordinator guidedSetup,
         IStringLocalizer<SharedResource> localizer,
         ILogger<DashboardController> logger)
     {
@@ -41,7 +37,6 @@ public sealed class DashboardController : BaseController
         _dashboard = dashboard;
         _setup = setup;
         _authorization = authorization;
-        _guidedSetup = guidedSetup;
         _localizer = localizer;
         _logger = logger;
     }
@@ -88,17 +83,7 @@ public sealed class DashboardController : BaseController
                 order.RefundState = refundStates.TryGetValue(order.Id, out var state) ? state : null;
         }
 
-        var guidedSetup = GuidedSetupDashboard.None;
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("UserId");
-        if (Guid.TryParse(userIdValue, out var userId))
-        {
-            // Fails closed inside the coordinator: a read error hides guidance, never the Dashboard.
-            guidedSetup = await _guidedSetup.GetDashboardAsync(tenant.Id, userId, User, ct);
-        }
-
-        vm.GuidedSetup = guidedSetup.Card;
-        // One next step at a time: the guided-setup card, while there is one, is it.
-        vm.StartStep = guidedSetup.Card is null ? await NextStartStepAsync(tenant.Id, ct) : null;
+        vm.StartStep = await NextStartStepAsync(tenant.Id, ct);
 
         return View("Index", vm);
     }

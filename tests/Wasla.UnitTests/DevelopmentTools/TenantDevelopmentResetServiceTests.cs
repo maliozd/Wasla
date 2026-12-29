@@ -5,10 +5,8 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Abstractions.DevelopmentTools;
-using Wasla.Application.Abstractions.GuidedSetup;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Signup;
-using Wasla.Application.GuidedSetup;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
@@ -119,12 +117,11 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         var modes = new TenantOperationalModeService(_tenants);
         var ct = TestContext.Current.CancellationToken;
         var before = await modes.GetAutomationStatusAsync(_tenantB, ct);
-        Assert.Equal((TenantOperationalMode.Live, AutomationState.Active), (before.Mode, before.AutoApprove));
+        Assert.Equal(AutomationState.Active, before.AutoApprove);
 
         Assert.True((await Service().ResetAsync(_tenantA, CancellationToken.None)).Succeeded);
 
         var reset = await modes.GetAutomationStatusAsync(_tenantA, ct);
-        Assert.Equal(TenantOperationalMode.Live, reset.Mode);
         Assert.Equal((AutomationState.Off, AutomationState.Off), (reset.AutoApprove, reset.AutoReceipt));
         Assert.Equal(before, await modes.GetAutomationStatusAsync(_tenantB, ct));
     }
@@ -289,18 +286,6 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         Assert.True(notifications.NewOrderSoundEnabled);
         Assert.False(notifications.ShowBrowserNotification);
 
-        var guidedSetup = new GuidedSetupService(_tenants, _clock);
-        foreach (var user in new[] { _owner, _manager, _kitchen })
-            Assert.Equal(GuidedSetupStatus.NotStarted, (await guidedSetup.GetAsync(_tenantA, user, ct)).Status);
-
-        // A fresh journey and a fresh practice order can start normally, with no stale practice card.
-        var demos = new GuidedDemoService(_tenants, new NoSubtypes(), _clock);
-        Assert.Null(await demos.GetForLiveScreenAsync(_tenantA, _owner, ct));
-        Assert.Null(await demos.GetLatestAsync(_tenantA, _owner, ct));
-        var started = await guidedSetup.StartAsync(_tenantA, _owner, new GuidedSetupPosition(GuidedSetupSections.PlatformConnections, GuidedTrainingSteps.Intro), ct);
-        Assert.Equal(GuidedSetupOutcome.Applied, started.Outcome);
-        var practice = await demos.StartAsync(_tenantA, _owner, ct);
-        Assert.Equal(OrderStatus.New, practice.Status);
     }
 
     [Fact]
@@ -458,8 +443,8 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
             {
                 UserId = userIds[i],
                 Status = i == 0 ? GuidedSetupStatus.Completed : GuidedSetupStatus.InProgress,
-                CurrentSectionKey = GuidedSetupSections.LiveScreenDemo,
-                CurrentStepKey = GuidedTrainingSteps.PracticeReady
+                CurrentSectionKey = "live-screen-demo",
+                CurrentStepKey = "practice-ready"
             });
             db.UserNotificationSettings.Add(new UserNotificationSettings { UserId = userIds[i], NewOrderSoundEnabled = false, ShowBrowserNotification = true });
             db.UserProductTourCompletions.Add(new UserProductTourCompletion { UserId = userIds[i], TourKey = "dashboard-intro", CompletedAtUtc = now });

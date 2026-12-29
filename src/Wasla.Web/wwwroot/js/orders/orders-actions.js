@@ -135,15 +135,13 @@
     return (O && typeof O.getMessage === "function" ? O.getMessage(key) : null) || key;
   }
 
-  async function postAction(url, demo, reasonId) {
+  async function postAction(url, reasonId) {
     const token = getCsrfToken();
     const headers = { "X-Requested-With": "XMLHttpRequest" };
     let body = undefined;
     if (token) headers["RequestVerificationToken"] = token;
-    // Real order actions keep their header-only request; only the guided demo also posts the token as a form field,
-    // and a reject with a reason posts the operator's reason.
+    // The request carries its token in a header; a reject with a reason posts the operator's reason.
     const fields = [];
-    if (token && demo) fields.push("__RequestVerificationToken=" + encodeURIComponent(token));
     if (reasonId) fields.push("reasonId=" + encodeURIComponent(reasonId));
     if (fields.length) {
       headers["Content-Type"] = "application/x-www-form-urlencoded";
@@ -370,8 +368,7 @@
   }
 
   /** Resolves with what to send (direct: nobody was asked), or null when nothing should be sent. */
-  async function resolveConfirmation(btn, orderId, action, spec, demo) {
-    if (demo) return { direct: true };
+  async function resolveConfirmation(btn, orderId, action, spec) {
 
     const reasons = action === "reject" ? rejectReasonGroup(btn.getAttribute("data-order-platform")) : null;
     if (reasons) {
@@ -486,10 +483,10 @@
     return O.orderWindow ? O.orderWindow.refresh(orderId) : Promise.resolve(false);
   }
 
-  function announceCompleted(orderId, action, demo) {
+  function announceCompleted(orderId, action) {
     // Lets an open detail panel re-read the new server status without duplicating lifecycle rules.
     document.dispatchEvent(new CustomEvent("wasla:order-action-completed", {
-      detail: { orderId: orderId, action: action, demo: demo }
+      detail: { orderId: orderId, action: action }
     }));
   }
 
@@ -511,24 +508,24 @@
   }
 
   /** Resolves with true when the server accepted the action. */
-  async function submitAction(btn, orderId, action, spec, demo, reasonId) {
+  async function submitAction(btn, orderId, action, spec, reasonId) {
     const liveStore = O.opts.pageMode === "liveDisplay" ? O.liveStore : null;
     const endMutation = liveStore && typeof liveStore.beginMutation === "function"
       ? liveStore.beginMutation(btn)
       : null;
     // The restaurant's own number is never named without the platform's codes (WAS-358).
     const code = [btn.getAttribute("data-order-code"), btn.getAttribute("data-order-platform-codes")].filter(Boolean).join(" · ");
-    const clearPending = demo ? null : setPending(orderId, action, spec.pending, code);
+    const clearPending = setPending(orderId, action, spec.pending, code);
     btn.disabled = true;
     let uncertain = false;
     let accepted = false;
     try {
-      const url = (demo ? "/orders/demo/" : "/orders/")
+      const url = "/orders/"
         + encodeURIComponent(orderId) + "/" + encodeURIComponent(action);
-      const result = await postAction(url, demo, reasonId);
+      const result = await postAction(url, reasonId);
 
       if (!result.resp.ok || result.resp.redirected) {
-        if (!demo && isUncertainResponse(result.resp)) {
+        if (isUncertainResponse(result.resp)) {
           uncertain = true;
         } else {
           // 401 and 403: the order still waits, but this session may no longer act on it.
@@ -547,7 +544,7 @@
         accepted = true;
         const msgKey = (result.payload && result.payload.message) ? String(result.payload.message) : null;
         toastSuccess(msgKey, spec);
-        announceCompleted(orderId, action, btn.hasAttribute("data-wasla-demo"));
+        announceCompleted(orderId, action);
 
         if (detailPage) {
           // Reports its own failure.
@@ -562,8 +559,7 @@
         }
       }
     } catch (e) {
-      if (demo) toastError(action === "approve" || action === "reject" ? "ordersActionFailed" : "ordersOrderActionFailed", "order-action-error");
-      else uncertain = true;
+      uncertain = true;
       if (O.isDebugEnabled()) O.debugWarn("order action failed", e);
     } finally {
       if (typeof endMutation === "function") endMutation();
@@ -737,22 +733,21 @@
 
     if (busyOrders.has(orderId) || rejectDialogOpen || (global.WaslaConfirm && global.WaslaConfirm.isOpen())) return;
 
-    const demo = btn.hasAttribute("data-wasla-demo");
     busyOrders.add(orderId);
     try {
-      const decision = await resolveConfirmation(btn, orderId, action, spec, demo);
+      const decision = await resolveConfirmation(btn, orderId, action, spec);
       if (!decision) return;
       // An answered question leaves the pointer elsewhere, but the keyboard on this order's next step.
       if (!decision.direct) spot = keyPress ? { key: true, x: 0, y: 0, action: controlIdentity(btn), until: 0 } : null;
       if (!spot) {
-        await submitAction(btn, orderId, action, spec, demo, decision.reasonId || null);
+        await submitAction(btn, orderId, action, spec, decision.reasonId || null);
         return;
       }
       spot.until = Infinity;
       spots.push(spot);
       showPauses();
       try {
-        spot.accepted = await submitAction(btn, orderId, action, spec, demo, decision.reasonId || null);
+        spot.accepted = await submitAction(btn, orderId, action, spec, decision.reasonId || null);
       } finally {
         spot.waiting = spot.accepted === true;
         spot.until = performance.now() + (spot.waiting ? CHANGE_MS : PAUSE_MS);

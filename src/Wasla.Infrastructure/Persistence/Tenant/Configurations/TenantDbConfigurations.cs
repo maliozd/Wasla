@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Wasla.Application.GuidedSetup;
 using Wasla.Domain.Entities.TenantDb;
 
 namespace Wasla.Infrastructure.Persistence.Tenant.Configurations;
@@ -185,8 +184,8 @@ public class UserGuidedSetupStateConfiguration : IEntityTypeConfiguration<UserGu
         builder.HasKey(state => state.Id);
         builder.Property(state => state.UserId).IsRequired();
         builder.Property(state => state.Status).IsRequired();
-        builder.Property(state => state.CurrentSectionKey).HasMaxLength(GuidedSetupSections.MaxKeyLength);
-        builder.Property(state => state.CurrentStepKey).HasMaxLength(GuidedSetupSections.MaxKeyLength);
+        builder.Property(state => state.CurrentSectionKey).HasMaxLength(64);
+        builder.Property(state => state.CurrentStepKey).HasMaxLength(64);
 
         builder.HasOne(state => state.User)
             .WithMany()

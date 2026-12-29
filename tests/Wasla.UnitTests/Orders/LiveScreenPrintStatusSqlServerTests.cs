@@ -5,7 +5,7 @@ using Wasla.Application.Abstractions.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Services;
-using static Wasla.UnitTests.GuidedSetup.GuidedSetupCoordinatorTests;
+using static Wasla.UnitTests.Web.TenantWebFakes;
 
 namespace Wasla.UnitTests.Orders;
 

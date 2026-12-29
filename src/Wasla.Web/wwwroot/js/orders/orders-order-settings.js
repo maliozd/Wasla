@@ -123,18 +123,6 @@
       const label = O.getMessage(autoPrintEnabled ? "receiptTimingOnAccepted" : "receiptTimingManual");
       receiptCurrent.textContent = String(O.getMessage("autoReceiptCurrent") || "{0}").replace("{0}", label);
     }
-
-    // The controls show the saved configuration. Whether it operates yet is the server's answer ("effective"):
-    // PendingSetup while the restaurant is still in setup. Only a server response carries it.
-    if (settings.effective) {
-      setPendingNote("autoApprovePendingSetup", settings.effective.autoApprove === "PendingSetup");
-      setPendingNote("receiptAutomationPendingSetup", settings.effective.autoReceipt === "PendingSetup");
-    }
-  }
-
-  function setPendingNote(id, pending) {
-    const note = document.getElementById(id);
-    if (note) note.hidden = !pending;
   }
 
   // The values of the controls this page has; a setting without a control on the page is left out.

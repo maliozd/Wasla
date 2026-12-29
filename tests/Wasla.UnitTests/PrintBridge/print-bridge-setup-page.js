@@ -1,5 +1,5 @@
-// Shared test harness (not a test file): one Print Bridge setup page with the real print-bridge-setup.js and the real
-// wasla-guided-setup.js panel logic, a fake DOM, a fake network and manual timers.
+// Shared test harness (not a test file): one Print Bridge setup page with the real print-bridge-setup.js, a fake
+// DOM, a fake network and manual timers.
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
@@ -7,13 +7,11 @@ const { addRequests } = require("../Web/wasla-requests-in-page.js");
 
 const root = path.join(__dirname, "..", "..", "..", "src", "Wasla.Web", "wwwroot", "js");
 const setupSource = fs.readFileSync(path.join(root, "print-bridge", "print-bridge-setup.js"), "utf8");
-const guided = require(path.join(root, "wasla-guided-setup.js"));
 
 const WEB_PANEL_URL = "https://tenant.wasla.local/";
 const TOKEN = "raw-device-token-shown-once";
 const NEW_DEVICE_URL = "/print-bridge/setup/manual-device";
 const REGENERATE_URL = "/print-bridge/devices/dev-2/regenerate-token";
-const READINESS_URL = "/guided-setup/section-status?section=print-bridge";
 const CONNECTION_URL = "/print-bridge/setup/devices/dev-1/connection";
 const SESSION_URL = "/print-bridge/setup/session";
 const STATUS_URL = "/print-bridge/setup/session/s1/status";
@@ -107,35 +105,13 @@ function element(id, focused, init = {}) {
   return el;
 }
 
-/** The guided Print Bridge panel exactly as the partial renders it (unconnected). */
-function guidedPanel() {
-  const attributes = {
-    "data-guided-setup-panel": "print-bridge",
-    "data-guided-setup-state": "not-ready",
-    "data-guided-setup-status-url": READINESS_URL,
-    "data-guided-setup-refresh-on": "wasla:print-bridge-setup-completed"
-  };
-  const parts = [
-    { when: "not-ready", hidden: false, label: "set-up-later" },
-    { when: "ready", hidden: true, label: "get-to-know-your-device" }
-  ].map((p) => Object.assign(p, { getAttribute: (n) => (n === "data-guided-setup-when" ? p.when : null) }));
-  return {
-    parts,
-    getAttribute: (n) => (n in attributes ? attributes[n] : null),
-    setAttribute: (n, v) => { attributes[n] = String(v); },
-    classList: { toggle() {} },
-    querySelectorAll: () => parts
-  };
-}
-
 /**
  * One Print Bridge setup page. <firstInstall> renders it as the server does for a business without a device:
- * the linear first install, no setup-type choice and no reconnect, and the manual section hidden. <inGuide> adds the
- * guided-setup panel, for a user whose guided setup is at Print Bridge. <connections> are the server's answers about the
+ * the linear first install, no setup-type choice and no reconnect, and the manual section hidden. <connections> are the server's answers about the
  * new device, in order; an answer that is missing says not connected.
  */
 function page({
-  readiness = [], connections = [], inGuide = true, statuses = [], issue = null, confirm = () => true, devices = [], canManageDevices = true,
+  connections = [], statuses = [], issue = null, confirm = () => true, devices = [], canManageDevices = true,
   firstInstall = false, packageAvailable = true, navigator = WINDOWS, session = null, hash = "",
   // The browser tab's own storage: pass one page's to another page to stand for a reload.
   tabStorage = new Map()
@@ -160,7 +136,7 @@ function page({
     // Only the ordinary page has the setup-type choice, the reconnect picker and the "open manual setup" link.
     ids.push("pbReconnectDeviceSection", "pbReconnectDeviceSelect", "pbReconnectDeviceGuidance", "pbOpenManualSetupLink");
   }
-  if (firstInstall && !inGuide) ids.push("pbFirstInstallWaiting", "pbFirstInstallDone");
+  if (firstInstall) ids.push("pbFirstInstallWaiting", "pbFirstInstallDone");
   // The server renders the device page link only for users that page's policy admits.
   if (canManageDevices) ids.push("pbManualManageDeviceLink");
   const hiddenClass = new Set(["pbManualTokenResult", "pbManualTokenWarning", "pbManualManageDeviceLink", "pbAutoStatus", "pbAutoFallback", "pbReconnectDeviceSection", "pbNotWindowsNotice"]);
@@ -197,7 +173,6 @@ function page({
   };
   if (radios.new) { radios.new.value = "new"; radios.reconnect.value = "reconnect"; }
 
-  const panel = guidedPanel();
   const listeners = {};
   const events = [];
   const doc = {
@@ -209,7 +184,6 @@ function page({
       return null;
     },
     querySelectorAll: (selector) => {
-      if (selector.includes("data-guided-setup-panel")) return inGuide ? [panel] : [];
       if (selector === 'input[name="pbSetupMode"]') return Object.values(radios);
       if (selector === 'a[href="#pbManualSetup"]') return [els.pbOpenManualSetupLink, els.pbAutoUseManualLink].filter(Boolean);
       return [];
@@ -229,10 +203,6 @@ function page({
     if (url === NEW_DEVICE_URL || url === REGENERATE_URL) {
       const result = issue ? issue(url, String(init.body || "")) : { ok: true, body: { success: true, deviceId: "dev-1", deviceName: "Print Bridge", token: TOKEN, detailsUrl: "/print-bridge/devices/dev-1" } };
       return result instanceof Error ? Promise.reject(result) : reply(result.ok, result.body, result.status);
-    }
-    if (url === READINESS_URL) {
-      const next = readiness.length ? readiness.shift() : { current: true, ready: false };
-      return next instanceof Error ? Promise.reject(next) : reply(true, next);
     }
     if (url === CONNECTION_URL) {
       const next = connections.length ? connections.shift() : { connected: false };
@@ -299,15 +269,12 @@ function page({
     Uint8Array,
     navigator: { clipboard: { writeText: (text) => { clipboard.push(text); return Promise.resolve(); } } }
   });
-  guided.watchPanels(doc, win);
   (listeners.DOMContentLoaded || []).forEach((fn) => fn());
 
   const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((resolve) => setImmediate(resolve)); };
   return {
-    els, panel, manualHeader, requests, problems, events, win, clipboard, confirms, runResults, focused, radios,
+    els, manualHeader, requests, problems, events, win, clipboard, confirms, runResults, focused, radios,
     async issueToken() { els.pbManualTokenActionBtn.click(); await settle(); },
-    /** Runs every pending guided-panel timer (one readiness read each). */
-    async tick() { const fns = [...timers.values()]; timers.clear(); for (const fn of fns) fn(); await settle(); },
     async tickIntervals() { for (const fn of [...intervals.values()]) fn(); await settle(); },
     /** Runs the setup script's own timeouts (e.g. the automatic flow's "didn't open?" fallback after 6 s). */
     async runPageTimers(ms) { for (const t of pageTimers.splice(0).filter((t) => ms === undefined || t.ms === ms)) t.fn(); await settle(); },
@@ -328,10 +295,6 @@ function page({
       radios.reconnect.fire("change");
       await settle();
     },
-    pendingTimers: () => timers.size,
-    readinessReads: () => requests.filter((r) => r.url === READINESS_URL).length,
-    panelState: () => panel.getAttribute("data-guided-setup-state"),
-    visible: () => panel.parts.filter((p) => !p.hidden).map((p) => p.label),
     status: () => els.pbManualConnectionStatus.textContent,
     message: () => els.printBridgeSetupMessageHost.innerHTML,
     manualError: () => els.pbManualTokenError.textContent,
@@ -343,6 +306,6 @@ function page({
 }
 
 module.exports = {
-  guided, page, FakeEvent, MESSAGES, WINDOWS,
-  WEB_PANEL_URL, TOKEN, NEW_DEVICE_URL, REGENERATE_URL, READINESS_URL, CONNECTION_URL, SESSION_URL, STATUS_URL, DOWNLOAD_URL, PROTOCOL_URL
+  page, FakeEvent, MESSAGES, WINDOWS,
+  WEB_PANEL_URL, TOKEN, NEW_DEVICE_URL, REGENERATE_URL, CONNECTION_URL, SESSION_URL, STATUS_URL, DOWNLOAD_URL, PROTOCOL_URL
 };

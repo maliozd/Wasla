@@ -85,7 +85,7 @@
   /** The notice of a rendered Board card or List row, kept in step with the snapshot; no element without one. */
   function syncCard(card, order, time, getMessage) {
     const list = card.getAttribute("data-live-layout") === "list";
-    const change = order.isDemo ? null : order.itemChange;
+    const change = order.itemChange;
     let host = card.querySelector("[data-item-change]");
     if (!change || TONES[change.kind] === undefined) {
       if (host) host.remove();

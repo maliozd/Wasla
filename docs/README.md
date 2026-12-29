@@ -6,7 +6,7 @@ Source code wins when a document is wrong. Do not “fix” code to match a stal
 
 Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-status-signalr.md`, scratch `.txt` files) are **not** canonical. They stay until a later cleanup. Prefer the root `README.md` and the map below.
 
-[product/onboarding.md](product/onboarding.md) covers guided setup and the tenant's operational mode only. Signup and provisioning entry points are summarized in [operations/cli.md](operations/cli.md) and [architecture/tenancy.md](architecture/tenancy.md).
+[product/onboarding.md](product/onboarding.md) covers how a new business starts. Signup and provisioning entry points are summarized in [operations/cli.md](operations/cli.md) and [architecture/tenancy.md](architecture/tenancy.md).
 
 ## Map
 
@@ -55,7 +55,7 @@ Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-stat
 | [architecture/pos-application-boundary.md](architecture/pos-application-boundary.md) | Decision: Wasla POS as a local-first installed product (POS Edge with a local API and SQLite, the WinUI 3 POS Terminal, the Android waiter app, cloud sync) in this repository; data authority, sync, restore and cloud recovery, printing, the fiscal cash register (ÖKC) boundary, devices and certificate lifecycle, licensing |
 | [product/terminology.md](product/terminology.md) | Product names, Tenant vs order customer, clean-break policy and the historical migration exception |
 | [product/roles-and-permissions.md](product/roles-and-permissions.md) | Server-side role matrix |
-| [product/onboarding.md](product/onboarding.md) | Per-user guided setup, tenant operational mode (a new tenant starts Live; tenants left in Setup), the Dashboard start card |
+| [product/onboarding.md](product/onboarding.md) | How a new tenant starts, the Dashboard start card, what is left of the guided setup |
 
 ## Task → documents
 
@@ -67,7 +67,7 @@ Older files in this folder (`wasla-design-language-v1.md`, `orders-printjob-stat
 | Hosts, databases, secrets | [architecture/tenancy.md](architecture/tenancy.md) |
 | Login, roles, password reset | [architecture/tenancy.md](architecture/tenancy.md), [architecture/authentication.md](architecture/authentication.md), [product/roles-and-permissions.md](product/roles-and-permissions.md) |
 | Live Screen | [orders/live-screen.md](orders/live-screen.md), [orders/lifecycle.md](orders/lifecycle.md), [frontend/architecture.md](frontend/architecture.md), [frontend/design-system.md](frontend/design-system.md) |
-| Guided setup or order training | [product/onboarding.md](product/onboarding.md), [orders/live-screen.md](orders/live-screen.md) |
+| A new business's first screens | [product/onboarding.md](product/onboarding.md), [orders/live-screen.md](orders/live-screen.md) |
 | Couriers, the courier package or a courier's phone | [orders/couriers.md](orders/couriers.md), [orders/lifecycle.md](orders/lifecycle.md#courier-deliveries-was-373), [product/roles-and-permissions.md](product/roles-and-permissions.md) |
 | Refund requests | [orders/refund-requests.md](orders/refund-requests.md), [integrations/food-platforms.md](integrations/food-platforms.md) |
 | Orders management UI | [orders/lifecycle.md](orders/lifecycle.md), [frontend/architecture.md](frontend/architecture.md) |

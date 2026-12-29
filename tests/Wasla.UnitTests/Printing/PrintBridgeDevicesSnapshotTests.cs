@@ -12,10 +12,9 @@ using Wasla.Application.Abstractions.Printing;
 using Wasla.UnitTests.DevelopmentTools;
 using Wasla.Web;
 using Wasla.Web.Areas.Tenant.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.PrintBridge;
 using Wasla.Web.Security;
-using static Wasla.UnitTests.GuidedSetup.GuidedSetupCoordinatorTests;
+using static Wasla.UnitTests.Web.TenantWebFakes;
 
 namespace Wasla.UnitTests.Printing;
 
@@ -244,8 +243,6 @@ public sealed class PrintBridgeDevicesSnapshotTests
             new TestHostEnvironment("Development"),
             new ConfigurationBuilder().Build(),
             new KeyLocalizer(),
-            new GuidedSetupCoordinator(new FakeGuidedSetup(), new FixedNavigation(Owner), new FakeSetupStatus(), new FakeDemos(), _devices,
-                new CapturingLogger()),
             null!)
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext },

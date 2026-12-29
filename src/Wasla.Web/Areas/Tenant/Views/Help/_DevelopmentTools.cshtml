@@ -20,11 +20,10 @@
     </article>
 </section>
 
-<div class="modal fade wasla-guided-setup-dialog" id="waslaTenantResetDialog" tabindex="-1"
-     aria-labelledby="waslaTenantResetTitle" aria-describedby="waslaTenantResetBody" aria-hidden="true"
-     data-guided-setup-dialog>
+<div class="modal fade" id="waslaTenantResetDialog" tabindex="-1"
+     aria-labelledby="waslaTenantResetTitle" aria-describedby="waslaTenantResetBody" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form class="modal-content" method="post" action="/development-tools/tenant-reset" data-guided-setup-form autocomplete="off">
+        <form class="modal-content" method="post" action="/development-tools/tenant-reset" autocomplete="off">
             @Html.AntiForgeryToken()
             <div class="modal-header">
                 <h2 class="modal-title h5" id="waslaTenantResetTitle">@L["DevelopmentTools.Reset.DialogTitle"]</h2>
@@ -40,7 +39,7 @@
                        data-expected="@Model" />
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-guided-setup-cancel>@L["DevelopmentTools.Reset.Cancel"]</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@L["DevelopmentTools.Reset.Cancel"]</button>
                 <button type="submit" class="btn btn-danger" data-tenant-reset-submit disabled>@L["DevelopmentTools.Reset.Confirm"]</button>
             </div>
         </form>
@@ -57,4 +56,3 @@
         sync();
     })();
 </script>
-<script src="~/js/wasla-guided-setup.js" asp-append-version="true"></script>

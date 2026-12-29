@@ -22,8 +22,6 @@ public sealed record TenantNavigationPermissions(
     bool CanManagePrintBridgeDevices,
     bool CanManageDeviceSecurity,
     bool CanManageOrderSettings,
-    // Guided setup and order training are Owner-only (TenantOwner policy); every guided-setup endpoint enforces the same policy.
-    bool CanUseGuidedSetup = false,
     // Branch and menu management (WAS-273): the CanManagePlatformStoreAndMenu policy in a resolved tenant. Showing the link
     // is not the check: every entry point checks the policy and the tenant's Orders assignment.
     bool CanManagePlatformStoreAndMenu = false,
@@ -83,7 +81,6 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
         var canManagePrintBridgeDevices = await IsAuthorizedAsync(user, TenantPolicies.CanManagePrintBridgeDevices).ConfigureAwait(false);
         var canManageDeviceSecurity = await IsAuthorizedAsync(user, TenantPolicies.CanManageDeviceSecurity).ConfigureAwait(false);
         var canManageOrderSettings = await IsAuthorizedAsync(user, TenantPolicies.TenantManagerOrOwner).ConfigureAwait(false);
-        var canUseGuidedSetup = await IsAuthorizedAsync(user, TenantPolicies.TenantOwner).ConfigureAwait(false);
         var canOpenAccountSettings = await IsAuthorizedAsync(user, TenantPolicies.AuthenticatedTenantUser).ConfigureAwait(false);
         var canManagePlatformStoreAndMenu = _currentTenant?.CurrentTenant is not null
             && await IsAuthorizedAsync(user, TenantPolicies.CanManagePlatformStoreAndMenu).ConfigureAwait(false);
@@ -101,7 +98,6 @@ public sealed class TenantNavigationAuthorizationService : ITenantNavigationAuth
             canManagePrintBridgeDevices,
             canManageDeviceSecurity,
             canManageOrderSettings,
-            canUseGuidedSetup,
             canManagePlatformStoreAndMenu,
             canOpenAccountSettings,
             canOpenDeliveries);

@@ -44,11 +44,6 @@
                 <div class="wasla-settings-row__text">
                     <h3 class="wasla-settings-row__title" id="autoApproveTitle">@L["Settings.AutoApproval.Title"]</h3>
                     <p class="wasla-settings-row__description" id="autoApproveDescription">@L["Settings.AutoApproval.Description"]</p>
-                    @* The saved setting stays as chosen; this says it is not operating yet while the restaurant is in setup. *@
-                    <p id="autoApprovePendingSetup" class="wasla-settings-pending" role="note" hidden="@(Model.AutoApprovePendingSetup ? null : "hidden")">
-                        <i class="bi bi-clock-history" aria-hidden="true"></i><strong>@L["Orders.Automation.PendingSetup"]</strong>
-                        <span>@L["Orders.Automation.PendingSetupDescription"]</span>
-                    </p>
                 </div>
                 <div class="wasla-settings-row__control">
                     <span class="wasla-settings-row__feedback" role="status" hidden data-settings-feedback
@@ -107,10 +102,6 @@
                     <h3 class="wasla-settings-row__title" id="autoReceiptTitle">@L["Settings.AutomaticReceipt.Title"]</h3>
                     <p class="wasla-settings-row__description">@L["Settings.AutomaticReceipt.Description"]</p>
                     <p class="wasla-settings-value wasla-settings-value--strong" id="autoReceiptCurrent">@string.Format(L["Settings.AutomaticReceipt.Current"].Value, receiptTiming)</p>
-                    <p id="receiptAutomationPendingSetup" class="wasla-settings-pending" role="note" hidden="@(Model.AutoReceiptPendingSetup ? null : "hidden")">
-                        <i class="bi bi-clock-history" aria-hidden="true"></i><strong>@L["Orders.Automation.PendingSetup"]</strong>
-                        <span>@L["Orders.Automation.PendingSetupDescription"]</span>
-                    </p>
                     @if (!Model.CanManageReceiptSettings)
                     {
                         <p class="wasla-settings-row__hint">@L["Settings.AutomaticReceipt.OwnerOnly"]</p>

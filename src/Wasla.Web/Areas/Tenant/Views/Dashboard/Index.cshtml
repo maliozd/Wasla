@@ -40,12 +40,6 @@
         </div>
     </header>
 
-    @if (Model.GuidedSetup is not null)
-    {
-        @* Calm and optional: no modal. *@
-        @await Html.PartialAsync("_GuidedSetupCard", Model.GuidedSetup)
-    }
-
     @if (Model.StartStep is { } startStep)
     {
         <partial name="_StartCard" model="startStep" />

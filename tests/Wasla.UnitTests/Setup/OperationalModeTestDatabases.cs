@@ -102,7 +102,7 @@ internal sealed class OperationalModeTestDatabases : ITenantDbContextFactory, ID
     public async Task<TenantOperationalMode> ModeAsync(Guid tenantId)
     {
         await using var db = await CreateAsync(tenantId, CancellationToken.None);
-        return (await TenantOperationalModes.ReadAutomationStatusAsync(db, CancellationToken.None)).Mode;
+        return await db.TenantOperationalSettings.Select(settings => settings.OperationalMode).SingleOrDefaultAsync();
     }
 
     public void Dispose()

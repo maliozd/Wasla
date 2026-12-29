@@ -35,8 +35,6 @@ public sealed class OrderListViewModel
     /// <summary>Orders whose package a courier brought back and that nobody closed, whatever day they are from.</summary>
     public IReadOnlyList<Wasla.Application.Abstractions.Deliveries.UndeliveredOrder> UndeliveredOrders { get; set; } = [];
 
-    /// <summary>Live Screen only: the guided-setup decision or order training, when it applies to this user.</summary>
-    public Wasla.Web.Models.GuidedSetup.GuidedTrainingViewModel? GuidedTraining { get; set; }
 
     /// <summary>Restaurant local (Turkey) calendar date used for "default live" and empty-state copy.</summary>
     public DateOnly TurkeyLocalToday { get; set; }

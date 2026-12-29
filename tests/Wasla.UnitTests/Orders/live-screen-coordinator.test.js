@@ -600,8 +600,7 @@ test("a pickup order shows the Gel Al marker, and a refresh keeps it in step wit
       order(1, "CustomerPickup"),
       order(2, "PlatformCourier"),
       order(3, "RestaurantCourier"),
-      order(4, null),
-      order(5, "CustomerPickup", { isDemo: true })
+      order(4, null)
     ]));
 
     const pickup = marker(guid(1));
@@ -613,14 +612,12 @@ test("a pickup order shows the Gel Al marker, and a refresh keeps it in step wit
     assert.equal(marker(guid(2)), null);
     assert.equal(marker(guid(3)), null);
     assert.equal(marker(guid(4)), null);
-    assert.equal(marker(guid(5)), null);
 
     browser.renderSnapshot(snapshot([
       order(1, "PlatformCourier"),
       order(2, "CustomerPickup"),
       order(3, "RestaurantCourier"),
-      order(4, null),
-      order(5, "CustomerPickup", { isDemo: true })
+      order(4, null)
     ]));
 
     assert.equal(marker(guid(1)), null);
@@ -693,19 +690,16 @@ test("a ready pickup the restaurant completes offers the handover, and only that
     browser.renderSnapshot(snapshot([
       order(1, true),
       order(2, false),
-      order(3, true, { status: "Preparing" }),
-      order(4, true, { isDemo: true })
+      order(3, true, { status: "Preparing" })
     ]));
 
     assert.deepEqual(actions(guid(1)), ["mark-delivered:Müşteriye teslim edildi"]);
     assert.deepEqual(actions(guid(2)), []);
-    assert.deepEqual(actions(guid(4)), []);
 
     browser.renderSnapshot(snapshot([
       order(1, false),
       order(2, true),
-      order(3, true, { status: "Preparing" }),
-      order(4, true, { isDemo: true })
+      order(3, true, { status: "Preparing" })
     ]));
 
     assert.deepEqual(actions(guid(1)), []);
@@ -1067,15 +1061,15 @@ function boardHarness(canManageOrders = true, extras) {
 
 // WAS-319: after Ready a card offers what the server says the restaurant reports: its own courier's departure, then the
 // delivery. The delivered button names the question it asks: whether the platform is told, or the order ends in Wasla.
-test("the courier steps follow the server's answer for each order, and a practice order has none", () => {
+test("the courier steps follow the server's answer for each order", () => {
   const h = boardHarness();
   const own = { restaurantReportsCourierSteps: true, restaurantCompletesDelivery: true };
   const inWasla = { restaurantCompletesDelivery: true, deliveryIsKnownOnlyToWasla: true };
-  const ids = [1, 2, 3, 4, 5, 6, 7].map(guid);
-  const statuses = ["ReadyForPickup", "ReadyForPickup", "OnTheWay", "OnTheWay", "OnTheWay", "ReadyForPickup", "OnTheWay"];
+  const ids = [1, 2, 3, 4, 5].map(guid);
+  const statuses = ["ReadyForPickup", "ReadyForPickup", "OnTheWay", "OnTheWay", "OnTheWay"];
   const read = answers => {
     const body = snapshot(ids);
-    body.orders.forEach((order, i) => Object.assign(order, { status: statuses[i], isDemo: i > 4 }, answers[i]));
+    body.orders.forEach((order, i) => Object.assign(order, { status: statuses[i] }, answers[i]));
     return body;
   };
   const steps = () => ids.map(id => h.host.querySelector('[data-order-id="' + id + '"]').querySelectorAll("[data-order-action]")
@@ -1085,17 +1079,17 @@ test("the courier steps follow the server's answer for each order, and a practic
   const waslaOnly = "mark-delivered/delivery-in-wasla/ordersMarkDelivered";
   try {
     h.view("list");
-    h.browser.renderSnapshot(read([own, inWasla, own, inWasla, {}, own, own]));
-    assert.deepEqual(steps(), [left, "", told, waslaOnly, "", "", ""]);
+    h.browser.renderSnapshot(read([own, inWasla, own, inWasla, {}]));
+    assert.deepEqual(steps(), [left, "", told, waslaOnly, ""]);
 
     // The same statuses with another answer from the server: the cards follow it.
-    h.browser.renderSnapshot(read([{}, own, inWasla, {}, own, own, own]));
-    assert.deepEqual(steps(), ["", left, waslaOnly, "", told, "", ""]);
+    h.browser.renderSnapshot(read([{}, own, inWasla, {}, own]));
+    assert.deepEqual(steps(), ["", left, waslaOnly, "", told]);
 
     // The Board's On the way box has one line per order, which opens the order: the step is in its window.
     h.view("board");
-    h.browser.renderSnapshot(read([own, inWasla, own, inWasla, {}, own, own]));
-    assert.deepEqual(steps(), [left, "", "", "", "", "", ""]);
+    h.browser.renderSnapshot(read([own, inWasla, own, inWasla, {}]));
+    assert.deepEqual(steps(), [left, "", "", "", ""]);
   } finally { h.restore(); }
 });
 
@@ -1109,77 +1103,12 @@ test("a snapshot whose courier steps are not yes or no is refused", () => {
   }
 });
 
-test("demo cards never change operational column counts or new-order notifications in any view", () => {
-  const h = boardHarness();
-  try {
-    for (const view of ["board", "list", "focus"]) {
-      h.view(view);
-      const body = snapshot([guid(1), guid(2)]);
-      body.orders[1].isDemo = true;
-      h.browser.renderSnapshot(body);
-      assert.equal(h.host.querySelectorAll("[data-board-count]").reduce((n, e) => n + Number(e.textContent), 0), 1);
-      assert.deepEqual(store.collectNewIds(new Set([guid(1)]), body.orders, true), []);
-      body.orders.push(Object.assign({}, body.orders[0], { id: guid(3) }));
-      assert.deepEqual(store.collectNewIds(new Set([guid(1)]), body.orders, true), [guid(3)]);
-    }
-  } finally { h.restore(); }
-});
-
-test("Focus renders demo controls locally and leaves real detail loading available", () => {
-  let reads = 0;
-  const h = boardHarness(true, { liveDetailModal: { loadPanel: () => { reads++; return Promise.resolve(true); } } });
-  try {
-    h.view("focus");
-    const body = snapshot([guid(1), guid(2)]);
-    body.orders[0].isDemo = true;
-    h.browser.renderSnapshot(body);
-    h.browser.selectOrder(guid(1), true);
-    assert.equal(reads, 0);
-    const card = h.host.querySelector("[data-wasla-demo-card]");
-    assert.ok(card);
-    assert.equal(card.querySelector("[data-order-action]").getAttribute("data-wasla-demo"), "true");
-    body.orders[0].status = "OnTheWay";
-    h.browser.renderSnapshot(body);
-    const onTheWay = h.host.querySelector("[data-wasla-demo-card]");
-    assert.equal(onTheWay.getAttribute("data-order-status"), "OnTheWay");
-    assert.equal(onTheWay.querySelector("[data-order-action]"), null, "the platform courier delivers; no restaurant action");
-    h.browser.selectOrder(guid(2), true);
-    assert.equal(reads, 1);
-  } finally { h.restore(); }
-});
-
-test("A new practice order offers Approve but no Reject in Board, List or Focus; real orders keep Reject", () => {
-  const h = boardHarness(true, { liveDetailModal: { loadPanel: () => Promise.resolve(true) } });
-  try {
-    const body = snapshot([guid(1), guid(2)]);
-    body.orders[0].status = "New";
-    body.orders[0].isDemo = true;
-    body.orders[1].status = "New";
-    for (const view of ["board", "list", "focus"]) {
-      h.view(view);
-      h.browser.renderSnapshot(body);
-      if (view === "focus") h.browser.selectOrder(guid(1), true);
-      const demoActions = h.host.querySelectorAll("[data-order-action]")
-        .filter(b => b.getAttribute("data-order-id") === guid(1))
-        .map(b => b.getAttribute("data-order-action"));
-      assert.deepEqual(demoActions, ["approve"], view + ": practice order is only approved");
-      if (view !== "focus") {
-        const realActions = h.host.querySelectorAll("[data-order-action]")
-          .filter(b => b.getAttribute("data-order-id") === guid(2))
-          .map(b => b.getAttribute("data-order-action"));
-        assert.deepEqual(realActions, ["approve", "reject"], view + ": real orders are unchanged");
-      }
-    }
-  } finally { h.restore(); }
-});
-
-test("Courier steps offer no manual Hand to courier or Delivered action in Board, List or Focus, real or demo", () => {
+test("Courier steps offer no manual Hand to courier or Delivered action in Board, List or Focus", () => {
   const h = boardHarness(true, { liveDetailModal: { loadPanel: () => Promise.resolve(true) } });
   try {
     const body = snapshot([guid(1), guid(2), guid(3), guid(4), guid(5)]);
     body.orders[0].status = "OnTheWay";
     body.orders[1].status = "OnTheWay";
-    body.orders[1].isDemo = true;
     body.orders[2].status = "Delivered";
     body.orders[3].status = "ReadyForPickup";
     body.orders[4].status = "Preparing";
@@ -1608,15 +1537,12 @@ test("a new order enters the first page and the oldest rendered one moves behind
   } finally { h.restore(); }
 });
 
-test("the focused card, the open details and the practice order stay rendered beyond the page", () => {
+test("the focused card and the open details stay rendered beyond the page", () => {
   let openId = null;
   const h = boardHarness(true, { getMessage: pagingMessages, liveDetailModal: { getOpenOrderId: () => openId } });
   try {
-    const demo = { id: guid(8888), displayNumber: "DEMO", platform: "Yemeksepeti", status: "New", isDemo: true,
-      receivedAtUtc: "2026-10-01T12:00:00Z", deliveredAtUtc: null, customerName: "Demo", totalAmount: 1, items: [] };
-    const body = largeBody(300, 0, [demo]);
+    const body = largeBody(300, 0);
     h.browser.renderSnapshot(body);
-    assert.ok(h.card(guid(8888)), "the practice order is never paged out");
     h.browser.showMoreInGroup("new");
     h.card(guid(150)).querySelector("[data-order-detail]").focus();
     openId = guid(160);
@@ -1626,7 +1552,6 @@ test("the focused card, the open details and the practice order stay rendered be
     h.browser.renderSnapshot(Object.assign({}, body, { orders: newer.concat(body.orders) }));
     assert.ok(h.card(guid(150)), "the card holding focus stays");
     assert.ok(h.card(guid(160)), "the open details' order stays, so focus can return to its button");
-    assert.ok(h.card(guid(8888)));
     assert.equal(new Set(renderedIds(h)).size, renderedIds(h).length);
     assert.equal(h.card(guid(140)), null, "an order that is neither focused nor open waits behind Show more");
   } finally { h.restore(); }
@@ -2181,31 +2106,6 @@ test("Focus asks for its own panel and the modal for its own", async () => {
     await client.load(container, guid(1), consumer);
   }
   assert.deepEqual(asked, ["/orders/" + guid(1) + "/detail-panel?view=focus", "/orders/" + guid(1) + "/detail-panel"]);
-});
-
-test("during order training an empty board speaks of the practice order, never of the restaurant's orders", () => {
-  const h = boardHarness();
-  try {
-    ["board", "list", "focus"].forEach(function (view) {
-      h.view(view);
-      // Training with real orders waiting and no practice order on the board yet.
-      const training = snapshot([]);
-      training.training = { isolated: true, waitingRealOrders: 2, realOrderIds: [guid(1), guid(2)] };
-      h.browser.renderSnapshot(training);
-      const empty = h.host.querySelector(".wasla-live-empty");
-      assert.equal(empty.getAttribute("data-live-empty"), "practice", view);
-      assert.equal(empty.querySelector(".wasla-live-empty__title").textContent, "noPracticeOrder");
-      assert.equal(empty.querySelector(".wasla-live-empty__text").textContent, "noPracticeOrderDescription");
-      assert.equal(h.host.querySelectorAll(".wasla-live-empty").length, 1);
-
-      // Once training ends, an empty Live Screen says what it always said.
-      h.browser.renderSnapshot(snapshot([]));
-      const after = h.host.querySelector(".wasla-live-empty");
-      assert.equal(after.getAttribute("data-live-empty"), "none", view);
-      assert.equal(after.querySelector(".wasla-live-empty__title").textContent, "noDisplayableOrders");
-      assert.equal(h.host.querySelectorAll(".wasla-live-empty").length, 1);
-    });
-  } finally { h.restore(); }
 });
 
 test("an empty Focus snapshot uses one branded empty state and the next order restores Focus", () => {
@@ -3363,8 +3263,6 @@ test("order detail money uses the shared TRY formatter without touching notes", 
   assert.deepEqual(loaded, ["modal", "focus"]);
 });
 
-// Order training (WAS-117) -----------------------------------------------------------------------------------
-
 function notifyingHarness() {
   const time = clock();
   const http = deferredFetch();
@@ -3385,22 +3283,6 @@ function notifyingHarness() {
   return { time: time, http: http, accepted: accepted, notified: notified, coordinator: coordinator };
 }
 
-const PRACTICE = guid(900);
-
-/**
- * A snapshot with the practice order and the given real orders. Isolated: as the server sends it to the Owner in
- * order training, with the real orders off the board and only their ids and waiting (active) count kept; waiting
- * defaults to every real order (they are all New here).
- */
-function trainingSnapshot(realIds, isolated, waiting) {
-  const body = snapshot([PRACTICE].concat(isolated ? [] : realIds));
-  body.orders[0].isDemo = true;
-  body.training = isolated
-    ? { isolated: true, waitingRealOrders: waiting == null ? realIds.length : waiting, realOrderIds: realIds.slice() }
-    : null;
-  return body;
-}
-
 async function poll(h, body) {
   h.http.pending.resolve({ kind: "ok", snapshot: body });
   await flush();
@@ -3417,289 +3299,6 @@ async function next(h, body) {
   await h.time.advance(10000);
   await poll(h, body);
 }
-
-test("during order training a real order is announced exactly once, while the board stays practice-only", async function () {
-  const h = notifyingHarness();
-  await startWith(h, trainingSnapshot([guid(1)], true));
-  await next(h, trainingSnapshot([guid(1), guid(2)], true));
-  // Repeated polls, as after a live invalidation, duplicates or a reconnect read: nothing more.
-  await next(h, trainingSnapshot([guid(1), guid(2)], true));
-  await next(h, trainingSnapshot([guid(1), guid(2)], true));
-  await next(h, trainingSnapshot([guid(1), guid(2), guid(3)], true));
-
-  assert.deepEqual(h.notified, [[guid(2)], [guid(3)]]);
-  assert.deepEqual(h.accepted.map(function (meta) { return meta.isBaseline; }), [true, false, false, false, false]);
-  assert.ok(h.accepted.every(function (meta) { return meta.isolated === true; }), "the meta says the board is isolated");
-});
-
-test("orders that were there before training are not new when training starts; one that arrives then is", async function () {
-  const h = notifyingHarness();
-  await startWith(h, snapshot([guid(1), guid(2)]));
-  // The Owner starts training (or resumes it) in another tab: the same page is isolated now.
-  await next(h, trainingSnapshot([guid(1), guid(2), guid(3)], true));
-
-  assert.equal(h.accepted[1].isBaseline, false, "entering training is no baseline");
-  assert.deepEqual(h.notified, [[guid(3)]], "the backlog is not replayed and the arrival is not lost");
-});
-
-test("finishing or skipping training in another tab neither replays the backlog nor loses an order that arrived meanwhile", async function () {
-  const h = notifyingHarness();
-  await startWith(h, trainingSnapshot([guid(1), guid(2)], true));
-  await next(h, trainingSnapshot([guid(1), guid(2), guid(3)], true));
-  // The first normal snapshot holds the whole backlog plus an order that arrived since the last training read.
-  await next(h, trainingSnapshot([guid(1), guid(2), guid(3), guid(4)], false));
-  await next(h, trainingSnapshot([guid(1), guid(2), guid(3), guid(4)], false));
-  await next(h, trainingSnapshot([guid(1), guid(2), guid(3), guid(4), guid(5)], false));
-
-  assert.deepEqual(h.notified, [[guid(3)], [guid(4)], [guid(5)]]);
-  assert.deepEqual(h.accepted.map(function (meta) { return meta.isBaseline; }), [true, false, false, false, false]);
-});
-
-test("pausing and resuming training (out of isolation and back) announces only orders that are genuinely new", async function () {
-  const h = notifyingHarness();
-  await startWith(h, trainingSnapshot([guid(1)], true));
-  await next(h, trainingSnapshot([guid(1)], false));
-  await next(h, trainingSnapshot([guid(1), guid(2)], true));
-  await next(h, trainingSnapshot([guid(1), guid(2)], false));
-  await next(h, trainingSnapshot([guid(1), guid(2)], true));
-
-  assert.deepEqual(h.notified, [[guid(2)]]);
-});
-
-test("a reload or a new tab during training starts from a silent baseline that already knows the hidden orders", async function () {
-  const reloaded = notifyingHarness();
-  await startWith(reloaded, trainingSnapshot([guid(1), guid(2)], true));
-  await next(reloaded, trainingSnapshot([guid(1), guid(2)], false));
-  await next(reloaded, trainingSnapshot([guid(1), guid(2), guid(3)], false));
-
-  assert.equal(reloaded.accepted[0].isBaseline, true);
-  assert.deepEqual(reloaded.notified, [[guid(3)]], "after training only the new order is announced");
-});
-
-test("several tabs: each training tab and a colleague's screen announce the same new real order once each", async function () {
-  const firstTab = notifyingHarness();
-  const secondTab = notifyingHarness();
-  const colleague = notifyingHarness();
-  await startWith(firstTab, trainingSnapshot([guid(1)], true));
-  await startWith(secondTab, trainingSnapshot([guid(1)], true));
-  await startWith(colleague, snapshot([guid(1)]));
-
-  // The same real order arrives for all three; the first tab then finishes training, the second follows.
-  await next(firstTab, trainingSnapshot([guid(1), guid(2)], true));
-  await next(secondTab, trainingSnapshot([guid(1), guid(2)], true));
-  await next(colleague, snapshot([guid(1), guid(2)]));
-  await next(firstTab, trainingSnapshot([guid(1), guid(2)], false));
-  await next(secondTab, trainingSnapshot([guid(1), guid(2)], false));
-
-  assert.deepEqual(firstTab.notified, [[guid(2)]]);
-  assert.deepEqual(secondTab.notified, [[guid(2)]]);
-  assert.deepEqual(colleague.notified, [[guid(2)]], "the colleague keeps the normal new-order behaviour");
-});
-
-test("the practice order itself is never announced", async function () {
-  const h = notifyingHarness();
-  await startWith(h, snapshot([]));
-  await next(h, trainingSnapshot([], false));
-  await next(h, trainingSnapshot([], true));
-
-  assert.deepEqual(h.notified, []);
-});
-
-test("the header counts the real orders waiting outside the practice board, never the practice order", function () {
-  // Three real orders hidden by training, one of them already delivered: two are waiting.
-  assert.equal(store.activeRealOrderCount(trainingSnapshot([guid(1), guid(2), guid(3)], true, 2)), 2);
-  assert.equal(store.activeRealOrderCount(trainingSnapshot([], true)), 0, "the practice order is not a waiting real order");
-
-  const normal = trainingSnapshot([guid(1), guid(2), guid(3)], false);
-  normal.orders[3].status = "Delivered";
-  assert.equal(store.activeRealOrderCount(normal), 2, "the same count once training ends");
-  assert.equal(store.activeRealOrderCount(snapshot([guid(1)])), 1);
-});
-
-test("new-order detection follows the hidden real orders by id only during isolated training", function () {
-  const isolated = trainingSnapshot([guid(1), guid(2)], true);
-  assert.deepEqual(store.trackedOrders(isolated).map(function (order) { return order.id; }), [PRACTICE, guid(1), guid(2)]);
-  const normal = trainingSnapshot([guid(1)], false);
-  assert.equal(store.trackedOrders(normal), normal.orders);
-  // Only an isolated section counts as isolation.
-  const notIsolated = trainingSnapshot([], false);
-  notIsolated.training = { isolated: false, waitingRealOrders: 1, realOrderIds: [guid(5)] };
-  assert.deepEqual(store.trackedOrders(notIsolated).map(function (order) { return order.id; }), [PRACTICE]);
-});
-
-test("a training section must carry a whole waiting count no larger than its list of order ids", function () {
-  assert.equal(store.validateSnapshot(trainingSnapshot([guid(1), guid(2)], true)).ok, true);
-  assert.equal(store.validateSnapshot(trainingSnapshot([], true)).ok, true);
-  assert.equal(store.validateSnapshot(trainingSnapshot([], false)).ok, true);
-  const invalid = [
-    function (t) { t.waitingRealOrders = -1; },
-    function (t) { t.waitingRealOrders = "2"; },
-    function (t) { t.waitingRealOrders = 3; },
-    function (t) { delete t.realOrderIds; },
-    function (t) { t.realOrderIds = [guid(1), "TY-123"]; },
-    function (t) { delete t.waitingRealOrders; t.realOrdersReceived = 2; }
-  ];
-  invalid.forEach(function (change) {
-    const body = trainingSnapshot([guid(1), guid(2)], true);
-    change(body.training);
-    assert.equal(store.validateSnapshot(body).reason, "training");
-  });
-
-  assert.equal(store.isIsolatedSnapshot(trainingSnapshot([], true)), true);
-  assert.equal(store.isIsolatedSnapshot(trainingSnapshot([], false)), false);
-  assert.equal(store.isIsolatedSnapshot({ training: { isolated: "true" } }), false);
-  assert.equal(store.isIsolatedSnapshot(snapshot([])), false);
-});
-
-// Leaving through an order-training form (WAS-117) ----------------------------------------------------------
-
-function memoryStorage() {
-  const items = new Map();
-  return {
-    getItem: function (key) { return items.has(key) ? items.get(key) : null; },
-    setItem: function (key, value) { items.set(key, String(value)); },
-    removeItem: function (key) { items.delete(key); },
-    size: function () { return items.size; }
-  };
-}
-
-function handedOverHarness(initialKnownIds) {
-  const time = clock();
-  const http = deferredFetch();
-  const accepted = [];
-  const notified = [];
-  const coordinator = store.createRefreshCoordinator({
-    intervalMs: 10000,
-    timeoutMs: 15000,
-    setTimeout: time.setTimeout,
-    clearTimeout: time.clearTimeout,
-    createAbortController: function () { return { abort: http.abort }; },
-    fetchSnapshot: http.fetch,
-    onStatus: function () {},
-    onAccepted: function (body, meta) { accepted.push(meta); },
-    onNotify: function (body, meta) { notified.push(meta.newIds.slice()); },
-    initialKnownIds: initialKnownIds
-  });
-  return { time: time, http: http, accepted: accepted, notified: notified, coordinator: coordinator };
-}
-
-test("without a handoff the first snapshot after the form post is a silent baseline, so an order in the gap is lost", async function () {
-  // The defect the handoff closes: the trainee's page knew guid(1) and guid(2); guid(3) arrived during the navigation.
-  const next = handedOverHarness(null);
-  await startWith(next, trainingSnapshot([guid(1), guid(2), guid(3)], false));
-
-  assert.equal(next.accepted[0].isBaseline, true);
-  assert.deepEqual(next.notified, []);
-});
-
-test("ending or completing training hands the known orders over: only the order that arrived meanwhile is announced", async function () {
-  const leaving = notifyingHarness();
-  await startWith(leaving, trainingSnapshot([guid(1)], true));
-  await next(leaving, trainingSnapshot([guid(1), guid(2)], true));
-  const storage = memoryStorage();
-  assert.equal(store.writeKnownOrderHandoff(storage, leaving.coordinator.knownIds(), 1000), true);
-
-  // The redirected page: the whole backlog plus guid(3), which arrived after the last training read.
-  const arriving = handedOverHarness(store.readKnownOrderHandoff(storage, 3000));
-  await startWith(arriving, trainingSnapshot([guid(1), guid(2), guid(3)], false));
-  await next(arriving, trainingSnapshot([guid(1), guid(2), guid(3)], false));
-
-  assert.deepEqual(leaving.notified, [[guid(2)]]);
-  assert.equal(arriving.accepted[0].isBaseline, false);
-  assert.deepEqual(arriving.notified, [[guid(3)]], "announced once, and the backlog is not replayed");
-  assert.equal(storage.size(), 0, "the handoff is used once");
-});
-
-test("starting the practice order hands over as well: a real order that arrived during that reload is announced", async function () {
-  const storage = memoryStorage();
-  store.writeKnownOrderHandoff(storage, [guid(1)], 0);
-  const arriving = handedOverHarness(store.readKnownOrderHandoff(storage, 500));
-  await startWith(arriving, trainingSnapshot([guid(1), guid(2)], true));
-
-  assert.deepEqual(arriving.notified, [[guid(2)]]);
-});
-
-test("a handoff is read once, only within a minute, and only as a list of order ids", function () {
-  const storage = memoryStorage();
-  assert.equal(store.readKnownOrderHandoff(storage, 0), null, "nothing handed over: a normal silent first snapshot");
-
-  store.writeKnownOrderHandoff(storage, [guid(1)], 0);
-  assert.deepEqual(store.readKnownOrderHandoff(storage, store.KNOWN_ORDER_HANDOFF_MAX_AGE_MS), [guid(1)]);
-  assert.equal(store.readKnownOrderHandoff(storage, store.KNOWN_ORDER_HANDOFF_MAX_AGE_MS), null, "a reload after it is silent again");
-
-  store.writeKnownOrderHandoff(storage, [guid(1)], 0);
-  assert.equal(store.readKnownOrderHandoff(storage, store.KNOWN_ORDER_HANDOFF_MAX_AGE_MS + 1), null, "too old");
-  assert.equal(storage.size(), 0, "a stale handoff is removed too");
-  store.writeKnownOrderHandoff(storage, [guid(1)], 5000);
-  assert.equal(store.readKnownOrderHandoff(storage, 4000), null, "from the future");
-
-  storage.setItem("Wasla.liveScreen.knownOrderHandoff", JSON.stringify({ savedAt: 0, ids: [guid(1), "TY-1"] }));
-  assert.equal(store.readKnownOrderHandoff(storage, 0), null);
-  storage.setItem("Wasla.liveScreen.knownOrderHandoff", "not json");
-  assert.equal(store.readKnownOrderHandoff(storage, 0), null);
-
-  assert.equal(store.writeKnownOrderHandoff(storage, [], 0), false, "a page before its baseline hands nothing over");
-  const blocked = { setItem: function () { throw new Error("blocked"); }, getItem: function () { throw new Error("blocked"); } };
-  assert.equal(store.writeKnownOrderHandoff(blocked, [guid(1)], 0), false);
-  assert.equal(store.readKnownOrderHandoff(blocked, 0), null, "unavailable storage keeps the silent first snapshot");
-  assert.equal(store.readKnownOrderHandoff(null, 0), null);
-});
-
-test("after handing its ids over the leaving page reads and announces nothing, so an order in the gap is announced once, by the next page", async function () {
-  const leaving = notifyingHarness();
-  await startWith(leaving, trainingSnapshot([guid(1)], true));
-  // A read is under way (a live invalidation, the page's own first read) when the Owner submits End.
-  leaving.coordinator.requestRefresh();
-  await flush();
-  const inFlight = leaving.http.pending;
-  const reads = leaving.http.calls;
-  const storage = memoryStorage();
-  assert.equal(store.writeKnownOrderHandoff(storage, leaving.coordinator.knownIds(), 1000), true);
-  leaving.coordinator.handOver();
-
-  // Until the next page replaces it, the server ends training and guid(2) arrives. Nothing the leaving page is asked
-  // for (the read under way, a live invalidation, its own first read, its poll) shows or announces it there.
-  inFlight.resolve({ kind: "ok", snapshot: trainingSnapshot([guid(1), guid(2)], false) });
-  await flush();
-  assert.equal((await leaving.coordinator.requestRefresh()).reason, "handed-over");
-  assert.equal((await leaving.coordinator.start()).reason, "handed-over");
-  await leaving.time.advance(60000);
-  await flush();
-  assert.equal(leaving.http.calls, reads, "no read after handing over");
-  assert.equal(leaving.accepted.length, 1);
-  assert.deepEqual(leaving.notified, [], "the leaving page announces nothing");
-
-  const arriving = handedOverHarness(store.readKnownOrderHandoff(storage, 3000));
-  await startWith(arriving, trainingSnapshot([guid(1), guid(2)], false));
-  await next(arriving, trainingSnapshot([guid(1), guid(2)], false));
-  assert.deepEqual(arriving.notified, [[guid(2)]], "announced once, by the next page, and the backlog is not replayed");
-});
-
-test("a page that handed over and is restored from the back/forward cache reads at once and follows orders again", async function () {
-  const h = notifyingHarness();
-  await startWith(h, trainingSnapshot([guid(1)], true));
-  h.coordinator.handOver();
-  const reads = h.http.calls;
-
-  h.coordinator.resume();
-  await flush();
-  assert.equal(h.http.calls, reads + 1, "it reads at once");
-  await poll(h, trainingSnapshot([guid(1), guid(2)], true));
-  await next(h, trainingSnapshot([guid(1), guid(2), guid(3)], true));
-  assert.deepEqual(h.notified, [[guid(2)], [guid(3)]], "what is new to it is announced once, and its poll runs again");
-
-  // A page that did not hand over is not restarted by a restore.
-  const calls = h.http.calls;
-  assert.equal((await h.coordinator.resume()).reason, "not-handed-over");
-  assert.equal(h.http.calls, calls);
-});
-
-test("a page knows no ids before its first snapshot, so it cannot hand over an empty baseline", async function () {
-  const h = notifyingHarness();
-  assert.deepEqual(h.coordinator.knownIds(), []);
-  await startWith(h, trainingSnapshot([guid(1)], true));
-  assert.deepEqual(h.coordinator.knownIds().sort(), [PRACTICE, guid(1)].sort());
-});
 
 // Automation status in the snapshot ------------------------------------------------------------------------
 
@@ -3727,23 +3326,6 @@ test("Setup → Live changes only the automation section: same orders, no sound,
   await h.time.advance(10000);
   await poll(h, withAutomation(snapshot([guid(1), guid(2), guid(3)]), "Active", "Active"));
   assert.deepEqual(h.notified, [[guid(3)]], "a genuinely new order still notifies normally");
-});
-
-test("Setup → Live together with the end of isolated training: existing orders are not new, a new one is", async function () {
-  const h = notifyingHarness();
-  h.coordinator.start();
-  await flush();
-  await poll(h, withAutomation(trainingSnapshot([guid(1), guid(2)], true), "PendingSetup", "Off"));
-
-  // The Owner completes in another tab: the same poll ends isolation and makes automatic approval active.
-  await h.time.advance(10000);
-  await poll(h, withAutomation(trainingSnapshot([guid(1), guid(2)], false), "Active", "Off"));
-  await h.time.advance(10000);
-  await poll(h, withAutomation(trainingSnapshot([guid(1), guid(2), guid(3)], false), "Active", "Off"));
-
-  assert.equal(h.accepted[1].isBaseline, false);
-  assert.deepEqual(h.accepted[1].newIds, []);
-  assert.deepEqual(h.notified, [[guid(3)]], "the revealed orders and the status change are not announced; a new order is");
 });
 
 test("a transient status-read failure keeps polling the orders and announces nothing", async function () {
@@ -3960,8 +3542,6 @@ test("On the way and Completed are summaries: a heading button with the live cou
     body.orders[1].status = "OnTheWay";
     body.orders[2].status = "OnTheWay";
     body.orders[3].status = "Delivered";
-    body.orders[4].status = "OnTheWay";
-    body.orders[4].isDemo = true;
     h.browser.renderSnapshot(body);
     const board = h.host.querySelector(".wasla-live-board");
     assert.deepEqual(board.children.map(el => el.getAttribute("data-board-column") || el.className),
@@ -3974,7 +3554,7 @@ test("On the way and Completed are summaries: a heading button with the live cou
     assert.equal(toggle.tagName, "BUTTON");
     assert.equal(toggle.getAttribute("aria-expanded"), "true", "On the way is open by default");
     assert.equal(toggle.getAttribute("aria-controls"), onTheWay.querySelector("[data-board-list]").id);
-    assert.equal(onTheWay.querySelector("[data-board-count]").textContent, "2", "the practice order is not counted");
+    assert.equal(onTheWay.querySelector("[data-board-count]").textContent, "2");
     const rows = onTheWay.querySelectorAll(".wasla-live-summary-row");
     assert.equal(rows.length, 2);
     for (const row of rows) {
@@ -3984,10 +3564,6 @@ test("On the way and Completed are summaries: a heading button with the live cou
       assert.notEqual(open.querySelector("[data-elapsed]").textContent, "");
       assert.equal(row.querySelectorAll("[data-order-action]").length, 0, "no restaurant action on the way");
     }
-    const practice = onTheWay.querySelector('[data-order-id="' + guid(5) + '"]');
-    assert.equal(practice.getAttribute("data-wasla-demo-card"), "true", "the practice order keeps its card for its countdown");
-    assert.equal(practice.getAttribute("data-live-layout"), "board");
-
     const completed = summaries.children[1];
     assert.equal(completed.querySelector("[data-board-summary-toggle]").getAttribute("aria-expanded"), "false", "Completed starts closed");
     assert.equal(completed.querySelector("[data-board-count]").textContent, "1");
@@ -4520,22 +4096,6 @@ test("a new order is announced once: the first snapshot is the silent baseline, 
   assert.equal(notified.filter(n => n.baseline).every(n => n.ids.length === 0), true, "the first snapshot is the silent baseline");
 });
 
-test("the practice-order countdown still sits under the card's head", () => {
-  const fs = require("fs");
-  const path = require("path");
-  const script = fs.readFileSync(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/js/orders/orders-demo-countdown.js"), "utf8");
-  assert.match(script, /var badge = card\.querySelector\("\[data-status-badge\]"\);/);
-  const h = boardHarness();
-  try {
-    const body = snapshot([guid(1)]);
-    body.orders[0].isDemo = true;
-    body.orders[0].status = "ReadyForPickup";
-    h.browser.renderSnapshot(body);
-    const card = h.host.querySelector("[data-wasla-demo-card]");
-    assert.equal(card.querySelector("[data-status-badge]").parentElement.className, "wasla-live-card__head");
-  } finally { h.restore(); }
-});
-
 test("List, Focus and the detail modal keep their own layout; only the Board has the summaries and the card's rules", () => {
   const h = boardHarness(true, { liveDetailModal: { loadPanel: () => Promise.resolve(true) } });
   try {
@@ -4893,26 +4453,6 @@ for (const [culture, one] of [["en-US", "1"], ["ar-SA", "١"]]) {
   });
 }
 
-test("the practice order is rendered but counted neither in the column nor in 'Showing x of y', in every view", () => {
-  const templates = { groupShowing: "Showing {0} of {1}", groupShowMore: "Show {0} more" };
-  const h = boardHarness(true, { opts: { liveGroupPageSize: 1 }, getMessage: key => templates[key] || key });
-  try {
-    const body = snapshot([guid(1), guid(2), guid(3)]);
-    body.orders[0].isDemo = true;
-    for (const view of ["board", "list", "focus"]) {
-      h.view(view);
-      h.browser.renderSnapshot(body);
-      const column = h.host.querySelector('[data-board-column="new"]');
-      assert.equal(column.querySelector("[data-board-count]").textContent, "2", view + ": two real orders");
-      const rendered = column.querySelector("[data-board-list]").children.map(c => c.getAttribute("data-order-id"));
-      assert.ok(rendered.indexOf(guid(1)) >= 0, view + ": the practice order is always rendered");
-      assert.equal(rendered.length, 2, view + ": the practice order and one page of real orders");
-      assert.equal(column.querySelector("[data-live-more-status]").textContent, "Showing 1 of 2", view);
-      assert.equal(column.querySelector("[data-live-show-more]").textContent, "Show 1 more", view);
-    }
-  } finally { h.restore(); }
-});
-
 // ---- WAS-358: the restaurant's own order number, with the platform's codes below it ----
 
 function numbered(ids) {
@@ -5143,7 +4683,6 @@ test("the new order fields are part of the card's content, and malformed ones ar
   ]) {
     assert.notEqual(store.orderContentSignature(Object.assign({}, order, change)), before, JSON.stringify(change));
   }
-  assert.equal(store.preOrderSignature(Object.assign({ isDemo: true }, preOrder(Object.assign({}, order), null))), "", "a practice order is never marked");
 
   const valid = snapshot([guid(1)]);
   Object.assign(preOrder(valid.orders[0], "2026-09-23T16:30:00Z"), { customerDoorCode: "1907#" });

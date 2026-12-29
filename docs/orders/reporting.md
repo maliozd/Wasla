@@ -151,7 +151,7 @@ Reason rows exist for the whole report and per platform, not per day; the missin
 ### What is in the cohort
 
 - **Each stored order once.** Orders are unique by platform and external order id (`IdempotencyKey`, [lifecycle.md](./lifecycle.md#idempotency-and-parent-row)). A repeated webhook or polling delivery updates the same row and never adds a second order.
-- **Practice orders are not orders.** Guided setup's practice orders live in `GuidedDemoSessions` and never in `Orders`, so no report can see them. Orders that came through a Mock provider are ordinary stored orders and are counted: nothing stored marks them as test data.
+- **Practice orders are not orders.** The former guided setup's practice orders live in `GuidedDemoSessions` and never in `Orders`, so no report can see them. Orders that came through a Mock provider are ordinary stored orders and are counted: nothing stored marks them as test data.
 - **One tenant.** The service reads the database of the tenant resolved from the signed-in session; the tenant id never comes from the request.
 - **No order customer data.** Report results carry counts, amounts, platforms, dates and statuses only: no customer names, phones, addresses, notes or raw payloads. Only the [product report](#products-was-198) reads items: their names, quantities and totals.
 

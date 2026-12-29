@@ -285,32 +285,6 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
     [Theory]
     [InlineData("en-US", "ltr", 1280)]
     [InlineData("ar-SA", "rtl", 390)]
-    public async Task GuidedSetup_IsDarkAndReadable(string culture, string direction, int width)
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var setupHost = await TenantVisualWebHost.StartAsync(tenantInSetup: true);
-        var cases = new (string? SignInAs, string Path, string Shown)[]
-        {
-            (null, "/dashboard", ".wasla-guided-setup-card"),                  // "order training next"
-            (null, "/orders/live-display", ".wasla-guided-training"),          // the Live Screen order-training panel
-            ("new", "/dashboard", ".wasla-guided-setup-card"),                 // the first-use card
-            ("resume", "/platform-connections", ".wasla-guided-setup-panel")   // a section panel
-        };
-
-        foreach (var (signInAs, path, shown) in cases)
-        {
-            await using var browser = await BrowserAsync(culture, width, "dark", ct, setupHost, signInAs);
-            await LoadAsync(browser, path, ct, setupHost);
-            var page = $"{path} as {signInAs ?? "training"} {culture} {width}px dark";
-            Assert.True(await browser.WaitForAsync($"!!document.querySelector('{shown}')", TimeSpan.FromSeconds(10), ct), $"{page}: {shown} is not shown");
-            await Task.Delay(400, ct);
-            AssertDark(await AuditAsync(browser, "body", ct), direction, page);
-        }
-    }
-
-    [Theory]
-    [InlineData("en-US", "ltr", 1280)]
-    [InlineData("ar-SA", "rtl", 390)]
     public async Task FormValidation_AndTheNotificationModal_AreDarkAndReadable(string culture, string direction, int width)
     {
         var ct = TestContext.Current.CancellationToken;

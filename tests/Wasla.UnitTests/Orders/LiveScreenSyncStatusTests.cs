@@ -8,17 +8,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Abstractions.Setup;
-using Wasla.Application.GuidedSetup;
 using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Services;
 using Wasla.UnitTests.Setup;
 using Wasla.Web.Areas.Tenant.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Security;
 using static Wasla.UnitTests.Admin.CentralAdminTenantOperationsServiceTests;
-using static Wasla.UnitTests.GuidedSetup.GuidedSetupCoordinatorTests;
+using static Wasla.UnitTests.Web.TenantWebFakes;
 
 namespace Wasla.UnitTests.Orders;
 
@@ -441,9 +439,6 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
         IYemeksepetiOrderIntakeReader? intake = null)
     {
         var tenant = tenantId ?? _tenant;
-        var coordinator = new GuidedSetupCoordinator(new GuidedSetupService(_tenants, TimeProvider.System),
-            new TenantNavigationAuthorizationService(RealPolicies(tenant)), new FakeSetupStatus(), new FakeDemos(),
-            new FakePrintBridgeDevices(), new CapturingLogger());
         var controller = new OrdersController(
             new FixedTenant(tenant),
             new OrderReadService(_tenants, new FixedTime(Now), NullLogger<OrderReadService>.Instance),
@@ -452,7 +447,6 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
             receiptCreation: null!,
             manualPrint: null!,
             receiptTemplateSettings: null!,
-            demos: new FakeDemos(),
             authorization: RealPolicies(tenant),
             orderSettingsValidator: null!,
             logger: NullLogger<OrdersController>.Instance,
@@ -465,7 +459,6 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
         };
 
         var ok = Assert.IsType<OkObjectResult>(await controller.LiveData(
-            coordinator,
             modes ?? new TenantOperationalModeService(_tenants),
             connections ?? new PlatformConnectionService(_tenants, null!, null!),
             intake ?? new FakeYemeksepetiOrderIntake(),

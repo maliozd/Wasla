@@ -7,17 +7,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Orders;
-using Wasla.Application.GuidedSetup;
 using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Services;
 using Wasla.UnitTests.Setup;
 using Wasla.Web.Areas.Tenant.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Security;
 using static Wasla.UnitTests.Admin.CentralAdminTenantOperationsServiceTests;
-using static Wasla.UnitTests.GuidedSetup.GuidedSetupCoordinatorTests;
+using static Wasla.UnitTests.Web.TenantWebFakes;
 
 namespace Wasla.UnitTests.Orders;
 
@@ -89,19 +87,18 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
     }
 
     [Fact]
-    public void Apply_MarksOnlyTheOrdersWithAProblem_AndNeverThePracticeOrder()
+    public void Apply_MarksOnlyTheOrdersWithAProblem()
     {
         var marked = LiveOrder(Guid.NewGuid());
         var clean = LiveOrder(Guid.NewGuid());
-        var practice = LiveOrder(marked.Id) with { IsDemo = true };
-        var snapshot = new LiveScreenSnapshotResult(Now, [practice, marked, clean], 3, 0);
+        var snapshot = new LiveScreenSnapshotResult(Now, [marked, clean], 2, 0);
         var status = new LiveScreenPrintingStatus(0, 0, 1, LiveScreenPrintBridgePresence.Seen);
 
         var applied = LiveScreenPrintRules.Apply(snapshot, new LiveScreenPrintReading(status,
             new Dictionary<Guid, LiveScreenReceiptProblem> { [marked.Id] = LiveScreenReceiptProblem.Failed }));
 
         Assert.Same(status, applied.Printing);
-        Assert.Equal([null, LiveScreenReceiptProblem.Failed, null], applied.Orders.Select(order => order.ReceiptProblem));
+        Assert.Equal([LiveScreenReceiptProblem.Failed, null], applied.Orders.Select(order => order.ReceiptProblem));
 
         var none = LiveScreenPrintRules.Apply(snapshot, new LiveScreenPrintReading(status, new Dictionary<Guid, LiveScreenReceiptProblem>()));
         Assert.Same(snapshot.Orders, none.Orders);
@@ -481,9 +478,6 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
 
     private async Task<LiveScreenSnapshotResult> LiveDataAsync(UserRole role, ILiveScreenPrintStatusReader? printStatus = null)
     {
-        var coordinator = new GuidedSetupCoordinator(new GuidedSetupService(_tenants, TimeProvider.System),
-            new TenantNavigationAuthorizationService(RealPolicies(_tenant)), new FakeSetupStatus(), new FakeDemos(),
-            new FakePrintBridgeDevices(), new CapturingLogger());
         var controller = new OrdersController(
             new FixedTenant(_tenant),
             new OrderReadService(_tenants, new FixedTime(Now), NullLogger<OrderReadService>.Instance),
@@ -492,7 +486,6 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
             receiptCreation: null!,
             manualPrint: null!,
             receiptTemplateSettings: null!,
-            demos: new FakeDemos(),
             authorization: RealPolicies(_tenant),
             orderSettingsValidator: null!,
             logger: NullLogger<OrdersController>.Instance,
@@ -505,7 +498,6 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
         };
 
         var ok = Assert.IsType<OkObjectResult>(await controller.LiveData(
-            coordinator,
             new TenantOperationalModeService(_tenants),
             new FakePlatformConnections(),
             new FakeYemeksepetiOrderIntake(),

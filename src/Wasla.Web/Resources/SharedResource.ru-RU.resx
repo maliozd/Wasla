@@ -537,9 +537,6 @@
   <data name="Orders.LiveScreen.CountUnavailable" xml:space="preserve">
     <value>Этот итог не входит в оперативный снимок.</value>
   </data>
-  <data name="Orders.LiveScreen.WaitingRealOrders" xml:space="preserve">
-    <value>Ожидающие реальные заказы</value>
-  </data>
   <data name="Orders.Print.Action" xml:space="preserve">
     <value>Печать</value>
   </data>
@@ -2790,7 +2787,6 @@
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Выберите способ подключения</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Выберите и проверьте принтер</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge выберите свой принтер в списке: он сохраняется сразу после выбора. Проверьте его кнопкой «Тестовый чек», затем нажмите «Готово».</value></data>
-  <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>Когда Wasla подтвердит подключение, панель пошаговой настройки вверху страницы покажет «{0}». Дальше — знакомство с устройством, затем обучение работе с заказами.</value></data>
   <data name="PrintBridge.FirstInstall.Waiting" xml:space="preserve"><value>Когда подключение установится, здесь появится сообщение.</value></data>
   <data name="PrintBridge.FirstInstall.Done" xml:space="preserve"><value>Print Bridge подключён. Если тестовый чек напечатан, настройка завершена.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Веб-панель URL и токен устройства</value></data>
@@ -3006,8 +3002,6 @@
   <data name="Orders.LiveScreen.SelectOrderDescription" xml:space="preserve"><value>Выберите заказ из списка, чтобы увидеть подробности и действия.</value></data>
   <data name="Orders.LiveScreen.NoDisplayableOrders" xml:space="preserve"><value>Сейчас нет заказов для отображения</value></data>
   <data name="Orders.LiveScreen.NoDisplayableOrdersDescription" xml:space="preserve"><value>Заказы появятся здесь, когда поступят.</value></data>
-  <data name="Orders.LiveScreen.NoPracticeOrder" xml:space="preserve"><value>На этом экране нет тренировочного заказа</value></data>
-  <data name="Orders.LiveScreen.NoPracticeOrderDescription" xml:space="preserve"><value>Во время обучения реальные заказы здесь не показываются; они появятся здесь, когда обучение закончится.</value></data>
   <data name="Orders.LiveScreen.BackToQueue" xml:space="preserve"><value>Назад к заказам</value></data>
   <data name="Orders.LiveScreen.DetailRetry" xml:space="preserve"><value>Повторить</value></data>
   <data name="Orders.LiveScreen.Queue" xml:space="preserve"><value>Заказы</value></data>
@@ -3061,95 +3055,9 @@
   <data name="Notification.BrowserPermission.Granted" xml:space="preserve"><value>Этот браузер разрешает уведомления Wasla.</value></data>
   <data name="Notification.BrowserPermission.Denied" xml:space="preserve"><value>Этот браузер блокирует уведомления Wasla. Чтобы разрешить их, измените разрешение для этого сайта в настройках браузера. Звук и подсветка продолжают работать.</value></data>
   <data name="Notification.BrowserPermission.Unsupported" xml:space="preserve"><value>Этот браузер не поддерживает уведомления. Звук и подсветка продолжают работать.</value></data>
-  <data name="GuidedSetup.Training.Notifications.Body" xml:space="preserve"><value>Когда приходит настоящий заказ, Живой экран воспроизводит звук нового заказа и подсвечивает его карточку; тренировочные заказы остаются беззвучными. Можно также включить уведомления браузера, чтобы видеть новые заказы, даже когда впереди другое окно. Тогда браузер один раз запросит разрешение, а звук и подсветка работают в любом случае.</value></data>
   <data name="Setup.Printing.Title" xml:space="preserve"><value>Подключите чековый принтер</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>Подключить принтер</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>Ещё позиции в деталях</value></data>
-  <data name="Demo.Badge" xml:space="preserve"><value>Демо</value></data>
-  <data name="Demo.CustomerName" xml:space="preserve"><value>Демо-клиент</value></data>
-  <data name="Demo.Sushi.Roll" xml:space="preserve"><value>Ролл с лососем</value></data>
-  <data name="Demo.Sushi.Edamame" xml:space="preserve"><value>Эдамаме</value></data>
-  <data name="Demo.Sushi.Note" xml:space="preserve"><value>Меньше васаби.</value></data>
-  <data name="Demo.Burger.Burger" xml:space="preserve"><value>Чизбургер</value></data>
-  <data name="Demo.Burger.Fries" xml:space="preserve"><value>Картофель фри</value></data>
-  <data name="Demo.Burger.Drink" xml:space="preserve"><value>Кола</value></data>
-  <data name="Demo.Burger.Note" xml:space="preserve"><value>Без лука.</value></data>
-  <data name="Demo.Cafe.Coffee" xml:space="preserve"><value>Латте</value></data>
-  <data name="Demo.Cafe.Dessert" xml:space="preserve"><value>Чизкейк</value></data>
-  <data name="Demo.Cafe.Note" xml:space="preserve"><value>С молоком.</value></data>
-  <data name="Demo.Pizza.Pizza" xml:space="preserve"><value>Пицца ассорти</value></data>
-  <data name="Demo.Pizza.Drink" xml:space="preserve"><value>Айран</value></data>
-  <data name="Demo.Pizza.Note" xml:space="preserve"><value>Тонкое тесто.</value></data>
-  <data name="Demo.Doner.Wrap" xml:space="preserve"><value>Дюрум донер</value></data>
-  <data name="Demo.Doner.Drink" xml:space="preserve"><value>Айран</value></data>
-  <data name="Demo.Doner.Note" xml:space="preserve"><value>Не острое.</value></data>
-  <data name="Demo.Kebab.Kebab" xml:space="preserve"><value>Кебаб адана</value></data>
-  <data name="Demo.Kebab.Rice" xml:space="preserve"><value>Рис</value></data>
-  <data name="Demo.Kebab.Note" xml:space="preserve"><value>Слабо острое.</value></data>
-  <data name="Demo.Dessert.Baklava" xml:space="preserve"><value>Пахлава</value></data>
-  <data name="Demo.Dessert.Kunefe" xml:space="preserve"><value>Кюнефе</value></data>
-  <data name="Demo.Dessert.Note" xml:space="preserve"><value>Меньше сиропа.</value></data>
-  <data name="Demo.Lokanta.Kofte" xml:space="preserve"><value>Кёфте на гриле</value></data>
-  <data name="Demo.Lokanta.Rice" xml:space="preserve"><value>Рис</value></data>
-  <data name="Demo.Lokanta.Note" xml:space="preserve"><value>С рисом.</value></data>
-  <data name="GuidedSetup.FirstUse.Title" xml:space="preserve"><value>Подготовим Wasla к работе</value></data>
-  <data name="GuidedSetup.FirstUse.Body" xml:space="preserve"><value>Настройте подключения к платформам и принтер, а затем освойте основной порядок работы с заказами на тренировочном заказе. Шаги, к которым вы ещё не готовы, можно завершить позже.</value></data>
-  <data name="GuidedSetup.SectionsLabel" xml:space="preserve"><value>В этом руководстве:</value></data>
-  <data name="GuidedSetup.Section.PlatformConnections" xml:space="preserve"><value>Подключения к платформам</value></data>
-  <data name="GuidedSetup.Section.PrintBridge" xml:space="preserve"><value>Настройка принтера (Wasla Print Bridge)</value></data>
-  <data name="GuidedSetup.Section.LiveScreenDemo" xml:space="preserve"><value>Обучение работе с заказами на тренировочном заказе</value></data>
-  <data name="GuidedSetup.Start" xml:space="preserve"><value>Начать пошаговую настройку</value></data>
-  <data name="GuidedSetup.Skip" xml:space="preserve"><value>Пропустить пошаговую настройку</value></data>
-  <data name="Orders.Automation.PendingSetup" xml:space="preserve"><value>Заработает после настройки</value></data>
-  <data name="Orders.Automation.PendingSetupDescription" xml:space="preserve"><value>Включится автоматически, когда пошаговая настройка будет завершена или пропущена.</value></data>
-  <data name="Orders.DemoCountdown.PickUp" xml:space="preserve"><value>Курьер заберёт заказ через {0} сек.</value></data>
-  <data name="Orders.DemoCountdown.Deliver" xml:space="preserve"><value>Доставка завершится через {0} сек.</value></data>
-  <data name="Orders.DemoCountdown.Leave" xml:space="preserve"><value>Тренировочный заказ исчезнет с Живого экрана через {0} сек.</value></data>
-  <data name="Orders.DemoCountdown.Waiting" xml:space="preserve"><value>Ожидаем обновления от платформы…</value></data>
-  <data name="Orders.DemoCountdown.Seconds" xml:space="preserve"><value>{0} с</value></data>
-  <data name="Orders.DemoCountdown.Label" xml:space="preserve"><value>Время до автоматического шага</value></data>
-  <data name="Orders.DemoCountdown.Hint" xml:space="preserve"><value>Этот шаг выполняется сам, ничего делать не нужно.</value></data>
-  <data name="GuidedSetup.FirstUse.SkipConsequence" xml:space="preserve"><value>Если вы пропустите пошаговую настройку, она больше не будет показываться в приложении. Инструкции всегда доступны в разделе «Помощь и руководства».</value></data>
-  <data name="GuidedSetup.Resume.Title" xml:space="preserve"><value>Пошаговая настройка не завершена.</value></data>
-  <data name="GuidedSetup.Resume.Current" xml:space="preserve"><value>Вы остановились на разделе: {0}</value></data>
-  <data name="GuidedSetup.Continue" xml:space="preserve"><value>Продолжить пошаговую настройку</value></data>
-  <data name="GuidedSetup.End" xml:space="preserve"><value>Завершить пошаговую настройку</value></data>
-  <data name="GuidedSetup.EndDialog.Title" xml:space="preserve"><value>Завершить пошаговую настройку?</value></data>
-  <data name="GuidedSetup.EndDialog.Body" xml:space="preserve"><value>Сохранённый прогресс будет сброшен, и пошаговая настройка больше не появится в приложении. Уже выполненные настройки сохранятся. Инструкции доступны в разделе «Помощь и руководства».</value></data>
-  <data name="GuidedSetup.EndDialog.Confirm" xml:space="preserve"><value>Да, завершить</value></data>
-  <data name="GuidedSetup.EndDialog.Cancel" xml:space="preserve"><value>Отмена</value></data>
-  <data name="GuidedSetup.Next.Title" xml:space="preserve"><value>Далее: обучение работе с заказами</value></data>
-  <data name="GuidedSetup.Next.Body" xml:space="preserve"><value>Прогресс пошаговой настройки сохранён. В следующем разделе вы на тренировочном заказе научитесь подтверждать заказ, начинать приготовление и отмечать готовность.</value></data>
-  <data name="GuidedSetup.Panel.Eyebrow" xml:space="preserve"><value>Пошаговая настройка</value></data>
-  <data name="GuidedSetup.Panel.Progress" xml:space="preserve"><value>Раздел {0} из {1}</value></data>
-  <data name="GuidedSetup.Panel.Continue" xml:space="preserve"><value>Продолжить</value></data>
-  <data name="GuidedSetup.Panel.Next" xml:space="preserve"><value>Далее: {0}</value></data>
-  <data name="GuidedSetup.Platform.Title" xml:space="preserve"><value>Подключите платформы заказов</value></data>
-  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>Wasla собирает заказы Trendyol Go by Uber Eats и Yemeksepeti на одном экране. Реальные заказы начнут поступать только после того, как будет активно хотя бы одно подключение к платформе.</value></data>
-  <data name="GuidedSetup.Platform.Where" xml:space="preserve"><value>Добавьте подключение кнопкой «{0}» и введите ID магазина и данные API, полученные на платформе. Существующие подключения можно изменить, включить или отключить в таблице ниже.</value></data>
-  <data name="GuidedSetup.Platform.Check" xml:space="preserve"><value>Подключение работает, если время последней успешной синхронизации обновляется по мере поступления новых заказов.</value></data>
-  <data name="GuidedSetup.Platform.Later" xml:space="preserve"><value>Если данные магазина и API ещё не готовы, этот шаг можно завершить позже.</value></data>
-  <data name="GuidedSetup.Platform.Ready" xml:space="preserve"><value>Активно хотя бы одно подключение к платформе.</value></data>
-  <data name="GuidedSetup.Platform.NotReady" xml:space="preserve"><value>Активных подключений к платформам пока нет.</value></data>
-  <data name="GuidedSetup.Platform.SetUpLater" xml:space="preserve"><value>Настрою позже</value></data>
-  <data name="GuidedSetup.PrintBridge.Title" xml:space="preserve"><value>Подключите принтер чеков</value></data>
-  <data name="GuidedSetup.PrintBridge.Body" xml:space="preserve"><value>Wasla Print Bridge — приложение Windows для компьютера, к которому подключён принтер. Оно печатает чеки заказов, созданные в Wasla, на выбранном вами принтере.</value></data>
-  <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>Скачайте ниже программу установки Print Bridge, запустите её и откройте Print Bridge; затем подключите его кнопкой «{0}» или вручную.</value></data>
-  <data name="GuidedSetup.PrintBridge.Secure" xml:space="preserve"><value>Если открыть Print Bridge с этой страницы, он подключится к этой учётной записи автоматически и безопасно. Если приложение не открылось, подключите его вручную: создайте здесь токен устройства и вставьте его вместе с Wasla Веб-панель URL в «Настройки» Print Bridge.</value></data>
-  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Затем выберите принтер в Print Bridge, нажмите «Тестовый чек», чтобы напечатать пробный чек, и нажмите «Готово».</value></data>
-  <data name="GuidedSetup.PrintBridge.Later" xml:space="preserve"><value>Если принтер или компьютер ещё не готовы, этот шаг можно завершить позже.</value></data>
-  <data name="GuidedSetup.PrintBridge.Ready" xml:space="preserve"><value>Устройство Print Bridge подключено.</value></data>
-  <data name="GuidedSetup.PrintBridge.NotReady" xml:space="preserve"><value>Подключённых устройств Print Bridge пока нет.</value></data>
-  <data name="GuidedSetup.PrintBridge.SetUpLater" xml:space="preserve"><value>Настрою позже</value></data>
-  <data name="GuidedSetup.PrintBridge.MeetDevice" xml:space="preserve"><value>Познакомьтесь с устройством</value></data>
-  <data name="GuidedSetup.PrintBridge.Dock.Title" xml:space="preserve"><value>Print Bridge подключён</value></data>
-  <data name="GuidedSetup.PrintBridge.Dock.Body" xml:space="preserve"><value>Познакомьтесь с устройством, чтобы продолжить настройку.</value></data>
-  <data name="GuidedSetup.DeviceGuide.Title" xml:space="preserve"><value>Познакомьтесь с устройством Print Bridge</value></data>
-  <data name="GuidedSetup.DeviceGuide.Intro.Device" xml:space="preserve"><value>Print Bridge подключён. Здесь вы будете управлять этим устройством. Посмотрите, что означает каждый раздел; сейчас ничего менять не нужно.</value></data>
-  <data name="GuidedSetup.DeviceGuide.Intro.List" xml:space="preserve"><value>Print Bridge подключён. В этом списке показана каждая установка Print Bridge; чтобы управлять устройством, откройте его сведения. Посмотрите, что означает каждый раздел; сейчас ничего менять не нужно.</value></data>
-  <data name="GuidedSetup.Closed" xml:space="preserve"><value>Пошаговая настройка закрыта. Инструкции доступны в разделе «Помощь и руководства».</value></data>
-  <data name="GuidedSetup.ActionFailed" xml:space="preserve"><value>Не удалось выполнить действие пошаговой настройки. Попробуйте ещё раз.</value></data>
-  <data name="GuidedSetup.Unavailable" xml:space="preserve"><value>Пошаговая настройка недоступна для прав вашей учётной записи.</value></data>
   <data name="Help.Title" xml:space="preserve"><value>Помощь и руководства</value></data>
   <data name="Help.Subtitle" xml:space="preserve"><value>Пошаговые инструкции по настройке Wasla и работе с ежедневными заказами.</value></data>
   <data name="Help.Contents" xml:space="preserve"><value>На этой странице</value></data>
@@ -3237,42 +3145,10 @@
   <data name="Help.Action.OpenReceiptPrinterSettings" xml:space="preserve"><value>Открыть настройки чека и принтера</value></data>
   <data name="Help.Action.OpenLiveScreen" xml:space="preserve"><value>Открыть живой экран</value></data>
   <data name="Help.Action.OpenOrders" xml:space="preserve"><value>Открыть заказы</value></data>
-  <data name="GuidedSetup.Next.Open" xml:space="preserve"><value>Открыть обучение работе с заказами</value></data>
-  <data name="GuidedSetup.Training.Progress" xml:space="preserve"><value>Шаг {0} из {1}</value></data>
-  <data name="GuidedSetup.Training.Step.Intro.Title" xml:space="preserve"><value>Обучение работе с заказами на живом экране</value></data>
-  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>Новые заказы появляются здесь в виде карточек и переходят дальше по мере работы с ними. Запустите тренировочный заказ, чтобы попробовать весь процесс. Он помечен как «{6}» и виден только вам: он не отправляется в Trendyol Go by Uber Eats или Yemeksepeti, не печатается и не учитывается в ваших заказах и отчётах.</value></data>
-  <data name="GuidedSetup.Training.Step.New.Title" xml:space="preserve"><value>Пришёл тренировочный заказ</value></data>
-  <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>Тренировочный заказ с пометкой «{6}» ждёт как новый заказ. Подтвердите его кнопкой «{1}» на карточке — он сразу перейдёт в статус «{2}».</value></data>
-  <data name="GuidedSetup.Training.Step.Preparing.Title" xml:space="preserve"><value>Отметьте готовность заказа</value></data>
-  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>Заказ подтверждён и находится в статусе «{2}». Когда заказ упакован, нажмите «{3}». Это последний шаг заведения.</value></data>
-  <data name="GuidedSetup.Training.Step.Ready.Title" xml:space="preserve"><value>Курьер забирает заказ</value></data>
-  <data name="GuidedSetup.Training.Step.Ready.Body" xml:space="preserve"><value>Больше ничего нажимать не нужно. Курьер платформы забирает заказ, и его статус автоматически меняется на «{4}».</value></data>
-  <data name="GuidedSetup.Training.Step.OnTheWay.Title" xml:space="preserve"><value>Заказ в пути</value></data>
-  <data name="GuidedSetup.Training.Step.OnTheWay.Body" xml:space="preserve"><value>Заказ у курьера. Когда он доберётся до клиента, платформа автоматически отметит его как «{5}».</value></data>
-  <data name="GuidedSetup.Training.Step.Delivered.Title" xml:space="preserve"><value>Заказ доставлен</value></data>
-  <data name="GuidedSetup.Training.Step.Delivered.Body" xml:space="preserve"><value>Выполненные реальные заказы остаются на живом экране {0} мин., после чего исчезают с этого экрана. Они не удаляются: их по-прежнему можно найти на странице заказов и в истории заказов. Этот тренировочный заказ туда не сохраняется.</value></data>
-  <data name="GuidedSetup.Training.StartPractice" xml:space="preserve"><value>Запустить тренировочный заказ</value></data>
-  <data name="GuidedSetup.Training.Complete" xml:space="preserve"><value>Завершить обучение</value></data>
-  <data name="GuidedSetup.Training.ShowPractice" xml:space="preserve"><value>Показать тренировочный заказ</value></data>
-  <data name="GuidedSetup.Training.Hide" xml:space="preserve"><value>Скрыть подсказку</value></data>
-  <data name="GuidedSetup.Training.Reopen" xml:space="preserve"><value>Показать обучение</value></data>
-  <data name="GuidedSetup.Training.Waiting" xml:space="preserve"><value>Всё ещё ждёте? Обновления от курьера приходят из фоновой службы Wasla. Если она приостановлена, тренировочный заказ спокойно остаётся на этом шаге, пока служба снова не заработает.</value></data>
-  <data name="GuidedSetup.Training.CourierNote" xml:space="preserve"><value>После готовности заведение больше не меняет статус заказа: получение и доставку курьер платформы отмечает автоматически.</value></data>
-  <data name="GuidedSetup.Training.HelpNote" xml:space="preserve"><value>Руководства всегда доступны в разделе</value></data>
-  <data name="GuidedSetup.Training.Completed" xml:space="preserve"><value>Обучение работе с заказами пройдено, пошаговая настройка завершена. Руководства по-прежнему доступны в разделе «Помощь и руководства».</value></data>
-  <data name="GuidedSetup.Training.PracticeFailed" xml:space="preserve"><value>Не удалось запустить тренировочный заказ. Попробуйте ещё раз.</value></data>
-  <data name="GuidedSetup.Training.NotYetDelivered" xml:space="preserve"><value>Обучение можно завершить после доставки тренировочного заказа.</value></data>
-  <data name="GuidedSetup.Training.RealOrders.TitleOne" xml:space="preserve"><value>Ожидает реальный заказ</value></data>
-  <data name="GuidedSetup.Training.RealOrders.TitleMany" xml:space="preserve"><value>Ожидают реальные заказы: {0}</value></data>
-  <data name="GuidedSetup.Training.RealOrders.BodyOne" xml:space="preserve"><value>Реальные заказы не показываются на этом учебном экране, но о новых вы по-прежнему получаете уведомления по своим настройкам. Заказ можно обработать в панели платформы; он появится на живом экране, когда обучение закончится.</value></data>
-  <data name="GuidedSetup.Training.RealOrders.BodyMany" xml:space="preserve"><value>Реальные заказы не показываются на этом учебном экране, но о новых вы по-прежнему получаете уведомления по своим настройкам. Заказы можно обработать в панели платформы; они появятся на живом экране, когда обучение закончится.</value></data>
-  <data name="GuidedSetup.Panel.ContinueToPrintBridge" xml:space="preserve"><value>Перейти к Print Bridge</value></data>
-  <data name="GuidedSetup.Panel.ContinueToOrderTraining" xml:space="preserve"><value>Перейти к обучению работе с заказами</value></data>
-  <data name="GuidedSetup.Panel.NotReadyYet" xml:space="preserve"><value>Этот шаг ещё не завершён. Завершите настройку или выберите настройку позже.</value></data>
   <data name="DevelopmentTools.Title" xml:space="preserve"><value>Инструменты разработки</value></data>
   <data name="DevelopmentTools.Reset.Title" xml:space="preserve"><value>Вернуть тестового арендатора к первому запуску</value></data>
-  <data name="DevelopmentTools.Reset.Intro" xml:space="preserve"><value>Видно только в локальной среде разработки. Возвращает этого арендатора в состояние сразу после подготовки, чтобы можно было снова проверить пошаговую настройку с первого выбора «Начать/Пропустить».</value></data>
-  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>Это действие нельзя отменить. Будут удалены заказы этого арендатора, подключения к платформам, устройства Print Bridge и тестовые настройки. Задания печати, состояние синхронизации, настройки уведомлений, прогресс пошаговой настройки и тренировочные заказы тоже будут сброшены.</value></data>
+  <data name="DevelopmentTools.Reset.Intro" xml:space="preserve"><value>Видно только в локальной среде разработки. Возвращает этого арендатора в состояние сразу после подготовки, чтобы можно было снова проверить первый вход нового заведения.</value></data>
+  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>Это действие нельзя отменить. Будут удалены заказы этого арендатора, подключения к платформам, устройства Print Bridge и тестовые настройки. Задания печати, состояние синхронизации, настройки уведомлений и стартовая карточка на панели тоже будут сброшены.</value></data>
   <data name="DevelopmentTools.Reset.Keeps" xml:space="preserve"><value>Сохраняются: арендатор, его домен и slug, все пользователи, пароли и роли, филиалы, записи о подписке и оплате. На платформах ничего не отзывается — удаляется только локальная конфигурация Wasla.</value></data>
   <data name="DevelopmentTools.Reset.BrowserPermission" xml:space="preserve"><value>Разрешение браузера на уведомления приложение сбросить не может. При проверке этого сценария сбросьте его вручную в настройках сайта в Chrome.</value></data>
   <data name="DevelopmentTools.Reset.Button" xml:space="preserve"><value>Сбросить тестового арендатора</value></data>
@@ -3339,27 +3215,21 @@
   <data name="Admin.Ops.Migrations.Applied" xml:space="preserve"><value>Последняя применённая</value></data>
   <data name="Admin.Ops.Migrations.Expected" xml:space="preserve"><value>Ожидается приложением</value></data>
   <data name="Admin.Ops.Migrations.ReadOnlyNote" xml:space="preserve"><value>Эта страница только читает; миграции применяются через CLI в рамках процедуры выпуска.</value></data>
-  <data name="Admin.Ops.Mode.Title" xml:space="preserve"><value>Режим работы</value></data>
-  <data name="Admin.Ops.Mode.Live" xml:space="preserve"><value>Рабочий</value></data>
   <data name="Admin.Ops.Product" xml:space="preserve"><value>Продукт</value></data>
   <data name="Admin.Ops.Product.Orders" xml:space="preserve"><value>Wasla Orders</value></data>
   <data name="Admin.Ops.Product.Pos" xml:space="preserve"><value>Wasla POS</value></data>
   <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>Переход на POS</value></data>
   <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>Возврат в Orders</value></data>
-  <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>Настройка</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>Автопринятие</value></data>
   <data name="Admin.Ops.Automation.AutoReceipt" xml:space="preserve"><value>Автоматические чеки</value></data>
   <data name="Admin.Ops.Automation.Active" xml:space="preserve"><value>Активно</value></data>
   <data name="Admin.Ops.Automation.Off" xml:space="preserve"><value>Выключено</value></data>
-  <data name="Admin.Ops.Automation.PendingSetup" xml:space="preserve"><value>Включится после настройки</value></data>
-  <data name="Admin.Ops.GuidedSetup.Title" xml:space="preserve"><value>Пошаговая настройка</value></data>
-  <data name="Admin.Ops.GuidedSetup.Counts" xml:space="preserve"><value>В процессе: {0} · Завершили: {1} · Пропустили: {2}</value></data>
   <data name="Admin.Ops.Users.Title" xml:space="preserve"><value>Пользователи</value></data>
   <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>Активные: {0} · Владельцы: {1}</value></data>
   <data name="Admin.Ops.SectionUnavailable" xml:space="preserve"><value>Этот раздел не удалось прочитать.</value></data>
   <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>Требует внимания</value></data>
   <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>Заведение</value></data>
-  <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>Рабочие настройки</value></data>
+  <data name="Admin.Ops.Section.Automation" xml:space="preserve"><value>Автоматизация</value></data>
   <data name="Admin.Ops.Section.Providers" xml:space="preserve"><value>Подключения к платформам</value></data>
   <data name="Admin.Ops.Section.Orders" xml:space="preserve"><value>Заказы</value></data>
   <data name="Admin.Ops.Section.PrintBridge" xml:space="preserve"><value>Print Bridge</value></data>
@@ -3422,7 +3292,6 @@
   <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication" xml:space="preserve"><value>В базе данных заведения есть миграции, неизвестные этой версии приложения. Возможно, её обновила более новая версия; проверьте, какая версия развёрнута.</value></data>
   <data name="Admin.Ops.Guidance.LastMigrationFailed" xml:space="preserve"><value>Последняя записанная миграция для этого заведения не удалась. Выполните migration-status через CLI и повторите миграцию для этого заведения.</value></data>
   <data name="Admin.Ops.Guidance.HealthReadIncomplete" xml:space="preserve"><value>Некоторые разделы не удалось прочитать. Обычно причина — ожидающая миграция; смотрите журналы сервера.</value></data>
-  <data name="Admin.Ops.Guidance.TenantInSetup" xml:space="preserve"><value>Заведение всё ещё в режиме настройки: заказы синхронизируются, но ничего не принимается и не печатается автоматически, пока владелец не завершит или не пропустит пошаговую настройку.</value></data>
   <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>У заведения нет активного владельца. Только владелец управляет настройками, подключениями и устройствами; при необходимости добавьте владельца через CLI (seed-tenant-admin).</value></data>
   <data name="Admin.Ops.Guidance.NoPlatformConnections" xml:space="preserve"><value>Не подключена ни одна платформа доставки, поэтому заказы не поступают. Владелец добавляет подключение в разделе «Подключения к платформам».</value></data>
   <data name="Admin.Ops.Guidance.AllConnectionsDisabled" xml:space="preserve"><value>Все подключения к платформам отключены, поэтому заказы не загружаются. Уточните у владельца, задумано ли это.</value></data>
@@ -4470,7 +4339,6 @@
   <data name="Reports.Export.Note.TimeBasis" xml:space="preserve"><value>Дни — местные дни в часовом поясе {0}. Каждый заказ учитывается в день его оформления.</value></data>
   <data name="Reports.Export.Note.CurrentStatus" xml:space="preserve"><value>Каждый заказ учитывается в статусе на момент создания файла; последующее изменение статуса меняет и прошлые дни.</value></data>
   <data name="Reports.Export.Note.NotDefined" xml:space="preserve"><value>Показатель, который нельзя вычислить (среднее без доставленных заказов, доля без заказов), не имеет значения и никогда не показывается как 0.</value></data>
-  <data name="Reports.Export.Note.Practice" xml:space="preserve"><value>Тренировочные заказы из пошаговой настройки не являются заказами и не учитываются.</value></data>
   <data name="Reports.FilterError.UnknownPreset" xml:space="preserve"><value>Выбранный период не распознан.</value></data>
   <data name="Reports.FilterError.StartDateInvalid" xml:space="preserve"><value>Укажите правильную дату начала.</value></data>
   <data name="Reports.FilterError.EndDateInvalid" xml:space="preserve"><value>Укажите правильную дату окончания.</value></data>

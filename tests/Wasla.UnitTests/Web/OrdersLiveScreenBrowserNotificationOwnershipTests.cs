@@ -67,11 +67,10 @@ public sealed class OrdersLiveScreenBrowserNotificationOwnershipTests
     }
 
     [Fact]
-    public void LiveScreenSettingsMenu_AndOrderTraining_OpenTheOneSharedNotificationSettingsModal()
+    public void LiveScreenSettingsMenu_OpensTheOneSharedNotificationSettingsModal()
     {
         // WAS-13. The behaviour (opening, focus return, permission) is covered by notification-settings-modal-entry.test.js.
         var liveView = Read("Areas", "Tenant", "Views", "Orders", "LiveDisplay.cshtml");
-        var training = Read("Areas", "Tenant", "Views", "Orders", "_GuidedTrainingPanel.cshtml");
         var modal = Read("Areas", "Tenant", "Views", "NotificationSettings", "_NotificationSettingsModal.cshtml");
 
         var menu = liveView[liveView.IndexOf("id=\"ordersLiveDisplaySettingsMenu\"", StringComparison.Ordinal)..liveView.IndexOf("class=\"wasla-live-display-brand\"", StringComparison.Ordinal)];
@@ -88,14 +87,6 @@ public sealed class OrdersLiveScreenBrowserNotificationOwnershipTests
         Assert.Equal(1, CountOccurrences(liveView, "@await Html.PartialAsync(\"_NotificationSettingsModalShell\")"));
         Assert.DoesNotContain("id=\"notificationSettingsModal\"", liveView, StringComparison.Ordinal);
         Assert.Contains("[\"notificationSettingsSaveFailed\"]", liveView, StringComparison.Ordinal);
-
-        // When the practice order arrives, training explains attention and browser permission and opens the same modal.
-        Assert.Matches(
-            new System.Text.RegularExpressions.Regex(
-                @"data-training-when=""@GuidedTrainingSteps\.PracticeNew""[^>]*data-training-notifications>.*?GuidedSetup\.Training\.Notifications\.Body.*?data-notification-settings-open",
-                System.Text.RegularExpressions.RegexOptions.Singleline),
-            training);
-        Assert.DoesNotContain("requestPermission", training, StringComparison.Ordinal);
 
         Assert.Contains("aria-describedby=\"browserNotificationPermissionHelp\"", modal, StringComparison.Ordinal);
         foreach (var state in new[] { "default", "granted", "denied", "unsupported" })

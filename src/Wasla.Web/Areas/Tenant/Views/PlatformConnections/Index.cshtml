@@ -22,11 +22,6 @@
         Subtitle = L["PlatformConnections.ListIntro"].Value
     })
 
-    @if (Model.GuidedSetup is not null)
-    {
-        @await Html.PartialAsync("_GuidedSetupSectionPanel", Model.GuidedSetup)
-    }
-
     <div>
         @if (hasConnections)
         {

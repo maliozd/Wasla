@@ -13,14 +13,8 @@ public sealed class OrderSettingsPageViewModel
 {
     public bool AutoApproveEnabled { get; init; }
 
-    /// <summary>Auto Approve is on but does not run yet: the restaurant is still in setup.</summary>
-    public bool AutoApprovePendingSetup { get; init; }
-
     /// <summary>Receipts are created automatically when an order is approved (otherwise only on demand).</summary>
     public bool AutoReceiptOnAccepted { get; init; }
-
-    /// <summary>Automatic receipts are configured but do not run yet: the restaurant is still in setup.</summary>
-    public bool AutoReceiptPendingSetup { get; init; }
 
     /// <summary>
     /// Whether the user may open Receipt and printer settings (the <c>CanManageTenantSettings</c> policy, Owner only).
@@ -36,14 +30,10 @@ public sealed class OrderSettingsPageViewModel
 
     public static OrderSettingsPageViewModel From(TenantOrderSettingsResult settings, string? orderNumberingPending, bool canManageReceiptSettings)
     {
-        var automation = new TenantAutomationStatus(
-            settings.OperationalMode, settings.AutoApproveNewOrders, settings.AutoPrintReceiptOnAutoApprove);
         return new()
         {
-            AutoApproveEnabled = automation.AutoApproveConfigured,
-            AutoApprovePendingSetup = automation.AutoApprove == AutomationState.PendingSetup,
-            AutoReceiptOnAccepted = automation.AutoReceiptConfigured,
-            AutoReceiptPendingSetup = automation.AutoReceipt == AutomationState.PendingSetup,
+            AutoApproveEnabled = settings.AutoApproveNewOrders,
+            AutoReceiptOnAccepted = settings.AutoPrintReceiptOnAutoApprove,
             OrderNumbering = settings.OrderNumbering,
             OrderNumberingPending = orderNumberingPending,
             CanManageReceiptSettings = canManageReceiptSettings

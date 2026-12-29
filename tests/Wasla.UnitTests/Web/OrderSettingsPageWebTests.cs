@@ -25,8 +25,6 @@ public sealed class OrderSettingsPageWebTests
 
         // Seeded: Auto Approve off, receipts when an order is approved, the tenant Live.
         Assert.False(Checked(html, "autoApproveToggle"));
-        Assert.True(Hidden(html, "autoApprovePendingSetup"));
-        Assert.True(Hidden(html, "receiptAutomationPendingSetup"));
         Assert.Contains(string.Format(Resource("tr-TR", "Settings.AutomaticReceipt.Current"), Resource("tr-TR", "Settings.ReceiptCreation.OnAccepted")),
             WebUtility.HtmlDecode(html), StringComparison.Ordinal);
 
@@ -73,29 +71,6 @@ public sealed class OrderSettingsPageWebTests
         var row = Regex.Match(html, "<div class=\"wasla-settings-row\" data-order-intake-row>[\\s\\S]*?</a>").Value;
         Assert.Contains("href=\"/platform-management\"", row, StringComparison.Ordinal);
         Assert.Contains(Resource("tr-TR", "Layout.PlatformManagement"), WebUtility.HtmlDecode(row), StringComparison.Ordinal);
-        Assert.Null(host.ServerErrors);
-    }
-
-    [Fact]
-    public async Task ATenantInSetup_IsPaintedBeforeAnyScriptRuns()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var host = await TenantVisualWebHost.StartAsync(tenantInSetup: true, seed: (db, _) =>
-        {
-            var settings = db.Set<TenantOperationalSettings>().Single();
-            settings.AutoApproveNewOrders = true;
-            settings.AutoPrintReceiptOnAutoApprove = false;
-        });
-        var html = await PageAsync(host, null, ct);
-
-        Assert.True(Checked(html, "autoApproveToggle"));
-        // Saved on, not running until setup ends: the note explains and the switch stays a normal control.
-        Assert.False(Hidden(html, "autoApprovePendingSetup"));
-        // Receipts only on demand: nothing automatic to wait for.
-        Assert.True(Hidden(html, "receiptAutomationPendingSetup"));
-        Assert.Contains(string.Format(Resource("tr-TR", "Settings.AutomaticReceipt.Current"), Resource("tr-TR", "Settings.ReceiptCreation.Manual")),
-            WebUtility.HtmlDecode(html), StringComparison.Ordinal);
-        Assert.DoesNotMatch("id=\"autoApproveToggle\"[^>]*disabled", html);
         Assert.Null(host.ServerErrors);
     }
 

@@ -5862,8 +5862,8 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 /* Live Display */
 [data-bs-theme="dark"] body.wasla-orders-live-display {
   background: var(--color-bg);
-  /* The order-training panel uses foundation token names, which the Live Screen (no foundation) does not define: the
-     night palette's values, as on the tenant shell. In light mode the panel keeps its light fallbacks. */
+  /* Shared parts use foundation token names, which the Live Screen (no foundation) does not define: the night
+     palette's values, as on the tenant shell. In light mode those parts keep their light fallbacks. */
   --wasla-accent: var(--color-accent);
   --wasla-accent-soft: var(--color-accent-soft);
   --wasla-accent-strong: var(--color-accent-strong);
@@ -6246,9 +6246,6 @@ body.wasla-orders-live-display .wasla-live-board .btn.wasla-live-screen-card__de
     min-inline-size: 0;
     overflow-wrap: anywhere;
 }
-.wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-demo-countdown {
-    margin-block: 0;
-}
 .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] {
     flex: none;
 }
@@ -6403,95 +6400,6 @@ body.wasla-orders-live-display .wasla-live-board .btn.wasla-live-screen-card__de
 
 @media (max-width: 767.98px) {
     .wasla-live-screen-host > .wasla-live-empty { min-height: min(16rem, 48dvh); width: 100%; }
-}
-
-/* Practice-order countdown (guided order training only): inside the practice order's card, below its status row. It
-   shows how long until the Worker moves the order on; the bar starts full and drains toward the inline start (to the
-   left in LTR, to the right in Arabic). Words and seconds carry the meaning, not only the color. */
-.wasla-demo-countdown {
-  --wasla-demo-countdown-color: var(--wasla-status-ready, #198754);
-  display: grid;
-  gap: 0.25rem;
-  margin-block: 0.4rem 0.2rem;
-  padding-block: 0.35rem;
-  padding-inline: 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--wasla-demo-countdown-color) 30%, transparent);
-  border-radius: var(--wasla-radius, 0.5rem);
-  background: color-mix(in srgb, var(--wasla-demo-countdown-color) 7%, var(--wasla-surface, #fff));
-  color: var(--wasla-text, #28231F);
-  font-size: 0.78rem;
-  line-height: 1.3;
-}
-
-.wasla-demo-countdown--on-the-way {
-  --wasla-demo-countdown-color: var(--wasla-status-on-the-way, #6f42c1);
-}
-
-.wasla-demo-countdown--delivered {
-  --wasla-demo-countdown-color: var(--wasla-status-completed, #6c757d);
-}
-
-.wasla-demo-countdown__text {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.wasla-demo-countdown__row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.wasla-demo-countdown__bar {
-  position: relative;
-  flex: 1 1 auto;
-  block-size: 0.35rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--wasla-demo-countdown-color) 18%, transparent);
-}
-
-.wasla-demo-countdown__fill {
-  display: block;
-  block-size: 100%;
-  inline-size: 100%;
-  border-radius: inherit;
-  background: var(--wasla-demo-countdown-color);
-}
-
-.wasla-demo-countdown__seconds {
-  flex: none;
-  min-inline-size: 3.5ch;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: end;
-  color: color-mix(in srgb, var(--wasla-demo-countdown-color) 70%, var(--wasla-text, #28231F));
-}
-
-.wasla-demo-countdown.is-waiting .wasla-demo-countdown__text {
-  color: var(--wasla-text-secondary, #746D66);
-  font-style: italic;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .wasla-demo-countdown__fill {
-    transition: inline-size 1s linear;
-  }
-}
-
-[data-bs-theme="dark"] .wasla-demo-countdown {
-  background: color-mix(in srgb, var(--wasla-demo-countdown-color) 14%, var(--wasla-surface, #171a21));
-  border-color: color-mix(in srgb, var(--wasla-demo-countdown-color) 45%, transparent);
-}
-
-[data-bs-theme="dark"] .wasla-demo-countdown__seconds {
-  color: color-mix(in srgb, var(--wasla-demo-countdown-color) 45%, #ffffff);
-}
-
-@media (max-width: 575.98px) {
-  .wasla-demo-countdown {
-    font-size: 0.75rem;
-  }
 }
 
 /* Confirmation dialogs (WAS-119): what the dialog is about. Every other surface comes from Bootstrap's modal. */

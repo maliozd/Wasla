@@ -35,7 +35,6 @@
     <script src="~/js/wasla-toast.js" asp-append-version="true" data-label-region="@L["Toast.Region"]" data-label-close="@L["Common.Close"]"></script>
     <script src="~/js/wasla-confirm.js" asp-append-version="true"></script>
     <partial name="_WaslaRequests" />
-    @* Guided-setup commands return here with a toast (e.g. training completed). *@
     <partial name="~/Views/Shared/_Notifications.cshtml" />
     @await RenderSectionAsync("Scripts", required: false)
 </body>

@@ -76,15 +76,9 @@ public static class AdminOperationsPresenter
         _ => Unknown("Admin.Ops.State.Unknown")
     };
 
-    public static AdminStatus OperationalMode(TenantOperationalMode mode) =>
-        mode == TenantOperationalMode.Live
-            ? Ok("Admin.Ops.Mode.Live")
-            : Note("Admin.Ops.Mode.Setup");
-
     public static AdminStatus Automation(AutomationState state) => state switch
     {
         AutomationState.Active => Ok("Admin.Ops.Automation.Active"),
-        AutomationState.PendingSetup => Note("Admin.Ops.Automation.PendingSetup"),
         _ => Muted("Admin.Ops.Automation.Off")
     };
 

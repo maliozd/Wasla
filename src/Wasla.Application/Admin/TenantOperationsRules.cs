@@ -123,7 +123,6 @@ public enum TenantOperationsGuidanceCode
     DatabaseAheadOfApplication,
     LastMigrationFailed,
     HealthReadIncomplete,
-    TenantInSetup,
     NoActiveOwner,
     NoPlatformConnections,
     AllConnectionsDisabled,
@@ -216,12 +215,6 @@ public static class TenantOperationsGuidanceBuilder
             case TenantMigrationState.DatabaseAhead:
                 add(TenantOperationsGuidanceCode.DatabaseAheadOfApplication, TenantOperationsGuidanceSeverity.Warning);
                 break;
-        }
-
-        if (health.Automation is { } automation)
-        {
-            if (automation.Mode == TenantOperationalMode.Setup)
-                add(TenantOperationsGuidanceCode.TenantInSetup, TenantOperationsGuidanceSeverity.Info);
         }
 
         if (health.Users is { ActiveOwners: 0 })

@@ -5,7 +5,7 @@ namespace Wasla.Application.Orders;
 /// <summary>
 /// Which orders the operational Live Screen shows: every active order, and a delivered order for
 /// <see cref="RecentDeliveredWindow"/>. After that the order leaves the Live Screen only; it stays on the Orders page
-/// and in order history. The guided-demo success copy shows this same window, so there is one source for the number.
+/// and in order history.
 /// </summary>
 public static class LiveScreenVisibility
 {

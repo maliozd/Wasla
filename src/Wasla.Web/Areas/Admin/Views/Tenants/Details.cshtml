@@ -32,10 +32,6 @@
                     <div class="wasla-admin-identity__line">
                         <h1>@detail.Name</h1>
                         <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.TenantActive(detail.IsActive)" />
-                        @if (health.Automation is { } mode)
-                        {
-                            <partial name="_AdminStatusBadge" model="AdminOperationsPresenter.OperationalMode(mode.Mode)" />
-                        }
                     </div>
                     <div class="wasla-admin-identity__meta">
                         @if (Model.TenantAddressUrl is { } address)
@@ -307,19 +303,14 @@
                     </dl>
                 </section>
 
-                @* 6. Operational mode *@
+                @* 6. Automation *@
                 <section class="wasla-admin-panel" aria-labelledby="opsModeHeading">
-                    <div class="wasla-admin-panel__head"><h2 id="opsModeHeading">@L["Admin.Ops.Section.OperationalMode"]</h2></div>
+                    <div class="wasla-admin-panel__head"><h2 id="opsModeHeading">@L["Admin.Ops.Section.Automation"]</h2></div>
                     @if (health.Automation is { } automation)
                     {
                         <dl class="wasla-admin-facts">
-                            <div><dt>@L["Admin.Ops.Mode.Title"]</dt><dd>@L[AdminOperationsPresenter.OperationalMode(automation.Mode).LabelKey]</dd></div>
                             <div><dt>@L["Admin.Ops.Automation.AutoApprove"]</dt><dd>@L[AdminOperationsPresenter.Automation(automation.AutoApprove).LabelKey]</dd></div>
                             <div><dt>@L["Admin.Ops.Automation.AutoReceipt"]</dt><dd>@L[AdminOperationsPresenter.Automation(automation.AutoReceipt).LabelKey]</dd></div>
-                            @if (health.GuidedSetup is { } guided)
-                            {
-                                <div><dt>@L["Admin.Ops.GuidedSetup.Title"]</dt><dd>@L["Admin.Ops.GuidedSetup.Counts", guided.InProgress, guided.Completed, guided.Skipped]</dd></div>
-                            }
                         </dl>
                     }
                     else

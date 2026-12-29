@@ -90,7 +90,6 @@ public sealed class DashboardStartCardTests
     public void SignupWelcome_LandsOnDashboardInsteadOfStaticOnboardingCards()
     {
         var auth = Read("src", "Wasla.Web", "Areas", "Tenant", "Controllers", "AuthController.cs");
-        var onboarding = Read("src", "Wasla.Web", "Areas", "Tenant", "Controllers", "OnboardingController.cs");
         var welcomeStart = auth.IndexOf("public async Task<IActionResult> Welcome(", StringComparison.Ordinal);
         Assert.True(welcomeStart >= 0, "No Welcome action.");
         var welcome = auth[welcomeStart..auth.IndexOf("[AllowAnonymous]", welcomeStart, StringComparison.Ordinal)];
@@ -101,7 +100,6 @@ public sealed class DashboardStartCardTests
         Assert.Contains("_landingPages.GetLandingPageAsync(principal, HttpContext)", welcome, StringComparison.Ordinal);
         Assert.Equal("/dashboard", TenantLandingPageResolver.LandingPages[0]);
         Assert.DoesNotContain("/onboarding", welcome, StringComparison.Ordinal);
-        Assert.Contains("Redirect(\"/dashboard\")", onboarding, StringComparison.Ordinal);
     }
 
     [Fact]

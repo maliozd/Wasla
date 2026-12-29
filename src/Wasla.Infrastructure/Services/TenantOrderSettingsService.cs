@@ -141,7 +141,7 @@ public sealed class TenantOrderSettingsService : ITenantOrderSettingsService
         new(AutoApproveNewOrders: false, AutoPrintReceiptOnAutoApprove: false, ReceiptPrintCopyCount: 1);
 
     private TenantOrderSettingsResult Map(TenantOperationalSettings row) =>
-        new(row.AutoApproveNewOrders, row.AutoPrintReceiptOnAutoApprove, row.ReceiptPrintCopyCount, row.OperationalMode)
+        new(row.AutoApproveNewOrders, row.AutoPrintReceiptOnAutoApprove, row.ReceiptPrintCopyCount)
         {
             OrderNumbering = row.OrderNumbering,
             OrderNumberingChangesAtUtc = Numbering(row).PendingChangeAt(_time.GetUtcNow().UtcDateTime)

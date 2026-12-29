@@ -178,7 +178,7 @@ public sealed class TenantTablesAndDashboardPolishTests
         Assert.Contains("href=\"/orders/details/@o.Id\"", dashboard);
         Assert.Contains("Dashboard.NoOrdersYet", dashboard);
         Assert.True(
-            dashboard.IndexOf("</header>", StringComparison.Ordinal) < dashboard.IndexOf("_GuidedSetupCard", StringComparison.Ordinal));
+            dashboard.IndexOf("</header>", StringComparison.Ordinal) < dashboard.IndexOf("_StartCard", StringComparison.Ordinal));
     }
 
     // Last login sorts on the stored UTC value (ISO 8601 in data-sort-last-login, empty when never recorded),

@@ -12,9 +12,6 @@ public sealed class PlatformConnectionListViewModel
     /// <summary>Platforms Wasla supports that this tenant has not connected; each can be connected once.</summary>
     public List<FoodPlatform> Connectable { get; set; } = new();
 
-    /// <summary>Set only while Platform Connections is the user's current guided-setup section.</summary>
-    public Wasla.Web.Models.GuidedSetup.GuidedSetupSectionPanelViewModel? GuidedSetup { get; set; }
-
     public sealed class Row
     {
         public Guid Id { get; set; }
