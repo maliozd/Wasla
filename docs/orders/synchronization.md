@@ -93,7 +93,9 @@ Auto Approve and automatic receipt creation remain separate settings.
 
 ## Operational mode: Setup
 
-A tenant whose operational mode is Setup (a new tenant before anyone completes or skips guided setup; see [../product/onboarding.md](../product/onboarding.md)) is synchronized exactly like a Live tenant. Orders are fetched, upserted idempotently and listed on Orders and in history.
+No tenant is in Setup after the migration `MoveSetupTenantsLive`: a new tenant starts Live with both automations off ([../product/onboarding.md](../product/onboarding.md#how-a-tenant-is-live)). The services keep the rule below until the guided setup is removed, for a tenant an earlier release left in Setup.
+
+A tenant whose operational mode is Setup is synchronized exactly like a Live tenant. Orders are fetched, upserted idempotently and listed on Orders and in history.
 
 The difference is in the shared side-effect services, so every ingestion path (sync today, webhooks later) obeys it:
 
