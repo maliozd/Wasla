@@ -3979,10 +3979,10 @@ test("new-order tones: the default amber is the stylesheet's, and any other colo
   } finally { h.restore(); }
 
   // The tint belongs to the New status (first load included); the effect classes add the strong tone; nothing moves
-  // under reduced motion. The light amber is the approved #FFF6E3; the dark one comes from the night palette's New
+  // under reduced motion. The light amber is the New status ground, which stands out on the sand (WAS-392); the dark one comes from the night palette's New
   // colour. The tones are in site.css, which the notification settings preview shares.
   const site = siteCss();
-  assert.match(site, /\.wasla-live-screen-page,\s*\.order-highlight-preview-states \{\s*--lv-new-pale: #fff6e3;/);
+  assert.match(site, /\.wasla-live-screen-page,\s*\.order-highlight-preview-states \{\s*--lv-new-pale: var\(--wasla-order-new-bg\);/);
   assert.match(site, /\[data-bs-theme="dark"\] :is\(\.wasla-live-screen-page, \.order-highlight-preview-states\) \{[^}]*--lv-new-pale: color-mix\(in srgb, var\(--wasla-status-new\) 14%, var\(--wasla-surface\)\);/);
   assert.match(site, /\n\[data-new-tone\] \{\s*--lv-new-pale: var\(--lv-new-light-pale\);/);
   assert.match(site, /\[data-bs-theme="dark"\] \[data-new-tone\] \{\s*--lv-new-pale: var\(--lv-new-dark-pale\);/);

@@ -897,13 +897,13 @@ html[dir="rtl"] :is(.wasla-od-window, .wasla-od-history--panel).offcanvas-end.sh
   --wasla-accent: #E87342;
   --wasla-accent-hover: #B94F2A;
   --wasla-accent-soft: #FBE9DF;
-  --wasla-canvas: #F7F4EE;
-  --wasla-surface: #FFFEFA;
-  --wasla-surface-muted: #F4F0E9;
-  --wasla-border: #E3DDD3;
-  --wasla-border-strong: #D3CABD;
-  --wasla-text: #28231F;
-  --wasla-text-secondary: #746D66;
+  --wasla-canvas: var(--lf-note);
+  --wasla-surface: var(--lf-panel);
+  --wasla-surface-muted: var(--lf-chip);
+  --wasla-border: var(--lf-line);
+  --wasla-border-strong: var(--lf-button-line);
+  --wasla-text: var(--lf-ink);
+  --wasla-text-secondary: var(--lf-ink-3);
   --wasla-success: #2f6f4e;
   --wasla-success-soft: rgba(47, 111, 78, 0.12);
   --wasla-danger: #b4232c;
@@ -985,6 +985,45 @@ body.wasla-orders-live-display:has(.wasla-od-dialog.show) > .modal-backdrop { --
 
   .wasla-od-item__unit { margin-inline-end: 12px; }
   .wasla-od-item__amount:has(.wasla-od-item__unit) { display: inline-flex; flex-direction: row-reverse; }
+}
+
+/* The dialog's calm light look (WAS-392, owner 2026-12-29): texts a step smaller, as in the Focus panel; product names,
+   quantities, removed ingredients and buttons keep their size. Light mode only, and only in the dialog: the side window
+   and the order page share the sheet and stay as they are. */
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog {
+  --oi-panel: var(--lf-panel);
+  --oi-line: var(--lf-line);
+  --oi-line-strong: var(--lf-button-line);
+  --rf-panel: var(--lf-panel);
+  --rf-line: var(--lf-line);
+  --rf-line-strong: var(--lf-button-line);
+  --rf-soft: var(--lf-note);
+}
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od { --od-note-ink: var(--wasla-order-new-ink); }
+:where(html:not([data-bs-theme="dark"])) body.wasla-tenant.wasla-app .wasla-od-dialog .wasla-od-code:not(.wasla-od-code--long) {
+  font-size: 34px;
+  letter-spacing: -0.02em;
+  line-height: 40px;
+}
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-sheet__head > .wasla-od-elapsed { font-size: 14px; line-height: 20px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-pill { font-size: 14px; line-height: 20px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-codes { font-size: 13px; line-height: 18px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-info__label { font-size: 13px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-info__note { font-size: 15px; line-height: 22px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-item__options > :not(.is-removed) { font-size: 14px; line-height: 20px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-item__note { font-size: 14px; line-height: 20px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-item__amount { font-size: 15px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-total { padding-block: 12px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-total__grand dt { font-size: 14px; line-height: 20px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-total__grand dd { font-size: 22px; letter-spacing: -0.015em; line-height: 28px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-customer__name { font-size: 15px; line-height: 22px; }
+:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-customer__phone { font-size: 14px; line-height: 20px; }
+@media (max-width: 767.98px) {
+  :where(html:not([data-bs-theme="dark"])) body.wasla-tenant.wasla-app .wasla-od-dialog .wasla-od-code:not(.wasla-od-code--long) {
+    font-size: 30px;
+    line-height: 36px;
+  }
+  :where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-total__grand dd { font-size: 20px; }
 }
 
 /* The open order's row in the list behind the window. */

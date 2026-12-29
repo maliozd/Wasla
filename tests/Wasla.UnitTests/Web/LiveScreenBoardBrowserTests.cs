@@ -255,7 +255,7 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         string Tone(Guid id) =>
             $"getComputedStyle(document.querySelector('#ordersLiveScreenHost .wasla-live-screen-card[data-order-id=\"{id}\"]'), '::before').backgroundColor";
         // Orders that were already waiting when the page opened: the soft tint, no effect.
-        Assert.Equal("rgb(255, 246, 227)", await browser.EvaluateAsync<string>(Tone(LiveScreenBoardSeed.NoteAndOptionsId), ct));
+        Assert.Equal("rgb(251, 240, 211)", await browser.EvaluateAsync<string>(Tone(LiveScreenBoardSeed.NoteAndOptionsId), ct));
         Assert.False(await browser.EvaluateAsync<bool>("!!document.querySelector('#ordersLiveScreenHost .order-row-new')", ct));
         Assert.Equal("none", await browser.EvaluateAsync<string>(
             $"getComputedStyle(document.querySelector('#ordersLiveScreenHost .wasla-live-screen-card[data-order-id=\"{LiveScreenBoardSeed.ManyItemsPreparingId}\"]'), '::before').content", ct));
@@ -268,7 +268,7 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
             })()
             """, ct);
         var custom = await browser.EvaluateAsync<string>(Tone(LiveScreenBoardSeed.NoteAndOptionsId), ct);
-        Assert.NotEqual("rgb(255, 246, 227)", custom);
+        Assert.NotEqual("rgb(251, 240, 211)", custom);
         await SaveScreenshotAsync(browser, "custom-colour-1440", ct);
 
         // A new order: the effect's strong tone with its ring, still under reduced motion and without animation.
@@ -366,7 +366,7 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         Assert.Equal(customColour is null ? "yellow" : "", preview.GetProperty("swatch").GetString());
         if (customColour is null && theme == "light")
         {
-            Assert.Equal("rgb(255, 246, 227)", preview.GetProperty("pale").GetString());
+            Assert.Equal("rgb(251, 240, 211)", preview.GetProperty("pale").GetString());
             Assert.Equal("rgb(251, 231, 184)", preview.GetProperty("strong").GetString());
         }
 
@@ -456,7 +456,7 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         if (culture == "ar-SA")
             Assert.True(card.GetProperty("platformLeftOfCode").GetBoolean(), $"Arabic is not mirrored: {card}");
         if (theme == "dark")
-            Assert.NotEqual("rgb(255, 246, 227)", card.GetProperty("background").GetString());
+            Assert.NotEqual("rgb(251, 240, 211)", card.GetProperty("background").GetString());
     }
 
     [Theory]
@@ -505,7 +505,7 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
                 Assert.True(heading.GetProperty("background").GetString() == surface, $"{culture} {key}: the heading is not white: {heading}");
                 Assert.Equal("3px solid", heading.GetProperty("line").GetString());
                 Assert.Equal(heading.GetProperty("statusColour").GetString(), heading.GetProperty("lineColour").GetString());
-                Assert.Equal(key == "new" ? "rgb(246, 231, 196)" : "rgb(239, 239, 236)", heading.GetProperty("count").GetString());
+                Assert.Equal(key == "new" ? "rgb(246, 231, 196)" : "rgb(235, 230, 219)", heading.GetProperty("count").GetString());
                 Assert.Equal(key == "new" ? "rgb(107, 74, 0)" : "rgb(29, 29, 27)", heading.GetProperty("countInk").GetString());
             }
             else
@@ -519,7 +519,7 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         {
             // Reject is outlined like Details: no fill of its own, a grey 1 px line and red text.
             Assert.Equal("rgba(0, 0, 0, 0)", reject.GetProperty("background").GetString());
-            Assert.Equal("1px rgb(217, 217, 213)", reject.GetProperty("border").GetString());
+            Assert.Equal("1px rgb(211, 204, 191)", reject.GetProperty("border").GetString());
             Assert.Equal("rgb(163, 48, 43)", reject.GetProperty("ink").GetString());
         }
         else
