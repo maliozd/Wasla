@@ -2,20 +2,18 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
-  guided, page, MESSAGES, TOKEN, NEW_DEVICE_URL, SESSION_URL, DOWNLOAD_URL, PROTOCOL_URL
+  page, MESSAGES, TOKEN, NEW_DEVICE_URL, SESSION_URL, DOWNLOAD_URL, PROTOCOL_URL
 } = require("./print-bridge-setup-page.js");
 
 // Guided first install on the Print Bridge setup page: download and run the setup, confirm it (or say it is already
 // installed), then choose automatic or manual connection. Page load does nothing; only "Open Print Bridge and connect"
 // creates the setup session; the manual section opens only when the user chooses it.
 
-test.afterEach(() => { guided.stopWatches(); });
-
 const steps = ["pbStepPrepare", "pbStepConnect", "pbStepPrinter"];
 const shown = (p) => steps.filter((id) => !p.els[id].hidden);
 
-test("the guided first install starts with an explicit download and does nothing on load", async () => {
-  const p = page({ guidedFirstInstall: true });
+test("the first install starts with an explicit download and does nothing on load", async () => {
+  const p = page({ firstInstall: true });
   await p.settle();
 
   assert.deepEqual(p.requests, [], "no session, device, token or readiness request on load");
@@ -32,7 +30,7 @@ test("the guided first install starts with an explicit download and does nothing
 });
 
 test("Download leaves the file to the browser, says so politely and reveals only the prepare step", async () => {
-  const p = page({ guidedFirstInstall: true });
+  const p = page({ firstInstall: true });
 
   const prevented = p.els.pbDownloadBtn.click();
   await p.settle();
@@ -54,7 +52,7 @@ test("Download leaves the file to the browser, says so politely and reveals only
 });
 
 test("\"I downloaded and opened Print Bridge\" reveals the connection choice without creating anything", async () => {
-  const p = page({ guidedFirstInstall: true });
+  const p = page({ firstInstall: true });
   p.els.pbDownloadBtn.click();
 
   p.els.pbPreparedBtn.click();
@@ -68,7 +66,7 @@ test("\"I downloaded and opened Print Bridge\" reveals the connection choice wit
 });
 
 test("\"Print Bridge is already installed\" skips download and prepare, and creates nothing", async () => {
-  const p = page({ guidedFirstInstall: true });
+  const p = page({ firstInstall: true });
 
   p.els.pbAlreadyInstalledBtn.click();
   await p.settle();
@@ -80,7 +78,7 @@ test("\"Print Bridge is already installed\" skips download and prepare, and crea
 });
 
 test("only Open Print Bridge and connect creates the setup session and opens the app, for a new device", async () => {
-  const p = page({ guidedFirstInstall: true });
+  const p = page({ firstInstall: true });
   p.els.pbAlreadyInstalledBtn.click();
   await p.settle();
   assert.equal(p.requests.length, 0);
@@ -100,7 +98,7 @@ test("only Open Print Bridge and connect creates the setup session and opens the
 
 test("the manual section opens only when the user chooses it, also after a failed automatic attempt", async () => {
   // An automatic attempt that does not open the app shows the fallback, but does not open manual by itself.
-  const attempted = page({ guidedFirstInstall: true });
+  const attempted = page({ firstInstall: true });
   attempted.els.pbAlreadyInstalledBtn.click();
   attempted.els.pbAutoOpenBtn.click();
   await attempted.settle();
@@ -111,7 +109,7 @@ test("the manual section opens only when the user chooses it, also after a faile
   assert.equal(attempted.els.pbAutoUseManualLink.click(), true);
   assert.equal(attempted.els.pbManualSetup.hidden, false);
 
-  const failed = page({ guidedFirstInstall: true, session: () => ({ ok: false, body: { success: false, message: "Could not start." } }) });
+  const failed = page({ firstInstall: true, session: () => ({ ok: false, body: { success: false, message: "Could not start." } }) });
   failed.els.pbAlreadyInstalledBtn.click();
   failed.els.pbAutoOpenBtn.click();
   await failed.settle();
@@ -119,7 +117,7 @@ test("the manual section opens only when the user chooses it, also after a faile
   assert.equal(failed.els.pbManualSetup.hidden, true);
 
   // The step's own "Connect manually": a real button, focus moves to the section it opened, nothing is created.
-  const chosen = page({ guidedFirstInstall: true });
+  const chosen = page({ firstInstall: true });
   chosen.els.pbAlreadyInstalledBtn.click();
   chosen.els.pbChooseManualBtn.click();
   await chosen.settle();
@@ -130,7 +128,7 @@ test("the manual section opens only when the user chooses it, also after a faile
 });
 
 test("an address pointing at the manual section does not skip ahead in the first install", async () => {
-  const guidedPage = page({ guidedFirstInstall: true, hash: "#pbManualSetup" });
+  const guidedPage = page({ firstInstall: true, hash: "#pbManualSetup" });
   await guidedPage.settle();
   assert.equal(guidedPage.els.pbManualSetup.hidden, true);
   assert.deepEqual(guidedPage.focused, []);
@@ -142,7 +140,7 @@ test("an address pointing at the manual section does not skip ahead in the first
 });
 
 test("the manual token is created only by its own action, for a new device, masked and never a connection", async () => {
-  const p = page({ guidedFirstInstall: true, readiness: [{ current: true, ready: false }] });
+  const p = page({ firstInstall: true, readiness: [{ current: true, ready: false }] });
   p.els.pbAlreadyInstalledBtn.click();
   p.els.pbChooseManualBtn.click();
   await p.settle();
@@ -167,7 +165,7 @@ test("on a phone, tablet or non-Windows computer the page explains where to set 
     { userAgentData: { platform: "Windows", mobile: true }, userAgent: "Mozilla/5.0" }
   ];
   for (const navigator of others) {
-    const p = page({ guidedFirstInstall: true, navigator });
+    const p = page({ firstInstall: true, navigator });
     await p.settle();
     assert.equal(p.els.pbNotWindowsNotice.classList.contains("d-none"), false, JSON.stringify(navigator));
     assert.deepEqual(p.requests, []);
@@ -175,13 +173,13 @@ test("on a phone, tablet or non-Windows computer the page explains where to set 
   }
 
   for (const navigator of [{ platform: "Win32", userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }, { userAgentData: { platform: "Windows", mobile: false } }]) {
-    const p = page({ guidedFirstInstall: true, navigator });
+    const p = page({ firstInstall: true, navigator });
     assert.equal(p.els.pbNotWindowsNotice.classList.contains("d-none"), true, JSON.stringify(navigator));
   }
 });
 
 test("without a published package there is no download control, and an installed app can still connect", async () => {
-  const p = page({ guidedFirstInstall: true, packageAvailable: false });
+  const p = page({ firstInstall: true, packageAvailable: false });
 
   assert.equal(p.els.pbDownloadBtn, undefined);
   assert.ok(p.els.pbPackageMissingNotice);
@@ -205,4 +203,18 @@ test("the ordinary setup page keeps its setup-type choice and the automatic reco
   assert.deepEqual(p.requests.map((r) => [r.method, r.url]), [["POST", SESSION_URL]]);
   assert.equal(p.requests[0].body, "__RequestVerificationToken=antiforgery&setupMode=reconnect&deviceId=dev-2&confirmReplaceActiveToken=true");
   assert.equal(p.win.location.href, PROTOCOL_URL);
+});
+
+test("outside the guide the automatic connection ends in the page's own done step, only when verified", async () => {
+  const completed = (connectionVerified) => [{ success: true, status: "Completed", connectionVerified }];
+  for (const verified of [true, false]) {
+    const p = page({ firstInstall: true, inGuide: false, statuses: completed(verified) });
+    p.els.pbAlreadyInstalledBtn.click();
+    p.els.pbAutoOpenBtn.click();
+    await p.settle();
+    assert.equal(p.els.pbFirstInstallDone.hidden, true);
+    await p.tickIntervals();
+    assert.equal(p.els.pbFirstInstallDone.hidden, !verified);
+    assert.equal(p.readinessReads(), 0);
+  }
 });

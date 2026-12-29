@@ -2791,6 +2791,8 @@
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Выберите и проверьте принтер</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge выберите свой принтер в списке: он сохраняется сразу после выбора. Проверьте его кнопкой «Тестовый чек», затем нажмите «Готово».</value></data>
   <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>Когда Wasla подтвердит подключение, панель пошаговой настройки вверху страницы покажет «{0}». Дальше — знакомство с устройством, затем обучение работе с заказами.</value></data>
+  <data name="PrintBridge.FirstInstall.Waiting" xml:space="preserve"><value>Когда подключение установится, здесь появится сообщение.</value></data>
+  <data name="PrintBridge.FirstInstall.Done" xml:space="preserve"><value>Print Bridge подключён. Если тестовый чек напечатан, настройка завершена.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Веб-панель URL и токен устройства</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>Используйте этот способ, если Print Bridge не открывается с этой страницы. На экране «Настройки» Print Bridge нужны именно эти два значения.</value></data>
   <data name="PrintBridge.Manual.WebPanelUrlLabel" xml:space="preserve"><value>Wasla Веб-панель URL</value></data>
@@ -2809,7 +2811,7 @@
   <data name="PrintBridge.Manual.DeviceTokenCopied" xml:space="preserve"><value>Токен устройства скопирован.</value></data>
   <data name="PrintBridge.Manual.Next" xml:space="preserve"><value>Теперь откройте Print Bridge и нажмите «Подключить вручную», вставьте оба значения в поля с такими же названиями, затем нажмите «Подключить и сохранить».</value></data>
   <data name="PrintBridge.Manual.NotConnectedYet" xml:space="preserve"><value>Создание или копирование токена не подключает Print Bridge. Подключение засчитывается только после того, как Wasla подтвердит соединение от Print Bridge.</value></data>
-  <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>Wasla подтвердил подключение Print Bridge. Продолжить можно на панели пошаговой настройки вверху этой страницы.</value></data>
+  <data name="PrintBridge.Manual.Verified" xml:space="preserve"><value>Wasla подтвердил подключение Print Bridge.</value></data>
   <data name="PrintBridge.Manual.StillWaiting" xml:space="preserve"><value>Wasla ещё не подтвердил подключение. Откройте Print Bridge: если на экране «Чеки» указана проблема, выполните предложенный там шаг. Затем перезагрузите эту страницу, чтобы проверить снова.</value></data>
   <data name="PrintBridge.Manual.ManageDevice" xml:space="preserve"><value>Управление устройством: обновить токен или удалить устройство</value></data>
   <data name="PrintBridge.Auto.SetupModeTitle" xml:space="preserve"><value>Режим настройки</value></data>

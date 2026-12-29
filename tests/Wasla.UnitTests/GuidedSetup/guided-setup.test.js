@@ -89,7 +89,7 @@ test("Cancel and Escape have no guided-setup handler: only the confirm form post
 
   assert.equal(/XMLHttpRequest|\.submit\(\)|requestSubmit|method:\s*"POST"/.test(source), false);
   assert.equal(/hide\.bs\.modal|hidden\.bs\.modal|keydown/.test(source), false);
-  // The only network call is the setup panel's read-only readiness check (a GET), shared by the re-check and the watch.
+  // The only network call is the setup panel's read-only readiness check (a GET), after the page reports a connection.
   assert.equal((source.match(/fetch\(/g) || []).length, 1);
   const read = source.slice(source.indexOf("function readStatus"), source.indexOf("function recheckPanel"));
   assert.match(read, /win\.fetch\(url, \{ headers: \{ Accept: "application\/json" \}, credentials: "same-origin", cache: "no-store" \}\)/);
@@ -195,31 +195,6 @@ test("only the setup page's success event starts a re-check; nothing polls on it
   assert.equal(panel.getAttribute("data-guided-setup-state"), "ready");
 });
 
-test("a manual-connection watch starts only on its own event and never for a connected panel", async () => {
-  const panel = fakePanel("not-ready");
-  panel.setAttribute("data-guided-setup-watch-on", "wasla:print-bridge-manual-setup-started");
-  const listeners = {};
-  const doc = { querySelectorAll: () => [panel], addEventListener: (name, fn) => { listeners[name] = fn; } };
-  const timers = [];
-  const win = Object.assign(fakeWindow([{ current: true, ready: false }]), {
-    setTimeout: (fn) => { timers.push(fn); return timers.length; },
-    clearTimeout: () => {}
-  });
-
-  guided.watchPanels(doc, win);
-  assert.equal(win.calls.length, 0, "nothing is read on load");
-  assert.deepEqual(Object.keys(listeners).sort(), ["wasla:print-bridge-manual-setup-started", "wasla:print-bridge-setup-completed"]);
-
-  listeners["wasla:print-bridge-manual-setup-started"]();
-  listeners["wasla:print-bridge-manual-setup-started"]();
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(win.calls.length, 1, "one watch, however often the page asks");
-  assert.equal(timers.length, 1);
-  assert.deepEqual(guided.stopWatches(), [panel]);
-
-  assert.equal(guided.watchPanel(fakePanel("ready"), doc, win, 5, 2000), null, "a connected panel has nothing to watch");
-});
-
 // Print Bridge connected: the panel's connected state fixed to the viewport -------------------------------------
 
 /**
@@ -232,8 +207,7 @@ function printBridgePanel(state) {
     "data-guided-setup-panel": "print-bridge",
     "data-guided-setup-state": state,
     "data-guided-setup-status-url": "/guided-setup/section-status?section=print-bridge",
-    "data-guided-setup-refresh-on": "wasla:print-bridge-setup-completed",
-    "data-guided-setup-watch-on": "wasla:print-bridge-manual-setup-started"
+    "data-guided-setup-refresh-on": "wasla:print-bridge-setup-completed"
   };
   const ready = state === "ready";
   const part = (when, name) => {
@@ -260,6 +234,13 @@ function connectedPage(state, responses) {
   const panel = printBridgePanel(state);
   const listeners = {};
   const dispatched = [];
+  // The panel's polite status line changes with its state, so each change to "ready" is one announcement.
+  const announced = [];
+  const setAttribute = panel.setAttribute;
+  panel.setAttribute = (name, value) => {
+    if (name === "data-guided-setup-state" && value === "ready" && panel.getAttribute(name) !== "ready") announced.push(value);
+    setAttribute(name, value);
+  };
   const timers = [];
   const doc = {
     querySelectorAll: () => [panel],
@@ -282,7 +263,7 @@ function connectedPage(state, responses) {
     panel, doc, win, calls, timers, dispatched,
     fire: (name) => (listeners[name] || []).forEach((fn) => fn({ type: name })),
     listenerNames: () => Object.keys(listeners).sort(),
-    announcements: () => dispatched.filter((e) => e.type === "wasla:guided-setup-state-changed"),
+    announcements: () => announced,
     settle: async () => { for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve)); },
     runTimers: async function () { while (timers.length) { timers.shift()(); await this.settle(); } }
   };
@@ -309,25 +290,10 @@ test("automatic setup: the verified success shows the fixed panel as soon as the
   assert.equal(page.announcements().length, 1);
 });
 
-test("manual setup: the panel appears when the device's first heartbeat is confirmed, not when the token is issued", async () => {
-  const page = connectedPage("not-ready", [{ current: true, ready: false }, { current: true, ready: true }]);
-  guided.watchPanels(page.doc, page.win);
-
-  page.fire("wasla:print-bridge-manual-setup-started");
-  await page.settle();
-  assert.equal(page.panel.dockVisible(), false, "a token alone proves nothing");
-
-  await page.runTimers();
-  assert.equal(page.panel.dockVisible(), true);
-  assert.equal(page.calls.length, 2);
-  guided.stopWatches();
-});
-
 test("a page loaded with the device already connected shows the panel and reads nothing", async () => {
   const page = connectedPage("ready", []);
   guided.watchPanels(page.doc, page.win);
   page.fire("wasla:print-bridge-setup-completed");
-  page.fire("wasla:print-bridge-manual-setup-started");
   await page.settle();
 
   assert.equal(page.panel.dockVisible(), true);
@@ -359,7 +325,6 @@ test("duplicate connection events leave one panel and one announcement", async (
   page.fire("wasla:print-bridge-setup-completed");
   await page.settle();
   page.fire("wasla:print-bridge-setup-completed");
-  page.fire("wasla:print-bridge-manual-setup-started");
   page.fire("wasla:print-bridge-setup-completed");
   await page.runTimers();
 
@@ -380,7 +345,7 @@ test("connecting never scrolls, navigates, clicks, posts or moves the journey; s
   assert.equal(page.panel.dockVisible(), true);
   assert.ok(page.calls.every((c) => c.url === "/guided-setup/section-status?section=print-bridge" && (!c.init.method || c.init.method === "GET")));
   assert.ok(!page.listenerNames().some((name) => /scroll|resize|intersect/i.test(name)), "no scroll handling at all");
-  assert.equal(page.dispatched.length, 1, "only the state-change notification, no synthetic click or submit");
+  assert.equal(page.dispatched.length, 0, "no synthetic click or submit");
 });
 
 // The two visible continuation links share one guard -------------------------------------------------------------

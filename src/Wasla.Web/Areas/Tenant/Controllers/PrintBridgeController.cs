@@ -176,7 +176,7 @@ public sealed class PrintBridgeController : BaseController
         return View(new PrintBridgeSetupViewModel
         {
             GuidedSetup = guidedSetup,
-            IsGuidedFirstInstall = guidedSetup is not null,
+            IsFirstInstall = deviceRows.Count == 0 || guidedSetup is not null,
             CanManageDevices = canManageDevices,
             PackageDownloadUrl = Url.Action(nameof(DownloadPackage), "PrintBridge", new { area = AreaNames.Tenant })
                 ?? "/print-bridge/download/package",
@@ -353,6 +353,23 @@ public sealed class PrintBridgeController : BaseController
             expiresAtUtc = status.ExpiresAtUtc,
             message = MapSetupFailureMessage(status.FailureReason)
         });
+    }
+
+    /// <summary>
+    /// The setup page's own connection check, after it created a device for a manual connection: whether Print Bridge
+    /// reached Wasla with that device's token (a heartbeat within the connected threshold). Read-only. A device of
+    /// another tenant, a removed one and an unknown id all read as not connected.
+    /// </summary>
+    [HttpGet("setup/devices/{deviceId:guid}/connection")]
+    [Authorize(Policy = TenantPolicies.CanManageDeviceSecurity)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None, Duration = 0)]
+    public async Task<IActionResult> SetupDeviceConnection(Guid deviceId, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null) return NotFound();
+
+        var devices = await _devices.ListDevicesAsync(tenant.Id, ct).ConfigureAwait(false);
+        return Ok(new { connected = devices.Any(device => device.Id == deviceId && device.IsActive && device.IsConnected) });
     }
 
     private string? MapSetupFailureMessage(string? failureReason) =>

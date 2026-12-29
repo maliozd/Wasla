@@ -644,9 +644,8 @@ public sealed partial class GuidedSetupWebTests
         Assert.Matches(new Regex(@"data-guided-setup-when=""not-ready"" hidden=""@ready"">\s*<i class=""bi bi-info-circle"" aria-hidden=""true""></i>\s*<span>@L\[prefix \+ "".NotReady""\]</span>"), panel);
         Assert.Matches(new Regex(@"data-guided-setup-when=""ready"" hidden=""@\(!ready\)"">\s*<i class=""bi bi-check-circle-fill"" aria-hidden=""true""></i>\s*<span>@L\[prefix \+ "".Ready""\]</span>"), panel);
         Assert.Contains("<li data-guided-setup-when=\"not-ready\" hidden=\"@ready\">@L[prefix + \".Later\"]</li>", panel, StringComparison.Ordinal);
-        // Only Print Bridge refreshes in place: after its automatic flow reports success, or while a manual connection is pending.
+        // Only Print Bridge refreshes in place, after its page reports a verified connection.
         Assert.Contains("data-guided-setup-refresh-on=\"@(isPlatform ? null : \"wasla:print-bridge-setup-completed\")\"", panel, StringComparison.Ordinal);
-        Assert.Contains("data-guided-setup-watch-on=\"@(isPlatform ? null : \"wasla:print-bridge-manual-setup-started\")\"", panel, StringComparison.Ordinal);
         Assert.Contains("data-guided-setup-status-url=\"/guided-setup/section-status?section=@Model.SectionKey\"", panel, StringComparison.Ordinal);
         Assert.Equal("GuidedSetup.Panel.ContinueToOrderTraining", Wasla.Web.Models.GuidedSetup.GuidedSetupCopy.ContinueToKey(GuidedSetupSections.LiveScreenDemo));
         Assert.Equal("GuidedSetup.Panel.ContinueToPrintBridge", Wasla.Web.Models.GuidedSetup.GuidedSetupCopy.ContinueToKey(GuidedSetupSections.PrintBridge));
@@ -778,23 +777,21 @@ public sealed partial class GuidedSetupWebTests
         var setupJs = Read("src", "Wasla.Web", "wwwroot", "js", "print-bridge", "print-bridge-setup.js");
         var guidedJs = Read("src", "Wasla.Web", "wwwroot", "js", "wasla-guided-setup.js");
 
-        // One canonical notification, sent only for a verified completion of the automatic flow.
-        Assert.Matches(new Regex(@"function notifySetupCompleted\(data\) \{\s*if \(!data \|\| data\.status !== ""Completed"" \|\| !data\.connectionVerified\) return;\s*document\.dispatchEvent\(new CustomEvent\(""wasla:print-bridge-setup-completed"""), setupJs);
-        Assert.Single(Regex.Matches(setupJs, "wasla:print-bridge-setup-completed"));
-        Assert.Single(Regex.Matches(setupJs, @"case ""Completed"":[^}]*?notifySetupCompleted\(data\);"));
-        // A manual connection only starts the panel's readiness watch; issuing a token claims nothing.
+        // One canonical notification, sent only after the server confirmed the device: by the automatic flow's verified
+        // completion or by the page's own check of a manual connection. Issuing a token claims nothing.
         var panel = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_GuidedSetupSectionPanel.cshtml");
-        Assert.Single(Regex.Matches(setupJs, "wasla:print-bridge-manual-setup-started"));
-        Assert.Contains("data-guided-setup-watch-on=\"@(isPlatform ? null : \"wasla:print-bridge-manual-setup-started\")\"", panel, StringComparison.Ordinal);
-        Assert.DoesNotContain("notifySetupCompleted", setupJs[setupJs.IndexOf("function showManualToken", StringComparison.Ordinal)..], StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(setupJs, "wasla:print-bridge-setup-completed"));
+        Assert.Contains("if (data.connectionVerified) announceConnected();", setupJs, StringComparison.Ordinal);
+        Assert.Equal(3, Regex.Matches(setupJs, @"announceConnected\(\)").Count);
+        Assert.DoesNotContain("announceConnected", Block(setupJs, "function showManualToken", "function issueManualToken"), StringComparison.Ordinal);
         // Continue stays an explicit, server-verified POST in the panel.
         Assert.Contains("<form method=\"post\" action=\"/guided-setup/section-continue\" data-guided-setup-form>", panel, StringComparison.Ordinal);
         // The panel only reads: no posting, no navigation, no endless polling.
         foreach (var forbidden in new[] { "method: \"POST\"", ".submit(", "location.href", "location.assign", "location.replace", "setInterval" })
             Assert.DoesNotContain(forbidden, guidedJs, StringComparison.Ordinal);
-        // The manual-connection watch is bounded and ends when the page is hidden.
-        Assert.Matches(new Regex(@"var WATCH_ATTEMPTS = \d+;"), guidedJs);
-        Assert.Contains("win.addEventListener(\"pagehide\"", guidedJs, StringComparison.Ordinal);
+        // The page's check of a manual connection is bounded and stops while the page is hidden.
+        Assert.Matches(new Regex(@"var CONNECTION_CHECKS = \d+;"), setupJs);
+        Assert.Contains("window.addEventListener(\"pagehide\"", setupJs, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -326,8 +326,7 @@ public sealed partial class PrintBridgeManualConnectionTests
         Assert.Equal(3, Regex.Matches(script, "sessionStorage").Count);
         foreach (var forbidden in new[] { "localStorage", "console.", "history.", "location.hash = ", "setAttribute(\"value\"" })
             Assert.DoesNotContain(forbidden, script, StringComparison.Ordinal);
-        // The manual start event carries nothing, and the page never marks the guided section connected itself.
-        Assert.Contains("document.dispatchEvent(new CustomEvent(\"wasla:print-bridge-manual-setup-started\"));", script, StringComparison.Ordinal);
+        // The page never marks the guided section connected itself.
         Assert.DoesNotContain("data-guided-setup-state", script, StringComparison.Ordinal);
         Assert.DoesNotContain("/guided-setup/", script, StringComparison.Ordinal);
         // Replacing an existing device's token is always confirmed for the device the user picked.
@@ -359,7 +358,7 @@ public sealed partial class PrintBridgeManualConnectionTests
         Assert.Contains("/api/print-bridge/setup/complete", desktopClient, StringComparison.Ordinal);
         Assert.Contains("services.AddScoped<IPrintBridgeSetupSessionService, PrintBridgeSetupSessionService>();", registrations, StringComparison.Ordinal);
         // A verified automatic completion still tells the guided panel to re-read readiness.
-        Assert.Matches(new Regex(@"function notifySetupCompleted\(data\) \{\s*if \(!data \|\| data\.status !== ""Completed"" \|\| !data\.connectionVerified\) return;"), script);
+        Assert.Contains("if (data.connectionVerified) announceConnected();", script, StringComparison.Ordinal);
     }
 
     // Localization -------------------------------------------------------------------------------
