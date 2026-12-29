@@ -1085,27 +1085,18 @@ public sealed class GuidedSetupCoordinatorTests
         public bool PrintingReady { get; set; }
         public int Writes { get; private set; }
 
-        /// <summary>Like the real readiness rule: platform and Print Bridge are the two required steps.</summary>
-        public Task<TenantSetupStatus> GetAsync(Guid tenantId, Guid userId, CancellationToken ct) =>
+        public Task<TenantSetupStatus> GetAsync(Guid tenantId, CancellationToken ct) =>
             Task.FromResult(new TenantSetupStatus(
-                IsReady: PlatformReady && PrintingReady,
-                RequiredStepsCompleted: (PlatformReady ? 1 : 0) + (PrintingReady ? 1 : 0),
-                RequiredStepsTotal: 2,
-                ActivePlatforms: [],
-                Restaurant: Step(TenantSetupStepKind.RestaurantProfile, false, required: false),
-                Platform: Step(TenantSetupStepKind.PlatformConnection, PlatformReady),
-                Notifications: Step(TenantSetupStepKind.Notifications, false, required: false),
-                Printing: Step(TenantSetupStepKind.Printing, PrintingReady),
-                LiveScreen: Step(TenantSetupStepKind.LiveScreen, false, required: false) with { IsOptional = false }));
+                Platform: new TenantSetupStep(PlatformReady, IsAvailable: true),
+                Printer: new TenantSetupStep(PrintingReady, IsAvailable: true),
+                PrinterConnectedNow: PrintingReady,
+                IsFinished: Writes > 0));
 
         public Task<bool> CompleteGuidanceAsync(Guid tenantId, CancellationToken ct)
         {
             Writes++;
             return Task.FromResult(true);
         }
-
-        private static TenantSetupStep Step(TenantSetupStepKind kind, bool complete, bool required = true) =>
-            new(kind, complete, IsOptional: !required, CountsTowardReadiness: required, IsAvailable: true);
     }
 
     /// <summary>

@@ -4,6 +4,13 @@ using Wasla.Domain.Enums;
 
 namespace Wasla.Web.Models.Dashboard;
 
+/// <summary>What a new business does next: one step at a time.</summary>
+public enum DashboardStartStep
+{
+    ConnectPlatform = 1,
+    ConnectPrinter = 2
+}
+
 public sealed class DashboardViewModel
 {
     public int TodayOrderCount { get; set; }
@@ -14,11 +21,11 @@ public sealed class DashboardViewModel
 
     public List<RecentOrderRow> RecentOrders { get; set; } = new();
     public List<PlatformSummaryRow> PlatformSummary { get; set; } = new();
-    public TenantSetupPanelViewModel? Setup { get; set; }
-    public Wasla.Web.Models.GuidedSetup.GuidedSetupDashboardViewModel? GuidedSetup { get; set; }
 
-    /// <summary>The user completed or skipped guided setup; nothing offers to start it again.</summary>
-    public bool GuidedSetupFinished { get; set; }
+    /// <summary>The one step the start card offers this user; null without a card.</summary>
+    public DashboardStartStep? StartStep { get; set; }
+
+    public Wasla.Web.Models.GuidedSetup.GuidedSetupDashboardViewModel? GuidedSetup { get; set; }
 
     /// <summary>Refund requests that wait for the restaurant's answer (WAS-379).</summary>
     public IReadOnlyList<OrderRefundNotice> WaitingRefunds { get; set; } = [];

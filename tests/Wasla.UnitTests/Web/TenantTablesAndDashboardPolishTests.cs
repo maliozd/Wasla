@@ -249,18 +249,6 @@ public sealed class TenantTablesAndDashboardPolishTests
         Assert.DoesNotContain("wasla-orders-table", foundation);
     }
 
-    [Fact]
-    public void ReadyCard_IsCompact_AndKeepsItsActions()
-    {
-        var setup = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-setup.css");
-        var panel = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Dashboard", "_TenantSetupPanel.cshtml");
-
-        Assert.DoesNotContain("flex-direction: column", Rule(setup, ".wasla-setup-ready {"));
-        Assert.Contains("justify-content: flex-end;", Rule(setup, ".wasla-setup-ready__actions {"));
-        Assert.Contains("action=\"/dashboard/complete-setup\"", panel);
-        Assert.Contains("href=\"/orders/live-display\"", panel);
-    }
-
     // Browser review: beside Platform Summary, Recent Orders hid Total/Status/Received behind a scrollbar
     // (1366px, and 1440px once orders showed full dates). Both sections now take the full row; the
     // platforms sit side by side in a responsive grid.
@@ -359,17 +347,6 @@ public sealed class TenantTablesAndDashboardPolishTests
         Assert.Matches(@"\.wasla-dash-kpis \{\s*grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);", theme);
         Assert.Matches(@"\.wasla-dash-kpi:nth-child\(n \+ 4\) \{\s*grid-column: span 3;", theme);
         Assert.Matches(@"@media \(max-width: 575\.98px\) \{[^@]*\.wasla-dash-kpi__hint \{\s*display: none;", theme);
-    }
-
-    // Phones keep 2.75rem touch targets in the setup cards; only wider screens use the compact sizes.
-    [Fact]
-    public void SetupCards_CompactButtonsOnlyFromTabletWidthUp()
-    {
-        var setup = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-setup.css");
-
-        Assert.Contains("min-block-size: 2.75rem;", Rule(setup, ".wasla-setup-action {"));
-        Assert.Matches(@"@media \(min-width: 768px\) \{\s*\.wasla-setup-welcome__actions \.wasla-setup-action,\s*\.wasla-setup-step__action \.wasla-setup-action,\s*\.wasla-setup-ready \.wasla-setup-next \.wasla-setup-action \{\s*min-block-size: 2\.25rem;", setup);
-        Assert.DoesNotMatch(@"\n\.wasla-setup-ready \.wasla-setup-action \{", setup);
     }
 
     private static string Rule(string css, string selectorWithBrace)

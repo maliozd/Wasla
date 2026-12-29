@@ -10,9 +10,7 @@ using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Abstractions.Email;
 using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Security;
-using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Onboarding;
-using Wasla.Application.Setup;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
@@ -527,7 +525,7 @@ internal static class CliCommands
                 central.Tenants.Add(tenant);
                 await central.SaveChangesAsync(ct).ConfigureAwait(false);
 
-                // Paid signup creates this row too; the restaurant setup step reads the contact fields from it.
+                // Paid signup creates this row too; it holds the contact fields.
                 WriteLineStep("Recording tenant membership…");
                 await TenantMembershipRecords.EnsureAsync(
                     central,
@@ -1636,7 +1634,7 @@ internal static class CliCommands
     }
 
     /// <summary>
-    /// Sets the restaurant contact the setup checklist requires, e.g. for a tenant created by
+    /// Sets the business contact, e.g. for a tenant created by
     /// add-tenant without it. Creates the tenant's membership row when missing. Repeating the
     /// same values changes nothing; omitted fields keep their stored value.
     /// </summary>
@@ -1738,13 +1736,18 @@ internal static class CliCommands
         return null;
     }
 
+    internal static bool HasBusinessContact(string? name, string? phone, string? city, string? country) =>
+        !string.IsNullOrWhiteSpace(name)
+        && !string.IsNullOrWhiteSpace(phone)
+        && (!string.IsNullOrWhiteSpace(city) || !string.IsNullOrWhiteSpace(country));
+
     private static void WarnIfContactIncomplete(string? name, string? phone, string? city, string? country, string slug)
     {
-        if (TenantSetupReadiness.IsRestaurantComplete(new RestaurantProfileFacts(true, name, phone, city, country)))
+        if (HasBusinessContact(name, phone, city, country))
             return;
 
         Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.WriteLine("Note: the restaurant setup step stays incomplete until a business phone and a city or country are set:");
+        Console.WriteLine("Note: this business has no complete contact yet (a phone and a city or country):");
         Console.WriteLine($"  update-tenant-profile --tenant {slug} --business-phone <phone> --city <city> [--country <country>]");
         Console.ResetColor();
     }

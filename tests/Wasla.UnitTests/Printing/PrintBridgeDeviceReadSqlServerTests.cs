@@ -95,7 +95,7 @@ public sealed class PrintBridgeDeviceReadSqlServerTests(PrintBridgeDeviceReadDat
             db => ChangeAsync(db, device.Id, removed: true),
             readFrom: null,
             db => new TenantSetupStatusService(db, NoTenantDatabase.Instance, TimeProvider.System, log)
-                .GetAsync(device.Tenant, Guid.NewGuid(), CancellationToken.None));
+                .GetAsync(device.Tenant, CancellationToken.None));
 
         Assert.DoesNotContain(log.Messages, m => m.Contains("Printing", StringComparison.Ordinal));
     }

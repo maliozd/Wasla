@@ -13,7 +13,7 @@ namespace Wasla.Infrastructure.Services;
 /// TEMPORARY Development tool (see <see cref="ITenantDevelopmentResetService"/>). Everything runs inside two
 /// local transactions, one per database, opened before the first change: a failing step rolls both back, so
 /// the tenant is never left half reset. The Central part touches only this tenant's Print Bridge devices and
-/// setup sessions (the operational data the setup checklist reads); tenant identity, membership, subscription,
+/// setup sessions (the operational data the start card reads); tenant identity, membership, subscription,
 /// checkout and provisioning rows are never read or written.
 /// </summary>
 public sealed class TenantDevelopmentResetService : ITenantDevelopmentResetService

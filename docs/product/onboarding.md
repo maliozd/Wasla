@@ -1,6 +1,6 @@
 # Onboarding: guided setup and operational mode
 
-**Owns:** who may use guided setup, per-user guided setup state, the tenant's operational mode, how a new tenant starts and how tenants left in Setup went live, the Dashboard setup checklist's readiness, and the Development tenant reset's effect on both.
+**Owns:** who may use guided setup, per-user guided setup state, the tenant's operational mode, how a new tenant starts and how tenants left in Setup went live, the Dashboard start card, and the Development tenant reset's effect on both.
 
 **Does not own:** signup, payment and provisioning (see [../operations/cli.md](../operations/cli.md) and [../architecture/tenancy.md](../architecture/tenancy.md)); what the Live Screen shows during order training ([../orders/live-screen.md](../orders/live-screen.md)); what synchronization does with orders in Setup ([../orders/synchronization.md](../orders/synchronization.md)).
 
@@ -82,11 +82,18 @@ After the Owner marks the practice order ready, it moves on by itself, like a re
 
 The Print Bridge section panel (`_GuidedSetupSectionPanel`) shows its connected state only when the server confirms a connected device: on page load, or when its read-only `GET /guided-setup/section-status` check confirms it. The setup page checks the connection itself ([../integrations/print-bridge.md](../integrations/print-bridge.md#setup-page-web-panel)); the panel runs its check when the page reports a verified connection (`wasla:print-bridge-setup-completed`). The connected state also includes a panel fixed to the bottom of the viewport ("Print Bridge bağlandı" / "Cihazını tanı"), so a user far down the page sees how to continue. Its link is the same `GET /guided-setup/print-bridge/device` as the panel's own link (both carry `data-guided-setup-continue` and share one click guard). It has no close button or timer, never scrolls or navigates on its own, and moves nothing on: the section Continue stays in the device guide. It disappears with the panel when the section is no longer the Owner's current one. The panel's status line is the single polite announcement of the connection.
 
-## Dashboard setup checklist
+## Dashboard start card
 
-The Owner's Dashboard checklist (`TenantSetupReadiness`, `TenantSetupStatusService`, `_TenantSetupPanel`) counts exactly two required operational steps: an active platform connection and a connected Print Bridge (a heartbeat within 120 seconds). Readiness is `n / 2`. The restaurant profile and the user's notification preferences are optional rows: they keep their information and never block readiness. The notifications row shows the effective new-order sound, which is on when no settings row has been saved (the default `/notification-settings/current` serves and the Live Screen shows); it has no action, because the preferences are changed from the Live Screen settings menu ([../orders/live-screen.md](../orders/live-screen.md)).
+A new business has two steps: connect an order platform, then the receipt printer. The Dashboard shows the next one in a small card with one button (`_StartCard`, `DashboardController.NextStartStepAsync`), and only to a user who may do it (`CanManageTenantSettings`, and `CanManageDeviceSecurity` for the printer: the Owner). Other roles see no card.
 
-Guided setup is one-shot. Once the Owner completed or skipped it (`IGuidedSetupCoordinator.GetDashboardAsync`, one read of their row), the Dashboard shows no guided-setup card and no welcome banner with “Start setup”. If both required steps are done, the whole checklist is gone as well; otherwise only the checklist of what is still missing remains. “Finish setup” (`SetupGuidanceCompletedAtUtc`) still removes the checklist for the tenant. A read failure shows neither a card nor the finished state, as before.
+| Step | Done when (`TenantSetupReadiness`) |
+| --- | --- |
+| Platform | An active connection with a store and what its platform needs: Trendyol GO its credentials, Yemeksepeti nothing more, because a connection made by link or code holds none (WAS-328) |
+| Printer | A device that is not removed has reached Wasla once. A printer computer that is off later does not undo it |
+
+**It ends for good, for the whole business:** when both steps are done (stored by the first Dashboard an Owner opens then) or when an Owner closes it. Both are stored in `TenantOperationalSettings.SetupGuidanceCompletedAtUtc`. What is disconnected, removed or switched off afterwards does not bring it back; the Live Screen warns about printing and connections. A step whose facts cannot be read is neither done nor missing, so a failed read shows no card and stores nothing.
+
+While the guided-setup card is shown, it is the user's next step, and the start card waits. After an Owner completed or skipped guided setup (`IGuidedSetupCoordinator.GetDashboardAsync`, one read of their row), the Dashboard shows no guided-setup card. A read failure shows none either.
 
 ## Configured and effective automation
 

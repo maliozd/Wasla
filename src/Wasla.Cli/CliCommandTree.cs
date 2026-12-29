@@ -124,9 +124,9 @@ internal static class CliCommandTree
         var optAdminName = new Option<string>("--admin-name", () => "Admin", "Admin full name");
         var optSqlServer = new Option<string?>("--sql-server", "SQL Server instance for the tenant database; required unless TenantDb:ServerInstance is configured (no default)");
         var optSqlAuth = new Option<string>("--sql-auth", () => "trusted", "Trusted Windows auth, or 'sql:username:password'");
-        var optBusinessPhone = new Option<string?>("--business-phone", "Restaurant business phone (required by the setup checklist)");
-        var optCity = new Option<string?>("--city", "Restaurant city (the setup checklist needs a city or country)");
-        var optCountry = new Option<string?>("--country", "Restaurant country (the setup checklist needs a city or country)");
+        var optBusinessPhone = new Option<string?>("--business-phone", "Business phone");
+        var optCity = new Option<string?>("--city", "Business city");
+        var optCountry = new Option<string?>("--country", "Business country");
 
         addTenant.AddOption(optName);
         addTenant.AddOption(optSlug);
@@ -163,7 +163,7 @@ internal static class CliCommandTree
         // --- update-tenant-profile ---
         var updateTenantProfile = new Command(
             "update-tenant-profile",
-            "Set the restaurant business phone, city or country used by the setup checklist (idempotent).");
+            "Set the business phone, city or country (idempotent).");
         var optProfileTenant = new Option<string>("--tenant", "Tenant slug or id in CentralDb") { IsRequired = true };
         var optProfilePhone = new Option<string?>("--business-phone", "Restaurant business phone");
         var optProfileCity = new Option<string?>("--city", "Restaurant city");

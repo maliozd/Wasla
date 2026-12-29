@@ -97,8 +97,8 @@ public sealed class DashboardController : BaseController
         }
 
         vm.GuidedSetup = guidedSetup.Card;
-        vm.GuidedSetupFinished = guidedSetup.HasFinished;
-        vm.Setup = await TryLoadSetupAsync(tenant.Id, tenant.Name, guidedSetup.HasFinished, ct);
+        // One next step at a time: the guided-setup card, while there is one, is it.
+        vm.StartStep = guidedSetup.Card is null ? await NextStartStepAsync(tenant.Id, ct) : null;
 
         return View("Index", vm);
     }
@@ -112,45 +112,48 @@ public sealed class DashboardController : BaseController
         if (tenant is null)
             return NotFound();
 
-        var completed = await _setup.CompleteGuidanceAsync(tenant.Id, ct);
-        TempData[completed ? "Success" : "Error"] = completed
-            ? _localizer["Setup.GuidanceCompleted"].Value
-            : _localizer["Setup.GuidanceCompleteFailed"].Value;
+        if (!await _setup.CompleteGuidanceAsync(tenant.Id, ct))
+            TempData["Error"] = _localizer["Setup.GuidanceCompleteFailed"].Value;
 
         return Redirect("/dashboard");
     }
 
-    private async Task<TenantSetupPanelViewModel?> TryLoadSetupAsync(
-        Guid tenantId,
-        string restaurantName,
-        bool guidedSetupFinished,
-        CancellationToken ct)
+    /// <summary>
+    /// The start card's step: the platform first, then the printer, and only a step this user may do. The card ends for
+    /// good, for the whole business, once both are done or when it is closed; what is disconnected or switched off later
+    /// does not bring it back. A failed read shows no card.
+    /// </summary>
+    private async Task<DashboardStartStep?> NextStartStepAsync(Guid tenantId, CancellationToken ct)
     {
-        var allowed = await _authorization.AuthorizeAsync(User, resource: null, TenantPolicies.CanManageTenantSettings);
-        if (!allowed.Succeeded)
-            return null;
-
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("UserId");
-        if (!Guid.TryParse(userIdValue, out var userId))
+        if (!await MayAsync(TenantPolicies.CanManageTenantSettings))
             return null;
 
         try
         {
-            var status = await _setup.GetAsync(tenantId, userId, ct);
-            // Nothing is left once setup guidance was finished here, or once the user finished guided setup and both
-            // required steps are done; a finished journey leaves no banner behind.
-            if (status.IsSetupGuidanceCompleted || (guidedSetupFinished && status.IsReady))
+            var status = await _setup.GetAsync(tenantId, ct);
+            if (status.IsFinished)
                 return null;
 
-            return TenantSetupPanelMapper.Map(status, restaurantName, tenantId, _localizer);
+            if (status.IsReady)
+            {
+                await _setup.CompleteGuidanceAsync(tenantId, ct);
+                return null;
+            }
+
+            if (status.Platform.IsMissing)
+                return DashboardStartStep.ConnectPlatform;
+
+            return status.Platform.IsComplete && status.Printer.IsMissing && await MayAsync(TenantPolicies.CanManageDeviceSecurity)
+                ? DashboardStartStep.ConnectPrinter
+                : null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(
-                "Tenant setup panel failed: {ExceptionType}",
-                ex.GetType().Name);
+            _logger.LogWarning("The start card could not be read: {ExceptionType}", ex.GetType().Name);
             return null;
         }
     }
-}
 
+    private async Task<bool> MayAsync(string policy) =>
+        (await _authorization.AuthorizeAsync(User, resource: null, policy)).Succeeded;
+}

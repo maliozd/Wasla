@@ -295,49 +295,18 @@ public sealed partial class GuidedSetupWebTests
     }
 
     [Theory]
-    [InlineData(GuidedSetupStatus.Completed, true, false)]
-    [InlineData(GuidedSetupStatus.Skipped, true, false)]
-    [InlineData(GuidedSetupStatus.Completed, false, true)]
-    [InlineData(GuidedSetupStatus.Skipped, false, true)]
-    public async Task Dashboard_AfterGuidedSetupFinished_OffersNoWelcome_AndLeavesOnlyWhatIsMissing(
-        GuidedSetupStatus status, bool ready, bool expectChecklist)
+    [InlineData(GuidedSetupStatus.NotStarted, true)]
+    [InlineData(GuidedSetupStatus.Completed, false)]
+    [InlineData(GuidedSetupStatus.Skipped, false)]
+    public async Task Dashboard_ShowsOneNextStep_TheGuideOrTheStartCard(GuidedSetupStatus status, bool guide)
     {
         var state = new FakeGuidedSetup();
         state.Set(_userId, status, GuidedSetupSections.LiveScreenDemo);
-        var setup = new FakeSetupStatus { PlatformReady = true, PrintingReady = ready };
 
-        var model = await DashboardModelAsync(state, setup);
+        var model = await DashboardModelAsync(state, new FakeSetupStatus { PlatformReady = true });
 
-        // One-shot: no card and nothing that offers to start setup again.
-        Assert.Null(model.GuidedSetup);
-        Assert.True(model.GuidedSetupFinished);
-        // Both required steps done: nothing is left, so no banner stays. Otherwise only the checklist of what is missing.
-        Assert.Equal(expectChecklist, model.Setup is not null);
-        if (model.Setup is not null)
-        {
-            Assert.False(model.Setup.IsReady);
-            Assert.Equal(1, model.Setup.RequiredCompleted);
-            Assert.Equal(2, model.Setup.RequiredTotal);
-        }
-    }
-
-    [Fact]
-    public async Task Dashboard_BeforeGuidedSetupFinished_KeepsTheCardAndTheChecklist()
-    {
-        var model = await DashboardModelAsync(new FakeGuidedSetup(), new FakeSetupStatus { PlatformReady = true, PrintingReady = true });
-
-        Assert.NotNull(model.GuidedSetup);
-        Assert.False(model.GuidedSetupFinished);
-        Assert.NotNull(model.Setup);
-        Assert.True(model.Setup.IsReady);
-        Assert.Equal(2, model.Setup.RequiredCompleted);
-        Assert.Equal(2, model.Setup.RequiredTotal);
-        // The two required steps first; the notifications row only describes the effective sound and has no action.
-        Assert.Equal(
-            ["Setup.Platform.Title", "Setup.Printing.Complete", "Setup.Restaurant.Title", "Setup.Notifications.Title", "Setup.LiveScreen.Title"],
-            model.Setup.Steps.Select(step => step.Title));
-        Assert.Equal([false, false, true, true], model.Setup.Steps.Take(4).Select(step => step.IsOptional));
-        Assert.Equal("", model.Setup.Steps[3].ActionHref);
+        Assert.Equal(guide, model.GuidedSetup is not null);
+        Assert.Equal(guide ? null : Wasla.Web.Models.Dashboard.DashboardStartStep.ConnectPrinter, model.StartStep);
     }
 
     private async Task<Wasla.Web.Models.Dashboard.DashboardViewModel> DashboardModelAsync(FakeGuidedSetup state, FakeSetupStatus setup)
@@ -396,14 +365,9 @@ public sealed partial class GuidedSetupWebTests
     public void Dashboard_ShowsTheCard_AndMountsNoLegacyTour()
     {
         var dashboard = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Dashboard", "Index.cshtml");
-        var panel = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Dashboard", "_TenantSetupPanel.cshtml");
 
         Assert.Contains("_GuidedSetupCard", dashboard, StringComparison.Ordinal);
         AssertNoLegacyTour(dashboard, "Dashboard");
-        // The operational checklist remains; only its welcome banner yields to the guided card.
-        Assert.Contains("_TenantSetupPanel", dashboard, StringComparison.Ordinal);
-        // Hiding the welcome must never fall through to the "ready" banner for a tenant that is not ready.
-        Assert.Matches(new Regex(@"@if \(!Model\.IsReady && hideWelcome\)\s*\{[^{}]*\}\s*else if \(!Model\.IsReady\)\s*\{\s*<div class=""wasla-setup-welcome""", RegexOptions.Singleline), panel);
         Assert.True(dashboard.IndexOf("</header>", StringComparison.Ordinal) < dashboard.IndexOf("_GuidedSetupCard", StringComparison.Ordinal),
             "the card follows the page heading");
     }
