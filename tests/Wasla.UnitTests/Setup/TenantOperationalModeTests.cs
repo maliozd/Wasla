@@ -54,7 +54,6 @@ public sealed class TenantOperationalModeTests : IDisposable
     [Fact]
     public async Task AnExistingTenantWithoutASettingsRow_IsLive()
     {
-        Assert.Equal(TenantOperationalMode.Live, (await new TenantOperationalModeService(_tenants).GetAutomationStatusAsync(_tenantA, Ct)).Mode);
         Assert.Equal(TenantOperationalMode.Live, await _tenants.ModeAsync(_tenantA));
     }
 
@@ -77,7 +76,6 @@ public sealed class TenantOperationalModeTests : IDisposable
             Assert.True(await TenantOperationalModes.EnsureNewTenantSettingsAsync(db, now, Ct));
 
         var status = await new TenantOperationalModeService(_tenants).GetAutomationStatusAsync(_tenantA, Ct);
-        Assert.Equal(TenantOperationalMode.Live, status.Mode);
         Assert.Equal((AutomationState.Off, AutomationState.Off), (status.AutoApprove, status.AutoReceipt));
         await using var check = await _tenants.CreateAsync(_tenantA, Ct);
         var settings = await check.TenantOperationalSettings.SingleAsync(Ct);
@@ -113,28 +111,6 @@ public sealed class TenantOperationalModeTests : IDisposable
 
         AssertSeedsAfterOwner(signup, "tenantDb.AppUsers.Add(new AppUser", "TenantOperationalModes.EnsureNewTenantSettingsAsync(tenantDb,");
         AssertSeedsAfterOwner(cli, "userDb.AppUsers.Add(appUser);", "TenantOperationalModes.EnsureNewTenantSettingsAsync(userDb,");
-    }
-
-    [Fact]
-    public async Task Activation_IsConditional_Idempotent_AndTenantScoped()
-    {
-        await _tenants.SeedSettingsAsync(_tenantA, TenantOperationalMode.Setup);
-        await _tenants.SeedSettingsAsync(_tenantB, TenantOperationalMode.Setup);
-
-        await using (var db = await _tenants.CreateAsync(_tenantA, Ct))
-        {
-            Assert.True(await TenantOperationalModes.ActivateAsync(db, DateTime.UtcNow, Ct));
-            Assert.False(await TenantOperationalModes.ActivateAsync(db, DateTime.UtcNow, Ct), "a second activation changes nothing");
-        }
-
-        Assert.Equal(TenantOperationalMode.Live, await _tenants.ModeAsync(_tenantA));
-        Assert.Equal(TenantOperationalMode.Setup, await _tenants.ModeAsync(_tenantB)); // another tenant is never touched
-
-        // A tenant without a row is already Live, and activation never creates or rewrites anything for it.
-        var tenantC = Guid.NewGuid();
-        await using var empty = await _tenants.CreateAsync(tenantC, Ct);
-        Assert.False(await TenantOperationalModes.ActivateAsync(empty, DateTime.UtcNow, Ct));
-        Assert.Equal(0, await empty.TenantOperationalSettings.CountAsync(Ct));
     }
 
     [Fact]

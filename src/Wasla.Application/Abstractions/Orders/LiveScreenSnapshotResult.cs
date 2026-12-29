@@ -12,12 +12,6 @@ public sealed partial record LiveScreenSnapshotResult(
     int CancelledOrderCount)
 {
     /// <summary>
-    /// Set only on the snapshot of a user who is in order training: their Live Screen is isolated from real orders,
-    /// whatever the tenant's operational mode. Null, and serialized as null, for everyone else.
-    /// </summary>
-    public LiveScreenTrainingIsolation? Training { get; init; }
-
-    /// <summary>
     /// The effective state of each automation for the Live Screen's status indicators, for every Live Screen user.
     /// Read-only operational status: no setting, credential or configuration value. Null, and serialized as null, only
     /// when the status could not be read; the page then keeps what it showed.
@@ -86,8 +80,7 @@ public sealed record LiveScreenPlatformSync(
     [property: JsonConverter(typeof(JsonStringEnumConverter))] LiveScreenSyncState State);
 
 /// <summary>
-/// What each automation does right now: Active, Off, or PendingSetup (configured on, waiting for the tenant to leave
-/// Setup). Only effective states are sent, not the settings themselves.
+/// What each automation does right now: Active or Off. Only the states are sent, not the settings themselves.
 /// </summary>
 public sealed record LiveScreenAutomationStatus(
     [property: JsonConverter(typeof(JsonStringEnumConverter))] AutomationState AutoApprove,
@@ -95,36 +88,6 @@ public sealed record LiveScreenAutomationStatus(
 {
     public static LiveScreenAutomationStatus From(TenantAutomationStatus status) =>
         new(status.AutoApprove, status.AutoReceipt);
-}
-
-/// <summary>
-/// An isolated trainee's snapshot: real orders are left out of <see cref="LiveScreenSnapshotResult.Orders"/> (they
-/// are still synchronized and kept), so the practice board holds only the practice order. Training never hides the
-/// real backlog: <paramref name="WaitingRealOrders"/> is how many real orders are active (the count the header shows
-/// outside training), and <paramref name="RealOrderIds"/> are the ids of every real order the normal snapshot holds,
-/// so the Live Screen announces a new one exactly once, during training and after it. Ids only: no order or customer
-/// detail is carried here.
-/// </summary>
-public sealed record LiveScreenTrainingIsolation(int WaitingRealOrders, IReadOnlyList<Guid> RealOrderIds)
-{
-    public bool Isolated => true;
-
-    /// <summary>The isolation of <paramref name="snapshot"/>'s real orders, read before they leave its orders.</summary>
-    public static LiveScreenTrainingIsolation Of(LiveScreenSnapshotResult snapshot)
-    {
-        var ids = new List<Guid>(snapshot.Orders.Count);
-        var waiting = 0;
-        foreach (var order in snapshot.Orders)
-        {
-            if (order.IsDemo)
-                continue;
-            ids.Add(order.Id);
-            if (LiveScreenVisibility.IsActive(order.Status))
-                waiting++;
-        }
-
-        return new LiveScreenTrainingIsolation(waiting, ids);
-    }
 }
 
 public sealed partial record LiveScreenOrderDto(
@@ -138,37 +101,29 @@ public sealed partial record LiveScreenOrderDto(
     string CustomerAddress,
     string? CustomerNote,
     decimal TotalAmount,
-    IReadOnlyList<LiveScreenLineItemDto> Items,
-    bool IsDemo = false)
+    IReadOnlyList<LiveScreenLineItemDto> Items)
 {
     /// <summary>
-    /// Only on the user's own practice order: the automatic step waiting on it and its deadline, from the same rule
-    /// the Worker uses. The Live Screen shows a countdown from it and never acts on it. Null for every real order.
-    /// </summary>
-    public LiveScreenDemoAutomation? DemoAutomation { get; init; }
-
-    /// <summary>
-    /// The order's <c>ChangeVersion</c> when this snapshot was read; 0 for a practice order. A live
+    /// The order's <c>ChangeVersion</c> when this snapshot was read. A live
     /// <c>OrderChanged</c> whose version is not higher than this is already shown by the snapshot.
     /// </summary>
     public long ChangeVersion { get; init; }
 
     /// <summary>
     /// The platform's short order code (WAS-353, Trendyol GO), or null when there is none apart from
-    /// <see cref="DisplayNumber"/>, which stays the order number, and for a practice order.
+    /// <see cref="DisplayNumber"/>, which stays the order number.
     /// </summary>
     public string? ShortOrderCode { get; init; }
 
     /// <summary>
     /// The restaurant's own number (WAS-358), shown large with <see cref="DisplayNumber"/> and <see cref="ShortOrderCode"/>
-    /// below it; null for an order stored without one, which shows <see cref="DisplayNumber"/> alone. A practice order
-    /// carries a sample that no real order loses.
+    /// below it; null for an order stored without one, which shows <see cref="DisplayNumber"/> alone.
     /// </summary>
     public int? WaslaOrderNumber { get; init; }
 
     /// <summary>
     /// When the order was placed on the platform, as the provider reported it (WAS-125); null when it sent no creation
-    /// time, and for a practice order. The Live Screen shows and counts from it, and falls back to
+    /// time. The Live Screen shows and counts from it, and falls back to
     /// <see cref="ReceivedAtUtc"/> under the "received in Wasla" label when it is null.
     /// </summary>
     public DateTime? PlacedAtUtc { get; init; }
@@ -191,7 +146,7 @@ public sealed partial record LiveScreenOrderDto(
 
     /// <summary>
     /// Who takes the order to the customer (WAS-318): <c>PlatformCourier</c>, <c>RestaurantCourier</c> or
-    /// <c>CustomerPickup</c>, or null when unknown and for a practice order. The Live Screen marks a pickup ("Gel Al").
+    /// <c>CustomerPickup</c>, or null when unknown. The Live Screen marks a pickup ("Gel Al").
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public OrderFulfillmentMode? FulfillmentMode { get; init; }
@@ -227,14 +182,14 @@ public sealed partial record LiveScreenOrderDto(
     public string? CustomerDoorCode { get; init; }
 
     /// <summary>
-    /// The platform courier's expected arrival (WAS-357, <see cref="OrderCourierArrival"/>); null when there is none to show
-    /// and for a practice order. The page counts its minutes down by itself.
+    /// The platform courier's expected arrival (WAS-357, <see cref="OrderCourierArrival"/>); null when there is none to show.
+    /// The page counts its minutes down by itself.
     /// </summary>
     public OrderCourierArrival? CourierArrival { get; init; }
 
     /// <summary>
     /// When the platform cancels this New order because nobody accepted it, with the moments the screen warns and rings
-    /// (WAS-367, <see cref="OrderAcceptDeadline"/>); null for any other order and for a practice order.
+    /// (WAS-367, <see cref="OrderAcceptDeadline"/>); null for any other order.
     /// </summary>
     public OrderAcceptDeadline? AcceptDeadline { get; init; }
 
@@ -244,12 +199,6 @@ public sealed partial record LiveScreenOrderDto(
     /// <summary>The products the platform lists as taken out, shown struck through among <see cref="Items"/>; null when there are none.</summary>
     public IReadOnlyList<OrderRemovedItem>? RemovedItems { get; init; }
 }
-
-/// <summary>
-/// A practice order's next automatic step: PickUp, Deliver or Leave, due at <paramref name="DueAtUtc"/> (server UTC;
-/// compare with the snapshot's ServerTimeUtc), out of a stage of <paramref name="DurationSeconds"/>.
-/// </summary>
-public sealed record LiveScreenDemoAutomation(string Action, DateTime DueAtUtc, int DurationSeconds);
 
 public sealed record LiveScreenLineItemDto(
     string ProductName,

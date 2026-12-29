@@ -164,13 +164,11 @@ test("an order that is approved automatically or has no deadline never warns", a
   for (const order of [
     { id: id(1), status: "Preparing", acceptDeadline: null },
     { id: id(2), status: "New", acceptDeadline: null },
-    { id: id(3), status: "New" },
-    // A practice order never warns, whatever it carries.
-    { id: id(4), status: "New", isDemo: true, acceptDeadline: { dueAtUtc: utc(SERVER + MINUTE), warnAtUtc: utc(SERVER), ringAtUtc: utc(SERVER) } }
+    { id: id(3), status: "New" }
   ]) p.orders.set(order.id, order);
   p.read();
   await p.time.advance(20 * MINUTE);
-  for (const n of [1, 2, 3, 4]) assert.equal(p.view(n), null);
+  for (const n of [1, 2, 3]) assert.equal(p.view(n), null);
   assert.deepEqual([p.log.rings, p.log.announced, p.log.changes], [[], [], 0]);
 });
 

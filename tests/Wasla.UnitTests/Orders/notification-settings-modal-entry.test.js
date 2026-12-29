@@ -1,4 +1,4 @@
-// WAS-13: the Live Screen settings menu and order training open the one shared notification settings modal, and
+// WAS-13: the Live Screen settings menu opens the one shared notification settings modal, and
 // browser permission, sound and highlight stay independent.
 const test = require("node:test");
 const assert = require("node:assert/strict");

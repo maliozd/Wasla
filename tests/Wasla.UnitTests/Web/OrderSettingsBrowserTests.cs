@@ -828,33 +828,6 @@ public sealed class OrderSettingsBrowserTests
         return (await db.Set<TenantOperationalSettings>().AsNoTracking().SingleAsync(ct)).ReceiptTemplateSettingsJson;
     }
 
-    [Fact]
-    public async Task TheManagerStates_InSetup_ShowTheNotes_WithoutTheReceiptLink()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var host = await TenantVisualWebHost.StartAsync(tenantInSetup: true, seed: (db, _) =>
-        {
-            var settings = db.Set<TenantOperationalSettings>().Single();
-            settings.AutoApproveNewOrders = true;
-        });
-        await using var browser = await OpenAsync(host, "tr-TR", 1440, 1120, "light", ct, signInAs: "manager");
-
-        var state = await browser.EvaluateAsync<JsonElement>("""
-            (() => ({
-              approvePending: !document.getElementById('autoApprovePendingSetup').hidden,
-              receiptPending: !document.getElementById('receiptAutomationPendingSetup').hidden,
-              link: !!document.querySelector('a[href="/settings/receipt-printer"]'),
-              approve: document.getElementById('autoApproveToggle').checked
-            }))()
-            """, ct);
-        Assert.True(state.GetProperty("approvePending").GetBoolean());
-        Assert.True(state.GetProperty("receiptPending").GetBoolean());
-        Assert.False(state.GetProperty("link").GetBoolean());
-        Assert.True(state.GetProperty("approve").GetBoolean());
-        await SaveScreenshotAsync(browser, "tr-light-1440-manager-states", ct);
-        Assert.Null(host.ServerErrors);
-    }
-
     [Theory]
     [InlineData("ar-SA", "dark", 390)]
     [InlineData("tr-TR", "dark", 1440)]

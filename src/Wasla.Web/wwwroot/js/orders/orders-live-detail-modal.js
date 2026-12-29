@@ -182,7 +182,7 @@
   function freeRow(ev) {
     const target = ev.target;
     const row = target && target.closest ? target.closest("#ordersLiveScreenHost .wasla-live-list-row") : null;
-    if (!row || row.hasAttribute("data-wasla-demo") || ev.defaultPrevented || ev.button !== 0) return null;
+    if (!row || ev.defaultPrevented || ev.button !== 0) return null;
     if (target.closest("a, button, [data-order-actions]")) return null;
     const selection = typeof root.getSelection === "function" ? root.getSelection() : null;
     if (selection && String(selection)) return null;

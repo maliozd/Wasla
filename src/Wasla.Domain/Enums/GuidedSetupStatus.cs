@@ -1,7 +1,7 @@
 namespace Wasla.Domain.Enums;
 
 /// <summary>
-/// One tenant user's guided-setup choice. Completed and Skipped are terminal.
+/// One tenant user's choice in the guided setup of earlier releases, which is removed (WAS-47). Completed and Skipped are terminal.
 /// NotStarted is never stored: a user without a row has not started.
 /// </summary>
 public enum GuidedSetupStatus

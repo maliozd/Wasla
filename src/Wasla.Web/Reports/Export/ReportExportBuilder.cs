@@ -80,7 +80,6 @@ public sealed class ReportExportBuilder(IStringLocalizer localizer)
         notes.Add(L("Reports.Export.Note.CurrentStatus"));
         notes.Add(L("Reports.CancellationsCombinedNote"));
         notes.Add(L("Reports.Export.Note.NotDefined"));
-        notes.Add(L("Reports.Export.Note.Practice"));
 
         return new ReportExportDocument
         {

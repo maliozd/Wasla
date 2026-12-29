@@ -140,7 +140,7 @@ test("an address pointing at the manual section does not skip ahead in the first
 });
 
 test("the manual token is created only by its own action, for a new device, masked and never a connection", async () => {
-  const p = page({ firstInstall: true, readiness: [{ current: true, ready: false }] });
+  const p = page({ firstInstall: true });
   p.els.pbAlreadyInstalledBtn.click();
   p.els.pbChooseManualBtn.click();
   await p.settle();
@@ -152,7 +152,6 @@ test("the manual token is created only by its own action, for a new device, mask
   assert.deepEqual(p.requests.filter((r) => r.method === "POST").map((r) => r.url), [NEW_DEVICE_URL]);
   assert.equal(p.els.pbManualTokenValue.value, TOKEN);
   assert.equal(p.els.pbManualTokenValue.type, "password");
-  assert.equal(p.panelState(), "not-ready");
   assert.equal(p.status(), MESSAGES.manualNotConnectedYet);
   assert.equal(JSON.stringify(p.events).includes(TOKEN), false);
 });
@@ -205,16 +204,15 @@ test("the ordinary setup page keeps its setup-type choice and the automatic reco
   assert.equal(p.win.location.href, PROTOCOL_URL);
 });
 
-test("outside the guide the automatic connection ends in the page's own done step, only when verified", async () => {
+test("the automatic connection ends in the page's own done step, only when verified", async () => {
   const completed = (connectionVerified) => [{ success: true, status: "Completed", connectionVerified }];
   for (const verified of [true, false]) {
-    const p = page({ firstInstall: true, inGuide: false, statuses: completed(verified) });
+    const p = page({ firstInstall: true, statuses: completed(verified) });
     p.els.pbAlreadyInstalledBtn.click();
     p.els.pbAutoOpenBtn.click();
     await p.settle();
     assert.equal(p.els.pbFirstInstallDone.hidden, true);
     await p.tickIntervals();
     assert.equal(p.els.pbFirstInstallDone.hidden, !verified);
-    assert.equal(p.readinessReads(), 0);
   }
 });

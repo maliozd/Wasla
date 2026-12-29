@@ -19,7 +19,7 @@ public sealed partial record LiveScreenOrderDto
 {
     /// <summary>
     /// The order's receipt problem (WAS-340): Waiting, Stuck or Failed, or null when its receipt has none, when it has no
-    /// receipt, when the receipt jobs could not be read, and for a practice order. The card shows a marker only then.
+    /// receipt, and when the receipt jobs could not be read. The card shows a marker only then.
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public LiveScreenReceiptProblem? ReceiptProblem { get; init; }

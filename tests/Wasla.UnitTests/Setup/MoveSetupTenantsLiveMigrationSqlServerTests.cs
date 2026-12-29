@@ -78,7 +78,7 @@ public sealed class MoveSetupTenantsLiveMigrationSqlServerTests(SqlServerTenantD
 
         Assert.Equal(0, await db.TenantOperationalSettings.CountAsync(Ct));
         var status = await TenantOperationalModes.ReadAutomationStatusAsync(db, Ct);
-        Assert.Equal((TenantOperationalMode.Live, false, false), (status.Mode, status.AutoApproveConfigured, status.AutoReceiptConfigured));
+        Assert.Equal((false, false), (status.AutoApproveConfigured, status.AutoReceiptConfigured));
     }
 
     private static Task<TenantOperationalSettings> StoredAsync(Wasla.Infrastructure.Persistence.Tenant.TenantDbContext db) =>

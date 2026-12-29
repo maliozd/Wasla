@@ -537,9 +537,6 @@
   <data name="Orders.LiveScreen.CountUnavailable" xml:space="preserve">
     <value>Bu toplam canlı görüntüde yok.</value>
   </data>
-  <data name="Orders.LiveScreen.WaitingRealOrders" xml:space="preserve">
-    <value>Bekleyen Gerçek Siparişler</value>
-  </data>
   <data name="Orders.Print.Action" xml:space="preserve">
     <value>Yazdır</value>
   </data>
@@ -2414,7 +2411,6 @@
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Bağlantı yöntemini seçin</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Yazıcınızı seçin ve test edin</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>Print Bridge'de listeden yazıcınızı seçin; seçtiğiniz anda kaydedilir. "Test fişi bas" düğmesiyle deneyin, ardından "Bitir" düğmesine tıklayın.</value></data>
-  <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>Wasla bağlantıyı doğruladığında bu sayfanın üstündeki rehberli kurulum paneli "{0}" seçeneğini gösterir. Sırada cihaz rehberi, ardından sipariş eğitimi var.</value></data>
   <data name="PrintBridge.FirstInstall.Waiting" xml:space="preserve"><value>Bağlantı kurulduğunda burada yazar.</value></data>
   <data name="PrintBridge.FirstInstall.Done" xml:space="preserve"><value>Print Bridge bağlandı. Test fişiniz çıktıysa kurulum tamamdır.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Web Panel Linki ve cihaz tokenı</value></data>
@@ -2630,8 +2626,6 @@
   <data name="Orders.LiveScreen.SelectOrderDescription" xml:space="preserve"><value>Ayrıntıları ve işlemleri görmek için listeden bir sipariş seçin.</value></data>
   <data name="Orders.LiveScreen.NoDisplayableOrders" xml:space="preserve"><value>Şu anda gösterilecek sipariş yok</value></data>
   <data name="Orders.LiveScreen.NoDisplayableOrdersDescription" xml:space="preserve"><value>Siparişler geldiğinde burada görünecek.</value></data>
-  <data name="Orders.LiveScreen.NoPracticeOrder" xml:space="preserve"><value>Bu ekranda deneme siparişi yok</value></data>
-  <data name="Orders.LiveScreen.NoPracticeOrderDescription" xml:space="preserve"><value>Eğitim sırasında gerçek siparişler burada gösterilmez; eğitim sona erdiğinde burada görünürler.</value></data>
   <data name="Orders.LiveScreen.BackToQueue" xml:space="preserve"><value>Siparişlere dön</value></data>
   <data name="Orders.LiveScreen.DetailRetry" xml:space="preserve"><value>Yeniden dene</value></data>
   <data name="Orders.LiveScreen.Queue" xml:space="preserve"><value>Siparişler</value></data>
@@ -2685,95 +2679,9 @@
   <data name="Notification.BrowserPermission.Granted" xml:space="preserve"><value>Bu tarayıcı Wasla bildirimlerine izin veriyor.</value></data>
   <data name="Notification.BrowserPermission.Denied" xml:space="preserve"><value>Bu tarayıcı Wasla bildirimlerini engelliyor. İzin vermek için tarayıcı ayarlarından bu sitenin iznini değiştirin. Ses ve vurgu yine çalışır.</value></data>
   <data name="Notification.BrowserPermission.Unsupported" xml:space="preserve"><value>Bu tarayıcı bildirimleri desteklemiyor. Ses ve vurgu yine çalışır.</value></data>
-  <data name="GuidedSetup.Training.Notifications.Body" xml:space="preserve"><value>Gerçek bir sipariş geldiğinde Canlı Ekran yeni sipariş sesini çalar ve kartını vurgular; deneme siparişleri sessizdir. Başka bir pencere öndeyken de yeni siparişleri görmek için tarayıcı bildirimlerini açabilirsiniz. Tarayıcınız o zaman bir kez izin ister; ses ve vurgu her durumda çalışır.</value></data>
   <data name="Setup.Printing.Title" xml:space="preserve"><value>Fiş yazıcınızı bağlayın</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>Yazıcıyı bağla</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>Devamı detaylarda</value></data>
-  <data name="Demo.Badge" xml:space="preserve"><value>Demo</value></data>
-  <data name="Demo.CustomerName" xml:space="preserve"><value>Demo müşteri</value></data>
-  <data name="Demo.Sushi.Roll" xml:space="preserve"><value>Somon roll</value></data>
-  <data name="Demo.Sushi.Edamame" xml:space="preserve"><value>Edamame</value></data>
-  <data name="Demo.Sushi.Note" xml:space="preserve"><value>Wasabi az olsun.</value></data>
-  <data name="Demo.Burger.Burger" xml:space="preserve"><value>Cheeseburger</value></data>
-  <data name="Demo.Burger.Fries" xml:space="preserve"><value>Patates kızartması</value></data>
-  <data name="Demo.Burger.Drink" xml:space="preserve"><value>Kola</value></data>
-  <data name="Demo.Burger.Note" xml:space="preserve"><value>Soğansız olsun.</value></data>
-  <data name="Demo.Cafe.Coffee" xml:space="preserve"><value>Latte</value></data>
-  <data name="Demo.Cafe.Dessert" xml:space="preserve"><value>Cheesecake</value></data>
-  <data name="Demo.Cafe.Note" xml:space="preserve"><value>Sütlü olsun.</value></data>
-  <data name="Demo.Pizza.Pizza" xml:space="preserve"><value>Karışık pizza</value></data>
-  <data name="Demo.Pizza.Drink" xml:space="preserve"><value>Ayran</value></data>
-  <data name="Demo.Pizza.Note" xml:space="preserve"><value>İnce hamur olsun.</value></data>
-  <data name="Demo.Doner.Wrap" xml:space="preserve"><value>Döner dürüm</value></data>
-  <data name="Demo.Doner.Drink" xml:space="preserve"><value>Ayran</value></data>
-  <data name="Demo.Doner.Note" xml:space="preserve"><value>Acısız olsun.</value></data>
-  <data name="Demo.Kebab.Kebab" xml:space="preserve"><value>Adana kebap</value></data>
-  <data name="Demo.Kebab.Rice" xml:space="preserve"><value>Pilav</value></data>
-  <data name="Demo.Kebab.Note" xml:space="preserve"><value>Az acılı olsun.</value></data>
-  <data name="Demo.Dessert.Baklava" xml:space="preserve"><value>Baklava</value></data>
-  <data name="Demo.Dessert.Kunefe" xml:space="preserve"><value>Künefe</value></data>
-  <data name="Demo.Dessert.Note" xml:space="preserve"><value>Az şerbetli olsun.</value></data>
-  <data name="Demo.Lokanta.Kofte" xml:space="preserve"><value>Izgara köfte</value></data>
-  <data name="Demo.Lokanta.Rice" xml:space="preserve"><value>Pilav</value></data>
-  <data name="Demo.Lokanta.Note" xml:space="preserve"><value>Yanına pilav olsun.</value></data>
-  <data name="GuidedSetup.FirstUse.Title" xml:space="preserve"><value>Wasla'yı kullanıma hazırlayalım</value></data>
-  <data name="GuidedSetup.FirstUse.Body" xml:space="preserve"><value>Platform bağlantılarınızı ve yazıcınızı kurup deneme siparişiyle temel sipariş akışını öğrenebilirsiniz. Hazır olmayan adımları daha sonra tamamlayabilirsiniz.</value></data>
-  <data name="GuidedSetup.SectionsLabel" xml:space="preserve"><value>Bu rehberde:</value></data>
-  <data name="GuidedSetup.Section.PlatformConnections" xml:space="preserve"><value>Platform bağlantıları</value></data>
-  <data name="GuidedSetup.Section.PrintBridge" xml:space="preserve"><value>Yazıcı kurulumu (Wasla Print Bridge)</value></data>
-  <data name="GuidedSetup.Section.LiveScreenDemo" xml:space="preserve"><value>Sipariş eğitimi</value></data>
-  <data name="GuidedSetup.Start" xml:space="preserve"><value>Rehberli kuruluma başla</value></data>
-  <data name="GuidedSetup.Skip" xml:space="preserve"><value>Rehberli kurulumu atla</value></data>
-  <data name="Orders.Automation.PendingSetup" xml:space="preserve"><value>Kurulum tamamlanınca aktif</value></data>
-  <data name="Orders.Automation.PendingSetupDescription" xml:space="preserve"><value>Eğitimi tamamladığınızda veya atladığınızda otomatik olarak etkinleşir.</value></data>
-  <data name="Orders.DemoCountdown.PickUp" xml:space="preserve"><value>Kurye siparişi {0} saniye içinde teslim alacak.</value></data>
-  <data name="Orders.DemoCountdown.Deliver" xml:space="preserve"><value>Teslimat {0} saniye içinde tamamlanacak.</value></data>
-  <data name="Orders.DemoCountdown.Leave" xml:space="preserve"><value>Deneme siparişi {0} saniye içinde Canlı Ekran'dan kalkacak.</value></data>
-  <data name="Orders.DemoCountdown.Waiting" xml:space="preserve"><value>Platformdan güncelleme bekleniyor…</value></data>
-  <data name="Orders.DemoCountdown.Seconds" xml:space="preserve"><value>{0} sn</value></data>
-  <data name="Orders.DemoCountdown.Label" xml:space="preserve"><value>Otomatik adıma kalan süre</value></data>
-  <data name="Orders.DemoCountdown.Hint" xml:space="preserve"><value>Bu adım kendiliğinden ilerler; bir şey yapmanız gerekmez.</value></data>
-  <data name="GuidedSetup.FirstUse.SkipConsequence" xml:space="preserve"><value>Rehberli kurulumu atlarsanız uygulama içinde tekrar gösterilmez. Kullanım anlatımlarına Yardım ve Rehberler bölümünden ulaşabilirsiniz.</value></data>
-  <data name="GuidedSetup.Resume.Title" xml:space="preserve"><value>Rehberli kurulumunuz yarım kaldı.</value></data>
-  <data name="GuidedSetup.Resume.Current" xml:space="preserve"><value>Kaldığınız bölüm: {0}</value></data>
-  <data name="GuidedSetup.Continue" xml:space="preserve"><value>Rehberli kuruluma devam et</value></data>
-  <data name="GuidedSetup.End" xml:space="preserve"><value>Rehberli kurulumu sonlandır</value></data>
-  <data name="GuidedSetup.EndDialog.Title" xml:space="preserve"><value>Rehberli kurulum sonlandırılsın mı?</value></data>
-  <data name="GuidedSetup.EndDialog.Body" xml:space="preserve"><value>Kaydedilen ilerlemeniz bırakılır ve rehberli kurulum uygulama içinde tekrar gösterilmez. Yaptığınız ayarlar korunur. Kullanım anlatımlarına Yardım ve Rehberler bölümünden ulaşabilirsiniz.</value></data>
-  <data name="GuidedSetup.EndDialog.Confirm" xml:space="preserve"><value>Evet, sonlandır</value></data>
-  <data name="GuidedSetup.EndDialog.Cancel" xml:space="preserve"><value>Vazgeç</value></data>
-  <data name="GuidedSetup.Next.Title" xml:space="preserve"><value>Sıradaki bölüm: Sipariş eğitimi</value></data>
-  <data name="GuidedSetup.Next.Body" xml:space="preserve"><value>Rehberli kurulum ilerlemeniz kaydedildi. Sıradaki bölümde deneme siparişiyle siparişi onaylamayı, hazırlamaya başlamayı ve hazır işaretlemeyi öğreneceksiniz.</value></data>
-  <data name="GuidedSetup.Panel.Eyebrow" xml:space="preserve"><value>Rehberli kurulum</value></data>
-  <data name="GuidedSetup.Panel.Progress" xml:space="preserve"><value>Bölüm {0} / {1}</value></data>
-  <data name="GuidedSetup.Panel.Continue" xml:space="preserve"><value>Devam et</value></data>
-  <data name="GuidedSetup.Panel.Next" xml:space="preserve"><value>Sıradaki: {0}</value></data>
-  <data name="GuidedSetup.Platform.Title" xml:space="preserve"><value>Sipariş platformlarınızı bağlayın</value></data>
-  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>Wasla, Trendyol Go by Uber Eats ve Yemeksepeti siparişlerini tek ekranda toplar. Gerçek siparişlerin Wasla'ya gelmesi için en az bir etkin platform bağlantısı gerekir.</value></data>
-  <data name="GuidedSetup.Platform.Where" xml:space="preserve"><value>Yeni bağlantıyı "{0}" düğmesiyle ekleyin; mağaza kimliğini ve platformdan aldığınız API bilgilerini girin. Mevcut bağlantıları aşağıdaki tablodan düzenleyebilir, etkinleştirebilir veya kapatabilirsiniz.</value></data>
-  <data name="GuidedSetup.Platform.Check" xml:space="preserve"><value>Bağlantının çalıştığını, yeni siparişler geldikçe güncellenen son başarılı eşitleme zamanından anlayabilirsiniz.</value></data>
-  <data name="GuidedSetup.Platform.Later" xml:space="preserve"><value>Mağaza ve API bilgileriniz henüz hazır değilse bu adımı daha sonra tamamlayabilirsiniz.</value></data>
-  <data name="GuidedSetup.Platform.Ready" xml:space="preserve"><value>En az bir etkin platform bağlantınız var.</value></data>
-  <data name="GuidedSetup.Platform.NotReady" xml:space="preserve"><value>Henüz etkin bir platform bağlantınız yok.</value></data>
-  <data name="GuidedSetup.Platform.SetUpLater" xml:space="preserve"><value>Daha sonra kurarım</value></data>
-  <data name="GuidedSetup.PrintBridge.Title" xml:space="preserve"><value>Fiş yazıcınızı bağlayın</value></data>
-  <data name="GuidedSetup.PrintBridge.Body" xml:space="preserve"><value>Wasla Print Bridge, yazıcıya bağlı bilgisayarınıza kurulan Windows uygulamasıdır. Wasla'da oluşan sipariş fişlerini seçtiğiniz yazıcıdan yazdırır.</value></data>
-  <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>Aşağıdan Print Bridge kurulumunu indirin, çalıştırın ve Print Bridge'i açın; ardından "{0}" ile otomatik ya da manuel bağlanın.</value></data>
-  <data name="GuidedSetup.PrintBridge.Secure" xml:space="preserve"><value>Print Bridge'i bu sayfadan açtığınızda bu hesaba otomatik ve güvenli şekilde bağlanır. Açılmazsa manuel bağlanın: burada bir cihaz tokenı oluşturup Wasla Web Panel Linki ile birlikte Print Bridge Ayarlar'ına yapıştırın.</value></data>
-  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>Ardından Print Bridge'de yazıcınızı seçin, "Test fişi bas" ile deneme fişi yazdırın ve "Bitir" düğmesine tıklayın.</value></data>
-  <data name="GuidedSetup.PrintBridge.Later" xml:space="preserve"><value>Yazıcınız veya bilgisayarınız hazır değilse bu adımı daha sonra tamamlayabilirsiniz.</value></data>
-  <data name="GuidedSetup.PrintBridge.Ready" xml:space="preserve"><value>Bağlı bir Print Bridge cihazınız var.</value></data>
-  <data name="GuidedSetup.PrintBridge.NotReady" xml:space="preserve"><value>Henüz bağlı bir Print Bridge cihazı yok.</value></data>
-  <data name="GuidedSetup.PrintBridge.SetUpLater" xml:space="preserve"><value>Daha sonra kuracağım</value></data>
-  <data name="GuidedSetup.PrintBridge.MeetDevice" xml:space="preserve"><value>Cihazını tanı</value></data>
-  <data name="GuidedSetup.PrintBridge.Dock.Title" xml:space="preserve"><value>Print Bridge bağlandı</value></data>
-  <data name="GuidedSetup.PrintBridge.Dock.Body" xml:space="preserve"><value>Kuruluma devam etmek için cihazınızı tanıyın.</value></data>
-  <data name="GuidedSetup.DeviceGuide.Title" xml:space="preserve"><value>Print Bridge cihazınızı tanıyın</value></data>
-  <data name="GuidedSetup.DeviceGuide.Intro.Device" xml:space="preserve"><value>Print Bridge bağlandı. Bu cihazı ileride bu sayfadan yönetirsiniz. Her bölümün ne anlama geldiğine bir göz atın; şimdi hiçbir şeyi değiştirmeniz gerekmiyor.</value></data>
-  <data name="GuidedSetup.DeviceGuide.Intro.List" xml:space="preserve"><value>Print Bridge bağlandı. Bu liste her Print Bridge kurulumunu gösterir; bir cihazı yönetmek için detaylarını açın. Her bölümün ne anlama geldiğine bir göz atın; şimdi hiçbir şeyi değiştirmeniz gerekmiyor.</value></data>
-  <data name="GuidedSetup.Closed" xml:space="preserve"><value>Rehberli kurulum kapatıldı. Kullanım anlatımlarına Yardım ve Rehberler bölümünden ulaşabilirsiniz.</value></data>
-  <data name="GuidedSetup.ActionFailed" xml:space="preserve"><value>Rehberli kurulum işlemi tamamlanamadı. Lütfen yeniden deneyin.</value></data>
-  <data name="GuidedSetup.Unavailable" xml:space="preserve"><value>Rehberli kurulum hesabınızın yetkileri için kullanılamıyor.</value></data>
   <data name="Help.Title" xml:space="preserve"><value>Yardım ve rehberler</value></data>
   <data name="Help.Subtitle" xml:space="preserve"><value>Wasla'yı kurmak ve günlük siparişleri yönetmek için adım adım anlatımlar.</value></data>
   <data name="Help.Contents" xml:space="preserve"><value>Bu sayfada</value></data>
@@ -2861,42 +2769,10 @@
   <data name="Help.Action.OpenReceiptPrinterSettings" xml:space="preserve"><value>Fiş ve yazıcı ayarlarını aç</value></data>
   <data name="Help.Action.OpenLiveScreen" xml:space="preserve"><value>Canlı Ekran'ı aç</value></data>
   <data name="Help.Action.OpenOrders" xml:space="preserve"><value>Siparişleri aç</value></data>
-  <data name="GuidedSetup.Next.Open" xml:space="preserve"><value>Sipariş eğitimini aç</value></data>
-  <data name="GuidedSetup.Training.Progress" xml:space="preserve"><value>Adım {0}/{1}</value></data>
-  <data name="GuidedSetup.Training.Step.Intro.Title" xml:space="preserve"><value>Sipariş eğitimi: Canlı Ekran</value></data>
-  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>Yeni siparişler burada kart olarak görünür ve üzerinde çalıştıkça ilerler. Akışı denemek için bir deneme siparişi başlatın. Deneme siparişi {6} olarak işaretlidir ve yalnızca siz görürsünüz: Trendyol Go by Uber Eats'e veya Yemeksepeti'ne gönderilmez, yazdırılmaz, siparişlerinize ve raporlarınıza sayılmaz.</value></data>
-  <data name="GuidedSetup.Training.Step.New.Title" xml:space="preserve"><value>Deneme siparişi geldi</value></data>
-  <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>{6} olarak işaretli deneme siparişi yeni sipariş olarak bekliyor. Kartındaki {1} düğmesiyle onaylayın; sipariş doğrudan {2} durumuna geçer.</value></data>
-  <data name="GuidedSetup.Training.Step.Preparing.Title" xml:space="preserve"><value>Siparişi hazır işaretleyin</value></data>
-  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>Sipariş onaylandı ve {2} durumunda. Paketlendiğinde {3} düğmesine basın. Bu, işletmenin son adımıdır.</value></data>
-  <data name="GuidedSetup.Training.Step.Ready.Title" xml:space="preserve"><value>Kurye siparişi teslim alıyor</value></data>
-  <data name="GuidedSetup.Training.Step.Ready.Body" xml:space="preserve"><value>Başka bir düğmeye basmanız gerekmez. Platformun kuryesi siparişi teslim alır ve durumu kendiliğinden {4} olarak güncellenir.</value></data>
-  <data name="GuidedSetup.Training.Step.OnTheWay.Title" xml:space="preserve"><value>Sipariş yolda</value></data>
-  <data name="GuidedSetup.Training.Step.OnTheWay.Body" xml:space="preserve"><value>Sipariş kuryede. Müşteriye ulaştığında platform onu kendiliğinden {5} olarak işaretler.</value></data>
-  <data name="GuidedSetup.Training.Step.Delivered.Title" xml:space="preserve"><value>Sipariş teslim edildi</value></data>
-  <data name="GuidedSetup.Training.Step.Delivered.Body" xml:space="preserve"><value>Tamamlanan gerçek siparişler Canlı Ekran'da {0} dakika görünür, ardından bu ekrandan kalkar. Silinmezler: Siparişler sayfasında ve sipariş geçmişinde bulmaya devam edersiniz. Bu deneme siparişi oraya kaydedilmez.</value></data>
-  <data name="GuidedSetup.Training.StartPractice" xml:space="preserve"><value>Deneme siparişi başlat</value></data>
-  <data name="GuidedSetup.Training.Complete" xml:space="preserve"><value>Eğitimi tamamla</value></data>
-  <data name="GuidedSetup.Training.ShowPractice" xml:space="preserve"><value>Deneme siparişini göster</value></data>
-  <data name="GuidedSetup.Training.Hide" xml:space="preserve"><value>Rehberi gizle</value></data>
-  <data name="GuidedSetup.Training.Reopen" xml:space="preserve"><value>Sipariş eğitimini göster</value></data>
-  <data name="GuidedSetup.Training.Waiting" xml:space="preserve"><value>Hâlâ bekliyor musunuz? Kurye güncellemeleri Wasla'nın arka plan hizmetinden gelir. Hizmet durmuşsa deneme siparişi, hizmet yeniden çalışana kadar bu adımda güvenle bekler.</value></data>
-  <data name="GuidedSetup.Training.CourierNote" xml:space="preserve"><value>Sipariş hazır olduktan sonra işletme onu artık güncellemez: teslim alma ve teslimatı platformun kuryesi kendiliğinden bildirir.</value></data>
-  <data name="GuidedSetup.Training.HelpNote" xml:space="preserve"><value>Nasıl yapılır rehberlerine her zaman şuradan ulaşabilirsiniz:</value></data>
-  <data name="GuidedSetup.Training.Completed" xml:space="preserve"><value>Sipariş eğitimi tamamlandı ve rehberli kurulum bitti. Nasıl yapılır rehberleri Yardım ve Rehberler'de kalmaya devam ediyor.</value></data>
-  <data name="GuidedSetup.Training.PracticeFailed" xml:space="preserve"><value>Deneme siparişi başlatılamadı. Lütfen tekrar deneyin.</value></data>
-  <data name="GuidedSetup.Training.NotYetDelivered" xml:space="preserve"><value>Eğitimi, deneme siparişi teslim edildikten sonra tamamlayabilirsiniz.</value></data>
-  <data name="GuidedSetup.Training.RealOrders.TitleOne" xml:space="preserve"><value>Bekleyen bir gerçek sipariş var</value></data>
-  <data name="GuidedSetup.Training.RealOrders.TitleMany" xml:space="preserve"><value>Bekleyen {0} gerçek sipariş var</value></data>
-  <data name="GuidedSetup.Training.RealOrders.BodyOne" xml:space="preserve"><value>Gerçek siparişler bu alıştırma ekranında gösterilmez, ancak yeni gelenler bildirim ayarlarınıza göre yine bildirilir. Siparişi platform panelinizden yönetebilirsiniz; eğitim sona erdiğinde Canlı Ekran'da görünür.</value></data>
-  <data name="GuidedSetup.Training.RealOrders.BodyMany" xml:space="preserve"><value>Gerçek siparişler bu alıştırma ekranında gösterilmez, ancak yeni gelenler bildirim ayarlarınıza göre yine bildirilir. Siparişleri platform panelinizden yönetebilirsiniz; eğitim sona erdiğinde Canlı Ekran'da görünürler.</value></data>
-  <data name="GuidedSetup.Panel.ContinueToPrintBridge" xml:space="preserve"><value>Print Bridge kurulumuna devam et</value></data>
-  <data name="GuidedSetup.Panel.ContinueToOrderTraining" xml:space="preserve"><value>Sipariş eğitimine devam et</value></data>
-  <data name="GuidedSetup.Panel.NotReadyYet" xml:space="preserve"><value>Bu adım henüz tamamlanmadı. Kurulumu bitirebilir ya da daha sonra kurmayı seçebilirsiniz.</value></data>
   <data name="DevelopmentTools.Title" xml:space="preserve"><value>Geliştirme araçları</value></data>
   <data name="DevelopmentTools.Reset.Title" xml:space="preserve"><value>Test tenant’ını ilk kullanım durumuna döndür</value></data>
-  <data name="DevelopmentTools.Reset.Intro" xml:space="preserve"><value>Yalnızca yerel geliştirme ortamında görünür. Bu tenant’ı sağlandıktan hemen sonraki haline döndürür; böylece rehberli kurulumu ilk Başla/Atla seçiminden itibaren yeniden test edebilirsiniz.</value></data>
-  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>Bu işlem geri alınamaz. Bu tenant’ın siparişleri, platform bağlantıları, Print Bridge cihazları ve test ayarları silinir. Yazdırma işleri, senkronizasyon durumu, bildirim ayarları, rehberli kurulum ilerlemesi ve deneme siparişleri de sıfırlanır.</value></data>
+  <data name="DevelopmentTools.Reset.Intro" xml:space="preserve"><value>Yalnızca yerel geliştirme ortamında görünür. Bu tenant’ı sağlandıktan hemen sonraki haline döndürür; böylece yeni bir işletmenin ilk girişini yeniden test edebilirsiniz.</value></data>
+  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>Bu işlem geri alınamaz. Bu tenant’ın siparişleri, platform bağlantıları, Print Bridge cihazları ve test ayarları silinir. Yazdırma işleri, senkronizasyon durumu, bildirim ayarları ve paneldeki başlangıç kartı da sıfırlanır.</value></data>
   <data name="DevelopmentTools.Reset.Keeps" xml:space="preserve"><value>Korunanlar: tenant, alan adı ve slug, tüm kullanıcılar, şifreler ve roller, şubeler, abonelik ve ödeme kayıtları. Platformlarda hiçbir şey iptal edilmez; yalnızca Wasla’daki yerel yapılandırma silinir.</value></data>
   <data name="DevelopmentTools.Reset.BrowserPermission" xml:space="preserve"><value>Tarayıcının bildirim izni uygulama tarafından sıfırlanamaz. Bu senaryoyu test ederken izni Chrome’un site ayarlarından elle sıfırlayın.</value></data>
   <data name="DevelopmentTools.Reset.Button" xml:space="preserve"><value>Test tenant’ını sıfırla</value></data>
@@ -2963,27 +2839,21 @@
   <data name="Admin.Ops.Migrations.Applied" xml:space="preserve"><value>Son uygulanan</value></data>
   <data name="Admin.Ops.Migrations.Expected" xml:space="preserve"><value>Uygulamanın beklediği</value></data>
   <data name="Admin.Ops.Migrations.ReadOnlyNote" xml:space="preserve"><value>Bu sayfa yalnızca okur; geçişler CLI ile ve yayın sürecine göre uygulanır.</value></data>
-  <data name="Admin.Ops.Mode.Title" xml:space="preserve"><value>Çalışma modu</value></data>
-  <data name="Admin.Ops.Mode.Live" xml:space="preserve"><value>Canlı</value></data>
   <data name="Admin.Ops.Product" xml:space="preserve"><value>Ürün</value></data>
   <data name="Admin.Ops.Product.Orders" xml:space="preserve"><value>Wasla Orders</value></data>
   <data name="Admin.Ops.Product.Pos" xml:space="preserve"><value>Wasla POS</value></data>
   <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>POS'a geçiyor</value></data>
   <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>Orders'a dönüyor</value></data>
-  <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>Kurulum modunda</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>Otomatik onay</value></data>
   <data name="Admin.Ops.Automation.AutoReceipt" xml:space="preserve"><value>Otomatik fiş</value></data>
   <data name="Admin.Ops.Automation.Active" xml:space="preserve"><value>Etkin</value></data>
   <data name="Admin.Ops.Automation.Off" xml:space="preserve"><value>Kapalı</value></data>
-  <data name="Admin.Ops.Automation.PendingSetup" xml:space="preserve"><value>Kurulum bitince etkin</value></data>
-  <data name="Admin.Ops.GuidedSetup.Title" xml:space="preserve"><value>Rehberli kurulum</value></data>
-  <data name="Admin.Ops.GuidedSetup.Counts" xml:space="preserve"><value>Devam eden: {0} · Tamamlayan: {1} · Atlayan: {2}</value></data>
   <data name="Admin.Ops.Users.Title" xml:space="preserve"><value>Kullanıcılar</value></data>
   <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>{0} aktif, {1} sahip</value></data>
   <data name="Admin.Ops.SectionUnavailable" xml:space="preserve"><value>Bu bölüm okunamadı.</value></data>
   <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>Dikkat edilecekler</value></data>
   <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>İşletme</value></data>
-  <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>Çalışma ayarları</value></data>
+  <data name="Admin.Ops.Section.Automation" xml:space="preserve"><value>Otomasyon</value></data>
   <data name="Admin.Ops.Section.Providers" xml:space="preserve"><value>Platform bağlantıları</value></data>
   <data name="Admin.Ops.Section.Orders" xml:space="preserve"><value>Siparişler</value></data>
   <data name="Admin.Ops.Section.PrintBridge" xml:space="preserve"><value>Print Bridge</value></data>
@@ -3046,7 +2916,6 @@
   <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication" xml:space="preserve"><value>İşletme veritabanında bu uygulama sürümünün bilmediği geçişler var. Daha yeni bir sürüm geçiş yapmış olabilir; hangi sürümün yayında olduğunu kontrol edin.</value></data>
   <data name="Admin.Ops.Guidance.LastMigrationFailed" xml:space="preserve"><value>Bu işletme için kaydedilen son geçiş başarısız oldu. CLI ile migration-status çalıştırın ve bu işletmenin geçişini yeniden deneyin.</value></data>
   <data name="Admin.Ops.Guidance.HealthReadIncomplete" xml:space="preserve"><value>Bazı bölümler okunamadı. Genellikle bekleyen bir geçiş neden olur; sunucu kayıtlarına bakın.</value></data>
-  <data name="Admin.Ops.Guidance.TenantInSetup" xml:space="preserve"><value>İşletme hâlâ Kurulum modunda: siparişler senkronize edilir ancak bir sahip rehberli kurulumu tamamlayana veya atlayana kadar hiçbir şey otomatik onaylanmaz veya yazdırılmaz.</value></data>
   <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>İşletmenin aktif sahibi yok. Ayarları, bağlantıları ve cihazları yalnızca sahip yönetebilir; gerekirse CLI ile (seed-tenant-admin) bir sahip ekleyin.</value></data>
   <data name="Admin.Ops.Guidance.NoPlatformConnections" xml:space="preserve"><value>Bağlı teslimat platformu yok, bu nedenle sipariş gelemez. Sahip, Platform bağlantıları bölümünden bağlantı ekler.</value></data>
   <data name="Admin.Ops.Guidance.AllConnectionsDisabled" xml:space="preserve"><value>Tüm platform bağlantıları devre dışı, bu nedenle sipariş alınmıyor. Bunun bilinçli olup olmadığını sahiple teyit edin.</value></data>
@@ -4094,7 +3963,6 @@
   <data name="Reports.Export.Note.TimeBasis" xml:space="preserve"><value>Günler {0} saat dilimindeki yerel günlerdir. Her sipariş verildiği günde sayılır.</value></data>
   <data name="Reports.Export.Note.CurrentStatus" xml:space="preserve"><value>Her sipariş, bu dosya oluşturulduğundaki durumuyla sayılır; sonraki bir durum değişikliği geçmiş günleri de değiştirir.</value></data>
   <data name="Reports.Export.Note.NotDefined" xml:space="preserve"><value>Hesaplanamayan bir değerin (teslim edilen sipariş yokken ortalama, sipariş yokken oran) değeri yoktur; asla 0 olarak gösterilmez.</value></data>
-  <data name="Reports.Export.Note.Practice" xml:space="preserve"><value>Rehberli kurulumdaki deneme siparişleri sipariş değildir ve dahil edilmez.</value></data>
   <data name="Reports.FilterError.UnknownPreset" xml:space="preserve"><value>Seçilen dönem tanınmadı.</value></data>
   <data name="Reports.FilterError.StartDateInvalid" xml:space="preserve"><value>Geçerli bir başlangıç tarihi girin.</value></data>
   <data name="Reports.FilterError.EndDateInvalid" xml:space="preserve"><value>Geçerli bir bitiş tarihi girin.</value></data>

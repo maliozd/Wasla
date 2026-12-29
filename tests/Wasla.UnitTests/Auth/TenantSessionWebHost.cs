@@ -28,7 +28,6 @@ using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Admin;
 using Wasla.Web;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Middleware;
 using Wasla.Web.Realtime;
 using Wasla.Web.Reports.Export;
@@ -174,7 +173,6 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();
         services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigationAuthorizationService>();
         services.AddWaslaTenantLandingPages();
-        services.AddScoped<IGuidedSetupCoordinator, GuidedSetupCoordinator>();
         // The tenant role policies Web Program.cs registers (the shared table, also used by Wasla.Api).
         services.AddAuthorization(options => options.AddWaslaTenantRolePolicies());
         services.AddControllersWithViews()

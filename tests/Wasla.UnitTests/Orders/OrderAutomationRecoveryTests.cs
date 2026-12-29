@@ -140,19 +140,21 @@ public sealed class OrderAutomationRecoveryTests : IDisposable
     }
 
     [Fact]
-    public async Task OrdersThatArriveDuringSetup_AreNeverApprovedOrPrinted_AfterGoingLive()
+    public async Task OrdersThatArriveWithTheAutomationsOff_AreNeverApprovedOrPrinted_AfterTurningThemOn()
     {
-        await SeedTenantAsync(TenantOperationalMode.Setup, autoApprove: true, autoPrint: true);
-        _provider.Orders = [ProviderOrder("setup-new", "Created"), ProviderOrder("setup-accepted", "Picking")];
+        await SeedTenantAsync(TenantOperationalMode.Live, autoApprove: false, autoPrint: false);
+        _provider.Orders = [ProviderOrder("early-new", "Created"), ProviderOrder("early-accepted", "Picking")];
 
         await StoppedAfterInsertCommit().SyncTenantAsync(_tenant, Ct);
-        await new GuidedSetupService(_tenants, TimeProvider.System).SkipAsync(_tenant, _owner, Ct);
+        await using (var db = await _tenants.CreateAsync(_tenant, Ct))
+            await db.TenantOperationalSettings.ExecuteUpdateAsync(set => set
+                .SetProperty(s => s.AutoApproveNewOrders, true).SetProperty(s => s.AutoPrintReceiptOnAutoApprove, true), Ct);
         await Worker().SyncTenantAsync(_tenant, Ct);
         await Worker().SyncTenantAsync(_tenant, Ct);
 
         Assert.Empty(_provider.Accepted);
         Assert.Empty(await ReceiptOrderIdsAsync());
-        foreach (var id in new[] { "setup-new", "setup-accepted" })
+        foreach (var id in new[] { "early-new", "early-accepted" })
         {
             var order = await OrderAsync(id);
             Assert.Null(order.AutoApproveState);

@@ -25,7 +25,6 @@ public sealed class DashboardViewModel
     /// <summary>The one step the start card offers this user; null without a card.</summary>
     public DashboardStartStep? StartStep { get; set; }
 
-    public Wasla.Web.Models.GuidedSetup.GuidedSetupDashboardViewModel? GuidedSetup { get; set; }
 
     /// <summary>Refund requests that wait for the restaurant's answer (WAS-379).</summary>
     public IReadOnlyList<OrderRefundNotice> WaitingRefunds { get; set; } = [];

@@ -77,7 +77,7 @@
 
   /** A pre-order's marker as text: "" for an order that is not one, otherwise its requested time and what happens then. */
   function preOrderSignature(order) {
-    if (!order || order.isDemo || order.isPreOrder !== true) return "";
+    if (!order || order.isPreOrder !== true) return "";
     const requested = order.requestedTime;
     return "pre-order" + (requested ? "|" + requested.atUtc + "|" + requested.kind : "");
   }
@@ -223,7 +223,7 @@
     const fresh = [];
     for (let i = 0; i < orders.length; i++) {
       const id = String(orders[i].id);
-      if (orders[i].isDemo || known.has(id)) continue;
+      if (known.has(id)) continue;
       fresh.push(id);
     }
     return fresh;
@@ -233,40 +233,11 @@
     for (let i = 0; i < orders.length; i++) known.add(String(orders[i].id));
   }
 
-  /**
-   * True for an isolated trainee's snapshot: this user is in order training, so the server left real orders out of
-   * the board and sent only how many are waiting and their ids.
-   */
-  function isIsolatedSnapshot(snapshot) {
-    return !!(snapshot && snapshot.training && snapshot.training.isolated === true);
-  }
-
-  /**
-   * The orders new-order detection follows: the snapshot's orders and, during isolated training, the real orders kept
-   * off the board (ids only). One known-id set covers both, so training neither hides a new real order nor makes its
-   * end replay the backlog.
-   */
-  function trackedOrders(snapshot) {
-    const orders = snapshot.orders || [];
-    if (!isIsolatedSnapshot(snapshot) || !Array.isArray(snapshot.training.realOrderIds)) return orders;
-    const tracked = orders.slice();
-    const ids = snapshot.training.realOrderIds;
-    for (let i = 0; i < ids.length; i++) tracked.push({ id: ids[i] });
-    return tracked;
-  }
-
-  /**
-   * How many real orders are active: the header's count. During isolated training the server counts the ones kept
-   * off the board by the same rule; practice orders never count.
-   */
-  function activeRealOrderCount(snapshot) {
-    if (isIsolatedSnapshot(snapshot)) return snapshot.training.waitingRealOrders;
+  /** How many orders are active: the header's count. */
+  function activeOrderCount(snapshot) {
     let active = 0;
     const orders = snapshot.orders || [];
-    for (let i = 0; i < orders.length; i++) {
-      if (orders[i].isDemo) continue;
-      if (ACTIVE_STATUSES[orders[i].status]) active += 1;
-    }
+    for (let i = 0; i < orders.length; i++) if (ACTIVE_STATUSES[orders[i].status]) active += 1;
     return active;
   }
 
@@ -308,16 +279,6 @@
     if (!Array.isArray(snapshot.orders)) return { ok: false, reason: "orders" };
     if (!isWholeNumber(snapshot.todayOrderCount)) return { ok: false, reason: "today" };
     if (!isWholeNumber(snapshot.cancelledOrderCount)) return { ok: false, reason: "cancelled" };
-    if (snapshot.training != null) {
-      const training = snapshot.training;
-      if (typeof training !== "object" || Array.isArray(training)) return { ok: false, reason: "training" };
-      if (!isWholeNumber(training.waitingRealOrders)) return { ok: false, reason: "training" };
-      if (!Array.isArray(training.realOrderIds)) return { ok: false, reason: "training" };
-      if (training.waitingRealOrders > training.realOrderIds.length) return { ok: false, reason: "training" };
-      for (let i = 0; i < training.realOrderIds.length; i++) {
-        if (!isGuid(training.realOrderIds[i])) return { ok: false, reason: "training" };
-      }
-    }
     const seen = new Set();
     for (let i = 0; i < snapshot.orders.length; i++) {
       const order = snapshot.orders[i];
@@ -403,17 +364,6 @@
     let baselineReady = false;
     let lastSnapshot = null;
     let pendingMutations = 0;
-    // Set once this page has handed its known ids to the next Live Screen page and is leaving (see handOver).
-    let leaving = false;
-
-    // Orders the previous Live Screen page in this tab already knew when it left through an order-training form (see
-    // readKnownOrderHandoff). They stand in for the first snapshot's baseline, so an order that arrived during that
-    // navigation is announced once and the known backlog is not.
-    const handedOver = Array.isArray(options.initialKnownIds) ? options.initialKnownIds : [];
-    if (handedOver.length) {
-      for (let i = 0; i < handedOver.length; i++) known.add(String(handedOver[i]));
-      baselineReady = true;
-    }
 
     function clearTimer() {
       if (timer) options.clearTimeout(timer);
@@ -421,7 +371,7 @@
     }
 
     function schedule(delay) {
-      if (stopped || leaving) return;
+      if (stopped) return;
       clearTimer();
       timer = options.setTimeout(function () {
         timer = null;
@@ -453,7 +403,6 @@
 
     function requestRefresh() {
       if (stopped) return Promise.resolve({ applied: false, reason: "stopped" });
-      if (leaving) return Promise.resolve({ applied: false, reason: "handed-over" });
       if (pendingMutations > 0) return Promise.resolve({ applied: false, reason: "pending-mutation" });
       if (current && !current.invalid) {
         current.followUp = true;
@@ -464,7 +413,6 @@
 
     function start(reason) {
       if (stopped) return Promise.resolve({ applied: false, reason: "stopped" });
-      if (leaving) return Promise.resolve({ applied: false, reason: "handed-over" });
       if (pendingMutations > 0) return Promise.resolve({ applied: false, reason: "pending-mutation" });
       if (current && !current.invalid) {
         current.followUp = true;
@@ -524,17 +472,12 @@
             return { applied: false, reason: "error", kept: lastSnapshot };
           }
 
-          // The first snapshot is the baseline: orders already there are not announced. Isolated order training keeps
-          // following the real orders by id, so a real order that arrives during training is new once, and entering or
-          // leaving training (in this tab or another) is no baseline: the backlog it reveals is already known.
-          const isolated = isIsolatedSnapshot(result.snapshot);
+          // The first snapshot is the baseline: orders already there are not announced.
           const isBaseline = !baselineReady;
-          const tracked = trackedOrders(result.snapshot);
-          const newIds = collectNewIds(known, tracked, !isBaseline);
+          const newIds = collectNewIds(known, result.snapshot.orders, !isBaseline);
           const meta = {
             newIds: newIds,
             isBaseline: isBaseline,
-            isolated: isolated,
             reason: reason,
             payloadBytes: result.payloadBytes || 0,
             parseMs: result.parseMs || 0
@@ -549,7 +492,7 @@
               options.onStatus("stale");
               return { applied: false, reason: "render", kept: lastSnapshot };
             }
-            rememberOrderIds(known, tracked);
+            rememberOrderIds(known, result.snapshot.orders);
             baselineReady = true;
             lastSnapshot = result.snapshot;
             retryAttempt = 0;
@@ -600,23 +543,6 @@
       if (timer && shorter) schedule(intervalMs);
     }
 
-    /**
-     * This page has handed its known ids to the next Live Screen page of this tab and is leaving. Until it is replaced
-     * it reads and announces nothing, and a read under way is dropped: an order it has not announced by now is not in
-     * the handoff, so the next page announces it, once (WAS-117).
-     */
-    function handOver() {
-      leaving = true;
-      invalidateInFlight();
-    }
-
-    /** The page stays after all (restored from the back/forward cache): it reads at once and follows orders again. */
-    function resume() {
-      if (!leaving) return Promise.resolve({ applied: false, reason: "not-handed-over" });
-      leaving = false;
-      return start("resume");
-    }
-
     return {
       beginMutation: beginMutation,
       requestRefresh: requestRefresh,
@@ -626,57 +552,8 @@
       lastSnapshot: function () { return lastSnapshot; },
       /** An action is being sent; its own refresh follows. */
       isMutating: function () { return pendingMutations > 0; },
-      isBaselineReady: function () { return baselineReady; },
-      /** The ids new-order detection already knows; empty before the baseline. */
-      knownIds: function () { return baselineReady ? Array.from(known) : []; },
-      handOver: handOver,
-      resume: resume
+      isBaselineReady: function () { return baselineReady; }
     };
-  }
-
-  /**
-   * Order training's forms on the Live Screen (start practice, complete, end) post and come straight back to the Live
-   * Screen, whose first snapshot would otherwise be a silent baseline: a real order that arrived during that
-   * navigation would never be announced (WAS-117). The leaving page hands its known ids to the next page of the same
-   * tab for a short time, and from then on announces nothing itself (handOver), so an order it has not announced is
-   * the next page's to announce. Only this tab, only once, and only right after such a form: a reload, a new tab or a
-   * later visit keeps the silent first snapshot.
-   */
-  const KNOWN_ORDER_HANDOFF_KEY = "Wasla.liveScreen.knownOrderHandoff";
-  const KNOWN_ORDER_HANDOFF_MAX_AGE_MS = 60000;
-
-  function writeKnownOrderHandoff(storage, ids, nowMs) {
-    if (!storage || !Array.isArray(ids) || !ids.length) return false;
-    try {
-      storage.setItem(KNOWN_ORDER_HANDOFF_KEY, JSON.stringify({ savedAt: nowMs, ids: ids }));
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  /** Reads and removes the handoff; null when there is none, it is older than a minute, or it is not a list of ids. */
-  function readKnownOrderHandoff(storage, nowMs) {
-    if (!storage) return null;
-    let raw = null;
-    try {
-      raw = storage.getItem(KNOWN_ORDER_HANDOFF_KEY);
-      storage.removeItem(KNOWN_ORDER_HANDOFF_KEY);
-    } catch (e) {
-      return null;
-    }
-    if (!raw) return null;
-    let handoff;
-    try {
-      handoff = JSON.parse(raw);
-    } catch (e) {
-      return null;
-    }
-    if (!handoff || typeof handoff.savedAt !== "number" || !Array.isArray(handoff.ids) || !handoff.ids.length) return null;
-    const age = nowMs - handoff.savedAt;
-    if (!(age >= 0 && age <= KNOWN_ORDER_HANDOFF_MAX_AGE_MS)) return null;
-    for (let i = 0; i < handoff.ids.length; i++) if (!isGuid(handoff.ids[i])) return null;
-    return handoff.ids;
   }
 
   function isLoginRedirect(response) {
@@ -743,12 +620,7 @@
     orderTimeUtc: orderTimeUtc,
     hasPlacedTime: hasPlacedTime,
     collectNewIds: collectNewIds,
-    isIsolatedSnapshot: isIsolatedSnapshot,
-    trackedOrders: trackedOrders,
-    activeRealOrderCount: activeRealOrderCount,
-    writeKnownOrderHandoff: writeKnownOrderHandoff,
-    readKnownOrderHandoff: readKnownOrderHandoff,
-    KNOWN_ORDER_HANDOFF_MAX_AGE_MS: KNOWN_ORDER_HANDOFF_MAX_AGE_MS,
+    activeOrderCount: activeOrderCount,
     validateSnapshot: validateSnapshot,
     looksLikeHtml: looksLikeHtml,
     nextBackoffMs: nextBackoffMs,
@@ -925,14 +797,9 @@ function attachBrowser(O, global, api) {
   }
 
   function setSummary(snapshot) {
-    setSummaryCount("ordersLiveDisplayActiveCount", api.activeRealOrderCount(snapshot));
+    setSummaryCount("ordersLiveDisplayActiveCount", api.activeOrderCount(snapshot));
     setSummaryCount("ordersLiveDisplayTodayCount", snapshot.todayOrderCount);
     setSummaryCount("ordersLiveDisplayCancelledCount", snapshot.cancelledOrderCount);
-    // During order training the board holds only the practice order, so the count is labelled as the real orders
-    // waiting outside it rather than as the board's active orders.
-    const label = document.getElementById("ordersLiveDisplayActiveLabel");
-    const text = message(api.isIsolatedSnapshot(snapshot) ? "liveScreenWaitingRealOrders" : "liveScreenActiveOrders");
-    if (label && text && label.textContent !== text) label.textContent = text;
   }
 
   /** Writes a summary count in the page culture's format; a 0 gives its metric the quiet is-zero colours. */
@@ -981,12 +848,9 @@ function attachBrowser(O, global, api) {
 
   function actionButtons(order) {
     const status = order.status;
-    const isDemo = !!order.isDemo;
     if (!O.opts.canManageOrders) return [];
     if (status === "New") {
       const approve = { action: "approve", className: "btn btn-success btn-lg", label: message("ordersApprove") };
-      // A practice order is only approved: rejecting it would end the training, and the server refuses it.
-      if (isDemo) return [approve];
       return [
         approve,
         { action: "reject", className: "btn btn-outline-danger btn-lg", label: message("ordersReject") }
@@ -996,8 +860,7 @@ function attachBrowser(O, global, api) {
     if (status === "Preparing") return [{ action: "mark-ready", className: "btn btn-primary btn-lg", label: message("ordersMarkReady") }];
     // After Ready the server says what the restaurant reports (OrderDeliveryPolicy): the handover of a customer pickup
     // (WAS-320), its own courier's departure, and a delivery that courier made or the platform never reports (WAS-319).
-    // Everything else comes from the platform's courier through provider sync, and a practice order moves on by itself.
-    if (isDemo) return [];
+    // Everything else comes from the platform's courier through provider sync.
     if (status === "ReadyForPickup" && order.restaurantCompletesPickup === true) {
       return [{ action: "mark-delivered", className: "btn btn-primary btn-lg", label: message("ordersMarkPickedUp") }];
     }
@@ -1015,7 +878,7 @@ function attachBrowser(O, global, api) {
   // WAS-178: the automatic accept's result is unknown. Wasla sends no accept or reject for the order (the server
   // refuses both), so the card tells the operator to check the order on the provider's panel instead.
   function isAutoApproveUnconfirmed(order) {
-    return order.status === "New" && order.autoApproveUnconfirmed === true && !order.isDemo;
+    return order.status === "New" && order.autoApproveUnconfirmed === true;
   }
 
   function fillAutoApproveNotice(container) {
@@ -1057,18 +920,11 @@ function attachBrowser(O, global, api) {
       if (spec.variant) button.setAttribute("data-order-variant", spec.variant);
       button.setAttribute("data-order-id", String(order.id));
       setDialogOrder(button, order);
-      if (order.isDemo) button.setAttribute("data-wasla-demo", "true");
       // Reject opens the reason dialog of the order's platform when it has one (orders-actions.js).
       if (spec.action === "reject") button.setAttribute("data-order-platform", String(order.platform || ""));
       button.textContent = spec.label;
       container.appendChild(button);
     });
-  }
-
-  function markDemo(article, order) {
-    if (!order || !order.isDemo) return;
-    article.setAttribute("data-wasla-demo", "true");
-    article.setAttribute("data-wasla-demo-card", "true");
   }
 
   /** The Board card's waiting time: a clock, or a warning sign while the order is about to be lost, and the elapsed time. */
@@ -1190,7 +1046,7 @@ function attachBrowser(O, global, api) {
   function syncCardCourier(card, order, serverTimeUtc) {
     const list = card.getAttribute("data-live-layout") === "list";
     let host = card.querySelector("[data-courier-host]");
-    if (!order.courierArrival || order.isDemo) {
+    if (!order.courierArrival) {
       if (host) {
         if (O.courierArrival) O.courierArrival.hide(host);
         host.remove();
@@ -1384,8 +1240,7 @@ function attachBrowser(O, global, api) {
   function applySummaryState(column, key) {
     const toggle = column ? column.querySelector("[data-board-summary-toggle]") : null;
     if (!toggle) return;
-    // A practice order's line in the Focus queue is part of a tour that points at it.
-    const open = !!readSummaryOpen()[key] || !!column.querySelector('.wasla-live-focus-entry[data-wasla-demo="true"]');
+    const open = !!readSummaryOpen()[key];
     if (toggle.getAttribute("aria-expanded") !== String(open)) toggle.setAttribute("aria-expanded", String(open));
     column.classList.toggle("is-collapsed", !open);
     const list = column.querySelector("[data-board-list]");
@@ -1533,7 +1388,6 @@ function attachBrowser(O, global, api) {
     article.setAttribute("data-order-status", order.status || "");
     article.setAttribute("data-received-at", order.receivedAtUtc || "");
     article.setAttribute("data-live-layout", "board");
-    markDemo(article, order);
 
     const imageWrap = document.createElement("div");
     imageWrap.className = "orders-card-image orders-card-image--kitchen";
@@ -1572,8 +1426,8 @@ function attachBrowser(O, global, api) {
 
     const code = document.createElement("div");
     code.className = "orders-card-code wasla-live-screen-card__code";
-    const link = document.createElement(order.isDemo ? "span" : "a");
-    if (!order.isDemo) linkToOrderPage(link, order);
+    const link = document.createElement("a");
+    linkToOrderPage(link, order);
     code.appendChild(link);
     syncCodes(code, link, order);
     // A very long code is cut to one line on the Board card; the tooltip and the details keep it whole.
@@ -1620,7 +1474,6 @@ function attachBrowser(O, global, api) {
     details.className = "btn btn-outline-secondary wasla-live-screen-card__details";
     details.setAttribute("data-order-detail", String(order.id));
     details.textContent = message("viewDetails");
-    if (order.isDemo) details.hidden = true;
     const actionGroup = document.createElement("div");
     actionGroup.className = "orders-card-actions wasla-orders-card__actions wasla-orders-actions";
     actionGroup.setAttribute("role", "group");
@@ -1653,7 +1506,6 @@ function attachBrowser(O, global, api) {
     article.setAttribute("data-order-status", order.status || "");
     article.setAttribute("data-received-at", order.receivedAtUtc || "");
     article.setAttribute("data-live-layout", "list");
-    markDemo(article, order);
 
     // Who (Figma 3085:6146): the number, the platform and how long the order has waited; under them the order time with
     // the platform's codes, and the markers. The group's heading names the status, so the row does not repeat it.
@@ -1663,8 +1515,8 @@ function attachBrowser(O, global, api) {
     headline.className = "wasla-live-list-row__headline";
     const code = document.createElement("div");
     code.className = "orders-card-code wasla-live-screen-card__code";
-    const link = document.createElement(order.isDemo ? "span" : "a");
-    if (!order.isDemo) linkToOrderPage(link, order);
+    const link = document.createElement("a");
+    linkToOrderPage(link, order);
     code.appendChild(link);
     const platformHost = document.createElement("div");
     platformHost.className = "orders-card-platform";
@@ -1757,7 +1609,6 @@ function attachBrowser(O, global, api) {
     details.className = "btn btn-outline-secondary wasla-live-screen-card__details";
     details.setAttribute("data-order-detail", String(order.id));
     details.textContent = message("viewDetails");
-    if (order.isDemo) details.hidden = true;
     actions.appendChild(actionGroup);
     actions.appendChild(details);
 
@@ -1773,14 +1624,6 @@ function attachBrowser(O, global, api) {
   }
 
   function createPlatformBadge(platform, order) {
-    if (order && order.isDemo) {
-      const badge = document.createElement("span");
-      badge.className = "platform-badge wasla-demo-badge";
-      const label = message("demoBadge");
-      badge.setAttribute("aria-label", label);
-      badge.textContent = label;
-      return badge;
-    }
     const spec = platformSpec(platform);
     const badge = document.createElement("span");
     badge.className = "platform-badge " + spec.css;
@@ -1804,10 +1647,10 @@ function attachBrowser(O, global, api) {
 
   /**
    * WAS-318: the "Gel Al" marker of a customer pickup, beside the platform badge; the same marker the server pages draw
-   * (_OrderFulfillmentBadge). Platform and restaurant courier orders, an unknown mode and practice orders have none.
+   * (_OrderFulfillmentBadge). Platform and restaurant courier orders and an unknown mode have none.
    */
   function createFulfillmentBadge(order, compact) {
-    if (!order || order.isDemo || order.fulfillmentMode !== "CustomerPickup") return null;
+    if (!order || order.fulfillmentMode !== "CustomerPickup") return null;
     const label = message("fulfillmentPickup");
     if (!label) return null;
     const hint = message("fulfillmentPickupHint") || "";
@@ -1923,7 +1766,7 @@ function attachBrowser(O, global, api) {
   };
 
   function receiptProblemOf(order) {
-    if (!order || order.isDemo || typeof order.receiptProblem !== "string") return null;
+    if (!order || typeof order.receiptProblem !== "string") return null;
     return Object.prototype.hasOwnProperty.call(RECEIPT_PROBLEM_MESSAGES, order.receiptProblem) ? order.receiptProblem : null;
   }
 
@@ -2722,8 +2565,6 @@ function attachBrowser(O, global, api) {
 
   /** Counts the order in its group and says whether it is rendered. */
   function pageOrder(pager, key, order, pinned) {
-    // The practice order is always rendered and, as in the column count, never counted (order training).
-    if (order.isDemo) return true;
     pager.totals[key] = (pager.totals[key] || 0) + 1;
     const shown = pager.shown[key] || 0;
     if (shown >= groupLimit(key) && !pinned.has(String(order.id))) return false;
@@ -2871,9 +2712,6 @@ function attachBrowser(O, global, api) {
     if (kind === "selectOrder") {
       title.textContent = message("selectOrder");
       description.textContent = message("selectOrderDescription");
-    } else if (kind === "practice") {
-      title.textContent = message("noPracticeOrder");
-      description.textContent = message("noPracticeOrderDescription");
     } else {
       title.textContent = message("noDisplayableOrders");
       description.textContent = message("noDisplayableOrdersDescription");
@@ -2904,9 +2742,7 @@ function attachBrowser(O, global, api) {
 
   function showAcceptedEmpty(host) {
     removeLivePresentations(host);
-    // During order training the board holds only the practice order, so its empty state speaks of that order and never
-    // says the restaurant has no orders (WAS-117).
-    const kind = api.isIsolatedSnapshot(renderedSnapshot) ? "practice" : "none";
+    const kind = "none";
     const existing = hostEmpty(host);
     if (existing && existing.getAttribute("data-live-empty") === kind) return existing;
     if (existing) removeKeepingFocus(existing, host);
@@ -3067,7 +2903,6 @@ function attachBrowser(O, global, api) {
     button.setAttribute("data-order-status", order.status || "");
     button.setAttribute("data-received-at", order.receivedAtUtc || "");
     button.setAttribute("aria-pressed", "false");
-    if (order.isDemo) button.setAttribute("data-wasla-demo", "true");
 
     const code = document.createElement("span");
     code.className = "wasla-live-focus-entry__code";
@@ -3297,18 +3132,6 @@ function attachBrowser(O, global, api) {
     if (!force && !detailStale && failedOrderId === id && failedSignature === signature) return;
     if (!force && !detailStale && loadingOrderId === id && loadingSignature === signature) return;
     const detail = detailNode();
-    if (detail && order.isDemo) {
-      abandonDetail();
-      while (detail.firstChild) detail.removeChild(detail.firstChild);
-      const card = createCard(order, renderedSnapshot.serverTimeUtc);
-      card.classList.add("wasla-demo-focus-card");
-      card.setAttribute("role", "group");
-      detail.appendChild(card);
-      detail.setAttribute("aria-busy", "false");
-      loadedOrderId = id;
-      loadedSignature = signature;
-      return;
-    }
     const loader = O.liveDetailModal && O.liveDetailModal.loadPanel;
     if (!detail || !loader) return;
     const replaceAll = loadedOrderId !== id || !detail.querySelector(".wasla-live-detail");
@@ -3567,7 +3390,7 @@ function attachBrowser(O, global, api) {
     orders.forEach(function (order) {
       const id = String(order.id);
       const key = columnKey(order.status);
-      counts[key] += order.isDemo ? 0 : 1;
+      counts[key] += 1;
       if (!pageOrder(pager, key, order, pinned)) return;
       seen.add(id);
       let entry = byId.get(id);
@@ -3690,11 +3513,10 @@ function attachBrowser(O, global, api) {
     let unchanged = 0;
     let timeUpdates = 0;
     let moved = 0;
-    // On the Board, On the way and Completed list one line per order (the practice order keeps its card, with its
-    // countdown, in every column).
+    // On the Board, On the way and Completed list one line per order.
     function entryLayout(order) {
       if (layout !== "board") return layout;
-      return SUMMARY_COLUMNS[columnKey(order.status)] && !order.isDemo ? "board-summary" : "board";
+      return SUMMARY_COLUMNS[columnKey(order.status)] ? "board-summary" : "board";
     }
     function createEntry(order) {
       const kind = entryLayout(order);
@@ -3707,7 +3529,7 @@ function attachBrowser(O, global, api) {
     orders.forEach(function (order) {
       const id = String(order.id);
       const key = columnKey(order.status);
-      counts[key] += order.isDemo ? 0 : 1;
+      counts[key] += 1;
       // Not rendered on this page of its group: an existing card is removed below like any order that left.
       if (!pageOrder(pager, key, order, pinned)) return;
       seen.add(id);
@@ -3831,16 +3653,13 @@ function attachBrowser(O, global, api) {
     lastTimings.movedCards = diff.moved || 0;
     setSummary(snapshot);
     touchUpdated();
-    // Listeners such as order training, the automation and platform sync status and the practice-order countdown read
-    // the accepted snapshot instead of scraping one view's DOM. Neither the automation or sync section nor the practice
-    // order's countdown deadline takes part in new-order detection; serverTimeUtc lets the countdown measure the
-    // server's deadline.
+    // Listeners such as the automation and platform sync status read the accepted snapshot instead of scraping one
+    // view's DOM. Neither section takes part in new-order detection.
     document.dispatchEvent(new CustomEvent("wasla:live-rendered", {
       detail: {
         orders: snapshot.orders,
         printing: snapshot.printing || null,
         refunds: snapshot.refunds || null,
-        training: snapshot.training || null,
         automation: snapshot.automation || null,
         sync: snapshot.sync || null,
         serverTimeUtc: snapshot.serverTimeUtc
@@ -3877,19 +3696,15 @@ function attachBrowser(O, global, api) {
     if (meta.isBaseline || !meta.newIds || !meta.newIds.length) return;
 
     try {
-      // During isolated order training the new real order has no card on the practice board to highlight or show;
-      // its sound and browser notification below are the same as outside training.
-      if (!meta.isolated) {
-        openGroupsOf(meta.newIds);
-        if (O.table && typeof O.table.markOrdersAsRecentlyNew === "function") {
-          O.table.markOrdersAsRecentlyNew(meta.newIds);
-          O.table.applyNewOrderVisualState();
-          O.table.scheduleNewOrderHighlightCleanup();
-        }
-        document.dispatchEvent(new CustomEvent("wasla:real-order-arrived", {
-          detail: { orderId: String(meta.newIds[0]) }
-        }));
+      openGroupsOf(meta.newIds);
+      if (O.table && typeof O.table.markOrdersAsRecentlyNew === "function") {
+        O.table.markOrdersAsRecentlyNew(meta.newIds);
+        O.table.applyNewOrderVisualState();
+        O.table.scheduleNewOrderHighlightCleanup();
       }
+      document.dispatchEvent(new CustomEvent("wasla:real-order-arrived", {
+        detail: { orderId: String(meta.newIds[0]) }
+      }));
 
       await playOrderSound();
       if (O.audio && typeof O.audio.showBrowserNotificationIfAllowed === "function") {
@@ -3911,8 +3726,7 @@ function attachBrowser(O, global, api) {
       fetchSnapshot: fetchSnapshot,
       onStatus: onStatus,
       onAccepted: onAccepted,
-      onNotify: onNotify,
-      initialKnownIds: api.readKnownOrderHandoff(sessionStore(), Date.now())
+      onNotify: onNotify
     });
     return coordinator;
   }
@@ -3925,17 +3739,6 @@ function attachBrowser(O, global, api) {
     }
   }
 
-  // Order training's forms (start practice, complete, end) leave this page for the Live Screen again: hand the ids this
-  // page already knows to that next page (see readKnownOrderHandoff). The page keeps running until the next one replaces
-  // it and the server may already have ended training, so it reads nothing more: what it would announce now, the next
-  // page announces once instead.
-  function onTrainingFormSubmit(ev) {
-    const form = ev && ev.target;
-    if (!form || typeof form.matches !== "function" || !form.matches("form[data-guided-setup-form]")) return;
-    if (!coordinator || ev.defaultPrevented) return;
-    if (api.writeKnownOrderHandoff(sessionStore(), coordinator.knownIds(), Date.now())) coordinator.handOver();
-  }
-
   /**
    * Sets the New cards' tones for the user's highlight colour on the orders host, for both themes; the default amber
    * (no colour chosen, or "yellow") leaves the stylesheet's own values. Saved custom colours are used as they are.
@@ -3944,15 +3747,7 @@ function attachBrowser(O, global, api) {
     api.applyNewOrderTone(document.getElementById(hostId), settings ? settings.newOrderHighlightColor : null);
   }
 
-  if (global && typeof global.addEventListener === "function") {
-    // A page that handed over and comes back from the back/forward cache is this tab's Live Screen again.
-    global.addEventListener("pageshow", function (ev) {
-      if (ev && ev.persisted && coordinator) coordinator.resume();
-    });
-  }
-
   if (typeof document.addEventListener === "function") {
-    document.addEventListener("submit", onTrainingFormSubmit);
     document.addEventListener("wasla:order-action-completed", onOrderAction);
     // Delegated once: the "Show more" controls are rebuilt with their column, and Try again with the first-load error.
     document.addEventListener("click", function (ev) {
@@ -4000,7 +3795,7 @@ function attachBrowser(O, global, api) {
     pollingIntervalMs: function () { return coordinator ? coordinator.intervalMs() : null; },
     /**
      * The order's ChangeVersion in the snapshot on screen, or -1 when the order is not shown (not loaded yet, not on
-     * the Live Screen, or hidden by order training). A live OrderChanged at or below it is already shown.
+     * the Live Screen). A live OrderChanged at or below it is already shown.
      */
     shownChangeVersion: function (orderId) {
       const snapshot = coordinator && coordinator.lastSnapshot();

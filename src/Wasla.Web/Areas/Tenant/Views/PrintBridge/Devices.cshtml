@@ -89,11 +89,6 @@
     </div>
 </div>
 
-@if (Model.GuidedDeviceGuide is not null)
-{
-    @await Html.PartialAsync("_GuidedDeviceGuide", Model.GuidedDeviceGuide)
-}
-
 <div id="printBridgeMessageHost"></div>
 @if (TempData["PrintBridgeDeviceMessage"] is string successMessage)
 {

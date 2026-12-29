@@ -23,7 +23,7 @@ using Wasla.Web.DevelopmentTools;
 using Wasla.Web.Models.Help;
 using Wasla.Infrastructure.Security;
 using Wasla.Web.Security;
-using static Wasla.UnitTests.GuidedSetup.GuidedSetupCoordinatorTests;
+using static Wasla.UnitTests.Web.TenantWebFakes;
 
 namespace Wasla.UnitTests.DevelopmentTools;
 
@@ -280,7 +280,7 @@ public sealed partial class DevelopmentToolsWebTests
         Assert.Matches(new Regex(@"@if \(Model\.ShowDevelopmentTools\)\s*\{\s*@await Html\.PartialAsync\(""_DevelopmentTools"", Model\.DevelopmentTenantResetSlug\)\s*\}"), help);
         Assert.DoesNotContain("development-tools/tenant-reset", help, StringComparison.Ordinal);
         Assert.Contains("id=\"help-development-tools\"", tool, StringComparison.Ordinal);
-        Assert.Contains("method=\"post\" action=\"/development-tools/tenant-reset\" data-guided-setup-form", tool, StringComparison.Ordinal);
+        Assert.Contains("method=\"post\" action=\"/development-tools/tenant-reset\"", tool, StringComparison.Ordinal);
         Assert.Contains("@Html.AntiForgeryToken()", tool, StringComparison.Ordinal);
         Assert.Contains("name=\"confirmSlug\"", tool, StringComparison.Ordinal);
         Assert.Contains("aria-labelledby=\"waslaTenantResetTitle\" aria-describedby=\"waslaTenantResetBody\"", tool, StringComparison.Ordinal);

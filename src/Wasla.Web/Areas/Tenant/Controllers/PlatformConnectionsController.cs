@@ -3,11 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Abstractions.Tenant;
-using Wasla.Application.GuidedSetup;
 using Wasla.Application.PlatformConnections;
 using Wasla.Web.PlatformManagement;
 using Wasla.Web.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.PlatformConnections;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -26,7 +24,6 @@ public sealed class PlatformConnectionsController : BaseController
     private readonly IPlatformConnectionService _connections;
     private readonly IValidator<CreatePlatformConnectionCommand> _createValidator;
     private readonly IStringLocalizer<Wasla.Web.SharedResource> _localizer;
-    private readonly IGuidedSetupCoordinator _guidedSetup;
     private readonly IYemeksepetiConnectionService _yemeksepeti;
     private readonly IStoreChangeRequestService _storeChanges;
 
@@ -35,7 +32,6 @@ public sealed class PlatformConnectionsController : BaseController
         IPlatformConnectionService connections,
         IValidator<CreatePlatformConnectionCommand> createValidator,
         IStringLocalizer<Wasla.Web.SharedResource> localizer,
-        IGuidedSetupCoordinator guidedSetup,
         IYemeksepetiConnectionService yemeksepeti,
         IStoreChangeRequestService storeChanges)
     {
@@ -43,7 +39,6 @@ public sealed class PlatformConnectionsController : BaseController
         _connections = connections;
         _createValidator = createValidator;
         _localizer = localizer;
-        _guidedSetup = guidedSetup;
         _yemeksepeti = yemeksepeti;
         _storeChanges = storeChanges;
     }
@@ -73,14 +68,10 @@ public sealed class PlatformConnectionsController : BaseController
             Time = x.TimeUtc is { } utc ? PlatformBranchCardPresenter.Time(utc) : null
         }).ToList();
 
-        var guidedSetup = await _guidedSetup.GetSectionPanelAsync(
-            tenant.Id, CurrentUserId, User, GuidedSetupSections.PlatformConnections, ct);
-
         return View("Index", new PlatformConnectionListViewModel
         {
             Connections = rows,
-            Connectable = overview.Connectable.ToList(),
-            GuidedSetup = guidedSetup
+            Connectable = overview.Connectable.ToList()
         });
     }
 

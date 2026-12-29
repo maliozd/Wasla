@@ -81,7 +81,7 @@ Behavior:
 - The next cycle starts after both phases, as before (15 seconds after the previous start, or at once if the cycle took longer).
 - Development uses `WorkerConsole` for cycle/tenant summaries. Non-Development logs cycle start at Debug and cycle completion at Debug (Warning if any connection failed).
 - Per-tenant sync starts a `Activity("Wasla.OrderSync")` and scopes `TraceId` / `TenantId` into logs.
-- After each tenant's sync, the cycle also reads that tenant's open guided-demo practice orders (`IGuidedDemoDeliverySimulator.AdvanceDueAndPlanAsync`: one small read, plus an update only when a stage is due) and hands the next practice deadline to `GuidedDemoScheduler`. That second hosted service in the Worker moves a practice order at its deadline between cycles. It touches only `GuidedDemoSessions` and changes none of the constants above: provider calls, webhooks and real orders keep this cycle's cadence. See [../product/onboarding.md](../product/onboarding.md#practice-order-countdown).
+- After each tenant's sync, the cycle also reads that tenant's open guided-demo practice orders (`IGuidedDemoDeliverySimulator.AdvanceDueAndPlanAsync`: one small read, plus an update only when a stage is due) and hands the next practice deadline to `GuidedDemoScheduler`. That second hosted service in the Worker moves a practice order at its deadline between cycles. It touches only `GuidedDemoSessions` and changes none of the constants above: provider calls, webhooks and real orders keep this cycle's cadence. See [../product/onboarding.md](../product/onboarding.md#what-is-left-of-the-guided-setup).
 
 ## No order intake switch
 
@@ -90,19 +90,6 @@ Order intake is not a setting (WAS-343, owner decision of 2026-12-23). A connect
 The tenant migration `RemoveTenantOrderIntakeSetting` drops the former setting's column and makes every platform connection active, because no screen can turn one on again. `PlatformConnection.IsActive` stays as internal state ([eligibility](#platform-connection-eligibility)): an inactive connection is not polled and refuses new pushed orders, but status updates for orders Wasla already has from it are applied (the Yemeksepeti status callback, and the Trendyol GO webhook's documented cancellation).
 
 Auto Approve and automatic receipt creation remain separate settings.
-
-## Operational mode: Setup
-
-No tenant is in Setup after the migration `MoveSetupTenantsLive`: a new tenant starts Live with both automations off ([../product/onboarding.md](../product/onboarding.md#how-a-tenant-is-live)). The services keep the rule below until the guided setup is removed, for a tenant an earlier release left in Setup.
-
-A tenant whose operational mode is Setup is synchronized exactly like a Live tenant. Orders are fetched, upserted idempotently and listed on Orders and in history.
-
-The difference is in the shared side-effect services, so every ingestion path (sync today, webhooks later) obeys it:
-
-- `OrderAutoApproveService` accepts nothing automatically while the tenant is in Setup.
-- `OrderReceiptCreationService` creates no automatic receipt PrintJob while the tenant is in Setup. This covers the provider-accepted path and the automatic receipt after an operator approves an order. Manual printing (`ManualOrderPrintService`) is a separate path and is unaffected.
-
-Each decision is taken when its trigger happens (an order is inserted, or is accepted: a New order reaches preparation), using the mode at that moment, and is stored with the order in the same write ([New-order automation after a stop](#new-order-automation-after-a-stop-was-178)). Going live replays nothing: orders that arrived or were accepted during Setup owe no automatic approval or receipt, so they are never auto-approved or auto-printed afterwards. Only triggers after activation follow the Auto Approve and receipt settings.
 
 ## Platform connection eligibility
 
@@ -332,7 +319,7 @@ Idempotency key: SHA-256 of `Platform:ExternalOrderId` (Base64), stored as `Orde
 Rules:
 
 - Preserve parent `Order` row, `Id`, and `CreatedAt`.
-- New orders are inserted with what they still owe (a pending automatic approval, a pending first receipt); then the auto-approve and receipt services run for them (never while the tenant is in Setup, see [Operational mode: Setup](#operational-mode-setup), nor for an order over one hour old, see [Age limit for automation](#age-limit-for-automation-was-345); see also [New-order automation after a stop](#new-order-automation-after-a-stop-was-178)).
+- New orders are inserted with what they still owe (a pending automatic approval, a pending first receipt); then the auto-approve and receipt services run for them (never for an order over one hour old, see [Age limit for automation](#age-limit-for-automation-was-345); see also [New-order automation after a stop](#new-order-automation-after-a-stop-was-178)).
 - Real updates replace child `OrderItems` / `OrderItemOptions` via `ExecuteDeleteAsync` then reinsert, update scalars, set `UpdatedAt`, and rewrite `RawPayloadJson`.
 - Milestones (`AcceptedAt`, `ReadyAt`, `OnTheWayAt`, `DeliveredAt`, `CancelledAt`) get the sync time, with the source `ObservedBySync`, only from a live window (a current-pass window from the checkpoint, at most `MilestoneObservationLimit` long); recovery leaves them null ([lifecycle.md](lifecycle.md#milestone-times)).
 - How an order ended (WAS-200, see [lifecycle.md](lifecycle.md#how-an-order-ended-was-200)): only the write that makes an order `Cancelled` records an origin, and only from a provider status with a documented meaning (Trendyol GO `UnSupplied`, `Cancelled`). Otherwise it stays unknown. That write also stores a documented Trendyol GO Meal `cancelInfo.reasonCode`, from the package or from the webhook payload. A missing or unusable code stores no reason and changes nothing else. An order already `Cancelled` keeps what it has.
@@ -366,7 +353,7 @@ What a new order still owes is written with it in the insert's own transaction, 
 | `AutoApproveCallStartedAt` (`datetime2`, null) | When the provider accept call started | With `Calling` | With the state |
 | `FirstReceiptDue` (`bit`, default 0) | The first automatic receipt is owed once the order is accepted | With the insert (Live tenant, automatic receipts on, the order within the age limit, and accepted already or `Due`), or in the sync transaction that accepts the order, unless that acceptance is late | In the transaction that creates the first receipt or finds one; when the settings no longer allow it; when the acceptance is late; when the order ends or moves past preparation first |
 
-- **Decided at arrival.** The settings are read right before the insert. An order that arrives during Setup owes nothing, so going live never replays it. Before acting, the services read the settings again and end a pending item the settings no longer allow; they never decide anew to act.
+- **Decided at arrival.** The settings are read right before the insert. An order that arrives while an automation is off owes nothing, so turning it on never replays it. Before acting, the services read the settings again and end a pending item the settings no longer allow; they never decide anew to act.
 - **One path for the normal flow and the recovery.** Right after the insert or the acceptance, ingestion calls `OrderAutoApproveService` and `OrderReceiptCreationService` as before. After each tenant sync pass that ran its connections (the tenant on Orders, a connection due), `OrderIngestion.RecoverPendingAutomationAsync` reads up to 50 orders with a `Due` or `Calling` approval and up to 50 accepted or ended orders with a pending receipt, through two filtered indexes, and calls the same services. It runs after the connection passes, so a provider status fetched in the pass has already settled what it can.
 - **The provider accept is never repeated.** `OrderActionService.TryAutoApproveAsync` takes the order's claim ([lifecycle.md](lifecycle.md#concurrent-actions-was-104)), checks that the order is still New and `Due`, the connection, the client and the order's store ([WAS-241](lifecycle.md#the-store-an-order-was-imported-under-was-241)), and commits `Calling` on its own before the call. A stop before that commit leaves `Due`, which is safe to run again; a stop after it leaves `Calling`, which is never called again. A recovery that finds `Calling` while the claim is held leaves it alone: the call is still running. With the claim free, the process that started the call has ended, and the order becomes `Unconfirmed` without a call.
 - **The call's result.** Success commits New → Preparing and clears the state in one statement. A failure raised before any request was sent (`NotSupportedException`, `ArgumentException`, `InvalidOperationException`, for example the unsupported Yemeksepeti accept or missing configuration) ends the approval; the order stays New, as before. Everything else is unknown and makes the order `Unconfirmed`: a timeout, a network failure and every HTTP response, because no provider contract in this repository states that a refused accept was not applied. Once the call has started, neither the request nor a host stop cancels it or its write.

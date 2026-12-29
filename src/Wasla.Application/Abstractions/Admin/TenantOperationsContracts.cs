@@ -448,8 +448,6 @@ public sealed record TenantPlatformConnectionHealth(
     DateTime? CircuitOpenUntilUtc,
     ProviderConnectionHealthState State);
 
-public sealed record TenantGuidedSetupSummary(int InProgress, int Completed, int Skipped);
-
 public sealed record TenantUserSummary(int ActiveUsers, int ActiveOwners);
 
 public sealed record TenantOrderActivity(
@@ -475,7 +473,6 @@ public sealed record TenantOperationalHealth(
     TenantDatabaseState Database,
     TenantMigrationStatus? Migrations,
     TenantAutomationStatus? Automation,
-    TenantGuidedSetupSummary? GuidedSetup,
     TenantUserSummary? Users,
     TenantProviderMode ProviderMode,
     IReadOnlyList<TenantPlatformConnectionHealth>? Connections,
@@ -489,12 +486,11 @@ public sealed record TenantOperationalHealth(
         IsReachable
         && Migrations is not null
         && Automation is not null
-        && GuidedSetup is not null
         && Users is not null
         && Connections is not null
         && Orders is not null
         && PrintJobs is not null;
 
     public static TenantOperationalHealth Unavailable(TenantDatabaseState state, TenantProviderMode providerMode, DateTime readAtUtc) =>
-        new(state, null, null, null, null, providerMode, null, null, null, readAtUtc);
+        new(state, null, null, null, providerMode, null, null, null, readAtUtc);
 }

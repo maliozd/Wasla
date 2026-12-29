@@ -23,25 +23,25 @@ public sealed class TenantSetupReadinessTests
         Assert.Equal(done, Evaluate([new PlatformConnectionFact(platform, active, store, key, secret)], []).Platform.IsComplete);
 
     [Theory]
-    [InlineData(null, false, false)]
-    [InlineData(0, true, true)]
-    [InlineData(-3, true, false)] // the computer is off since then: still connected once
-    public void ThePrinterStep_IsDoneOncePrintBridgeHasConnected(int? lastSeenDays, bool done, bool connectedNow)
+    [InlineData(null, false)]
+    [InlineData(0, true)]
+    [InlineData(-3, true)] // the computer is off since then: still connected once
+    public void ThePrinterStep_IsDoneOncePrintBridgeHasConnected(int? lastSeenDays, bool done)
     {
         var status = Evaluate([], [new PrintingDeviceFact(true, lastSeenDays is { } days ? Now.AddDays(days) : null)]);
 
-        Assert.Equal((done, connectedNow), (status.Printer.IsComplete, status.PrinterConnectedNow));
+        Assert.Equal(done, status.Printer.IsComplete);
     }
 
     [Fact]
     public void FactsThatCouldNotBeRead_AreNeitherDoneNorMissing()
     {
-        var status = TenantSetupReadiness.Evaluate(new TenantSetupFacts(new PlatformConnectionFacts(false, []), new PrintingSetupFacts(false, [])), Now);
+        var status = TenantSetupReadiness.Evaluate(new TenantSetupFacts(new PlatformConnectionFacts(false, []), new PrintingSetupFacts(false, [])));
 
         Assert.False(status.IsReady);
         Assert.False(status.Platform.IsMissing || status.Printer.IsMissing || status.Platform.IsComplete || status.Printer.IsComplete);
     }
 
     private static TenantSetupStatus Evaluate(PlatformConnectionFact[] connections, PrintingDeviceFact[] devices) =>
-        TenantSetupReadiness.Evaluate(new TenantSetupFacts(new PlatformConnectionFacts(true, connections), new PrintingSetupFacts(true, devices)), Now);
+        TenantSetupReadiness.Evaluate(new TenantSetupFacts(new PlatformConnectionFacts(true, connections), new PrintingSetupFacts(true, devices)));
 }

@@ -537,9 +537,6 @@
   <data name="Orders.LiveScreen.CountUnavailable" xml:space="preserve">
     <value>هذا الإجمالي غير موجود في لقطة الشاشة المباشرة.</value>
   </data>
-  <data name="Orders.LiveScreen.WaitingRealOrders" xml:space="preserve">
-    <value>الطلبات الحقيقية المنتظرة</value>
-  </data>
   <data name="Orders.Print.Action" xml:space="preserve">
     <value>طباعة</value>
   </data>
@@ -2414,7 +2411,6 @@
   <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>اختر طريقة الاتصال</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>اختر طابعتك واختبرها</value></data>
   <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>في Print Bridge اختر طابعتك من القائمة، وتُحفظ فور اختيارها. جرّبها بزر "طباعة إيصال تجريبي" ثم انقر على "إنهاء".</value></data>
-  <data name="PrintBridge.FirstInstall.Continue.Body" xml:space="preserve"><value>عندما يتحقق Wasla من الاتصال، تعرض لوحة الإعداد الموجّه أعلى هذه الصفحة "{0}". يلي ذلك دليل الجهاز ثم التدريب على الطلبات.</value></data>
   <data name="PrintBridge.FirstInstall.Waiting" xml:space="preserve"><value>ستظهر هنا رسالة عند اكتمال الاتصال.</value></data>
   <data name="PrintBridge.FirstInstall.Done" xml:space="preserve"><value>تم اتصال Print Bridge. إذا طُبع إيصال الاختبار فقد اكتمل الإعداد.</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>رابط لوحة Wasla Web ورمز الجهاز</value></data>
@@ -2630,8 +2626,6 @@
   <data name="Orders.LiveScreen.SelectOrderDescription" xml:space="preserve"><value>اختر طلبًا من القائمة لعرض التفاصيل والإجراءات.</value></data>
   <data name="Orders.LiveScreen.NoDisplayableOrders" xml:space="preserve"><value>لا توجد طلبات للعرض الآن</value></data>
   <data name="Orders.LiveScreen.NoDisplayableOrdersDescription" xml:space="preserve"><value>ستظهر الطلبات هنا عند وصولها.</value></data>
-  <data name="Orders.LiveScreen.NoPracticeOrder" xml:space="preserve"><value>لا يوجد طلب تجريبي على هذه الشاشة</value></data>
-  <data name="Orders.LiveScreen.NoPracticeOrderDescription" xml:space="preserve"><value>لا تظهر الطلبات الحقيقية هنا أثناء التدريب، وستظهر هنا عند انتهاء التدريب.</value></data>
   <data name="Orders.LiveScreen.BackToQueue" xml:space="preserve"><value>العودة إلى الطلبات</value></data>
   <data name="Orders.LiveScreen.DetailRetry" xml:space="preserve"><value>إعادة المحاولة</value></data>
   <data name="Orders.LiveScreen.Queue" xml:space="preserve"><value>الطلبات</value></data>
@@ -2685,95 +2679,9 @@
   <data name="Notification.BrowserPermission.Granted" xml:space="preserve"><value>يسمح هذا المتصفح بإشعارات Wasla.</value></data>
   <data name="Notification.BrowserPermission.Denied" xml:space="preserve"><value>يحظر هذا المتصفح إشعارات Wasla. للسماح بها، غيّر إذن هذا الموقع من إعدادات المتصفح. يظل الصوت والتمييز يعملان.</value></data>
   <data name="Notification.BrowserPermission.Unsupported" xml:space="preserve"><value>لا يدعم هذا المتصفح الإشعارات. يظل الصوت والتمييز يعملان.</value></data>
-  <data name="GuidedSetup.Training.Notifications.Body" xml:space="preserve"><value>عند وصول طلب حقيقي، تشغّل الشاشة المباشرة صوت الطلب الجديد وتميّز بطاقته؛ أما الطلبات التجريبية فتبقى صامتة. يمكنك أيضًا تفعيل إشعارات المتصفح لترى الطلبات الجديدة حتى عندما تكون نافذة أخرى في المقدمة. عندها يطلب المتصفح الإذن مرة واحدة، ويعمل الصوت والتمييز في كل الأحوال.</value></data>
   <data name="Setup.Printing.Title" xml:space="preserve"><value>اربط طابعة الإيصالات</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>ربط الطابعة</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>المزيد من العناصر في التفاصيل</value></data>
-  <data name="Demo.Badge" xml:space="preserve"><value>تجريبي</value></data>
-  <data name="Demo.CustomerName" xml:space="preserve"><value>عميل تجريبي</value></data>
-  <data name="Demo.Sushi.Roll" xml:space="preserve"><value>سوشي السلمون</value></data>
-  <data name="Demo.Sushi.Edamame" xml:space="preserve"><value>إدامامي</value></data>
-  <data name="Demo.Sushi.Note" xml:space="preserve"><value>واسابي قليل.</value></data>
-  <data name="Demo.Burger.Burger" xml:space="preserve"><value>تشيز برغر</value></data>
-  <data name="Demo.Burger.Fries" xml:space="preserve"><value>بطاطس مقلية</value></data>
-  <data name="Demo.Burger.Drink" xml:space="preserve"><value>كولا</value></data>
-  <data name="Demo.Burger.Note" xml:space="preserve"><value>بدون بصل.</value></data>
-  <data name="Demo.Cafe.Coffee" xml:space="preserve"><value>لاتيه</value></data>
-  <data name="Demo.Cafe.Dessert" xml:space="preserve"><value>تشيز كيك</value></data>
-  <data name="Demo.Cafe.Note" xml:space="preserve"><value>مع الحليب.</value></data>
-  <data name="Demo.Pizza.Pizza" xml:space="preserve"><value>بيتزا مشكلة</value></data>
-  <data name="Demo.Pizza.Drink" xml:space="preserve"><value>عيران</value></data>
-  <data name="Demo.Pizza.Note" xml:space="preserve"><value>عجينة رقيقة.</value></data>
-  <data name="Demo.Doner.Wrap" xml:space="preserve"><value>لفة دونر</value></data>
-  <data name="Demo.Doner.Drink" xml:space="preserve"><value>عيران</value></data>
-  <data name="Demo.Doner.Note" xml:space="preserve"><value>بدون حر.</value></data>
-  <data name="Demo.Kebab.Kebab" xml:space="preserve"><value>كباب أضنة</value></data>
-  <data name="Demo.Kebab.Rice" xml:space="preserve"><value>أرز</value></data>
-  <data name="Demo.Kebab.Note" xml:space="preserve"><value>حار قليل.</value></data>
-  <data name="Demo.Dessert.Baklava" xml:space="preserve"><value>بقلاوة</value></data>
-  <data name="Demo.Dessert.Kunefe" xml:space="preserve"><value>كنافة</value></data>
-  <data name="Demo.Dessert.Note" xml:space="preserve"><value>قطر قليل.</value></data>
-  <data name="Demo.Lokanta.Kofte" xml:space="preserve"><value>كفتة مشوية</value></data>
-  <data name="Demo.Lokanta.Rice" xml:space="preserve"><value>أرز</value></data>
-  <data name="Demo.Lokanta.Note" xml:space="preserve"><value>مع الأرز.</value></data>
-  <data name="GuidedSetup.FirstUse.Title" xml:space="preserve"><value>لنجهّز Wasla للاستخدام</value></data>
-  <data name="GuidedSetup.FirstUse.Body" xml:space="preserve"><value>يمكنك إعداد اتصالات المنصات والطابعة، ثم تعلّم سير الطلبات الأساسي بطلب تجريبي. يمكنك إكمال أي خطوة غير جاهزة لاحقًا.</value></data>
-  <data name="GuidedSetup.SectionsLabel" xml:space="preserve"><value>يشمل هذا الدليل:</value></data>
-  <data name="GuidedSetup.Section.PlatformConnections" xml:space="preserve"><value>اتصالات المنصات</value></data>
-  <data name="GuidedSetup.Section.PrintBridge" xml:space="preserve"><value>إعداد الطابعة (Wasla Print Bridge)</value></data>
-  <data name="GuidedSetup.Section.LiveScreenDemo" xml:space="preserve"><value>التدريب على الطلبات بطلب تجريبي</value></data>
-  <data name="GuidedSetup.Start" xml:space="preserve"><value>ابدأ الإعداد الموجّه</value></data>
-  <data name="GuidedSetup.Skip" xml:space="preserve"><value>تخطَّ الإعداد الموجّه</value></data>
-  <data name="Orders.Automation.PendingSetup" xml:space="preserve"><value>تعمل بعد اكتمال الإعداد</value></data>
-  <data name="Orders.Automation.PendingSetupDescription" xml:space="preserve"><value>تعمل تلقائيًا عند إكمال الإعداد الموجّه أو تخطيه.</value></data>
-  <data name="Orders.DemoCountdown.PickUp" xml:space="preserve"><value>سيستلم المندوب الطلب خلال {0} ثانية.</value></data>
-  <data name="Orders.DemoCountdown.Deliver" xml:space="preserve"><value>سيكتمل التوصيل خلال {0} ثانية.</value></data>
-  <data name="Orders.DemoCountdown.Leave" xml:space="preserve"><value>سيُزال الطلب التجريبي من الشاشة المباشرة خلال {0} ثانية.</value></data>
-  <data name="Orders.DemoCountdown.Waiting" xml:space="preserve"><value>بانتظار تحديث المنصة…</value></data>
-  <data name="Orders.DemoCountdown.Seconds" xml:space="preserve"><value>{0} ث</value></data>
-  <data name="Orders.DemoCountdown.Label" xml:space="preserve"><value>الوقت المتبقي حتى الخطوة التلقائية</value></data>
-  <data name="Orders.DemoCountdown.Hint" xml:space="preserve"><value>تتم هذه الخطوة تلقائيًا؛ لا تحتاج إلى فعل أي شيء.</value></data>
-  <data name="GuidedSetup.FirstUse.SkipConsequence" xml:space="preserve"><value>إذا تخطّيت الإعداد الموجّه فلن يظهر مرة أخرى في التطبيق. يمكنك الوصول إلى شروحات الاستخدام من قسم المساعدة والأدلة.</value></data>
-  <data name="GuidedSetup.Resume.Title" xml:space="preserve"><value>لم يكتمل الإعداد الموجّه بعد.</value></data>
-  <data name="GuidedSetup.Resume.Current" xml:space="preserve"><value>توقفت عند: {0}</value></data>
-  <data name="GuidedSetup.Continue" xml:space="preserve"><value>متابعة الإعداد الموجّه</value></data>
-  <data name="GuidedSetup.End" xml:space="preserve"><value>إنهاء الإعداد الموجّه</value></data>
-  <data name="GuidedSetup.EndDialog.Title" xml:space="preserve"><value>هل تريد إنهاء الإعداد الموجّه؟</value></data>
-  <data name="GuidedSetup.EndDialog.Body" xml:space="preserve"><value>سيتم تجاهل تقدّمك المحفوظ ولن يظهر الإعداد الموجّه مرة أخرى في التطبيق. تبقى الإعدادات التي أجريتها محفوظة. يمكنك الوصول إلى شروحات الاستخدام من قسم المساعدة والأدلة.</value></data>
-  <data name="GuidedSetup.EndDialog.Confirm" xml:space="preserve"><value>نعم، إنهاء</value></data>
-  <data name="GuidedSetup.EndDialog.Cancel" xml:space="preserve"><value>تراجع</value></data>
-  <data name="GuidedSetup.Next.Title" xml:space="preserve"><value>التالي: التدريب على الطلبات</value></data>
-  <data name="GuidedSetup.Next.Body" xml:space="preserve"><value>تم حفظ تقدّمك في الإعداد الموجّه. في القسم التالي ستتدرّب على قبول الطلب وبدء تحضيره ووضع علامة جاهز عليه باستخدام طلب تجريبي.</value></data>
-  <data name="GuidedSetup.Panel.Eyebrow" xml:space="preserve"><value>الإعداد الموجّه</value></data>
-  <data name="GuidedSetup.Panel.Progress" xml:space="preserve"><value>القسم {0} من {1}</value></data>
-  <data name="GuidedSetup.Panel.Continue" xml:space="preserve"><value>متابعة</value></data>
-  <data name="GuidedSetup.Panel.Next" xml:space="preserve"><value>التالي: {0}</value></data>
-  <data name="GuidedSetup.Platform.Title" xml:space="preserve"><value>اربط منصات الطلبات</value></data>
-  <data name="GuidedSetup.Platform.Body" xml:space="preserve"><value>يجمع Wasla طلبات Trendyol Go by Uber Eats وYemeksepeti في شاشة واحدة. لا تصل الطلبات الحقيقية إلى Wasla إلا بعد تفعيل اتصال منصة واحد على الأقل.</value></data>
-  <data name="GuidedSetup.Platform.Where" xml:space="preserve"><value>أضف اتصالًا عبر "{0}" وأدخل معرّف المتجر وبيانات API من المنصة. يمكنك تعديل الاتصالات الحالية أو تفعيلها أو إيقافها من الجدول أدناه.</value></data>
-  <data name="GuidedSetup.Platform.Check" xml:space="preserve"><value>ستعرف أن الاتصال يعمل عندما يتحدّث وقت آخر مزامنة ناجحة مع وصول طلبات جديدة.</value></data>
-  <data name="GuidedSetup.Platform.Later" xml:space="preserve"><value>إذا لم تكن بيانات المتجر وAPI جاهزة بعد، يمكنك إكمال هذه الخطوة لاحقًا.</value></data>
-  <data name="GuidedSetup.Platform.Ready" xml:space="preserve"><value>لديك اتصال منصة نشط واحد على الأقل.</value></data>
-  <data name="GuidedSetup.Platform.NotReady" xml:space="preserve"><value>لا يوجد اتصال منصة نشط بعد.</value></data>
-  <data name="GuidedSetup.Platform.SetUpLater" xml:space="preserve"><value>سأعدّه لاحقًا</value></data>
-  <data name="GuidedSetup.PrintBridge.Title" xml:space="preserve"><value>اربط طابعة الإيصالات</value></data>
-  <data name="GuidedSetup.PrintBridge.Body" xml:space="preserve"><value>Wasla Print Bridge تطبيق Windows يُثبَّت على الحاسوب المتصل بالطابعة. يطبع إيصالات الطلبات التي ينشئها Wasla على الطابعة التي تختارها.</value></data>
-  <data name="GuidedSetup.PrintBridge.Install" xml:space="preserve"><value>نزّل برنامج إعداد Print Bridge أدناه وشغّله ثم افتح Print Bridge؛ ثم اتصل عبر "{0}" أو يدويًا.</value></data>
-  <data name="GuidedSetup.PrintBridge.Secure" xml:space="preserve"><value>عند فتح Print Bridge من هذه الصفحة يتصل بهذا الحساب تلقائيًا وبأمان. إذا لم يُفتح فاتصل يدويًا: أنشئ رمز جهاز هنا والصقه مع رابط لوحة Wasla Web في إعدادات Print Bridge.</value></data>
-  <data name="GuidedSetup.PrintBridge.Printer" xml:space="preserve"><value>بعد ذلك اختر طابعتك في Print Bridge، واستخدم "طباعة إيصال تجريبي" لطباعة إيصال تجريبي، ثم انقر على "إنهاء".</value></data>
-  <data name="GuidedSetup.PrintBridge.Later" xml:space="preserve"><value>إذا لم تكن الطابعة أو الحاسوب جاهزين بعد، يمكنك إكمال هذه الخطوة لاحقًا.</value></data>
-  <data name="GuidedSetup.PrintBridge.Ready" xml:space="preserve"><value>يوجد جهاز Print Bridge متصل.</value></data>
-  <data name="GuidedSetup.PrintBridge.NotReady" xml:space="preserve"><value>لا يوجد جهاز Print Bridge متصل بعد.</value></data>
-  <data name="GuidedSetup.PrintBridge.SetUpLater" xml:space="preserve"><value>سأعدّه لاحقًا</value></data>
-  <data name="GuidedSetup.PrintBridge.MeetDevice" xml:space="preserve"><value>تعرّف على جهازك</value></data>
-  <data name="GuidedSetup.PrintBridge.Dock.Title" xml:space="preserve"><value>تم توصيل Print Bridge</value></data>
-  <data name="GuidedSetup.PrintBridge.Dock.Body" xml:space="preserve"><value>تعرّف على جهازك لمتابعة الإعداد.</value></data>
-  <data name="GuidedSetup.DeviceGuide.Title" xml:space="preserve"><value>تعرّف على جهاز Print Bridge الخاص بك</value></data>
-  <data name="GuidedSetup.DeviceGuide.Intro.Device" xml:space="preserve"><value>تم توصيل Print Bridge. ستدير هذا الجهاز من هنا لاحقًا. ألقِ نظرة على معنى كل جزء؛ لا تحتاج إلى تغيير أي شيء الآن.</value></data>
-  <data name="GuidedSetup.DeviceGuide.Intro.List" xml:space="preserve"><value>تم توصيل Print Bridge. تعرض هذه القائمة كل تثبيت لـ Print Bridge؛ افتح تفاصيل الجهاز لإدارته. ألقِ نظرة على معنى كل جزء؛ لا تحتاج إلى تغيير أي شيء الآن.</value></data>
-  <data name="GuidedSetup.Closed" xml:space="preserve"><value>تم إغلاق الإعداد الموجّه. يمكنك الوصول إلى شروحات الاستخدام من قسم المساعدة والأدلة.</value></data>
-  <data name="GuidedSetup.ActionFailed" xml:space="preserve"><value>تعذّر إكمال إجراء الإعداد الموجّه. يُرجى المحاولة مرة أخرى.</value></data>
-  <data name="GuidedSetup.Unavailable" xml:space="preserve"><value>الإعداد الموجّه غير متاح لصلاحيات حسابك.</value></data>
   <data name="Help.Title" xml:space="preserve"><value>المساعدة والأدلة</value></data>
   <data name="Help.Subtitle" xml:space="preserve"><value>شروحات خطوة بخطوة لإعداد Wasla وإدارة الطلبات اليومية.</value></data>
   <data name="Help.Contents" xml:space="preserve"><value>في هذه الصفحة</value></data>
@@ -2861,42 +2769,10 @@
   <data name="Help.Action.OpenReceiptPrinterSettings" xml:space="preserve"><value>فتح إعدادات الإيصال والطابعة</value></data>
   <data name="Help.Action.OpenLiveScreen" xml:space="preserve"><value>فتح الشاشة المباشرة</value></data>
   <data name="Help.Action.OpenOrders" xml:space="preserve"><value>فتح الطلبات</value></data>
-  <data name="GuidedSetup.Next.Open" xml:space="preserve"><value>افتح التدريب على الطلبات</value></data>
-  <data name="GuidedSetup.Training.Progress" xml:space="preserve"><value>الخطوة {0} من {1}</value></data>
-  <data name="GuidedSetup.Training.Step.Intro.Title" xml:space="preserve"><value>التدريب على الطلبات في الشاشة المباشرة</value></data>
-  <data name="GuidedSetup.Training.Step.Intro.Body" xml:space="preserve"><value>تظهر الطلبات الجديدة هنا على شكل بطاقات، وتنتقل إلى المرحلة التالية كلما تقدّمت في العمل عليها. ابدأ طلبًا تجريبيًا لتجربة سير العمل. يحمل الطلب التجريبي علامة «{6}» ولا يراه أحد غيرك: لا يُرسل إلى Trendyol Go by Uber Eats أو Yemeksepeti، ولا يُطبع، ولا يُحتسب ضمن طلباتك أو تقاريرك.</value></data>
-  <data name="GuidedSetup.Training.Step.New.Title" xml:space="preserve"><value>وصل طلب تجريبي</value></data>
-  <data name="GuidedSetup.Training.Step.New.Body" xml:space="preserve"><value>الطلب التجريبي الذي يحمل علامة «{6}» ينتظر بوصفه طلبًا جديدًا. اقبله بالضغط على زر «{1}» في بطاقته، فينتقل مباشرةً إلى حالة «{2}».</value></data>
-  <data name="GuidedSetup.Training.Step.Preparing.Title" xml:space="preserve"><value>ضع علامة جاهز على الطلب</value></data>
-  <data name="GuidedSetup.Training.Step.Preparing.Body" xml:space="preserve"><value>تم قبول الطلب وهو الآن في حالة «{2}». عندما يُغلَّف الطلب، اضغط «{3}». هذه آخر خطوة يقوم بها النشاط التجاري.</value></data>
-  <data name="GuidedSetup.Training.Step.Ready.Title" xml:space="preserve"><value>المندوب يستلم الطلب</value></data>
-  <data name="GuidedSetup.Training.Step.Ready.Body" xml:space="preserve"><value>لا تحتاج إلى الضغط على أي زر آخر. يستلم مندوب المنصة الطلب، وتتغير حالته تلقائيًا إلى «{4}».</value></data>
-  <data name="GuidedSetup.Training.Step.OnTheWay.Title" xml:space="preserve"><value>الطلب في الطريق</value></data>
-  <data name="GuidedSetup.Training.Step.OnTheWay.Body" xml:space="preserve"><value>الطلب مع المندوب الآن. عندما يصل إلى العميل، تضع المنصة عليه علامة «{5}» تلقائيًا.</value></data>
-  <data name="GuidedSetup.Training.Step.Delivered.Title" xml:space="preserve"><value>تم تسليم الطلب</value></data>
-  <data name="GuidedSetup.Training.Step.Delivered.Body" xml:space="preserve"><value>يبقى الطلب الحقيقي المكتمل ظاهرًا مؤقتًا في الشاشة المباشرة ثم يختفي منها. المدة بالدقائق: {0}. لا يُحذف الطلب، بل يبقى في صفحة الطلبات وسجل الطلبات. أما هذا الطلب التجريبي فلا يُحفظ هناك.</value></data>
-  <data name="GuidedSetup.Training.StartPractice" xml:space="preserve"><value>ابدأ طلبًا تجريبيًا</value></data>
-  <data name="GuidedSetup.Training.Complete" xml:space="preserve"><value>أكمل التدريب</value></data>
-  <data name="GuidedSetup.Training.ShowPractice" xml:space="preserve"><value>اعرض الطلب التجريبي</value></data>
-  <data name="GuidedSetup.Training.Hide" xml:space="preserve"><value>إخفاء الدليل</value></data>
-  <data name="GuidedSetup.Training.Reopen" xml:space="preserve"><value>اعرض التدريب على الطلبات</value></data>
-  <data name="GuidedSetup.Training.Waiting" xml:space="preserve"><value>ما زلت تنتظر؟ تصل تحديثات المندوب من خدمة Wasla التي تعمل في الخلفية. إذا كانت الخدمة متوقفة، يبقى الطلب التجريبي بأمان في هذه الخطوة حتى تعمل من جديد.</value></data>
-  <data name="GuidedSetup.Training.CourierNote" xml:space="preserve"><value>بعد أن يصبح الطلب جاهزًا لا يحدّثه النشاط التجاري بعد ذلك: مندوب المنصة يُبلغ عن الاستلام والتسليم تلقائيًا.</value></data>
-  <data name="GuidedSetup.Training.HelpNote" xml:space="preserve"><value>أدلة الاستخدام متاحة دائمًا في</value></data>
-  <data name="GuidedSetup.Training.Completed" xml:space="preserve"><value>اكتمل التدريب على الطلبات وانتهى الإعداد الموجّه. تبقى أدلة الاستخدام متاحة في المساعدة والأدلة.</value></data>
-  <data name="GuidedSetup.Training.PracticeFailed" xml:space="preserve"><value>تعذّر بدء الطلب التجريبي. يُرجى المحاولة مرة أخرى.</value></data>
-  <data name="GuidedSetup.Training.NotYetDelivered" xml:space="preserve"><value>يمكنك إكمال التدريب بعد تسليم الطلب التجريبي.</value></data>
-  <data name="GuidedSetup.Training.RealOrders.TitleOne" xml:space="preserve"><value>يوجد طلب حقيقي قيد الانتظار</value></data>
-  <data name="GuidedSetup.Training.RealOrders.TitleMany" xml:space="preserve"><value>توجد طلبات حقيقية قيد الانتظار، وعددها: {0}</value></data>
-  <data name="GuidedSetup.Training.RealOrders.BodyOne" xml:space="preserve"><value>لا تظهر الطلبات الحقيقية على شاشة التدريب هذه، لكن يتم التنبيه بالطلبات الجديدة وفق إعدادات الإشعارات لديك. يمكنك إدارة الطلب من لوحة المنصة الخاصة بك، وسيظهر على الشاشة المباشرة عند انتهاء التدريب.</value></data>
-  <data name="GuidedSetup.Training.RealOrders.BodyMany" xml:space="preserve"><value>لا تظهر الطلبات الحقيقية على شاشة التدريب هذه، لكن يتم التنبيه بالطلبات الجديدة وفق إعدادات الإشعارات لديك. يمكنك إدارة الطلبات من لوحة المنصة الخاصة بك، وستظهر على الشاشة المباشرة عند انتهاء التدريب.</value></data>
-  <data name="GuidedSetup.Panel.ContinueToPrintBridge" xml:space="preserve"><value>المتابعة إلى Print Bridge</value></data>
-  <data name="GuidedSetup.Panel.ContinueToOrderTraining" xml:space="preserve"><value>المتابعة إلى التدريب على الطلبات</value></data>
-  <data name="GuidedSetup.Panel.NotReadyYet" xml:space="preserve"><value>لم تكتمل هذه الخطوة بعد. يمكنك إكمال الإعداد أو اختيار إعداده لاحقًا.</value></data>
   <data name="DevelopmentTools.Title" xml:space="preserve"><value>أدوات التطوير</value></data>
   <data name="DevelopmentTools.Reset.Title" xml:space="preserve"><value>إعادة المستأجر التجريبي إلى حالة الاستخدام الأول</value></data>
-  <data name="DevelopmentTools.Reset.Intro" xml:space="preserve"><value>يظهر فقط في بيئة التطوير المحلية. يعيد هذا المستأجر إلى حالته بعد التهيئة مباشرة، لتتمكن من اختبار الإعداد الموجّه من جديد بدءًا من اختيار البدء أو التخطي الأول.</value></data>
-  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>لا يمكن التراجع عن هذا الإجراء. ستُحذف طلبات هذا المستأجر واتصالات المنصات وأجهزة Print Bridge وإعدادات الاختبار. كما تُعاد تهيئة مهام الطباعة وحالة المزامنة وإعدادات الإشعارات وتقدّم الإعداد الموجّه والطلبات التجريبية.</value></data>
+  <data name="DevelopmentTools.Reset.Intro" xml:space="preserve"><value>يظهر فقط في بيئة التطوير المحلية. يعيد هذا المستأجر إلى حالته بعد التهيئة مباشرة، لتتمكن من اختبار أول تسجيل دخول لنشاط تجاري جديد مرة أخرى.</value></data>
+  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>لا يمكن التراجع عن هذا الإجراء. ستُحذف طلبات هذا المستأجر واتصالات المنصات وأجهزة Print Bridge وإعدادات الاختبار. كما تُعاد تهيئة مهام الطباعة وحالة المزامنة وإعدادات الإشعارات وبطاقة البداية في لوحة التحكم.</value></data>
   <data name="DevelopmentTools.Reset.Keeps" xml:space="preserve"><value>يبقى كما هو: المستأجر ونطاقه والمعرّف المختصر (slug)، وجميع المستخدمين وكلمات المرور والأدوار، والفروع، وسجلات الاشتراك والدفع. لا يُلغى أي شيء لدى المنصات؛ تُحذف إعدادات Wasla المحلية فقط.</value></data>
   <data name="DevelopmentTools.Reset.BrowserPermission" xml:space="preserve"><value>لا يمكن للتطبيق إعادة تعيين إذن الإشعارات في المتصفح. عند اختبار هذا السيناريو، أعد تعيينه يدويًا من إعدادات الموقع في Chrome.</value></data>
   <data name="DevelopmentTools.Reset.Button" xml:space="preserve"><value>إعادة تعيين المستأجر التجريبي</value></data>
@@ -2963,27 +2839,21 @@
   <data name="Admin.Ops.Migrations.Applied" xml:space="preserve"><value>آخر ترحيل مطبّق</value></data>
   <data name="Admin.Ops.Migrations.Expected" xml:space="preserve"><value>المتوقع من هذا التطبيق</value></data>
   <data name="Admin.Ops.Migrations.ReadOnlyNote" xml:space="preserve"><value>هذه الصفحة للقراءة فقط؛ تُطبَّق عمليات الترحيل عبر CLI ضمن إجراءات الإصدار.</value></data>
-  <data name="Admin.Ops.Mode.Title" xml:space="preserve"><value>وضع التشغيل</value></data>
-  <data name="Admin.Ops.Mode.Live" xml:space="preserve"><value>مباشر</value></data>
   <data name="Admin.Ops.Product" xml:space="preserve"><value>المنتج</value></data>
   <data name="Admin.Ops.Product.Orders" xml:space="preserve"><value>Wasla Orders</value></data>
   <data name="Admin.Ops.Product.Pos" xml:space="preserve"><value>Wasla POS</value></data>
   <data name="Admin.Ops.Product.MovingToPos" xml:space="preserve"><value>قيد الانتقال إلى POS</value></data>
   <data name="Admin.Ops.Product.MovingToOrders" xml:space="preserve"><value>قيد العودة إلى Orders</value></data>
-  <data name="Admin.Ops.Mode.Setup" xml:space="preserve"><value>في وضع الإعداد</value></data>
   <data name="Admin.Ops.Automation.AutoApprove" xml:space="preserve"><value>القبول التلقائي</value></data>
   <data name="Admin.Ops.Automation.AutoReceipt" xml:space="preserve"><value>الإيصالات التلقائية</value></data>
   <data name="Admin.Ops.Automation.Active" xml:space="preserve"><value>مفعّل</value></data>
   <data name="Admin.Ops.Automation.Off" xml:space="preserve"><value>متوقف</value></data>
-  <data name="Admin.Ops.Automation.PendingSetup" xml:space="preserve"><value>يُفعَّل بعد اكتمال الإعداد</value></data>
-  <data name="Admin.Ops.GuidedSetup.Title" xml:space="preserve"><value>الإعداد الموجَّه</value></data>
-  <data name="Admin.Ops.GuidedSetup.Counts" xml:space="preserve"><value>قيد التنفيذ: {0} · مكتمل: {1} · تم التخطي: {2}</value></data>
   <data name="Admin.Ops.Users.Title" xml:space="preserve"><value>المستخدمون</value></data>
   <data name="Admin.Ops.Users.Counts" xml:space="preserve"><value>نشطون: {0} · مالكون: {1}</value></data>
   <data name="Admin.Ops.SectionUnavailable" xml:space="preserve"><value>تعذّرت قراءة هذا القسم.</value></data>
   <data name="Admin.Ops.Section.Guidance" xml:space="preserve"><value>يحتاج إلى انتباه</value></data>
   <data name="Admin.Ops.Section.Identity" xml:space="preserve"><value>النشاط التجاري</value></data>
-  <data name="Admin.Ops.Section.OperationalMode" xml:space="preserve"><value>إعدادات العمل</value></data>
+  <data name="Admin.Ops.Section.Automation" xml:space="preserve"><value>الأتمتة</value></data>
   <data name="Admin.Ops.Section.Providers" xml:space="preserve"><value>اتصالات المنصات</value></data>
   <data name="Admin.Ops.Section.Orders" xml:space="preserve"><value>الطلبات</value></data>
   <data name="Admin.Ops.Section.PrintBridge" xml:space="preserve"><value>Print Bridge</value></data>
@@ -3046,7 +2916,6 @@
   <data name="Admin.Ops.Guidance.DatabaseAheadOfApplication" xml:space="preserve"><value>تحتوي قاعدة بيانات النشاط التجاري على عمليات ترحيل لا يعرفها هذا الإصدار من التطبيق. ربما رحّلها إصدار أحدث؛ تحقق من الإصدار المنشور.</value></data>
   <data name="Admin.Ops.Guidance.LastMigrationFailed" xml:space="preserve"><value>فشل آخر ترحيل مسجّل لهذا النشاط التجاري. شغّل migration-status عبر CLI وأعد محاولة الترحيل لهذا النشاط التجاري.</value></data>
   <data name="Admin.Ops.Guidance.HealthReadIncomplete" xml:space="preserve"><value>تعذّرت قراءة بعض الأقسام. السبب المعتاد هو ترحيل معلّق؛ راجع سجلات الخادم.</value></data>
-  <data name="Admin.Ops.Guidance.TenantInSetup" xml:space="preserve"><value>لا يزال النشاط التجاري في وضع الإعداد: تتم مزامنة الطلبات، لكن لا يُقبل أو يُطبع أي شيء تلقائيًا حتى يكمل المالك الإعداد الموجَّه أو يتخطاه.</value></data>
   <data name="Admin.Ops.Guidance.NoActiveOwner" xml:space="preserve"><value>لا يوجد مالك نشط للنشاط التجاري. المالك وحده يمكنه إدارة الإعدادات والاتصالات والأجهزة؛ أضف مالكًا عبر CLI ‏(seed-tenant-admin) عند الحاجة.</value></data>
   <data name="Admin.Ops.Guidance.NoPlatformConnections" xml:space="preserve"><value>لا توجد منصة توصيل متصلة، لذلك لا يمكن وصول طلبات. يضيف المالك اتصالًا من قسم اتصالات المنصات.</value></data>
   <data name="Admin.Ops.Guidance.AllConnectionsDisabled" xml:space="preserve"><value>جميع اتصالات المنصات معطّلة، لذلك لا يتم جلب أي طلبات. تأكد مع المالك مما إذا كان ذلك مقصودًا.</value></data>
@@ -4094,7 +3963,6 @@
   <data name="Reports.Export.Note.TimeBasis" xml:space="preserve"><value>الأيام هي أيام محلية بتوقيت {0}. يُحتسب كل طلب في اليوم الذي قُدِّم فيه.</value></data>
   <data name="Reports.Export.Note.CurrentStatus" xml:space="preserve"><value>يُحتسب كل طلب بالحالة التي كان عليها عند إنشاء هذا الملف؛ وأي تغيير لاحق في الحالة يغيّر الأيام السابقة أيضًا.</value></data>
   <data name="Reports.Export.Note.NotDefined" xml:space="preserve"><value>القيمة التي لا يمكن حسابها (متوسط دون طلبات مسلّمة، أو معدل دون طلبات) تُترك بلا قيمة، ولا تُعرض أبدًا على أنها 0.</value></data>
-  <data name="Reports.Export.Note.Practice" xml:space="preserve"><value>الطلبات التجريبية في الإعداد الموجّه ليست طلبات ولا تُشمل.</value></data>
   <data name="Reports.FilterError.UnknownPreset" xml:space="preserve"><value>لم يتم التعرف على الفترة المحددة.</value></data>
   <data name="Reports.FilterError.StartDateInvalid" xml:space="preserve"><value>أدخل تاريخ بداية صالحًا.</value></data>
   <data name="Reports.FilterError.EndDateInvalid" xml:space="preserve"><value>أدخل تاريخ نهاية صالحًا.</value></data>

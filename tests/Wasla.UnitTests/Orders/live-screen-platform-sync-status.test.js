@@ -195,7 +195,7 @@ test("a failed poll turns Live into an issue; the next rendered snapshot shows t
   status.boot(doc, { getMessage: message, opts: { displayCulture: "en-US", timeZoneId: "Europe/Istanbul" } });
   const live = { state: "Live", lastSuccessfulSyncUtc: "2026-10-13T09:29:20Z", platforms: [{ platform: "Yemeksepeti", state: "Live" }] };
 
-  doc.dispatch("wasla:live-rendered", { orders: [], training: null, automation: null, sync: live, serverTimeUtc: SERVER_NOW });
+  doc.dispatch("wasla:live-rendered", { orders: [], automation: null, sync: live, serverTimeUtc: SERVER_NOW });
   assert.equal(doc.text.textContent, "[live]");
 
   for (const kind of ["stale", "session"]) {

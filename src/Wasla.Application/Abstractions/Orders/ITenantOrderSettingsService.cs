@@ -2,15 +2,11 @@
 
 namespace Wasla.Application.Abstractions.Orders;
 
-/// <summary>
-/// The saved order settings. <see cref="OperationalMode"/> is read from the same row so callers can show what the
-/// automation does right now without a second read; it is not an order setting and is never written through this service.
-/// </summary>
+/// <summary>The saved order settings.</summary>
 public sealed record TenantOrderSettingsResult(
     bool AutoApproveNewOrders,
     bool AutoPrintReceiptOnAutoApprove,
-    int ReceiptPrintCopyCount,
-    TenantOperationalMode OperationalMode = TenantOperationalMode.Live)
+    int ReceiptPrintCopyCount)
 {
     /// <summary>How the restaurant's own order numbers run, as chosen (WAS-358).</summary>
     public OrderNumberingMode OrderNumbering { get; init; } = OrderNumberingMode.KeepCounting;

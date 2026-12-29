@@ -262,5 +262,5 @@ public sealed class PrintBridgePackageWebRootTests : IDisposable
 
     // DownloadPackage reads only the configuration and the host environment.
     private static PrintBridgeController DownloadController(IConfiguration configuration, IWebHostEnvironment environment) =>
-        new(null!, null!, null!, null!, environment, configuration, null!, null!, null!);
+        new(null!, null!, null!, null!, environment, configuration, null!, null!);
 }

@@ -44,9 +44,7 @@ public sealed class TenantOperationalHealthReaderTests : IDisposable
         Assert.Equal(TenantDatabaseState.Reachable, health.Database);
         Assert.True(health.IsComplete);
         Assert.Equal(TenantMigrationState.Current, health.Migrations!.State);
-        Assert.Equal(TenantOperationalMode.Live, health.Automation!.Mode);
-        Assert.Equal(AutomationState.Active, health.Automation.AutoReceipt);
-        Assert.Equal(new TenantGuidedSetupSummary(0, 1, 0), health.GuidedSetup);
+        Assert.Equal(AutomationState.Active, health.Automation!.AutoReceipt);
         Assert.Equal(new TenantUserSummary(2, 1), health.Users);
         Assert.Equal(TenantProviderMode.Mock, health.ProviderMode);
 
@@ -76,8 +74,8 @@ public sealed class TenantOperationalHealthReaderTests : IDisposable
         await Reader().ReadAsync(_tenantId, CancellationToken.None);
 
         // A fixed, bounded set of aggregates for one tenant: migration history (existence check + read), settings,
-        // guided setup, users, connections, last failures, four order counts and two print-job counts.
-        Assert.Equal(13, _tenants.Counter.Count);
+        // users, connections, last failures, four order counts and two print-job counts.
+        Assert.Equal(12, _tenants.Counter.Count);
         Assert.All(_tenants.Counter.Commands, sql =>
         {
             var statement = sql.TrimStart().ToUpperInvariant();
@@ -137,17 +135,16 @@ public sealed class TenantOperationalHealthReaderTests : IDisposable
     }
 
     [Theory]
-    [InlineData(TenantOperationalMode.Setup, AutomationState.PendingSetup)]
-    [InlineData(TenantOperationalMode.Live, AutomationState.Active)]
-    public async Task OperationalMode_IsReadWithTheEffectiveAutomation(TenantOperationalMode mode, AutomationState expectedAutoApprove)
+    [InlineData(TenantOperationalMode.Setup)]
+    [InlineData(TenantOperationalMode.Live)]
+    public async Task TheAutomations_AreReadAsTheyAreSet(TenantOperationalMode mode)
     {
         _tenants.CreateTenantDatabase(_tenantId);
         _tenants.Seed(_tenantId, db => TenantSeed.HealthyTenant(db, DateTime.UtcNow, mode));
 
         var health = await Reader().ReadAsync(_tenantId, CancellationToken.None);
 
-        Assert.Equal(mode, health.Automation!.Mode);
-        Assert.Equal(expectedAutoApprove, health.Automation.AutoApprove);
+        Assert.Equal(AutomationState.Active, health.Automation!.AutoApprove);
     }
 
     [Fact]

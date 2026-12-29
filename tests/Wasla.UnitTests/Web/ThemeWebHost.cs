@@ -28,7 +28,6 @@ using Wasla.Infrastructure.Plans;
 using Wasla.Infrastructure.Services;
 using Wasla.UnitTests.Admin;
 using Wasla.Web;
-using Wasla.Web.GuidedSetup;
 using Wasla.Infrastructure.Security;
 using Wasla.Web.Security;
 using CurrentTenantService = Wasla.Web.Tenant.CurrentTenantService;
@@ -162,9 +161,7 @@ internal sealed class ThemeWebHost : IAsyncDisposable
         services.AddSingleton(Unused<IOrderReceiptCreationService>.Create());
         services.AddSingleton(Unused<IManualOrderPrintService>.Create());
         services.AddSingleton(Unused<IReceiptTemplateSettingsService>.Create());
-        services.AddSingleton(Unused<IGuidedDemoService>.Create());
         services.AddSingleton(Unused<IValidator<UpdateTenantOrderSettingsCommand>>.Create());
-        services.AddSingleton(Unused<IGuidedSetupCoordinator>.Create());
         services.AddSingleton<IRestaurantLogoService, NoRestaurantLogo>();
         // The polling rates the page renders, as AddWaslaRealtime registers them for a Web without its internal listener.
         services.AddSingleton(Wasla.Web.Realtime.LiveScreenPolling.For(new Wasla.Infrastructure.Realtime.InternalRealtimeOptions()));

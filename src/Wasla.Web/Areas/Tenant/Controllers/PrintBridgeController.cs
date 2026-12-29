@@ -6,9 +6,7 @@ using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Orders;
 using Wasla.Application.Time;
 using Wasla.Domain.Enums;
-using Wasla.Application.GuidedSetup;
 using Wasla.Web.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.PrintBridge;
 using Wasla.Web.PrintBridge;
 using Wasla.Web.Routing;
@@ -31,7 +29,6 @@ public sealed class PrintBridgeController : BaseController
     private readonly IWebHostEnvironment _environment;
     private readonly IConfiguration _configuration;
     private readonly IStringLocalizer<Wasla.Web.SharedResource> _localizer;
-    private readonly IGuidedSetupCoordinator _guidedSetup;
     private readonly IAuthorizationService _authorization;
 
     public PrintBridgeController(
@@ -42,7 +39,6 @@ public sealed class PrintBridgeController : BaseController
         IWebHostEnvironment environment,
         IConfiguration configuration,
         IStringLocalizer<Wasla.Web.SharedResource> localizer,
-        IGuidedSetupCoordinator guidedSetup,
         IAuthorizationService authorization)
     {
         _currentTenant = currentTenant;
@@ -52,7 +48,6 @@ public sealed class PrintBridgeController : BaseController
         _environment = environment;
         _configuration = configuration;
         _localizer = localizer;
-        _guidedSetup = guidedSetup;
         _authorization = authorization;
     }
 
@@ -74,9 +69,6 @@ public sealed class PrintBridgeController : BaseController
 
         var model = BuildPageViewModel(deviceRows, printJobs);
         model.DeviceSnapshot = BuildDeviceSnapshot(deviceRows);
-        model.GuidedDeviceGuide = await _guidedSetup
-            .GetDeviceGuideAsync(tenant.Id, CurrentUserId, User, ct)
-            .ConfigureAwait(false);
         return View(model);
     }
 
@@ -91,10 +83,6 @@ public sealed class PrintBridgeController : BaseController
         if (device is null) return NotFound();
 
         var model = MapDeviceDetails(device);
-        var guide = await _guidedSetup
-            .GetDeviceGuideAsync(tenant.Id, CurrentUserId, User, ct)
-            .ConfigureAwait(false);
-        model.GuidedDeviceGuide = guide is null ? null : guide with { ForOneDevice = true };
         return View("DeviceDetails", model);
     }
 
@@ -165,9 +153,6 @@ public sealed class PrintBridgeController : BaseController
         var activeDevice = deviceRows.FirstOrDefault(d => d.IsActive);
         var packageFileName = PrintBridgePackagePaths.GetPackageFileName(_configuration);
         var packageAvailable = PrintBridgePackagePaths.PackageExists(_configuration, _environment);
-        var guidedSetup = await _guidedSetup
-            .GetSectionPanelAsync(tenant.Id, CurrentUserId, User, GuidedSetupSections.PrintBridge, ct)
-            .ConfigureAwait(false);
         // The device pages need their own policy; link to them only for users they will let in.
         var canManageDevices = (await _authorization
             .AuthorizeAsync(User, TenantPolicies.CanManagePrintBridgeDevices)
@@ -175,8 +160,7 @@ public sealed class PrintBridgeController : BaseController
 
         return View(new PrintBridgeSetupViewModel
         {
-            GuidedSetup = guidedSetup,
-            IsFirstInstall = deviceRows.Count == 0 || guidedSetup is not null,
+            IsFirstInstall = deviceRows.Count == 0,
             CanManageDevices = canManageDevices,
             PackageDownloadUrl = Url.Action(nameof(DownloadPackage), "PrintBridge", new { area = AreaNames.Tenant })
                 ?? "/print-bridge/download/package",

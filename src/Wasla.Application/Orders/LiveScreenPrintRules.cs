@@ -53,8 +53,7 @@ public static class LiveScreenPrintRules
     }
 
     /// <summary>
-    /// The snapshot with the header's counts and each order's receipt problem. A practice order never gets one: it has no
-    /// receipt of its own.
+    /// The snapshot with the header's counts and each order's receipt problem.
     /// </summary>
     public static LiveScreenSnapshotResult Apply(LiveScreenSnapshotResult snapshot, LiveScreenPrintReading reading)
     {
@@ -62,7 +61,7 @@ public static class LiveScreenPrintRules
             return snapshot with { Printing = reading.Status };
 
         var orders = snapshot.Orders
-            .Select(order => !order.IsDemo && reading.OrderProblems.TryGetValue(order.Id, out var problem)
+            .Select(order => reading.OrderProblems.TryGetValue(order.Id, out var problem)
                 ? order with { ReceiptProblem = problem }
                 : order)
             .ToList();

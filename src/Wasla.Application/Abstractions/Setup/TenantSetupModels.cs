@@ -38,12 +38,10 @@ public sealed record TenantSetupStep(bool IsComplete, bool IsAvailable)
 /// <summary>The two steps a new business has: connect an order platform, then the receipt printer.</summary>
 /// <param name="Platform">Done with an active platform connection.</param>
 /// <param name="Printer">Done once Print Bridge has reached Wasla. A computer that is off later does not undo it.</param>
-/// <param name="PrinterConnectedNow">Print Bridge is connected at this moment; only the guided setup asks for it.</param>
 /// <param name="IsFinished">The business finished or closed the start card, and it never comes back.</param>
 public sealed record TenantSetupStatus(
     TenantSetupStep Platform,
     TenantSetupStep Printer,
-    bool PrinterConnectedNow,
     bool IsFinished)
 {
     public bool IsReady => Platform is { IsAvailable: true, IsComplete: true } && Printer is { IsAvailable: true, IsComplete: true };

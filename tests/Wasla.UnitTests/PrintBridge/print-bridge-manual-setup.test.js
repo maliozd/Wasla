@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-// The page harness (real setup script + real guided panel logic) is shared with print-bridge-first-install.test.js.
+// The page harness (the real setup script) is shared with print-bridge-first-install.test.js.
 const {
   page, FakeEvent, MESSAGES,
   WEB_PANEL_URL, TOKEN, NEW_DEVICE_URL, REGENERATE_URL, CONNECTION_URL, SESSION_URL, PROTOCOL_URL
@@ -33,8 +33,6 @@ test("the manual connection shows the Web Panel URL and a newly issued token onc
 
   // Issuing (or copying) a token is not a connection.
   assert.equal(p.status(), MESSAGES.manualNotConnectedYet);
-  assert.equal(p.panelState(), "not-ready");
-  assert.deepEqual(p.visible(), ["set-up-later"]);
 
   // The raw token is nowhere else: no URL, request body, attribute, message, other element or event.
   assert.equal(p.requests.some((r) => r.url.includes(TOKEN) || r.body.includes(TOKEN)), false);
@@ -47,7 +45,7 @@ test("the manual connection shows the Web Panel URL and a newly issued token onc
 });
 
 test("the page asks the server about the new device until it is connected, and says so", async () => {
-  const p = page({ firstInstall: true, inGuide: false, connections: [{ connected: false }, { connected: false }, { connected: true }] });
+  const p = page({ firstInstall: true, connections: [{ connected: false }, { connected: false }, { connected: true }] });
 
   await p.issueToken();
   assert.equal(p.connectionReads(), 1, "the page asks once right away");
@@ -66,23 +64,8 @@ test("the page asks the server about the new device until it is connected, and s
   assert.equal(p.win.location.href, "");
 });
 
-test("a user in the guided setup sees its panel connected after the page's own check, without a reload", async () => {
-  const p = page({ firstInstall: true, connections: [{ connected: false }, { connected: true }], readiness: [{ current: true, ready: true }] });
-
-  await p.issueToken();
-  assert.equal(p.readinessReads(), 0, "the panel asks nothing before the page knows");
-  assert.equal(p.panelState(), "not-ready");
-  await p.nextCheck();
-
-  assert.equal(p.status(), MESSAGES.manualVerified);
-  assert.equal(p.panelState(), "ready");
-  assert.deepEqual(p.visible(), ["get-to-know-your-device"], "Set up later is hidden; the device guide link is shown");
-  assert.equal(p.readinessReads(), 1);
-  assert.equal(p.requests.some((r) => r.url.startsWith("/guided-setup/") && r.method === "POST"), false, "the journey never moves by itself");
-});
-
 test("a business with a device sees the same check for a new device on the general page", async () => {
-  const p = page({ inGuide: false, connections: [{ connected: true }] });
+  const p = page({ connections: [{ connected: true }] });
   await p.issueToken();
   assert.equal(p.status(), MESSAGES.manualVerified);
   assert.equal(p.checksPlanned(), 0);
@@ -98,8 +81,6 @@ test("a failed token request shows the error, issues nothing and watches nothing
   assert.equal(p.els.pbManualTokenValue.value, "");
   assert.equal(p.els.pbManualTokenActionBtn.disabled, false, "the user can try again");
   assert.equal(p.els.pbManualTokenActionBtn.classList.contains("d-none"), false);
-  assert.equal(p.readinessReads(), 0);
-  assert.equal(p.panelState(), "not-ready");
 });
 
 const issued = { ok: true, body: { success: true, deviceId: "dev-1", deviceName: "Print Bridge", token: TOKEN } };
@@ -223,7 +204,6 @@ test("a setup that connects wins over another one of the same page that runs out
 
     assert.equal(p.els.pbAutoStatusText.textContent, MESSAGES.connected, connects);
     assert.match(p.message(), /alert-success/, connects);
-    assert.equal(p.events.filter((e) => e.type === "wasla:print-bridge-setup-completed").length, 1, connects);
   }
 });
 
@@ -247,13 +227,11 @@ test("a connection that never comes ends the bounded check with a hint", async (
 
   assert.equal(p.connectionReads(), 450, "network errors and not-connected answers go on, up to the limit");
   assert.equal(p.checksPlanned(), 0);
-  assert.equal(p.panelState(), "not-ready");
-  assert.deepEqual(p.visible(), ["set-up-later"]);
   assert.equal(p.status(), MESSAGES.manualStillWaiting);
 });
 
 test("a page that is away asks nothing, and a restored one goes on", async () => {
-  const p = page({ firstInstall: true, inGuide: false, connections: [{ connected: false }, { connected: true }] });
+  const p = page({ firstInstall: true, connections: [{ connected: false }, { connected: true }] });
   await p.issueToken();
 
   await p.windowEvent("pagehide");
@@ -264,15 +242,6 @@ test("a page that is away asks nothing, and a restored one goes on", async () =>
   await p.windowEvent("pageshow", { persisted: true });
   assert.equal(p.connectionReads(), 2);
   assert.equal(p.els.pbFirstInstallDone.hidden, false);
-});
-
-test("a repeated completion does not ask the connected panel again", async () => {
-  const p = page({ connections: [{ connected: true }], readiness: [{ current: true, ready: true }] });
-  await p.issueToken();
-  assert.equal(p.panelState(), "ready");
-  const reads = p.readinessReads();
-  await p.raise("wasla:print-bridge-setup-completed");
-  assert.equal(p.readinessReads(), reads);
 });
 
 test("reconnecting manually replaces the selected device's token only after the user confirms it for that device", async () => {
@@ -306,7 +275,6 @@ test("reconnecting manually replaces the selected device's token only after the 
   assert.equal(p.els.pbManualTokenWarning.textContent, MESSAGES.oldTokenInvalidAfterRegenerate);
   assert.equal(p.els.pbManualTokenWarning.classList.contains("d-none"), false);
   assert.equal(p.els.pbManualManageDeviceLink.href, "/print-bridge/devices/dev-2");
-  assert.equal(p.panelState(), "not-ready");
 });
 
 test("a token replacement whose answer cannot be read is reported as unknown, not as a refusal", async () => {
@@ -357,7 +325,6 @@ test("the issued token is masked by default; Show and Hide change only how it is
   // Showing or hiding is not a connection, makes no request and raises no event.
   assert.deepEqual(p.requests.filter((r) => r.method === "POST").map((r) => r.url), [NEW_DEVICE_URL]);
   assert.equal(p.events.some((e) => /token/i.test(e.type) && e.type !== "wasla:print-bridge-manual-setup-started"), false);
-  assert.equal(p.panelState(), "not-ready");
   assertTokenOnlyInTheField(p);
 });
 
@@ -389,7 +356,7 @@ test("Copy works while the token stays masked", async () => {
 });
 
 test("without the device page permission there is no management link, and the manual connection still works", async () => {
-  const p = page({ canManageDevices: false, connections: [{ connected: true }], readiness: [{ current: true, ready: true }] });
+  const p = page({ canManageDevices: false, connections: [{ connected: true }] });
 
   await p.issueToken();
 
@@ -399,7 +366,6 @@ test("without the device page permission there is no management link, and the ma
   p.els.pbManualCopyTokenBtn.click();
   await p.settle();
   assert.deepEqual(p.clipboard, [TOKEN]);
-  assert.equal(p.panelState(), "ready", "the guided panel still connects from the server's readiness");
   assert.equal(p.message(), "", "no error");
 });
 
@@ -419,7 +385,6 @@ test("both copy buttons copy the exact value, show it on the button and announce
   assert.equal(p.els.pbManualCopyStatus.textContent, MESSAGES.deviceTokenCopied);
   assert.match(p.els.pbManualCopyTokenBtn.innerHTML, /Copied/);
   // Copying is still not a connection.
-  assert.equal(p.panelState(), "not-ready");
 });
 
 test("a double press on a copy button shows \"Copied\" and then the button's own look again", async () => {
@@ -445,7 +410,6 @@ test("a double press on a copy button shows \"Copied\" and then the button's own
 test("the automatic flow still opens the app through a setup session and connects the panel only after a verified completion", async () => {
   const verified = page({
     statuses: [{ success: true, status: "Pending" }, { success: true, status: "Completed", connectionVerified: true }],
-    readiness: [{ current: true, ready: true }]
   });
 
   verified.els.pbAutoOpenBtn.click();
@@ -453,17 +417,12 @@ test("the automatic flow still opens the app through a setup session and connect
   assert.deepEqual(verified.requests.filter((r) => r.method === "POST").map((r) => r.url), [SESSION_URL]);
   assert.equal(verified.win.location.href, "wasla-printbridge://setup?server=x&code=hidden");
   await verified.tickIntervals();
-  assert.equal(verified.panelState(), "not-ready", "a pending session changes nothing");
   await verified.tickIntervals();
-  assert.equal(verified.panelState(), "ready");
-  assert.deepEqual(verified.visible(), ["get-to-know-your-device"]);
   // The page never showed the session's code.
   assert.equal(JSON.stringify(Object.values(verified.els).map((e) => [e.textContent, e.innerHTML, e.value])).includes("hidden"), false);
 
-  const unverified = page({ statuses: [{ success: true, status: "Completed", connectionVerified: false }], readiness: [{ current: true, ready: true }] });
+  const unverified = page({ statuses: [{ success: true, status: "Completed", connectionVerified: false }] });
   unverified.els.pbAutoOpenBtn.click();
   await unverified.settle();
   await unverified.tickIntervals();
-  assert.equal(unverified.readinessReads(), 0, "an unverified completion does not ask the panel to re-check");
-  assert.equal(unverified.panelState(), "not-ready");
 });

@@ -279,7 +279,7 @@ This section is kept as a dated record. Its Yemeksepeti statements describe the 
 - **Idempotency key.** Orders are upserted by `Platform` + `ExternalOrderId`, and the Trendyol GO `ExternalOrderId` is the package `id` ([Fetch-level duplicate handling](../orders/synchronization.md#fetch-level-duplicate-handling)). Webhook payloads carry that same `id` [T2, T15], so polling and webhooks share one key.
 - **Thin events.** The upsert treats every payload as a complete order and replaces items and options on a real change ([Order upsert](../orders/synchronization.md#order-upsert)). A Trendyol GO status event has no lines [T2], so it must not go through that path: it would look like an order with no items. Status-only events need their own apply path, and an event for an order Wasla does not have must not create one.
 - **Tenant routing.** Unresolved; see [Tenant routing](#tenant-routing) below.
-- **Shared side effects.** Setup-mode rules already sit in the shared side-effect services, so a future webhook path inherits them ([Operational mode: Setup](../orders/synchronization.md#operational-mode-setup)). So does `MergeInternalStatusForSync`, which keeps stale or out-of-order status changes from moving an order backwards.
+- **Shared side effects.** The automation rules already sit in the shared side-effect services, so a future webhook path inherits them. So does `MergeInternalStatusForSync`, which keeps stale or out-of-order status changes from moving an order backwards.
 
 ### Tenant routing
 

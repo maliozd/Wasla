@@ -12,11 +12,9 @@ using Wasla.Web.Security;
 namespace Wasla.Web.Areas.Tenant.Controllers;
 
 /// <summary>
-/// Help and Guides: permanent, readable documentation for every tenant role. It is not a tour:
-/// no coachmarks, replay or training controls. Action links appear only where the user's
+/// Help and Guides: permanent, readable documentation for every tenant role. Action links appear only where the user's
 /// existing policies allow the target page. In local Development only, an Owner also sees a separate
-/// "Development tools" section (the temporary test-tenant reset); it stays reachable after guided setup
-/// was skipped or completed.
+/// "Development tools" section (the temporary test-tenant reset).
 /// </summary>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanViewOrders)]

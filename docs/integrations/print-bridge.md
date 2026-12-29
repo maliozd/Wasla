@@ -352,16 +352,14 @@ While a move is pending, A's token either still works (the move was not stored, 
 - **First install**, for a business without a device: one path in steps (download, install, connect automatically or manually, choose and test the printer). Only the first step shows at first; each next one follows a click.
 - **The general page**, for a business with a device: set up a new device or reconnect an existing one.
 
-"Without a device" means that the tenant's device list is empty: the list the Devices page shows, with removed devices left out. A device that is offline, switched off or was never connected is a device. Until the guided setup is removed, an Owner whose guided setup is at Print Bridge gets the first install whatever devices there are.
+"Without a device" means that the tenant's device list is empty: the list the Devices page shows, with removed devices left out. A device that is offline, switched off or was never connected is a device.
 
 **Connection check.** Both forms confirm a connection themselves. The automatic flow reads its setup session's status. After a manual connection's token was issued for a new device, the page asks `GET /print-bridge/setup/devices/{id}/connection` every two seconds, for about 15 minutes and not while the page is away. It answers `{ connected }`: whether that device of this tenant is active and has a heartbeat within the connected threshold (120 seconds). Any other id reads as not connected. The page never claims a connection from an issued token. A token that replaces a device's old one is not checked, because the device's last heartbeat may still be the old token's.
 
-On success the first install shows its end with a link to the devices, and the page raises `wasla:print-bridge-setup-completed`, which the guided-setup panel follows ([../product/onboarding.md](../product/onboarding.md#print-bridge-section-connected)).
 
 ## New device tokens in the Web panel
 
 - A token issued on the setup page (manual setup) or by Regenerate token on the device details page is shown once, in a read-only field that starts masked. Show token / Hide token changes only the field's type; the field's value is the token's single copy on the page, and Copy works while it stays masked. Dismissing the details page's token box clears the value. The token is never written into an HTML attribute.
-- The same rules are explained in the shared device topics (`_PrintBridgeDeviceTopics`), shown in the guided device guide and on Help.
 
 ## WebView2 desktop app (WAS-53, WAS-54, WAS-57, WAS-65, WAS-63)
 

@@ -18,14 +18,10 @@ public sealed class PrintBridgeSetupViewModel
     /// <summary>Whether the user passes the device pages' policy; links to those pages are rendered only then.</summary>
     public bool CanManageDevices { get; set; }
 
-    /// <summary>Set only while Print Bridge is the user's current guided-setup section.</summary>
-    public Wasla.Web.Models.GuidedSetup.GuidedSetupSectionPanelViewModel? GuidedSetup { get; set; }
-
     /// <summary>
     /// The first install: the business has no Print Bridge device, so the page offers one linear path for a new one
     /// (download, install, connect, test) instead of the setup-type choice and reconnect. A device that is offline,
-    /// switched off or was never connected is a device; a removed one is not. Until the guided setup is removed, a user
-    /// whose guided setup is at Print Bridge keeps this path too, whatever devices there are.
+    /// switched off or was never connected is a device; a removed one is not.
     /// </summary>
     public bool IsFirstInstall { get; set; }
 }

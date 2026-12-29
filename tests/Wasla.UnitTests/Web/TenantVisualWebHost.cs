@@ -16,7 +16,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Security;
 using Wasla.Application.Abstractions.Tenant;
-using Wasla.Application.GuidedSetup;
 using Wasla.Application.Orders;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
@@ -28,7 +27,6 @@ using Wasla.Infrastructure.Services;
 using Wasla.UnitTests.Admin;
 using Wasla.UnitTests.Platform;
 using Wasla.Web;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Localization;
 using Wasla.Web.Reports.Export;
 using Wasla.Web.Realtime;
@@ -184,7 +182,6 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();
         services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigationAuthorizationService>();
         services.AddWaslaTenantLandingPages();
-        services.AddScoped<IGuidedSetupCoordinator, GuidedSetupCoordinator>();
         // The report export endpoint's gate, as in Web Program.cs (WAS-184).
         services.AddWaslaReportExports();
         services.AddWaslaScheduledReportMails();
@@ -531,9 +528,9 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         {
             db.AppUsers.Add(new AppUser { Id = NewOwnerId, Email = "new-owner@visual.test", PasswordHash = SecretMarkers.TenantUserPasswordHash, FullName = "New Owner", Role = UserRole.Owner, IsActive = true, CreatedAt = now.AddDays(-1) });
             db.AppUsers.Add(new AppUser { Id = ResumingOwnerId, Email = "resuming-owner@visual.test", PasswordHash = SecretMarkers.TenantUserPasswordHash, FullName = "Resuming Owner", Role = UserRole.Owner, IsActive = true, CreatedAt = now.AddDays(-1) });
-            db.UserGuidedSetupStates.Add(new UserGuidedSetupState { UserId = OwnerId, Status = GuidedSetupStatus.InProgress, CurrentSectionKey = GuidedSetupSections.LiveScreenDemo, StartedAtUtc = now.AddHours(-1) });
+            db.UserGuidedSetupStates.Add(new UserGuidedSetupState { UserId = OwnerId, Status = GuidedSetupStatus.InProgress, CurrentSectionKey = "live-screen-demo", StartedAtUtc = now.AddHours(-1) });
             db.UserGuidedSetupStates.Add(new UserGuidedSetupState { UserId = NewOwnerId, Status = GuidedSetupStatus.NotStarted });
-            db.UserGuidedSetupStates.Add(new UserGuidedSetupState { UserId = ResumingOwnerId, Status = GuidedSetupStatus.InProgress, CurrentSectionKey = GuidedSetupSections.PlatformConnections, StartedAtUtc = now.AddHours(-1) });
+            db.UserGuidedSetupStates.Add(new UserGuidedSetupState { UserId = ResumingOwnerId, Status = GuidedSetupStatus.InProgress, CurrentSectionKey = "platform-connections", StartedAtUtc = now.AddHours(-1) });
         }
         else
         {

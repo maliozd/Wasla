@@ -35,8 +35,7 @@ public sealed class TenantSetupStatusService : ITenantSetupStatusService
         var printing = await ReadPrintingAsync(tenantId, ct).ConfigureAwait(false);
 
         return TenantSetupReadiness.Evaluate(
-            new TenantSetupFacts(tenantDb.Platforms, printing, tenantDb.SetupGuidanceCompleted),
-            _time.GetUtcNow().UtcDateTime);
+            new TenantSetupFacts(tenantDb.Platforms, printing, tenantDb.SetupGuidanceCompleted));
     }
 
     public async Task<bool> CompleteGuidanceAsync(Guid tenantId, CancellationToken ct)

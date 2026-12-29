@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Wasla.Application.GuidedSetup;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Security;
@@ -93,22 +92,14 @@ public sealed class PrintBridgeSetupBrowserTests
     }
 
     /// <summary>
-    /// A business without a device gets the step-by-step page, inside the guided setup and outside it. A manual connection
-    /// is reported only after the new device has reached Wasla, and each user is told how to go on.
+    /// A business without a device gets the step-by-step page. A manual connection is reported only after the new device
+    /// has reached Wasla.
     /// </summary>
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task WithoutADevice_TheStepsLeadToAConfirmedConnection(bool inGuide)
+    [Fact]
+    public async Task WithoutADevice_TheStepsLeadToAConfirmedConnection()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, now) =>
-        {
-            if (inGuide)
-                db.UserGuidedSetupStates.Where(s => s.UserId == TenantVisualWebHost.OwnerId).ExecuteUpdate(set => set
-                    .SetProperty(s => s.Status, GuidedSetupStatus.InProgress)
-                    .SetProperty(s => s.CurrentSectionKey, GuidedSetupSections.PrintBridge));
-        });
+        await using var host = await TenantVisualWebHost.StartAsync();
         await using (var scope = host.Services.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<CentralDbContext>().PrintBridgeDevices.ExecuteDeleteAsync(ct);
         await using var browser = await OpenAsync(host, ct);
@@ -118,16 +109,13 @@ public sealed class PrintBridgeSetupBrowserTests
             !!document.getElementById('pbStepDownload') && !document.getElementById('pbSetupModeGroup')
               && document.getElementById('pbStepConnect').hidden && document.getElementById('pbManualSetup').hidden
             """, ct), "The page does not start with the download step alone.");
-        Assert.Equal(inGuide, await browser.EvaluateAsync<bool>("!!document.querySelector('[data-guided-setup-panel]')", ct));
-        // The steps have their own look without the guide's stylesheet.
         Assert.Equal("16px", await browser.EvaluateAsync<string>("getComputedStyle(document.getElementById('pbStepDownloadTitle')).fontSize", ct));
 
         await browser.EvaluateAsync<bool>("(() => { document.getElementById('pbAlreadyInstalledBtn').click(); document.getElementById('pbChooseManualBtn').click(); return true; })()", ct);
         await PressTokenButtonAsync(browser, ct);
         Assert.True(await browser.WaitForAsync("document.getElementById('pbManualTokenValue').value !== ''", Wait, ct), $"No token arrived. {host.ServerErrors}");
         const string Connected = """
-            (document.getElementById('pbFirstInstallDone')
-              || document.querySelector('.wasla-guided-setup-panel__state[data-guided-setup-when="ready"]')).hidden === false
+            document.getElementById('pbFirstInstallDone').hidden === false
             """;
         Assert.False(await browser.WaitForAsync(Connected, TimeSpan.FromSeconds(3), ct), "A token alone was shown as a connection.");
 
@@ -140,9 +128,9 @@ public sealed class PrintBridgeSetupBrowserTests
         Assert.Equal(Resource("PrintBridge.Manual.Verified"), await browser.EvaluateAsync<string>("document.getElementById('pbManualConnectionStatus').textContent", ct));
         Assert.Null(host.ServerErrors);
 
-        // Loaded again: the business has a device now. The guide keeps its page; everybody else gets the general one.
+        // Loaded again: the business has a device now, so this is the general page.
         await LoadAsync(browser, host, ct);
-        Assert.Equal(!inGuide, await browser.EvaluateAsync<bool>("!!document.getElementById('pbSetupModeGroup')", ct));
+        Assert.True(await browser.EvaluateAsync<bool>("!!document.getElementById('pbSetupModeGroup')", ct));
     }
 
     private static async Task<HeadlessChromium> OpenAsync(TenantVisualWebHost host, CancellationToken ct)
