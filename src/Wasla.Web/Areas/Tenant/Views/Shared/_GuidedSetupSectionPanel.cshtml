@@ -11,16 +11,14 @@
 @*
     A page-level guide for the user's current guided-setup section. It never collects credentials or creates
     devices; the page's own controls do the real work. Both states are rendered: readiness comes from the same
-    fact the operational checklist uses. When the Print Bridge page's automatic flow reports success,
+    fact the operational checklist uses. When the Print Bridge page reports a verified connection,
     wasla-guided-setup.js re-reads that fact (GET, read-only, a few bounded checks) and shows the connected state
-    without a reload. When the page starts a manual connection, it keeps re-reading that fact (bounded) until the
-    device has really connected. It never moves on by itself: deferring and continuing are separate, explicit POSTs.
+    without a reload. It never moves on by itself: deferring and continuing are separate, explicit POSTs.
 *@
 <section class="wasla-guided-setup-panel@(ready ? " is-ready" : "")" aria-labelledby="waslaGuidedSetupPanelTitle"
          data-guided-setup-panel="@Model.SectionKey"
          data-guided-setup-state="@(ready ? "ready" : "not-ready")"
          data-guided-setup-refresh-on="@(isPlatform ? null : "wasla:print-bridge-setup-completed")"
-         data-guided-setup-watch-on="@(isPlatform ? null : "wasla:print-bridge-manual-setup-started")"
          data-guided-setup-status-url="/guided-setup/section-status?section=@Model.SectionKey">
     <p class="wasla-guided-setup-panel__eyebrow">
         <span>@L["GuidedSetup.Panel.Eyebrow"]</span>

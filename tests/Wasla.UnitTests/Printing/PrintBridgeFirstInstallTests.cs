@@ -23,9 +23,9 @@ using static Wasla.UnitTests.GuidedSetup.GuidedSetupCoordinatorTests;
 namespace Wasla.UnitTests.Printing;
 
 /// <summary>
-/// The guided Print Bridge first install: while guided setup is at Print Bridge the setup page offers one linear path for a
-/// new device (download, install, open and connect, test the printer, then the device guide) instead of the setup-type
-/// choice and reconnect. The download is the existing same-origin package route and creates nothing; only "open and
+/// The Print Bridge first install: a business without a device gets one linear path for a new one (download, install, open
+/// and connect, test the printer) instead of the setup-type choice and reconnect. Until the guided setup is removed, a
+/// user whose guided setup is at Print Bridge gets it too, followed by the device guide. The download is the existing same-origin package route and creates nothing; only "open and
 /// connect" creates the hidden setup session. The ordinary page keeps its choice and reconnect.
 /// </summary>
 public sealed partial class PrintBridgeFirstInstallTests
@@ -49,16 +49,62 @@ public sealed partial class PrintBridgeFirstInstallTests
     [InlineData(GuidedSetupStatus.NotStarted, null, true, true, false)]
     [InlineData(GuidedSetupStatus.Skipped, GuidedSetupSections.PrintBridge, true, true, false)]
     [InlineData(GuidedSetupStatus.Completed, GuidedSetupSections.PrintBridge, true, true, false)]
-    public async Task FirstInstallMode_IsDecidedOnTheServer_FromTheGuidedSection(
+    public async Task WithADevice_OnlyTheGuidedSectionShowsTheFirstInstall(
         GuidedSetupStatus status, string? section, bool canManageDevices, bool canManageDeviceSecurity, bool expected)
     {
         _state.Set(_user, status, section);
         var permissions = Owner with { CanManagePrintBridgeDevices = canManageDevices, CanManageDeviceSecurity = canManageDeviceSecurity };
 
+        _devices.Add(_tenant, "Kitchen", lastSeenAtUtc: DateTime.UtcNow.AddDays(-2));
+
         var model = await SetupModel(permissions);
 
-        Assert.Equal(expected, model.IsGuidedFirstInstall);
+        Assert.Equal(expected, model.IsFirstInstall);
         Assert.Equal(expected, model.GuidedSetup is not null);
+    }
+
+    [Fact]
+    public async Task ABusinessWithoutADevice_GetsTheFirstInstall_WithoutTheGuide()
+    {
+        _devices.Add(Guid.NewGuid(), "Another business", lastSeenAtUtc: DateTime.UtcNow);
+
+        var model = await SetupModel(Owner);
+
+        Assert.True(model.IsFirstInstall);
+        Assert.Null(model.GuidedSetup);
+    }
+
+    /// <summary>The device list leaves out removed devices only, so every other device counts, whatever its state.</summary>
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(true, -3)]
+    [InlineData(true, null)]
+    [InlineData(false, -3)]
+    public async Task ABusinessWithADevice_KeepsTheGeneralPage_AlsoWhenItIsOfflineOffOrNeverConnected(bool isActive, int? lastSeenDays)
+    {
+        _devices.Add(_tenant, "Kitchen", isActive, lastSeenDays is { } days ? DateTime.UtcNow.AddDays(days) : null);
+
+        Assert.False((await SetupModel(Owner)).IsFirstInstall);
+    }
+
+    [Fact]
+    public async Task TheConnectionCheck_AnswersForThisBusinesssDeviceOnly_AndWritesNothing()
+    {
+        var connected = _devices.Add(_tenant, "New", lastSeenAtUtc: DateTime.UtcNow);
+        var waiting = _devices.Add(_tenant, "Waiting");
+        var offline = _devices.Add(_tenant, "Offline", lastSeenAtUtc: DateTime.UtcNow.AddMinutes(-10));
+        var off = _devices.Add(_tenant, "Off", isActive: false, lastSeenAtUtc: DateTime.UtcNow);
+        var other = _devices.Add(Guid.NewGuid(), "Another business", lastSeenAtUtc: DateTime.UtcNow);
+
+        foreach (var (id, expected) in new[] { (connected.Id, true), (waiting.Id, false), (offline.Id, false), (off.Id, false), (other.Id, false), (Guid.NewGuid(), false) })
+        {
+            var answer = Assert.IsType<OkObjectResult>(await Controller(Owner).SetupDeviceConnection(id, CancellationToken.None));
+            Assert.Equal($"{{ connected = {expected} }}", answer.Value!.ToString());
+        }
+
+        var method = typeof(PrintBridgeController).GetMethod(nameof(PrintBridgeController.SetupDeviceConnection))!;
+        Assert.Equal(TenantPolicies.CanManageDeviceSecurity, method.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+        Assert.True(method.GetCustomAttribute<ResponseCacheAttribute>()!.NoStore);
     }
 
     [Fact]
@@ -69,7 +115,7 @@ public sealed partial class PrintBridgeFirstInstallTests
         // The session fake and the device fake fail the test on any create, regenerate or session call.
         var model = await SetupModel(Owner);
 
-        Assert.True(model.IsGuidedFirstInstall);
+        Assert.True(model.IsFirstInstall);
         Assert.All(_devices.ListedTenants, tenant => Assert.Equal(_tenant, tenant));
         Assert.Equal(0, _state.Writes);
     }
@@ -87,7 +133,7 @@ public sealed partial class PrintBridgeFirstInstallTests
         _readiness.PrintingReady = false;
         var later = await Coordinator(Owner).AdvanceAsync(_tenant, _user, Principal(), GuidedSetupSections.PrintBridge, CancellationToken.None);
         Assert.Equal(GuidedSetupCoordinator.LiveScreenUrl, later.RedirectUrl);
-        Assert.False((await SetupModel(Owner)).IsGuidedFirstInstall);
+        Assert.False((await SetupModel(Owner)).IsFirstInstall);
     }
 
     // Download ---------------------------------------------------------------------------------------
@@ -134,17 +180,17 @@ public sealed partial class PrintBridgeFirstInstallTests
     // Views and script -------------------------------------------------------------------------------
 
     [Fact]
-    public void SetupPage_UsesTheFirstInstallInGuidedSetup_AndKeepsTheChoiceAndReconnectElsewhere()
+    public void SetupPage_KeepsTheChoiceAndReconnectOutsideTheFirstInstall()
     {
         var view = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PrintBridge", "Setup.cshtml");
 
-        Assert.Matches(new Regex(@"@if \(Model\.IsGuidedFirstInstall\)\s*\{\s*@await Html\.PartialAsync\(""_PrintBridgeFirstInstall"", Model\)\s*\}\s*else\s*\{\s*<fieldset class=""mb-4"" id=""pbSetupModeGroup"">"), view);
+        Assert.Matches(new Regex(@"@if \(Model\.IsFirstInstall\)\s*\{\s*@await Html\.PartialAsync\(""_PrintBridgeFirstInstall"", Model\)\s*\}\s*else\s*\{\s*<fieldset class=""mb-4"" id=""pbSetupModeGroup"">"), view);
         foreach (var ordinary in new[] { "id=\"pbSetupModeNew\"", "id=\"pbSetupModeReconnect\"", "id=\"pbReconnectDeviceSelect\"", "PrintBridge.Auto.ReconnectModeTitle" })
             Assert.Contains(ordinary, view, StringComparison.Ordinal);
-        Assert.Contains("id=\"pbManualSetup\" hidden=\"@Model.IsGuidedFirstInstall\"", view, StringComparison.Ordinal);
-        Assert.Matches(new Regex(@"@if \(!Model\.IsGuidedFirstInstall\)\s*\{\s*<section class=""mb-4 wasla-print-bridge-package-card"" id=""pbPackageSection"">"), view);
-        Assert.Contains("guidedFirstInstall = Model.IsGuidedFirstInstall,", view, StringComparison.Ordinal);
-        Assert.Contains("@L[Model.IsGuidedFirstInstall ? \"PrintBridge.Manual.TokenIntroNewDevice\" : \"PrintBridge.Manual.TokenIntro\"]", view, StringComparison.Ordinal);
+        Assert.Contains("id=\"pbManualSetup\" hidden=\"@Model.IsFirstInstall\"", view, StringComparison.Ordinal);
+        Assert.Matches(new Regex(@"@if \(!Model\.IsFirstInstall\)\s*\{\s*<section class=""mb-4 wasla-print-bridge-package-card"" id=""pbPackageSection"">"), view);
+        Assert.Contains("firstInstall = Model.IsFirstInstall,", view, StringComparison.Ordinal);
+        Assert.Contains("@L[Model.IsFirstInstall ? \"PrintBridge.Manual.TokenIntroNewDevice\" : \"PrintBridge.Manual.TokenIntro\"]", view, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(view, @"PartialAsync\(""_PrintBridgeAutoStatus"""));
     }
 
@@ -248,7 +294,7 @@ public sealed partial class PrintBridgeFirstInstallTests
     {
         var script = Read("src", "Wasla.Web", "wwwroot", "js", "print-bridge", "print-bridge-setup.js");
         var automatic = Section(script, "function startAutomaticSetup(ev)", "function stopSpinnerReset()");
-        var firstInstall = Section(script, "// --- Guided first install", "function bindManualSectionLinks()");
+        var firstInstall = Section(script, "// --- First install", "function bindManualSectionLinks()");
         var onLoad = Section(script, "document.addEventListener(\"DOMContentLoaded\"", "})();");
 
         Assert.Single(Regex.Matches(script, @"WaslaRequests\.send\(cfg\.sessionCreateUrl"));
@@ -260,7 +306,7 @@ public sealed partial class PrintBridgeFirstInstallTests
             Assert.DoesNotContain(forbidden, firstInstall, StringComparison.Ordinal);
         foreach (var forbidden in new[] { "fetch(", "WaslaRequests", "postForm(", "startAutomaticSetup()", "location" })
             Assert.DoesNotContain(forbidden, onLoad, StringComparison.Ordinal);
-        Assert.Contains("if (!cfg.guidedFirstInstall) return;", firstInstall, StringComparison.Ordinal);
+        Assert.Contains("if (!cfg.firstInstall) return;", firstInstall, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -330,7 +376,7 @@ public sealed partial class PrintBridgeFirstInstallTests
             .Where(k => k.StartsWith("PrintBridge.FirstInstall.", StringComparison.Ordinal) || Regex.IsMatch(k, @"^Help\.PrintBridge\.Step\d$"))
             .Append("PrintBridge.Manual.TokenIntroNewDevice")
             .ToArray();
-        Assert.Equal(22 + 6 + 1, keys.Length);
+        Assert.Equal(24 + 6 + 1, keys.Length);
 
         foreach (var culture in Cultures)
         {
