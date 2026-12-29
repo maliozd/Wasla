@@ -105,7 +105,7 @@ body {
    --------------------------------------------------------------------------------------------------------------- */
 .wasla-live-screen-page,
 .order-highlight-preview-states {
-  --lv-new-pale: #fff6e3;
+  --lv-new-pale: var(--wasla-order-new-bg);
   --lv-new-edge: #e3cb92;
   --lv-new-strong: #fbe7b8;
   --lv-new-ring: #b07a0c;
