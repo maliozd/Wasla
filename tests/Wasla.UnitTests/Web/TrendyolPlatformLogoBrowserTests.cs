@@ -12,7 +12,7 @@ namespace Wasla.UnitTests.Web;
 /// <see cref="TenantVisualWebHost"/>. Trendyol Go by Uber Eats (the owner's files of 2026-12-21): its square logo, 48 px,
 /// where the logo area has room (Platform connections), and elsewhere its horizontal logo in a badge of the logo's own
 /// green, 3 px above and below it, 4 px beside it and 6 px corners, keeping its proportions: 26 px high, and on the Live
-/// Screen 32 px where the card's head (from 768 px; 28 px below) keeps its height and in every List row, and
+/// Screen 32 px where the card's head (from 768 px; 28 px below) keeps its height, 28 px in every List row in light mode and 32 px at night (WAS-392), and
 /// 32 px in the Orders table from 1200 px, the Dashboard's platform summary and Reports' share rows below 768 px. The Focus
 /// view follows its own approved frames: 21 px in the list, 2 px above and below the logo and 3 px beside it, and 32 px in
 /// the panel (28 px below 768 px). Yemeksepeti's logo stands with no ground,
@@ -131,7 +131,7 @@ public sealed class TrendyolPlatformLogoBrowserTests
                     var height = badge.GetProperty("where").GetString() switch
                     {
                         "head" => width >= 768 ? 32 : 28,
-                        "list" => 32,
+                        "list" => theme == "light" ? 28 : 32,
                         "orders" => width >= 1200 ? 32 : 26,
                         "summary" => 32,
                         "share" => width < 768 ? 32 : 26,
