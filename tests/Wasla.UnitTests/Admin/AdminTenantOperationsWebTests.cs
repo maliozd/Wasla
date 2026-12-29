@@ -41,6 +41,8 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
         _tenants.Seed(b.Id, db =>
         {
             TenantSeed.HealthyTenant(db, now, TenantOperationalMode.Setup);
+            // Unlike the first business: its page must show its own switches.
+            db.TenantOperationalSettings.Local.Single().AutoPrintReceiptOnAutoApprove = false;
             db.PlatformConnections.Local.Single().StoreId = "BRAVO-STORE-777";
             db.Orders.Add(TenantSeed.Order(now, OrderStatus.New, "BRAVO-ORDER-1"));
         });
@@ -239,19 +241,18 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
         Assert.DoesNotContain("BRAVO-STORE-777", html, StringComparison.Ordinal);
         Assert.Contains(Resource(".en-US", "Admin.Ops.Database.Reachable"), html, StringComparison.Ordinal);
         Assert.Contains(Resource(".en-US", "Admin.Ops.Migrations.Current"), html, StringComparison.Ordinal);
-        Assert.Contains(Resource(".en-US", "Admin.Ops.Mode.Live"), html, StringComparison.Ordinal);
+        Assert.Equal((AutomationOn, AutomationOn), Automations(html));
         Assert.Contains(Resource(".en-US", "Admin.Ops.PrintBridge.Online"), html, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Detail_ShowsSetupModeForASetupTenant()
+    public async Task Detail_ShowsTheAutomationsAsTheyAreSwitched_AlsoForATenantStoredInSetup()
     {
         using var browser = await _host.SignedInAdminAsync("en-US");
 
         var html = Html(await browser.GetAsync($"/admin/restaurants/{_tenantB}"));
 
-        Assert.Contains(Resource(".en-US", "Admin.Ops.Mode.Setup"), html, StringComparison.Ordinal);
-        Assert.Contains(Resource(".en-US", "Admin.Ops.Guidance.TenantInSetup"), html, StringComparison.Ordinal);
+        Assert.Equal((AutomationOn, AutomationOff), Automations(html));
         Assert.Contains(Resource(".en-US", "Admin.Ops.PrintBridge.Offline"), html, StringComparison.Ordinal);
         Assert.Contains("BRAVO-STORE-777", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Alpha", html, StringComparison.Ordinal);
@@ -601,6 +602,20 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
     }
 
     // Helpers ------------------------------------------------------------------------------------------
+
+    private static string AutomationOn => Resource(".en-US", "Admin.Ops.Automation.Active");
+
+    private static string AutomationOff => Resource(".en-US", "Admin.Ops.Automation.Off");
+
+    /// <summary>The two states in the page's Automation section, in English.</summary>
+    private static (string AutoApprove, string AutoReceipt) Automations(string html)
+    {
+        var section = Regex.Match(html, "aria-labelledby=\"opsModeHeading\">.*?</section>", RegexOptions.Singleline).Value;
+        return (State("Admin.Ops.Automation.AutoApprove"), State("Admin.Ops.Automation.AutoReceipt"));
+
+        string State(string key) =>
+            Regex.Match(section, $"<dt>{Regex.Escape(Resource(".en-US", key))}</dt><dd>([^<]*)</dd>").Groups[1].Value;
+    }
 
     private static string Html(AdminResponse response) => WebUtility.HtmlDecode(response.Body);
 
