@@ -1040,22 +1040,15 @@ function attachBrowser(O, global, api) {
     container.setAttribute("data-reported-steps", api.reportedSteps(order));
     if (unconfirmed) {
       container.hidden = false;
-      container.removeAttribute("data-tour");
       fillAutoApproveNotice(container);
       return;
     }
     const buttons = actionButtons(order);
     if (!buttons.length) {
       container.hidden = true;
-      container.removeAttribute("data-tour");
       return;
     }
     container.hidden = false;
-    if (order.isDemo) {
-      container.setAttribute("data-tour", "demo-order-actions");
-    } else {
-      container.removeAttribute("data-tour");
-    }
     buttons.forEach(function (spec) {
       const button = document.createElement("button");
       button.type = "button";
@@ -1076,7 +1069,6 @@ function attachBrowser(O, global, api) {
     if (!order || !order.isDemo) return;
     article.setAttribute("data-wasla-demo", "true");
     article.setAttribute("data-wasla-demo-card", "true");
-    article.setAttribute("data-tour", "demo-order-card");
   }
 
   /** The Board card's waiting time: a clock, or a warning sign while the order is about to be lost, and the elapsed time. */
@@ -1091,7 +1083,6 @@ function attachBrowser(O, global, api) {
     const elapsed = document.createElement("span");
     elapsed.className = "wasla-live-screen-card__elapsed";
     elapsed.setAttribute("data-elapsed", "");
-    elapsed.setAttribute("data-tour", "live-timer");
     elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
     wait.appendChild(icon);
     wait.appendChild(elapsed);
@@ -1681,7 +1672,6 @@ function attachBrowser(O, global, api) {
     const elapsed = document.createElement("span");
     elapsed.className = "wasla-live-screen-card__elapsed wasla-live-list-row__elapsed";
     elapsed.setAttribute("data-elapsed", "");
-    elapsed.setAttribute("data-tour", "live-timer");
     elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
     headline.appendChild(code);
     headline.appendChild(platformHost);
@@ -3096,7 +3086,6 @@ function attachBrowser(O, global, api) {
     const elapsed = document.createElement("span");
     elapsed.className = "wasla-live-focus-entry__elapsed";
     elapsed.setAttribute("data-elapsed", "");
-    elapsed.setAttribute("data-tour", "live-timer");
     elapsed.textContent = entryTime(order, serverTimeUtc);
 
     const summary = document.createElement("span");

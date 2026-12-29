@@ -416,7 +416,7 @@ public sealed partial class GuidedSetupWebTests
         var panel = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Shared", "_GuidedSetupSectionPanel.cshtml");
 
         // The panel is the only guidance, and only while it is the user's current section; otherwise nothing.
-        Assert.Matches(new Regex(@"@if \(Model\.GuidedSetup is not null\)\s*\{\s*@await Html\.PartialAsync\(""_GuidedSetupSectionPanel"", Model\.GuidedSetup\)\s*\}\s*<div data-tour=""platform-list"">", RegexOptions.Singleline), platforms);
+        Assert.Matches(new Regex(@"@if \(Model\.GuidedSetup is not null\)\s*\{\s*@await Html\.PartialAsync\(""_GuidedSetupSectionPanel"", Model\.GuidedSetup\)\s*\}\s*<div>", RegexOptions.Singleline), platforms);
         AssertNoLegacyTour(platforms, "Platform Connections");
         AssertNoLegacyTour(printBridge, "Print Bridge setup");
         Assert.Contains("_GuidedSetupSectionPanel", printBridge, StringComparison.Ordinal);
@@ -1028,13 +1028,10 @@ public sealed partial class GuidedSetupWebTests
     [Fact]
     public void NoTenantPage_MountsOrExposesALegacyTour()
     {
-        // The component's own template is legacy infrastructure kept for the later cleanup; nothing may mount it.
-        var componentTemplate = Path.Combine("Views", "Shared", "Components", "ProductTour") + Path.DirectorySeparatorChar;
         var views = Directory
             .EnumerateFiles(Path.Combine(Root(), "src", "Wasla.Web"), "*.cshtml", SearchOption.AllDirectories)
             .Where(path => !path.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
-                           && !path.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
-                           && !path.Contains(componentTemplate, StringComparison.Ordinal))
+                           && !path.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
             .ToArray();
 
         Assert.Contains(views, path => path.EndsWith(Path.Combine("Tenant", "Views", "Dashboard", "Index.cshtml"), StringComparison.Ordinal));

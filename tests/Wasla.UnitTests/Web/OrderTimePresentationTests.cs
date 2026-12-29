@@ -58,7 +58,7 @@ public sealed partial class OrderDataPresentationTests
             Assert.Contains($"title=\"{resources["Orders.OrderTimeFallbackHint"]}\"", fallbackRow, StringComparison.Ordinal);
 
             var dashboard = await PageAsync(client, host, "/dashboard", ct);
-            var recent = Section(dashboard, "data-tour=\"dashboard-recent\"");
+            var recent = Section(dashboard, "data-dash-recent");
             Assert.Contains(orderTime, recent, StringComparison.Ordinal);
 
             var details = VisibleText(await PageAsync(client, host, $"/orders/details/{recoveryId}", ct));

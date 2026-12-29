@@ -119,7 +119,7 @@ public sealed partial class OrderDataPresentationTests
             using var client = await SignedInClientAsync(host, name, ct);
             var dashboard = await PageAsync(client, host, "/dashboard", ct);
             var resources = Resources("." + name);
-            var recent = Section(dashboard, "data-tour=\"dashboard-recent\"");
+            var recent = Section(dashboard, "data-dash-recent");
 
             // The seeded order from yesterday is among the latest ten, so the section must not claim "today".
             Assert.Contains("TY-76002", recent, StringComparison.Ordinal);

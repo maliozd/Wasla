@@ -2360,7 +2360,7 @@ body.wasla-app .wasla-live-screen-page .wasla-live-focus__heading {
   border: 0;
   background: transparent;
 }
-/* The practice order's card; its own look is in wasla-tour.css. */
+/* The practice order's card. */
 .wasla-live-focus__detail > .wasla-demo-focus-card {
   width: calc(100% - 2 * var(--lf-side));
   margin: 24px auto;

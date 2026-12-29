@@ -131,8 +131,7 @@ public sealed class PlatformConnectionListWebTests : IAsyncLifetime
         Assert.Contains(Encoded("tr-TR", "PlatformConnections.ConnectableEmptyHint"), html);
         Assert.Contains("href=\"/platform-connections/create?platform=TrendyolYemek\"", html);
         Assert.Contains("href=\"/platform-connections/yemeksepeti\"", html);
-        Assert.Contains("data-tour=\"platform-list\"", html);
-        Assert.Contains("data-tour=\"platform-connect\"", html);
+        Assert.Contains("id=\"pcConnectableTitle\"", html);
 
         var create = await HtmlAsync(owner, "/platform-connections/create?platform=TrendyolYemek");
         Assert.Matches(new Regex("<option[^>]*selected=\"selected\"[^>]*value=\"TrendyolYemek\"|<option[^>]*value=\"TrendyolYemek\"[^>]*selected=\"selected\""), create);

@@ -164,7 +164,7 @@ public sealed class TenantTablesAndDashboardPolishTests
     {
         var dashboard = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Dashboard", "Index.cshtml");
 
-        Assert.Contains("class=\"wasla-dash-kpis mb-4\" data-tour=\"dashboard-summary\"", dashboard);
+        Assert.Contains("class=\"wasla-dash-kpis mb-4\"", dashboard);
         foreach (var modifier in new[] { "orders", "revenue", "active", "cancelled", "average" })
             Assert.Contains($"(Modifier: \"{modifier}\"", dashboard);
         foreach (var key in new[]
@@ -270,7 +270,7 @@ public sealed class TenantTablesAndDashboardPolishTests
         var dashboard = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Dashboard", "Index.cshtml");
         var theme = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-theme.css");
 
-        Assert.Contains("<div class=\"col-12\" data-tour=\"dashboard-recent\">", dashboard);
+        Assert.Contains("<div class=\"col-12\" data-dash-recent>", dashboard);
         Assert.DoesNotContain("col-lg-7", dashboard);
         Assert.DoesNotContain("col-xxl-", dashboard);
         Assert.Matches(@"\.wasla-dash-platform-list \{\s*display: grid;\s*grid-template-columns: repeat\(auto-fit, minmax\(15rem, 1fr\)\);", theme);
