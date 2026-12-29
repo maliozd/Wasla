@@ -88,9 +88,9 @@ public sealed class SqlServerTenantDatabaseProvisioningOperations : ITenantDatab
                 ownerCreated = true;
             }
 
-            // A new restaurant starts in Setup: orders are kept, but nothing is accepted or printed automatically
-            // until a user completes or skips guided setup. A repeated run keeps whatever mode is already stored.
-            await TenantOperationalModes.EnsureNewTenantStartsInSetupAsync(tenantDb, migrationNow, ct).ConfigureAwait(false);
+            // A new restaurant starts Live with automatic approval and automatic receipts off: nothing runs by itself
+            // until somebody turns it on. A repeated run keeps the settings already stored.
+            await TenantOperationalModes.EnsureNewTenantSettingsAsync(tenantDb, migrationNow, ct).ConfigureAwait(false);
         }
 
         return new TenantDatabaseProvisioningWork(tenantConnString, migrationNow, ownerCreated);

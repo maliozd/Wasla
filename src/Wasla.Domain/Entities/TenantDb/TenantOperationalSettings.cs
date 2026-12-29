@@ -28,8 +28,8 @@ public sealed class TenantOperationalSettings : BaseEntity
     public DateTime? SetupGuidanceCompletedAtUtc { get; set; }
 
     /// <summary>
-    /// Setup until the first user completes or skips guided setup, then Live. A missing row is Live, and so is a row
-    /// created lazily for an existing tenant; only provisioning (and the Development tenant reset) writes Setup.
+    /// Live for every tenant, a new one included; a missing row is Live too. Setup is only what an earlier release
+    /// stored for a tenant that had not finished guided setup yet (see <see cref="TenantOperationalMode"/>).
     /// </summary>
     public TenantOperationalMode OperationalMode { get; set; } = TenantOperationalMode.Live;
 

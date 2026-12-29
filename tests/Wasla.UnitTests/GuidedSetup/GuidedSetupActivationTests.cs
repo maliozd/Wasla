@@ -171,11 +171,10 @@ public sealed class GuidedSetupActivationTests : IDisposable
 
     private GuidedSetupService Service() => new(_tenants, _clock);
 
-    /// <summary>A tenant as provisioning leaves it: in Setup, with its users.</summary>
+    /// <summary>A tenant as earlier releases provisioned it: in Setup, with its users.</summary>
     private async Task NewTenantAsync(Guid tenantId, params Guid[] users)
     {
-        await using (var db = await _tenants.CreateAsync(tenantId, CancellationToken.None))
-            await TenantOperationalModes.EnsureNewTenantStartsInSetupAsync(db, _clock.UtcNow, CancellationToken.None);
+        await _tenants.SeedSettingsAsync(tenantId, TenantOperationalMode.Setup);
         foreach (var user in users)
             await _tenants.SeedUserAsync(tenantId, user);
     }

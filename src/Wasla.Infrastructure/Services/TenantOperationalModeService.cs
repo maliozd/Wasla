@@ -24,9 +24,9 @@ public sealed class TenantOperationalModeService : ITenantOperationalModeService
 }
 
 /// <summary>
-/// The only writers of <see cref="TenantOperationalSettings.OperationalMode"/>. Setup is written for a brand-new
-/// tenant database (provisioning) and by the Development tenant reset; Setup → Live is a conditional update, so it
-/// is idempotent and two users finishing guided setup at the same time both succeed. Nothing moves Live back.
+/// The only writers of <see cref="TenantOperationalSettings.OperationalMode"/>. A new tenant starts Live (WAS-47) and
+/// nothing writes Setup any more. Setup → Live stays as a conditional, idempotent update for a tenant an earlier
+/// release left in Setup; the migration <c>MoveSetupTenantsLive</c> takes those live with the release.
 /// </summary>
 public static class TenantOperationalModes
 {
@@ -48,21 +48,21 @@ public static class TenantOperationalModes
         return status ?? TenantAutomationStatus.WithoutSettings;
     }
 
-    /// <summary>The settings row of a tenant that has just been provisioned: the default settings, in Setup.</summary>
+    /// <summary>The settings row of a tenant that has just been provisioned: the default settings (no automatic approval or receipt), Live.</summary>
     public static TenantOperationalSettings NewTenantSettings(DateTime nowUtc) =>
         new()
         {
             Id = SettingsId,
-            OperationalMode = TenantOperationalMode.Setup,
+            OperationalMode = TenantOperationalMode.Live,
             CreatedAt = nowUtc,
             UpdatedAt = nowUtc
         };
 
     /// <summary>
-    /// Provisioning: a new tenant starts in Setup. Adds the settings row only when there is none, so a repeated
-    /// provisioning run never moves a tenant back from Live. Returns whether the row was added.
+    /// Provisioning: writes a new tenant's settings row. Adds it only when there is none, so a repeated provisioning
+    /// run keeps what the restaurant saved. Returns whether the row was added.
     /// </summary>
-    public static async Task<bool> EnsureNewTenantStartsInSetupAsync(TenantDbContext db, DateTime nowUtc, CancellationToken ct)
+    public static async Task<bool> EnsureNewTenantSettingsAsync(TenantDbContext db, DateTime nowUtc, CancellationToken ct)
     {
         var exists = await db.TenantOperationalSettings
             .AnyAsync(settings => settings.Id == SettingsId, ct)
