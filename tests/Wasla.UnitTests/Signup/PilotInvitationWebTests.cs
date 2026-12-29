@@ -409,9 +409,9 @@ public sealed class PilotInvitationWebTests : IAsyncLifetime
         using (var tenants = _storage.OpenTenants())
         {
             tenants.CreateTenantDatabase(tenant.Id);
-            // As provisioning leaves a new restaurant: in Setup until guided setup is completed or skipped.
+            // As provisioning leaves a new restaurant.
             await using var tenantDb = await tenants.CreateAsync(tenant.Id, TestContext.Current.CancellationToken);
-            await Wasla.Infrastructure.Services.TenantOperationalModes.EnsureNewTenantStartsInSetupAsync(
+            await Wasla.Infrastructure.Services.TenantOperationalModes.EnsureNewTenantSettingsAsync(
                 tenantDb, DateTime.UtcNow, TestContext.Current.CancellationToken);
         }
 

@@ -103,9 +103,7 @@ public sealed class TenantDevelopmentResetService : ITenantDevelopmentResetServi
     /// Deletes in dependency order. Every per-user table cascades from AppUsers, so users are never deleted;
     /// their per-user rows are deleted directly instead. A missing UserNotificationSettings row is exactly what
     /// provisioning leaves. The tenant's settings row is replaced by the one provisioning writes: the canonical
-    /// defaults (sync on, no automatic approval or printing, one receipt copy, default template) in Setup mode, so
-    /// the test tenant is not live again until someone completes or skips guided setup. This full tenant reset is the
-    /// only place outside provisioning that returns a tenant to Setup.
+    /// defaults (no automatic approval or printing, one receipt copy, default template), Live like any new tenant.
     /// </summary>
     private static async Task<TenantDevelopmentResetResult> ResetTenantDatabaseAsync(TenantDbContext db, DateTime now, CancellationToken ct)
     {
@@ -142,7 +140,7 @@ public sealed class TenantDevelopmentResetService : ITenantDevelopmentResetServi
         var guided = await db.UserGuidedSetupStates.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.UserProductTourCompletions.ExecuteDeleteAsync(ct).ConfigureAwait(false);
 
-        // Back to post-provisioning defaults: no notification rows, and the new-tenant settings row (Setup).
+        // Back to post-provisioning defaults: no notification rows, and the new-tenant settings row.
         await db.UserNotificationSettings.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.UserOrderActionPreferences.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.TenantOperationalSettings.ExecuteDeleteAsync(ct).ConfigureAwait(false);

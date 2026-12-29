@@ -226,8 +226,7 @@ public sealed class GuidedSetupOwnerOnlyTests : IDisposable
 
     private async Task NewTenantAsync()
     {
-        await using (var db = await _tenants.CreateAsync(_tenant, CancellationToken.None))
-            await TenantOperationalModes.EnsureNewTenantStartsInSetupAsync(db, _clock.UtcNow, CancellationToken.None);
+        await _tenants.SeedSettingsAsync(_tenant, TenantOperationalMode.Setup);
         await _tenants.SeedUserAsync(_tenant, _user);
     }
 
