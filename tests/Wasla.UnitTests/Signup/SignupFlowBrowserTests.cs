@@ -319,7 +319,7 @@ public sealed class SignupFlowBrowserTests : IAsyncLifetime
         var tenantId = Guid.NewGuid();
         _host.Tenants.CreateTenantDatabase(tenantId);
         await using (var tenantDb = await _host.Tenants.CreateAsync(tenantId, ct))
-            await TenantOperationalModes.EnsureNewTenantStartsInSetupAsync(tenantDb, DateTime.UtcNow, ct);
+            await TenantOperationalModes.EnsureNewTenantSettingsAsync(tenantDb, DateTime.UtcNow, ct);
         using (var db = _host.Central.CreateContext())
         {
             db.Tenants.Add(new Tenant

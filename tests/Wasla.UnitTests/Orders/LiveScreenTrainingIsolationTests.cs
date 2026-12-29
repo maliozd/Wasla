@@ -296,16 +296,7 @@ public sealed class LiveScreenTrainingIsolationTests : IDisposable
 
     private async Task TenantAsync(TenantOperationalMode mode)
     {
-        if (mode == TenantOperationalMode.Setup)
-        {
-            await using var db = await _tenants.CreateAsync(_tenant, CancellationToken.None);
-            await TenantOperationalModes.EnsureNewTenantStartsInSetupAsync(db, _clock.UtcNow, CancellationToken.None);
-        }
-        else
-        {
-            await _tenants.SeedSettingsAsync(_tenant, TenantOperationalMode.Live);
-        }
-
+        await _tenants.SeedSettingsAsync(_tenant, mode);
         await _tenants.SeedUserAsync(_tenant, _owner);
         await _tenants.SeedUserAsync(_tenant, _secondOwner);
         await _tenants.SeedUserAsync(_tenant, _cashier, UserRole.Kitchen);

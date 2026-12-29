@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
+using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Abstractions.DevelopmentTools;
 using Wasla.Application.Abstractions.GuidedSetup;
 using Wasla.Application.Abstractions.Printing;
@@ -99,9 +100,9 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         var counter = await db.OrderNumberCounters.SingleAsync(ct);
         Assert.Equal((0, 0), (counter.Sequence, counter.LastNumber));
 
-        // The settings row is replaced by the one provisioning writes: default settings, back in Setup.
+        // The settings row is replaced by the one provisioning writes: default settings, Live.
         var settings = await db.TenantOperationalSettings.SingleAsync(ct);
-        Assert.Equal(TenantOperationalMode.Setup, settings.OperationalMode);
+        Assert.Equal(TenantOperationalMode.Live, settings.OperationalMode);
         Assert.False(settings.AutoApproveNewOrders);
         Assert.False(settings.AutoPrintReceiptOnAutoApprove);
         Assert.Equal(1, settings.ReceiptPrintCopyCount);
@@ -110,23 +111,22 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Reset_ReturnsOnlyThisLiveTenantToSetup_AndTheNextFinishedJourneyTakesItLiveAgain()
+    public async Task Reset_LeavesTheTenantLive_AndOnlyThisTenantsAutomationsGoOff()
     {
         await SeedTenantAsync(_tenantA, _owner, _manager, _kitchen); // a live, production-style test tenant
         await SeedTenantAsync(_tenantB, _ownerB);
         await SeedCentralAsync();
         var modes = new TenantOperationalModeService(_tenants);
         var ct = TestContext.Current.CancellationToken;
-        Assert.Equal(TenantOperationalMode.Live, (await modes.GetAutomationStatusAsync(_tenantA, ct)).Mode);
+        var before = await modes.GetAutomationStatusAsync(_tenantB, ct);
+        Assert.Equal((TenantOperationalMode.Live, AutomationState.Active), (before.Mode, before.AutoApprove));
 
         Assert.True((await Service().ResetAsync(_tenantA, CancellationToken.None)).Succeeded);
 
-        // This explicit full tenant reset is the one way back to the first-login experience.
-        Assert.Equal(TenantOperationalMode.Setup, (await modes.GetAutomationStatusAsync(_tenantA, ct)).Mode);
-        Assert.Equal(TenantOperationalMode.Live, (await modes.GetAutomationStatusAsync(_tenantB, ct)).Mode);
-
-        await new GuidedSetupService(_tenants, _clock).SkipAsync(_tenantA, _manager, ct);
-        Assert.Equal(TenantOperationalMode.Live, (await modes.GetAutomationStatusAsync(_tenantA, ct)).Mode);
+        var reset = await modes.GetAutomationStatusAsync(_tenantA, ct);
+        Assert.Equal(TenantOperationalMode.Live, reset.Mode);
+        Assert.Equal((AutomationState.Off, AutomationState.Off), (reset.AutoApprove, reset.AutoReceipt));
+        Assert.Equal(before, await modes.GetAutomationStatusAsync(_tenantB, ct));
     }
 
     [Fact]

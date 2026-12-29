@@ -1,6 +1,6 @@
 # Onboarding: guided setup and operational mode
 
-**Owns:** who may use guided setup, per-user guided setup state, the tenant's operational mode (Setup / Live), how a tenant goes live, the Dashboard setup checklist's readiness, and the Development tenant reset's effect on both.
+**Owns:** who may use guided setup, per-user guided setup state, the tenant's operational mode, how a new tenant starts and how tenants left in Setup went live, the Dashboard setup checklist's readiness, and the Development tenant reset's effect on both.
 
 **Does not own:** signup, payment and provisioning (see [../operations/cli.md](../operations/cli.md) and [../architecture/tenancy.md](../architecture/tenancy.md)); what the Live Screen shows during order training ([../orders/live-screen.md](../orders/live-screen.md)); what synchronization does with orders in Setup ([../orders/synchronization.md](../orders/synchronization.md)).
 
@@ -11,14 +11,16 @@
 | State | Scope | Stored in | Values |
 | --- | --- | --- | --- |
 | Guided setup | One user | `UserGuidedSetupStates` (TenantDb), one row per user | NotStarted (no row), InProgress, Completed, Skipped |
-| Operational mode | The tenant | `TenantOperationalSettings.OperationalMode` (TenantDb) | Setup, Live |
+| Operational mode | The tenant | `TenantOperationalSettings.OperationalMode` (TenantDb) | Live. Setup is only what an earlier release stored |
 
-A user's guided setup is their own choice and position. It never records that a platform or Print Bridge is set up. The operational mode says whether the restaurant is operating yet. It is not derived from any user's row.
+A user's guided setup is their own choice and position. It never records that a platform or Print Bridge is set up. The operational mode is not derived from any user's row.
+
+**Every tenant is Live, a new one from the start** (WAS-47, owner decision of 2026-12-29). Automatic approval and automatic receipts are off for a new tenant, so nothing runs by itself until somebody turns it on, and it runs from that moment. Until 2026-12 a new tenant started in Setup, where both were held back until an Owner completed or skipped guided setup. Nothing writes Setup any more; the code that still reads it goes with the guided setup.
 
 | Concern | Decided by | Effect |
 | --- | --- | --- |
 | Live Screen isolation during order training | The current user being in order training (per user) | Only that user's Live Screen keeps real orders off its board; it shows how many are waiting and still announces new ones ([../orders/live-screen.md](../orders/live-screen.md)) |
-| Automatic acceptance and automatic receipts | The tenant's operational mode only | Suppressed while Setup ([../orders/synchronization.md](../orders/synchronization.md#operational-mode-setup)); shown as pending, not off ([below](#configured-and-effective-automation)) |
+| Automatic acceptance and automatic receipts | The tenant's operational mode only | Suppressed while Setup, which no tenant is in after the release ([../orders/synchronization.md](../orders/synchronization.md#operational-mode-setup)); shown as pending, not off ([below](#configured-and-effective-automation)) |
 
 An Owner who trains in an already-live restaurant is isolated on their own Live Screen; the tenant stays Live, synchronization and automation keep running, and every other user sees and handles real orders as usual.
 
@@ -26,23 +28,35 @@ An Owner who trains in an already-live restaurant is isolated on their own Live 
 
 Guided setup and order training are Owner-only. The `TenantOwner` policy (Owner role only) guards every action of `GuidedSetupController` (Start, Skip, End, Continue, Advance, section Continue, section status, device-guide link, practice order, Complete) and of `GuidedDemoController` (the practice order and its actions). The same policy is exposed to the UI as `TenantNavigationPermissions.CanUseGuidedSetup`; without it the coordinator gives the user no sections, so there is no Dashboard card, section panel or training panel, and every coordinator command returns without writing. Manager, Kitchen, Cashier and Viewer keep their normal pages, including the Live Screen and Help, which stay under their existing policies. A guided-setup row a non-Owner created before this rule is left untouched and has no effect.
 
-`TenantOperationalMode.Live` is stored as 0. The migration `AddTenantOperationalMode` added the column with default 0, so every existing tenant is Live. A tenant without a settings row also reads as Live, and so does a settings row that a settings page creates later for such a tenant. Only provisioning writes Setup: the signup provisioning operations and CLI `add-tenant` insert the new tenant's settings row in Setup after creating the Owner. A repeated provisioning run keeps an existing row. CLI `reset-tenant-db` / `reset-all-tenant-dbs` recreate databases without that row, so those tenants read as Live.
+## How a tenant is Live
+
+`TenantOperationalMode.Live` is stored as 0. A tenant without a settings row reads as Live, and so does a row that a settings page creates later for such a tenant. The signup provisioning operations and CLI `add-tenant` insert the new tenant's settings row (Live, both automations off) after creating the Owner. A repeated provisioning run keeps an existing row. CLI `reset-tenant-db` / `reset-all-tenant-dbs` recreate databases without that row.
+
+**Tenants an earlier release left in Setup.** The tenant migration `MoveSetupTenantsLive` moves each of them to Live once, with automatic approval and automatic receipts switched off. In Setup both were held back whatever the switches said, so nothing starts to run by itself and the switches tell the truth afterwards. Orders that arrived in Setup owe no automation and are never replayed. A Live tenant keeps its settings, and a tenant without a settings row gets none. Reverting the migration changes nothing.
+
+The app shows such a business nothing about it: the Wasla team tells the restaurant itself. Count them before the release, in each tenant database:
+
+```sql
+SELECT [AutoApproveNewOrders], [AutoPrintReceiptOnAutoApprove] FROM [TenantOperationalSettings] WHERE [OperationalMode] = 1;
+```
+
+Apply the migration with the services stopped, as every release does. A business that the old version provisions after its database was migrated would start in Setup again; its Owner's Skip or Complete still takes it live.
 
 ## Transitions
 
 | Command | User | Tenant |
 | --- | --- | --- |
-| Start | NotStarted → InProgress | Unchanged (stays Setup if it never went live) |
-| Complete (order training, practice order delivered) | InProgress → Completed | Setup → Live |
-| Skip (first use) | NotStarted → Skipped | Setup → Live |
-| End (confirmed, started journey) | InProgress → Skipped | Setup → Live |
+| Start | NotStarted → InProgress | Unchanged |
+| Complete (order training, practice order delivered) | InProgress → Completed | Unchanged (already Live) |
+| Skip (first use) | NotStarted → Skipped | Unchanged (already Live) |
+| End (confirmed, started journey) | InProgress → Skipped | Unchanged (already Live) |
 | Hide the guide / Escape / "set it up later" | Unchanged | Unchanged |
 
-- Setup → Live happens in `GuidedSetupService`, in the same TenantDb transaction as the user's Completed or Skipped write: a user is never recorded as finished while the tenant stays in Setup. It is a conditional update (`WHERE OperationalMode = Setup`), so it is idempotent and concurrent finishes all succeed.
-- No production flow moves a tenant from Live back to Setup. Once the tenant is Live, another Owner's Start, Skip, End or Complete only changes that Owner's own row.
-- Only an Owner can take a Setup tenant live; a request from any other role is refused before it reaches guided-setup state.
+- Complete, Skip and End now only end the user's own guidance. `GuidedSetupService` still takes a tenant that is in Setup live in the same TenantDb transaction, with a conditional update (`WHERE OperationalMode = Setup`). After `MoveSetupTenantsLive` that update finds nothing; it stays until the guided setup is removed.
+- No flow puts a tenant in Setup. Once the tenant is Live, another Owner's Start, Skip, End or Complete only changes that Owner's own row.
+- Only an Owner can use these commands; a request from any other role is refused before it reaches guided-setup state.
 - Skip, End and Complete open the normal Live Screen (`/orders/live-display`) when the user may view it, otherwise the user's home page. Platform readiness is not required.
-- If no Owner ever decides, the tenant stays in Setup. In Setup, orders are still synchronized and visible, but nothing is accepted or printed automatically (see [../orders/synchronization.md](../orders/synchronization.md#operational-mode-setup)).
+- If no Owner ever decides, nothing waits for them: the restaurant is Live and its automations follow their switches.
 
 ## Practice order countdown
 
@@ -83,13 +97,13 @@ The mode never changes the saved order settings. Screens show both what is confi
 | Auto-approve or automatic receipts off | Off | Off |
 | Auto-approve or automatic receipts on | PendingSetup: “active once setup is complete” | Active |
 
-Order intake is not a setting: a connected platform delivers its orders in Setup too (WAS-343). Completing or skipping guided setup makes a PendingSetup automation Active by itself, with nothing to change in settings. It applies only to triggers after that moment (see [../orders/synchronization.md](../orders/synchronization.md#operational-mode-setup)). The Live Screen shows the effective states and refreshes them on every poll ([../orders/live-screen.md](../orders/live-screen.md)); the order and receipt settings pages show the saved controls with a pending note.
+Order intake is not a setting: a connected platform delivers its orders in Setup too (WAS-343). After `MoveSetupTenantsLive` no tenant is in Setup, so PendingSetup is not shown. The Setup column describes a tenant whose database has not been migrated yet (see [../orders/synchronization.md](../orders/synchronization.md#operational-mode-setup)). The Live Screen shows the effective states and refreshes them on every poll ([../orders/live-screen.md](../orders/live-screen.md)); the order and receipt settings pages show the saved controls with a pending note.
 
 `ITenantOperationalModeService.GetAutomationStatusAsync` reads the mode and the saved flags from the settings row in one query and has no write. Its consumer is the Live Screen poll. The order-settings endpoints already read that row through `ITenantOrderSettingsService`, which returns the mode with the saved values, so they apply the same rule without a second query.
 
 ## Development tenant reset
 
-The temporary Development-only tool (`POST /development-tools/tenant-reset`; Development environment, `DevelopmentTools:EnableTenantReset`, tenant Owner, typed slug) returns the whole test tenant to its post-provisioning state. It deletes every user's guided-setup row and replaces the settings row with the new-tenant row, so the tenant is in Setup again. It is the only operation outside provisioning that writes Setup, and it affects only the tenant it was run for. There is no per-user reset.
+The temporary Development-only tool (`POST /development-tools/tenant-reset`; Development environment, `DevelopmentTools:EnableTenantReset`, tenant Owner, typed slug) returns the whole test tenant to its post-provisioning state. It deletes every user's guided-setup row and replaces the settings row with the new-tenant row, so every Owner sees the first-use card again and both automations are off. The tenant stays Live. It affects only the tenant it was run for. There is no per-user reset.
 
 ## Source map
 
@@ -101,6 +115,6 @@ The temporary Development-only tool (`POST /development-tools/tenant-reset`; Dev
 | Activation with the user's change | `src/Wasla.Infrastructure/Services/GuidedSetupService.cs` |
 | Commands, Owner-only plan, per-user isolation and redirects | `src/Wasla.Web/GuidedSetup/GuidedSetupCoordinator.cs` |
 | Owner-only endpoints | `GuidedSetupController`, `GuidedDemoController` (`TenantPolicies.TenantOwner`) |
-| Migration | `src/Wasla.Infrastructure/Persistence/Tenant/Migrations/*_AddTenantOperationalMode.cs` |
+| Migrations | `src/Wasla.Infrastructure/Persistence/Tenant/Migrations/*_AddTenantOperationalMode.cs`, `*_MoveSetupTenantsLive.cs` |
 | Practice-order timing and Worker scheduling | `src/Wasla.Application/Demos/GuidedDemoTiming.cs`, `src/Wasla.Infrastructure/Services/GuidedDemoDeliverySimulator.cs`, `GuidedDemoSchedule.cs`, `GuidedDemoScheduler.cs` (hosted only by `src/Wasla.Worker/Program.cs`) |
 | Practice-order countdown and deadline refresh | `src/Wasla.Web/wwwroot/js/orders/orders-demo-countdown.js` |
