@@ -84,10 +84,10 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | Order code | `code`, or `shortCode` when `code` is missing |
 | Short code | `shortCode`, as `ShortOrderCode` (at most 32 characters; a longer one is left out, never cut) |
 | Ordered at | `createdAt` |
-| Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note (printed on the receipt above the products) |
+| Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note (printed on the receipt above the products), without the payment words ([below](#payment-words-in-the-note-and-the-directions-was-394)) |
 | Address | `delivery.address` for vendor-delivery orders only (values only, as written). Own-delivery and pickup orders have none. The workplace (`company`) is a part of its own between the street and the building, left out when another part already says the same |
 | Address parts and location (WAS-365) | `street`, `number`, `building`, `entrance`, `floor`, `flatNumber`, `deliveryArea`, `deliveryMainArea`, `city`, `postcode`, `latitude` and `longitude` of `delivery.address`, each in its own field beside the address text ([the fields and rules](../orders/lifecycle.md#address-parts-and-location-was-365)). None for own-delivery and pickup orders, whatever the object holds. One real vendor-delivery order (2026-12-21) had the location as numbers and every one of these fields except `flatNumber` and `deliveryArea`; no map link is sent |
-| Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address). The receipt prints them under the address; for an older Print Bridge the receipt payload keeps them in the address text ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)) |
+| Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address) and without the payment words ([below](#payment-words-in-the-note-and-the-directions-was-394)). The receipt prints them under the address; for an older Print Bridge the receipt payload keeps them in the address text ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)) |
 | Pickup code and time (WAS-320) | `pickup.pickupCode` when not empty (the plugin API calls it optional, empty by default; at most 64 characters) and `pickup.pickupTime`. Shown on the order detail |
 | Pre-order | `preOrder`, only when it is a JSON `true` or `false` |
 | Planned times | `delivery.expectedDeliveryTime` and `delivery.riderPickupTime`, as `ExpectedDeliveryAt` and `CourierPickupAt`. A year outside 2000 to 2099 is a placeholder and reads as absent |
@@ -101,6 +101,21 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | Items | `products`: `name`, `quantity`, `unitPrice`, `paidPrice`, `comment`; `selectedToppings` and their `children` as options |
 | Status | `RECEIVED` (New) |
 | Raw payload | the whole body; accept and reject read the callback addresses and times from it |
+
+### Payment words in the note and the directions (WAS-394)
+
+Yemeksepeti writes the payment method into two customer texts. Four real orders showed it (deliveries and pickups; the texts here are invented):
+
+- `comments.customerComment` was exactly `payment.type`, for example "Kapıda Kredi/Banka Kartı".
+- `deliveryInstructions` was "1 | zil bozuk, arayın; Kapıda Kredi/Banka Kartı": a first part, " | ", what the customer typed for the courier, "; " and `payment.type`. `floor` and `entrance` were both "1".
+
+The mapper compares only with the order's own `payment.type`, exactly after trimming, never with a list of words. Without a `payment.type` it cuts nothing.
+
+- **Note:** equal to `payment.type` is no note; a "; " + `payment.type` at the end is cut.
+- **Directions:** the same ending is cut, also when the customer typed nothing. The first part before " | " is cut only when it equals the order's `floor` or `entrance`, which are in the address already; otherwise it stays, because it may be the customer's own text. A repeated value alone is no directions.
+- Everything else stays as the customer wrote it, also a text with the payment words in the middle. The raw payload is stored as it came.
+
+Orders stored before this keep their texts: there is no migration, and a repeated dispatch with the same texts neither writes nor announces a change. If something else in the order changed, that is written and the two texts still stay. A note or directions that Yemeksepeti itself changed are read by these rules.
 
 ### Meal cards in payment.type (WAS-378)
 

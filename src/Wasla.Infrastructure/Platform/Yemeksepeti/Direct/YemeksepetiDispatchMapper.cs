@@ -103,10 +103,6 @@ internal static class YemeksepetiDispatchMapper
                 : string.Empty;
             var phone = customer.ValueKind == JsonValueKind.Object ? Text(customer, "mobilePhone") : null;
 
-            var note = root.TryGetProperty("comments", out var comments) && comments.ValueKind == JsonValueKind.Object
-                ? Text(comments, "customerComment")
-                : null;
-
             var code = Text(root, "code") ?? Readable(root, "shortCode") ?? token;
             var pickup = root.TryGetProperty("pickup", out var pickupElement) && pickupElement.ValueKind == JsonValueKind.Object ? pickupElement : default;
             var delivery = Child(root, "delivery");
@@ -130,10 +126,10 @@ internal static class YemeksepetiDispatchMapper
                 ReceivedStatus,
                 json,
                 items,
-                Bound(note, 2000))
+                Bound(Note(root), NoteMaxLength))
             {
                 ProviderStoreId = remoteId,
-                CustomerAddressDirections = Bound(Directions(root), 500),
+                CustomerAddressDirections = Bound(Directions(root), DirectionsMaxLength),
                 AddressParts = AddressParts(Child(delivery, "address"), fulfillmentMode),
                 FulfillmentMode = fulfillmentMode,
                 MealCard = payment.MealCard,
@@ -154,20 +150,104 @@ internal static class YemeksepetiDispatchMapper
     }
 
     /// <summary>
+    /// <c>comments.customerComment</c> without the payment words (WAS-394): Yemeksepeti sends the order's own
+    /// <c>payment.type</c> as the comment, alone or after "; ".
+    /// </summary>
+    private static string? Note(JsonElement root)
+    {
+        var text = NoteAsSent(root)?.Trim();
+        if (string.IsNullOrEmpty(text) || PaymentWords(root) is not { } payment)
+            return text;
+
+        return WithoutPaymentWords(text, payment).Trim() is { Length: > 0 } note ? note : null;
+    }
+
+    private static string? NoteAsSent(JsonElement root) =>
+        Child(root, "comments") is { ValueKind: JsonValueKind.Object } comments ? Text(comments, "customerComment") : null;
+
+    /// <summary>
     /// <c>delivery.address.deliveryInstructions</c>, the directions to a vendor-delivery order's address (WAS-330). Kept
-    /// apart from the address text; an order without a delivery address has none.
+    /// apart from the address text; an order without a delivery address has none. Yemeksepeti sends
+    /// "1 | what the customer typed; payment.type" (WAS-394): the payment words are left out, and the first part too when
+    /// it only repeats the floor or the entrance. Any other first part may be the customer's own and stays.
     /// </summary>
     private static string? Directions(JsonElement root)
     {
-        if (!root.TryGetProperty("delivery", out var delivery) || delivery.ValueKind != JsonValueKind.Object
-            || !delivery.TryGetProperty("address", out var address) || address.ValueKind != JsonValueKind.Object)
-        {
+        var text = DirectionsAsSent(root)?.Trim();
+        if (string.IsNullOrEmpty(text))
             return null;
+        if (PaymentWords(root) is not { } payment)
+            return text;
+
+        const string separator = " | ";
+        var address = Child(Child(root, "delivery"), "address");
+        var end = text.IndexOf(separator, StringComparison.Ordinal);
+        if (end < 0)
+        {
+            text = WithoutPaymentWords(text, payment).Trim();
+            return text.Length == 0 || IsFloorOrEntrance(address, text) ? null : text;
         }
 
-        var text = Text(address, "deliveryInstructions");
-        return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+        var first = text[..end];
+        var typed = WithoutPaymentWords(text[(end + separator.Length)..], payment);
+        if (IsFloorOrEntrance(address, first))
+            text = typed.Trim();
+        else
+            text = string.IsNullOrWhiteSpace(typed) ? first : (first + separator + typed).Trim();
+        return text.Length == 0 ? null : text;
     }
+
+    private static string? DirectionsAsSent(JsonElement root) =>
+        Child(Child(root, "delivery"), "address") is { ValueKind: JsonValueKind.Object } address ? Text(address, "deliveryInstructions") : null;
+
+    /// <summary>This order's own <c>payment.type</c>. The only text ever cut: never a list of known words.</summary>
+    private static string? PaymentWords(JsonElement root) => Payment(root, "type")?.Trim() is { Length: > 0 } type ? type : null;
+
+    /// <summary>Empty when the text is the payment words alone; otherwise without one "; payment words" at its end.</summary>
+    private static string WithoutPaymentWords(string text, string payment)
+    {
+        if (string.Equals(text.Trim(), payment, StringComparison.Ordinal))
+            return string.Empty;
+        var ending = "; " + payment;
+        return text.EndsWith(ending, StringComparison.Ordinal) ? text[..^ending.Length] : text;
+    }
+
+    private static bool IsFloorOrEntrance(JsonElement address, string text) =>
+        text.Trim() is { Length: > 0 } value
+        && (string.Equals(Readable(address, "floor")?.Trim(), value, StringComparison.Ordinal)
+            || string.Equals(Readable(address, "entrance")?.Trim(), value, StringComparison.Ordinal));
+
+    /// <summary>
+    /// An order stored before WAS-394 holds the note and the directions with the payment words. When the platform delivers
+    /// the same text again, the stored one stays, so the repeated dispatch is no change. A text the platform did change is
+    /// read as for a new order.
+    /// </summary>
+    public static ExternalOrderDto KeepStoredTexts(ExternalOrderDto external, string? storedNote, string? storedDirections)
+    {
+        var noteDiffers = !string.IsNullOrEmpty(storedNote) && storedNote != external.CustomerNote;
+        var directionsDiffer = !string.IsNullOrEmpty(storedDirections) && storedDirections != external.CustomerAddressDirections;
+        if (external.Platform != ProviderPlatform.Yemeksepeti || (!noteDiffers && !directionsDiffer))
+            return external;
+
+        try
+        {
+            using var document = JsonDocument.Parse(external.RawPayloadJson);
+            var root = document.RootElement;
+            if (noteDiffers && Bound(NoteAsSent(root), NoteMaxLength)?.Trim() == storedNote)
+                external = external with { CustomerNote = storedNote };
+            if (directionsDiffer && Bound(DirectionsAsSent(root), DirectionsMaxLength)?.Trim() == storedDirections)
+                external = external with { CustomerAddressDirections = storedDirections };
+            return external;
+        }
+        catch (JsonException)
+        {
+            // Not a dispatch body (a mock order): there is nothing to compare with.
+            return external;
+        }
+    }
+
+    private const int NoteMaxLength = 2000;
+    private const int DirectionsMaxLength = 500;
 
     /// <summary>
     /// <c>itemUnavailabilityHandling</c>, what the customer wants when the item is not available. The contract says to

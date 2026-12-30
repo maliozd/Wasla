@@ -20,6 +20,7 @@ using Wasla.Infrastructure.Deliveries;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Persistence.Tenant.Configurations;
 using Wasla.Infrastructure.Platform;
+using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Services;
 
@@ -200,7 +201,7 @@ internal sealed class OrderIngestion
                 existing.Platform);
         }
 
-        external = WithoutRemovedCustomerData(existing, external);
+        external = WithStoredCustomerData(existing, external);
 
         // Read child rows before any transaction. An unchanged order must not open the
         // mutation transaction, delete children, or call SaveChanges for the order.
@@ -215,7 +216,7 @@ internal sealed class OrderIngestion
         // An operator action or another Worker may have committed a status or items since the reads above (WAS-123):
         // the comparison and the merge below start from the row and items read again under the row lock.
         nowUtc = await LockAndRereadOrderAsync(db, existing, nowUtc, ct).ConfigureAwait(false);
-        external = WithoutRemovedCustomerData(existing, external);
+        external = WithStoredCustomerData(existing, external);
         persistedItems = await LoadPersistedItemSnapshotsAsync(db, existing.Id, ct).ConfigureAwait(false);
 
         // Another caller may have moved the order meanwhile, to this package or away from it, or ended it. What this package
@@ -1442,6 +1443,15 @@ internal sealed class OrderIngestion
 
         return order;
     }
+
+    /// <summary>
+    /// The observation as it applies to the stored order: without the customer data Wasla removed, or with the Yemeksepeti
+    /// note and directions stored before the payment words were left out (WAS-394).
+    /// </summary>
+    private static ExternalOrderDto WithStoredCustomerData(Order existing, ExternalOrderDto external) =>
+        existing.CustomerDataRemovedAt is null
+            ? YemeksepetiDispatchMapper.KeepStoredTexts(external, existing.CustomerNote, existing.CustomerAddressDirections)
+            : WithoutRemovedCustomerData(existing, external);
 
     /// <summary>
     /// An order whose customer data Wasla removed (WAS-369) never gets it back from a later payload. The observation is
