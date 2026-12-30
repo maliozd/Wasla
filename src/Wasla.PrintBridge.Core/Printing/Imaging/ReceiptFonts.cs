@@ -34,9 +34,19 @@ internal sealed class ReceiptFonts
     public ShapedText Shape(string text, bool bold, bool rightToLeft)
     {
         var key = (text, bold, rightToLeft);
-        if (!_shaped.TryGetValue(key, out var shaped))
-            _shaped[key] = shaped = (bold ? Faces.Value.SemiBold : Faces.Value.Regular).Shape(text, rightToLeft);
-        return shaped;
+        if (_shaped.TryGetValue(key, out var shaped))
+            return shaped;
+
+        // The printer and the app's preview may draw at the same moment, and the library does not promise that.
+        lock (Faces)
+            return _shaped[key] = (bold ? Faces.Value.SemiBold : Faces.Value.Regular).Shape(text, rightToLeft);
+    }
+
+    /// <summary>Whether one of the fonts has the character. Both weights have the same ones.</summary>
+    public static bool Has(Rune rune)
+    {
+        lock (Faces)
+            return Faces.Value.Regular.Has(new CodePoint(rune.Value));
     }
 
     private static Face Load(string weight)
@@ -120,13 +130,8 @@ internal sealed class ReceiptFonts
                 WrappingLength = -1
             };
             var builder = new OutlineBuilder();
-            float width;
-            // The printer and the app's preview may draw at the same moment, and the library does not promise that.
-            lock (Faces)
-            {
-                TextRenderer.RenderTextTo(builder, text, options);
-                width = TextMeasurer.MeasureAdvance(text, options).Width;
-            }
+            TextRenderer.RenderTextTo(builder, text, options);
+            var width = TextMeasurer.MeasureAdvance(text, options).Width;
 
             // The mark stands where the text starts, whatever the order the letters come in.
             if (marked)
@@ -136,6 +141,8 @@ internal sealed class ReceiptFonts
                 marked ? width - _markWidth : width,
                 builder.Fonts);
         }
+
+        public bool Has(CodePoint letter) => Has(_latin, letter) || Has(_arabic, letter);
 
         private bool NeedsArabic(string text)
         {
@@ -177,7 +184,7 @@ internal sealed class ReceiptFonts
             if (parameters.GlyphType != GlyphType.Fallback)
                 return true;
 
-            // A character neither font has, such as an emoji: a box, so the reader sees that something stood here.
+            // A letter neither font has: a box, so the reader sees that something stood here. ReceiptText leaves emoji out.
             outline.AddBox(new Vector2(bounds.Left, bounds.Bottom), new Vector2(bounds.Right, bounds.Top), UnitsPerEm / 20);
             return false;
         }
