@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Orders;
 using Wasla.Application.Printing;
@@ -20,7 +19,7 @@ public enum ReceiptPaper
 /// the customer and carries the Wasla logo (WAS-80). All measures are printer dots, the same on both papers unless said.
 /// Times are Turkey time, whatever the clock zone of the PC.
 /// </summary>
-public sealed partial class ReceiptImageRenderer
+public sealed class ReceiptImageRenderer
 {
     private static readonly TextStyle Normal = new(31, 44);
     private static readonly TextStyle Strong = new(31, 44, Bold: true);
@@ -64,9 +63,6 @@ public sealed partial class ReceiptImageRenderer
         page.Space(56);
         return page.ToImage();
     }
-
-    [GeneratedRegex(@"\u200D[\uD83C-\uD83E][\uDC00-\uDFFF]|\uD83C[\uDFFB-\uDFFF]|[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFE0E\uFE0F\uFEFF]")]
-    private static partial Regex Unseen();
 
     private sealed class Receipt(ReceiptPayload payload, ReceiptPaper paper, DateTimeOffset now)
     {
@@ -118,12 +114,12 @@ public sealed partial class ReceiptImageRenderer
                 _page.Gap(12);
             }
 
-            var name = payload.ResolveHeader();
-            if (name is not null)
-                _page.Centered(MaxCenteredWidth, new TextPiece(Clean(name), Strong));
+            var name = ReceiptText.Lines(payload.ResolveHeader());
+            if (name.Length > 0)
+                _page.Centered(MaxCenteredWidth, new TextPiece(name, Strong));
 
             if (payload.Changed is null && payload.PreOrder is null)
-                return logo || name is not null;
+                return logo || name.Length > 0;
 
             _page.Gap(24);
             _page.Frame(border: 3, paddingTop: 18, paddingBottom: 20, () =>
@@ -167,7 +163,7 @@ public sealed partial class ReceiptImageRenderer
 
         private Action? Order()
         {
-            var codes = OrderCodeDisplay.For(payload.WaslaOrderNumber, OneLine(payload.ExternalOrderCode) is { Length: > 0 } code ? code : OneLine(payload.ExternalOrderId), OneLine(payload.ShortOrderCode));
+            var codes = OrderCodeDisplay.For(payload.WaslaOrderNumber, ReceiptText.OneLine(payload.ExternalOrderCode) is { Length: > 0 } code ? code : ReceiptText.OneLine(payload.ExternalOrderId), ReceiptText.OneLine(payload.ShortOrderCode));
             TextPiece[] number = payload.WaslaOrderNumber is not null
                 ? [new TextPiece(L(ReceiptLabelLocalizer.Order), NumberLabel, PieceDirection.Receipt), LeftToRight(" " + codes.Main, Number)]
                 : codes.Main.Length > 0 ? [LeftToRight(codes.Main, Number)] : [];
@@ -181,7 +177,7 @@ public sealed partial class ReceiptImageRenderer
                     : [new TextPiece(L(ReceiptLabelLocalizer.Received) + " ", Normal, PieceDirection.Receipt), .. TimeOf(at, Normal)];
 
             var platform = payload.Shows(t => t.ShowPlatformName) ? payload.ResolvePlatformName() : null;
-            TextPiece[] name = platform is null ? [] : [new TextPiece(Clean(platform), Normal)];
+            TextPiece[] name = platform is null ? [] : [new TextPiece(ReceiptText.Lines(platform), Normal)];
             TextPiece[] date = received is { } day ? [LeftToRight(DateOf(day), Normal)] : [];
 
             var platformCodes = string.Join(" / ", codes.PlatformCodes);
@@ -203,7 +199,7 @@ public sealed partial class ReceiptImageRenderer
 
         private Action? OrderNote()
         {
-            var note = Clean(payload.CustomerNote);
+            var note = ReceiptText.Lines(payload.CustomerNote);
             return payload.Shows(t => t.ShowProductNotes) && note.Length > 0
                 ? () =>
                 {
@@ -230,7 +226,7 @@ public sealed partial class ReceiptImageRenderer
                     _page.Product(
                         LeftToRight(QuantityOf(item), Heading),
                         quantityWidth,
-                        new TextPiece(Clean(item.ProductName), Heading),
+                        new TextPiece(ReceiptText.Product(item.ProductName), Heading),
                         item.LineTotal > 0 ? Money(item.LineTotal, Amount) : null,
                         IsNarrow ? 16 : 24);
 
@@ -238,6 +234,10 @@ public sealed partial class ReceiptImageRenderer
                     {
                         foreach (var option in item.Options ?? [])
                         {
+                            var name = ReceiptText.Lines(option.Name);
+                            if (name.Length == 0 && option.Price <= 0)
+                                continue;
+
                             var isRemoved = OrderItemOptionText.IsRemoved(option.Name);
                             var style = isRemoved ? Strong : Normal;
                             var price = option.Price > 0 ? $" ({option.Price.ToString("0.00", CultureInfo.InvariantCulture)})" : string.Empty;
@@ -245,11 +245,11 @@ public sealed partial class ReceiptImageRenderer
                                 indent,
                                 indent + OptionTextIndent,
                                 new TextPiece(isRemoved ? Minus : "+", style, PieceDirection.Receipt),
-                                new TextPiece(Clean(option.Name) + price, style));
+                                new TextPiece(name + price, style));
                         }
                     }
 
-                    if (payload.Shows(t => t.ShowProductNotes) && Clean(item.Notes) is { Length: > 0 } note)
+                    if (payload.Shows(t => t.ShowProductNotes) && ReceiptText.Lines(item.Notes) is { Length: > 0 } note)
                         _page.Text(indent, 0, new TextPiece(L(ReceiptLabelLocalizer.Note) + ": ", Strong, PieceDirection.Receipt), new TextPiece(note, Strong));
 
                     _page.Gap(22);
@@ -268,7 +268,7 @@ public sealed partial class ReceiptImageRenderer
                         OptionTextIndent,
                         new TextPiece(Minus, Strong, PieceDirection.Receipt),
                         LeftToRight(QuantityOf(item) + " ", Strong),
-                        new TextPiece(Clean(item.ProductName), Strong));
+                        new TextPiece(ReceiptText.Product(item.ProductName), Strong));
                 }
             }
             : null;
@@ -299,7 +299,7 @@ public sealed partial class ReceiptImageRenderer
 
             if (payload.Shows(t => t.ShowDeliveryFee) && payload.DeliveryFeeOutsideTotal is > 0)
                 Row(ReceiptLabelLocalizer.DeliveryOutsideTotal, payload.DeliveryFeeOutsideTotal.Value);
-            if (payload.Shows(t => t.ShowPaymentMethod) && Clean(payload.PaymentMethod) is { Length: > 0 } payment)
+            if (payload.Shows(t => t.ShowPaymentMethod) && ReceiptText.Lines(payload.PaymentMethod) is { Length: > 0 } payment)
                 rows.Add(() => _page.Row([new TextPiece(L(ReceiptLabelLocalizer.Payment), Normal, PieceDirection.Receipt)], [new TextPiece(payment, Strong)]));
 
             return rows.Count == 0 ? null : () => rows.ForEach(row => row());
@@ -310,9 +310,9 @@ public sealed partial class ReceiptImageRenderer
             var groups = new List<Action>();
             var delivery = Delivery();
             var showAddress = payload.Shows(t => t.ShowDeliveryAddress);
-            var address = showAddress ? Clean(payload.DeliveryAddressWithoutDirections ?? payload.DeliveryAddress) : string.Empty;
-            var directions = showAddress ? OneLine(payload.DeliveryAddressDirections) : string.Empty;
-            var doorCode = showAddress ? OneLine(payload.CustomerDoorCode) : string.Empty;
+            var address = showAddress ? ReceiptText.Lines(payload.DeliveryAddressWithoutDirections ?? payload.DeliveryAddress) : string.Empty;
+            var directions = showAddress ? ReceiptText.OneLine(payload.DeliveryAddressDirections) : string.Empty;
+            var doorCode = showAddress ? ReceiptText.OneLine(payload.CustomerDoorCode) : string.Empty;
             if (address.Length + directions.Length + doorCode.Length > 0)
             {
                 groups.Add(() =>
@@ -326,9 +326,9 @@ public sealed partial class ReceiptImageRenderer
                 });
             }
 
-            var name = payload.Shows(t => t.ShowCustomerName) ? OneLine(payload.CustomerName) : string.Empty;
-            var phone = payload.Shows(t => t.ShowCustomerPhone) ? OneLine(payload.CustomerPhone) : string.Empty;
-            var callCode = payload.Shows(t => t.ShowCustomerPhone) ? OneLine(payload.CustomerCallCode) : string.Empty;
+            var name = payload.Shows(t => t.ShowCustomerName) ? ReceiptText.OneLine(payload.CustomerName) : string.Empty;
+            var phone = payload.Shows(t => t.ShowCustomerPhone) ? ReceiptText.OneLine(payload.CustomerPhone) : string.Empty;
+            var callCode = payload.Shows(t => t.ShowCustomerPhone) ? ReceiptText.OneLine(payload.CustomerCallCode) : string.Empty;
             if (callCode.Length > 0)
             {
                 groups.Add(() =>
@@ -373,7 +373,7 @@ public sealed partial class ReceiptImageRenderer
         private Action? Delivery() => payload.FulfillmentMode switch
         {
             nameof(Wasla.Domain.Enums.OrderFulfillmentMode.PlatformCourier) when payload.ResolvePlatformName() is { } platform =>
-                () => _page.Text(0, 0, Label(L(ReceiptLabelLocalizer.Courier)), new TextPiece(Clean(platform), Strong)),
+                () => _page.Text(0, 0, Label(L(ReceiptLabelLocalizer.Courier)), new TextPiece(ReceiptText.Lines(platform), Strong)),
             nameof(Wasla.Domain.Enums.OrderFulfillmentMode.CustomerPickup) =>
                 () => _page.Text(0, 0, new TextPiece(L(ReceiptLabelLocalizer.Pickup), Heading, PieceDirection.Receipt)),
             _ => null
@@ -381,7 +381,7 @@ public sealed partial class ReceiptImageRenderer
 
         private Action? Footer()
         {
-            var footer = Clean(payload.ResolveFooter());
+            var footer = ReceiptText.Lines(payload.ResolveFooter());
             return payload.Shows(t => t.ShowFooterMessage) && footer.Length > 0
                 ? () =>
                 {
@@ -421,16 +421,5 @@ public sealed partial class ReceiptImageRenderer
         }
 
         private string DateOf(DateTime at) => ReceiptTimes.Date(_language, at);
-
-        /// <summary>The printable lines of a text, or an empty text.</summary>
-        private static string Clean(string? text) => string.Join('\n', ReceiptPayload.PrintableLines(WithoutUnseen(text)));
-
-        private static string OneLine(string? text) => string.Join(' ', ReceiptPayload.PrintableLines(WithoutUnseen(text)));
-
-        /// <summary>
-        /// Without the characters nobody sees, which would each be printed as a box: direction marks copied along with a phone
-        /// number, soft hyphens, and what only changes an emoji (a joined second one, a skin colour, a style).
-        /// </summary>
-        private static string? WithoutUnseen(string? text) => text is null ? null : Unseen().Replace(text, string.Empty);
     }
 }

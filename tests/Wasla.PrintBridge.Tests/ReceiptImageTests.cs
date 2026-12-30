@@ -160,6 +160,58 @@ public sealed class ReceiptImageTests
         Assert.True(Found("07:42") > 0.7 && Found("24:70") < 0.5, $"07:42: {Found("07:42"):0.00}, 24:70: {Found("24:70"):0.00}");
     }
 
+    /// <summary>
+    /// A picture neither font has is left out with the space beside it, wherever it stands; every letter stays, also one that
+    /// is printed as a box because the fonts lack its script.
+    /// </summary>
+    [Theory]
+    [InlineData("Tavuk 🍗 Pilav", "Tavuk Pilav")]
+    [InlineData("🍕 Karışık Pizza 🔥🔥", "Karışık Pizza")]
+    [InlineData("Acılı🌶️", "Acılı")]
+    [InlineData("Tavuk🍗Pilav", "Tavuk Pilav")]
+    [InlineData("Afiyet olsun 🙏🏽!", "Afiyet olsun!")]
+    [InlineData("Adana (🌶️🌶️) büyük", "Adana büyük")]
+    [InlineData("Adana (🌶️ acılı)", "Adana (acılı)")]
+    [InlineData("👨‍👩‍👧 Aile Menüsü 🏴󠁧󠁢󠁥󠁮󠁧󠁿", "Aile Menüsü")]
+    [InlineData("1️⃣ Menü", "1 Menü")]
+    [InlineData("Not:\n🙏\nzili çalmayın", "Not:\nzili çalmayın")]
+    [InlineData("🙏 😊", "")]
+    [InlineData("漢字 ve שלום 🍜", "漢字 ve שלום")]
+    [InlineData("Un 5㎏ ➊", "Un 5㎏ ➊")]
+    [InlineData("Köfte (250 g) & Ayran ©", "Köfte (250 g) & Ayran ©")]
+    [InlineData("كباب 🍢 حار", "كباب حار")]
+    [InlineData(null, "")]
+    public void PicturesNoFontHas_AreLeftOut_AndLettersNeverAre(string? text, string expected) =>
+        Assert.Equal(expected, ReceiptText.Lines(text));
+
+    /// <summary>A line of nothing but pictures goes, but a product keeps its line, its amount and a name, in boxes if need be.</summary>
+    [Fact]
+    public void ALineOfOnlyPictures_Goes_ButNeverAProduct()
+    {
+        ReceiptImage With(string? name = null, string? option = null, string? note = null, string? orderNote = null, string? header = null)
+        {
+            var payload = JsonNode.Parse(Stored("own-courier.80mm"))!;
+            var item = payload["items"]![1]!;
+            item["productName"] = name ?? "Ayran";
+            if (option is not null)
+                item["options"] = new JsonArray(new JsonObject { ["name"] = option, ["price"] = 0 });
+            item["notes"] = note;
+            payload["customerNote"] = orderNote;
+            payload["template"]!["headerText"] = header;
+            return Draw(payload.ToJsonString(), ReceiptPaper.Mm80);
+        }
+
+        void AssertSame(ReceiptImage expected, ReceiptImage actual) =>
+            Assert.True(expected.Height == actual.Height && expected.Rows(0, expected.Height).SequenceEqual(actual.Rows(0, actual.Height)));
+
+        AssertSame(With(), With(option: "🔥", note: "🙏🙏", orderNote: "😊\n🙏"));
+        AssertSame(With("Tavuk Pilav", header: "Deneme"), With("Tavuk 🍗 Pilav", header: "🍔 Deneme"));
+
+        Assert.Equal("🍕🔥", ReceiptText.Product("🍕🔥"));
+        Assert.Equal(With().Height, With("🍕🔥").Height);
+        Assert.True(BlackDots(With("🍕🔥")) > BlackDots(With("\u200B")), "The product has no name.");
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("null")]
