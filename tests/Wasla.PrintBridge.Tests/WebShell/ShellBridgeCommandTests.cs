@@ -131,6 +131,7 @@ public sealed class ShellBridgeCommandTests : IDisposable
         var jobId = Guid.NewGuid();
         _rig.Engine.History = [new LocalPrintJobRecord { JobId = jobId, OrderDisplay = "GTR-1001", Status = LocalPrintJobStatus.Printed, CreatedAtUtc = DateTime.UtcNow }];
         _rig.Engine.ReceiptTexts[jobId] = "Musteri: Deneme";
+        _rig.Engine.ReceiptPictures[jobId] = new(8, 2, [0x81, 0x7E]);
         Send(Tracked("history.query", "\"page\":0"));
         var itemRef = _rig.Messages(ShellMessageContract.HistoryResult)[0]
             .GetProperty("payload").GetProperty("history").GetProperty("items")[0].GetProperty("ref").GetString();
@@ -147,6 +148,8 @@ public sealed class ShellBridgeCommandTests : IDisposable
         var answers = _rig.Messages(ShellMessageContract.ReceiptContent).Select(m => m.GetProperty("payload")).ToArray();
         Assert.Equal((requestId, itemRef, "Musteri: Deneme"), (answers[0].GetProperty("requestId").GetString(), answers[0].GetProperty("itemRef").GetString(), answers[0].GetProperty("text").GetString()));
         Assert.Equal([JsonValueKind.Null, JsonValueKind.Null], answers.Skip(1).Select(a => a.GetProperty("text").ValueKind));
+        Assert.Equal("""{"width":8,"height":2,"dots":"gX4="}""", answers[0].GetProperty("picture").GetRawText());
+        Assert.Equal([JsonValueKind.Null, JsonValueKind.Null], answers.Skip(1).Select(a => a.GetProperty("picture").ValueKind));
         Assert.Equal([jobId, jobId], _rig.Engine.RequestedReceipts);
         Assert.Empty(_rig.Messages(ShellMessageContract.OperationResult));
         Assert.DoesNotContain("secret", string.Concat(_rig.Host.Sent), StringComparison.Ordinal);

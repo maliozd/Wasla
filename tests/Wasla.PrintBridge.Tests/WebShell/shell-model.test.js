@@ -151,9 +151,21 @@ test('accepts a receipt with and without content, and the receipt settings', () 
   const answer = (overrides) => host('receiptSettings.result',
     Object.assign({ requestId: REQUEST_ID, outcome: 'loaded', message: '', settings: receiptSettings(), defaultFooters: FOOTERS }, overrides));
 
-  assert.equal(host('receipt.content', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', text: 'Siparis: 47' }).kind, 'receiptContent');
-  assert.equal(host('receipt.content', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', text: null }).kind, 'receiptContent');
-  assert.equal(host('receipt.content', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', text: 5 }), null);
+  const content = (text, picture) => host('receipt.content', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', text, picture });
+  assert.equal(content('Siparis: 47', null).kind, 'receiptContent');
+  assert.equal(content(null, null).kind, 'receiptContent');
+  assert.equal(content(5, null), null);
+  assert.equal(content('Siparis: 47'), null);
+  // The drawn receipt (WAS-332): one bit a dot.
+  const picture = { width: 8, height: 2, dots: 'gX4=' };
+  assert.equal(content('Siparis: 47', picture).kind, 'receiptContent');
+  for (const change of [{ width: 9 }, { width: 0 }, { height: 0 }, { height: 9 }, { dots: 'gX4' }, { dots: null }]) {
+    assert.equal(content('Siparis: 47', { ...picture, ...change }), null, JSON.stringify(change));
+  }
+  assert.equal(content(null, picture), null);
+  const colours = Array.from(model.pictureColours(picture, Uint8Array.from([0x81, 0x7e]), [10, 20, 30]));
+  assert.deepEqual(colours.slice(0, 8), [10, 20, 30, 255, 0, 0, 0, 0]);
+  assert.deepEqual(colours.filter((_, i) => i % 4 === 3).map((a) => (a === 255 ? '#' : '.')).join(''), '#......#.######.');
 
   assert.equal(answer().kind, 'receiptSettings');
   assert.equal(answer({ outcome: 'failed', message: 'Olmadı.', settings: null }).kind, 'receiptSettings');

@@ -181,7 +181,7 @@ Request: `{"type":"request","id":"<id>","command":"<command>","payload":{…}}`.
 | `history.query` | `{"search","page","pageSize"}` | `{"total","page","rows":[…],"days":[{"day","count"}]}`; everything kept, newest first; `days` has every day with receipts, on any page |
 | `history.reprint` | `{"jobId"}` | `{"messageKey","newPrintJobId"}` |
 | `history.resolve` | `{"jobId","printed"}` | `{}`; the user's check of a receipt whose paper outcome is unknown (below) |
-| `receipt.get` | `{"jobId"}` | `{"text"}`; the receipt as it is printed, read from the server each time, or null (WAS-362) |
+| `receipt.get` | `{"jobId"}` | `{"receipt"}`: `{"text","picture"}`, the receipt as it is printed, read from the server each time, or null (WAS-362). `picture` is `{"width","height","dots"}` with one bit for each dot in base64, or null for a printer that is sent text and for a receipt longer than one metre (WAS-332) |
 | `receiptSettings.get` | `{}` | `{"saved","settings"}`; `settings` as below, always from the server (WAS-363) |
 | `receiptSettings.save` | `{"version","shown","language","headerText","footerText"}` | `{"saved","settings"}`; not saved when the settings have changed since `version` |
 | `setup.apply` | `{"link"}` | `{"outcome"}` (`PrintBridgeAutoSetupOutcome`) |

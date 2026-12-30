@@ -123,16 +123,18 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         await api.PolledAfterJobFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         await harness.Runtime.StopAsync();
 
-        Assert.Null(await harness.Runtime.GetReceiptTextAsync(jobId, TestContext.Current.CancellationToken));
+        Assert.Null(await harness.Runtime.GetReceiptAsync(jobId, TestContext.Current.CancellationToken));
         api.ReceiptPayloads[jobId] = payload;
-        var text = await harness.Runtime.GetReceiptTextAsync(jobId, TestContext.Current.CancellationToken);
+        var receipt = await harness.Runtime.GetReceiptAsync(jobId, TestContext.Current.CancellationToken);
+        var text = receipt!.Text;
+        Assert.Null(receipt.Picture);
 
         Assert.Contains("Sentinel Customer", text, StringComparison.Ordinal);
         // The printed data ends with the empty lines that feed the paper out; the text is the same up to there.
-        Assert.Equal(Assert.Single(harness.Printer.Calls).Text.TrimEnd(), text!.TrimEnd());
+        Assert.Equal(Assert.Single(harness.Printer.Calls).Text.TrimEnd(), text.TrimEnd());
         // A job this computer never handled is not asked for.
         var requests = api.JobActionPaths(jobId).Length;
-        Assert.Null(await harness.Runtime.GetReceiptTextAsync(Guid.NewGuid(), TestContext.Current.CancellationToken));
+        Assert.Null(await harness.Runtime.GetReceiptAsync(Guid.NewGuid(), TestContext.Current.CancellationToken));
         Assert.Equal(requests, api.JobActionPaths(jobId).Length);
         foreach (var file in Directory.EnumerateFiles(_dataRoot.Path, "*", SearchOption.AllDirectories))
             Assert.DoesNotContain("Sentinel Customer", await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken), StringComparison.Ordinal);
@@ -562,6 +564,26 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         Assert.Equal(
             new[] { $"api/print-bridge/jobs/{jobId:D}/mark-printing", $"api/print-bridge/jobs/{jobId:D}/mark-printed" },
             api.JobActionPaths(jobId));
+    }
+
+    /// <summary>WAS-332: the app's preview is the picture that was printed, dot by dot, with the text beside it.</summary>
+    [Fact]
+    public async Task TheAppsPreview_IsThePictureThatWasPrinted()
+    {
+        var api = new FakeWaslaApi();
+        var jobId = Guid.NewGuid();
+        api.EnqueueJob(jobId, copyCount: 1, payloadJson: RepresentativeOrderPayload);
+        api.ReceiptPayloads[jobId] = RepresentativeOrderPayload;
+        using var harness = CreateHarness(api, dryRun: false, bridge =>
+            (bridge.ReceiptForm, bridge.ReceiptFormPrinterName) = (ReceiptForms.Mm58, bridge.PrinterName));
+        await PrintTheQueuedJobAsync(harness, api);
+
+        var receipt = await harness.Runtime.GetReceiptAsync(jobId, TestContext.Current.CancellationToken);
+
+        var (printed, bands, _) = ReceiptImagePrintDataTests.Read(Assert.Single(harness.Spooler.Submissions).Data);
+        Assert.Equal((384, bands.Sum()), (receipt!.Picture!.Width, receipt.Picture.Height));
+        Assert.Equal(printed, receipt.Picture.Dots);
+        Assert.Equal(RepresentativeOrderReceipt, receipt.Text);
     }
 
     [Fact]

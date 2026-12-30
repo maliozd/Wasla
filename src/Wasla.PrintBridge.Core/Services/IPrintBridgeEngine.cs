@@ -51,10 +51,10 @@ public interface IPrintBridgeEngine : IPrintBridgeStatusSource
     Task<WaslaPrintBridgeClient.ReprintJobResult> ReprintJobAsync(Guid jobId, CancellationToken ct);
 
     /// <summary>
-    /// The text of a receipt this computer handled, as it is printed (WAS-362): read from the server each time, because the
+    /// A receipt this computer handled, as it is printed (WAS-362): read from the server each time, because the
     /// service keeps no customer data on this computer. Null when the server has it no more, or is older than this request.
     /// </summary>
-    Task<string?> GetReceiptTextAsync(Guid jobId, CancellationToken ct);
+    Task<PrintBridgeReceiptCopy?> GetReceiptAsync(Guid jobId, CancellationToken ct);
 
     /// <summary>The restaurant's receipt settings, always read from the server (WAS-363).</summary>
     Task<PrintBridgeReceiptSettings> GetReceiptSettingsAsync(CancellationToken ct);
@@ -141,3 +141,10 @@ public sealed record PrintBridgeHistoryPage(
 
 /// <param name="Day">The day on this computer's clock.</param>
 public sealed record PrintBridgeHistoryDay(DateOnly Day, int Count);
+
+/// <summary>A receipt for the app's screen: customer data, never stored or logged.</summary>
+/// <param name="Picture">The receipt as it is drawn for the chosen printer (WAS-332); null for a printer that is sent text.</param>
+public sealed record PrintBridgeReceiptCopy(string Text, PrintBridgeReceiptPicture? Picture);
+
+/// <param name="Dots">The rows from the top, one bit for each dot, the left one of eight in the highest bit, 1 for black.</param>
+public sealed record PrintBridgeReceiptPicture(int Width, int Height, byte[] Dots);

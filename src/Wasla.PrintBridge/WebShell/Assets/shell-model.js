@@ -274,7 +274,27 @@
   }
 
   function isReceiptContent(value) {
-    return isObject(value) && isString(value.requestId) && isString(value.itemRef) && isOptionalString(value.text);
+    return isObject(value) && isString(value.requestId) && isString(value.itemRef) && isOptionalString(value.text)
+      && (value.picture === null || (value.text !== null && isPicture(value.picture)));
+  }
+
+  /** The drawn receipt: its size in dots, and the dots as the host's base64 of one bit each. */
+  function isPicture(value) {
+    return isObject(value)
+      && isCount(value.width) && value.width > 0 && value.width % 8 === 0
+      && isCount(value.height) && value.height > 0
+      && isString(value.dots) && value.dots.length === Math.ceil(value.width / 8 * value.height / 3) * 4;
+  }
+
+  /** The picture's black dots in the colour [red, green, blue], everything else transparent: four numbers a dot. */
+  function pictureColours(picture, bytes, colour) {
+    var colours = new Uint8ClampedArray(picture.width * picture.height * 4);
+    for (var dot = 0; dot < picture.width * picture.height; dot += 1) {
+      if (bytes[dot >> 3] & (0x80 >> (dot & 7))) {
+        colours.set([colour[0], colour[1], colour[2], 255], dot * 4);
+      }
+    }
+    return colours;
   }
 
   function isReceiptSettings(value) {
@@ -923,6 +943,7 @@
     withReceiptTexts: withReceiptTexts,
     sameReceiptTexts: sameReceiptTexts,
     receiptArrived: receiptArrived,
+    pictureColours: pictureColours,
     nowView: nowView,
     receiptTone: receiptTone,
     rowText: rowText,

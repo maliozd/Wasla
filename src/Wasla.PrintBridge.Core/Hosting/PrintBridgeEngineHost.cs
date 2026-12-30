@@ -240,7 +240,7 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
     public Task<WaslaPrintBridgeClient.ReprintJobResult> ReprintJobAsync(Guid jobId, CancellationToken ct) =>
         _runtime.ReprintJobAsync(jobId, ct);
 
-    public Task<string?> GetReceiptTextAsync(Guid jobId, CancellationToken ct) => _runtime.GetReceiptTextAsync(jobId, ct);
+    public Task<PrintBridgeReceiptCopy?> GetReceiptAsync(Guid jobId, CancellationToken ct) => _runtime.GetReceiptAsync(jobId, ct);
 
     public Task<PrintBridgeReceiptSettings> GetReceiptSettingsAsync(CancellationToken ct) => _runtime.GetReceiptSettingsAsync(ct);
 

@@ -730,14 +730,19 @@ dd {
   display: none;
 }
 
-/* 32 characters a line, as on the paper. */
+/* The receipt's content scrolls by itself. */
 .pb-paper-text {
+  position: relative;
   grid-column: 1 / -1;
   align-self: stretch;
   min-block-size: 0;
   margin-block: 0.5rem 0;
-  margin-inline: 0;
   overflow-y: auto;
+}
+
+/* 32 characters a line, as on the paper. */
+.pb-paper-words {
+  margin: 0;
   font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
   font-size: 0.8125rem;
   line-height: 1.0625rem;
@@ -745,6 +750,18 @@ dd {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;
+}
+
+/* The drawn receipt, as wide as the paper. Its own margins are part of the picture. */
+.pb-paper-picture {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block: -0.75rem;
+}
+
+.pb-paper-picture[hidden] {
+  display: none;
 }
 
 .pb-paper-text[data-loading="true"] {

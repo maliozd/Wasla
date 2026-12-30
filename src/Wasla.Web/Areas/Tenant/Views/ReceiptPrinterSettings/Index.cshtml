@@ -1,5 +1,6 @@
 ﻿@using Wasla.Application.Orders
 @using Wasla.Application.Printing
+@using Wasla.Application.Time
 @using System.Globalization
 @model Wasla.Web.Models.Settings.ReceiptPrinterSettingsPageViewModel
 @using System.Collections.Generic
@@ -11,11 +12,15 @@
 @{
     ViewData["Title"] = L["Settings.ReceiptPrinterSettings.Title"];
     var status = Model.PrintBridgeStatus;
-    // The preview's pre-order block, drawn by the class Print Bridge prints it with, for a time that is today's.
-    var samplePreOrderTime = new DateTimeOffset(2026, 1, 1, 17, 30, 0, TimeSpan.Zero);
-    var samplePreOrderLines = ReceiptLanguageCodes.Supported.ToDictionary(
+    // The preview's order comes in now, written as Print Bridge writes it in each receipt language.
+    var sampleReceivedAt = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneHelper.ResolveTurkeyTimeZone());
+    var sampleReceived = ReceiptLanguageCodes.Supported.ToDictionary(
         language => language,
-        language => ReceiptPreOrderBlock.Lines(language, samplePreOrderTime, OrderRequestedTimeKind.Delivery, samplePreOrderTime));
+        language => new
+        {
+            time = ReceiptTimes.Figures(language, sampleReceivedAt) + ReceiptTimes.Half(language, sampleReceivedAt),
+            date = ReceiptTimes.Date(language, sampleReceivedAt)
+        });
 }
 
 <div class="wasla-order-settings-page wasla-receipt-printer-settings-page">
@@ -164,9 +169,7 @@
                     <div class="wasla-receipt-preview flex-grow-1" id="receiptPreviewPanel" aria-live="polite"></div>
                     <div class="mt-3">
                         <p class="text-muted small mb-2" id="receiptPreOrderPreviewHint">@L["Settings.ReceiptPreview.PreOrderHint"]</p>
-                        <div class="wasla-receipt-preview-paper d-flex justify-content-center">
-                            <pre class="mb-0" id="receiptPreOrderPreview" dir="ltr" role="img" aria-labelledby="receiptPreOrderPreviewHint"></pre>
-                        </div>
+                        <div id="receiptPreOrderPreview" role="group" aria-labelledby="receiptPreOrderPreviewHint"></div>
                     </div>
                 </div>
             </div>
@@ -257,7 +260,8 @@
             defaultReceiptLanguage: @Html.Raw(JsonSerializer.Serialize(ReceiptLanguageCodes.Normalize(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName))),
             receiptLabels: @Html.Raw(JsonSerializer.Serialize(ReceiptLabelLocalizer.GetAllLabels())),
             defaultFooters: @Html.Raw(JsonSerializer.Serialize(ReceiptLabelLocalizer.GetDefaultFooters())),
-            preOrderLines: @Html.Raw(JsonSerializer.Serialize(samplePreOrderLines)),
+            logoUrl: @Html.Raw(JsonSerializer.Serialize(Url.Content("~/images/brand/wasla-logo.svg"))),
+            preOrderTime: "20:30",
             sample: {
                 platform: @Html.Raw(JsonSerializer.Serialize(ReceiptPlatformNames.TrendyolGo)),
                 orderNumber: "47",
@@ -278,7 +282,7 @@
                 discount: "-10.00",
                 vat: "12.00",
                 total: "137.00",
-                receivedAt: @Html.Raw(JsonSerializer.Serialize(UtcTimestampPresentation.ToTurkeyDisplay(DateTime.UtcNow)))
+                received: @Html.Raw(JsonSerializer.Serialize(sampleReceived))
             },
             messages: @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>
             {

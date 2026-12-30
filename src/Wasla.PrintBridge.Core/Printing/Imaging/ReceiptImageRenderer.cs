@@ -412,31 +412,15 @@ public sealed partial class ReceiptImageRenderer
             at.Kind == DateTimeKind.Local ? at.ToUniversalTime() : DateTime.SpecifyKind(at, DateTimeKind.Utc),
             TimeZoneHelper.ResolveTurkeyTimeZone());
 
-        /// <summary>Written out for each language, so a receipt does not change with the PC's language data.</summary>
+        /// <summary>The figures by themselves: beside Arabic letters they would come from the Arabic font, a little smaller.</summary>
         private TextPiece[] TimeOf(DateTime at, TextStyle style, bool withDate = false)
         {
-            var date = withDate ? DateOf(at) + " " : string.Empty;
-            return _language switch
-            {
-                // The figures by themselves: beside Arabic letters they would come from the Arabic font, a little smaller.
-                ReceiptLanguageCodes.Arabic =>
-                [
-                    LeftToRight(date + at.ToString("hh:mm", CultureInfo.InvariantCulture), style),
-                    new TextPiece(at.Hour < 12 ? " ص" : " م", style)
-                ],
-                ReceiptLanguageCodes.English => [LeftToRight(date + at.ToString("h:mm tt", CultureInfo.InvariantCulture), style)],
-                _ => [LeftToRight(date + at.ToString("HH:mm", CultureInfo.InvariantCulture), style)]
-            };
+            var figures = LeftToRight((withDate ? DateOf(at) + " " : string.Empty) + ReceiptTimes.Figures(_language, at), style);
+            var half = ReceiptTimes.Half(_language, at);
+            return half.Length == 0 ? [figures] : [figures, new TextPiece(half, style)];
         }
 
-        private string DateOf(DateTime at) => at.ToString(
-            _language switch
-            {
-                ReceiptLanguageCodes.Arabic => "dd/MM/yyyy",
-                ReceiptLanguageCodes.English => "M/d/yyyy",
-                _ => "dd.MM.yyyy"
-            },
-            CultureInfo.InvariantCulture);
+        private string DateOf(DateTime at) => ReceiptTimes.Date(_language, at);
 
         /// <summary>The printable lines of a text, or an empty text.</summary>
         private static string Clean(string? text) => string.Join('\n', ReceiptPayload.PrintableLines(WithoutUnseen(text)));
