@@ -1394,16 +1394,16 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 {
                     // Read from the same settings snapshot as the printer: a change saved meanwhile applies to the next job.
                     var autoCut = bridge.CutsAfterEachCopy(printerName);
+                    // Drawn, or given up and set as text, before anything is handed to Windows: a failed picture never prints twice.
+                    var image = TryDraw(bridge.ReceiptFormFor(printerName), paper => DrawReceipt(job.PayloadJson, paper));
+                    var data = image is null ? ReceiptPrintData.Encode(receipt, autoCut) : ReceiptPrintData.Encode(image, autoCut);
                     _logger.LogInformation(
-                        "Print send attempted. JobId={JobId}, PrinterName={PrinterName}, CopyCount={CopyCount}, AutoCut={AutoCut}",
+                        "Print send attempted. JobId={JobId}, PrinterName={PrinterName}, CopyCount={CopyCount}, AutoCut={AutoCut}, Picture={Picture}",
                         job.Id,
                         printerName,
                         job.CopyCount,
-                        autoCut);
-                    // Drawn, or given up and set as text, before anything is handed to Windows: a failed picture never prints twice.
-                    var data = TryDraw(bridge.ReceiptFormFor(printerName), paper => DrawReceipt(job.PayloadJson, paper)) is { } image
-                        ? ReceiptPrintData.Encode(image, autoCut)
-                        : ReceiptPrintData.Encode(receipt, autoCut);
+                        autoCut,
+                        image is null ? "none" : $"{image.Width}x{image.Height}");
                     (submission, failure) = await SubmitCopiesAsync(
                         job.Id,
                         connection,
