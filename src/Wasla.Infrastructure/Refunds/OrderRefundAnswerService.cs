@@ -82,7 +82,7 @@ internal sealed class OrderRefundAnswerService(
         if (IsTimeUp(request))
             return OrderRefundAnswerOutcome.TimeIsUp;
 
-        var exchange = new Exchange(db, tenantId, client, connection, connection.ToProviderContext(secretManager), request.ExternalRequestId, request.OrderNumber);
+        var exchange = new Exchange(db, tenantId, client, connection, connection.ToProviderContext(secretManager), request.ExternalRequestId, QueryOf(request));
         if (!await ReadAsync(exchange, ct).ConfigureAwait(false))
             return OrderRefundAnswerOutcome.NotReached;
 
@@ -104,6 +104,11 @@ internal sealed class OrderRefundAnswerService(
 
         return OutcomeOf((await LoadAsync(db, command.RequestId, CancellationToken.None).ConfigureAwait(false))!, command);
     }
+
+    /// <summary>A list that still has the request after it was answered.</summary>
+    private static PlatformRefundQuery QueryOf(OrderRefundRequest request) => request.OrderNumber is { } number
+        ? PlatformRefundQuery.OfOrder(number)
+        : PlatformRefundQuery.OpenedSince(request.OpenedAt.AddMinutes(-1));
 
     /// <summary>Every product once, a rejection with a reason the platform offers and an acceptance without one.</summary>
     private static bool IsWhole(OrderRefundAnswerCommand command, FoodPlatform platform) =>
@@ -206,8 +211,7 @@ internal sealed class OrderRefundAnswerService(
         try
         {
             var readAt = Now();
-            var query = exchange.OrderNumber is { } number ? PlatformRefundQuery.OfOrder(number) : PlatformRefundQuery.Waiting;
-            var read = await exchange.Client.ReadAsync(exchange.Context, query, ct).ConfigureAwait(false);
+            var read = await exchange.Client.ReadAsync(exchange.Context, exchange.Query, ct).ConfigureAwait(false);
             if (read.Value?.Requests.LastOrDefault(r => string.Equals(r.Id, exchange.RequestId, StringComparison.OrdinalIgnoreCase)) is not { } reported)
                 return false;
 
@@ -256,5 +260,5 @@ internal sealed class OrderRefundAnswerService(
         PlatformConnection Connection,
         ProviderConnectionContext Context,
         string RequestId,
-        string? OrderNumber);
+        PlatformRefundQuery Query);
 }

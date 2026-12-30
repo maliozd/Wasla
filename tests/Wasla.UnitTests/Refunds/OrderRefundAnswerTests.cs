@@ -39,6 +39,15 @@ public sealed class OrderRefundAnswerTests : IDisposable
         Assert.All(stored.Items, i => Assert.Equal((OrderRefundAnswerState.Given, Cashier, _kit.Now), (i.AnswerState, i.AnsweredByUserId, i.AnswerSentAt)));
     }
 
+    /// <summary>Without an order number it is found by its time; the list of waiting requests loses it once it is answered.</summary>
+    [Fact]
+    public async Task ARequestWithoutAnOrderNumber_IsReadBackToo()
+    {
+        var request = await WaitingAsync(r => r with { OrderNumber = null });
+
+        Assert.Equal(OrderRefundAnswerOutcome.Done, await AnswerAsync(request, AcceptAll(request)));
+    }
+
     /// <summary>One call takes one reason.</summary>
     [Fact]
     public async Task EachReason_IsACallOfItsOwn()
