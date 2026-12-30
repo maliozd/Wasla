@@ -122,6 +122,7 @@ internal sealed class ThemeWebHost : IAsyncDisposable
         services.AddScoped<ICurrentTenantService, CurrentTenantService>();
         services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();
         services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigationAuthorizationService>();
+        services.AddScoped<Wasla.Web.Ui.NoPlatformReader>();
         services.AddWaslaTenantLandingPages();
         services.AddAuthorization(options =>
         {

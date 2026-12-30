@@ -71,6 +71,7 @@ public sealed class OrdersController : BaseController
     [HttpGet("")]
     public async Task<IActionResult> Index(
         [FromServices] IOrderRefundReader refunds,
+        [FromServices] NoPlatformReader noPlatform,
         [FromServices] IDeliveryReader deliveries,
         [FromQuery] FoodPlatform? platform,
         [FromQuery] OrderStatus? status,
@@ -96,6 +97,8 @@ public sealed class OrdersController : BaseController
             addDateValidationErrors: true, logDateFilterAs: "Index", ct,
             includeLineItems: false, forOrdersList: true);
         await LoadRefundStatesAsync(vm, refunds, tenant.Id, ct);
+        if (vm.Orders.Count == 0 && vm.UseSimpleNoOrdersMessage)
+            vm.NoPlatform = await noPlatform.ReadAsync(User, tenant.Id, ct);
         vm.WaitingRefunds = await refunds.GetWaitingAsync(tenant.Id, ct) ?? [];
         vm.UndeliveredOrders = await deliveries.GetUndeliveredAsync(tenant.Id, ct);
 
@@ -234,6 +237,7 @@ public sealed class OrdersController : BaseController
     [HttpGet("table")]
     public async Task<IActionResult> Table(
         [FromServices] IOrderRefundReader refunds,
+        [FromServices] NoPlatformReader noPlatform,
         [FromQuery] FoodPlatform? platform,
         [FromQuery] OrderStatus? status,
         [FromQuery] string? startDate,
@@ -255,6 +259,8 @@ public sealed class OrdersController : BaseController
             addDateValidationErrors: false, logDateFilterAs: null, ct,
             includeLineItems: false, forOrdersList: true);
         await LoadRefundStatesAsync(vm, refunds, tenant.Id, ct);
+        if (vm.Orders.Count == 0 && vm.UseSimpleNoOrdersMessage)
+            vm.NoPlatform = await noPlatform.ReadAsync(User, tenant.Id, ct);
 
         return PartialView("_OrdersTable", vm);
     }
@@ -509,6 +515,7 @@ public sealed class OrdersController : BaseController
         {
             TotalCount = result.TotalCount,
             TurkeyLocalToday = turkeyToday,
+            DateFilterUnusable = !dates.IsValid,
             UseSimpleNoOrdersMessage = useHistoryDefaults
                 ? !platform.HasValue && !status.HasValue && string.IsNullOrWhiteSpace(trimmedSearch)
                     && startDateParsed == defaultHistory.Start

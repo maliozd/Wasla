@@ -42,7 +42,7 @@ public static class OrderDeliveryPolicy
     /// <summary>
     /// How long after it left an order whose delivery is known only to Wasla is closed as delivered when nobody reported
     /// it (owner's decision of 2026-12-26). Yemeksepeti ends the order on its side the same way, after a time it does not
-    /// state. The help text <c>Help.Delivered.Body</c> names this hour.
+    /// state. The help texts <c>Help.Delivered.Own</c> and <c>Help.Delivered.ReadOnly</c> name this hour.
     /// </summary>
     public static readonly TimeSpan ClosesOnItsOwnAfter = TimeSpan.FromHours(1);
 

@@ -20,6 +20,9 @@ public sealed class PlatformMenuViewModel
     /// </summary>
     public bool NoMenuConnection { get; init; }
 
+    /// <summary>With <see cref="NoMenuConnection"/>: the tenant has no platform connection at all (WAS-291).</summary>
+    public bool NoPlatform { get; init; }
+
     /// <summary>The empty state links to the Platform Connections page only for whom that page admits (Owner).</summary>
     public bool CanManagePlatformConnections { get; init; }
 

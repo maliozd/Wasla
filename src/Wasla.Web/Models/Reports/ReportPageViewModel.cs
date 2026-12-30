@@ -1,6 +1,7 @@
 using Wasla.Application.Abstractions.Reports;
 using Wasla.Application.Reports;
 using Wasla.Domain.Enums;
+using Wasla.Web.Ui;
 
 namespace Wasla.Web.Models.Reports;
 
@@ -44,6 +45,9 @@ public sealed class ReportPageViewModel
 
     /// <summary>The times section only (WAS-202).</summary>
     public IReadOnlyList<OrderStageDuration> Durations { get; init; } = [];
+
+    /// <summary>Set when there is nothing to show and no platform is connected now (WAS-291).</summary>
+    public NoPlatformNotice? NoPlatform { get; init; }
 
     /// <summary>The open time section only (WAS-282).</summary>
     public IReadOnlyList<PlatformOpenTime> OpenTime { get; init; } = [];

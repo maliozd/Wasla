@@ -1,6 +1,7 @@
 ﻿using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Orders;
 using Wasla.Domain.Enums;
+using Wasla.Web.Ui;
 
 namespace Wasla.Web.Models.Dashboard;
 
@@ -25,6 +26,8 @@ public sealed class DashboardViewModel
     /// <summary>The one step the start card offers this user; null without a card.</summary>
     public DashboardStartStep? StartStep { get; set; }
 
+    /// <summary>Set when there is no order at all and no platform is connected (WAS-291).</summary>
+    public NoPlatformNotice? NoPlatform { get; set; }
 
     /// <summary>Refund requests that wait for the restaurant's answer (WAS-379).</summary>
     public IReadOnlyList<OrderRefundNotice> WaitingRefunds { get; set; } = [];
