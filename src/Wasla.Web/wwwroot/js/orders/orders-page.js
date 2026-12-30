@@ -8,28 +8,73 @@
     return;
   }
 
+  // The filter form's fields by their name in the address.
+  const FILTER_FIELDS = { search: "ordersSearch", startDate: "ordersStartDate", endDate: "ordersEndDate", platform: "platformSelect" };
+
+  // The address with what is written in the filter form, sent or not, back on page 1 (WAS-374): a typed search or a
+  // chosen date goes along with the next choice instead of being lost.
+  function withWrittenFilters(address, names) {
+    const url = new URL(address, global.location.href);
+    names.forEach(function (name) {
+      const field = document.getElementById(FILTER_FIELDS[name]);
+      // A date with a part missing is no date yet: the applied one stays.
+      if (!field || field.validity.badInput) return;
+      const value = field.value.trim();
+      if (value) url.searchParams.set(name, value);
+      else url.searchParams.delete(name);
+    });
+    url.searchParams.set("page", "1");
+    url.hash = "";
+    return url.toString();
+  }
+
   function initFilters() {
     const platformSelect = document.getElementById("platformSelect");
     if (platformSelect) {
       platformSelect.addEventListener("change", function () {
-        const url = new URL(global.location.href);
-        if (platformSelect.value) url.searchParams.set("platform", platformSelect.value);
-        else url.searchParams.delete("platform");
-        url.searchParams.set("page", "1");
-        global.location.href = url.toString();
+        global.location.href = withWrittenFilters(global.location.href, Object.keys(FILTER_FIELDS));
       });
     }
 
-    const statusSelect = document.getElementById("statusSelect");
-    if (statusSelect) {
-      statusSelect.addEventListener("change", function () {
-        const url = new URL(global.location.href);
-        if (statusSelect.value) url.searchParams.set("status", statusSelect.value);
-        else url.searchParams.delete("status");
-        url.searchParams.set("page", "1");
-        global.location.href = url.toString();
+    // Status and the date shortcuts are chip links (Index.cshtml) that keep every applied filter; a pressed one also takes
+    // what is written in the form. A shortcut's own dates replace the written ones.
+    const form = document.getElementById("ordersFilterForm");
+    if (form) {
+      form.addEventListener("click", function (event) {
+        const chip = event.target.closest("a.wasla-orders-chip");
+        if (!chip) return;
+        const isShortcut = !!chip.closest(".wasla-orders-filters__shortcuts");
+        chip.href = withWrittenFilters(chip.href, isShortcut ? ["search", "platform"] : Object.keys(FILTER_FIELDS));
       });
     }
+
+    // The page size sits under the table, inside the refreshed fragment, so the listener is delegated.
+    document.addEventListener("change", function (event) {
+      const target = event.target;
+      if (!target || target.id !== "ordersPageSize") return;
+      const url = new URL(global.location.href);
+      url.searchParams.set("pageSize", target.value);
+      url.searchParams.set("page", "1");
+      url.hash = "";
+      global.location.href = url.toString();
+    });
+  }
+
+  // Back from an order's details, the list opens at that order's row (#order-{id}); keyboard focus goes to its link,
+  // so the next Tab continues from the order the user came from. The browser's own scroll to the fragment resets focus
+  // after the document is parsed, so the focus waits for the page to finish loading.
+  function focusReturnedRow() {
+    const hash = global.location.hash || "";
+    if (!/^#order-[0-9a-f-]{36}$/i.test(hash)) return;
+
+    function focusLink() {
+      const row = document.getElementById(hash.slice(1));
+      const link = row && row.querySelector(".wasla-orders-row__link");
+      if (link && document.activeElement === document.body) link.focus({ preventScroll: true });
+    }
+
+    if (document.readyState === "complete") global.setTimeout(focusLink, 0);
+    else global.addEventListener("load", function () { global.setTimeout(focusLink, 0); }, { once: true });
   }
 
   function initDebugBadge() {
@@ -52,6 +97,8 @@
 
   function initOrdersPage() {
     initFilters();
+    O.table.initPressHold();
+    focusReturnedRow();
     initDebugBadge();
   }
 

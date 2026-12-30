@@ -2,7 +2,7 @@
 // stored or changed; this module then asks the Live Screen store for its ordinary snapshot read
 // (O.liveStore.requestRefresh, GET /orders/live-data) unless the snapshot on screen already shows the order at that
 // version (Order.ChangeVersion only grows). A notification is never rendered: ordering, role filters,
-// training isolation, new-order detection, sound and browser notifications all stay with the snapshot coordinator.
+// new-order detection, sound and browser notifications all stay with the snapshot coordinator.
 // - Connected: notifications trigger a read, bursts coalesced; polling continues as a safety net, at a lower rate only
 //   when the page says Wasla.Web receives Worker and Api changes (connectedPollingIntervalMs, WAS-103).
 // - Connecting or disconnected: the normal polling rate; every (re)connect, including after the back/forward cache,

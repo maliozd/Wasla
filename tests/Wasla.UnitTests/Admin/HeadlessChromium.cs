@@ -23,6 +23,9 @@ internal sealed class HeadlessChromium : IAsyncDisposable
     private readonly ClientWebSocket _socket;
     private int _nextId;
 
+    // The requests of the page that failed since its navigation began, as the browser's log names them.
+    private readonly List<(string Url, string Text)> _failedRequests = [];
+
     // Media features the machine would otherwise decide. A GitHub runner reports reduced motion and a developer machine
     // usually does not, which changes the page (AdminLTE shows every .fade element under reduced motion), so every
     // browser starts with the same values.
@@ -176,6 +179,7 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         {
             await browser.EmulateMediaAsync(ct);
             await browser.EmulateFocusAsync(ct);
+            await browser.SendAsync("Log.enable", new { }, ct);
         });
     }
 
@@ -225,6 +229,9 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         await SendAsync("Network.enable", new { }, ct);
         await SendAsync("Network.emulateNetworkConditions", new { offline, latency = 0, downloadThroughput = -1, uploadThroughput = -1 }, ct);
     }
+
+    /// <summary>Stops the page that is loading, as the browser's stop button does.</summary>
+    public Task StopLoadingAsync(CancellationToken ct) => SendAsync("Page.stopLoading", new { }, ct);
 
     public Task SetViewportAsync(int width, int height, bool mobile, CancellationToken ct) =>
         SendAsync("Emulation.setDeviceMetricsOverride", new { width, height, deviceScaleFactor = 1, mobile }, ct);
@@ -304,6 +311,18 @@ internal sealed class HeadlessChromium : IAsyncDisposable
         await SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key, code, windowsVirtualKeyCode = keyCode, nativeVirtualKeyCode = keyCode, modifiers }, ct);
     }
 
+    /// <summary>Enter held down: one key press, then its automatic repeats, then the release.</summary>
+    public async Task HoldEnterAsync(int repeats, TimeSpan interval, CancellationToken ct)
+    {
+        for (var i = 0; i <= repeats; i++)
+        {
+            await SendAsync("Input.dispatchKeyEvent", new { type = "keyDown", key = "Enter", code = "Enter", windowsVirtualKeyCode = 13, nativeVirtualKeyCode = 13, text = "\r", autoRepeat = i > 0 }, ct);
+            await Task.Delay(interval, ct);
+        }
+
+        await SendAsync("Input.dispatchKeyEvent", new { type = "keyUp", key = "Enter", code = "Enter", windowsVirtualKeyCode = 13, nativeVirtualKeyCode = 13 }, ct);
+    }
+
     /// <summary>Ctrl+A as real keyboard input: selects the text of the focused field.</summary>
     public async Task PressSelectAllAsync(CancellationToken ct)
     {
@@ -318,13 +337,26 @@ internal sealed class HeadlessChromium : IAsyncDisposable
     /// </summary>
     public Task InsertTextAsync(string text, CancellationToken ct) => SendAsync("Input.insertText", new { text }, ct);
 
-    /// <summary>A real left mouse click at a viewport point: whatever element is on top there receives it.</summary>
-    public async Task ClickAtAsync(double x, double y, CancellationToken ct)
+    /// <summary>
+    /// A real left mouse click at a viewport point: whatever element is on top there receives it. A clickCount of 2 is the
+    /// second click of a double click.
+    /// </summary>
+    public async Task ClickAtAsync(double x, double y, CancellationToken ct, int clickCount = 1)
+    {
+        await PressMouseAsync(x, y, ct, clickCount);
+        await ReleaseMouseAsync(x, y, ct, clickCount);
+    }
+
+    /// <summary>Moves the mouse to a viewport point and presses the left button there, without letting it go.</summary>
+    public async Task PressMouseAsync(double x, double y, CancellationToken ct, int clickCount = 1)
     {
         await SendAsync("Input.dispatchMouseEvent", new { type = "mouseMoved", x, y }, ct);
-        await SendAsync("Input.dispatchMouseEvent", new { type = "mousePressed", x, y, button = "left", buttons = 1, clickCount = 1 }, ct);
-        await SendAsync("Input.dispatchMouseEvent", new { type = "mouseReleased", x, y, button = "left", buttons = 0, clickCount = 1 }, ct);
+        await SendAsync("Input.dispatchMouseEvent", new { type = "mousePressed", x, y, button = "left", buttons = 1, clickCount }, ct);
     }
+
+    /// <summary>Lets the left button go at a viewport point: the end of <see cref="PressMouseAsync"/>.</summary>
+    public Task ReleaseMouseAsync(double x, double y, CancellationToken ct, int clickCount = 1) =>
+        SendAsync("Input.dispatchMouseEvent", new { type = "mouseReleased", x, y, button = "left", buttons = 0, clickCount }, ct);
 
     /// <summary>Moves the mouse to a viewport point without pressing a button: whatever element is on top there is hovered.</summary>
     public Task MoveMouseAsync(double x, double y, CancellationToken ct) =>
@@ -350,18 +382,67 @@ internal sealed class HeadlessChromium : IAsyncDisposable
     /// <summary>
     /// Navigates and waits until the new document has finished loading. On timeout, the exception says where the page
     /// is and what it still waits for, so a failure on another machine (CI) can be diagnosed from the message alone.
+    /// A document also finishes loading when the network lost one of its own stylesheets or scripts, and then looks or
+    /// behaves like no page of the product. Such a page is loaded once more, and the test output says what was lost; when
+    /// it happens again, the navigation fails with that. A file the server answered with an error is only named: that is
+    /// the page as the product serves it.
     /// </summary>
     internal async Task NavigateAsync(Uri url, TimeSpan timeout, CancellationToken ct)
     {
+        await LoadAsync(url, timeout, ct);
+        var missing = await MissingFilesAsync(ct);
+        if (missing.Length == 0)
+            return;
+
+        var report = $"{url} loaded without a file of its own: {string.Join("; ", missing.Select(file => file.Text))}";
+        var again = missing.Any(file => file.Lost);
+        TestContext.Current.TestOutputHelper?.WriteLine(report + (again ? ". Loading it once more." : "."));
+        if (!again)
+            return;
+
+        await EvaluateAsync<bool>("window.__waslaFileLost = true", ct);
+        await LoadAsync(url, timeout, ct);
+        missing = await MissingFilesAsync(ct);
+        if (missing.Any(file => file.Lost))
+            throw new InvalidOperationException($"{report}; and again: {string.Join("; ", missing.Select(file => file.Text))}");
+    }
+
+    private async Task LoadAsync(Uri url, TimeSpan timeout, CancellationToken ct)
+    {
+        _failedRequests.Clear();
         await SendAsync("Page.navigate", new { url = url.ToString() }, ct);
         var deadline = DateTime.UtcNow + timeout;
         while (await EvaluateAsync<bool>(
-                   $"location.href === {JsonSerializer.Serialize(url.ToString())} && document.readyState === 'complete'", ct) is false)
+                   $"location.href === {JsonSerializer.Serialize(url.ToString())} && !window.__waslaFileLost && document.readyState === 'complete'", ct) is false)
         {
             if (DateTime.UtcNow > deadline)
                 throw new TimeoutException($"{url} did not finish loading: {await DescribeLoadAsync(ct)}");
             await Task.Delay(100, ct);
         }
+    }
+
+    /// <summary>
+    /// The document's own stylesheets and scripts that it does not have, with the browser's error. Lost: the server did not
+    /// refuse them.
+    /// </summary>
+    private async Task<(string Text, bool Lost)[]> MissingFilesAsync(CancellationToken ct)
+    {
+        // A stylesheet that did not load has no sheet, whether an error was reported or not; a script shows nothing itself.
+        var files = await EvaluateAsync<JsonElement>("""
+            [...document.querySelectorAll('link[rel~="stylesheet"][href], script[src]')]
+              .map(e => ({ url: e.href || e.src, unloaded: e.tagName === 'LINK' && !e.disabled && !e.sheet }))
+              .filter(f => f.url.startsWith(location.origin + '/'))
+            """, ct);
+        var missing = new List<(string Text, bool Lost)>();
+        foreach (var file in files.EnumerateArray())
+        {
+            var url = file.GetProperty("url").GetString()!;
+            var error = _failedRequests.Where(request => request.Url == url).Select(request => request.Text).FirstOrDefault();
+            if (error is not null || file.GetProperty("unloaded").GetBoolean())
+                missing.Add(($"{new Uri(url).AbsolutePath} ({error ?? "no error reported"})", error is null || error.Contains("net::ERR_", StringComparison.Ordinal)));
+        }
+
+        return [.. missing.Distinct()];
     }
 
     // What holds the load event back: the parser-blocking script (while the document is still loading), and images,
@@ -501,7 +582,10 @@ internal sealed class HeadlessChromium : IAsyncDisposable
             while (!received.EndOfMessage);
 
             using var document = JsonDocument.Parse(Encoding.UTF8.GetString(message.ToArray()));
-            // Events (no id) and other responses are skipped; only this command's reply is returned.
+            // Failed requests are kept; other events (no id) and other responses are skipped. Only this command's reply is
+            // returned.
+            if (document.RootElement.TryGetProperty("method", out var name) && name.GetString() == "Log.entryAdded")
+                KeepFailedRequest(document.RootElement.GetProperty("params").GetProperty("entry"));
             if (document.RootElement.TryGetProperty("id", out var replyId) && replyId.GetInt32() == id)
             {
                 if (document.RootElement.TryGetProperty("error", out var error))
@@ -509,6 +593,16 @@ internal sealed class HeadlessChromium : IAsyncDisposable
                 return document.RootElement.Clone();
             }
         }
+    }
+
+    /// <summary>The page's requests that failed since its navigation began, for a failure message.</summary>
+    internal string DescribeFailedRequests() =>
+        _failedRequests.Count == 0 ? "no request failed" : string.Join("; ", _failedRequests.Select(request => $"{request.Url} ({request.Text})"));
+
+    private void KeepFailedRequest(JsonElement entry)
+    {
+        if (entry.GetProperty("source").GetString() == "network" && entry.TryGetProperty("url", out var url))
+            _failedRequests.Add((url.GetString() ?? "", entry.GetProperty("text").GetString() ?? ""));
     }
 
     /// <summary>

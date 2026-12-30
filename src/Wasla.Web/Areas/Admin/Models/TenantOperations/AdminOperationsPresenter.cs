@@ -6,7 +6,9 @@ using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Admin;
+using Wasla.Application.Time;
 using Wasla.Domain.Enums;
+using Wasla.Web.Ui;
 
 namespace Wasla.Web.Areas.Admin.Models.TenantOperations;
 
@@ -74,15 +76,9 @@ public static class AdminOperationsPresenter
         _ => Unknown("Admin.Ops.State.Unknown")
     };
 
-    public static AdminStatus OperationalMode(TenantOperationalMode mode) =>
-        mode == TenantOperationalMode.Live
-            ? Ok("Admin.Ops.Mode.Live")
-            : Note("Admin.Ops.Mode.Setup");
-
     public static AdminStatus Automation(AutomationState state) => state switch
     {
         AutomationState.Active => Ok("Admin.Ops.Automation.Active"),
-        AutomationState.PendingSetup => Note("Admin.Ops.Automation.PendingSetup"),
         _ => Muted("Admin.Ops.Automation.Off")
     };
 
@@ -90,7 +86,6 @@ public static class AdminOperationsPresenter
     {
         ProviderConnectionHealthState.Healthy => Ok("Admin.Ops.Connection.Healthy"),
         ProviderConnectionHealthState.Disabled => Muted("Admin.Ops.Connection.Disabled"),
-        ProviderConnectionHealthState.SyncOff => Muted("Admin.Ops.Connection.SyncOff"),
         ProviderConnectionHealthState.CircuitOpen => Bad("Admin.Ops.Connection.CircuitOpen"),
         ProviderConnectionHealthState.Failing => Warn("Admin.Ops.Connection.Failing"),
         ProviderConnectionHealthState.NeverSynced => Note("Admin.Ops.Connection.NeverSynced"),
@@ -98,7 +93,7 @@ public static class AdminOperationsPresenter
         _ => Unknown("Admin.Ops.State.Unknown")
     };
 
-    /// <summary>Online / stale / offline from the canonical Print Bridge thresholds (60 seconds, 5 minutes).</summary>
+    /// <summary>Online / stale / offline from the canonical Print Bridge thresholds (120 seconds, 5 minutes).</summary>
     public static AdminStatus PrintBridge(PrintBridgeConnectionStatus status) => status switch
     {
         PrintBridgeConnectionStatus.Connected => new(AdminStatusTone.Success, "Admin.Ops.PrintBridge.Online", "bi-wifi"),
@@ -159,8 +154,42 @@ public static class AdminOperationsPresenter
 
     public static string GuidanceKey(TenantOperationsGuidanceCode code) => $"Admin.Ops.Guidance.{code}";
 
-    /// <summary>A UTC time as text with an explicit zone, or an em dash when absent.</summary>
-    public static IHtmlContent Time(DateTime? utc)
+    public static string GuidanceTitleKey(TenantOperationsGuidanceCode code) => $"Admin.Ops.Guidance.{code}.Title";
+
+    /// <summary>A plan's public name, or its code when the plan is not in the catalog.</summary>
+    public static string PlanName(string planCode, IStringLocalizer localizer)
+    {
+        var name = localizer[$"Pricing.Plan.{planCode}.Name"];
+        return name.ResourceNotFound ? planCode : name.Value;
+    }
+
+    /// <summary>Up to two initials of a business's name, for the square beside it.</summary>
+    public static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return string.Concat(words.Take(2).Select(word => StringInfo.GetNextTextElement(word))).ToUpper(CultureInfo.CurrentCulture);
+    }
+
+    /// <summary>A stored UTC time as date and time in Turkey time, or an em dash when absent.</summary>
+    public static IHtmlContent Time(DateTime? utc) => TimeElement(utc, UtcTimestampPresentation.ToTurkeyDisplay);
+
+    /// <summary>The time only for today (in Turkey), the date and the time otherwise.</summary>
+    public static IHtmlContent Moment(DateTime? utc, DateTime nowUtc) =>
+        TimeElement(utc, value => IsToday(value, nowUtc) ? Turkey(value).ToString("t", CultureInfo.CurrentCulture) : UtcTimestampPresentation.ToTurkeyDisplay(value));
+
+    /// <summary>The time for today (in Turkey) and only the date for an earlier day.</summary>
+    public static IHtmlContent TimeOrDate(DateTime? utc, DateTime nowUtc) =>
+        TimeElement(utc, value => Turkey(value).ToString(IsToday(value, nowUtc) ? "t" : "d", CultureInfo.CurrentCulture));
+
+    /// <summary>The day in Turkey.</summary>
+    public static IHtmlContent Day(DateTime? utc) => TimeElement(utc, value => Turkey(value).ToString("d", CultureInfo.CurrentCulture));
+
+    public static bool IsToday(DateTime utc, DateTime nowUtc) => Turkey(utc).Date == Turkey(nowUtc).Date;
+
+    private static DateTime Turkey(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeZoneHelper.ResolveTurkeyTimeZone());
+
+    private static IHtmlContent TimeElement(DateTime? utc, Func<DateTime, string> display)
     {
         if (utc is null)
             return new HtmlString("<span class=\"text-body-secondary\">—</span>");
@@ -168,9 +197,26 @@ public static class AdminOperationsPresenter
         var value = DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc);
         var tag = new TagBuilder("time");
         tag.Attributes["datetime"] = value.ToString("yyyy-MM-ddTHH:mm:ss'Z'", CultureInfo.InvariantCulture);
-        tag.InnerHtml.Append(value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC");
+        tag.InnerHtml.Append(display(value));
         return tag;
     }
+
+    /// <summary>How long something has waited, for example "9 days", or null when no time is known.</summary>
+    public static string? Waiting(DateTime? sinceUtc, DateTime nowUtc, IStringLocalizer localizer)
+    {
+        if (sinceUtc is null)
+            return null;
+
+        var wait = nowUtc - sinceUtc.Value;
+        if (wait < TimeSpan.FromHours(1))
+            return localizer["Admin.Ops.Waiting.Minutes", Math.Max(1, (int)wait.TotalMinutes)].Value;
+        return wait < TimeSpan.FromDays(1)
+            ? localizer["Admin.Ops.Waiting.Hours", (int)wait.TotalHours].Value
+            : localizer["Admin.Ops.Waiting.Days", (int)wait.TotalDays].Value;
+    }
+
+    /// <summary>Marks what has waited a day or longer.</summary>
+    public static bool IsLate(DateTime? sinceUtc, DateTime nowUtc) => sinceUtc is { } since && nowUtc - since >= TimeSpan.FromDays(1);
 
     /// <summary>A short localized age such as "5 min ago", or null when there is no time.</summary>
     public static string? Age(DateTime? utc, DateTime nowUtc, IStringLocalizer localizer)

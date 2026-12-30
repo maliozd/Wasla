@@ -42,12 +42,14 @@ public sealed record TenantOperationsOverview(
     DateTime ReadAtUtc);
 
 /// <param name="MigrationFailed">Tenants whose last recorded tenant-database migration failed (CentralDb record).</param>
+/// <param name="OldestMigrationFailureAtUtc">When the longest-standing of those failures was recorded, if a time was.</param>
 /// <param name="MigrationNotRecorded">Tenants with no recorded migration result.</param>
 public sealed record TenantRegistryCounts(
     int Total,
     int Active,
     int Inactive,
     int MigrationFailed,
+    DateTime? OldestMigrationFailureAtUtc,
     int MigrationNotRecorded);
 
 /// <param name="AwaitingProvisioning">Paid registrations without a tenant yet (status PaymentSucceeded).</param>
@@ -296,6 +298,7 @@ public sealed record TenantOperationsDetail(
     string DatabaseName,
     bool IsActive,
     TenantProduct Product,
+    CourierPackage CourierPackage,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
     bool DatabaseConfigured,
@@ -421,10 +424,9 @@ public enum ProviderClientKind
 public enum ProviderConnectionHealthState
 {
     Healthy = 0,
-    Disabled = 1,
 
-    /// <summary>The tenant's Order Sync setting is off; the Worker skips the tenant.</summary>
-    SyncOff = 2,
+    /// <summary>The connection is inactive, an internal state no restaurant switch sets (WAS-343); the Worker skips it.</summary>
+    Disabled = 1,
 
     /// <summary>Repeated failures opened the circuit breaker; the Worker skips the connection until it closes.</summary>
     CircuitOpen = 3,
@@ -445,8 +447,6 @@ public sealed record TenantPlatformConnectionHealth(
     int ConsecutiveFailures,
     DateTime? CircuitOpenUntilUtc,
     ProviderConnectionHealthState State);
-
-public sealed record TenantGuidedSetupSummary(int InProgress, int Completed, int Skipped);
 
 public sealed record TenantUserSummary(int ActiveUsers, int ActiveOwners);
 
@@ -473,7 +473,6 @@ public sealed record TenantOperationalHealth(
     TenantDatabaseState Database,
     TenantMigrationStatus? Migrations,
     TenantAutomationStatus? Automation,
-    TenantGuidedSetupSummary? GuidedSetup,
     TenantUserSummary? Users,
     TenantProviderMode ProviderMode,
     IReadOnlyList<TenantPlatformConnectionHealth>? Connections,
@@ -487,12 +486,11 @@ public sealed record TenantOperationalHealth(
         IsReachable
         && Migrations is not null
         && Automation is not null
-        && GuidedSetup is not null
         && Users is not null
         && Connections is not null
         && Orders is not null
         && PrintJobs is not null;
 
     public static TenantOperationalHealth Unavailable(TenantDatabaseState state, TenantProviderMode providerMode, DateTime readAtUtc) =>
-        new(state, null, null, null, null, providerMode, null, null, null, readAtUtc);
+        new(state, null, null, null, providerMode, null, null, null, readAtUtc);
 }

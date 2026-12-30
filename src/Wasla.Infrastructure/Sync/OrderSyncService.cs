@@ -17,8 +17,11 @@ using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform;
+using Wasla.Infrastructure.Platform.Yemeksepeti;
 using Wasla.Integrations.Platform.Mock;
 using Wasla.Infrastructure.Realtime;
+using Wasla.Infrastructure.Services;
+using Wasla.Application.Orders;
 using Polly;
 using Polly.Retry;
 using Polly.Timeout;
@@ -38,10 +41,15 @@ public sealed class OrderSyncService : IOrderSyncService
     private readonly IEnumerable<IFoodPlatformClient> _platformClients;
     private readonly ISecretManager _secretManager;
     private readonly OrderIngestion _ingestion;
+    private readonly IOrderAutoApproveService _autoApprove;
+    private readonly ITenantChangeNotifier _notifier;
     private readonly ILogger<OrderSyncService> _logger;
     private readonly ITenantBusinessSubtypeReader? _businessSubtypeReader;
     private readonly TimeProvider _time;
     private readonly ITenantProductReader? _products;
+
+    /// <summary>Wasla's Yemeksepeti plugin credentials (WAS-328); a Yemeksepeti connection stores none.</summary>
+    private readonly YemeksepetiPluginCredentialSource? _yemeksepetiPlugin;
 
     private static readonly ResiliencePipeline<IReadOnlyCollection<ExternalOrderDto>> _fetchPipeline =
         new ResiliencePipelineBuilder<IReadOnlyCollection<ExternalOrderDto>>()
@@ -86,16 +94,22 @@ public sealed class OrderSyncService : IOrderSyncService
         ILogger<OrderSyncService> logger,
         ITenantBusinessSubtypeReader? businessSubtypeReader = null,
         TimeProvider? time = null,
-        ITenantProductReader? products = null)
+        ITenantProductReader? products = null,
+        YemeksepetiPluginCredentialSource? yemeksepetiPlugin = null,
+        IOrderPackageFollowUp? packages = null)
     {
+        _packages = packages;
         _tenantDbFactory = tenantDbFactory;
         _platformClients = platformClients;
         _secretManager = secretManager;
-        _ingestion = new OrderIngestion(statusMapper, autoApprove, receiptCreation, notifier, logger);
+        _time = time ?? TimeProvider.System;
+        _ingestion = new OrderIngestion(statusMapper, autoApprove, receiptCreation, notifier, logger, _time);
+        _autoApprove = autoApprove;
+        _notifier = notifier;
         _logger = logger;
         _businessSubtypeReader = businessSubtypeReader;
-        _time = time ?? TimeProvider.System;
         _products = products;
+        _yemeksepetiPlugin = yemeksepetiPlugin;
     }
 
     /// <summary>
@@ -106,6 +120,106 @@ public sealed class OrderSyncService : IOrderSyncService
     /// </summary>
     internal async Task<bool> ServesTenantAsync(Guid tenantId, CancellationToken ct) =>
         _products is null || await _products.IsOrdersTenantAsync(tenantId, ct).ConfigureAwait(false);
+
+    private readonly IOrderPackageFollowUp? _packages;
+
+    /// <summary>
+    /// WAS-375: tells the platform about an order's new package (<c>Order.PackageStepDue</c>). Sent before, it is read first:
+    /// a package that is no longer new settles the step, and one that could not be read is left for the next pass.
+    /// Succeeds when nothing is owed any more.
+    /// </summary>
+    internal async Task<OrderActionResult> RepeatOwedPackageStepAsync(Guid tenantId, Guid orderId, bool askedByAPerson, CancellationToken ct)
+    {
+        if (_packages is null)
+            return new OrderActionResult(false, OrderItemRemovals.NotToldKey);
+
+        Guid? connectionId;
+        DateTime? modifiedAt;
+        await using (var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false))
+        {
+            var order = await db.Orders.AsNoTracking()
+                .Where(o => o.Id == orderId)
+                .Select(o => new { o.Platform, o.PackageStepDue, o.PackageStepTriedAt, o.PlatformModifiedAt })
+                .FirstOrDefaultAsync(ct)
+                .ConfigureAwait(false);
+            if (order?.PackageStepDue is null)
+                return new OrderActionResult(true, OrderItemRemovals.ToldKey);
+
+            modifiedAt = order.PlatformModifiedAt;
+            connectionId = order.PackageStepTriedAt is null
+                ? null
+                : await db.PlatformConnections.Where(c => c.IsActive && c.Platform == order.Platform).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(ct).ConfigureAwait(false);
+        }
+
+        if (connectionId is { } id)
+        {
+            try
+            {
+                await ReconcileConnectionAsync(tenantId, id, modifiedAt ?? _time.GetUtcNow().UtcDateTime, ct, retry: false).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                _logger.LogWarning(ex, "An order's new package could not be read, so the platform is not told again yet. TenantId={TenantId}, OrderId={OrderId}", tenantId, orderId);
+                return new OrderActionResult(false, OrderItemRemovals.NotToldKey);
+            }
+        }
+
+        return await _packages.SendOwedStepAsync(tenantId, orderId, askedByAPerson, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// WAS-375, after a pass has stored what the platform shows: sends the steps that new packages still owe, and ends the
+    /// requests without a known result whose order a complete poll has read since and found unchanged. The Worker never
+    /// sends such a request itself. A failure is logged and left for the next pass.
+    /// </summary>
+    private async Task FollowUpPackagesAsync(Guid tenantId, TenantDbContext db, CancellationToken ct)
+    {
+        if (_packages is null)
+            return;
+
+        try
+        {
+            var dueBefore = _time.GetUtcNow().UtcDateTime - OrderItemRemovals.PackageStepPause;
+            var owed = await db.Orders.AsNoTracking()
+                .Where(o => (o.InternalStatus == OrderStatus.Preparing || o.InternalStatus == OrderStatus.ReadyForPickup)
+                    && o.PackageStepDue != null
+                    && o.PackageStepTries < OrderItemRemovals.MaxPackageStepTries
+                    && (o.PackageStepTriedAt == null || o.PackageStepTriedAt <= dueBefore))
+                .OrderBy(o => o.ReceivedAt)
+                .Select(o => o.Id)
+                .Take(OrderIngestion.RecoveryBatchSize)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+            foreach (var orderId in owed)
+                await RepeatOwedPackageStepAsync(tenantId, orderId, askedByAPerson: false, ct).ConfigureAwait(false);
+
+            // The checkpoint is the time up to which every changed package has been read. How old the request must be is
+            // checked again where it is settled.
+            var open = await db.Orders.AsNoTracking()
+                .Where(o => (o.InternalStatus == OrderStatus.New || o.InternalStatus == OrderStatus.Preparing || o.InternalStatus == OrderStatus.ReadyForPickup)
+                    && o.PackageClosedAt == null
+                    && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking
+                        || o.ItemRemovalState == OrderItemRemovalState.Unconfirmed || o.ItemRemovalState == OrderItemRemovalState.Accepted))
+                .Select(o => new
+                {
+                    o.Id,
+                    o.ItemRemovalSentAt,
+                    ReadUpTo = db.PlatformConnections.Where(c => c.IsActive && c.Platform == o.Platform).Select(c => c.LastSuccessfulSync).FirstOrDefault()
+                })
+                .Take(OrderIngestion.RecoveryBatchSize)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+            foreach (var order in open)
+            {
+                if (order.ReadUpTo is { } readUpTo && order.ItemRemovalSentAt + OrderItemRemovals.BelievedAfter <= readUpTo)
+                    await _packages.SettleUnchangedRemovalAsync(tenantId, order.Id, readUpTo, ct).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Following up replaced packages failed; the next pass tries again. TenantId={TenantId}", tenantId);
+        }
+    }
 
     private OrderSyncTenantResult NotServed(Guid tenantId, string pass)
     {
@@ -141,16 +255,11 @@ public sealed class OrderSyncService : IOrderSyncService
         if (!await ServesTenantAsync(tenantId, ct).ConfigureAwait(false))
             return NotServed(tenantId, "sync");
 
+        // No tenant setting stops order intake (WAS-343): every Orders tenant's active connections are synchronized.
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
 
-        if (!await IsOrderSyncEnabledAsync(db, ct).ConfigureAwait(false))
-        {
-            _logger.LogDebug(
-                "Order sync skipped — tenant sync is disabled. TenantId={TenantId}",
-                tenantId);
-
-            return new OrderSyncTenantResult(tenantId, 0, 0, 0, 0, 0, 0, 0) { WasSyncDisabled = true };
-        }
+        // WAS-319: before anything that depends on a connection, because an order that left is ended without one.
+        await UnreportedDeliveryCloser.CloseDueAsync(tenantId, db, _time.GetUtcNow().UtcDateTime, _notifier, _logger, ct).ConfigureAwait(false);
 
         // Same clock as LastSyncAttempt and the fetch windows, so "behind" (checkpoint older than the last attempt) is exact.
         var now = _time.GetUtcNow().UtcDateTime;
@@ -231,7 +340,10 @@ public sealed class OrderSyncService : IOrderSyncService
 
         // WAS-178: after the provider statuses of this pass are stored, run what a stopped process left on its orders.
         if (!stopped)
+        {
             await _ingestion.RecoverPendingAutomationAsync(tenantId, db, ct).ConfigureAwait(false);
+            await FollowUpPackagesAsync(tenantId, db, ct).ConfigureAwait(false);
+        }
 
         swTenant.Stop();
         return Summarize(tenantId, connectionResults, swTenant.ElapsedMilliseconds, "sync") with { WasNotOrdersTenant = stopped };
@@ -257,9 +369,6 @@ public sealed class OrderSyncService : IOrderSyncService
             return NotServed(tenantId, "backfill");
 
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
-
-        if (!await IsOrderSyncEnabledAsync(db, ct).ConfigureAwait(false))
-            return new OrderSyncTenantResult(tenantId, 0, 0, 0, 0, 0, 0, 0) { WasSyncDisabled = true };
 
         var now = _time.GetUtcNow().UtcDateTime;
         var connections = await db.PlatformConnections
@@ -297,7 +406,8 @@ public sealed class OrderSyncService : IOrderSyncService
     /// or the failure counters, so the polling pass and its outage recovery are unaffected; a failure is thrown to the
     /// caller. Used by the Trendyol GO Meal webhook stage pilot to read back what an event announced.
     /// </summary>
-    internal async Task<OrderReconcileResult> ReconcileConnectionAsync(Guid tenantId, Guid connectionId, DateTime sinceUtc, CancellationToken ct)
+    /// <param name="retry">False for a caller that somebody waits for: one attempt instead of several with pauses.</param>
+    internal async Task<OrderReconcileResult> ReconcileConnectionAsync(Guid tenantId, Guid connectionId, DateTime sinceUtc, CancellationToken ct, bool retry = true)
     {
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
         var connection = await db.PlatformConnections.AsNoTracking()
@@ -321,8 +431,8 @@ public sealed class OrderSyncService : IOrderSyncService
             start = nowUtc - OrderFetchWindowPlanner.CheckpointOverlap;
         var window = new OrderFetchWindow(start, nowUtc);
 
-        var providerConnection = connection.ToProviderContext(_secretManager);
-        var orders = await _windowedFetchPipeline.ExecuteAsync(
+        var providerConnection = connection.ToProviderContext(_secretManager, _yemeksepetiPlugin);
+        var orders = await (retry ? _windowedFetchPipeline : ResiliencePipeline<IReadOnlyCollection<ExternalOrderDto>>.Empty).ExecuteAsync(
                 async token => await client.FetchOrdersAsync(providerConnection, window, token).ConfigureAwait(false),
                 ct)
             .ConfigureAwait(false);
@@ -330,14 +440,13 @@ public sealed class OrderSyncService : IOrderSyncService
         // The window ends now and, for an event processed promptly, is short: its changes are dated like normal polling's.
         var milestonesObservedLive = window.EndUtc - window.StartUtc <= MilestoneObservationLimit;
         int inserted = 0, updated = 0, unchanged = 0, skipped = 0;
-        foreach (var external in orders)
+        await IngestFetchedOrdersAsync(tenantId, db, connection, orders, nowUtc, milestonesObservedLive, r =>
         {
-            var r = await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive, ct).ConfigureAwait(false);
             if (r.Inserted) inserted++;
             if (r.Updated) updated++;
             if (r.Unchanged) unchanged++;
             if (r.Skipped) skipped++;
-        }
+        }, ct).ConfigureAwait(false);
 
         _logger.LogInformation(
             "Targeted reconciliation completed. TenantId={TenantId}, ConnectionId={ConnectionId}, Platform={Platform}, WindowStartUtc={WindowStartUtc:O}, WindowEndUtc={WindowEndUtc:O}, Fetched={FetchedCount}, Inserted={InsertedCount}, Updated={UpdatedCount}, Unchanged={UnchangedCount}, Skipped={SkippedCount}",
@@ -356,8 +465,63 @@ public sealed class OrderSyncService : IOrderSyncService
     }
 
     /// <summary>
+    /// Stores one fetch's orders, oldest first. An order whose values the database refuses
+    /// (<see cref="OrderIngestion.RefusedValueReason"/>) is left out and the others are still stored; after the last one the
+    /// fetch fails, so its window is fetched again. Without this, one such order would keep every newer order out for as
+    /// long as its window is fetched. Every other failure ends the fetch at once.
+    /// </summary>
+    /// <param name="stored">Called for each order that was handled, before the next one is saved.</param>
+    /// <exception cref="DbUpdateException">
+    /// At least one order was refused. The message has the first reason and the number of refused orders. The database's
+    /// own exception is not passed on, because its text can hold a customer's data (SQL error 2628 quotes the value).
+    /// </exception>
+    private async Task IngestFetchedOrdersAsync(
+        Guid tenantId,
+        TenantDbContext db,
+        PlatformConnection connection,
+        IReadOnlyCollection<ExternalOrderDto> orders,
+        DateTime nowUtc,
+        bool milestonesObservedLive,
+        Action<OrderUpsertResult> stored,
+        CancellationToken ct)
+    {
+        var refused = 0;
+        string? firstReason = null;
+        foreach (var external in OrderIngestion.OldestFirst(orders, nowUtc))
+        {
+            OrderUpsertResult result;
+            try
+            {
+                result = await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive, ct).ConfigureAwait(false);
+            }
+            catch (DbUpdateException ex) when (OrderIngestion.RefusedValueReason(ex) is { } reason)
+            {
+                // Its transaction is rolled back, but its changes are still tracked: the next order's save would write them.
+                DiscardUnsavedChanges(db);
+                refused++;
+                firstReason ??= reason;
+                _logger.LogError(
+                    "Order could not be saved; the other orders of the fetch are still stored. TenantId={TenantId}, ConnectionId={ConnectionId}, Platform={Platform}, ExternalOrderId={ExternalOrderId}, Reason={Reason}",
+                    tenantId,
+                    connection.Id,
+                    connection.Platform,
+                    external.ExternalOrderId,
+                    reason);
+                continue;
+            }
+
+            stored(result);
+        }
+
+        if (refused > 0)
+            throw new DbUpdateException($"{refused} of {orders.Count} fetched orders could not be saved. First: {firstReason}.");
+    }
+
+    /// <summary>
     /// Applies a status-only observation for one connection of the tenant (see
-    /// <see cref="OrderIngestion.ApplyStatusObservationAsync"/>): never creates an order or changes its contents.
+    /// <see cref="OrderIngestion.ApplyStatusObservationAsync"/>): never creates an order or changes its contents. An
+    /// inactive connection is accepted (WAS-343): it brings no new orders, but a provider's cancellation or pickup of an
+    /// order Wasla already has from it is still applied.
     /// </summary>
     internal async Task<OrderUpsertResult> ApplyStatusObservationAsync(
         Guid tenantId,
@@ -369,18 +533,29 @@ public sealed class OrderSyncService : IOrderSyncService
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
         var connection = await db.PlatformConnections.AsNoTracking()
             .SingleOrDefaultAsync(c => c.Id == connectionId, ct)
-            .ConfigureAwait(false);
-        if (connection is not { IsActive: true })
-            throw new InvalidOperationException("The platform connection is missing or inactive.");
+            .ConfigureAwait(false)
+            ?? throw new InvalidOperationException("The platform connection is missing.");
 
         return await _ingestion.ApplyStatusObservationAsync(tenantId, db, connection, observation, milestonesObservedLive, ct)
             .ConfigureAwait(false);
     }
 
     /// <summary>
+    /// Applies a platform's notice about its courier at the restaurant to an order Wasla has
+    /// (<see cref="OrderIngestion.ApplyCourierNoticeAsync"/>, WAS-376).
+    /// </summary>
+    internal async Task<bool> ApplyCourierNoticeAsync(Guid tenantId, Guid orderId, CourierNotice notice, DateTime? occurredAtUtc, CancellationToken ct)
+    {
+        await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        return await _ingestion.ApplyCourierNoticeAsync(tenantId, db, orderId, notice, occurredAtUtc, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Stores one order a provider pushed to Wasla (Yemeksepeti Direct flow, WAS-306) through the same ingestion as
     /// polling: the Platform + ExternalOrderId idempotency, the connection check, automation and receipts. A repeated
-    /// delivery of the same order updates or leaves the existing order; it never creates a second one.
+    /// delivery of the same order updates or leaves the existing order; it never creates a second one. A new order's
+    /// automatic approval is stored as owed but not run, because the provider waits for this request's answer: the
+    /// caller runs it with <see cref="RunPushedOrderAutomationAsync"/> after answering (WAS-339).
     /// </summary>
     internal async Task<OrderUpsertResult> IngestPushedOrderAsync(
         Guid tenantId,
@@ -396,9 +571,19 @@ public sealed class OrderSyncService : IOrderSyncService
             throw new InvalidOperationException("The platform connection is missing or inactive.");
 
         // Pushed the moment the order exists: its times are observed live, as a prompt poll would see them.
-        return await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive: true, ct)
+        return await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive: true, ct, deferNewOrderAutomation: true)
             .ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// The new-order automation a pushed order owes, run after the provider has its answer (WAS-339): the automatic
+    /// approval through the same service and rules as a polled order's, then the first receipt it owes. It does nothing
+    /// for an order that owes no approval, one already approved, or one whose approval another process holds (the
+    /// order action claim). If it does not run, the order keeps its approval Due and the Worker's recovery runs it
+    /// (WAS-178).
+    /// </summary>
+    internal Task RunPushedOrderAutomationAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
+        _autoApprove.ProcessNewlyInsertedOrderAsync(tenantId, orderId, OrderStatus.New, ct);
 
     /// <summary>The id of the tenant's order for a provider order id, or null when Wasla has not stored it.</summary>
     internal async Task<Guid?> FindOrderIdAsync(Guid tenantId, FoodPlatform platform, string externalOrderId, CancellationToken ct)
@@ -409,14 +594,13 @@ public sealed class OrderSyncService : IOrderSyncService
             .Where(o => o.IdempotencyKey == key)
             .Select(o => (Guid?)o.Id)
             .SingleOrDefaultAsync(ct)
-            .ConfigureAwait(false);
-    }
-
-    /// <summary>Whether the tenant's Order Sync setting allows fetching orders; the same gate the polling pass uses.</summary>
-    internal async Task<bool> IsOrderSyncEnabledAsync(Guid tenantId, CancellationToken ct)
-    {
-        await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
-        return await IsOrderSyncEnabledAsync(db, ct).ConfigureAwait(false);
+            .ConfigureAwait(false)
+            // WAS-375: the package the order had before the platform replaced it.
+            ?? await db.OrderPreviousPackages.AsNoTracking()
+                .Where(p => p.Platform == platform && p.ExternalOrderId == externalOrderId)
+                .Select(p => (Guid?)p.OrderId)
+                .SingleOrDefaultAsync(ct)
+                .ConfigureAwait(false);
     }
 
     private IFoodPlatformClient? ClientFor(PlatformConnection connection) =>
@@ -484,17 +668,6 @@ public sealed class OrderSyncService : IOrderSyncService
 
     private static readonly Guid TenantOperationalSettingsSingletonId =
         Guid.Parse("00000000-0000-0000-0000-000000000001");
-
-    private static async Task<bool> IsOrderSyncEnabledAsync(TenantDbContext db, CancellationToken ct)
-    {
-        // When no settings row exists (e.g. older tenant DB), preserve existing behavior: sync enabled.
-        var row = await db.TenantOperationalSettings
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == TenantOperationalSettingsSingletonId, ct)
-            .ConfigureAwait(false);
-
-        return row?.OrderSyncEnabled ?? true;
-    }
 
     private async Task<IDisposable?> BeginMockGenerationScopeAsync(
         Guid tenantId,
@@ -664,7 +837,7 @@ public sealed class OrderSyncService : IOrderSyncService
             var fetchPipeline = client.MaxFetchWindow is null ? _fetchPipeline : _windowedFetchPipeline;
             // The connection as this pass loaded it: every window and retry of the pass uses these values and
             // credentials, and an edit saved meanwhile is used from the next pass on.
-            var providerConnection = connection.ToProviderContext(_secretManager);
+            var providerConnection = connection.ToProviderContext(_secretManager, _yemeksepetiPlugin);
             var connFetched = 0;
             var connInserted = 0;
             var connUpdated = 0;
@@ -710,15 +883,13 @@ public sealed class OrderSyncService : IOrderSyncService
                     && advancesCheckpoint
                     && window.EndUtc - window.StartUtc <= MilestoneObservationLimit;
 
-                foreach (var external in externalOrders)
+                await IngestFetchedOrdersAsync(tenantId, db, connection, externalOrders, nowUtc, milestonesObservedLive, r =>
                 {
-                    var r = await _ingestion.IngestPackageAsync(tenantId, db, connection, external, milestonesObservedLive, ct).ConfigureAwait(false);
-
                     if (r.Inserted) { syncLog.OrdersInserted++; connInserted++; }
                     if (r.Updated) { syncLog.OrdersUpdated++; connUpdated++; }
                     if (r.Skipped) { connSkipped++; }
                     if (r.Unchanged) { connUnchanged++; }
-                }
+                }, ct).ConfigureAwait(false);
                 swUpsert.Stop();
 
                 if (advancesCheckpoint)

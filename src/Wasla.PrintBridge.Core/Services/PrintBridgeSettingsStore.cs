@@ -20,6 +20,17 @@ public sealed class PrintBridgeSettingsStore
         WriteIndented = true
     };
 
+    /// <summary>How often, and how long apart, a file in use by another program is read again.</summary>
+    internal static int ReadAttempts { get; set; } = 10;
+
+    internal static TimeSpan ReadRetry { get; set; } = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>
+    /// The saved settings. Only invalid content is set aside and answered with defaults. A file that still cannot be read
+    /// after <see cref="ReadAttempts"/> (held by another program, access denied) is left in place and the
+    /// <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> reaches the caller: defaults in its place
+    /// would be saved over the connection later.
+    /// </summary>
     public AppSettingsDocument Load()
     {
         SeedProgramDataConfigIfMissing();
@@ -32,13 +43,18 @@ public sealed class PrintBridgeSettingsStore
         WriteDocument(PrintBridgePaths.ProgramDataConfigPath, document);
     }
 
-    public void SaveLanguage(string cultureName)
+    public void SaveLanguage(string cultureName) => SaveUiValue("Language", cultureName);
+
+    public void SaveTheme(string theme) => SaveUiValue("Theme", theme);
+
+    /// <summary>Changes one value of the <c>Ui</c> section and nothing else in the file.</summary>
+    private void SaveUiValue(string name, string value)
     {
         PrintBridgePaths.EnsureProgramDataDirectories();
         SeedProgramDataConfigIfMissing();
 
         var path = PrintBridgePaths.ProgramDataConfigPath;
-        var json = File.ReadAllText(path);
+        var json = ReadText(path);
         var root = JsonNode.Parse(json)?.AsObject()
                    ?? throw new JsonException("Settings document root is invalid.");
 
@@ -48,20 +64,29 @@ public sealed class PrintBridgeSettingsStore
             root["Ui"] = ui;
         }
 
-        ui["Language"] = cultureName;
+        ui[name] = value;
         WriteJson(path, root.ToJsonString(JsonOptions));
     }
 
     public void SeedProgramDataConfigIfMissing()
     {
         PrintBridgePaths.EnsureProgramDataDirectories();
+        // A save that was interrupted may have left the settings beside their place: they come before any first settings.
+        SafeFileReplace.RecoverInterrupted(PrintBridgePaths.ProgramDataConfigPath);
         if (File.Exists(PrintBridgePaths.ProgramDataConfigPath))
             return;
 
         var initial = TryLoadExeLocalConfig() ?? CreateDefaultDocument();
         NormalizeConnection(initial.Wasla);
         NormalizeDeviceIdentity(initial);
-        WriteDocument(PrintBridgePaths.ProgramDataConfigPath, initial);
+        try
+        {
+            WriteJson(PrintBridgePaths.ProgramDataConfigPath, JsonSerializer.Serialize(initial, JsonOptions), onlyIfMissing: true);
+        }
+        catch (IOException) when (File.Exists(PrintBridgePaths.ProgramDataConfigPath))
+        {
+            // The file is there after all (it was being replaced): the first settings never go over saved ones.
+        }
     }
 
     public bool ProgramDataConfigExists() =>
@@ -125,7 +150,7 @@ public sealed class PrintBridgeSettingsStore
         {
             return ReadDocument(exeLocalPath);
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -133,20 +158,42 @@ public sealed class PrintBridgeSettingsStore
 
     private static AppSettingsDocument ReadDocument(string path)
     {
+        var json = ReadText(path);
         try
         {
-            var json = File.ReadAllText(path);
             var document = JsonSerializer.Deserialize<AppSettingsDocument>(json, JsonOptions) ?? CreateDefaultDocument();
             NormalizeConnection(document.Wasla);
             NormalizeDeviceIdentity(document);
             return document;
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        catch (JsonException)
         {
             if (string.Equals(path, PrintBridgePaths.ProgramDataConfigPath, StringComparison.OrdinalIgnoreCase))
                 TryBackupCorruptedFile(path);
 
             return CreateDefaultDocument();
+        }
+    }
+
+    /// <summary>
+    /// Reads a file that another program may hold for a moment (an antivirus scan, a backup, a write in progress): tried
+    /// again a few times, then the last failure is thrown.
+    /// </summary>
+    internal static string ReadText(string path)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                // Shared for writing and deleting, so reading never keeps the service from replacing the file.
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(stream);
+                return reader.ReadToEnd();
+            }
+            catch (Exception ex) when (attempt < ReadAttempts && ex is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(ReadRetry);
+            }
         }
     }
 
@@ -159,7 +206,7 @@ public sealed class PrintBridgeSettingsStore
     /// <summary>Writes <paramref name="json"/> so that a reader sees either the old or the new file, never a part.</summary>
     internal static void WriteJsonAtomically(string path, string json) => WriteJson(path, json);
 
-    private static void WriteJson(string path, string json)
+    private static void WriteJson(string path, string json, bool onlyIfMissing = false)
     {
         var directory = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(directory);
@@ -167,10 +214,10 @@ public sealed class PrintBridgeSettingsStore
         try
         {
             File.WriteAllText(tempPath, json);
-            if (File.Exists(path))
-                File.Replace(tempPath, path, destinationBackupFileName: null);
-            else
+            if (onlyIfMissing)
                 File.Move(tempPath, path);
+            else
+                SafeFileReplace.MoveOver(tempPath, path);
         }
         finally
         {

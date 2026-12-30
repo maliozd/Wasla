@@ -2,19 +2,23 @@
 
 ## Purpose and scope
 
-This document describes the live notification channel of Wasla Orders: the SignalR hub in Wasla.Web, how changes in
-Wasla.Web, Wasla.Worker and Wasla.Api reach it, what a browser receives, and what happens when the channel is down.
+This document describes the live notification channel of Wasla Orders: the SignalR hubs in Wasla.Web, how changes in
+Wasla.Web, Wasla.Worker and Wasla.Api reach them, what a browser and a Print Bridge device receive, and what happens
+when the channel is down.
 
 Implemented:
 
 - **Receipt print status (WAS-23).** The shared print action (`_OrderPrintAction`) in an open Live Screen detail modal,
-  the Focus detail panel and the full order details page shows Pending, Printing, and the outcome of the newest
-  receipt without a reload.
+  the Focus detail panel, the order-path page and the side window of the Orders list shows Pending, Printing, and the
+  outcome of the newest receipt without a reload.
 - **Live Screen invalidation (WAS-24).** When an order is stored or changed (provider ingestion, an operator's lifecycle
   action, automatic approval), open Live Screens read their snapshot (`/orders/live-data`) at once instead of waiting
   for the next poll. Polling stays, at a lower rate while connected ([../orders/live-screen.md](../orders/live-screen.md)).
+- **Print Bridge device hub (WAS-364).** When a receipt job is created, the restaurant's connected devices are told that
+  receipts are waiting. The contract is [Print Bridge device hub](#print-bridge-device-hub-was-364); what the app does with
+  it is in [../integrations/print-bridge.md](../integrations/print-bridge.md#live-notices-was-364). Versions of Print Bridge
+  from before it only poll.
 
-Not covered: practice orders of order training, the Orders management page, the Print Bridge devices page (it
 refreshes on its own, [../integrations/print-bridge.md](../integrations/print-bridge.md#devices-page-presence-web-panel)),
 and the print history page.
 
@@ -35,13 +39,15 @@ and the print history page.
   [Limitations](#limitations).
 - **The server chooses the tenant.** The group of a connection comes from the tenant resolved from the request's host
   and the revalidated tenant cookie. A client cannot name a tenant or a group.
-- **Print Bridge is unchanged.** It still polls over HTTP and claims jobs with the conditional `mark-printing` update; the
-  channel only reports what those requests already did.
+- **Print Bridge works over HTTP.** It reads pending jobs and claims them with the conditional `mark-printing` update.
+  The device hub only tells it when to read; polling stays as the safety net, so a lost notice delays a receipt and
+  never loses it, and the claim keeps two devices from printing the same job.
 
 ## Processes
 
 ```text
 Browser ──same origin (WebSocket, SSE or long polling)──► Wasla.Web  /hubs/tenant-events   (TenantEventsHub)
+Print Bridge ──device token (WebSocket)─────────────────► Wasla.Web  /hubs/print-bridge    (PrintBridgeHub)
                                                             ▲
                      in process (IHubContext) ──────────────┤  manual print, reprint, operator order actions,
                                                             │  Print Bridge reports to Web
@@ -54,7 +60,7 @@ transport-free contract. Each process registers one implementation:
 
 | Process | Implementation | Registration |
 |---------|----------------|--------------|
-| Wasla.Web | `SignalRTenantChangeNotifier`: sends to the tenant's group on the hub, waits at most 2 seconds | `AddWaslaRealtime` (`src/Wasla.Web/Realtime/RealtimeRegistration.cs`) |
+| Wasla.Web | `SignalRTenantChangeNotifier`: sends to the tenant's group on the browser hub and, for a job created as Pending, to the tenant's devices on the device hub, both at once; waits at most 2 seconds | `AddWaslaRealtime` (`src/Wasla.Web/Realtime/RealtimeRegistration.cs`) |
 | Wasla.Worker, Wasla.Api | `WebTenantChangeNotifier`: POST to Wasla.Web's loopback listener | `AddWaslaWebTenantChangeNotifier` (`src/Wasla.Infrastructure/Realtime/InternalTenantChanges.cs`) when `Realtime:Internal` is set |
 | Everything else (CLI, tests), or Worker/Api with the channel disabled (or, in Development only, missing) | `NullTenantChangeNotifier`: drops notifications | default in `AddWaslaInfrastructure` |
 
@@ -69,9 +75,11 @@ must not drop the notice of committed work) and catches every exception.
 | New receipt job (Pending) | `ReceiptPrintJobService.TryCreateReceiptJobAsync`, after its serializable transaction commits | Web manual print and Approve (in process); Worker auto-approve during sync (internal channel) |
 | Reprint job (Pending) | `PrintJobHistoryService.CreateReprintAsync`, after its serializable transaction commits | Web reprint of a printed or failed receipt, confirmed by the operator, the print history reprint, and the Bridge's reprint request (Web or Api) |
 | Pending → Printing, Printing → Printed / Failed | `PrintBridgeJobService.TryMarkPrinting/Printed/FailedAsync`, when the conditional update changed a row | `PrintBridgeApiController` on Web (in process) or `PrintBridgeController` on Api (internal channel) |
+| Pending → Cancelled (WAS-341) | `PrintBridgeJobService.TryMarkPrintingAsync`, when a claim cancels a waiting receipt of a cancelled order | Same as above |
+| Printing → Failed / Cancelled (WAS-342) | `PrintBridgeJobService.TryMarkClaimLostAsync`, when Print Bridge reports a claim whose answer it never received | Same as above |
 
-`Cancelled` is not written by any code today, so it is never announced. The CLI's development `seed-print-job` sets a
-version but announces nothing.
+`Cancelled` is written only by the two rows above. The CLI's development `seed-print-job` sets a version but announces
+nothing.
 
 Print Bridge talks to the server named by its `ServerUrl`. The setup page always hands out the tenant's Web URL
 (`PrintBridgeController.ResolveTenantWebBaseUrl`: `Wasla:TenantWebBaseUrl`, else `Wasla:PublicWebBaseUrl`, else the request host), so normally its reports are recorded and announced inside Wasla.Web.
@@ -85,10 +93,10 @@ A device pointed at Wasla.Api by hand has its reports announced over the interna
 | New order stored by ingestion | `OrderIngestion.IngestPackageAsync`, after the insert's `SaveChanges`; a caller whose insert lost to a concurrent one announces nothing for the insert | Worker sync (internal channel) |
 | Order updated by ingestion (status, items, amounts, customer fields) | `OrderIngestion.IngestPackageAsync` (and the status-only `ApplyStatusObservationAsync`, whose only caller is the Trendyol GO Meal webhook stage pilot, off by default and limited to one configured connection), after its transaction commits; an order whose provider data did not change writes and announces nothing | Worker sync (internal channel) |
 | Approve, Reject, Mark ready, Hand to courier, Mark delivered | `OrderActionService`, after `SaveChanges` changed the row; a wrong status, a refused user command, a missing connection or a failed provider call announces nothing | Web operator actions on Orders and the Live Screen (in process); Worker automatic approval (`OrderAutoApproveService` → `TryApproveAsync`, internal channel) |
+| A courier delivery changed: given, taken back, refused, left, delivered, undelivered, closed (WAS-373) | `DeliveryService`, and `OrderActionService` when the platform refused or did not answer a departure, after the commit; one version and one notice per change. An order without a courier delivery gets none | Nothing yet: the courier module is closed |
 
 `OrderChanged` is an invalidation, not a state: the Live Screen reads its whole snapshot, so ordering, role filters,
-training isolation and the Delivered window stay on the server. Wasla.Api writes no orders. Practice orders
-(`GuidedDemoSession`) are not orders and are not announced; their own countdown asks the Live Screen to refresh at each
+Wasla.Api writes no orders.
 stage ([../orders/live-screen.md](../orders/live-screen.md)). The Development-only tenant reset announces nothing.
 
 ## Message and version
@@ -124,7 +132,7 @@ the order's `Order.ChangeVersion` (bigint, tenant migration `AddOrderChangeVersi
 
 The Live Screen therefore skips the read when the snapshot it shows already has the order at this version or a later
 one (a duplicate, or a change an earlier read already included), and otherwise reads the snapshot. An order it does not
-show (new, outside the Live Screen statuses, or hidden by order training) is always read. The snapshot stays the only
+The snapshot stays the only
 state it renders. Orders stored before the migration have 0 until their next change.
 
 Not chosen: a SQL Server `rowversion` (not generated by SQLite, which the tests use, and EF would turn it into a
@@ -196,6 +204,92 @@ Connections and groups live in the Wasla.Web process. With more than one Web ins
 the instance it was sent on; that needs a backplane and sticky routing, which are not built. One Web instance is the
 recorded decision for the first production stage: [realtime-scale-out.md](realtime-scale-out.md).
 
+## Print Bridge device hub (WAS-364)
+
+`PrintBridgeHub` (`src/Wasla.Web/Realtime/PrintBridgeHub.cs`) tells a restaurant's Print Bridge devices that receipts are
+waiting, so that they read them at once instead of at their next poll. It is separate from the browser hub: another
+address, another way to sign in, other messages.
+
+### Contract
+
+| | |
+|---|---|
+| URL | `{ServerUrl}/hubs/print-bridge`, on the same hosts as `/api/print-bridge/*` (marketing, application and tenant hosts). Wasla.Api does not have it |
+| Protocol | ASP.NET Core SignalR, JSON hub protocol version 1. **WebSockets only**: negotiate offers no other transport |
+| Headers | The device API's, on the negotiate request and on the WebSocket request: `X-PrintBridge-Token` (required), `X-PrintBridge-Installation-Id`, and optionally `X-PrintBridge-Name`, `X-PrintBridge-Version` and `X-PrintBridge-Printer`. The token is never in the URL. No `Origin` header: one that names another host is refused with 403 |
+| Client to server | Nothing. The hub has no method a client can call; an invocation fails with a hub error |
+| `printBridgeReady` | Server to this connection, **no arguments**, once, after its group is joined |
+| `receiptsWaiting` | Server to every connected device of the restaurant, **no arguments**, after a receipt job was committed as Pending |
+
+On the wire the two messages are exactly:
+
+```json
+{"type":1,"target":"printBridgeReady","arguments":[]}
+{"type":1,"target":"receiptsWaiting","arguments":[]}
+```
+
+They carry no order, customer, receipt, job, device or tenant data, and no count or version. The device learns everything
+else from `GET /api/print-bridge/jobs/pending`.
+
+**Refusals.** The negotiate request, and a WebSocket request made without it, get the device API's answer for the same
+device: 401 or 403 with the code in `X-PrintBridge-Error-Code` (`print_bridge_token_required`, `device_auth_invalid`,
+`device_disabled` (403), `device_removed`, `installation_invalid`, `installation_mismatch`, `installation_already_bound`,
+`tenant_inactive`, which also stands for a restaurant that is not on Wasla Orders).
+
+**404: this server does not offer the hub.** An older Web, Wasla.Api, or a Web without its internal listener
+(`Realtime:Internal`, below). An older Web answers on its application host with a redirect instead. The device keeps its
+normal polling in every such case.
+
+**When `receiptsWaiting` is sent.** For every `PrintJobChanged` with status Pending, which is announced only when a job
+was created: the two Pending rows of [the table above](#where-receipt-changes-are-published), whether the job was created
+in Web, Worker or Api. It uses that same path, after the commit. A duplicate, a refused or a rolled back creation, a claim
+and a report announce nothing.
+
+**How a connection ends.**
+
+- *Refused later.* Every `Realtime:SessionRevalidationSeconds` (default 60) the server checks the connection's token and
+  installation id again by the rules of a request. When the device was disabled or removed, its token was replaced, its
+  restaurant is inactive or no longer on Orders, or CentralDb could not be read, the server closes the connection. The
+  close message does not allow an automatic reconnect, so the .NET client raises `Closed`, not `Reconnecting`, even with
+  `WithAutomaticReconnect`. Until that check a refused device can still hear that a receipt is waiting; its requests are
+  refused at once.
+- *Dropped.* A network loss, or a Web restart or release. The server sends a keep-alive every 15 seconds and closes a
+  client it has not heard from for 30 seconds (SignalR's defaults, which the .NET client shares).
+
+### What the app has to do
+
+1. **Read on `printBridgeReady`.** The client's start completes before the group is joined, so "connected" means this
+   message. A receipt created before the join was not announced to this connection.
+2. **Read on `receiptsWaiting`.** A notice that arrives while a read is under way needs one more read after it, because
+   the first may have looked before the job was committed. Several notices during one read need only one more. An empty
+   answer is normal: another device may have claimed the job.
+3. **Keep polling.** Every 30 seconds while connected, every 5 seconds otherwise (owner decision, 2026-12-27). Not
+   connected means: before `printBridgeReady`, from `Reconnecting` or `Closed` on, and with a server that does not offer
+   the hub.
+4. **Connect again itself after `Closed` and after a failed first start.** Automatic reconnect covers neither. Lengthen the
+   waits (the browser client uses 2, 5, 10 and then every 30 seconds) and add a random 0–50 %, so that devices dropped
+   together by a Web restart do not all return in the same second. After 404 or a redirect, ask again only every few
+   minutes. After 401 or 403 the device API gives the same answer, so the app's handling of a refused device applies.
+5. **Do not follow redirects** on the negotiate request: the client would send the token to the new address
+   ([../integrations/print-bridge.md](../integrations/print-bridge.md), WAS-191).
+6. **Open a new connection when the server address, token or installation id changes.** The headers belong to the
+   connection.
+
+### Design notes
+
+- **Sign-in is the device API's.** `PrintBridgeAuthMiddleware` runs `IPrintBridgeAuthService` on the hub's path too, so a
+  refused device never opens a connection. The hub joins the group `tenant:{tenantId:N}:print-bridge` of that result's
+  tenant; the host, the URL and the client do not take part.
+- **An open connection does not make a device look online.** `LastSeenAt` comes from HTTP requests. The negotiate and
+  connect requests are such requests and count once each; the periodic check (`IPrintBridgeAuthService.CheckAsync`) applies
+  the same rules and writes nothing, and a WebSocket sends no further requests. That is why the other transports are off:
+  with long polling, every poll of the transport would be recorded as contact.
+- **Not offered without the internal listener.** Automatic receipts come from the Worker. When Web does not receive its
+  changes, a connected device that polls every 30 seconds would print them later than today, so Web does not map the hub
+  (the reason of WAS-103 for the Live Screen's rate). Web's startup warning says so.
+- **Not visible to the device:** Web's listener is on but the Worker cannot deliver (another port or secret, or its
+  30-second pause after a failure). Automatic receipts can then wait for the 30-second poll.
+
 ## The internal channel (Worker and Api to Web)
 
 Configuration section `Realtime:Internal`, the same values in Web, Worker and Api:
@@ -259,7 +353,7 @@ not carry is dropped without pausing it.
 | `wwwroot/js/realtime/wasla-realtime.js` | One connection per page (`window.WaslaRealtime.get`). Handlers are attached before the first start; the first start is retried (2, 5, 10, then every 30 seconds), because automatic reconnect does not cover it; automatic reconnect retries at 0, 2, 5, 10 and then every 30 seconds without giving up. Every delay after the immediate first retry is lengthened by a random 0–50 % (at most 45 seconds), so screens dropped together by a Web restart do not reconnect in the same second (WAS-25). Stopped on `pagehide` and started again if the page returns from the back/forward cache; a message that arrives after the stop reaches no screen. "Connected" means the hub's `tenantEventsReady` arrived (groups joined), not just that the transport opened. The hub URL carries `attempt=initial` or `attempt=reconnect` for the server's metrics only. `stats()` returns read-only counters (starts, failed starts, drops, ready messages, reconnects, messages) for tests and support. |
 | `wwwroot/js/orders/orders-print-status.js` | Keeps every shown print action current (below). |
 | `wwwroot/js/orders/orders-live-realtime.js` | Live Screen invalidation (WAS-24, below). |
-| `Views/Orders/_LiveConnectionScripts.cshtml` | Loads the SignalR client and `wasla-realtime.js`: on the Live Screen for every user, on the order details page for `CanManualPrint` users. |
+| `Views/Orders/_LiveConnectionScripts.cshtml` | Loads the SignalR client and `wasla-realtime.js`: on the Live Screen for every user, on the order-path page and the Orders list for `CanManualPrint` users. |
 | `Views/Orders/_OrderPrintStatusScripts.cshtml` | Loads `orders-print-status.js`, only for users with `CanManualPrint`. |
 
 Each print action carries `data-print-action-for` (the order) and `data-print-version` (the version it was rendered or
@@ -269,6 +363,8 @@ order not in this tenant; `Cache-Control: no-store`), which returns `{ orderId, 
 
 - **Notification:** only for an order that is on screen, and only when its version is higher than the shown one. A
   duplicate, stale or out-of-order notification fetches nothing.
+- **On the Orders list** (`printStatusOnDemand`) the connection and the fallback reads run only while the side window is
+  open: the list itself opens no connection and polls nothing.
 - **One request per order at a time.** Notifications that arrive during a request cause exactly one more request
   afterwards. An answer older than what is shown is not applied, so a slow answer never moves the screen back.
 - **While a manual print of the order is being submitted** the answer is left to that submit, which asks again when it
@@ -285,14 +381,18 @@ What the action shows (`_OrderPrintAction.cshtml`, text from SharedResource in t
 | Newest receipt | Button | Status text (`role="status"`) |
 |----------------|--------|-------------------------------|
 | none | Print (`Orders.Print.Action`) | — |
-| Pending | In print queue (`Orders.Print.InQueue`), disabled | — |
+| Pending | Waiting for the printer (`Orders.Print.InQueue`), disabled | — |
 | Printing | Printing… (`Orders.Print.Printing`), disabled | — |
 | Printed | Reprint (`PrintBridge.Reprint`) | Receipt sent to the printer (`Orders.Print.Status.Printed`) |
 | Failed | Reprint | Receipt could not be printed (`Orders.Print.Status.Failed`) |
+| Cancelled | Print, or Reprint when an earlier receipt was printed or failed | Receipt not printed: the order was cancelled (`Orders.Print.Status.Cancelled`) |
 
 "Sent to the printer" is what Print Bridge's `mark-printed` means: the Windows spooler accepted the receipt; it is not
-proof of paper output. The status text uses Bootstrap's theme-aware `text-success-emphasis` / `text-danger-emphasis`
-colours, is written only when it changes (so it is announced once), and follows the page direction in Arabic.
+proof of paper output. A receipt is Cancelled only when it was waiting while its order was cancelled (WAS-341,
+[../integrations/print-bridge.md](../integrations/print-bridge.md#job-flow)), or when Print Bridge reports that it never
+received the claim answer of such a receipt (WAS-342); the operator may still print the order on purpose. The status text uses Bootstrap's theme-aware `text-success-emphasis` / `text-danger-emphasis` colours, and
+`text-body-secondary` for a cancelled receipt, is written only when it changes (so it is announced once), and follows
+the page direction in Arabic.
 
 ### Live Screen invalidation (WAS-24)
 
@@ -313,7 +413,7 @@ snapshot coordinator (`O.liveStore`); it renders nothing itself.
 - Older or slower responses never replace newer state: the coordinator's single-flight, generation and mutation guards
   are unchanged.
 - New-order detection, sound, browser notifications and the "silent first snapshot" baseline stay in the coordinator,
-  so an order is announced once however many invalidations arrive. During isolated order training the snapshot
+so an order is announced once however many invalidations arrive.
   leaves real orders off the board and carries their ids and waiting count; an invalidation makes the count and the
   one announcement of a new real order come sooner (WAS-117). Training is not paused or advanced.
 - `pagehide` disposes the module only when the page is really unloading; a page kept in the back/forward cache keeps
@@ -328,11 +428,13 @@ endpoint.
 |-----------|--------|
 | SignalR send fails or times out in Web | Warning with the exception type; the work's result is unchanged; print actions catch up on reconnect or reopen, the Live Screen at its next poll |
 | Web not running or refusing, seen from Worker or Api | One warning, 30-second pause, the work continues; screens catch up when they reconnect to the restarted Web |
-| `Realtime:Internal` missing or disabled in Web | Web warns at startup and opens no listener. Its Live Screens keep polling every **10 seconds** while connected, so ingested orders, automatic approvals and their sound and browser notification show within 10 seconds, as before WAS-24. Print actions show Worker and Api changes within 10 seconds only while disconnected, otherwise on reopen or reload |
+| `Realtime:Internal` missing or disabled in Web | Web warns at startup and opens no listener. It does not offer the Print Bridge device hub, so devices keep their normal polling. Its Live Screens keep polling every **10 seconds** while connected, so ingested orders, automatic approvals and their sound and browser notification show within 10 seconds, as before WAS-24. Print actions show Worker and Api changes within 10 seconds only while disconnected, otherwise on reopen or reload |
 | `Realtime:Internal` missing in Worker or Api | Development: a warning, and their changes are not pushed. Any other environment: the process refuses to start unless `Disabled=true` declares the environment polling-only |
 | Web's listener on, but Worker or Api cannot deliver (a different port or secret, Web briefly unreachable) | Not visible to the page: a connected Live Screen stays at 30 seconds, so Worker orders can show **up to 30 seconds late** until delivery resumes. The sender logs a warning per 30-second pause, Web logs each refused request, and the `Wasla.Realtime` meter counts pauses and refusals ([../operations/observability.md](../operations/observability.md#live-notification-metrics)). Set the same values for all three processes |
 | Browser never connects (blocked WebSockets and fallbacks, proxy without upgrade) | Print actions read every 10 seconds while shown; the Live Screen keeps polling every 10 seconds |
 | Session revoked or tenant deactivated while connected | Connection closed at the next check (default 60 s; a deactivated tenant once the 5-minute host cache has expired, as for HTTP); reconnect is refused; the next page request goes to sign-in |
+| Print Bridge device disabled or removed, its token replaced, or its restaurant inactive or not on Orders, while connected | Connection closed at the next check (default 60 s); a new one is refused. Its HTTP requests are refused at once |
+| `receiptsWaiting` lost, or the device not connected | The receipt stays Pending and is read at the device's next poll |
 | Notification lost while the page stays connected | Print action: not repaired until the next notification for that order, a reopen of the panel or a reload. Live Screen: repaired at the next poll (30 seconds with Web's internal listener on, 10 without it) |
 | A client stops reading (frozen device, dead network) | Its outgoing buffer fills (about 2,000 small messages); then each send to its tenant's group waits the full 2-second bound (counted as `timeout`) until the server's client timeout (30 seconds) closes it. Other tabs receive everything; memory stays bounded. Measured in WAS-25 (`RealtimeLoadTests`) |
 | Many tabs of one user, or a reconnect storm after a Web restart | Each tab is one connection, joins its groups once and reads its state once per (re)connect; reconnects are spread by jitter. Each tab announces a new order itself (one sound and notification per tab, as before live updates) |
@@ -363,7 +465,6 @@ endpoint.
 - **Order versions are per order.** There is no tenant-wide order of changes; none is needed, because the screen
   always reads the whole snapshot. A previous Worker or Web running against the migrated schema changes orders without
   raising `ChangeVersion` or announcing them, so stop every old process before a new one starts.
-- **Order training.** Real orders never pause, advance or otherwise change training (the pause flow was removed in
   7bd1bca and stays removed); an invalidation only refreshes the real-order count.
 - **The hub send is awaited** (at most 2 seconds) inside the request that recorded the change: a manual print, an
   Approve or a Print Bridge report to Web can take that much longer when a client's connection is slow.
@@ -377,11 +478,21 @@ endpoint.
 - **Concurrency evidence.** Version and single-announcement behavior are tested with SQLite, which serializes writers.
   On SQL Server, locking of the serializable creation path is tested for a manual first print only
   (`Orders/ManualOrderPrintRaceSqlServerTests.cs`).
-- The Print Bridge devices page, the print history page, the Orders management page and practice orders do not use
   the channel.
 
 ## Tests
 
+- WAS-364, the app: `PrintBridgeNoticeChannelTests.cs` runs Print Bridge's own connection code against the real hub;
+  `PrintBridgeNoticeTests.cs` (Wasla.PrintBridge.Tests) runs the real engine with notices under the test's control.
+- WAS-364: `PrintBridgeHubTests.cs`: the real Web pipeline with a real .NET SignalR client and, for the wire format, a
+  plain WebSocket. Every device of a restaurant hears about its receipts and no other restaurant's does, also on another
+  restaurant's host; the exact frames; reprints, Worker receipts through the loopback listener; nothing for duplicates, a
+  rolled back creation or status reports; each refusal with the device API's status and code; each revocation closes an
+  open connection and only that one, and so does a check that fails; a hanging or failing device send leaves the receipt
+  and the screens' notification alone; an open connection leaves `LastSeenAt` alone; polling and claiming with and without a
+  connection. **Not proven there:** the databases are SQLite, which serializes writers, so no SQL Server locking or race
+  between a revocation and a check is shown; server and client share one process, so no Nginx, TLS, proxy timeout or lost
+  network is involved; the client is not Print Bridge and nothing is printed.
 - `tests/Wasla.UnitTests/Realtime/PrintJobChangeNotificationTests.cs`: publish after commit, nothing for work that did not
   happen, Pending → Printing → Printed/Failed, reprint versions, retries, concurrent final reports, failing notifier.
 - `InternalTenantChangeChannelTests.cs`: configuration validation, message validation, sender timeout, pause and payload.
@@ -390,6 +501,7 @@ endpoint.
   listener, the listener's refusals, the `print-state` endpoint.
 - `PrintStatusBrowserTests.cs`: headless Chromium, details page (LTR and RTL) and the Live Screen modal, including the
   disconnected fallback and the read on reconnect.
+- `Web/OrderWindowBrowserTests.cs`: the side window connects when it opens and disconnects when it closes.
 - `realtime-client.test.js`, `order-print-status.test.js`: the two browser modules.
 - WAS-24: `OrderChangeNotificationTests.cs` (ingestion insert, update and unchanged; every lifecycle action; refused
   and failed actions; failing notifier; tenant attribution), `TenantEventsHubTests.cs` (Kitchen and Viewer get order
@@ -398,11 +510,9 @@ endpoint.
   `live-screen-invalidation.test.js` (coalescing, skipping versions already shown, polling rates, reconnect read,
   dispose, the coordinator's rate switch), `live-screen-handshake.test.js` (the ready message: registered before start,
   awaited again on every reconnect, nothing connected, read or polled faster before it, no leftover timers or handlers
-  without it; order training with duplicate events, reconnects and restores announcing nothing),
   `OrderChangeNotificationTests.cs` also covers `ChangeVersion` (1 on insert, +1 per change, twenty concurrent raises
   all distinct, never outside a transaction, carried by the snapshot) and `LiveScreenRealtimeBrowserTests.cs` (headless Chromium in English and Arabic: push without polling, one
   announcement per new order through a burst, lifecycle action, disconnected fallback, reconnect, back/forward-cache
-  restore with one connection, order training, a Kitchen screen).
 - WAS-204: `live-screen-burst-reads.test.js` (the invalidation driving the real coordinator on a manual clock:
   notifications before a read, during a slow one and around its answer read together, one request at a time, a change
   stored after the read under way was handled read by the follow-up; the store's opening read under way when two
@@ -453,7 +563,8 @@ endpoint.
 | Contract | `src/Wasla.Application/Abstractions/Realtime/ITenantChangeNotifier.cs` |
 | Version helper, publisher, null notifier | `src/Wasla.Infrastructure/Realtime/TenantChangePublisher.cs` |
 | Internal channel (options, message, sender) | `src/Wasla.Infrastructure/Realtime/InternalTenantChanges.cs` |
-| Hub, groups, notifier, origin check, revalidation, listener, registration | `src/Wasla.Web/Realtime/` |
+| Hubs, groups, notifier, origin check, revalidation, listener, registration | `src/Wasla.Web/Realtime/` |
+| Device sign-in of the device hub | `src/Wasla.Web/Middleware/PrintBridgeAuthMiddleware.cs`, `src/Wasla.Infrastructure/Services/PrintBridgeAuthService.cs` |
 | Metrics (meter `Wasla.Realtime`) | `src/Wasla.Infrastructure/Realtime/RealtimeMetrics.cs` |
 | Scale-out decision | [realtime-scale-out.md](realtime-scale-out.md) |
 | Print state endpoint | `OrdersController.PrintState` (`GET /orders/{id}/print-state`) |

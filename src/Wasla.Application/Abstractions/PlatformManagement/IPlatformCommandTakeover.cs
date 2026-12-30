@@ -14,7 +14,7 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 /// read again under it is still <c>Pending</c> or <c>Sending</c> and still older than
 /// <see cref="PlatformCommandWindow.StoppedRequestAge"/>, does it change it: <c>Pending</c> becomes <c>Cancelled</c>,
 /// <c>Sending</c> becomes <c>Unknown</c> and its verification window starts then. It releases the lock at once and never
-/// calls a provider. The caller checks the rollout gate and the tenant's Orders assignment for its round, as every
+/// calls a provider. The caller checks the tenant's Orders assignment for its round, as every
 /// Worker round does.
 /// </remarks>
 public interface IPlatformCommandTakeover

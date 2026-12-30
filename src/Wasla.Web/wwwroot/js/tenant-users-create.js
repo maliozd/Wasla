@@ -9,7 +9,8 @@
 
   // The Create user form is sent once (WAS-249): a second click or Enter while the first submission is on its way is
   // not sent, so a double click lands on the new user instead of on the answer to a second post ("email already in
-  // use"). The server stays the protection: simultaneous posts still create one user (WAS-116).
+  // use"). The server stays the protection: simultaneous posts still create one user (WAS-116). A submission the user
+  // stopped in the browser leaves the form usable (WaslaRequests.submissionStopped).
   var FORM_SELECTOR = "form[data-users-create]";
   var SUBMITTING = "data-users-submitting";
 
@@ -45,6 +46,8 @@
       return false;
     }
     setBusy(form, true);
+    var requests = typeof window !== "undefined" && window.WaslaRequests;
+    if (requests) requests.submissionStopped(function () { setBusy(form, false); });
     return true;
   }
 

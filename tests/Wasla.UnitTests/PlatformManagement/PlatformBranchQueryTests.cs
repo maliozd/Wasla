@@ -44,13 +44,10 @@ public sealed class PlatformBranchQueryTests : IDisposable
 
     // ---- Checks before any provider call -------------------------------------------------------------------------------
 
-    [Theory]
-    [InlineData(false, true, true)]
-    [InlineData(true, false, true)]
-    [InlineData(true, true, false)]
-    public async Task OutsideTheGateOrOrders_NothingIsOpenedOrRead(bool enabled, bool listed, bool onOrders)
+    [Fact]
+    public async Task ATenantNotOnOrders_NothingIsOpenedOrRead()
     {
-        var query = Query(Gate(enabled, listed ? [Tenant] : [], onOrders ? [Tenant] : []));
+        var query = Query(Gate([]));
 
         Assert.Equal(PlatformBranchReadAnswer.NotAvailable, (await query.ReadAsync(Tenant, _connectionId, Ct)).Answer);
         Assert.Equal(PlatformBranchReadAnswer.NotAvailable, (await query.ReadStoredAsync(Tenant, _connectionId, Ct)).Answer);
@@ -65,7 +62,7 @@ public sealed class PlatformBranchQueryTests : IDisposable
     {
         var foreign = Connection(storeId: "FOREIGN-STORE");
         _databases.Seed(OtherTenant, db => db.PlatformConnections.Add(foreign));
-        var query = Query(Gate(true, [Tenant, OtherTenant], [Tenant, OtherTenant]));
+        var query = Query(Gate([Tenant, OtherTenant]));
 
         var foreignAnswer = await query.ReadAsync(Tenant, foreign.Id, Ct);
         var unknownAnswer = await query.ReadAsync(Tenant, Guid.NewGuid(), Ct);
@@ -443,7 +440,7 @@ public sealed class PlatformBranchQueryTests : IDisposable
 
     private PlatformBranchQuery Query(IPlatformManagementGate? gate = null, IPlatformTargetObservationRecorder? recorder = null) =>
         new(
-            gate ?? Gate(true, [Tenant, OtherTenant], [Tenant, OtherTenant]),
+            gate ?? Gate([Tenant, OtherTenant]),
             _databases,
             [_store],
             [_menu],
@@ -453,7 +450,7 @@ public sealed class PlatformBranchQueryTests : IDisposable
             NullLogger<PlatformBranchQuery>.Instance);
 
     private PlatformCommandService Commands() =>
-        NewService(_databases, Gate(true, [Tenant], [Tenant]), _clock, [_store], [_menu]);
+        NewService(_databases, Gate([Tenant]), _clock, [_store], [_menu]);
 
     private void AssertNothingWritten() => Assert.Empty(AssertOnlyObservationsWritten());
 

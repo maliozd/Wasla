@@ -187,7 +187,7 @@ public sealed class PlatformCommandWorkerSqlServerTests : IClassFixture<SqlServe
     // ---- Helpers ------------------------------------------------------------------------------------------------------
 
     private WorkerProcess Process(string instance) =>
-        WorkerProcess.Create(_database.Instance(instance), Gate(enabled: true, [Tenant], [Tenant]), _clock, [], [_menu]);
+        WorkerProcess.Create(_database.Instance(instance), Gate([Tenant]), _clock, [], [_menu]);
 
     /// <summary>An Unknown product command due at <see cref="PlatformCommandTestKit.Start"/>.</summary>
     private PlatformCommand SeedUnknown(string productId)
@@ -216,12 +216,9 @@ public sealed class PlatformCommandWorkerSqlServerTests : IClassFixture<SqlServe
         return holder;
     }
 
-    /// <summary>Ends the holder's session, which releases its lock.</summary>
-    private static async Task ReleaseAsync(SqlConnection holder)
-    {
-        SqlConnection.ClearPool(holder);
-        await holder.DisposeAsync();
-    }
+    /// <summary>Ends the holder's session, which releases its lock on the test's connection.</summary>
+    private Task ReleaseAsync(SqlConnection holder) =>
+        _database.EndSessionAsync(holder, PlatformCommandLock.ResourceFor(_connectionId), Ct);
 
     /// <summary>
     /// The menu provider every simulated Worker process shares: it counts each read, can hold the next read until the

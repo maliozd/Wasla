@@ -113,6 +113,7 @@ public sealed class AccountSettingsController : BaseController, IAuthenticationR
     /// </summary>
     [ValidateAntiForgeryToken]
     [CredentialAttemptLimit(AuthenticationRateLimitPolicies.TenantPasswordChange)]
+    [EndsOwnSessions]
     [HttpPost("password")]
     public async Task<IActionResult> ChangePassword(AccountPasswordInput input, CancellationToken ct)
     {

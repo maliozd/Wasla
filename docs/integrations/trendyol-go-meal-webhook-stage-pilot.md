@@ -88,7 +88,7 @@ The secret authenticates the integrator, not a seller.
 - **Stored as Rejected, never processed:** a `created` event whose `supplierId` or `storeId` names another seller or store.
 - **Stored as Ignored, never processed:** `courierNearby`, `pickupEtaCalculated` and undocumented types.
 
-Bodies and headers are never logged; logs carry the event type, package id, status and outcome.
+Bodies and headers are never logged; logs carry the event type, package id, status and outcome. While the [provider exchange capture](food-platforms.md#provider-exchange-capture) is on, each request's body and Wasla's answer are also written to its own files, without headers and for at most 30 days.
 
 **Deduplication.** The unique key is SHA-256 of the platform, the event type, the package id and the provider's `timestamp` as sent. An event without an integer `timestamp` uses the body's SHA-256 instead. A repeated delivery returns 200 and raises the stored event's `DeliveryCount`.
 
@@ -99,8 +99,8 @@ Bodies and headers are never logged; logs carry the event type, package id, stat
 `TrendyolGoMealWebhookWorker` in Wasla.Worker runs `TrendyolGoMealWebhookProcessor` every 2 seconds while the pilot is on. It runs separately from the order sync cycle, and checkpointed polling is unchanged.
 
 1. **Claim.** One conditional update moves an event to Processing, so only one processor (or Worker process) takes it. The claim lasts 2 minutes; a stopped processor's event is taken up again after that.
-2. **Connection.** It must be the configured, active Trendyol GO connection of the configured seller and store. Otherwise the event becomes Rejected (`ConnectionMismatch`) and nothing changes.
-3. **Order Sync gate.** If the tenant's Order Sync setting is off, the event is Processed (`OrderSyncDisabled`) and nothing is fetched.
+2. **Connection.** It must be the configured Trendyol GO connection of the configured seller and store. Otherwise the event becomes Rejected (`ConnectionMismatch`) and nothing changes. No tenant setting stops an event (WAS-343).
+3. **Inactive connection.** An inactive pilot connection (internal state; no restaurant switch sets it) still gets the documented cancellation of an order Wasla already has (step 4). Every other event is Processed (`ConnectionInactive`) and nothing is fetched. Fetching and the stage API routing keep needing the connection active.
 4. **Event:**
    - `created`, `shipped`, `delivered`:
      - A **targeted reconciliation** (`OrderSyncService.ReconcileConnectionAsync`) fetches the connection's window from the event's timestamp minus 5 minutes to now, at most one hour, with the connection's own credentials.
@@ -109,6 +109,7 @@ Bodies and headers are never logged; logs carry the event type, package id, stat
      - The `created` payload is not mapped directly; its differences from the polling package are not verified on stage. No event name is mapped to a status: a `shipped` order takes its status from the package that was read back.
    - `cancelled`, `unsupplied` whose own `status` is the documented `Cancelled` / `UnSupplied`, for an order Wasla has stored:
      - That package status is applied as a **status-only observation**. It never creates an order or changes items, customer, money or time fields.
+     - `unsupplied` only while the connection is inactive (WAS-375): Trendyol GO closes a package as `UnSupplied` also when only some of its products were taken out, and goes on with a new one. So with an active connection the package is read and decides, whether it was cancelled or replaced. The id of an order's earlier package finds the order too (`OrderPreviousPackages`).
      - Otherwise the event is reconciled like the others.
 5. **Result:**
    - Processed with an outcome: `Reconciled`, `StatusApplied` or `StatusUnchanged`, plus the matched order id.
@@ -150,6 +151,7 @@ Every integrator action requires `ProviderApiBaseUrl` to be exactly the stage AP
   - Lists each event's delivery count, status, attempts, outcome and last error.
   - For matched events it adds the matched order's id, code and status.
   - It never shows payloads.
+  - A stored event's body is emptied 30 days after it was received, once the removal of order customer data is on (WAS-369, [lifecycle.md](../orders/lifecycle.md#customer-data-is-removed-30-days-after-the-end-was-369)). A replay of such an event reads the package from the provider like any other.
 
 ## Existing deployment
 

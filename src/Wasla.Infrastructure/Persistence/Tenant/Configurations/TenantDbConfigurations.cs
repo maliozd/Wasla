@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Wasla.Application.GuidedSetup;
 using Wasla.Domain.Entities.TenantDb;
 
 namespace Wasla.Infrastructure.Persistence.Tenant.Configurations;
@@ -185,8 +184,8 @@ public class UserGuidedSetupStateConfiguration : IEntityTypeConfiguration<UserGu
         builder.HasKey(state => state.Id);
         builder.Property(state => state.UserId).IsRequired();
         builder.Property(state => state.Status).IsRequired();
-        builder.Property(state => state.CurrentSectionKey).HasMaxLength(GuidedSetupSections.MaxKeyLength);
-        builder.Property(state => state.CurrentStepKey).HasMaxLength(GuidedSetupSections.MaxKeyLength);
+        builder.Property(state => state.CurrentSectionKey).HasMaxLength(64);
+        builder.Property(state => state.CurrentStepKey).HasMaxLength(64);
 
         builder.HasOne(state => state.User)
             .WithMany()
@@ -251,10 +250,6 @@ public class TenantOperationalSettingsConfiguration : IEntityTypeConfiguration<T
         builder.ToTable("TenantOperationalSettings");
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.OrderSyncEnabled)
-            .IsRequired()
-            .HasDefaultValue(true);
-
         builder.Property(x => x.AutoApproveNewOrders)
             .IsRequired()
             .HasDefaultValue(false);
@@ -275,6 +270,12 @@ public class TenantOperationalSettingsConfiguration : IEntityTypeConfiguration<T
         // Stored as int. No database default is configured: EF always writes the value, and the migration that
         // added the column filled existing rows with 0 (Live).
         builder.Property(x => x.OperationalMode)
+            .IsRequired();
+
+        // WAS-358: the same for the numbering; the migration filled existing rows with 0 (keep counting).
+        builder.Property(x => x.OrderNumbering)
+            .IsRequired();
+        builder.Property(x => x.OrderNumberingUntilChange)
             .IsRequired();
 
         // Single-row table pattern (enforced by always updating a known row id in the service).

@@ -1,7 +1,7 @@
 @model Wasla.Web.Models.PrintBridge.PrintBridgeSetupViewModel
 @*
-    Guided first install, for a new device: download Print Bridge setup, install and open Print Bridge (WAS-62), choose
-    automatic or manual connection, then test the printer and meet the device. There is no setup-type choice and no reconnect here;
+    First install, for a business without a device: download Print Bridge setup, install and open Print Bridge (WAS-62),
+    choose automatic or manual connection, then test the printer. There is no setup-type choice and no reconnect here;
     reconnecting belongs to the ordinary setup page and the device pages.
     Nothing happens on load. The download is a plain link the user clicks; it creates no session, device or token.
     Later steps appear only after an explicit click (print-bridge-setup.js), and their numbers stay fixed. Only "Open
@@ -85,6 +85,16 @@
     <li value="4" class="wasla-print-bridge-first-install__step" id="pbStepPrinter" hidden>
         <h2 class="wasla-print-bridge-first-install__title" id="pbStepPrinterTitle">@L["PrintBridge.FirstInstall.Printer.Title"]</h2>
         <p class="wasla-print-bridge-first-install__text">@L["PrintBridge.FirstInstall.Printer.Body"]</p>
-        <p class="wasla-print-bridge-first-install__text">@L["PrintBridge.FirstInstall.Continue.Body", L["GuidedSetup.PrintBridge.MeetDevice"].Value]</p>
+        @* The page's own end of the path. The script swaps the two only when the server has confirmed the device. *@
+        <p class="wasla-print-bridge-first-install__hint" id="pbFirstInstallWaiting">@L["PrintBridge.FirstInstall.Waiting"]</p>
+        <div class="wasla-print-bridge-first-install__notice wasla-print-bridge-first-install__notice--done" id="pbFirstInstallDone" hidden>
+            <p class="mb-0"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>@L["PrintBridge.FirstInstall.Done"]</p>
+            @if (Model.CanManageDevices)
+            {
+                <div class="wasla-print-bridge-first-install__actions mb-0">
+                    <a class="btn btn-primary" href="@Model.DevicesUrl">@L["Help.Action.OpenPrintBridgeDevices"]</a>
+                </div>
+            }
+        </div>
     </li>
 </ol>

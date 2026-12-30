@@ -1,0 +1,141 @@
+@model Wasla.Web.Models.Orders.OrderDetailScreenModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Application.Abstractions.Deliveries
+@using Wasla.Domain.Enums
+@using Wasla.Web.Models.Deliveries
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The restaurant's own courier in an order's details (WAS-384; Figma 35:892, 35:1136, 79:3240): what went wrong, who has the package,
+   what happened, and the steps the restaurant takes for the courier. Leaving for the first time and "Delivered" are the
+   order's own steps (_OrderLifecycleActions). orders-delivery.js sends the steps here; the server decides each of them. *@
+@if (Model.Order.Deliveries is { } delivery)
+{
+    var order = Model.Order;
+    var platform = DeliveryText.PlatformName(order.Platform, L);
+    var current = delivery.Current;
+    var waitsForDecision = delivery.CanClose;
+    var closed = delivery.History.Any(h => h.Kind == DeliveryEventKind.Closed);
+    var refused = DeliveryText.Refused(current, order.Platform, L);
+    var phone = OrderUiHelper.PhoneTelHref(order.CustomerPhone);
+    var code = DeliveryText.Isolated(order.Codes.Main);
+    <section class="wasla-od-delivery" aria-labelledby="orderDelivery-@order.Id" data-order-delivery data-delivery-order="@order.Id">
+        <h3 class="visually-hidden" id="orderDelivery-@order.Id">@L["Deliveries.Order.Title"]</h3>
+        @if (waitsForDecision && delivery.Undelivered is { } undelivered)
+        {
+            <div class="wasla-od-delivery__notice wasla-od-delivery__notice--danger" data-delivery-notice="undelivered">
+                <p class="wasla-od-delivery__notice-title">@L["Deliveries.Order.Package.Undelivered"]</p>
+                <p>@DeliveryText.Undelivered(undelivered, L)</p>
+                @if (refused is not null)
+                {
+                    <p>@refused</p>
+                }
+                <p>@L[delivery.PackageOpen ? "Deliveries.Order.CameBackNote" : "Deliveries.Order.CameBackNoteClosed"]</p>
+            </div>
+        }
+        else if (delivery.Gap != PlatformGap.None)
+        {
+            <div class="wasla-od-delivery__notice wasla-od-delivery__notice--warning" data-delivery-notice="platform">
+                <p class="wasla-od-delivery__notice-title">@L[delivery.Gap == PlatformGap.DeliveryNotTaken ? "Deliveries.Gap.NotTaken" : "Deliveries.Gap.NoAnswer", platform]</p>
+                <p>@DeliveryText.GapBody(delivery.Gap, current, order.Platform, L)</p>
+            </div>
+        }
+        else if (refused is not null && order.Status == OrderStatus.ReadyForPickup)
+        {
+            <div class="wasla-od-delivery__notice wasla-od-delivery__notice--danger" data-delivery-notice="refused">
+                <p>@refused</p>
+            </div>
+        }
+        else if (current is { Status: DeliveryStatus.Assigned, PlatformRefusedAtUtc: not null })
+        {
+            <div class="wasla-od-delivery__notice wasla-od-delivery__notice--danger" data-delivery-notice="platform-refused">
+                <p>@L["Deliveries.Stop.PlatformRefused", code, platform]</p>
+            </div>
+        }
+
+        <dl class="wasla-od-delivery__facts">
+            <div>
+                <dt>@L["Couriers.Column.Courier"]</dt>
+                <dd><bdi>@current.CourierName</bdi></dd>
+            </div>
+            <div>
+                <dt>@L["Deliveries.Order.Package"]</dt>
+                <dd data-delivery-status="@current.Status">@L[closed && !waitsForDecision && current.Status != DeliveryStatus.Delivered ? "Deliveries.Order.Package.Undelivered" : $"Deliveries.Order.Package.{current.Status}"]</dd>
+            </div>
+            @if (current.Recipient is { } recipient)
+            {
+                <div>
+                    <dt>@L["Deliveries.Order.Recipient"]</dt>
+                    <dd>@L[$"Deliveries.Order.Recipient.{recipient}"]</dd>
+                </div>
+            }
+        </dl>
+
+        <ol class="wasla-od-delivery__history" aria-label="@L["Deliveries.Order.History"]">
+            @foreach (var entry in delivery.History)
+            {
+                var tone = entry.Kind switch
+                {
+                    DeliveryEventKind.Refused or DeliveryEventKind.DepartureRefusedByPlatform or DeliveryEventKind.Undelivered or DeliveryEventKind.Cancelled => "danger",
+                    DeliveryEventKind.Withdrawn or DeliveryEventKind.Closed => "quiet",
+                    _ => "done"
+                };
+                <li class="is-@tone"><time>@DeliveryText.Time(entry.AtUtc)</time><span>@L[$"Deliveries.Order.Event.{entry.Kind}", DeliveryText.Isolated(entry.CourierName)]</span></li>
+            }
+            @if (delivery.Gap is PlatformGap.DepartureUnanswered or PlatformGap.DeliveryUnanswered)
+            {
+                <li class="is-waiting"><time></time><span>@L["Deliveries.Order.Event.Waiting", platform]</span></li>
+            }
+        </ol>
+        @if (delivery.Gap is PlatformGap.DepartureUnanswered or PlatformGap.DeliveryUnanswered)
+        {
+            <p class="wasla-od-delivery__note">@L["Deliveries.Gap.GoesAway"]</p>
+        }
+
+        @if (Model.CanManageOrders)
+        {
+            var offersCall = phone is not null && (waitsForDecision || delivery.Gap != PlatformGap.None);
+            @if (delivery.CanGive || delivery.CanClose || delivery.CanWithdraw || delivery.CanLeaveAgain || delivery.CanReportUndelivered || offersCall)
+            {
+                <div class="wasla-od-delivery__actions" role="group" aria-label="@L["Deliveries.Order.Title"]">
+                    @if (delivery.CanGive)
+                    {
+                        <a class="wasla-delivery-btn wasla-delivery-btn--primary" href="/deliveries?order=@order.Id" data-delivery-give>@L["Deliveries.Order.GiveAgain"]</a>
+                    }
+                    @if (delivery.CanLeaveAgain)
+                    {
+                        <button type="button" class="wasla-delivery-btn wasla-delivery-btn--primary" data-delivery-step="/deliveries/@current.Id/leave" data-courier-id="@current.CourierId"
+                                data-title="@L["Orders.HandToCourierConfirmTitle"]" data-body="@L["Deliveries.Order.Leave.Body"]">@L["Orders.HandToCourier"]</button>
+                    }
+                    @if (offersCall)
+                    {
+                        <a class="wasla-delivery-btn" href="@phone"><i class="bi bi-telephone" aria-hidden="true"></i>@L["Deliveries.CallCustomer"]</a>
+                    }
+                    @if (delivery.CanWithdraw)
+                    {
+                        <button type="button" class="wasla-delivery-btn" data-delivery-step="/deliveries/@current.Id/withdraw">@L["Deliveries.TakeBack"]</button>
+                    }
+                    @if (delivery.CanReportUndelivered)
+                    {
+                        <div class="dropdown">
+                            <button type="button" class="wasla-delivery-btn wasla-delivery-btn--danger dropdown-toggle" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" data-delivery-undelivered>@L["Deliveries.Order.Undelivered"]</button>
+                            <ul class="dropdown-menu">
+                                @foreach (var reason in new[] { UndeliveredReason.CustomerUnreachable, UndeliveredReason.AddressNotFound, UndeliveredReason.CustomerDeclined, UndeliveredReason.PackageDamaged })
+                                {
+                                    <li><button type="button" class="dropdown-item" data-delivery-step="/deliveries/@current.Id/undelivered" data-reason="@reason" data-danger
+                                                data-title="@L["Deliveries.Order.Undelivered.Title"]" data-body="@L["Deliveries.Order.Undelivered.Body", DeliveryText.Reason(reason, L)]"
+                                                data-accept="@L["Deliveries.Order.Undelivered"]">@DeliveryText.Reason(reason, L)</button></li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                    @if (delivery.CanClose)
+                    {
+                        <button type="button" class="wasla-delivery-btn wasla-delivery-btn--danger" data-delivery-step="/orders/@order.Id/close-undelivered" data-danger
+                                data-title="@L["Deliveries.Order.Close.Title"]" data-body="@L["Deliveries.Order.Close.Body", platform]">@L["Deliveries.Order.Close"]</button>
+                    }
+                </div>
+                <span hidden data-delivery-texts data-order-code="@order.Codes.Main" data-working="@L["Couriers.Working"]" data-failed="@L["Couriers.Error.Failed"]" data-unknown="@L["Deliveries.Fail.Unknown"]"></span>
+            }
+        }
+    </section>
+}

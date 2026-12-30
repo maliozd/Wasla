@@ -57,8 +57,16 @@
 		</None>
 	</ItemGroup>
 
+	<!-- The platform logos of the receipt list are Wasla.Web's own files, linked in the same way. -->
+	<ItemGroup>
+		<None Include="..\Wasla.Web\wwwroot\images\platforms\uber-eats-trendyol-go-06c167.svg;..\Wasla.Web\wwwroot\images\platforms\yemeksepeti.svg" Link="shell-ui\platforms\%(Filename)%(Extension)">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+		</None>
+	</ItemGroup>
+
 	<!-- The canonical Wasla logo is owned by Wasla.Web and linked here, not copied, so both apps ship the same file:
-	     shell-ui/wasla-logo.svg for the WebView2 page, and an embedded copy for the native windows (WaslaLogo). -->
+	     shell-ui/wasla-logo.svg for the WebView2 page, and an embedded copy for the window icon (WaslaLogoShape). -->
 	<ItemGroup>
 		<None Include="..\Wasla.Web\wwwroot\images\brand\wasla-logo.svg" Link="shell-ui\wasla-logo.svg">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

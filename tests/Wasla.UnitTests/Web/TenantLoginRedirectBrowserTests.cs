@@ -151,6 +151,8 @@ public sealed class TenantLoginRedirectBrowserTests : IAsyncLifetime
                 Uri.EscapeDataString(CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture))), ct);
             await started.SetViewportAsync(width, height, mobile, ct);
             await started.SetSystemColorSchemeAsync(theme, ct);
+            // The panel opens light without a stored choice; the theme under test is the user's choice.
+            await started.AddScriptBeforePageScriptsAsync($"try {{ localStorage.setItem('Wasla.tenant.theme', '{theme}'); }} catch (e) {{ }}", ct);
         });
     }
 

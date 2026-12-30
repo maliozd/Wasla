@@ -118,25 +118,14 @@ public sealed class PrintBridgeGregorianCalendarTests : IDisposable
     }
 
     [Fact]
-    public void ArabicShellSnapshot_ShowsGregorianActivityAndDiagnosticsTimes()
+    public void ArabicShellSnapshot_ShowsGregorianDiagnosticsTimes()
     {
         var contactUtc = LocalTime.ToUniversalTime();
         using var rig = new ShellTestRig(Culture(SupportedCultures.Arabic));
-        var job = new LocalPrintJobRecord
-        {
-            JobId = Guid.NewGuid(),
-            OrderDisplay = "GTR-1001",
-            Status = LocalPrintJobStatus.Printed,
-            CreatedAtUtc = contactUtc,
-            PrintedAtUtc = contactUtc
-        };
 
-        var snapshot = rig.Factory.Create(Status(lastContactUtc: contactUtc, lastPrintUtc: contactUtc, jobs: [job]));
+        var snapshot = rig.Factory.Create(Status(lastContactUtc: contactUtc));
 
-        Assert.Equal("04/10/2026 20:23", Plain(snapshot.Activity.LastContact));
-        Assert.Equal("04/10/2026 20:23", Plain(snapshot.Activity.LastPrint));
-        Assert.Equal("04/10/2026 20:23", Plain(snapshot.LastJob!.Time));
-        Assert.Equal("04/10/2026 20:23", Plain(snapshot.Diagnostics.LastContact));
+        Assert.Contains("04/10/2026 20:23", Plain(snapshot.Diagnostics.Summary), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -155,9 +144,13 @@ public sealed class PrintBridgeGregorianCalendarTests : IDisposable
             }
         ];
 
-        var page = await rig.History.QueryAsync(PrintHistoryDateFilter.Today, 0, null, TestContext.Current.CancellationToken);
+        var page = await rig.History.QueryAsync(0, null, TestContext.Current.CancellationToken);
 
-        Assert.Equal("04/10/2026 20:23", Plain(Assert.Single(page.Items).Time));
+        // The day heading names a Gregorian day and month; the time has the same digits in every language.
+        var item = Assert.Single(page.Items);
+        Assert.Equal("20:23", item.Time);
+        Assert.Contains("4", item.Day, StringComparison.Ordinal);
+        Assert.Contains("أكتوبر", item.Day, StringComparison.Ordinal);
     }
 
     /// <summary>Arabic date separators carry right-to-left marks; compare the visible characters only.</summary>

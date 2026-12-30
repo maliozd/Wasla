@@ -20,8 +20,8 @@
     if (btn) btn.addEventListener("click", closeLiveDisplay);
   }
 
-  // The settings menu and order training open the shared notification settings modal. Delegated, so a control
-  // the page renders later (the training panel's step note) needs no binding of its own.
+  // The settings menu opens the shared notification settings modal. Delegated, so a control
+  // the page renders later needs no binding of its own.
   function initNotificationSettingsTriggers() {
     document.addEventListener("click", function (event) {
       const trigger = event.target && event.target.closest

@@ -6,9 +6,7 @@ using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Orders;
 using Wasla.Application.Time;
 using Wasla.Domain.Enums;
-using Wasla.Application.GuidedSetup;
 using Wasla.Web.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.PrintBridge;
 using Wasla.Web.PrintBridge;
 using Wasla.Web.Routing;
@@ -31,7 +29,6 @@ public sealed class PrintBridgeController : BaseController
     private readonly IWebHostEnvironment _environment;
     private readonly IConfiguration _configuration;
     private readonly IStringLocalizer<Wasla.Web.SharedResource> _localizer;
-    private readonly IGuidedSetupCoordinator _guidedSetup;
     private readonly IAuthorizationService _authorization;
 
     public PrintBridgeController(
@@ -42,7 +39,6 @@ public sealed class PrintBridgeController : BaseController
         IWebHostEnvironment environment,
         IConfiguration configuration,
         IStringLocalizer<Wasla.Web.SharedResource> localizer,
-        IGuidedSetupCoordinator guidedSetup,
         IAuthorizationService authorization)
     {
         _currentTenant = currentTenant;
@@ -52,7 +48,6 @@ public sealed class PrintBridgeController : BaseController
         _environment = environment;
         _configuration = configuration;
         _localizer = localizer;
-        _guidedSetup = guidedSetup;
         _authorization = authorization;
     }
 
@@ -74,9 +69,6 @@ public sealed class PrintBridgeController : BaseController
 
         var model = BuildPageViewModel(deviceRows, printJobs);
         model.DeviceSnapshot = BuildDeviceSnapshot(deviceRows);
-        model.GuidedDeviceGuide = await _guidedSetup
-            .GetDeviceGuideAsync(tenant.Id, CurrentUserId, User, ct)
-            .ConfigureAwait(false);
         return View(model);
     }
 
@@ -91,10 +83,6 @@ public sealed class PrintBridgeController : BaseController
         if (device is null) return NotFound();
 
         var model = MapDeviceDetails(device);
-        var guide = await _guidedSetup
-            .GetDeviceGuideAsync(tenant.Id, CurrentUserId, User, ct)
-            .ConfigureAwait(false);
-        model.GuidedDeviceGuide = guide is null ? null : guide with { ForOneDevice = true };
         return View("DeviceDetails", model);
     }
 
@@ -165,9 +153,6 @@ public sealed class PrintBridgeController : BaseController
         var activeDevice = deviceRows.FirstOrDefault(d => d.IsActive);
         var packageFileName = PrintBridgePackagePaths.GetPackageFileName(_configuration);
         var packageAvailable = PrintBridgePackagePaths.PackageExists(_configuration, _environment);
-        var guidedSetup = await _guidedSetup
-            .GetSectionPanelAsync(tenant.Id, CurrentUserId, User, GuidedSetupSections.PrintBridge, ct)
-            .ConfigureAwait(false);
         // The device pages need their own policy; link to them only for users they will let in.
         var canManageDevices = (await _authorization
             .AuthorizeAsync(User, TenantPolicies.CanManagePrintBridgeDevices)
@@ -175,8 +160,7 @@ public sealed class PrintBridgeController : BaseController
 
         return View(new PrintBridgeSetupViewModel
         {
-            GuidedSetup = guidedSetup,
-            IsGuidedFirstInstall = guidedSetup is not null,
+            IsFirstInstall = deviceRows.Count == 0,
             CanManageDevices = canManageDevices,
             PackageDownloadUrl = Url.Action(nameof(DownloadPackage), "PrintBridge", new { area = AreaNames.Tenant })
                 ?? "/print-bridge/download/package",
@@ -194,7 +178,8 @@ public sealed class PrintBridgeController : BaseController
                 MachineName = d.MachineName,
                 IsActive = d.IsActive,
                 ConnectionStatusLabelKey = d.ConnectionStatusLabelKey,
-                LastSeenAtUtc = d.LastSeenAtUtc
+                // The page's script reads it: without the UTC kind it would take the stored time for the browser's own.
+                LastSeenAtUtc = PrintBridgeDeviceSnapshot.AsUtc(d.LastSeenAtUtc)
             }).ToList(),
             IsDevelopment = _environment.IsDevelopment()
         });
@@ -288,15 +273,21 @@ public sealed class PrintBridgeController : BaseController
     /// the existing device service and returns its raw token once, in this response body only. Only the token's
     /// hash is stored, so it can never be shown again; replacing it later uses the device's regenerate action.
     /// Creating a token does not connect Print Bridge: readiness still comes from the device's own heartbeat.
+    /// However often one setup attempt is sent, it has one device; a repeat gets a new token for it.
     /// </summary>
+    /// <param name="setupAttemptId">Random, made by the page and sent again with every repeat of the same attempt.</param>
     [ValidateAntiForgeryToken]
     [HttpPost("setup/manual-device")]
     [Authorize(Policy = TenantPolicies.CanManageDeviceSecurity)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None, Duration = 0)]
-    public async Task<IActionResult> CreateManualDevice(CancellationToken ct)
+    public async Task<IActionResult> CreateManualDevice([FromForm] Guid? setupAttemptId, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
+
+        // Without it a repeat could not be told from a new setup and would add a second device.
+        if (setupAttemptId is not { } attemptId || attemptId == Guid.Empty)
+            return BadRequest(new { success = false, message = _localizer["PrintBridge.Auto.ManualTokenFailed"].Value });
 
         // The token is useless without the Web Panel URL the app needs next to it.
         if (string.IsNullOrWhiteSpace(ResolveTenantWebBaseUrl()))
@@ -305,7 +296,7 @@ public sealed class PrintBridgeController : BaseController
         try
         {
             // An empty name gets the same default as a device created by the automatic setup.
-            var created = await _devices.CreateDeviceAsync(tenant.Id, string.Empty, ct).ConfigureAwait(false);
+            var created = await _devices.CreateDeviceAsync(tenant.Id, string.Empty, attemptId, ct).ConfigureAwait(false);
 
             return Ok(new
             {
@@ -316,6 +307,11 @@ public sealed class PrintBridgeController : BaseController
                 detailsUrl = Url.Action(nameof(DeviceDetails), "PrintBridge", new { area = AreaNames.Tenant, id = created.DeviceId })
                     ?? $"/print-bridge/devices/{created.DeviceId}"
             });
+        }
+        catch (PrintBridgeSetupAttemptClosedException)
+        {
+            // The page starts a new attempt by itself.
+            return Conflict(new { success = false, attemptClosed = true, message = _localizer["PrintBridge.Auto.ManualTokenFailed"].Value });
         }
         catch (InvalidOperationException)
         {
@@ -341,6 +337,23 @@ public sealed class PrintBridgeController : BaseController
             expiresAtUtc = status.ExpiresAtUtc,
             message = MapSetupFailureMessage(status.FailureReason)
         });
+    }
+
+    /// <summary>
+    /// The setup page's own connection check, after it created a device for a manual connection: whether Print Bridge
+    /// reached Wasla with that device's token (a heartbeat within the connected threshold). Read-only. A device of
+    /// another tenant, a removed one and an unknown id all read as not connected.
+    /// </summary>
+    [HttpGet("setup/devices/{deviceId:guid}/connection")]
+    [Authorize(Policy = TenantPolicies.CanManageDeviceSecurity)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None, Duration = 0)]
+    public async Task<IActionResult> SetupDeviceConnection(Guid deviceId, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null) return NotFound();
+
+        var devices = await _devices.ListDevicesAsync(tenant.Id, ct).ConfigureAwait(false);
+        return Ok(new { connected = devices.Any(device => device.Id == deviceId && device.IsActive && device.IsConnected) });
     }
 
     private string? MapSetupFailureMessage(string? failureReason) =>
@@ -655,12 +668,15 @@ public sealed class PrintBridgeController : BaseController
         };
     }
 
-    private PrintJobHistoryRowViewModel MapPrintJob(PrintJobHistoryItemDto job) =>
-        new()
+    private PrintJobHistoryRowViewModel MapPrintJob(PrintJobHistoryItemDto job)
+    {
+        var codes = OrderCodeDisplay.For(job.WaslaOrderNumber, job.ExternalOrderCode, job.ShortOrderCode, job.ExternalOrderId);
+        return new()
         {
             Id = job.Id,
             OrderId = job.OrderId,
-            OrderDisplay = ResolveOrderDisplay(job),
+            OrderDisplay = ResolveOrderDisplay(job, codes),
+            Codes = codes,
             ExternalOrderId = job.ExternalOrderId,
             Platform = job.Platform.ToString(),
             PlatformDisplayName = LocalizePlatform(job.Platform),
@@ -676,10 +692,11 @@ public sealed class PrintBridgeController : BaseController
             TotalAmount = job.TotalAmount,
             CanReprint = job.CanReprint
         };
+    }
 
-    private static string ResolveOrderDisplay(PrintJobHistoryItemDto job) =>
-        !string.IsNullOrWhiteSpace(job.ExternalOrderCode)
-            ? job.ExternalOrderCode.Trim()
+    private static string ResolveOrderDisplay(PrintJobHistoryItemDto job, OrderCodeDisplay codes) =>
+        !string.IsNullOrWhiteSpace(codes.Main)
+            ? codes.Main.Trim()
             : !string.IsNullOrWhiteSpace(job.ExternalOrderId)
                 ? job.ExternalOrderId.Trim()
                 : job.OrderId.ToString();

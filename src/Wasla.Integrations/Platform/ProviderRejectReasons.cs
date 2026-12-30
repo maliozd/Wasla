@@ -17,6 +17,12 @@ public static class ProviderRejectReasons
     public static IReadOnlyList<int> TrendyolGo { get; } = [621, 622, 623, 627];
 
     /// <summary>
+    /// The reason sent when a restaurant takes a sold-out product out of a Trendyol GO order (WAS-375): 621 supply problem,
+    /// the only documented restaurant reason that means it.
+    /// </summary>
+    public const int TrendyolGoSoldOut = 621;
+
+    /// <summary>
     /// Yemeksepeti (Delivery Hero POS middleware, <c>order_rejected</c>, read 2026-12-18): Wasla's ids for the documented
     /// reasons a restaurant can give before it accepts an order, valid for every order type. The middleware takes a
     /// reason code (<see cref="YemeksepetiReasonCode"/>), not a number, so Wasla numbers them.

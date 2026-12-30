@@ -93,7 +93,7 @@ Recommendation:
 
 1. Yemeksepeti approves the integrator and sends the plugin credentials encrypted to Wasla's PGP key: the plugin username and password, and the plugin secret that signs the middleware's JWT.
 2. Wasla publishes its plugin base URL, `https://api.wasla.tr/webhooks/yemeksepeti` ([Public receiver address](#public-receiver-address-was-305)).
-3. Each restaurant gets a Remote ID. Wasla maps it to one tenant in `YemeksepetiDirect:Vendors`, and that tenant's Yemeksepeti connection holds the same Remote ID as its store id, with the plugin username and password as its credentials.
+3. Each restaurant gets a Remote ID that Wasla generates when the restaurant connects with its Yemeksepeti link or code (WAS-328). Its setup in CentralDb maps it to one tenant, and that tenant's Yemeksepeti connection holds the same Remote ID as its store id and no credential: the plugin username and password are Wasla's, in the server's secrets.
 4. The middleware pushes each new order (`POST /order/{remoteId}`) and later status changes to Wasla. Wasla sends accept and reject to the middleware, after logging in at `/v2/login`.
 
 The flow, settings and limits are in [yemeksepeti-direct.md](yemeksepeti-direct.md). The middleware client replaced the Local Shops Partner API client, so Wasla has no client for Local Shops. A staging test order, the middleware's IP allow-list and the production host are not yet verified.
@@ -271,7 +271,7 @@ This section is kept as a dated record. Its Yemeksepeti statements describe the 
 
 - `DefaultOrderStatusMapper` maps Trendyol GO `Created` → New, `Shipped` → OnTheWay, `Delivered` → Delivered, and `Cancelled`/`UnSupplied` → Cancelled. That covers the webhook events `created`, `shipped`, `delivered`, `cancelled` and `unsupplied` without a new status. `courierNearby` and `pickupEtaCalculated` have no Wasla status; they are information, not lifecycle steps.
 - The Yemeksepeti mapping (`RECEIVED`, `READY_FOR_PICKUP`, `DISPATCHED`, `DELIVERED`, `CANCELLED`) is Local Shops vocabulary [Y3]. The archived restaurant model uses `ORDER_CANCELLED`, `ORDER_PICKED_UP` and so on, and has no delivered status [Y7].
-- `docs/orders/lifecycle.md` and `OrderDeliveryPolicy` give Yemeksepeti `DISPATCHED` as the pickup example and assume Delivered arrives through synchronization. Both are unconfirmed for Yemeksepeti restaurants.
+- Yemeksepeti restaurants report no delivery: the order ends in Wasla alone (Yemeksepeti's answer of 2026-12-26, [lifecycle.md](../orders/lifecycle.md#a-delivery-no-platform-reports-was-319)).
 - Order times: the `created` event replaces `packageCreationDate` with `timestamp` and omits `packageModificationDate` [T2]. A webhook insert would therefore have no `PlatformModifiedAt` until the next poll, which the existing "keep stored values" rule tolerates ([Order times](../orders/lifecycle.md#order-times-was-125)). Whether the `timestamp` of a status event may date `DeliveredAt` or `CancelledAt` depends on its undocumented meaning. Until Trendyol GO defines it, the existing [milestone rule](../orders/lifecycle.md#milestone-times) (observation time, live windows only) is the safe default.
 
 ### Idempotency and tenant boundaries
@@ -279,7 +279,7 @@ This section is kept as a dated record. Its Yemeksepeti statements describe the 
 - **Idempotency key.** Orders are upserted by `Platform` + `ExternalOrderId`, and the Trendyol GO `ExternalOrderId` is the package `id` ([Fetch-level duplicate handling](../orders/synchronization.md#fetch-level-duplicate-handling)). Webhook payloads carry that same `id` [T2, T15], so polling and webhooks share one key.
 - **Thin events.** The upsert treats every payload as a complete order and replaces items and options on a real change ([Order upsert](../orders/synchronization.md#order-upsert)). A Trendyol GO status event has no lines [T2], so it must not go through that path: it would look like an order with no items. Status-only events need their own apply path, and an event for an order Wasla does not have must not create one.
 - **Tenant routing.** Unresolved; see [Tenant routing](#tenant-routing) below.
-- **Shared side effects.** Setup-mode rules already sit in the shared side-effect services, so a future webhook path inherits them ([Operational mode: Setup](../orders/synchronization.md#operational-mode-setup)). So does `MergeInternalStatusForSync`, which keeps stale or out-of-order status changes from moving an order backwards.
+- **Shared side effects.** The automation rules already sit in the shared side-effect services, so a future webhook path inherits them. So does `MergeInternalStatusForSync`, which keeps stale or out-of-order status changes from moving an order backwards.
 
 ### Tenant routing
 

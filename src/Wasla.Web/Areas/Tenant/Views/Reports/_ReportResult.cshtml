@@ -48,6 +48,22 @@
             {
                 @await Html.PartialAsync("_ReportPlatforms", Model)
             }
+            else if (q.Section == ReportSections.Products)
+            {
+                @await Html.PartialAsync("_ReportProducts", Model)
+            }
+            else if (q.Section == ReportSections.Hours)
+            {
+                @await Html.PartialAsync("_ReportHours", Model.Hours!)
+            }
+            else if (q.Section == ReportSections.Durations)
+            {
+                @await Html.PartialAsync("_ReportDurations", Model.Durations)
+            }
+            else if (q.Section == ReportSections.OpenTime)
+            {
+                @await Html.PartialAsync("_ReportOpenTime", Model)
+            }
             else if (q.Section == ReportSections.Cancellations)
             {
                 @await Html.PartialAsync("_ReportCancellations", Model)

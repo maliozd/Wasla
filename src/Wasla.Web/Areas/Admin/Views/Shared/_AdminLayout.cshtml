@@ -1,24 +1,13 @@
-﻿@using System.Globalization
+@using System.Globalization
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
+@*
+    Central Admin uses the restaurant panel's shell: the foundation's colours for both themes, its sidebar and its phone
+    drawer (sidebar-toggle.js). wasla-admin on the body and the mark under the logo are what tell the two apart.
+*@
 @{
-    var requestPath = Context.Request.Path.Value ?? "/";
-    var p = requestPath.TrimEnd('/');
-    if (string.IsNullOrEmpty(p)) p = "/";
-    var returnUrl = requestPath + (Context.Request.QueryString.HasValue ? Context.Request.QueryString.Value : "");
     var culture = CultureInfo.CurrentUICulture?.Name ?? "tr-TR";
     var isRtl = culture.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
-    var currentLangLabel = culture.StartsWith("en", StringComparison.OrdinalIgnoreCase)
-        ? "English"
-        : (culture.StartsWith("ru", StringComparison.OrdinalIgnoreCase)
-            ? "Русский"
-            : (isRtl ? "العربية" : "Türkçe"));
-
-    string AdminDash() => p == "/admin" ? "active" : "";
-    string AdminRestaurants() => string.Equals(ViewContext.RouteData.Values["controller"] as string, "Tenants", StringComparison.OrdinalIgnoreCase) ? "active" : "";
-    string AdminPendingRegs() => requestPath.StartsWith("/admin/pending-registrations", StringComparison.OrdinalIgnoreCase) ? "active" : "";
-    string AdminPlanPrices() => requestPath.StartsWith("/admin/billing/plan-prices", StringComparison.OrdinalIgnoreCase) ? "active" : "";
-    string AdminContactMessages() => requestPath.StartsWith("/admin/contact-messages", StringComparison.OrdinalIgnoreCase) ? "active" : "";
 }
 <!DOCTYPE html>
 <html lang="@culture" dir="@(isRtl ? "rtl" : "ltr")" data-wasla-theme-scope="admin">
@@ -36,6 +25,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@4.0.0-rc3/dist/css/adminlte.min.css" crossorigin="anonymous" />
     <link rel="stylesheet" href="~/css/wasla-theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/wasla-foundation.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/wasla-toast.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/wasla-admin-operations.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/wasla-admin-layout.css" asp-append-version="true" />
@@ -44,118 +34,35 @@
         <link rel="stylesheet" href="~/css/rtl.css" asp-append-version="true" />
     }
 </head>
-<body class="layout-fixed sidebar-expand-lg wasla-app">
+<body class="wasla-app wasla-tenant wasla-tenant-shell wasla-admin">
     <div class="app-wrapper">
-        <nav id="waslaAppHeader" class="app-header navbar navbar-expand border-bottom">
-            <div class="container-fluid d-flex flex-wrap align-items-center gap-2">
-                @* Below lg the sidebar is off-canvas: this opens it. AdminLTE's PushMenu owns the open state
-                   ([data-lte-toggle]); wasla-admin-nav.js keeps aria-expanded, focus and Escape in step with it. *@
-                <button type="button" id="waslaAdminNavToggle" class="btn btn-outline-secondary btn-sm wasla-admin-nav-toggle d-lg-none"
-                        data-lte-toggle="sidebar" aria-controls="waslaAdminSidebar" aria-expanded="false"
-                        aria-label="@L["Layout.OpenNavigation"]">
-                    <i class="bi bi-list" aria-hidden="true"></i>
-                </button>
-                @* The brand lives in the sidebar. Below lg the sidebar is off-canvas, so the logo stays here only then. *@
-                <a class="wasla-admin-header-brand d-lg-none text-decoration-none" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
-                    @await Html.PartialAsync("_WaslaLogo", new Wasla.Web.Models.Ui.WaslaLogoModel { CssClass = "wasla-logo--admin" })
-                </a>
-                <div class="ms-auto d-flex flex-wrap align-items-center gap-2">
-                    <div class="dropdown">
-                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-label="@L["Layout.Language"]">
-                            <i class="bi bi-translate me-1"></i>@currentLangLabel
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li>
-                                <a class="dropdown-item" asp-controller="Culture" asp-action="Set" asp-route-culture="tr-TR" asp-route-returnUrl="@returnUrl">Türkçe</a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" asp-controller="Culture" asp-action="Set" asp-route-culture="en-US" asp-route-returnUrl="@returnUrl">English</a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" asp-controller="Culture" asp-action="Set" asp-route-culture="ar-SA" asp-route-returnUrl="@returnUrl">العربية</a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" asp-controller="Culture" asp-action="Set" asp-route-culture="ru-RU" asp-route-returnUrl="@returnUrl">Русский</a>
-                            </li>
-                        </ul>
-                    </div>
-                    <button type="button" class="btn btn-outline-secondary btn-sm wasla-theme-toggle" aria-pressed="false" aria-label="@L["Layout.Theme"]"
-                            data-go-dark="@L["Layout.DarkMode"]" data-go-light="@L["Layout.LightMode"]">
-                        <i class="bi bi-moon-stars wasla-theme-moon"></i>
-                        <i class="bi bi-sun wasla-theme-sun d-none"></i>
-                    </button>
-                    <form method="post" asp-area="Admin" asp-controller="Auth" asp-action="Logout" class="d-inline">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                            <i class="bi bi-box-arrow-left me-1"></i>@L["Layout.Logout"]
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </nav>
+        @await Component.InvokeAsync("AdminSidebar")
 
-        <aside id="waslaAdminSidebar" class="app-sidebar" role="navigation" aria-label="Admin">
-            <div class="wasla-admin-sidebar-brand">
-                <button type="button" class="btn-close wasla-admin-nav-close d-lg-none" data-lte-toggle="sidebar"
-                        data-wasla-admin-nav-close aria-controls="waslaAdminSidebar" aria-label="@L["Layout.CloseNavigation"]"></button>
-                <a class="wasla-admin-sidebar-brand__link text-decoration-none" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
-                    @await Html.PartialAsync("_WaslaLogo", new Wasla.Web.Models.Ui.WaslaLogoModel { CssClass = "wasla-logo--admin-sidebar" })
-                    <span class="wasla-admin-sidebar-brand__label text-muted">@L["Admin.BrandSubtitle"]</span>
-                </a>
-            </div>
-            <nav class="sidebar-menu p-3">
-                <ul class="nav flex-column">
-                    <li class="nav-item">
-                        <a class="nav-link @AdminDash()" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
-                            <i class="bi bi-speedometer2 me-2"></i>@L["Layout.Dashboard"]
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link @AdminRestaurants()" asp-area="Admin" asp-controller="Tenants" asp-action="Index">
-                            <i class="bi bi-people me-2"></i>@L["Layout.Restaurants"]
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link @AdminPendingRegs()" href="/admin/pending-registrations">
-                            <i class="bi bi-clock-history me-2"></i>@L["Admin.PendingRegistrations"]
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link @AdminPlanPrices()" href="/admin/billing/plan-prices">
-                            <i class="bi bi-tags me-2"></i>@L["Admin.PlanPrices.Title"]
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link @AdminContactMessages()" href="/admin/contact-messages">
-                            <i class="bi bi-envelope me-2"></i>@L["Admin.ContactMessages.Title"]
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/" target="_blank" rel="noopener noreferrer">
-                            <i class="bi bi-box-arrow-up-right me-2"></i>@L["Layout.PublicSite"]
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-        </aside>
-
-        <main class="app-main wasla-content" role="main">
+        <main class="app-main wasla-content" id="tenant-main" role="main">
             <div class="app-content">
                 <div class="container-fluid py-3">
+                    <div class="wasla-tenant-nav-bar">
+                        <button type="button" id="tenantNavOpen" class="wasla-tenant-nav-trigger" data-wasla-nav="trigger"
+                                aria-controls="app-sidebar-tenant" aria-expanded="false" aria-label="@L["Layout.OpenNavigation"]">
+                            <i class="bi bi-list" aria-hidden="true"></i>
+                            <span class="wasla-tenant-nav-trigger__text">@L["Layout.OpenNavigation"]</span>
+                        </button>
+                        <partial name="_AdminMark" />
+                    </div>
                     @RenderBody()
                 </div>
             </div>
         </main>
     </div>
+    <div id="tenantNavBackdrop" class="wasla-tenant-nav-backdrop" data-wasla-nav="backdrop" hidden></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
             crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/admin-lte@4.0.0-rc3/dist/js/adminlte.min.js" crossorigin="anonymous"></script>
-    <script src="~/js/wasla-admin-nav.js" asp-append-version="true"></script>
     <script src="~/js/wasla-toast.js" asp-append-version="true" data-label-region="@L["Toast.Region"]" data-label-close="@L["Common.Close"]"></script>
     <partial name="~/Views/Shared/_Notifications.cshtml" />
     <script src="~/js/theme-mode.js" asp-append-version="true"></script>
+    <script src="~/js/sidebar-toggle.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

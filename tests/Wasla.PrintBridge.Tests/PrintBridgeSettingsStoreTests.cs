@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -44,6 +45,29 @@ public sealed class PrintBridgeSettingsStoreTests : IDisposable
         Assert.Equal("en-US", (string?)root["Ui"]!["Language"]);
     }
 
+    /// <summary>WAS-361: the choice is one value of the Ui section; a value this version does not know means Windows' setting.</summary>
+    [Fact]
+    public void SavingTheTheme_ChangesOnlyThatValue()
+    {
+        var store = new PrintBridgeSettingsStore();
+        var document = store.Load();
+        Assert.Equal(UiThemes.System, document.Ui.Theme);
+        document.Wasla.ServerUrl = ServerUrl;
+        document.Wasla.AgentToken = FakeToken;
+        document.Ui.Language = "en-US";
+        store.Save(document);
+        var before = SavedRoot();
+
+        store.SaveTheme(UiThemes.Dark);
+
+        var after = SavedRoot();
+        Assert.Equal("dark", (string?)after["Ui"]!["Theme"]);
+        after["Ui"]!["Theme"] = "system";
+        Assert.True(JsonNode.DeepEquals(before, after));
+        Assert.Equal(UiThemes.Dark, new PrintBridgeSettingsStore().Load().Ui.Theme);
+        Assert.Equal(UiThemes.System, UiThemes.Normalize("blue"));
+    }
+
     [Fact]
     public void Loading_RestoresTheServerUrlAndTokenFromTheWaslaSection()
     {
@@ -62,6 +86,226 @@ public sealed class PrintBridgeSettingsStoreTests : IDisposable
         Assert.Equal(FakeToken, document.Wasla.AgentToken);
         Assert.Equal("POS-58", document.PrintBridge.PrinterName);
         Assert.Equal("ar-SA", document.Ui.Language);
+    }
+
+    /// <summary>
+    /// A settings file another program holds for a moment (an antivirus scan, a backup) is not damaged: it keeps its name
+    /// and its content, no defaults are used in its place, and it is read as before once it is free. A holder that allows
+    /// deleting does not stop a rename, so <see cref="FileShare.Delete"/> is the case in which the file could be moved away.
+    /// </summary>
+    [Theory]
+    [InlineData(FileShare.Delete)]
+    [InlineData(FileShare.None)]
+    public void ASettingsFileThatCannotBeReadNow_IsLeftInPlace_AndNeverReplacedByDefaults(FileShare heldWith)
+    {
+        var store = SavedConnectedSettings();
+        var saved = File.ReadAllBytes(PrintBridgePaths.ProgramDataConfigPath);
+
+        Exception? failure;
+        using (new FileStream(PrintBridgePaths.ProgramDataConfigPath, FileMode.Open, FileAccess.Read, heldWith))
+            failure = Record.Exception(() => store.Load());
+
+        Assert.Equal(["appsettings.json"], SettingsFiles());
+        Assert.Equal(saved, File.ReadAllBytes(PrintBridgePaths.ProgramDataConfigPath));
+        Assert.IsType<IOException>(failure);
+        Assert.Equal(FakeToken, store.Load().Wasla.AgentToken);
+    }
+
+    [Fact]
+    public async Task ASettingsFileThatIsFreeAgainDuringTheRetries_IsReadAsItIs()
+    {
+        var store = SavedConnectedSettings();
+        var attempts = PrintBridgeSettingsStore.ReadAttempts;
+        // Far more attempts than the hold needs, so a slow computer cannot turn this into the case above.
+        PrintBridgeSettingsStore.ReadAttempts = 600;
+        try
+        {
+            Task<PrintBridgeSettingsStore.AppSettingsDocument> load;
+            using (new FileStream(PrintBridgePaths.ProgramDataConfigPath, FileMode.Open, FileAccess.Read, FileShare.Delete))
+            {
+                load = Task.Run(store.Load, TestContext.Current.CancellationToken);
+                await Task.Delay(200, TestContext.Current.CancellationToken);
+                Assert.False(load.IsCompleted);
+            }
+
+            var document = await load.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            Assert.Equal((FakeToken, "POS-58", false), (document.Wasla.AgentToken, document.PrintBridge.PrinterName, document.PrintBridge.DryRun));
+            Assert.Equal(["appsettings.json"], SettingsFiles());
+        }
+        finally
+        {
+            PrintBridgeSettingsStore.ReadAttempts = attempts;
+        }
+    }
+
+    /// <summary>
+    /// A service that ends in the middle of a save must find its settings at the next start. The one-step rename promises
+    /// more: the file is there at every moment, also while other programs look at it or read it (an antivirus scan, a
+    /// backup). Now and then Windows refuses that rename; the save in two steps that is used then is checked by the tests
+    /// below, so a round with one is repeated here.
+    /// </summary>
+    [Fact]
+    public async Task WhileTheSettingsAreSavedInOneStep_TheFileIsNeverMissing()
+    {
+        for (var round = 1; ; round++)
+        {
+            var twoStepsBefore = SafeFileReplace.TwoStepCount;
+            var (saves, missing, incomplete) = await SaveWhileOthersLookAsync();
+            Assert.Equal(["appsettings.json"], SettingsFiles());
+            Assert.Equal(0, incomplete);
+            Assert.True(saves >= 20, $"Only {saves} saves were made.");
+            if (SafeFileReplace.TwoStepCount == twoStepsBefore)
+            {
+                Assert.Equal(0, missing);
+                return;
+            }
+
+            Assert.True(round < 5, "Windows refused the one-step rename in every round.");
+        }
+    }
+
+    private static async Task<(int Saves, int Missing, int Incomplete)> SaveWhileOthersLookAsync()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var store = SavedConnectedSettings();
+        var document = store.Load();
+        var path = PrintBridgePaths.ProgramDataConfigPath;
+        var saves = 0;
+        var saving = Task.Run(
+            () =>
+            {
+                // At most 5 seconds: on one or two cores the two loops below leave little time for saving.
+                for (var clock = Stopwatch.StartNew(); saves < 400 && clock.Elapsed < TimeSpan.FromSeconds(5); saves++)
+                    store.Save(document);
+            },
+            ct);
+
+        var incomplete = 0;
+        var reading = Task.Run(
+            () =>
+            {
+                while (!saving.IsCompleted)
+                {
+                    if (!PrintBridgeSettingsStore.ReadText(path).Contains(FakeToken, StringComparison.Ordinal))
+                        incomplete++;
+                    Thread.Yield();
+                }
+            },
+            ct);
+
+        var missing = 0;
+        while (!saving.IsCompleted)
+        {
+            try
+            {
+                File.GetAttributes(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Not File.Exists: it also answers "no" for a file that is there but was refused for a moment.
+                if (ex is FileNotFoundException)
+                    missing++;
+            }
+
+            Thread.Yield();
+        }
+
+        await saving;
+        await reading;
+        return (saves, missing, incomplete);
+    }
+
+    [Fact]
+    public void WhenWindowsRefusesTheOneStepRename_TheSettingsAreStillSaved_AndNoCopyIsLeft()
+    {
+        var store = SavedConnectedSettings();
+        var document = store.Load();
+        document.PrintBridge.PrinterName = "POS-80";
+        SafeFileReplace.RenameForTests = (_, _) => 5;
+        try
+        {
+            store.Save(document);
+        }
+        finally
+        {
+            SafeFileReplace.RenameForTests = null;
+        }
+
+        Assert.Equal(["appsettings.json"], SettingsFiles());
+        var saved = store.Load();
+        Assert.Equal(("POS-80", FakeToken), (saved.PrintBridge.PrinterName, saved.Wasla.AgentToken));
+    }
+
+    /// <summary>What a service that ends between the two steps of <c>File.Replace</c> leaves behind.</summary>
+    [Fact]
+    public void AStartAfterASaveThatWasInterruptedBetweenItsTwoSteps_UsesThePreviousSettings()
+    {
+        SavedConnectedSettings();
+        var path = PrintBridgePaths.ProgramDataConfigPath;
+        File.Move(path, SafeFileReplace.PreviousPath(path));
+
+        var document = new PrintBridgeSettingsStore().Load();
+
+        Assert.Equal((FakeToken, "POS-58", false), (document.Wasla.AgentToken, document.PrintBridge.PrinterName, document.PrintBridge.DryRun));
+        Assert.Equal(["appsettings.json"], SettingsFiles());
+    }
+
+    [Fact]
+    public void ACopyLeftBesideTheSettings_IsDeletedAtTheNextStart_AndNeverUsed()
+    {
+        SavedConnectedSettings();
+        var path = PrintBridgePaths.ProgramDataConfigPath;
+        File.WriteAllText(SafeFileReplace.PreviousPath(path), "{ \"Wasla\": { \"AgentToken\": \"an-older-fake-token\" } }");
+
+        Assert.Equal(FakeToken, new PrintBridgeSettingsStore().Load().Wasla.AgentToken);
+        Assert.Equal(["appsettings.json"], SettingsFiles());
+    }
+
+    /// <summary>Programs that read a file often allow it to be replaced meanwhile; the save then goes through.</summary>
+    [Fact]
+    public void ASettingsFileHeldByAReaderThatAllowsReplacing_IsStillSaved()
+    {
+        var store = SavedConnectedSettings();
+        var document = store.Load();
+        document.PrintBridge.PrinterName = "POS-80";
+
+        using (new FileStream(PrintBridgePaths.ProgramDataConfigPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            store.Save(document);
+
+        var saved = store.Load();
+        Assert.Equal(("POS-80", FakeToken), (saved.PrintBridge.PrinterName, saved.Wasla.AgentToken));
+        Assert.Equal(["appsettings.json"], SettingsFiles());
+    }
+
+    [Fact]
+    public void ASettingsFileHeldByAReaderThatForbidsReplacing_MakesTheSaveFail_AndStaysAsItIs()
+    {
+        var store = SavedConnectedSettings();
+        var document = store.Load();
+        var saved = File.ReadAllBytes(PrintBridgePaths.ProgramDataConfigPath);
+        document.PrintBridge.PrinterName = "POS-80";
+
+        using (new FileStream(PrintBridgePaths.ProgramDataConfigPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.Throws<IOException>(() => store.Save(document));
+
+        Assert.Equal(saved, File.ReadAllBytes(PrintBridgePaths.ProgramDataConfigPath));
+        Assert.Equal(["appsettings.json"], SettingsFiles());
+    }
+
+    [Fact]
+    public void InvalidContent_IsSetAside_AndTheDefaultsAreUsed()
+    {
+        const string damaged = "{ \"Wasla\": { \"ServerUrl\": ";
+        PrintBridgePaths.EnsureProgramDataDirectories();
+        File.WriteAllText(PrintBridgePaths.ProgramDataConfigPath, damaged);
+
+        var document = new PrintBridgeSettingsStore().Load();
+
+        Assert.Equal(string.Empty, document.Wasla.AgentToken);
+        Assert.True(document.PrintBridge.DryRun);
+        var setAside = Assert.Single(SettingsFiles());
+        Assert.StartsWith("appsettings.json.corrupt-", setAside, StringComparison.Ordinal);
+        Assert.Equal(damaged, File.ReadAllText(Path.Combine(PrintBridgePaths.ProgramDataRoot, setAside!)));
     }
 
     [Fact]
@@ -153,6 +397,22 @@ public sealed class PrintBridgeSettingsStoreTests : IDisposable
             ["TenantName", "DeviceName", "ServerTimeUtc", "MachineName"],
             typeof(WaslaPrintBridgeClient.PrintBridgeHealthResult).GetProperties().Select(p => p.Name));
     }
+
+    private static PrintBridgeSettingsStore SavedConnectedSettings()
+    {
+        var store = new PrintBridgeSettingsStore();
+        var document = store.Load();
+        document.Wasla.ServerUrl = ServerUrl;
+        document.Wasla.AgentToken = FakeToken;
+        document.PrintBridge.PrinterName = "POS-58";
+        document.PrintBridge.DryRun = false;
+        store.Save(document);
+        return store;
+    }
+
+    /// <summary>The settings file and whatever was made from it (a set-aside copy, a temporary file).</summary>
+    private static IEnumerable<string?> SettingsFiles() =>
+        Directory.GetFiles(PrintBridgePaths.ProgramDataRoot, "*appsettings.json*").Select(Path.GetFileName);
 
     private static JsonObject SavedRoot() => ParseRoot(File.ReadAllText(PrintBridgePaths.ProgramDataConfigPath));
 

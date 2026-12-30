@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using Wasla.Domain.Entities.TenantDb;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Signup;
@@ -34,13 +36,11 @@ public sealed class GuidedDemoSchedulerTests : IDisposable
         Assert.Equal(new GuidedDemoAdvanceResult(0, null), await simulator.AdvanceDueAndPlanAsync(_tenant, Ct));
         Assert.Equal(1, _tenants.StatementCount - before);
 
-        var demos = Demos();
-        var demo = await demos.StartAsync(_tenant, _owner, Ct);
+        await AddPracticeOrderAsync(OrderStatus.New);
         var preparing = await simulator.AdvanceDueAndPlanAsync(_tenant, Ct);
         Assert.Equal(_time.UtcNow + GuidedDemoTiming.UserStepCheckInterval, preparing.NextCheckAtUtc);
 
-        foreach (var action in new[] { "approve", "mark-ready" })
-            Assert.True((await demos.ApplyActionAsync(_tenant, _owner, demo.Id, action, Ct)).Succeeded);
+        await MarkReadyAsync();
         var readyAt = _time.UtcNow;
         _time.Advance(TimeSpan.FromSeconds(3));
 
@@ -192,19 +192,6 @@ public sealed class GuidedDemoSchedulerTests : IDisposable
     }
 
     [Fact]
-    public async Task AStoppedWorker_MovesNothing_AndTheLiveScreenKeepsTheRealPastDeadline()
-    {
-        var readyAt = await ReadyPracticeOrderAsync();
-        _time.Advance(TimeSpan.FromMinutes(2));
-
-        var shown = await Demos().GetForLiveScreenAsync(_tenant, _owner, Ct);
-        Assert.Equal(OrderStatus.ReadyForPickup, shown!.Status);
-        // The browser counts to zero and waits honestly: the deadline stays the persisted one, now in the past.
-        Assert.Equal(new GuidedDemoAutomaticStep(GuidedDemoTiming.PickUp, readyAt + GuidedDemoTiming.StageDuration), shown.Automatic);
-        Assert.True(shown.Automatic!.DueAtUtc < _time.UtcNow);
-    }
-
-    [Fact]
     public async Task AFailingTenantDatabase_IsLeftToTheNextOrderSyncCycle_NotRetriedInATightLoop()
     {
         var readyAt = await ReadyPracticeOrderAsync();
@@ -282,10 +269,7 @@ public sealed class GuidedDemoSchedulerTests : IDisposable
     private async Task<DateTime> ReadyPracticeOrderAsync()
     {
         await _tenants.SeedUserAsync(_tenant, _owner);
-        var demos = Demos();
-        var demo = await demos.StartAsync(_tenant, _owner, Ct);
-        foreach (var action in new[] { "approve", "mark-ready" })
-            Assert.True((await demos.ApplyActionAsync(_tenant, _owner, demo.Id, action, Ct)).Succeeded);
+        await AddPracticeOrderAsync(OrderStatus.ReadyForPickup);
         return _time.UtcNow;
     }
 
@@ -295,7 +279,24 @@ public sealed class GuidedDemoSchedulerTests : IDisposable
         return db.GuidedDemoSessions.Single().Status;
     }
 
-    private GuidedDemoService Demos() => new(_tenants, new NoSubtypes(), _time);
+    /// <summary>A practice order an earlier release left open; nothing starts one any more.</summary>
+    private async Task AddPracticeOrderAsync(OrderStatus status)
+    {
+        await using var db = await _tenants.CreateAsync(_tenant, Ct);
+        db.GuidedDemoSessions.Add(new GuidedDemoSession
+        {
+            UserId = _owner, ScenarioCode = "lokanta", Status = status, CustomerNameKey = "Demo.CustomerName", NoteKey = "Demo.Lokanta.Note",
+            ItemsJson = "[]", ReceivedAtUtc = _time.UtcNow, CreatedAt = _time.UtcNow, UpdatedAt = _time.UtcNow, ExpiresAtUtc = _time.UtcNow.AddHours(2)
+        });
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private async Task MarkReadyAsync()
+    {
+        await using var db = await _tenants.CreateAsync(_tenant, Ct);
+        await db.GuidedDemoSessions.ExecuteUpdateAsync(set => set
+            .SetProperty(s => s.Status, OrderStatus.ReadyForPickup).SetProperty(s => s.UpdatedAt, _time.UtcNow), Ct);
+    }
 
     private GuidedDemoDeliverySimulator Simulator() => new(_tenants, _time);
 
@@ -334,12 +335,6 @@ public sealed class GuidedDemoSchedulerTests : IDisposable
             directory = directory.Parent;
         var root = directory?.FullName ?? throw new InvalidOperationException("Repository root was not found.");
         return File.ReadAllText(Path.Combine([root, .. parts]));
-    }
-
-    private sealed class NoSubtypes : ITenantBusinessSubtypeReader
-    {
-        public Task<IReadOnlyList<string>?> GetSubtypeCodesAsync(Guid tenantId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<string>?>(null);
     }
 }
 

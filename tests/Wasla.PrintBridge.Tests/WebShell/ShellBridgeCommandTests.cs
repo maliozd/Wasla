@@ -89,7 +89,7 @@ public sealed class ShellBridgeCommandTests : IDisposable
     }
 
     [Fact]
-    public void HistoryQuery_IsAnsweredWithABoundedPageOfOpaqueRows()
+    public void HistoryQuery_IsAnsweredWithOpaqueRowsUpToTheAskedBlock()
     {
         var jobs = Enumerable.Range(1, 25)
             .Select(i => new LocalPrintJobRecord { JobId = Guid.NewGuid(), OrderDisplay = $"GTR-{i}", Status = LocalPrintJobStatus.Printed, CreatedAtUtc = DateTime.UtcNow })
@@ -97,15 +97,14 @@ public sealed class ShellBridgeCommandTests : IDisposable
         _rig.Engine.History = jobs;
         var requestId = NewRequestId();
 
-        Send(Tracked("history.query", "\"range\":\"last7Days\",\"page\":1,\"search\":\"GTR\"", requestId));
+        Send(Tracked("history.query", "\"page\":1,\"search\":\"GTR\"", requestId));
 
         var result = Assert.Single(_rig.Messages(ShellMessageContract.HistoryResult)).GetProperty("payload");
         var history = result.GetProperty("history");
         Assert.Equal(requestId, result.GetProperty("requestId").GetString());
-        Assert.Equal("last7Days", history.GetProperty("range").GetString());
         Assert.Equal(1, history.GetProperty("page").GetInt32());
-        Assert.Equal(5, history.GetProperty("items").GetArrayLength());
-        Assert.Equal((PrintHistoryDateFilter.Last7Days, "GTR"), _rig.Engine.LastHistoryQuery);
+        Assert.Equal(25, history.GetProperty("items").GetArrayLength());
+        Assert.Equal((true, "GTR"), _rig.Engine.LastHistoryQuery);
         var everything = string.Concat(_rig.Host.Sent);
         Assert.All(jobs, job => Assert.DoesNotContain(job.JobId.ToString("D"), everything, StringComparison.OrdinalIgnoreCase));
     }
@@ -115,7 +114,7 @@ public sealed class ShellBridgeCommandTests : IDisposable
     {
         _rig.Engine.HistoryFailure = new IOException(@"C:\ProgramData\Wasla\PrintBridge\print-history.json is locked by secret-process");
 
-        Send(Tracked("history.query", "\"range\":\"today\",\"page\":0"));
+        Send(Tracked("history.query", "\"page\":0"));
 
         var payload = Assert.Single(_rig.Messages(ShellMessageContract.OperationResult)).GetProperty("payload");
         Assert.Equal("history.query", payload.GetProperty("operation").GetString());
@@ -125,12 +124,82 @@ public sealed class ShellBridgeCommandTests : IDisposable
         Assert.DoesNotContain("secret-process", string.Concat(_rig.Host.Sent), StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>The content goes to the page that asked for it and is never in a log or another message; a failure is only "no content".</summary>
+    [Fact]
+    public async Task ReceiptLoad_AnswersWithTheContentOfTheRowsReceipt_OrWithNothing()
+    {
+        var jobId = Guid.NewGuid();
+        _rig.Engine.History = [new LocalPrintJobRecord { JobId = jobId, OrderDisplay = "GTR-1001", Status = LocalPrintJobStatus.Printed, CreatedAtUtc = DateTime.UtcNow }];
+        _rig.Engine.ReceiptTexts[jobId] = "Musteri: Deneme";
+        Send(Tracked("history.query", "\"page\":0"));
+        var itemRef = _rig.Messages(ShellMessageContract.HistoryResult)[0]
+            .GetProperty("payload").GetProperty("history").GetProperty("items")[0].GetProperty("ref").GetString();
+        var requestId = NewRequestId();
+
+        Send(Tracked("receipt.load", $"\"itemRef\":\"{itemRef}\"", requestId));
+        await WaitForAsync(() => _rig.Messages(ShellMessageContract.ReceiptContent).Count == 1);
+        Send(Tracked("receipt.load", "\"itemRef\":\"h0123456789abcdef\""));
+        await WaitForAsync(() => _rig.Messages(ShellMessageContract.ReceiptContent).Count == 2);
+        _rig.Engine.ReceiptFailure = new InvalidDataException("Musteri: secret");
+        Send(Tracked("receipt.load", $"\"itemRef\":\"{itemRef}\""));
+        await WaitForAsync(() => _rig.Messages(ShellMessageContract.ReceiptContent).Count == 3);
+
+        var answers = _rig.Messages(ShellMessageContract.ReceiptContent).Select(m => m.GetProperty("payload")).ToArray();
+        Assert.Equal((requestId, itemRef, "Musteri: Deneme"), (answers[0].GetProperty("requestId").GetString(), answers[0].GetProperty("itemRef").GetString(), answers[0].GetProperty("text").GetString()));
+        Assert.Equal([JsonValueKind.Null, JsonValueKind.Null], answers.Skip(1).Select(a => a.GetProperty("text").ValueKind));
+        Assert.Equal([jobId, jobId], _rig.Engine.RequestedReceipts);
+        Assert.Empty(_rig.Messages(ShellMessageContract.OperationResult));
+        Assert.DoesNotContain("secret", string.Concat(_rig.Host.Sent), StringComparison.Ordinal);
+    }
+
+    private const string SaveReceiptSettings =
+        "\"version\":\"v1\",\"shown\":[\"subtotal\"],\"language\":\"en\",\"headerText\":\"\",\"footerText\":\"Bye\"";
+
+    /// <summary>A save whose answer is lost is read again: what the server has decides what the page is told.</summary>
+    [Theory]
+    [InlineData(true, false, "saved", "Shell.ReceiptSettings.Saved")]
+    [InlineData(false, false, "failed", "Shell.Op.Failed")]
+    [InlineData(true, true, "changed", "Shell.ReceiptSettings.Changed")]
+    public async Task AReceiptSettingsSaveWithoutAnAnswer_IsReadAgain(bool saved, bool changedAfterwards, string outcome, string messageKey)
+    {
+        _rig.Engine.ReceiptSettingsAnswerLost = new IOException("the answer was lost");
+        _rig.Engine.ReceiptSettingsSavedAnyway = saved;
+        if (changedAfterwards)
+        {
+            _rig.Engine.ReceiptSettingsSavedAnyway = false;
+            _rig.Engine.ReceiptSettings = _rig.Engine.ReceiptSettings with { Version = "web", Language = "ru" };
+        }
+
+        Send(Tracked("receiptSettings.save", SaveReceiptSettings));
+        await WaitForAsync(() => _rig.Messages(ShellMessageContract.ReceiptSettingsResult).Count == 1);
+
+        var answer = _rig.Messages(ShellMessageContract.ReceiptSettingsResult)[0].GetProperty("payload");
+        Assert.Equal((outcome, _localizer[messageKey]), (answer.GetProperty("outcome").GetString(), answer.GetProperty("message").GetString()));
+        Assert.Equal(outcome == "failed", answer.GetProperty("settings").ValueKind == JsonValueKind.Null);
+        Assert.Single(_rig.Engine.ReceiptSettingsChanges);
+    }
+
+    [Fact]
+    public async Task AReceiptSettingsSaveThatNobodyCanAnswer_IsNotCalledFailed_ButARefusalIs()
+    {
+        _rig.Engine.ReceiptSettingsFailure = new IOException("no connection");
+        Send(Tracked("receiptSettings.save", SaveReceiptSettings));
+        await WaitForAsync(() => _rig.Messages(ShellMessageContract.ReceiptSettingsResult).Count == 1);
+        _rig.Engine.ReceiptSettingsFailure = PrintBridgeConnectionException.FromResponse("api/print-bridge/receipt-settings", SentinelServerUrl, 400, null);
+        Send(Tracked("receiptSettings.save", SaveReceiptSettings));
+        await WaitForAsync(() => _rig.Messages(ShellMessageContract.ReceiptSettingsResult).Count == 2);
+
+        var answers = _rig.Messages(ShellMessageContract.ReceiptSettingsResult).Select(m => m.GetProperty("payload")).ToArray();
+        Assert.Equal(["unknown", "failed"], answers.Select(a => a.GetProperty("outcome").GetString()));
+        Assert.Equal(_localizer["Shell.ReceiptSettings.Unknown"], answers[0].GetProperty("message").GetString());
+    }
+
     [Fact]
     public async Task Reprint_FromThePage_UsesTheOpaqueRowHandle()
     {
         var jobId = Guid.NewGuid();
         _rig.Engine.History = [new LocalPrintJobRecord { JobId = jobId, OrderDisplay = "GTR-1001", Status = LocalPrintJobStatus.Printed, CreatedAtUtc = DateTime.UtcNow }];
-        Send(Tracked("history.query", "\"range\":\"today\",\"page\":0"));
+        Send(Tracked("history.query", "\"page\":0"));
         var itemRef = _rig.Messages(ShellMessageContract.HistoryResult)[0]
             .GetProperty("payload").GetProperty("history").GetProperty("items")[0].GetProperty("ref").GetString();
 
@@ -169,14 +238,14 @@ public sealed class ShellBridgeCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task ConnectionSetup_ConnectedWithoutAPrinter_SendsThePageToThePrinterTab()
+    public async Task ConnectionSetup_ConnectedWithoutAPrinter_SendsThePageToSettings()
     {
         _rig.Native.SetupResult = new ShellConnectionSetupResult(ShellConnectionSetupOutcome.ConnectedChoosePrinter, "choose a printer");
 
         Send(Tracked("connection.openSetup"));
         await WaitForAsync(() => _rig.Messages(ShellMessageContract.UiNavigate).Count == 1);
 
-        Assert.Equal("printer", _rig.Messages(ShellMessageContract.UiNavigate)[0].GetProperty("payload").GetProperty("tab").GetString());
+        Assert.Equal("settings", _rig.Messages(ShellMessageContract.UiNavigate)[0].GetProperty("payload").GetProperty("tab").GetString());
         var types = _rig.Host.SentSoFar().Select(s => JsonDocument.Parse(s).RootElement.GetProperty("type").GetString()).ToArray();
         // The result and fresh state come first, then the navigation.
         Assert.Equal(ShellMessageContract.UiNavigate, types[^1]);
@@ -188,14 +257,16 @@ public sealed class ShellBridgeCommandTests : IDisposable
     {
         using var rig = new ShellTestRig(Culture(), ShellTestRig.NewSettings(SentinelToken));
 
-        rig.Bridge.Navigate("history");
+        rig.Bridge.Navigate("receipts");
         rig.Bridge.Navigate("../settings");
+        rig.Bridge.Navigate("printer");
+        rig.Bridge.Navigate("history");
         Assert.Empty(rig.Messages(ShellMessageContract.UiNavigate));
 
         rig.Bridge.HandleWebMessage(ShellDocument, Command("ui.ready"));
 
         var navigation = Assert.Single(rig.Messages(ShellMessageContract.UiNavigate));
-        Assert.Equal("history", navigation.GetProperty("payload").GetProperty("tab").GetString());
+        Assert.Equal("receipts", navigation.GetProperty("payload").GetProperty("tab").GetString());
         // The page first receives state, then the tab request.
         Assert.Equal(ShellMessageContract.SnapshotUpdated, JsonDocument.Parse(rig.Host.SentSoFar()[0]).RootElement.GetProperty("type").GetString());
 
@@ -208,7 +279,7 @@ public sealed class ShellBridgeCommandTests : IDisposable
     {
         using var rig = new ShellTestRig(Culture(), ShellTestRig.NewSettings(SentinelToken));
 
-        rig.Bridge.NotifyConnectionResult(ShellOperationOutcome.Succeeded, "connected", navigateTo: "printer");
+        rig.Bridge.NotifyConnectionResult(ShellOperationOutcome.Succeeded, "connected", navigateTo: "settings");
         Assert.Empty(rig.Host.Sent);
 
         rig.Bridge.HandleWebMessage(ShellDocument, Command("ui.ready"));
@@ -217,7 +288,7 @@ public sealed class ShellBridgeCommandTests : IDisposable
         Assert.Equal(JsonValueKind.Null, result.GetProperty("requestId").ValueKind);
         Assert.Equal("connection.openSetup", result.GetProperty("operation").GetString());
         Assert.Equal("connected", result.GetProperty("message").GetString());
-        Assert.Equal("printer", Assert.Single(rig.Messages(ShellMessageContract.UiNavigate)).GetProperty("payload").GetProperty("tab").GetString());
+        Assert.Equal("settings", Assert.Single(rig.Messages(ShellMessageContract.UiNavigate)).GetProperty("payload").GetProperty("tab").GetString());
     }
 
     [Fact]
@@ -225,7 +296,7 @@ public sealed class ShellBridgeCommandTests : IDisposable
     {
         Send(Tracked("connection.test"));
         Send(Tracked("printer.testPrint"));
-        Send(Tracked("history.query", "\"range\":\"today\",\"page\":0"));
+        Send(Tracked("history.query", "\"page\":0"));
         Send(Command("language.change", """{"culture":"ar-SA"}"""));
         await WaitForAsync(() => _rig.Messages(ShellMessageContract.OperationResult).Count == 2);
         _rig.Host.RunQueued();
@@ -239,18 +310,18 @@ public sealed class ShellBridgeCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""{"version":5,"type":"logs.openFolder","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","path":"C:\\Windows"}}""")]
-    [InlineData("""{"version":5,"type":"logs.openFolder","payload":{"path":"C:\\Windows"}}""")]
-    [InlineData("""{"version":5,"type":"connection.openSetup","payload":{"serverUrl":"https://evil.example"}}""")]
-    [InlineData("""{"version":5,"type":"connection.openSetup","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","token":"pb_x"}}""")]
+    [InlineData("""{"version":8,"type":"logs.openFolder","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","path":"C:\\Windows"}}""")]
+    [InlineData("""{"version":8,"type":"logs.openFolder","payload":{"path":"C:\\Windows"}}""")]
+    [InlineData("""{"version":8,"type":"connection.openSetup","payload":{"serverUrl":"https://evil.example"}}""")]
+    [InlineData("""{"version":8,"type":"connection.openSetup","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","token":"pb_x"}}""")]
     [InlineData("""{"version":2,"type":"connection.openSetup","payload":{}}""")]
-    [InlineData("""{"version":5,"type":"settings.save","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","key":"Wasla:AgentToken","value":"pb_x"}}""")]
-    [InlineData("""{"version":5,"type":"connection.reset","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","token":"pb_x"}}""")]
-    [InlineData("""{"version":5,"type":"history.reprint","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","itemRef":"4b6f0c8e-1f8a-4f5e-9d9e-0f3a9c000001"}}""")]
-    [InlineData("""{"version":5,"type":"history.reprint","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","jobId":"4b6f0c8e-1f8a-4f5e-9d9e-0f3a9c000001"}}""")]
-    [InlineData("""{"version":5,"type":"printer.save","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS-58","port":"LPT1"}}""")]
-    [InlineData("""{"version":5,"type":"printer.testPrint","payload":{}}""")]
-    [InlineData("""{"version":5,"type":"engine.start","payload":{"requestId":"short"}}""")]
+    [InlineData("""{"version":8,"type":"settings.save","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","key":"Wasla:AgentToken","value":"pb_x"}}""")]
+    [InlineData("""{"version":8,"type":"connection.reset","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","token":"pb_x"}}""")]
+    [InlineData("""{"version":8,"type":"history.reprint","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","itemRef":"4b6f0c8e-1f8a-4f5e-9d9e-0f3a9c000001"}}""")]
+    [InlineData("""{"version":8,"type":"history.reprint","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","jobId":"4b6f0c8e-1f8a-4f5e-9d9e-0f3a9c000001"}}""")]
+    [InlineData("""{"version":8,"type":"printer.save","payload":{"requestId":"a1b2c3d4-0000-4000-8000-000000000001","name":"POS-58","port":"LPT1"}}""")]
+    [InlineData("""{"version":8,"type":"printer.testPrint","payload":{}}""")]
+    [InlineData("""{"version":8,"type":"engine.start","payload":{"requestId":"short"}}""")]
     public void CommandsCarryingPathsUrlsCredentialsOrRawIds_AreRejectedWithoutEffect(string raw)
     {
         var sentBefore = _rig.Host.Sent.Count;

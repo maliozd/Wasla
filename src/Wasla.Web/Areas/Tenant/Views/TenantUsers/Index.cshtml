@@ -162,7 +162,7 @@
                                 </td>
                                 <td class="wasla-nowrap wasla-col--secondary" data-label="@L["TenantUsers.CreatedAt"]">
                                     <span class="wasla-table__cell-label" aria-hidden="true">@L["TenantUsers.CreatedAt"]</span>
-                                    @user.CreatedAt.ToString("g")
+                                    @UtcTimestampPresentation.ToTurkeyDisplay(user.CreatedAt)
                                 </td>
                                 <td class="wasla-nowrap wasla-col--secondary" data-label="@L["TenantUsers.LastLogin"]">
                                     <span class="wasla-table__cell-label" aria-hidden="true">@L["TenantUsers.LastLogin"]</span>

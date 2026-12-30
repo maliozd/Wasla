@@ -6,10 +6,9 @@ using Wasla.UnitTests.Contact;
 namespace Wasla.UnitTests.Admin;
 
 /// <summary>
-/// Renders the real Admin pages in a headless Chromium browser (Edge or Chrome) and measures them. AdminLTE's live
-/// region used <c>left: -10000px</c>, which in a right-to-left document produced about 10,000px of page-level
-/// horizontal overflow; on phones the RTL sidebar also covered the content. Skips only when no Chromium browser is
-/// installed (set <see cref="HeadlessChromium.BrowserVariable"/> to point at one) or AdminLTE cannot be loaded.
+/// Renders the real Admin pages in a headless Chromium browser (Edge or Chrome) and measures them: no page is wider than
+/// the window in either reading direction, and on a phone the closed menu lies outside it. Skips only when no Chromium
+/// browser is installed (set <see cref="HeadlessChromium.BrowserVariable"/> to point at one) or Bootstrap cannot be loaded.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class AdminRtlLayoutBrowserTests : IAsyncLifetime
@@ -19,22 +18,12 @@ public sealed class AdminRtlLayoutBrowserTests : IAsyncLifetime
     private const string Metrics = """
         (() => {
           const root = document.documentElement;
-          const live = document.getElementById('live-region');
-          const style = live && getComputedStyle(live);
-          const rect = live && live.getBoundingClientRect();
           const sidebar = document.querySelector('.app-sidebar').getBoundingClientRect();
           return {
             dir: root.dir,
             innerWidth: window.innerWidth,
             clientWidth: root.clientWidth,
             scrollWidth: root.scrollWidth,
-            liveRole: live && live.getAttribute('role'),
-            liveAriaLive: live && live.getAttribute('aria-live'),
-            liveDisplay: style && style.display,
-            liveVisibility: style && style.visibility,
-            liveClipPath: style && style.clipPath,
-            liveLeft: rect && rect.left,
-            liveRight: rect && rect.right,
             sidebarLeft: sidebar.left,
             sidebarRight: sidebar.right
           };
@@ -48,6 +37,7 @@ public sealed class AdminRtlLayoutBrowserTests : IAsyncLifetime
     private Guid _correctablePriceId;
     private Guid _referencedPriceId;
     private Guid _pilotId;
+    private Guid _yemeksepetiSetupId;
 
     public async ValueTask InitializeAsync()
     {
@@ -64,6 +54,36 @@ public sealed class AdminRtlLayoutBrowserTests : IAsyncLifetime
             db.Cities.AddRange(PilotProvinceSeed.All(idOffset: 1000));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             _pilotId = await PilotRetentionTestData.AddPilotAsync(db, DateTime.UtcNow.AddDays(-3), ct: TestContext.Current.CancellationToken);
+
+            // A Yemeksepeti setup with a problem (the longest step text) and an order for an unknown Remote ID (WAS-328).
+            _yemeksepetiSetupId = Guid.NewGuid();
+            db.YemeksepetiRestaurantLinks.Add(new Wasla.Domain.Entities.Central.YemeksepetiRestaurantLink
+            {
+                Id = _yemeksepetiSetupId,
+                TenantId = tenant.Id,
+                RemoteId = "wasla-rtl-kebap",
+                RestaurantReference = "https://www.yemeksepeti.com/restaurant/ab12/rtl-kebap-with-a-rather-long-restaurant-name-in-its-link",
+                VendorCode = "ab12",
+                Status = Wasla.Domain.Enums.YemeksepetiLinkStatus.Problem,
+                Problem = Wasla.Domain.Enums.YemeksepetiLinkProblem.FirstOrderNotRouted,
+                RequestedAtUtc = DateTime.UtcNow.AddDays(-2),
+                SentAtUtc = DateTime.UtcNow.AddDays(-2),
+                MappedAtUtc = DateTime.UtcNow.AddDays(-1),
+                ProblemAtUtc = DateTime.UtcNow.AddHours(-1),
+                UpdatedAtUtc = DateTime.UtcNow
+            });
+            db.YemeksepetiUnroutedOrders.Add(new Wasla.Domain.Entities.Central.YemeksepetiUnroutedOrder
+            {
+                Id = Guid.NewGuid(),
+                RemoteId = "wasla-unknown-remote-id-of-some-length",
+                ExternalOrderId = "tok-rtl",
+                OrderCode = "c-2001",
+                VendorCode = "ab12",
+                FirstReceivedAtUtc = DateTime.UtcNow.AddMinutes(-10),
+                LastReceivedAtUtc = DateTime.UtcNow,
+                Attempts = 2
+            });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         _host = await AdminWebHost.StartAsync(_central, _tenants);
@@ -100,7 +120,7 @@ public sealed class AdminRtlLayoutBrowserTests : IAsyncLifetime
     [Theory]
     [InlineData("ar-SA", "rtl")]
     [InlineData("en-US", "ltr")]
-    public async Task AdminPages_HaveNoPageLevelHorizontalOverflow_AndKeepAnAccessibleLiveRegion(string culture, string direction)
+    public async Task AdminPages_HaveNoPageLevelHorizontalOverflow_AndTheClosedMenuIsOutsideAPhone(string culture, string direction)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await SignedInBrowserAsync(culture, ct);
@@ -120,25 +140,20 @@ public sealed class AdminRtlLayoutBrowserTests : IAsyncLifetime
                          $"/admin/billing/plan-prices/{_referencedPriceId}/supersede",
                          $"/admin/contact-messages/{_pilotId}",
                          $"/admin/contact-messages/{_pilotId}/correct",
-                         "/admin/contact-messages/find"
+                         "/admin/contact-messages/find",
+                         "/admin/yemeksepeti",
+                         $"/admin/yemeksepeti/{_yemeksepetiSetupId}"
                      })
             {
                 var page = $"{path} at {width}px ({culture})";
                 var m = await LoadAsync(browser, path, ct);
+                if (path.StartsWith("/admin/yemeksepeti", StringComparison.Ordinal))
+                    await SaveScreenshotAsync(browser, $"admin{path.Replace('/', '-').Replace("-admin", string.Empty)}-{culture}-{width}", ct);
 
                 Assert.Equal(direction, m.GetProperty("dir").GetString());
                 Assert.Equal(width, m.GetProperty("innerWidth").GetInt32());
                 Assert.True(m.GetProperty("scrollWidth").GetInt32() <= m.GetProperty("clientWidth").GetInt32() + 1,
                     $"{page}: document {m.GetProperty("scrollWidth")}px wide in a {m.GetProperty("clientWidth")}px viewport");
-
-                // The live region stays exposed to assistive technology, clipped in place inside the viewport.
-                Assert.Equal("status", m.GetProperty("liveRole").GetString());
-                Assert.Equal("polite", m.GetProperty("liveAriaLive").GetString());
-                Assert.NotEqual("none", m.GetProperty("liveDisplay").GetString());
-                Assert.Equal("visible", m.GetProperty("liveVisibility").GetString());
-                Assert.Equal("inset(50%)", m.GetProperty("liveClipPath").GetString());
-                Assert.InRange(m.GetProperty("liveLeft").GetDouble(), -1, width + 1);
-                Assert.InRange(m.GetProperty("liveRight").GetDouble(), -1, width + 1);
 
                 if (mobile)
                 {
@@ -150,37 +165,6 @@ public sealed class AdminRtlLayoutBrowserTests : IAsyncLifetime
                 }
             }
         }
-    }
-
-    [Fact]
-    public async Task LiveRegion_StillAnnouncesAdminLteStatusMessages()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var browser = await SignedInBrowserAsync("ar-SA", ct);
-        await browser.SetViewportAsync(375, 812, mobile: true, ct);
-        await LoadAsync(browser, "/admin", ct);
-
-        await browser.EvaluateAsync<bool>(
-            "(() => { const a = document.createElement('div'); a.className = 'alert alert-success'; a.textContent = 'Saved for test'; document.querySelector('main').appendChild(a); return true; })()",
-            ct);
-
-        Assert.True(await browser.WaitForAsync("document.getElementById('live-region').textContent === 'Saved for test'", TimeSpan.FromSeconds(5), ct));
-        Assert.True(await browser.EvaluateAsync<bool>("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1", ct));
-    }
-
-    [Fact]
-    public async Task WithoutTheLayoutCorrection_ArabicPagesOverflow_SoTheCheckIsMeaningful()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        await using var browser = await SignedInBrowserAsync("ar-SA", ct);
-        await browser.SetViewportAsync(375, 812, mobile: true, ct);
-        await LoadAsync(browser, "/admin", ct);
-
-        var overflow = await browser.EvaluateAsync<int>(
-            "(async () => { document.querySelector('link[href*=\"wasla-admin-layout.css\"]').disabled = true; await new Promise(r => setTimeout(r, 200)); return document.documentElement.scrollWidth; })()",
-            ct);
-
-        Assert.True(overflow > 5000, $"Expected the uncorrected AdminLTE live region to overflow; document was {overflow}px wide.");
     }
 
     [Theory]
@@ -255,12 +239,26 @@ public sealed class AdminRtlLayoutBrowserTests : IAsyncLifetime
         });
     }
 
-    /// <summary>Loads a page, waits for AdminLTE to create its live region, and returns the layout metrics.</summary>
+    /// <summary>Saves the viewport as a PNG when WASLA_TEST_SCREENSHOTS names a folder; otherwise does nothing.</summary>
+    private static async Task SaveScreenshotAsync(HeadlessChromium browser, string name, CancellationToken ct)
+    {
+        var folder = Environment.GetEnvironmentVariable("WASLA_TEST_SCREENSHOTS");
+        if (string.IsNullOrWhiteSpace(folder))
+            return;
+
+        Directory.CreateDirectory(folder);
+        await File.WriteAllBytesAsync(Path.Combine(folder, $"{name}.png"), await browser.CaptureScreenshotAsync(ct), ct);
+    }
+
+    /// <summary>Loads a page, waits for Bootstrap and the menu script, and returns the layout metrics.</summary>
     private async Task<JsonElement> LoadAsync(HeadlessChromium browser, string path, CancellationToken ct)
     {
         await browser.NavigateAsync(new Uri(_host.BaseAddress, path), ct);
-        if (!await browser.WaitForAsync("!!document.getElementById('live-region')", TimeSpan.FromSeconds(15), ct))
-            Assert.Skip("AdminLTE did not load (its CDN is unreachable), so the live-region layout cannot be measured.");
+        if (!await browser.WaitForAsync("!!window.bootstrap && getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", TimeSpan.FromSeconds(15), ct))
+            Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the layout cannot be measured.");
+        Assert.True(await browser.WaitForAsync("document.body.classList.contains('wasla-shell-mobile') || document.body.classList.contains('wasla-shell-desktop')", TimeSpan.FromSeconds(3), ct));
+        // The menu slides out of a phone's window when the script takes over.
+        await Task.Delay(300, ct);
 
         return await browser.EvaluateAsync<JsonElement>(Metrics, ct);
     }

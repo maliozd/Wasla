@@ -1,5 +1,6 @@
 ﻿namespace Wasla.Application.Abstractions.Printing;
 
+using System.Text.Json.Serialization;
 using Wasla.Application.Printing;
 
 public static class ReceiptTemplateLimits
@@ -23,7 +24,14 @@ public sealed class ReceiptTemplateSettings
     public bool ShowProductNotes { get; set; } = true;
     public bool ShowProductOptions { get; set; } = true;
     public bool ShowSubtotal { get; set; } = true;
-    public bool ShowDiscount { get; set; }
+
+    /// <summary>
+    /// Stored under a name of its own: every template saved before the discount row existed holds <c>showDiscount: false</c>
+    /// without anyone having chosen it, so that value is not read.
+    /// </summary>
+    [JsonPropertyName("showDiscountRow")]
+    public bool ShowDiscount { get; set; } = true;
+
     public bool ShowDeliveryFee { get; set; } = true;
     public bool ShowPaymentMethod { get; set; }
     public bool ShowFooterMessage { get; set; } = true;
@@ -71,23 +79,35 @@ public sealed class ReceiptTemplateSettings
     }
 }
 
+/// <summary>
+/// The receipt settings to change. A setting left null stays as it is saved, so a page opened before somebody else changed
+/// it cannot put its old value back. An empty header or footer text clears it.
+/// </summary>
 public sealed record UpdateReceiptTemplateSettingsCommand(
-    bool ShowRestaurantName,
-    bool ShowPlatformName,
-    bool ShowReceivedTime,
-    bool ShowCustomerName,
-    bool ShowCustomerPhone,
-    bool ShowDeliveryAddress,
-    bool ShowProductNotes,
-    bool ShowProductOptions,
-    bool ShowSubtotal,
-    bool ShowDiscount,
-    bool ShowDeliveryFee,
-    bool ShowPaymentMethod,
-    bool ShowFooterMessage,
-    string ReceiptLanguage,
-    string? ReceiptHeaderText,
-    string? ReceiptFooterText);
+    bool? ShowRestaurantName = null,
+    bool? ShowPlatformName = null,
+    bool? ShowReceivedTime = null,
+    bool? ShowCustomerName = null,
+    bool? ShowCustomerPhone = null,
+    bool? ShowDeliveryAddress = null,
+    bool? ShowProductNotes = null,
+    bool? ShowProductOptions = null,
+    bool? ShowSubtotal = null,
+    bool? ShowDiscount = null,
+    bool? ShowDeliveryFee = null,
+    bool? ShowPaymentMethod = null,
+    bool? ShowFooterMessage = null,
+    string? ReceiptLanguage = null,
+    string? ReceiptHeaderText = null,
+    string? ReceiptFooterText = null)
+{
+    /// <summary>
+    /// The language of the defaults this change starts from when the restaurant has saved no receipt settings yet: the
+    /// one the page showed. Set by the server, never by the request.
+    /// </summary>
+    [JsonIgnore]
+    public string? DefaultReceiptLanguage { get; init; }
+}
 
 public interface IReceiptTemplateSettingsService
 {

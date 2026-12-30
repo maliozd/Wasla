@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -45,6 +46,18 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     /// <summary>Longest wait honoured from <c>Retry-After</c>; a longer value is shortened to this.</summary>
     internal static readonly TimeSpan MaxThrottleDelay = TimeSpan.FromSeconds(60);
+
+    /// <summary>What Orders stores for an item option: a name of 200 characters and a decimal(18,2) price.</summary>
+    internal const int MaxOptionNameLength = 200;
+    internal const decimal MaxOptionPrice = 9999999999999999.99m;
+
+    /// <summary>Longer than any documented payment type or state; a longer value is cut in the log.</summary>
+    private const int MaxLoggedValueLength = 40;
+
+    private const string RemovedMark = " (çıkarıldı)";
+
+    /// <summary>The name of a line the package sends without one.</summary>
+    internal const string UnnamedProduct = "Item";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -309,12 +322,22 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         await SendAndEnsureSuccessAsync(req, "AcceptOrder", externalOrderId, ct);
     }
 
+    /// <summary>
+    /// The time a step is reported with, in Unix milliseconds: a little in the past. Trendyol GO refuses a time ahead of its
+    /// own clock (HTTP 400 <c>actualDate.invalid</c>, stage API, 2026-12-28, with a clock 0.45 s ahead), so the exact time
+    /// fails whenever this server's clock runs slightly ahead. It took a time before the accept.
+    /// </summary>
+    private long ActualDate() => (_time.GetUtcNow() - ActualDateMargin).ToUnixTimeMilliseconds();
+
+    /// <summary>How far this server's clock may run ahead without a step being refused.</summary>
+    internal static readonly TimeSpan ActualDateMargin = TimeSpan.FromSeconds(2);
+
     public async Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
     {
         var supplierId = EnsureSupplierAndExecutor(connection);
         var path = $"/integrator/order/meal/suppliers/{supplierId}/packages/invoiced";
         using var req = await BuildRequestAsync(HttpMethod.Put, path, connection, supplierId, ct);
-        req.Content = JsonContent.Create(new { packageId = externalOrderId, actualDate = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }, options: JsonOptions);
+        req.Content = JsonContent.Create(new { packageId = externalOrderId, actualDate = ActualDate() }, options: JsonOptions);
         await SendAndEnsureSuccessAsync(req, "MarkInvoiced", externalOrderId, ct);
     }
 
@@ -323,7 +346,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         var supplierId = EnsureSupplierAndExecutor(connection);
         var path = $"/integrator/order/meal/suppliers/{supplierId}/packages/{externalOrderId}/manual-shipped";
         using var req = await BuildRequestAsync(HttpMethod.Put, path, connection, supplierId, ct);
-        req.Content = JsonContent.Create(new { actualDate = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }, options: JsonOptions);
+        req.Content = JsonContent.Create(new { actualDate = ActualDate() }, options: JsonOptions);
         await SendAndEnsureSuccessAsync(req, "MarkShipped", externalOrderId, ct);
     }
 
@@ -332,7 +355,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         var supplierId = EnsureSupplierAndExecutor(connection);
         var path = $"/integrator/order/meal/suppliers/{supplierId}/packages/{externalOrderId}/manual-delivered";
         using var req = await BuildRequestAsync(HttpMethod.Put, path, connection, supplierId, ct);
-        req.Content = JsonContent.Create(new { actualDate = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }, options: JsonOptions);
+        req.Content = JsonContent.Create(new { actualDate = ActualDate() }, options: JsonOptions);
         await SendAndEnsureSuccessAsync(req, "MarkDelivered", externalOrderId, ct);
     }
 
@@ -367,17 +390,8 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
     /// </summary>
     private static List<string> PackageItemIdsToReject(ProviderOrderReference order)
     {
-        TrendyolGoPackage? package;
-        try
-        {
-            package = JsonSerializer.Deserialize<TrendyolGoPackage>(order.StoredPayloadJson, JsonOptions);
-        }
-        catch (JsonException)
-        {
-            package = null;
-        }
-
-        if (package is null || !string.Equals(package.Id, order.ExternalOrderId, StringComparison.Ordinal))
+        var package = StoredPackage(order);
+        if (package is null)
             throw new InvalidOperationException("TrendyolGo RejectOrder: the order has no stored package to reject.");
 
         var lines = package.Lines;
@@ -394,6 +408,81 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             new("TrendyolGo RejectOrder: the stored package has no complete item id list.");
     }
 
+    /// <summary>The package stored for the order; null when it is unreadable or another package.</summary>
+    private static TrendyolGoPackage? StoredPackage(ProviderOrderReference order)
+    {
+        try
+        {
+            var package = JsonSerializer.Deserialize<TrendyolGoPackage>(order.StoredPayloadJson, JsonOptions);
+            return string.Equals(package?.Id, order.ExternalOrderId, StringComparison.Ordinal) ? package : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Partial cancellation (WAS-375) through the call of <see cref="RejectOrderAsync"/>: the documentation defines it as a
+    /// subset of the package item ids, one id for one unit. The stage API took it for a Created, a Picking and an Invoiced
+    /// package (2026-12-27) and then replaced the package (<see cref="TrendyolGoReplacedPackages"/>).
+    /// </summary>
+    public async Task RemoveItemsAsync(ProviderConnectionContext connection, ProviderOrderReference order, IReadOnlyList<ProviderItemRemoval> removals, CancellationToken ct)
+    {
+        var supplierId = EnsureSupplierAndExecutor(connection);
+        var itemIdList = PackageItemIdsToRemove(order, removals);
+        var path = $"/integrator/order/meal/suppliers/{supplierId}/packages/unsupplied";
+        using var req = await BuildRequestAsync(HttpMethod.Put, path, connection, supplierId, ct);
+        req.Content = JsonContent.Create(
+            new { packageId = order.ExternalOrderId, itemIdList, reasonId = ProviderRejectReasons.TrendyolGoSoldOut },
+            options: JsonOptions);
+        await SendAndEnsureSuccessAsync(req, "RemoveItems", order.ExternalOrderId, ct);
+    }
+
+    /// <summary>
+    /// The <c>packageItemId</c> of each unit to take out, read from the stored package like
+    /// <see cref="PackageItemIdsToReject"/>. A line is counted as <see cref="MapToExternalOrderDto"/> returns it: only lines
+    /// with a unit that is not cancelled. The line's last units go; its units are the same product with the same choices.
+    /// Throws, so no request is sent, when a line, its name or its quantity is not the stored package's, when a unit has no
+    /// id, and when nothing would be left: listing every id is a full cancellation.
+    /// </summary>
+    private static List<string> PackageItemIdsToRemove(ProviderOrderReference order, IReadOnlyList<ProviderItemRemoval> removals)
+    {
+        var lines = (StoredPackage(order)?.Lines ?? [])
+            .Where(line => line is not null)
+            .Select(line => (line.Name, Units: (line.Items ?? []).Where(item => item is { IsCancelled: false }).ToList()))
+            .Where(line => line.Units.Count > 0)
+            .ToList();
+
+        var ids = new List<string>();
+        foreach (var removal in removals)
+        {
+            if (removal.Line < 0 || removal.Line >= lines.Count || removals.Count(other => other.Line == removal.Line) > 1)
+                throw new InvalidOperationException("TrendyolGo RemoveItems: the line is not in the stored package.");
+
+            var (name, units) = lines[removal.Line];
+            if (!string.Equals(name ?? UnnamedProduct, removal.ProductName, StringComparison.Ordinal) || units.Count != removal.CurrentQuantity)
+                throw new InvalidOperationException("TrendyolGo RemoveItems: the line is not the one that was chosen.");
+            if (removal.Quantity < 1 || removal.Quantity > units.Count)
+                throw new InvalidOperationException("TrendyolGo RemoveItems: the quantity is not in the line.");
+
+            foreach (var unit in units.TakeLast(removal.Quantity))
+            {
+                if (string.IsNullOrWhiteSpace(unit.PackageItemId))
+                    throw new InvalidOperationException("TrendyolGo RemoveItems: the stored package has no complete item id list.");
+                ids.Add(unit.PackageItemId);
+            }
+        }
+
+        if (ids.Count == 0 || ids.Count >= lines.Sum(line => line.Units.Count))
+            throw new InvalidOperationException("TrendyolGo RemoveItems: at least one unit goes and one stays.");
+
+        return ids;
+    }
+
+    private static IEnumerable<TrendyolGoLineItem> Units(TrendyolGoPackage package) =>
+        (package.Lines ?? []).SelectMany(line => line.Items ?? []).Where(unit => unit is not null);
+
     private Task<HttpRequestMessage> BuildRequestAsync(HttpMethod method, string path, ProviderConnectionContext connection, string supplierId, CancellationToken ct) =>
         TrendyolGoRequests.BuildAsync(method, path, connection, supplierId, _apiRouter, _options.Value.AgentName, ct);
 
@@ -405,8 +494,19 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         var customerName = $"{package.Customer?.FirstName} {package.Customer?.LastName}".Trim();
         if (string.IsNullOrWhiteSpace(customerName)) customerName = "Customer";
 
-        var phone = package.Address?.Phone ?? string.Empty;
-        var address = BuildAddress(package.Address);
+        // The phone is Trendyol GO's call-centre or pool number, never the customer's own: the customer is reached by
+        // dialling it and entering the pin code (Uber Eats transition, WAS-330).
+        var phone = WithoutPlaceholder(package.Address?.Phone) ?? string.Empty;
+        var callCode = WithoutPlaceholder(package.Address?.PinCode);
+        // A Model 2 package (deliveryType GO) is delivered by the platform's courier and carries no delivery address:
+        // nothing from its address fields is stored, whatever text they hold.
+        var platformCourier = string.Equals(package.DeliveryType?.Trim(), PlatformCourierDeliveryType, StringComparison.OrdinalIgnoreCase);
+        var fulfillmentMode = FulfillmentMode(package);
+        var address = platformCourier ? string.Empty : BuildAddress(package.Address, withWorkplace: fulfillmentMode != ProviderFulfillmentMode.CustomerPickup);
+        // Directions belong to an address: a package without one has none to show.
+        var directions = address.Length == 0 ? null : WithoutPlaceholder(package.Address?.AddressDescription);
+        // So do the parts and the location (WAS-365), and a pickup has none whatever its address fields hold.
+        var addressParts = address.Length == 0 || fulfillmentMode == ProviderFulfillmentMode.CustomerPickup ? null : package.Address?.Parts();
 
         // packageCreationDate and packageModificationDate: epoch milliseconds in the official package model. A missing
         // or non-positive value stays null; Wasla does not substitute its own clock (WAS-125).
@@ -415,7 +515,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
         WarnIfUnknownPackageStatus(package.PackageStatus);
 
-        var (paymentMethod, paymentStatus) = MapPayment(package.Payment);
+        var (paymentMethod, paymentStatus, mealCard) = MapPayment(package.Payment);
 
         var items = (package.Lines ?? new List<TrendyolGoLine>())
             .Select((line, idx) => MapLine(package.Id, line, idx))
@@ -433,7 +533,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             CustomerPhone: phone,
             CustomerAddress: address,
             Subtotal: subtotal,
-            DeliveryFee: 0m,
+            DeliveryFee: AmountOrNull(package.TotalDeliveryPrice) ?? 0m,
             ServiceFee: 0m,
             Total: package.TotalPrice,
             PaymentMethod: paymentMethod,
@@ -444,9 +544,60 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
             CustomerNote: package.CustomerNote,
             ModifiedAtUtc: modifiedAtUtc)
         {
+            ShortOrderCode = ShortOrderCode(package),
             ProviderSupplierId = package.SupplierId,
             ProviderStoreId = package.StoreId,
-            ProviderCancellationReasonCode = package.CancellationReasonCode
+            ProviderCancellationReasonCode = package.CancellationReasonCode,
+            CustomerAddressDirections = directions,
+            CustomerCallCode = callCode,
+            AddressParts = addressParts,
+            FulfillmentMode = fulfillmentMode,
+            CourierArrival = CourierArrival(package, fulfillmentMode),
+            MealCard = mealCard,
+            DiscountAmount = Discount(package),
+            ProviderOrderNumber = string.IsNullOrWhiteSpace(package.OrderNumber) ? null : package.OrderNumber.Trim(),
+            IsReplacedPackage = TrendyolGoReplacedPackages.IsReplaced(
+                package.PackageStatus,
+                cancelledUnits: Units(package).Count(unit => unit.IsCancelled),
+                otherUnits: Units(package).Count(unit => !unit.IsCancelled))
+        };
+    }
+
+    /// <summary>
+    /// The package's short <c>orderCode</c> (WAS-353: 3 characters, 5 after the Uber Eats transition), as sent apart from
+    /// surrounding spaces. A code too long to be one is logged and left out, never cut.
+    /// </summary>
+    private string? ShortOrderCode(TrendyolGoPackage package)
+    {
+        var code = package.OrderCode?.Trim();
+        if (string.IsNullOrEmpty(code))
+            return null;
+        if (code.Length <= ExternalOrderDto.ShortOrderCodeMaxLength)
+            return code;
+
+        _logger.LogWarning(
+            "Trendyol order code ignored: it is longer than a short code. ExternalOrderId={ExternalOrderId}, Length={Length}",
+            package.Id,
+            code.Length);
+        return null;
+    }
+
+    /// <summary>
+    /// Who takes the package to the customer (WAS-318). An in-store pickup (<c>storePickupSelected</c> true) is the
+    /// customer's, whatever <c>deliveryType</c> says: Trendyol GO shows a pickup as <c>STORE</c>, even for a seller that
+    /// asked for <c>GO</c> (stage check of 2026-12-19, WAS-315). Otherwise <c>deliveryType</c> <c>GO</c> is the platform's
+    /// courier (Model 2) and <c>STORE</c> the restaurant's (Model 1). Any other value, or none, is unknown.
+    /// </summary>
+    private static ProviderFulfillmentMode? FulfillmentMode(TrendyolGoPackage package)
+    {
+        if (package.StorePickupSelected == true)
+            return ProviderFulfillmentMode.CustomerPickup;
+
+        return package.DeliveryType?.Trim().ToUpperInvariant() switch
+        {
+            "GO" => ProviderFulfillmentMode.PlatformCourier,
+            "STORE" => ProviderFulfillmentMode.RestaurantCourier,
+            _ => null
         };
     }
 
@@ -465,6 +616,43 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         _logger.LogWarning("Unknown Trendyol status '{ExternalStatus}', defaulting to New", status);
     }
 
+    /// <summary>
+    /// When the platform's courier is expected at the restaurant (WAS-357), only for an order that courier collects. The
+    /// documentation gives <c>pickupEtaState</c> three values: <c>SUCCESS</c> with the two times, <c>FAILED</c> when no
+    /// courier was assigned within 23 minutes, which a later assignment replaces, and empty. An empty or unknown state, a
+    /// missing or 0 time and a latest time before the earliest are no estimate. An unknown state is logged by itself.
+    /// <c>isCourierNearby</c> true replaces all of it (WAS-376).
+    /// </summary>
+    private ProviderCourierArrival? CourierArrival(TrendyolGoPackage package, ProviderFulfillmentMode? fulfillmentMode)
+    {
+        if (fulfillmentMode != ProviderFulfillmentMode.PlatformCourier)
+            return null;
+
+        if (package.IsCourierNearby == true)
+            return new ProviderCourierArrival(ProviderCourierArrivalState.Nearby);
+
+        var state = package.PickupEtaState?.Trim() ?? string.Empty;
+        switch (state.ToUpperInvariant())
+        {
+            case "":
+                return null;
+
+            case "FAILED":
+                return new ProviderCourierArrival(ProviderCourierArrivalState.NotAssigned);
+
+            case "SUCCESS":
+                var earliest = FromEpochMilliseconds(package.EstimatedPickupTimeMin);
+                var latest = FromEpochMilliseconds(package.EstimatedPickupTimeMax);
+                return earliest is not null && latest >= earliest
+                    ? new ProviderCourierArrival(ProviderCourierArrivalState.Estimated, earliest, latest)
+                    : null;
+
+            default:
+                _logger.LogWarning("Unknown Trendyol GO courier assignment state. State={PickupEtaState}", Cut(state, MaxLoggedValueLength));
+                return null;
+        }
+    }
+
     private static DateTime? FromEpochMilliseconds(long? value)
     {
         if (value is not > 0 || value.Value > DateTimeOffset.MaxValue.ToUnixTimeMilliseconds())
@@ -473,12 +661,13 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         return DateTimeOffset.FromUnixTimeMilliseconds(value.Value).UtcDateTime;
     }
 
-    private static ExternalOrderItemDto MapLine(string? packageId, TrendyolGoLine line, int idx)
+    private ExternalOrderItemDto MapLine(string? packageId, TrendyolGoLine line, int idx)
     {
         var items = line.Items ?? new List<TrendyolGoLineItem>();
         var qty = items.Count(i => i is { IsCancelled: false });
 
         var options = new List<ExternalOrderItemOptionDto>();
+        AddLineIngredients(packageId, line, options);
         if (line.ModifierProducts is { Count: > 0 })
         {
             foreach (var mod in line.ModifierProducts)
@@ -493,12 +682,83 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
         return new ExternalOrderItemDto(
             ExternalItemId: extId,
-            ProductName: line.Name ?? "Item",
+            ProductName: line.Name ?? UnnamedProduct,
             Quantity: qty,
             UnitPrice: unit,
             TotalPrice: total,
             Notes: null,
             Options: options);
+    }
+
+    /// <summary>
+    /// The product's own extra and removed ingredients (WAS-352), before its modifier choices and worded like the
+    /// modifier-level ones in <see cref="FlattenModifier"/>, without a modifier name in front. An extra's price is shown
+    /// only: whether <c>unitSellingPrice</c> already includes it is not documented, so no total changes. An entry without
+    /// a readable name is left out with a warning. A name is cut to what an option can store, the removed mark kept whole,
+    /// so a long one cannot fail the order's save.
+    /// </summary>
+    private void AddLineIngredients(string? packageId, TrendyolGoLine line, List<ExternalOrderItemOptionDto> options)
+    {
+        var unreadable = 0;
+        foreach (var (name, price) in ReadIngredients(line.ExtraIngredients, ref unreadable))
+            options.Add(new ExternalOrderItemOptionDto(Cut(name, MaxOptionNameLength), price));
+
+        foreach (var (name, _) in ReadIngredients(line.RemovedIngredients, ref unreadable))
+            options.Add(new ExternalOrderItemOptionDto(Cut(name, MaxOptionNameLength - RemovedMark.Length) + RemovedMark, 0m));
+
+        if (unreadable > 0)
+        {
+            _logger.LogWarning(
+                "Trendyol GO line ingredients without a readable name were left out. PackageId={PackageId}, Count={Count}",
+                packageId,
+                unreadable);
+        }
+    }
+
+    /// <summary>The first <paramref name="max"/> characters at most, never half of a surrogate pair.</summary>
+    private static string Cut(string value, int max)
+    {
+        if (value.Length <= max)
+            return value;
+
+        return value[..(char.IsHighSurrogate(value[max - 1]) ? max - 1 : max)];
+    }
+
+    private static List<(string Name, decimal Price)> ReadIngredients(JsonElement? list, ref int unreadable)
+    {
+        var ingredients = new List<(string Name, decimal Price)>();
+        if (list is not { } value)
+            return ingredients;
+
+        if (value.ValueKind != JsonValueKind.Array)
+        {
+            unreadable++;
+            return ingredients;
+        }
+
+        foreach (var entry in value.EnumerateArray())
+        {
+            if (entry.ValueKind == JsonValueKind.Object
+                && entry.TryGetProperty("name", out var nameValue)
+                && nameValue.ValueKind == JsonValueKind.String
+                && nameValue.GetString() is { } name
+                && !string.IsNullOrWhiteSpace(name))
+            {
+                var price = entry.TryGetProperty("price", out var priceValue)
+                    && priceValue.ValueKind == JsonValueKind.Number
+                    && priceValue.TryGetDecimal(out var amount)
+                    && Math.Abs(amount) <= MaxOptionPrice
+                        ? amount
+                        : 0m;
+                ingredients.Add((name.Trim(), price));
+            }
+            else
+            {
+                unreadable++;
+            }
+        }
+
+        return ingredients;
     }
 
     private static void FlattenModifier(TrendyolGoModifierProduct mod, string prefix, List<ExternalOrderItemOptionDto> options)
@@ -508,7 +768,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
         if (mod.ModifierProducts is { Count: > 0 })
         {
-            foreach (var child in mod.ModifierProducts)
+            foreach (var child in mod.ModifierProducts.OfType<TrendyolGoModifierProduct>())
                 FlattenModifier(child, current, options);
         }
         else
@@ -519,58 +779,116 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
         if (mod.ExtraIngredients is { Count: > 0 })
         {
-            foreach (var x in mod.ExtraIngredients)
+            foreach (var x in mod.ExtraIngredients.OfType<TrendyolGoIngredient>())
                 options.Add(new ExternalOrderItemOptionDto($"{current} > {x.Name}", x.Price));
         }
 
         if (mod.RemovedIngredients is { Count: > 0 })
         {
-            foreach (var r in mod.RemovedIngredients)
-                options.Add(new ExternalOrderItemOptionDto($"{current} > {r.Name} (çıkarıldı)", 0m));
+            foreach (var r in mod.RemovedIngredients.OfType<TrendyolGoIngredient>())
+                options.Add(new ExternalOrderItemOptionDto($"{current} > {r.Name}{RemovedMark}", 0m));
         }
     }
 
-    private static (ProviderPaymentMethod Method, ProviderPaymentStatus Status) MapPayment(TrendyolGoPayment? payment)
+    private static decimal? Discount(TrendyolGoPackage package) => TrendyolGoDiscounts.Read(
+        package.Coupon,
+        package.Promotions,
+        (package.Lines ?? []).OfType<TrendyolGoLine>()
+            .SelectMany(line => (line.Items ?? []).OfType<TrendyolGoLineItem>())
+            .Select(item => new TrendyolGoDiscounts.Unit(item.IsCancelled, item.Coupon, item.Promotions))
+            .ToList());
+
+    /// <summary>An amount an order can store: a JSON number from 0 to what a decimal(18,2) column holds; anything else is null.</summary>
+    internal static decimal? AmountOrNull(JsonElement? value) =>
+        value is { ValueKind: JsonValueKind.Number } number && number.TryGetDecimal(out var amount) && amount is >= 0m and <= MaxOptionPrice
+            ? amount
+            : null;
+
+    /// <summary>A null or an empty list as no value, so a stored raw payload without the field stays as it was.</summary>
+    private static JsonElement? NullWhenEmpty(JsonElement? value) =>
+        value is { ValueKind: JsonValueKind.Null } || value is { ValueKind: JsonValueKind.Array } list && list.GetArrayLength() == 0
+            ? null
+            : value;
+
+    /// <summary>
+    /// How the order is paid. A meal card paid online stays an online payment and may name its brand; one used at the door
+    /// is a payment method of its own, not paid yet, with its brand and form (WAS-354). A value Trendyol GO does not
+    /// document leaves the method, or the brand, unknown and is logged by itself, without the order: it never fails the
+    /// import.
+    /// </summary>
+    private (ProviderPaymentMethod Method, ProviderPaymentStatus Status, ProviderMealCard? MealCard) MapPayment(TrendyolGoPayment? payment)
     {
-        var type = payment?.PaymentType ?? string.Empty;
-        if (string.Equals(type, "PAY_WITH_CARD", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(type, "PAY_WITH_MEAL_CARD", StringComparison.OrdinalIgnoreCase))
+        var type = payment?.PaymentType?.Trim() ?? string.Empty;
+        switch (type.ToUpperInvariant())
         {
-            return (ProviderPaymentMethod.OnlinePayment, ProviderPaymentStatus.Paid);
+            case "":
+                return (ProviderPaymentMethod.Unknown, ProviderPaymentStatus.Unknown, null);
+
+            case "PAY_WITH_CARD":
+                return (ProviderPaymentMethod.OnlinePayment, ProviderPaymentStatus.Paid, null);
+
+            case "PAY_WITH_MEAL_CARD":
+                var source = payment?.MealCard?.CardSourceType?.Trim() ?? string.Empty;
+                var onlineCard = TrendyolGoMealCards.Online(source);
+                if (onlineCard is null)
+                    WarnIfStated("mealCard.cardSourceType", source);
+                return (ProviderPaymentMethod.OnlinePayment, ProviderPaymentStatus.Paid, onlineCard);
+
+            case "PAY_WITH_ON_DELIVERY":
+                var onDeliveryType = payment?.OnDelivery?.PaymentType?.Trim() ?? string.Empty;
+                if (string.Equals(onDeliveryType, "CASH", StringComparison.OrdinalIgnoreCase))
+                    return (ProviderPaymentMethod.Cash, ProviderPaymentStatus.Pending, null);
+                if (string.Equals(onDeliveryType, "CARD", StringComparison.OrdinalIgnoreCase))
+                    return (ProviderPaymentMethod.CreditCard, ProviderPaymentStatus.Pending, null);
+                if (TrendyolGoMealCards.OnDelivery(onDeliveryType) is { } card)
+                    return (ProviderPaymentMethod.MealCard, ProviderPaymentStatus.Pending, card);
+                WarnIfStated("onDelivery.paymentType", onDeliveryType);
+                return (ProviderPaymentMethod.Unknown, ProviderPaymentStatus.Pending, null);
+
+            default:
+                WarnIfStated("paymentType", type);
+                return (ProviderPaymentMethod.Unknown, ProviderPaymentStatus.Unknown, null);
         }
 
-        if (string.Equals(type, "PAY_WITH_ON_DELIVERY", StringComparison.OrdinalIgnoreCase))
+        void WarnIfStated(string field, string value)
         {
-            var onDeliveryType = payment?.OnDelivery?.PaymentType ?? string.Empty;
-            if (string.Equals(onDeliveryType, "CASH", StringComparison.OrdinalIgnoreCase))
-                return (ProviderPaymentMethod.Cash, ProviderPaymentStatus.Pending);
-            if (string.Equals(onDeliveryType, "CARD", StringComparison.OrdinalIgnoreCase))
-                return (ProviderPaymentMethod.CreditCard, ProviderPaymentStatus.Pending);
-            return (ProviderPaymentMethod.Unknown, ProviderPaymentStatus.Pending);
+            if (value.Length > 0)
+                _logger.LogWarning("Unknown Trendyol GO payment value. Field={PaymentField}, Value={PaymentValue}", field, Cut(value, MaxLoggedValueLength));
         }
-
-        return (ProviderPaymentMethod.Unknown, ProviderPaymentStatus.Unknown);
     }
 
     /// <summary>
     /// Texts Trendyol GO writes into the address fields instead of a delivery address (Get Order Packages, checked
     /// 2026-12-07): a Model 2 package (<c>deliveryType</c> <c>GO</c>, the platform's courier) carries "TGO Yemek", an
     /// in-store pickup (<c>storePickupSelected</c>) "Uber Eats Trendyol Go - Yemek"; "Trendyol Yemek" is the earlier
-    /// text. A Model 1 package has a real street, with "TGO Yemek" only in fields Wasla does not read (WAS-313).
+    /// text. A Model 1 package has a real street, with "TGO Yemek" only in its building, floor and flat fields (WAS-313). The
+    /// documentation's text calls the Model 2 value "Uber Eats Trendyol Go - Meal" (checked 2026-12-21, WAS-330).
     /// </summary>
-    private static readonly string[] AddressPlaceholders = ["Trendyol Yemek", "TGO Yemek", "Uber Eats Trendyol Go - Yemek"];
+    private static readonly string[] AddressPlaceholders =
+        ["Trendyol Yemek", "TGO Yemek", "Uber Eats Trendyol Go - Yemek", "Uber Eats Trendyol Go - Meal"];
+
+    /// <summary><c>deliveryType</c> of a Model 2 package, delivered by the platform's courier; Model 1 is <c>STORE</c>.</summary>
+    private const string PlatformCourierDeliveryType = "GO";
+
+    /// <summary>The trimmed value, or null when it is blank or a provider placeholder text.</summary>
+    private static string? WithoutPlaceholder(string? value) =>
+        string.IsNullOrWhiteSpace(value) || IsAddressPlaceholder(value) ? null : value.Trim();
 
     private static bool IsAddressPlaceholder(string value) =>
         AddressPlaceholders.Any(placeholder => string.Equals(value.Trim(), placeholder, StringComparison.OrdinalIgnoreCase));
 
-    private static string BuildAddress(TrendyolGoAddress? a)
+    /// <summary>
+    /// The address as one text: the full address, the workplace the customer named (WAS-377; nothing is delivered on a
+    /// pickup, so it has none), the neighbourhood and the city.
+    /// </summary>
+    private static string BuildAddress(TrendyolGoAddress? a, bool withWorkplace)
     {
         if (a is null) return string.Empty;
         // A placeholder street means the package has no delivery address: a neighbourhood or city alone is not one.
         if (a.Address1 is not null && IsAddressPlaceholder(a.Address1)) return string.Empty;
 
         var parts = new List<string>();
-        foreach (var part in new[] { a.Address1, a.Neighborhood, a.City })
+        foreach (var part in new[] { a.Address1, withWorkplace ? a.Workplace() : null, a.Neighborhood, a.City })
         {
             if (!string.IsNullOrWhiteSpace(part) && !IsAddressPlaceholder(part))
                 parts.Add(part);
@@ -625,6 +943,11 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     private sealed class TrendyolGoPackage
     {
+        private string? _pickupEtaState;
+        private JsonElement? _totalDeliveryPrice;
+        private JsonElement? _coupon;
+        private JsonElement? _promotions;
+
         public string? Id { get; set; }
 
         /// <summary>
@@ -645,11 +968,85 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         public long? PackageModificationDate { get; set; }
         public string? PackageStatus { get; set; }
         public decimal TotalPrice { get; set; }
+
+        /// <summary>
+        /// The minutes the package was accepted with. Kept for the package that replaces this one, which is accepted with the
+        /// same (<see cref="TrendyolGoReplacedPackages.PreparationMinutes"/>); the empty value 0 is not written.
+        /// </summary>
+        [JsonConverter(typeof(EpochOrNullConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? PreparationTime { get; set; }
+
         public TrendyolGoCustomer? Customer { get; set; }
         public TrendyolGoAddress? Address { get; set; }
         public List<TrendyolGoLine>? Lines { get; set; }
         public TrendyolGoPayment? Payment { get; set; }
         public string? CustomerNote { get; set; }
+
+        /// <summary>
+        /// The delivery fee of an order the restaurant's own courier delivers (WAS-355); null when none was charged. Kept as
+        /// sent, like the discounts below: another shape cannot fail the whole page, and the stored raw payload shows what
+        /// came, because no order with a fee or a discount has been seen.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? TotalDeliveryPrice
+        {
+            get => _totalDeliveryPrice;
+            set => _totalDeliveryPrice = NullWhenEmpty(value);
+        }
+
+        /// <summary>The package's coupon; <see cref="TrendyolGoDiscounts"/> reads it. Always empty after the Uber Eats transition.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? Coupon
+        {
+            get => _coupon;
+            set => _coupon = NullWhenEmpty(value);
+        }
+
+        /// <summary>The package's promotions, read like <see cref="Coupon"/>.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? Promotions
+        {
+            get => _promotions;
+            set => _promotions = NullWhenEmpty(value);
+        }
+
+        /// <summary><c>deliveryType</c>: <c>GO</c> (the platform's courier) or <c>STORE</c> (the restaurant's), WAS-318.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? DeliveryType { get; set; }
+
+        /// <summary><c>storePickupSelected</c>: true for an in-store pickup ("Gel Al"), WAS-318.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? StorePickupSelected { get; set; }
+
+        /// <summary>
+        /// <c>pickupEtaState</c> and the courier's earliest and latest expected arrival in epoch milliseconds (WAS-357). When
+        /// they are filled has not been seen, so a value of another JSON type reads as none and cannot fail the page. The
+        /// documented empty values, "" and 0, read as none too and are not written to the stored raw payload.
+        /// </summary>
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? PickupEtaState
+        {
+            get => _pickupEtaState;
+            set => _pickupEtaState = string.IsNullOrWhiteSpace(value) ? null : value;
+        }
+
+        [JsonConverter(typeof(EpochOrNullConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? EstimatedPickupTimeMin { get; set; }
+
+        [JsonConverter(typeof(EpochOrNullConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? EstimatedPickupTimeMax { get; set; }
+
+        /// <summary>
+        /// <c>isCourierNearby</c> (WAS-376). The packages page shows it without a description; the webhook event
+        /// <c>courierNearby</c> is documented as the courier approaching the restaurant. Only a JSON <c>true</c> counts.
+        /// </summary>
+        [JsonConverter(typeof(TrueOrNullConverter))]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? IsCourierNearby { get; set; }
 
         /// <summary>
         /// <c>cancelInfo.reasonCode</c>, the only part of that object read. The Meal packages documentation has the field
@@ -660,6 +1057,53 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
         [JsonConverter(typeof(CancelInfoReasonCodeConverter))]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int? CancellationReasonCode { get; set; }
+    }
+
+    /// <summary>
+    /// Passes over a value that a tolerant converter does not read. <c>Skip</c> must not be used in a converter: it throws,
+    /// also for a plain <c>false</c>, while a page larger than the first buffer is still arriving, and that fails every order
+    /// on the page (seen on the stage API, 2026-12-28). A converter always gets its value whole, so <c>TrySkip</c> succeeds.
+    /// </summary>
+    private static void PassOver(ref Utf8JsonReader reader)
+    {
+        if (!reader.TrySkip())
+            throw new JsonException("A value of the page is incomplete.");
+    }
+
+    /// <summary>A JSON <c>true</c>; anything else, <c>false</c> included, reads as null.</summary>
+    private sealed class TrueOrNullConverter : JsonConverter<bool?>
+    {
+        public override bool? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.True)
+                return true;
+
+            PassOver(ref reader);
+            return null;
+        }
+
+        public override void Write(Utf8JsonWriter writer, bool? value, JsonSerializerOptions options) => writer.WriteBooleanValue(value == true);
+    }
+
+    /// <summary>A whole JSON number above 0; anything else, the documented empty 0 included, reads as null.</summary>
+    private sealed class EpochOrNullConverter : JsonConverter<long?>
+    {
+        public override long? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Number)
+                return reader.TryGetInt64(out var value) && value > 0 ? value : null;
+
+            PassOver(ref reader);
+            return null;
+        }
+
+        public override void Write(Utf8JsonWriter writer, long? value, JsonSerializerOptions options)
+        {
+            if (value is { } epoch)
+                writer.WriteNumberValue(epoch);
+            else
+                writer.WriteNullValue();
+        }
     }
 
     private sealed class CancelInfoReasonCodeConverter : JsonConverter<int?>
@@ -698,7 +1142,7 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
                     var text = reader.GetString();
                     return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
                 default:
-                    reader.Skip();
+                    PassOver(ref reader);
                     return null;
             }
         }
@@ -722,42 +1166,233 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     private sealed class TrendyolGoAddress
     {
+        private string? _apartmentNumber;
+        private string? _floor;
+        private string? _doorNumber;
+        private string? _district;
+        private string? _postalCode;
+        private string? _latitude;
+        private string? _longitude;
+        private string? _company;
+
         public string? Phone { get; set; }
         public string? Address1 { get; set; }
         public string? City { get; set; }
         public string? Neighborhood { get; set; }
+
+        /// <summary>Directions to the address, such as "Kadıköy - ISA2"; a placeholder text on Model 2 packages.</summary>
+        public string? AddressDescription { get; set; }
+
+        /// <summary>
+        /// The code the caller enters after dialling <see cref="Phone"/>: the Uber pin code for Uber orders, the TGO
+        /// order number for TGO orders. A string in the documented examples; a number is read as its digits.
+        /// </summary>
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? PinCode { get; set; }
+
+        // Read for Parts and Workplace only. They have no getter, so they are never written to the stored raw payload: the
+        // location of a placeholder address must not be stored there either (WAS-365).
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? ApartmentNumber { set => _apartmentNumber = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? Floor { set => _floor = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? DoorNumber { set => _doorNumber = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? District { set => _district = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? PostalCode { set => _postalCode = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? Latitude { set => _latitude = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? Longitude { set => _longitude = value; }
+
+        [JsonConverter(typeof(TextOrNumberConverter))]
+        public string? Company { set => _company = value; }
+
+        /// <summary>
+        /// The workplace the customer named (<c>company</c>, WAS-377); null for a blank or placeholder text and when another
+        /// part of the address, or a piece of <see cref="Address1"/> between commas, already says the same.
+        /// </summary>
+        public string? Workplace()
+        {
+            if (string.IsNullOrWhiteSpace(_company) || Part(_company) is not { } name)
+                return null;
+
+            name = Cut(name.Trim(), MaxWorkplaceLength);
+            return (Address1 ?? string.Empty).Split(',').Append(Neighborhood).Append(_district).Append(City).Any(part => SameText(part, name)) ? null : name;
+        }
+
+        /// <summary>A longer name is cut: the address column holds 1000 characters, and a name never refuses an order.</summary>
+        private const int MaxWorkplaceLength = 200;
+
+        /// <summary>The same words whatever their case, with the Turkish i and ı.</summary>
+        private static bool SameText(string? left, string right) =>
+            string.Compare(left?.Trim(), right, CultureInfo.GetCultureInfo("tr-TR"), CompareOptions.IgnoreCase) == 0;
+
+        /// <summary>
+        /// The address parts and the location (WAS-365). <see cref="Address1"/> is the whole address as one text that the
+        /// documentation forbids to split, so there is no street or house number. For orders the restaurant delivers the
+        /// documentation (checked 2026-12-27) announces a placeholder in <c>apartmentNumber</c>, <c>floor</c> and
+        /// <c>doorNumber</c>, with "2TGO Yemek" as an example floor, so a part that only contains one is dropped too.
+        /// </summary>
+        public ExternalAddressParts? Parts() => ExternalAddressParts.From(
+            building: Part(_apartmentNumber),
+            floor: Part(_floor),
+            flat: Part(_doorNumber),
+            area: Part(Neighborhood),
+            mainArea: Part(_district),
+            city: Part(City),
+            postcode: Part(_postalCode),
+            latitude: _latitude,
+            longitude: _longitude);
+
+        private static string? Part(string? value) =>
+            value is null || AddressPlaceholders.Any(placeholder => value.Contains(placeholder, StringComparison.OrdinalIgnoreCase)) ? null : value;
+    }
+
+    /// <summary>
+    /// Reads a JSON string or number as text, anything else as null, and writes the text back as a JSON string, so a
+    /// code with a leading zero keeps its digits in the stored raw payload. A string that is not valid Unicode (an
+    /// unpaired surrogate escape) reads as null: an optional field never fails the page.
+    /// </summary>
+    private sealed class TextOrNumberConverter : JsonConverter<string?>
+    {
+        public override bool HandleNull => true;
+
+        public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            switch (reader.TokenType)
+            {
+                case JsonTokenType.Number:
+                    return Encoding.UTF8.GetString(reader.HasValueSequence ? System.Buffers.BuffersExtensions.ToArray(reader.ValueSequence) : reader.ValueSpan);
+                case JsonTokenType.String:
+                    try
+                    {
+                        return reader.GetString();
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        return null;
+                    }
+                default:
+                    PassOver(ref reader);
+                    return null;
+            }
+        }
+
+        public override void Write(Utf8JsonWriter writer, string? value, JsonSerializerOptions options)
+        {
+            if (value is null)
+                writer.WriteNullValue();
+            else
+                writer.WriteStringValue(value);
+        }
     }
 
     private sealed class TrendyolGoLine
     {
+        private JsonElement? _extraIngredients;
+        private JsonElement? _removedIngredients;
+
         public string? Name { get; set; }
         public decimal UnitSellingPrice { get; set; }
         public List<TrendyolGoLineItem>? Items { get; set; }
         public List<TrendyolGoModifierProduct>? ModifierProducts { get; set; }
+
+        /// <summary>
+        /// The product's own extra ingredients (WAS-352). The packages documentation shows these lists only empty, on the
+        /// line and on its modifier choices, never an entry's shape. This one is kept as sent: an unexpected shape cannot
+        /// fail the whole page, and the stored raw payload shows what came. An empty list reads as null and is not written, so a package without any is stored as before.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? ExtraIngredients
+        {
+            get => _extraIngredients;
+            set => _extraIngredients = NullWhenEmpty(value);
+        }
+
+        /// <summary>The ingredients the customer removed from the product, read like <see cref="ExtraIngredients"/>.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? RemovedIngredients
+        {
+            get => _removedIngredients;
+            set => _removedIngredients = NullWhenEmpty(value);
+        }
     }
 
     private sealed class TrendyolGoLineItem
     {
+        private JsonElement? _coupon;
+        private JsonElement? _promotions;
+
         public bool IsCancelled { get; set; }
         public string? PackageItemId { get; set; }
 
         /// <summary>A JSON number in the documented package model (<c>packageItemId</c> is a string).</summary>
         public long? LineItemId { get; set; }
+
+        /// <summary>The unit's discounts (WAS-355), kept as sent like the package's (<see cref="TrendyolGoPackage.Coupon"/>).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? Coupon
+        {
+            get => _coupon;
+            set => _coupon = NullWhenEmpty(value);
+        }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement? Promotions
+        {
+            get => _promotions;
+            set => _promotions = NullWhenEmpty(value);
+        }
     }
 
     private sealed class TrendyolGoModifierProduct
     {
         public string? Name { get; set; }
+
+        [JsonConverter(typeof(PriceOrZeroConverter))]
         public decimal Price { get; set; }
-        public List<TrendyolGoModifierProduct>? ModifierProducts { get; set; }
-        public List<TrendyolGoIngredient>? ExtraIngredients { get; set; }
-        public List<TrendyolGoIngredient>? RemovedIngredients { get; set; }
+
+        public List<TrendyolGoModifierProduct?>? ModifierProducts { get; set; }
+        public List<TrendyolGoIngredient?>? ExtraIngredients { get; set; }
+        public List<TrendyolGoIngredient?>? RemovedIngredients { get; set; }
     }
 
     private sealed class TrendyolGoIngredient
     {
         public string Name { get; set; } = string.Empty;
+
+        [JsonConverter(typeof(PriceOrZeroConverter))]
         public decimal Price { get; set; }
+    }
+
+    /// <summary>
+    /// The price of a modifier choice or of one of its ingredients: 0 when it is null, not a JSON number, or more than an
+    /// option can store, like a line's own ingredients (<see cref="ReadIngredients"/>). The price is only shown, so an
+    /// unreadable one must not fail the page and hold back every other order on it.
+    /// </summary>
+    private sealed class PriceOrZeroConverter : JsonConverter<decimal>
+    {
+        public override decimal Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Number)
+                return reader.TryGetDecimal(out var amount) && Math.Abs(amount) <= MaxOptionPrice ? amount : 0m;
+
+            PassOver(ref reader);
+            return 0m;
+        }
+
+        public override void Write(Utf8JsonWriter writer, decimal value, JsonSerializerOptions options) =>
+            writer.WriteNumberValue(value);
     }
 
     private sealed class TrendyolGoPayment
@@ -769,11 +1404,14 @@ public sealed class TrendyolGoFoodPlatformClient : IFoodPlatformClient
 
     private sealed class TrendyolGoOnDelivery
     {
+        [JsonConverter(typeof(TextOrNumberConverter))]
         public string? PaymentType { get; set; }
     }
 
     private sealed class TrendyolGoMealCard
     {
+        /// <summary>The documentation names the field but no value, so another JSON type must not fail the page.</summary>
+        [JsonConverter(typeof(TextOrNumberConverter))]
         public string? CardSourceType { get; set; }
     }
 }

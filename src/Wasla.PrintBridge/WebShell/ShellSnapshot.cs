@@ -5,24 +5,31 @@ namespace Wasla.PrintBridge.WebShell;
 
 /// <summary>
 /// Everything the page may show, already localized and formatted by the host. The page renders it verbatim and
-/// never derives state of its own. It intentionally has no field for the server URL, device token, installation
-/// id, machine name or any other credential or tenant identifier.
+/// never derives state of its own. The restaurant's name (<see cref="ShellConnectionView.Title"/>) is the only thing it
+/// says about the tenant. It intentionally has no field for the server URL, device token, installation id, tenant id,
+/// machine name or any other credential or identifier.
 /// </summary>
+/// <param name="Printing">The printer on the Receipts screen: what is happening now and what the user can do.</param>
+/// <param name="LastReceipt">The latest receipt, whatever its day; null before the first one.</param>
+/// <param name="ReceiptToCheck">The latest receipt whose paper outcome the user has to settle here (WAS-61), or null.</param>
+/// <param name="Theme">The saved light or dark choice, one of <see cref="Options.UiThemes"/>.</param>
+/// <param name="ReceiptsVersion">Changes whenever the receipt list may have changed, a new day included. It means nothing else.</param>
 public sealed record ShellSnapshot(
     string Culture,
     string Direction,
     ShellConnectionView Connection,
-    ShellEngineView Engine,
-    ShellDeviceView Device,
+    ShellPrintingView Printing,
     ShellPrinterView Printer,
-    ShellActivityView Activity,
-    ShellJobView? LastJob,
+    ShellReceipt? LastReceipt,
+    ShellReceipt? ReceiptToCheck,
+    string ReceiptsVersion,
     ShellActionsView Actions,
     ShellBusyState Busy,
     ShellDiagnosticsView Diagnostics,
     bool DryRun,
     ShellOperationalView Operational,
     ShellUpdateView Update,
+    string Theme,
     IReadOnlyList<ShellLanguageOption> Languages,
     IReadOnlyDictionary<string, string> Strings);
 
@@ -32,7 +39,8 @@ public sealed record ShellSnapshot(
 /// host's own part (its last check, the setup it opened). Technical failure codes stay in the app log.
 /// </summary>
 /// <param name="Stage">One of <see cref="ShellUpdateStages"/>.</param>
-/// <param name="Label">What the section says now, localized and formatted; empty when there is nothing to say.</param>
+/// <param name="Title">What is happening now, in a few words, localized and formatted. The download percentage is not part of it.</param>
+/// <param name="Detail">The line under it: the installed version, what follows, or what the user can do.</param>
 /// <param name="AvailableVersion">The newer version the host's last check found in this session, or null.</param>
 /// <param name="TargetVersion">The version of the current or last attempt, or null.</param>
 /// <param name="DownloadPercent">0–100 while downloading, otherwise null.</param>
@@ -42,7 +50,8 @@ public sealed record ShellUpdateView(
     string InstalledVersion,
     bool Supported,
     string Stage,
-    string Label,
+    string Title,
+    string Detail,
     string? AvailableVersion,
     string? TargetVersion,
     int? DownloadPercent,
@@ -138,25 +147,21 @@ public sealed record ShellOperationalView(
 public sealed record ShellSecondsSetting(int Value, int Min, int Max, string RangeLabel);
 
 /// <param name="State">One of <see cref="ShellConnectionStates"/>.</param>
-public sealed record ShellConnectionView(string State, string Label, string Detail);
-
-/// <param name="State"><c>running</c> or <c>stopped</c>.</param>
-public sealed record ShellEngineView(string State, string Label);
-
-public sealed record ShellDeviceView(string Name);
+/// <param name="Title">The name of the connected restaurant, or a neutral title while it is not known.</param>
+/// <param name="Summary">The connection in Settings: the name this computer has in the panel while connected, otherwise what is wrong.</param>
+public sealed record ShellConnectionView(string State, string Title, string Summary);
 
 /// <param name="State"><c>ready</c>, <c>notConfigured</c>, <c>notFound</c> or <c>dryRun</c>.</param>
 /// <param name="Installed">Printers the host last discovered on this computer (names only).</param>
 /// <param name="AutoCut">Whether automatic cutting is on for the saved printer <paramref name="Name"/>; never for another one.</param>
-public sealed record ShellPrinterView(string? Name, string State, string Label, IReadOnlyList<string> Installed, bool AutoCut);
-
-/// <param name="LastContact">Formatted time of the last successful server contact, or null.</param>
-/// <param name="LastPrint">Formatted time of the last successful print, or null.</param>
-/// <param name="NeedsCheck">Receipts whose paper outcome is unknown and that wait for the user's check (WAS-61).</param>
-public sealed record ShellActivityView(string? LastContact, string? LastPrint, int JobsToday, int FailedToday, int NeedsCheck);
-
-/// <param name="Status"><c>pending</c>, <c>printing</c>, <c>printed</c>, <c>failed</c>, <c>skipped</c> or <c>uncertain</c>.</param>
-public sealed record ShellJobView(string Status, string StatusLabel, string Order, string TypeLabel, string Time);
+/// <param name="UserOnly">The saved printer is installed only for this Windows user, so the service cannot use it; <paramref name="Label"/> says so.</param>
+public sealed record ShellPrinterView(
+    string? Name,
+    string State,
+    string Label,
+    IReadOnlyList<string> Installed,
+    bool AutoCut,
+    bool UserOnly);
 
 /// <summary>Which actions make sense right now, decided by the host from engine and settings state.</summary>
 public sealed record ShellActionsView(
@@ -169,15 +174,8 @@ public sealed record ShellActionsView(
     bool ResetConnection);
 
 /// <summary>Sanitized support information. No paths, tokens, server addresses or machine names.</summary>
-public sealed record ShellDiagnosticsView(
-    string AppVersion,
-    string WebView2Version,
-    string EngineLabel,
-    string? LastContact,
-    string? LastIssue,
-    string PrinterName,
-    string PrinterLabel,
-    string TestModeLabel);
+/// <param name="Summary">The last contact, the last error and the WebView2 Runtime version in one line.</param>
+public sealed record ShellDiagnosticsView(string Summary);
 
 public sealed record ShellLanguageOption(string Culture, string NativeName);
 
@@ -198,6 +196,12 @@ public sealed record ShellHostMessage<TPayload>(int Version, string Type, long S
 
 /// <summary>Reply to <c>history.query</c>; <see cref="RequestId"/> lets the page ignore replies to older queries.</summary>
 public sealed record ShellHistoryResult(string RequestId, ShellHistoryPage History);
+
+/// <summary>
+/// Reply to <c>receipt.load</c> (WAS-362). <see cref="Text"/> is the receipt as it is printed, or null when it cannot be
+/// read now. It is customer data: it goes to the page and nowhere else.
+/// </summary>
+public sealed record ShellReceiptContent(string RequestId, string ItemRef, string? Text);
 
 /// <summary>Reply to a state-changing command.</summary>
 public sealed record ShellOperationResultView(string? RequestId, string Operation, string Outcome, string Message);
@@ -233,6 +237,12 @@ public static class ShellMessageSerializer
 
     public static string SerializeHistoryResult(ShellHistoryResult result, long sequence) =>
         Serialize(ShellMessageContract.HistoryResult, sequence, result);
+
+    public static string SerializeReceiptContent(ShellReceiptContent content, long sequence) =>
+        Serialize(ShellMessageContract.ReceiptContent, sequence, content);
+
+    public static string SerializeReceiptSettings(ShellReceiptSettingsResult result, long sequence) =>
+        Serialize(ShellMessageContract.ReceiptSettingsResult, sequence, result);
 
     public static string SerializeNavigate(string tab, long sequence) =>
         Serialize(ShellMessageContract.UiNavigate, sequence, new ShellNavigateView(tab));

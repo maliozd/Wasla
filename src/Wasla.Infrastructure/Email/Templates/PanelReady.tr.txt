@@ -2,7 +2,7 @@ Merhaba {{OwnerFullName}},
 
 Paneliniz hazır.
 
-Restoran paneliniz artık kullanıma hazır. Siparişlerinizi yönetmeye başlamak için aşağıdaki bağlantıyı kullanabilirsiniz.
+İşletme paneliniz artık kullanıma hazır. Siparişlerinizi yönetmeye başlamak için aşağıdaki bağlantıyı kullanabilirsiniz.
 
 {{LoginUrl}}
 

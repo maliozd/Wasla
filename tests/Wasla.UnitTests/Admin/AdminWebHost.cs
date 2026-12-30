@@ -129,10 +129,14 @@ internal sealed class AdminWebHost : IAsyncDisposable
         services.AddScoped<ICentralAdminAuthService, CentralAdminAuthService>();
         services.AddScoped<ICentralAdminSessionValidator, CentralAdminSessionValidator>();
         services.AddScoped<ICentralAdminTenantService, CentralAdminTenantService>();
+        services.AddScoped<Wasla.Application.Abstractions.Couriers.ICourierPackageService, Wasla.Infrastructure.Couriers.CourierPackageService>();
         services.AddScoped<ICentralAdminTenantOperationsService, CentralAdminTenantOperationsService>();
+        services.AddScoped<ICentralAdminWaitingWorkService, CentralAdminWaitingWorkService>();
         services.AddScoped<ICentralAdminPendingRegistrationService, CentralAdminPendingRegistrationService>();
         services.AddScoped<IBillingPlanPriceAdminService, BillingPlanPriceAdminService>();
         services.AddScoped<ICentralAdminContactMessageService, CentralAdminContactMessageService>();
+        services.AddScoped<ICentralAdminYemeksepetiService, CentralAdminYemeksepetiService>();
+        services.AddScoped<ICentralAdminStoreChangeRequestService, CentralAdminStoreChangeRequestService>();
         // The contact and pilot notification resend (WAS-217) as Program.cs registers it; Email:Provider stays Log here.
         builder.Configuration["Wasla:Contact:RecipientEmail"] = "contact-inbox@wasla.test";
         services.AddWaslaEmail(builder.Configuration);
@@ -181,6 +185,9 @@ internal sealed class AdminWebHost : IAsyncDisposable
     }
 
     public AdminBrowser NewBrowser() => new(BaseAddress);
+
+    /// <summary>Whether a CentralDb statement is one of the four behind the menu's waiting counts, which every Admin page runs.</summary>
+    public static bool IsMenuCount(string sql) => sql.Contains(CentralAdminWaitingWorkService.QueryTag, StringComparison.Ordinal);
 
     /// <summary>
     /// A Central Admin cookie value protected exactly as the real cookie handler protects one, with chosen claims, so

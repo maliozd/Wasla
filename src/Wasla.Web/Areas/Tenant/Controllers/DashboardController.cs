@@ -1,12 +1,11 @@
-﻿using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Dashboard;
+using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Web.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.Dashboard;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -23,7 +22,6 @@ public sealed class DashboardController : BaseController
     private readonly IDashboardService _dashboard;
     private readonly ITenantSetupStatusService _setup;
     private readonly IAuthorizationService _authorization;
-    private readonly IGuidedSetupCoordinator _guidedSetup;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<DashboardController> _logger;
 
@@ -32,7 +30,6 @@ public sealed class DashboardController : BaseController
         IDashboardService dashboard,
         ITenantSetupStatusService setup,
         IAuthorizationService authorization,
-        IGuidedSetupCoordinator guidedSetup,
         IStringLocalizer<SharedResource> localizer,
         ILogger<DashboardController> logger)
     {
@@ -40,13 +37,12 @@ public sealed class DashboardController : BaseController
         _dashboard = dashboard;
         _setup = setup;
         _authorization = authorization;
-        _guidedSetup = guidedSetup;
         _localizer = localizer;
         _logger = logger;
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index([FromServices] IOrderRefundReader refunds, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
@@ -67,8 +63,11 @@ public sealed class DashboardController : BaseController
                     Id = o.Id,
                     Platform = o.Platform,
                     ExternalOrderCode = o.ExternalOrderCode,
+                    WaslaOrderNumber = o.WaslaOrderNumber,
+                    ShortOrderCode = o.ShortOrderCode,
                     Status = o.Status,
                     CustomerName = o.CustomerName,
+                    CustomerDataRemoved = o.CustomerDataRemoved,
                     TotalAmount = o.TotalAmount,
                     OrderedAtUtc = o.OrderedAtUtc,
                     OrderedAtIsFromPlatform = o.OrderedAtIsFromPlatform
@@ -76,17 +75,15 @@ public sealed class DashboardController : BaseController
                 .ToList()
         };
 
-        var guidedSetup = GuidedSetupDashboard.None;
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("UserId");
-        if (Guid.TryParse(userIdValue, out var userId))
+        // Refund requests stand beside the figures (WAS-379); a failed read shows the page without them.
+        vm.WaitingRefunds = await refunds.GetWaitingAsync(tenant.Id, ct) ?? [];
+        if (await refunds.GetStatesAsync(tenant.Id, vm.RecentOrders.Select(o => o.Id).ToList(), ct) is { } refundStates)
         {
-            // Fails closed inside the coordinator: a read error hides guidance, never the Dashboard.
-            guidedSetup = await _guidedSetup.GetDashboardAsync(tenant.Id, userId, User, ct);
+            foreach (var order in vm.RecentOrders)
+                order.RefundState = refundStates.TryGetValue(order.Id, out var state) ? state : null;
         }
 
-        vm.GuidedSetup = guidedSetup.Card;
-        vm.GuidedSetupFinished = guidedSetup.HasFinished;
-        vm.Setup = await TryLoadSetupAsync(tenant.Id, tenant.Name, guidedSetup.HasFinished, ct);
+        vm.StartStep = await NextStartStepAsync(tenant.Id, ct);
 
         return View("Index", vm);
     }
@@ -100,45 +97,48 @@ public sealed class DashboardController : BaseController
         if (tenant is null)
             return NotFound();
 
-        var completed = await _setup.CompleteGuidanceAsync(tenant.Id, ct);
-        TempData[completed ? "Success" : "Error"] = completed
-            ? _localizer["Setup.GuidanceCompleted"].Value
-            : _localizer["Setup.GuidanceCompleteFailed"].Value;
+        if (!await _setup.CompleteGuidanceAsync(tenant.Id, ct))
+            TempData["Error"] = _localizer["Setup.GuidanceCompleteFailed"].Value;
 
         return Redirect("/dashboard");
     }
 
-    private async Task<TenantSetupPanelViewModel?> TryLoadSetupAsync(
-        Guid tenantId,
-        string restaurantName,
-        bool guidedSetupFinished,
-        CancellationToken ct)
+    /// <summary>
+    /// The start card's step: the platform first, then the printer, and only a step this user may do. The card ends for
+    /// good, for the whole business, once both are done or when it is closed; what is disconnected or switched off later
+    /// does not bring it back. A failed read shows no card.
+    /// </summary>
+    private async Task<DashboardStartStep?> NextStartStepAsync(Guid tenantId, CancellationToken ct)
     {
-        var allowed = await _authorization.AuthorizeAsync(User, resource: null, TenantPolicies.CanManageTenantSettings);
-        if (!allowed.Succeeded)
-            return null;
-
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("UserId");
-        if (!Guid.TryParse(userIdValue, out var userId))
+        if (!await MayAsync(TenantPolicies.CanManageTenantSettings))
             return null;
 
         try
         {
-            var status = await _setup.GetAsync(tenantId, userId, ct);
-            // Nothing is left once setup guidance was finished here, or once the user finished guided setup and both
-            // required steps are done; a finished journey leaves no banner behind.
-            if (status.IsSetupGuidanceCompleted || (guidedSetupFinished && status.IsReady))
+            var status = await _setup.GetAsync(tenantId, ct);
+            if (status.IsFinished)
                 return null;
 
-            return TenantSetupPanelMapper.Map(status, restaurantName, tenantId, _localizer);
+            if (status.IsReady)
+            {
+                await _setup.CompleteGuidanceAsync(tenantId, ct);
+                return null;
+            }
+
+            if (status.Platform.IsMissing)
+                return DashboardStartStep.ConnectPlatform;
+
+            return status.Platform.IsComplete && status.Printer.IsMissing && await MayAsync(TenantPolicies.CanManageDeviceSecurity)
+                ? DashboardStartStep.ConnectPrinter
+                : null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(
-                "Tenant setup panel failed: {ExceptionType}",
-                ex.GetType().Name);
+            _logger.LogWarning("The start card could not be read: {ExceptionType}", ex.GetType().Name);
             return null;
         }
     }
-}
 
+    private async Task<bool> MayAsync(string policy) =>
+        (await _authorization.AuthorizeAsync(User, resource: null, policy)).Succeeded;
+}

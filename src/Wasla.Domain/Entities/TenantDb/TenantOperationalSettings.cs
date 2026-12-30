@@ -5,12 +5,11 @@ namespace Wasla.Domain.Entities.TenantDb;
 
 /// <summary>
 /// Per-tenant operational settings stored in the tenant database (singleton row).
-/// When the row does not exist, services return safe defaults (sync enabled; auto-approve off).
+/// When the row does not exist, services return safe defaults (auto-approve off). There is no order intake setting:
+/// a connected platform always delivers its orders (WAS-343).
 /// </summary>
 public sealed class TenantOperationalSettings : BaseEntity
 {
-    public bool OrderSyncEnabled { get; set; } = true;
-
     public bool AutoApproveNewOrders { get; set; }
 
     public bool AutoPrintReceiptOnAutoApprove { get; set; }
@@ -29,9 +28,21 @@ public sealed class TenantOperationalSettings : BaseEntity
     public DateTime? SetupGuidanceCompletedAtUtc { get; set; }
 
     /// <summary>
-    /// Setup until the first user completes or skips guided setup, then Live. A missing row is Live, and so is a row
-    /// created lazily for an existing tenant; only provisioning (and the Development tenant reset) writes Setup.
+    /// Live for every tenant, a new one included; a missing row is Live too. Setup is only what an earlier release
+    /// stored for a tenant that had not finished guided setup yet (see <see cref="TenantOperationalMode"/>).
     /// </summary>
     public TenantOperationalMode OperationalMode { get; set; } = TenantOperationalMode.Live;
+
+    /// <summary>
+    /// How the restaurant chose its own order numbers to run (WAS-358). A new choice applies from
+    /// <see cref="OrderNumberingChangesAtUtc"/>; until then <see cref="OrderNumberingUntilChange"/> does.
+    /// </summary>
+    public OrderNumberingMode OrderNumbering { get; set; } = OrderNumberingMode.KeepCounting;
+
+    /// <summary>What applied when <see cref="OrderNumbering"/> was last changed.</summary>
+    public OrderNumberingMode OrderNumberingUntilChange { get; set; } = OrderNumberingMode.KeepCounting;
+
+    /// <summary>The 05:00 (Turkey time) at which the last change applies; null when the choice was never changed.</summary>
+    public DateTime? OrderNumberingChangesAtUtc { get; set; }
 }
 

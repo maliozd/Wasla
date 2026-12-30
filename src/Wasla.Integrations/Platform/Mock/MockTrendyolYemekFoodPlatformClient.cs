@@ -24,8 +24,9 @@ public sealed class MockTrendyolYemekFoodPlatformClient : IFoodPlatformClient, I
         _ = await connection.Credentials.GetCredentialsAsync(ct);
 
         var count = Random.Shared.Next(0, 4);
-        var list = MockOrders.CreateOrders(Platform, connection, count);
-        return MockProviderOrderStatusStore.ApplyOverlays(Platform, list);
+        var list = MockProviderOrderStatusStore.ApplyOverlays(Platform, MockOrders.CreateOrders(Platform, connection, count));
+        MockTrendyolYemekRefundClient.Remember(connection.ConnectionId, list, DateTime.UtcNow);
+        return list;
     }
 
     public Task AcceptOrderAsync(ProviderConnectionContext connection, string externalOrderId, int preparationMinutes, CancellationToken ct)
@@ -57,4 +58,11 @@ public sealed class MockTrendyolYemekFoodPlatformClient : IFoodPlatformClient, I
         MockProviderOrderStatusStore.Set(Platform, order.ExternalOrderId, "UnSupplied");
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Accepted like by the provider, but no later mock fetch returns the order without the units: a mock update builds a
+    /// new basket and only ends an order, so the order keeps waiting for its new content.
+    /// </summary>
+    public Task RemoveItemsAsync(ProviderConnectionContext connection, ProviderOrderReference order, IReadOnlyList<ProviderItemRemoval> removals, CancellationToken ct) =>
+        Task.CompletedTask;
 }

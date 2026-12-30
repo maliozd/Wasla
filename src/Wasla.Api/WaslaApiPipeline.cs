@@ -11,13 +11,16 @@ namespace Wasla.Api;
 public static class WaslaApiPipeline
 {
     /// <summary>
-    /// Tenant resolution from the host, then the credential-check rate limit (its partitions need the resolved tenant,
+    /// The provider capture's incoming half first (provider webhook requests and Wasla's answers, while
+    /// <c>ProviderCapture</c> is on), so it also sees what tenant resolution or authentication answers. Then tenant
+    /// resolution from the host, then the credential-check rate limit (its partitions need the resolved tenant,
     /// and a rejected request must not reach authentication, which opens the tenant database for a session cookie),
     /// then Print Bridge device authentication, then the tenant cookie: authentication revalidates the session against
     /// the resolved tenant's database, and authorization applies the tenant role policies.
     /// </summary>
     public static WebApplication UseWaslaApiRequestPipeline(this WebApplication app)
     {
+        app.UseMiddleware<ProviderWebhookCaptureMiddleware>();
         app.UseMiddleware<TenantResolutionMiddleware>();
         app.UseMiddleware<ApiCredentialAttemptLimitMiddleware>();
         app.UseMiddleware<PrintBridgeAuthMiddleware>();

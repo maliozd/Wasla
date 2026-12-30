@@ -1,136 +1,125 @@
 /*
- * Central Admin layout corrections for AdminLTE 4 (loaded only by _AdminLayout, after adminlte.min.css).
+ * Central Admin on the shared panel shell (loaded only by _AdminLayout, after wasla-foundation.css).
  *
- * 1. Accessible, RTL-safe off-screen content.
- *    AdminLTE's accessibility module appends <div id="live-region" class="live-region" role="status"
- *    aria-live="polite"> to <body> and styles it with `left: -10000px`. In a right-to-left document that offset
- *    lies in the scrollable direction, so every Arabic Admin page gained ~10,000px of horizontal overflow and opened
- *    scrolled away from the content. The element stays in the accessibility tree; it is only clipped in place with
- *    the standard visually-hidden technique instead of being pushed off-screen.
+ * The colours, the sidebar, the phone drawer and the night palette are the restaurant panel's (wasla-foundation.css,
+ * wasla-theme.css, sidebar-toggle.js). This file holds only what is Admin's own:
  *
- * 2. Off-canvas sidebar in RTL.
- *    Below the lg breakpoint AdminLTE hides the fixed sidebar with a negative margin-left. In RTL the sidebar sits
- *    at the right edge, so that margin does not move it out of view and it covered the content. RTL uses the
- *    matching right margin instead. LTR is unchanged.
- *
- * 3. Brand block at the top of the sidebar: the Wasla logo with "Central Management" under it, centred.
- *    The top bar keeps only its controls; below lg, where the sidebar is off-canvas, it shows the logo instead.
- *
- * 4. Mobile navigation drawer (below lg). AdminLTE's PushMenu owns the state (body.sidebar-open); the top bar's
- *    toggle opens it from the inline-start side (left in LTR, right in RTL, see 2), the close button sits at the
- *    drawer's inline-end corner, the backdrop covers the whole viewport, and the page behind does not scroll.
- *    wasla-admin-nav.js adds focus handling, inert and Escape.
- *
- * 5. Definition lists on Admin detail pages (tenant details, pending registration details). The browser's default
- *    `dd` start margin (40px) is only cancelled by Bootstrap's physical `margin-left: 0`, so in RTL it remained on
- *    the right and pushed every value past the card edge, where it was clipped. Logical properties remove it in both
- *    directions, and long names, domains and identifiers wrap instead of overflowing.
+ * 1. The mark: a small graphite chip under the logo, and at the end of the phone bar, that says "Central Management".
+ * 2. The number of things that wait, beside a menu link.
+ * 3. The orange inner fill of the menu icons only Admin uses, as the other sidebar icons have theirs in the foundation.
+ * 4. Definition lists on Admin detail pages. The browser's default `dd` start margin (40px) is only cancelled by
+ *    Bootstrap's physical `margin-left: 0`, so in RTL it remained on the right and pushed every value past the card
+ *    edge, where it was clipped. Logical properties remove it in both directions, and long names, domains and
+ *    identifiers wrap instead of overflowing.
+ * 5. The dialog's close button, right to left.
+ * 6. The page behind the open phone drawer does not scroll. site.css makes <html> the scrolling element, so the shell's
+ *    lock on <body> alone would let it scroll.
  */
 
-.live-region:not(.live-region-visible) {
-    position: absolute;
-    top: 0;
-    left: auto;
-    right: auto;
-    inset-inline-start: 0;
-    width: 1px;
-    height: 1px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-/* AdminLTE names unlabeled navigation landmarks with the same off-screen offset. */
-nav[role=navigation]:not([aria-label]):not([aria-labelledby])::before {
-    left: auto;
-    right: auto;
-    inset-inline-start: 0;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-[dir="rtl"] .sidebar-collapse:not(.sidebar-mini) .app-sidebar {
-    margin-left: 0;
-    margin-right: calc(var(--lte-sidebar-width) * -1);
-}
-
-@media (max-width: 991.98px) {
-    [dir="rtl"] .sidebar-expand-lg .app-sidebar {
-        margin-left: 0;
-        margin-right: calc(var(--lte-sidebar-width) * -1);
-    }
-
-    [dir="rtl"] .sidebar-expand-lg.sidebar-open .app-sidebar {
-        margin-right: 0;
-    }
-}
-
-.wasla-admin-sidebar-brand {
-    padding: 1.25rem 1rem 1rem;
-    border-bottom: 1px solid var(--wasla-border);
-}
-
-.wasla-admin-sidebar-brand__link {
+/* 1. The mark */
+.wasla-admin-mark {
     display: flex;
-    flex-direction: column;
+    justify-content: center;
+    margin-top: 0.6rem;
+}
+
+.wasla-admin-mark > span {
+    display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    text-align: center;
-}
-
-.wasla-logo--admin-sidebar {
-    height: 2rem;
-}
-
-.wasla-admin-sidebar-brand__label {
-    font-size: 0.8125rem;
-    font-weight: 500;
+    padding: 0.2rem 0.65rem;
+    border: 1px solid var(--wasla-ready-action);
+    border-radius: 999px;
+    background: var(--wasla-ready-action);
+    color: #fff;
+    font-size: max(0.75rem, 12px);
+    font-weight: 600;
     line-height: 1.3;
 }
 
-/* 4. Mobile navigation drawer */
-.wasla-admin-sidebar-brand {
-    position: relative;
+[data-bs-theme="dark"] .wasla-admin-mark > span {
+    border-color: var(--wasla-border-strong);
+    background: var(--wasla-selected-bg);
+    color: var(--wasla-text);
 }
 
-.wasla-admin-nav-close {
-    position: absolute;
-    inset-block-start: 0.75rem;
-    inset-inline-end: 0.75rem;
+.wasla-tenant-nav-bar > .wasla-admin-mark {
+    margin-block: 0;
+    margin-inline: auto 0;
+}
+
+/* The collapsed rail keeps the logo and the icons only. */
+body.wasla-admin.sidebar-collapsed .app-sidebar .wasla-admin-mark,
+body.wasla-admin.sidebar-collapsed .app-sidebar .wasla-admin-nav-count > [aria-hidden] {
+    display: none;
 }
 
 @media (max-width: 991.98px) {
-    .wasla-admin-nav-toggle {
-        flex-shrink: 0;
-        line-height: 1;
+    /* The drawer always opens in full, whatever the desktop rail's stored state is. */
+    body.wasla-admin.sidebar-collapsed .app-sidebar .wasla-admin-mark {
+        display: flex;
     }
 
-    .wasla-admin-nav-toggle .bi {
-        font-size: 1.25rem;
-    }
-
-    /* The backdrop covers the viewport, not only the document box it was appended to. */
-    .sidebar-expand-lg.sidebar-open .sidebar-overlay {
-        position: fixed;
-    }
-
-    /* The page behind an open drawer does not scroll. site.css makes <html> the scrolling element
-       (overflow-x: hidden on html and body), so the lock applies to it as well as to body. */
-    html:has(> body.sidebar-expand-lg.sidebar-open),
-    body.sidebar-expand-lg.sidebar-open {
-        overflow: hidden;
+    body.wasla-admin.sidebar-collapsed .app-sidebar .wasla-admin-nav-count > [aria-hidden] {
+        display: inline;
     }
 }
 
-/* 5. Definition lists on Admin detail pages */
+/* 2. Waiting counts */
+.wasla-admin-nav-count {
+    flex-shrink: 0;
+    min-width: 1.5rem;
+    margin-inline-start: auto;
+    padding: 0.05rem 0.4rem;
+    border: 1px solid var(--wasla-border-strong);
+    border-radius: 999px;
+    background: var(--wasla-surface);
+    color: var(--wasla-text);
+    font-size: max(0.75rem, 12px);
+    font-weight: 650;
+    line-height: 1.35;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+body.wasla-admin.sidebar-collapsed .wasla-admin-nav-count {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+@media (max-width: 991.98px) {
+    body.wasla-admin.sidebar-collapsed .wasla-admin-nav-count {
+        min-width: 1.5rem;
+        margin-inline-start: auto;
+        padding: 0.05rem 0.4rem;
+        border: 1px solid var(--wasla-border-strong);
+        background: var(--wasla-surface);
+    }
+}
+
+/* 3. Menu icon fills */
+/* the clock face */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-clock-history {
+    --wasla-sidebar-icon-glyph: "\f292";
+    --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7'/></svg>");
+}
+
+/* the envelope */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-envelope {
+    --wasla-sidebar-icon-glyph: "\f32f";
+    --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='.5' y='2.5' width='15' height='11' rx='1.5'/></svg>");
+}
+
+/* the tag in front */
+body.wasla-tenant.wasla-app.wasla-tenant-shell .sidebar-menu .nav-link.active > .bi-tags {
+    --wasla-sidebar-icon-glyph: "\f5b2";
+    --wasla-sidebar-icon-fill-shape: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2.5 2.5H7.1L13.8 9.2 9.2 13.8 2.5 7.1z' stroke='black'/></svg>");
+}
+
+/* 4. Definition lists on Admin detail pages */
 .app-main dl.row > dt,
 .app-main dl.row > dd {
     min-width: 0;
@@ -139,4 +128,15 @@ nav[role=navigation]:not([aria-label]):not([aria-labelledby])::before {
 
 .app-main dl.row > dd {
     margin-inline-start: 0;
+}
+
+/* 5. Bootstrap's left-to-right file pushes the dialog's close button to the right edge; right to left it belongs on the left. */
+[dir="rtl"] .modal-header .btn-close {
+    margin-right: auto;
+    margin-left: calc(-0.5 * var(--bs-modal-header-padding-x));
+}
+
+/* 6. The scroll lock behind the phone drawer */
+html:has(> body.wasla-admin.wasla-nav-lock) {
+    overflow: hidden;
 }

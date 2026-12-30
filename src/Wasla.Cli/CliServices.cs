@@ -9,6 +9,7 @@ using Wasla.Application.Abstractions.Security;
 using Wasla.Infrastructure.DependencyInjection;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Persistence.Central;
+using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Plans;
 using Wasla.Infrastructure.Security;
 using Wasla.Infrastructure.Services;
@@ -37,6 +38,12 @@ internal static class CliServices
         services.TryAddSingleton<IWaslaPlanCatalog, WaslaPlanCatalog>();
         services.TryAddScoped<ISignupReferenceDataService, SignupReferenceDataService>();
         services.AddWaslaPilotInvitations();
+        // adopt-yemeksepeti-connection (WAS-328): a tenant's database through CentralDb, and the move itself.
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ITenantDbContextFactory, TenantDbContextFactory>();
+        services.TryAddScoped<YemeksepetiConnectionAdoption>();
+        // count-order-customer-data (WAS-369): only counts; the removal itself runs in Wasla.Worker alone.
+        services.AddOrderCustomerDataRun();
         return services;
     }
 }

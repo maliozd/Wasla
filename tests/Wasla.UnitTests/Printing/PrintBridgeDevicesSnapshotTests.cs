@@ -12,10 +12,9 @@ using Wasla.Application.Abstractions.Printing;
 using Wasla.UnitTests.DevelopmentTools;
 using Wasla.Web;
 using Wasla.Web.Areas.Tenant.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.PrintBridge;
 using Wasla.Web.Security;
-using static Wasla.UnitTests.GuidedSetup.GuidedSetupCoordinatorTests;
+using static Wasla.UnitTests.Web.TenantWebFakes;
 
 namespace Wasla.UnitTests.Printing;
 
@@ -103,7 +102,7 @@ public sealed class PrintBridgeDevicesSnapshotTests
             json.RootElement.GetProperty("connectedThresholdSeconds").GetInt32());
         Assert.Equal((int)PrintBridgeConnectionStatusCalculator.RecentlySeenThreshold.TotalSeconds,
             json.RootElement.GetProperty("recentlySeenThresholdSeconds").GetInt32());
-        Assert.Equal(60, json.RootElement.GetProperty("connectedThresholdSeconds").GetInt32());
+        Assert.Equal(120, json.RootElement.GetProperty("connectedThresholdSeconds").GetInt32());
     }
 
     [Fact]
@@ -112,7 +111,7 @@ public sealed class PrintBridgeDevicesSnapshotTests
         var snapshot = Create(
         [
             Summary("Kitchen", lastSeenAtUtc: Now.AddSeconds(-10)),
-            Summary("Bar", lastSeenAtUtc: Now.AddMinutes(-2)),
+            Summary("Bar", lastSeenAtUtc: Now.AddMinutes(-3)),
             Summary("Old", isActive: false, lastSeenAtUtc: Now.AddSeconds(-5)),
             Summary("New", lastSeenAtUtc: null)
         ]);
@@ -181,7 +180,7 @@ public sealed class PrintBridgeDevicesSnapshotTests
         Assert.EndsWith("Z", root.GetProperty("serverTimeUtc").GetString());
         Assert.EndsWith("Z", root.GetProperty("devices")[0].GetProperty("lastSeenAtUtc").GetString());
         Assert.Equal("Inactive", root.GetProperty("devices")[0].GetProperty("connectionStatus").GetString());
-        Assert.Equal(60, root.GetProperty("connectedThresholdSeconds").GetInt32());
+        Assert.Equal(120, root.GetProperty("connectedThresholdSeconds").GetInt32());
         Assert.Subset(Keys(root).ToHashSet(), Keys(snapshot.RootElement).ToHashSet());
         Assert.Equal(Keys(snapshot.RootElement.GetProperty("devices")[0]), Keys(root.GetProperty("devices")[0]));
         Assert.Equal(Keys(snapshot.RootElement.GetProperty("summary")), Keys(root.GetProperty("summary")));
@@ -244,8 +243,6 @@ public sealed class PrintBridgeDevicesSnapshotTests
             new TestHostEnvironment("Development"),
             new ConfigurationBuilder().Build(),
             new KeyLocalizer(),
-            new GuidedSetupCoordinator(new FakeGuidedSetup(), new FixedNavigation(Owner), new FakeSetupStatus(), new FakeDemos(), _devices,
-                new CapturingLogger()),
             null!)
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext },
@@ -323,7 +320,7 @@ public sealed class PrintBridgeDevicesSnapshotTests
         public Task<PrintBridgeDeviceDetailsDto?> GetDeviceDetailsAsync(Guid tenantId, Guid deviceId, CancellationToken ct) =>
             Task.FromResult<PrintBridgeDeviceDetailsDto?>(null);
 
-        public Task<GeneratePrintBridgeTokenResult> CreateDeviceAsync(Guid tenantId, string deviceName, CancellationToken ct) => throw Forbidden();
+        public Task<GeneratePrintBridgeTokenResult> CreateDeviceAsync(Guid tenantId, string deviceName, Guid setupAttemptId, CancellationToken ct) => throw Forbidden();
         public Task<GeneratePrintBridgeTokenResult> RegenerateTokenAsync(Guid tenantId, Guid deviceId, CancellationToken ct) => throw Forbidden();
         public Task<RemovePrintBridgeDeviceResult> RemoveDeviceAsync(Guid tenantId, Guid deviceId, CancellationToken ct) => throw Forbidden();
         public Task<RenamePrintBridgeDeviceResult> UpdateDeviceNameAsync(Guid tenantId, Guid deviceId, string deviceName, CancellationToken ct) => throw Forbidden();
@@ -336,6 +333,9 @@ public sealed class PrintBridgeDevicesSnapshotTests
     {
         public Task<IReadOnlyList<PrintJobHistoryItemDto>> GetRecentReceiptJobsAsync(Guid tenantId, int limit, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<PrintJobHistoryItemDto>>([]);
+
+        public Task<IReadOnlyList<OrderReceiptJobDto>> GetOrderReceiptJobsAsync(Guid tenantId, Guid orderId, int limit, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<OrderReceiptJobDto>>([]);
 
         public Task<ReprintReceiptResult> CreateReprintAsync(Guid tenantId, Guid printJobId, string? tenantDisplayName, CancellationToken ct) =>
             throw new InvalidOperationException("The Devices page refresh must not reprint.");

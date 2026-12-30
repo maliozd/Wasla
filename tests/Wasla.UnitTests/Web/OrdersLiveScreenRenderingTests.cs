@@ -56,8 +56,9 @@ public sealed class OrdersLiveScreenRenderingTests
         Assert.Contains("return PartialView(\"_LiveScreenOrders\", vm);", controller, StringComparison.Ordinal);
         Assert.Contains("[HttpGet(\"live-display\")]", controller, StringComparison.Ordinal);
         Assert.Contains("[Authorize(Policy = TenantPolicies.CanViewLiveScreen)]", controller, StringComparison.Ordinal);
-        // Approve, reject, mark ready, hand to courier, mark delivered: approving starts preparation (WAS-185).
-        Assert.Equal(5, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
+        // Approve, reject, mark ready, hand to courier, mark delivered: approving starts preparation (WAS-185). Four steps for
+        // taking products out (WAS-375), and closing an undelivered order.
+        Assert.Equal(10, CountOccurrences(controller, "[Authorize(Policy = TenantPolicies.CanManageOrders)]"));
     }
 
     [Fact]

@@ -49,7 +49,14 @@
       body.set(key, fields[key]);
     });
 
-    return fetch(url, { method: "POST", headers: headers, body: body }).then(function (resp) {
+    window.WaslaRequests.clearProblem();
+    return window.WaslaRequests.send(url, { method: "POST", headers: headers, body: body }).then(function (answer) {
+      if (answer.problem) {
+        var unanswered = new Error(answer.problem);
+        unanswered.problem = answer.problem;
+        throw unanswered;
+      }
+      var resp = answer.response;
       if (!resp.ok) {
         return resp.json().catch(function () { return {}; }).then(function (err) {
           var failure = new Error((err && err.message) || messages.reprintFailed || "request failed");
@@ -603,8 +610,10 @@
               badge.classList.remove("text-bg-success", "text-bg-secondary");
               badge.classList.add(previous ? "text-bg-success" : "text-bg-secondary");
             }
-            var text = (e && e.message) || messages.deviceUpdateFailed || "Update failed";
-            showMessage(text, "danger");
+            // Without an answer the change may have been made: the refresh shows what is true.
+            if (!window.WaslaRequests.showProblem(e.problem, { change: true })) {
+              showMessage(e.status ? e.message : messages.deviceUpdateFailed, "danger");
+            }
             return requestDevicesRefresh();
           });
       });
@@ -689,7 +698,7 @@
       window.WaslaConfirm.ask({
         title: messages.confirmReprintTitle,
         body: messages.confirmReprintMessage,
-        identity: { primary: orderDisplay },
+        identity: { primary: orderDisplay, codes: btn.getAttribute("data-order-platform-codes") || "" },
         confirmLabel: messages.reprint,
         confirmClass: "btn-primary",
         initialFocus: "cancel",
@@ -711,7 +720,8 @@
           .catch(function (e) {
             // No answer, a timeout, a server error or a page that is not the expected answer is not proof of failure: the
             // job may be queued.
-            if (e instanceof TypeError || e instanceof SyntaxError || e.status >= 500 || e.status === 408) {
+            if (window.WaslaRequests.showProblem(e.problem, { change: true })) return;
+            if (!e.status || e.status >= 500 || e.status === 408) {
               showMessage(messages.reprintUnverified, "warning");
               return;
             }

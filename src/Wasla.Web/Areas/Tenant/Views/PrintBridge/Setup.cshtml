@@ -24,14 +24,15 @@
         serverUrl = Model.ServerUrl ?? "",
         sessionCreateUrl,
         manualDeviceCreateUrl,
-        // Decided on the server (guided setup in progress at Print Bridge); the script never infers it from the page.
-        guidedFirstInstall = Model.IsGuidedFirstInstall,
+        // Decided on the server (no Print Bridge device yet); the script never infers it from the page.
+        firstInstall = Model.IsFirstInstall,
         messages = new
         {
             downloadStarted = L["PrintBridge.FirstInstall.DownloadStarted"].Value,
             copied = L["PrintBridge.Copied"].Value,
             copyFailed = L["PrintBridge.CopyFailed"].Value,
             manualTokenFailed = L["PrintBridge.Auto.ManualTokenFailed"].Value,
+            manualTokenNoAnswer = L["PrintBridge.Manual.NoAnswer"].Value,
             autoReplaceTokenConfirm = L["PrintBridge.Auto.ReplaceTokenConfirm", Model.ActiveDeviceName ?? ""].Value,
             reconnectTokenWarning = L["PrintBridge.Auto.ReconnectTokenWarning"].Value,
             reconnectConfirmTitle = L["PrintBridge.Auto.ReconnectConfirmTitle"].Value,
@@ -62,7 +63,7 @@
             failed = L["PrintBridge.Auto.Failed"].Value,
             expired = L["PrintBridge.Auto.Expired"].Value,
             sessionError = L["PrintBridge.Auto.SessionError"].Value,
-            openButton = (Model.IsGuidedFirstInstall ? L["PrintBridge.FirstInstall.Connect.Automatic.Button"] : L["PrintBridge.Auto.OpenButton"]).Value,
+            openButton = (Model.IsFirstInstall ? L["PrintBridge.FirstInstall.Connect.Automatic.Button"] : L["PrintBridge.Auto.OpenButton"]).Value,
             reconnectOpenButton = L["PrintBridge.Auto.ReconnectOpenButton"].Value,
             deviceActive = L["Orders.Active"].Value,
             devicePassive = L["Orders.Passive"].Value,
@@ -81,7 +82,8 @@
             status = L[d.ConnectionStatusLabelKey].Value,
             lastSeenAtUtc = d.LastSeenAtUtc
         }),
-        regenerateTokenUrlTemplate = "/print-bridge/devices/{id}/regenerate-token"
+        regenerateTokenUrlTemplate = "/print-bridge/devices/{id}/regenerate-token",
+        deviceConnectionUrlTemplate = "/print-bridge/setup/devices/{id}/connection"
     };
 }
 
@@ -98,12 +100,7 @@
                     <p class="text-muted mb-0">@L["PrintBridge.SetupPageSubtitle"]</p>
                 </header>
 
-                @if (Model.GuidedSetup is not null)
-                {
-                    @await Html.PartialAsync("_GuidedSetupSectionPanel", Model.GuidedSetup)
-                }
-
-                @if (Model.IsGuidedFirstInstall)
+                @if (Model.IsFirstInstall)
                 {
                     @await Html.PartialAsync("_PrintBridgeFirstInstall", Model)
                 }
@@ -177,9 +174,9 @@
         </section>
 
         <div class="wasla-print-bridge-setup-below-fold">
-        @* In the guided first install the manual connection stays out of the way until the user tried to open the
+        @* In the first install the manual connection stays out of the way until the user tried to open the
            app or asked for it (print-bridge-setup.js reveals it); elsewhere it is always there. *@
-        <div class="accordion wasla-print-bridge-setup-accordion mb-2" id="pbManualSetup" hidden="@Model.IsGuidedFirstInstall">
+        <div class="accordion wasla-print-bridge-setup-accordion mb-2" id="pbManualSetup" hidden="@Model.IsFirstInstall">
             <div class="accordion-item border-0">
                 <h2 class="accordion-header">
                     <button class="accordion-button collapsed wasla-print-bridge-setup-accordion-btn"
@@ -193,8 +190,8 @@
                 </h2>
                 <div id="pbManualSetupCollapse" class="accordion-collapse collapse" data-bs-parent="#pbManualSetup">
                     <div class="accordion-body pt-0">
-                        @* The guided first install already starts with the download. *@
-                        @if (!Model.IsGuidedFirstInstall)
+                        @* The first install already starts with the download. *@
+                        @if (!Model.IsFirstInstall)
                         {
                         <section class="mb-4 wasla-print-bridge-package-card" id="pbPackageSection">
                             @if (Model.PackageAvailable)
@@ -276,10 +273,11 @@
                             }
                             <p class="small text-muted mb-3">@L["PrintBridge.Auto.NetworkHelp"]</p>
 
-                            <p class="small text-muted mb-2">@L[Model.IsGuidedFirstInstall ? "PrintBridge.Manual.TokenIntroNewDevice" : "PrintBridge.Manual.TokenIntro"]</p>
+                            <p class="small text-muted mb-2">@L[Model.IsFirstInstall ? "PrintBridge.Manual.TokenIntroNewDevice" : "PrintBridge.Manual.TokenIntro"]</p>
                             <button type="button" class="btn btn-outline-primary btn-sm" id="pbManualTokenActionBtn">
                                 <i class="bi bi-key me-1" aria-hidden="true"></i><span id="pbManualTokenActionText">@L["PrintBridge.Manual.CreateNewDeviceToken"]</span>
                             </button>
+                            <div class="small text-danger mt-2" id="pbManualTokenError" role="alert"></div>
 
                             <div id="pbManualTokenResult" class="wasla-print-bridge-manual-token-result mt-3 d-none">
                                 <h4 class="small fw-semibold mb-1" id="pbManualTokenTitle" tabindex="-1"></h4>

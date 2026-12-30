@@ -1,0 +1,35 @@
+@model Wasla.Web.Models.Orders.OrderRefundStripModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* Above the Orders list and on the Panel: the refund requests that wait for the restaurant's answer (WAS-379), whatever day
+   their orders are from. The link is the order's page; the Orders list opens its side window instead (orders-window.js). *@
+@if (Model.Waiting.Count > 0)
+{
+    <section class="wasla-refund-strip" aria-labelledby="refundStripTitle" data-refund-strip>
+        <span class="wasla-refund-strip__icon" aria-hidden="true"><i class="bi bi-arrow-counterclockwise"></i></span>
+        <h2 class="wasla-refund-strip__title" id="refundStripTitle">@L["Orders.Refund.CountWaiting", Model.Waiting.Count]</h2>
+        <ul class="wasla-refund-strip__list">
+            @foreach (var refund in Model.Waiting)
+            {
+                var platform = OrderRefundText.PlatformName(refund.Platform, L);
+                <li class="wasla-refund-strip__row" data-refund-id="@refund.Id">
+                    <span class="wasla-refund-strip__what" id="refund-@refund.Id">
+                        <span><bdi>@L["Orders.Refund.Order", refund.OrderCode]</bdi> · @platform@if (refund.Amount is { } amount)
+                        {<text> · </text><bdi>@OrderUiHelper.FormatMoney(amount)</bdi>}</span>
+                        @if (refund.OrderId is null)
+                        {
+                            <span class="wasla-refund-strip__missing">@L["Orders.Refund.OrderMissing", platform]</span>
+                        }
+                    </span>
+                    <partial name="_OrderRefundLeft" model="new OrderRefundLeftModel(refund.AnswerByUtc)" />
+                    @if (refund.OrderId is { } orderId)
+                    {
+                        <a class="wasla-refund-go" href="/orders/details/@orderId" data-order-id="@orderId" data-refund-open aria-describedby="refund-@refund.Id">@L["Orders.Refund.Open"]</a>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}

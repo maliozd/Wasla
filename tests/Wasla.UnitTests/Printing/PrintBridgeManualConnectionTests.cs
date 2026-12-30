@@ -12,15 +12,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Tenant;
-using Wasla.Application.GuidedSetup;
 using Wasla.Domain.Enums;
 using Wasla.UnitTests.DevelopmentTools;
 using Wasla.Web;
 using Wasla.Web.Areas.Tenant.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.PrintBridge;
 using Wasla.Web.Security;
-using static Wasla.UnitTests.GuidedSetup.GuidedSetupCoordinatorTests;
+using static Wasla.UnitTests.Web.TenantWebFakes;
 
 namespace Wasla.UnitTests.Printing;
 
@@ -70,24 +68,6 @@ public sealed partial class PrintBridgeManualConnectionTests
         Assert.DoesNotMatch(new Regex(@"@if \(Model\.CanManageDevices\)\s*\{\s*<button"), view);
     }
 
-    [Theory]
-    [InlineData(true, true, true)]
-    [InlineData(false, true, false)]
-    [InlineData(true, false, false)]
-    public async Task GuidedPrintBridgeSection_IsOfferedOnlyWithBothCapabilities(bool canManageDevices, bool canManageDeviceSecurity, bool offered)
-    {
-        var permissions = new TenantNavigationPermissions(true, true, true, true, true, true, true, canManageDevices, canManageDeviceSecurity, true, CanUseGuidedSetup: true);
-        var state = new FakeGuidedSetup();
-        state.Set(_userId, GuidedSetupStatus.InProgress, GuidedSetupSections.PrintBridge);
-        var coordinator = new GuidedSetupCoordinator(state, new FixedNavigation(permissions), new FakeSetupStatus(), new FakeDemos(), new FakePrintBridgeDevices(), new CapturingLogger());
-        var controller = Controller(new RecordingDevices(), authorization: new RecordingAuthorization(canManageDevices), guidedSetup: coordinator);
-
-        var model = Assert.IsType<PrintBridgeSetupViewModel>(Assert.IsType<ViewResult>(await controller.Setup(CancellationToken.None)).Model);
-
-        Assert.Equal(offered, model.GuidedSetup is not null);
-        Assert.Equal(canManageDevices, model.CanManageDevices);
-    }
-
     // Token issuance ----------------------------------------------------------------------------
 
     [Fact]
@@ -95,8 +75,9 @@ public sealed partial class PrintBridgeManualConnectionTests
     {
         var devices = new RecordingDevices();
         var controller = Controller(devices);
+        var attempt = Guid.NewGuid();
 
-        var result = Assert.IsType<OkObjectResult>(await controller.CreateManualDevice(CancellationToken.None));
+        var result = Assert.IsType<OkObjectResult>(await controller.CreateManualDevice(attempt, CancellationToken.None));
 
         var json = JsonSerializer.Serialize(result.Value);
         using var body = JsonDocument.Parse(json);
@@ -107,11 +88,35 @@ public sealed partial class PrintBridgeManualConnectionTests
         Assert.Equal($"/print-bridge/devices/{devices.CreatedId}", body.RootElement.GetProperty("detailsUrl").GetString());
         Assert.Single(Regex.Matches(json, Regex.Escape(RawToken)));
         // The tenant comes from server-side resolution; the name gets the automatic setup's default.
-        Assert.Equal(new[] { (_tenantId, string.Empty) }, devices.Created);
+        Assert.Equal(new[] { (_tenantId, string.Empty, attempt) }, devices.Created);
         Assert.Empty(devices.Regenerated);
         // Nothing survives the response: no TempData, no redirect, no header.
         Assert.Empty(controller.TempData);
         Assert.DoesNotContain(controller.Response.Headers, header => header.Value.ToString().Contains(RawToken, StringComparison.Ordinal));
+    }
+
+    /// <summary>Without the attempt's id a repeat could not be told from a new setup, so nothing is created.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    public async Task ManualDevice_WithoutASetupAttempt_CreatesNothing(string? attempt)
+    {
+        var devices = new RecordingDevices();
+
+        Assert.IsType<BadRequestObjectResult>(await Controller(devices)
+            .CreateManualDevice(attempt is null ? null : Guid.Parse(attempt), CancellationToken.None));
+
+        Assert.Empty(devices.Created);
+    }
+
+    [Fact]
+    public async Task ManualDevice_OfAClosedAttempt_TellsThePageToStartANewOne()
+    {
+        var result = Assert.IsType<ConflictObjectResult>(await Controller(new RecordingDevices { AttemptClosed = true })
+            .CreateManualDevice(Guid.NewGuid(), CancellationToken.None));
+
+        using var body = JsonDocument.Parse(JsonSerializer.Serialize(result.Value));
+        Assert.True(body.RootElement.GetProperty("attemptClosed").GetBoolean());
     }
 
     [Fact]
@@ -124,8 +129,9 @@ public sealed partial class PrintBridgeManualConnectionTests
         Assert.NotNull(method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
         Assert.Equal(TenantPolicies.CanManageDeviceSecurity, method.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
         Assert.True(method.GetCustomAttribute<ResponseCacheAttribute>()!.NoStore);
-        // No tenant or device identifier can come from the request.
-        Assert.Equal(new[] { typeof(CancellationToken) }, method.GetParameters().Select(p => p.ParameterType));
+        // No tenant or device identifier can come from the request: only the setup attempt's random id, from which the
+        // server derives the device within the tenant.
+        Assert.Equal(new[] { "setupAttemptId", "ct" }, method.GetParameters().Select(p => p.Name));
         Assert.Equal(AuthSchemes.Tenant, typeof(PrintBridgeController).GetCustomAttribute<AuthorizeAttribute>()!.AuthenticationSchemes);
 
         // Reconnecting manually reuses the existing, equally protected regenerate action for a device of this tenant.
@@ -159,7 +165,7 @@ public sealed partial class PrintBridgeManualConnectionTests
         var devices = new RecordingDevices();
         var controller = Controller(devices, webPanelUrl: null);
 
-        var result = Assert.IsType<BadRequestObjectResult>(await controller.CreateManualDevice(CancellationToken.None));
+        var result = Assert.IsType<BadRequestObjectResult>(await controller.CreateManualDevice(Guid.NewGuid(), CancellationToken.None));
 
         Assert.Contains("PrintBridge.Auto.ServerUrlUnavailable", JsonSerializer.Serialize(result.Value), StringComparison.Ordinal);
         Assert.Empty(devices.Created);
@@ -171,7 +177,7 @@ public sealed partial class PrintBridgeManualConnectionTests
         var devices = new RecordingDevices();
         var controller = Controller(devices, tenant: new NoTenant());
 
-        Assert.IsType<NotFoundResult>(await controller.CreateManualDevice(CancellationToken.None));
+        Assert.IsType<NotFoundResult>(await controller.CreateManualDevice(Guid.NewGuid(), CancellationToken.None));
         Assert.Empty(devices.Created);
     }
 
@@ -295,10 +301,12 @@ public sealed partial class PrintBridgeManualConnectionTests
         Assert.Equal(2, Regex.Matches(script, @"data\.token").Count);
         Assert.Contains("if (!data || !data.success || !data.token) throw", script, StringComparison.Ordinal);
         Assert.Contains("value.value = data.token;", script, StringComparison.Ordinal);
-        foreach (var forbidden in new[] { "localStorage", "sessionStorage", "console.", "history.", "location.hash = ", "setAttribute(\"value\"" })
+        // The only value the page stores is the setup attempt's random id, never the token.
+        Assert.Equal("sessionStorage.setItem(setupAttemptKey, setupAttemptId)", Assert.Single(Regex.Matches(script, @"sessionStorage\.setItem\([^)]*\)")).Value);
+        Assert.Equal(3, Regex.Matches(script, "sessionStorage").Count);
+        foreach (var forbidden in new[] { "localStorage", "console.", "history.", "location.hash = ", "setAttribute(\"value\"" })
             Assert.DoesNotContain(forbidden, script, StringComparison.Ordinal);
-        // The manual start event carries nothing, and the page never marks the guided section connected itself.
-        Assert.Contains("document.dispatchEvent(new CustomEvent(\"wasla:print-bridge-manual-setup-started\"));", script, StringComparison.Ordinal);
+        // The page never marks the guided section connected itself.
         Assert.DoesNotContain("data-guided-setup-state", script, StringComparison.Ordinal);
         Assert.DoesNotContain("/guided-setup/", script, StringComparison.Ordinal);
         // Replacing an existing device's token is always confirmed for the device the user picked.
@@ -317,9 +325,9 @@ public sealed partial class PrintBridgeManualConnectionTests
         var desktopClient = Read("src", "Wasla.PrintBridge.Core", "Services", "WaslaPrintBridgeClient.cs");
 
         // The browser creates a session and opens the app with its one-time code inside the link...
-        Assert.Contains("fetch(cfg.sessionCreateUrl, { method: \"POST\", body: form, credentials: \"same-origin\" })", script, StringComparison.Ordinal);
+        Assert.Contains("WaslaRequests.send(cfg.sessionCreateUrl, { method: \"POST\", body: form, credentials: \"same-origin\",", script, StringComparison.Ordinal);
         Assert.Contains("window.location.href = res.body.protocolUrl;", script, StringComparison.Ordinal);
-        Assert.Contains("pollStatus(res.body.statusUrl);", script, StringComparison.Ordinal);
+        Assert.Contains("watchSetup(res.body.statusUrl);", script, StringComparison.Ordinal);
         Assert.Contains("[HttpPost(\"setup/session\")]", controller, StringComparison.Ordinal);
         Assert.Contains("[HttpGet(\"setup/session/{sessionId:guid}/status\")]", controller, StringComparison.Ordinal);
         Assert.Contains("$\"{ProtocolScheme}://setup?server={Uri.EscapeDataString(serverUrl)}&code={Uri.EscapeDataString(created.Code)}\"", controller, StringComparison.Ordinal);
@@ -330,7 +338,7 @@ public sealed partial class PrintBridgeManualConnectionTests
         Assert.Contains("/api/print-bridge/setup/complete", desktopClient, StringComparison.Ordinal);
         Assert.Contains("services.AddScoped<IPrintBridgeSetupSessionService, PrintBridgeSetupSessionService>();", registrations, StringComparison.Ordinal);
         // A verified automatic completion still tells the guided panel to re-read readiness.
-        Assert.Matches(new Regex(@"function notifySetupCompleted\(data\) \{\s*if \(!data \|\| data\.status !== ""Completed"" \|\| !data\.connectionVerified\) return;"), script);
+        Assert.Contains("if (data.connectionVerified) announceConnected();", script, StringComparison.Ordinal);
     }
 
     // Localization -------------------------------------------------------------------------------
@@ -341,7 +349,7 @@ public sealed partial class PrintBridgeManualConnectionTests
         var english = Load(".en-US");
         var view = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PrintBridge", "Setup.cshtml");
         var manualKeys = english.Keys.Where(k => k.StartsWith("PrintBridge.Manual.", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(21, manualKeys.Length);
+        Assert.Equal(22, manualKeys.Length);
 
         foreach (var culture in Cultures)
         {
@@ -376,11 +384,17 @@ public sealed partial class PrintBridgeManualConnectionTests
         // ...carry exactly the labels the Web page shows next to the values to paste.
         Assert.Equal(desktop["Settings.ServerUrl"], web["PrintBridge.Manual.WebPanelUrlLabel"]);
         Assert.Equal(desktop["Settings.AgentToken"], web["PrintBridge.Manual.DeviceTokenLabel"]);
-        // The next step and the setup steps name the app's real connect button, where it is, and the dialog's button.
-        foreach (var label in new[] { desktop["Shell.Action.Connect"], desktop["Tab.Settings"], desktop["Shell.Settings.Connection"], desktop["Shell.Setup.Connect"] })
+        // The next step and the setup steps name the button of the app's first setup and the dialog's button.
+        foreach (var label in new[] { desktop["Shell.Action.Connect"], desktop["Shell.Setup.Connect"] })
             Assert.Contains(label, web["PrintBridge.Manual.Next"], StringComparison.Ordinal);
         Assert.Contains(desktop["Shell.Action.Connect"], web["PrintBridge.SetupStep4"], StringComparison.Ordinal);
         Assert.Contains(desktop["Shell.Setup.Connect"], web["PrintBridge.SetupStep5"], StringComparison.Ordinal);
+        // The app's first step names the page and the button the way the panel does.
+        Assert.Contains(web["PrintBridge.SetupPageTitle"], desktop["Shell.Setup.Page.Step1"], StringComparison.Ordinal);
+        Assert.Contains(web["PrintBridge.SetupPageTitle"], desktop["Shell.Setup.Intro.First"], StringComparison.Ordinal);
+        Assert.Contains(web["PrintBridge.FirstInstall.Connect.Automatic.Button"], desktop["Shell.Setup.Page.Step2"], StringComparison.Ordinal);
+        // Without a contact yet, the page sends the user to the screen where the app says what is wrong.
+        Assert.Contains(desktop["Shell.Tab.Receipts"], web["PrintBridge.Manual.StillWaiting"], StringComparison.Ordinal);
     }
 
     // Helpers ------------------------------------------------------------------------------------
@@ -390,7 +404,6 @@ public sealed partial class PrintBridgeManualConnectionTests
         string? webPanelUrl = "https://tenant.app.wasla.local/",
         ICurrentTenantService? tenant = null,
         IAuthorizationService? authorization = null,
-        IGuidedSetupCoordinator? guidedSetup = null,
         string? publicWebBaseUrl = null)
     {
         var settings = new Dictionary<string, string?>();
@@ -412,7 +425,6 @@ public sealed partial class PrintBridgeManualConnectionTests
             new TestHostEnvironment("Development"),
             new ConfigurationBuilder().AddInMemoryCollection(settings).Build(),
             new KeyLocalizer(),
-            guidedSetup ?? new GuidedSetupCoordinator(new FakeGuidedSetup(), new FixedNavigation(owner), new FakeSetupStatus(), new FakeDemos(), new FakePrintBridgeDevices(), new CapturingLogger()),
             authorization ?? new RecordingAuthorization(true))
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext },
@@ -479,12 +491,15 @@ public sealed partial class PrintBridgeManualConnectionTests
     private sealed class RecordingDevices : IPrintBridgeDeviceManagementService
     {
         public Guid CreatedId { get; } = Guid.NewGuid();
-        public List<(Guid TenantId, string Name)> Created { get; } = new();
+        public bool AttemptClosed { get; init; }
+        public List<(Guid TenantId, string Name, Guid Attempt)> Created { get; } = new();
         public List<(Guid TenantId, Guid DeviceId)> Regenerated { get; } = new();
 
-        public Task<GeneratePrintBridgeTokenResult> CreateDeviceAsync(Guid tenantId, string deviceName, CancellationToken ct)
+        public Task<GeneratePrintBridgeTokenResult> CreateDeviceAsync(Guid tenantId, string deviceName, Guid setupAttemptId, CancellationToken ct)
         {
-            Created.Add((tenantId, deviceName));
+            if (AttemptClosed)
+                throw new PrintBridgeSetupAttemptClosedException();
+            Created.Add((tenantId, deviceName, setupAttemptId));
             return Task.FromResult(new GeneratePrintBridgeTokenResult(CreatedId, RawToken, "Print Bridge"));
         }
 

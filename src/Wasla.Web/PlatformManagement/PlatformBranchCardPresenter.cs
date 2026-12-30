@@ -52,16 +52,22 @@ public static class PlatformBranchCardPresenter
         PlatformTargetObservation? shown;
         string? readProblem = null;
         var earlier = false;
-        if (branch.ProviderRead is { Outcome: PlatformBranchReadOutcome.Succeeded, Observed: { } fresh })
+        // The closure details of this response's read (WAS-334). They describe the main line only while it shows that
+        // read, not a newer stored observation.
+        PlatformBranchAvailabilityView? availability = null;
+        var showsFreshRead = false;
+        if (branch.ProviderRead is { Outcome: PlatformBranchReadOutcome.Succeeded, Observed: { } fresh } freshRead)
         {
             shown = Newest(fresh, branch.LastObservation);
+            availability = freshRead.Availability;
+            showsFreshRead = ReferenceEquals(shown, fresh);
         }
         else
         {
             shown = Newest(branch.LastObservation, answer?.Observed);
             if (branch.ProviderRead is { } failed)
             {
-                readProblem = ReadProblemKey(failed.Outcome);
+                readProblem = ReadProblemKey(failed.Outcome, branch.Platform);
                 earlier = shown is not null;
             }
         }
@@ -111,6 +117,35 @@ public static class PlatformBranchCardPresenter
         var canOpen = state != PlatformBranchShownState.Open;
         var canClose = state != PlatformBranchShownState.Closed;
 
+        // A platform whose close takes a reason and a duration (WAS-334): nothing is offered while it does not let the
+        // restaurant change the state, and Close only with the reasons and durations this response's read offered.
+        string? closeHint = null;
+        if (availability is { Changeable: false })
+        {
+            canOpen = false;
+            canClose = false;
+            closeHint = PlatformBranchText.HintNotChangeable;
+        }
+        else if (branch.ClosingTakesDetails && canClose
+                 && availability is not { CloseReasons.Count: > 0, Closings.Count: > 0 })
+        {
+            canClose = false;
+            closeHint = availability is null ? PlatformBranchText.HintCloseNeedsRead : PlatformBranchText.HintCloseNotOffered;
+        }
+
+        var closeReasons = canClose && branch.ClosingTakesDetails && availability is not null
+            ? availability.CloseReasons
+                .Select(r => new PlatformBranchClosingChoice(PlatformBranchClosingForm.ReasonValue(r), PlatformBranchClosingForm.ReasonKey(r)))
+                .ToList()
+            : [];
+        var closeDurations = closeReasons.Count > 0
+            ? availability!.Closings
+                .Select(c => new PlatformBranchClosingChoice(PlatformBranchClosingForm.DurationValue(c), PlatformBranchClosingForm.DurationKey(c.Kind), c.Minutes))
+                .ToList()
+            : [];
+
+        var closure = showsFreshRead && state == PlatformBranchShownState.Closed ? availability : null;
+
         return new PlatformBranchStatusViewModel
         {
             ConnectionId = branch.ConnectionId,
@@ -130,9 +165,13 @@ public static class PlatformBranchCardPresenter
             FollowUrl = inProgress ? $"{commandUrl}?command={latest!.Id:D}" : null,
             ActionsDisabled = inProgress,
             Trail = trail,
-            ActionHintKeys = ActionHints(inProgress, latest, canOpen, canClose),
+            ActionHintKeys = ActionHints(inProgress, latest, canOpen, canClose, closeHint),
             CanOpen = canOpen,
-            CanClose = canClose
+            CanClose = canClose,
+            ClosedReasonKey = closure?.ClosedReason is { } reason ? PlatformBranchClosingForm.ReasonKey(reason) : null,
+            ClosedUntil = closure?.ClosedUntilUtc is { } until ? Time(until) : null,
+            CloseReasons = closeReasons,
+            CloseDurations = closeDurations
         };
     }
 
@@ -149,20 +188,35 @@ public static class PlatformBranchCardPresenter
     /// <summary>
     /// What the actions do: while a command is under way, why nothing can be pressed; otherwise that a press after an
     /// uncertain result is a new request, and what the offered button does (Close asks first, Open does not).
+    /// <paramref name="closeHint"/> says why Close, or every action, is not offered (WAS-334).
     /// </summary>
-    private static IReadOnlyList<string> ActionHints(bool inProgress, PlatformLatestCommandView? latest, bool canOpen, bool canClose)
+    private static IReadOnlyList<string> ActionHints(bool inProgress, PlatformLatestCommandView? latest, bool canOpen, bool canClose, string? closeHint)
     {
         if (inProgress)
             return [PlatformBranchText.HintUnderWay];
 
-        var action = canOpen && canClose ? PlatformBranchText.HintBoth
-            : canClose ? PlatformBranchText.HintClose
-            : PlatformBranchText.HintOpen;
-        return latest is { Status: PlatformCommandStatus.Unknown } ? [PlatformBranchText.HintPressAgain, action] : [action];
+        var hints = new List<string>();
+        if (latest is { Status: PlatformCommandStatus.Unknown } && (canOpen || canClose))
+            hints.Add(PlatformBranchText.HintPressAgain);
+        if (canOpen || canClose)
+        {
+            hints.Add(canOpen && canClose ? PlatformBranchText.HintBoth
+                : canClose ? PlatformBranchText.HintClose
+                : PlatformBranchText.HintOpen);
+        }
+
+        if (closeHint is not null)
+            hints.Add(closeHint);
+        return hints;
     }
 
-    public static string ReadProblemKey(PlatformBranchReadOutcome outcome) => outcome switch
+    /// <summary>
+    /// Why a read failed, as a resource key. A Yemeksepeti connection without its chain code gets its own sentence: the
+    /// restaurant cannot set it on the Platform Connections page (WAS-334).
+    /// </summary>
+    public static string ReadProblemKey(PlatformBranchReadOutcome outcome, FoodPlatform platform = default) => outcome switch
     {
+        PlatformBranchReadOutcome.NotConfigured when platform == FoodPlatform.Yemeksepeti => PlatformBranchText.ReadFailedNotConfiguredChainCode,
         PlatformBranchReadOutcome.StoreNotFound => PlatformBranchText.ReadFailedStoreNotFound,
         PlatformBranchReadOutcome.AuthFailed => PlatformBranchText.ReadFailedAuthFailed,
         PlatformBranchReadOutcome.NotSupported => PlatformBranchText.ReadFailedNotSupported,
@@ -232,6 +286,15 @@ public static class PlatformBranchText
     public const string ReadFailedThrottled = "PlatformManagement.Branch.ReadFailed.Throttled";
     public const string ReadFailedRejected = "PlatformManagement.Branch.ReadFailed.Rejected";
     public const string ReadFailedNotConfigured = "PlatformManagement.Branch.ReadFailed.NotConfigured";
+    public const string ReadFailedNotConfiguredChainCode = "PlatformManagement.Branch.ReadFailed.NotConfiguredChainCode";
+
+    public const string HintNotChangeable = "PlatformManagement.Branch.HintNotChangeable";
+    public const string HintCloseNeedsRead = "PlatformManagement.Branch.HintCloseNeedsRead";
+    public const string HintCloseNotOffered = "PlatformManagement.Branch.HintCloseNotOffered";
+    public const string CloseReasonLabel = "PlatformManagement.Branch.CloseReasonLabel";
+    public const string CloseDurationLabel = "PlatformManagement.Branch.CloseDurationLabel";
+    public const string ClosedReason = "PlatformManagement.Branch.ClosedReason";
+    public const string ClosedUntil = "PlatformManagement.Branch.ClosedUntil";
 
     public const string ConnectionInactive = "PlatformManagement.Branch.ConnectionInactive";
     public const string NotOffered = "PlatformManagement.Branch.NotOffered";

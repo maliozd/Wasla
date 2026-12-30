@@ -26,7 +26,7 @@ public sealed class TenantVisualWebHostTests
             };
             (await client.GetAsync(TenantVisualWebHost.SignInPath, ct)).EnsureSuccessStatusCode();
 
-            foreach (var path in new[] { "/orders", "/orders/live-display", "/orders/order-settings", "/orders/sync-settings" })
+            foreach (var path in new[] { "/orders", "/orders/live-display", "/orders/order-settings" })
             {
                 using var response = await client.GetAsync(path, ct);
                 Assert.True(response.StatusCode == HttpStatusCode.OK, $"{path}: HTTP {(int)response.StatusCode}; {host.ServerErrors}");

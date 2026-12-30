@@ -106,11 +106,22 @@ public sealed class RemoveGetirYemekMigrationSqlServerTests(SqlServerTenantDatab
             RawPayloadJson = "{}",
             ChangeVersion = 1
         };
-        var item = new OrderItem { OrderId = order.Id, ProductName = "Ayran", Quantity = 1, UnitPrice = 100m, TotalPrice = 100m };
-        item.Options.Add(new OrderItemOption { Name = "Büyük", Price = 0m });
+        var itemId = Guid.NewGuid();
         db.PlatformConnections.Add(connection);
-        db.Orders.Add(order);
-        db.OrderItems.Add(item);
+        // The order and its line are stored with SQL: the database is at the schema before the migration, which has none
+        // of the columns later migrations add (WAS-318 onwards), while the EF model has them all.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO [Orders] ([Id], [Platform], [ExternalOrderId], [ExternalOrderCode], [IdempotencyKey], [InternalStatus],
+                [PlatformStatus], [CustomerName], [CustomerPhone], [CustomerAddress], [TotalAmount], [DeliveryFee], [ServiceFee],
+                [PaymentMethod], [PaymentStatus], [CreatedAtPlatform], [ReceivedAt], [RawPayloadJson], [CreatedAt], [UpdatedAt], [ChangeVersion])
+            VALUES ({order.Id}, {(int)order.Platform}, {order.ExternalOrderId}, {order.ExternalOrderCode}, {order.IdempotencyKey}, {(int)order.InternalStatus},
+                {order.PlatformStatus}, {order.CustomerName}, {order.CustomerPhone}, {order.CustomerAddress}, {order.TotalAmount}, 0, 0,
+                0, 0, {order.CreatedAtPlatform}, {order.ReceivedAt}, {order.RawPayloadJson}, {order.CreatedAt}, {order.UpdatedAt}, {order.ChangeVersion});
+            INSERT INTO [OrderItems] ([Id], [OrderId], [ProductName], [Quantity], [UnitPrice], [TotalPrice], [Sequence], [CreatedAt], [UpdatedAt])
+            VALUES ({itemId}, {order.Id}, 'Ayran', 1, 100, 100, 0, {At}, {At});
+            INSERT INTO [OrderItemOptions] ([Id], [OrderItemId], [Name], [Price], [Sequence], [CreatedAt], [UpdatedAt])
+            VALUES ({Guid.NewGuid()}, {itemId}, N'Büyük', 0, 0, {At}, {At});
+            """, Ct);
         db.PrintJobs.Add(new PrintJob { OrderId = order.Id, Type = PrintJobType.Receipt, Status = PrintJobStatus.Printed, PayloadJson = "{}", PrintedAt = At });
         await db.SaveChangesAsync(Ct);
 

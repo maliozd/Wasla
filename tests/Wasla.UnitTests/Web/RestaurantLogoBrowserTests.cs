@@ -369,6 +369,75 @@ public sealed class RestaurantLogoBrowserTests
         Assert.False(result.GetProperty("overflow").GetBoolean());
     }
 
+    /// <summary>
+    /// WAS-374: a file with a logo's type that is no picture says so and leaves the page as it was; the next, good file is
+    /// previewed without the message, also when it is chosen before the broken one was read.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1280)]
+    [InlineData("ar-SA", 390)]
+    public async Task AccountSettings_SaysThatABrokenLogoFileCannotBeRead(string culture, int width)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await TenantVisualWebHost.StartAsync();
+        await using var browser = await OpenAsync(host, culture, width, "light", ct, path: "/settings/account");
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              const input = document.getElementById('restaurantLogoFile');
+              const png = Uint8Array.from(atob('{{Convert.ToBase64String(TestImages.Png(40, 40))}}'), c => c.charCodeAt(0));
+              window.logoTest = {
+                choose(...parts) {
+                  const dt = new DataTransfer();
+                  dt.items.add(new File(parts, 'logo.png', { type: 'image/png' }));
+                  input.files = dt.files;
+                  input.dispatchEvent(new Event('change', { bubbles: true }));
+                  return document.querySelector('.wasla-restaurant-logo-frame img');
+                },
+                broken() { return this.choose('this is no picture'); },
+                good() { return this.choose(png); },
+                state() {
+                  const error = document.getElementById('restaurantLogoClientError');
+                  const img = document.querySelector('.wasla-restaurant-logo-frame img');
+                  const r = error.getBoundingClientRect();
+                  return {
+                    error: error.hidden ? '' : error.textContent, role: error.getAttribute('role'),
+                    errorInView: !error.hidden && r.width > 0 && r.left >= 0 && r.right <= document.documentElement.clientWidth,
+                    invalid: input.getAttribute('aria-invalid'),
+                    icon: !!document.querySelector('.wasla-restaurant-logo-frame .bi-shop:not([hidden])'),
+                    drawn: !!img && img.complete && img.naturalWidth > 0,
+                    save: !document.querySelector('[data-logo-save]').hidden
+                  };
+                }
+              };
+              window.logoTest.broken();
+              return true;
+            })()
+            """, ct);
+
+        Assert.True(await browser.WaitForAsync("!logoTest.state().save && logoTest.state().icon", TimeSpan.FromSeconds(10), ct), "the broken file stayed as a preview");
+        var broken = await browser.EvaluateAsync<JsonElement>("logoTest.state()", ct);
+        Assert.Equal(Resource(culture, "Settings.RestaurantLogo.Error.Invalid"), broken.GetProperty("error").GetString());
+        Assert.Equal("alert", broken.GetProperty("role").GetString());
+        Assert.True(broken.GetProperty("errorInView").GetBoolean(), $"{culture} {width}px: the message is not in view");
+        Assert.Equal("true", broken.GetProperty("invalid").GetString());
+
+        // The broken picture is replaced before its reading failed, and its late failure is waited for.
+        await browser.EvaluateAsync<bool>("""
+            new Promise(resolve => {
+              const first = logoTest.broken();
+              const failed = new Promise(r => { first.addEventListener('error', r, { once: true }); });
+              logoTest.good();
+              failed.then(() => resolve(true));
+            })
+            """, ct);
+        Assert.True(await browser.WaitForAsync("logoTest.state().drawn", TimeSpan.FromSeconds(10), ct), "the good file is not previewed");
+        var good = await browser.EvaluateAsync<JsonElement>("logoTest.state()", ct);
+        Assert.Equal("", good.GetProperty("error").GetString());
+        Assert.Equal("false", good.GetProperty("invalid").GetString());
+        Assert.True(good.GetProperty("save").GetBoolean());
+        Assert.Null(host.ServerErrors);
+    }
+
     private static RestaurantLogo Logo(byte[] content, RestaurantLogoBackground background = RestaurantLogoBackground.ThemeAware) => new()
     {
         Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),

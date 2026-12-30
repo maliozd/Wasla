@@ -3,11 +3,10 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
+using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Abstractions.DevelopmentTools;
-using Wasla.Application.Abstractions.GuidedSetup;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Signup;
-using Wasla.Application.GuidedSetup;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
@@ -47,6 +46,24 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
     {
         await SeedTenantAsync(_tenantA, _owner, _manager, _kitchen);
         await SeedCentralAsync();
+        await using (var before = await _tenants.CreateAsync(_tenantA, CancellationToken.None))
+        {
+            await before.OrderNumberCounters.ExecuteUpdateAsync(set => set.SetProperty(c => c.LastNumber, 47), CancellationToken.None);
+            before.OrderNumberCounters.Add(new OrderNumberCounter { Sequence = 20261225, LastNumber = 12 });
+            var courier = new Courier { Name = "Emre Örnek" };
+            var trip = new DeliveryTrip { CourierId = courier.Id };
+            var delivery = new Delivery
+            {
+                OrderId = await before.Orders.Select(o => o.Id).FirstAsync(CancellationToken.None),
+                CourierId = courier.Id,
+                TripId = trip.Id,
+                Attempt = 1,
+                Status = DeliveryStatus.OnTheWay
+            };
+            before.AddRange(courier, trip, delivery, new DeliveryEvent { DeliveryId = delivery.Id, Kind = DeliveryEventKind.Departed, ActorKind = DeliveryActorKind.Courier });
+            before.Add(new OrderRefundRequest { Platform = FoodPlatform.TrendyolYemek, ExternalRequestId = "refund-1", OrderId = delivery.OrderId, Items = [new OrderRefundItem { ExternalItemId = "piece-1" }] });
+            await before.SaveChangesAsync(CancellationToken.None);
+        }
 
         var result = await Service().ResetAsync(_tenantA, CancellationToken.None);
 
@@ -61,6 +78,11 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         await using var db = await _tenants.CreateAsync(_tenantA, CancellationToken.None);
         var ct = TestContext.Current.CancellationToken;
         Assert.Equal(0, await db.Orders.CountAsync(ct));
+        Assert.Equal(0, await db.Couriers.CountAsync(ct));
+        Assert.Equal(0, await db.DeliveryTrips.CountAsync(ct));
+        Assert.Equal((0, 0), (await db.OrderRefundRequests.CountAsync(ct), await db.OrderRefundItems.CountAsync(ct)));
+        Assert.Equal(0, await db.Deliveries.CountAsync(ct));
+        Assert.Equal(0, await db.DeliveryEvents.CountAsync(ct));
         Assert.Equal(0, await db.OrderItems.CountAsync(ct));
         Assert.Equal(0, await db.OrderItemOptions.CountAsync(ct));
         Assert.Equal(0, await db.PrintJobs.CountAsync(ct));
@@ -72,10 +94,13 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         Assert.Equal(0, await db.UserProductTourCompletions.CountAsync(ct));
         Assert.Equal(0, await db.UserNotificationSettings.CountAsync(ct));
 
-        // The settings row is replaced by the one provisioning writes: default settings, back in Setup.
+        // The orders are gone, so their numbers start from 1 again (WAS-358).
+        var counter = await db.OrderNumberCounters.SingleAsync(ct);
+        Assert.Equal((0, 0), (counter.Sequence, counter.LastNumber));
+
+        // The settings row is replaced by the one provisioning writes: default settings, Live.
         var settings = await db.TenantOperationalSettings.SingleAsync(ct);
-        Assert.Equal(TenantOperationalMode.Setup, settings.OperationalMode);
-        Assert.True(settings.OrderSyncEnabled);
+        Assert.Equal(TenantOperationalMode.Live, settings.OperationalMode);
         Assert.False(settings.AutoApproveNewOrders);
         Assert.False(settings.AutoPrintReceiptOnAutoApprove);
         Assert.Equal(1, settings.ReceiptPrintCopyCount);
@@ -84,23 +109,21 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Reset_ReturnsOnlyThisLiveTenantToSetup_AndTheNextFinishedJourneyTakesItLiveAgain()
+    public async Task Reset_LeavesTheTenantLive_AndOnlyThisTenantsAutomationsGoOff()
     {
         await SeedTenantAsync(_tenantA, _owner, _manager, _kitchen); // a live, production-style test tenant
         await SeedTenantAsync(_tenantB, _ownerB);
         await SeedCentralAsync();
         var modes = new TenantOperationalModeService(_tenants);
         var ct = TestContext.Current.CancellationToken;
-        Assert.Equal(TenantOperationalMode.Live, (await modes.GetAutomationStatusAsync(_tenantA, ct)).Mode);
+        var before = await modes.GetAutomationStatusAsync(_tenantB, ct);
+        Assert.Equal(AutomationState.Active, before.AutoApprove);
 
         Assert.True((await Service().ResetAsync(_tenantA, CancellationToken.None)).Succeeded);
 
-        // This explicit full tenant reset is the one way back to the first-login experience.
-        Assert.Equal(TenantOperationalMode.Setup, (await modes.GetAutomationStatusAsync(_tenantA, ct)).Mode);
-        Assert.Equal(TenantOperationalMode.Live, (await modes.GetAutomationStatusAsync(_tenantB, ct)).Mode);
-
-        await new GuidedSetupService(_tenants, _clock).SkipAsync(_tenantA, _manager, ct);
-        Assert.Equal(TenantOperationalMode.Live, (await modes.GetAutomationStatusAsync(_tenantA, ct)).Mode);
+        var reset = await modes.GetAutomationStatusAsync(_tenantA, ct);
+        Assert.Equal((AutomationState.Off, AutomationState.Off), (reset.AutoApprove, reset.AutoReceipt));
+        Assert.Equal(before, await modes.GetAutomationStatusAsync(_tenantB, ct));
     }
 
     [Fact]
@@ -255,8 +278,7 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
 
         // The same readers the app uses; a missing row is what provisioning leaves.
-        Assert.True((await new OrderSyncSettingsService(_tenants).GetAsync(_tenantA, ct)).OrderSyncEnabled);
-        var orderSettings = await new TenantOrderSettingsService(_tenants, null!, NullLogger<TenantOrderSettingsService>.Instance).GetAsync(_tenantA, ct);
+        var orderSettings = await new TenantOrderSettingsService(_tenants, null!, TimeProvider.System, NullLogger<TenantOrderSettingsService>.Instance).GetAsync(_tenantA, ct);
         Assert.False(orderSettings.AutoApproveNewOrders);
         Assert.False(orderSettings.AutoPrintReceiptOnAutoApprove);
         Assert.Equal(1, orderSettings.ReceiptPrintCopyCount);
@@ -264,18 +286,6 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         Assert.True(notifications.NewOrderSoundEnabled);
         Assert.False(notifications.ShowBrowserNotification);
 
-        var guidedSetup = new GuidedSetupService(_tenants, _clock);
-        foreach (var user in new[] { _owner, _manager, _kitchen })
-            Assert.Equal(GuidedSetupStatus.NotStarted, (await guidedSetup.GetAsync(_tenantA, user, ct)).Status);
-
-        // A fresh journey and a fresh practice order can start normally, with no stale practice card.
-        var demos = new GuidedDemoService(_tenants, new NoSubtypes(), _clock);
-        Assert.Null(await demos.GetForLiveScreenAsync(_tenantA, _owner, ct));
-        Assert.Null(await demos.GetLatestAsync(_tenantA, _owner, ct));
-        var started = await guidedSetup.StartAsync(_tenantA, _owner, new GuidedSetupPosition(GuidedSetupSections.PlatformConnections, GuidedTrainingSteps.Intro), ct);
-        Assert.Equal(GuidedSetupOutcome.Applied, started.Outcome);
-        var practice = await demos.StartAsync(_tenantA, _owner, ct);
-        Assert.Equal(OrderStatus.New, practice.Status);
     }
 
     [Fact]
@@ -433,8 +443,8 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
             {
                 UserId = userIds[i],
                 Status = i == 0 ? GuidedSetupStatus.Completed : GuidedSetupStatus.InProgress,
-                CurrentSectionKey = GuidedSetupSections.LiveScreenDemo,
-                CurrentStepKey = GuidedTrainingSteps.PracticeReady
+                CurrentSectionKey = "live-screen-demo",
+                CurrentStepKey = "practice-ready"
             });
             db.UserNotificationSettings.Add(new UserNotificationSettings { UserId = userIds[i], NewOrderSoundEnabled = false, ShowBrowserNotification = true });
             db.UserProductTourCompletions.Add(new UserProductTourCompletion { UserId = userIds[i], TourKey = "dashboard-intro", CompletedAtUtc = now });
@@ -453,7 +463,6 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         db.TenantOperationalSettings.Add(new TenantOperationalSettings
         {
             Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-            OrderSyncEnabled = false,
             AutoApproveNewOrders = true,
             AutoPrintReceiptOnAutoApprove = true,
             ReceiptPrintCopyCount = 3,

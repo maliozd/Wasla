@@ -1,11 +1,13 @@
 /* Wasla Print Bridge desktop app.
    Design values follow src/Wasla.Web/wwwroot/css/wasla-foundation.css (warm operational minimalism:
-   paper/ink, restrained orange, border-first). Dark values follow the Windows app theme through
-   prefers-color-scheme; the desktop app has no theme setting of its own. Logical properties keep RTL correct.
-   Layout: header, tabs and the action bar stay fixed; only the content area scrolls.
-   Top band: the header and the tabs share one surface (--pb-chrome) that the host also gives the native title bar
-   (ShellWindowTheme.TitleBarColorsFor), so title bar and toolbar read as one quiet band above the content.
-   Orange only marks the selected tab, focus and primary actions. */
+   paper/ink, restrained orange, border-first); the dark ones are its warm graphite night colours (wasla-theme.css).
+   Dark follows prefers-color-scheme, which the host answers with the user's choice or the Windows app theme (WAS-361).
+   Logical properties keep RTL correct.
+   Layout: one band with the logo and the two sections stays fixed; the content below it scrolls. The band has the canvas
+   colour, which the host also gives the native title bar (ShellWindowTheme.TitleBarColorsFor), so the window reads as one
+   sheet. On Receipts the printer stands at the start and the list of receipts beside it; the list scrolls by itself.
+   Colour means something: a yellow printer or receipt waits for the user, a grey printer rests on purpose, and orange only
+   marks focus and the next step. */
 
 :root {
   color-scheme: light;
@@ -13,6 +15,9 @@
   --wasla-accent-hover: #B94F2A;
   --wasla-accent-soft: #FBE9DF;
   --wasla-accent-text: #ffffff;
+  /* Filled buttons and progress: the deeper orange, so a white label keeps AA contrast. */
+  --wasla-action: #C84B0F;
+  --wasla-action-hover: #A93F0C;
   --wasla-canvas: #F7F4EE;
   --wasla-surface: #FFFEFA;
   --wasla-surface-muted: #F4F0E9;
@@ -21,17 +26,13 @@
   --wasla-text: #28231F;
   --wasla-text-secondary: #746D66;
   --wasla-success: #2f6f4e;
-  --wasla-success-soft: rgba(47, 111, 78, 0.12);
   /* Darker than the foundation amber (#b7791f) so small warning text keeps AA contrast on the surface. */
   --wasla-warning: #8a5a12;
   --wasla-warning-soft: rgba(183, 121, 31, 0.16);
   --wasla-danger: #b4232c;
   --wasla-danger-soft: rgba(180, 35, 44, 0.12);
   --wasla-info: #3b6ea5;
-  --wasla-info-soft: rgba(59, 110, 165, 0.12);
   --wasla-neutral: #6b645d;
-  --wasla-neutral-soft: rgba(116, 109, 102, 0.14);
-  --wasla-shadow-sm: 0 1px 2px rgba(42, 36, 31, 0.05);
   --wasla-shadow-md: 0 6px 18px rgba(42, 36, 31, 0.12);
   --wasla-radius-sm: 0.4rem;
   --wasla-radius-md: 0.65rem;
@@ -42,37 +43,43 @@
   --wasla-space-4: 1rem;
   --wasla-space-5: 1.25rem;
   --wasla-transition: 140ms ease;
-  --pb-state: var(--wasla-neutral);
-  --pb-state-soft: var(--wasla-neutral-soft);
-  --pb-gutter: var(--wasla-space-4);
-  --pb-chrome: var(--wasla-surface);
-  --pb-control-height: 2rem;
+  --pb-gutter: 2rem;
+  /* The section shown and the receipt on the paper. */
+  --pb-selected: #EAE5DE;
+  --pb-slot: #28231F;
+  --pb-paper: #FFFFFF;
+  --pb-paper-shadow: drop-shadow(0 0 1px rgba(41, 36, 31, 0.16)) drop-shadow(0 5px 8px rgba(41, 36, 31, 0.13));
+  /* Waiting for the user: the printer, or a receipt to check. */
+  --pb-attention: #F6ECDC;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --wasla-accent-hover: #F0915F;
-    --wasla-accent-soft: rgba(232, 115, 66, 0.16);
-    --wasla-canvas: #1B1816;
-    --wasla-surface: #24201D;
-    --wasla-surface-muted: #2C2724;
-    --wasla-border: #3A332E;
-    --wasla-border-strong: #4A423B;
-    --wasla-text: #F2EDE6;
-    --wasla-text-secondary: #B8AFA5;
-    --wasla-success: #7CC49B;
-    --wasla-success-soft: rgba(124, 196, 155, 0.14);
-    --wasla-warning: #E3AE57;
-    --wasla-warning-soft: rgba(227, 174, 87, 0.15);
-    --wasla-danger: #F2878C;
-    --wasla-danger-soft: rgba(242, 135, 140, 0.14);
-    --wasla-info: #93B9E6;
-    --wasla-info-soft: rgba(147, 185, 230, 0.14);
-    --wasla-neutral: #B8AFA5;
-    --wasla-neutral-soft: rgba(184, 175, 165, 0.14);
-    --wasla-shadow-sm: none;
+    --wasla-accent-hover: #F0895C;
+    --wasla-accent-soft: rgba(232, 115, 66, 0.14);
+    --wasla-action: #C2532B;
+    --wasla-action-hover: #AE4824;
+    --wasla-canvas: #1B1916;
+    --wasla-surface: #23201C;
+    --wasla-surface-muted: #1F1C19;
+    --wasla-border: #3A352F;
+    --wasla-border-strong: #787066;
+    --wasla-text: #E6DFD4;
+    --wasla-text-secondary: #B1A89C;
+    --wasla-success: #7FCB9A;
+    --wasla-warning: #E8BA4E;
+    --wasla-warning-soft: rgba(232, 186, 78, 0.14);
+    --wasla-danger: #F29595;
+    --wasla-danger-soft: rgba(242, 149, 149, 0.14);
+    --wasla-info: #92B9EE;
+    --wasla-neutral: #B1A89C;
     --wasla-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+    --pb-selected: #36312B;
+    --pb-slot: #1B1916;
+    --pb-paper: #2C2824;
+    --pb-paper-shadow: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.35));
+    --pb-attention: #3F3623;
   }
 }
 
@@ -117,6 +124,26 @@ dd {
   display: none !important;
 }
 
+/* Thin and quiet, without arrows: the browser's own bars are the loudest thing on a dark page. */
+::-webkit-scrollbar {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 0.1875rem solid transparent;
+  border-radius: 999px;
+  background: var(--wasla-border-strong) content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--wasla-text-secondary) content-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 .pb-visually-hidden {
   position: absolute;
   inline-size: 1px;
@@ -129,118 +156,165 @@ dd {
 /* Shell grid */
 
 /* The one column never grows past the window. An implicit (auto) column takes the widest band's minimum width, so a
-   header that does not fit would widen the header, tabs, content and action bar together and scroll the page. */
+   header that does not fit would widen the header and the content together and scroll the page. */
 .pb-app {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   block-size: 100vh;
 }
 
+/* Opening: until the host's first state the logo waits in the middle of the window over a small turning ring; then it moves
+   to its place in the header while the sections and the content fade in. The page turns right-to-left only with that first state, so the way
+   back is an animation, which starts at the middle in both reading directions, and not a transition. That state arrives
+   before the window has painted for the first time, so the logo and the ring rest there for two seconds first; without
+   the rest they are never seen. The content is drawn (too transparent to see) during the rest, so that drawing it does not stop the movement.
+   With reduced motion (below) nothing moves: the finished page takes the logo's place. */
 .pb-app[aria-busy="true"] > * {
   visibility: hidden;
 }
 
+.pb-app[aria-busy="true"] .pb-brand-logo {
+  visibility: visible;
+  transform: var(--pb-opening);
+}
+
+.pb-app[aria-busy="false"] .pb-brand-logo {
+  animation: pb-settle 650ms cubic-bezier(0.5, 0, 0.2, 1) 2000ms backwards;
+}
+
+.pb-app[aria-busy="false"] .pb-tabs,
+.pb-app[aria-busy="false"] .pb-main {
+  animation: pb-appear 300ms ease-out 2350ms backwards;
+}
+
+/* The ring is decorative. Its own style is transparent, so it is gone when the rest ends. */
+.pb-app::after {
+  content: "";
+  position: fixed;
+  inset-block-start: calc(50vh + 3.25rem);
+  inset-inline-start: calc(50vw - 0.625rem);
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border: 2px solid var(--wasla-text-secondary);
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pb-app[aria-busy="true"]::after {
+  opacity: 1;
+  animation: pb-spin 0.8s linear infinite;
+}
+
+.pb-app[aria-busy="false"]::after {
+  animation: pb-rest 2000ms linear;
+}
+
+@keyframes pb-rest {
+  from {
+    opacity: 1;
+  }
+
+  90% {
+    opacity: 1;
+  }
+
+  to {
+    /* Two and a half turns in two seconds: the pace of pb-spin. */
+    opacity: 0;
+    transform: rotate(900deg);
+  }
+}
+
+@keyframes pb-settle {
+  from {
+    transform: var(--pb-opening);
+  }
+}
+
+@keyframes pb-appear {
+  from {
+    /* Less than one step of any colour, so nothing shows; the browser still draws it (it skips below 0.0005). */
+    opacity: 0.001;
+    pointer-events: none;
+  }
+}
+
 /* Header */
 
-/* When the connection status and the language list do not fit beside the logo (a long status label in a narrow
-   window), they move to a second row at the end instead of widening the page or being cut. */
+/* The sections move to a second row at the end instead of widening the page when they do not fit beside the logo. */
 .pb-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--wasla-space-2) var(--wasla-space-3);
-  padding: var(--wasla-space-2) var(--pb-gutter);
-  background: var(--pb-chrome);
+  gap: var(--wasla-space-1) var(--wasla-space-4);
+  min-block-size: 3.75rem;
+  padding-block: var(--wasla-space-2);
+  padding-inline: var(--pb-gutter);
 }
 
-.pb-brand {
-  display: flex;
-  align-items: center;
-  gap: var(--wasla-space-2);
-  min-inline-size: 0;
-  margin-inline-end: auto;
-}
-
-/* Title: the canonical Wasla logo alone (wasla-logo.svg, the same file as Wasla Web). The window title already
-   names the product. The heading's accessible name is the full app title, so the decorative logo is not
-   announced twice. */
+/* The canonical Wasla logo alone (wasla-logo.svg, the same file as Wasla Web). The window title already names the
+   product. The heading's accessible name is the full app title, so the decorative logo is not announced twice. */
 .pb-title {
   display: flex;
   align-items: center;
   min-inline-size: 0;
+  margin-inline-end: auto;
 }
 
 .pb-brand-logo {
+  /* From the middle of its place (half the 4.3rem logo, half the 3.75rem header) to the middle of the window. */
+  --pb-opening-x: calc(50vw - var(--pb-gutter) - 2.15rem);
+  --pb-opening: translate(var(--pb-opening-x), calc(50vh - 1.875rem)) scale(2.6);
   display: block;
   inline-size: auto;
-  block-size: 1.375rem;
+  block-size: 1.625rem;
   flex-shrink: 0;
 }
 
-.pb-pill {
-  --pb-state: var(--wasla-neutral);
-  --pb-state-soft: var(--wasla-neutral-soft);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wasla-space-2);
-  max-inline-size: 14rem;
-  min-block-size: var(--pb-control-height);
+[dir="rtl"] .pb-brand-logo {
+  --pb-opening-x: calc(var(--pb-gutter) + 2.15rem - 50vw);
+}
+
+.pb-tabs {
+  display: flex;
+  gap: var(--wasla-space-1);
+}
+
+.pb-tab {
+  min-block-size: 2.25rem;
   padding-block: 0;
-  padding-inline: 0.7rem;
-  border: 1px solid var(--wasla-border);
-  border-radius: 999px;
-  background: var(--wasla-canvas);
-  color: var(--pb-state);
-  font-size: 0.8rem;
+  padding-inline: 0.875rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--wasla-text-secondary);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--wasla-transition), background-color var(--wasla-transition);
+}
+
+.pb-tab:hover {
+  color: var(--wasla-text);
+}
+
+.pb-tab[aria-selected="true"] {
+  background: var(--pb-selected);
+  color: var(--wasla-text);
   font-weight: 600;
 }
 
-.pb-pill span:last-child {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-[data-state="online"] {
-  --pb-state: var(--wasla-success);
-  --pb-state-soft: var(--wasla-success-soft);
-}
-
-[data-state="connecting"] {
-  --pb-state: var(--wasla-info);
-  --pb-state-soft: var(--wasla-info-soft);
-}
-
-[data-state="offline"],
-[data-state="notConfigured"] {
-  --pb-state: var(--wasla-warning);
-  --pb-state-soft: var(--wasla-warning-soft);
-}
-
-[data-state="error"] {
-  --pb-state: var(--wasla-danger);
-  --pb-state-soft: var(--wasla-danger-soft);
-}
-
 .pb-dot {
-  inline-size: 0.6rem;
-  block-size: 0.6rem;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--pb-state);
-}
-
-.pb-dot--hero {
-  inline-size: 0.8rem;
-  block-size: 0.8rem;
-  margin-block-start: 0.35rem;
-  box-shadow: 0 0 0 0.3rem var(--pb-state-soft);
-}
-
-[data-state="connecting"] .pb-dot {
-  animation: pb-pulse 1.6s ease-in-out infinite;
+  background: var(--wasla-neutral);
 }
 
 @keyframes pb-pulse {
@@ -262,27 +336,6 @@ dd {
   color: var(--wasla-text);
   font: inherit;
   user-select: text;
-}
-
-.pb-language {
-  max-inline-size: 9rem;
-  min-block-size: var(--pb-control-height);
-  background: var(--wasla-canvas);
-  cursor: pointer;
-  transition: border-color var(--wasla-transition), background-color var(--wasla-transition);
-}
-
-.pb-language:hover {
-  border-color: var(--wasla-text-secondary);
-}
-
-.pb-language:active {
-  background: var(--wasla-surface-muted);
-}
-
-.pb-grow {
-  flex: 1 1 10rem;
-  min-inline-size: 0;
 }
 
 .pb-button {
@@ -311,30 +364,50 @@ dd {
 }
 
 .pb-button--primary {
-  border-color: var(--wasla-accent);
-  background: var(--wasla-accent);
+  border-color: var(--wasla-action);
+  background: var(--wasla-action);
   color: var(--wasla-accent-text);
 }
 
 .pb-button--primary:hover {
-  background: var(--wasla-accent-hover);
-  border-color: var(--wasla-accent-hover);
+  background: var(--wasla-action-hover);
+  border-color: var(--wasla-action-hover);
 }
 
-.pb-button--danger {
-  border-color: var(--wasla-danger);
-  color: var(--wasla-danger);
+/* A way back: words only, next to the button that does something. */
+.pb-button--quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--wasla-accent-hover);
 }
 
-.pb-button--danger:hover {
-  background: var(--wasla-danger-soft);
-  border-color: var(--wasla-danger);
+.pb-button--quiet:hover {
+  border-color: transparent;
 }
 
-.pb-button--small {
-  min-block-size: 1.8rem;
-  padding-inline: var(--wasla-space-3);
-  font-size: 0.8rem;
+.pb-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--wasla-text-secondary);
+  cursor: pointer;
+  transition: color var(--wasla-transition), background-color var(--wasla-transition);
+}
+
+.pb-icon-button:hover {
+  background: var(--pb-selected);
+  color: var(--wasla-text);
+}
+
+.pb-icon {
+  display: block;
 }
 
 /* aria-disabled keeps the control focusable and announced; it only looks and acts inactive. */
@@ -349,8 +422,8 @@ dd {
 }
 
 .pb-button--primary[aria-disabled="true"]:hover {
-  border-color: var(--wasla-accent);
-  background: var(--wasla-accent);
+  border-color: var(--wasla-action);
+  background: var(--wasla-action);
 }
 
 .pb-button[aria-busy="true"]::after {
@@ -369,337 +442,902 @@ dd {
   }
 }
 
-/* Tabs */
-
-/* Quiet text on the top band. Hover and press only tint the tab; the selected tab alone gets full-strength
-   text and the orange underline, which sits just above the band's border because the scrolling strip clips
-   anything drawn outside it. */
-.pb-tabs {
-  display: flex;
-  gap: var(--wasla-space-1);
-  /* The first tab's label lines up with the logo above it. */
-  padding-inline: calc(var(--pb-gutter) - var(--wasla-space-3));
-  border-block-end: 1px solid var(--wasla-border);
-  background: var(--pb-chrome);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.pb-tab {
-  position: relative;
-  min-block-size: 2.25rem;
-  padding-block: 0;
-  padding-inline: var(--wasla-space-3);
-  border: 0;
-  border-radius: var(--wasla-radius-sm) var(--wasla-radius-sm) 0 0;
-  background: transparent;
-  color: var(--wasla-text-secondary);
-  font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--wasla-transition), background-color var(--wasla-transition);
-}
-
-.pb-tab:hover {
-  background: var(--wasla-surface-muted);
-  color: var(--wasla-text);
-}
-
-.pb-tab:active {
-  background: var(--wasla-border);
-}
-
-/* The tab strip scrolls horizontally and would clip a focus ring drawn outside the tab. */
-.pb-tab:focus-visible {
-  outline-offset: -2px;
-  border-radius: var(--wasla-radius-sm);
-}
-
-.pb-tab[aria-selected="true"] {
-  color: var(--wasla-text);
-}
-
-.pb-tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset-inline: var(--wasla-space-3);
-  inset-block-end: 0;
-  block-size: 2px;
-  border-radius: 2px 2px 0 0;
-  background: var(--wasla-accent);
-}
-
 /* Content */
 
 .pb-main {
   overflow-y: auto;
-  padding: var(--wasla-space-3) var(--pb-gutter);
-}
-
-.pb-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wasla-space-3);
-  max-inline-size: 60rem;
-  margin-inline: auto;
+  padding-block: var(--wasla-space-2) 0;
+  padding-inline: var(--pb-gutter);
 }
 
 .pb-panel:focus-visible {
   outline-offset: 4px;
 }
 
-.pb-hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--wasla-space-3);
-  padding: var(--wasla-space-3) var(--wasla-space-4);
-  border: 1px solid var(--wasla-border);
-  border-inline-start: 4px solid var(--pb-state);
-  border-radius: var(--wasla-radius-md);
-  background: var(--wasla-surface);
-  box-shadow: var(--wasla-shadow-sm);
+/* Receipts: the printer at the start, the list beside it. The list never makes the page taller: it takes the height of
+   the window (or of the printer's column, when that needs more) and scrolls inside. */
+
+.pb-receipts {
+  display: grid;
+  grid-template-columns: 18.75rem minmax(0, 1fr);
+  gap: var(--pb-gutter);
+  min-block-size: 100%;
 }
 
-.pb-hero-text {
-  flex: 1 1 14rem;
+.pb-now {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+  padding-block-end: 1.5rem;
+}
+
+.pb-printer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: 100%;
+  min-block-size: 5.75rem;
+  /* The slot takes the last 18 px. */
+  padding-block: 0.75rem 1.75rem;
+  padding-inline: 1.25rem;
+  border: 1px solid var(--wasla-border-strong);
+  border-radius: 0.875rem;
+  background: var(--wasla-surface);
+}
+
+.pb-printer[data-tone="attention"] {
+  background: var(--pb-attention);
+}
+
+.pb-printer[data-tone="paused"] {
+  background: var(--wasla-surface-muted);
+}
+
+.pb-printer[data-tone="ok"] .pb-dot {
+  background: var(--wasla-success);
+}
+
+.pb-printer[data-tone="attention"] .pb-dot {
+  background: var(--wasla-warning);
+}
+
+.pb-printer[data-state="connecting"] .pb-dot {
+  animation: pb-pulse 1.6s ease-in-out infinite;
+}
+
+.pb-printer-text {
+  flex: 1;
   min-inline-size: 0;
 }
 
-.pb-eyebrow {
-  color: var(--wasla-text-secondary);
-  font-size: 0.75rem;
+.pb-printer-title {
+  font-size: 1.0625rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
-}
-
-.pb-hero-label {
-  color: var(--pb-state);
-  font-size: 1.3rem;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.pb-hero-detail {
+  line-height: 1.5625rem;
   overflow-wrap: anywhere;
 }
 
-.pb-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wasla-space-2);
-  align-self: center;
+.pb-printer-title:focus {
+  outline: none;
 }
 
-.pb-hero-actions:empty {
+.pb-printer-line {
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.1875rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.pb-slot {
+  position: absolute;
+  inset-block-end: 0.6875rem;
+  inset-inline: 1.1875rem;
+  block-size: 0.375rem;
+  border-radius: 999px;
+  background: var(--pb-slot);
+}
+
+/* The paper comes out of the slot, over the printer's lower edge, and ends in a torn edge. */
+.pb-paper {
+  position: relative;
+  inline-size: 15rem;
+  margin-block-start: -0.9375rem;
+  filter: var(--pb-paper-shadow);
+}
+
+/* A receipt that has just been printed slides out of the slot; the clip keeps it out of the printer's own text. */
+.pb-paper[data-arriving="true"] {
+  clip-path: inset(0 -1rem -1.5rem);
+}
+
+.pb-paper[data-arriving="true"] .pb-sheet {
+  animation: pb-feed 600ms cubic-bezier(0.25, 0.8, 0.35, 1);
+}
+
+@keyframes pb-feed {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+.pb-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding-block: 1rem 1.625rem;
+  padding-inline: 1.25rem;
+  background: var(--pb-paper);
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 0.25rem) no-repeat,
+    conic-gradient(from -45deg at bottom, #000 90deg, transparent 0) bottom / 0.5rem 0.25rem repeat-x;
+}
+
+.pb-paper[data-tone="attention"] .pb-sheet {
+  background: var(--pb-attention);
+}
+
+.pb-paper--edge .pb-sheet {
+  block-size: 2.125rem;
+  padding: 0;
+}
+
+.pb-paper-heading,
+.pb-paper-status {
+  grid-column: 1 / -1;
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.pb-paper-heading {
+  padding-block-end: 0.625rem;
+  border-block-end: 1px dashed var(--wasla-border-strong);
+}
+
+.pb-paper-status {
+  margin-block-start: 0.625rem;
+  padding-block-start: 0.625rem;
+  border-block-start: 1px dashed var(--wasla-border-strong);
+}
+
+.pb-paper-status-heading {
   display: none;
 }
 
-.pb-notice {
-  padding: var(--wasla-space-2) var(--wasla-space-3);
-  border: 1px solid var(--wasla-border-strong);
-  border-radius: var(--wasla-radius-sm);
+.pb-paper[data-tone="danger"] #paper-status {
+  color: var(--wasla-danger);
+}
+
+.pb-paper[data-tone="attention"] #paper-status {
+  color: var(--wasla-text);
   font-weight: 600;
 }
 
-.pb-notice--info {
-  border-color: var(--wasla-info);
-  background: var(--wasla-info-soft);
-}
-
-.pb-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
-  gap: var(--wasla-space-2);
-}
-
-.pb-tile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wasla-space-1);
-  min-inline-size: 0;
-  padding: var(--wasla-space-3);
-  border: 1px solid var(--wasla-border);
-  border-radius: var(--wasla-radius-md);
-  background: var(--wasla-surface);
-}
-
-.pb-tile--wide {
-  grid-column: 1 / -1;
-}
-
-/* Default window and larger: three columns, and Today fills the row next to the latest job. */
-@media (min-width: 40rem) {
-  .pb-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .pb-tile--wide {
-    grid-column: span 2;
-  }
-}
-
-.pb-tile-title {
-  color: var(--wasla-text-secondary);
-  font-size: 0.75rem;
+.pb-paper-number {
+  margin-block-start: 0.625rem;
+  font-size: 4.25rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
-}
-
-.pb-tile-value {
-  overflow-wrap: anywhere;
-  font-size: 0.95rem;
-  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-align: start;
   user-select: text;
 }
 
-.pb-tile-meta,
-.pb-tile-empty {
-  color: var(--wasla-text-secondary);
-  font-size: 0.8rem;
+.pb-paper-number[data-size="l"] {
+  font-size: 3.25rem;
+}
+
+.pb-paper-number[data-size="m"] {
+  font-size: 2.375rem;
+}
+
+.pb-paper-number[data-size="s"] {
+  grid-column: 1 / -1;
+  font-size: 1.5rem;
+  line-height: 1.75rem;
+  letter-spacing: 0;
   overflow-wrap: anywhere;
 }
 
-#tile-engine[data-state="running"] .pb-tile-value {
-  color: var(--wasla-success);
+[dir="rtl"] .pb-paper-number {
+  text-align: end;
 }
 
-.pb-job-line {
+.pb-paper-time {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.8125rem;
+}
+
+.pb-paper-platform {
+  grid-column: 1 / -1;
+  margin-block-start: 0.625rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.5625rem;
+  overflow-wrap: anywhere;
+}
+
+/* An order without an own number has its long code alone on the first line and the time beside the platform. */
+.pb-paper-number[data-size="s"] ~ .pb-paper-platform {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.pb-paper-number[data-size="s"] ~ .pb-paper-time {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.pb-paper-codes {
+  grid-column: 1 / -1;
+  color: var(--wasla-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* With its content the receipt says the platform and the codes itself. The paper takes the height that is left and the text
+   scrolls inside it, so the buttons under it stay where they are however long the receipt is. */
+.pb-paper[data-content="true"] {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  inline-size: 17.25rem;
+  min-block-size: 16rem;
+  max-block-size: max-content;
+}
+
+.pb-paper[data-content="true"] .pb-sheet {
+  flex: 1 1 auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-block-size: 0;
+  padding-block-start: 1.25rem;
+  padding-inline: 0.875rem;
+}
+
+/* The heading moves into the last line, as in a narrow window, so the text has its line. */
+.pb-paper[data-content="true"] .pb-paper-heading {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pb-paper[data-content="true"] .pb-paper-status-heading {
+  display: inline;
+}
+
+.pb-paper[data-content="true"] .pb-paper-number {
+  margin-block-start: 0;
+  font-size: 2.375rem;
+}
+
+.pb-paper[data-content="true"] .pb-paper-number[data-size="s"] {
+  font-size: 1.25rem;
+}
+
+.pb-paper[data-content="true"] .pb-paper-platform,
+.pb-paper[data-content="true"] .pb-paper-codes {
+  display: none;
+}
+
+/* 32 characters a line, as on the paper. */
+.pb-paper-text {
+  grid-column: 1 / -1;
+  align-self: stretch;
+  min-block-size: 0;
+  margin-block: 0.5rem 0;
+  margin-inline: 0;
+  overflow-y: auto;
+  font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+  font-size: 0.8125rem;
+  line-height: 1.0625rem;
+  /* A longer line, the restaurant's own message for example, goes on in the next one, as the printer prints it. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.pb-paper-text[data-loading="true"] {
+  opacity: 0;
+}
+
+.pb-now-message {
+  margin-block-start: 1rem;
+  text-align: center;
+  text-wrap: pretty;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.pb-now-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  justify-content: center;
   gap: var(--wasla-space-2);
+  margin-block-start: 1rem;
+}
+
+.pb-now .pb-button {
+  border-radius: 0.5rem;
+}
+
+.pb-now-actions .pb-button {
+  min-block-size: 2.25rem;
+}
+
+/* The printer's menu */
+
+.pb-tools {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  margin-inline-end: -0.5rem;
+}
+
+.pb-menu {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline-end: 0;
+  min-inline-size: 11rem;
+  padding: 0.25rem;
+  border: 1px solid var(--wasla-border-strong);
+  border-radius: 0.75rem;
+  background: var(--wasla-surface);
+  box-shadow: var(--wasla-shadow-md);
+}
+
+.pb-menu-item {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding-inline: 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--wasla-text);
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pb-menu-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.pb-menu-item:hover {
+  background: var(--pb-selected);
+}
+
+.pb-menu-item[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pb-menu-item[aria-disabled="true"]:hover {
+  background: transparent;
+}
+
+/* The list */
+
+.pb-log {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.pb-log-head {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 0;
+  inset-inline-end: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  block-size: 2.5rem;
+}
+
+.pb-log[data-searching="true"] .pb-log-head {
+  inset-inline-start: 0;
+}
+
+.pb-log-body {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding-block-end: var(--wasla-space-3);
+}
+
+.pb-log[data-searching="true"] .pb-log-body {
+  inset-block-start: 3rem;
+}
+
+.pb-log-search {
+  flex: 1;
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 2rem;
+  border-radius: 0.5rem;
+}
+
+.pb-log-search::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.pb-log[data-searching="true"] .pb-icon--search,
+.pb-log[data-searching="false"] .pb-icon--close {
+  display: none;
+}
+
+/* The day stays at the top of the list while its receipts scroll under it; the search button stands at its end. */
+.pb-day {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem 3.25rem;
+  background: var(--wasla-canvas);
+  line-height: 1.5rem;
+}
+
+[role="group"] + [role="group"] > .pb-day {
+  margin-block-start: 0.75rem;
+}
+
+.pb-day-name {
+  flex: none;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.pb-day-note {
+  overflow: hidden;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pb-receipt {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-block-size: 2.875rem;
+  margin-inline-end: 0.5rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.625rem;
+  /* Moving to a row with the keyboard never leaves it under the day. */
+  scroll-margin-block-start: 2.75rem;
+  cursor: pointer;
+}
+
+.pb-receipt:hover {
+  background: var(--wasla-surface-muted);
+}
+
+.pb-receipt:focus-visible {
+  outline-offset: -2px;
+}
+
+.pb-receipt[aria-selected="true"] {
+  background: var(--pb-selected);
+}
+
+.pb-receipt-number {
+  flex: none;
+  min-inline-size: 2.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-receipt-platform {
+  flex: none;
+  inline-size: 5.75rem;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The platform logos as Wasla Web's order list shows them: Yemeksepeti's wordmark on its own, Trendyol Go by Uber Eats on
+   its own green, the same in both themes. */
+.pb-platform-logo {
+  display: block;
+  inline-size: auto;
+  block-size: 1rem;
+}
+
+.pb-platform-logo[data-logo="trendyol-go"] {
+  block-size: 1.625rem;
+  padding-block: 0.1875rem;
+  padding-inline: 0.25rem;
+  border-radius: 0.375rem;
+  background: #06c167;
+}
+
+.pb-receipt-text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pb-receipt[data-tone="attention"] .pb-receipt-text {
+  color: var(--wasla-warning);
+  font-weight: 500;
+}
+
+.pb-receipt[data-tone="danger"] .pb-receipt-text {
+  color: var(--wasla-danger);
+  font-weight: 500;
+}
+
+.pb-receipt-time {
+  flex: none;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-log-empty {
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
+  color: var(--wasla-text-secondary);
 }
 
 .pb-number {
   font-variant-numeric: tabular-nums;
 }
 
-.pb-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wasla-space-1) var(--wasla-space-5);
-}
-
-.pb-stat {
-  display: flex;
-  align-items: baseline;
-  gap: var(--wasla-space-2);
-}
-
-.pb-stat dt {
-  color: var(--wasla-text-secondary);
-  font-size: 0.8rem;
-}
-
-.pb-stat dd {
-  font-weight: 600;
-}
-
-.pb-stat[data-alert="true"] dd {
-  color: var(--wasla-danger);
-}
-
-.pb-badge {
-  --pb-tone: var(--wasla-neutral);
-  --pb-tone-soft: var(--wasla-neutral-soft);
-  display: inline-block;
-  padding: 0.05rem 0.5rem;
-  border-radius: var(--wasla-radius-sm);
-  background: var(--pb-tone-soft);
-  color: var(--pb-tone);
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 [data-tone="success"] {
   --pb-tone: var(--wasla-success);
-  --pb-tone-soft: var(--wasla-success-soft);
 }
 
 [data-tone="info"] {
   --pb-tone: var(--wasla-info);
-  --pb-tone-soft: var(--wasla-info-soft);
 }
 
 [data-tone="warning"] {
   --pb-tone: var(--wasla-warning);
-  --pb-tone-soft: var(--wasla-warning-soft);
 }
 
 [data-tone="danger"],
 [data-tone="error"] {
   --pb-tone: var(--wasla-danger);
-  --pb-tone-soft: var(--wasla-danger-soft);
 }
 
-/* Cards (Printer, Settings) */
+/* First setup: the logo in the middle, one thing to do under it. */
 
-.pb-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wasla-space-2);
-  padding: var(--wasla-space-3) var(--wasla-space-4);
-  border: 1px solid var(--wasla-border);
-  border-radius: var(--wasla-radius-md);
-  background: var(--wasla-surface);
+.pb-app[data-setup="true"] .pb-header {
+  justify-content: center;
+  padding-block: 1.75rem 0;
 }
 
-.pb-card-title {
-  font-size: 0.95rem;
+.pb-app[data-setup="true"] .pb-title {
+  margin-inline-end: 0;
+}
+
+.pb-app[data-setup="true"] .pb-brand-logo {
+  /* The logo's own place is already in the middle; it only moves up. 2.8125rem: the middle of its place in the header. */
+  --pb-opening: translateY(calc(50vh - 2.8125rem)) scale(1.988);
+  block-size: 2.125rem;
+}
+
+.pb-setup {
+  max-inline-size: 28.75rem;
+  margin-inline: auto;
+  padding-block: 1.25rem 2rem;
+}
+
+.pb-setup-title {
+  font-size: 1.5rem;
   font-weight: 700;
+  line-height: 2.1875rem;
+  text-align: center;
+  text-wrap: balance;
 }
 
-.pb-help {
+.pb-setup-title:focus {
+  outline: none;
+}
+
+.pb-setup-intro {
+  margin-block: 0.375rem 1.25rem;
   color: var(--wasla-text-secondary);
-  font-size: 0.8rem;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-.pb-help--warning {
-  color: var(--wasla-warning);
+.pb-setup-intro > bdi + span::before {
+  content: "\a0\b7  ";
+}
+
+.pb-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pb-step;
+}
+
+.pb-step {
+  display: flex;
+  align-items: center;
+  gap: var(--wasla-space-4);
+  padding: 1.125rem var(--wasla-space-5);
+}
+
+.pb-step + .pb-step,
+.pb-choice + .pb-choice,
+.pb-choices:not([hidden]) ~ .pb-row {
+  border-block-start: 1px solid var(--wasla-border);
+}
+
+.pb-step::before {
+  content: counter(pb-step);
+  counter-increment: pb-step;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  background: var(--pb-selected);
   font-weight: 600;
 }
 
-.pb-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wasla-space-1);
+/* Many printers scroll in their own list, so the buttons below stay in sight. */
+.pb-choices {
+  max-block-size: 15rem;
+  overflow-y: auto;
 }
 
-.pb-field-row,
-.pb-card-actions,
-.pb-toolbar {
+.pb-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-block-size: 3rem;
+  padding: 0.5rem var(--wasla-space-5);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.pb-choice:has(:checked) {
+  font-weight: 600;
+}
+
+.pb-choice bdi {
+  min-inline-size: 0;
+}
+
+.pb-choice input {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  accent-color: var(--wasla-action);
+  cursor: inherit;
+}
+
+.pb-setup-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--wasla-space-2);
+  justify-content: flex-end;
+  gap: 0.625rem;
+  margin-block-start: 1.25rem;
 }
 
-.pb-label {
-  font-size: 0.8rem;
-  font-weight: 600;
+.pb-setup-actions--center {
+  justify-content: center;
 }
 
-.pb-help--error {
-  color: var(--wasla-danger);
-  font-weight: 600;
+.pb-setup-actions > .pb-button--quiet {
+  margin-inline-end: auto;
 }
 
-/* Operational settings: a switch for test mode and whole-number fields for the poll intervals. */
+.pb-setup-hint {
+  color: var(--wasla-text-secondary);
+}
 
-.pb-switch-row {
+.pb-setup .pb-button {
+  border-radius: 0.5rem;
+}
+
+/* Settings: groups of rows. A row is a title with one line of help and its control at the end; it wraps when narrow. */
+
+.pb-settings {
   display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-inline-size: 60rem;
+  margin-inline: auto;
+  padding-block-end: 1.5rem;
+}
+
+.pb-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-inline-size: 0;
+}
+
+.pb-group-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.pb-rows {
+  min-inline-size: 0;
+  border: 1px solid var(--wasla-border);
+  border-radius: 0.75rem;
+  background: var(--wasla-surface);
+}
+
+.pb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wasla-space-2) var(--wasla-space-5);
+  padding: 0.875rem var(--wasla-space-5);
+}
+
+.pb-row + .pb-row,
+.pb-advanced-panel > .pb-row:first-child {
+  border-block-start: 1px solid var(--wasla-border);
+}
+
+/* A switch always stays beside its title. */
+.pb-row--switch {
+  flex-wrap: nowrap;
+}
+
+.pb-row-text {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-inline-size: 0;
+}
+
+.pb-row--switch .pb-row-text {
+  flex-basis: 0;
+}
+
+.pb-row-title {
+  color: var(--wasla-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.pb-row-title[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.pb-row-help {
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.1875rem;
+  overflow-wrap: anywhere;
+}
+
+.pb-row-help[data-tone] {
+  color: var(--pb-tone);
+}
+
+.pb-selectable {
+  user-select: text;
+}
+
+.pb-row-controls {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--wasla-space-2);
+  min-inline-size: 0;
+}
+
+.pb-row--switch .pb-row-controls {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0.625rem;
+}
+
+/* A drop-down list with the page's own arrow, which keeps the same distance from the edge as the text. */
+.pb-list {
+  position: relative;
+  display: flex;
+  inline-size: 13.75rem;
+  max-inline-size: 100%;
+}
+
+.pb-list .pb-select {
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding-inline: 0.9375rem 2.25rem;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  appearance: none;
+}
+
+.pb-list::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(50% - 0.375rem);
+  inset-inline-end: 1rem;
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  border: solid var(--wasla-text-secondary);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.pb-settings .pb-button {
+  min-block-size: 2rem;
+  padding-inline: var(--wasla-space-3);
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.pb-settings .pb-button--danger-text {
+  border-color: transparent;
+  background: transparent;
+  color: var(--wasla-danger);
+}
+
+.pb-settings .pb-button--danger-text:hover {
+  border-color: var(--wasla-danger);
+  background: var(--wasla-danger-soft);
+}
+
+.pb-settings .pb-button--danger-text[aria-disabled="true"]:hover {
+  border-color: transparent;
+  background: transparent;
+}
+
+.pb-switch-state {
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.pb-switch-state[data-on="true"] {
+  color: var(--wasla-success);
+}
+
+.pb-switch-state--warning[data-on="true"] {
+  color: var(--wasla-warning);
 }
 
 .pb-switch {
   position: relative;
   flex-shrink: 0;
-  inline-size: 2.4rem;
-  block-size: 1.35rem;
+  inline-size: 2.5rem;
+  block-size: 1.5rem;
   margin: 0;
   border: 1px solid var(--wasla-border-strong);
   border-radius: 999px;
@@ -712,201 +1350,297 @@ dd {
 .pb-switch::before {
   content: "";
   position: absolute;
-  inset-block-start: 0.15rem;
-  inset-inline-start: 0.15rem;
-  inline-size: 0.95rem;
-  block-size: 0.95rem;
+  inset-block-start: 0.125rem;
+  inset-inline-start: 0.125rem;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
   border-radius: 50%;
   background: var(--wasla-text-secondary);
   transition: inset-inline-start var(--wasla-transition);
 }
 
-/* Test mode stops paper printing, so "on" uses the warning colour; the knob position also shows the state. */
 .pb-switch:checked {
+  border-color: var(--wasla-accent);
+  background: var(--wasla-accent);
+}
+
+.pb-switch:checked::before {
+  inset-inline-start: calc(100% - 1.25rem);
+  background: #ffffff;
+}
+
+/* Test mode stops paper printing, so "on" uses the warning colour; the knob position and the text also show the state. */
+.pb-switch--warning:checked {
   border-color: var(--wasla-warning);
   background: var(--wasla-warning-soft);
 }
 
-.pb-switch:checked::before {
-  inset-inline-start: calc(100% - 1.1rem);
+.pb-switch--warning:checked::before {
   background: var(--wasla-warning);
 }
 
-.pb-number-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--wasla-space-2) var(--wasla-space-4);
+.pb-switch[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.pb-input--number {
-  inline-size: 6.5rem;
-  font-variant-numeric: tabular-nums;
+/* Updates (WAS-63): the title says what is happening; the dot marks the stages that need the user or ended an update. */
+
+.pb-update-title .pb-dot {
+  display: inline-block;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline-end: 0.5rem;
+  vertical-align: 0.0625rem;
+  background: var(--pb-tone);
 }
 
-.pb-input[aria-invalid="true"] {
-  border-color: var(--wasla-danger);
-  box-shadow: 0 0 0 1px var(--wasla-danger);
-}
-
-.pb-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--wasla-space-1) var(--wasla-space-4);
-}
-
-.pb-facts > div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--wasla-space-3);
-  padding-block: var(--wasla-space-1);
-  border-block-end: 1px dashed var(--wasla-border);
-}
-
-.pb-facts dt {
-  color: var(--wasla-text-secondary);
-}
-
-.pb-facts dd {
-  font-weight: 600;
-  text-align: end;
-  overflow-wrap: anywhere;
-  user-select: text;
-}
-
-/* Updates (WAS-63): one status line in the stage's colour (the text always says the same), a download bar and the actions. */
-
-.pb-update-status {
-  color: var(--pb-tone, var(--wasla-text));
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.pb-update-status:focus {
-  outline: none;
-}
-
-.pb-card-title[tabindex="-1"]:focus {
-  outline: none;
-}
-
-.pb-progress-row {
-  display: flex;
-  align-items: center;
-  gap: var(--wasla-space-2);
+.pb-update-percent::before {
+  content: "\00a0· ";
 }
 
 .pb-progress {
-  flex: 1 1 8rem;
-  min-inline-size: 0;
-  block-size: 0.5rem;
+  inline-size: 18.75rem;
+  max-inline-size: 100%;
+  block-size: 0.375rem;
+  margin-block-start: 0.375rem;
   border: 0;
   border-radius: 999px;
-  background: var(--wasla-surface-muted);
+  background: var(--wasla-border);
   overflow: hidden;
   appearance: none;
 }
 
 .pb-progress::-webkit-progress-bar {
   border-radius: 999px;
-  background: var(--wasla-surface-muted);
+  background: var(--wasla-border);
 }
 
 .pb-progress::-webkit-progress-value {
   border-radius: 999px;
-  background: var(--wasla-accent);
+  background: var(--wasla-action);
   transition: inline-size var(--wasla-transition);
 }
 
-/* History */
+/* Advanced: one row that opens the support tools below it. */
 
-.pb-table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--wasla-border);
-  border-radius: var(--wasla-radius-md);
-  background: var(--wasla-surface);
+.pb-advanced-heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
 }
 
-.pb-table {
+.pb-advanced-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--wasla-space-5);
   inline-size: 100%;
-  border-collapse: collapse;
-}
-
-.pb-table th,
-.pb-table td {
-  padding: var(--wasla-space-2) var(--wasla-space-3);
-  border-block-end: 1px solid var(--wasla-border);
+  padding: 0.875rem var(--wasla-space-5);
+  border: 0;
+  border-radius: 0.6875rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   text-align: start;
-  vertical-align: top;
+  cursor: pointer;
+  transition: background-color var(--wasla-transition);
 }
 
-.pb-table th {
+.pb-advanced-toggle:hover {
+  background: var(--wasla-surface-muted);
+}
+
+.pb-chevron {
+  flex-shrink: 0;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline-end: 0.25rem;
+  margin-block-end: 0.25rem;
+  border: solid var(--wasla-text-secondary);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.pb-advanced-toggle[aria-expanded="true"] .pb-chevron {
+  margin-block-end: -0.25rem;
+  transform: rotate(225deg);
+}
+
+/* Receipt content (WAS-363): the parts of the receipt in groups side by side, then its language and its two texts. */
+
+.pb-checks {
+  align-items: flex-start;
+  gap: 1rem 1.5rem;
+}
+
+.pb-check-column {
+  display: flex;
+  flex: 1 1 11rem;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pb-check-group {
+  display: flex;
+  flex: 1 1 11rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pb-check-column > .pb-check-group {
+  flex: none;
+}
+
+.pb-check-title {
+  padding: 0;
+  margin-block-end: 0.25rem;
   color: var(--wasla-text-secondary);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
-.pb-table tbody tr:last-child td {
-  border-block-end: 0;
+.pb-check-note {
+  flex: 1 1 100%;
 }
 
-.pb-nowrap {
-  white-space: nowrap;
+.pb-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-block: 0.25rem;
+  line-height: 1.25rem;
+  cursor: pointer;
 }
 
-.pb-strong {
-  font-weight: 600;
+.pb-check input {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin: 0.125rem 0;
+  accent-color: var(--wasla-action);
+  cursor: pointer;
+}
+
+.pb-texts {
+  align-items: flex-end;
+}
+
+.pb-text {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.pb-text .pb-input {
+  min-block-size: 2.25rem;
+  border-radius: 0.5rem;
+  background: var(--wasla-canvas);
+}
+
+.pb-text textarea.pb-input {
+  padding-block: 0.4375rem;
+  line-height: 1.25rem;
+  resize: none;
+}
+
+.pb-texts > .pb-button {
+  margin-inline-start: auto;
+}
+
+/* Under the title, with Save at the end of the row. */
+.pb-settings .pb-intervals {
+  flex: 1 1 100%;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 0.75rem;
+}
+
+.pb-intervals > .pb-button {
+  margin-inline-start: auto;
+}
+
+/* The allowed range shows under its own field; the row grows for it, so the fields stay on one line. */
+.pb-intervals:has(.pb-interval-range[data-shown="true"]) {
+  row-gap: 1.5rem;
+  padding-block-end: 1.125rem;
+}
+
+.pb-interval {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.pb-interval-label {
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.pb-interval-field {
+  position: relative;
+  display: flex;
+}
+
+.pb-interval-input {
+  inline-size: 8.125rem;
+  min-block-size: 2.25rem;
+  padding-block: 0;
+  padding-inline: 0.75rem 2rem;
+  border: 1px solid var(--wasla-border-strong);
+  border-radius: 0.5rem;
+  background: var(--wasla-canvas);
+  color: var(--wasla-text);
+  font: inherit;
+  appearance: textfield;
   user-select: text;
 }
 
-.pb-row-detail {
-  display: block;
+.pb-interval-input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.pb-interval-input[aria-invalid="true"] {
+  border-color: var(--wasla-danger);
+  box-shadow: 0 0 0 1px var(--wasla-danger);
+}
+
+.pb-interval-unit {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0.75rem;
+  display: flex;
+  align-items: center;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+
+/* The allowed range is always read out with its field; it is shown only while a value breaks it. */
+.pb-interval-range {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pb-interval-range[data-shown="true"] {
+  inset-block-start: calc(100% + 0.125rem);
+  inline-size: auto;
+  block-size: auto;
+  overflow: visible;
+  clip-path: none;
   color: var(--wasla-danger);
   font-size: 0.75rem;
-  font-weight: 400;
-}
-
-tr[data-status="printed"] .pb-row-detail,
-tr[data-status="skipped"] .pb-row-detail {
-  color: var(--wasla-text-secondary);
-}
-
-.pb-row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--wasla-space-1);
-  margin-block-start: var(--wasla-space-1);
-}
-
-.pb-row-question {
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.pb-empty {
-  padding: var(--wasla-space-5);
-  color: var(--wasla-text-secondary);
-  text-align: center;
-}
-
-.pb-pager {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--wasla-space-3);
-}
-
-/* Action bar */
-
-.pb-actionbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wasla-space-2);
-  padding: var(--wasla-space-2) var(--pb-gutter);
-  border-block-start: 1px solid var(--wasla-border);
-  background: var(--wasla-surface);
 }
 
 /* Toast */
@@ -915,7 +1649,7 @@ tr[data-status="skipped"] .pb-row-detail {
   --pb-tone: var(--wasla-info);
   position: fixed;
   inset-inline-end: var(--pb-gutter);
-  inset-block-end: 3.6rem;
+  inset-block-end: 1.5rem;
   display: flex;
   align-items: flex-start;
   gap: var(--wasla-space-2);
@@ -947,24 +1681,170 @@ tr[data-status="skipped"] .pb-row-detail {
   cursor: pointer;
 }
 
-/* Small windows (down to 420 × 420) */
+/* Narrow windows (down to 420 × 420): the printer above, the list below it, and the whole page scrolls. The paper gets
+   shorter, and its tools stay in reach at the bottom of the window. */
+
+@media (max-width: 43.99rem) {
+  :root {
+    --pb-gutter: 1.5rem;
+  }
+
+  .pb-receipts {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 1.25rem;
+    min-block-size: 0;
+  }
+
+  .pb-now {
+    padding-block-end: 0;
+  }
+
+  .pb-paper {
+    inline-size: calc(100% - 3.75rem);
+  }
+
+  .pb-paper:not(.pb-paper--edge) .pb-sheet {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 0.875rem;
+    align-items: center;
+    padding-block-start: 1rem;
+  }
+
+  .pb-paper[data-content="true"] {
+    display: block;
+    flex: none;
+    inline-size: calc(100% - 3.75rem);
+    min-block-size: 0;
+  }
+
+  .pb-paper[data-content="true"] .pb-sheet {
+    grid-template-rows: none;
+  }
+
+  .pb-paper[data-content="true"] .pb-paper-number {
+    margin-block-start: 0;
+    font-size: 2rem;
+  }
+
+  .pb-paper-text {
+    max-block-size: 15rem;
+  }
+
+  .pb-paper-heading {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pb-paper-status-heading {
+    display: inline;
+  }
+
+  .pb-paper .pb-paper-number {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    margin-block-start: 0;
+    font-size: 3.25rem;
+  }
+
+  .pb-paper .pb-paper-number[data-size="l"] {
+    font-size: 2.75rem;
+  }
+
+  .pb-paper .pb-paper-number[data-size="m"] {
+    font-size: 2rem;
+  }
+
+  .pb-paper .pb-paper-platform {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: end;
+    margin-block-start: 0;
+    font-size: 1rem;
+    line-height: 1.4375rem;
+  }
+
+  .pb-paper .pb-paper-platform:has(+ .pb-paper-codes[hidden]) {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .pb-paper .pb-paper-codes {
+    grid-row: 2;
+    grid-column: 2;
+    align-self: start;
+    font-size: 0.8125rem;
+    line-height: 1.1875rem;
+  }
+
+  .pb-paper .pb-paper-time {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+    font-size: 1.0625rem;
+    line-height: 1.5625rem;
+  }
+
+  .pb-paper .pb-paper-number[data-size="s"] {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    font-size: 1.375rem;
+  }
+
+  .pb-paper .pb-paper-number[data-size="s"] ~ .pb-paper-platform {
+    grid-row: 2;
+    grid-column: 1 / span 2;
+    align-self: center;
+  }
+
+  .pb-paper .pb-paper-number[data-size="s"] ~ .pb-paper-time {
+    grid-row: 2;
+    grid-column: 3;
+  }
+
+  .pb-paper .pb-paper-number[data-size="s"] ~ .pb-paper-codes {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+
+  .pb-log-body,
+  .pb-log[data-searching="true"] .pb-log-body {
+    position: static;
+    overflow: visible;
+  }
+
+  .pb-log[data-searching="true"] .pb-log-rows,
+  .pb-log[data-searching="true"] .pb-log-empty {
+    margin-block-start: 3rem;
+  }
+}
 
 @media (max-width: 36rem) {
-  :root {
-    --pb-gutter: var(--wasla-space-3);
+  .pb-row,
+  .pb-advanced-toggle {
+    padding-inline: var(--wasla-space-4);
   }
 
-  /* Keeps the logo, the online status and the language list on one row at 320 CSS px in every language. */
-  .pb-header {
-    column-gap: var(--wasla-space-2);
+  /* Under its title the list uses the whole row. */
+  .pb-settings .pb-row-controls:has(> .pb-list) {
+    flex: 1 1 100%;
   }
 
-  .pb-col-optional {
-    display: none;
+  .pb-list {
+    flex: 1 1 13.75rem;
   }
 
-  .pb-hero-label {
-    font-size: 1.1rem;
+  /* The three fields share the row; Save goes below them. */
+  .pb-interval {
+    flex: 1 1 5.5rem;
+  }
+
+  .pb-interval-field,
+  .pb-interval-input {
+    inline-size: 100%;
   }
 }
 
@@ -975,20 +1855,42 @@ tr[data-status="skipped"] .pb-row-detail {
     animation: none !important;
     transition: none !important;
   }
+
+  /* A ring that does not turn says nothing. */
+  .pb-app::after {
+    content: none;
+  }
 }
 
 @media (forced-colors: active) {
+  ::-webkit-scrollbar-thumb {
+    forced-color-adjust: none;
+    background: CanvasText content-box;
+  }
+
   .pb-dot {
     forced-color-adjust: none;
     border: 1px solid CanvasText;
   }
 
-  .pb-tab[aria-selected="true"]::after {
+  .pb-tab[aria-selected="true"],
+  .pb-receipt[aria-selected="true"] {
+    forced-color-adjust: none;
     background: Highlight;
+    color: HighlightText;
   }
 
-  .pb-badge {
-    border: 1px solid CanvasText;
+  .pb-receipt[aria-selected="true"] span {
+    color: inherit;
+  }
+
+  .pb-slot {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .pb-sheet {
+    border-inline: 1px solid CanvasText;
   }
 
   .pb-switch {
@@ -1003,6 +1905,11 @@ tr[data-status="skipped"] .pb-row-detail {
 
   .pb-switch:checked::before {
     background: Highlight;
+  }
+
+  .pb-chevron,
+  .pb-list::after {
+    border-color: ButtonText;
   }
 
   .pb-progress {

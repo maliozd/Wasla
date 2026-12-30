@@ -1,4 +1,6 @@
-﻿namespace Wasla.Cli;
+﻿using Wasla.Application.Orders;
+
+namespace Wasla.Cli;
 
 internal static class CliHelpPrinter
 {
@@ -13,7 +15,8 @@ internal static class CliHelpPrinter
         "reset-tenant-db",
         "reset-all-tenant-dbs",
         "seed-tenant-admin",
-        "update-tenant-profile"
+        "update-tenant-profile",
+        "adopt-yemeksepeti-connection"
     ];
 
     private static readonly string[] MigrationCommands =
@@ -53,7 +56,8 @@ internal static class CliHelpPrinter
 
     private static readonly string[] DataProtectionCommands =
     [
-        "pilot-applications-retention"
+        "pilot-applications-retention",
+        "count-order-customer-data"
     ];
 
     private static readonly HashSet<string> AllCommands = new(
@@ -83,7 +87,8 @@ internal static class CliHelpPrinter
         Console.WriteLine("  reset-tenant-db           Drop/recreate a single tenant database. Requires --confirm.");
         Console.WriteLine("  reset-all-tenant-dbs      Drop/recreate all active tenant databases. Requires --confirm.");
         Console.WriteLine("  seed-tenant-admin         Create an Owner admin user for a tenant DB if missing.");
-        Console.WriteLine("  update-tenant-profile     Set the restaurant phone, city or country used by the setup checklist.");
+        Console.WriteLine("  update-tenant-profile     Set the business phone, city or country.");
+        Console.WriteLine("  adopt-yemeksepeti-connection Move a Yemeksepeti connection made before WAS-328 to a setup; plan unless --apply.");
         Console.WriteLine();
 
         Console.WriteLine("Migration commands:");
@@ -108,6 +113,7 @@ internal static class CliHelpPrinter
 
         Console.WriteLine("Data protection commands:");
         Console.WriteLine("  pilot-applications-retention Delete pilot applications 90 days after their last activity; --dry-run lists them only.");
+        Console.WriteLine("  count-order-customer-data Count the orders whose customer data is due for removal, per tenant; changes nothing.");
         Console.WriteLine();
 
         Console.WriteLine("Utility commands:");
@@ -158,7 +164,7 @@ internal static class CliHelpPrinter
                 Console.WriteLine("  add-tenant --name <name> --slug <slug> --domain <domain> --admin-email <email> --admin-password <password> --admin-name <name>");
                 Console.WriteLine("               [--business-phone <phone>] [--city <city>] [--country <country>]");
                 Console.WriteLine();
-                Console.WriteLine("Also records the tenant membership. The dashboard setup checklist needs a business phone");
+                Console.WriteLine("Also records the tenant membership. Its contact is a business phone");
                 Console.WriteLine("and a city or country; without them, set them later with update-tenant-profile.");
                 Console.WriteLine();
                 Console.WriteLine("The tenant database is created on --sql-server, or on TenantDb:ServerInstance.");
@@ -171,7 +177,7 @@ internal static class CliHelpPrinter
             case "update-tenant-profile":
                 Console.WriteLine("update-tenant-profile");
                 Console.WriteLine();
-                Console.WriteLine("Sets the restaurant contact used by the dashboard setup checklist. Creates the tenant's");
+                Console.WriteLine("Sets the business contact. Creates the tenant's");
                 Console.WriteLine("membership row when missing. Omitted fields keep their value; repeating a call changes nothing.");
                 Console.WriteLine();
                 Console.WriteLine("Usage:");
@@ -179,6 +185,23 @@ internal static class CliHelpPrinter
                 Console.WriteLine();
                 Console.WriteLine("Example:");
                 Console.WriteLine("  dotnet run --project src\\Wasla.Cli -- update-tenant-profile --tenant ahmet --business-phone \"+90 212 000 00 00\" --city Istanbul");
+                return;
+
+            case "adopt-yemeksepeti-connection":
+                Console.WriteLine("adopt-yemeksepeti-connection");
+                Console.WriteLine();
+                Console.WriteLine("Moves a tenant's Yemeksepeti connection made before WAS-328 to a setup in CentralDb. The connection keeps");
+                Console.WriteLine("its store id as the setup's Remote ID, so Yemeksepeti's mapping and the stored orders stay as they are.");
+                Console.WriteLine("The setup is Connected when Wasla already stored an order for it, otherwise it awaits the first order.");
+                Console.WriteLine("The connection's stored credentials are cleared: Wasla's plugin credentials are server secrets.");
+                Console.WriteLine("Without --apply it prints the plan and writes nothing; running it again changes nothing more.");
+                Console.WriteLine("It prints no credential. Needs the CentralDb migration AddYemeksepetiRestaurantLinks.");
+                Console.WriteLine();
+                Console.WriteLine("Usage:");
+                Console.WriteLine("  adopt-yemeksepeti-connection --slug <tenant-slug> --restaurant <yemeksepeti-link-or-code> [--apply]");
+                Console.WriteLine();
+                Console.WriteLine("Example (fake values):");
+                Console.WriteLine("  dotnet run --project src\\Wasla.Cli -- adopt-yemeksepeti-connection --slug demo-burger --restaurant ab12");
                 return;
 
             case "create-pilot-invitation":
@@ -415,6 +438,18 @@ internal static class CliHelpPrinter
                 Console.WriteLine();
                 Console.WriteLine("Usage:");
                 Console.WriteLine("  pilot-applications-retention [--dry-run] [--batch-size <1-1000>]");
+                return;
+
+            case "count-order-customer-data":
+                Console.WriteLine("count-order-customer-data");
+                Console.WriteLine();
+                Console.WriteLine($"Counts, for every tenant on Wasla Orders (inactive ones too), the orders that ended {OrderCustomerDataRetention.PeriodDays} days or more ago and");
+                Console.WriteLine("still hold the customer's data, their stored receipts, the provider notices of that age, and, apart from them, the orders");
+                Console.WriteLine("of that age that never ended and so keep their data. Prints counts only and changes nothing. The removal itself runs");
+                Console.WriteLine("in Wasla.Worker while OrderCustomerDataRemoval:Enabled is true. Exit code 1 when a tenant could not be counted.");
+                Console.WriteLine();
+                Console.WriteLine("Usage:");
+                Console.WriteLine("  count-order-customer-data");
                 return;
 
             case "meal-webhook-inbox":

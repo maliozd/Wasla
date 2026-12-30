@@ -1,0 +1,78 @@
+/* The Dashboard's start card: one line on wide screens; on phones the button takes its own row. Logical properties only,
+   so Arabic (RTL) mirrors without overrides. */
+.wasla-start-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin-block-end: 1.25rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--wasla-border, #E3DDD3);
+  border-radius: var(--wasla-radius-md, 0.65rem);
+  background: var(--wasla-surface, #FFFEFA);
+}
+
+.wasla-start-card__icon {
+  flex: 0 0 auto;
+  color: var(--wasla-accent, #E87342);
+  font-size: 1.25rem;
+}
+
+.wasla-start-card__text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.wasla-start-card__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--wasla-text, #28231F);
+}
+
+.wasla-start-card__note {
+  margin: 0;
+  color: var(--wasla-text-secondary, #746D66);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.wasla-start-card__action {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.25rem;
+}
+
+.wasla-start-card__close {
+  display: flex;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.wasla-start-card__close .btn-close {
+  padding: 0.6rem;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 767.98px) {
+  .wasla-start-card {
+    flex-wrap: wrap;
+  }
+
+  .wasla-start-card__text {
+    flex-basis: 0;
+  }
+
+  .wasla-start-card__action {
+    order: 1;
+    flex: 1 1 100%;
+    min-block-size: 2.75rem;
+  }
+
+  .wasla-start-card__close .btn-close {
+    padding: 1rem;
+    margin: -0.5rem;
+  }
+}

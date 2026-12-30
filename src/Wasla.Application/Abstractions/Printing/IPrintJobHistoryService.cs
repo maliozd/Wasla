@@ -18,11 +18,30 @@ public sealed record PrintJobHistoryItemDto(
     string? OrderCustomerName,
     decimal? TotalAmount)
 {
+    /// <summary>
+    /// The order's short platform code (WAS-353); null when there is none apart from <see cref="ExternalOrderCode"/>.
+    /// </summary>
+    public string? ShortOrderCode { get; init; }
+
+    /// <summary>The order's own number (WAS-358); null for an order stored without one.</summary>
+    public int? WaslaOrderNumber { get; init; }
+
     public string StatusLabelKey => PrintJobStatusLabelKeys.Get(Status);
 
     public bool CanReprint =>
         Status is PrintJobStatus.Printed or PrintJobStatus.Failed;
 }
+
+/// <summary>
+/// One receipt job of an order, for the order's history on its details page (WAS-348). <see cref="UpdatedAtUtc"/> is
+/// when the job last changed: for a finished job that was not printed, when it failed or was cancelled.
+/// </summary>
+public sealed record OrderReceiptJobDto(
+    Guid Id,
+    PrintJobStatus Status,
+    DateTime CreatedAtUtc,
+    DateTime UpdatedAtUtc,
+    DateTime? PrintedAtUtc);
 
 public sealed record ReprintReceiptResult(
     bool Success,
@@ -33,12 +52,26 @@ public static class PrintJobHistoryLimits
 {
     public const int Default = 50;
     public const int Max = 50;
+
+    /// <summary>The newest receipt jobs of one order that its details page shows.</summary>
+    public const int PerOrder = 20;
 }
 
 public interface IPrintJobHistoryService
 {
     Task<IReadOnlyList<PrintJobHistoryItemDto>> GetRecentReceiptJobsAsync(
         Guid tenantId,
+        int limit,
+        CancellationToken ct);
+
+    /// <summary>
+    /// The newest receipt jobs of one order of the tenant, newest first, at most <paramref name="limit"/>
+    /// (clamped to 1–<see cref="PrintJobHistoryLimits.Max"/>). Empty when the order has none or is not the tenant's.
+    /// Read-only.
+    /// </summary>
+    Task<IReadOnlyList<OrderReceiptJobDto>> GetOrderReceiptJobsAsync(
+        Guid tenantId,
+        Guid orderId,
         int limit,
         CancellationToken ct);
 

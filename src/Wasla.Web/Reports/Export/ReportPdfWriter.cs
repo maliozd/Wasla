@@ -414,7 +414,7 @@ public static partial class ReportPdfWriter
     private static Color SeriesColor(string series)
     {
         if (series == ReportPresenter.PlatformSeries(Domain.Enums.FoodPlatform.TrendyolYemek))
-            return Color.FromHex("#C4700F");
+            return Color.FromHex("#33A35A");
         if (series == ReportPresenter.PlatformSeries(Domain.Enums.FoodPlatform.Yemeksepeti))
             return Color.FromHex("#B3123F");
         return series switch

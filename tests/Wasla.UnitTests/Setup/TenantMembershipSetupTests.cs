@@ -15,7 +15,7 @@ using Wasla.UnitTests.Cli;
 namespace Wasla.UnitTests.Setup;
 
 /// <summary>
-/// The restaurant setup step reads the business phone and location from the tenant's membership row.
+/// The business phone and location are read from the tenant's membership row.
 /// Paid signup always created it; CLI-provisioned tenants did not, which left their setup panel stuck.
 /// </summary>
 [Collection(nameof(CliConsoleCollection))]
@@ -58,7 +58,7 @@ public sealed class TenantMembershipSetupTests : IDisposable
         Assert.Equal(MembershipStatus.Active, membership.Status);
         Assert.Null(membership.TrialEndsAt);
         Assert.Equal("owner@cli.example.test", membership.OwnerEmail);
-        Assert.True((await ReadStatusAsync(tenantId)).Restaurant.IsComplete);
+        Assert.True(await HasContactAsync(tenantId));
     }
 
     [Fact]
@@ -75,11 +75,11 @@ public sealed class TenantMembershipSetupTests : IDisposable
                 CancellationToken.None);
         }
 
-        Assert.False((await ReadStatusAsync(tenantId)).Restaurant.IsComplete);
+        Assert.False(await HasContactAsync(tenantId));
 
         var contact = new TenantContactUpdate("+90 212 000 00 00", "Ankara", null);
         Assert.Equal(0, await (CliCommands.UpdateTenantProfileAsync(_host, "cli-later", contact, CancellationToken.None)));
-        Assert.True((await ReadStatusAsync(tenantId)).Restaurant.IsComplete);
+        Assert.True(await HasContactAsync(tenantId));
         var first = await ReadMembershipAsync(tenantId);
 
         Assert.Equal(0, await (CliCommands.UpdateTenantProfileAsync(_host, tenantId.ToString(), contact, CancellationToken.None)));
@@ -102,7 +102,7 @@ public sealed class TenantMembershipSetupTests : IDisposable
         var membership = await ReadMembershipAsync(tenantId);
         Assert.Equal("Türkiye", membership.Country);
         Assert.Null(membership.City);
-        Assert.True((await ReadStatusAsync(tenantId)).Restaurant.IsComplete);
+        Assert.True(await HasContactAsync(tenantId));
     }
 
     [Fact]
@@ -201,21 +201,13 @@ public sealed class TenantMembershipSetupTests : IDisposable
         return await central.TenantMemberships.CountAsync(m => m.TenantId == tenantId);
     }
 
-    private async Task<Wasla.Application.Abstractions.Setup.TenantSetupStatus> ReadStatusAsync(Guid tenantId)
+    /// <summary>What the CLI reports as a complete contact.</summary>
+    private async Task<bool> HasContactAsync(Guid tenantId)
     {
-        await using var central = NewCentral();
-        var service = new TenantSetupStatusService(
-            central, new UnavailableTenantDatabases(), TimeProvider.System, NullLogger<TenantSetupStatusService>.Instance);
-        return await service.GetAsync(tenantId, Guid.NewGuid(), CancellationToken.None);
+        var membership = await ReadMembershipAsync(tenantId);
+        return CliCommands.HasBusinessContact("Business", membership.BusinessPhone, membership.City, membership.Country);
     }
 
     // CLI output is left on the test console: redirecting the global Console here would race with
     // the CLI tests that capture and assert on it in parallel.
-
-    /// <summary>The restaurant step reads only CentralDb; the tenant-database steps degrade on their own.</summary>
-    private sealed class UnavailableTenantDatabases : ITenantDbContextFactory
-    {
-        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct) =>
-            throw new InvalidOperationException("Tenant database is not part of this test.");
-    }
 }

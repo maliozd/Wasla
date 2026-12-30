@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
+using Wasla.Application.Abstractions.Printing;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.Options;
 using Wasla.PrintBridge.Printing;
@@ -34,7 +35,6 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
     private readonly ILogger<PrintBridgeEngineHost> _logger;
     private readonly Func<IReadOnlyList<string>> _listPrinters;
     private readonly ConcurrentDictionary<string, PendingVerification> _verifications = new(StringComparer.Ordinal);
-    private readonly object _settingsWrite = new();
     private readonly SemaphoreSlim _setupGate = new(1, 1);
     private readonly CancellationTokenSource _lifetime = new();
     private int _pendingChangeLoopRunning;
@@ -137,6 +137,7 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
             LocalDeviceName = status.LocalDeviceName,
             DisplayName = status.DisplayName,
             ServerDeviceNameResolved = status.ServerDeviceNameResolved,
+            TenantName = status.TenantName,
             MachineName = status.MachineName,
             AppVersion = status.AppVersion,
             DryRun = status.DryRun,
@@ -147,7 +148,9 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
             ServerConnectionStatus = status.ServerConnectionStatus,
             PrinterHealthStatus = status.PrinterHealthStatus,
             TrayIconState = status.TrayIconState,
-            UncertainJobsCount = status.UncertainJobsCount
+            UncertainJobsCount = status.UncertainJobsCount,
+            LastReceipt = status.LastReceipt is null ? null : LocalPrintJobFailure.ForClient(status.LastReceipt),
+            ReceiptToCheck = status.ReceiptToCheck is null ? null : LocalPrintJobFailure.ForClient(status.ReceiptToCheck)
         };
     }
 
@@ -214,7 +217,6 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
     public Task TestPrinterAsync(CancellationToken ct) => _runtime.TestPrinterAsync(ct);
 
     public Task<PrintBridgeHistoryPage> QueryPrintHistoryAsync(
-        PrintHistoryDateFilter filter,
         string? orderSearch,
         int page,
         int pageSize,
@@ -222,16 +224,28 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
     {
         var size = Math.Clamp(pageSize, 1, MaxHistoryPageSize);
         var search = string.IsNullOrWhiteSpace(orderSearch) ? null : orderSearch.Trim();
-        var jobs = _history.Query(filter, search);
+        var jobs = _history.Query(search);
         var total = jobs.Count;
         var lastPage = total == 0 ? 0 : (total - 1) / size;
         var current = Math.Clamp(page, 0, lastPage);
         var rows = jobs.Skip(current * size).Take(size).Select(LocalPrintJobFailure.ForClient).ToArray();
-        return Task.FromResult(new PrintBridgeHistoryPage(total, current, rows));
+        var days = jobs
+            .GroupBy(j => DateOnly.FromDateTime(j.DisplayTimeUtc.ToLocalTime()))
+            .OrderByDescending(d => d.Key)
+            .Select(d => new PrintBridgeHistoryDay(d.Key, d.Count()))
+            .ToArray();
+        return Task.FromResult(new PrintBridgeHistoryPage(total, current, rows, days));
     }
 
     public Task<WaslaPrintBridgeClient.ReprintJobResult> ReprintJobAsync(Guid jobId, CancellationToken ct) =>
         _runtime.ReprintJobAsync(jobId, ct);
+
+    public Task<string?> GetReceiptTextAsync(Guid jobId, CancellationToken ct) => _runtime.GetReceiptTextAsync(jobId, ct);
+
+    public Task<PrintBridgeReceiptSettings> GetReceiptSettingsAsync(CancellationToken ct) => _runtime.GetReceiptSettingsAsync(ct);
+
+    public Task<PrintBridgeReceiptSettingsUpdate> SaveReceiptSettingsAsync(PrintBridgeReceiptSettingsChange change, CancellationToken ct) =>
+        _runtime.SaveReceiptSettingsAsync(change, ct);
 
     public Task ResolveUncertainJobAsync(Guid jobId, bool printed, CancellationToken ct) =>
         _runtime.ResolveUncertainJobAsync(jobId, printed, ct);
@@ -288,11 +302,28 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
         if (culture is not ("tr-TR" or "en-US" or "ar-SA" or "ru-RU"))
             throw new LocalizedApplicationException("Shell.Op.Failed");
 
-        lock (_settingsWrite)
+        lock (_holder.ChangeLock)
         {
             _store.SaveLanguage(culture);
             var ui = _holder.Ui.Clone();
             ui.Language = culture;
+            _holder.ReplaceUi(ui);
+        }
+
+        RaiseStatusChanged();
+        return Task.CompletedTask;
+    }
+
+    public Task SaveThemeAsync(string theme, CancellationToken ct)
+    {
+        if (!UiThemes.IsKnown(theme))
+            throw new LocalizedApplicationException("Shell.Op.Failed");
+
+        lock (_holder.ChangeLock)
+        {
+            _store.SaveTheme(theme);
+            var ui = _holder.Ui.Clone();
+            ui.Theme = theme;
             _holder.ReplaceUi(ui);
         }
 
@@ -504,7 +535,7 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
     /// <summary>Changes a copy of the printing options and saves it, file first; returns false when the copy is refused.</summary>
     private bool UpdateBridge(Func<PrintBridgeOptions, bool> change)
     {
-        lock (_settingsWrite)
+        lock (_holder.ChangeLock)
         {
             var (connection, bridge, ui) = _holder.Snapshot();
             var updated = bridge.Clone();

@@ -8,8 +8,8 @@ namespace Wasla.UnitTests.Web;
 
 /// <summary>
 /// The grouped tenant sidebar as each role receives it, through the real tenant pipeline (<see cref="TenantSessionWebHost"/>:
-/// tenant resolution, the session cookie, the role policies, <c>TenantNavigationAuthorizationService</c> and the
-/// platform management rollout gate, the compiled layout). Groups: Operations, Platforms, Receipt printing and the
+/// tenant resolution, the session cookie, the role policies, <c>TenantNavigationAuthorizationService</c>, the compiled
+/// layout). Groups: Operations, Platforms, Receipt printing and the
 /// "Setup and settings" disclosure; Help in the fixed foot. A group without a link the user may open is not rendered,
 /// the setup group is closed unless the current page is one of its links, the current link alone carries
 /// <c>aria-current="page"</c>, and every signed-in user has exactly one Logout. The browser behaviour (collapsed rail,
@@ -26,20 +26,14 @@ public sealed partial class TenantSidebarNavigationWebTests
     private static readonly string[] ReceiptPrinting = ["/print-bridge/devices", "/print-bridge/setup", "/settings/receipt-printer"];
     private static readonly string[] Setup = ["/platform-connections", "/branches", "/settings/users", "/settings/orders", "/settings/account"];
 
-    public static TheoryData<UserRole, bool> RolesAndGate()
-    {
-        var data = new TheoryData<UserRole, bool>();
-        foreach (var role in new[] { UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer })
-            foreach (var gateOpen in new[] { true, false })
-                data.Add(role, gateOpen);
-        return data;
-    }
+    public static TheoryData<UserRole> Roles() =>
+        new(UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
 
     [Theory]
-    [MemberData(nameof(RolesAndGate))]
-    public async Task EachRole_SeesItsLinksInTheirGroups_AndNoEmptyGroup(UserRole role, bool gateOpen)
+    [MemberData(nameof(Roles))]
+    public async Task EachRole_SeesItsLinksInTheirGroups_AndNoEmptyGroup(UserRole role)
     {
-        await using var web = await StartAsync(gateOpen);
+        await using var web = await StartAsync();
         using var user = await SignInAsync(web, role);
 
         var sidebar = Sidebar(await PageAsync(web, user, "/help"));
@@ -47,7 +41,8 @@ public sealed partial class TenantSidebarNavigationWebTests
         var expected = new Dictionary<string, string[]>();
         var reportsRole = role is UserRole.Owner or UserRole.Manager or UserRole.Viewer;
         expected["operations"] = reportsRole ? Operations : ["/orders", "/orders/live-display"];
-        if (gateOpen && role is UserRole.Owner or UserRole.Manager)
+        // Store status and Menu and products: Owner and Manager of every Orders tenant, with no setting.
+        if (role is UserRole.Owner or UserRole.Manager)
             expected["platforms"] = Platforms;
         // Every role reaches its own Account settings from the same "Setup and settings" link as the Owner (WAS-301).
         if (role == UserRole.Owner)
@@ -113,7 +108,7 @@ public sealed partial class TenantSidebarNavigationWebTests
     [MemberData(nameof(SetupPages))]
     public async Task OpeningASetupPageDirectly_OpensTheGroup_AndMarksItsLinkCurrent(UserRole role, string page, string link)
     {
-        await using var web = await StartAsync(gateOpen: true);
+        await using var web = await StartAsync();
         using var user = await SignInAsync(web, role);
 
         var sidebar = Sidebar(await PageAsync(web, user, page));
@@ -124,12 +119,12 @@ public sealed partial class TenantSidebarNavigationWebTests
         Assert.Contains(link, sidebar.Groups["setup"].Links);
     }
 
-    // With store and menu management's rollout gate closed, the owner still opens Platform connections and a connection's
-    // details, marked current in "Setup and settings", while Store status and Menu and products are neither shown nor open.
+    // Platform connections and a connection's details stay in "Setup and settings", marked current there, beside the
+    // Store status and Menu and products group, which is shown but not marked.
     [Fact]
-    public async Task PlatformConnections_StayOpenToTheOwner_WhileTheRolloutGateIsClosed()
+    public async Task PlatformConnections_StayInSetupAndSettings_BesideTheStoreStatusGroup()
     {
-        await using var web = await StartAsync(gateOpen: false);
+        await using var web = await StartAsync();
         using var owner = await SignInAsync(web, UserRole.Owner);
 
         foreach (var page in new[] { "/platform-connections", $"/platform-connections/{ConnectionId}/edit" })
@@ -138,13 +133,7 @@ public sealed partial class TenantSidebarNavigationWebTests
             Assert.Equal("/platform-connections", Assert.Single(sidebar.CurrentLinks));
             Assert.Equal("/platform-connections", sidebar.Groups["setup"].Links[0]);
             Assert.Equal("true", sidebar.SetupExpanded);
-            Assert.False(sidebar.Groups.ContainsKey("platforms"), $"{page}: Store status is shown with the rollout gate closed.");
-        }
-
-        foreach (var page in Platforms)
-        {
-            var response = await owner.GetAsync(page);
-            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal(Platforms, sidebar.Groups["platforms"].Links);
         }
     }
 
@@ -168,7 +157,7 @@ public sealed partial class TenantSidebarNavigationWebTests
     [MemberData(nameof(OtherPages))]
     public async Task APageOutsideTheSetupGroup_MarksItsOwnLinkCurrent_AndLeavesTheGroupClosed(string page, string link)
     {
-        await using var web = await StartAsync(gateOpen: true);
+        await using var web = await StartAsync();
         using var owner = await SignInAsync(web, UserRole.Owner);
 
         var sidebar = Sidebar(await PageAsync(web, owner, page));
@@ -181,7 +170,7 @@ public sealed partial class TenantSidebarNavigationWebTests
     [Fact]
     public async Task TheSetupToggle_IsADisclosureButton_ThatNamesTheListItControls()
     {
-        await using var web = await StartAsync(gateOpen: true);
+        await using var web = await StartAsync();
         using var owner = await SignInAsync(web, UserRole.Owner);
 
         var sidebar = Sidebar(await PageAsync(web, owner, "/orders"));
@@ -274,10 +263,9 @@ public sealed partial class TenantSidebarNavigationWebTests
     private static partial Regex SetupToggle();
 
     /// <summary>
-    /// A host whose rollout gate admits alpha (or no tenant, with <paramref name="gateOpen"/> false), with one active
-    /// Trendyol GO connection in alpha so the menu screen has a connection to show.
+    /// A host with one active Trendyol GO connection in alpha, so the menu screen has a connection to show.
     /// </summary>
-    private static async Task<Host> StartAsync(bool gateOpen)
+    private static async Task<Host> StartAsync()
     {
         var storage = new TenantSessionStorage();
         try
@@ -285,8 +273,6 @@ public sealed partial class TenantSidebarNavigationWebTests
             var web = await TenantSessionWebHost.StartAsync(
                 configuration: new Dictionary<string, string?>
                 {
-                    ["Wasla:PlatformManagement:Enabled"] = gateOpen ? "true" : "false",
-                    ["Wasla:PlatformManagement:TenantIds:0"] = storage.AlphaId.ToString(),
                     // Several sign-ins from one client network in one test.
                     ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000"
                 },

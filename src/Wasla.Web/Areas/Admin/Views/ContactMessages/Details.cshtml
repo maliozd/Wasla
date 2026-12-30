@@ -56,7 +56,7 @@
 </div>
 
 <div class="card border-0 shadow-sm mb-3">
-    <div class="card-header bg-white fw-semibold">@L["Admin.ContactMessages.Sender"]</div>
+    <div class="card-header fw-semibold">@L["Admin.ContactMessages.Sender"]</div>
     <div class="card-body">
         <dl class="row small mb-0">
             <dt class="col-sm-3 text-muted">@L["Admin.ContactMessages.Sender"]</dt>
@@ -79,7 +79,7 @@
 </div>
 
 <div class="card border-0 shadow-sm mb-3">
-    <div class="card-header bg-white fw-semibold">@(isPilot ? L["Admin.ContactMessages.Note"] : L["Admin.ContactMessages.Message"])</div>
+    <div class="card-header fw-semibold">@(isPilot ? L["Admin.ContactMessages.Note"] : L["Admin.ContactMessages.Message"])</div>
     <div class="card-body">
         @if (string.IsNullOrWhiteSpace(m.Message))
         {
@@ -93,7 +93,7 @@
 </div>
 
 <div class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-white fw-semibold">@L["Admin.PendingReg.StatusInfo"]</div>
+    <div class="card-header fw-semibold">@L["Admin.PendingReg.StatusInfo"]</div>
     <div class="card-body">
         <dl class="row small mb-0">
             <dt class="col-sm-3 text-muted">@L["Admin.ContactMessages.Received"]</dt>
@@ -122,7 +122,7 @@
 @if (isPilot && m.PilotStatus is { } pilotStatus && m.PilotLastActivityAtUtc is { } lastActivity)
 {
     <div class="card border-0 shadow-sm mb-3" data-pilot-status-card>
-        <div class="card-header bg-white fw-semibold">@L["Admin.Pilot.StatusTitle"]</div>
+        <div class="card-header fw-semibold">@L["Admin.Pilot.StatusTitle"]</div>
         <div class="card-body">
             <dl class="row small mb-2">
                 <dt class="col-sm-3 text-muted">@L["Admin.Pilot.Status"]</dt>
@@ -160,7 +160,7 @@
     </div>
 
     <div class="card border-0 shadow-sm mb-4" data-pilot-data-request>
-        <div class="card-header bg-white fw-semibold">@L["Admin.Pilot.DataRequestTitle"]</div>
+        <div class="card-header fw-semibold">@L["Admin.Pilot.DataRequestTitle"]</div>
         <div class="card-body">
             <p class="small text-muted mb-3">@L["Admin.Pilot.DataRequestHelp"]</p>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">

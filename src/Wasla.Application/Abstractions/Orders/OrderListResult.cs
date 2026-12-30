@@ -1,4 +1,5 @@
-﻿using Wasla.Domain.Enums;
+﻿using Wasla.Application.Orders;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Abstractions.Orders;
 
@@ -14,6 +15,13 @@ public sealed class OrderListResult
         int Quantity,
         string? Notes);
 
+    /// <param name="ShortOrderCode">
+    /// The platform's short order code (WAS-353); null when there is none apart from <paramref name="ExternalOrderCode"/>
+    /// (<see cref="Wasla.Application.Orders.ShortOrderCodes"/>).
+    /// </param>
+    /// <param name="WaslaOrderNumber">The restaurant's own number (WAS-358); null for an order stored without one.</param>
+    /// <param name="IsPreOrder">The customer ordered for a later time, <paramref name="RequestedTime"/>.</param>
+    /// <param name="RequestedTime">The time the platform stated for the order; null when none.</param>
     public sealed record Row(
         Guid Id,
         FoodPlatform Platform,
@@ -29,5 +37,10 @@ public sealed class OrderListResult
         int ItemCount,
         string? FirstProductName,
         IReadOnlyList<LineItem> LineItems,
-        bool AutoApproveUnconfirmed = false);
+        bool AutoApproveUnconfirmed = false,
+        OrderFulfillmentMode? FulfillmentMode = null,
+        string? ShortOrderCode = null,
+        int? WaslaOrderNumber = null,
+        bool IsPreOrder = false,
+        OrderRequestedTime? RequestedTime = null);
 }

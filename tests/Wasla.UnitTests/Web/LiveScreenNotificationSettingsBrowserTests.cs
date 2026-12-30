@@ -7,8 +7,8 @@ namespace Wasla.UnitTests.Web;
 
 /// <summary>
 /// WAS-13 in a real headless Chromium browser against <see cref="TenantVisualWebHost"/> (real controllers, views and
-/// scripts). With real mouse clicks, the Live Screen settings menu's notification settings entry and the order-training
-/// step button open the one shared notification settings modal; closing it returns focus to the control the user
+/// scripts). With real mouse clicks, the Live Screen settings menu's notification settings entry opens the one
+/// shared notification settings modal; closing it returns focus to the control the user
 /// started from (the settings button for the menu entry). Opening, reading and closing the modal never ask for browser
 /// notification permission and never change the user's saved preferences. A stand-in for <c>Notification</c> counts
 /// every permission request, because a headless browser has no real prompt.
@@ -22,8 +22,7 @@ public sealed class LiveScreenNotificationSettingsBrowserTests
         window.__permissionRequests = 0;
         window.__modalShown = 0;
         window.__modalHidden = 0;
-        // Snapshots the Live Screen has rendered. The first one fills the settings menu's automation status and the
-        // training panel's real-order line and practice-order button, which moves the controls below them.
+        // Snapshots the Live Screen has rendered. The first one fills the settings menu's automation status.
         window.__liveRendered = 0;
         document.addEventListener('wasla:live-rendered', function () { window.__liveRendered++; });
         // What each real click landed on, so a click that missed its target says so.
@@ -63,11 +62,10 @@ public sealed class LiveScreenNotificationSettingsBrowserTests
     [Theory]
     [InlineData("tr-TR", "ltr")]
     [InlineData("ar-SA", "rtl")]
-    public async Task SettingsMenuAndTrainingStep_OpenTheSharedModal_ReturnFocus_AndNeverAskForPermission(string culture, string direction)
+    public async Task TheSettingsMenu_OpensTheSharedModal_ReturnsFocus_AndNeverAsksForPermission(string culture, string direction)
     {
         var ct = TestContext.Current.CancellationToken;
-        // A tenant in Setup: the Owner is in order training on the Live Screen, before the practice order.
-        await using var host = await TenantVisualWebHost.StartAsync(tenantInSetup: true);
+        await using var host = await TenantVisualWebHost.StartAsync();
         var settingsBefore = await ServerSettingsAsync(host, ct);
         await using var browser = await OpenLiveScreenAsync(host, culture, ct);
         Assert.Equal(direction, await browser.EvaluateAsync<string>("document.documentElement.getAttribute('dir')", ct));
@@ -92,38 +90,6 @@ public sealed class LiveScreenNotificationSettingsBrowserTests
         Assert.True(await browser.WaitForAsync("document.activeElement && document.activeElement.id === 'ordersLiveDisplaySettingsToggle'", Wait, ct),
             $"Focus did not return to the settings button; it is on {await ActiveElementAsync(browser, ct)}.");
         Assert.Equal(0, await browser.EvaluateAsync<int>("window.__permissionRequests", ct));
-
-        // 2. The training step: start the practice order with the panel's own button, then open the modal from the note
-        // shown when it arrives. Starting posts a form and the Live Screen loads again. The practice order exists before
-        // that page arrives, so a live update can already show the note on the page being left; the marker makes the test
-        // act only on the new page, never on one that is about to be replaced.
-        await browser.EvaluateAsync<bool>("(window.__leftForPractice = true)", ct);
-        await ClickAsync(browser, "[data-guided-training] [data-training-when='intro'] button[type=submit]", ct, navigates: true);
-        // A form post and a full page load: the driver's navigation budget, then the server-rendered step on the new page.
-        await browser.WaitForNavigationAsync("__leftForPractice", ct);
-        Assert.True(await browser.WaitForAsync(
-                "(() => { const n = document.querySelector('[data-training-notifications]'); return !!n && !n.hidden " +
-                "&& document.querySelector('[data-guided-training]').getAttribute('data-step') === 'practice-new' " +
-                "&& typeof window.__permissionRequests === 'number'; })()", Wait, ct),
-            $"The practice-order step and its notification note are not shown on the reloaded Live Screen. {host.ServerErrors}");
-        Assert.True(await browser.WaitForAsync(
-            "!!(window.WaslaOrders && window.WaslaOrders.state && window.WaslaOrders.state.notificationSettings)", Wait, ct));
-        // The reloaded page's first snapshot shows the real-order line and the practice-order button above the note.
-        Assert.True(await browser.WaitForAsync(SnapshotRendered, Wait, ct),
-            $"The reloaded Live Screen did not render its first snapshot. {host.ServerErrors}");
-
-        await ClickAsync(browser, "[data-training-notifications] [data-notification-settings-open]", ct);
-        Assert.True(await browser.WaitForAsync(ModalOpen(1), Wait, ct),
-            $"The training step button did not open the notification settings modal ({await ModalStateAsync(browser, ct)}). {host.ServerErrors}");
-        Assert.Equal(0, await browser.EvaluateAsync<int>("window.__permissionRequests", ct));
-
-        // Escape from inside the modal closes only the modal; the training panel stays, and focus returns to its button.
-        await browser.PressKeyAsync("Escape", shift: false, ct);
-        Assert.True(await browser.WaitForAsync(ModalClosed(1), Wait, ct), "Escape did not close the notification settings modal.");
-        Assert.True(await browser.WaitForAsync(
-                "document.activeElement === document.querySelector('[data-training-notifications] [data-notification-settings-open]')", Wait, ct),
-            $"Focus did not return to the training step button; it is on {await ActiveElementAsync(browser, ct)}.");
-        Assert.False(await browser.EvaluateAsync<bool>("document.querySelector('[data-training-panel]').hidden", ct));
 
         Assert.Equal(0, await browser.EvaluateAsync<int>("window.__permissionRequests", ct));
         Assert.Equal("default", await browser.EvaluateAsync<string>("Notification.permission", ct));
@@ -151,8 +117,8 @@ public sealed class LiveScreenNotificationSettingsBrowserTests
 
             if (!await started.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", Wait, ct))
                 Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the tenant layout cannot be exercised.");
-            Assert.True(await started.WaitForAsync("!!document.querySelector('[data-guided-training]') && !!window.bootstrap && !!window.WaslaOrders && !!window.WaslaOrders.notificationSettings", Wait, ct),
-                $"The Live Screen with order training did not load. {host.ServerErrors}");
+            Assert.True(await started.WaitForAsync("!!window.bootstrap && !!window.WaslaOrders && !!window.WaslaOrders.notificationSettings", Wait, ct),
+                $"The Live Screen did not load. {host.ServerErrors}");
             Assert.True(await started.WaitForAsync(
                 "!!(window.WaslaOrders.state && window.WaslaOrders.state.notificationSettings)", Wait, ct),
                 $"The Live Screen did not load the user's notification settings. {host.ServerErrors}");

@@ -1,0 +1,27 @@
+@model string
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The side window of the Orders list and of Deliveries: a plain click on an order opens its details here (orders-window.js).
+   The model is what its close button says on a phone, where the window covers the page it leads back to. *@
+<div class="offcanvas offcanvas-end wasla-od-window" tabindex="-1" data-order-window data-bs-keyboard="false" aria-label="@L["Orders.Details.Title"]" aria-labelledby="orderSheetCode">
+    <button type="button" class="wasla-od-window__close" data-bs-dismiss="offcanvas">
+        <i class="bi bi-chevron-left wasla-od-chevron" aria-hidden="true"></i>
+        <span class="wasla-od-window__close-text">@Model</span>
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+    <div class="wasla-od-window__body">
+        <div class="wasla-od-window__state" data-order-window-part="loading" role="status">@L["Common.Loading"]</div>
+        <div class="wasla-od-window__state" data-order-window-part="failed" role="alert" hidden>
+            <p class="mb-0">@L["Orders.LiveScreen.DetailLoadFailed"]</p>
+            <div class="wasla-od-window__state-actions">
+                <button type="button" class="btn btn-primary" data-order-window-retry>@L["Orders.LiveScreen.DetailRetry"]</button>
+                <a class="btn btn-outline-secondary" href="/orders" data-order-window-page>@L["Orders.Details.OpenFullOrder"]</a>
+            </div>
+        </div>
+        <div class="wasla-od-window__state" data-order-window-part="session" role="alert" hidden>
+            <p class="mb-0">@L["Orders.LiveScreen.SessionExpired"]</p>
+            <a class="btn btn-primary" href="/orders" data-order-window-page>@L["Auth.LoginButton"]</a>
+        </div>
+        <div class="wasla-od-window__content" data-order-window-part="content" hidden></div>
+    </div>
+</div>

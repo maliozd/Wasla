@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -52,13 +53,13 @@ public sealed class OrderAutoApproveUnconfirmedBrowserTests : IAsyncLifetime
 
         await browser.EvaluateAsync<bool>($"(() => {{ window.WaslaOrders.liveDetailModal.open('{UnconfirmedOrderId}', null); return true; }})()", ct);
         Assert.True(await browser.WaitForAsync(
-            $"!!document.querySelector('#ordersLiveDetailModal.show .wasla-live-detail[data-order-id=\"{UnconfirmedOrderId}\"]')", TimeSpan.FromSeconds(10), ct),
+            $"!!document.querySelector('#ordersLiveDetailModal.show [data-od-sheet][data-order-id=\"{UnconfirmedOrderId}\"]')", TimeSpan.FromSeconds(10), ct),
             (_host.ServerErrors ?? "") + " The detail did not open.");
-        var detail = await NoteAsync(browser, "#ordersLiveDetailModal .wasla-live-detail__actions", null, ct);
+        var detail = await NoteAsync(browser, "#ordersLiveDetailModal [data-order-details-actions]", null, ct);
         Assert.Equal("Kabul doğrulanamadı", detail.Title);
         Assert.Equal(0, detail.Actions);
 
-        await LoadAsync(browser, "/orders", "#ordersTableHost", ct);
+        await LoadAsync(browser, TenantVisualWebHost.RecentOrdersPath, "#ordersTableHost", ct);
         var row = await NoteAsync(browser, "#ordersTableHost", UnconfirmedOrderId, ct);
         Assert.Equal("Kabul doğrulanamadı", row.Title);
         Assert.Equal(0, row.Actions);
@@ -114,7 +115,7 @@ public sealed class OrderAutoApproveUnconfirmedBrowserTests : IAsyncLifetime
         var values = await browser.EvaluateAsync<string[]>($$"""
             (() => {
               const note = document.querySelector('{{selector}}');
-              const scope = note.closest('[data-order-id]') || note.closest('.wasla-live-detail__actions') || note.parentElement;
+              const scope = note.closest('[data-order-id]') || note.closest('[data-order-details-actions]') || note.parentElement;
               const actions = scope.querySelectorAll('[data-order-action="approve"], [data-order-action="reject"]').length;
               const box = note.getBoundingClientRect();
               return [

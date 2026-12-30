@@ -23,7 +23,7 @@ namespace Wasla.UnitTests.Orders;
 public sealed class OrderStoreIdentitySqlServerTests(SqlServerTenantDatabase database) : IClassFixture<SqlServerTenantDatabase>
 {
     private const string NotConfirmed = "Orders.StoreNotConfirmed";
-    private const string Contested = "Orders.InvalidStatusForAction";
+    private const string Contested = OrderActionResult.AnotherStepRunningKey;
     private const string ConnectionStore = "store-current";
     private const string ConnectionSupplier = "supplier-current";
     private static readonly Guid SettingsId = Guid.Parse("00000000-0000-0000-0000-000000000001");
@@ -118,7 +118,6 @@ public sealed class OrderStoreIdentitySqlServerTests(SqlServerTenantDatabase dat
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = SettingsId,
-                OrderSyncEnabled = true,
                 OperationalMode = TenantOperationalMode.Live,
                 ReceiptPrintCopyCount = 1,
                 CreatedAt = DateTime.UtcNow,

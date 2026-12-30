@@ -5,7 +5,9 @@
    and the one next action beside it. The last request follows as a trail, apart from the state: "asked" is never
    drawn as "done". A command answer replaces this region alone. While the latest command is under way (WAS-280) the
    region carries the address the card asks again, which reads Wasla's database only, and the branch's actions stay
-   disabled, described by the message that says why. *@
+   disabled, described by the message that says why. A platform whose close takes a reason and a duration (WAS-334,
+   Yemeksepeti) shows the reason and end of the closure its read reported, and its close form offers only the reasons and
+   durations that read offered. *@
 @{
     var stateText = L[Model.StateKey].Value;
     var platformName = L[PlatformBranchCardPresenter.PlatformNameKey(Model.Platform)].Value;
@@ -38,6 +40,17 @@
             <p class="wasla-branch-status__main" data-branch-main>
                 <span class="wasla-branch-state wasla-branch-state--@Model.State.ToString().ToLowerInvariant()" data-branch-observed="@Model.State">@stateText</span>
             </p>
+            @if (Model.ClosedReasonKey is { } closedReason)
+            {
+                <p class="wasla-branch-status__closure" data-branch-closed-reason>@L[PlatformBranchText.ClosedReason, L[closedReason].Value]</p>
+            }
+            @if (Model.ClosedUntil is { } closedUntil)
+            {
+                <p class="wasla-branch-status__closure" data-branch-closed-until>
+                    <span>@L[PlatformBranchText.ClosedUntil]</span>
+                    @await Html.PartialAsync("_ReceivedAtTime", closedUntil)
+                </p>
+            }
             <p class="wasla-branch-status__meaning">@L[Model.MeaningKey, platformName]</p>
             @if (Model.ObservedAt is { } observedAt)
             {
@@ -64,6 +77,31 @@
             <form class="wasla-branch-status__actions" method="post" action="@Model.CommandUrl" data-branch-command-form>
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="@PlatformCommandIdempotencyKey.FieldName" value="@Model.IdempotencyKey" />
+                @if (Model.CanClose && Model.CloseReasons.Count > 0)
+                {
+                    var reasonId = $"branch-close-reason-{Model.ConnectionId:N}";
+                    var durationId = $"branch-close-duration-{Model.ConnectionId:N}";
+                    <div class="wasla-branch-status__field">
+                        <label class="wasla-branch-status__field-label" for="@reasonId">@L[PlatformBranchText.CloseReasonLabel]</label>
+                        <select class="form-select" id="@reasonId" name="@PlatformBranchClosingForm.ReasonField" data-branch-close-reason
+                                aria-disabled="@(Model.ActionsDisabled ? "true" : null)">
+                            @foreach (var reason in Model.CloseReasons)
+                            {
+                                <option value="@reason.Value">@L[reason.LabelKey]</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="wasla-branch-status__field">
+                        <label class="wasla-branch-status__field-label" for="@durationId">@L[PlatformBranchText.CloseDurationLabel]</label>
+                        <select class="form-select" id="@durationId" name="@PlatformBranchClosingForm.DurationField" data-branch-close-duration
+                                aria-disabled="@(Model.ActionsDisabled ? "true" : null)">
+                            @foreach (var duration in Model.CloseDurations)
+                            {
+                                <option value="@duration.Value">@(duration.Minutes is { } minutes ? L[duration.LabelKey, minutes] : L[duration.LabelKey])</option>
+                            }
+                        </select>
+                    </div>
+                }
                 @if (Model.CanOpen)
                 {
                     <button type="button" class="wasla-btn @(Model.CanClose ? "wasla-btn--quiet" : "wasla-btn--primary") wasla-branch-status__open" data-branch-action="open" data-target-status="Open"
