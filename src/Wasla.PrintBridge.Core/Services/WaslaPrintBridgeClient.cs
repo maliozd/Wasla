@@ -313,9 +313,18 @@ public sealed class WaslaPrintBridgeClient
         }
     }
 
+    /// <summary>
+    /// A server from before the logo setting (WAS-80) does not mention it. The logo is printed then, so it is shown as on; a
+    /// change of it is not saved there, and the answer shows it as on again.
+    /// </summary>
+    private static PrintBridgeReceiptSettings WithLogo(PrintBridgeReceiptSettings settings) =>
+        settings.Fields.ContainsKey(ReceiptFieldNames.WaslaLogo)
+            ? settings
+            : settings with { Fields = new Dictionary<string, bool>(settings.Fields, StringComparer.Ordinal) { [ReceiptFieldNames.WaslaLogo] = true } };
+
     private static PrintBridgeReceiptSettings Complete(PrintBridgeReceiptSettings? settings) =>
         settings is { Version: not null, Fields: not null, Language: not null }
-            ? settings
+            ? WithLogo(settings)
             : throw new InvalidDataException("The receipt settings are not complete.");
 
     public async Task<PrintJobActionResult> MarkFailedAsync(Guid jobId, string errorMessage, CancellationToken ct, WaslaOptions? connection = null)

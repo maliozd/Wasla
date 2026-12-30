@@ -489,6 +489,93 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
             System.Text.Encoding.UTF8.GetString(copy.Data, 0, copy.Data.Length - tail.Length));
     }
 
+    /// <summary>WAS-332: a printer chosen for pictures gets every copy as one, each with its own cut.</summary>
+    [Theory]
+    [InlineData(ReceiptForms.Mm80, 72)]
+    [InlineData(ReceiptForms.Mm58, 48)]
+    public async Task APrinterThatTakesPictures_GetsEachCopyOfTheReceiptAsOne(string form, int bytesInARow)
+    {
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(Guid.NewGuid(), copyCount: 2, payloadJson: RepresentativeOrderPayload);
+        using var harness = CreateHarness(api, dryRun: false, bridge =>
+        {
+            bridge.AutoCutPrinterName = bridge.PrinterName;
+            (bridge.ReceiptForm, bridge.ReceiptFormPrinterName) = (form, bridge.PrinterName);
+        });
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        Assert.Equal(2, harness.Spooler.Submissions.Count);
+        Assert.All(harness.Spooler.Submissions, copy =>
+        {
+            var (picture, bands, tail) = ReceiptImagePrintDataTests.Read(copy.Data);
+            Assert.Equal(bands.Sum() * bytesInARow, picture.Length);
+            Assert.Contains(picture, dots => dots != 0);
+            Assert.Equal(FeedAndPartialCut, tail);
+        });
+    }
+
+    /// <summary>
+    /// WAS-332: today's text receipt, byte for byte, for a printer set to text, for one nobody chose a form for, for a form
+    /// that belongs to another printer, and for a payload that is no receipt.
+    /// </summary>
+    [Theory]
+    [InlineData(ReceiptForms.Text, true, RepresentativeOrderPayload)]
+    [InlineData("", true, RepresentativeOrderPayload)]
+    [InlineData("A4", true, RepresentativeOrderPayload)]
+    [InlineData(ReceiptForms.Mm80, false, RepresentativeOrderPayload)]
+    [InlineData(ReceiptForms.Mm80, true, "not json")]
+    public async Task EveryOtherReceipt_IsTheTextReceipt(string form, bool forThisPrinter, string payload)
+    {
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(Guid.NewGuid(), copyCount: 1, payloadJson: payload);
+        using var harness = CreateHarness(api, dryRun: false, bridge =>
+            (bridge.ReceiptForm, bridge.ReceiptFormPrinterName) = (form, forThisPrinter ? bridge.PrinterName : "Another printer"));
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        Assert.Equal(ReceiptPrintData.Encode(new ReceiptFormatter().Format(payload), autoCut: false), Assert.Single(harness.Spooler.Submissions).Data);
+    }
+
+    /// <summary>WAS-332: a drawing that fails costs nothing: each copy is printed once, as text, and reported printed.</summary>
+    [Fact]
+    public async Task AReceiptThatCannotBeDrawn_IsPrintedOnceAsText()
+    {
+        var api = new FakeWaslaApi();
+        var jobId = Guid.NewGuid();
+        api.EnqueueJob(jobId, copyCount: 2, payloadJson: RepresentativeOrderPayload);
+        using var harness = CreateHarness(api, dryRun: false, bridge =>
+            (bridge.ReceiptForm, bridge.ReceiptFormPrinterName) = (ReceiptForms.Mm80, bridge.PrinterName));
+        var attempts = 0;
+        harness.Runtime.DrawReceipt = (_, _) =>
+        {
+            attempts++;
+            throw new InvalidOperationException("no font");
+        };
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        Assert.Equal(1, attempts);
+        Assert.Equal(2, harness.Spooler.Submissions.Count);
+        Assert.All(harness.Spooler.Submissions, copy =>
+            Assert.Equal(System.Text.Encoding.UTF8.GetBytes(RepresentativeOrderReceipt + "\r\n\r\n\r\n\r\n"), copy.Data));
+        Assert.Equal(
+            new[] { $"api/print-bridge/jobs/{jobId:D}/mark-printing", $"api/print-bridge/jobs/{jobId:D}/mark-printed" },
+            api.JobActionPaths(jobId));
+    }
+
+    [Fact]
+    public async Task TheTestPrint_IsAPictureWhereReceiptsAreOne()
+    {
+        using var harness = CreateHarness(new FakeWaslaApi(), dryRun: false, bridge =>
+            (bridge.ReceiptForm, bridge.ReceiptFormPrinterName) = (ReceiptForms.Mm58, bridge.PrinterName));
+
+        await harness.Runtime.TestPrinterAsync(TestContext.Current.CancellationToken);
+
+        var (picture, _, _) = ReceiptImagePrintDataTests.Read(Assert.Single(harness.Spooler.Submissions).Data);
+        Assert.Contains(picture, dots => dots != 0);
+    }
+
     private static async Task PrintTheQueuedJobAsync(Harness harness, FakeWaslaApi api)
     {
         harness.Runtime.Start();

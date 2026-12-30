@@ -361,11 +361,16 @@ internal sealed class FakeStatusSource : IPrintBridgeEngine
     /// <summary>The automatic-cut choice sent with each entry of <see cref="SavedPrinters"/>, in the same order.</summary>
     public List<bool> SavedAutoCuts { get; } = [];
 
-    public Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct)
+    public List<string?> SavedReceiptForms { get; } = [];
+
+    public Exception? SavePrinterFailure { get; set; }
+
+    public Task<string?> SavePrinterAsync(string printerName, bool autoCut, string? receiptForm, CancellationToken ct)
     {
         SavedPrinters.Add(printerName);
         SavedAutoCuts.Add(autoCut);
-        return Task.FromResult<string?>(null);
+        SavedReceiptForms.Add(receiptForm);
+        return SavePrinterFailure is { } failure ? Task.FromException<string?>(failure) : Task.FromResult<string?>(null);
     }
 
     public Task<string?> SaveOperationalSettingsAsync(PrintBridgeOperationalSettings settings, CancellationToken ct) =>
@@ -629,7 +634,7 @@ internal sealed class FakePrinterSettings : IShellPrinterSettings
 
     public int Calls { get; private set; }
 
-    public async Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct)
+    public async Task<string?> SavePrinterAsync(string printerName, bool autoCut, string? receiptForm, CancellationToken ct)
     {
         Calls++;
         if (Gate is { } gate)

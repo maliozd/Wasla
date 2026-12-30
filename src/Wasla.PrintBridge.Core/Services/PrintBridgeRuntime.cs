@@ -5,6 +5,7 @@ using Wasla.PrintBridge.Configuration;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.Options;
 using Wasla.PrintBridge.Printing;
+using Wasla.PrintBridge.Printing.Imaging;
 
 namespace Wasla.PrintBridge.Services;
 
@@ -91,6 +92,9 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
 
     /// <summary>Test-only: awaited during a connection change while new jobs are held, just before listening stops.</summary>
     internal Func<Task>? WhileJobsAreHeldForTests { get; set; }
+
+    /// <summary>Draws a receipt for a printer that takes pictures (WAS-332). Test-only to replace: a drawing that fails.</summary>
+    internal Func<string, ReceiptPaper, ReceiptImage?> DrawReceipt { get; set; } = new ReceiptImageRenderer().Render;
 
     /// <summary>
     /// How long <see cref="StopAsync"/> waits for a print job that was already claimed. Such a job is not cancelled; if it
@@ -575,7 +579,11 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
         var printedAt = DateTime.Now.ToString("G", Wasla.Application.Printing.GregorianCulture.For(TestPrintCulture()));
         var receipt = $"Wasla Print Bridge{Environment.NewLine}Test print{Environment.NewLine}{printedAt}";
         // The same automatic-cut choice as receipts on this printer, so the test print shows whether the cut works.
-        var data = ReceiptPrintData.Encode(receipt, bridge.CutsAfterEachCopy(printerName));
+        var autoCut = bridge.CutsAfterEachCopy(printerName);
+        // As a picture where receipts are one, so the test print shows whether this printer can print them.
+        var data = TryDraw(bridge.ReceiptFormFor(printerName), paper => ReceiptImageRenderer.RenderTestPrint(receipt, paper)) is { } image
+            ? ReceiptPrintData.Encode(image, autoCut)
+            : ReceiptPrintData.Encode(receipt, autoCut);
         // A test print is not a Wasla job: it is handed to Windows once and not tracked or reported.
         var result = await Task.Run(() => _spooler.Submit(printerName, "Wasla Test Print", data, static _ => { }), ct).ConfigureAwait(false);
         if (result.Outcome != SpoolSubmitOutcome.Spooled)
@@ -1382,11 +1390,15 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                         printerName,
                         job.CopyCount,
                         autoCut);
+                    // Drawn, or given up and set as text, before anything is handed to Windows: a failed picture never prints twice.
+                    var data = TryDraw(bridge.ReceiptFormFor(printerName), paper => DrawReceipt(job.PayloadJson, paper)) is { } image
+                        ? ReceiptPrintData.Encode(image, autoCut)
+                        : ReceiptPrintData.Encode(receipt, autoCut);
                     (submission, failure) = await SubmitCopiesAsync(
                         job.Id,
                         connection,
                         printerName,
-                        ReceiptPrintData.Encode(receipt, autoCut),
+                        data,
                         job.CopyCount).ConfigureAwait(false);
                 }
             }
@@ -1418,6 +1430,27 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
 
         submission = await TrackSubmissionAsync(job.Id, connection, submission, stopTracking).ConfigureAwait(false);
         await FinishSubmissionAsync(job.Id, connection, submission, failure, live: true).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// WAS-332: the picture for a printer that takes one. Null when the printer is set to text, for a payload that is not a
+    /// receipt's, and when drawing fails: the text receipt is printed then, so an order never goes without a receipt.
+    /// </summary>
+    private ReceiptImage? TryDraw(string? form, Func<ReceiptPaper, ReceiptImage?> draw)
+    {
+        if (ReceiptForms.PaperOf(form) is not { } paper)
+            return null;
+
+        try
+        {
+            return draw(paper);
+        }
+        catch (Exception ex)
+        {
+            // Its type and place only: a message could carry the order's text.
+            _logger.LogWarning("The receipt could not be drawn; it is printed as text. Error={Error}, At={At}", ex.GetType().Name, ex.TargetSite?.Name);
+            return null;
+        }
     }
 
     /// <summary>

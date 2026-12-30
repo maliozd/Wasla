@@ -133,7 +133,7 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
         Assert.False(app.IsRunning);
         Assert.Equal(PrinterHealthStatus.NotFound, app.GetStatus().PrinterHealthStatus);
         Assert.DoesNotContain(await app.ListPrintersAsync(Ct), p => string.Equals(p, unseen, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("Shell.Printer.NotInstalled", await app.SavePrinterAsync(unseen, autoCut: false, Ct));
+        Assert.Equal("Shell.Printer.NotInstalled", await app.SavePrinterAsync(unseen, autoCut: false, receiptForm: null, Ct));
         await Task.Delay(TimeSpan.FromSeconds(3), Ct);
         Assert.Equal("Pending", _server.State(job));
         Assert.Equal(1, CountLogLines(declined));
@@ -154,14 +154,20 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
             Assert.Skip("The service lists no Windows printer on this computer.");
         var printer = printers[0];
 
-        Assert.Null(await app.SavePrinterAsync(printer, autoCut: true, Ct));
+        Assert.Null(await app.SavePrinterAsync(printer, autoCut: true, receiptForm: null, Ct));
 
         await WaitUntilAsync(() => app.Settings.Bridge.CutsAfterEachCopy(printer));
         Assert.Equal(printer, SavedAutoCutPrinter());
 
-        Assert.Null(await app.SavePrinterAsync(printer, autoCut: false, Ct));
+        // WAS-332: how receipts go to it travels the same way, and stays when a later save does not mention it.
+        Assert.Null(app.Settings.Bridge.ReceiptFormFor(printer));
+        Assert.Null(await app.SavePrinterAsync(printer, autoCut: true, receiptForm: "58mm", Ct));
+        await WaitUntilAsync(() => app.Settings.Bridge.ReceiptFormFor(printer) == "58mm");
+
+        Assert.Null(await app.SavePrinterAsync(printer, autoCut: false, receiptForm: null, Ct));
 
         await WaitUntilAsync(() => !app.Settings.Bridge.CutsAfterEachCopy(printer));
+        Assert.Equal("58mm", app.Settings.Bridge.ReceiptFormFor(printer));
         Assert.Equal(printer, app.Settings.Bridge.PrinterName);
         Assert.Equal(string.Empty, SavedAutoCutPrinter());
     }

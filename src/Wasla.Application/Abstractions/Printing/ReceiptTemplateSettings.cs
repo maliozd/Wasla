@@ -15,6 +15,8 @@ public static class ReceiptTemplateLimits
 /// </summary>
 public sealed class ReceiptTemplateSettings
 {
+    /// <summary>The small Wasla logo at the top of the receipt (WAS-80), on until the restaurant switches it off.</summary>
+    public bool ShowWaslaLogo { get; set; } = true;
     public bool ShowRestaurantName { get; set; } = true;
     public bool ShowPlatformName { get; set; } = true;
     public bool ShowReceivedTime { get; set; } = true;
@@ -84,6 +86,7 @@ public sealed class ReceiptTemplateSettings
 /// it cannot put its old value back. An empty header or footer text clears it.
 /// </summary>
 public sealed record UpdateReceiptTemplateSettingsCommand(
+    bool? ShowWaslaLogo = null,
     bool? ShowRestaurantName = null,
     bool? ShowPlatformName = null,
     bool? ShowReceivedTime = null,

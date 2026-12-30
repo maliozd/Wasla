@@ -15,6 +15,12 @@ public sealed class PrintBridgeOptions
     /// </summary>
     public string AutoCutPrinterName { get; set; } = string.Empty;
 
+    /// <summary>The Windows printer queue <see cref="ReceiptForm"/> was chosen for, or empty. Like the cut, it is that queue's own choice.</summary>
+    public string ReceiptFormPrinterName { get; set; } = string.Empty;
+
+    /// <summary>One of <see cref="ReceiptForms"/>, or empty while nobody chose: see <see cref="ReceiptFormFor"/>.</summary>
+    public string ReceiptForm { get; set; } = string.Empty;
+
     public int IdlePollIntervalSeconds { get; set; } = 5;
 
     public int BusyPollIntervalSeconds { get; set; } = 1;
@@ -67,4 +73,16 @@ public sealed class PrintBridgeOptions
         !string.IsNullOrWhiteSpace(AutoCutPrinterName)
         && !string.IsNullOrWhiteSpace(printerName)
         && string.Equals(AutoCutPrinterName.Trim(), printerName.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// How receipts are sent to <paramref name="printerName"/>, or null when it was never chosen for that queue. They are
+    /// printed as text then: a picture wider than the paper would lose the amounts at its edge, so the paper is never
+    /// guessed here.
+    /// </summary>
+    public string? ReceiptFormFor(string? printerName) =>
+        ReceiptForms.IsKnown(ReceiptForm)
+        && !string.IsNullOrWhiteSpace(printerName)
+        && string.Equals(ReceiptFormPrinterName?.Trim(), printerName.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? ReceiptForm
+            : null;
 }

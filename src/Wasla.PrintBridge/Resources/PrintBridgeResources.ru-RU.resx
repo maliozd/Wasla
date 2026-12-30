@@ -298,6 +298,21 @@
   <data name="Shell.Printer.AutoCutHelp" xml:space="preserve">
     <value>Обрезает бумагу в конце каждого чека. Нужен принтер с автоотрезом.</value>
   </data>
+  <data name="Shell.Printer.ReceiptForm" xml:space="preserve">
+    <value>Бумага для чеков</value>
+  </data>
+  <data name="Shell.Printer.ReceiptFormHelp" xml:space="preserve">
+    <value>Если чек выходит пустым или с искажёнными буквами, выберите «Обычный текст».</value>
+  </data>
+  <data name="Shell.Printer.ReceiptForm.Wide" xml:space="preserve">
+    <value>80 мм (широкая)</value>
+  </data>
+  <data name="Shell.Printer.ReceiptForm.Narrow" xml:space="preserve">
+    <value>58 мм (узкая)</value>
+  </data>
+  <data name="Shell.Printer.ReceiptForm.Text" xml:space="preserve">
+    <value>Обычный текст</value>
+  </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>Выбранный принтер не установлен на этом компьютере.</value>
   </data>
@@ -726,6 +741,9 @@
   </data>
   <data name="Shell.ReceiptSettings.Group.Amounts" xml:space="preserve">
     <value>Суммы</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.WaslaLogo" xml:space="preserve">
+    <value>Логотип Wasla</value>
   </data>
   <data name="Shell.ReceiptSettings.Field.RestaurantName" xml:space="preserve">
     <value>Название заведения</value>

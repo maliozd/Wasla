@@ -119,7 +119,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await EvalAsync(core, """
                 chrome.webview.postMessage('{"version":8,"type":"language.change","payload":{"culture":"en-US","tab":"settings"}}');
                 chrome.webview.postMessage('{"version":8,"type":"host.exec","payload":{"method":"Exit"}}');
-                chrome.webview.postMessage({ version: 8, type: 'language.change', payload: { culture: 'en-US' } });
+                chrome.webview.postMessage({ version: 9, type: 'language.change', payload: { culture: 'en-US' } });
                 chrome.webview.postMessage('x'.repeat(5000));
                 'sent'
                 """);

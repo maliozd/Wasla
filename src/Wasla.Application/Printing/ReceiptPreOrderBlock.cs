@@ -70,9 +70,7 @@ public static class ReceiptPreOrderBlock
 
             // The day in words beside the figures, so that 05.01 cannot be read as the first of May.
             if (!isToday)
-                lines.Add(Centered(local.ToString(
-                    ReceiptLanguageCodes.Normalize(language) == ReceiptLanguageCodes.Turkish ? "d MMMM dddd" : "dddd d MMMM",
-                    ReceiptLabelLocalizer.GetCulture(language))));
+                lines.Add(Centered(DayInWords(language, local.DateTime)));
             lines.Add(Centered(kind is { } known ? $"{L(KindLabel(known))}: {time}" : time));
             lines.Add(frame);
         }
@@ -88,7 +86,13 @@ public static class ReceiptPreOrderBlock
         return [frame, name.PadLeft((ReceiptWidth + name.Length) / 2, '#').PadRight(ReceiptWidth, '#'), frame];
     }
 
-    private static string KindLabel(OrderRequestedTimeKind kind) => kind switch
+    /// <summary>A pre-order's day in the receipt's language, without the year.</summary>
+    public static string DayInWords(string? language, DateTime day) => day.ToString(
+        ReceiptLanguageCodes.Normalize(language) == ReceiptLanguageCodes.Turkish ? "d MMMM dddd" : "dddd d MMMM",
+        ReceiptLabelLocalizer.GetCulture(language));
+
+    /// <summary>The label of what happens at the time.</summary>
+    public static string KindLabel(OrderRequestedTimeKind kind) => kind switch
     {
         OrderRequestedTimeKind.CourierPickup => ReceiptLabelLocalizer.RequestedCourierPickup,
         OrderRequestedTimeKind.CustomerPickup => ReceiptLabelLocalizer.RequestedCustomerPickup,

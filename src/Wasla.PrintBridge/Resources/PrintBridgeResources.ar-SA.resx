@@ -298,6 +298,21 @@
   <data name="Shell.Printer.AutoCutHelp" xml:space="preserve">
     <value>يقص الورق في نهاية كل إيصال. يتطلب طابعة مزودة بقاطع تلقائي.</value>
   </data>
+  <data name="Shell.Printer.ReceiptForm" xml:space="preserve">
+    <value>ورق الإيصال</value>
+  </data>
+  <data name="Shell.Printer.ReceiptFormHelp" xml:space="preserve">
+    <value>إذا خرج الإيصال فارغًا أو بأحرف مشوّهة فاختر «نص عادي».</value>
+  </data>
+  <data name="Shell.Printer.ReceiptForm.Wide" xml:space="preserve">
+    <value>80 مم (عريض)</value>
+  </data>
+  <data name="Shell.Printer.ReceiptForm.Narrow" xml:space="preserve">
+    <value>58 مم (ضيق)</value>
+  </data>
+  <data name="Shell.Printer.ReceiptForm.Text" xml:space="preserve">
+    <value>نص عادي</value>
+  </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>الطابعة المحددة غير مثبتة على هذا الكمبيوتر.</value>
   </data>
@@ -726,6 +741,9 @@
   </data>
   <data name="Shell.ReceiptSettings.Group.Amounts" xml:space="preserve">
     <value>المبالغ</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.WaslaLogo" xml:space="preserve">
+    <value>شعار Wasla</value>
   </data>
   <data name="Shell.ReceiptSettings.Field.RestaurantName" xml:space="preserve">
     <value>اسم النشاط التجاري</value>

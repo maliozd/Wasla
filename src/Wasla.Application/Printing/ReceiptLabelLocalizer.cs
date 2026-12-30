@@ -25,6 +25,8 @@ public static class ReceiptLabelLocalizer
     public const string TakenOut = "takenOut";
     public const string Customer = "customer";
     public const string Phone = "phone";
+    /// <summary>The number to dial when <see cref="CallCode"/> has to be entered after it (the image receipt, WAS-332).</summary>
+    public const string Call = "call";
     /// <summary>The code to enter after dialling the phone, right under it; the order screens' word for it.</summary>
     public const string CallCode = "callCode";
     public const string Address = "address";
@@ -44,6 +46,10 @@ public static class ReceiptLabelLocalizer
     public const string Vat = "vat";
     public const string Total = "total";
     public const string Payment = "payment";
+    /// <summary>In front of the platform whose courier takes the order (the image receipt, WAS-332).</summary>
+    public const string Courier = "courier";
+    /// <summary>The customer collects the order; the order screens' word for it.</summary>
+    public const string Pickup = "pickup";
 
     private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Labels =
         new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal)
@@ -62,6 +68,7 @@ public static class ReceiptLabelLocalizer
                 [TakenOut] = "SİPARİŞTEN ÇIKARILDI",
                 [Customer] = "Müşteri",
                 [Phone] = "Telefon",
+                [Call] = "Arama",
                 [CallCode] = "Kod",
                 [Address] = "Adres",
                 [DoorCode] = "Kapı kodu / zil",
@@ -75,7 +82,9 @@ public static class ReceiptLabelLocalizer
                 [Discount] = "İndirim",
                 [Vat] = "KDV",
                 [Total] = "TOPLAM",
-                [Payment] = "Ödeme"
+                [Payment] = "Ödeme",
+                [Courier] = "Kurye",
+                [Pickup] = "Gel Al"
             },
             [ReceiptLanguageCodes.English] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
@@ -91,6 +100,7 @@ public static class ReceiptLabelLocalizer
                 [TakenOut] = "TAKEN OUT OF THE ORDER",
                 [Customer] = "Customer",
                 [Phone] = "Phone",
+                [Call] = "Call",
                 [CallCode] = "Code",
                 [Address] = "Address",
                 [DoorCode] = "Door code / bell",
@@ -104,7 +114,9 @@ public static class ReceiptLabelLocalizer
                 [Discount] = "Discount",
                 [Vat] = "VAT",
                 [Total] = "TOTAL",
-                [Payment] = "Payment"
+                [Payment] = "Payment",
+                [Courier] = "Courier",
+                [Pickup] = "Pickup"
             },
             [ReceiptLanguageCodes.Arabic] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
@@ -120,6 +132,7 @@ public static class ReceiptLabelLocalizer
                 [TakenOut] = "أُزيل من الطلب",
                 [Customer] = "العميل",
                 [Phone] = "الهاتف",
+                [Call] = "الهاتف",
                 [CallCode] = "الرمز",
                 [Address] = "العنوان",
                 [DoorCode] = "رمز الباب / الجرس",
@@ -133,7 +146,9 @@ public static class ReceiptLabelLocalizer
                 [Discount] = "الخصم",
                 [Vat] = "ضريبة القيمة المضافة",
                 [Total] = "الإجمالي",
-                [Payment] = "الدفع"
+                [Payment] = "الدفع",
+                [Courier] = "المندوب",
+                [Pickup] = "استلام ذاتي"
             },
             [ReceiptLanguageCodes.Russian] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
@@ -149,6 +164,7 @@ public static class ReceiptLabelLocalizer
                 [TakenOut] = "УБРАНО ИЗ ЗАКАЗА",
                 [Customer] = "Клиент",
                 [Phone] = "Телефон",
+                [Call] = "Звонок",
                 [CallCode] = "Код",
                 [Address] = "Адрес",
                 [DoorCode] = "Домофон / звонок",
@@ -162,7 +178,9 @@ public static class ReceiptLabelLocalizer
                 [Discount] = "Скидка",
                 [Vat] = "НДС",
                 [Total] = "ИТОГО",
-                [Payment] = "Оплата"
+                [Payment] = "Оплата",
+                [Courier] = "Курьер",
+                [Pickup] = "Самовывоз"
             }
         };
 

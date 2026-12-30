@@ -283,7 +283,7 @@ public sealed class ShellOperations
                     return (ShellOperationOutcome.Rejected, _localizer["Shell.Printer.NotInstalled"]);
 
                 using var save = new CancellationTokenSource(_timeout);
-                var errorKey = await _printerSettings.SavePrinterAsync(name, command.AutoCut == true, save.Token).ConfigureAwait(true);
+                var errorKey = await _printerSettings.SavePrinterAsync(name, command.AutoCut == true, command.ReceiptForm, save.Token).ConfigureAwait(true);
                 return errorKey is null
                     ? (ShellOperationOutcome.Succeeded, _localizer["Shell.Op.PrinterSaved"])
                     : (ShellOperationOutcome.Rejected, _localizer[errorKey]);

@@ -1,0 +1,44 @@
+{
+  "tenantDisplayName": "Deneme Burger",
+  "platform": "Yemeksepeti",
+  "platformDisplayName": "Yemeksepeti",
+  "waslaOrderNumber": 53,
+  "externalOrderCode": "f6a7-b8c9",
+  "shortOrderCode": "3H8",
+  "receivedAtUtc": "2026-12-31T16:55:00Z",
+  "customerName": "Deneme Müşteri",
+  "customerPhone": "0532 000 00 00",
+  "deliveryAddress": "Örnek Sok. 12 / Deneme Yazılım / B Blok, 3 / Deneme Mah., İstanbul",
+  "deliveryAddressDirections": "Apartmanın arka girişi. Zil bozuk, gelince arayın.",
+  "customerDoorCode": "4512",
+  "customerNote": "Fıstık alerjim var, lütfen dikkat edin.\nÇatal bıçak koymayın.",
+  "items": [
+    {
+      "quantity": 2,
+      "productName": "Tavuk Burger",
+      "lineTotal": 300,
+      "notes": "İkiye bölün",
+      "options": [
+        {
+          "name": "Cheddar",
+          "price": 15
+        }
+      ]
+    },
+    {
+      "quantity": 1,
+      "productName": "Ayran",
+      "lineTotal": 85
+    }
+  ],
+  "subtotal": 385,
+  "discountAmount": 50,
+  "totalAmount": 335,
+  "paymentMethod": "Kapıda Multinet kartı",
+  "template": {
+    "showPaymentMethod": true,
+    "language": "tr",
+    "footerText": "Bizi tercih ettiğiniz için teşekkür ederiz."
+  },
+  "fulfillmentMode": "RestaurantCourier"
+}

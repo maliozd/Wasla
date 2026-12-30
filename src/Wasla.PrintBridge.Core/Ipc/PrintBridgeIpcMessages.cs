@@ -111,6 +111,7 @@ public sealed record IpcSettings(
     string PrinterMode,
     string PrinterName,
     bool AutoCut,
+    string? ReceiptForm,
     bool DryRun,
     int IdlePollSeconds,
     int BusyPollSeconds,
@@ -132,7 +133,8 @@ public sealed record IpcConnectionCheckPayload(string ServerUrl, string Token, b
 public sealed record IpcConnectionApplyPayload(string VerificationId, bool StartListening);
 
 /// <param name="AutoCut">Whether receipts printed on this printer end with the feed-and-cut command.</param>
-public sealed record IpcPrinterSavePayload(string Name, bool AutoCut);
+/// <param name="ReceiptForm">How receipts go to this printer, one of <see cref="ReceiptForms"/>; null keeps what is saved for it.</param>
+public sealed record IpcPrinterSavePayload(string Name, bool AutoCut, string? ReceiptForm);
 
 public sealed record IpcSettingsSavePayload(bool TestMode, int IdlePollSeconds, int BusyPollSeconds, int ErrorPollSeconds);
 
@@ -229,7 +231,7 @@ public static class PrintBridgeIpcMapping
                                            && p.Token is { Length: <= MaxTokenLength }
                                            && (!p.KeepSavedToken || p.Token.Length == 0),
             IpcConnectionApplyPayload p => p.VerificationId is not null && PrintBridgeIpcProtocol.OpaqueIdPattern().IsMatch(p.VerificationId),
-            IpcPrinterSavePayload p => IsPrinterName(p.Name),
+            IpcPrinterSavePayload p => IsPrinterName(p.Name) && (p.ReceiptForm is null || ReceiptForms.IsKnown(p.ReceiptForm)),
             IpcSettingsSavePayload p => p.IdlePollSeconds is >= 0 and <= MaxPollSecondsOnWire
                                         && p.BusyPollSeconds is >= 0 and <= MaxPollSecondsOnWire
                                         && p.ErrorPollSeconds is >= 0 and <= MaxPollSecondsOnWire,
@@ -385,6 +387,7 @@ public static class PrintBridgeIpcMapping
             bridge.PrinterName ?? string.Empty,
             // Only the saved printer's own choice: a choice left from another queue reads as off.
             bridge.CutsAfterEachCopy(bridge.PrinterName),
+            bridge.ReceiptFormFor(bridge.PrinterName),
             bridge.DryRun,
             bridge.IdlePollIntervalSeconds,
             bridge.BusyPollIntervalSeconds,

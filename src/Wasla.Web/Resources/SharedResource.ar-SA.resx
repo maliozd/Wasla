@@ -5539,6 +5539,8 @@
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>رمز الباب / الجرس</value></data>
   <data name="Orders.Details.Discount" xml:space="preserve"><value>الخصم</value></data>
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>يعرض سطر الخصم على إيصال الطلب الذي عليه خصم.</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>شعار Wasla</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>يعرض شعار Wasla الصغير في أعلى الإيصال.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>إذا لم يتوفر منتج</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>احذفه من الطلب</value></data>

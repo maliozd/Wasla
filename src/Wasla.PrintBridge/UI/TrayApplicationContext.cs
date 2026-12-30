@@ -60,6 +60,8 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     private readonly IPrinterCatalog _printerCatalog;
 
+    private readonly ReceiptFormAdoption _receiptFormAdoption;
+
     /// <summary>Cancelled on Exit, so a connection change still in progress is abandoned instead of half-applied.</summary>
     private readonly CancellationTokenSource _lifetime = new();
 
@@ -117,6 +119,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         _cultureService = services.Culture;
         _printerCatalog = new EnginePrinterCatalog(_engine);
         _logger = services.Loggers.CreateLogger("Wasla.PrintBridge.Tray");
+        _receiptFormAdoption = new ReceiptFormAdoption(_engine, PrinterPaperProbe.FindFormAsync, _logger);
 
         // The menu is the first control created here; creating it installs the Windows Forms context on this thread,
         // the UI thread.
@@ -252,7 +255,7 @@ public sealed class TrayApplicationContext : ApplicationContext
             _engine,
             _engine.Settings,
             _printerCatalog,
-            new EnginePrinterSettings(_engine),
+            new EnginePrinterSettings(_engine, PrinterPaperProbe.FindFormAsync),
             new EngineOperationalSettings(_engine),
             new ShellConnectionSetup(_engine, _engine.Settings, _localizer, logger, _lifetime.Token),
             _localizer,
@@ -351,7 +354,12 @@ public sealed class TrayApplicationContext : ApplicationContext
         }
     }
 
-    private void OnRuntimeStatusChanged(object? sender, EventArgs e) => UpdateTrayMenu();
+    private void OnRuntimeStatusChanged(object? sender, EventArgs e)
+    {
+        UpdateTrayMenu();
+        if (!IsShuttingDown)
+            _ = _receiptFormAdoption.CheckAsync(_lifetime.Token);
+    }
 
     /// <summary>
     /// A move confirmed earlier was finished by the service in the background (WAS-91): shown in the app window when it is

@@ -49,6 +49,15 @@
                 <p class="pb-row-help" data-i18n="Shell.Printer.ServiceScope"></p>
               </div>
             </div>
+            <div class="pb-row">
+              <div class="pb-row-text">
+                <label class="pb-row-title" for="setup-receipt-form" data-i18n="Shell.Printer.ReceiptForm"></label>
+                <p class="pb-row-help" id="setup-receipt-form-help" data-i18n="Shell.Printer.ReceiptFormHelp"></p>
+              </div>
+              <div class="pb-row-controls">
+                <span class="pb-list"><select class="pb-select" id="setup-receipt-form" aria-describedby="setup-receipt-form-help"></select></span>
+              </div>
+            </div>
             <div class="pb-row pb-row--switch">
               <div class="pb-row-text">
                 <label class="pb-row-title" for="setup-auto-cut" data-i18n="Shell.Printer.AutoCut"></label>
@@ -142,6 +151,15 @@
                 <span class="pb-list"><select class="pb-select" id="printer-select" aria-describedby="printer-help"></select></span>
               </div>
             </div>
+            <div class="pb-row">
+              <div class="pb-row-text">
+                <label class="pb-row-title" for="printer-receipt-form" data-i18n="Shell.Printer.ReceiptForm"></label>
+                <p class="pb-row-help" id="printer-receipt-form-help" data-i18n="Shell.Printer.ReceiptFormHelp"></p>
+              </div>
+              <div class="pb-row-controls">
+                <span class="pb-list"><select class="pb-select" id="printer-receipt-form" aria-describedby="printer-receipt-form-help"></select></span>
+              </div>
+            </div>
             <div class="pb-row pb-row--switch">
               <div class="pb-row-text">
                 <label class="pb-row-title" for="printer-auto-cut" data-i18n="Shell.Printer.AutoCut"></label>
@@ -176,6 +194,7 @@
               <div class="pb-row pb-checks">
                 <fieldset class="pb-check-group">
                   <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Order"></legend>
+                  <label class="pb-check" for="receipt-field-waslaLogo"><input type="checkbox" id="receipt-field-waslaLogo" data-receipt-field="waslaLogo"><span data-i18n="Shell.ReceiptSettings.Field.WaslaLogo"></span></label>
                   <label class="pb-check" for="receipt-field-restaurantName"><input type="checkbox" id="receipt-field-restaurantName" data-receipt-field="restaurantName"><span data-i18n="Shell.ReceiptSettings.Field.RestaurantName"></span></label>
                   <label class="pb-check" for="receipt-field-platformName"><input type="checkbox" id="receipt-field-platformName" data-receipt-field="platformName"><span data-i18n="Shell.ReceiptSettings.Field.PlatformName"></span></label>
                   <label class="pb-check" for="receipt-field-receivedTime"><input type="checkbox" id="receipt-field-receivedTime" data-receipt-field="receivedTime"><span data-i18n="Shell.ReceiptSettings.Field.ReceivedTime"></span></label>

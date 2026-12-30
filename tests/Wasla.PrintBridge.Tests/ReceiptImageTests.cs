@@ -1,0 +1,306 @@
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Text.Json.Nodes;
+using Wasla.PrintBridge.Printing.Imaging;
+
+namespace Wasla.PrintBridge.Tests;
+
+/// <summary>
+/// The receipt drawn as a picture (WAS-332), against stored pictures in <c>ReceiptImages</c>: a payload (<c>.json</c>) and the
+/// picture it gives (<c>.png</c>, one bit for each printer dot), named with its paper. The first eleven are the states of the
+/// drawing the owner approved on 2026-12-31. Every name, address and number in them is invented.
+/// <para>
+/// To accept a change of the layout, run these tests once with <c>WASLA_UPDATE_RECEIPT_IMAGES=1</c>, look at every changed
+/// picture, and commit it.
+/// </para>
+/// </summary>
+public sealed class ReceiptImageTests
+{
+    /// <summary>The evening of 31 December 2026 in Turkey: when the stored receipts are printed.</summary>
+    private static readonly DateTimeOffset PrintedAt = new(2026, 12, 31, 17, 45, 0, TimeSpan.Zero);
+
+    public static TheoryData<string> Stored() => new(Directory.GetFiles(Folder(), "*.json").Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal)!);
+
+    [Theory]
+    [MemberData(nameof(Stored))]
+    public void AReceipt_LooksLikeItsStoredPicture(string name)
+    {
+        var drawn = Draw(File.ReadAllText(Path.Combine(Folder(), name + ".json")), PaperOf(name));
+        var path = Path.Combine(Folder(), name + ".png");
+        if (Environment.GetEnvironmentVariable("WASLA_UPDATE_RECEIPT_IMAGES") == "1")
+            SavePng(drawn, path);
+
+        var stored = LoadPng(path);
+        var difference = Compare(stored, drawn);
+        if (difference is not null)
+        {
+            var actual = Path.Combine(Path.GetTempPath(), "wasla-receipt-images", name + ".png");
+            Directory.CreateDirectory(Path.GetDirectoryName(actual)!);
+            SavePng(drawn, actual);
+            Assert.Fail($"{name}: {difference} What was drawn: {actual}");
+        }
+    }
+
+    [Theory]
+    [InlineData("own-courier.80mm", 576)]
+    [InlineData("own-courier.58mm", 384)]
+    public void APicture_IsAsWideAsThePaperPrints(string name, int width) =>
+        Assert.Equal((width, 0), (Draw(Stored(name), PaperOf(name)).Width, width % 8));
+
+    /// <summary>Each switch of the template takes something away, alone and on both papers.</summary>
+    [Theory]
+    [InlineData("showWaslaLogo")]
+    [InlineData("showRestaurantName")]
+    [InlineData("showPlatformName")]
+    [InlineData("showReceivedTime")]
+    [InlineData("showCustomerName")]
+    [InlineData("showCustomerPhone")]
+    [InlineData("showDeliveryAddress")]
+    [InlineData("showProductNotes")]
+    [InlineData("showProductOptions")]
+    [InlineData("showSubtotal")]
+    [InlineData("showDiscount")]
+    [InlineData("showDeliveryFee")]
+    [InlineData("showPaymentMethod")]
+    [InlineData("showFooterMessage")]
+    public void EverySwitchOfTheTemplate_TakesItsPartAway(string setting)
+    {
+        foreach (var paper in new[] { ReceiptPaper.Mm80, ReceiptPaper.Mm58 })
+        {
+            var payload = JsonNode.Parse(Stored("everything.80mm"))!;
+            payload["template"]![setting] = true;
+            var shown = BlackDots(Draw(payload.ToJsonString(), paper));
+            payload["template"]![setting] = false;
+
+            Assert.True(BlackDots(Draw(payload.ToJsonString(), paper)) < shown, $"{setting} on {paper}");
+        }
+    }
+
+    [Fact]
+    public void TheLogo_IsPrintedUntilItIsSwitchedOff_AlsoForAServerThatDoesNotKnowIt()
+    {
+        var payload = JsonNode.Parse(Stored("own-courier.80mm"))!;
+        Assert.Null(payload["template"]!["showWaslaLogo"]);
+        var unknown = Draw(payload.ToJsonString(), ReceiptPaper.Mm80);
+        payload["template"]!["showWaslaLogo"] = true;
+        var on = Draw(payload.ToJsonString(), ReceiptPaper.Mm80);
+        payload["template"]!["showWaslaLogo"] = false;
+        var off = Draw(payload.ToJsonString(), ReceiptPaper.Mm80);
+
+        Assert.True(on.Rows(0, on.Height).SequenceEqual(unknown.Rows(0, unknown.Height)));
+        // The logo and the space below it.
+        Assert.Equal(ReceiptLogo.Height + 12, on.Height - off.Height);
+    }
+
+    [Theory]
+    [InlineData("PlatformCourier", true)]
+    [InlineData("CustomerPickup", true)]
+    [InlineData("RestaurantCourier", false)]
+    [InlineData("SomethingNew", false)]
+    [InlineData(null, false)]
+    public void WhoTakesTheOrder_IsSaidWhenItIsNotTheRestaurantItself(string? mode, bool isSaid)
+    {
+        var payload = JsonNode.Parse(Stored("own-courier.80mm"))!;
+        payload["fulfillmentMode"] = "RestaurantCourier";
+        var own = Draw(payload.ToJsonString(), ReceiptPaper.Mm80).Height;
+        payload["fulfillmentMode"] = mode;
+
+        Assert.Equal(isSaid, Draw(payload.ToJsonString(), ReceiptPaper.Mm80).Height > own);
+    }
+
+    /// <summary>
+    /// The font library turns numbers around in some right-to-left texts and leaves letters out in others; a text in Latin
+    /// letters has to be the same picture wherever it stands.
+    /// </summary>
+    [Theory]
+    [InlineData("No:7 Kadıköy")]
+    [InlineData("Tavuk Pilav (250 g) 12:45")]
+    public void LatinLettersAndNumbers_AreTheSameInARightToLeftReceipt(string text)
+    {
+        foreach (var bold in new[] { false, true })
+        {
+            ReceiptImage Paint(bool rightToLeft)
+            {
+                var image = new ReceiptImage(576, 60);
+                new ReceiptFonts().Shape(text, bold, rightToLeft).Paint(image, 4, 40, 31);
+                return image;
+            }
+
+            Assert.Null(Compare(Paint(rightToLeft: false), Paint(rightToLeft: true)));
+        }
+    }
+
+    /// <summary>In an Arabic text a number still reads from left to right: 07:42, never 24:70. (Its figures are the Arabic font's, a little smaller.)</summary>
+    [Fact]
+    public void ANumberInAnArabicText_KeepsItsDigitsInOrder()
+    {
+        var fonts = new ReceiptFonts();
+        var text = new ReceiptImage(576, 60);
+        var arabic = fonts.Shape("07:42 م", true, true);
+        // The letter stands at the left end, the time at the right one.
+        arabic.Paint(text, 400 - arabic.WidthAt(31), 40, 31);
+
+        double Found(string time)
+        {
+            var image = new ReceiptImage(576, 60);
+            var shape = fonts.Shape(time, true, false);
+            shape.Paint(image, 400 - shape.WidthAt(31), 40, 31);
+            var found = 0;
+            for (var y = 0; y < image.Height; y++)
+            {
+                for (var x = 0; x < image.Width; x++)
+                    found += image.IsBlack(x, y) && text.IsBlack(x, y) ? 1 : 0;
+            }
+
+            return (double)found / BlackDots(image);
+        }
+
+        Assert.True(Found("07:42") > 0.7 && Found("24:70") < 0.5, $"07:42: {Found("07:42"):0.00}, 24:70: {Found("24:70"):0.00}");
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    public void APayloadThatIsNotAReceipts_GivesNoPicture(string payload) =>
+        Assert.Null(new ReceiptImageRenderer().Render(payload, ReceiptPaper.Mm80));
+
+    /// <summary>What the server sends for the picture changes nothing on the text receipt, which an older Print Bridge prints from the same payload.</summary>
+    [Theory]
+    [MemberData(nameof(Stored))]
+    public void TheTextReceipt_IsTheSameWithAndWithoutWhatThePictureNeeds(string name)
+    {
+        var payload = JsonNode.Parse(Stored(name))!.AsObject();
+        payload["fulfillmentMode"] = "PlatformCourier";
+        if (payload["template"] is JsonObject template)
+            template["showWaslaLogo"] = false;
+        var with = new Printing.ReceiptFormatter(new Clock()).Format(payload.ToJsonString());
+        payload.Remove("fulfillmentMode");
+        (payload["template"] as JsonObject)?.Remove("showWaslaLogo");
+
+        Assert.Equal(new Printing.ReceiptFormatter(new Clock()).Format(payload.ToJsonString()), with);
+    }
+
+    [Fact]
+    public void AnEmptyPayload_StillGivesAPicture() => Assert.True(BlackDots(Draw("{}", ReceiptPaper.Mm58)) > 0);
+
+    [Fact]
+    public void AReceipt_IsTheSameWhateverTheCultureOfThePc()
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            var pictures = new[] { "tr-TR", "en-US", "ar-SA", "de-DE" }.Select(culture =>
+            {
+                System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+                return Draw(Stored("everything.80mm"), ReceiptPaper.Mm80);
+            }).ToArray();
+
+            Assert.All(pictures, picture => Assert.True(picture.Rows(0, picture.Height).SequenceEqual(pictures[0].Rows(0, pictures[0].Height))));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    /// <summary>
+    /// Null when the pictures are the same to the eye: the same size, and every dot that differs has one like it right beside
+    /// it. Letters are outlines whose edges fall between dots, so another processor may round a few of them the other way.
+    /// </summary>
+    internal static string? Compare(ReceiptImage expected, ReceiptImage actual)
+    {
+        if ((expected.Width, expected.Height) != (actual.Width, actual.Height))
+            return $"The picture is {actual.Width}x{actual.Height} dots instead of {expected.Width}x{expected.Height}.";
+
+        var (edges, moved) = (0, 0);
+        for (var y = 0; y < expected.Height; y++)
+        {
+            for (var x = 0; x < expected.Width; x++)
+            {
+                if (expected.IsBlack(x, y) == actual.IsBlack(x, y))
+                    continue;
+                edges++;
+                if (!HasBlackBeside(expected.IsBlack(x, y) ? actual : expected, x, y))
+                    moved++;
+            }
+        }
+
+        var allowed = BlackDots(expected) / 200;
+        return moved > 0 || edges > allowed ? $"{edges} dots differ ({allowed} may), {moved} of them more than one dot away." : null;
+    }
+
+    private static bool HasBlackBeside(ReceiptImage image, int x, int y)
+    {
+        for (var row = Math.Max(0, y - 1); row <= Math.Min(image.Height - 1, y + 1); row++)
+        {
+            for (var column = Math.Max(0, x - 1); column <= Math.Min(image.Width - 1, x + 1); column++)
+            {
+                if (image.IsBlack(column, row))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal static string Stored(string name) => File.ReadAllText(Path.Combine(Folder(), name + ".json"));
+
+    internal static ReceiptImage Draw(string payload, ReceiptPaper paper) =>
+        new ReceiptImageRenderer(new Clock()).Render(payload, paper) ?? throw new InvalidOperationException("Nothing was drawn.");
+
+    private static int BlackDots(ReceiptImage image)
+    {
+        var dots = 0;
+        foreach (var eight in image.Rows(0, image.Height))
+            dots += System.Numerics.BitOperations.PopCount(eight);
+        return dots;
+    }
+
+    private static ReceiptPaper PaperOf(string name) => name.EndsWith(".58mm", StringComparison.Ordinal) ? ReceiptPaper.Mm58 : ReceiptPaper.Mm80;
+
+    private static string Folder([CallerFilePath] string source = "") => Path.Combine(Path.GetDirectoryName(source)!, "ReceiptImages");
+
+    private static void SavePng(ReceiptImage image, string path)
+    {
+        using var bitmap = new Bitmap(image.Width, image.Height, PixelFormat.Format1bppIndexed);
+        var bits = bitmap.LockBits(new Rectangle(0, 0, image.Width, image.Height), ImageLockMode.WriteOnly, PixelFormat.Format1bppIndexed);
+        for (var y = 0; y < image.Height; y++)
+        {
+            var row = image.Rows(y, 1).ToArray();
+            for (var i = 0; i < row.Length; i++)
+                row[i] = (byte)~row[i];
+            Marshal.Copy(row, 0, bits.Scan0 + y * bits.Stride, row.Length);
+        }
+
+        bitmap.UnlockBits(bits);
+        bitmap.Save(path, ImageFormat.Png);
+    }
+
+    private static ReceiptImage LoadPng(string path)
+    {
+        using var bitmap = new Bitmap(path);
+        var image = new ReceiptImage(bitmap.Width, bitmap.Height);
+        var bits = bitmap.LockBits(new Rectangle(0, 0, image.Width, image.Height), ImageLockMode.ReadOnly, PixelFormat.Format1bppIndexed);
+        var row = new byte[image.BytesPerRow];
+        for (var y = 0; y < image.Height; y++)
+        {
+            Marshal.Copy(bits.Scan0 + y * bits.Stride, row, 0, row.Length);
+            for (var x = 0; x < image.Width; x++)
+            {
+                if ((row[x >> 3] & (0x80 >> (x & 7))) == 0)
+                    image.Blacken(x, y);
+            }
+        }
+
+        bitmap.UnlockBits(bits);
+        return image;
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => PrintedAt;
+    }
+}

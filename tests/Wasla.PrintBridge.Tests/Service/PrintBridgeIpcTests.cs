@@ -70,7 +70,8 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
     [InlineData(4)] // an app from before the restaurant's name: its strict reader would reject the state
     [InlineData(5)] // an app from before the latest receipt and the one to check came with the state
     [InlineData(6)] // an app from before the light or dark choice, the receipt's content and the receipt settings
-    [InlineData(8)]
+    [InlineData(7)] // an app from before the receipt's form (WAS-332) and the logo among the receipt settings (WAS-80)
+    [InlineData(9)]
     [InlineData(99)]
     public async Task AnotherProtocolVersion_IsRefused_WithTheSupportedRange_AndTheConnectionCloses(int protocol)
     {

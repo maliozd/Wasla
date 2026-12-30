@@ -20,7 +20,7 @@ public sealed class ShellMessageParserTests
     [Fact]
     public void AcceptsCommandWithoutPayload()
     {
-        Assert.True(ShellMessageParser.TryParse("""{"version":8,"type":"ui.ready"}""", out var command, out _));
+        Assert.True(ShellMessageParser.TryParse("""{"version":9,"type":"ui.ready"}""", out var command, out _));
         Assert.Equal(ShellCommandType.UiReady, command!.Type);
     }
 
@@ -127,6 +127,26 @@ public sealed class ShellMessageParserTests
         Assert.False(ShellMessageParser.TryParse(Tracked("printer.save", payload), out _, out var rejection));
         Assert.NotEqual(ShellMessageRejection.None, rejection);
     }
+
+    [Theory]
+    [InlineData("", null)]
+    [InlineData(",\"receiptForm\":\"80mm\"", "80mm")]
+    [InlineData(",\"receiptForm\":\"58mm\"", "58mm")]
+    [InlineData(",\"receiptForm\":\"text\"", "text")]
+    public void PrinterSave_CarriesTheReceiptsForm_WhenTheUserChoseOne(string json, string? expected)
+    {
+        Assert.True(ShellMessageParser.TryParse(Tracked("printer.save", $"\"name\":\"POS-58\",\"autoCut\":false{json}"), out var command, out _));
+
+        Assert.Equal(expected, command!.ReceiptForm);
+    }
+
+    [Theory]
+    [InlineData("\"\"")]
+    [InlineData("\"A4\"")]
+    [InlineData("80")]
+    [InlineData("null")]
+    public void PrinterSave_WithAnUnknownReceiptForm_IsRejected(string json) =>
+        Assert.False(ShellMessageParser.TryParse(Tracked("printer.save", $"\"name\":\"POS-58\",\"autoCut\":false,\"receiptForm\":{json}"), out _, out _));
 
     [Fact]
     public void AcceptsPrinterNamesUpToTheLimit()
@@ -293,8 +313,8 @@ public sealed class ShellMessageParserTests
     }
 
     [Theory]
-    [InlineData("""{"version":8,"type":42}""", ShellMessageRejection.UnknownType)]
-    [InlineData("""{"version":8}""", ShellMessageRejection.UnknownType)]
+    [InlineData("""{"version":9,"type":42}""", ShellMessageRejection.UnknownType)]
+    [InlineData("""{"version":9}""", ShellMessageRejection.UnknownType)]
     [InlineData("""{"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
     // Version 2 (WAS-54) is no longer accepted: its connection.openSetup had no request id and no settings.save.
     [InlineData("""{"version":2,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
@@ -309,18 +329,18 @@ public sealed class ShellMessageParserTests
     [InlineData("""{"version":6,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
     // Version 7 had no light or dark choice, no receipt content and no receipt settings (raised to 8).
     [InlineData("""{"version":7,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
-    [InlineData("""{"version":9,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
+    [InlineData("""{"version":10,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
     [InlineData("""{"version":1,"type":"ui.ready","payload":{}}""", ShellMessageRejection.UnsupportedVersion)]
     [InlineData("""{"version":"1","type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
     [InlineData("""{"version":1.5,"type":"ui.ready"}""", ShellMessageRejection.UnsupportedVersion)]
-    [InlineData("""{"version":8,"type":"ui.ready","method":"Exit"}""", ShellMessageRejection.UnexpectedProperty)]
-    [InlineData("""{"version":8,"type":"ui.ready","Type":"x"}""", ShellMessageRejection.UnexpectedProperty)]
-    [InlineData("""{"version":8,"type":"ui.ready","type":"snapshot.request"}""", ShellMessageRejection.DuplicateProperty)]
-    [InlineData("""{"version":8,"version":8,"type":"ui.ready"}""", ShellMessageRejection.DuplicateProperty)]
-    [InlineData("""{"version":8,"type":"ui.ready","payload":[]}""", ShellMessageRejection.InvalidPayload)]
-    [InlineData("""{"version":8,"type":"ui.ready","payload":"x"}""", ShellMessageRejection.InvalidPayload)]
-    [InlineData("""{"version":8,"type":"ui.ready","payload":{"force":true}}""", ShellMessageRejection.InvalidPayload)]
-    [InlineData("""{"version":8,"type":"snapshot.request","payload":{"tab":"settings"}}""", ShellMessageRejection.InvalidPayload)]
+    [InlineData("""{"version":9,"type":"ui.ready","method":"Exit"}""", ShellMessageRejection.UnexpectedProperty)]
+    [InlineData("""{"version":9,"type":"ui.ready","Type":"x"}""", ShellMessageRejection.UnexpectedProperty)]
+    [InlineData("""{"version":9,"type":"ui.ready","type":"snapshot.request"}""", ShellMessageRejection.DuplicateProperty)]
+    [InlineData("""{"version":9,"version":9,"type":"ui.ready"}""", ShellMessageRejection.DuplicateProperty)]
+    [InlineData("""{"version":9,"type":"ui.ready","payload":[]}""", ShellMessageRejection.InvalidPayload)]
+    [InlineData("""{"version":9,"type":"ui.ready","payload":"x"}""", ShellMessageRejection.InvalidPayload)]
+    [InlineData("""{"version":9,"type":"ui.ready","payload":{"force":true}}""", ShellMessageRejection.InvalidPayload)]
+    [InlineData("""{"version":9,"type":"snapshot.request","payload":{"tab":"settings"}}""", ShellMessageRejection.InvalidPayload)]
     public void RejectsMalformedEnvelopes(string raw, ShellMessageRejection expected)
     {
         Assert.False(ShellMessageParser.TryParse(raw, out var command, out var rejection));
@@ -349,16 +369,16 @@ public sealed class ShellMessageParserTests
     [Fact]
     public void RejectsLanguageChangeWithoutPayload()
     {
-        Assert.False(ShellMessageParser.TryParse("""{"version":8,"type":"language.change"}""", out _, out var rejection));
+        Assert.False(ShellMessageParser.TryParse("""{"version":9,"type":"language.change"}""", out _, out var rejection));
         Assert.Equal(ShellMessageRejection.InvalidPayload, rejection);
     }
 
     [Theory]
     [InlineData("not json")]
     [InlineData("{")]
-    [InlineData("""{"version":8,"type":"ui.ready",}""")]
+    [InlineData("""{"version":9,"type":"ui.ready",}""")]
     [InlineData("""{"version":1 /* c */,"type":"ui.ready"}""")]
-    [InlineData("""{"version":8,"type":"ui.ready"} trailing""")]
+    [InlineData("""{"version":9,"type":"ui.ready"} trailing""")]
     [InlineData("""{'version':1,'type':'ui.ready'}""")]
     public void RejectsMalformedJson(string raw)
     {
@@ -369,7 +389,7 @@ public sealed class ShellMessageParserTests
     [Fact]
     public void RejectsDeeplyNestedPayloadsAsMalformed()
     {
-        var raw = """{"version":8,"type":"ui.ready","payload":{"a":{"b":{"c":{"d":1}}}}}""";
+        var raw = """{"version":9,"type":"ui.ready","payload":{"a":{"b":{"c":{"d":1}}}}}""";
 
         Assert.False(ShellMessageParser.TryParse(raw, out _, out var rejection));
         Assert.Equal(ShellMessageRejection.MalformedJson, rejection);

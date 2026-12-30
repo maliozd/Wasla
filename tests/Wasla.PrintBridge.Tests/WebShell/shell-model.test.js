@@ -49,7 +49,7 @@ function receipts(count, overrides) {
 
 function operationMessage(payload, sequence) {
   return {
-    version: 8,
+    version: 9,
     type: 'operation.result',
     sequence: sequence || 2,
     payload: Object.assign({ requestId: REQUEST_ID, operation: 'printer.testPrint', outcome: 'succeeded', message: 'Test çıktısı gönderildi.' }, payload)
@@ -58,7 +58,7 @@ function operationMessage(payload, sequence) {
 
 function historyMessage(history, sequence) {
   return {
-    version: 8,
+    version: 9,
     type: 'history.result',
     sequence: sequence || 3,
     payload: {
@@ -124,7 +124,9 @@ test('rejects other versions, types and envelopes', () => {
     message((m) => { m.version = 6; }),
     // Version 7 had no light or dark choice, no receipt content and no receipt settings (raised to 8).
     message((m) => { m.version = 7; }),
-    message((m) => { m.version = 9; }),
+    // Version 8 had no receipt form in printer.save or the snapshot (raised to 9).
+    message((m) => { m.version = 8; }),
+    message((m) => { m.version = 10; }),
     message((m) => { m.version = '8'; }),
     message((m) => { m.type = 'snapshot.request'; }),
     message((m) => { m.type = 'eval'; }),
@@ -145,7 +147,7 @@ function receiptSettings(overrides) {
 }
 
 test('accepts a receipt with and without content, and the receipt settings', () => {
-  const host = (type, payload) => model.readHostMessage({ version: 8, type, sequence: 2, payload }, 1);
+  const host = (type, payload) => model.readHostMessage({ version: 9, type, sequence: 2, payload }, 1);
   const answer = (overrides) => host('receiptSettings.result',
     Object.assign({ requestId: REQUEST_ID, outcome: 'loaded', message: '', settings: receiptSettings(), defaultFooters: FOOTERS }, overrides));
 
@@ -174,6 +176,7 @@ test('changes one part of the receipt settings and keeps the others', () => {
   const start = receiptSettings();
 
   assert.deepEqual(model.withReceiptField(start, 'platformName', true).shown, ['restaurantName', 'platformName', 'subtotal']);
+  assert.deepEqual(model.withReceiptField(start, 'waslaLogo', true).shown, ['waslaLogo', 'restaurantName', 'subtotal']);
   assert.deepEqual(model.withReceiptField(start, 'subtotal', false), receiptSettings({ shown: ['restaurantName'] }));
   assert.deepEqual(start, receiptSettings());
 
@@ -222,6 +225,8 @@ test('rejects snapshots the page cannot render truthfully', () => {
     (p) => { p.printer.installed = [1]; },
     (p) => { delete p.printer.autoCut; },
     (p) => { p.printer.autoCut = 'false'; },
+    (p) => { delete p.printer.receiptForm; },
+    (p) => { p.printer.receiptForm = '110mm'; },
     (p) => { delete p.lastReceipt; },
     (p) => { p.lastReceipt.status = 'queued'; },
     (p) => { p.lastReceipt.ref = '4b6f0c8e-1f8a-4f5e-9d9e-0f3a9c000001'; },
@@ -304,23 +309,30 @@ test('accepts every state the host can send and a day without receipts', () => {
 });
 
 test('creates only allowlisted, versioned commands with their allowed fields', () => {
-  assert.deepEqual(JSON.parse(model.createCommand('ui.ready')), { version: 8, type: 'ui.ready', payload: {} });
-  assert.deepEqual(JSON.parse(model.createCommand('snapshot.request', { tab: 'settings' })), { version: 8, type: 'snapshot.request', payload: {} });
+  assert.deepEqual(JSON.parse(model.createCommand('ui.ready')), { version: 9, type: 'ui.ready', payload: {} });
+  assert.deepEqual(JSON.parse(model.createCommand('snapshot.request', { tab: 'settings' })), { version: 9, type: 'snapshot.request', payload: {} });
   assert.deepEqual(
     JSON.parse(model.createCommand('language.change', { culture: 'ar-SA', extra: 'ignored' })),
-    { version: 8, type: 'language.change', payload: { culture: 'ar-SA' } });
+    { version: 9, type: 'language.change', payload: { culture: 'ar-SA' } });
   assert.deepEqual(
     JSON.parse(model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: true, path: 'C:\\x' })),
-    { version: 8, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: true } });
+    { version: 9, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: true } });
   assert.deepEqual(
     JSON.parse(model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: false })),
-    { version: 8, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: false } });
+    { version: 9, type: 'printer.save', payload: { requestId: REQUEST_ID, name: 'POS-58', autoCut: false } });
+  // The receipt's form (WAS-332) goes along when the user chose one; without it the host asks the printer's driver.
+  for (const receiptForm of ['80mm', '58mm', 'text']) {
+    assert.deepEqual(
+      JSON.parse(model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: false, receiptForm })).payload,
+      { requestId: REQUEST_ID, name: 'POS-58', autoCut: false, receiptForm });
+  }
+  assert.throws(() => model.createCommand('printer.save', { requestId: REQUEST_ID, name: 'POS-58', autoCut: false, receiptForm: 'A4' }), /invalid receiptForm/);
   assert.deepEqual(
     JSON.parse(model.createCommand('history.query', { requestId: REQUEST_ID, page: 2, search: '' })),
-    { version: 8, type: 'history.query', payload: { requestId: REQUEST_ID, page: 2 } });
+    { version: 9, type: 'history.query', payload: { requestId: REQUEST_ID, page: 2 } });
   assert.deepEqual(
     JSON.parse(model.createCommand('history.reprint', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', jobId: 'x' })),
-    { version: 8, type: 'history.reprint', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' } });
+    { version: 9, type: 'history.reprint', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' } });
   assert.deepEqual(model.COMMANDS, [
     'ui.ready', 'snapshot.request', 'language.change',
     'engine.start', 'engine.stop', 'connection.test', 'connection.openSetup', 'connection.reset',
@@ -331,17 +343,17 @@ test('creates only allowlisted, versioned commands with their allowed fields', (
   // WAS-61: the user's check of a receipt whose paper outcome is unknown; printed must be a boolean, false included.
   assert.deepEqual(
     JSON.parse(model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false, jobId: 'x' })),
-    { version: 8, type: 'history.resolve', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false } });
+    { version: 9, type: 'history.resolve', payload: { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: false } });
   assert.throws(() => model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef', printed: 'yes' }), /invalid printed/);
   assert.throws(() => model.createCommand('history.resolve', { requestId: REQUEST_ID, itemRef: 'h0123456789abcdef' }), /requires printed/);
   assert.deepEqual(
     JSON.parse(model.createCommand('connection.openSetup', { requestId: REQUEST_ID, serverUrl: 'https://x.test' })),
-    { version: 8, type: 'connection.openSetup', payload: { requestId: REQUEST_ID } });
+    { version: 9, type: 'connection.openSetup', payload: { requestId: REQUEST_ID } });
   assert.deepEqual(
     JSON.parse(model.createCommand('settings.save', {
       requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15, maxJobsPerPoll: 10
     })),
-    { version: 8, type: 'settings.save', payload: { requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15 } });
+    { version: 9, type: 'settings.save', payload: { requestId: REQUEST_ID, testMode: false, idlePollSeconds: 5, busyPollSeconds: 1, errorPollSeconds: 15 } });
 });
 
 test('settings.save carries only typed whole numbers and a boolean', () => {
@@ -362,7 +374,7 @@ test('settings.save carries only typed whole numbers and a boolean', () => {
 });
 
 test('accepts tab requests from the host only for known tabs', () => {
-  const navigate = (tab, sequence) => ({ version: 8, type: 'ui.navigate', sequence: sequence || 4, payload: { tab } });
+  const navigate = (tab, sequence) => ({ version: 9, type: 'ui.navigate', sequence: sequence || 4, payload: { tab } });
 
   assert.deepEqual(model.readHostMessage(navigate('receipts'), 1), { kind: 'navigate', sequence: 4, payload: { tab: 'receipts' } });
   assert.notEqual(model.readHostMessage(navigate('settings'), 1), null);
@@ -753,7 +765,7 @@ test('update commands carry only a request id: the page never names a version, a
   for (const type of ['update.check', 'update.start', 'update.cancel']) {
     assert.deepEqual(
       JSON.parse(model.createCommand(type, { requestId: REQUEST_ID, version: '9.9.9', path: 'C:\\setup.exe', attemptId: 'x', arguments: '/quiet' })),
-      { version: 8, type, payload: { requestId: REQUEST_ID } });
+      { version: 9, type, payload: { requestId: REQUEST_ID } });
     assert.throws(() => model.createCommand(type), /requires requestId/);
     assert.throws(() => model.createCommand(type, { requestId: 'x' }), /invalid requestId/);
   }
