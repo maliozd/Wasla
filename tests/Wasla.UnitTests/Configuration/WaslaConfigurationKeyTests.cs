@@ -172,7 +172,7 @@ public sealed partial class WaslaConfigurationKeyTests
         new ServiceCollection().AddWaslaInfrastructure(configuration);
 
         Assert.Equal(
-            new[] { "Email", "Platform:TrendyolGo", "Platform:Yemeksepeti", "Platforms:ProviderMode", "TrendyolGoMealWebhookPilot", "Wasla:PlatformManagement", "Wasla:TenantOnboarding" },
+            new[] { "Email", "OrderRefunds", "Platform:TrendyolGo", "Platform:Yemeksepeti", "Platforms:ProviderMode", "TrendyolGoMealWebhookPilot", "Wasla:PlatformManagement", "Wasla:TenantOnboarding" },
             configuration.Paths);
     }
 

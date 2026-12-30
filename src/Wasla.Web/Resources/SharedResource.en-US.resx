@@ -5916,7 +5916,7 @@
   <data name="Orders.Refund.Order" xml:space="preserve"><value>Order {0}</value></data>
   <data name="Orders.Refund.Announcement" xml:space="preserve"><value>Refund request. Order {0}: {1}</value></data>
   <data name="Orders.Refund.OrderMissing" xml:space="preserve"><value>Wasla does not have this order. Find the request in the {0} panel.</value></data>
-  <data name="Orders.Refund.AnswerInPanel" xml:space="preserve"><value>You cannot answer this request in Wasla yet. Answer it in the {0} panel; the result will appear here.</value></data>
+  <data name="Orders.Refund.AnswerInPanel" xml:space="preserve"><value>You cannot answer this request in Wasla. Answer it in the {0} panel; the result will appear here.</value></data>
   <data name="Orders.Refund.Reason" xml:space="preserve"><value>Customer's reason</value></data>
   <data name="Orders.Refund.Photo" xml:space="preserve"><value>Photo {0}</value></data>
   <data name="Orders.Refund.PhotoOpens" xml:space="preserve"><value>opens in a new tab</value></data>
@@ -5929,9 +5929,9 @@
   <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>The business pays the accepted amount.</value></data>
   <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>The business does not pay the accepted amount.</value></data>
   <data name="Orders.Refund.State.TimeIsUp" xml:space="preserve"><value>The time to answer is over</value></data>
-  <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>The result will appear here once it is known. To see it now, check the {0} panel.</value></data>
+  <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>It can no longer be answered in Wasla. The result will appear here once it is known. To see it now, check the {0} panel.</value></data>
   <data name="Orders.Refund.State.UnderReview" xml:space="preserve"><value>Refund under review</value></data>
-  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>The business rejected the request. {0} is reviewing it; the decision will appear here.</value></data>
+  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>{0} is reviewing the request. The decision will appear here.</value></data>
   <data name="Orders.Refund.State.NotDecided" xml:space="preserve"><value>The refund request has no result yet</value></data>
   <data name="Orders.Refund.State.NotDecidedBody" xml:space="preserve"><value>{0} has not reported a result yet. For details, check the {0} panel.</value></data>
   <data name="Orders.Refund.State.Accepted" xml:space="preserve"><value>Refund accepted</value></data>
@@ -5970,6 +5970,65 @@
   <data name="Orders.Refund.Reason.4021" xml:space="preserve"><value>Portion too small</value></data>
   <data name="Orders.Refund.Reason.4022" xml:space="preserve"><value>Wrong or low quality product noticed on delivery</value></data>
   <data name="Orders.Refund.Reason.451" xml:space="preserve"><value>Other</value></data>
+  <data name="Orders.Refund.Answer.Choose" xml:space="preserve"><value>Choose for each product</value></data>
+  <data name="Orders.Refund.Answer.AcceptAll" xml:space="preserve"><value>Accept all</value></data>
+  <data name="Orders.Refund.Answer.RejectAll" xml:space="preserve"><value>Reject all</value></data>
+  <data name="Orders.Refund.Answer.Accept" xml:space="preserve"><value>Accept</value></data>
+  <data name="Orders.Refund.Answer.Reject" xml:space="preserve"><value>Reject</value></data>
+  <data name="Orders.Refund.Answer.RejectReason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Orders.Refund.Answer.ChooseReason" xml:space="preserve"><value>Choose a reason</value></data>
+  <data name="Orders.Refund.Answer.PayBack" xml:space="preserve"><value>To be paid back</value></data>
+  <data name="Orders.Refund.Answer.MissingChoice" xml:space="preserve"><value>Choose Accept or Reject for each product.</value></data>
+  <data name="Orders.Refund.Answer.MissingReason" xml:space="preserve"><value>Choose a reason for {0}.</value></data>
+  <data name="Orders.Refund.Answer.Send" xml:space="preserve"><value>Send answer</value></data>
+  <data name="Orders.Refund.Answer.Sending" xml:space="preserve"><value>Sending</value></data>
+  <data name="Orders.Refund.Answer.Others" xml:space="preserve"><value>The owner, a manager or a cashier can answer this request.</value></data>
+  <data name="Orders.Refund.Answer.NotGiven" xml:space="preserve"><value>{0} did not take the last answer. The request is still open and you can answer again.</value></data>
+  <data name="Orders.Refund.Answer.AskBoth" xml:space="preserve"><value>Send this answer?</value></data>
+  <data name="Orders.Refund.Answer.AskAccept" xml:space="preserve"><value>Accept the refund?</value></data>
+  <data name="Orders.Refund.Answer.AskReject" xml:space="preserve"><value>Reject the refund?</value></data>
+  <data name="Orders.Refund.Answer.PayBackAmount" xml:space="preserve"><value>Amount to be paid back</value></data>
+  <data name="Orders.Refund.Answer.PayBackInfo" xml:space="preserve"><value>This money goes back to the customer.</value></data>
+  <data name="Orders.Refund.Answer.AmountUnknown" xml:space="preserve"><value>{0} did not report the amount to be paid back.</value></data>
+  <data name="Orders.Refund.Answer.SendAgainInfo" xml:space="preserve"><value>No money is refunded. You send the accepted product to the customer again.</value></data>
+  <data name="Orders.Refund.Answer.Final" xml:space="preserve"><value>You cannot change your answer later.</value></data>
+  <data name="Orders.Refund.Answer.Note" xml:space="preserve"><value>Explanation</value></data>
+  <data name="Orders.Refund.Answer.NoteOptional" xml:space="preserve"><value>optional</value></data>
+  <data name="Orders.Refund.Answer.NoteInfo" xml:space="preserve"><value>The reason and the explanation go to {0}. {0} makes the final decision.</value></data>
+  <data name="Orders.Refund.Answer.ConfirmAccept" xml:space="preserve"><value>Accept refund</value></data>
+  <data name="Orders.Refund.Answer.ConfirmReject" xml:space="preserve"><value>Reject refund</value></data>
+  <data name="Orders.Refund.Given.Accept" xml:space="preserve"><value>Accepted in Wasla</value></data>
+  <data name="Orders.Refund.Given.Reject" xml:space="preserve"><value>Rejected in Wasla</value></data>
+  <data name="Orders.Refund.Given.Reason" xml:space="preserve"><value>Your reason: {0}</value></data>
+  <data name="Orders.Refund.State.AnswerUnclear" xml:space="preserve"><value>{0} did not respond</value></data>
+  <data name="Orders.Refund.State.AnswerUnclearBody" xml:space="preserve"><value>It is not clear whether your answer arrived. Wasla is checking the request again. If it is still open, the buttons come back.</value></data>
+  <data name="Orders.Refund.State.YouRejected" xml:space="preserve"><value>You rejected the refund</value></data>
+  <data name="Orders.Refund.State.PlatformAccepted" xml:space="preserve"><value>{0} accepted the refund</value></data>
+  <data name="Orders.Refund.Mark.AnswerUnclear" xml:space="preserve"><value>Refund request</value></data>
+  <data name="Orders.Refund.Result.Done" xml:space="preserve"><value>{0} received your answer.</value></data>
+  <data name="Orders.Refund.Result.Partly" xml:space="preserve"><value>Part of the answer was sent. Check the remaining products.</value></data>
+  <data name="Orders.Refund.Result.Unclear" xml:space="preserve"><value>{0} did not respond. It is not clear whether your answer arrived.</value></data>
+  <data name="Orders.Refund.Result.Refused" xml:space="preserve"><value>{0} did not take the answer. The request is still open.</value></data>
+  <data name="Orders.Refund.Result.StoreMoved" xml:space="preserve"><value>This request cannot be answered in Wasla. Open the {0} panel.</value></data>
+  <data name="Orders.Refund.Result.Busy" xml:space="preserve"><value>Someone else is answering this request right now.</value></data>
+  <data name="Orders.Refund.Result.AlreadyAnswered" xml:space="preserve"><value>This request already has an answer. Wasla did not send a new one.</value></data>
+  <data name="Orders.Refund.Result.Changed" xml:space="preserve"><value>The request has changed. No answer was sent; please choose again.</value></data>
+  <data name="Orders.Refund.Result.TimeIsUp" xml:space="preserve"><value>The time to answer is over. No answer was sent.</value></data>
+  <data name="Orders.Refund.Result.NotReached" xml:space="preserve"><value>The request could not be read from {0}. No answer was sent; please try again.</value></data>
+  <data name="Orders.Refund.Result.Invalid" xml:space="preserve"><value>No answer was sent. Choose for each product, and a reason for each rejection.</value></data>
+  <data name="Orders.Refund.Result.NotOffered" xml:space="preserve"><value>This request cannot be answered in Wasla.</value></data>
+  <data name="Orders.Refund.Result.NotAllowed" xml:space="preserve"><value>You are not allowed to answer this request. No answer was sent.</value></data>
+  <data name="Orders.Refund.Result.Unknown" xml:space="preserve"><value>It is not clear whether the answer was sent. Check the request again.</value></data>
+  <data name="Orders.Refund.RejectReason.5000" xml:space="preserve"><value>The product I sent is not wrong</value></data>
+  <data name="Orders.Refund.RejectReason.5001" xml:space="preserve"><value>The product I sent is not defective</value></data>
+  <data name="Orders.Refund.RejectReason.5002" xml:space="preserve"><value>I spoke with the customer: it is solved, or I will send the product again</value></data>
+  <data name="Orders.Refund.RejectReason.5003" xml:space="preserve"><value>Nothing is missing from what I sent</value></data>
+  <data name="Orders.Refund.RejectReason.5004" xml:space="preserve"><value>The delay was not caused by the business</value></data>
+  <data name="Orders.Refund.RejectReason.5005" xml:space="preserve"><value>The products were delivered to the customer</value></data>
+  <data name="Orders.Refund.RejectReason.5006" xml:space="preserve"><value>The photo or information is wrong or not enough</value></data>
+  <data name="Orders.Refund.RejectReason.5007" xml:space="preserve"><value>The receipt was sent; I cannot issue a new one</value></data>
+  <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>The receipt was sent to the customer again</value></data>
+  <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>There was no product note, or it could not be followed</value></data>
   <data name="Setup.Platform.Next" xml:space="preserve"><value>Next step: receipt printer</value></data>
   <data name="Setup.Printing.Last" xml:space="preserve"><value>Last step</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Close and don't show again</value></data>

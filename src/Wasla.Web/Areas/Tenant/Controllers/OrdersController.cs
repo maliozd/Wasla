@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿using System.Globalization;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wasla.Application.Abstractions.Deliveries;
@@ -550,7 +551,7 @@ public sealed class OrdersController : BaseController
     {
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
-        vm.Refunds = await refunds.GetForOrderAsync(_currentTenant.CurrentTenant!.Id, id, ct) ?? [];
+        await LoadRefundsAsync(vm, refunds, ct);
         vm.Deliveries = await deliveries.GetForOrderAsync(_currentTenant.CurrentTenant!.Id, id, ct);
 
         vm.BackUrl = OrderListUrlHelper.ResolveReturnUrl(returnUrl);
@@ -577,7 +578,7 @@ public sealed class OrdersController : BaseController
     {
         var vm = await BuildOrderDetailViewModelAsync(id, ct);
         if (vm is null) return NotFound();
-        vm.Refunds = await refunds.GetForOrderAsync(_currentTenant.CurrentTenant!.Id, id, ct) ?? [];
+        await LoadRefundsAsync(vm, refunds, ct);
 
         if (string.Equals(view, "focus", StringComparison.OrdinalIgnoreCase))
         {
@@ -597,6 +598,76 @@ public sealed class OrdersController : BaseController
         if (place == OrderDetailSheetPlace.Window)
             vm.Deliveries = await deliveries.GetForOrderAsync(_currentTenant.CurrentTenant!.Id, id, ct);
         return PartialView("_OrderDetailSheet", new OrderDetailSheetModel(screen, place));
+    }
+
+    /// <summary>The order's refund requests (WAS-379), and whether this user may answer one of them.</summary>
+    private async Task LoadRefundsAsync(OrderDetailViewModel vm, IOrderRefundReader refunds, CancellationToken ct)
+    {
+        vm.Refunds = await refunds.GetForOrderAsync(_currentTenant.CurrentTenant!.Id, vm.Id, ct) ?? [];
+        vm.CanAnswerRefunds = vm.Refunds.Any(refund => refund.CanBeAnswered)
+            && (await _authorization.AuthorizeAsync(User, TenantPolicies.CanAnswerRefundRequests)).Succeeded;
+    }
+
+    /// <summary>The line about waiting refund requests above the list (WAS-379), read again after one was answered.</summary>
+    [HttpGet("refunds")]
+    public async Task<IActionResult> Refunds([FromServices] IOrderRefundReader refunds, CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        if (tenant is null) return NotFound();
+
+        return PartialView("_OrderRefundStrip", new OrderRefundStripModel(await refunds.GetWaitingAsync(tenant.Id, ct) ?? []));
+    }
+
+    /// <summary>
+    /// Answers a refund request on its platform (WAS-379): <paramref name="accept"/> and <paramref name="reject"/> name every
+    /// product that waits, <paramref name="reasons"/>[i] is why <paramref name="reject"/>[i] is turned down, and
+    /// <paramref name="amount"/> is what the person was told goes back to the customer. The service decides on all of it again.
+    /// </summary>
+    [HttpPost("{id:guid}/refunds/{requestId:guid}/answer")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = TenantPolicies.CanAnswerRefundRequests)]
+    public async Task<IActionResult> AnswerRefund(
+        Guid id,
+        Guid requestId,
+        [FromForm] Guid[]? accept,
+        [FromForm] Guid[]? reject,
+        [FromForm] int[]? reasons,
+        [FromForm] string? note,
+        [FromForm] string? amount,
+        [FromServices] IOrderRefundAnswerService answers,
+        CancellationToken ct)
+    {
+        var tenant = _currentTenant.CurrentTenant;
+        var order = tenant is null ? null : await _orders.GetByIdAsync(tenant.Id, id, ct);
+        if (order is null) return NotFound();
+
+        // Not read with the page's culture: "120.00" would be another amount in Turkish.
+        decimal? shown = null;
+        if (!string.IsNullOrEmpty(amount))
+        {
+            if (!decimal.TryParse(amount, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var parsed))
+                return RefundAnswer(OrderRefundAnswerOutcome.Invalid, order.Platform);
+            shown = parsed;
+        }
+        if (!ModelState.IsValid || (reject?.Length ?? 0) != (reasons?.Length ?? 0))
+            return RefundAnswer(OrderRefundAnswerOutcome.Invalid, order.Platform);
+
+        var items = (accept ?? []).Select(item => new OrderRefundItemAnswer(item, OrderRefundAnswer.Accept))
+            .Concat((reject ?? []).Zip(reasons ?? [], (item, reason) => new OrderRefundItemAnswer(item, OrderRefundAnswer.Reject, reason)))
+            .ToList();
+        var outcome = await answers.AnswerAsync(tenant!.Id, new OrderRefundAnswerCommand(id, requestId, items, note?.Trim(), shown, CurrentUserId), ct);
+        return RefundAnswer(outcome, order.Platform);
+    }
+
+    private IActionResult RefundAnswer(OrderRefundAnswerOutcome outcome, FoodPlatform platform)
+    {
+        var message = OrderRefundAnswerMessage.For(outcome, platform, _localizer);
+        return outcome switch
+        {
+            OrderRefundAnswerOutcome.Done or OrderRefundAnswerOutcome.Partly or OrderRefundAnswerOutcome.Unclear => Ok(message),
+            OrderRefundAnswerOutcome.Invalid => BadRequest(message),
+            _ => Conflict(message)
+        };
     }
 
     /// <summary>

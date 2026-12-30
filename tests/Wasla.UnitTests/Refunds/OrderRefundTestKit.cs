@@ -114,7 +114,14 @@ internal sealed class OrderRefundTestKit : IDisposable
     public OrderRefundRound Round() =>
         new(Databases, [Platform], new OrderRefundRecorder(), new PlainSecrets(), Clock, NullLogger<OrderRefundRound>.Instance);
 
-    public OrderRefundReader Reader() => new(Databases, Clock, NullLogger<OrderRefundReader>.Instance);
+    public OrderRefundReader Reader(bool enabled = true) =>
+        new(Databases, Options.Create(new OrderRefundOptions { Enabled = enabled }), Clock, NullLogger<OrderRefundReader>.Instance);
+
+    public static readonly Guid Cashier = Guid.Parse("79000000-0000-4000-8000-00000000c001");
+
+    public OrderRefundAnswerService Answers(bool enabled = true, bool isOrdersTenant = true, ITenantDbContextFactory? databases = null, TimeProvider? clock = null) =>
+        new(databases ?? Databases, new Products(isOrdersTenant), [Platform], new OrderRefundRecorder(), new PlainSecrets(), Options.Create(new OrderRefundOptions { Enabled = enabled }),
+            clock ?? Clock, NullLogger<OrderRefundAnswerService>.Instance, new NoPauses());
 
     public OrderRefundWorker Worker(bool enabled = true, ILogger<OrderRefundWorker>? log = null)
     {
@@ -140,12 +147,79 @@ internal sealed class OrderRefundTestKit : IDisposable
     {
         private readonly object _gate = new();
         private readonly List<string> _reads = [];
+        private readonly List<string> _log = [];
 
         public Func<ProviderConnectionContext, PlatformRefundQuery, PlatformCallResult<PlatformRefundRequests>> Answer { get; set; } = (_, _) => Of();
 
         public IReadOnlyList<string> Reads
         {
             get { lock (_gate) return [.. _reads]; }
+        }
+
+        /// <summary>Every read and every answer in their order, as "read", "accept a,b" or "reject 5003 a: note".</summary>
+        public IReadOnlyList<string> Log
+        {
+            get { lock (_gate) return [.. _log]; }
+        }
+
+        /// <summary>What an answer does and returns; by default it is taken and changes nothing.</summary>
+        public Func<RefundCall, PlatformCallResult> OnAnswer { get; set; } = _ => PlatformCallResult.Success(200);
+
+        /// <summary>A platform that keeps one request and decides the products an answer names, each read in another order.</summary>
+        public void Hold(PlatformRefundRequest request, Func<DateTime> now)
+        {
+            var held = request;
+            var reversed = false;
+            Answer = (_, query) =>
+            {
+                lock (_gate)
+                {
+                    reversed = !reversed;
+                    if (query.OnlyWaiting && held.Items.All(i => i.State != PlatformRefundItemState.WaitingForRestaurant))
+                        return Of();
+                    return Of(held with { Items = reversed ? held.Items.Reverse().ToList() : held.Items });
+                }
+            };
+            Decide = (ids, state) =>
+            {
+                lock (_gate)
+                {
+                    held = held with
+                    {
+                        Items = held.Items.Select(i => ids.Contains(i.Id)
+                            ? i with { State = state, CompletedAtUtc = now(), PaidByRestaurant = state == PlatformRefundItemState.Accepted ? true : null }
+                            : i).ToList()
+                    };
+                }
+            };
+            OnAnswer = call =>
+            {
+                Apply(call);
+                return PlatformCallResult.Success(200);
+            };
+        }
+
+        public void Forget()
+        {
+            lock (_gate)
+                _log.Clear();
+        }
+
+        public Action<IReadOnlyCollection<string>, PlatformRefundItemState> Decide { get; private set; } = (_, _) => { };
+
+        public void Apply(RefundCall call) => Decide(call.ItemIds, call.ReasonId is null ? PlatformRefundItemState.Accepted : PlatformRefundItemState.Rejected);
+
+        public Task<PlatformCallResult> AcceptAsync(ProviderConnectionContext connection, string requestId, IReadOnlyCollection<string> itemIds, CancellationToken ct) =>
+            AnswerAsync(new RefundCall(requestId, itemIds, null, null), "accept " + string.Join(',', itemIds.Order()));
+
+        public Task<PlatformCallResult> RejectAsync(ProviderConnectionContext connection, string requestId, IReadOnlyCollection<string> itemIds, int reasonId, string? note, CancellationToken ct) =>
+            AnswerAsync(new RefundCall(requestId, itemIds, reasonId, note), $"reject {reasonId} {string.Join(',', itemIds.Order())}{(note is null ? "" : ": " + note)}");
+
+        private Task<PlatformCallResult> AnswerAsync(RefundCall call, string line)
+        {
+            lock (_gate)
+                _log.Add(line);
+            return Task.FromResult(OnAnswer(call));
         }
 
         ProviderPlatform IPlatformRefundClient.Platform => ProviderPlatform.TrendyolYemek;
@@ -156,12 +230,30 @@ internal sealed class OrderRefundTestKit : IDisposable
         public Task<PlatformCallResult<PlatformRefundRequests>> ReadAsync(ProviderConnectionContext connection, PlatformRefundQuery query, CancellationToken ct)
         {
             lock (_gate)
+                _log.Add("read");
+            lock (_gate)
                 _reads.Add(query.OnlyWaiting ? "waiting" : query.OrderNumber is { } number ? "order " + number : "since " + query.SinceUtc!.Value.ToString("O"));
             return Task.FromResult(Answer(connection, query));
         }
 
         public IReadOnlyDictionary<string, string> ProductNames(string storedOrderJson) =>
             new Wasla.Integrations.Platform.TrendyolGo.TrendyolGoRefundClient(null!, NullLogger<Wasla.Integrations.Platform.TrendyolGo.TrendyolGoRefundClient>.Instance).ProductNames(storedOrderJson);
+    }
+
+    internal sealed record RefundCall(string RequestId, IReadOnlyCollection<string> ItemIds, int? ReasonId, string? Note);
+
+    private sealed class NoPauses : OrderRefundAnswerPauses
+    {
+        public override Task WaitAsync(TimeSpan pause) => Task.CompletedTask;
+    }
+
+    private sealed class Products(bool isOrdersTenant) : Wasla.Application.Abstractions.Tenant.ITenantProductReader
+    {
+        public Task<bool> IsOrdersTenantAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(isOrdersTenant);
+
+        public Task<bool> IsActiveOrdersTenantAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(isOrdersTenant);
+
+        public Task<IReadOnlyList<Guid>> ListActiveOrdersTenantIdsAsync(CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class PlainSecrets : ISecretManager

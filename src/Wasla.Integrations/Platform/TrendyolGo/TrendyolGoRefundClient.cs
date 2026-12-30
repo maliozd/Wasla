@@ -8,12 +8,15 @@ using Wasla.Integrations.Platform.StoreMenu;
 namespace Wasla.Integrations.Platform.TrendyolGo;
 
 /// <summary>
-/// Reads the refund requests of a Trendyol GO Meal store (WAS-379): <c>GET /integrator/claim/meal/suppliers/{supplierId}/claims</c>,
-/// as its documentation describes it (read 2026-12-28), through <see cref="TrendyolGoStoreMenuTransport"/> and that
-/// address's own limiter. The two calls that answer a request (<c>accept</c>, <c>unresolve</c>) are not here.
+/// Reads and answers the refund requests of a Trendyol GO Meal store (WAS-379):
+/// <c>GET /integrator/claim/meal/suppliers/{supplierId}/claims</c>, and <c>PUT …/claims/{claimId}/accept</c> or
+/// <c>…/unresolve</c> with the products it is about, through <see cref="TrendyolGoStoreMenuTransport"/> and that address's own
+/// limiter.
 /// </summary>
 /// <remarks>
-/// <para>Not seen with a real account yet. Every value is read by hand from its JSON (<see cref="JsonElement"/>), so one
+/// <para>Tried on the platform's Stage on 2026-12-29: a call decides only the products it names, a success has an empty body,
+/// and the order of the products differs between two reads.</para>
+/// <para>Every value is read by hand from its JSON (<see cref="JsonElement"/>), so one
 /// with another type is missing and never costs the page its other requests, however large the page is.</para>
 /// <para><c>createdDate</c> and <c>completionDate</c> are epoch milliseconds, read as UTC like the package times.</para>
 /// </remarks>
@@ -25,6 +28,8 @@ internal sealed class TrendyolGoRefundClient(TrendyolGoStoreMenuTransport transp
     internal const int MaxPages = 20;
 
     internal const string Operation = "ReadRefundRequests";
+    internal const string AcceptOperation = "AcceptRefundRequest";
+    internal const string RejectOperation = "RejectRefundRequest";
 
     /// <summary><c>packageId</c> is this until the platform has made it.</summary>
     private const string NoPackageYet = "0";
@@ -74,6 +79,20 @@ internal sealed class TrendyolGoRefundClient(TrendyolGoStoreMenuTransport transp
             PlatformCallResult<PlatformRefundRequests>.Success(new PlatformRefundRequests(requests, complete), statusCode);
     }
 
+    public Task<PlatformCallResult> AcceptAsync(ProviderConnectionContext connection, string requestId, IReadOnlyCollection<string> itemIds, CancellationToken ct) =>
+        transport.WriteAsync(connection, AcceptOperation, HttpMethod.Put, AnswerPathOf(connection, requestId, itemIds, "accept"), new { claimItemIds = itemIds }, ct);
+
+    public Task<PlatformCallResult> RejectAsync(
+        ProviderConnectionContext connection, string requestId, IReadOnlyCollection<string> itemIds, int reasonId, string? note, CancellationToken ct)
+    {
+        if (!ProviderRefundRejectReasons.TrendyolGo.TryGetValue(reasonId, out var words))
+            throw new ArgumentOutOfRangeException(nameof(reasonId), reasonId, "Not a reason the platform documents.");
+
+        // The documentation shows a note in every rejection and does not say that it may be missing.
+        var body = new { claimItemIds = itemIds, reasonId, note = string.IsNullOrWhiteSpace(note) ? words : note.Trim() };
+        return transport.WriteAsync(connection, RejectOperation, HttpMethod.Put, AnswerPathOf(connection, requestId, itemIds, "unresolve"), body, ct);
+    }
+
     public IReadOnlyDictionary<string, string> ProductNames(string storedOrderJson)
     {
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -115,6 +134,16 @@ internal sealed class TrendyolGoRefundClient(TrendyolGoStoreMenuTransport transp
         return string.Create(
             CultureInfo.InvariantCulture,
             $"{TrendyolGoStoreMenuTransport.ClaimPathPrefix}suppliers/{Uri.EscapeDataString(supplierId)}/claims?{store}{filter}&page={page}&size={PageSize}");
+    }
+
+    private static string AnswerPathOf(ProviderConnectionContext connection, string requestId, IReadOnlyCollection<string> itemIds, string answer)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
+        if (itemIds.Count == 0)
+            throw new ArgumentException("An answer names the products it is about.", nameof(itemIds));
+
+        var supplierId = TrendyolGoRequests.EnsureSupplierAndExecutor(connection);
+        return $"{TrendyolGoStoreMenuTransport.ClaimPathPrefix}suppliers/{Uri.EscapeDataString(supplierId)}/claims/{Uri.EscapeDataString(requestId)}/{answer}";
     }
 
     /// <summary>Null for an entry without an id or without a product: there is nothing to keep apart or to show.</summary>

@@ -1,15 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Refunds;
 
 namespace Wasla.Infrastructure.Services;
 
-/// <summary>Refund requests for the screens (WAS-379), from the tenant's own database and at most three statements a read.</summary>
-public sealed class OrderRefundReader(ITenantDbContextFactory tenants, TimeProvider time, ILogger<OrderRefundReader> logger) : IOrderRefundReader
+/// <summary>Refund requests for the screens (WAS-379), from the tenant's own database and a few statements a read.</summary>
+public sealed class OrderRefundReader(ITenantDbContextFactory tenants, IOptions<OrderRefundOptions> options, TimeProvider time, ILogger<OrderRefundReader> logger) : IOrderRefundReader
 {
     /// <summary>More than a restaurant gets in four hours; a screen never lists them without end.</summary>
     internal const int MaxNotices = 20;
@@ -68,14 +70,14 @@ public sealed class OrderRefundReader(ITenantDbContextFactory tenants, TimeProvi
             {
                 var rows = await db.OrderRefundRequests.AsNoTracking()
                     .Where(request => request.OrderId != null && orderIds.Contains(request.OrderId.Value))
-                    .Select(request => new { OrderId = request.OrderId!.Value, request.Platform, request.OpenedAt, request.CreatedAt, States = request.Items.Select(item => item.State).ToList() })
+                    .Select(request => new { OrderId = request.OrderId!.Value, request.Platform, request.OpenedAt, request.CreatedAt, Items = request.Items.Select(item => new ItemState(item.State, item.AnswerState)).ToList() })
                     .ToListAsync(ct)
                     .ConfigureAwait(false);
                 return rows
                     .GroupBy(row => row.OrderId)
                     .ToDictionary(
                         order => order.Key,
-                        order => order.Min(row => OrderRefundRules.StateOf(row.States, OrderRefundRules.AnswerBy(row.Platform, row.OpenedAt, row.CreatedAt), nowUtc)));
+                        order => order.Min(row => StateOf(row.Items, OrderRefundRules.AnswerBy(row.Platform, row.OpenedAt, row.CreatedAt), nowUtc)));
             }, ct);
 
     public Task<IReadOnlyList<OrderRefundRequestResult>?> GetForOrderAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
@@ -99,24 +101,36 @@ public sealed class OrderRefundReader(ITenantDbContextFactory tenants, TimeProvi
                 .GroupBy(item => item.ProductName, StringComparer.Ordinal)
                 .ToDictionary(product => product.Key, product => product.Sum(item => item.Quantity), StringComparer.Ordinal);
 
-            return requests.Select(request => ResultOf(request, ordered, nowUtc)).OrderBy(request => request.State).ToList();
+            var userIds = requests.SelectMany(request => request.Items).Select(item => item.AnsweredByUserId).OfType<Guid>().Distinct().ToList();
+            var users = userIds.Count == 0
+                ? []
+                : await db.AppUsers.AsNoTracking().Where(user => userIds.Contains(user.Id)).ToDictionaryAsync(user => user.Id, user => user.FullName, ct).ConfigureAwait(false);
+            var platforms = options.Value.Enabled
+                ? await db.PlatformConnections.AsNoTracking().Where(connection => connection.IsActive).Select(connection => connection.Platform).ToListAsync(ct).ConfigureAwait(false)
+                : [];
+
+            return requests.Select(request => ResultOf(request, ordered, users, platforms.Contains(request.Platform), nowUtc)).OrderBy(request => request.State).ToList();
         }, ct);
 
-    private static OrderRefundRequestResult ResultOf(OrderRefundRequest request, Dictionary<string, int> ordered, DateTime nowUtc)
+    private static OrderRefundRequestResult ResultOf(OrderRefundRequest request, Dictionary<string, int> ordered, Dictionary<Guid, string> users, bool isAnswering, DateTime nowUtc)
     {
         var answerBy = OrderRefundRules.AnswerBy(request.Platform, request.OpenedAt, request.CreatedAt);
+        var state = StateOf(request.Items.Select(item => new ItemState(item.State, item.AnswerState)).ToList(), answerBy, nowUtc);
         return new OrderRefundRequestResult(
             request.Id,
             request.Platform,
-            OrderRefundRules.StateOf(request.Items.Select(item => item.State).ToList(), answerBy, nowUtc),
+            state,
             Utc(request.OpenedAt),
             answerBy,
             AmountOf(request.TotalAmount, request.Items.Select(item => item.Amount)),
             request.Settlement == OrderRefundSettlement.ProductSentAgain,
+            isAnswering && state == OrderRefundState.Waiting && OrderRefundRules.RejectReasons(request.Platform).Count > 0
+                && !request.Items.Any(item => item.AnswerState == OrderRefundAnswerState.StoreMoved),
             request.Items
                 .OrderBy(item => item.CreatedAt)
                 .ThenBy(item => item.ExternalItemId, StringComparer.Ordinal)
                 .Select(item => new OrderRefundItemResult(
+                    item.Id,
                     item.ProductName,
                     item.ProductName is not null && ordered.TryGetValue(item.ProductName, out var quantity) ? quantity : null,
                     item.State,
@@ -126,18 +140,24 @@ public sealed class OrderRefundReader(ITenantDbContextFactory tenants, TimeProvi
                     item.CustomerNote,
                     item.CustomerPhotosJson is null ? [] : OrderItemRemovals.Read<string>(item.CustomerPhotosJson),
                     item.CompletedAt is { } completed ? Utc(completed) : null,
-                    item.PaidByRestaurant))
+                    item.PaidByRestaurant,
+                    item is { Answer: { } answer, AnswerState: { } answerState, AnswerSentAt: { } sentAt }
+                        ? new OrderRefundItemAnswerResult(answer, answerState, item.AnswerReasonCode, Utc(sentAt), item.AnsweredByUserId is { } user ? users.GetValueOrDefault(user) : null)
+                        : null))
                 .ToList());
     }
 
     /// <summary>The platform's total, otherwise the sum of the pieces when every one has an amount.</summary>
-    private static decimal? AmountOf(decimal? total, IEnumerable<decimal?> pieces)
-    {
-        if (total is not null)
-            return total;
-        var amounts = pieces.ToList();
-        return amounts.Count > 0 && amounts.All(amount => amount is not null) ? amounts.Sum() : null;
-    }
+    private static decimal? AmountOf(decimal? total, IEnumerable<decimal?> pieces) => total ?? OrderRefundRules.AmountOf(pieces);
+
+    private static OrderRefundState StateOf(IReadOnlyCollection<ItemState> items, DateTime? answerBy, DateTime nowUtc) =>
+        OrderRefundRules.StateOf(
+            items.Select(item => item.State).ToList(),
+            items.Any(item => item is { State: OrderRefundItemState.WaitingForRestaurant, Answer: OrderRefundAnswerState.Unclear }),
+            answerBy,
+            nowUtc);
+
+    private sealed record ItemState(OrderRefundItemState State, OrderRefundAnswerState? Answer);
 
     private async Task<T?> ReadAsync<T>(Guid tenantId, Func<TenantDbContext, DateTime, Task<T>> read, CancellationToken ct)
         where T : class

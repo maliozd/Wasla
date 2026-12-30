@@ -12,8 +12,8 @@ using Wasla.Integrations.Platform.TrendyolGo;
 namespace Wasla.UnitTests.Platform;
 
 /// <summary>
-/// WAS-379: reading Trendyol GO refund requests as its documentation describes them (read 2026-12-28), through a fake
-/// handler. These tests show what Wasla does with a documented answer; no real answer has been seen yet. Synthetic values.
+/// WAS-379: reading and answering Trendyol GO refund requests as its documentation and one trial on its Stage describe them,
+/// through a fake handler. These tests show what Wasla sends and what it does with an answer. Synthetic values.
 /// </summary>
 public sealed class TrendyolGoRefundClientTests
 {
@@ -202,6 +202,55 @@ public sealed class TrendyolGoRefundClientTests
         var read = await new Fake(_ => Json(body)).Client().ReadAsync(Connection(), PlatformRefundQuery.Waiting, Ct);
 
         Assert.Equal((PlatformCallOutcome.Unknown, PlatformCallFailure.UnreadableResponse), (read.Outcome, read.Failure));
+    }
+
+    /// <summary>One PUT that names exactly the products it is about; the note is the restaurant's, or the reason's own words.</summary>
+    [Fact]
+    public async Task AnAnswer_NamesItsProducts_AndIsSentOnce()
+    {
+        var bodies = new List<string>();
+        var fake = new Fake(request =>
+        {
+            bodies.Add(request.Content!.ReadAsStringAsync(Ct).GetAwaiter().GetResult());
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        });
+        var client = fake.Client();
+
+        Assert.True((await client.AcceptAsync(Connection(), "request 1", ["piece-1", "piece-2"], Ct)).IsSuccess);
+        Assert.True((await client.RejectAsync(Connection(), "request-1", ["piece-3"], 5003, " İki kişi kontrol etti. ", Ct)).IsSuccess);
+        Assert.True((await client.RejectAsync(Connection(), "request-1", ["piece-4"], 5003, "  ", Ct)).IsSuccess);
+
+        const string address = "PUT /integrator/claim/meal/suppliers/900001/claims/";
+        Assert.Equal([address + "request%201/accept", address + "request-1/unresolve", address + "request-1/unresolve"], fake.Requests);
+        var sent = bodies.Select(body => System.Text.Json.JsonDocument.Parse(body).RootElement).ToList();
+        Assert.Equal(["claimItemIds"], sent[0].EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["piece-1", "piece-2"], sent[0].GetProperty("claimItemIds").EnumerateArray().Select(id => id.GetString()));
+        Assert.Equal(("piece-3", 5003, "İki kişi kontrol etti."), (sent[1].GetProperty("claimItemIds")[0].GetString(), sent[1].GetProperty("reasonId").GetInt32(), sent[1].GetProperty("note").GetString()));
+        Assert.Equal("Gönderdiğim ürünlerde eksik yok.", sent[2].GetProperty("note").GetString());
+    }
+
+    [Theory]
+    [InlineData(400, "application/json", PlatformCallOutcome.Rejected)]
+    [InlineData(401, "application/json", PlatformCallOutcome.AuthFailed)]
+    [InlineData(404, "text/plain", PlatformCallOutcome.NotSupported)]
+    [InlineData(429, "application/json", PlatformCallOutcome.Throttled)]
+    [InlineData(502, "text/html", PlatformCallOutcome.Unknown)]
+    public async Task AnAnswerThatFails_IsClassified_AndNeverRepeated(int status, string contentType, PlatformCallOutcome expected)
+    {
+        var fake = new Fake(_ => new HttpResponseMessage((HttpStatusCode)status) { Content = new StringContent("x", Encoding.UTF8, contentType) });
+
+        Assert.Equal(expected, (await fake.Client().AcceptAsync(Connection(), "request-1", ["piece-1"], Ct)).Outcome);
+        Assert.Single(fake.Requests);
+    }
+
+    [Fact]
+    public async Task AnAnswerWithoutAProduct_OrWithAnUnknownReason_IsNeverSent()
+    {
+        var fake = new Fake(_ => new HttpResponseMessage(HttpStatusCode.OK));
+
+        await Assert.ThrowsAsync<ArgumentException>(() => fake.Client().AcceptAsync(Connection(), "request-1", [], Ct));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => fake.Client().RejectAsync(Connection(), "request-1", ["piece-1"], 4005, null, Ct));
+        Assert.Empty(fake.Requests);
     }
 
     /// <summary>A throttled refund read waits alone: the store and menu calls keep their own budgets.</summary>

@@ -6,7 +6,8 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root && root.document && !root.WaslaRefundTime) {
     root.WaslaRefundTime = api;
-    const clock = api.createClock({ document: root.document, now: function () { return Date.now(); } });
+    const clock = api.createClock({ document: root.document, now: function () { return Date.now(); },
+      over: function (el) { el.dispatchEvent(new root.CustomEvent("wasla:refund-over", { bubbles: true })); } });
     root.setInterval(clock.tick, api.TICK_MS);
     root.document.addEventListener("visibilitychange", clock.tick);
     clock.tick();
@@ -41,6 +42,8 @@
       });
       if (text && text.textContent !== words) text.textContent = words;
       el.classList.toggle("is-late", left <= Number(el.getAttribute("data-refund-late")) * 1000);
+      // Whoever shows more than the time reads the request again (orders-refund-answer.js); said until it is gone.
+      if (left <= 0 && typeof options.over === "function") options.over(el);
     }
 
     return { tick: function () { options.document.querySelectorAll("[data-refund-left]").forEach(show); } };

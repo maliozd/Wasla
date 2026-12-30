@@ -3,8 +3,7 @@ using Wasla.Integrations.Platform.StoreMenu;
 namespace Wasla.Integrations.Platform.Refunds;
 
 /// <summary>
-/// Reads the refund requests customers opened on a platform (WAS-379). Reading only: there is no call that accepts or
-/// rejects one. An optional capability, like <see cref="IPlatformStoreClient"/>: a platform has it when a client is
+/// Reads the refund requests customers opened on a platform and answers them (WAS-379). An optional capability, like <see cref="IPlatformStoreClient"/>: a platform has it when a client is
 /// registered. Every answer is classified (<see cref="PlatformCallResult"/>) and never thrown; a client throws only before
 /// anything is sent, or when <c>ct</c> is cancelled.
 /// </summary>
@@ -17,6 +16,20 @@ public interface IPlatformRefundClient
     /// a success never leaves out a request the platform listed, except as <see cref="PlatformRefundRequests.Complete"/> says.
     /// </summary>
     Task<PlatformCallResult<PlatformRefundRequests>> ReadAsync(ProviderConnectionContext connection, PlatformRefundQuery query, CancellationToken ct);
+
+    /// <summary>
+    /// Accepts the named products of a request, which pays the customer back. Only the named ones are answered. Sent once and
+    /// never repeated; a success is not proof, only a later read is.
+    /// </summary>
+    Task<PlatformCallResult> AcceptAsync(ProviderConnectionContext connection, string requestId, IReadOnlyCollection<string> itemIds, CancellationToken ct);
+
+    /// <summary>
+    /// Rejects the named products of a request for one reason (<see cref="ProviderRefundRejectReasons"/>). As
+    /// <see cref="AcceptAsync"/> otherwise.
+    /// </summary>
+    /// <param name="note">The restaurant's explanation; without one the platform gets the reason's own words.</param>
+    Task<PlatformCallResult> RejectAsync(
+        ProviderConnectionContext connection, string requestId, IReadOnlyCollection<string> itemIds, int reasonId, string? note, CancellationToken ct);
 
     /// <summary>
     /// The product names in an order as this platform's order client stored it (<c>ExternalOrderDto.RawPayloadJson</c>), by
@@ -117,7 +130,7 @@ public enum PlatformRefundItemState
     /// <summary>The restaurant has to answer.</summary>
     WaitingForRestaurant = 1,
 
-    /// <summary>The restaurant rejected it and the platform decides.</summary>
+    /// <summary>It was not accepted, by an answer or because none came, and the platform decides.</summary>
     UnderReview = 2,
 
     Accepted = 3,

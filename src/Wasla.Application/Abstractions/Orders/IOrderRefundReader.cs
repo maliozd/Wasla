@@ -32,6 +32,7 @@ public sealed record OrderRefundNotice(
     DateTime AnswerByUtc,
     DateTime RemindAtUtc);
 
+/// <param name="CanBeAnswered">Whether Wasla offers to answer it now. Who may is the caller's to check.</param>
 public sealed record OrderRefundRequestResult(
     Guid Id,
     FoodPlatform Platform,
@@ -40,11 +41,14 @@ public sealed record OrderRefundRequestResult(
     DateTime? AnswerByUtc,
     decimal? Amount,
     bool ProductIsSentAgain,
+    bool CanBeAnswered,
     IReadOnlyList<OrderRefundItemResult> Items);
 
 /// <param name="ProductName">Null when the stored order does not name the product.</param>
 /// <param name="OrderedQuantity">How many of the product the order has; null when the order does not say.</param>
+/// <param name="Answer">What was answered from Wasla; null when nothing was.</param>
 public sealed record OrderRefundItemResult(
+    Guid Id,
     string? ProductName,
     int? OrderedQuantity,
     OrderRefundItemState State,
@@ -54,4 +58,8 @@ public sealed record OrderRefundItemResult(
     string? CustomerNote,
     IReadOnlyList<string> CustomerPhotos,
     DateTime? CompletedAtUtc,
-    bool? PaidByRestaurant);
+    bool? PaidByRestaurant,
+    OrderRefundItemAnswerResult? Answer);
+
+/// <param name="By">The name of the user who answered; null when the user no longer exists.</param>
+public sealed record OrderRefundItemAnswerResult(OrderRefundAnswer Answer, OrderRefundAnswerState State, int? ReasonCode, DateTime SentAtUtc, string? By);

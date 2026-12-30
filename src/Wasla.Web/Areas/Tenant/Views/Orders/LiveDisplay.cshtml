@@ -336,6 +336,7 @@
 
 @await Html.PartialAsync("_OrderRejectDialog")
 <partial name="_OrderItemRemovalShell" />
+<partial name="_OrderRefundShell" />
 
 <form id="ordersLiveDisplayCsrfForm" class="d-none">
     @Html.AntiForgeryToken()
@@ -630,6 +631,7 @@
     <script src="~/js/orders/orders-live-store.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-refund-time.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-refund-notice.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-refund-answer.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-realtime.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-display-page.js" asp-append-version="true"></script>
 }
