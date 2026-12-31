@@ -713,9 +713,8 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   font-weight: 600;
 }
 
-/* Options and item notes are 13 px, and never under 12 px on phones, where the root is 14 px (owner, 2026-12-24). */
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__options,
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__note {
+/* Options are 13 px, and never under 12 px on phones, where the root is 14 px (owner, 2026-12-24). */
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__options {
   display: -webkit-box;
   overflow: hidden;
   margin: 0;
@@ -727,6 +726,31 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+/* What the customer wrote about a product stands apart from its options, in a small box like the order note's, so the
+   kitchen does not read over it (owner, 2026-12-31). A long note shows four lines; the details show it whole. The words
+   are cut in an element of their own, so the box's padding shows nothing of the fifth line. */
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__note {
+  width: fit-content;
+  max-width: 100%;
+  margin: .3125rem 0 .1875rem;
+  padding: .1875rem .5625rem .25rem .5rem;
+  border-inline-start: 3px solid var(--lv-note-bar);
+  border-radius: .25rem;
+  background: var(--lv-note-bg);
+  color: var(--wasla-text, #212529);
+  font-size: .875rem;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__note-text {
+  display: -webkit-box;
+  overflow: hidden;
+  unicode-bidi: plaintext;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
 }
 
 .wasla-live-screen-page .wasla-live-board .wasla-live-board-items__more {
@@ -1363,14 +1387,16 @@ html[dir="rtl"] .wasla-live-screen-page .wasla-live-summary-row__chevron { trans
 .wasla-live-screen-page .wasla-live-list-row__item-note {
   align-self: flex-start;
   max-width: 100%;
-  margin: 0;
-  padding: 2px 6px;
+  margin: 2px 0 0;
+  padding: 2px 8px 3px;
+  border-inline-start: 3px solid var(--lv-note-bar);
   border-radius: 4px;
   background: var(--lv-note-bg);
-  font-size: 13px;
+  color: var(--wasla-text, #212529);
+  font-size: 14px;
   font-style: normal;
-  font-weight: 500;
-  line-height: 18px;
+  font-weight: 600;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 .wasla-live-screen-page .wasla-live-list-row__more {
@@ -2782,9 +2808,16 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 /* What the kitchen must leave out stands out from what it adds. */
 .wasla-focus-item__options--removed { margin-block-start: 2px; color: var(--wasla-order-cancelled-ink); font-weight: 700; }
 .wasla-focus-item__note {
-  margin: 2px 0 0;
+  width: fit-content;
+  max-width: 100%;
+  margin: 5px 0 2px;
+  padding: 3px 9px 4px 8px;
+  border-inline-start: 3px solid var(--lv-note-bar);
+  border-radius: 4px;
+  background: var(--lv-note-bg);
+  color: var(--wasla-text, #212529);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 20px;
   overflow-wrap: anywhere;
 }
