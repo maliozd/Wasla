@@ -338,7 +338,7 @@ public sealed class OrderNumberingIngestionTests : IDisposable
     private OrderReadService Reader() => new(_db, _clock, NullLogger<OrderReadService>.Instance);
 
     private TenantOrderSettingsService Settings(ITenantDbContextFactory? contexts = null) =>
-        new(contexts ?? _db, new UpdateTenantOrderSettingsCommandValidator(), _clock, NullLogger<TenantOrderSettingsService>.Instance);
+        new(contexts ?? _db, new UpdateTenantOrderSettingsCommandValidator(), NullTenantChangeNotifier.Instance, _clock, NullLogger<TenantOrderSettingsService>.Instance);
 
     private Task<TenantOrderSettingsResult> ChooseAsync(OrderNumberingMode mode) =>
         Settings().UpdateOrderNumberingAsync(_tenantId, mode, Ct);
