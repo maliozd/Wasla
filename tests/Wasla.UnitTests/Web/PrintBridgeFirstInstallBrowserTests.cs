@@ -60,7 +60,7 @@ public sealed class PrintBridgeFirstInstallBrowserTests
         }
         Assert.True(await browser.WaitForAsync("!document.getElementById('pbFirstInstallDone').hidden && document.getElementById('pbFirstInstallDevice').textContent === 'KASA-PC'", Wait, Ct), $"The connection was not shown. {host.ServerErrors}");
         await CheckAsync(browser, $"kurulum-5-baglandi-{name}", "pbFirstInstallDone", stage: 3, buttonInSight: false);
-        // The awake printer is what the user sees first, however far down the token was.
+        // The connected printer is what the user sees first, however far down the token was.
         Assert.True(await browser.EvaluateAsync<double>("document.getElementById('pbFirstInstallScene').getBoundingClientRect().top", Ct) >= -1, "The scene is out of sight.");
         Assert.Equal("pbFirstInstallDoneTitle", await browser.EvaluateAsync<string>("document.activeElement.id", Ct));
         Assert.Null(host.ServerErrors);
@@ -105,7 +105,7 @@ public sealed class PrintBridgeFirstInstallBrowserTests
               const covers = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom && b.top < a.bottom;
               const name = e => `${e.id || e.className || e.tagName}: ${e.textContent.trim().slice(0, 40)}`;
               // The drawn receipt's words stay on its paper.
-              const paper = scene.querySelector('.pb-awake .is-upright > rect').getBoundingClientRect();
+              const paper = scene.querySelector('.pb-connected .is-upright > rect').getBoundingClientRect();
               const receipt = [...scene.querySelectorAll('.pb-receipt')].filter(t => t.getClientRects().length && t.textContent.trim()).map(t => [t.textContent.trim(), t.getBoundingClientRect()]);
               const centre = e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; };
               const button = step.querySelector('.btn-primary');
@@ -125,7 +125,7 @@ public sealed class PrintBridgeFirstInstallBrowserTests
         Assert.True(page.GetProperty("sideways").GetDouble() <= 0, $"{picture} scrolls sideways: {page}");
         foreach (var fault in new[] { "outside", "covered", "faint", "offPaper" })
             Assert.True(page.GetProperty(fault).GetArrayLength() == 0, $"{picture} {fault}: {page.GetProperty(fault)}");
-        // Asleep there is no receipt; awake it carries the word, the device with the time, and the wish.
+        // Before the connection there is no receipt; after it, it carries the word, the device with the time, and the wish.
         Assert.Equal(stage == 3 ? 3 : 0, page.GetProperty("receipt").GetInt32());
         Assert.True(page.GetProperty("plugToSocket").GetDouble() < 0.03 == (stage == 3), $"{picture}: the plug is {page.GetProperty("plugToSocket")} of the scene from the socket.");
         if (buttonInSight)

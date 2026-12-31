@@ -4,7 +4,7 @@
   --pb-body: #3B342E;
   --pb-base: #2C2621;
   --pb-metal: #5D5249;
-  --pb-mouth: #14100D;
+  --pb-slot: #14100D;
   --pb-counter: #CFC6B8;
   --pb-line: #9A9085;
   container: pb-first / inline-size;
@@ -16,7 +16,7 @@
   --pb-body: #544A41;
   --pb-base: #40382F;
   --pb-metal: #72665B;
-  --pb-mouth: #15110E;
+  --pb-slot: #15110E;
   --pb-counter: #5F574E;
 }
 
@@ -32,13 +32,13 @@ body.wasla-tenant.wasla-app .wasla-pb-first__head h1 { font-size: 26px; font-wei
 .pb-body { fill: var(--pb-body); }
 .pb-base { fill: var(--pb-base); }
 .pb-metal { fill: var(--pb-metal); }
-.pb-mouth { fill: var(--pb-mouth); }
+.pb-slot { fill: var(--pb-slot); }
 .pb-route { fill: none; stroke: var(--pb-line); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 13; }
 .pb-stop { fill: var(--wasla-canvas); stroke: var(--pb-line); stroke-width: 4; }
 .pb-cable { fill: none; stroke: var(--wasla-text); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
 .pb-plug__body { fill: var(--wasla-text); }
-.pb-light { fill: #6B5F55; }
-.pb-awake { display: none; }
+.pb-light { fill: var(--pb-base); stroke: #8E867D; stroke-width: 3; }
+.pb-connected { display: none; }
 .pb-receipt { font-family: inherit; text-anchor: middle; }
 .pb-receipt__tick { font-size: 1.25em; }
 /* Longer words on the same small paper. */
@@ -51,9 +51,10 @@ body.wasla-tenant.wasla-app .wasla-pb-first__head h1 { font-size: 26px; font-wei
 [data-stage="0"] .pb-stop--1, [data-stage="1"] .pb-stop--2 { stroke: var(--wasla-text); }
 :is([data-stage="1"], [data-stage="2"], [data-stage="3"]) .pb-stop--1,
 :is([data-stage="2"], [data-stage="3"]) .pb-stop--2 { fill: var(--wasla-text); stroke: var(--wasla-text); }
-[data-stage="3"] .pb-awake { display: inline; }
-[data-stage="3"] .pb-asleep { display: none; }
-[data-stage="3"] .pb-light { fill: #6FC08A; }
+[data-stage="3"] .pb-connected { display: inline; }
+/* A printer that is not connected yet is a little paler, with its lamp off. */
+.wasla-pb-scene:not([data-stage="3"]) .pb-printer { opacity: .68; }
+[data-stage="3"] .pb-light { fill: #6FC08A; stroke: none; }
 
 /* The plug and its cable move together, or not at all where a path cannot move. */
 @supports (d: path("M0 0")) {

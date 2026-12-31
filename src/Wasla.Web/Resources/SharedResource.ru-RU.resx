@@ -2801,7 +2801,7 @@
   <data name="PrintBridge.FirstInstall.Manual.Note" xml:space="preserve"><value>Создание токена не подключает принтер. Когда Print Bridge подключится, кабель встанет на место сам, и страница это покажет.</value></data>
   <data name="PrintBridge.FirstInstall.Manual.Retry" xml:space="preserve"><value>Попробовать кнопкой ещё раз</value></data>
   <data name="PrintBridge.FirstInstall.Done.Label" xml:space="preserve"><value>Подключено</value></data>
-  <data name="PrintBridge.FirstInstall.Done.Title" xml:space="preserve"><value>Принтер проснулся</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Title" xml:space="preserve"><value>Принтер подключён</value></data>
   <data name="PrintBridge.FirstInstall.Done.Body" xml:space="preserve"><value>Теперь выберите принтер в Print Bridge и проверьте его кнопкой «Тестовый чек». Когда чек будет у вас в руках, нажмите «Готово»: настройка завершена.</value></data>
   <data name="PrintBridge.FirstInstall.Done.Panel" xml:space="preserve"><value>К панели управления</value></data>
   <data name="PrintBridge.FirstInstall.Done.Devices" xml:space="preserve"><value>К устройствам</value></data>

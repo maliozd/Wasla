@@ -215,7 +215,7 @@
         var announcement = document.getElementById("pbFirstInstallAnnouncement");
         if (announcement) announcement.textContent = messages.connected || "";
         if (focusMoves) {
-            // With the drawing in sight: that the plug is in and the printer awake is the page's answer.
+            // With the drawing in sight: that the plug is in and the printer's lamp on is the page's answer.
             focusStep("pbFirstInstallDoneTitle", true);
             var scene = document.getElementById("pbFirstInstallScene");
             if (scene) scene.scrollIntoView({ block: "nearest" });

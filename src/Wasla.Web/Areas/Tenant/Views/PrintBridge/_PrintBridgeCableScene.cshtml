@@ -1,7 +1,7 @@
 @*
     The first setup's scene: the computer, the printer and the cable between them. The plug moves one stop further with each
-    step; once Wasla has confirmed the connection it is in the socket, the printer is awake and its light is on. The receipt
-    in the printer's mouth is part of the drawing: it says "connected", not that a test receipt printed.
+    step; once Wasla has confirmed the connection it is in the socket, the printer has its full colour and its lamp is on. The receipt
+    in the printer's slot is part of the drawing: it says "connected", not that a test receipt printed.
     print-bridge-setup.js sets data-stage (0 to 3) on the scene and the cable's path for it. The picture tells nothing that
     the steps do not say in words, so it is hidden from screen readers; the stops are the list under it.
     In Arabic the whole picture is mirrored (.is-mirrored) and its letters, logo and check mark are turned back (.is-upright).
@@ -45,29 +45,24 @@
                 <rect x="440" y="374" width="16" height="6" rx="2" fill="#A79C8E"/>
             </g>
 
-            <g transform="translate(726 -42) scale(0.62)">
+            @* A plain 80 mm receipt printer: the cover, the paper slot with its cutter across the body, one lamp and one feed
+               button beside the paper. Lamp, button and slot never stand like two eyes and a mouth. *@
+            <g class="pb-printer" transform="translate(726 -42) scale(0.62)">
                 <rect class="pb-base" x="96" y="640" width="52" height="56" rx="12"/>
                 <rect x="100" y="657" width="14" height="8" rx="3" fill="#0E0B09"/>
                 <rect x="100" y="673" width="14" height="8" rx="3" fill="#0E0B09"/>
-                <path class="pb-metal" d="M180 244C180 190 214 160 266 160H494C546 160 580 190 580 244V370H180V244Z"/>
-                <path d="M292 160C292 104 468 104 468 160H292Z" fill="#FEFEFE"/>
-                <path d="M316 160C316 126 444 126 444 160H316Z" fill="#E9DFD0"/>
-                <path class="pb-body" d="M136 326C136 292 160 270 194 270H566C600 270 624 292 624 326V632C624 666 600 690 566 690H194C160 690 136 666 136 632V326Z"/>
-                <path class="pb-base" d="M136 610H624V632C624 666 600 690 566 690H194C160 690 136 666 136 632V610Z"/>
-                <rect class="pb-mouth" x="220" y="460" width="320" height="34" rx="17"/>
-                <circle class="pb-awake" cx="578" cy="320" r="26" fill="#6FC08A" fill-opacity=".28"/>
-                <circle class="pb-light" cx="578" cy="320" r="13"/>
-                <circle cx="578" cy="356" r="8" fill="#6B5F55"/>
-                <circle cx="206" cy="434" r="24" fill="#E87342" fill-opacity=".55"/>
-                <circle cx="554" cy="434" r="24" fill="#E87342" fill-opacity=".55"/>
-                <g class="pb-asleep" fill="none" stroke="#FEFEFE" stroke-width="12" stroke-linecap="round">
-                    <path d="M250 370Q298 410 346 370"/>
-                    <path d="M414 370Q462 410 510 370"/>
-                </g>
-                <g class="pb-awake">
-                    <circle cx="298" cy="368" r="56" fill="#FEFEFE"/><circle cx="278" cy="374" r="26" fill="#241C16"/><circle cx="270" cy="364" r="8.400" fill="#FEFEFE"/>
-                    <circle cx="462" cy="368" r="56" fill="#FEFEFE"/><circle cx="442" cy="374" r="26" fill="#241C16"/><circle cx="434" cy="364" r="8.400" fill="#FEFEFE"/>
-                    <path d="M276 500C268 570 284 640 274 690H512C522 640 504 570 510 500Z" fill="#000" fill-opacity=".2"/>
+                <path class="pb-body" d="M136 400H624V662C624 677.500 611.500 690 596 690H164C148.500 690 136 677.500 136 662Z"/>
+                <path class="pb-metal" d="M136 402V290C136 281 139 274 145 268L166 246C172 239 180 236 190 236H570C580 236 588 239 594 246L615 268C621 274 624 281 624 290V402Z"/>
+                <path class="pb-base" d="M136 654H624V662C624 677.500 611.500 690 596 690H164C148.500 690 136 677.500 136 662Z"/>
+                <rect class="pb-slot" x="136" y="400" width="488" height="7"/>
+                <rect class="pb-slot" x="204" y="396" width="352" height="38" rx="6"/>
+                <path d="M214 430H546" stroke="#A79C8E" stroke-width="4"/>
+                <path d="M216 426H546" stroke="#A79C8E" stroke-width="6" stroke-dasharray="4 5"/>
+                <circle class="pb-connected" cx="566" cy="490" r="24" fill="#6FC08A" fill-opacity=".28"/>
+                <circle class="pb-light" cx="566" cy="490" r="12"/>
+                <rect class="pb-metal" x="538" y="534" width="56" height="26" rx="8"/>
+                <g class="pb-connected" transform="translate(0 -56)">
+                    <path d="M276 500C268 590 284 680 274 746H512C522 680 504 590 510 500Z" fill="#000" fill-opacity=".2"/>
                     <path d="M264 478C256 560 272 650 260 760L272 772L284 760L296 772L308 760L320 772L332 760L344 772L356 760L368 772L380 760L392 772L404 760L416 772L428 760L440 772L452 760L464 772L476 760L488 772L498 760C510 650 492 560 498 478Z" fill="#FFFEFA" stroke="#E3DDD3" stroke-width="1.500"/>
                     <path d="M264 478H498L497 502H263Z" fill="#000" fill-opacity=".16"/>
                     <g class="is-upright">
@@ -78,9 +73,6 @@
                         <text class="pb-receipt" id="pbSceneDevice" x="381" y="646" font-size="21" fill="#746D66"></text>
                         <text class="pb-receipt pb-receipt--wish" x="381" y="728" font-size="24" font-weight="700" fill="#28231F">@L["PrintBridge.FirstInstall.Receipt.Wish"]</text>
                     </g>
-                </g>
-                <g class="pb-asleep is-upright" fill="#8E867D" font-weight="700">
-                    <text x="118" y="232" font-size="36">z</text><text x="78" y="190" font-size="48">z</text><text x="26" y="140" font-size="62">z</text>
                 </g>
             </g>
         </g>
