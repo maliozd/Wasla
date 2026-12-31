@@ -224,6 +224,8 @@ public sealed class LiveScreenListBrowserTests : IAsyncLifetime
 
         await using var browser = await OpenAsync("tr-TR", 1440, 900, "light", ct);
         Assert.True(await browser.WaitForAsync("window.WaslaOrders.actionPreference.confirmsRoutineActions() === false", Wait, ct));
+        // Only the pause after an action is looked at here, not the one after orders moved.
+        await browser.EvaluateAsync<bool>("(() => { WaslaOrders.opts.livePressSettleMs = 0; return true; })()", ct);
         // The free part that will stand there: the row's edge just above its buttons counts as the same spot.
         var spot = await browser.EvaluateAsync<double[]>($"(() => {{ const r = document.querySelector('{Row(Noted)} [data-order-action=\"approve\"]').getBoundingClientRect(); return [r.left + 6, r.top + 6]; }})()", ct);
         await browser.ClickAtAsync(spot[0], spot[1], ct);

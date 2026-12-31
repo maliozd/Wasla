@@ -23,6 +23,8 @@ public sealed class LiveScreenPressGuardBrowserTests : IAsyncLifetime
 
     private const string Recorder = """
         window.__posts = [];
+        // The browser would refuse the new order's sound, and the warning about that pushes the orders down.
+        window.Audio = function () { return { addEventListener() { }, pause() { }, play() { return Promise.resolve(); } }; };
         const realFetch = window.fetch.bind(window);
         window.fetch = (url, options) => {
           const path = new URL(String((url && url.url) || url), location.href).pathname;
@@ -83,6 +85,7 @@ public sealed class LiveScreenPressGuardBrowserTests : IAsyncLifetime
         // Longer than on the page, so that a slow computer's press still comes in time.
         await ArriveOnScreenAsync(browser, settleMs: 6000, ct);
         var there = await OrderAtAsync(browser, x, y, ct);
+        Assert.NotNull(there);
         Assert.NotEqual(aimed.ToString(), there);
         await PressAsync(browser, touch, x, y, ct);
         Assert.True(await browser.WaitForAsync("!!document.querySelector('#ordersLiveScreenHost [data-order-press-pause][aria-disabled=\"true\"]')", TimeSpan.FromSeconds(3), ct), "The button there does not look unavailable.");
