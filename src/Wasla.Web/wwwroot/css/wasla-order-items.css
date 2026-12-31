@@ -82,7 +82,7 @@ body.wasla-tenant.wasla-app .wasla-order-print-btn.is-due { border: 2px solid va
 .wasla-removal__line.is-picked { border-color: var(--oi-out); background: var(--oi-out-bg); }
 .wasla-removal__pick { display: flex; align-items: center; gap: 12px; min-height: 52px; padding-block: 8px; cursor: pointer; }
 .wasla-removal__pick .form-check-input { flex: none; width: 22px; height: 22px; margin: 0; border-color: var(--oi-line-strong); }
-.wasla-removal__pick .form-check-input:checked { border-color: var(--oi-out); background-color: var(--oi-out); }
+:is(.wasla-removal__pick, .wasla-removal__call) .form-check-input:checked { border-color: var(--oi-out); background-color: var(--oi-out); }
 .wasla-removal__line.is-blocked .wasla-removal__pick { cursor: default; }
 .wasla-removal__line.is-blocked :is(.wasla-removal__qty, .wasla-removal__name) { color: var(--oi-muted); }
 .wasla-removal__qty { flex: none; min-width: 34px; font-size: 16px; font-weight: 700; }
