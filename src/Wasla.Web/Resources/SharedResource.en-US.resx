@@ -703,6 +703,14 @@
   <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
     <value>{0} at the door</value>
   </data>
+  <data name="PaymentMethod.Cash.AtTheDoor" xml:space="preserve"><value>Cash at the door</value></data>
+  <data name="PaymentMethod.CreditCard.AtTheDoor" xml:space="preserve"><value>Card at the door</value></data>
+  <data name="PaymentMethod.CreditCard.AtPickup" xml:space="preserve"><value>Credit/debit card</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup" xml:space="preserve"><value>Meal card</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Card" xml:space="preserve"><value>{0} card</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Code" xml:space="preserve"><value>{0} code</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Mobile" xml:space="preserve"><value>{0} mobile</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Brand" xml:space="preserve"><value>{0}</value></data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Online Payment ({0})</value>
   </data>
@@ -1506,7 +1514,7 @@
     <value>Shows when the order was received.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowPaymentMethodHint" xml:space="preserve">
-    <value>Shows the payment method on the receipt.</value>
+    <value>Shows the payment method on the receipt. When the money is still to be collected, it is printed even if this is off.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerNameHint" xml:space="preserve">
     <value>Shows the customer name on the receipt.</value>

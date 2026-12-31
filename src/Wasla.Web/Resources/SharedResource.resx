@@ -4080,6 +4080,14 @@
   <data name="PaymentMethod.MealCard.Code" xml:space="preserve"><value>Kapıda {0} kodu</value></data>
   <data name="PaymentMethod.MealCard.Mobile" xml:space="preserve"><value>Kapıda {0} mobil</value></data>
   <data name="PaymentMethod.MealCard.Brand" xml:space="preserve"><value>Kapıda {0}</value></data>
+  <data name="PaymentMethod.Cash.AtTheDoor" xml:space="preserve"><value>Kapıda nakit</value></data>
+  <data name="PaymentMethod.CreditCard.AtTheDoor" xml:space="preserve"><value>Kapıda kredi/banka kartı</value></data>
+  <data name="PaymentMethod.CreditCard.AtPickup" xml:space="preserve"><value>Kredi/banka kartı</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup" xml:space="preserve"><value>Yemek kartı</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Card" xml:space="preserve"><value>{0} kartı</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Code" xml:space="preserve"><value>{0} kodu</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Mobile" xml:space="preserve"><value>{0} mobil</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Brand" xml:space="preserve"><value>{0}</value></data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve"><value>Online Ödeme ({0})</value></data>
   <data name="PaymentMethod.OnlinePayment.Logo" xml:space="preserve"><value>Online Ödeme {0}</value></data>
   <data name="Orders.Details.DeliveryFeeOutsideTotal" xml:space="preserve"><value>Teslimat Ücreti (toplama dahil değil)</value></data>

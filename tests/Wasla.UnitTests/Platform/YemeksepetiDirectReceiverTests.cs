@@ -255,6 +255,37 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// WAS-394: with the words out of the note, the payment itself says where the money is taken, from the dispatched body to
+    /// the values every Print Bridge version reads, while the restaurant's payment setting is off.
+    /// </summary>
+    [Theory]
+    [InlineData("pending", PaymentWords, false, "Kapıda kredi/banka kartı", true)]
+    [InlineData("pending", PaymentWords, true, "Kredi/banka kartı", true)]
+    [InlineData("pending", "Kapıda Nakit", false, "Kapıda nakit", true)]
+    [InlineData("pending", "Kapıda Nakit", true, "Nakit", true)]
+    [InlineData("pending", "Kapıda Multinet kartı", false, "Kapıda Multinet kartı", true)]
+    [InlineData("pending", "Kapıda Multinet kartı", true, "Multinet kartı", true)]
+    [InlineData("paid", "online", false, "Online Ödeme", false)]
+    [InlineData("something-new", "Kapıda Nakit", false, "Nakit", false)]
+    public async Task Dispatch_SaysOnTheReceiptThatTheMoneyIsStillToBeCollected(string status, string type, bool pickup, string words, bool alwaysPrinted)
+    {
+        await StartAsync();
+        var body = (pickup ? PickupOrder("ys-tok-collect") : Order("ys-tok-collect"))
+            .Replace("{ \"status\": \"paid\", \"type\": \"online\" }", $"{{ \"status\": \"{status}\", \"type\": \"{type}\" }}", StringComparison.Ordinal);
+
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, body, Token(Secret)));
+
+        var order = Assert.Single(await OrdersAsync(_web.AlphaId));
+        foreach (var setting in new[] { false, true })
+        {
+            using var receipt = JsonDocument.Parse(Wasla.Infrastructure.Printing.ReceiptPayloadBuilder.Build(
+                order, "Deneme", new Wasla.Application.Abstractions.Printing.ReceiptTemplateSettings { ShowPaymentMethod = setting }));
+            Assert.Equal(words, receipt.RootElement.GetProperty("paymentMethod").GetString());
+            Assert.Equal(setting || alwaysPrinted, receipt.RootElement.GetProperty("template").GetProperty("showPaymentMethod").GetBoolean());
+        }
+    }
+
+    /// <summary>
     /// WAS-394: an order stored before the fix keeps its texts. The same dispatch again writes nothing; one that changes
     /// something else writes only that; a text the platform changed is read by the new rule.
     /// </summary>

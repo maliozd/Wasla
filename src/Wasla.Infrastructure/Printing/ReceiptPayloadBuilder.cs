@@ -57,8 +57,8 @@ internal static class ReceiptPayloadBuilder
             DiscountAmount = totalRows.Discount,
             VatAmount = totalRows.Vat,
             TotalAmount = order.TotalAmount,
-            PaymentMethod = ReceiptPaymentTexts.For(order.PaymentMethod, order.MealCardBrand, order.MealCardForm, template?.ReceiptLanguage),
-            Template = template is null ? null : MapTemplate(template),
+            PaymentMethod = ReceiptPaymentTexts.For(order, template?.ReceiptLanguage),
+            Template = template is null ? null : MapTemplate(template, order),
             Items = order.Items.Select(item => new ReceiptItemSnapshot
             {
                 ProductName = item.ProductName,
@@ -79,7 +79,7 @@ internal static class ReceiptPayloadBuilder
         return JsonSerializer.Serialize(payload, JsonOptions);
     }
 
-    private static ReceiptTemplatePayload MapTemplate(ReceiptTemplateSettings template) =>
+    private static ReceiptTemplatePayload MapTemplate(ReceiptTemplateSettings template, Order order) =>
         new()
         {
             HeaderText = template.ReceiptHeaderText,
@@ -95,7 +95,9 @@ internal static class ReceiptPayloadBuilder
             ShowSubtotal = template.ShowSubtotal,
             ShowDiscount = template.ShowDiscount,
             ShowDeliveryFee = template.ShowDeliveryFee,
-            ShowPaymentMethod = template.ShowPaymentMethod,
+            // Whoever hands the order over must know what to collect (WAS-394). Decided here and not in Print Bridge, so every
+            // installed version prints the line.
+            ShowPaymentMethod = template.ShowPaymentMethod || OrderPaymentWordings.IsToCollect(order.PaymentMethod, order.PaymentStatus),
             ShowFooterMessage = template.ShowFooterMessage,
             Language = template.ReceiptLanguage
         };

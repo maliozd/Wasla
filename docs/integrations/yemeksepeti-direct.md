@@ -115,6 +115,8 @@ The mapper compares only with the order's own `payment.type`, exactly after trim
 - **Directions:** the same ending is cut, also when the customer typed nothing. The first part before " | " is cut only when it equals the order's `floor` or `entrance`, which are in the address already; otherwise it stays, because it may be the customer's own text. A repeated value alone is no directions.
 - Everything else stays as the customer wrote it, also a text with the payment words in the middle. The raw payload is stored as it came.
 
+The note was the only place that said "Kapıda", so the payment itself says it now: [food-platforms.md](food-platforms.md#trendyol-go-payment-and-meal-cards-was-354), "Money still to be collected".
+
 Orders stored before this keep their texts: there is no migration, and a repeated dispatch with the same texts neither writes nor announces a change. If something else in the order changed, that is written and the two texts still stay. A note or directions that Yemeksepeti itself changed are read by these rules.
 
 ### Meal cards in payment.type (WAS-378)
@@ -125,7 +127,7 @@ A meal card must not show as "Kredi Kartı". **The words are Wasla's guess:** th
 | --- | --- | --- |
 | One known brand | `MealCard` with the brand, and the form only when the text also says kart/card, kod/code or mobil/mobile: "Kapıda Multinet", "Kapıda Multinet kartı" | `OnlinePayment` with the brand: "Online Ödeme (Multinet)" |
 | "Yemek Kartı", "Meal Card", or two brands | `MealCard` without a brand: "Kapıda yemek kartı" | `OnlinePayment` |
-| "Kapıda Kredi/Banka Kartı", cash, online | As before | `OnlinePayment` |
+| "Kapıda Kredi/Banka Kartı", cash, online | `CreditCard`, `Cash`, `OnlinePayment` | `OnlinePayment` |
 | Nothing Wasla knows | `Unknown`: the screens show "—" and the receipt has no payment line | `OnlinePayment` |
 
 - **Brands:** Multinet, Pluxee or Sodexo, Edenred or "Ticket Restaurant" ("Ticket" alone is none), Setcard, Metropol, Paye or Payekart, Tokenflex, iWallet. A card in the brand's own name ("Setcard") is not a form.
