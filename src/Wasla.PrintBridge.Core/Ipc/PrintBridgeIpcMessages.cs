@@ -105,6 +105,8 @@ public sealed record IpcStatus(
     IpcJob? ReceiptToCheck);
 
 /// <summary>The saved settings without secrets: the token is only <see cref="HasSavedToken"/>.</summary>
+/// <param name="ReceiptForm">How receipts go to the saved printer; null while nothing is saved for it.</param>
+/// <param name="OtherReceiptForms">The same for printers used before, so the app does not ask their drivers again.</param>
 public sealed record IpcSettings(
     string ServerUrl,
     bool HasSavedToken,
@@ -112,6 +114,7 @@ public sealed record IpcSettings(
     string PrinterName,
     bool AutoCut,
     string? ReceiptForm,
+    PrinterReceiptForm[] OtherReceiptForms,
     bool DryRun,
     int IdlePollSeconds,
     int BusyPollSeconds,
@@ -388,6 +391,7 @@ public static class PrintBridgeIpcMapping
             // Only the saved printer's own choice: a choice left from another queue reads as off.
             bridge.CutsAfterEachCopy(bridge.PrinterName),
             bridge.ReceiptFormFor(bridge.PrinterName),
+            [.. bridge.OtherReceiptForms ?? []],
             bridge.DryRun,
             bridge.IdlePollIntervalSeconds,
             bridge.BusyPollIntervalSeconds,

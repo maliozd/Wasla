@@ -4,6 +4,8 @@ public sealed class PrintBridgeOptions
 {
     public const string SectionName = "PrintBridge";
 
+    private const int MaxOtherReceiptForms = 20;
+
     public string PrinterMode { get; set; } = "WindowsPrinter";
 
     public string PrinterName { get; set; } = string.Empty;
@@ -20,6 +22,9 @@ public sealed class PrintBridgeOptions
 
     /// <summary>One of <see cref="ReceiptForms"/>, or empty while nobody chose: see <see cref="ReceiptFormFor"/>.</summary>
     public string ReceiptForm { get; set; } = string.Empty;
+
+    /// <summary>The forms of the queues used before, newest last, so the user's choice is still there on going back to one.</summary>
+    public IReadOnlyList<PrinterReceiptForm> OtherReceiptForms { get; set; } = [];
 
     public int IdlePollIntervalSeconds { get; set; } = 5;
 
@@ -61,7 +66,8 @@ public sealed class PrintBridgeOptions
 
     /// <summary>
     /// A separate copy to change and then publish with <see cref="Services.PrintBridgeSettingsHolder.Replace"/>,
-    /// so code that captured the current object never sees a half-applied change. Every property is a value.
+    /// so code that captured the current object never sees a half-applied change. Every property is a value,
+    /// or a list that is only ever replaced.
     /// </summary>
     public PrintBridgeOptions Clone() => (PrintBridgeOptions)MemberwiseClone();
 
@@ -70,9 +76,7 @@ public sealed class PrintBridgeOptions
     /// cutting was turned on for that very queue (Windows compares printer names without regard to case).
     /// </summary>
     public bool CutsAfterEachCopy(string? printerName) =>
-        !string.IsNullOrWhiteSpace(AutoCutPrinterName)
-        && !string.IsNullOrWhiteSpace(printerName)
-        && string.Equals(AutoCutPrinterName.Trim(), printerName.Trim(), StringComparison.OrdinalIgnoreCase);
+        IsSameQueue(AutoCutPrinterName, printerName);
 
     /// <summary>
     /// How receipts are sent to <paramref name="printerName"/>, or null when it was never chosen for that queue. They are
@@ -80,9 +84,25 @@ public sealed class PrintBridgeOptions
     /// guessed here.
     /// </summary>
     public string? ReceiptFormFor(string? printerName) =>
-        ReceiptForms.IsKnown(ReceiptForm)
-        && !string.IsNullOrWhiteSpace(printerName)
-        && string.Equals(ReceiptFormPrinterName?.Trim(), printerName.Trim(), StringComparison.OrdinalIgnoreCase)
-            ? ReceiptForm
-            : null;
+        KnownReceiptForms().LastOrDefault(known => IsSameQueue(known.PrinterName, printerName))?.Form;
+
+    /// <summary>
+    /// Saves how receipts go to <paramref name="printerName"/> and keeps what is known about other queues; without a
+    /// <paramref name="form"/> the queue keeps its own.
+    /// </summary>
+    public void SaveReceiptForm(string printerName, string? form)
+    {
+        form ??= ReceiptFormFor(printerName);
+        OtherReceiptForms = KnownReceiptForms().Where(known => !IsSameQueue(known.PrinterName, printerName)).TakeLast(MaxOtherReceiptForms).ToArray();
+        (ReceiptForm, ReceiptFormPrinterName) = form is null ? (string.Empty, string.Empty) : (form, printerName);
+    }
+
+    /// <summary>The settings file can be edited by hand, so nothing in it is taken for granted.</summary>
+    private IEnumerable<PrinterReceiptForm> KnownReceiptForms() =>
+        (OtherReceiptForms ?? []).Append(new PrinterReceiptForm(ReceiptFormPrinterName, ReceiptForm)).Where(known => ReceiptForms.IsKnown(known?.Form));
+
+    private static bool IsSameQueue(string? one, string? other) =>
+        !string.IsNullOrWhiteSpace(one)
+        && !string.IsNullOrWhiteSpace(other)
+        && string.Equals(one.Trim(), other.Trim(), StringComparison.OrdinalIgnoreCase);
 }

@@ -564,6 +564,39 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
             api.JobActionPaths(jobId));
     }
 
+    /// <summary>
+    /// The same with the real renderer and real failures of the font library (SixLabors.Fonts 1.0.1): it throws on a Hindi
+    /// vowel sign that stands by itself beside Arabic, and on Tibetan after another script. The picture of the first check is
+    /// what tells whether a newer library still does.
+    /// </summary>
+    [Theory]
+    [InlineData("مرحبا \u093F")]
+    [InlineData("Kapı \u0F56\u0F7C\u0F51")]
+    public async Task AReceiptTheFontLibraryFailsOn_IsPrintedOnceAsText(string note)
+    {
+        var payload = System.Text.Json.Nodes.JsonNode.Parse(RepresentativeOrderPayload)!;
+        payload["customerNote"] = note;
+        var json = payload.ToJsonString();
+        Assert.ThrowsAny<Exception>(() => new Wasla.PrintBridge.Printing.Imaging.ReceiptImageRenderer().Render(json, Wasla.PrintBridge.Printing.Imaging.ReceiptPaper.Mm80));
+
+        var api = new FakeWaslaApi();
+        var (failing, next) = (Guid.NewGuid(), Guid.NewGuid());
+        api.EnqueueJob(failing, copyCount: 2, payloadJson: json);
+        using var harness = CreateHarness(api, dryRun: false, bridge =>
+            (bridge.ReceiptForm, bridge.ReceiptFormPrinterName) = (ReceiptForms.Mm80, bridge.PrinterName));
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        Assert.Equal(2, harness.Spooler.Submissions.Count);
+        Assert.All(harness.Spooler.Submissions, copy =>
+            Assert.Equal(ReceiptPrintData.Encode(new ReceiptFormatter().Format(json), autoCut: false), copy.Data));
+        Assert.Equal(
+            new[] { $"api/print-bridge/jobs/{failing:D}/mark-printing", $"api/print-bridge/jobs/{failing:D}/mark-printed" },
+            api.JobActionPaths(failing));
+        // The failure leaves nothing behind: the next receipt is a picture again.
+        Assert.NotNull(new Wasla.PrintBridge.Printing.Imaging.ReceiptImageRenderer().Render(RepresentativeOrderPayload, Wasla.PrintBridge.Printing.Imaging.ReceiptPaper.Mm80));
+    }
+
     [Fact]
     public async Task TheTestPrint_IsAPictureWhereReceiptsAreOne()
     {

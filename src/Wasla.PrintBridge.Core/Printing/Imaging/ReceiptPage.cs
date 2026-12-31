@@ -28,6 +28,9 @@ internal sealed class ReceiptPage(int width, bool rightToLeft)
 {
     private const int MaxBalancedLines = 6;
 
+    /// <summary>More letters than a usual word has, and than most lines hold.</summary>
+    private const int MeasuredAtOnce = 64;
+
     private readonly ReceiptFonts _fonts = new();
     private readonly List<Action<ReceiptImage>> _paint = [];
     private float _y;
@@ -257,7 +260,10 @@ internal sealed class ReceiptPage(int width, bool rightToLeft)
                     var rest = word;
                     while (rest.Length > 0)
                     {
-                        var longer = With(current, new Run(index, rest, piece.Style, direction));
+                        bool Fits(string part) => Measure([new Run(index, part, piece.Style, direction)]).Width <= available;
+
+                        var measured = MeasuredPart(rest, Fits);
+                        var longer = With(current, new Run(index, measured, piece.Style, direction));
                         if (Measure(longer).Width <= available)
                         {
                             current = longer;
@@ -271,7 +277,7 @@ internal sealed class ReceiptPage(int width, bool rightToLeft)
                             continue;
                         }
 
-                        var fits = FittingPart(rest, part => Measure([new Run(index, part, piece.Style, direction)]).Width <= available);
+                        var fits = FittingPart(measured, Fits);
                         current = [new Run(index, rest[..fits], piece.Style, direction)];
                         EndLine();
                         rest = rest[fits..];
@@ -292,6 +298,22 @@ internal sealed class ReceiptPage(int width, bool rightToLeft)
         else
             longer.Add(added);
         return longer;
+    }
+
+    /// <summary>
+    /// The word itself, or a start of it that is already wider than the line: enough to see that the word does not fit and
+    /// where it breaks. A word of thousands of letters (a note without a space) is not shaped whole for every line it fills.
+    /// </summary>
+    private static string MeasuredPart(string word, Func<string, bool> fits)
+    {
+        var length = 0;
+        for (var wanted = MeasuredAtOnce; ; wanted *= 2)
+        {
+            while (length < wanted && length < word.Length)
+                length += StringInfo.GetNextTextElementLength(word, length);
+            if (length == word.Length || !fits(word[..length]))
+                return word[..length];
+        }
     }
 
     /// <summary>The length of the longest start of a word that fits, at least one character as people see it.</summary>

@@ -184,7 +184,7 @@ internal sealed class ReceiptFonts
             if (parameters.GlyphType != GlyphType.Fallback)
                 return true;
 
-            // A letter neither font has: a box, so the reader sees that something stood here. ReceiptText leaves emoji out.
+            // A letter neither font has: a box, so the reader sees that something stood here.
             outline.AddBox(new Vector2(bounds.Left, bounds.Bottom), new Vector2(bounds.Right, bounds.Top), UnitsPerEm / 20);
             return false;
         }

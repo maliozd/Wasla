@@ -1431,7 +1431,7 @@
     <value>الروسية</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>طباعة الإيصال بالعربية تعتمد على دعم الطابعة وصفحة الترميز.</value>
+    <value>إذا كان ورق الإيصال في Print Bridge مضبوطًا على «نص عادي» فلا تستطيع كل الطابعات الطباعة بالعربية؛ جرّب أولًا.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>لغة إيصال غير صالحة.</value>

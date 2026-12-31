@@ -122,7 +122,19 @@ public sealed class ReceiptFormTests
         Assert.Equal(sent == ReceiptForms.Mm80 ? 1 : 0, _asked.Count);
     }
 
-    private void Save(string? form, bool autoCut = false, string printer = "POS-58")
+    /// <summary>Back to a printer whose form was chosen earlier: its driver is not asked, so the choice is not overwritten.</summary>
+    [Fact]
+    public async Task GoingBackToAPrinter_KeepsWhatTheUserChoseForIt()
+    {
+        Save(ReceiptForms.Mm80, printer: "Kitchen", others: [new("POS-58", ReceiptForms.Text)]);
+
+        Assert.Null(await new EnginePrinterSettings(_engine, Find(ReceiptForms.Mm80)).SavePrinterAsync("POS-58", autoCut: false, receiptForm: null, Ct));
+
+        Assert.Equal([null], _engine.SavedReceiptForms);
+        Assert.Empty(_asked);
+    }
+
+    private void Save(string? form, bool autoCut = false, string printer = "POS-58", IReadOnlyList<PrinterReceiptForm>? others = null)
     {
         var holder = new PrintBridgeSettingsHolder();
         holder.Replace(
@@ -132,7 +144,8 @@ public sealed class ReceiptFormTests
                 PrinterName = printer,
                 AutoCutPrinterName = autoCut ? printer : string.Empty,
                 ReceiptForm = form ?? string.Empty,
-                ReceiptFormPrinterName = form is null ? string.Empty : printer
+                ReceiptFormPrinterName = form is null ? string.Empty : printer,
+                OtherReceiptForms = others ?? []
             },
             new UiOptions());
         _engine.Settings = holder;

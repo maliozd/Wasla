@@ -696,6 +696,7 @@ public sealed class PrintBridgeServiceClient : IPrintBridgeEngine, IPrintBridgeU
                 AutoCutPrinterName = settings?.AutoCut == true ? settings.PrinterName : string.Empty,
                 ReceiptForm = settings?.ReceiptForm ?? string.Empty,
                 ReceiptFormPrinterName = settings?.ReceiptForm is null ? string.Empty : settings.PrinterName,
+                OtherReceiptForms = settings?.OtherReceiptForms ?? [],
                 DryRun = settings?.DryRun ?? false,
                 IdlePollIntervalSeconds = settings?.IdlePollSeconds ?? 5,
                 BusyPollIntervalSeconds = settings?.BusyPollSeconds ?? 1,

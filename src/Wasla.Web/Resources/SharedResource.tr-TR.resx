@@ -1431,7 +1431,7 @@
     <value>Rusça</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>Arapça fiş yazdırma, yazıcı ve kod sayfası desteğine bağlıdır.</value>
+    <value>Print Bridge'de fiş kâğıdı Düz yazı seçiliyse Arapça fişi her yazıcı basamaz; önce deneyin.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>Geçersiz fiş dili.</value>

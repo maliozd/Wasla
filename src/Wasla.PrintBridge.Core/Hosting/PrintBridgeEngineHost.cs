@@ -276,9 +276,7 @@ public sealed class PrintBridgeEngineHost : IPrintBridgeEngine, IAsyncDisposable
             bridge.PrinterName = name;
             // The cut choice is saved for this queue only; whatever another queue had is not carried over.
             bridge.AutoCutPrinterName = autoCut ? name : string.Empty;
-            // So is the receipt's form; without a new one the queue keeps its own.
-            bridge.ReceiptForm = receiptForm ?? bridge.ReceiptFormFor(name) ?? string.Empty;
-            bridge.ReceiptFormPrinterName = bridge.ReceiptForm.Length > 0 ? name : string.Empty;
+            bridge.SaveReceiptForm(name, receiptForm);
             return PrintBridgeSettingsValidator.TryValidatePrinterSettings(bridge, out errorKey);
         });
         return saved ? null : errorKey ?? "Shell.Op.Failed";

@@ -24,3 +24,7 @@ public static class ReceiptForms
         _ => null
     };
 }
+
+/// <summary>How receipts go to one Windows printer queue.</summary>
+/// <param name="Form">One of <see cref="ReceiptForms"/>.</param>
+public sealed record PrinterReceiptForm(string PrinterName, string Form);

@@ -143,7 +143,11 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
     public async Task TheAutoCutChoice_TravelsToTheServiceWithItsPrinter_AndBackToTheApp()
     {
         // Test mode on and no job queued: the service saves settings here and prints nothing.
-        Configure(document => document.PrintBridge.DryRun = true);
+        Configure(document =>
+        {
+            document.PrintBridge.DryRun = true;
+            document.PrintBridge.OtherReceiptForms = [new("Used before", "text")];
+        });
         StartService();
         var app = Connect();
         await app.Connected.WaitAsync(Wait, Ct);
@@ -168,6 +172,8 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
 
         await WaitUntilAsync(() => !app.Settings.Bridge.CutsAfterEachCopy(printer));
         Assert.Equal("58mm", app.Settings.Bridge.ReceiptFormFor(printer));
+        // The app knows the form of a printer used before too, so going back to it does not ask the driver again.
+        Assert.Equal("text", app.Settings.Bridge.ReceiptFormFor("Used before"));
         Assert.Equal(printer, app.Settings.Bridge.PrinterName);
         Assert.Equal(string.Empty, SavedAutoCutPrinter());
     }

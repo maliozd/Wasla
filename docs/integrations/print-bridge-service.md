@@ -174,7 +174,7 @@ Request: `{"type":"request","id":"<id>","command":"<command>","payload":{…}}`.
 | `connection.reset` | `{}` | `{}` |
 | `printer.test` | `{}` | `{}` |
 | `printers.list` | `{}` | `{"printers":[…]}` as the service sees them |
-| `printer.save` | `{"name","autoCut","receiptForm"}` | `{"errorKey"}` (null when saved); `autoCut` and `receiptForm` (`80mm`, `58mm`, `text`; null keeps what is saved for it) are saved for that printer only |
+| `printer.save` | `{"name","autoCut","receiptForm"}` | `{"errorKey"}` (null when saved); `autoCut` and `receiptForm` (`80mm`, `58mm`, `text`; null keeps what is saved for it) are saved for that printer only; the forms of printers used before stay saved and reach the app as the settings' `otherReceiptForms` |
 | `settings.save` | `{"testMode","idlePollSeconds","busyPollSeconds","errorPollSeconds"}` | `{"errorKey"}` |
 | `language.save` | `{"culture"}` | `{}` |
 | `theme.save` | `{"theme"}` | `{}`; `system`, `light` or `dark` |

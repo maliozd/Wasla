@@ -1431,7 +1431,7 @@
     <value>Russian</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>Arabic receipt printing depends on printer and code page support.</value>
+    <value>If Receipt paper is set to Plain text in Print Bridge, not every printer can print Arabic; try it first.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>Invalid receipt language.</value>
