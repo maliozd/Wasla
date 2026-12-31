@@ -300,68 +300,20 @@
   <data name="Dashboard.Title" xml:space="preserve">
     <value>Dashboard</value>
   </data>
-  <data name="Dashboard.TodayOrders" xml:space="preserve">
-    <value>Today's Orders</value>
-  </data>
-  <data name="Dashboard.TodayOrderValue" xml:space="preserve">
-    <value>Today's Order Value</value>
-  </data>
   <data name="Dashboard.RecentOrders" xml:space="preserve">
-    <value>Recent Orders</value>
-  </data>
-  <data name="Dashboard.ActiveOrders" xml:space="preserve">
-    <value>Active Orders</value>
-  </data>
-  <data name="Dashboard.CancelledOrders" xml:space="preserve">
-    <value>Cancelled Orders</value>
+    <value>Latest orders</value>
   </data>
   <data name="Dashboard.ViewAll" xml:space="preserve">
     <value>View all</value>
   </data>
-  <data name="Dashboard.PlatformSummary" xml:space="preserve">
-    <value>Platform Summary</value>
-  </data>
-  <data name="Dashboard.TodayOverview" xml:space="preserve">
-    <value>Today's overview</value>
-  </data>
   <data name="Dashboard.TodayDateLabel" xml:space="preserve">
     <value>{0} · {1}</value>
-  </data>
-  <data name="Dashboard.OrdersReceivedToday" xml:space="preserve">
-    <value>Orders received today</value>
-  </data>
-  <data name="Dashboard.TodayOrderValueHint" xml:space="preserve">
-    <value>All of today's orders, cancellations included</value>
-  </data>
-  <data name="Dashboard.CurrentlyActiveOrders" xml:space="preserve">
-    <value>Currently active orders</value>
-  </data>
-  <data name="Dashboard.CancelledToday" xml:space="preserve">
-    <value>Cancelled today</value>
-  </data>
-  <data name="Dashboard.AverageOrderValue" xml:space="preserve">
-    <value>Average Order Value</value>
-  </data>
-  <data name="Dashboard.AverageValuePerOrder" xml:space="preserve">
-    <value>Average value per order</value>
-  </data>
-  <data name="Dashboard.LatestOrdersReceived" xml:space="preserve">
-    <value>Newest orders by order time</value>
-  </data>
-  <data name="Dashboard.OrdersByPlatformToday" xml:space="preserve">
-    <value>Orders by platform today</value>
   </data>
   <data name="Dashboard.Platform" xml:space="preserve">
     <value>Platform</value>
   </data>
-  <data name="Dashboard.Code" xml:space="preserve">
-    <value>Code</value>
-  </data>
   <data name="Dashboard.Customer" xml:space="preserve">
     <value>Customer</value>
-  </data>
-  <data name="Dashboard.Total" xml:space="preserve">
-    <value>Total</value>
   </data>
   <data name="Dashboard.Status" xml:space="preserve">
     <value>Status</value>
@@ -372,12 +324,80 @@
   <data name="Dashboard.NoOrdersYet" xml:space="preserve">
     <value>No orders yet.</value>
   </data>
-  <data name="Dashboard.NewOrdersWillAppearHere" xml:space="preserve">
-    <value>New orders are listed here as they arrive.</value>
-  </data>
-  <data name="Dashboard.ShareOfTotal" xml:space="preserve">
-    <value>{0}% of total</value>
-  </data>
+  <!-- Panel (2026-12-31) -->
+  <data name="Dashboard.Health.Label" xml:space="preserve"><value>Connections</value></data>
+  <data name="Dashboard.Health.PlatformConnected" xml:space="preserve"><value>{0} connected</value></data>
+  <data name="Dashboard.Health.PlatformOpen" xml:space="preserve"><value>{0} open</value></data>
+  <data name="Dashboard.Health.PlatformClosed" xml:space="preserve"><value>{0} closed</value></data>
+  <data name="Dashboard.Health.PlatformProblem" xml:space="preserve"><value>{0}: connection issue</value></data>
+  <data name="Dashboard.Health.PlatformFirstSync" xml:space="preserve"><value>{0}: waiting for first sync</value></data>
+  <data name="Dashboard.Health.PrinterConnected" xml:space="preserve"><value>Printer connected</value></data>
+  <data name="Dashboard.Health.PrinterNotConnected" xml:space="preserve"><value>Printer not connected</value></data>
+  <data name="Dashboard.Work.Label" xml:space="preserve"><value>Waiting work</value></data>
+  <data name="Dashboard.Work.Approval" xml:space="preserve"><value>Orders waiting for approval: {0}</value></data>
+  <data name="Dashboard.Work.OldestMinutes" xml:space="preserve"><value>oldest for {0} min</value></data>
+  <data name="Dashboard.Work.NotPrinted" xml:space="preserve"><value>Receipts not printed: {0}</value></data>
+  <data name="Dashboard.Work.SeeReceipts" xml:space="preserve"><value>See receipts</value></data>
+  <data name="Dashboard.Work.Approve" xml:space="preserve"><value>Approve on Live Screen</value></data>
+  <data name="Dashboard.Work.See" xml:space="preserve"><value>See on Live Screen</value></data>
+  <data name="Dashboard.Work.None" xml:space="preserve"><value>No waiting work</value></data>
+  <data name="Dashboard.Work.NoneNote" xml:space="preserve"><value>No order waits for approval and no receipt is unprinted.</value></data>
+  <data name="Dashboard.Work.NoApproval" xml:space="preserve"><value>No order waits for approval</value></data>
+  <data name="Dashboard.Work.NoUnprinted" xml:space="preserve"><value>No receipt is unprinted.</value></data>
+  <data name="Dashboard.Work.ReceiptsUnknown" xml:space="preserve"><value>The state of the receipts could not be read just now.</value></data>
+  <data name="Dashboard.Work.ApprovalUnknown" xml:space="preserve"><value>Orders waiting for approval could not be read just now</value></data>
+  <data name="Dashboard.Work.PrinterSeen" xml:space="preserve"><value>{0}, last connected {1}.</value></data>
+  <data name="Dashboard.Work.PrinterStopped" xml:space="preserve"><value>No receipts are printed.</value></data>
+  <data name="Dashboard.Work.OpenDevices" xml:space="preserve"><value>Open devices</value></data>
+  <data name="Dashboard.Start.Label" xml:space="preserve"><value>Setup steps</value></data>
+  <data name="Dashboard.Start.PlatformTitle" xml:space="preserve"><value>Connect your platform</value></data>
+  <data name="Dashboard.Start.PlatformNote" xml:space="preserve"><value>Start with {0} or Yemeksepeti.</value></data>
+  <data name="Dashboard.Start.PlatformDone" xml:space="preserve"><value>{0} is connected</value></data>
+  <data name="Dashboard.Start.PlatformsDone" xml:space="preserve"><value>Your platforms are connected</value></data>
+  <data name="Dashboard.Start.FirstOrder" xml:space="preserve"><value>Waiting for the first order.</value></data>
+  <data name="Dashboard.Start.PrinterTitle" xml:space="preserve"><value>Connect your printer</value></data>
+  <data name="Dashboard.Start.PrinterLater" xml:space="preserve"><value>To print receipts. It comes after the platform.</value></data>
+  <data name="Dashboard.Start.PrinterNote" xml:space="preserve"><value>To print receipts. It takes a few minutes.</value></data>
+  <data name="Dashboard.Start.Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Dashboard.Day.Value" xml:space="preserve"><value>Today's order value, cancellations included</value></data>
+  <data name="Dashboard.Day.FirstOrder" xml:space="preserve"><value>Your day appears here with the first order.</value></data>
+  <data name="Dashboard.Day.WeekAgoValue" xml:space="preserve"><value>{0} by this time {1}</value></data>
+  <data name="Dashboard.Day.WeekAgo" xml:space="preserve"><value>last week {0}</value></data>
+  <data name="Dashboard.Day.More" xml:space="preserve"><value>{0} more than at the same time last week</value></data>
+  <data name="Dashboard.Day.Less" xml:space="preserve"><value>{0} less than at the same time last week</value></data>
+  <data name="Dashboard.Day.Orders" xml:space="preserve"><value>Orders</value></data>
+  <data name="Dashboard.Day.Average" xml:space="preserve"><value>Average basket</value></data>
+  <data name="Dashboard.Day.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Dashboard.Day.CancelledShare" xml:space="preserve"><value>{0} of orders</value></data>
+  <data name="Dashboard.Day.Chart" xml:space="preserve"><value>Today, orders per hour</value></data>
+  <data name="Dashboard.Day.Hour" xml:space="preserve"><value>Hour</value></data>
+  <data name="Dashboard.Day.Report" xml:space="preserve"><value>Today's report</value></data>
+  <data name="Dashboard.LastWeekday.Monday" xml:space="preserve"><value>Last Monday</value></data>
+  <data name="Dashboard.LastWeekday.Tuesday" xml:space="preserve"><value>Last Tuesday</value></data>
+  <data name="Dashboard.LastWeekday.Wednesday" xml:space="preserve"><value>Last Wednesday</value></data>
+  <data name="Dashboard.LastWeekday.Thursday" xml:space="preserve"><value>Last Thursday</value></data>
+  <data name="Dashboard.LastWeekday.Friday" xml:space="preserve"><value>Last Friday</value></data>
+  <data name="Dashboard.LastWeekday.Saturday" xml:space="preserve"><value>Last Saturday</value></data>
+  <data name="Dashboard.LastWeekday.Sunday" xml:space="preserve"><value>Last Sunday</value></data>
+  <data name="Dashboard.Kitchen" xml:space="preserve"><value>In the kitchen now</value></data>
+  <data name="Dashboard.Kitchen.Approval" xml:space="preserve"><value>Waiting for approval</value></data>
+  <data name="Dashboard.Kitchen.Oldest" xml:space="preserve"><value>oldest {0}</value></data>
+  <data name="Dashboard.Kitchen.DeliveredToday" xml:space="preserve"><value>Delivered today</value></data>
+  <data name="Dashboard.Kitchen.CancelledToday" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Dashboard.Latest.FirstOrder" xml:space="preserve"><value>The first one appears here.</value></data>
+  <data name="Dashboard.AllOrders" xml:space="preserve"><value>All orders</value></data>
+  <data name="Dashboard.Number" xml:space="preserve"><value>No.</value></data>
+  <data name="Dashboard.Amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Dashboard.Time" xml:space="preserve"><value>Time</value></data>
+  <data name="Dashboard.Platforms" xml:space="preserve"><value>Platforms</value></data>
+  <data name="Dashboard.Platforms.Today" xml:space="preserve"><value>today</value></data>
+  <data name="Dashboard.Platforms.NotConnected" xml:space="preserve"><value>not connected</value></data>
+  <data name="Dashboard.Platforms.Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Dashboard.BestSellers" xml:space="preserve"><value>Best sellers</value></data>
+  <data name="Dashboard.BestSellers.Note" xml:space="preserve"><value>delivered today</value></data>
+  <data name="Dashboard.BestSellers.None" xml:space="preserve"><value>No sales yet.</value></data>
+  <data name="Dashboard.PartUnavailable" xml:space="preserve"><value>This part could not be read just now. Refresh the page.</value></data>
+  <!-- /Panel -->
   <data name="Orders.Title" xml:space="preserve">
     <value>Orders</value>
   </data>
@@ -2681,7 +2701,6 @@
   <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>Open Live Screen</value></data>
   <data name="Setup.GuidanceCompleteFailed" xml:space="preserve"><value>Setup could not be finished. Try again.</value></data>
   <data name="Setup.Optional" xml:space="preserve"><value>Optional</value></data>
-  <data name="Setup.Platform.Title" xml:space="preserve"><value>Connect your order platform</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Connect platform</value></data>
   <data name="NoPlatform.Title" xml:space="preserve"><value>No platform is connected</value></data>
   <data name="NoPlatform.Owner" xml:space="preserve"><value>Connect a platform to receive orders.</value></data>
@@ -2690,7 +2709,6 @@
   <data name="Notification.BrowserPermission.Granted" xml:space="preserve"><value>This browser allows notifications from Wasla.</value></data>
   <data name="Notification.BrowserPermission.Denied" xml:space="preserve"><value>This browser blocks notifications from Wasla. To allow them, change this site's permission in the browser settings. Sound and highlight still work.</value></data>
   <data name="Notification.BrowserPermission.Unsupported" xml:space="preserve"><value>This browser does not support notifications. Sound and highlight still work.</value></data>
-  <data name="Setup.Printing.Title" xml:space="preserve"><value>Connect your receipt printer</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>Connect printer</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>More items in details</value></data>
   <data name="Help.Title" xml:space="preserve"><value>Help and Guides</value></data>
@@ -2806,7 +2824,7 @@
   <data name="DevelopmentTools.Title" xml:space="preserve"><value>Development tools</value></data>
   <data name="DevelopmentTools.Reset.Title" xml:space="preserve"><value>Return the test tenant to first use</value></data>
   <data name="DevelopmentTools.Reset.Intro" xml:space="preserve"><value>Only visible in local Development. Returns this tenant to the state it had right after provisioning, so you can test a new business's first sign-in again.</value></data>
-  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>This can't be undone. This tenant's orders, provider connections, Print Bridge devices and test configuration will be removed. Print jobs, synchronization state, notification settings and the Dashboard start card are reset too.</value></data>
+  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>This can't be undone. This tenant's orders, provider connections, Print Bridge devices and test configuration will be removed. Print jobs, synchronization state, notification settings and the Dashboard start steps are reset too.</value></data>
   <data name="DevelopmentTools.Reset.Keeps" xml:space="preserve"><value>Kept: the tenant, its domain and slug, all users, passwords and roles, branches, and subscription and payment records. Nothing is revoked at the platforms; only Wasla's local configuration is removed.</value></data>
   <data name="DevelopmentTools.Reset.BrowserPermission" xml:space="preserve"><value>The browser's notification permission can't be reset by the app. When testing that scenario, reset it manually in Chrome's site settings.</value></data>
   <data name="DevelopmentTools.Reset.Button" xml:space="preserve"><value>Reset test tenant</value></data>
@@ -6068,7 +6086,5 @@
   <data name="Orders.Refund.RejectReason.5007" xml:space="preserve"><value>The receipt was sent; I cannot issue a new one</value></data>
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>The receipt was sent to the customer again</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>There was no product note, or it could not be followed</value></data>
-  <data name="Setup.Platform.Next" xml:space="preserve"><value>Next step: receipt printer</value></data>
-  <data name="Setup.Printing.Last" xml:space="preserve"><value>Last step</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Close and don't show again</value></data>
 </root>

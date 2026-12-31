@@ -144,6 +144,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOrderDurationReportService, OrderDurationReportService>();
         services.AddScoped<IOpenTimeReportService, OpenTimeReportService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IDashboardPanelService, DashboardPanelService>();
         services.AddScoped<ITenantSetupStatusService, TenantSetupStatusService>();
         services.AddScoped<IUserProductTourService, UserProductTourService>();
         services.AddScoped<IGuidedDemoDeliverySimulator, GuidedDemoDeliverySimulator>();

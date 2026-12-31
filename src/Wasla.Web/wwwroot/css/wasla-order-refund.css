@@ -156,7 +156,7 @@ body.wasla-tenant.wasla-app .wasla-refund-question .wasla-refund-question__send.
 }
 .wasla-refund-mark { display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 2px 8px; border-radius: 6px; background: var(--rf-soft); color: var(--rf-ink); font-size: 13px; font-weight: 600; line-height: 18px; white-space: nowrap; }
 .wasla-refund-mark[data-refund-state="TimeIsUp"] { background: var(--rf-warn-bg); color: var(--rf-warn-ink); }
-.wasla-orders-row__status .wasla-table__status:has(.wasla-refund-mark), .wasla-dash-order-status:has(.wasla-refund-mark) { display: inline-grid; gap: 4px; justify-items: start; }
+.wasla-orders-row__status .wasla-table__status:has(.wasla-refund-mark) { display: inline-grid; gap: 4px; justify-items: start; }
 
 /* The Live Screen: the place and size of the toast for an order about to be cancelled (wasla-live-screen.css), but calm: it
    never blinks and has no sound. Closed, it becomes a chip in the counts row. */

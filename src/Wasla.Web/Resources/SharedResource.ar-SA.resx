@@ -300,84 +300,104 @@
   <data name="Dashboard.Title" xml:space="preserve">
     <value>لوحة التحكم</value>
   </data>
-  <data name="Dashboard.TodayOrders" xml:space="preserve">
-    <value>طلبات اليوم</value>
-  </data>
-  <data name="Dashboard.TodayOrderValue" xml:space="preserve">
-    <value>قيمة طلبات اليوم</value>
-  </data>
   <data name="Dashboard.RecentOrders" xml:space="preserve">
-    <value>الطلبات الأخيرة</value>
-  </data>
-  <data name="Dashboard.ActiveOrders" xml:space="preserve">
-    <value>الطلبات النشطة</value>
-  </data>
-  <data name="Dashboard.CancelledOrders" xml:space="preserve">
-    <value>الطلبات الملغاة</value>
+    <value>آخر الطلبات</value>
   </data>
   <data name="Dashboard.ViewAll" xml:space="preserve">
     <value>عرض الكل</value>
   </data>
-  <data name="Dashboard.PlatformSummary" xml:space="preserve">
-    <value>ملخص المنصات</value>
-  </data>
-  <data name="Dashboard.TodayOverview" xml:space="preserve">
-    <value>نظرة عامة على اليوم</value>
-  </data>
   <data name="Dashboard.TodayDateLabel" xml:space="preserve">
     <value>{0} · {1}</value>
-  </data>
-  <data name="Dashboard.OrdersReceivedToday" xml:space="preserve">
-    <value>الطلبات المستلمة اليوم</value>
-  </data>
-  <data name="Dashboard.TodayOrderValueHint" xml:space="preserve">
-    <value>جميع طلبات اليوم، بما فيها الملغاة</value>
-  </data>
-  <data name="Dashboard.CurrentlyActiveOrders" xml:space="preserve">
-    <value>الطلبات النشطة حاليًا</value>
-  </data>
-  <data name="Dashboard.CancelledToday" xml:space="preserve">
-    <value>ملغاة اليوم</value>
-  </data>
-  <data name="Dashboard.AverageOrderValue" xml:space="preserve">
-    <value>متوسط قيمة الطلب</value>
-  </data>
-  <data name="Dashboard.AverageValuePerOrder" xml:space="preserve">
-    <value>متوسط القيمة لكل طلب</value>
-  </data>
-  <data name="Dashboard.LatestOrdersReceived" xml:space="preserve">
-    <value>أحدث الطلبات حسب وقت الطلب</value>
-  </data>
-  <data name="Dashboard.OrdersByPlatformToday" xml:space="preserve">
-    <value>الطلبات حسب المنصة اليوم</value>
   </data>
   <data name="Dashboard.Platform" xml:space="preserve">
     <value>المنصة</value>
   </data>
-  <data name="Dashboard.Code" xml:space="preserve">
-    <value>الرمز</value>
-  </data>
   <data name="Dashboard.Customer" xml:space="preserve">
     <value>العميل</value>
-  </data>
-  <data name="Dashboard.Total" xml:space="preserve">
-    <value>الإجمالي</value>
   </data>
   <data name="Dashboard.Status" xml:space="preserve">
     <value>الحالة</value>
   </data>
   <data name="Dashboard.Orders" xml:space="preserve">
-    <value>طلبات</value>
+    <value>طلب</value>
   </data>
   <data name="Dashboard.NoOrdersYet" xml:space="preserve">
     <value>لا توجد طلبات بعد.</value>
   </data>
-  <data name="Dashboard.NewOrdersWillAppearHere" xml:space="preserve">
-    <value>تُدرج الطلبات الجديدة هنا عند وصولها.</value>
-  </data>
-  <data name="Dashboard.ShareOfTotal" xml:space="preserve">
-    <value>{0}% من الإجمالي</value>
-  </data>
+  <!-- Panel (2026-12-31) -->
+  <data name="Dashboard.Health.Label" xml:space="preserve"><value>الاتصالات</value></data>
+  <data name="Dashboard.Health.PlatformConnected" xml:space="preserve"><value>{0} متصل</value></data>
+  <data name="Dashboard.Health.PlatformOpen" xml:space="preserve"><value>{0} مفتوح</value></data>
+  <data name="Dashboard.Health.PlatformClosed" xml:space="preserve"><value>{0} مغلق</value></data>
+  <data name="Dashboard.Health.PlatformProblem" xml:space="preserve"><value>{0}: مشكلة في الاتصال</value></data>
+  <data name="Dashboard.Health.PlatformFirstSync" xml:space="preserve"><value>{0}: بانتظار أول مزامنة</value></data>
+  <data name="Dashboard.Health.PrinterConnected" xml:space="preserve"><value>الطابعة متصلة</value></data>
+  <data name="Dashboard.Health.PrinterNotConnected" xml:space="preserve"><value>الطابعة غير متصلة</value></data>
+  <data name="Dashboard.Work.Label" xml:space="preserve"><value>الأعمال المنتظرة</value></data>
+  <data name="Dashboard.Work.Approval" xml:space="preserve"><value>طلبات بانتظار الموافقة: {0}</value></data>
+  <data name="Dashboard.Work.OldestMinutes" xml:space="preserve"><value>أقدمها منذ {0} د</value></data>
+  <data name="Dashboard.Work.NotPrinted" xml:space="preserve"><value>إيصالات لم تُطبع: {0}</value></data>
+  <data name="Dashboard.Work.SeeReceipts" xml:space="preserve"><value>عرض الإيصالات</value></data>
+  <data name="Dashboard.Work.Approve" xml:space="preserve"><value>الموافقة من الشاشة المباشرة</value></data>
+  <data name="Dashboard.Work.See" xml:space="preserve"><value>العرض على الشاشة المباشرة</value></data>
+  <data name="Dashboard.Work.None" xml:space="preserve"><value>لا توجد أعمال منتظرة</value></data>
+  <data name="Dashboard.Work.NoneNote" xml:space="preserve"><value>لا توجد طلبات بانتظار الموافقة ولا إيصالات غير مطبوعة.</value></data>
+  <data name="Dashboard.Work.NoApproval" xml:space="preserve"><value>لا توجد طلبات بانتظار الموافقة</value></data>
+  <data name="Dashboard.Work.NoUnprinted" xml:space="preserve"><value>لا توجد إيصالات غير مطبوعة.</value></data>
+  <data name="Dashboard.Work.ReceiptsUnknown" xml:space="preserve"><value>تعذرت قراءة حالة الإيصالات الآن.</value></data>
+  <data name="Dashboard.Work.ApprovalUnknown" xml:space="preserve"><value>تعذرت قراءة الطلبات المنتظرة للموافقة الآن</value></data>
+  <data name="Dashboard.Work.PrinterSeen" xml:space="preserve"><value>{0}، آخر اتصال {1}.</value></data>
+  <data name="Dashboard.Work.PrinterStopped" xml:space="preserve"><value>لا تُطبع الإيصالات.</value></data>
+  <data name="Dashboard.Work.OpenDevices" xml:space="preserve"><value>فتح الأجهزة</value></data>
+  <data name="Dashboard.Start.Label" xml:space="preserve"><value>خطوات الإعداد</value></data>
+  <data name="Dashboard.Start.PlatformTitle" xml:space="preserve"><value>اربط منصتك</value></data>
+  <data name="Dashboard.Start.PlatformNote" xml:space="preserve"><value>ابدأ مع {0} أو Yemeksepeti.</value></data>
+  <data name="Dashboard.Start.PlatformDone" xml:space="preserve"><value>تم ربط {0}</value></data>
+  <data name="Dashboard.Start.PlatformsDone" xml:space="preserve"><value>تم ربط منصاتك</value></data>
+  <data name="Dashboard.Start.FirstOrder" xml:space="preserve"><value>بانتظار أول طلب.</value></data>
+  <data name="Dashboard.Start.PrinterTitle" xml:space="preserve"><value>اربط طابعتك</value></data>
+  <data name="Dashboard.Start.PrinterLater" xml:space="preserve"><value>لطباعة الإيصالات. تأتي بعد المنصة.</value></data>
+  <data name="Dashboard.Start.PrinterNote" xml:space="preserve"><value>لطباعة الإيصالات. يستغرق بضع دقائق.</value></data>
+  <data name="Dashboard.Start.Done" xml:space="preserve"><value>اكتمل</value></data>
+  <data name="Dashboard.Day.Value" xml:space="preserve"><value>قيمة طلبات اليوم، تشمل الملغاة</value></data>
+  <data name="Dashboard.Day.FirstOrder" xml:space="preserve"><value>يظهر يومك هنا مع أول طلب.</value></data>
+  <data name="Dashboard.Day.WeekAgoValue" xml:space="preserve"><value>{0} حتى هذه الساعة {1}</value></data>
+  <data name="Dashboard.Day.WeekAgo" xml:space="preserve"><value>الأسبوع الماضي {0}</value></data>
+  <data name="Dashboard.Day.More" xml:space="preserve"><value>أكثر بنسبة {0} من نفس الساعة في الأسبوع الماضي</value></data>
+  <data name="Dashboard.Day.Less" xml:space="preserve"><value>أقل بنسبة {0} من نفس الساعة في الأسبوع الماضي</value></data>
+  <data name="Dashboard.Day.Orders" xml:space="preserve"><value>الطلبات</value></data>
+  <data name="Dashboard.Day.Average" xml:space="preserve"><value>متوسط السلة</value></data>
+  <data name="Dashboard.Day.Cancelled" xml:space="preserve"><value>الملغاة</value></data>
+  <data name="Dashboard.Day.CancelledShare" xml:space="preserve"><value>{0} من الطلبات</value></data>
+  <data name="Dashboard.Day.Chart" xml:space="preserve"><value>اليوم، الطلبات بالساعة</value></data>
+  <data name="Dashboard.Day.Hour" xml:space="preserve"><value>الساعة</value></data>
+  <data name="Dashboard.Day.Report" xml:space="preserve"><value>تقرير اليوم</value></data>
+  <data name="Dashboard.LastWeekday.Monday" xml:space="preserve"><value>الاثنين الماضي</value></data>
+  <data name="Dashboard.LastWeekday.Tuesday" xml:space="preserve"><value>الثلاثاء الماضي</value></data>
+  <data name="Dashboard.LastWeekday.Wednesday" xml:space="preserve"><value>الأربعاء الماضي</value></data>
+  <data name="Dashboard.LastWeekday.Thursday" xml:space="preserve"><value>الخميس الماضي</value></data>
+  <data name="Dashboard.LastWeekday.Friday" xml:space="preserve"><value>الجمعة الماضية</value></data>
+  <data name="Dashboard.LastWeekday.Saturday" xml:space="preserve"><value>السبت الماضي</value></data>
+  <data name="Dashboard.LastWeekday.Sunday" xml:space="preserve"><value>الأحد الماضي</value></data>
+  <data name="Dashboard.Kitchen" xml:space="preserve"><value>في المطبخ الآن</value></data>
+  <data name="Dashboard.Kitchen.Approval" xml:space="preserve"><value>بانتظار الموافقة</value></data>
+  <data name="Dashboard.Kitchen.Oldest" xml:space="preserve"><value>الأقدم {0}</value></data>
+  <data name="Dashboard.Kitchen.DeliveredToday" xml:space="preserve"><value>تم التسليم اليوم</value></data>
+  <data name="Dashboard.Kitchen.CancelledToday" xml:space="preserve"><value>ملغاة</value></data>
+  <data name="Dashboard.Latest.FirstOrder" xml:space="preserve"><value>يظهر الأول هنا عند وصوله.</value></data>
+  <data name="Dashboard.AllOrders" xml:space="preserve"><value>كل الطلبات</value></data>
+  <data name="Dashboard.Number" xml:space="preserve"><value>الرقم</value></data>
+  <data name="Dashboard.Amount" xml:space="preserve"><value>المبلغ</value></data>
+  <data name="Dashboard.Time" xml:space="preserve"><value>الوقت</value></data>
+  <data name="Dashboard.Platforms" xml:space="preserve"><value>المنصات</value></data>
+  <data name="Dashboard.Platforms.Today" xml:space="preserve"><value>اليوم</value></data>
+  <data name="Dashboard.Platforms.NotConnected" xml:space="preserve"><value>غير متصلة</value></data>
+  <data name="Dashboard.Platforms.Connect" xml:space="preserve"><value>ربط</value></data>
+  <data name="Dashboard.BestSellers" xml:space="preserve"><value>الأكثر مبيعًا</value></data>
+  <data name="Dashboard.BestSellers.Note" xml:space="preserve"><value>المُسلَّم اليوم</value></data>
+  <data name="Dashboard.BestSellers.None" xml:space="preserve"><value>لا توجد مبيعات بعد.</value></data>
+  <data name="Dashboard.PartUnavailable" xml:space="preserve"><value>تعذرت قراءة هذا القسم الآن. حدّث الصفحة.</value></data>
+  <!-- /Panel -->
   <data name="Orders.Title" xml:space="preserve">
     <value>الطلبات</value>
   </data>
@@ -2681,7 +2701,6 @@
   <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>افتح الشاشة المباشرة</value></data>
   <data name="Setup.GuidanceCompleteFailed" xml:space="preserve"><value>تعذر إنهاء الإعداد. أعد المحاولة.</value></data>
   <data name="Setup.Optional" xml:space="preserve"><value>اختياري</value></data>
-  <data name="Setup.Platform.Title" xml:space="preserve"><value>اربط منصة الطلبات</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>ربط المنصة</value></data>
   <data name="NoPlatform.Title" xml:space="preserve"><value>لا توجد منصة متصلة</value></data>
   <data name="NoPlatform.Owner" xml:space="preserve"><value>اربط منصة لاستلام الطلبات.</value></data>
@@ -2690,7 +2709,6 @@
   <data name="Notification.BrowserPermission.Granted" xml:space="preserve"><value>يسمح هذا المتصفح بإشعارات Wasla.</value></data>
   <data name="Notification.BrowserPermission.Denied" xml:space="preserve"><value>يحظر هذا المتصفح إشعارات Wasla. للسماح بها، غيّر إذن هذا الموقع من إعدادات المتصفح. يظل الصوت والتمييز يعملان.</value></data>
   <data name="Notification.BrowserPermission.Unsupported" xml:space="preserve"><value>لا يدعم هذا المتصفح الإشعارات. يظل الصوت والتمييز يعملان.</value></data>
-  <data name="Setup.Printing.Title" xml:space="preserve"><value>اربط طابعة الإيصالات</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>ربط الطابعة</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>المزيد من العناصر في التفاصيل</value></data>
   <data name="Help.Title" xml:space="preserve"><value>المساعدة والأدلة</value></data>
@@ -2806,7 +2824,7 @@
   <data name="DevelopmentTools.Title" xml:space="preserve"><value>أدوات التطوير</value></data>
   <data name="DevelopmentTools.Reset.Title" xml:space="preserve"><value>إعادة المستأجر التجريبي إلى حالة الاستخدام الأول</value></data>
   <data name="DevelopmentTools.Reset.Intro" xml:space="preserve"><value>يظهر فقط في بيئة التطوير المحلية. يعيد هذا المستأجر إلى حالته بعد التهيئة مباشرة، لتتمكن من اختبار أول تسجيل دخول لنشاط تجاري جديد مرة أخرى.</value></data>
-  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>لا يمكن التراجع عن هذا الإجراء. ستُحذف طلبات هذا المستأجر واتصالات المنصات وأجهزة Print Bridge وإعدادات الاختبار. كما تُعاد تهيئة مهام الطباعة وحالة المزامنة وإعدادات الإشعارات وبطاقة البداية في لوحة التحكم.</value></data>
+  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>لا يمكن التراجع عن هذا الإجراء. ستُحذف طلبات هذا المستأجر واتصالات المنصات وأجهزة Print Bridge وإعدادات الاختبار. كما تُعاد تهيئة مهام الطباعة وحالة المزامنة وإعدادات الإشعارات وخطوات البداية في لوحة التحكم.</value></data>
   <data name="DevelopmentTools.Reset.Keeps" xml:space="preserve"><value>يبقى كما هو: المستأجر ونطاقه والمعرّف المختصر (slug)، وجميع المستخدمين وكلمات المرور والأدوار، والفروع، وسجلات الاشتراك والدفع. لا يُلغى أي شيء لدى المنصات؛ تُحذف إعدادات Wasla المحلية فقط.</value></data>
   <data name="DevelopmentTools.Reset.BrowserPermission" xml:space="preserve"><value>لا يمكن للتطبيق إعادة تعيين إذن الإشعارات في المتصفح. عند اختبار هذا السيناريو، أعد تعيينه يدويًا من إعدادات الموقع في Chrome.</value></data>
   <data name="DevelopmentTools.Reset.Button" xml:space="preserve"><value>إعادة تعيين المستأجر التجريبي</value></data>
@@ -6068,7 +6086,5 @@
   <data name="Orders.Refund.RejectReason.5007" xml:space="preserve"><value>أُرسل الإيصال ولا يمكنني إصدار إيصال جديد</value></data>
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>أُرسل الإيصال إلى العميل من جديد</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>لم تكن هناك ملاحظة على المنتج أو تعذر تنفيذها</value></data>
-  <data name="Setup.Platform.Next" xml:space="preserve"><value>الخطوة التالية: طابعة الإيصالات</value></data>
-  <data name="Setup.Printing.Last" xml:space="preserve"><value>الخطوة الأخيرة</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>إغلاق وعدم الإظهار مجددًا</value></data>
 </root>

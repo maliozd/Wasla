@@ -12,8 +12,8 @@ using Wasla.Web.Models.Orders;
 namespace Wasla.UnitTests.Web;
 
 /// <summary>
-/// Tenant tables and dashboard: the shared table primitive, accessible sorting (server-side for Orders with a
-/// stable order across pages, client-side for the complete Users list), and the compact dashboard.
+/// Tenant tables: the shared table primitive, accessible sorting (server-side for Orders with a stable order across pages,
+/// client-side for the complete Users list), and what the Panel's latest orders share with them.
 /// </summary>
 public sealed class TenantTablesAndDashboardPolishTests
 {
@@ -159,28 +159,6 @@ public sealed class TenantTablesAndDashboardPolishTests
         Assert.Equal(7, Regex.Matches(table, "class=\"wasla-table__cell-label\"").Count + 1);
     }
 
-    [Fact]
-    public void Dashboard_KeepsFiveFigures_AndRecentOrdersUseTheSharedTable()
-    {
-        var dashboard = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Dashboard", "Index.cshtml");
-
-        Assert.Contains("class=\"wasla-dash-kpis mb-4\"", dashboard);
-        foreach (var modifier in new[] { "orders", "revenue", "active", "cancelled", "average" })
-            Assert.Contains($"(Modifier: \"{modifier}\"", dashboard);
-        foreach (var key in new[]
-                 {
-                     "Dashboard.TodayOrders", "Dashboard.TodayOrderValue", "Dashboard.ActiveOrders",
-                     "Dashboard.CancelledOrders", "Dashboard.AverageOrderValue"
-                 })
-            Assert.Contains($"\"{key}\"", dashboard);
-        Assert.Contains("class=\"wasla-table wasla-table--stack wasla-dash-table\"", dashboard);
-        Assert.Contains("_OrderStatusBadge", dashboard);
-        Assert.Contains("href=\"/orders/details/@o.Id\"", dashboard);
-        Assert.Contains("Dashboard.NoOrdersYet", dashboard);
-        Assert.True(
-            dashboard.IndexOf("</header>", StringComparison.Ordinal) < dashboard.IndexOf("_StartCard", StringComparison.Ordinal));
-    }
-
     // Last login sorts on the stored UTC value (ISO 8601 in data-sort-last-login, empty when never recorded),
     // not on the culture-formatted cell text. Status and actions do not sort.
     [Fact]
@@ -249,21 +227,6 @@ public sealed class TenantTablesAndDashboardPolishTests
         Assert.DoesNotContain("wasla-orders-table", foundation);
     }
 
-    // Browser review: beside Platform Summary, Recent Orders hid Total/Status/Received behind a scrollbar
-    // (1366px, and 1440px once orders showed full dates). Both sections now take the full row; the
-    // platforms sit side by side in a responsive grid.
-    [Fact]
-    public void RecentOrdersAndPlatformSummary_TakeTheFullRow()
-    {
-        var dashboard = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Dashboard", "Index.cshtml");
-        var theme = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-theme.css");
-
-        Assert.Contains("<div class=\"col-12\" data-dash-recent>", dashboard);
-        Assert.DoesNotContain("col-lg-7", dashboard);
-        Assert.DoesNotContain("col-xxl-", dashboard);
-        Assert.Matches(@"\.wasla-dash-platform-list \{\s*display: grid;\s*grid-template-columns: repeat\(auto-fit, minmax\(15rem, 1fr\)\);", theme);
-    }
-
     // Browser review: older rows show the full date; it broke mid-time ("5:48" / "PM") and widened the
     // tables. Both tables share one partial that may wrap only between date and time.
     [Fact]
@@ -279,7 +242,6 @@ public sealed class TenantTablesAndDashboardPolishTests
         Assert.Contains("<text> </text>", partial);
         Assert.Contains("@await Html.PartialAsync(\"_ReceivedAtTime\"", dashboard);
         Assert.Contains("@await Html.PartialAsync(\"_ReceivedAtTime\"", table);
-        Assert.Contains("wasla-table__datetime", dashboard);
         Assert.Contains("wasla-table__datetime", table);
         Assert.Matches(@"\.wasla-table__datetime \{\s*min-width: 5\.5rem;\s*white-space: normal;", foundation);
     }
@@ -327,7 +289,7 @@ public sealed class TenantTablesAndDashboardPolishTests
         Assert.Matches(@"\.wasla-table--stack-lg tbody td\.wasla-table__actions \{\s*grid-column: 1 / -1;", foundation);
     }
 
-    // Browser review on phones: the Recent Orders (not sortable) showed an empty sort bar.
+    // Browser review on phones: a plain table (not sortable) showed an empty sort bar.
     [Fact]
     public void PlainStackedTables_KeepTheirHeaderForScreenReadersOnly()
     {
@@ -335,18 +297,6 @@ public sealed class TenantTablesAndDashboardPolishTests
 
         Assert.Matches(@"\.wasla-table--stack:not\(\.wasla-table--sortable\) thead \{\s*position: absolute;[^}]*clip-path: inset\(50%\);", foundation);
         Assert.Matches(@"\.wasla-table-wrap \{\s*overflow-x: auto;\s*overflow-y: hidden;", foundation);
-    }
-
-    // Browser review in Turkish and Russian: long labels or notes wrapped and moved one card's number.
-    [Fact]
-    public void MetricCards_KeepNumbersLevel_AndFillTabletRowsWithoutAGap()
-    {
-        var theme = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-theme.css");
-
-        Assert.Matches(@"@supports \(grid-template-rows: subgrid\) \{\s*\.wasla-dash-kpi \{\s*display: grid;\s*grid-row: span 3;\s*grid-template-rows: subgrid;", theme);
-        Assert.Matches(@"\.wasla-dash-kpis \{\s*grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);", theme);
-        Assert.Matches(@"\.wasla-dash-kpi:nth-child\(n \+ 4\) \{\s*grid-column: span 3;", theme);
-        Assert.Matches(@"@media \(max-width: 575\.98px\) \{[^@]*\.wasla-dash-kpi__hint \{\s*display: none;", theme);
     }
 
     private static string Rule(string css, string selectorWithBrace)

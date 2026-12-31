@@ -13,7 +13,7 @@ namespace Wasla.UnitTests.Web;
 /// where the logo area has room (Platform connections), and elsewhere its horizontal logo in a badge of the logo's own
 /// green, 3 px above and below it, 4 px beside it and 6 px corners, keeping its proportions: 26 px high, and on the Live
 /// Screen 32 px where the card's head (from 768 px; 28 px below) keeps its height, 28 px in every List row in light mode and 32 px at night (WAS-392), and
-/// 32 px in the Orders table from 1200 px, the Dashboard's platform summary and Reports' share rows below 768 px. The Focus
+/// 32 px in the Orders table from 1200 px and Reports' share rows below 768 px. The Focus
 /// view follows its own approved frames: 21 px in the list, 2 px above and below the logo and 3 px beside it, and 32 px in
 /// the panel (28 px below 768 px). Yemeksepeti's logo stands with no ground,
 /// edge or padding, and its red keeps at least 3:1 on the surface behind it. A badge's accessible name is the platform's
@@ -86,7 +86,7 @@ public sealed class TrendyolPlatformLogoBrowserTests
                       return { square: b.classList.contains('platform-badge--square'),
                                where: b.closest('.wasla-live-card__head') ? 'head' : b.closest('.wasla-live-screen-host--list .wasla-live-screen-card') ? 'list'
                                  : b.closest('.wasla-live-focus-entry') ? 'focus-line' : b.closest('.wasla-focus-order') ? 'focus-panel'
-                                 : b.closest('.wasla-orders-row__platform') ? 'orders' : b.closest('.wasla-dash-platform-item__header') ? 'summary'
+                                 : b.closest('.wasla-orders-row__platform') ? 'orders'
                                  : b.closest('.rpt-share-row') ? 'share' : 'other', file: new URL(i.src).pathname, ground: s.backgroundColor,
                                edge: s.borderTopWidth, padding: s.paddingTop + ' ' + s.paddingLeft, radius: s.borderTopLeftRadius,
                                height: r.height, logoHeight: m.height, sideRoom: (r.width - m.width) / 2, ratio: m.width / m.height,
@@ -133,7 +133,6 @@ public sealed class TrendyolPlatformLogoBrowserTests
                         "head" => width >= 768 ? 32 : 28,
                         "list" => theme == "light" ? 28 : 32,
                         "orders" => width >= 1200 ? 32 : 26,
-                        "summary" => 32,
                         "share" => width < 768 ? 32 : 26,
                         "focus-line" => 21,
                         "focus-panel" => width >= 768 ? 32 : 28,
