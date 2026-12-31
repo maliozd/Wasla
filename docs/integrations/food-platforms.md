@@ -467,7 +467,7 @@ Sections (not tenant secrets):
 | Section | Purpose |
 |---------|---------|
 | `Platform:TrendyolGo` | `BaseUrl`, timeouts, agent name (`AgentName`, default `Wasla`) |
-| `Platform:Yemeksepeti` | `BaseUrl` (the Delivery Hero middleware), `CallbackBaseUrl` (the accept and reject host, when it is another one), `TokenPath` (`/v2/login`), timeouts, `ReduceQuantityEnabled` (off; [WAS-375](yemeksepeti-direct.md#taking-products-out-of-an-order-was-375)), and `PluginUsername` and `PluginPassword` (Wasla's plugin credentials, secrets: `secrets.env` in production, WAS-328) |
+| `Platform:Yemeksepeti` | `BaseUrl` (the Delivery Hero middleware), `CallbackBaseUrl` (the accept and reject host, when it is another one), `TokenPath` (`/v2/login`), timeouts, `ReduceQuantityEnabled` and `RemoveAfterCallEnabled` (both off; [WAS-375](yemeksepeti-direct.md#taking-products-out-of-an-order-was-375)), and `PluginUsername` and `PluginPassword` (Wasla's plugin credentials, secrets: `secrets.env` in production, WAS-328) |
 
 Per-tenant API keys live encrypted in TenantDb after UI setup.
 

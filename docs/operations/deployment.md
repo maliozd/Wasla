@@ -259,6 +259,7 @@ Platform__Yemeksepeti__CallbackBaseUrl         # Real mode, only when orders nam
 Platform__Yemeksepeti__PluginUsername          # Real mode, secrets file: Wasla's Yemeksepeti plugin username for accept and reject (Web, Api, Worker); see yemeksepeti-direct.md
 Platform__Yemeksepeti__PluginPassword          # Real mode, secrets file: its password
 Platform__Yemeksepeti__ReduceQuantityEnabled   # Optional, default false: fewer of a product in a Yemeksepeti order (WAS-375). Never tried; the same value for Web and Worker
+Platform__Yemeksepeti__RemoveAfterCallEnabled  # Optional, default false: any product of a Yemeksepeti order, after a call to the customer (WAS-375). Not decided; the same value for Web and Worker
 ProviderCapture__Directory                     # Optional, Real mode: folder for one JSON file per provider exchange, sent and received (relative = the service's own log folder); see food-platforms.md
 ProviderCapture__RetentionDays                 # Optional: days of files kept, 1 to 30 (default 30); older days are deleted by themselves
 OrderCustomerDataRemoval__Enabled              # Worker, default false: every night removes the customer data of orders that ended 30 days ago, for good (WAS-369); see linux-vds-runbook.md before setting it

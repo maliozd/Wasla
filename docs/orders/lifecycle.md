@@ -173,7 +173,7 @@ What a platform may state beyond the order itself. Yemeksepeti states them ([yem
   - **More than one of a product.** Whether Yemeksepeti charges an extra once for the line or for each product is not known. Both are tried, and the one that reaches the order's total is used. If both do, it is the one that needs every discount and VAT amount the platform stated.
   - **When the total does not tell**, there is no discount or VAT row, and the receipt has no subtotal.
 - **A delivery fee the total does not contain (WAS-355).** When no row above fits with the delivery fee and one fits without it, the total does not contain the fee. Its row then reads "Teslimat Ücreti (toplama dahil değil)", on every platform, and says nothing about who collects it. When nothing fits, the fee has its usual row, as the platform stated it.
-- **Unavailable items.** One line under the items when they all share the wish, otherwise one under each item that has one. Wasla removes, replaces and cancels nothing by itself. On Yemeksepeti the wish decides whether the restaurant can [take the item out](#on-yemeksepeti).
+- **Unavailable items.** One line under the items when they all share the wish, otherwise one under each item that has one. Wasla removes, replaces and cancels nothing by itself. On Yemeksepeti the reported wish decides whether the restaurant can [take the item out](#on-yemeksepeti). It is what the platform reports, not a certain wish ([what was seen](../integrations/yemeksepeti-direct.md#the-wish-for-a-missing-product)).
 - **No effect on the automation.** Auto Approve, the automatic receipt, the age limit, the sounds and the late marking treat a pre-order like any other order. An accepted pre-order moves to Preparing and its automatic receipt prints at once, however far away its time is (owner's decision of 2026-12-26).
 - **On the receipt.** A pre-order has a large block with its time near the top, which no setting hides. The door code stands under the address, and the discount and VAT rows above the total, under the settings of the address, the discount and the subtotal. A delivery fee the total does not contain stands below the total. The unavailable-item wish is not printed ([print-bridge.md](../integrations/print-bridge.md#dates-theme-and-accessibility)).
 - **Stored orders.** Nothing is backfilled. An order stored earlier gets the values once if the platform delivers it again.
@@ -440,7 +440,7 @@ When a product is sold out the restaurant takes it out of the order instead of r
 | Platforms | Trendyol GO ([the request](../integrations/food-platforms.md#trendyol-go-partial-cancellation-was-375)). Yemeksepeti, with [rules of its own](#on-yemeksepeti) ([the request](../integrations/yemeksepeti-direct.md#taking-products-out-of-an-order-was-375)) |
 | Statuses | `New` and `Preparing`; on Yemeksepeti only `Preparing`. The Trendyol GO stage API also takes it for a ready package; Wasla does not offer it there |
 | Who | `CanManageOrders`, like Reject |
-| What | One or more lines with a number of units each, in one request; on Yemeksepeti what [the customer chose](#on-yemeksepeti). At least one unit stays: taking out everything is a rejection, which a New order gets through the reject dialog and an accepted one on the platform's own panel |
+| What | One or more lines with a number of units each, in one request; on Yemeksepeti [what may go](#on-yemeksepeti) differs per product. At least one unit stays: taking out everything is a rejection, which a New order gets through the reject dialog and an accepted one on the platform's own panel |
 | Again | After an accepted removal has arrived, after a refusal, and after a try that did not work. Never while an earlier request has no known end or the order waits for its new package |
 
 `GET /orders/{id}/remove-items` reads the dialog with the order's lines as they are, `POST /orders/{id}/remove-items` sends the choice (`IOrderItemRemovalService`: `OrderItemRemovalService` with `OrderActionService.ItemRemoval.cs`) as `lines[]`, `quantities[]` and `itemsToken`, a fingerprint of the lines the dialog was drawn with: a choice made on other lines is refused. The service uses the order's claim, the connection and store checks and the refusal of an order whose automatic accept is unknown, like the other actions, and [records the request before the call](#recorded-provider-calls-was-320), in columns of its own because it has no target status.
@@ -493,16 +493,20 @@ Trendyol GO [closes the package and opens a new one](../integrations/food-platfo
 
 Owner's rules of 2026-12-31. The platform reports the result in a notice of its own (`OrderItemRemovals.ResultComesAsANotice`), and an order cannot be read, so nothing here looks at the order.
 
-**What may go.** The customer chose it for each product when ordering (`OrderItem.UnavailabilityHandling`), and `OrderItemRemovals.UnitsFor` is the one rule for the dialog and the service:
+**What may go.** Yemeksepeti reports for each product what the customer wants when it is missing (`OrderItem.UnavailabilityHandling`). `OrderItemRemovals.UnitsFor` is the one place of this rule, for the dialog, the service and the Worker:
 
-| The customer's choice | In Wasla |
+| What Yemeksepeti reports | In Wasla |
 | --- | --- |
 | `Remove` | The product goes, always as a whole: with 2 of it, both |
-| `ReduceQuantity` | Nothing, until the switch `Platform:Yemeksepeti:ReduceQuantityEnabled` is on; then some of its units, never all. **Off, because it was never tried** |
-| `CallCustomerAndReplace`, `CancelOrder` | Nothing. The dialog says what the customer wants instead |
-| None, or a word Wasla does not know | Nothing |
+| `ReduceQuantity` | It stays, until the switch `Platform:Yemeksepeti:ReduceQuantityEnabled` is on; then some of its units may go, never all. **Off, because it was never tried** |
+| `CallCustomerAndReplace`, `CancelOrder`, nothing, or a word Wasla does not know | It stays |
+| Any of them, for a product without the platform's own code (`remoteCode`) | It stays. Wasla sends nothing and makes no code up |
 
-A new order has the button too, but its dialog only says that the order has to be accepted first. It lists the products with the customer's choices, because they help to decide between accepting and rejecting.
+The dialog says under each product what Yemeksepeti reports, as its report ("Yemeksepeti'ye göre müşteri …"), and that the product cannot be taken out here, or that its code is missing.
+
+**After a call to the customer.** The switch `Platform:Yemeksepeti:RemoveAfterCallEnabled` lets every product with another report than `Remove` go too, as a whole. The dialog then shows the customer's phone, and "Devam" opens once the person has ticked "Müşteriyle konuştum, ürünü çıkarıyorum". The server asks for the same (`customerAgreed`). A repetition does not ask again. **Off until the owner decides it.** Nothing records who ticked it.
+
+A new order has the button too, but its dialog only says that the order has to be accepted first. It lists the products with what Yemeksepeti reports for them, which helps to decide between accepting and rejecting.
 
 **From the press to the result.**
 
