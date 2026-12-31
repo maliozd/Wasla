@@ -119,14 +119,8 @@ public static class PlatformConnectionListRules
         var lastOrder = setup?.LastOrderAtUtc;
         var state = !connection.IsActive
             ? PlatformConnectionListState.Paused
-            : setup?.Setup?.Status switch
-            {
-                YemeksepetiLinkStatus.Requested or YemeksepetiLinkStatus.SentToProvider => PlatformConnectionListState.AwaitingApproval,
-                YemeksepetiLinkStatus.AwaitingFirstOrder => PlatformConnectionListState.AwaitingFirstOrder,
-                YemeksepetiLinkStatus.Problem => PlatformConnectionListState.Error,
-                YemeksepetiLinkStatus.Connected => PlatformConnectionListState.Ready,
-                _ => lastOrder is null ? PlatformConnectionListState.AwaitingFirstOrder : PlatformConnectionListState.Ready
-            };
+            : YemeksepetiSetupState(setup?.Setup?.Status)
+                ?? (lastOrder is null ? PlatformConnectionListState.AwaitingFirstOrder : PlatformConnectionListState.Ready);
         var showTime = (state is PlatformConnectionListState.Ready or PlatformConnectionListState.Paused) && lastOrder is not null;
         return new PlatformConnectionListItem(
             connection,
@@ -134,6 +128,19 @@ public static class PlatformConnectionListRules
             showTime ? PlatformConnectionListTime.LastOrder : PlatformConnectionListTime.None,
             showTime ? DateTime.SpecifyKind(lastOrder!.Value, DateTimeKind.Utc) : null);
     }
+
+    /// <summary>
+    /// What a Yemeksepeti setup says about its connection, for this list, the Panel and the Live Screen alike; null without
+    /// a setup.
+    /// </summary>
+    public static PlatformConnectionListState? YemeksepetiSetupState(YemeksepetiLinkStatus? status) => status switch
+    {
+        YemeksepetiLinkStatus.Requested or YemeksepetiLinkStatus.SentToProvider => PlatformConnectionListState.AwaitingApproval,
+        YemeksepetiLinkStatus.AwaitingFirstOrder => PlatformConnectionListState.AwaitingFirstOrder,
+        YemeksepetiLinkStatus.Problem => PlatformConnectionListState.Error,
+        YemeksepetiLinkStatus.Connected => PlatformConnectionListState.Ready,
+        _ => null
+    };
 
     /// <param name="yemeksepeti">The tenant's Yemeksepeti setup, which decides its connection's state (WAS-328).</param>
     public static PlatformConnectionOverview Build(

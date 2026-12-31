@@ -9,6 +9,7 @@ const MESSAGES = {
   syncStatusLive: "[live]",
   syncStatusLiveWithLastOrder: "[live, last order {0}]",
   syncStatusNotConnected: "[not connected]",
+  syncStatusSettingUp: "[{0}: setting up]",
   syncStatusIssue: "[issue]",
   syncStatusIssueWithPlatforms: "[issue: {0}]",
   platformYemeksepeti: "[Yemeksepeti]",
@@ -148,6 +149,22 @@ test("not connected: muted, with its own words and icon, never Live", () => {
     assert.equal(doc.dot.hidden, true, key);
     assert.equal(doc.item.hidden, true, "no last successful sync to show");
   }
+});
+
+test("a setup under way: muted, with the platform's name, neither Live nor a warning", () => {
+  const doc = header();
+  apply(doc, { state: "SettingUp", lastSuccessfulSyncUtc: null, platforms: [{ platform: "Yemeksepeti", state: "SettingUp" }] });
+  assert.equal(doc.text.textContent, "[[Yemeksepeti]: setting up]");
+  assert.equal(doc.badge.getAttribute("data-sync-state"), "setting-up");
+  assert.deepEqual(modifiers(doc.badge), ["wasla-live-display-status--off"]);
+  assert.equal(doc.icon.classes.has("bi-clock"), true);
+  assert.equal(doc.dot.hidden, true);
+
+  // Beside a live platform the server says Live; beside an issue only the affected platform is named.
+  apply(doc, { state: "Live", lastSuccessfulSyncUtc: null, platforms: [{ platform: "Yemeksepeti", state: "SettingUp" }, { platform: "TrendyolYemek", state: "Live" }] });
+  assert.equal(doc.text.textContent, "[live]");
+  apply(doc, { state: "Issue", lastSuccessfulSyncUtc: null, platforms: [{ platform: "Yemeksepeti", state: "SettingUp" }, { platform: "TrendyolYemek", state: "Issue" }] });
+  assert.equal(doc.text.textContent, "[issue: [Trendyol]]");
 });
 
 test("mixed health: an issue that names only the affected platforms, never an overall Live", () => {

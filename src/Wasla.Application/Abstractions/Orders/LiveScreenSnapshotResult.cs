@@ -45,7 +45,8 @@ public enum LiveScreenSyncState
 
     /// <summary>
     /// Every connection's orders reach Wasla: a fetched platform completed a sync recently enough and did not fail its
-    /// last attempt; Yemeksepeti's orders can arrive (WAS-344).
+    /// last attempt; Yemeksepeti's orders can arrive (WAS-344). Beside a live platform, a Yemeksepeti setup still under
+    /// way (<see cref="SettingUp"/>) changes nothing.
     /// </summary>
     Live = 2,
 
@@ -55,7 +56,13 @@ public enum LiveScreenSyncState
     /// long; for Yemeksepeti, orders cannot arrive or the last one was not taken (WAS-344). One such connection is
     /// enough: other healthy platforms do not hide it.
     /// </summary>
-    Issue = 3
+    Issue = 3,
+
+    /// <summary>
+    /// Yemeksepeti has not mapped the restaurant yet, so no order can arrive from it. The normal state of the first days,
+    /// not an issue. The overall state only while no other platform is live.
+    /// </summary>
+    SettingUp = 4
 }
 
 /// <summary>

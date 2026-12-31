@@ -199,7 +199,7 @@ Never the customer, the address, the items or the body. The middleware retries, 
 
 ### Whether orders arrive (WAS-344)
 
-The Worker fetches nothing from Yemeksepeti, so its pass cannot say whether orders arrive. Wasla keeps two pieces of evidence for the [Live Screen badge](../orders/live-screen.md#yemeksepeti-in-the-badge-was-344).
+The Worker fetches nothing from Yemeksepeti, so its pass cannot say whether orders arrive. Wasla keeps two pieces of evidence for the [Live Screen badge](../orders/live-screen.md#yemeksepeti-in-the-badge-was-344). They count once Yemeksepeti has mapped the restaurant; before that the badge and the Panel say that the setup is under way.
 
 **The check of the public address, shared by every restaurant.** `YemeksepetiWebhookMonitor` in Wasla.Web requests `{YemeksepetiDirect:PublicBaseUrl}/ready` once a minute, the way Yemeksepeti reaches Wasla: DNS, TLS, Nginx, then Wasla.Api. Only the receiver's own `204` counts: Nginx answers the base address itself with 200, and 502 while Wasla.Api is stopped.
 
@@ -486,7 +486,7 @@ When the receiver is on, Wasla.Api refuses to start when the secret is missing o
 **Tests:**
 
 - `YemeksepetiDirectReceiverTests`: the real Api pipeline over SQLite, Real mode against an in-memory middleware for accept and reject; the `ready` answer, and which failed orders mark which restaurant (WAS-344).
-- `YemeksepetiWebhookMonitorTests`: the check of the public address against a local server. `YemeksepetiOrderIntakeTests`: the badge's rule and its reader. `LiveScreenYemeksepetiBadgeBrowserTests` (headless Chromium): the four situations in one open page, and the badge at 390 to 1,280 px, right to left and dark.
+- `YemeksepetiWebhookMonitorTests`: the check of the public address against a local server. `YemeksepetiOrderIntakeTests`: the badge's rule and its reader. `YemeksepetiSetupScreensTests`: Platform connections, the Panel and the Live Screen say the same about each setup status, over HTTP in Real mode. `LiveScreenYemeksepetiBadgeBrowserTests` (headless Chromium): the four situations in one open page, and the badge at 390 to 1,280 px, right to left and dark.
 - `YemeksepetiDirectUnitTests`: token, mapper, settings, client.
 - Taking products out (WAS-375): the tests named in [lifecycle.md](../orders/lifecycle.md#taking-a-sold-out-product-out-of-an-order-was-375).
 - `YemeksepetiConnectionWebTests` (the real tenant pipeline: the form in four cultures, every state, correction, roles, antiforgery, another tenant, Help), `YemeksepetiSetupStepsTests` and `YemeksepetiConnectionBrowserTests` (headless Chromium: layouts at 1440 and 390 px, Arabic right to left, both themes, badge contrast) cover the restaurant's page.

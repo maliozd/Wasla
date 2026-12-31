@@ -614,6 +614,9 @@
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve">
     <value>Platform bağlı değil</value>
   </data>
+  <data name="Orders.LiveDisplay.SyncStatus.SettingUp" xml:space="preserve">
+    <value>{0}: kurulum sürüyor</value>
+  </data>
   <data name="Orders.LiveDisplay.SyncStatus.Issue" xml:space="preserve">
     <value>Bağlantı sorunu</value>
   </data>

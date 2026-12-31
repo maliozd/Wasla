@@ -308,6 +308,7 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
             "Orders.LiveDisplay.LiveStatus",
             "Orders.LiveDisplay.SyncStatus.NotConnected",
             "Orders.LiveDisplay.SyncStatus.Issue",
+            "Orders.LiveDisplay.SyncStatus.SettingUp",
             "Orders.LiveDisplay.SyncStatus.IssueWithPlatforms",
             "Orders.LiveDisplay.LastSync",
             "Orders.LiveDisplay.LiveStatusWithLastOrder"
@@ -317,8 +318,9 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
             var values = Resources(culture);
             foreach (var key in keys)
                 Assert.False(string.IsNullOrWhiteSpace(values.GetValueOrDefault(key)), $"{key} is missing in SharedResource{culture}.resx");
-            // Three states, three different phrases: the meaning never depends on the color.
-            Assert.Equal(3, keys.Take(3).Select(key => values[key]).Distinct(StringComparer.Ordinal).Count());
+            // Four states, four different phrases: the meaning never depends on the color.
+            Assert.Equal(4, keys.Take(4).Select(key => values[key]).Distinct(StringComparer.Ordinal).Count());
+            Assert.Contains("{0}", values["Orders.LiveDisplay.SyncStatus.SettingUp"], StringComparison.Ordinal);
             Assert.Contains("{0}", values["Orders.LiveDisplay.SyncStatus.IssueWithPlatforms"], StringComparison.Ordinal);
             Assert.StartsWith(values["Orders.LiveDisplay.SyncStatus.Issue"], values["Orders.LiveDisplay.SyncStatus.IssueWithPlatforms"], StringComparison.Ordinal);
             Assert.Contains("{0}", values["Orders.LiveDisplay.LiveStatusWithLastOrder"], StringComparison.Ordinal);
@@ -339,6 +341,7 @@ public sealed class LiveScreenSyncStatusTests : IDisposable
                      ("syncStatusLive", "Orders.LiveDisplay.LiveStatus"),
                      ("syncStatusLiveWithLastOrder", "Orders.LiveDisplay.LiveStatusWithLastOrder"),
                      ("syncStatusNotConnected", "Orders.LiveDisplay.SyncStatus.NotConnected"),
+                     ("syncStatusSettingUp", "Orders.LiveDisplay.SyncStatus.SettingUp"),
                      ("syncStatusIssue", "Orders.LiveDisplay.SyncStatus.Issue"),
                      ("syncStatusIssueWithPlatforms", "Orders.LiveDisplay.SyncStatus.IssueWithPlatforms")
                  })

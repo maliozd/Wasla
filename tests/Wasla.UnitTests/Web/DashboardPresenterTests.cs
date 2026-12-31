@@ -114,6 +114,28 @@ public sealed class DashboardPresenterTests
         Assert.Equal(new DashboardStart(DashboardStartStep.ConnectPrinter, "Dashboard.Start.PlatformDone(Orders.PlatformYemeksepeti)", HasOrders: true, IsPrimary: false), busy.Start);
     }
 
+    /// <summary>The first step has its tick only for a platform the labels call connected.</summary>
+    [Fact]
+    public void TheFirstStartStep_DoesNotCallAPlatformConnected_WhoseSetupIsUnderWayOrStopped()
+    {
+        var underWay = Start(new DashboardPlatform(FoodPlatform.Yemeksepeti, DashboardPlatformState.SettingUp));
+        Assert.Null(underWay.PlatformDone);
+        Assert.Equal(new DashboardStartPlatform("Orders.PlatformYemeksepeti", "PlatformConnections.Yemeksepeti.Subtitle.AwaitingApproval"), underWay.PlatformNotDone);
+
+        var stopped = Start(new DashboardPlatform(FoodPlatform.Yemeksepeti, DashboardPlatformState.Problem));
+        Assert.Null(stopped.PlatformDone);
+        Assert.Equal(new DashboardStartPlatform("Dashboard.Health.PlatformProblem(Orders.PlatformYemeksepeti)", null), stopped.PlatformNotDone);
+
+        // The one that is connected is named, not "your platforms".
+        var both = Start(
+            new DashboardPlatform(FoodPlatform.Yemeksepeti, DashboardPlatformState.SettingUp),
+            new DashboardPlatform(FoodPlatform.TrendyolYemek, DashboardPlatformState.Connected));
+        Assert.Equal(("Dashboard.Start.PlatformDone(Orders.PlatformTrendyolGoShort)", (DashboardStartPlatform?)null), (both.PlatformDone, both.PlatformNotDone));
+
+        static DashboardStart Start(params DashboardPlatform[] platforms) =>
+            Build(Panel() with { Platforms = platforms }, start: DashboardStartStep.ConnectPrinter).Start!;
+    }
+
     [Fact]
     public void EachStage_ShowsItsOldestWait_AndNoneWhereItIsNotKnown()
     {
@@ -217,6 +239,12 @@ public sealed class DashboardPresenterTests
         Assert.Contains(
             new DashboardHealthLabel(tone, $"Dashboard.Health.{key}(Orders.PlatformTrendyolGoShort)"),
             Build(Panel() with { Platforms = [new(FoodPlatform.TrendyolYemek, state)] }).Health);
+
+    [Fact]
+    public void ASetupUnderWay_IsAQuietLabel_InTheLiveScreensWords() =>
+        Assert.Contains(
+            new DashboardHealthLabel(DashboardTone.Off, "Orders.LiveDisplay.SyncStatus.SettingUp(Orders.PlatformYemeksepeti)"),
+            Build(Panel() with { Platforms = [new(FoodPlatform.Yemeksepeti, DashboardPlatformState.SettingUp)] }).Health);
 
     [Theory]
     [InlineData("tr-TR", "30 Aralık Çarşamba, 19:42")]

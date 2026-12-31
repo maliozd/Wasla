@@ -912,6 +912,7 @@
   <data name="Orders.LiveDisplay.LiveStatus" xml:space="preserve"><value>Canlı</value></data>
   <data name="Orders.LiveDisplay.LiveStatusWithLastOrder" xml:space="preserve"><value>Canlı, son sipariş {0}</value></data>
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve"><value>Platform bağlı değil</value></data>
+  <data name="Orders.LiveDisplay.SyncStatus.SettingUp" xml:space="preserve"><value>{0}: kurulum sürüyor</value></data>
   <data name="Orders.LiveDisplay.SyncStatus.Issue" xml:space="preserve"><value>Bağlantı sorunu</value></data>
   <data name="Orders.LiveDisplay.SyncStatus.IssueWithPlatforms" xml:space="preserve"><value>Bağlantı sorunu: {0}</value></data>
   <data name="Orders.LiveDisplay.LastSync" xml:space="preserve"><value>Son başarılı senkronizasyon</value></data>
