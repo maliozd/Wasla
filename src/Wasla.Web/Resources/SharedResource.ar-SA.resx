@@ -5961,10 +5961,11 @@
   <data name="Orders.Refund.Order" xml:space="preserve"><value>الطلب {0}</value></data>
   <data name="Orders.Refund.Announcement" xml:space="preserve"><value>طلب استرداد. الطلب {0}: {1}</value></data>
   <data name="Orders.Refund.OrderMissing" xml:space="preserve"><value>هذا الطلب غير موجود في Wasla. ابحث عن طلب الاسترداد في لوحة {0}.</value></data>
-  <data name="Orders.Refund.AnswerInPanel" xml:space="preserve"><value>لا يمكن الرد على هذا الطلب من Wasla بعد. رُدّ عليه من لوحة {0}، وستظهر النتيجة هنا.</value></data>
+  <data name="Orders.Refund.AnswerInPanel" xml:space="preserve"><value>لا يمكن الرد على هذا الطلب من Wasla. رُدّ عليه من لوحة {0}، وستظهر النتيجة هنا.</value></data>
   <data name="Orders.Refund.Reason" xml:space="preserve"><value>سبب العميل</value></data>
   <data name="Orders.Refund.Photo" xml:space="preserve"><value>صورة {0}</value></data>
   <data name="Orders.Refund.PhotoOpens" xml:space="preserve"><value>تُفتح في علامة تبويب جديدة</value></data>
+  <data name="Orders.Refund.PhotosInPanel" xml:space="preserve"><value>أرسل العميل صورًا، لكن لا يمكن فتحها في Wasla. اطّلع عليها في لوحة {0}.</value></data>
   <data name="Orders.Refund.ProductUnknown" xml:space="preserve"><value>اسم المنتج غير معروف</value></data>
   <data name="Orders.Refund.InOrder" xml:space="preserve"><value>في الطلب: {0}</value></data>
   <data name="Orders.Refund.Whole" xml:space="preserve"><value>الطلب كاملاً</value></data>
@@ -5974,9 +5975,9 @@
   <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>يتحمل النشاط التجاري المبلغ المقبول.</value></data>
   <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>لا يتحمل النشاط التجاري المبلغ المقبول.</value></data>
   <data name="Orders.Refund.State.TimeIsUp" xml:space="preserve"><value>انتهى وقت الرد</value></data>
-  <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>ستظهر النتيجة هنا عندما تُعرف. لمعرفتها الآن راجع لوحة {0}.</value></data>
+  <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>لم يعد بالإمكان الرد من Wasla. ستظهر النتيجة هنا عندما تُعرف. لمعرفتها الآن راجع لوحة {0}.</value></data>
   <data name="Orders.Refund.State.UnderReview" xml:space="preserve"><value>الاسترداد قيد المراجعة</value></data>
-  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>رفض النشاط التجاري الطلب. يراجعه {0}، وسيظهر القرار هنا.</value></data>
+  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>يراجع {0} الطلب، وسيظهر القرار هنا.</value></data>
   <data name="Orders.Refund.State.NotDecided" xml:space="preserve"><value>لا توجد نتيجة لطلب الاسترداد بعد</value></data>
   <data name="Orders.Refund.State.NotDecidedBody" xml:space="preserve"><value>لم يُبلغ {0} عن نتيجة بعد. للتفاصيل راجع لوحة {0}.</value></data>
   <data name="Orders.Refund.State.Accepted" xml:space="preserve"><value>قُبل الاسترداد</value></data>
@@ -6015,6 +6016,65 @@
   <data name="Orders.Refund.Reason.4021" xml:space="preserve"><value>الحصة صغيرة</value></data>
   <data name="Orders.Refund.Reason.4022" xml:space="preserve"><value>منتج خاطئ أو رديء لوحظ عند التسليم</value></data>
   <data name="Orders.Refund.Reason.451" xml:space="preserve"><value>سبب آخر</value></data>
+  <data name="Orders.Refund.Answer.Choose" xml:space="preserve"><value>اختر لكل منتج</value></data>
+  <data name="Orders.Refund.Answer.AcceptAll" xml:space="preserve"><value>قبول الكل</value></data>
+  <data name="Orders.Refund.Answer.RejectAll" xml:space="preserve"><value>رفض الكل</value></data>
+  <data name="Orders.Refund.Answer.Accept" xml:space="preserve"><value>قبول</value></data>
+  <data name="Orders.Refund.Answer.Reject" xml:space="preserve"><value>رفض</value></data>
+  <data name="Orders.Refund.Answer.RejectReason" xml:space="preserve"><value>سبب الرفض</value></data>
+  <data name="Orders.Refund.Answer.ChooseReason" xml:space="preserve"><value>اختر سببًا</value></data>
+  <data name="Orders.Refund.Answer.PayBack" xml:space="preserve"><value>المبلغ المُعاد</value></data>
+  <data name="Orders.Refund.Answer.MissingChoice" xml:space="preserve"><value>اختر قبول أو رفض لكل منتج.</value></data>
+  <data name="Orders.Refund.Answer.MissingReason" xml:space="preserve"><value>اختر سبب الرفض للمنتج {0}.</value></data>
+  <data name="Orders.Refund.Answer.Send" xml:space="preserve"><value>إرسال الرد</value></data>
+  <data name="Orders.Refund.Answer.Sending" xml:space="preserve"><value>جارٍ الإرسال</value></data>
+  <data name="Orders.Refund.Answer.Others" xml:space="preserve"><value>يمكن للمالك أو المدير أو الكاشير الرد على هذا الطلب.</value></data>
+  <data name="Orders.Refund.Answer.NotGiven" xml:space="preserve"><value>لم يستلم {0} الرد الأخير. لا يزال الطلب مفتوحًا ويمكنك الرد مرة أخرى.</value></data>
+  <data name="Orders.Refund.Answer.AskBoth" xml:space="preserve"><value>هل تريد إرسال هذا الرد؟</value></data>
+  <data name="Orders.Refund.Answer.AskAccept" xml:space="preserve"><value>هل تريد قبول الاسترداد؟</value></data>
+  <data name="Orders.Refund.Answer.AskReject" xml:space="preserve"><value>هل تريد رفض الاسترداد؟</value></data>
+  <data name="Orders.Refund.Answer.PayBackAmount" xml:space="preserve"><value>المبلغ الذي سيُعاد</value></data>
+  <data name="Orders.Refund.Answer.PayBackInfo" xml:space="preserve"><value>يُعاد هذا المبلغ إلى العميل.</value></data>
+  <data name="Orders.Refund.Answer.AmountUnknown" xml:space="preserve"><value>لم يُبلغ {0} عن المبلغ الذي سيُعاد.</value></data>
+  <data name="Orders.Refund.Answer.SendAgainInfo" xml:space="preserve"><value>لا يُعاد أي مبلغ. ترسل المنتج المقبول إلى العميل من جديد.</value></data>
+  <data name="Orders.Refund.Answer.Final" xml:space="preserve"><value>لا يمكنك تغيير ردك لاحقًا.</value></data>
+  <data name="Orders.Refund.Answer.Note" xml:space="preserve"><value>توضيح</value></data>
+  <data name="Orders.Refund.Answer.NoteOptional" xml:space="preserve"><value>اختياري</value></data>
+  <data name="Orders.Refund.Answer.NoteInfo" xml:space="preserve"><value>يُرسل السبب والتوضيح إلى {0}. القرار النهائي يعود إلى {0}.</value></data>
+  <data name="Orders.Refund.Answer.ConfirmAccept" xml:space="preserve"><value>قبول الاسترداد</value></data>
+  <data name="Orders.Refund.Answer.ConfirmReject" xml:space="preserve"><value>رفض الاسترداد</value></data>
+  <data name="Orders.Refund.Given.Accept" xml:space="preserve"><value>قُبل من Wasla</value></data>
+  <data name="Orders.Refund.Given.Reject" xml:space="preserve"><value>رُفض من Wasla</value></data>
+  <data name="Orders.Refund.Given.Reason" xml:space="preserve"><value>سبب الرفض: {0}</value></data>
+  <data name="Orders.Refund.State.AnswerUnclear" xml:space="preserve"><value>جارٍ التحقق من ردك</value></data>
+  <data name="Orders.Refund.State.AnswerUnclearBody" xml:space="preserve"><value>ليس من الواضح ما إذا كان ردك قد وصل. يتحقق Wasla من الطلب مرة أخرى. إذا كان لا يزال مفتوحًا فستعود الأزرار.</value></data>
+  <data name="Orders.Refund.State.YouRejected" xml:space="preserve"><value>رفضتَ الاسترداد</value></data>
+  <data name="Orders.Refund.State.PlatformAccepted" xml:space="preserve"><value>قبِل {0} الاسترداد</value></data>
+  <data name="Orders.Refund.Mark.AnswerUnclear" xml:space="preserve"><value>طلب استرداد</value></data>
+  <data name="Orders.Refund.Result.Done" xml:space="preserve"><value>استلم {0} ردك.</value></data>
+  <data name="Orders.Refund.Result.Partly" xml:space="preserve"><value>أُرسل جزء من الرد. تحقق من المنتجات المتبقية.</value></data>
+  <data name="Orders.Refund.Result.Unclear" xml:space="preserve"><value>جارٍ التحقق من ردك. ليس من الواضح بعد ما إذا كان قد وصل.</value></data>
+  <data name="Orders.Refund.Result.Refused" xml:space="preserve"><value>لم يقبل {0} الرد. لا يزال الطلب مفتوحًا.</value></data>
+  <data name="Orders.Refund.Result.StoreMoved" xml:space="preserve"><value>لا يمكن الرد على هذا الطلب من Wasla. افتح لوحة {0}.</value></data>
+  <data name="Orders.Refund.Result.Busy" xml:space="preserve"><value>يرد شخص آخر على هذا الطلب الآن.</value></data>
+  <data name="Orders.Refund.Result.AlreadyAnswered" xml:space="preserve"><value>تم الرد على هذا الطلب بالفعل. لم يُرسل Wasla ردًا جديدًا.</value></data>
+  <data name="Orders.Refund.Result.Changed" xml:space="preserve"><value>تغيّر الطلب في هذه الأثناء. لم يُرسل أي رد، يرجى الاختيار من جديد.</value></data>
+  <data name="Orders.Refund.Result.TimeIsUp" xml:space="preserve"><value>انتهى وقت الرد. لم يُرسل أي رد.</value></data>
+  <data name="Orders.Refund.Result.NotReached" xml:space="preserve"><value>تعذرت قراءة الطلب من {0}. لم يُرسل أي رد، يرجى المحاولة مرة أخرى.</value></data>
+  <data name="Orders.Refund.Result.Invalid" xml:space="preserve"><value>لم يُرسل أي رد. اختر لكل منتج، وحدد سببًا لكل رفض.</value></data>
+  <data name="Orders.Refund.Result.NotOffered" xml:space="preserve"><value>لا يمكن الرد على هذا الطلب من Wasla.</value></data>
+  <data name="Orders.Refund.Result.NotAllowed" xml:space="preserve"><value>ليس لديك صلاحية الرد على هذا الطلب. لم يُرسل أي رد.</value></data>
+  <data name="Orders.Refund.Result.Unknown" xml:space="preserve"><value>ليس من الواضح ما إذا كان الرد قد أُرسل. تحقق من الطلب مرة أخرى.</value></data>
+  <data name="Orders.Refund.RejectReason.5000" xml:space="preserve"><value>المنتج الذي أرسلته ليس خاطئًا</value></data>
+  <data name="Orders.Refund.RejectReason.5001" xml:space="preserve"><value>المنتج الذي أرسلته ليس معيبًا</value></data>
+  <data name="Orders.Refund.RejectReason.5002" xml:space="preserve"><value>تحدثت مع العميل: حُلّت المشكلة أو سأرسل المنتج من جديد</value></data>
+  <data name="Orders.Refund.RejectReason.5003" xml:space="preserve"><value>لا يوجد نقص فيما أرسلته</value></data>
+  <data name="Orders.Refund.RejectReason.5004" xml:space="preserve"><value>لم يكن التأخير بسبب النشاط التجاري</value></data>
+  <data name="Orders.Refund.RejectReason.5005" xml:space="preserve"><value>سُلّمت المنتجات إلى العميل</value></data>
+  <data name="Orders.Refund.RejectReason.5006" xml:space="preserve"><value>الصورة أو المعلومات خاطئة أو غير كافية</value></data>
+  <data name="Orders.Refund.RejectReason.5007" xml:space="preserve"><value>أُرسل الإيصال ولا يمكنني إصدار إيصال جديد</value></data>
+  <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>أُرسل الإيصال إلى العميل من جديد</value></data>
+  <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>لم تكن هناك ملاحظة على المنتج أو تعذر تنفيذها</value></data>
   <data name="Setup.Platform.Next" xml:space="preserve"><value>الخطوة التالية: طابعة الإيصالات</value></data>
   <data name="Setup.Printing.Last" xml:space="preserve"><value>الخطوة الأخيرة</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>إغلاق وعدم الإظهار مجددًا</value></data>

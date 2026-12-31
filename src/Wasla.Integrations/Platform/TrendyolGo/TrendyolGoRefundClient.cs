@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Wasla.Integrations.Platform.Refunds;
@@ -8,23 +9,35 @@ using Wasla.Integrations.Platform.StoreMenu;
 namespace Wasla.Integrations.Platform.TrendyolGo;
 
 /// <summary>
-/// Reads the refund requests of a Trendyol GO Meal store (WAS-379): <c>GET /integrator/claim/meal/suppliers/{supplierId}/claims</c>,
-/// as its documentation describes it (read 2026-12-28), through <see cref="TrendyolGoStoreMenuTransport"/> and that
-/// address's own limiter. The two calls that answer a request (<c>accept</c>, <c>unresolve</c>) are not here.
+/// Reads and answers the refund requests of a Trendyol GO Meal store (WAS-379):
+/// <c>GET /integrator/claim/meal/suppliers/{supplierId}/claims</c>, and <c>PUT …/claims/{claimId}/accept</c> or
+/// <c>…/unresolve</c> with the products it is about, through <see cref="TrendyolGoStoreMenuTransport"/> and that address's own
+/// limiter.
 /// </summary>
 /// <remarks>
-/// <para>Not seen with a real account yet. Every value is read by hand from its JSON (<see cref="JsonElement"/>), so one
+/// <para>Tried on the platform's Stage on 2026-12-29: a call decides only the products it names, a success has an empty body,
+/// and the order of the products differs between two reads.</para>
+/// <para>Every value is read by hand from its JSON (<see cref="JsonElement"/>), so one
 /// with another type is missing and never costs the page its other requests, however large the page is.</para>
 /// <para><c>createdDate</c> and <c>completionDate</c> are epoch milliseconds, read as UTC like the package times.</para>
 /// </remarks>
-internal sealed class TrendyolGoRefundClient(TrendyolGoStoreMenuTransport transport, ILogger<TrendyolGoRefundClient> logger) : IPlatformRefundClient
+internal sealed class TrendyolGoRefundClient(TrendyolGoStoreMenuTransport transport, ILogger<TrendyolGoRefundClient> logger, TimeProvider? time = null)
+    : IPlatformRefundClient
 {
     /// <summary>What the service returns when no size is asked for; no maximum is documented.</summary>
     internal const int PageSize = 50;
 
     internal const int MaxPages = 20;
 
+    /// <summary>
+    /// How long an answer waits for its turn after a throttled call; then it is given up unsent. With the call's own timeout it
+    /// must end well before a read may settle the answer (<c>OrderRefundRules.AnswerSettlesAfter</c>), which counts from before the wait.
+    /// </summary>
+    internal static readonly TimeSpan LongestWaitToAnswer = TimeSpan.FromSeconds(30);
+
     internal const string Operation = "ReadRefundRequests";
+    internal const string AcceptOperation = "AcceptRefundRequest";
+    internal const string RejectOperation = "RejectRefundRequest";
 
     /// <summary><c>packageId</c> is this until the platform has made it.</summary>
     private const string NoPackageYet = "0";
@@ -74,6 +87,32 @@ internal sealed class TrendyolGoRefundClient(TrendyolGoStoreMenuTransport transp
             PlatformCallResult<PlatformRefundRequests>.Success(new PlatformRefundRequests(requests, complete), statusCode);
     }
 
+    public Task<PlatformCallResult> AcceptAsync(ProviderConnectionContext connection, string requestId, IReadOnlyCollection<string> itemIds, CancellationToken ct) =>
+        AnswerAsync(connection, AcceptOperation, AnswerPathOf(connection, requestId, itemIds, "accept"), new { claimItemIds = itemIds }, ct);
+
+    public Task<PlatformCallResult> RejectAsync(
+        ProviderConnectionContext connection, string requestId, IReadOnlyCollection<string> itemIds, int reasonId, string? note, CancellationToken ct)
+    {
+        if (!ProviderRefundRejectReasons.TrendyolGo.TryGetValue(reasonId, out var words))
+            throw new ArgumentOutOfRangeException(nameof(reasonId), reasonId, "Not a reason the platform documents.");
+
+        // The documentation shows a note in every rejection and does not say that it may be missing.
+        var body = new { claimItemIds = itemIds, reasonId, note = string.IsNullOrWhiteSpace(note) ? words : note.Trim() };
+        return AnswerAsync(connection, RejectOperation, AnswerPathOf(connection, requestId, itemIds, "unresolve"), body, ct);
+    }
+
+    private async Task<PlatformCallResult> AnswerAsync(ProviderConnectionContext connection, string operation, string path, object body, CancellationToken ct)
+    {
+        // The transport follows this token only until the request leaves: it ends the wait and never cuts off an answer.
+        using var limit = new CancellationTokenSource(LongestWaitToAnswer, time ?? TimeProvider.System);
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(ct, limit.Token);
+        var call = await transport.WriteAsync(connection, operation, HttpMethod.Put, path, body, wait.Token);
+        // A 408 says that the platform stopped waiting, not that it did nothing.
+        return call.StatusCode == (int)HttpStatusCode.RequestTimeout
+            ? PlatformCallResult.Failed(PlatformCallOutcome.Unknown, PlatformCallFailure.Status, call.StatusCode)
+            : call;
+    }
+
     public IReadOnlyDictionary<string, string> ProductNames(string storedOrderJson)
     {
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -117,6 +156,16 @@ internal sealed class TrendyolGoRefundClient(TrendyolGoStoreMenuTransport transp
             $"{TrendyolGoStoreMenuTransport.ClaimPathPrefix}suppliers/{Uri.EscapeDataString(supplierId)}/claims?{store}{filter}&page={page}&size={PageSize}");
     }
 
+    private static string AnswerPathOf(ProviderConnectionContext connection, string requestId, IReadOnlyCollection<string> itemIds, string answer)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
+        if (itemIds.Count == 0)
+            throw new ArgumentException("An answer names the products it is about.", nameof(itemIds));
+
+        var supplierId = TrendyolGoRequests.EnsureSupplierAndExecutor(connection);
+        return $"{TrendyolGoStoreMenuTransport.ClaimPathPrefix}suppliers/{Uri.EscapeDataString(supplierId)}/claims/{Uri.EscapeDataString(requestId)}/{answer}";
+    }
+
     /// <summary>Null for an entry without an id or without a product: there is nothing to keep apart or to show.</summary>
     private PlatformRefundRequest? RequestOf(ProviderConnectionContext connection, JsonElement claim)
     {
@@ -152,6 +201,7 @@ internal sealed class TrendyolGoRefundClient(TrendyolGoStoreMenuTransport transp
 
         var reason = Member(item, "customerClaimItemReason");
         var status = Text(Member(item, "status"));
+        var photos = Entries(Member(item, "imageUrls")).Where(IsNamed).Select(photo => Text(photo)).ToList();
         return new PlatformRefundItem(id, StateOf(connection, status))
         {
             PlatformState = status,
@@ -160,7 +210,8 @@ internal sealed class TrendyolGoRefundClient(TrendyolGoStoreMenuTransport transp
             ReasonCode = Number(Member(reason, "id")),
             ReasonText = Text(Member(reason, "name")),
             CustomerNote = Text(Member(item, "note")),
-            PhotoUrls = Entries(Member(item, "imageUrls")).Select(url => Text(url)).OfType<string>().Where(IsHttps).Distinct(StringComparer.Ordinal).ToList(),
+            PhotoUrls = photos.OfType<string>().Where(IsHttps).Distinct(StringComparer.Ordinal).ToList(),
+            HasPhotosWithoutLink = photos.Any(photo => photo is null || !IsHttps(photo)),
             CompletedAtUtc = Time(Member(item, "completionDate")),
             PaidByRestaurant = Member(Member(item, "completionClaimItemReason"), "isSellerPaid")?.ValueKind switch
             {
@@ -199,6 +250,10 @@ internal sealed class TrendyolGoRefundClient(TrendyolGoStoreMenuTransport transp
 
         return PlatformRefundItemState.Unknown;
     }
+
+    /// <summary>An entry that stands for a photo, whatever its shape; null and an empty text do not.</summary>
+    private static bool IsNamed(JsonElement photo) =>
+        photo.ValueKind is not (JsonValueKind.Null or JsonValueKind.String) || Text(photo) is not null;
 
     private static bool IsHttps(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 

@@ -25,7 +25,7 @@ public static class WaslaIntegrationsServiceCollectionExtensions
     /// (<see cref="ProviderHttpClientRegistration"/>), one Trendyol GO package rate limiter for the process, the
     /// Trendyol GO store and menu request path with its own limiter per endpoint family, and the Trendyol GO branch and
     /// menu clients (<see cref="IPlatformStoreClient"/>, WAS-270; <see cref="IPlatformMenuClient"/>, WAS-271) and refund
-    /// client (<see cref="IPlatformRefundClient"/>, WAS-379: reads only), which send through that path. The Yemeksepeti branch client (WAS-334) is not registered: Delivery Hero has not yet allowed
+    /// client (<see cref="IPlatformRefundClient"/>, WAS-379), which send through that path. The Yemeksepeti branch client (WAS-334) is not registered: Delivery Hero has not yet allowed
     /// availability calls (WAS-333), so Real mode offers no Yemeksepeti branch capability and sends it no store request.</item>
     /// </list>
     /// The options bind <c>Platform:TrendyolGo</c> and <c>Platform:Yemeksepeti</c>. <see cref="TimeProvider.System"/> and
@@ -117,7 +117,7 @@ public static class WaslaIntegrationsServiceCollectionExtensions
             services.AddSingleton<IPlatformMenuClient, TrendyolGoMenuClient>();
             // One product's price on the connection's own branch (WAS-295), on the same /product/meal limiter.
             services.AddSingleton<IPlatformProductPriceClient, TrendyolGoPriceClient>();
-            // Refund requests (WAS-379), on a limiter of their own. Only reading is written.
+            // Refund requests (WAS-379), on a limiter of their own.
             services.AddSingleton<IPlatformRefundClient, TrendyolGoRefundClient>();
         }
 

@@ -1208,8 +1208,8 @@ body.wasla-tenant-shell:has(.wasla-od-page) {
 .wasla-od-path .wasla-od-platform { --od-logo: 30px; }
 
 body.wasla-tenant.wasla-app .wasla-od-path .wasla-od-code:not(.wasla-od-code--long) {
-  font-size: 56px;
-  line-height: 60px;
+  font-size: 50px;
+  line-height: 56px;
 }
 
 /* A step: its dot on the rail, its word and its time. The rail is drawn in halves, so each half has the colour of the
@@ -1265,7 +1265,7 @@ body.wasla-tenant.wasla-app .wasla-od-path .wasla-od-code:not(.wasla-od-code--lo
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 24px;
 }
 
@@ -1313,7 +1313,7 @@ body.wasla-tenant.wasla-app .wasla-od-path .wasla-od-code:not(.wasla-od-code--lo
 
 .wasla-od-step__box .wasla-od-step__line :is(.wasla-od-step__name, .wasla-od-step__time, .wasla-od-elapsed) {
   color: var(--od-tone-ink);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 26px;
@@ -1359,13 +1359,13 @@ body.wasla-tenant.wasla-app .wasla-od-path .wasla-od-code:not(.wasla-od-code--lo
 }
 
 .wasla-od-customer .wasla-od-customer__name {
-  font-size: 20px;
+  font-size: 18px;
   letter-spacing: -0.01em;
   line-height: 26px;
 }
 
-.wasla-od-customer .wasla-od-customer__phone { font-size: 16px; line-height: 24px; }
-.wasla-od-customer .wasla-od-customer__address { font-size: 15px; line-height: 22px; }
+.wasla-od-customer .wasla-od-customer__phone { font-size: 15px; line-height: 22px; }
+.wasla-od-customer .wasla-od-customer__address { font-size: 14px; line-height: 20px; }
 
 /* The order beside its path. */
 .wasla-od-order {
@@ -1385,7 +1385,7 @@ body.wasla-tenant.wasla-app .wasla-od-path .wasla-od-code:not(.wasla-od-code--lo
 
 body.wasla-tenant.wasla-app .wasla-od-order__title {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 26px;
@@ -1393,7 +1393,7 @@ body.wasla-tenant.wasla-app .wasla-od-order__title {
 
 .wasla-od-order__count {
   color: var(--od-muted);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 24px;
   white-space: nowrap;
 }
@@ -1419,10 +1419,10 @@ body.wasla-tenant.wasla-app .wasla-od-order__title {
   border-radius: 12px;
 }
 
-.wasla-od-order .wasla-od-info__label { font-size: 15px; line-height: 22px; }
-.wasla-od-order .wasla-od-info__note { font-size: 18px; line-height: 26px; }
-.wasla-od-order .wasla-od-info .wasla-order-requested { font-size: 16px; line-height: 24px; }
-.wasla-od-order .wasla-od-info .wasla-order-requested__time { font-size: 26px; line-height: 32px; }
+.wasla-od-order .wasla-od-info__label { font-size: 14px; line-height: 22px; }
+.wasla-od-order .wasla-od-info__note { font-size: 17px; line-height: 24px; }
+.wasla-od-order .wasla-od-info .wasla-order-requested { font-size: 15px; line-height: 22px; }
+.wasla-od-order .wasla-od-info .wasla-order-requested__time { font-size: 23px; line-height: 30px; }
 
 .wasla-od-order .wasla-od-items:first-child { border-block-start: 1px solid var(--od-line); }
 
@@ -1440,20 +1440,20 @@ body.wasla-tenant.wasla-app .wasla-od-order__title {
 .wasla-od-order .wasla-od-items:not(:has(+ .wasla-order-unavailable)) > .wasla-od-item:last-child { border-block-end: 0; }
 
 .wasla-od-order .wasla-od-item__qty {
-  min-width: 46px;
-  font-size: 20px;
+  min-width: 42px;
+  font-size: 18px;
   line-height: 26px;
 }
 
 .wasla-od-order .wasla-od-item__name {
   padding: 0;
-  font-size: 22px;
-  line-height: 30px;
+  font-size: 20px;
+  line-height: 28px;
 }
 
 .wasla-od-order .wasla-od-item__options,
-.wasla-od-order .wasla-od-item__note { font-size: 16px; line-height: 24px; }
-.wasla-od-order .wasla-od-item__amount { font-size: 18px; line-height: 26px; }
+.wasla-od-order .wasla-od-item__note { font-size: 15px; line-height: 22px; }
+.wasla-od-order .wasla-od-item__amount { font-size: 17px; line-height: 26px; }
 .wasla-od-order .wasla-od-items + .wasla-order-unavailable { padding-block-start: 14px; }
 .wasla-od-order .wasla-od-items + .wasla-order-unavailable > :last-child { color: var(--od-ink); }
 
@@ -1479,11 +1479,14 @@ body.wasla-tenant.wasla-app .wasla-od-order__title {
   grid-row: 1 / span 4;
 }
 
+.wasla-od-order__foot > .wasla-od-total__grand dt { font-size: 15px; }
+.wasla-od-order__foot > .wasla-od-total__grand dd { font-size: 27px; line-height: 34px; }
+
 /* Only the payment beside it: both on one line. */
 .wasla-od-order__foot > .wasla-od-total__grand:nth-child(2) { grid-row: 1; }
 
 .wasla-od-order__payment {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 24px;
 }

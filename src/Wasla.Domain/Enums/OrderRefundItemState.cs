@@ -9,7 +9,7 @@ public enum OrderRefundItemState
     /// <summary>The restaurant has to answer.</summary>
     WaitingForRestaurant = 1,
 
-    /// <summary>The restaurant rejected it and the platform decides.</summary>
+    /// <summary>It was not accepted, by an answer or because none came, and the platform decides.</summary>
     UnderReview = 2,
 
     Accepted = 3,

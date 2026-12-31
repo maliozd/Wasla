@@ -894,6 +894,22 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("Answer")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("AnswerReasonCode")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("AnswerSentAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("AnswerState")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("AnsweredByUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
 
@@ -911,6 +927,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<bool>("HasPhotosWithoutLink")
+                        .HasColumnType("bit");
 
                     b.Property<bool?>("PaidByRestaurant")
                         .HasColumnType("bit");

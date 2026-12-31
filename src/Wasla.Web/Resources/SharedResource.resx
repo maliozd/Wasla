@@ -4411,10 +4411,11 @@
   <data name="Orders.Refund.Order" xml:space="preserve"><value>Sipariş {0}</value></data>
   <data name="Orders.Refund.Announcement" xml:space="preserve"><value>İade talebi. Sipariş {0}: {1}</value></data>
   <data name="Orders.Refund.OrderMissing" xml:space="preserve"><value>Bu sipariş Wasla'da yok. Talebi {0} panelinde bulun.</value></data>
-  <data name="Orders.Refund.AnswerInPanel" xml:space="preserve"><value>Bu talebe Wasla'dan henüz cevap verilemiyor. Cevabı {0} panelinden verin, sonuç burada yazar.</value></data>
+  <data name="Orders.Refund.AnswerInPanel" xml:space="preserve"><value>Bu talebe Wasla'dan cevap verilemiyor. Cevabı {0} panelinden verin, sonuç burada yazar.</value></data>
   <data name="Orders.Refund.Reason" xml:space="preserve"><value>Müşterinin nedeni</value></data>
   <data name="Orders.Refund.Photo" xml:space="preserve"><value>Fotoğraf {0}</value></data>
   <data name="Orders.Refund.PhotoOpens" xml:space="preserve"><value>yeni sekmede açılır</value></data>
+  <data name="Orders.Refund.PhotosInPanel" xml:space="preserve"><value>Müşteri fotoğraf göndermiş, ama Wasla'da açılmıyor. Fotoğraflara {0} panelinden bakın.</value></data>
   <data name="Orders.Refund.ProductUnknown" xml:space="preserve"><value>Ürün adı bilinmiyor</value></data>
   <data name="Orders.Refund.InOrder" xml:space="preserve"><value>siparişte {0} adet</value></data>
   <data name="Orders.Refund.Whole" xml:space="preserve"><value>Siparişin tamamı</value></data>
@@ -4424,9 +4425,9 @@
   <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>Kabul edilen tutarı işletme karşılıyor.</value></data>
   <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>Kabul edilen tutarı işletme karşılamıyor.</value></data>
   <data name="Orders.Refund.State.TimeIsUp" xml:space="preserve"><value>Cevap süresi doldu</value></data>
-  <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>Sonuç belli olunca burada yazar. Hemen öğrenmek için {0} paneline bakın.</value></data>
+  <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>Artık Wasla'dan cevap verilemez. Sonuç belli olunca burada yazar. Hemen öğrenmek için {0} paneline bakın.</value></data>
   <data name="Orders.Refund.State.UnderReview" xml:space="preserve"><value>İade inceleniyor</value></data>
-  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>İşletme talebi reddetti. {0} inceliyor, karar çıkınca burada yazar.</value></data>
+  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>{0} talebi inceliyor. Karar çıkınca burada yazar.</value></data>
   <data name="Orders.Refund.State.NotDecided" xml:space="preserve"><value>İade talebinin sonucu belli değil</value></data>
   <data name="Orders.Refund.State.NotDecidedBody" xml:space="preserve"><value>{0} henüz bir sonuç bildirmedi. Ayrıntı için {0} paneline bakın.</value></data>
   <data name="Orders.Refund.State.Accepted" xml:space="preserve"><value>İade kabul edildi</value></data>
@@ -4465,6 +4466,65 @@
   <data name="Orders.Refund.Reason.4021" xml:space="preserve"><value>Porsiyon küçük</value></data>
   <data name="Orders.Refund.Reason.4022" xml:space="preserve"><value>Teslimatta fark edilen yanlış ya da kalitesiz ürün</value></data>
   <data name="Orders.Refund.Reason.451" xml:space="preserve"><value>Diğer</value></data>
+  <data name="Orders.Refund.Answer.Choose" xml:space="preserve"><value>Her ürün için seçin</value></data>
+  <data name="Orders.Refund.Answer.AcceptAll" xml:space="preserve"><value>Hepsini kabul et</value></data>
+  <data name="Orders.Refund.Answer.RejectAll" xml:space="preserve"><value>Hepsini reddet</value></data>
+  <data name="Orders.Refund.Answer.Accept" xml:space="preserve"><value>Kabul</value></data>
+  <data name="Orders.Refund.Answer.Reject" xml:space="preserve"><value>Ret</value></data>
+  <data name="Orders.Refund.Answer.RejectReason" xml:space="preserve"><value>Ret nedeni</value></data>
+  <data name="Orders.Refund.Answer.ChooseReason" xml:space="preserve"><value>Neden seçin</value></data>
+  <data name="Orders.Refund.Answer.PayBack" xml:space="preserve"><value>Geri ödenecek</value></data>
+  <data name="Orders.Refund.Answer.MissingChoice" xml:space="preserve"><value>Her ürün için Kabul ya da Ret seçin.</value></data>
+  <data name="Orders.Refund.Answer.MissingReason" xml:space="preserve"><value>{0} için ret nedeni seçin.</value></data>
+  <data name="Orders.Refund.Answer.Send" xml:space="preserve"><value>Cevabı gönder</value></data>
+  <data name="Orders.Refund.Answer.Sending" xml:space="preserve"><value>Gönderiliyor</value></data>
+  <data name="Orders.Refund.Answer.Others" xml:space="preserve"><value>Bu talebi işletme sahibi, yönetici ya da kasiyer cevaplayabilir.</value></data>
+  <data name="Orders.Refund.Answer.NotGiven" xml:space="preserve"><value>Son cevap {0} tarafından alınmadı. Talep hâlâ açık, yeniden cevap verebilirsiniz.</value></data>
+  <data name="Orders.Refund.Answer.AskBoth" xml:space="preserve"><value>Cevap gönderilsin mi?</value></data>
+  <data name="Orders.Refund.Answer.AskAccept" xml:space="preserve"><value>İade kabul edilsin mi?</value></data>
+  <data name="Orders.Refund.Answer.AskReject" xml:space="preserve"><value>İade reddedilsin mi?</value></data>
+  <data name="Orders.Refund.Answer.PayBackAmount" xml:space="preserve"><value>Geri ödenecek tutar</value></data>
+  <data name="Orders.Refund.Answer.PayBackInfo" xml:space="preserve"><value>Bu para müşteriye geri ödenir.</value></data>
+  <data name="Orders.Refund.Answer.AmountUnknown" xml:space="preserve"><value>{0} geri ödenecek tutarı bildirmedi.</value></data>
+  <data name="Orders.Refund.Answer.SendAgainInfo" xml:space="preserve"><value>Para iadesi yapılmaz. Kabul edilen ürünü müşteriye yeniden gönderirsiniz.</value></data>
+  <data name="Orders.Refund.Answer.Final" xml:space="preserve"><value>Cevabınızı sonra değiştiremezsiniz.</value></data>
+  <data name="Orders.Refund.Answer.Note" xml:space="preserve"><value>Açıklama</value></data>
+  <data name="Orders.Refund.Answer.NoteOptional" xml:space="preserve"><value>isteğe bağlı</value></data>
+  <data name="Orders.Refund.Answer.NoteInfo" xml:space="preserve"><value>Neden ve açıklama {0} tarafına iletilir. Son kararı {0} verir.</value></data>
+  <data name="Orders.Refund.Answer.ConfirmAccept" xml:space="preserve"><value>İadeyi kabul et</value></data>
+  <data name="Orders.Refund.Answer.ConfirmReject" xml:space="preserve"><value>İadeyi reddet</value></data>
+  <data name="Orders.Refund.Given.Accept" xml:space="preserve"><value>Wasla'dan kabul edildi</value></data>
+  <data name="Orders.Refund.Given.Reject" xml:space="preserve"><value>Wasla'dan reddedildi</value></data>
+  <data name="Orders.Refund.Given.Reason" xml:space="preserve"><value>Ret nedeniniz: {0}</value></data>
+  <data name="Orders.Refund.State.AnswerUnclear" xml:space="preserve"><value>Cevabınız kontrol ediliyor</value></data>
+  <data name="Orders.Refund.State.AnswerUnclearBody" xml:space="preserve"><value>Cevabınız ulaştı mı, belli değil. Wasla talebi yeniden kontrol ediyor. Talep hâlâ açıksa düğmeler geri gelir.</value></data>
+  <data name="Orders.Refund.State.YouRejected" xml:space="preserve"><value>İadeyi reddettiniz</value></data>
+  <data name="Orders.Refund.State.PlatformAccepted" xml:space="preserve"><value>{0} iadeyi kabul etti</value></data>
+  <data name="Orders.Refund.Mark.AnswerUnclear" xml:space="preserve"><value>İade talebi</value></data>
+  <data name="Orders.Refund.Result.Done" xml:space="preserve"><value>{0} cevabınızı aldı.</value></data>
+  <data name="Orders.Refund.Result.Partly" xml:space="preserve"><value>Cevabın bir kısmı gönderildi. Kalan ürünlere bakın.</value></data>
+  <data name="Orders.Refund.Result.Unclear" xml:space="preserve"><value>Cevabınız kontrol ediliyor. Ulaştı mı, henüz belli değil.</value></data>
+  <data name="Orders.Refund.Result.Refused" xml:space="preserve"><value>{0} cevabı kabul etmedi. Talep hâlâ açık.</value></data>
+  <data name="Orders.Refund.Result.StoreMoved" xml:space="preserve"><value>Bu talebe Wasla'dan cevap verilemez. {0} panelini açın.</value></data>
+  <data name="Orders.Refund.Result.Busy" xml:space="preserve"><value>Bu talebi şu anda başka biri cevaplıyor.</value></data>
+  <data name="Orders.Refund.Result.AlreadyAnswered" xml:space="preserve"><value>Bu talep zaten cevaplanmış. Wasla'dan yeni cevap gönderilmedi.</value></data>
+  <data name="Orders.Refund.Result.Changed" xml:space="preserve"><value>Talep bu arada değişti. Cevap gönderilmedi, yeniden seçin.</value></data>
+  <data name="Orders.Refund.Result.TimeIsUp" xml:space="preserve"><value>Cevap süresi doldu. Cevap gönderilmedi.</value></data>
+  <data name="Orders.Refund.Result.NotReached" xml:space="preserve"><value>Talep {0} tarafında okunamadı. Cevap gönderilmedi, yeniden deneyin.</value></data>
+  <data name="Orders.Refund.Result.Invalid" xml:space="preserve"><value>Cevap gönderilmedi. Her ürün için seçim yapın, ret için neden seçin.</value></data>
+  <data name="Orders.Refund.Result.NotOffered" xml:space="preserve"><value>Bu talebe Wasla'dan cevap verilemiyor.</value></data>
+  <data name="Orders.Refund.Result.NotAllowed" xml:space="preserve"><value>Bu talebi cevaplama yetkiniz yok. Cevap gönderilmedi.</value></data>
+  <data name="Orders.Refund.Result.Unknown" xml:space="preserve"><value>Cevabın gidip gitmediği belli değil. Talebe yeniden bakın.</value></data>
+  <data name="Orders.Refund.RejectReason.5000" xml:space="preserve"><value>Gönderdiğim ürün yanlış değil</value></data>
+  <data name="Orders.Refund.RejectReason.5001" xml:space="preserve"><value>Gönderdiğim ürün kusurlu değil</value></data>
+  <data name="Orders.Refund.RejectReason.5002" xml:space="preserve"><value>Müşteriyle görüştüm, sorun çözüldü ya da ürünü yeniden göndereceğim</value></data>
+  <data name="Orders.Refund.RejectReason.5003" xml:space="preserve"><value>Gönderdiğim ürünlerde eksik yok</value></data>
+  <data name="Orders.Refund.RejectReason.5004" xml:space="preserve"><value>Gecikme işletmeden kaynaklanmadı</value></data>
+  <data name="Orders.Refund.RejectReason.5005" xml:space="preserve"><value>Ürünler müşteriye teslim edildi</value></data>
+  <data name="Orders.Refund.RejectReason.5006" xml:space="preserve"><value>Fotoğraf veya bilgi yanlış ya da yetersiz</value></data>
+  <data name="Orders.Refund.RejectReason.5007" xml:space="preserve"><value>Fiş gönderilmişti, yeni fiş kesemiyorum</value></data>
+  <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>Fiş müşteriye yeniden gönderildi</value></data>
+  <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>Ürün notu yoktu ya da uygulanamazdı</value></data>
   <data name="Setup.Platform.Next" xml:space="preserve"><value>Sonraki adım: fiş yazıcısı</value></data>
   <data name="Setup.Printing.Last" xml:space="preserve"><value>Son adım</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Kapat, bir daha gösterme</value></data>

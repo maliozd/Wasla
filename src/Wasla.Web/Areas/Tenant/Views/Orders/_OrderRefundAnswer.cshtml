@@ -1,0 +1,124 @@
+@model Wasla.Web.Models.Orders.OrderRefundAnswerModel
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using Wasla.Application.Orders
+@using Wasla.Domain.Enums
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The choices for a refund request that waits (WAS-379): Accept or Reject for each piece, a reason for each rejection, and
+   what goes back to the customer. Nothing is preselected. The template is the one question before the answer is sent.
+   orders-refund-answer.js keeps the choices when the order is read again, fills the question and sends it; every sentence it
+   shows is here. *@
+@{
+    var refund = Model.Refund;
+    var platform = OrderRefundText.PlatformName(refund.Platform, L);
+    var items = refund.Items.Where(i => i.State == OrderRefundItemState.WaitingForRestaurant).ToList();
+    var reasons = OrderRefundRules.RejectReasons(refund.Platform);
+    // The order's page holds this box twice, for a wide screen and for a phone.
+    var scope = Guid.NewGuid().ToString("N")[..8];
+    string Text(string key) => L["Orders.Refund.Answer." + key].Value;
+}
+<div class="wasla-refund-answer" data-refund-answer="@refund.Id" data-refund-order="@Model.Order.Id" data-refund-url="/orders/@Model.Order.Id/refunds/@refund.Id/answer"
+     data-sent-again="@(refund.ProductIsSentAgain ? "true" : "false")"
+     data-text-choice="@Text("MissingChoice")" data-text-reason="@Text("MissingReason")" data-text-unknown="@L["Orders.Refund.Result.Unknown"].Value" data-text-not-allowed="@L["Orders.Refund.Result.NotAllowed"].Value">
+    <div class="wasla-refund-answer__head">
+        <h4 class="wasla-refund-answer__title">@Text("Choose")</h4>
+        @if (items.Count > 1)
+        {
+            <button type="button" class="wasla-refund-answer__all" data-refund-all="accept">@Text("AcceptAll")</button>
+            <button type="button" class="wasla-refund-answer__all" data-refund-all="reject">@Text("RejectAll")</button>
+        }
+    </div>
+    @foreach (var item in items)
+    {
+        var name = item.ProductName ?? L["Orders.Refund.ProductUnknown"].Value;
+        var id = $"refund-{scope}-{item.Id:N}";
+        <div class="wasla-refund-choice" role="group" aria-labelledby="@id-name" data-refund-item="@item.Id" data-name="@name" data-amount="@item.Amount?.ToString("0.00", CultureInfo.InvariantCulture)">
+            <span class="wasla-refund__qty">1×</span>
+            <span class="wasla-refund__name" id="@id-name"><bdi>@name</bdi>@if (OrderRefundText.OrderedMore(refund, item) is { } ordered)
+            {<text> </text><span class="wasla-refund__extra">(@L["Orders.Refund.InOrder", ordered])</span>}</span>
+            @if (item.Amount is { } price && !refund.ProductIsSentAgain)
+            {
+                <span class="wasla-refund__price"><bdi>@OrderUiHelper.FormatMoney(price)</bdi></span>
+            }
+            <span class="wasla-refund-choice__buttons">
+                <input class="btn-check" type="radio" name="@id" id="@id-a" value="accept" autocomplete="off" />
+                <label class="wasla-refund-choice__btn wasla-refund-choice__btn--accept" for="@id-a"><i class="bi bi-check-lg" aria-hidden="true"></i>@Text("Accept")</label>
+                <input class="btn-check" type="radio" name="@id" id="@id-r" value="reject" autocomplete="off" />
+                <label class="wasla-refund-choice__btn wasla-refund-choice__btn--reject" for="@id-r"><i class="bi bi-x-lg" aria-hidden="true"></i>@Text("Reject")</label>
+            </span>
+            <span class="wasla-refund-choice__reason" data-refund-reason hidden>
+                <label for="@id-w">@Text("RejectReason")</label>
+                <select class="form-select" id="@id-w" autocomplete="off">
+                    <option value="">@Text("ChooseReason")</option>
+                    @foreach (var reason in reasons)
+                    {
+                        <option value="@reason">@OrderRefundText.RejectReason(reason, L)</option>
+                    }
+                </select>
+            </span>
+        </div>
+    }
+    @if (!refund.ProductIsSentAgain)
+    {
+        <p class="wasla-refund__sum" data-refund-sum hidden>@Text("PayBack")<strong><bdi data-refund-amount></bdi></strong></p>
+    }
+    @if (Model.HasOwnButton)
+    {
+        <partial name="_OrderRefundSend" model="new OrderRefundSendModel(refund.Id, string.Empty)" />
+    }
+
+    <template data-refund-question>
+        <form class="modal-content" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="orderRefundQuestionTitle" tabindex="-1">
+                    <span data-refund-when="both">@Text("AskBoth")</span><span data-refund-when="accept">@Text("AskAccept")</span><span data-refund-when="reject">@Text("AskReject")</span>
+                </h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Confirm.Cancel"]"></button>
+            </div>
+            <div class="modal-body">
+                <div class="wasla-confirm-identity">
+                    <span class="wasla-confirm-identity__lead">
+                        @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)refund.Platform, DisplayName: (string?)null))
+                        <span class="wasla-confirm-identity__stack">
+                            <bdi class="wasla-confirm-identity__primary" dir="ltr">@Model.Order.Codes.Main</bdi>
+                            @if (Model.Order.Codes.PlatformLine is { } codes)
+                            {
+                                <bdi class="wasla-confirm-identity__codes" dir="ltr">@codes</bdi>
+                            }
+                        </span>
+                    </span>
+                </div>
+                <div class="wasla-refund-question__part" data-refund-has="accept">
+                    <h3 class="wasla-refund-question__label" data-refund-when="both">@Text("Accept")</h3>
+                    <ul class="wasla-refund-question__lines" data-refund-list="accept"></ul>
+                    @if (refund.ProductIsSentAgain)
+                    {
+                        <p class="wasla-refund-question__say">@Text("SendAgainInfo")</p>
+                    }
+                    else
+                    {
+                        <div data-refund-known>
+                            <p class="wasla-refund__sum">@Text("PayBackAmount")<strong><bdi data-refund-total></bdi></strong></p>
+                            <p class="wasla-refund-question__say">@Text("PayBackInfo")</p>
+                        </div>
+                        <p class="wasla-refund-question__say" data-refund-not-known>@L["Orders.Refund.Answer.AmountUnknown", platform]</p>
+                    }
+                </div>
+                <div class="wasla-refund-question__part" data-refund-has="reject">
+                    <h3 class="wasla-refund-question__label" data-refund-when="both">@Text("Reject")</h3>
+                    <ul class="wasla-refund-question__lines" data-refund-list="reject"></ul>
+                    <label class="wasla-refund-question__note" for="orderRefundNote">@Text("Note") <span>(@Text("NoteOptional"))</span></label>
+                    <textarea class="form-control" id="orderRefundNote" name="note" rows="2" dir="auto" maxlength="@OrderRefundRules.MaxNoteLength"></textarea>
+                    <p class="wasla-refund-question__hint">@L["Orders.Refund.Answer.NoteInfo", platform]</p>
+                </div>
+                <p class="wasla-refund-question__say">@Text("Final")</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@L["Confirm.Cancel"]</button>
+                <button type="submit" class="btn wasla-refund-question__send" data-refund-confirm data-pending="@Text("Sending")"><span data-refund-when="both">@Text("Send")</span><span data-refund-when="accept">@Text("ConfirmAccept")</span><span data-refund-when="reject">@Text("ConfirmReject")</span></button>
+            </div>
+        </form>
+    </template>
+</div>

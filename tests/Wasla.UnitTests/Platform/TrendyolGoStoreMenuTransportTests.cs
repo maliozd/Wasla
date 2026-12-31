@@ -44,6 +44,8 @@ public sealed class TrendyolGoStoreMenuTransportTests
     [InlineData(404, null, PlatformCallOutcome.Rejected)]
     [InlineData(404, "application/json", PlatformCallOutcome.Rejected)]
     [InlineData(404, "application/problem+json", PlatformCallOutcome.Rejected)]
+    // The refund answers alone read it as unknown (TrendyolGoRefundClient).
+    [InlineData(408, "application/json", PlatformCallOutcome.Rejected)]
     [InlineData(409, "application/json", PlatformCallOutcome.Conflict)]
     [InlineData(422, "application/json", PlatformCallOutcome.Rejected)]
     [InlineData(429, null, PlatformCallOutcome.Throttled)]

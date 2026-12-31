@@ -151,8 +151,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITenantOperationalModeService, TenantOperationalModeService>();
         services.AddScoped<IOrderReadService, OrderReadService>();
         services.AddScoped<ILiveScreenPrintStatusReader, LiveScreenPrintStatusReader>();
-        // Refund requests as Wasla.Worker last read them (WAS-379, AddOrderRefundWorker).
-        services.AddScoped<IOrderRefundReader, OrderRefundReader>();
+        // Refund requests as Wasla.Worker last read them (AddOrderRefundWorker), and the answers people give (WAS-379).
+        services.AddOrderRefunds(configuration);
         // Whether Yemeksepeti's pushed orders reach Wasla (WAS-344). The checks that fill the state run only in Wasla.Web
         // (AddYemeksepetiWebhookCheck); elsewhere it stays empty.
         services.AddSingleton<YemeksepetiWebhookCheckState>();

@@ -6337,10 +6337,11 @@
   <data name="Orders.Refund.Order" xml:space="preserve"><value>Заказ {0}</value></data>
   <data name="Orders.Refund.Announcement" xml:space="preserve"><value>Запрос на возврат. Заказ {0}: {1}</value></data>
   <data name="Orders.Refund.OrderMissing" xml:space="preserve"><value>Этого заказа нет в Wasla. Найдите запрос в панели {0}.</value></data>
-  <data name="Orders.Refund.AnswerInPanel" xml:space="preserve"><value>Ответить на этот запрос в Wasla пока нельзя. Ответьте в панели {0}, результат появится здесь.</value></data>
+  <data name="Orders.Refund.AnswerInPanel" xml:space="preserve"><value>Ответить на этот запрос в Wasla нельзя. Ответьте в панели {0}, результат появится здесь.</value></data>
   <data name="Orders.Refund.Reason" xml:space="preserve"><value>Причина клиента</value></data>
   <data name="Orders.Refund.Photo" xml:space="preserve"><value>Фото {0}</value></data>
   <data name="Orders.Refund.PhotoOpens" xml:space="preserve"><value>откроется в новой вкладке</value></data>
+  <data name="Orders.Refund.PhotosInPanel" xml:space="preserve"><value>Клиент отправил фото, но в Wasla они не открываются. Посмотрите их в панели {0}.</value></data>
   <data name="Orders.Refund.ProductUnknown" xml:space="preserve"><value>Название товара неизвестно</value></data>
   <data name="Orders.Refund.InOrder" xml:space="preserve"><value>в заказе: {0}</value></data>
   <data name="Orders.Refund.Whole" xml:space="preserve"><value>Весь заказ</value></data>
@@ -6350,9 +6351,9 @@
   <data name="Orders.Refund.PaidByRestaurant" xml:space="preserve"><value>Принятую сумму оплачивает заведение.</value></data>
   <data name="Orders.Refund.NotPaidByRestaurant" xml:space="preserve"><value>Принятую сумму заведение не оплачивает.</value></data>
   <data name="Orders.Refund.State.TimeIsUp" xml:space="preserve"><value>Время на ответ вышло</value></data>
-  <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>Результат появится здесь, когда станет известен. Чтобы узнать сейчас, откройте панель {0}.</value></data>
+  <data name="Orders.Refund.State.TimeIsUpBody" xml:space="preserve"><value>Ответить в Wasla уже нельзя. Результат появится здесь, когда станет известен. Чтобы узнать сейчас, откройте панель {0}.</value></data>
   <data name="Orders.Refund.State.UnderReview" xml:space="preserve"><value>Возврат на рассмотрении</value></data>
-  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>Заведение отклонило запрос. {0} рассматривает его, решение появится здесь.</value></data>
+  <data name="Orders.Refund.State.UnderReviewBody" xml:space="preserve"><value>{0} рассматривает запрос. Решение появится здесь.</value></data>
   <data name="Orders.Refund.State.NotDecided" xml:space="preserve"><value>По запросу на возврат пока нет результата</value></data>
   <data name="Orders.Refund.State.NotDecidedBody" xml:space="preserve"><value>{0} ещё не сообщил результат. Подробности в панели {0}.</value></data>
   <data name="Orders.Refund.State.Accepted" xml:space="preserve"><value>Возврат принят</value></data>
@@ -6391,6 +6392,65 @@
   <data name="Orders.Refund.Reason.4021" xml:space="preserve"><value>Маленькая порция</value></data>
   <data name="Orders.Refund.Reason.4022" xml:space="preserve"><value>Неверный или некачественный товар, замечено при доставке</value></data>
   <data name="Orders.Refund.Reason.451" xml:space="preserve"><value>Другое</value></data>
+  <data name="Orders.Refund.Answer.Choose" xml:space="preserve"><value>Выберите для каждого товара</value></data>
+  <data name="Orders.Refund.Answer.AcceptAll" xml:space="preserve"><value>Принять все</value></data>
+  <data name="Orders.Refund.Answer.RejectAll" xml:space="preserve"><value>Отклонить все</value></data>
+  <data name="Orders.Refund.Answer.Accept" xml:space="preserve"><value>Принять</value></data>
+  <data name="Orders.Refund.Answer.Reject" xml:space="preserve"><value>Отклонить</value></data>
+  <data name="Orders.Refund.Answer.RejectReason" xml:space="preserve"><value>Причина отказа</value></data>
+  <data name="Orders.Refund.Answer.ChooseReason" xml:space="preserve"><value>Выберите причину</value></data>
+  <data name="Orders.Refund.Answer.PayBack" xml:space="preserve"><value>К возврату</value></data>
+  <data name="Orders.Refund.Answer.MissingChoice" xml:space="preserve"><value>Для каждого товара выберите «Принять» или «Отклонить».</value></data>
+  <data name="Orders.Refund.Answer.MissingReason" xml:space="preserve"><value>Выберите причину отказа: {0}.</value></data>
+  <data name="Orders.Refund.Answer.Send" xml:space="preserve"><value>Отправить ответ</value></data>
+  <data name="Orders.Refund.Answer.Sending" xml:space="preserve"><value>Отправляется</value></data>
+  <data name="Orders.Refund.Answer.Others" xml:space="preserve"><value>На этот запрос может ответить владелец, менеджер или кассир.</value></data>
+  <data name="Orders.Refund.Answer.NotGiven" xml:space="preserve"><value>{0} не принял последний ответ. Запрос ещё открыт, можно ответить снова.</value></data>
+  <data name="Orders.Refund.Answer.AskBoth" xml:space="preserve"><value>Отправить этот ответ?</value></data>
+  <data name="Orders.Refund.Answer.AskAccept" xml:space="preserve"><value>Принять возврат?</value></data>
+  <data name="Orders.Refund.Answer.AskReject" xml:space="preserve"><value>Отклонить возврат?</value></data>
+  <data name="Orders.Refund.Answer.PayBackAmount" xml:space="preserve"><value>Сумма к возврату</value></data>
+  <data name="Orders.Refund.Answer.PayBackInfo" xml:space="preserve"><value>Эти деньги вернутся клиенту.</value></data>
+  <data name="Orders.Refund.Answer.AmountUnknown" xml:space="preserve"><value>{0} не сообщил сумму возврата.</value></data>
+  <data name="Orders.Refund.Answer.SendAgainInfo" xml:space="preserve"><value>Деньги не возвращаются. Вы отправляете принятый товар клиенту повторно.</value></data>
+  <data name="Orders.Refund.Answer.Final" xml:space="preserve"><value>Позже изменить ответ нельзя.</value></data>
+  <data name="Orders.Refund.Answer.Note" xml:space="preserve"><value>Пояснение</value></data>
+  <data name="Orders.Refund.Answer.NoteOptional" xml:space="preserve"><value>необязательно</value></data>
+  <data name="Orders.Refund.Answer.NoteInfo" xml:space="preserve"><value>Причина и пояснение отправляются в {0}. Окончательное решение принимает {0}.</value></data>
+  <data name="Orders.Refund.Answer.ConfirmAccept" xml:space="preserve"><value>Принять возврат</value></data>
+  <data name="Orders.Refund.Answer.ConfirmReject" xml:space="preserve"><value>Отклонить возврат</value></data>
+  <data name="Orders.Refund.Given.Accept" xml:space="preserve"><value>Принято в Wasla</value></data>
+  <data name="Orders.Refund.Given.Reject" xml:space="preserve"><value>Отклонено в Wasla</value></data>
+  <data name="Orders.Refund.Given.Reason" xml:space="preserve"><value>Ваша причина: {0}</value></data>
+  <data name="Orders.Refund.State.AnswerUnclear" xml:space="preserve"><value>Ваш ответ проверяется</value></data>
+  <data name="Orders.Refund.State.AnswerUnclearBody" xml:space="preserve"><value>Неясно, дошёл ли ваш ответ. Wasla проверяет запрос ещё раз. Если он ещё открыт, кнопки вернутся.</value></data>
+  <data name="Orders.Refund.State.YouRejected" xml:space="preserve"><value>Вы отклонили возврат</value></data>
+  <data name="Orders.Refund.State.PlatformAccepted" xml:space="preserve"><value>{0} принял возврат</value></data>
+  <data name="Orders.Refund.Mark.AnswerUnclear" xml:space="preserve"><value>Запрос на возврат</value></data>
+  <data name="Orders.Refund.Result.Done" xml:space="preserve"><value>{0} получил ваш ответ.</value></data>
+  <data name="Orders.Refund.Result.Partly" xml:space="preserve"><value>Отправлена часть ответа. Проверьте оставшиеся товары.</value></data>
+  <data name="Orders.Refund.Result.Unclear" xml:space="preserve"><value>Ваш ответ проверяется. Пока неясно, дошёл ли он.</value></data>
+  <data name="Orders.Refund.Result.Refused" xml:space="preserve"><value>{0} не принял ответ. Запрос ещё открыт.</value></data>
+  <data name="Orders.Refund.Result.StoreMoved" xml:space="preserve"><value>На этот запрос нельзя ответить в Wasla. Откройте панель {0}.</value></data>
+  <data name="Orders.Refund.Result.Busy" xml:space="preserve"><value>На этот запрос сейчас отвечает другой человек.</value></data>
+  <data name="Orders.Refund.Result.AlreadyAnswered" xml:space="preserve"><value>На этот запрос уже ответили. Wasla не отправил новый ответ.</value></data>
+  <data name="Orders.Refund.Result.Changed" xml:space="preserve"><value>Запрос изменился. Ответ не отправлен, выберите снова.</value></data>
+  <data name="Orders.Refund.Result.TimeIsUp" xml:space="preserve"><value>Время на ответ вышло. Ответ не отправлен.</value></data>
+  <data name="Orders.Refund.Result.NotReached" xml:space="preserve"><value>Не удалось прочитать запрос из {0}. Ответ не отправлен, попробуйте ещё раз.</value></data>
+  <data name="Orders.Refund.Result.Invalid" xml:space="preserve"><value>Ответ не отправлен. Выберите для каждого товара и укажите причину отказа.</value></data>
+  <data name="Orders.Refund.Result.NotOffered" xml:space="preserve"><value>На этот запрос нельзя ответить в Wasla.</value></data>
+  <data name="Orders.Refund.Result.NotAllowed" xml:space="preserve"><value>У вас нет прав отвечать на этот запрос. Ответ не отправлен.</value></data>
+  <data name="Orders.Refund.Result.Unknown" xml:space="preserve"><value>Неясно, отправлен ли ответ. Проверьте запрос ещё раз.</value></data>
+  <data name="Orders.Refund.RejectReason.5000" xml:space="preserve"><value>Отправленный товар не ошибочный</value></data>
+  <data name="Orders.Refund.RejectReason.5001" xml:space="preserve"><value>Отправленный товар без дефектов</value></data>
+  <data name="Orders.Refund.RejectReason.5002" xml:space="preserve"><value>Поговорили с клиентом: вопрос решён или товар отправим повторно</value></data>
+  <data name="Orders.Refund.RejectReason.5003" xml:space="preserve"><value>В заказе ничего не пропущено</value></data>
+  <data name="Orders.Refund.RejectReason.5004" xml:space="preserve"><value>Задержка произошла не по вине заведения</value></data>
+  <data name="Orders.Refund.RejectReason.5005" xml:space="preserve"><value>Товары доставлены клиенту</value></data>
+  <data name="Orders.Refund.RejectReason.5006" xml:space="preserve"><value>Фото или сведения неверны или их недостаточно</value></data>
+  <data name="Orders.Refund.RejectReason.5007" xml:space="preserve"><value>Чек был отправлен, новый выдать не могу</value></data>
+  <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>Чек отправлен клиенту повторно</value></data>
+  <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>Примечания к товару не было или его нельзя было выполнить</value></data>
   <data name="Setup.Platform.Next" xml:space="preserve"><value>Следующий шаг: чековый принтер</value></data>
   <data name="Setup.Printing.Last" xml:space="preserve"><value>Последний шаг</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Закрыть и больше не показывать</value></data>
