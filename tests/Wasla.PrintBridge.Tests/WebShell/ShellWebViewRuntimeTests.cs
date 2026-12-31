@@ -959,6 +959,9 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await WaitUntilAsync(async () => await EvalAsync(core, SampleReceiptScript) == JsonSerializer.Serialize(new object[] { "Lale Lokantasi", false, true }));
             await EvalAsync(core, TypeInto("receipt-header", "Lale Kebap"));
             await WaitUntilAsync(async () => await EvalAsync(core, SampleReceiptScript) == JsonSerializer.Serialize(new object[] { "Lale Kebap", true, false }));
+            // A character pasted from a PDF that no message may carry: the sample goes on, with it and after it.
+            await EvalAsync(core, TypeInto("receipt-header", "Lale\u0001Pide"));
+            await WaitUntilAsync(async () => await EvalAsync(core, SampleReceiptScript) == JsonSerializer.Serialize(new object[] { "Lale Pide", true, false }));
 
             Assert.Equal("true receipt-header", await EvalAsync(core, "(document.getElementById('main').scrollTop === window.stood) + ' ' + document.activeElement.id"));
             Assert.Empty(source.ReceiptSettingsChanges);

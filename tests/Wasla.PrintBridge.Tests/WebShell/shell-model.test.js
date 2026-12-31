@@ -184,6 +184,17 @@ test('accepts a receipt with and without content, and the receipt settings', () 
   }
 });
 
+test('a text with control characters or half a character can still be drawn and saved', () => {
+  for (const pasted of ['\u0001', '\u001b', '\u007f', '\u0085', '\u009f', '\ud83d', '\ude00', '\u0001 \u0085']) {
+    const settings = model.withReceiptTexts(receiptSettings(), `${pasted}Lale${pasted}Kebap${pasted}`, `Afiyet${pasted}olsun\n${pasted}\nBekleriz${pasted}`);
+
+    assert.deepEqual([settings.headerText, settings.footerText], ['Lale Kebap', 'Afiyet olsun\nBekleriz'], JSON.stringify(pasted));
+    assert.doesNotThrow(() => model.createCommand('receiptSettings.save', { requestId: REQUEST_ID, ...settings }));
+    assert.doesNotThrow(() => model.createCommand('receiptPreview.draw', { requestId: REQUEST_ID, receiptForm: '80mm', ...settings }));
+  }
+  assert.equal(model.withReceiptTexts(receiptSettings(), 'Lale 😀', '').headerText, 'Lale 😀');
+});
+
 test('the sample receipt is asked for with the settings shown and answered as text, as a picture or not at all', () => {
   const sample = (text, picture) => model.readHostMessage({ version: 9, type: 'receiptPreview.result', sequence: 1, payload: { requestId: REQUEST_ID, text, picture } }, 0);
   const picture = { width: 8, height: 2, dots: 'gX4=' };

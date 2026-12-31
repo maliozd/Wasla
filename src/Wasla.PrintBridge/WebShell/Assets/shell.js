@@ -742,7 +742,8 @@
     receiptSettings.sent = null;
     receiptSettings.defaultFooters = answer.defaultFooters;
     if (answer.settings !== null) {
-      receiptSettings.saved = answer.settings;
+      // The panel may have saved a text the page could not send back.
+      receiptSettings.saved = model.withReceiptTexts(answer.settings, answer.settings.headerText, answer.settings.footerText);
     }
     if (answer.outcome === 'saved' && receiptSettings.wanted !== sent) {
       saveReceiptSettings();
@@ -888,9 +889,11 @@
       renderReceiptCopy(byId('receipt-preview-picture'), byId('receipt-preview-words'), preview.shown.text, preview.shown.picture);
     }
     if (preview.requestId === null && (preview.asked === null || !model.samePreview(preview.asked, wanted))) {
+      var requestId = model.newRequestId();
+      send('receiptPreview.draw', Object.assign({ requestId: requestId }, wanted));
+      // Only now is there an answer to wait for.
       preview.asked = wanted;
-      preview.requestId = model.newRequestId();
-      send('receiptPreview.draw', Object.assign({ requestId: preview.requestId }, wanted));
+      preview.requestId = requestId;
     }
   }
 

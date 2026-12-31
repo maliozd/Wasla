@@ -618,12 +618,17 @@
     });
   }
 
+  /** One line without what no command accepts: control characters, as pasted from a PDF, and halves of a character. */
+  function oneLine(text) {
+    return text.replace(/[\s\p{Cc}\p{Cs}]+/gu, ' ').trim();
+  }
+
   /** The two texts as the host accepts them: one line, and at most the footer's own lines. */
   function withReceiptTexts(settings, header, footer) {
     return withReceipt(settings, {
-      headerText: header.replace(/\s+/g, ' ').trim().slice(0, RECEIPT_TEXT_LIMITS.header),
+      headerText: oneLine(header).slice(0, RECEIPT_TEXT_LIMITS.header),
       footerText: footer.split(/\r?\n/)
-        .map(function (line) { return line.replace(/\s+/g, ' ').trim(); })
+        .map(oneLine)
         .filter(function (line) { return line !== ''; })
         .join('\n').slice(0, RECEIPT_TEXT_LIMITS.footer)
     });
