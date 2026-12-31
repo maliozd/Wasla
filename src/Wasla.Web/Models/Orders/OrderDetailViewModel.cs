@@ -78,6 +78,7 @@ public sealed class OrderDetailViewModel
     public bool DeliveryFeeOutsideTotal { get; set; }
 
     public PaymentMethod PaymentMethod { get; set; }
+    public PaymentStatus PaymentStatus { get; set; }
     public MealCardBrand? MealCardBrand { get; set; }
     public MealCardForm? MealCardForm { get; set; }
 

@@ -74,7 +74,7 @@ public sealed class MealCardLogoTests
     [InlineData("ru-RU")]
     public void TheSentence_HasOnePlaceForTheLogo(string culture)
     {
-        foreach (var key in new[] { "MealCard.Card", "MealCard.Code", "MealCard.Mobile", "MealCard.Brand", "OnlinePayment.Logo" })
+        foreach (var key in new[] { "MealCard.Card", "MealCard.Code", "MealCard.Mobile", "MealCard.Brand", "MealCard.AtPickup.Card", "MealCard.AtPickup.Code", "MealCard.AtPickup.Mobile", "MealCard.AtPickup.Brand", "OnlinePayment.Logo" })
             Assert.Equal(2, ReceiptPayloadCustomerTextTests.Resource(culture, "PaymentMethod." + key)!.Split("{0}").Length);
 
         string Text(string key) => ReceiptPayloadCustomerTextTests.Resource(culture, "PaymentMethod.OnlinePayment." + key)!;
