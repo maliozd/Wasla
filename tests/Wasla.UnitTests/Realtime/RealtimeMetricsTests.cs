@@ -139,16 +139,17 @@ public sealed class RealtimeMetricsTests
         await notifier.NotifyAsync(host.AlphaId, new PrintJobChanged(Guid.NewGuid(), Guid.NewGuid(), PrintJobStatus.Pending, 1), Ct);
         await notifier.NotifyAsync(host.AlphaId, new OrderChanged(Guid.NewGuid(), 1), Ct);
         await notifier.NotifyAsync(host.AlphaId, new OrderChanged(Guid.NewGuid(), 2), Ct);
+        await notifier.NotifyAsync(host.AlphaId, new AutomationSettingsChanged(), Ct);
         await notifier.NotifyAsync(host.AlphaId, new UnknownChange(), Ct);
 
         const string notifications = "wasla.realtime.notifications";
         Assert.Equal(1, metrics.Sum(notifications, ("wasla.realtime.channel", "hub"), ("wasla.realtime.stream", "print_status"), ("wasla.realtime.result", "sent")));
-        Assert.Equal(2, metrics.Sum(notifications, ("wasla.realtime.channel", "hub"), ("wasla.realtime.stream", "live_screen"), ("wasla.realtime.result", "sent")));
+        Assert.Equal(3, metrics.Sum(notifications, ("wasla.realtime.channel", "hub"), ("wasla.realtime.stream", "live_screen"), ("wasla.realtime.result", "sent")));
         // A receipt that is now Pending is also told to the tenant's Print Bridge devices (WAS-364).
         Assert.Equal(1, metrics.Sum(notifications, ("wasla.realtime.channel", "hub"), ("wasla.realtime.stream", "print_bridge"), ("wasla.realtime.result", "sent")));
         Assert.Equal(1, metrics.Sum(notifications, ("wasla.realtime.channel", "hub"), ("wasla.realtime.stream", "other"), ("wasla.realtime.result", "unsupported")));
         // A duration for every send that was attempted; none for the unsupported change.
-        Assert.Equal(4, metrics.Count("wasla.realtime.notification.duration"));
+        Assert.Equal(5, metrics.Count("wasla.realtime.notification.duration"));
         Assert.All(metrics.Measurements.Where(m => m.Instrument == "wasla.realtime.notification.duration"), m => Assert.InRange(m.Value, 0, 2.5));
         AssertBoundedTags(metrics, host.AlphaId.ToString("N"));
     }
