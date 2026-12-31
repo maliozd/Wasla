@@ -221,6 +221,11 @@
       await actions.readAgain(request.orderId);
     }
 
+    /** What to say when this session may not do it (any more); null for every other answer. */
+    function deniedKey(response) {
+      return response.status === 401 ? "ordersActionSessionExpired" : response.status === 403 ? "ordersActionNotAllowed" : null;
+    }
+
     /** Sends one request and resolves with the message to show; it never fails. */
     async function post(address, body) {
       try {
@@ -233,8 +238,7 @@
         // A redirect is the sign-in page answering for an ended session.
         if (response.redirected || response.status >= 500 || response.status === 408) return { type: "warning", key: "ordersActionUnverified" };
         if (response.ok) return { type: key === "ordersItemsWaiting" ? "warning" : "success", key: key || "ordersItemsRemoved" };
-        if (response.status === 401) return { type: "error", key: "ordersActionSessionExpired" };
-        if (response.status === 403) return { type: "error", key: "ordersActionNotAllowed" };
+        if (deniedKey(response)) return { type: "error", key: deniedKey(response) };
         return { type: key === "ordersItemsUnconfirmed" || key === "ordersItemsWaiting" ? "warning" : "error", key: key || "ordersOrderActionFailed" };
       } catch (_) {
         // No answer from Wasla: whether the platform was asked shows on the order itself.
@@ -279,10 +283,12 @@
         const response = await global.fetch(url(orderId), { headers: { "X-Requested-With": "XMLHttpRequest" }, cache: "no-store" });
         const isPage = response.ok && !response.redirected;
         if (!isPage) {
+          // A redirect is the sign-in page answering for an ended session, and nothing was sent that could have an effect.
+          const denied = response.redirected ? "ordersActionSessionExpired" : deniedKey(response);
           const payload = await response.json().catch(function () { return null; });
-          actions.toast("error", payload && payload.message ? String(payload.message) : "ordersItemsDialogFailed", { key: "order-item-removal" });
+          actions.toast("error", denied || (payload && payload.message ? String(payload.message) : "ordersItemsDialogFailed"), { key: "order-item-removal" });
           finish(false);
-          await actions.readAgain(orderId);
+          if (!denied) await actions.readAgain(orderId);
           return;
         }
         const html = await response.text();

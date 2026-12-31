@@ -387,9 +387,9 @@ public sealed partial class OrderItemRemovalBrowserTests : IAsyncLifetime
         await db.SaveChangesAsync(Ct);
     }
 
-    private async Task<HeadlessChromium> BrowserAsync(string culture, int width, int height, string theme, string view)
+    private async Task<HeadlessChromium> BrowserAsync(string culture, int width, int height, string theme, string view, string? signInAs = null)
     {
-        var browser = await _host.BrowserAsync(culture, width, height, mobile: width < 768, Ct);
+        var browser = await _host.BrowserAsync(culture, width, height, mobile: width < 768, Ct, signInAs);
         if (browser is null)
             Assert.Skip($"No Chromium browser found; set {HeadlessChromium.BrowserVariable} to run the item removal checks.");
         return await browser.SetUpAsync(async started =>
