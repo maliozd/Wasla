@@ -361,10 +361,13 @@ internal sealed class FakeStatusSource : IPrintBridgeEngine
     /// <summary>The automatic-cut choice sent with each entry of <see cref="SavedPrinters"/>, in the same order.</summary>
     public List<bool> SavedAutoCuts { get; } = [];
 
-    public Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct)
+    public List<string?> SavedReceiptForms { get; } = [];
+
+    public Task<string?> SavePrinterAsync(string printerName, bool autoCut, string? receiptForm, CancellationToken ct)
     {
         SavedPrinters.Add(printerName);
         SavedAutoCuts.Add(autoCut);
+        SavedReceiptForms.Add(receiptForm);
         return Task.FromResult<string?>(null);
     }
 
@@ -619,6 +622,9 @@ internal sealed class FakePrinterSettings : IShellPrinterSettings
     /// <summary>The automatic-cut choice sent with each entry of <see cref="Saved"/>, in the same order.</summary>
     public List<bool> SavedAutoCuts { get; } = [];
 
+    /// <summary>The receipt's form sent with each entry of <see cref="Saved"/>; null when the page sent none (WAS-332).</summary>
+    public List<string?> SavedReceiptForms { get; } = [];
+
     public string? FailWithKey { get; set; }
 
     /// <summary>Runs after a save, before its answer, as the service sends its new state before it answers.</summary>
@@ -629,7 +635,7 @@ internal sealed class FakePrinterSettings : IShellPrinterSettings
 
     public int Calls { get; private set; }
 
-    public async Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct)
+    public async Task<string?> SavePrinterAsync(string printerName, bool autoCut, string? receiptForm, CancellationToken ct)
     {
         Calls++;
         if (Gate is { } gate)
@@ -638,6 +644,7 @@ internal sealed class FakePrinterSettings : IShellPrinterSettings
             return FailWithKey;
         Saved.Add(printerName);
         SavedAutoCuts.Add(autoCut);
+        SavedReceiptForms.Add(receiptForm);
         OnSaved?.Invoke(printerName, autoCut);
         return null;
     }

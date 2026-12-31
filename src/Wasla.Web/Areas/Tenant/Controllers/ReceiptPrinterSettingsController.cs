@@ -91,6 +91,7 @@ public sealed class ReceiptPrinterSettingsController : BaseController
 
     private static object MapTemplateResponse(ReceiptTemplateSettings settings) => new
     {
+        showWaslaLogo = settings.ShowWaslaLogo,
         showRestaurantName = settings.ShowRestaurantName,
         showPlatformName = settings.ShowPlatformName,
         showReceivedTime = settings.ShowReceivedTime,

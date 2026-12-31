@@ -1440,7 +1440,7 @@
     <value>Русский</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>Печать чеков на арабском языке зависит от поддержки принтера и кодовой страницы.</value>
+    <value>Если в Print Bridge для бумаги чеков выбран «Обычный текст», не каждый принтер печатает по-арабски; сначала проверьте.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>Неверный язык квитанции.</value>
@@ -5951,6 +5951,8 @@
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Домофон / звонок</value></data>
   <data name="Orders.Details.Discount" xml:space="preserve"><value>Скидка</value></data>
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Показывает в чеке строку скидки, если у заказа есть скидка.</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>Логотип Wasla</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>Показывает небольшой логотип Wasla в верхней части чека.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>НДС</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Если товара нет</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>уберите его из заказа</value></data>

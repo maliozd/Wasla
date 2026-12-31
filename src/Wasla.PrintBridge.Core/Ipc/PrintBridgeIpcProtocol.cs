@@ -23,13 +23,15 @@ public static partial class PrintBridgeIpcProtocol
     /// the other's field. 5 added the connected restaurant's name to the state's status, which a version 4 app would reject.
     /// 6 added the newest receipt and the receipt that waits for a check to the same status. 7 added the light or dark
     /// choice to the settings (WAS-361), the content of a receipt (WAS-362) and the receipt settings (WAS-363), and
-    /// <c>history.query</c> lost its date range and answers with the days, so the service accepts only 7.
+    /// <c>history.query</c> lost its date range and answers with the days. 8 added how receipts go to the printer
+    /// (WAS-332) to <c>printer.save</c> and the settings, and the Wasla logo (WAS-80) to the receipt settings' names, which a
+    /// version 7 side would reject, so the service accepts only 8.
     /// </summary>
-    public const int Version = 7;
+    public const int Version = 8;
 
     /// <summary>The oldest and newest versions this service accepts (only <see cref="Version"/> for now).</summary>
-    public const int MinSupportedVersion = 7;
-    public const int MaxSupportedVersion = 7;
+    public const int MinSupportedVersion = 8;
+    public const int MaxSupportedVersion = 8;
 
     public const int MaxClientFrameBytes = 16 * 1024;
     public const int MaxServiceFrameBytes = 1024 * 1024;

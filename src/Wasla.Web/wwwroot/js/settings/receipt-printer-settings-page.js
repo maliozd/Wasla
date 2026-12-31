@@ -41,6 +41,7 @@
   function defaultTemplate() {
     const lang = normalizeLanguage(opts.defaultReceiptLanguage);
     return {
+      showWaslaLogo: true,
       showRestaurantName: true,
       showPlatformName: true,
       showReceivedTime: true,

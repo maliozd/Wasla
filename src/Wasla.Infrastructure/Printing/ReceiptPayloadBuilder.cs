@@ -42,6 +42,7 @@ internal static class ReceiptPayloadBuilder
             ReceivedAtUtc = order.ReceivedAt,
             PreOrder = order.IsPreOrder ? PreOrderOf(order) : null,
             Changed = replacesAnother ? ChangeOf(order) : null,
+            FulfillmentMode = order.FulfillmentMode?.ToString(),
             CustomerName = NullIfEmpty(order.CustomerName),
             CustomerPhone = NullIfEmpty(order.CustomerPhone),
             DeliveryAddress = AddressWithDirections(address, directions),
@@ -86,6 +87,7 @@ internal static class ReceiptPayloadBuilder
         {
             HeaderText = template.ReceiptHeaderText,
             FooterText = template.ReceiptFooterText,
+            ShowWaslaLogo = template.ShowWaslaLogo,
             ShowRestaurantName = template.ShowRestaurantName,
             ShowPlatformName = template.ShowPlatformName,
             ShowReceivedTime = template.ShowReceivedTime,
@@ -175,6 +177,13 @@ internal static class ReceiptPayloadBuilder
         /// property skips it and prints the order as it is now.
         /// </summary>
         public ChangeSnapshot? Changed { get; init; }
+
+        /// <summary>
+        /// WAS-332: who takes the order to the customer, the name of the <see cref="Domain.Enums.OrderFulfillmentMode"/>; left
+        /// out when the platform did not say. The receipt Print Bridge draws names the platform's courier or a customer
+        /// pickup. A Print Bridge that does not know this property skips it, and the text receipt does not print it.
+        /// </summary>
+        public string? FulfillmentMode { get; init; }
 
         public string? CustomerName { get; init; }
         public string? CustomerPhone { get; init; }
@@ -282,6 +291,7 @@ internal static class ReceiptPayloadBuilder
     {
         public string? HeaderText { get; init; }
         public string? FooterText { get; init; }
+        public bool ShowWaslaLogo { get; init; } = true;
         public bool ShowRestaurantName { get; init; } = true;
         public bool ShowPlatformName { get; init; } = true;
         public bool ShowReceivedTime { get; init; } = true;

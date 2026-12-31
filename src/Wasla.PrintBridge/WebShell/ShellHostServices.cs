@@ -22,7 +22,11 @@ public interface IShellPrinterSettings
     /// Saves the printer and its automatic-cut choice, which belongs to that printer only. Null when saved, otherwise the
     /// resource key of the reason.
     /// </summary>
-    Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct);
+    /// <param name="receiptForm">
+    /// How receipts go to this printer, one of <see cref="Options.ReceiptForms"/>; null when the user did not say, for example
+    /// for a printer just chosen: what its driver reports about the paper decides then.
+    /// </param>
+    Task<string?> SavePrinterAsync(string printerName, bool autoCut, string? receiptForm, CancellationToken ct);
 }
 
 /// <summary>The operational settings the app may change: test mode and the idle, busy and error poll intervals.</summary>
@@ -97,10 +101,17 @@ public sealed class EnginePrinterCatalog : IPrinterCatalog
 }
 
 /// <summary>Saves the printer through the engine (WAS-61: the service writes the settings file).</summary>
-public sealed class EnginePrinterSettings(IPrintBridgeEngine engine) : IShellPrinterSettings
+/// <param name="findReceiptForm">What the printer's driver says about its paper (<see cref="PrinterPaperProbe"/>), asked only for a printer without a saved form.</param>
+public sealed class EnginePrinterSettings(IPrintBridgeEngine engine, Func<string, CancellationToken, Task<string?>> findReceiptForm) : IShellPrinterSettings
 {
-    public Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct) =>
-        engine.SavePrinterAsync(printerName, autoCut, ct);
+    public async Task<string?> SavePrinterAsync(string printerName, bool autoCut, string? receiptForm, CancellationToken ct) =>
+        await engine.SavePrinterAsync(
+            printerName,
+            autoCut,
+            receiptForm ?? (engine.Settings.Bridge.ReceiptFormFor(printerName) is null
+                ? await findReceiptForm(printerName, ct).ConfigureAwait(false)
+                : null),
+            ct).ConfigureAwait(false);
 }
 
 /// <summary>

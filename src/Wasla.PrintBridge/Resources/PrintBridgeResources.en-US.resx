@@ -302,6 +302,21 @@
   <data name="Shell.Printer.AutoCutHelp" xml:space="preserve">
     <value>Cuts the paper at the end of every receipt. Needs a printer with an automatic cutter.</value>
   </data>
+  <data name="Shell.Printer.ReceiptForm" xml:space="preserve">
+    <value>Receipt paper</value>
+  </data>
+  <data name="Shell.Printer.ReceiptFormHelp" xml:space="preserve">
+    <value>If receipts come out blank or garbled, choose Plain text.</value>
+  </data>
+  <data name="Shell.Printer.ReceiptForm.Wide" xml:space="preserve">
+    <value>80 mm (wide)</value>
+  </data>
+  <data name="Shell.Printer.ReceiptForm.Narrow" xml:space="preserve">
+    <value>58 mm (narrow)</value>
+  </data>
+  <data name="Shell.Printer.ReceiptForm.Text" xml:space="preserve">
+    <value>Plain text</value>
+  </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>The selected printer is not installed on this computer.</value>
   </data>
@@ -730,6 +745,9 @@ Receipt printing continues in the background.</value>
   </data>
   <data name="Shell.ReceiptSettings.Group.Amounts" xml:space="preserve">
     <value>Amounts</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.WaslaLogo" xml:space="preserve">
+    <value>Wasla logo</value>
   </data>
   <data name="Shell.ReceiptSettings.Field.RestaurantName" xml:space="preserve">
     <value>Business name</value>

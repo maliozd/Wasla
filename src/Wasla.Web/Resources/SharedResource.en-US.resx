@@ -1440,7 +1440,7 @@
     <value>Russian</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>Arabic receipt printing depends on printer and code page support.</value>
+    <value>If Receipt paper is set to Plain text in Print Bridge, not every printer can print Arabic; try it first.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>Invalid receipt language.</value>
@@ -5575,6 +5575,8 @@
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Door code / bell</value></data>
   <data name="Orders.Details.Discount" xml:space="preserve"><value>Discount</value></data>
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Shows the discount line on the receipt of a discounted order.</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>Wasla logo</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>Shows the small Wasla logo at the top of the receipt.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>VAT</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>If an item is unavailable</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>leave it out</value></data>
