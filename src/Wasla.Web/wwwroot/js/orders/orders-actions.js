@@ -584,8 +584,10 @@
   const PAUSE_MS = 3000;
   const REPEAT_MS = 1200;
   const CHANGE_MS = 10000;
+  // A press that came too late for an order that moved away: long enough to see that it did not count.
+  const SHOWN_MS = 300;
   const orderHosts = "#ordersTableHost, #ordersCardsHost, #ordersLiveDisplayCardsHost, #ordersLiveScreenHost, #ordersLiveDetailModal, [data-order-details-actions]";
-  /** @type {{ key: boolean, x: number, y: number, action: string, until: number, accepted?: boolean, waiting?: boolean }[]} */
+  /** @type {{ key: boolean, x: number, y: number, action: string|null, until: number, accepted?: boolean, waiting?: boolean, moved?: boolean }[]} */
   let spots = [];
   /** @type {{ held: boolean, used: boolean, click?: Event }|null} */
   let keyPress = null;
@@ -675,7 +677,7 @@
   /** A List row opens its details from any free part: this click repeats an action's press and must not. */
   function holdsPress(ev) {
     const spot = currentSpots().filter(function (s) {
-      return !s.key && Math.hypot(ev.clientX - s.x, ev.clientY - s.y) <= SAME_SPOT_PX;
+      return !s.key && !s.moved && Math.hypot(ev.clientX - s.x, ev.clientY - s.y) <= SAME_SPOT_PX;
     })[0];
     if (spot) spot.until = Math.max(spot.until, performance.now() + REPEAT_MS);
     return !!spot;
@@ -686,6 +688,23 @@
     const identity = controlIdentity(control);
     if (ev.detail > 0) return { key: false, x: ev.clientX, y: ev.clientY, action: identity, until: 0 };
     return keyPress && (!keyPress.used || keyPress.click === ev) ? { key: true, x: 0, y: 0, action: identity, until: 0 } : null;
+  }
+
+  /**
+   * The Live Screen's orders moved while this press was on its way (orders-live-press-guard.js): it was aimed at another
+   * order and starts nothing. The control there looks unavailable until a press counts again.
+   */
+  function stopAimedElsewhere(ev, control) {
+    const guard = O.liveStore ? O.liveStore.pressGuard : null;
+    const until = guard ? guard.holds(ev) : 0;
+    if (!until) return false;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    if (control) {
+      spots.push({ key: false, x: ev.clientX, y: ev.clientY, action: null, until: Math.max(until, performance.now() + SHOWN_MS), moved: true });
+      showPauses();
+    }
+    return true;
   }
 
   function initRepeatedPressGuard() {
@@ -704,6 +723,7 @@
     document.addEventListener("pointercancel", function () { endPauses(false); }, true);
     document.addEventListener("click", function (ev) {
       const control = hostedControl(ev.target);
+      if (stopAimedElsewhere(ev, control)) return;
       if (!control) return;
       const spot = spotOf(ev, control);
       if (!spot) return;
@@ -714,7 +734,7 @@
       }
       const pause = pauseOver(control, spot.key);
       if (held || pause) {
-        if (pause) pause.until = Math.max(pause.until, performance.now() + REPEAT_MS);
+        if (pause && !pause.moved) pause.until = Math.max(pause.until, performance.now() + REPEAT_MS);
         ev.preventDefault();
         ev.stopImmediatePropagation();
       } else if (!spot.action) {
