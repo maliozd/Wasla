@@ -705,11 +705,12 @@ public sealed class YemeksepetiDirectUnitTests
     }
 
     [Fact]
-    public void ProductsAreKnownByCode_OnlyWithBothCodes()
+    public void ProductsAreKnownByCode_OnlyWithBothCodes_AndOnOneLine()
     {
-        Assert.Equal([true, true, true, false, false, false, false], YemeksepetiProducts.AreKnownByCode(ModifiableOrder().StoredPayloadJson));
+        const YemeksepetiProductCode Known = YemeksepetiProductCode.Known, Twice = YemeksepetiProductCode.OnTwoLines, Missing = YemeksepetiProductCode.Missing;
+        Assert.Equal([Known, Known, Known, Twice, Twice, Missing, Missing], YemeksepetiProducts.CodesOf(ModifiableOrder().StoredPayloadJson));
         foreach (var unreadable in new[] { null, "", "{", "[]", "{}", """{"products":{}}""" })
-            Assert.Empty(YemeksepetiProducts.AreKnownByCode(unreadable));
+            Assert.Empty(YemeksepetiProducts.CodesOf(unreadable));
     }
 
     private static ProviderOrderReference ModifiableOrder(string url = "https://middleware.example/v2/order/tok-m/modifications/product", string? products = null) =>

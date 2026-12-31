@@ -85,7 +85,7 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
             // A notice may come at any moment: the choice is for the lines as they were read.
             ? startable.Where(o => o.ItemRemovalState == order.ItemRemovalState && o.ItemsChangedAt == order.ItemsChangedAt)
             : startable.Where(o => o.ItemRemovalState == null || o.ItemRemovalState == OrderItemRemovalState.Refused || o.ItemRemovalState == OrderItemRemovalState.NotDone);
-        if (!await WriteRequestAsync(startable, asking))
+        if (!await WriteRequestAsync(startable, asking, isNew: true))
             return new OrderActionResult(false, "Orders.InvalidStatusForAction");
 
         // From here the press owns its calls and the writes of their results, as every order action does.
@@ -183,10 +183,14 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
 
         Task<bool> WriteOpenRequestAsync(OrderItemRemovalState? state) => WriteRequestAsync(
             db.Orders.Where(o => o.Id == orderId && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking)),
-            state);
+            state,
+            isNew: false);
 
-        Task<bool> WriteRequestAsync(IQueryable<Order> expected, OrderItemRemovalState? state)
+        // Only a new request writes its products: a notice about another change may have moved them while the answer was on
+        // its way (OrderIngestion.ApplyItemChangeAsync).
+        Task<bool> WriteRequestAsync(IQueryable<Order> expected, OrderItemRemovalState? state, bool isNew)
         {
+            var keepsTheProducts = state is not null && !isNew;
             DateTime? startedAtUtc = state is null ? null : requestedAtUtc;
             DateTime? sentAtUtc = state is null ? null : DateTime.UtcNow;
             var json = state is null ? null : OrderItemRemovals.Write(asked);
@@ -194,7 +198,7 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
                 .SetProperty(o => o.ItemRemovalState, state)
                 .SetProperty(o => o.ItemRemovalRequestedAt, startedAtUtc)
                 .SetProperty(o => o.ItemRemovalSentAt, sentAtUtc)
-                .SetProperty(o => o.ItemRemovalRequestJson, json));
+                .SetProperty(o => o.ItemRemovalRequestJson, o => keepsTheProducts ? o.ItemRemovalRequestJson : json));
         }
     }
 

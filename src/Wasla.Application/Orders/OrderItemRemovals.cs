@@ -17,6 +17,16 @@ public sealed record OrderItemRemovalLine(int Line, string ProductName, int Quan
 /// </summary>
 public sealed record OrderRemovedItem(string ProductName, int Quantity, decimal UnitPrice, int Line, bool IsWholeLine);
 
+/// <summary>Why no request can name a product to the platform, whatever the customer wants.</summary>
+public enum OrderItemRemovalBlock
+{
+    /// <summary>The platform did not send what it knows the product by.</summary>
+    NoCode = 1,
+
+    /// <summary>The platform knows several lines of the order by the same code, so it cannot be told which one is meant.</summary>
+    OnTwoLines = 2
+}
+
 /// <summary>How many units of one line the restaurant may take out in one request; none when <paramref name="Most"/> is 0.</summary>
 public readonly record struct OrderItemRemovalUnits(int Least, int Most)
 {
@@ -25,8 +35,8 @@ public readonly record struct OrderItemRemovalUnits(int Least, int Most)
     /// <summary>Only after somebody has said that they spoke to the customer.</summary>
     public bool NeedsACall { get; init; }
 
-    /// <summary>The platform did not send what it knows the product by, so no request can name it.</summary>
-    public bool HasNoCode { get; init; }
+    /// <summary>Why no request can name the product; null when one can.</summary>
+    public OrderItemRemovalBlock? Block { get; init; }
 
     public bool Allows(int quantity) => quantity >= 1 && quantity >= Least && quantity <= Most;
 }
@@ -103,14 +113,14 @@ public static class OrderItemRemovals
     /// the platform; it decides what the restaurant does first (owner, 2026-12-31). <c>Remove</c>: nothing. "Call me", "cancel
     /// the order" and no known choice: a call to the customer. "As many as there are" waits for its own request.
     /// </summary>
-    /// <param name="isKnownByCode">The platform sent the product's own codes (<see cref="OrderItemRemovalUnits.HasNoCode"/>).</param>
+    /// <param name="block">Why no request can name the product, when none can.</param>
     /// <param name="reducesYemeksepetiQuantity">The switch <c>Platform:Yemeksepeti:ReduceQuantityEnabled</c>.</param>
     public static OrderItemRemovalUnits UnitsFor(
-        FoodPlatform platform, OrderItemUnavailabilityHandling? wish, int quantity, bool isKnownByCode, bool reducesYemeksepetiQuantity) =>
+        FoodPlatform platform, OrderItemUnavailabilityHandling? wish, int quantity, OrderItemRemovalBlock? block, bool reducesYemeksepetiQuantity) =>
         platform switch
         {
             FoodPlatform.TrendyolYemek => new OrderItemRemovalUnits(1, quantity),
-            FoodPlatform.Yemeksepeti when !isKnownByCode => new OrderItemRemovalUnits(0, 0) { HasNoCode = true },
+            FoodPlatform.Yemeksepeti when block is not null => new OrderItemRemovalUnits(0, 0) { Block = block },
             FoodPlatform.Yemeksepeti when wish == OrderItemUnavailabilityHandling.Remove => new OrderItemRemovalUnits(quantity, quantity),
             FoodPlatform.Yemeksepeti when wish == OrderItemUnavailabilityHandling.ReduceQuantity =>
                 reducesYemeksepetiQuantity && quantity > 1 ? new OrderItemRemovalUnits(1, quantity - 1) : default,

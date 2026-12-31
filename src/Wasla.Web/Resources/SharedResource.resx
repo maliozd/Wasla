@@ -1804,14 +1804,16 @@
   <data name="Orders.ItemRemoval.AcceptFirst" xml:space="preserve"><value>Önce siparişi onaylayın, sonra ürünü çıkarın.</value></data>
   <data name="Orders.ItemRemoval.NotAllowed" xml:space="preserve"><value>Bu ürün buradan çıkarılamaz.</value></data>
   <data name="Orders.ItemRemoval.CallFirstRefused" xml:space="preserve"><value>Önce müşteriyle konuşun ve kutuyu işaretleyin.</value></data>
-  <data name="Orders.ItemRemoval.Wish.Remove" xml:space="preserve"><value>Müşteri, yoksa çıkarılmasını istiyor.</value></data>
-  <data name="Orders.ItemRemoval.Wish.ReduceQuantity" xml:space="preserve"><value>Müşteri, eksikse olan kadarını istiyor.</value></data>
-  <data name="Orders.ItemRemoval.Wish.CallCustomerAndReplace" xml:space="preserve"><value>Müşteri aranmak istiyor.</value></data>
-  <data name="Orders.ItemRemoval.Wish.CancelOrder" xml:space="preserve"><value>Bu ürün yoksa müşteri siparişi istemiyor.</value></data>
+  <data name="Orders.ItemRemoval.Wish.Remove" xml:space="preserve"><value>{0}'ne göre müşteri, ürün yoksa çıkarılmasını istiyor.</value></data>
+  <data name="Orders.ItemRemoval.Wish.ReduceQuantity" xml:space="preserve"><value>{0}'ne göre müşteri, eksikse olan kadarını istiyor.</value></data>
+  <data name="Orders.ItemRemoval.Wish.CallCustomerAndReplace" xml:space="preserve"><value>{0}'ne göre müşteri aranmak istiyor.</value></data>
+  <data name="Orders.ItemRemoval.Wish.CancelOrder" xml:space="preserve"><value>{0}'ne göre bu ürün yoksa müşteri siparişi istemiyor.</value></data>
   <data name="Orders.ItemRemoval.Wish.None" xml:space="preserve"><value>{0} müşterinin isteğini bildirmedi.</value></data>
   <data name="Orders.ItemRemoval.WholeOrder" xml:space="preserve"><value>Onaylanan siparişin tamamı Wasla'dan iptal edilemez, bunun için {0} ile görüşün.</value></data>
   <data name="Orders.ItemRemoval.NotHere" xml:space="preserve"><value>Buradan çıkarılamaz, müşteriyi arayın.</value></data>
   <data name="Orders.ItemRemoval.NoCode" xml:space="preserve"><value>Wasla'dan çıkarılamaz: {0} bu ürünün kodunu göndermedi.</value></data>
+  <data name="Orders.ItemRemoval.RejectFirstBody" xml:space="preserve"><value>Onaylasanız da bu siparişten ürün çıkarılamaz. Ürün bittiyse onaylamayın, siparişi reddedin (neden: {0}).</value></data>
+  <data name="Orders.ItemRemoval.OnTwoLines" xml:space="preserve"><value>Wasla'dan çıkarılamaz: bu ürün siparişte birden çok satırda, hangisinin çıkacağı {0}'ne bildirilemiyor.</value></data>
   <data name="Orders.ItemRemoval.CallFirst" xml:space="preserve"><value>Çıkarmadan önce müşteriyi arayın.</value></data>
   <data name="Orders.ItemRemoval.Called" xml:space="preserve"><value>Müşteriyle konuştum, ürünü çıkarıyorum</value></data>
   <data name="Orders.ItemChange.CardTotalUnknown" xml:space="preserve"><value>Tutar belli değil</value></data>

@@ -71,6 +71,7 @@ public sealed class DashboardService : IDashboardService
                 o.CustomerName,
                 CustomerDataRemoved = o.CustomerDataRemovedAt != null,
                 o.TotalAmount,
+                TotalIsUnknown = o.ItemRemovalState == OrderItemRemovalState.AmountsUnknown,
                 o.CreatedAtPlatform,
                 o.ReceivedAt,
                 o.OrderedAt
@@ -89,6 +90,7 @@ public sealed class DashboardService : IDashboardService
                 o.CreatedAtPlatform != null)
             {
                 ExternalOrderId = o.ExternalOrderId,
+                TotalIsUnknown = o.TotalIsUnknown,
                 ShortOrderCode = ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
                 WaslaOrderNumber = o.WaslaOrderNumber,
                 CustomerDataRemoved = o.CustomerDataRemoved,

@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Wasla.Application.Orders;
 using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 using Wasla.Integrations.Platform;
+using Wasla.Integrations.Platform.Yemeksepeti;
 using Wasla.UnitTests.Orders;
 
 namespace Wasla.UnitTests.Platform;
@@ -81,6 +82,71 @@ public sealed class YemeksepetiChangedOrderTests
         Assert.Contains("Müşteri", Read(stored, updated.ToJsonString())!.Order.RawPayloadJson, StringComparison.Ordinal);
     }
 
+    private const string Note = "Fıstık alerjim var, fıstıksız olsun";
+
+    /// <summary>The first product has a note, a paid topping, its code and the customer's choice; the second one is only there to go.</summary>
+    private static JsonObject WithNote(params YsProduct[] products)
+    {
+        var order = JsonNode.Parse(Order(products))!.AsObject();
+        order["products"]![0]!["comment"] = Note;
+        return order;
+    }
+
+    private static readonly YsProduct Noted = new("1", "Künefe", 2, 120m, "CANCEL_ORDER", Extra: 10m);
+
+    /// <summary>
+    /// What the notice does not say about a product that stays is kept from the stored one, so a note about an allergy is not
+    /// lost because another product went. An empty text says nothing either. The amounts are the notice's own.
+    /// </summary>
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("null")]
+    [InlineData("empty")]
+    public void WhatTheNoticeLeavesOutOfAProduct_Stays(string how)
+    {
+        var stored = WithNote(Noted, P("2", "Ayran", 1));
+        var updated = WithNote(Noted with { UnitPrice = 125m });
+        var product = updated["products"]![0]!.AsObject();
+        foreach (var field in new[] { "comment", "remoteCode", "itemUnavailabilityHandling", "selectedToppings" })
+        {
+            if (how == "missing" || field == "selectedToppings" && how == "empty")
+                product.Remove(field);
+            else
+                product[field] = how == "null" ? null : " ";
+        }
+
+        var change = Read(stored.ToJsonString(), updated.ToJsonString())!;
+
+        var item = Assert.Single(change.Order.Items);
+        Assert.Equal((Note, ProviderItemUnavailabilityHandling.CancelOrder, "Ekstra peynir"), (item.Notes, item.UnavailabilityHandling, Assert.Single(item.Options).Name));
+        Assert.Equal((125m, 250m), (item.UnitPrice, item.TotalPrice));
+        Assert.Equal([YemeksepetiProductCode.Known], YemeksepetiProducts.CodesOf(change.Order.RawPayloadJson));
+        // Said again in the same short form, it is the same order.
+        Assert.True(Read(change.Order.RawPayloadJson, updated.ToJsonString())!.IsKnown);
+    }
+
+    /// <summary>What the notice does say counts, an empty list of toppings too.</summary>
+    [Fact]
+    public void WhatTheNoticeSaysAboutAProduct_Counts()
+    {
+        var updated = WithNote(Noted with { Extra = 0m, Wish = "REMOVE" });
+        updated["products"]![0]!["comment"] = "Bol şerbetli";
+
+        var item = Assert.Single(Read(WithNote(Noted, P("2", "Ayran", 1)).ToJsonString(), updated.ToJsonString())!.Order.Items);
+
+        Assert.Equal(("Bol şerbetli", ProviderItemUnavailabilityHandling.Remove), (item.Notes, item.UnavailabilityHandling));
+        Assert.Empty(item.Options);
+    }
+
+    /// <summary>Only the same id says that it is the same product. With a new id, or one that stands twice, nothing is carried over.</summary>
+    [Fact]
+    public void AnotherProduct_GetsNoNoteFromThisOne()
+    {
+        var stored = WithNote(Noted, P("2", "Ayran", 1)).ToJsonString();
+        Assert.Null(Assert.Single(Read(stored, Order(Noted with { Id = "9" }))!.Order.Items).Notes);
+        Assert.All(Read(stored, Order(Noted, Noted))!.Order.Items, item => Assert.Null(item.Notes));
+    }
+
     [Fact]
     public void TheSameOrderAgain_IsKnown()
     {
@@ -96,6 +162,7 @@ public sealed class YemeksepetiChangedOrderTests
     [InlineData("\"quantity\":\"1\"", "\"quantity\":\"0\"")]
     [InlineData("\"grandTotal\":\"11.00\"", "\"grandTotal\":\"-1\"")]
     [InlineData("\"products\"", "\"products\":[],\"products\"")]
+    [InlineData("\"remoteCode\"", "\"remoteCode\":\"x\",\"remoteCode\"")]
     public void AnOrderThatCannotBeRead_IsNotUsedInPart(string good, string bad)
     {
         var updated = Order(P("1", "Ayran", 1));

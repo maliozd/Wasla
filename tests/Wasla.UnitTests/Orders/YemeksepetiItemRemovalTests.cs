@@ -144,6 +144,97 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         Assert.Equal("""{"status":"order_picked_up"}""", _middleware.Statuses[^1]);
     }
 
+    /// <summary>
+    /// The notice is faster than the answer to the request. It has decided already, so no answer takes that back, and nothing
+    /// is sent again.
+    /// </summary>
+    [Theory]
+    [InlineData(HttpStatusCode.Accepted)]
+    [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(null)]
+    public async Task ANoticeBeforeTheAnswer_Decides(HttpStatusCode? answer)
+    {
+        await StartAsync();
+        var order = await AcceptedAsync(Burger, Ayran);
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        (_middleware.Answer, _middleware.LosesTheAnswer) = (answer ?? HttpStatusCode.Accepted, answer is null);
+        OrderItemRemovalState? atTheNotice = null;
+        _middleware.DuringModification = async () =>
+        {
+            atTheNotice = (await ReadAsync()).ItemRemovalState;
+            Assert.Equal(HttpStatusCode.OK, await NoticeAsync(TakenOut, FakeYemeksepetiMiddleware.Order(Token, Burger)));
+        };
+
+        Assert.Equal((HttpStatusCode.OK, "ordersItemsRemoved"), await RemoveAsync(client, token, order, (1, 1)));
+        await LaterAsync();
+
+        Assert.Equal(OrderItemRemovalState.Calling, atTheNotice);
+        var changed = await ReadAsync();
+        Assert.Equal([("Hardal Burger", 2)], Lines(changed));
+        Assert.Equal((null, null, 242m), (changed.ItemRemovalState, changed.ItemRemovalRequestJson, changed.TotalAmount));
+        Assert.Equal([new OrderRemovedItem("Ayran", 1, 50m, 1, true)], Removed(changed));
+        Assert.Single(_middleware.Modifications);
+    }
+
+    /// <summary>
+    /// A notice about another product, for example one somebody took out on Yemeksepeti's own screen. The order changes, and
+    /// the request stays open for the product that is still there, at its new place: the Worker repeats it for that product
+    /// alone, and a later notice without an order takes that one out. The same when the notice comes before the answer.
+    /// </summary>
+    [Theory]
+    [InlineData("later")]
+    [InlineData("before the answer")]
+    [InlineData("before an answer that is lost")]
+    public async Task ANoticeAboutAnotherProduct_LeavesTheRequestOpen(string when)
+    {
+        await StartAsync();
+        var order = await AcceptedAsync(Ayran, Burger, Kunefe);
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        Task<HttpStatusCode> AnotherOneAsync() => NoticeAsync(TakenOut, FakeYemeksepetiMiddleware.Order(Token, Burger, Kunefe));
+        _middleware.LosesTheAnswer = when == "before an answer that is lost";
+        if (when != "later")
+            _middleware.DuringModification = AnotherOneAsync;
+
+        Assert.Equal((HttpStatusCode.OK, "ordersItemsWaiting"), await RemoveAsync(client, token, order, (2, 1)));
+        _middleware.DuringModification = null;
+        _middleware.LosesTheAnswer = false;
+        if (when == "later")
+            await AnotherOneAsync();
+
+        var changed = await ReadAsync();
+        Assert.Equal([("Hardal Burger", 2), ("Künefe", 1)], Lines(changed));
+        Assert.Equal([new OrderRemovedItem("Ayran", 1, 50m, 0, true)], Removed(changed));
+        Assert.Equal(OrderItemRemovalState.Calling, changed.ItemRemovalState);
+        var shown = (await DetailAsync()).ItemChange!;
+        Assert.Equal((OrderItemChangeKind.Waiting, new OrderItemRemovalLine(1, "Künefe", 1, 1)), (shown.Kind, Assert.Single(shown.Asked)));
+
+        await LaterAsync();
+        Assert.Equal(2, _middleware.Modifications.Count);
+        Assert.Contains("\"id\":\"p3\"", Assert.Single(_middleware.Modifications.Distinct()), StringComparison.Ordinal);
+        await NoticeAsync(TakenOut, null);
+        Assert.Equal([("Hardal Burger", 2)], Lines(await ReadAsync()));
+    }
+
+    /// <summary>Of two products that were asked for one is out: the request goes on for the other one. Once both are out it ends.</summary>
+    [Fact]
+    public async Task WhenOnlySomeOfTheAskedProductsAreOut_TheRequestGoesOnForTheRest()
+    {
+        await StartAsync();
+        var order = await AcceptedAsync(Ayran, Burger, Kunefe);
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        await RemoveAsync(client, token, order, (0, 1), (2, 1));
+
+        await NoticeAsync(TakenOut, FakeYemeksepetiMiddleware.Order(Token, Burger, Kunefe));
+        Assert.Equal([new OrderItemRemovalLine(1, "Künefe", 1, 1)], (await DetailAsync()).ItemChange!.Asked);
+        Assert.False((await DetailAsync()).CanRemoveItems);
+
+        await NoticeAsync(TakenOut, FakeYemeksepetiMiddleware.Order(Token, Burger));
+        var changed = await ReadAsync();
+        Assert.Equal((null, null), (changed.ItemRemovalState, changed.ItemRemovalRequestJson));
+        Assert.Equal(["Ayran", "Künefe"], Removed(changed).Select(r => r.ProductName));
+    }
+
     /// <summary>A 202, no answer and a server error say the same: nothing. The order waits, and the notice still decides.</summary>
     [Theory]
     [InlineData("202")]
@@ -385,6 +476,8 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         var page = await (await client.GetAsync($"/orders/details/{order.Id}")).Content.ReadAsStringAsync(Ct);
         Assert.Contains("Belli değil", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
         Assert.DoesNotContain("₺297,00", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
+        var panel = WebUtility.HtmlDecode(await (await client.GetAsync("/dashboard")).Content.ReadAsStringAsync(Ct));
+        Assert.Contains("<td role=\"cell\" class=\"wasla-dash-orders__end\"><bdi>Belli değil</bdi></td>", panel, StringComparison.Ordinal);
 
         // The same again changes nothing; one that can be read brings the amounts.
         await NoticeAsync(TakenOut, null);
@@ -564,6 +657,8 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
 
         var dialog = await DialogAsync(client, order.Id);
         Assert.Equal(2, dialog.Split("Wasla'dan çıkarılamaz: Yemeksepeti bu ürünün kodunu göndermedi.").Length - 1);
+        // What the customer wants still stands beside it.
+        Assert.Contains("Yemeksepeti'ne göre bu ürün yoksa müşteri siparişi istemiyor. Wasla'dan çıkarılamaz: Yemeksepeti bu ürünün kodunu göndermedi.", dialog, StringComparison.Ordinal);
         Assert.Equal(2, dialog.Split("disabled=\"disabled\"").Length - 1);
         Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotAllowed"), await RemoveAsync(client, token, order, customerAgreed: true, (0, 1)));
         Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotAllowed"), await RemoveAsync(client, token, order, customerAgreed: true, (1, 1), (2, 2)));
@@ -574,6 +669,26 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         // A notice without a readable order takes only the products that were asked for.
         await NoticeAsync(TakenOut, null);
         Assert.Equal([("Ayran", 1), ("Hardal Burger", 2)], Lines(await ReadAsync()));
+    }
+
+    /// <summary>
+    /// The same product twice, under one id: a request could not say which line it means, so none is sent, and the dialog says
+    /// that and not that a code is missing. The other products can go.
+    /// </summary>
+    [Fact]
+    public async Task TheSameProductOnTwoLines_StaysInTheOrder_ForItsOwnReason()
+    {
+        await StartAsync();
+        var order = await AcceptedAsync(Ayran, Ayran, Kunefe);
+        var (client, token) = await SignInAsync(UserRole.Owner);
+
+        var dialog = await DialogAsync(client, order.Id);
+        Assert.Equal(2, dialog.Split("Wasla'dan çıkarılamaz: bu ürün siparişte birden çok satırda, hangisinin çıkacağı Yemeksepeti'ne bildirilemiyor.").Length - 1);
+        Assert.DoesNotContain("kodunu göndermedi", dialog, StringComparison.Ordinal);
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotAllowed"), await RemoveAsync(client, token, order, customerAgreed: true, (0, 1)));
+        Assert.Empty(_middleware.Modifications);
+
+        Assert.Equal((HttpStatusCode.OK, "ordersItemsWaiting"), await RemoveAsync(client, token, order, (2, 1)));
     }
 
     /// <summary>The switch lets some units go, and only of a product whose customer chose that: the request names what is left.</summary>
@@ -610,10 +725,48 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         Assert.Contains("Önce siparişi onaylayın", dialog, StringComparison.Ordinal);
         Assert.Contains("Yemeksepeti siparişinden ürün, sipariş onaylandıktan sonra çıkarılır.", dialog, StringComparison.Ordinal);
         Assert.DoesNotContain("data-removal-continue", dialog, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-removal-reject", dialog, StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsAcceptFirst"), await RemoveAsync(client, token, order, (1, 1)));
 
         await PostAsync(client, token, "approve");
         Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsLastProduct"), await RemoveAsync(client, token, order, (0, 2), (1, 1)));
+        Assert.Empty(_middleware.Modifications);
+    }
+
+    public static TheoryData<string> NewOrdersThatKeepEverything =>
+        ["one product", "one product, two of it", "no codes", "as many as there are", "the same product twice"];
+
+    /// <summary>
+    /// A new order out of which nothing can be taken after the accept either, when Wasla cannot cancel it any more. The dialog
+    /// sends nobody to the accept: it says so and leads to the rejection, whose reasons have "the product is not there".
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(NewOrdersThatKeepEverything))]
+    public async Task ANewOrderThatKeepsEverything_IsRejectedInstead(string what)
+    {
+        await StartAsync();
+        var order = await DispatchAsync(FakeYemeksepetiMiddleware.Order(Token, what switch
+        {
+            "one product" => [Ayran],
+            "one product, two of it" => [Burger],
+            "no codes" => [Ayran with { HasCode = false }, Kunefe with { HasCode = false }],
+            "as many as there are" => [Burger with { Wish = "REDUCE_QUANTITY" }, Ayran with { Wish = "REDUCE_QUANTITY" }],
+            _ => [Ayran, Ayran]
+        }));
+        var (client, token) = await SignInAsync(UserRole.Owner);
+
+        var dialog = await DialogAsync(client, order.Id);
+
+        Assert.Contains("Bu siparişten ürün çıkarılamaz", dialog, StringComparison.Ordinal);
+        Assert.Contains(
+            "Onaylasanız da bu siparişten ürün çıkarılamaz. Ürün bittiyse onaylamayın, siparişi reddedin (neden: Ürün mevcut değil).", dialog, StringComparison.Ordinal);
+        Assert.Contains("data-removal-reject>Siparişi reddet</button>", dialog, StringComparison.Ordinal);
+        foreach (var wrong in new[] { "Önce siparişi onaylayın", "yeniden açın", "data-removal-continue", "data-removal-call" })
+            Assert.DoesNotContain(wrong, dialog, StringComparison.Ordinal);
+
+        // Once it is accepted there is no rejection to lead to.
+        await PostAsync(client, token, "approve");
+        Assert.DoesNotContain("data-removal-reject", await DialogAsync(client, order.Id), StringComparison.Ordinal);
         Assert.Empty(_middleware.Modifications);
     }
 
@@ -633,10 +786,10 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         foreach (var text in new[]
                  {
                      "2 adedin hepsi çıkar.",
-                     "Müşteri, yoksa çıkarılmasını istiyor.",
-                     "Müşteri, eksikse olan kadarını istiyor. Buradan çıkarılamaz, müşteriyi arayın.",
-                     "Müşteri aranmak istiyor.",
-                     "Bu ürün yoksa müşteri siparişi istemiyor.",
+                     "Yemeksepeti'ne göre müşteri, ürün yoksa çıkarılmasını istiyor.",
+                     "Yemeksepeti'ne göre müşteri, eksikse olan kadarını istiyor. Buradan çıkarılamaz, müşteriyi arayın.",
+                     "Yemeksepeti'ne göre müşteri aranmak istiyor.",
+                     "Yemeksepeti'ne göre bu ürün yoksa müşteri siparişi istemiyor.",
                      "Yemeksepeti müşterinin isteğini bildirmedi.",
                      "Çıkarmadan önce müşteriyi arayın.",
                      "href=\"tel:+905550000000\"",
@@ -698,12 +851,22 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         await StartAsync();
         var order = await AcceptedAsync(Burger, Ayran);
         var (viewer, viewerToken) = await SignInAsync(UserRole.Viewer);
-        Assert.NotEqual(HttpStatusCode.OK, (await RemoveAsync(viewer, viewerToken, order, (1, 1))).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await RemoveAsync(viewer, viewerToken, order, (1, 1))).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await viewer.SendAsync(HttpMethod.Get, $"/orders/{order.Id}/remove-items", null, Headers(viewerToken))).StatusCode);
+
+        // The repetition sends the same request, so it is closed for a viewer too, also when it would be possible.
+        var (owner, ownerToken) = await SignInAsync(UserRole.Owner);
+        await RemoveAsync(owner, ownerToken, order, (1, 1));
+        await SetAsync(s => s.SetProperty(o => o.ItemRemovalState, OrderItemRemovalState.Unconfirmed));
+        Assert.True((await DetailAsync()).CanSendRemovalAgain);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostAsync(viewer, viewerToken, "remove-items/retry")).Status);
+        Assert.Single(_middleware.Modifications);
+        await SetAsync(s => s.SetProperty(o => o.ItemRemovalState, (OrderItemRemovalState?)null));
 
         var (stranger, strangerToken) = await SignInAsync(UserRole.Owner, _web.BetaId, TenantSessionWebHost.BetaHost);
         Assert.Equal((HttpStatusCode.BadRequest, "ordersActionFailed"), await RemoveAsync(stranger, strangerToken, order, (1, 1)));
 
-        Assert.Empty(_middleware.Modifications);
+        Assert.Single(_middleware.Modifications);
         // Nobody without the middleware's signature changes an order either.
         var forged = await SendAsync(HttpMethod.Put, NoticePath(order.Id), Notice(TakenOut, FakeYemeksepetiMiddleware.Order(Token, Burger), null), "Bearer forged");
         Assert.Equal(HttpStatusCode.Unauthorized, forged);

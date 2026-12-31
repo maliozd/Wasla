@@ -413,15 +413,16 @@ internal sealed class OrderIngestion
 
     /// <summary>
     /// Applies Yemeksepeti's notice that products were taken out of an order (WAS-375): its lines and amounts become those of
-    /// the updated order in the notice, what is gone is kept, and the open request ends. The order's row, number, times and
-    /// status stay, and so does everything of it that a change of products does not touch.
+    /// the updated order in the notice, and what is gone is kept. The order's row, number, times and status stay, and so does
+    /// everything of it that a change of products does not touch.
     /// <list type="bullet">
     /// <item>Decided under the row lock, so a repeated notice changes nothing. One that would bring back a product that is
     /// already out is older than what Wasla has, and is not applied. Neither is one for a cancelled order.</item>
     /// <item>A notice without an order that can be read still says that the products are out. They are taken out of the lines,
     /// and the order says that its amounts are not known (<see cref="OrderItemRemovalState.AmountsUnknown"/>). Without an open
     /// request nobody knows which products it means, and nothing is written.</item>
-    /// <item>An updated order that still has every product ends no request: it says nothing about the one that is open.</item>
+    /// <item>An open request ends once the products it asked for are out. A notice about another change leaves it open for the
+    /// ones the order still has.</item>
     /// </list>
     /// False when nothing was written.
     /// </summary>
@@ -445,7 +446,7 @@ internal sealed class OrderIngestion
         // The amounts of a change without any were missing until now, so this is news for the kitchen and the courier too.
         var isNews = change.ChangesTheProducts || order.ItemRemovalState == OrderItemRemovalState.AmountsUnknown;
         if (isNews)
-            RecordChangedItems(order, change.Replacement, nowUtc);
+            RecordChangedItems(order, change.Replacement, nowUtc, StillAskedFor(order, change));
         order.RawPayloadJson = change.Order.RawPayloadJson;
         if (amountsAreKnown)
         {
@@ -471,6 +472,29 @@ internal sealed class OrderIngestion
         if (order.ChangedReceiptDue)
             await TryCreateChangedReceiptAsync(tenantId, orderId, ct).ConfigureAwait(false);
         return true;
+    }
+
+    /// <summary>
+    /// The products of an open request that the changed order still has, at their new places. A request that has ended, a
+    /// refused one for example, asks for nothing any more: the change is what the screens show then.
+    /// </summary>
+    private static List<OrderItemRemovalLine> StillAskedFor(Order order, YemeksepetiChangedOrder change)
+    {
+        var still = new List<OrderItemRemovalLine>();
+        if (!OrderItemRemovals.IsOpen(order.ItemRemovalState))
+            return still;
+
+        foreach (var asked in OrderItemRemovals.Read<OrderItemRemovalLine>(order.ItemRemovalRequestJson))
+        {
+            if (asked.Line < 0 || asked.Line >= change.Replacement.LineMap.Count || change.Replacement.LineMap[asked.Line] is not { IsLeft: true } place)
+                continue;
+            var now = change.Order.Items.ElementAt(place.Line).Quantity;
+            var toRemove = now - (asked.Of - asked.Quantity);
+            if (toRemove > 0)
+                still.Add(new OrderItemRemovalLine(place.Line, asked.ProductName, toRemove, now));
+        }
+
+        return still;
     }
 
     /// <summary>What the notice makes of the locked order, or null with the reason why nothing.</summary>
@@ -1061,13 +1085,20 @@ internal sealed class OrderIngestion
 
     /// <summary>
     /// Adds what is gone to the order's list, before its new lines and total are written, and ends an open request: whatever
-    /// its answer was, the platform has shown the result.
+    /// its answer was, the platform has shown the result. With <paramref name="stillAskedFor"/> the request stays as it is
+    /// for those products.
     /// </summary>
-    private static void RecordChangedItems(Order order, PackageReplacement replacement, DateTime nowUtc)
+    private static void RecordChangedItems(Order order, PackageReplacement replacement, DateTime nowUtc, IReadOnlyCollection<OrderItemRemovalLine>? stillAskedFor = null)
     {
         order.RemovedItemsJson = OrderItemRemovals.Write(WithEarlierRemovals(OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson), replacement));
         order.ItemsChangedAt = nowUtc;
         order.TotalBeforeItemsChanged ??= order.TotalAmount;
+
+        if (stillAskedFor is { Count: > 0 })
+        {
+            order.ItemRemovalRequestJson = OrderItemRemovals.Write(stillAskedFor);
+            return;
+        }
 
         order.ItemRemovalState = null;
         order.ItemRemovalRequestedAt = null;

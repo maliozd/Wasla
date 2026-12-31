@@ -157,13 +157,20 @@ public sealed partial class OrderItemRemovalBrowserTests
     [Theory]
     [InlineData("new", "tr-TR", 1440, "light")]
     [InlineData("new", "ru-RU", 390, "dark")]
+    [InlineData("new-keeps-all", "tr-TR", 1440, "light")]
+    [InlineData("new-keeps-all", "tr-TR", 390, "light")]
+    [InlineData("new-keeps-all", "ar-SA", 390, "dark")]
     [InlineData("none", "tr-TR", 1440, "light")]
     [InlineData("none", "ar-SA", 390, "light")]
     public async Task OnYemeksepeti_WhereNothingCanGo_TheDialogSaysWhy(string why, string culture, int width, string theme)
     {
-        var id = why == "new"
-            ? await YemeksepetiOrderAsync("tok-new", OrderStatus.New, Basket)
-            : await YemeksepetiOrderAsync("tok-none", OrderStatus.Preparing, new("n1", "Künefe", 1, 120m, "REDUCE_QUANTITY"), new("n2", "Ayran", 2, 35m, "REDUCE_QUANTITY"));
+        var id = why switch
+        {
+            "new" => await YemeksepetiOrderAsync("tok-new", OrderStatus.New, Basket),
+            // The only product: nothing would be left.
+            "new-keeps-all" => await YemeksepetiOrderAsync("tok-one", OrderStatus.New, new YsProduct("o1", "Adana Kebap", 1, 320m, "CANCEL_ORDER")),
+            _ => await YemeksepetiOrderAsync("tok-none", OrderStatus.Preparing, new("n1", "Künefe", 1, 120m, "REDUCE_QUANTITY"), new("n2", "Ayran", 2, 35m, "REDUCE_QUANTITY"))
+        };
         await using var browser = await BrowserAsync(culture, width, 900, theme, "board");
         await OpenAsync(browser, "dialog", id);
         await PressAsync(browser, $"{Scope("dialog")} [data-order-remove-items]");
@@ -172,12 +179,23 @@ public sealed partial class OrderItemRemovalBrowserTests
         await SettledAsync(browser);
         Assert.Equal(0, await CountAsync(browser, "[data-removal-pick]:not(:disabled), [data-removal-continue]"));
         // A new order whose customer wants all or nothing also says that it cannot be cancelled here once it is accepted.
-        Assert.Equal(why == "new" ? 2 : 1, await VisibleAsync(browser, why == "new" ? ".wasla-removal__note" : ".wasla-removal__warn--all"));
+        Assert.Equal(why == "new" ? 2 : 1, await VisibleAsync(browser, why switch { "new" => ".wasla-removal__note", "none" => ".wasla-removal__warn--all", _ => "[data-removal-reject-first]" }));
+        Assert.Equal(why == "new-keeps-all" ? 1 : 0, await VisibleAsync(browser, "[data-removal-reject]"));
         await ShootAsync(browser, $"ys-{why}-{culture[..2]}-{width}-{theme}-8-cikarilamaz");
         Assert.Equal("", await OverflowAsync(browser));
 
         await browser.PressKeyAsync("Escape", shift: false, Ct);
         Assert.True(await browser.WaitForAsync($"!document.querySelector('#orderItemRemovalDialog.show') && !!document.querySelector('{Scope("dialog")}')", Wait, Ct), "The order did not open again.");
+        if (why == "new-keeps-all")
+        {
+            // The button leads to the order's own rejection, where the reason is chosen.
+            await PressAsync(browser, $"{Scope("dialog")} [data-order-remove-items]");
+            Assert.True(await browser.WaitForAsync("!!document.querySelector('#orderItemRemovalDialog.show [data-removal-reject]')", Wait, Ct), "The dialog did not open again.");
+            await SettledAsync(browser);
+            await ClickAsync(browser, "[data-removal-reject]");
+            Assert.True(await browser.WaitForAsync("!!document.querySelector('#ordersRejectDialog.show') && !document.querySelector('#orderItemRemovalDialog.show')", Wait, Ct), "The rejection did not open.");
+        }
+
         Assert.Empty(_middleware.Modifications);
         Assert.Null(_host.ServerErrors);
     }
@@ -220,6 +238,14 @@ public sealed partial class OrderItemRemovalBrowserTests
 
         if (needsCall)
         {
+            // The box opens below the products: it is announced and brought into view.
+            Assert.True(await browser.EvaluateAsync<bool>("(() => { const call = document.querySelector('[role=\"status\"] > [data-removal-call]'); const box = call.getBoundingClientRect(); const body = call.closest('.modal-body').getBoundingClientRect(); return box.top >= Math.max(0, body.top) - 1 && box.bottom <= Math.min(innerHeight, body.bottom) + 1; })()", Ct), "The call box is not in view.");
+            // The tick was for the products chosen then: with another one it has to be set again.
+            await ClickAsync(browser, "[data-removal-called]");
+            Assert.False(await browser.EvaluateAsync<bool>("document.querySelector('[data-removal-continue]').disabled", Ct));
+            await ClickAsync(browser, "[data-removal-line=\"2\"] [data-removal-pick]");
+            Assert.Equal("false,true", await browser.EvaluateAsync<string>("[document.querySelector('[data-removal-called]').checked, document.querySelector('[data-removal-continue]').disabled].join()", Ct));
+            await ClickAsync(browser, "[data-removal-line=\"2\"] [data-removal-pick]");
             Assert.True(await browser.EvaluateAsync<bool>("(() => { const t = document.querySelector('[data-removal-called]'); t.focus(); return document.activeElement === t && t.labels[0].textContent.trim().length > 10; })()", Ct), "The tick has no label or no focus.");
             // Enter goes nowhere before the tick.
             await browser.PressKeyAsync("Enter", shift: false, Ct);

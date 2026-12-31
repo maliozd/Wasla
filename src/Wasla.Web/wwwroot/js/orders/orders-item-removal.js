@@ -93,16 +93,30 @@
       // Choosing every product is a rejection of the order, which has a dialog of its own.
       const last = evaluate(lines).problem === "last";
       showError(last ? "last" : null);
+      syncCall(lines, last);
       const next = form().querySelector("[data-removal-continue]");
       next.hidden = last;
       next.disabled = awaitsCall(lines);
-      const call = form().querySelector("[data-removal-call]");
-      if (call) {
-        call.hidden = last || !lines.some(function (l) { return l.picked && l.needsCall; });
-        call.querySelector("[data-removal-whole-order]").hidden = !lines.some(function (l) { return l.picked && l.wantsCancel; });
-      }
       const reject = form().querySelector("[data-removal-reject]");
       if (reject) reject.hidden = !last;
+    }
+
+    /**
+     * The box with the customer's phone and the tick. The tick is about the products that were chosen when it was set, so
+     * another choice clears it. The box stands below the products: when it opens it is brought into view.
+     */
+    function syncCall(lines, last) {
+      const call = form().querySelector("[data-removal-call]");
+      if (!call) return;
+      const about = lines.filter(function (l) { return l.picked && l.needsCall; }).map(function (l) { return l.line; }).join();
+      if (call.getAttribute("data-about") !== about) {
+        call.setAttribute("data-about", about);
+        call.querySelector("[data-removal-called]").checked = false;
+      }
+      call.querySelector("[data-removal-whole-order]").hidden = !lines.some(function (l) { return l.picked && l.wantsCancel; });
+      const wasHidden = call.hidden;
+      call.hidden = last || !about;
+      if (wasHidden && !call.hidden) call.scrollIntoView({ block: "nearest" });
     }
 
     function showStep(name) {

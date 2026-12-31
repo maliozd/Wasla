@@ -11,9 +11,9 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
 
     /// <summary>
     /// A new order can be rejected in Wasla; one that was accepted has to be cancelled on the platform's panel. The dialog
-    /// offers it when every product is chosen, so not while nothing can be chosen.
+    /// offers it when every product is chosen, and at once when nothing can ever be taken out.
     /// </summary>
-    public bool CanReject => Order.Status == OrderStatus.New && CanChoose;
+    public bool CanReject => Order.Status == OrderStatus.New && (CanChoose || HasToBeRejectedInstead);
 
     /// <summary>
     /// Wasla cannot cancel an accepted order. On Yemeksepeti the dialog names no panel for it: the restaurant arranges it with
@@ -21,25 +21,32 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
     /// </summary>
     public bool WholeOrderIsForThePlatform => Order.Platform == FoodPlatform.Yemeksepeti;
 
-    /// <summary>Yemeksepeti: nothing can be taken out before the order is accepted.</summary>
-    public bool NeedsAcceptance => Order.RemovalNeedsAcceptance;
+    /// <summary>Yemeksepeti: a product can be taken out, but only after the order was accepted.</summary>
+    public bool NeedsAcceptance => Order.RemovalNeedsAcceptance && SomethingCanGo;
+
+    /// <summary>
+    /// Yemeksepeti: nothing can be taken out of this new order after the accept either, and Wasla cannot cancel an accepted
+    /// order. So the dialog must not send anybody to the accept: the way is the rejection.
+    /// </summary>
+    public bool HasToBeRejectedInstead => Order.RemovalNeedsAcceptance && !SomethingCanGo;
+
+    /// <summary>Some product can go and something stays in the order.</summary>
+    private bool SomethingCanGo => Order.Items.Any(i => i.Removable.Any && i.Removable.Least < Order.Items.Sum(all => all.Quantity));
 
     /// <summary>At least one product can be taken out now.</summary>
-    public bool CanChoose => !NeedsAcceptance && Order.Items.Any(i => i.Removable.Any);
+    public bool CanChoose => !Order.RemovalNeedsAcceptance && Order.Items.Any(i => i.Removable.Any);
 
     /// <summary>
     /// What the dialog says under a product, as keys of <c>Orders.ItemRemoval</c> that take the platform's name: what the
-    /// customer wants when it is missing, and that it cannot be taken out here when that is so. Empty on a platform that
-    /// sends no wish.
+    /// platform says the customer wants when it is missing, and why it cannot be taken out here when that is so. The platform
+    /// is named, because it sends "call me" also for choices that differ. Empty on a platform that sends no wish.
     /// </summary>
     public IReadOnlyList<string> NoteOf(OrderDetailResult.ItemResult item)
     {
         if (Order.Platform != FoodPlatform.Yemeksepeti)
             return [];
-        if (item.Removable.HasNoCode)
-            return ["NoCode"];
         var wish = "Wish." + (item.UnavailabilityHandling?.ToString() ?? "None");
-        return item.Removable.Any ? [wish] : [wish, "NotHere"];
+        return item.Removable.Any ? [wish] : [wish, item.Removable.Block?.ToString() ?? "NotHere"];
     }
 
     /// <summary>The note that every product has, said once above them; null when they differ or there is none.</summary>

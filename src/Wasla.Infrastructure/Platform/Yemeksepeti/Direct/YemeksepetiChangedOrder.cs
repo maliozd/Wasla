@@ -13,7 +13,9 @@ namespace Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 /// What a change of its products makes of a stored Yemeksepeti order (WAS-375). The middleware's
 /// <c>PRODUCT_ORDER_MODIFICATION_SUCCESSFUL</c> notice carries the updated order (plugin API, <c>updatedOrder</c>). Only its
 /// products and amounts are taken, into the stored body: everything else of the order, the customer and the callback
-/// addresses of its later steps included, stays what it was, whatever the notice leaves out.
+/// addresses of its later steps included, stays what it was, whatever the notice leaves out. So do the note, the toppings,
+/// the code and the wish of a product that the notice names by the same <c>id</c> without them
+/// (<see cref="KeepWhatIsLeftOut"/>).
 /// </summary>
 /// <param name="Order">The order as it is now, read like a dispatched one; its raw payload is the changed body.</param>
 /// <param name="Added">Products the order has more of than before. Wasla never asks for that.</param>
@@ -46,27 +48,69 @@ internal sealed record YemeksepetiChangedOrder(
             return null;
         }
 
-        var isKnown = Changed.All(name => JsonNode.DeepEquals(stored[name], updated[name]));
-        foreach (var name in Changed)
-        {
-            stored.Remove(name);
-            if (updated[name] is { } value)
-                stored[name] = value.DeepClone();
-        }
-
         try
         {
+            KeepWhatIsLeftOut(stored["products"] as JsonArray, (JsonArray)updated["products"]!);
+            var isKnown = Changed.All(name => JsonNode.DeepEquals(stored[name], updated[name]));
+            foreach (var name in Changed)
+            {
+                stored.Remove(name);
+                if (updated[name] is { } value)
+                    stored[name] = value.DeepClone();
+            }
+
             var change = Compare(storeId, storedPayloadJson, stored);
             problem = change is null ? "order-validation-error" : null;
             return change is null ? null : change with { IsKnown = isKnown };
         }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            // A text that is not valid Unicode.
+            // A text that is not valid Unicode, or a product with the same field twice.
             problem = "order-validation-error";
             return null;
         }
     }
+
+    /// <summary>
+    /// Gives a product of the updated order what the notice does not say about it, from the stored product with the same
+    /// <c>id</c>. No real updated order was seen yet (2026-12-31), and a kitchen that loses a note about an allergy because
+    /// another product was taken out is the worst that can happen here.
+    /// <list type="bullet">
+    /// <item><c>comment</c>, <c>remoteCode</c> and <c>itemUnavailabilityHandling</c>: kept when the field is missing, null or
+    /// an empty text. Taking a product out gives nobody a reason to empty them on another one.</item>
+    /// <item>The toppings: kept when the list is missing or null. An empty list is what the platform says: toppings are part
+    /// of the price, and that is taken from the notice too.</item>
+    /// <item>Quantities and amounts: never. Without them the notice cannot be used (<see cref="Problem"/>).</item>
+    /// </list>
+    /// </summary>
+    private static void KeepWhatIsLeftOut(JsonArray? stored, JsonArray updated)
+    {
+        var known = (stored ?? []).OfType<JsonObject>().ToLookup(IdOf);
+        foreach (var products in updated.OfType<JsonObject>().ToLookup(IdOf))
+        {
+            if (products.Key is null || products.Count() != 1 || known[products.Key].Count() != 1)
+                continue;
+
+            var (product, before) = (products.Single(), known[products.Key].Single());
+            foreach (var name in KeptTexts)
+            {
+                if (IsEmpty(product[name]) && !IsEmpty(before[name]))
+                    product[name] = before[name]!.DeepClone();
+            }
+
+            if (Toppings.All(name => product[name] is null) && Toppings.FirstOrDefault(name => before[name] is not null) is { } list)
+                product[list] = before[list]!.DeepClone();
+        }
+
+        static string? IdOf(JsonObject product) => TextOf(product["id"]);
+        static bool IsEmpty(JsonNode? field) => field is null || TextOf(field) is { } text && string.IsNullOrWhiteSpace(text);
+        static string? TextOf(JsonNode? field) => field?.GetValueKind() == JsonValueKind.String ? field.GetValue<string>() : null;
+    }
+
+    private static readonly string[] KeptTexts = ["comment", "remoteCode", "itemUnavailabilityHandling"];
+
+    /// <summary>The two names a product's toppings have (<see cref="YemeksepetiDispatchMapper"/>).</summary>
+    private static readonly string[] Toppings = ["selectedToppings", "children"];
 
     /// <summary>
     /// The stored order without the products that were asked for, for a notice that says they are out but has no order that

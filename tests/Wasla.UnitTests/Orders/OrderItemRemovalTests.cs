@@ -637,6 +637,31 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         Assert.Empty(_store.CancelRequests);
     }
 
+    /// <summary>
+    /// "Yeniden dene" stands where the order can be asked for at all: not while its package is closed, and not while its
+    /// automatic accept has no known result.
+    /// </summary>
+    [Fact]
+    public async Task TheRepetition_IsOfferedOnlyWhereTheActionIs()
+    {
+        await ImportAsync("Picking");
+        async Task<(bool, bool)> OfferedAsync()
+        {
+            var detail = await DetailAsync();
+            return (detail.CanRemoveItems, detail.CanSendRemovalAgain);
+        }
+
+        DateTime? now = DateTime.UtcNow;
+        await SetAsync(s => s.SetProperty(o => o.ItemRemovalState, OrderItemRemovalState.NotDone).SetProperty(o => o.ItemRemovalRequestedAt, now));
+        Assert.Equal((true, true), await OfferedAsync());
+
+        await SetAsync(s => s.SetProperty(o => o.PackageClosedAt, now));
+        Assert.Equal((false, false), await OfferedAsync());
+
+        await SetAsync(s => s.SetProperty(o => o.PackageClosedAt, (DateTime?)null).SetProperty(o => o.AutoApproveState, OrderAutoApproveState.Unconfirmed));
+        Assert.Equal((false, false), await OfferedAsync());
+    }
+
     [Fact]
     public async Task OnlyWhoMayRejectOrders_MayTakeAProductOut_AndOnlyInTheirOwnRestaurant()
     {

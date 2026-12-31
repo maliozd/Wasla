@@ -9,7 +9,8 @@
    each time it opens, so it always starts from the order's lines as they are. Two steps in one form: which products and how
    many, then what will happen. Nothing is preselected. Under a Yemeksepeti product stands what the customer wants when it is
    missing, and that it cannot be taken out when that is so. One that goes only after a call opens the box with the customer's
-   phone and the tick; the server asks for the tick too. An order that has to be accepted first says that. orders-item-removal.js moves between the steps and sends the form; every
+   phone and the tick; the server asks for the tick too. A new order says that it has to be accepted first, or, when nothing
+   can be taken out after that either, that it has to be rejected instead. orders-item-removal.js moves between the steps and sends the form; every
    sentence it shows is here. *@
 @{
     var order = Model.Order;
@@ -54,6 +55,10 @@
                 {
                     <p class="wasla-removal__note">@FormatText("WholeOrder", platform)</p>
                 }
+            }
+            @if (Model.HasToBeRejectedInstead)
+            {
+                <p class="wasla-removal__note" data-removal-reject-first>@FormatText("RejectFirstBody", L["Orders.RejectReason.Yemeksepeti.2"].Value)</p>
             }
             @if (Model.SharedNote is { } shared)
             {
@@ -106,26 +111,28 @@
             </ul>
             @if (Model.MayNeedACall)
             {
-                <div class="wasla-removal__call" data-removal-call hidden>
-                    @if (phone.Length > 0)
-                    {
-                        <p data-removal-phone>
-                            <i class="bi bi-telephone-fill" aria-hidden="true"></i>
-                            <span>
-                                @Text("CallFirst")
-                                @if (OrderUiHelper.PhoneTelHref(phone) is { } tel)
-                                {
-                                    <a href="@tel"><bdi dir="ltr">@phone</bdi></a>
-                                }
-                                else
-                                {
-                                    <bdi dir="ltr">@phone</bdi>
-                                }
-                            </span>
-                        </p>
-                    }
-                    <p class="is-plain" data-removal-whole-order hidden>@FormatText("WholeOrder", platform)</p>
-                    <label for="removal-@order.Id.ToString("N")-called"><input class="form-check-input" type="checkbox" id="removal-@order.Id.ToString("N")-called" data-removal-called /> <span>@Text("Called")</span></label>
+                <div role="status">
+                    <div class="wasla-removal__call" data-removal-call hidden>
+                        @if (phone.Length > 0)
+                        {
+                            <p data-removal-phone>
+                                <i class="bi bi-telephone-fill" aria-hidden="true"></i>
+                                <span>
+                                    @Text("CallFirst")
+                                    @if (OrderUiHelper.PhoneTelHref(phone) is { } tel)
+                                    {
+                                        <a href="@tel"><bdi dir="ltr">@phone</bdi></a>
+                                    }
+                                    else
+                                    {
+                                        <bdi dir="ltr">@phone</bdi>
+                                    }
+                                </span>
+                            </p>
+                        }
+                        <p class="is-plain" data-removal-whole-order hidden>@FormatText("WholeOrder", platform)</p>
+                        <label for="removal-@order.Id.ToString("N")-called"><input class="form-check-input" type="checkbox" id="removal-@order.Id.ToString("N")-called" data-removal-called /> <span>@Text("Called")</span></label>
+                    </div>
                 </div>
             }
             <div role="alert">
@@ -157,7 +164,7 @@
             }
             @if (Model.CanReject)
             {
-                <button type="button" class="btn btn-outline-danger" data-removal-reject hidden>@Text("RejectInstead")</button>
+                <button type="button" class="btn btn-outline-danger" data-removal-reject hidden="@Model.CanChoose">@Text("RejectInstead")</button>
             }
         </div>
         <div class="wasla-removal__actions" data-removal-step="confirm" hidden>

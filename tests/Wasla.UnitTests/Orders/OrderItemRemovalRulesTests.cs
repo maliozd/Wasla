@@ -94,11 +94,15 @@ public sealed class OrderItemRemovalRulesTests
     public void WhatMayGo_AndAfterACall_IsOneRule(
         FoodPlatform platform, OrderItemUnavailabilityHandling? wish, int quantity, bool reducesQuantity, int least, int most, bool afterACall)
     {
-        var units = OrderItemRemovals.UnitsFor(platform, wish, quantity, isKnownByCode: true, reducesQuantity);
+        var units = OrderItemRemovals.UnitsFor(platform, wish, quantity, block: null, reducesQuantity);
         Assert.Equal(new OrderItemRemovalUnits(least, most) { NeedsACall = afterACall }, units);
-        // Without the platform's codes no request can name the product, whatever is switched on.
-        if (platform == FoodPlatform.Yemeksepeti)
-            Assert.Equal(new OrderItemRemovalUnits(0, 0) { HasNoCode = true }, OrderItemRemovals.UnitsFor(platform, wish, quantity, isKnownByCode: false, reducesQuantity));
+        // No request can name the product: it stays, whatever is switched on, and the reason is kept.
+        foreach (var block in Enum.GetValues<OrderItemRemovalBlock>())
+        {
+            if (platform == FoodPlatform.Yemeksepeti)
+                Assert.Equal(new OrderItemRemovalUnits(0, 0) { Block = block }, OrderItemRemovals.UnitsFor(platform, wish, quantity, block, reducesQuantity));
+        }
+
         Assert.False(units.Allows(0));
         Assert.Equal(most > 0, units.Allows(most));
         Assert.False(units.Allows(most + 1));

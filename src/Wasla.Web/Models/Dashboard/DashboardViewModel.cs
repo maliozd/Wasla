@@ -69,6 +69,9 @@ public sealed class DashboardViewModel
 
         public decimal TotalAmount { get; init; }
 
+        /// <summary>The order changed and its new total is not known (WAS-375): the row says so instead of the earlier one.</summary>
+        public bool TotalIsUnknown { get; init; }
+
         /// <summary>Operational order time (UTC, WAS-125): the provider's creation time, otherwise the import time.</summary>
         public DateTime OrderedAtUtc { get; init; }
 
