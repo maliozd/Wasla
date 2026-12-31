@@ -117,8 +117,15 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
 
         var jobId = Guid.NewGuid();
         _engine.ReceiptTexts[jobId] = "Müşteri: Şule\r\nطلب\r\n";
-        Assert.Equal("Müşteri: Şule\r\nطلب\r\n", await client.GetReceiptTextAsync(jobId, Ct));
-        Assert.Null(await client.GetReceiptTextAsync(Guid.NewGuid(), Ct));
+        Assert.Equal(new Wasla.PrintBridge.Services.PrintBridgeReceiptCopy("Müşteri: Şule\r\nطلب\r\n", null), await client.GetReceiptAsync(jobId, Ct));
+        Assert.Null(await client.GetReceiptAsync(Guid.NewGuid(), Ct));
+        // The longest picture the engine sends fits into one answer.
+        var dots = new byte[72 * 8000];
+        Random.Shared.NextBytes(dots);
+        _engine.ReceiptPictures[jobId] = new(576, 8000, dots);
+        var drawn = (await client.GetReceiptAsync(jobId, Ct))!.Picture!;
+        Assert.Equal((576, 8000), (drawn.Width, drawn.Height));
+        Assert.Equal(dots, drawn.Dots);
 
         var loaded = await client.GetReceiptSettingsAsync(Ct);
         Assert.Equal(_engine.ReceiptSettings.Fields.OrderBy(f => f.Key), loaded.Fields.OrderBy(f => f.Key));

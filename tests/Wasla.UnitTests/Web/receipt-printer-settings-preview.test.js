@@ -1,8 +1,8 @@
-// WAS-327 Receipt settings preview: the platform's name alone, centred on its own line, with no label, as Print Bridge
-// prints it; hidden while the template's platform switch is off. WAS-358: the restaurant's own order number, then the
-// platform's codes on the line below it. The call code stands under the phone, the address directions under the address
-// and the order note above the products, each under the switch Print Bridge reads for it. The door code stands under the
-// address and the discount and VAT rows above the total. The pre-order block is on a paper of its own, which no switch hides.
+// Receipt settings preview: the receipt Print Bridge draws (WAS-332), with the Wasla logo on top while its switch is on
+// (WAS-80). The restaurant's own order number stands large (WAS-358), the platform's name under it without a label (WAS-327)
+// and the platform's codes below. The order note stands above the products, the discount and VAT rows above the total, and
+// the address with its directions and door code, then the customer with the number to call and its code, below. Each part
+// follows the switch Print Bridge reads for it. The pre-order frame is on a paper of its own, which no switch hides.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -16,28 +16,58 @@ const source = fs.readFileSync(
 
 const labels = {
   tr: {
-    order: "Sipariş", platformCodes: "Platform", received: "Alınma", total: "TOPLAM",
-    phone: "Telefon", callCode: "Kod", address: "Adres", addressDirections: "Adres tarifi", orderNote: "Sipariş notu", note: "Not",
-    doorCode: "Kapı kodu / zil", subtotal: "Ara Toplam", discount: "İndirim", vat: "KDV"
+    order: "Sipariş", platformCodes: "Platform", total: "TOPLAM", call: "Arama", callCode: "Kod", orderNote: "Sipariş notu", note: "Not",
+    doorCode: "Kapı kodu / zil", subtotal: "Ara Toplam", delivery: "Teslimat", discount: "İndirim", vat: "KDV", payment: "Ödeme",
+    preOrder: "ÖN SİPARİŞ", requestedDelivery: "Beklenen teslimat"
   },
   ar: {
-    order: "الطلب", platformCodes: "المنصة", received: "وقت الاستلام", total: "الإجمالي",
-    phone: "الهاتف", callCode: "الرمز", address: "العنوان", addressDirections: "إرشادات العنوان", orderNote: "ملاحظة الطلب", note: "ملاحظة",
-    doorCode: "رمز الباب / الجرس", subtotal: "المجموع الفرعي", discount: "الخصم", vat: "ضريبة القيمة المضافة"
+    order: "الطلب", platformCodes: "المنصة", total: "الإجمالي", call: "الهاتف", callCode: "الرمز", orderNote: "ملاحظة الطلب", note: "ملاحظة",
+    doorCode: "رمز الباب / الجرس", subtotal: "المجموع الفرعي", delivery: "رسوم التوصيل", discount: "الخصم", vat: "ضريبة القيمة المضافة", payment: "الدفع",
+    preOrder: "طلب مسبق", requestedDelivery: "التسليم المتوقع"
   }
 };
 
-const customerTexts = {
-  customerPhone: "0532 000 00 00", customerCallCode: "73941205",
-  address: "Atatürk Cad. No:12", addressDirections: "Zil bozuk", orderNote: "Çatal <b>koymayın</b>",
-  itemName: "Tavuk Pilav", itemNote: "Az acılı"
+const everything = {
+  customerName: "Ayşe Y.", customerPhone: "0532 000 00 00", customerCallCode: "73941205",
+  address: "Atatürk Cad. No:12", addressDirections: "Zil bozuk", customerDoorCode: "4512", orderNote: "Çatal <b>koymayın</b>",
+  itemName: "Tavuk Pilav", itemNote: "Az acılı", itemOption: "Ekstra sos", paymentMethod: "Nakit",
+  amounts: {
+    tr: { item: "₺1.205,00", subtotal: "₺1.200,00", deliveryFee: "₺15,00", discount: "\u2212₺10,00", vat: "₺12,00", total: "₺1.217,00" },
+    ar: { item: "₺1٬205٫00", subtotal: "₺1٬200٫00", deliveryFee: "₺15٫00", discount: "\u2212₺10٫00", vat: "₺12٫00", total: "₺1٬217٫00" }
+  },
+  received: { tr: { time: "19:42", date: "31.12.2026" }, ar: { time: "07:42 م", date: "31/12/2026" } }
 };
 
-async function renderedPreview(template, extraSample, preOrderBlock) {
+const ALL_PARTS = ["showWaslaLogo", "showRestaurantName", "showPlatformName", "showReceivedTime", "showCustomerName", "showCustomerPhone",
+  "showDeliveryAddress", "showProductNotes", "showProductOptions", "showSubtotal", "showDiscount", "showDeliveryFee", "showPaymentMethod", "showFooterMessage"];
+
+/** The saved settings: everything on, except what is given. */
+function template(language, changes) {
+  const settings = { receiptLanguage: language, receiptFooterText: "Teşekkürler" };
+  ALL_PARTS.forEach(function (part) { settings[part] = true; });
+  return Object.assign(settings, changes);
+}
+
+/** What a reader sees, in reading order. */
+function text(html) {
+  return html.replace(/<div|<br/g, "\n$&").replace(/<[^>]*>/g, "").replace(/[ \n]*\n[ \n]*/g, "\n").trim();
+}
+
+function assertInOrder(html, parts) {
+  const read = text(html);
+  let from = 0;
+  parts.forEach(function (part) {
+    const at = read.indexOf(part, from);
+    assert.ok(at >= 0, part + " is missing or stands too early in:\n" + read);
+    from = at + part.length;
+  });
+}
+
+async function renderedPreview(template, extraSample, preOrder) {
   const panel = { innerHTML: "" };
   let ready = null;
   const document = {
-    getElementById: function (id) { return { receiptPreviewPanel: panel, receiptPreOrderPreview: preOrderBlock }[id] || null; },
+    getElementById: function (id) { return { receiptPreviewPanel: panel, receiptPreOrderPreview: preOrder }[id] || null; },
     querySelectorAll: function () { return []; },
     addEventListener: function (name, fn) { if (name === "DOMContentLoaded") ready = fn; }
   };
@@ -47,9 +77,10 @@ async function renderedPreview(template, extraSample, preOrderBlock) {
       defaultReceiptLanguage: "tr",
       receiptLabels: labels,
       defaultFooters: { tr: "Teşekkürler" },
-      preOrderLines: { tr: ["####", "ÖN SİPARİŞ <b>"], ar: ["####", "طلب مسبق"] },
+      logoUrl: "/images/brand/wasla-logo.svg",
+      preOrderTime: "20:30",
       sample: Object.assign(
-        { platform: "Trendyol Go by Uber Eats", orderNumber: "47", platformCodes: "TY-45821 / 1E1", total: "135.00" },
+        { platform: "Trendyol Go by Uber Eats", orderNumber: "47", platformCodes: "TY-45821 / 1E1" },
         extraSample),
       messages: {}
     }
@@ -63,124 +94,71 @@ async function renderedPreview(template, extraSample, preOrderBlock) {
   return panel.innerHTML;
 }
 
-test("the platform's name is its own centred line, without a label, before the order line", async function () {
-  const html = await renderedPreview({ showPlatformName: true, receiptLanguage: "tr" });
-
-  const platformLine = "<div class=\"wasla-receipt-preview-platform\">Trendyol Go by Uber Eats</div>";
-  assert.ok(html.includes(platformLine), html);
-  assert.ok(html.indexOf(platformLine) < html.indexOf("Sipariş"), html);
-  assert.ok(html.indexOf("Platform<") > html.indexOf("Sipariş"), "no label before the name: " + html);
-});
-
-test("an Arabic receipt keeps the name in Latin letters on its own line", async function () {
-  const html = await renderedPreview({ showPlatformName: true, receiptLanguage: "ar" });
-
-  assert.ok(html.includes("dir=\"rtl\""), html);
-  assert.ok(html.includes("<div class=\"wasla-receipt-preview-platform\">Trendyol Go by Uber Eats</div>"), html);
-  assert.ok(html.indexOf("المنصة") > html.indexOf("الطلب"), "no label before the name: " + html);
-});
-
-test("the own order number comes before the platform's codes, whatever the platform switch says", async function () {
-  for (const showPlatformName of [true, false]) {
-    const html = await renderedPreview({ showPlatformName: showPlatformName, receiptLanguage: "tr" });
-    const own = html.indexOf(">47<");
-    const codes = html.indexOf(">TY-45821 / 1E1<");
-    assert.ok(own > 0 && codes > own, html);
-  }
-});
-
-test("the platform switch off leaves the name out", async function () {
-  const html = await renderedPreview({ showPlatformName: false, receiptLanguage: "tr" });
-
-  assert.ok(!html.includes("Trendyol Go by Uber Eats"), html);
-  assert.ok(!html.includes("wasla-receipt-preview-platform"), html);
-  assert.ok(html.includes("Sipariş"), html);
-});
-
-test("the directions stand under the address and the order note above the products, in the receipt's language", async function () {
+test("the whole receipt reads in the order Print Bridge prints it, in the receipt's language", async function () {
   for (const language of ["tr", "ar"]) {
-    const html = await renderedPreview({ receiptLanguage: language }, customerTexts);
-    const order = [
-      ">" + labels[language].address + "<", ">Atatürk Cad. No:12<",
-      ">" + labels[language].addressDirections + "<", ">Zil bozuk<",
-      ">" + labels[language].orderNote + ":<", ">Çatal &lt;b&gt;koymayın&lt;/b&gt;<",
-      "2x Tavuk Pilav", ">" + labels[language].note + "<", ">Az acılı<"
-    ].map(function (text) { return html.indexOf(text); });
-
-    assert.ok(order.every(function (at) { return at >= 0; }), language + ": " + html);
-    assert.deepEqual(order, order.slice().sort(function (a, b) { return a - b; }), language + ": " + html);
+    const L = labels[language];
+    const amounts = everything.amounts[language];
+    const html = await renderedPreview(template(language), everything);
+    assertInOrder(html, [
+      "Deneme Restoran", L.order + " 47", everything.received[language].time, "Trendyol Go by Uber Eats", everything.received[language].date, "TY-45821 / 1E1",
+      L.orderNote + ":", "Çatal &lt;b&gt;koymayın&lt;/b&gt;", "2x", "Tavuk Pilav", amounts.item, "+", "Ekstra sos", L.note + ": Az acılı",
+      L.subtotal, amounts.subtotal, L.delivery, amounts.deliveryFee, L.discount, amounts.discount, L.vat, amounts.vat, L.total, amounts.total, L.payment, "Nakit",
+      "Atatürk Cad. No:12", "Zil bozuk", L.doorCode + ": 4512", "Ayşe Y.", L.call + ":", "0532 000 00 00", L.callCode + ":", "73941205", "Teşekkürler"
+    ]);
+    assert.ok(html.includes("lang=\"" + language + "\" dir=\"" + (language === "ar" ? "rtl" : "ltr") + "\""), html);
+    assert.ok(html.indexOf("wasla-receipt-preview-logo") < html.indexOf("Deneme Restoran"), html);
   }
 });
 
-test("the call code stands right under the phone, and the phone switch hides both", async function () {
-  for (const language of ["tr", "ar"]) {
-    const html = await renderedPreview({ receiptLanguage: language }, customerTexts);
-    const lines = html.split("<div ").filter(function (line) { return line.startsWith("class=\"wasla-receipt-preview-line\""); });
-    const phone = lines.findIndex(function (line) { return line.includes(">" + labels[language].phone + "<"); });
-    assert.ok(phone >= 0 && lines[phone].includes(">0532 000 00 00<"), language + ": " + html);
-    assert.ok(lines[phone + 1].includes(">" + labels[language].callCode + "<") && lines[phone + 1].includes(">73941205<"), language + ": " + html);
-  }
+test("each switch hides its part and nothing else", async function () {
+  const hidden = {
+    showRestaurantName: ["Deneme Restoran"], showPlatformName: ["Trendyol Go by Uber Eats"], showReceivedTime: ["19:42", "31.12.2026"],
+    showCustomerName: ["Ayşe Y."], showCustomerPhone: ["Arama", "0532 000 00 00", "Kod:", "73941205"],
+    showDeliveryAddress: ["Atatürk Cad. No:12", "Zil bozuk", "Kapı kodu / zil", "4512"],
+    showProductNotes: ["Sipariş notu", "koymayın", "Az acılı"], showProductOptions: ["Ekstra sos"], showSubtotal: ["Ara Toplam", "KDV"],
+    showDiscount: ["İndirim"], showDeliveryFee: ["Teslimat"], showPaymentMethod: ["Ödeme", "Nakit"], showFooterMessage: ["Teşekkürler"]
+  };
+  const parts = Object.values(hidden).flat();
+  assert.deepEqual(Object.keys(hidden).sort(), ALL_PARTS.filter(function (part) { return part !== "showWaslaLogo"; }).sort());
 
-  const noPhone = await renderedPreview({ showCustomerPhone: false, receiptLanguage: "tr" }, customerTexts);
-  assert.ok(!noPhone.includes("73941205") && !noPhone.includes(">Kod<") && !noPhone.includes("0532"), noPhone);
-  assert.ok(noPhone.includes("Zil bozuk"), noPhone);
+  for (const part of Object.keys(hidden)) {
+    const read = text(await renderedPreview(template("tr", { [part]: false }), everything));
+    parts.forEach(function (value) { assert.equal(read.includes(value), !hidden[part].includes(value), part + ": " + value + " in:\n" + read); });
+  }
 });
 
-test("the door code stands under the address and the VAT row between the subtotal and the total, under their switches", async function () {
-  const sample = Object.assign({ customerDoorCode: "4512", subtotal: "120.00", vat: "12.00" }, customerTexts);
-  for (const language of ["tr", "ar"]) {
-    const html = await renderedPreview({ receiptLanguage: language }, sample);
-    const order = [
-      ">Atatürk Cad. No:12<", ">" + labels[language].doorCode + "<", ">4512<", ">Zil bozuk<",
-      ">120.00</", ">" + labels[language].vat + "<", ">12.00<", ">" + labels[language].total + "<"
-    ].map(function (text) { return text === ">120.00</" ? html.lastIndexOf(text) : html.indexOf(text); });
-    assert.ok(order.every(function (at) { return at >= 0; }), language + ": " + html);
-    assert.deepEqual(order, order.slice().sort(function (a, b) { return a - b; }), language + ": " + html);
-  }
+test("the logo switch takes the logo away, and it is on for settings saved before it existed", async function () {
+  assert.ok((await renderedPreview(template("tr"), everything)).includes("src=\"/images/brand/wasla-logo.svg\""));
+  assert.ok(!(await renderedPreview(template("tr", { showWaslaLogo: false }), everything)).includes("wasla-logo"));
 
-  const noAddress = await renderedPreview({ showDeliveryAddress: false, receiptLanguage: "tr" }, sample);
-  assert.ok(!noAddress.includes("4512") && noAddress.includes("KDV"), noAddress);
-  const noSubtotal = await renderedPreview({ showSubtotal: false, receiptLanguage: "tr" }, sample);
-  assert.ok(!noSubtotal.includes("KDV") && !noSubtotal.includes("12.00<") && noSubtotal.includes("4512"), noSubtotal);
+  const older = template("tr");
+  delete older.showWaslaLogo;
+  assert.ok((await renderedPreview(older, everything)).includes("wasla-logo.svg"));
 });
 
-test("the discount row stands between the subtotal and the VAT row, under its own switch, which is on by itself", async function () {
-  const sample = { subtotal: "120.00", discount: "-10.00", vat: "12.00" };
-  for (const language of ["tr", "ar"]) {
-    const html = await renderedPreview({ receiptLanguage: language }, sample);
-    const order = [
-      ">120.00</", ">" + labels[language].discount + "<", ">-10.00<", ">" + labels[language].vat + "<", ">" + labels[language].total + "<"
-    ].map(function (text) { return html.lastIndexOf(text); });
-    assert.ok(order.every(function (at) { return at >= 0; }), language + ": " + html);
-    assert.deepEqual(order, order.slice().sort(function (a, b) { return a - b; }), language + ": " + html);
-  }
-
-  const noSubtotal = await renderedPreview({ showSubtotal: false, receiptLanguage: "tr" }, sample);
-  assert.ok(noSubtotal.includes("İndirim") && !noSubtotal.includes("KDV"), noSubtotal);
-  const noDiscount = await renderedPreview({ showDiscount: false, receiptLanguage: "tr" }, sample);
-  assert.ok(!noDiscount.includes("İndirim") && !noDiscount.includes("-10.00") && noDiscount.includes("KDV"), noDiscount);
+test("the codes say whose they are when the platform's name is off, and the order number is always there", async function () {
+  assert.ok(!text(await renderedPreview(template("tr"), everything)).includes("Platform"));
+  const read = text(await renderedPreview(template("tr", { showPlatformName: false }), everything));
+  assert.ok(read.includes("Sipariş 47") && read.includes("Platform: TY-45821 / 1E1"), read);
 });
 
-test("the pre-order block is the server's lines in the receipt's language, as text, whatever the switches say", async function () {
-  const block = { textContent: "" };
-  const html = await renderedPreview({ receiptLanguage: "tr" }, null, block);
-  assert.equal(block.textContent, "####\nÖN SİPARİŞ <b>");
+test("with every switch off the order, its products and the total are left", async function () {
+  const off = {};
+  ALL_PARTS.forEach(function (part) { off[part] = false; });
+  const read = text(await renderedPreview(template("tr", off), everything));
+
+  assert.deepEqual(read.split("\n"), ["Sipariş 47", "Platform: TY-45821 / 1E1", "2xTavuk Pilav₺1.205,00", "TOPLAM₺1.217,00"]);
+});
+
+test("the pre-order frame is in the receipt's language, on a paper of its own, whatever the switches say", async function () {
+  const host = { innerHTML: "" };
+  const html = await renderedPreview(template("tr"), everything, host);
+  assert.deepEqual(text(host.innerHTML).split("\n"), ["ÖN SİPARİŞ", "20:30", "Beklenen teslimat"]);
   assert.ok(!html.includes("ÖN SİPARİŞ"), "the sample receipt itself is not a pre-order: " + html);
 
-  const off = { receiptLanguage: "ar" };
-  ["showRestaurantName", "showPlatformName", "showReceivedTime", "showCustomerName", "showCustomerPhone", "showDeliveryAddress",
-    "showProductNotes", "showProductOptions", "showSubtotal", "showDeliveryFee", "showPaymentMethod", "showFooterMessage"]
-    .forEach(function (name) { off[name] = false; });
-  await renderedPreview(off, null, block);
-  assert.equal(block.textContent, "####\nطلب مسبق");
-});
-
-test("the address switch hides the directions, and the notes switch the order note and the product's note", async function () {
-  const noAddress = await renderedPreview({ showDeliveryAddress: false, receiptLanguage: "tr" }, customerTexts);
-  assert.ok(!noAddress.includes("Zil bozuk") && !noAddress.includes("Adres"), noAddress);
-  assert.ok(noAddress.includes("Sipariş notu:"), noAddress);
-
-  const noNotes = await renderedPreview({ showProductNotes: false, receiptLanguage: "tr" }, customerTexts);
-  assert.ok(!noNotes.includes("koymayın") && !noNotes.includes("Sipariş notu") && !noNotes.includes("Az acılı"), noNotes);
-  assert.ok(noNotes.includes("Zil bozuk"), noNotes);
+  const off = {};
+  ALL_PARTS.forEach(function (part) { off[part] = false; });
+  await renderedPreview(template("ar", off), everything, host);
+  assert.deepEqual(text(host.innerHTML).split("\n"), ["طلب مسبق", "20:30", "التسليم المتوقع"]);
+  assert.ok(host.innerHTML.includes("dir=\"rtl\""), host.innerHTML);
 });

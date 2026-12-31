@@ -67,6 +67,7 @@
   // What the receipts say (WAS-362), kept while the page is open. A receipt whose content could not be read is asked for
   // again when it is chosen again or the connection changes.
   var contents = { byRef: {}, missing: {}, requestId: null, height: 0 };
+  var painted = { picture: null, colour: '' };   // what is on the canvas of the paper
   // The receipt settings (WAS-363): what the server has, what the user wants to have there, and unsaved texts.
   var receiptSettings = { saved: null, wanted: null, sent: null, texts: null, defaultFooters: {}, requestId: null, message: '' };
   var toastTimer = null;
@@ -317,8 +318,8 @@
   }
 
   /**
-   * The receipt's text on the paper. While it is read the paper keeps its height, so the buttons under it do not jump when
-   * the user goes through the list; without a text the paper shows the number, the platform and the codes.
+   * The receipt on the paper, drawn or as text. While it is read the paper keeps its height, so the buttons under it do not
+   * jump when the user goes through the list; without it the paper shows the number, the platform and the codes.
    */
   function renderContent(ref) {
     var known = Object.prototype.hasOwnProperty.call(contents.byRef, ref);
@@ -330,7 +331,8 @@
     }
     element.setAttribute('data-ref', known ? ref : '');
     element.setAttribute('data-loading', loading ? 'true' : 'false');
-    setText(element, known ? contents.byRef[ref] : '');
+    setText(byId('paper-words'), known ? contents.byRef[ref].text : '');
+    renderPicture(known ? contents.byRef[ref].picture : null);
     element.style.height = reserve ? contents.height + 'px' : '';
     element.hidden = !known && !reserve;
     byId('paper').setAttribute('data-content', known || reserve ? 'true' : 'false');
@@ -341,6 +343,23 @@
     } else {
       contents.height = 0;
     }
+  }
+
+  /** Painted on a canvas, because the page may load no image but its own files; in the text's colour, so also in the dark. */
+  function renderPicture(picture) {
+    var canvas = byId('paper-picture');
+    var colour = picture === null ? '' : window.getComputedStyle(byId('paper-text')).color;
+    canvas.hidden = picture === null;
+    byId('paper-words').classList.toggle('pb-visually-hidden', picture !== null);
+    if (picture === null || (painted.picture === picture && painted.colour === colour)) {
+      return;
+    }
+    painted = { picture: picture, colour: colour };
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    var bytes = Uint8Array.from(atob(picture.dots), function (c) { return c.charCodeAt(0); });
+    canvas.getContext('2d').putImageData(
+      new ImageData(model.pictureColours(picture, bytes, colour.match(/\d+/g).map(Number)), picture.width, picture.height), 0, 0);
   }
 
   /** One request at a time; the answer then asks for the receipt that is on the paper by that time. */
@@ -363,7 +382,7 @@
       if (Object.keys(contents.byRef).length >= MAX_CONTENTS) {
         contents.byRef = {};
       }
-      contents.byRef[answer.itemRef] = answer.text.replace(/\s+$/, '');
+      contents.byRef[answer.itemRef] = { text: answer.text.replace(/\s+$/, ''), picture: answer.picture };
     }
     renderNow();
   }

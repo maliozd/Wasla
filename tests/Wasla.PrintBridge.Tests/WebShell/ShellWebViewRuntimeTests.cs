@@ -658,7 +658,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         string.Join("\n", Enumerable.Range(1, 40).Select(i => i == 1 ? "Musteri: " + customer : $"Satir {i}")) + "\n\n\n";
 
     private const string PaperScript =
-        "JSON.stringify([document.getElementById('paper-number').textContent, document.getElementById('paper-text').hidden ? null : document.getElementById('paper-text').textContent.split('\\n')[0], getComputedStyle(document.getElementById('paper-platform')).display])";
+        "JSON.stringify([document.getElementById('paper-number').textContent, document.getElementById('paper-text').hidden ? null : document.getElementById('paper-words').textContent.split('\\n')[0], getComputedStyle(document.getElementById('paper-platform')).display])";
 
     /// <summary>
     /// WAS-362: the paper carries the receipt as it was printed. A long one scrolls inside the paper, so the buttons under it
@@ -671,6 +671,8 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             source.History = [.. Enumerable.Range(0, 3).Select(i => LongReceipt(LocalPrintJobStatus.Printed, $"{47 - i} · x7kd-{2600 - i}", minutesAgo: i))];
             source.ReceiptTexts[source.History[0].JobId] = SampleReceipt("Bir");
             source.ReceiptTexts[source.History[1].JobId] = SampleReceipt("Iki");
+            // The second one is drawn (WAS-332): a black dot, then white, on 8 by 1000 dots.
+            source.ReceiptPictures[source.History[1].JobId] = new(8, 1000, [.. Enumerable.Repeat((byte)0x80, 1000)]);
             source.Set(Status(lastReceipt: source.History[0]));
 
             await WaitUntilAsync(async () => await EvalAsync(core, PaperScript) == """["47","Musteri: Bir","none"]""");
@@ -684,10 +686,23 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
                     })()
                     """));
             // Trailing empty lines are paper feed, not content.
-            Assert.EndsWith("Satir 40", await EvalAsync(core, "document.getElementById('paper-text').textContent"), StringComparison.Ordinal);
+            Assert.EndsWith("Satir 40", await EvalAsync(core, "document.getElementById('paper-words').textContent"), StringComparison.Ordinal);
 
             await EvalAsync(core, "document.querySelectorAll('#receipts-rows [role=\"option\"]')[1].click(); 'chosen'");
             await WaitUntilAsync(async () => await EvalAsync(core, PaperScript) == """["46","Musteri: Iki","none"]""");
+            // The picture is on the paper in the ink of the text, which only screen readers read now.
+            Assert.Equal(
+                "true 8x1000 true true 1px",
+                await EvalAsync(core, """
+                    (() => {
+                      const canvas = document.getElementById('paper-picture'), words = document.getElementById('paper-words'), region = document.getElementById('paper-text');
+                      const dots = canvas.getContext('2d').getImageData(0, 500, 2, 1).data;
+                      const ink = getComputedStyle(region).color.match(/\d+/g).map(Number);
+                      return [!canvas.hidden && canvas.getBoundingClientRect().width > 100, canvas.width + 'x' + canvas.height,
+                        [0, 1, 2].every(i => dots[i] === ink[i]) && dots[3] === 255 && dots[7] === 0,
+                        region.scrollHeight > region.clientHeight, getComputedStyle(words).width].join(' ');
+                    })()
+                    """));
 
             await EvalAsync(core, "document.querySelectorAll('#receipts-rows [role=\"option\"]')[2].click(); 'chosen'");
             await WaitUntilAsync(async () => await EvalAsync(core, PaperScript) == """["45",null,"block"]""");

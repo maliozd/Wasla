@@ -182,8 +182,8 @@ public sealed record IpcHistoryResult(int Total, int Page, IpcJob[] Rows, PrintB
 
 public sealed record IpcReprintResult(bool Success, string MessageKey, Guid? NewPrintJobId);
 
-/// <param name="Text">The receipt as it is printed: customer data, never logged.</param>
-public sealed record IpcReceiptResult(string? Text);
+/// <param name="Receipt">The receipt as it is printed: customer data, never logged.</param>
+public sealed record IpcReceiptResult(PrintBridgeReceiptCopy? Receipt);
 
 public sealed record IpcReceiptSettingsResult(bool Saved, IpcReceiptSettingsPayload Settings);
 

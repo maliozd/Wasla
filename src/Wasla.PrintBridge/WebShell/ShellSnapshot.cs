@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Wasla.PrintBridge.Services;
 
 namespace Wasla.PrintBridge.WebShell;
 
@@ -200,10 +201,11 @@ public sealed record ShellHostMessage<TPayload>(int Version, string Type, long S
 public sealed record ShellHistoryResult(string RequestId, ShellHistoryPage History);
 
 /// <summary>
-/// Reply to <c>receipt.load</c> (WAS-362). <see cref="Text"/> is the receipt as it is printed, or null when it cannot be
-/// read now. It is customer data: it goes to the page and nowhere else.
+/// Reply to <c>receipt.load</c> (WAS-362). <see cref="Text"/> is the receipt's text, or null when it cannot be read now;
+/// <see cref="Picture"/> the receipt as it is drawn, or null for a printer that is sent text (WAS-332). Both are customer
+/// data: they go to the page and nowhere else.
 /// </summary>
-public sealed record ShellReceiptContent(string RequestId, string ItemRef, string? Text);
+public sealed record ShellReceiptContent(string RequestId, string ItemRef, string? Text, PrintBridgeReceiptPicture? Picture);
 
 /// <summary>Reply to a state-changing command.</summary>
 public sealed record ShellOperationResultView(string? RequestId, string Operation, string Outcome, string Message);

@@ -392,14 +392,17 @@ internal sealed class FakeStatusSource : IPrintBridgeEngine
     /// <summary>When set, reading a receipt waits for this gate.</summary>
     public TaskCompletionSource? ReceiptGate { get; set; }
 
-    public async Task<string?> GetReceiptTextAsync(Guid jobId, CancellationToken ct)
+    /// <summary>The pictures of receipts in <see cref="ReceiptTexts"/>, for a printer that is sent pictures (WAS-332).</summary>
+    public Dictionary<Guid, PrintBridgeReceiptPicture> ReceiptPictures { get; } = [];
+
+    public async Task<PrintBridgeReceiptCopy?> GetReceiptAsync(Guid jobId, CancellationToken ct)
     {
         RequestedReceipts.Add(jobId);
         if (ReceiptGate is { } gate)
             await gate.Task.WaitAsync(ct);
         if (ReceiptFailure is not null)
             throw ReceiptFailure;
-        return ReceiptTexts.GetValueOrDefault(jobId);
+        return ReceiptTexts.TryGetValue(jobId, out var text) ? new PrintBridgeReceiptCopy(text, ReceiptPictures.GetValueOrDefault(jobId)) : null;
     }
 
     /// <summary>The fake server's receipt settings. Another version than the change's stands for a change made in the web panel.</summary>

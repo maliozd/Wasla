@@ -217,8 +217,8 @@ public sealed class PrintBridgeServiceClient : IPrintBridgeEngine, IPrintBridgeU
     public async Task SaveLanguageAsync(string culture, CancellationToken ct) =>
         await SendAsync<IpcEmptyPayload>(PrintBridgeIpcProtocol.LanguageSave, new IpcLanguageSavePayload(culture), ct).ConfigureAwait(false);
 
-    public async Task<string?> GetReceiptTextAsync(Guid jobId, CancellationToken ct) =>
-        (await SendAsync<IpcReceiptResult>(PrintBridgeIpcProtocol.ReceiptGet, new IpcReceiptGetPayload(jobId), ct).ConfigureAwait(false)).Text;
+    public async Task<PrintBridgeReceiptCopy?> GetReceiptAsync(Guid jobId, CancellationToken ct) =>
+        (await SendAsync<IpcReceiptResult>(PrintBridgeIpcProtocol.ReceiptGet, new IpcReceiptGetPayload(jobId), ct).ConfigureAwait(false)).Receipt;
 
     public async Task<PrintBridgeReceiptSettings> GetReceiptSettingsAsync(CancellationToken ct) =>
         PrintBridgeIpcMapping.FromWire(
