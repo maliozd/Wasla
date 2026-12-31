@@ -3017,7 +3017,12 @@ body.wasla-app .wasla-live-screen-page .wasla-focus-order__fact-title {
 .wasla-focus-order__phone a { text-decoration: none; }
 html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__phone a { color: var(--color-info); }
 .wasla-focus-order__phone a:hover { text-decoration: underline; }
-.wasla-focus-order__phone .wasla-order-call { font-weight: 400; }
+/* The number and the code are apart by a gap, so no dot hangs at a line's end. This column can be narrower than "Call:"
+   and the number together: the line breaks between them, never in the number. */
+.wasla-focus-order__phone .wasla-order-call { display: flex; flex-wrap: wrap; column-gap: 14px; font-weight: 400; }
+.wasla-focus-order__phone .wasla-order-call__separator { display: none; }
+.wasla-focus-order__phone .wasla-order-call__part { white-space: normal; }
+.wasla-focus-order__phone .wasla-order-call__part > :is(a, bdi) { white-space: nowrap; }
 .wasla-focus-order__address { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 6px 0 0; }
 .wasla-focus-order__address dd { margin: 0; }
 .wasla-focus-order__address-text {

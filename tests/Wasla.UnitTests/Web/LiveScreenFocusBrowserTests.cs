@@ -98,6 +98,40 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
+    /// <summary>
+    /// Trendyol Go's number and code are whole in the column beside the products, also where it is narrower than "Call:"
+    /// and the number together: the line breaks before the number, never in it (WAS-409).
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1024, 768)]
+    [InlineData("ru-RU", 1024, 768)]
+    [InlineData("ar-SA", 1200, 800)]
+    [InlineData("tr-TR", 1920, 1080)]
+    public async Task ThePhoneToCall_IsNeverCut(string culture, int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, height, "light", ct);
+        await LoadAsync(browser, ct);
+        await SelectAsync(browser, LiveScreenFocusSeed.PreparingId, ct);
+
+        var phone = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const facts = document.querySelector('.wasla-focus-order__facts'), line = facts.querySelector('[data-order-call-line]');
+              const room = facts.getBoundingClientRect(), values = [...line.querySelectorAll('a, bdi')];
+              return {
+                texts: values.map(v => v.textContent.trim()),
+                lines: values.map(v => v.getClientRects().length),
+                outside: Math.max(...values.map(v => v.getBoundingClientRect()).map(r => Math.max(room.left - r.left, r.right - room.right))),
+                sideways: facts.scrollWidth - facts.clientWidth
+              };
+            })()
+            """, ct);
+        Assert.Equal(["0850 000 00 00", "900000557"], phone.GetProperty("texts").EnumerateArray().Select(t => t.GetString()));
+        Assert.All(phone.GetProperty("lines").EnumerateArray(), l => Assert.Equal(1, l.GetInt32()));
+        Assert.True(phone.GetProperty("outside").GetDouble() < 1 && phone.GetProperty("sideways").GetDouble() < 1, $"The phone line is cut: {phone}");
+        Assert.Null(_host.ServerErrors);
+    }
+
     /// <summary>However long an order's products are, its line ends with "…" and its waiting time stays in the list.</summary>
     [Theory]
     [InlineData("tr-TR", 1440, 900)]
