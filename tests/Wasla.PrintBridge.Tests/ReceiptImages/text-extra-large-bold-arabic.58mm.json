@@ -1,0 +1,85 @@
+{
+  "tenantDisplayName": "Deneme Burger ve Izgara Evi Kadıköy Moda Şubesi",
+  "platform": "TrendyolYemek",
+  "platformDisplayName": "Trendyol Go by Uber Eats",
+  "waslaOrderNumber": 1056,
+  "externalOrderCode": "11900000003",
+  "shortOrderCode": "1E3",
+  "receivedAtUtc": "2026-12-31T17:40:00Z",
+  "changed": {
+    "changedAtUtc": "2026-12-31T17:52:00Z",
+    "removedItems": [
+      {
+        "quantity": 1,
+        "productName": "Fırın Sütlaç"
+      },
+      {
+        "quantity": 2,
+        "productName": "Patates Kızartması (büyük boy)"
+      }
+    ]
+  },
+  "preOrder": {
+    "requestedAtUtc": "2027-01-01T16:15:00Z",
+    "kind": "Delivery"
+  },
+  "customerName": "عميل تجريبي",
+  "customerPhone": "0212 000 00 00",
+  "customerCallCode": "73941205118",
+  "deliveryAddress": "شارع التجربة 12، بناء 5 / No:7 Kadıköy",
+  "deliveryAddressDirections": "Sitenin içinden girin, B blok arka kapı, otoparkın yanındaki merdivenden çıkın.",
+  "customerDoorCode": "4512",
+  "customerNote": "لدي حساسية من الفستق (مهم) 2 مرات، الرجاء الانتباه عند تحضير الطلب",
+  "items": [
+    {
+      "quantity": 2,
+      "productName": "دجاج مع الأرز 250 غرام",
+      "lineTotal": 300,
+      "notes": "بدون بصل",
+      "options": [
+        {
+          "name": "Ekstra sos",
+          "price": 15
+        },
+        {
+          "name": "Közlenmiş biber",
+          "price": 0
+        },
+        {
+          "name": "Soğan (çıkarıldı)",
+          "price": 0
+        }
+      ]
+    },
+    {
+      "quantity": 12,
+      "productName": "Izgara Köfte Menü (Pilav ve Ayran ile)",
+      "lineTotal": 3420,
+      "options": [
+        {
+          "name": "Menü > Turşu (çıkarıldı)",
+          "price": 0
+        }
+      ]
+    },
+    {
+      "quantity": 1,
+      "productName": "Ayran",
+      "lineTotal": 45
+    }
+  ],
+  "subtotal": 3765,
+  "discountAmount": 150,
+  "vatAmount": 361.5,
+  "totalAmount": 3976.5,
+  "deliveryFeeOutsideTotal": 29.9,
+  "paymentMethod": "Online Ödeme (Multinet)",
+  "template": {
+    "showPaymentMethod": true,
+    "language": "ar",
+    "footerText": "شكراً لطلبكم.",
+    "textSize": "extraLarge",
+    "textWeight": "bold"
+  },
+  "fulfillmentMode": "PlatformCourier"
+}

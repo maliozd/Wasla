@@ -137,6 +137,15 @@ internal sealed class ReceiptTemplatePayload
     /// </summary>
     public bool ShowWaslaLogo { get; set; } = true;
 
+    /// <summary>
+    /// One of <see cref="ReceiptTextSizes"/>, only for the image receipt. Text, so a value this version does not know is
+    /// Normal and the receipt is still read.
+    /// </summary>
+    public string? TextSize { get; set; }
+
+    /// <summary>One of <see cref="ReceiptTextWeights"/>, likewise.</summary>
+    public string? TextWeight { get; set; }
+
     public bool ShowRestaurantName { get; set; } = true;
     public bool ShowPlatformName { get; set; } = true;
     public bool ShowReceivedTime { get; set; } = true;
