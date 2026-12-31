@@ -42,7 +42,7 @@ public sealed class DashboardController : BaseController
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index([FromServices] IOrderRefundReader refunds, CancellationToken ct)
+    public async Task<IActionResult> Index([FromServices] IOrderRefundReader refunds, [FromServices] NoPlatformReader noPlatform, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
@@ -84,6 +84,10 @@ public sealed class DashboardController : BaseController
         }
 
         vm.StartStep = await NextStartStepAsync(tenant.Id, ct);
+
+        // No order at all: with no platform the reason is another one, and the start card may already offer that step.
+        if (vm.RecentOrders.Count == 0 && await noPlatform.ReadAsync(User, tenant.Id, ct) is { } notice)
+            vm.NoPlatform = notice with { ShowAction = vm.StartStep != DashboardStartStep.ConnectPlatform };
 
         return View("Index", vm);
     }

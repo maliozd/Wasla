@@ -245,6 +245,15 @@ public sealed partial class DevelopmentToolsWebTests
         Assert.False(controller.TempData.ContainsKey("ClearBrowserKeys"));
     }
 
+    /// <summary>The Store status page is open to the tenant.</summary>
+    private sealed class OpenGate : Wasla.Application.Abstractions.PlatformManagement.IPlatformManagementGate
+    {
+        public Task<IReadOnlyList<Guid>> ListTenantsAsync(CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<Wasla.Application.Abstractions.PlatformManagement.PlatformManagementTenantAccess> CheckTenantAsync(Guid tenantId, CancellationToken ct) =>
+            Task.FromResult(Wasla.Application.Abstractions.PlatformManagement.PlatformManagementTenantAccess.Allowed);
+    }
+
     // Help page --------------------------------------------------------------------------------
 
     [Theory]
@@ -265,7 +274,7 @@ public sealed partial class DevelopmentToolsWebTests
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
 
-        var model = Assert.IsType<HelpPageViewModel>(Assert.IsType<ViewResult>(await controller.Index()).Model);
+        var model = Assert.IsType<HelpPageViewModel>(Assert.IsType<ViewResult>(await controller.Index(new OpenGate(), TestContext.Current.CancellationToken)).Model);
 
         Assert.Equal(shown, model.ShowDevelopmentTools);
         Assert.Equal(shown ? "tenant" : null, model.DevelopmentTenantResetSlug);

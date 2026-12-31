@@ -1,6 +1,7 @@
 ﻿using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Orders;
 using Wasla.Domain.Enums;
+using Wasla.Web.Ui;
 
 namespace Wasla.Web.Models.Orders;
 
@@ -52,6 +53,12 @@ public sealed class OrderListViewModel
 
     /// <summary>When no rows, use a simple "no orders" string instead of "no matches for filters" (e.g. default today, no extra filters).</summary>
     public bool UseSimpleNoOrdersMessage { get; set; }
+
+    /// <summary>A date of the filter could not be used, so nothing was looked up and the list proves nothing.</summary>
+    public bool DateFilterUnusable { get; set; }
+
+    /// <summary>Set for an empty list without filters when no platform is connected (WAS-291).</summary>
+    public NoPlatformNotice? NoPlatform { get; set; }
 
     /// <summary>Base path for list and sort/pagination links.</summary>
     public string ListBasePath { get; set; } = "/orders";

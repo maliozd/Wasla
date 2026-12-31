@@ -118,6 +118,7 @@ public sealed class PlatformMenuController : BaseController
             return View("Index", new PlatformMenuViewModel
             {
                 NoMenuConnection = true,
+                NoPlatform = list.Connections.Count == 0,
                 // An active Yemeksepeti connection gets where its menu is edited in place of the generic empty state (WAS-349).
                 YemeksepetiMenuInPartnerPanel = YemeksepetiPartnerPanel.AppliesToAny(list),
                 // The link to the connections page is offered only to whom that page admits (Owner), as on the branch page.

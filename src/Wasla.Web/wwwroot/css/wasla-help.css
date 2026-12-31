@@ -116,14 +116,8 @@
   margin-block-start: 0.2rem;
 }
 
-.wasla-help__action,
-.wasla-help__permission {
+.wasla-help__action {
   margin: 0.4rem 0 0;
-}
-
-.wasla-help__permission {
-  font-size: 0.8rem;
-  font-style: italic;
 }
 
 .wasla-help a:focus-visible {
