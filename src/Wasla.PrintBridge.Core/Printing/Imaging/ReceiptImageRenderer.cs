@@ -240,7 +240,7 @@ public sealed class ReceiptImageRenderer
 
                             var isRemoved = OrderItemOptionText.IsRemoved(option.Name);
                             var style = isRemoved ? Strong : Normal;
-                            var price = option.Price > 0 ? $" ({option.Price.ToString("0.00", CultureInfo.InvariantCulture)})" : string.Empty;
+                            var price = option.Price > 0 ? $" ({InLira(option.Price)})" : string.Empty;
                             _page.Hanging(
                                 indent,
                                 indent + OptionTextIndent,
@@ -402,7 +402,10 @@ public sealed class ReceiptImageRenderer
         private static TextPiece LeftToRight(string text, TextStyle style) => new(text, style, PieceDirection.LeftToRight);
 
         private static TextPiece Money(decimal amount, TextStyle style) =>
-            LeftToRight((amount < 0 ? Minus : string.Empty) + Math.Abs(amount).ToString("0.00", CultureInfo.InvariantCulture), style);
+            LeftToRight((amount < 0 ? Minus : string.Empty) + InLira(Math.Abs(amount)), style);
+
+        /// <summary>The sign first and without a space, as Wasla Web writes prices in Turkish; the same in every language.</summary>
+        private static string InLira(decimal amount) => OrderCurrency.Symbol + amount.ToString("0.00", CultureInfo.InvariantCulture);
 
         private static string QuantityOf(ReceiptItem item) =>
             (item.Quantity > 0 ? item.Quantity : 1).ToString(CultureInfo.InvariantCulture) + "x";
