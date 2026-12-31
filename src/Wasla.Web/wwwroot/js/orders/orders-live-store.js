@@ -1097,7 +1097,6 @@ function attachBrowser(O, global, api) {
     showCourier(host, order, serverTimeUtc, list);
   }
 
-  /** The line the server rendered in the Focus panel or in the open dialog, kept in step with the snapshot. */
   // What the platform says about its courier without a time (OrderCourierArrival), as the other screens say it. One that is
   // not assigned yet, or that waits, is what the kitchen has to act on.
   const COURIER_WORDS = {
@@ -1169,6 +1168,7 @@ function attachBrowser(O, global, api) {
     host.querySelector("[data-when-travel]").hidden = !view.travel;
   }
 
+  /** The line the server rendered in the open dialog, kept in step with the snapshot. */
   function syncOpenCourier(root, order, serverTimeUtc) {
     const host = root ? root.querySelector("[data-courier-host]") : null;
     if (host) showCourier(host, order, serverTimeUtc, false);
