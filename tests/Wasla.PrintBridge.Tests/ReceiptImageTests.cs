@@ -51,6 +51,16 @@ public sealed class ReceiptImageTests
     public void APicture_IsAsWideAsThePaperPrints(string name, int width) =>
         Assert.Equal((width, 0), (Draw(Stored(name), PaperOf(name)).Width, width % 8));
 
+    /// <summary>The label is the text receipt's: under the address of the approved drawing the text stands by itself.</summary>
+    [Fact]
+    public void TheNoteForTheCourier_HasNoLabelOnThePicture()
+    {
+        var payload = JsonNode.Parse(Stored("everything.80mm"))!;
+        payload["deliveryAddressDirectionsLabel"] = "Kuryeye not";
+
+        AssertSame(Draw(Stored("everything.80mm"), ReceiptPaper.Mm80), Draw(payload.ToJsonString(), ReceiptPaper.Mm80));
+    }
+
     /// <summary>Each switch of the template takes something away, alone and on both papers.</summary>
     [Theory]
     [InlineData("showWaslaLogo")]

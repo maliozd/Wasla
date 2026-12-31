@@ -95,7 +95,10 @@ public sealed class ReceiptFormatter
         if (payload.Shows(t => t.ShowDeliveryAddress) && doorCode.Length > 0)
             AppendWrapped(sb, null, $"{L(ReceiptLabelLocalizer.DoorCode)}: {doorCode}");
         if (payload.Shows(t => t.ShowDeliveryAddress) && directions.Length > 0)
-            AppendWrapped(sb, L(ReceiptLabelLocalizer.AddressDirections) + ":", string.Join(' ', directions));
+        {
+            var label = string.Join(' ', ReceiptPayload.PrintableLines(payload.DeliveryAddressDirectionsLabel));
+            AppendWrapped(sb, (label.Length > 0 ? label : L(ReceiptLabelLocalizer.AddressDirections)) + ":", string.Join(' ', directions));
+        }
 
         // The note for the whole order stands in a block of its own right above the products, so it is not taken for one
         // product's note. Never cut: it may name an allergy.

@@ -40,6 +40,13 @@ internal sealed class ReceiptPayload
     public string? DeliveryAddress { get; set; }
     public string? DeliveryAddressWithoutDirections { get; set; }
     public string? DeliveryAddressDirections { get; set; }
+
+    /// <summary>
+    /// The label of <see cref="DeliveryAddressDirections"/> in the receipt's language, without a colon, only when it is not
+    /// "address directions": a Yemeksepeti order's text is a note for the courier (WAS-394). Only the text receipt has a
+    /// label there; the image receipt prints the text under the address without one.
+    /// </summary>
+    public string? DeliveryAddressDirectionsLabel { get; set; }
     public string? CustomerDoorCode { get; set; }
     public string? CustomerNote { get; set; }
     public decimal? Subtotal { get; set; }
