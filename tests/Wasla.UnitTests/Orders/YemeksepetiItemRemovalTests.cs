@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
@@ -658,8 +659,9 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         var dialog = await DialogAsync(client, order.Id);
         Assert.Equal(2, dialog.Split("Wasla'dan çıkarılamaz: Yemeksepeti bu ürünün kodunu göndermedi.").Length - 1);
         // What the customer wants still stands beside it.
-        Assert.Contains("Yemeksepeti'ne göre bu ürün yoksa müşteri siparişi istemiyor. Wasla'dan çıkarılamaz: Yemeksepeti bu ürünün kodunu göndermedi.", dialog, StringComparison.Ordinal);
-        Assert.Equal(2, dialog.Split("disabled=\"disabled\"").Length - 1);
+        Assert.Contains("Wasla'dan çıkarılamaz: Yemeksepeti bu ürünün kodunu göndermedi. Yemeksepeti'ne göre bu ürün yoksa müşteri siparişi istemiyor.", dialog, StringComparison.Ordinal);
+        // They have no box to tick, only a sign in its place.
+        Assert.Equal((1, 2), (dialog.Split("data-removal-pick").Length - 1, dialog.Split("wasla-removal__stays").Length - 1));
         Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotAllowed"), await RemoveAsync(client, token, order, customerAgreed: true, (0, 1)));
         Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotAllowed"), await RemoveAsync(client, token, order, customerAgreed: true, (1, 1), (2, 2)));
         Assert.Empty(_middleware.Modifications);
@@ -787,7 +789,7 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
                  {
                      "2 adedin hepsi çıkar.",
                      "Yemeksepeti'ne göre müşteri, ürün yoksa çıkarılmasını istiyor.",
-                     "Yemeksepeti'ne göre müşteri, eksikse olan kadarını istiyor. Buradan çıkarılamaz, müşteriyi arayın.",
+                     "Buradan çıkarılamaz, müşteriyi arayın. Yemeksepeti'ne göre müşteri, eksikse olan kadarını istiyor.",
                      "Yemeksepeti'ne göre müşteri aranmak istiyor.",
                      "Yemeksepeti'ne göre bu ürün yoksa müşteri siparişi istemiyor.",
                      "Yemeksepeti müşterinin isteğini bildirmedi.",
@@ -798,7 +800,7 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
                  })
             Assert.Contains(text, dialog, StringComparison.Ordinal);
         Assert.Equal(1, dialog.Split("is-blocked").Length - 1);
-        Assert.Equal(1, dialog.Split("disabled=\"disabled\"").Length - 1);
+        Assert.Equal(EveryWish.Length - 1, dialog.Split("data-removal-pick").Length - 1);
         Assert.Equal(4, dialog.Split("data-needs-call=\"true\"").Length - 1);
         Assert.Equal(1, dialog.Split("data-wants-cancel=\"true\"").Length - 1);
         Assert.DoesNotContain("data-removal-count", dialog, StringComparison.Ordinal);
@@ -809,6 +811,76 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         var withoutPhone = await DialogAsync(client, order.Id);
         Assert.DoesNotContain("data-removal-phone", withoutPhone, StringComparison.Ordinal);
         Assert.Contains("data-removal-called", withoutPhone, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The first real order with the dialog (2026-12-31, amounts and texts invented): one menu twice, told apart only by its
+    /// note and its paid extra. Each line stands with both, the lines add up to the total, and so the new total can be told.
+    /// </summary>
+    [Fact]
+    public async Task OneMenuTwice_IsToldApartByItsNote_AndEachLineCostsWhatItAddsToTheTotal()
+    {
+        await StartAsync();
+        await DispatchAsync(FakeYemeksepetiMiddleware.OrderWithVatInItsPrices(Token,
+            new YsProduct("m1", "Deneme Menü", 1, 300m, Extra: 15m, Comment: "Turşu olmasın"),
+            new YsProduct("m2", "Deneme Menü", 2, 300m, Extra: 40m, Comment: "Bol soslu <b>lütfen</b>"),
+            Ayran));
+        await SetAsync(s => s.SetProperty(o => o.InternalStatus, OrderStatus.Preparing));
+        var order = await ReadAsync();
+        var (client, _) = await SignInAsync(UserRole.Owner);
+
+        var dialog = await DialogAsync(client, order.Id);
+
+        Assert.Equal(["Turşu olmasın", "Bol soslu <b>lütfen</b>"], NotesOf(dialog));
+        Assert.DoesNotContain("<b>", await RawDialogAsync(client, order.Id), StringComparison.Ordinal);
+        // 300 + 15, 2 × (300 + 40) and the Ayran.
+        Assert.Equal([("315.00", "315.00"), ("680.00", "340.00"), ("50.00", "50.00")], AmountsOf(dialog));
+        Assert.Equal(["₺315,00", "₺680,00", "₺50,00"], PricesOf(dialog));
+        Assert.Equal(1045m, order.TotalAmount);
+        Assert.Contains("data-total=\"1045.00\"", dialog, StringComparison.Ordinal);
+        Assert.Contains("data-removal-new-total", dialog, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// With the VAT on top of the prices, or a discount, the lines do not reach the total. The price beside a product still has
+    /// its paid extra, but nothing is said about what goes and what is left: the platform names the new total.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(20)]
+    public async Task WhereTheLinesDoNotReachTheTotal_NoNewTotalIsPromised(int discount)
+    {
+        await StartAsync();
+        await DispatchAsync(FakeYemeksepetiMiddleware.Order(Token, discount, Burger, Ayran));
+        await SetAsync(s => s.SetProperty(o => o.InternalStatus, OrderStatus.Preparing));
+        var (client, _) = await SignInAsync(UserRole.Owner);
+
+        var dialog = await DialogAsync(client, (await ReadAsync()).Id);
+
+        Assert.Equal(["₺220,00", "₺50,00"], PricesOf(dialog));
+        Assert.DoesNotMatch("data-(total|line-price|unit-price)=\"[^\"]", dialog);
+        Assert.DoesNotContain("data-removal-new-total", dialog, StringComparison.Ordinal);
+    }
+
+    /// <summary>The same menu twice under one id: nothing can go, so there is no box at all and the reason stands first.</summary>
+    [Fact]
+    public async Task WhereNothingCanBeTicked_ThereAreNoBoxes()
+    {
+        await StartAsync();
+        var menu = new YsProduct("m1", "Deneme Menü", 1, 300m, "CALL_CUSTOMER_AND_REPLACE", Extra: 15m, Comment: "Turşu olmasın");
+        var order = await AcceptedAsync(menu, menu with { Extra = 40m, Comment = "Bol soslu" });
+        var (client, _) = await SignInAsync(UserRole.Owner);
+
+        var dialog = await DialogAsync(client, order.Id);
+
+        Assert.Contains("Bu siparişten ürün çıkarılamaz", dialog, StringComparison.Ordinal);
+        Assert.Contains(
+            "Wasla'dan çıkarılamaz: bu ürün siparişte birden çok satırda, hangisinin çıkacağı Yemeksepeti'ne bildirilemiyor. Yemeksepeti'ne göre müşteri aranmak istiyor.",
+            dialog, StringComparison.Ordinal);
+        foreach (var pressable in new[] { "type=\"checkbox\"", "<label", "wasla-removal__stays", "data-removal-continue" })
+            Assert.DoesNotContain(pressable, dialog, StringComparison.Ordinal);
+        Assert.Equal(["Turşu olmasın", "Bol soslu"], NotesOf(dialog));
+        Assert.Equal(["₺315,00", "₺340,00"], PricesOf(dialog));
     }
 
     /// <summary>Where every product goes without a call, and where nothing can go, there is no phone and no tick.</summary>
@@ -1024,12 +1096,24 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         return (client, await client.AntiforgeryTokenAsync("/orders/live-display"));
     }
 
-    private static async Task<string> DialogAsync(TenantSessionClient client, Guid orderId)
+    private static async Task<string> DialogAsync(TenantSessionClient client, Guid orderId) => WebUtility.HtmlDecode(await RawDialogAsync(client, orderId));
+
+    private static async Task<string> RawDialogAsync(TenantSessionClient client, Guid orderId)
     {
         var response = await client.GetAsync($"/orders/{orderId}/remove-items");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Ct));
+        return await response.Content.ReadAsStringAsync(Ct);
     }
+
+    private static List<string> NotesOf(string dialog) =>
+        Regex.Matches(dialog, "<span class=\"wasla-od-item__note\"[^>]*>(.*?)</span>").Select(m => m.Groups[1].Value).ToList();
+
+    /// <summary>What the script counts with: the whole line, and one of its units.</summary>
+    private static List<(string Line, string Unit)> AmountsOf(string dialog) =>
+        Regex.Matches(dialog, "data-line-price=\"([^\"]*)\" data-unit-price=\"([^\"]*)\"").Select(m => (m.Groups[1].Value, m.Groups[2].Value)).ToList();
+
+    private static List<string> PricesOf(string dialog) =>
+        Regex.Matches(dialog, "<span class=\"wasla-removal__price\">(.*?)</span>").Select(m => m.Groups[1].Value).ToList();
 
     /// <summary>As the dialog sends it: the lines, the units and the fingerprint of the lines it was drawn with.</summary>
     private static Task<(HttpStatusCode Status, string? Message)> RemoveAsync(
