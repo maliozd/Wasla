@@ -51,7 +51,8 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
                 d.LastSeenAt,
                 d.MachineName,
                 d.PrinterName,
-                d.AppVersion
+                d.AppVersion,
+                HasInstallation = d.InstallationId != null
             })
             .ToListAsync(ct)
             .ConfigureAwait(false);
@@ -65,7 +66,10 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
             LocalAlias: null,
             d.PrinterName,
             d.AppVersion,
-            PrintBridgeConnectionStatusCalculator.Calculate(d.IsActive, d.LastSeenAt, now)))
+            PrintBridgeConnectionStatusCalculator.Calculate(d.IsActive, d.LastSeenAt, now))
+            {
+                HasInstallation = d.HasInstallation
+            })
             .ToList();
     }
 
@@ -276,8 +280,7 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
         var tokenHash = PrintBridgeTokenHasher.HashToken(rawToken);
         var now = DateTime.UtcNow;
 
-        // The attempt is repeated: under the lock, its device is either there or not. The conditions are part of the
-        // write, so a device that connects at this moment keeps the token it connected with.
+        // The attempt is repeated: under the lock, its device is either there or not.
         var existingName = await _centralDb.PrintBridgeDevices
             .AsNoTracking()
             .Where(d => d.Id == deviceId)
@@ -286,16 +289,7 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
             .ConfigureAwait(false);
         if (existingName is not null)
         {
-            var renewed = await _centralDb.PrintBridgeDevices
-                .WhereManageable(tenantId)
-                .Where(d => d.Id == deviceId && d.IsActive && d.LastSeenAt == null && d.InstallationId == null)
-                .ExecuteUpdateAsync(
-                    set => set
-                        .SetProperty(d => d.TokenHash, tokenHash)
-                        .SetProperty(d => d.UpdatedAt, now),
-                    ct)
-                .ConfigureAwait(false);
-            if (renewed != 1)
+            if (!await RenewUnusedTokenAsync(tenantId, deviceId, tokenHash, ct).ConfigureAwait(false))
                 throw new PrintBridgeSetupAttemptClosedException();
             await tx.CommitAsync(ct).ConfigureAwait(false);
 
@@ -328,6 +322,47 @@ public sealed class PrintBridgeDeviceManagementService : IPrintBridgeDeviceManag
             name);
 
         return new GeneratePrintBridgeTokenResult(device.Id, rawToken, name);
+    }
+
+    public async Task<GeneratePrintBridgeTokenResult?> RenewUnusedDeviceAsync(Guid tenantId, CancellationToken ct)
+    {
+        // Under the setup lock, so that no other setup adds or takes over a device in between.
+        await using var tx = await _centralDb.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await AcquireSetupLockAsync(tenantId, ct).ConfigureAwait(false);
+
+        // The newest first.
+        var devices = await ListDevicesAsync(tenantId, ct).ConfigureAwait(false);
+        if (devices.Any(d => !d.IsUnused) || devices.FirstOrDefault(d => d.IsActive) is not { } unused)
+            return null;
+
+        var rawToken = PrintBridgeTokenHasher.GenerateRawToken();
+        if (!await RenewUnusedTokenAsync(tenantId, unused.Id, PrintBridgeTokenHasher.HashToken(rawToken), ct).ConfigureAwait(false))
+            return null;
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+
+        _logger.LogInformation(
+            "Print Bridge setup continued; its unused device got a new token. DeviceId={DeviceId}, TenantId={TenantId}",
+            unused.Id,
+            tenantId);
+        return new GeneratePrintBridgeTokenResult(unused.Id, rawToken, unused.Name);
+    }
+
+    /// <summary>
+    /// A new token for a device that was never used; false when it is not one any more. The conditions are part of the
+    /// write, so a device that connects at this moment keeps the token it connected with.
+    /// </summary>
+    private async Task<bool> RenewUnusedTokenAsync(Guid tenantId, Guid deviceId, string tokenHash, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        return await _centralDb.PrintBridgeDevices
+            .WhereManageable(tenantId)
+            .Where(d => d.Id == deviceId && d.IsActive && d.LastSeenAt == null && d.InstallationId == null)
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(d => d.TokenHash, tokenHash)
+                    .SetProperty(d => d.UpdatedAt, now),
+                ct)
+            .ConfigureAwait(false) == 1;
     }
 
     /// <summary>

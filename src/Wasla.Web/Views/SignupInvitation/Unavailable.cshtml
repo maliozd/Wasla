@@ -3,16 +3,17 @@
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @{
     Layout = "_PublicLayout";
-    ViewData["Title"] = L["Signup.Invitation.UnavailableTitle"];
+    ViewData["Title"] = L[Model.TitleKey];
 }
 @* A pilot invitation link that opens nothing (Figma E1): unknown, expired, used, not prepared yet, or too many attempts.
-   The lead says which. It has no form and creates nothing; the restaurant asks the Wasla team for a new link. *@
+   The lead says which. It has no form and creates nothing; the restaurant asks the Wasla team for a new link, except while
+   its panel is not prepared yet: that link opens later (WAS-400). *@
 <link rel="stylesheet" href="~/css/wasla-signup.css" asp-append-version="true" />
 <div class="su-shell">
     <div class="su-container su-invite-unavailable" data-signup-invitation-unavailable="@Model.Code">
-        <h1 class="su-title">@L["Signup.Invitation.UnavailableTitle"]</h1>
+        <h1 class="su-title">@L[Model.TitleKey]</h1>
         <p class="su-lead" role="status">@L[Model.Code]</p>
-        @if (!string.IsNullOrWhiteSpace(Model.SupportEmail))
+        @if (!Model.OpensLater && !string.IsNullOrWhiteSpace(Model.SupportEmail))
         {
             <div class="su-notice">
                 <i class="bi bi-clock" aria-hidden="true"></i>

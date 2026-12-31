@@ -5761,6 +5761,7 @@
   <data name="Signup.Invitation.Used" xml:space="preserve"><value>Эта ссылка-приглашение уже использована. Если вы создали аккаунт, войдите в свою панель.</value></data>
   <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Панель вашего заведения ещё не готова. Попробуйте немного позже.</value></data>
   <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>Это приглашение больше не действует</value></data>
+  <data name="Signup.Invitation.NotReadyTitle" xml:space="preserve"><value>Ваша панель готовится</value></data>
   <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>Этот адрес привязан к вашему приглашению и не может быть изменён.</value></data>
   <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Пилот</value></data>
   <data name="Signup.Pilot.Submit" xml:space="preserve"><value>Активировать аккаунт и перейти в панель</value></data>

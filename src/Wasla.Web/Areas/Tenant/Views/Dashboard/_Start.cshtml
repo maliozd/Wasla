@@ -45,17 +45,38 @@
                 </div>
             </li>
         }
-        <li class="wasla-dash-step @(platformIsNext ? "" : "is-next")" aria-current="@(platformIsNext ? null : "step")">
-            <span class="wasla-dash-step__no" aria-hidden="true">2</span>
-            <div class="wasla-dash-step__text">
-                <h2 class="wasla-dash-step__title">@L["Dashboard.Start.PrinterTitle"]</h2>
-                <p class="wasla-dash-step__note">@L[platformIsNext ? "Dashboard.Start.PrinterLater" : "Dashboard.Start.PrinterNote"]</p>
-            </div>
-            @if (!platformIsNext)
-            {
-                <a class="btn @button wasla-dash-button" href="/print-bridge/setup"><i class="bi bi-printer" aria-hidden="true"></i>@L["Setup.Printing.Action"]</a>
-            }
-        </li>
+        @if (Model.Printer is { IsConnected: true } connected)
+        {
+            <li class="wasla-dash-step is-done">
+                <span class="wasla-dash-step__no" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                <div class="wasla-dash-step__text">
+                    <h2 class="wasla-dash-step__title"><span class="visually-hidden">@L["Dashboard.Start.Done"]: </span>@connected.Title</h2>
+                </div>
+            </li>
+        }
+        else if (Model.Printer is { } printer)
+        {
+            <li class="wasla-dash-step">
+                <span class="wasla-dash-step__no" aria-hidden="true">2</span>
+                <div class="wasla-dash-step__text">
+                    <h2 class="wasla-dash-step__title">@printer.Title</h2>
+                </div>
+            </li>
+        }
+        else
+        {
+            <li class="wasla-dash-step @(platformIsNext ? "" : "is-next")" aria-current="@(platformIsNext ? null : "step")">
+                <span class="wasla-dash-step__no" aria-hidden="true">2</span>
+                <div class="wasla-dash-step__text">
+                    <h2 class="wasla-dash-step__title">@L["Dashboard.Start.PrinterTitle"]</h2>
+                    <p class="wasla-dash-step__note">@L[platformIsNext ? "Dashboard.Start.PrinterLater" : "Dashboard.Start.PrinterNote"]</p>
+                </div>
+                @if (!platformIsNext)
+                {
+                    <a class="btn @button wasla-dash-button" href="/print-bridge/setup"><i class="bi bi-printer" aria-hidden="true"></i>@L["Setup.Printing.Action"]</a>
+                }
+            </li>
+        }
     </ol>
     <form class="wasla-dash-start__close" method="post" action="/dashboard/complete-setup">
         @Html.AntiForgeryToken()
