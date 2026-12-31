@@ -1208,7 +1208,7 @@
     <value>Cancel this order?</value>
   </data>
   <data name="Orders.CancelConfirmMessage" xml:space="preserve">
-    <value>The customer's order is cancelled at Trendyol Go, and this cannot be undone.</value>
+    <value>The customer's order is cancelled at {0}, and this cannot be undone.</value>
   </data>
   <data name="Orders.CancelReasonLegend" xml:space="preserve">
     <value>Reason for cancelling</value>
@@ -1226,10 +1226,10 @@
     <value>Order cancelled.</value>
   </data>
   <data name="Orders.CancelFailed" xml:space="preserve">
-    <value>The order could not be cancelled. Try again, or cancel it in the Trendyol Go panel.</value>
+    <value>The order could not be cancelled. Try again, or cancel it in the platform's panel.</value>
   </data>
   <data name="Orders.CancelUnconfirmed" xml:space="preserve">
-    <value>Trendyol Go did not answer. If the order was cancelled, it will show here shortly.</value>
+    <value>The platform did not answer. If the order was cancelled, it will show here shortly.</value>
   </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>Reason for rejecting</value>

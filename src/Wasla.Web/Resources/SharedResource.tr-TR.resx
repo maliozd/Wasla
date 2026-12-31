@@ -1208,7 +1208,7 @@
     <value>Bu sipariş iptal edilsin mi?</value>
   </data>
   <data name="Orders.CancelConfirmMessage" xml:space="preserve">
-    <value>Müşterinin siparişi Trendyol Go’da iptal edilir ve bu geri alınamaz.</value>
+    <value>Müşterinin siparişi {0}'da iptal edilir ve bu geri alınamaz.</value>
   </data>
   <data name="Orders.CancelReasonLegend" xml:space="preserve">
     <value>İptal nedeni</value>
@@ -1226,10 +1226,10 @@
     <value>Sipariş iptal edildi.</value>
   </data>
   <data name="Orders.CancelFailed" xml:space="preserve">
-    <value>Sipariş iptal edilemedi. Yeniden deneyin, olmazsa Trendyol Go panelinden iptal edin.</value>
+    <value>Sipariş iptal edilemedi. Yeniden deneyin, olmazsa platformun panelinden iptal edin.</value>
   </data>
   <data name="Orders.CancelUnconfirmed" xml:space="preserve">
-    <value>Trendyol Go’dan cevap gelmedi. Sipariş iptal edildiyse birazdan burada da görünür.</value>
+    <value>Platformdan cevap gelmedi. Sipariş iptal edildiyse birazdan burada da görünür.</value>
   </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>Reddetme nedeni</value>

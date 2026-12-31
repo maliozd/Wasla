@@ -19,7 +19,7 @@
             <div class="modal-body">
                 <div class="wasla-confirm-identity" data-order-reject-identity hidden></div>
                 <div class="alert alert-warning small mb-0 py-2" role="status" hidden data-order-reject-stale></div>
-                <p id="ordersRejectDialogBody" data-order-reject-context data-cancel-text="@L["Orders.CancelConfirmMessage"]">@L["Orders.RejectConfirmMessage"]</p>
+                <p id="ordersRejectDialogBody" data-order-reject-context data-cancel-text="@L["Orders.CancelConfirmMessage", L["Orders.PlatformTrendyolGoShort"].Value]">@L["Orders.RejectConfirmMessage"]</p>
                 @foreach (var platform in Enum.GetValues<FoodPlatform>().Where(p => OrderRejectReasons.For(p).Count > 0))
                 {
                     <fieldset class="mb-2" data-order-reject-reasons="@platform" hidden disabled

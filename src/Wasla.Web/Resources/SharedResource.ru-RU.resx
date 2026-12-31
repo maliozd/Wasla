@@ -1208,7 +1208,7 @@
     <value>Отменить этот заказ?</value>
   </data>
   <data name="Orders.CancelConfirmMessage" xml:space="preserve">
-    <value>Заказ клиента будет отменён в Trendyol Go, вернуть его нельзя.</value>
+    <value>Заказ клиента будет отменён в {0}, вернуть его нельзя.</value>
   </data>
   <data name="Orders.CancelReasonLegend" xml:space="preserve">
     <value>Причина отмены</value>
@@ -1226,10 +1226,10 @@
     <value>Заказ отменён.</value>
   </data>
   <data name="Orders.CancelFailed" xml:space="preserve">
-    <value>Не удалось отменить заказ. Повторите попытку или отмените его в панели Trendyol Go.</value>
+    <value>Не удалось отменить заказ. Повторите попытку или отмените его в панели платформы.</value>
   </data>
   <data name="Orders.CancelUnconfirmed" xml:space="preserve">
-    <value>Trendyol Go не ответил. Если заказ отменён, это скоро появится здесь.</value>
+    <value>Платформа не ответила. Если заказ отменён, это скоро появится здесь.</value>
   </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>Причина отклонения</value>

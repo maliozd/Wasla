@@ -384,6 +384,7 @@ public sealed class OrderCancelAcceptedTests : IAsyncLifetime
         {
             var html = WebUtility.HtmlDecode(await (await client.GetAsync(page)).Content.ReadAsStringAsync(Ct));
             Assert.Contains("data-cancel-text=\"Cancel this order?\">", html, StringComparison.Ordinal);
+            Assert.Contains("data-cancel-text=\"The customer's order is cancelled at Trendyol Go, and this cannot be undone.\">", html, StringComparison.Ordinal);
             foreach (var key in new[] { "ordersCancelSuccess", "ordersCancelFailed", "ordersCancelUnconfirmed", "ordersCancelReasonRequired", "ordersCancelling" })
                 Assert.True(html.Contains($"\"{key}\":", StringComparison.Ordinal), $"{page} has no text for {key}.");
             Assert.DoesNotContain("Orders.Cancel", html, StringComparison.Ordinal);
