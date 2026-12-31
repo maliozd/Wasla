@@ -160,6 +160,12 @@ public sealed class OrderDetailResult
         /// <see cref="CanRemoveItems"/> is false.
         /// </summary>
         public OrderItemRemovalUnits Removable { get; init; }
+
+        /// <summary>
+        /// What the line adds to the order's total. <see cref="TotalPrice"/> is the platform's amount beside the product,
+        /// which on Yemeksepeti leaves the paid extras out.
+        /// </summary>
+        public OrderLineAmount Amount { get; init; }
     }
 
     public sealed record OptionResult(Guid Id, string Name, decimal Price);
