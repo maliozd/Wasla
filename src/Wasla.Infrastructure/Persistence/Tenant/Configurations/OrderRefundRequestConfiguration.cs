@@ -50,6 +50,7 @@ public class OrderRefundItemConfiguration : IEntityTypeConfiguration<OrderRefund
         builder.Property(item => item.Amount).HasPrecision(18, 2);
         builder.Property(item => item.ReasonText).HasMaxLength(OrderRefundSchema.ReasonTextLength);
         builder.Property(item => item.CustomerNote).HasMaxLength(OrderRefundSchema.NoteLength);
+        builder.Property(item => item.AnswerSentAt).IsConcurrencyToken();
 
         builder.HasIndex(item => new { item.RequestId, item.ExternalItemId })
             .IsUnique()

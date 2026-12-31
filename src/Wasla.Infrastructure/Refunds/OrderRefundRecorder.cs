@@ -27,12 +27,14 @@ internal sealed class OrderRefundRecorder
     /// <summary>How far back an order is looked up by its number, which has no index.</summary>
     internal static readonly TimeSpan RecentOrders = TimeSpan.FromDays(30);
 
+    /// <param name="readAtUtc">When the read began: an older one never takes back what an answer from Wasla has changed since.</param>
     public async Task<OrderRefundRecorded> RecordAsync(
         TenantDbContext db,
         PlatformConnection connection,
         IPlatformRefundClient client,
         IEnumerable<PlatformRefundRequest> reported,
         DateTime nowUtc,
+        DateTime readAtUtc,
         CancellationToken ct)
     {
         var otherStore = 0;
@@ -74,7 +76,7 @@ internal sealed class OrderRefundRecorder
                 added++;
             }
 
-            Apply(row, request, order, nowUtc);
+            Apply(row, request, order, nowUtc, readAtUtc);
             kept.Add((row, request));
         }
 
@@ -93,7 +95,7 @@ internal sealed class OrderRefundRecorder
     private static bool IsWorthKeepingAlone(PlatformRefundRequest request) =>
         !string.IsNullOrWhiteSpace(request.StoreId) && request.Items.Any(item => item.State == PlatformRefundItemState.WaitingForRestaurant);
 
-    private static void Apply(OrderRefundRequest row, PlatformRefundRequest request, RefundedOrder? order, DateTime nowUtc)
+    private static void Apply(OrderRefundRequest row, PlatformRefundRequest request, RefundedOrder? order, DateTime nowUtc, DateTime readAtUtc)
     {
         row.OrderId = order?.Id ?? row.OrderId;
         row.OrderNumber = Whole(request.OrderNumber, OrderRefundSchema.OrderNumberLength) ?? row.OrderNumber;
@@ -101,6 +103,7 @@ internal sealed class OrderRefundRecorder
         row.TotalAmount = request.TotalAmount ?? row.TotalAmount;
         row.Settlement = request.Settlement == PlatformRefundSettlement.Unknown ? row.Settlement : request.Settlement.ToOrderRefundSettlement();
 
+        var answerBy = OrderRefundRules.AnswerBy(row.Platform, row.OpenedAt, row.CreatedAt);
         var keepsCustomerData = order is { CustomerDataRemoved: false };
         foreach (var item in request.Items.Where(item => item.Id.Length <= OrderRefundSchema.IdLength))
         {
@@ -111,15 +114,23 @@ internal sealed class OrderRefundRecorder
                 row.Items.Add(piece);
             }
 
-            piece.State = item.State.ToOrderRefundItemState();
+            var reported = item.State.ToOrderRefundItemState();
+            if (piece.State != OrderRefundItemState.WaitingForRestaurant && OrderRefundRules.MayBeOlderThanTheAnswer(reported, piece.AnswerSentAt, readAtUtc))
+                continue;
+
+            piece.State = reported;
             piece.Amount = item.Amount ?? piece.Amount;
             piece.ReasonCode = item.ReasonCode ?? piece.ReasonCode;
             piece.ReasonText = Cut(item.ReasonText, OrderRefundSchema.ReasonTextLength) ?? piece.ReasonText;
             piece.CompletedAt = item.CompletedAtUtc ?? piece.CompletedAt;
             // Not kept from an earlier read: after an objection the platform can take the payment over.
             piece.PaidByRestaurant = item.PaidByRestaurant;
+            if (piece is { Answer: { } answer, AnswerState: { } answerState, AnswerSentAt: { } sentAt })
+                piece.AnswerState = OrderRefundRules.SettleAnswer(answer, answerState, sentAt, reported, item.CompletedAtUtc, readAtUtc, answerBy);
             piece.CustomerNote = keepsCustomerData ? Cut(item.CustomerNote, OrderRefundSchema.NoteLength) ?? piece.CustomerNote : null;
             piece.CustomerPhotosJson = keepsCustomerData ? OrderItemRemovals.Write(item.PhotoUrls) ?? piece.CustomerPhotosJson : null;
+            // A read that names no photo says nothing about the ones an earlier read had.
+            piece.HasPhotosWithoutLink = keepsCustomerData && (item.HasPhotosWithoutLink || item.PhotoUrls.Count == 0 && piece.HasPhotosWithoutLink);
         }
     }
 

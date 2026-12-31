@@ -77,7 +77,11 @@
                                 }
                                 <div class="wasla-od-actions" role="region" aria-label="@L["Orders.Actions"]" data-order-details-actions>
                                     @await Html.PartialAsync("_OrderLifecycleActions", screen.LifecycleActions("wasla-od-btn"))
-                                    @if (screen.IdleKey is { } idleKey)
+                                    @if (Model.RefundAnsweredInBar is { } refundId)
+                                    {
+                                        <partial name="_OrderRefundSend" model='new OrderRefundSendModel(refundId, "wasla-od-btn")' />
+                                    }
+                                    else if (screen.IdleKey is { } idleKey)
                                     {
                                         <p class="wasla-od-idle" data-od-idle>@L[idleKey]</p>
                                     }
@@ -163,6 +167,7 @@
 {
     @await Html.PartialAsync("_OrderRejectDialog")
     <partial name="_OrderItemRemovalShell" />
+    <partial name="_OrderRefundShell" />
 }
 
 <form id="ordersDetailsCsrfForm" class="d-none">
@@ -282,6 +287,7 @@
         <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
         <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
         <script src="~/js/orders/orders-delivery.js" asp-append-version="true"></script>
+        <script src="~/js/orders/orders-refund-answer.js" asp-append-version="true"></script>
     }
     @if (canManualPrint)
     {

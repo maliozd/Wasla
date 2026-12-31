@@ -39,6 +39,25 @@ public sealed class OrderRefundRoundTests : IDisposable
         Assert.Equal(["https://photos.example.invalid/1.jpeg"], OrderItemRemovals.Read<string>(kept.Items[0].CustomerPhotosJson));
     }
 
+    /// <summary>
+    /// Photos whose address leads nowhere are remembered: a later read that names none does not forget them, one with whole
+    /// links does.
+    /// </summary>
+    [Fact]
+    public async Task PhotosWithoutALink_AreRemembered()
+    {
+        var tenant = await _kit.AddTenantAsync();
+        var order = await _kit.AddOrderAsync(tenant);
+        foreach (var (hidden, links, expected) in new (bool, string[], bool)[] { (true, [], true), (false, [], true), (false, ["https://photos.example.invalid/1.jpeg"], false) })
+        {
+            _kit.Platform.Answer = (_, _) => Of(_kit.Request(items: Piece() with { PhotoUrls = links, HasPhotosWithoutLink = hidden }));
+            await _kit.RunAsync(tenant);
+
+            var shown = Assert.Single(Assert.Single((await _kit.Reader().GetForOrderAsync(tenant, order, Ct))!).Items);
+            Assert.Equal((expected, links.Length), (shown.HasPhotosWithoutLink, shown.CustomerPhotos.Count));
+        }
+    }
+
     /// <summary>Answered in the platform's panel: the next read brings the result, in place and without a second row.</summary>
     [Fact]
     public async Task AnAnsweredRequest_TakesThePlatformsResult_AndAnUnchangedOneWritesNothing()
@@ -199,11 +218,12 @@ public sealed class OrderRefundRoundTests : IDisposable
     {
         var tenant = await _kit.AddTenantAsync();
         await _kit.AddOrderAsync(tenant, customerDataRemovedAt: _kit.Now.AddDays(-1), payload: string.Empty);
-        _kit.Platform.Answer = (_, _) => Of(_kit.Request());
+        _kit.Platform.Answer = (_, _) => Of(_kit.Request(items: Piece() with { HasPhotosWithoutLink = true }));
 
         await _kit.RunAsync(tenant);
 
         var item = Assert.Single(Assert.Single(await _kit.StoredAsync(tenant)).Items);
+        Assert.False(item.HasPhotosWithoutLink);
         Assert.Equal((null, null, null, "Eksik ürün"), (item.CustomerNote, item.CustomerPhotosJson, item.ProductName, item.ReasonText));
     }
 
