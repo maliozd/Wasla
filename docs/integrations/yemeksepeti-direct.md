@@ -159,12 +159,6 @@ No discounted Yemeksepeti order has reached Wasla yet, and the amounts of the co
 
 **The VAT comes in two forms** (test orders of 2026-12-31). In earlier orders it stood on top: `subTotal` was the products and toppings, and `grandTotal` that with `vatTotal`. Since the test restaurant's prices contain the VAT, `grandTotal` is the products and toppings, `vatTotal` is inside it, and `subTotal` is net. Both forms exist, so nothing may assume one of them; [the rule above](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items) shows a VAT row only when it explains the total.
 
-### The wish for a missing product
-
-`products[].itemUnavailabilityHandling` is what Yemeksepeti reports, not a certain wish. In a test order the customer chose three different options for three products, and all three arrived with the same value. In every order seen until 2026-12-31 all products carry one value, although yemeksepeti.com keeps the choice for each product. So Wasla words it as a report where [something depends on it](../orders/lifecycle.md#on-yemeksepeti).
-
-A topping can carry a value of its own (seen once). Wasla does not read it.
-
 After the order is stored, the receiver completes the restaurant's setup if it is not yet connected ([Connecting a restaurant](#connecting-a-restaurant-was-328)). A failure to record that is logged; the order stays stored and acknowledged.
 
 `OrderSyncService.IngestPushedOrderAsync` stores the order through the same `OrderIngestion` as polling:
@@ -176,6 +170,20 @@ After the order is stored, the receiver completes the restaurant's setup if it i
 A repeated or concurrent dispatch of the same order updates or leaves the existing order and answers with the same `remoteOrderId`. It never creates a second order. An order whose products have changed since is left as it is, so a repeated dispatch brings nothing back (WAS-375).
 
 `test: true` orders are stored like any other. Test orders must go to a test tenant, never to a live restaurant's tenant.
+
+### The wish for a missing product
+
+`products[].itemUnavailabilityHandling` is what the customer wants when a product is missing. It is a wish that Wasla shows and acts on ([lifecycle.md](../orders/lifecycle.md#on-yemeksepeti)), not a limit of the platform: the middleware took products out with each of the three values below ([what was seen](#taking-products-out-of-an-order-was-375)).
+
+yemeksepeti.com keeps the choice for each product, but in every order seen until 2026-12-31 all products carry one value:
+
+| The customer chose | Arrives for every product as |
+| --- | --- |
+| "Take it out" for every product | `REMOVE` |
+| "Cancel the whole order" for every product | `CANCEL_ORDER` |
+| Different choices for different products (seen in two test orders) | `CALL_CUSTOMER_AND_REPLACE` |
+
+So `REMOVE` and `CANCEL_ORDER` can be taken at their word, and `CALL_CUSTOMER_AND_REPLACE` can also mean that the choices differ. `REDUCE_QUANTITY` was never seen. A topping can carry a value of its own (seen once); Wasla does not read it.
 
 ### Orders for an unknown Remote ID
 
@@ -402,22 +410,28 @@ A Vendor Delivery Order (`expeditionType` `delivery`, `riderPickupTime` null or 
 | `PRODUCT_ORDER_MODIFICATION_SUCCESSFUL` | `updatedOrder`, the order in the shape of the dispatch, "mandatorily sent" | Takes its `products`, `price` and `discounts` (`YemeksepetiChangedOrder`). Products are matched by `id`, then by name and unit price. An order that cannot be read in every part Wasla needs is not used at all, and the log says which part, never its content |
 | `PRODUCT_ORDER_MODIFICATION_FAILED` | An error code in `message`, for example `INVALID_TOTAL_PRICE_CHANGE`, `UNKNOWN_PRODUCT_ID`, `PARTIAL_REMOVAL_NOT_ALLOWED` | Logs the code as a warning. The screens say only that Yemeksepeti did not accept it |
 
-**Seen** (test restaurant, 2026-12-31, two requests, outside Wasla), each after the accept:
+**Seen** (test restaurant, 2026-12-31). One `REMOVAL` for each choice, each once, after the accept, and **outside Wasla**. Each was answered with 202 and followed by `PRODUCT_ORDER_MODIFICATION_SUCCESSFUL`:
 
-- One `REMOVAL` was answered with 202 and an empty body. About two seconds later the middleware reported `PRODUCT_ORDER_MODIFICATION_SUCCESSFUL`.
-- The same for a product reported as `CALL_CUSTOMER_AND_REPLACE`: 202, the same notice three seconds later, and the lower total on Yemeksepeti's side. So the middleware does not tie a removal to `REMOVE`.
+| The product's choice | The notice came | Also seen |
+| --- | --- | --- |
+| `REMOVE` | After about two seconds | The 202 has an empty body |
+| `CALL_CUSTOMER_AND_REPLACE` | After three seconds | The lower total on Yemeksepeti's side |
+| `CANCEL_ORDER` | In the same second | The other product stays, and the order is not cancelled |
+
+Wasla's own screens have not taken a product out of a real order yet.
+
+**Cancelling an accepted order** is not possible in Wasla: `order_rejected` with `ITEM_UNAVAILABLE` applies before the accept only. The dialog says so for a `CANCEL_ORDER` product. Before the accept the order is rejected as always, with that reason.
 
 **What a real order still has to show.** Each needs the owner's own yes:
 
 1. The body of that notice: whether `updatedOrder` is there and has the dispatch's shape, whether the products keep their `id`, and what total, VAT and discount it states. Until then the order may end in "total not known".
-2. The same through Wasla's own screens, with a paid topping, a discount and a second product taken out afterwards.
+2. A removal through Wasla's own screens, for each of the three choices, with a paid topping, a discount and a second product taken out afterwards.
 3. The first real restaurant's order: whether its products have a `remoteCode` without a menu mapping. Without it no product can be taken out in Wasla.
-4. A removal of a product reported as `CANCEL_ORDER`, before `RemoveAfterCallEnabled` goes on.
-5. A refusal: which code comes, and whether a 409 comes instead.
-6. A request for a product that is already out: the case of the one repetition.
-7. Whether the middleware sends the notice again when Wasla does not answer it.
-8. Fewer of a product (`CHANGE`), before `ReduceQuantityEnabled` goes on.
-9. The new amount for an order that is paid at the door.
+4. A refusal: which code comes, and whether a 409 comes instead.
+5. A request for a product that is already out: the case of the one repetition.
+6. Whether the middleware sends the notice again when Wasla does not answer it.
+7. An order with `REDUCE_QUANTITY`, and fewer of a product (`CHANGE`), before `ReduceQuantityEnabled` goes on.
+8. The new amount for an order that is paid at the door.
 
 ## Settings
 
@@ -427,8 +441,7 @@ A Vendor Delivery Order (`expeditionType` `delivery`, `riderPickupTime` null or 
 | `Platform:Yemeksepeti:CallbackBaseUrl` | `wasla.env` | The one https origin that accept and reject may go to, when it is not the login host. Empty by default. In Real mode the hosts refuse to start with a value that is not an https origin |
 | `Platform:Yemeksepeti:TokenPath` | committed | `/v2/login` |
 | `Platform:Yemeksepeti:PluginUsername`, `:PluginPassword` | `secrets.env` | Wasla's plugin username and password for the middleware login, for every restaurant (WAS-328). Read by Web, Api and Worker (accept and reject run in each). Secrets; never logged or shown |
-| `Platform:Yemeksepeti:ReduceQuantityEnabled` | optional | Lets the restaurant take some units of a product out when `REDUCE_QUANTITY` is reported for it (WAS-375). Default off: it was never tried. Read by Web and Worker |
-| `Platform:Yemeksepeti:RemoveAfterCallEnabled` | optional | Lets the restaurant take out a product with any other report than `REMOVE`, after a call to the customer (WAS-375). Default off: the owner has not decided it. Read by Web and Worker |
+| `Platform:Yemeksepeti:ReduceQuantityEnabled` | optional | Lets the restaurant take some units of a product out when the customer chose `REDUCE_QUANTITY` for it (WAS-375). Default off: it was never tried. Read by Web and Worker |
 | `YemeksepetiDirect:Enabled` | `wasla.env` | Receiver on or off (default off) |
 | `YemeksepetiDirect:MaxBodyBytes` | optional | Default and maximum 1 MiB |
 | `YemeksepetiDirect:PluginSecret` | `secrets.env` | The JWT secret. A secret; never logged |
