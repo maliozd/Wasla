@@ -935,6 +935,8 @@ public sealed class OrderSettingsBrowserTests
                 platformBelow: platform.getBoundingClientRect().top >= number.getBoundingClientRect().bottom - 1,
                 startsTogether: Math.abs(start(platform) - start(platform.closest('.wasla-receipt-preview-line'))) < 1,
                 typeface: [...document.fonts].filter(f => f.status === 'loaded' && f.family.includes('IBM Plex Sans')).length,
+                total: paper.querySelector('.wasla-receipt-preview-line--total > span:last-child').textContent,
+                liraInTypeface: [...document.fonts].some(f => f.status === 'loaded' && f.family.includes('IBM Plex Sans') && f.unicodeRange.includes('U+20BA')),
                 inside: [...paper.querySelectorAll('*')].every(el => { const r = el.getBoundingClientRect(); return r.left >= box.left - 1 && r.right <= box.right + 1; })
               };
             })()
@@ -954,6 +956,8 @@ public sealed class OrderSettingsBrowserTests
         Assert.Equal(0, shown.GetProperty("platformLabels").GetInt32());
         Assert.True(shown.GetProperty("platformBelow").GetBoolean() && shown.GetProperty("startsTogether").GetBoolean());
         Assert.True(shown.GetProperty("typeface").GetInt32() > 0, "The receipt's typeface was not loaded.");
+        Assert.Equal("₺137.00", shown.GetProperty("total").GetString());
+        Assert.True(shown.GetProperty("liraInTypeface").GetBoolean(), "The lira sign comes from another typeface.");
         Assert.True(shown.GetProperty("inside").GetBoolean(), "A line leaves the paper.");
         await browser.EvaluateAsync<bool>("(() => { document.getElementById('receiptPreviewPanel').scrollIntoView({ block: 'start', behavior: 'instant' }); return true; })()", ct);
         await SaveScreenshotAsync(browser, $"receipt-preview-{culture}-{width}", ct);
@@ -1084,7 +1088,7 @@ public sealed class OrderSettingsBrowserTests
                 address: text.indexOf(sample.address),
                 doorCode: text.indexOf(sample.customerDoorCode),
                 directions: text.indexOf(sample.addressDirections),
-                discount: text.indexOf(sample.discount.replace('-', '\u2212')),
+                discount: text.indexOf(sample.discount.replace('-', '\u2212\u20BA')),
                 discountSwitch: document.getElementById('tplShowDiscount').checked,
                 vat: text.indexOf(sample.vat),
                 total: text.indexOf(sample.total),

@@ -18,7 +18,7 @@ internal enum TrendyolGoEndpointFamily
     /// <summary><c>/integrator/product/meal/</c>: the menu and the product status.</summary>
     Product,
 
-    /// <summary><c>/integrator/claim/meal/</c>: the refund requests (WAS-379), read only.</summary>
+    /// <summary><c>/integrator/claim/meal/</c>: the refund requests (WAS-379).</summary>
     Claim
 }
 

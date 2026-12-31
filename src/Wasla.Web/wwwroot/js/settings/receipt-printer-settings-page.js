@@ -403,10 +403,12 @@
   // ReceiptImageRenderer; the sizes are printer dots in wasla-theme.css. It shows one sample order the restaurant delivers. ---
 
   const MINUS = "\u2212";
+  const LIRA = "\u20BA";
 
   // A name or a note keeps its own direction, and a number always reads from left to right.
   function own(text) { return "<bdi>" + escapeHtml(text) + "</bdi>"; }
   function number(text) { return "<bdi dir=\"ltr\">" + escapeHtml(String(text).replace(/^-/, MINUS)) + "</bdi>"; }
+  function money(amount) { return number(String(amount).replace(/^-?/, "$&" + LIRA)); }
   function label(text) { return "<span class=\"wasla-receipt-preview-label\">" + escapeHtml(text) + "</span>"; }
   function strong(html) { return "<b>" + html + "</b>"; }
 
@@ -419,7 +421,7 @@
     return "<div class=\"wasla-receipt-preview-line" + (cls ? " wasla-receipt-preview-line--" + cls : "") + "\"><span>" + start + "</span><span>" + end + "</span></div>";
   }
 
-  function amount(text, value, cls) { return value ? line(label(text), number(value), cls) : ""; }
+  function amount(text, value, cls) { return value ? line(label(text), money(value), cls) : ""; }
 
   function paper(lang, html) {
     return "<div class=\"wasla-receipt-preview-paper\" lang=\"" + lang + "\" dir=\"" + (lang === "ar" ? "rtl" : "ltr") + "\"><div class=\"wasla-receipt-preview-content\">" + html + "</div></div>";
@@ -449,7 +451,7 @@
   }
 
   function previewItems(template, sample, L) {
-    let html = strong(number("2x")) + strong(own(sample.itemName || "Sample item")) + "<span>" + number("120.00") + "</span>";
+    let html = strong(number("2x")) + strong(own(sample.itemName || "Sample item")) + "<span>" + money("120.00") + "</span>";
     if (template.showProductOptions && sample.itemOption) html += block("option", "<span>+</span><span>" + own(sample.itemOption) + "</span>");
     if (template.showProductNotes && sample.itemNote) html += block("item-note", strong(label(L("note", "Note")) + ": " + own(sample.itemNote)));
     return block("item", html);
