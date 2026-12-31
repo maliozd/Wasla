@@ -411,11 +411,22 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
     public async Task APoll_KeepsTheSelectionTheFocusAndTheScroll()
     {
         var ct = TestContext.Current.CancellationToken;
+        // Ten products: more than the panel shows at once, also after "Biten ürünü çıkar" has left with the new status.
+        await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
+        {
+            foreach (var item in new[] { LiveScreenFocusSeed.Item("Patates Kızartması", 2, 180m, "Az tuzlu"), LiveScreenFocusSeed.Item("Künefe", 1, 150m, "Kaymaklı"), LiveScreenFocusSeed.Item("Şalgam", 2, 80m, "Acılı") })
+            {
+                item.OrderId = LiveScreenFocusSeed.LongId;
+                db.OrderItems.Add(item);
+            }
+            await db.SaveChangesAsync(ct);
+        }
+
         await using var browser = await BrowserAsync("tr-TR", 1366, 768, "light", ct);
         await LoadAsync(browser, ct);
         await SelectAsync(browser, LiveScreenFocusSeed.LongId, ct);
         var line = $"[data-focus-select][data-order-id=\"{LiveScreenFocusSeed.LongId}\"]";
-        await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('{line}').focus(); document.querySelector('[data-detail-scroll]').scrollTop = 90; return true; }})()", ct);
+        Assert.Equal(90, await browser.EvaluateAsync<double>($"(() => {{ document.querySelector('{line}').focus(); const products = document.querySelector('[data-detail-scroll]'); products.scrollTop = 90; return products.scrollTop; }})()", ct), 1.0);
 
         await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
             await db.Orders.Where(o => o.Id == LiveScreenFocusSeed.LongId)
@@ -543,6 +554,9 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         await SetStatusAsync(OrderStatus.Cancelled, ct, LiveScreenFocusSeed.PreOrderId, LiveScreenFocusSeed.PlainNewId, LiveScreenFocusSeed.PickupId);
         await using var browser = await BrowserAsync(culture, width, height, "light", ct);
+        // A page nobody has pressed may not play the first order's sound, and the warning about that stands above all orders
+        // and moves them down. This test is about the groups, so the sound is allowed here.
+        await browser.AddScriptBeforePageScriptsAsync("window.Audio = function () { return { addEventListener() { }, pause() { }, play() { return Promise.resolve(); } }; };", ct);
         await LoadAsync(browser, ct);
         const string places = """
             (() => {
