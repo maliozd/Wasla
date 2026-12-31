@@ -763,7 +763,7 @@ public sealed class OrdersController : BaseController
             RemovedItems = order.RemovedItems,
             ItemChange = order.ItemChange,
             PreviousTotalAmount = order.PreviousTotalAmount,
-            CanRemoveItems = order.CanRemoveItems,
+            CanRemoveItems = order.OffersItemRemoval,
             CanSendRemovalAgain = order.CanSendRemovalAgain,
             Items = order.Items.Select(i => new OrderDetailViewModel.ItemRow
             {
