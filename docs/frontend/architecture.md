@@ -66,7 +66,7 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `orders-notification-settings.js` | Modal load/save for notification preferences |
 | `orders-automation-status.js` | Live settings chips for auto-approve / receipt |
 | `orders-order-settings.js` | Order settings screen, and the receipt timing and copy count of Receipt settings. A save sends only the changed setting; one without a clear answer reads the saved settings and says what is true, or that it is not known |
-| `settings/receipt-printer-settings-page.js` | Receipt settings: content, language, texts and preview. Closed until the saved settings are loaded (a failed load offers to try again); a save sends only what was changed and keeps what is typed meanwhile |
+| `settings/receipt-printer-settings-page.js` | Receipt settings: content, language, text size and weight, texts and preview. Closed until the saved settings are loaded (a failed load offers to try again); a save sends only what was changed and keeps what is typed meanwhile |
 | `orders-live-view.js` | Board/List/Focus selection |
 | `orders-live-store.js` | Snapshot coordinator + incremental render |
 | `orders-live-detail-modal.js` | Lazy detail fetch, the one detail client of the Live Screen and the side window |
