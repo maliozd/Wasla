@@ -1864,7 +1864,10 @@ function attachBrowser(O, global, api) {
         label.textContent = message("itemNote") + ": ";
         const note = document.createElement("span");
         note.className = "wasla-live-screen-card__note";
-        note.textContent = noteText;
+        const noteWords = document.createElement("span");
+        noteWords.className = "wasla-live-screen-card__note-text";
+        noteWords.textContent = noteText;
+        note.appendChild(noteWords);
         line.appendChild(label);
         line.appendChild(note);
       }
