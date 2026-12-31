@@ -112,7 +112,8 @@ public sealed partial class OrderDataPresentationTests
     public async Task RecentOrders_ListsTheLatestOrdersOfAnyDay_AndItsCopySaysSo()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var host = await TenantVisualWebHost.StartAsync();
+        // One order fewer than the host's eight, so that yesterday's is among the latest seven.
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) => db.Orders.Remove(db.Orders.Single(o => o.ExternalOrderCode == "YS-48102")));
 
         foreach (var name in Cultures)
         {
@@ -121,10 +122,9 @@ public sealed partial class OrderDataPresentationTests
             var resources = Resources("." + name);
             var recent = Section(dashboard, "data-dash-recent");
 
-            // The seeded order from yesterday is among the latest ten, so the section must not claim "today".
+            // The seeded order from yesterday is among the latest seven, so the section must not claim "today".
             Assert.Contains("TY-76002", recent, StringComparison.Ordinal);
             Assert.Contains(resources["Dashboard.RecentOrders"], recent, StringComparison.Ordinal);
-            Assert.Contains(resources["Dashboard.LatestOrdersReceived"], recent, StringComparison.Ordinal);
             foreach (var word in TodayWords)
                 Assert.DoesNotContain(word, VisibleText(recent), StringComparison.OrdinalIgnoreCase);
         }
@@ -149,7 +149,7 @@ public sealed partial class OrderDataPresentationTests
         Assert.DoesNotContain("Dashboard.LatestOrdersReceivedToday", resources.Keys);
         Assert.DoesNotContain("Dashboard.NoOrdersYetToday", resources.Keys);
 
-        string[] recentOrdersCopy = ["Dashboard.RecentOrders", "Dashboard.LatestOrdersReceived", "Dashboard.NoOrdersYet"];
+        string[] recentOrdersCopy = ["Dashboard.RecentOrders", "Dashboard.NoOrdersYet", "Dashboard.Latest.FirstOrder"];
         foreach (var key in recentOrdersCopy)
         {
             if (culture.Length > 0)
@@ -275,7 +275,7 @@ public sealed partial class OrderDataPresentationTests
     {
         var start = html.IndexOf(marker, StringComparison.Ordinal);
         Assert.True(start >= 0, $"{marker} not found");
-        var end = html.IndexOf("<div class=\"col-12\">", start, StringComparison.Ordinal);
+        var end = html.IndexOf("</section>", start, StringComparison.Ordinal);
         return end < 0 ? html[start..] : html[start..end];
     }
 

@@ -1,6 +1,6 @@
 # Onboarding: how a new business starts
 
-**Owns:** how a new tenant starts, the Dashboard start card, empty pages, what became of the guided setup, and the Development tenant reset's effect on them.
+**Owns:** how a new tenant starts, the Panel's two start steps, empty pages, what became of the guided setup, and the Development tenant reset's effect on them.
 
 **Does not own:** signup, payment and provisioning (see [../operations/cli.md](../operations/cli.md) and [../architecture/tenancy.md](../architecture/tenancy.md)); the first printer setup ([../integrations/print-bridge.md](../integrations/print-bridge.md#setup-page-web-panel)).
 
@@ -22,22 +22,22 @@ SELECT [AutoApproveNewOrders], [AutoPrintReceiptOnAutoApprove] FROM [TenantOpera
 
 Apply the migration with the services stopped, as every release does. Nothing reads the mode any more, so a business the old version still stored in Setup is not held back either.
 
-## Dashboard start card
+## The two start steps on the Panel
 
-A new business has two steps: connect an order platform, then the receipt printer. The Dashboard shows the next one in a small card with one button (`_StartCard`, `DashboardController.NextStartStepAsync`), and only to a user who may do it (`CanManageTenantSettings`, and `CanManageDeviceSecurity` for the printer: the Owner). Other roles see no card.
+A new business has two steps: connect an order platform, then the receipt printer. The Panel (`/dashboard`) shows both in one strip under its heading (`Dashboard/_Start.cshtml`, `DashboardController.NextStartStepAsync`): the step that is next has the button, the platform that is connected is ticked by name, the printer comes after it. Only a user who may do the next step sees the strip (`CanManageTenantSettings`, and `CanManageDeviceSecurity` for the printer: the Owner). The strip stands where a working business reads what waits. When an order waits for approval, or a receipt did not print, that work stands above it; the approval then has the page's one orange button and the step an outlined one.
 
 | Step | Done when (`TenantSetupReadiness`) |
 | --- | --- |
 | Platform | An active connection with a store and what its platform needs: Trendyol GO its credentials, Yemeksepeti nothing more, because a connection made by link or code holds none (WAS-328) |
 | Printer | A device that is not removed has reached Wasla once. A printer computer that is off later does not undo it |
 
-**It ends for good, for the whole business:** when both steps are done (stored by the first Dashboard an Owner opens then) or when an Owner closes it. Both are stored in `TenantOperationalSettings.SetupGuidanceCompletedAtUtc`. What is disconnected, removed or switched off afterwards does not bring it back; the Live Screen warns about printing and connections. A step whose facts cannot be read is neither done nor missing, so a failed read shows no card and stores nothing.
+**It ends for good, for the whole business:** when both steps are done (stored by the first Dashboard an Owner opens then) or when an Owner closes it. Both are stored in `TenantOperationalSettings.SetupGuidanceCompletedAtUtc`. What is disconnected, removed or switched off afterwards does not bring it back; the Live Screen warns about printing and connections. A step whose facts cannot be read is neither done nor missing, so a failed read shows no steps and stores nothing.
 
 ## Empty pages
 
 A page with nothing to show says why, and gives the one next step the signed-in role may take (WAS-291).
 
-- **No platform is connected** is a state of its own, apart from "connected, no orders yet". The Orders list, the Dashboard's recent orders, Reports, Store status, Menu and products and the Live Screen say it with the same texts (`NoPlatformNotice`, `_NoPlatform`, `NoPlatform.*`). Whoever may open Platform connections (`CanManageTenantSettings`) gets the link; every other role reads that the owner connects a platform. The Dashboard leaves the button out while the start card offers it.
+- **No platform is connected** is a state of its own, apart from "connected, no orders yet". The Orders list, the Dashboard's recent orders, Reports, Store status, Menu and products and the Live Screen say it with the same texts (`NoPlatformNotice`, `_NoPlatform`, `NoPlatform.*`). Whoever may open Platform connections (`CanManageTenantSettings`) gets the link; every other role reads that the owner connects a platform. The Panel leaves the button out while the start strip offers it.
 - **Only what was read is said.** `NoPlatformReader` reads the connections, and only for a page without content. When that fails, the page says only that there is nothing to show. The Live Screen takes the state from its snapshot's `sync` section.
 - **The Orders list** separates four reasons: no platform; no order today (with the link to the Live Screen); filters that match nothing (with a reset); and dates that cannot be used, for which nothing was looked up.
 - **An earlier period in Reports** keeps "no orders in this period" as its title: today's missing connection does not explain the past.
@@ -53,7 +53,7 @@ These stay for now and do nothing for a user:
 
 ## Development tenant reset
 
-The temporary Development-only tool (`POST /development-tools/tenant-reset`; Development environment, `DevelopmentTools:EnableTenantReset`, tenant Owner, typed slug) returns the whole test tenant to its post-provisioning state: the settings row is replaced by the new-tenant row, so both automations are off and the start card is shown again. It affects only the tenant it was run for.
+The temporary Development-only tool (`POST /development-tools/tenant-reset`; Development environment, `DevelopmentTools:EnableTenantReset`, tenant Owner, typed slug) returns the whole test tenant to its post-provisioning state: the settings row is replaced by the new-tenant row, so both automations are off and the start steps are shown again. It affects only the tenant it was run for.
 
 ## Source map
 
@@ -62,5 +62,5 @@ The temporary Development-only tool (`POST /development-tools/tenant-reset`; Dev
 | The new tenant's settings row and the read of its automations | `src/Wasla.Infrastructure/Services/TenantOperationalModeService.cs` |
 | Automation status | `src/Wasla.Application/Abstractions/Setup/TenantAutomationStatus.cs` |
 | Empty pages without a platform | `src/Wasla.Web/Ui/NoPlatformReader.cs`, `src/Wasla.Web/Areas/Tenant/Views/Shared/_NoPlatform.cshtml` |
-| Start card | `src/Wasla.Application/Setup/TenantSetupReadiness.cs`, `src/Wasla.Web/Areas/Tenant/Controllers/DashboardController.cs`, `Views/Dashboard/_StartCard.cshtml` |
+| Start steps | `src/Wasla.Application/Setup/TenantSetupReadiness.cs`, `src/Wasla.Web/Areas/Tenant/Controllers/DashboardController.cs`, `Views/Dashboard/_Start.cshtml` |
 | Migration | `src/Wasla.Infrastructure/Persistence/Tenant/Migrations/*_MoveSetupTenantsLive.cs` |

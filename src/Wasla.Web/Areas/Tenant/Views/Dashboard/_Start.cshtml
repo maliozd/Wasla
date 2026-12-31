@@ -1,0 +1,51 @@
+@model Wasla.Web.Models.Dashboard.DashboardStart
+@using Wasla.Web.Models.Dashboard
+@* The two steps of a new business (WAS-47): connect a platform, then the receipt printer. Only a user who may do the step
+   sees them (DashboardController.NextStartStepAsync). Closing them, or finishing both, ends them for the whole business. *@
+@{
+    var platformIsNext = Model.Step == DashboardStartStep.ConnectPlatform;
+    var button = Model.IsPrimary ? "btn-primary" : "btn-outline-secondary";
+}
+<section class="wasla-dash-card wasla-dash-start" aria-label="@L["Dashboard.Start.Label"]" data-start-step="@Model.Step">
+    <ol class="wasla-dash-start__steps">
+        @if (platformIsNext)
+        {
+            <li class="wasla-dash-step is-next" aria-current="step">
+                <span class="wasla-dash-step__no" aria-hidden="true">1</span>
+                <div class="wasla-dash-step__text">
+                    <h2 class="wasla-dash-step__title">@L["Dashboard.Start.PlatformTitle"]</h2>
+                    <p class="wasla-dash-step__note">@L["Dashboard.Start.PlatformNote", L["Orders.PlatformTrendyolGoShort"].Value]</p>
+                </div>
+                <a class="btn @button wasla-dash-button" href="@NoPlatformNotice.ConnectPath"><i class="bi bi-plug" aria-hidden="true"></i>@L["Setup.Platform.Action"]</a>
+            </li>
+        }
+        else
+        {
+            <li class="wasla-dash-step is-done">
+                <span class="wasla-dash-step__no" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                <div class="wasla-dash-step__text">
+                    <h2 class="wasla-dash-step__title"><span class="visually-hidden">@L["Dashboard.Start.Done"]: </span>@(Model.PlatformDone ?? L["Dashboard.Start.PlatformsDone"].Value)</h2>
+                    @if (!Model.HasOrders)
+                    {
+                        <p class="wasla-dash-step__note">@L["Dashboard.Start.FirstOrder"]</p>
+                    }
+                </div>
+            </li>
+        }
+        <li class="wasla-dash-step @(platformIsNext ? "" : "is-next")" aria-current="@(platformIsNext ? null : "step")">
+            <span class="wasla-dash-step__no" aria-hidden="true">2</span>
+            <div class="wasla-dash-step__text">
+                <h2 class="wasla-dash-step__title">@L["Dashboard.Start.PrinterTitle"]</h2>
+                <p class="wasla-dash-step__note">@L[platformIsNext ? "Dashboard.Start.PrinterLater" : "Dashboard.Start.PrinterNote"]</p>
+            </div>
+            @if (!platformIsNext)
+            {
+                <a class="btn @button wasla-dash-button" href="/print-bridge/setup"><i class="bi bi-printer" aria-hidden="true"></i>@L["Setup.Printing.Action"]</a>
+            }
+        </li>
+    </ol>
+    <form class="wasla-dash-start__close" method="post" action="/dashboard/complete-setup">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn-close" aria-label="@L["Setup.Close"]" title="@L["Setup.Close"]"></button>
+    </form>
+</section>

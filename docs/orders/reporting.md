@@ -194,7 +194,7 @@ Errors (`OrderReportFilterError`): `UnknownPreset`, `StartDateInvalid`, `EndDate
 
 ### Partial periods and comparisons
 
-`Period.IsComplete` is false when the period includes today. A report includes no comparison with a preceding period. A consumer that adds one compares only complete periods of equal length (for example yesterday with the day before, both resolved as `custom`), never a partial today with a full yesterday, and shows no percentage change against a zero baseline.
+`Period.IsComplete` is false when the period includes today. A report includes no comparison with a preceding period. A consumer that adds one compares only complete periods of equal length (for example yesterday with the day before, both resolved as `custom`), never a partial today with a full yesterday, and shows no percentage change against a zero baseline. The one comparison of a part of a day is the Panel's: the same part of the same weekday ([The Panel](#the-panel)).
 
 `OrderReportFilters.PrecedingPeriod` gives that period: the same number of days ending the day before, the same platform, resolved by the normal rules. It returns null for a period that includes today, or when the preceding period would start before 2000-01-01.
 
@@ -202,7 +202,7 @@ Errors (`OrderReportFilterError`): `UnknownPreset`, `StartDateInvalid`, `EndDate
 
 | Surface | Uses | Notes |
 | --- | --- | --- |
-| Web Dashboard (`/dashboard`, `CanViewReports`) | `today` report for its figures | Today's orders = `OrderCount`; Today's order value = `OrderValue` (all statuses, cancellations included); Active = `InProgressOrderCount`; Cancelled = `CancelledOrderCount`; platform list = platform rows. Its average tile divides `OrderValue` by `OrderCount`, as before. Setup guidance and latest orders are unchanged |
+| Web Panel (`/dashboard`, `CanViewReports`) | `today` through `IOrderHoursReportService` (the report and its hours from one read) and `IProductReportService` | See [The Panel](#the-panel) |
 | `GET /api/dashboard/summary`, `GET /api/dashboard/today` (`CanViewReports`) | The same `today` figures through `IDashboardService` | Response fields and meanings unchanged: `revenue` / `TodayRevenue` stay the all-order value (`OrderValue`), `pendingCount` is `InProgressOrderCount`. Platform rows are now ordered as above. Sync statistics and latest orders are unchanged, except that each latest order also carries `waslaOrderNumber` (WAS-359), the restaurant's own number, null for an order stored without one |
 | `GET /api/dashboard/report` (`CanViewReports`) | The full contract: filter in the query string, `OrderReportDto` out | Invalid filters answer 400 with the error codes by parameter. The data route WAS-184 builds on. WAS-200 only added fields: the split and missing-reason counts in every figures object, and `CancellationReasons` |
 | Web report page (`/reports`, `/reports/content`, `CanViewReports`, WAS-183) | `IOrderReportService` directly, with the same filter rules | See [Report page](#report-page) |
@@ -211,6 +211,27 @@ Errors (`OrderReportFilterError`): `UnknownPreset`, `StartDateInvalid`, `EndDate
 | Web report page, Times (`section=durations`, WAS-202) | `IOrderDurationReportService`, beside the shared report for the period | See [Times](#times-was-202). Not in the Api and not in the export |
 | Web report page, Open time (`section=opentime`, WAS-282) | `IOpenTimeReportService`, beside the shared report for the period. Shown for a period without orders too | See [Open time](#open-time-was-282). Not in the Api and not in the export |
 | Web report export (`/reports/export`, `CanViewReports`, WAS-184) | One read of `IOrderReportService` per file, with the page's filter rules and default | See [Export](#export) |
+
+## The Panel
+
+`/dashboard` shows today at one moment ("30 Aralık Çarşamba, 19:42"). `DashboardPanelService` (Infrastructure) reads it, `DashboardPresenter` (Web) words and scales it. It does not refresh by itself.
+
+| Part | What it is |
+| --- | --- |
+| Order value, orders, cancelled | `OrderValue`, `OrderCount` and `CancelledOrderCount` of today. The value is labelled "today's order value, cancellations included", never revenue |
+| Average basket | `OrderValue` / `OrderCount`, over every status; no value without orders. Not Reports' `AverageCompletedOrderValue` |
+| Bars | Today's orders per local hour ([Busy hours](#busy-hours-was-197)), from 10:00, or from the first hour with an order on either day, to 24:00 |
+| Last week | The same weekday of last week, **until the same clock time**: `OrderedAt` up to exactly seven days before now. Its value and count stand under today's, its whole day is the thin marks in the chart. The percentage compares the two values, rounded to a whole percent; none without a value then, or without a difference. Without an order on that day nothing is compared |
+| In the kitchen now | The orders the Live Screen shows as active, **of any day**, by stage. "Delivered today" and "cancelled" beside them are today's `CompletedOrderCount` and `CancelledOrderCount`, by order time like every report |
+| Oldest wait | New: since its order time. Preparing: since `AcceptedAt`. Ready: since `ReadyAt`. Shown only when every order of the stage has its time, because the oldest is otherwise not known. Pre-orders are left out after their acceptance, as in [Times](#times-was-202). None on the way |
+| Platforms | The report's platform rows; the bar is the platform's part of today's order value |
+| Best sellers | The first four products of [Products](#products-was-198) for today, so of delivered orders only |
+| Labels and the strip | The Live Screen's own states: `LiveScreenSyncRules`, `LiveScreenPrintRules`. "Open" or "closed" is the platform's last stored reading ([branch status history](../integrations/platform-store-management.md#branch-status-history-was-282)), and only while it is at most 7.5 minutes old; otherwise the label says "connected" |
+
+- **Reads.** A fixed number of statements, whatever the number of orders; no provider and no device is asked. The two of its own are the stages (one grouped statement) and last week's day (one grouped statement). It writes nothing, except that an Owner's visit ends finished [start steps](../product/onboarding.md#the-two-start-steps-on-the-panel).
+- **A part that fails** is logged with the kind of failure and says so in its place; the others stand. The page never turns "not read" into "none": "No waiting work" is said only when the orders, the receipts and the refund requests were all read and none waits.
+- **Receipts.** "Not printed" counts receipts that wait or failed. One that was taken and never reported may have printed, so it is named apart.
+- **Who sees what.** The button leads everyone to the Live Screen; it says "approve" with `CanManageOrders` and "see" without. Links to devices and platform connections only for who may open them.
 
 ## Report page
 

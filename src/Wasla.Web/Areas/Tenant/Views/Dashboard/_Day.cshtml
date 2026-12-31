@@ -1,0 +1,114 @@
+@model Wasla.Web.Models.Dashboard.DashboardDayCard
+@using System.Globalization
+@using Wasla.Web.Models.Reports
+@* Today's order value and counts, and the orders per hour with the same weekday of last week as thin marks. The chart runs
+   left to right in every language; screen readers get its numbers as a table. *@
+@{
+    static string Css(double percent) => percent.ToString("0.##", CultureInfo.InvariantCulture) + "%";
+    var chart = Model.Chart;
+}
+<div class="wasla-dash-day__head">
+    <div class="wasla-dash-day__value">
+        <h2 class="wasla-dash-day__label">@L["Dashboard.Day.Value"]</h2>
+        <p class="wasla-dash-day__amount">
+            <bdi class="wasla-dash-big">@Model.Value</bdi>
+            @if (Model.Change is { } change)
+            {
+                <span class="wasla-dash-change @(change.IsMore ? "is-more" : "")" title="@change.Spoken"><i class="bi @(change.IsMore ? "bi-arrow-up-short" : "bi-arrow-down-short")" aria-hidden="true"></i><span aria-hidden="true">@change.Percent</span><span class="visually-hidden">@change.Spoken</span></span>
+            }
+        </p>
+        @if (Model.ValueNote is { } note)
+        {
+            <p class="wasla-dash-day__note">@note</p>
+        }
+    </div>
+    <dl class="wasla-dash-measures">
+        @foreach (var measure in Model.Measures)
+        {
+            <div class="wasla-dash-measure">
+                <dt>@measure.Name</dt>
+                <dd class="wasla-dash-measure__value"><bdi>@measure.Value</bdi></dd>
+                @if (measure.Note is { } measureNote)
+                {
+                    <dd class="wasla-dash-measure__note">@measureNote</dd>
+                }
+            </div>
+        }
+    </dl>
+</div>
+
+<div class="wasla-dash-chart" dir="ltr" aria-hidden="true" style="--dash-hours:@chart.Hours.Count">
+    <div class="wasla-dash-chart__plot">
+        @foreach (var tick in chart.Ticks)
+        {
+            <span class="wasla-dash-chart__tick" style="bottom:@Css(tick.Percent)"><span>@tick.Label</span></span>
+        }
+        <div class="wasla-dash-chart__hours">
+            @foreach (var hour in chart.Hours)
+            {
+                <div class="wasla-dash-chart__hour" title="@hour.Tip">
+                    @if (hour.Percent > 0)
+                    {
+                        <span class="wasla-dash-chart__bar" style="height:@Css(hour.Percent)"></span>
+                    }
+                    @if (hour.LastWeekPercent > 0)
+                    {
+                        <span class="wasla-dash-chart__mark" style="bottom:@Css(hour.LastWeekPercent)"></span>
+                    }
+                    @if (hour.ValuePercent is { } at)
+                    {
+                        <span class="wasla-dash-chart__value" style="bottom:@Css(at)">@ReportFormat.Count(hour.Count!.Value)</span>
+                    }
+                </div>
+            }
+        </div>
+        @if (chart.IsEmpty)
+        {
+            <p class="wasla-dash-chart__empty" dir="auto">@L["Dashboard.NoOrdersYet"]</p>
+        }
+    </div>
+    <div class="wasla-dash-chart__axis">
+        @foreach (var hour in chart.Hours)
+        {
+            <span class="@(hour.IsNow ? "is-now" : hour.IsMinor ? "is-minor" : null)">@hour.Hour.ToString(CultureInfo.InvariantCulture)</span>
+        }
+    </div>
+</div>
+@if (!chart.IsEmpty)
+{
+    <table class="visually-hidden">
+        <caption>@L["Dashboard.Day.Chart"]</caption>
+        <thead>
+        <tr>
+            <th scope="col">@L["Dashboard.Day.Hour"]</th>
+            <th scope="col">@L["Common.Today"]</th>
+            @if (Model.LastWeekday is not null)
+            {
+                <th scope="col">@Model.LastWeekday</th>
+            }
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var hour in chart.Hours)
+        {
+            <tr>
+                <th scope="row"><bdi>@ReportFormat.HourRange(hour.Hour)</bdi></th>
+                <td>@(hour.Count is { } count ? ReportFormat.Count(count) : ReportFormat.NoValue)</td>
+                @if (Model.LastWeekday is not null)
+                {
+                    <td>@ReportFormat.Count(hour.LastWeekCount ?? 0)</td>
+                }
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+<div class="wasla-dash-day__foot">
+    <span class="wasla-dash-key" aria-hidden="true"><i class="wasla-dash-key__bar"></i>@L["Dashboard.Day.Chart"]</span>
+    @if (Model.LastWeekday is { } weekday)
+    {
+        <span class="wasla-dash-key" aria-hidden="true"><i class="wasla-dash-key__mark"></i>@weekday</span>
+    }
+    <a class="wasla-dash-link" href="/reports?preset=today">@L["Dashboard.Day.Report"]</a>
+</div>

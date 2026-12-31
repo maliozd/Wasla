@@ -56,8 +56,9 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         // Account Settings preview tile of the restaurant's own logo, the light surface the Owner may choose behind it
         // (Theme-aware or Light) and the light-theme Live Screen preview beside the dark one, and the dots of the highlight
         // colour chips and the custom colour input (they show the colours themselves; the chips around them are checked), and
-        // the step dots and the round status icon of an order's path, small marks in the night palette's own status colours.
-        const allowedLight = '.wasla-receipt-preview-paper, .platform-badge--trendyol, .wasla-restaurant-logo-frame--logo, .wasla-logo-bg--theme-aware, .wasla-logo-bg--light, .wasla-logo-theme-preview__header[data-bs-theme="light"], .wasla-notification-settings__dot, .wasla-od-step__dot, .wasla-od-icon';
+        // the step dots and the round status icon of an order's path, small marks in the night palette's own status colours, and
+        // the bars of the Panel's chart and kitchen, drawn in the night palette's light ink.
+        const allowedLight = '.wasla-receipt-preview-paper, .platform-badge--trendyol, .wasla-restaurant-logo-frame--logo, .wasla-logo-bg--theme-aware, .wasla-logo-bg--light, .wasla-logo-theme-preview__header[data-bs-theme="light"], .wasla-notification-settings__dot, .wasla-od-step__dot, .wasla-od-icon, .wasla-dash-chart__bar, .wasla-dash-kitchen__bar > span, .wasla-dash-key__bar';
         // White on the Wasla orange is the brand's primary-button pairing in light mode (about 3:1); in dark mode primary
         // buttons fill with the night palette's action orange and are checked like any text. Recently completed Live
         // Screen orders are deliberately dimmed in both themes; disabled controls are exempt.
@@ -567,7 +568,7 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
     private static Task<JsonElement> SurfacesAsync(HeadlessChromium browser, CancellationToken ct) =>
         browser.EvaluateAsync<JsonElement>($$"""
             (() => {
-              const card = document.querySelector('#tenant-main .card, #tenant-main .wasla-card, #tenant-main .wasla-surface, #tenant-main .wasla-settings-panel');
+              const card = document.querySelector('#tenant-main .card, #tenant-main .wasla-card, #tenant-main .wasla-dash-card, #tenant-main .wasla-surface, #tenant-main .wasla-settings-panel');
               let stored = null; try { stored = localStorage.getItem('{{TenantKey}}'); } catch (e) { }
               return { theme: document.documentElement.getAttribute('data-bs-theme'), stored,
                        body: getComputedStyle(document.body).backgroundColor,

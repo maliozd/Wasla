@@ -1,0 +1,294 @@
+/* The Panel (docs/frontend/design-system.md, "Panel"): the owner's drawing "Dolu Panel" of 2026-12-31. Colour is kept for
+   what asks for something (amber: waiting, red: stopped, green: well) and for the platforms; the figures are ink and stone.
+   The layout follows the page's own width, not the screen's, because the sidebar can be folded. Logical properties only, so
+   Arabic mirrors without overrides; the chart alone keeps its left-to-right direction. */
+.wasla-dashboard {
+  --dash-ink: #2F2925;
+  --dash-stone: #8E8378;
+  --dash-sand: #CFC6B8;
+  --dash-week-ago: #B3A796;
+  --dash-track: #EAE4DA;
+  --dash-wait: #855610;
+  --dash-wait-line: #D9A93A;
+  --dash-gap: 16px;
+  container: dash / inline-size;
+  padding-block-end: 12px;
+  color: var(--wasla-text);
+}
+
+[data-bs-theme="dark"] .wasla-dashboard {
+  --dash-ink: #E9E2D7;
+  --dash-stone: #9A9086;
+  --dash-sand: #5F574E;
+  --dash-week-ago: #7C7267;
+  --dash-track: #3A332D;
+  --dash-wait: #E8BA4E;
+  --dash-wait-line: #E2AE2E;
+}
+
+:where(.wasla-dashboard) :is(h1, h2, p, ul, ol, dl, dd) { margin: 0; }
+:where(.wasla-dashboard) :is(ul, ol) { padding: 0; list-style: none; }
+:where(.wasla-dashboard) dt { font-weight: 400; }
+/* Yemeksepeti's logo at the size of the drawing, beside the 26 px badge of Trendyol Go. */
+.wasla-dashboard .platform-badge--yemeksepeti .platform-badge__icon { inline-size: auto; max-inline-size: none; block-size: 16px; }
+
+.wasla-dash-card { border: 1px solid var(--wasla-border); border-radius: 14px; background: var(--wasla-surface); }
+.wasla-dash-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-block-end: 14px; }
+body.wasla-tenant.wasla-app .wasla-dash-card__head h2 { color: var(--wasla-text); font-size: 16px; font-weight: 600; line-height: 1.4; }
+.wasla-dash-card__head > span { color: var(--wasla-text-secondary); font-size: 13px; }
+.wasla-dash-big { font-size: 44px; font-weight: 700; line-height: 1.1; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.wasla-dash-unavailable, .wasla-dash-none { color: var(--wasla-text-secondary); font-size: 15px; }
+
+body.wasla-tenant.wasla-app .wasla-dash-link { color: var(--wasla-text); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.wasla-dash-link::after { content: "\00a0›" / ""; color: var(--wasla-text-secondary); }
+[dir="rtl"] .wasla-dash-link::after { content: "\00a0‹" / ""; }
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-dash-link { color: var(--wasla-accent-hover); }
+body.wasla-tenant.wasla-app .wasla-dash-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.wasla-dashboard a:not(.btn):focus-visible { border-radius: 4px; outline: 2px solid var(--wasla-accent); outline-offset: 3px; }
+.wasla-dash-button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 9px; min-block-size: 38px; padding: 7px 18px; font-size: 15px; white-space: nowrap; }
+
+/* Heading and health labels */
+.wasla-dash-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; margin-block-end: 14px; }
+.wasla-dash-head__title { font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+.wasla-dash-head__now { color: var(--wasla-text-secondary); font-size: 14px; }
+.wasla-dash-health { display: flex; flex-wrap: wrap; gap: 8px; }
+.wasla-dash-health li { display: inline-flex; align-items: center; gap: 8px; min-block-size: 32px; padding: 4px 12px; border: 1px solid var(--wasla-border); border-radius: 16px; background: var(--wasla-surface); font-size: 14px; line-height: 1.3; }
+.wasla-dash-health li::before { content: ""; flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--wasla-success); }
+.wasla-dash-health .is-bad::before { background: var(--wasla-danger); }
+.wasla-dash-health .is-off::before { border: 2px solid var(--dash-stone); background: transparent; }
+
+/* The work that waits */
+.wasla-dash-work { --dash-tone: var(--dash-wait-line); display: flex; align-items: center; gap: 12px 18px; margin-block-end: var(--dash-gap); padding-block: 12px; padding-inline: 20px 14px; border-inline-start: 4px solid var(--dash-tone); }
+.wasla-dash-work.is-good { --dash-tone: var(--wasla-success); }
+.wasla-dash-work.is-bad { --dash-tone: var(--wasla-danger); }
+.wasla-dash-work.is-off { --dash-tone: var(--wasla-border-strong); }
+.wasla-dash-work__items { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 8px 36px; min-inline-size: 0; clip-path: inset(-8px -8px -8px 0); }
+[dir="rtl"] .wasla-dash-work__items { clip-path: inset(-8px 0 -8px -8px); }
+.wasla-dash-work__item { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-inline-size: 0; font-size: 16px; line-height: 1.4; }
+/* The line between two items is cut off where the second one starts a new line. */
+.wasla-dash-work__item { position: relative; }
+.wasla-dash-work__item + .wasla-dash-work__item::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: -18px; border-inline-start: 1px solid var(--wasla-border-strong); }
+.wasla-dash-work__item > .bi { color: var(--dash-wait); font-size: 18px; line-height: 1; }
+.wasla-dash-work__item.is-good > .bi { color: var(--wasla-success); }
+.wasla-dash-work__item.is-bad > .bi { color: var(--wasla-danger); }
+.wasla-dash-work__item.is-off > .bi { color: var(--wasla-text-secondary); }
+.wasla-dash-work__item > strong { font-weight: 700; }
+.wasla-dash-work__note { color: var(--wasla-text-secondary); font-size: 14px; }
+
+/* The two steps of a new business */
+.wasla-dash-start { position: relative; margin-block-end: var(--dash-gap); }
+.wasla-dash-start__steps { display: grid; grid-template-columns: 1fr 1fr; }
+.wasla-dash-step { display: flex; align-items: center; gap: 14px; min-inline-size: 0; padding: 16px 20px; }
+.wasla-dash-step + .wasla-dash-step { padding-inline-end: 52px; border-inline-start: 1px solid var(--wasla-border); }
+.wasla-dash-step__no { display: inline-flex; flex: none; align-items: center; justify-content: center; inline-size: 30px; block-size: 30px; border: 2px solid var(--wasla-border-strong); border-radius: 50%; color: var(--wasla-text-secondary); font-size: 15px; font-weight: 700; line-height: 1; }
+.is-next > .wasla-dash-step__no { border-color: var(--wasla-text); background: var(--wasla-text); color: var(--wasla-surface); }
+.is-done > .wasla-dash-step__no { border-color: var(--wasla-success); background: var(--wasla-success); color: var(--wasla-surface); }
+.wasla-dash-step__text { flex: 1 1 auto; min-inline-size: 0; }
+body.wasla-tenant.wasla-app .wasla-dash-step__title { color: var(--wasla-text-secondary); font-size: 16px; font-weight: 700; line-height: 1.4; }
+body.wasla-tenant.wasla-app :is(.is-next, .is-done) > .wasla-dash-step__text > .wasla-dash-step__title { color: var(--wasla-text); }
+.wasla-dash-step__note { color: var(--wasla-text-secondary); font-size: 14px; }
+.wasla-dash-start__close { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; margin: 0; }
+.wasla-dash-start__close .btn-close { padding: 12px; font-size: 11px; }
+
+/* Rows of cards */
+.wasla-dash-row { display: grid; grid-template-columns: minmax(0, 1fr) 372px; align-items: stretch; gap: var(--dash-gap); margin-block-end: var(--dash-gap); }
+.wasla-dash-side { display: grid; align-content: start; gap: var(--dash-gap); }
+
+/* The day */
+.wasla-dash-day { padding: 20px 24px 14px; }
+.wasla-dash-day__head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 0; }
+.wasla-dash-day__value { flex: 0 1 auto; min-inline-size: 304px; padding-inline-end: 12px; }
+body.wasla-tenant.wasla-app .wasla-dash-day__label { color: var(--wasla-text-secondary); font-size: 14px; font-weight: 400; line-height: 1.5; }
+.wasla-dash-day__amount { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.wasla-dash-day__note { color: var(--wasla-text-secondary); font-size: 13px; }
+.wasla-dash-change { display: inline-flex; align-items: center; gap: 2px; padding: 3px 9px; border-radius: 12px; background: var(--dash-track); font-size: 14px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.wasla-dash-change.is-more { background: var(--wasla-success-soft); color: var(--wasla-success); }
+.wasla-dash-change > .bi { line-height: 1; }
+.wasla-dash-measures { display: flex; flex: 1 1 310px; align-items: stretch; }
+.wasla-dash-measure { flex: 1 1 0; min-inline-size: max-content; padding-inline: 20px 8px; border-inline-start: 1px solid var(--wasla-border); }
+.wasla-dash-measure :is(dt, .wasla-dash-measure__note) { color: var(--wasla-text-secondary); font-size: 13px; line-height: 1.5; }
+/* Arabic needs more room for the same words; a size smaller keeps the three beside the value. */
+[dir="rtl"] .wasla-dash-measure { padding-inline: 14px 6px; }
+[dir="rtl"] .wasla-dash-measure__note { font-size: 12px; }
+.wasla-dash-measure__value { font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+
+.wasla-dash-chart { --dash-axis: 30px; margin-block-start: 46px; color: var(--wasla-text-secondary); font-size: 12.5px; line-height: 1; font-variant-numeric: tabular-nums; }
+.wasla-dash-chart__plot { position: relative; block-size: 200px; }
+.wasla-dash-chart__plot::after { content: ""; position: absolute; inset-block-end: 0; inset-inline: var(--dash-axis) 0; border-block-end: 1px solid var(--wasla-border-strong); }
+.wasla-dash-chart__tick { position: absolute; inset-inline: var(--dash-axis) 0; block-size: 1px; }
+.wasla-dash-chart__tick:not(:first-child)::before { content: ""; display: block; block-size: 1px; background: var(--dash-track); }
+.wasla-dash-chart__tick > span { position: absolute; inset-inline-end: calc(100% + 8px); inset-block-start: 0; transform: translateY(-50%); }
+.wasla-dash-chart__hours { position: absolute; inset-block: 0; inset-inline: var(--dash-axis) 0; display: grid; grid-template-columns: repeat(var(--dash-hours), minmax(0, 1fr)); }
+.wasla-dash-chart__hour { position: relative; }
+.wasla-dash-chart__bar { position: absolute; inset-block-end: 0; inset-inline: 18%; border-start-start-radius: 4px; border-start-end-radius: 4px; background: var(--dash-ink); }
+.wasla-dash-chart__mark { position: absolute; inset-inline: 10%; block-size: 2.5px; margin-block-end: -1px; border-radius: 2px; background: var(--dash-week-ago); }
+.wasla-dash-chart__value { position: absolute; inset-inline: -8px; margin-block-end: 8px; color: var(--wasla-text); font-size: 13px; font-weight: 700; text-align: center; }
+.wasla-dash-chart__empty { position: absolute; inset-block-start: 50%; inset-inline: var(--dash-axis) 0; font-size: 15px; text-align: center; transform: translateY(-50%); }
+.wasla-dash-chart__axis { display: grid; grid-template-columns: repeat(var(--dash-hours), minmax(0, 1fr)); margin-block-start: 10px; padding-inline-start: var(--dash-axis); text-align: center; }
+.wasla-dash-chart__axis .is-now { color: var(--wasla-text); font-weight: 700; }
+.wasla-dash-day__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-block-start: 18px; color: var(--wasla-text-secondary); font-size: 13px; }
+.wasla-dash-day__foot .wasla-dash-link { margin-inline-start: auto; }
+.wasla-dash-key { display: inline-flex; align-items: center; gap: 7px; }
+.wasla-dash-key__bar { inline-size: 10px; block-size: 10px; border-radius: 2px; background: var(--dash-ink); }
+.wasla-dash-key__mark { inline-size: 14px; block-size: 2.5px; border-radius: 2px; background: var(--dash-week-ago); }
+
+/* In the kitchen now */
+.wasla-dash-kitchen { display: flex; flex-direction: column; padding: 20px 22px 18px; }
+.wasla-dash-kitchen__count { color: var(--wasla-text-secondary); font-size: 16px; }
+.wasla-dash-kitchen__count > .wasla-dash-big { margin-inline-end: 6px; color: var(--wasla-text); }
+.wasla-dash-kitchen__bar { display: flex; gap: 2px; overflow: hidden; block-size: 12px; margin-block: 14px 12px; border-radius: 6px; }
+.wasla-dash-kitchen__bar:not(:has(> span)) { background: var(--dash-track); }
+.wasla-dash-kitchen__bar > span { flex-basis: 0; min-inline-size: 6px; border-radius: 3px; background: var(--dash-stage); }
+.wasla-dashboard :is(.is-new, .is-preparing, .is-ready, .is-way) { --dash-stage: var(--dash-ink); }
+.wasla-dashboard .is-new { --dash-stage: var(--dash-wait-line); }
+.wasla-dashboard .is-ready { --dash-stage: var(--dash-stone); }
+.wasla-dashboard .is-way { --dash-stage: var(--dash-sand); }
+.wasla-dash-stage { display: flex; align-items: center; column-gap: 8px; min-block-size: 40px; border-block-end: 1px solid var(--wasla-border); font-size: 15px; }
+.wasla-dash-stage::before { content: ""; flex: none; inline-size: 10px; block-size: 10px; border-radius: 2px; background: var(--dash-stage); }
+.wasla-dash-stages.is-empty .wasla-dash-stage::before { background: var(--dash-track); }
+.wasla-dash-stage__oldest { color: var(--wasla-text-secondary); font-size: 13px; white-space: nowrap; }
+.wasla-dash-stage__name { flex: 1 1 auto; }
+.wasla-dash-stage__count { flex: none; min-inline-size: 26px; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: end; }
+.wasla-dash-stages:not(.is-empty) .wasla-dash-stage.is-new > span { color: var(--dash-wait); font-weight: 700; }
+.wasla-dash-kitchen__ended { margin-block-start: 14px; padding-block-start: 6px; border-block-start: 1px solid var(--wasla-border-strong); }
+.wasla-dash-kitchen__ended > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 34px; color: var(--wasla-text-secondary); font-size: 15px; }
+.wasla-dash-kitchen__ended dd { color: var(--wasla-text); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wasla-dash-kitchen > .wasla-dash-link { align-self: flex-start; margin-block-start: auto; padding-block-start: 12px; }
+
+/* Latest orders */
+.wasla-dash-latest { padding: 20px 24px 8px; }
+.wasla-dash-orders { inline-size: 100%; border-collapse: collapse; font-size: 15px; }
+.wasla-dash-orders th { padding: 0 12px 8px 0; border-block-end: 1px solid var(--wasla-border); color: var(--wasla-text-secondary); font-size: 13px; font-weight: 400; text-align: start; }
+.wasla-dash-orders td { block-size: 44px; padding: 4px 12px 4px 0; border-block-end: 1px solid var(--wasla-border); vertical-align: middle; }
+[dir="rtl"] .wasla-dash-orders th { padding: 0 0 8px 12px; }
+[dir="rtl"] .wasla-dash-orders td { padding: 4px 0 4px 12px; }
+.wasla-dash-orders :is(th, td):last-child { padding-inline: 0; }
+.wasla-dash-orders tbody tr:last-child td { border-block-end: 0; }
+.wasla-dash-orders__number { inline-size: 130px; }
+.wasla-dash-orders__platform { inline-size: 118px; }
+.wasla-dash-orders .wasla-dash-orders__end { font-variant-numeric: tabular-nums; text-align: end; }
+.wasla-dash-orders .wasla-dash-orders__time { color: var(--wasla-text-secondary); }
+.wasla-dash-orders__time time { white-space: normal; }
+body.wasla-tenant.wasla-app .wasla-dash-orders__number a { color: var(--wasla-text); font-size: 16px; font-weight: 700; line-height: 20px; text-decoration: none; }
+body.wasla-tenant.wasla-app .wasla-dash-orders__number a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.wasla-dash-orders__number .wasla-order-codes { display: block; color: var(--wasla-text-secondary); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.wasla-dash-orders td.wasla-dash-orders__customer { max-inline-size: 190px; }
+.wasla-dash-orders__customer > span:not(.wasla-dash-orders__removed) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A Latin name keeps its own direction, so it is cut at its end, and stands at the reading side all the same. */
+[dir="rtl"] :is(.wasla-dash-orders__customer > span, .wasla-dash-product__name) { text-align: right; }
+.wasla-dash-orders__removed { color: var(--wasla-text-secondary); font-size: 13px; line-height: 1.35; }
+.wasla-dash-orders__source { display: block; color: var(--wasla-text-secondary); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.wasla-dash-orders__status .wasla-refund-mark { margin-block: 2px; }
+.wasla-dash-dot { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.wasla-dash-dot::before { content: ""; flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--dash-stone); }
+.wasla-dash-dot.is-new { color: var(--dash-wait); font-weight: 700; }
+.wasla-dash-dot.is-new::before { background: var(--dash-wait-line); }
+.wasla-dash-dot.is-preparing::before { background: var(--dash-ink); }
+.wasla-dash-dot.is-readyforpickup::before { background: var(--wasla-success); }
+.wasla-dash-dot:is(.is-cancelled, .is-failed)::before { background: var(--wasla-danger); }
+.wasla-dash-orders td.wasla-dash-empty { block-size: 228px; padding: 24px 12px; color: var(--wasla-text-secondary); font-size: 15px; text-align: center; }
+
+/* Platforms and best sellers */
+.wasla-dash-platforms, .wasla-dash-products { padding: 18px 22px 16px; }
+.wasla-dash-side .wasla-dash-card__head { margin-block-end: 8px; }
+.wasla-dash-platform { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding-block: 8px; font-size: 15px; }
+.wasla-dash-platform + .wasla-dash-platform { border-block-start: 1px solid var(--wasla-border); }
+.wasla-dash-platform > .platform-badge { justify-self: start; }
+.wasla-dash-platform__end { font-variant-numeric: tabular-nums; text-align: end; }
+.wasla-dash-platform__off { color: var(--wasla-text-secondary); }
+.wasla-dash-share { --dash-share: var(--dash-stone); grid-column: 1 / -1; overflow: hidden; block-size: 6px; border-radius: 3px; background: var(--dash-track); }
+.wasla-dash-share > span { display: block; block-size: 100%; border-radius: 3px; background: var(--dash-share); }
+.wasla-dash-share.is-ty { --dash-share: #06C167; }
+.wasla-dash-share.is-ys { --dash-share: #FA0050; }
+.wasla-dash-product { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 10px; padding-block: 5px; font-size: 15px; }
+.wasla-dash-product__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wasla-dash-product > b { font-variant-numeric: tabular-nums; }
+.wasla-dash-product > .wasla-dash-share { block-size: 5px; }
+
+/* Between a phone and a wide page: one column, with the small cards side by side. */
+@container dash (max-width: 1059.98px) {
+  .wasla-dash-row { grid-template-columns: minmax(0, 1fr); }
+  .wasla-dash-side { grid-template-columns: 1fr 1fr; align-content: stretch; }
+}
+@container dash (min-width: 640px) and (max-width: 1059.98px) {
+  .wasla-dash-kitchen { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 1.5fr); column-gap: 32px; }
+  .wasla-dash-kitchen > .wasla-dash-card__head { grid-column: 1 / -1; }
+  .wasla-dash-kitchen__all { grid-column: 1; }
+  .wasla-dash-stages { grid-column: 2; grid-row: 2 / span 2; }
+  .wasla-dash-kitchen__ended { grid-column: 1; align-self: end; border-block-start-color: var(--wasla-border); }
+  .wasla-dash-kitchen > .wasla-dash-link { grid-column: 1 / -1; }
+}
+@container dash (max-width: 859.98px) {
+  .wasla-dash-start__steps { grid-template-columns: minmax(0, 1fr); }
+  .wasla-dash-step { padding-inline-end: 52px; }
+  .wasla-dash-step + .wasla-dash-step { padding-inline-end: 20px; border-block-start: 1px solid var(--wasla-border); border-inline-start: 0; }
+}
+
+/* A phone */
+@container dash (max-width: 639.98px) {
+  .wasla-dash-head { display: block; }
+  .wasla-dash-head__title { font-size: 22px; }
+  .wasla-dash-health { gap: 6px; margin-block-start: 10px; }
+  .wasla-dash-health li { min-block-size: 30px; padding-inline: 10px; font-size: 13px; }
+  .wasla-dash-work { flex-direction: column; align-items: stretch; padding: 14px 16px; }
+  .wasla-dash-work__items { flex-direction: column; align-items: stretch; gap: 10px; }
+  .wasla-dash-work__item + .wasla-dash-work__item::before { content: none; }
+  .wasla-dash-button { min-block-size: 44px; }
+  .wasla-dash-step { flex-wrap: wrap; padding: 14px 44px 14px 16px; }
+  [dir="rtl"] .wasla-dash-step { padding: 14px 16px 14px 44px; }
+  .wasla-dash-step + .wasla-dash-step { padding: 14px 16px; }
+  .wasla-dash-step__text { flex-basis: 0; }
+  .wasla-dash-step > .wasla-dash-button { flex: 1 1 100%; margin-inline-start: 44px; }
+  .wasla-dash-side { grid-template-columns: minmax(0, 1fr); }
+  .wasla-dash-day { padding: 16px 16px 12px; }
+  .wasla-dash-day__value { flex-basis: 100%; min-inline-size: 0; padding-inline-end: 0; }
+  .wasla-dash-day .wasla-dash-big { font-size: 38px; }
+  .wasla-dash-measures { flex-basis: 100%; padding-block-start: 12px; border-block-start: 1px solid var(--wasla-border); }
+  .wasla-dash-measure { flex: 1 1 auto; min-inline-size: 0; padding-inline: 10px 6px; }
+  .wasla-dash-measure:first-child { padding-inline-start: 0; border-inline-start: 0; }
+  .wasla-dash-measure:last-child { padding-inline-end: 0; }
+  .wasla-dash-measure :is(dt, .wasla-dash-measure__note) { font-size: 12px; }
+  .wasla-dash-measure__value { font-size: 20px; }
+  .wasla-dash-chart { --dash-axis: 22px; margin-block-start: 30px; font-size: 12px; }
+  .wasla-dash-chart__plot { block-size: 150px; }
+  .wasla-dash-chart__axis .is-minor { visibility: hidden; }
+  .wasla-dash-chart__axis > span { min-inline-size: 0; text-indent: -4px; }
+  .wasla-dash-day__foot { gap: 8px 14px; }
+  .wasla-dash-day__foot .wasla-dash-link { flex-basis: 100%; margin-inline-start: 0; }
+  .wasla-dash-kitchen { padding: 16px 16px 14px; }
+  .wasla-dash-latest { padding: 16px 16px 4px; }
+  .wasla-dash-platforms, .wasla-dash-products { padding: 16px 16px 12px; }
+
+  /* A row is one line, as drawn without the customer, and its codes across below it. What would not fit goes to that second
+     line: a time with its date, and the long platform number of an order without an own one. */
+  .wasla-dash-orders { display: grid; grid-template-columns: repeat(2, max-content) minmax(0, 1fr) repeat(2, max-content); font-size: 14px; }
+  .wasla-dash-orders :is(thead, tbody) { display: contents; }
+  .wasla-dash-orders tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding-block: 8px; border-block-end: 1px solid var(--wasla-border); }
+  .wasla-dash-orders thead tr { padding-block: 0 8px; }
+  .wasla-dash-orders tbody tr:last-child { border-block-end: 0; }
+  .wasla-dash-orders :is(th, td), [dir="rtl"] .wasla-dash-orders :is(th, td) { grid-row: 1; inline-size: auto; block-size: auto; padding: 0; border: 0; }
+  .wasla-dash-orders .wasla-dash-orders__customer { display: none; }
+  .wasla-dash-orders tr > .wasla-dash-orders__number { grid-column: 1; padding-inline-end: 8px; }
+  .wasla-dash-orders tr > .wasla-dash-orders__platform { grid-column: 2; padding-inline-end: 9px; }
+  .wasla-dash-orders tr > th.wasla-dash-orders__status, .wasla-dash-orders__status .wasla-dash-dot { grid-row: 1; grid-column: 3; min-inline-size: 0; }
+  .wasla-dash-orders tr > .wasla-dash-orders__end { grid-column: 4; padding-inline-start: 8px; white-space: nowrap; }
+  .wasla-dash-orders tr > .wasla-dash-orders__time { grid-column: 5; }
+  .wasla-dash-orders :is(td.wasla-dash-orders__number, td.wasla-dash-orders__status) { display: contents; }
+  .wasla-dash-orders__status .wasla-refund-mark { grid-row: 3; grid-column: 1 / -1; justify-self: start; margin-block: 6px 0; }
+  body.wasla-tenant.wasla-app .wasla-dash-orders__number a { padding-inline-end: 8px; font-size: 15px; }
+  .wasla-dash-orders__number .wasla-order-codes,
+  body.wasla-tenant.wasla-app .has-long-number .wasla-dash-orders__number a { grid-row: 2; grid-column: 1 / -1; justify-self: start; }
+  body.wasla-tenant.wasla-app .has-long-number .wasla-dash-orders__number a { font-size: 13px; }
+  .wasla-dash-orders .has-long-time > .wasla-dash-orders__time { grid-row: 2; grid-column: 1 / -1; font-size: 12px; }
+  .has-long-time .wasla-dash-orders__time :is(time, .wasla-dash-orders__source) { display: inline; }
+  .wasla-dash-orders__platform .platform-badge--yemeksepeti .platform-badge__icon { block-size: 13px; }
+  .wasla-dash-dot { overflow: hidden; }
+  .wasla-dash-dot { gap: 5px; }
+  .wasla-dash-orders td.wasla-dash-empty { grid-column: 1 / -1; padding: 24px 12px; }
+}
+
+/* The narrowest phones: the time takes the second line in every row. */
+@container dash (max-width: 339.98px) {
+  .wasla-dash-orders thead .wasla-dash-orders__time { display: none; }
+  .wasla-dash-orders tbody .wasla-dash-orders__time { grid-row: 2; grid-column: 1 / -1; font-size: 12px; }
+}
