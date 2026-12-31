@@ -769,8 +769,8 @@ public sealed class OrdersController : BaseController
             {
                 ProductName = i.ProductName,
                 Quantity = i.Quantity,
-                UnitPrice = i.UnitPrice,
-                TotalPrice = i.TotalPrice,
+                UnitPrice = i.Amount.Unit,
+                TotalPrice = i.Amount.Line,
                 Notes = i.Notes,
                 UnavailabilityHandling = i.UnavailabilityHandling,
                 Options = i.Options.Select(o => new OrderDetailViewModel.OptionRow

@@ -835,6 +835,84 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// The lines of every screen come to the total: a line has its paid extras in it, one that was taken out too. "2 × 215"
+    /// beside a line agrees with it. An order stored before WAS-408 has no amount for what went and shows its unit price.
+    /// </summary>
+    [Fact]
+    public async Task OnEveryScreen_ALineShowsWhatItAddsToTheTotal()
+    {
+        await StartAsync();
+        YsProduct first = new("m1", "Deneme Menü", 1, 300m, Extra: 80m), second = new("m2", "Örnek Menü", 2, 200m, Extra: 15m);
+        await DispatchAsync(FakeYemeksepetiMiddleware.OrderWithVatInItsPrices(Token, first, second, Ayran));
+        await SetAsync(s => s.SetProperty(o => o.InternalStatus, OrderStatus.Preparing));
+        var order = await ReadAsync();
+        Assert.Equal(860m, order.TotalAmount);
+        var (client, token) = await SignInAsync(UserRole.Owner);
+
+        Assert.Equal(["380.00", "430.00", "50.00"], await FocusAmountsAsync());
+        Assert.Equal(["₺380,00", "₺430,00", "₺50,00"], await AmountsAsync("detail-panel?view=window"));
+        Assert.Equal(["₺380,00", "₺430,00 2 × ₺215,00", "₺50,00"], await AmountsAsync("detail-panel"));
+        // The page has the order twice, for a wide screen and for a phone.
+        Assert.Equal(["₺380,00", "₺430,00", "₺50,00", "₺380,00", "₺430,00", "₺50,00"], await AmountsAsync(null));
+
+        await RemoveAsync(client, token, order, (0, 1));
+        await NoticeAsync(TakenOut, FakeYemeksepetiMiddleware.OrderWithVatInItsPrices(Token, second, Ayran));
+        Assert.Equal([new OrderRemovedItem("Deneme Menü", 1, 300m, 0, true, 380m)], Removed(await ReadAsync()));
+        Assert.Equal(["380.00", "430.00", "50.00"], await FocusAmountsAsync());
+        Assert.Equal(["₺380,00", "₺430,00", "₺50,00"], await AmountsAsync("detail-panel?view=window"));
+
+        await SetAsync(s => s.SetProperty(o => o.RemovedItemsJson, """[{"productName":"Deneme Menü","quantity":1,"unitPrice":300,"line":0,"isWholeLine":true}]"""));
+        Assert.Equal(["₺300,00", "₺430,00", "₺50,00"], await AmountsAsync("detail-panel?view=window"));
+
+        async Task<string> ReadPageAsync(string? part)
+        {
+            var response = await client.GetAsync(part is null ? $"/orders/details/{order.Id}" : $"/orders/{order.Id}/{part}");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Ct));
+        }
+
+        async Task<List<string>> FocusAmountsAsync() =>
+            Regex.Matches(await ReadPageAsync("detail-panel?view=focus"), "class=\"wasla-focus-item__amount\" data-money=\"([^\"]*)\"").Select(m => m.Groups[1].Value).ToList();
+
+        async Task<List<string>> AmountsAsync(string? part) =>
+            Regex.Matches(await ReadPageAsync(part), "<span class=\"wasla-od-item__amount\">(.*?)</span>\\s*</li>", RegexOptions.Singleline)
+                .Select(m => Regex.Replace(Regex.Replace(m.Groups[1].Value, "<[^>]*>", " "), "\\s+", " ").Trim()).ToList();
+    }
+
+    /// <summary>
+    /// The choice for a missing product is said as what the customer wants, in every language and for every value. Shared by all
+    /// products it stands once, right before the button; otherwise under each product.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", "Müşteri:", "ürün yoksa çıkarılsın", "eksikse olan kadarı gönderilsin", "ürün yoksa aransın, yerine ne istediği sorulsun", "ürün yoksa sipariş iptal edilsin")]
+    [InlineData("en-US", "Customer:", "if an item is missing, it should be left out", "if there are too few, what is there should be sent", "if an item is missing, they want a call about a replacement", "if an item is missing, the order should be cancelled")]
+    [InlineData("ar-SA", "العميل:", "إذا لم يتوفر المنتج، يُحذف من الطلب", "إذا لم تكفِ الكمية، يُرسل المتوفر منها", "إذا لم يتوفر المنتج، يُتصل به للاتفاق على بديل", "إذا لم يتوفر المنتج، يُلغى الطلب")]
+    [InlineData("ru-RU", "Клиент:", "если товара нет, убрать его из заказа", "если товара не хватает, отправить сколько есть", "если товара нет, позвонить и согласовать замену", "если товара нет, отменить заказ")]
+    public async Task TheCustomersChoice_ReadsAsTheirWish(string culture, string customer, params string[] wishes)
+    {
+        await StartAsync();
+        await AcceptedAsync([.. EveryWish.Where(p => p.Wish is not null)]);
+        var (client, _) = await SignInAsync(UserRole.Owner);
+        client.Cookies[CookieRequestCultureProvider.DefaultCookieName] = $"c={culture}|uic={culture}";
+        var id = (await ReadAsync()).Id;
+
+        foreach (var view in new[] { "focus", "window" })
+        {
+            var mixed = await PanelAsync(view);
+            foreach (var (name, wish) in new[] { "Remove", "ReduceQuantity", "CallCustomerAndReplace", "CancelOrder" }.Zip(wishes))
+                Assert.Contains($"data-order-unavailable=\"{name}\"> <span class=\"wasla-order-unavailable__label\">{customer}</span> <span>{wish}</span> </p>", mixed, StringComparison.Ordinal);
+        }
+
+        await using (var db = await _web.Tenants.CreateAsync(_web.AlphaId, Ct))
+            await db.OrderItems.ExecuteUpdateAsync(s => s.SetProperty(i => i.UnavailabilityHandling, OrderItemUnavailabilityHandling.Remove), Ct);
+        foreach (var view in new[] { "focus", "window" })
+            Assert.Matches($"<div class=\"wasla-item-removal\"> <p class=\"wasla-order-unavailable\"[^>]*> <span[^>]*>{customer}</span> <span>{wishes[0]}</span> </p> <button [^>]*data-order-remove-items", await PanelAsync(view));
+
+        async Task<string> PanelAsync(string view) =>
+            Regex.Replace(WebUtility.HtmlDecode(await (await client.GetAsync($"/orders/{id}/detail-panel?view={view}")).Content.ReadAsStringAsync(Ct)), "\\s+", " ");
+    }
+
+    /// <summary>
     /// The first real order with the dialog (2026-12-31, amounts and texts invented): one menu twice, told apart only by its
     /// note and its paid extra. Each line stands with both, the lines add up to the total, and so the new total can be told.
     /// </summary>

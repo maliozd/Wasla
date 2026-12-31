@@ -6030,11 +6030,10 @@
   <data name="Settings.ReceiptTextSize.ExtraLarge" xml:space="preserve"><value>Очень крупный</value></data>
   <data name="Settings.ReceiptTextSize.Invalid" xml:space="preserve"><value>Недопустимый размер текста.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>НДС</value></data>
-  <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Если товара нет</value></data>
-  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>уберите его из заказа</value></data>
-  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>отправьте сколько есть</value></data>
-  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>позвоните клиенту и согласуйте замену</value></data>
-  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>отмените заказ</value></data>
+  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>если товара нет, убрать его из заказа</value></data>
+  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>если товара не хватает, отправить сколько есть</value></data>
+  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>если товара нет, позвонить и согласовать замену</value></data>
+  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>если товара нет, отменить заказ</value></data>
   <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Ожидает подтверждения</value></data>
   <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Передача курьеру</value></data>
   <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Выдача клиенту</value></data>

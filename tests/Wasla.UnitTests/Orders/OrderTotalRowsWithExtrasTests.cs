@@ -112,6 +112,28 @@ public sealed class OrderTotalRowsWithExtrasTests
             Product(3, 0, NoExtras));
 
         Assert.Equal([new OrderLineAmount(line, unit), new OrderLineAmount(70m, 70m), new OrderLineAmount(0m, 0m)], OrderTotalRows.LineAmounts(order));
+        // The receipt prints the same amounts.
+        Assert.Equal([(line, unit), (70m, 70m), (0m, 0m)], ReceiptLines(order));
+    }
+
+    /// <summary>
+    /// The order that showed it (invented products, WAS-408): two paid extras on the first menu. Its line is 450, so the lines
+    /// come to the subtotal and the total, on the receipt too, and each extra still has its own price beside its name.
+    /// </summary>
+    [Fact]
+    public void OnTheReceipt_TheLinesComeToTheTotal()
+    {
+        var order = Yemeksepeti("920", "83.64", null, "0",
+            Product(1, 370, """
+                { "name": "Ekstra sos", "price": "40", "quantity": 1, "type": "EXTRA", "children": [] },
+                { "name": "Ekstra peynir", "price": "40", "quantity": 1, "type": "EXTRA", "children": [] }
+                """),
+            Product(1, 470, NoExtras));
+
+        AssertRows(order, 920m, null, null, feeOutside: false);
+        Assert.Equal([(450m, 450m), (470m, 470m)], ReceiptLines(order));
+        using var receipt = JsonDocument.Parse(ReceiptPayloadBuilder.Build(order, null));
+        Assert.Equal([40m, 40m], receipt.RootElement.GetProperty("items")[0].GetProperty("options").EnumerateArray().Select(o => o.GetProperty("price").GetDecimal()));
     }
 
     /// <summary>
@@ -141,6 +163,7 @@ public sealed class OrderTotalRowsWithExtrasTests
         Assert.Equal([25m, 10m], Assert.Single(order.Items).Options.Select(o => o.Price));
         AssertRows(order, 550m, (decimal?)discountRow, null, feeOutside: false);
         Assert.Equal([new OrderLineAmount(550m, 275m)], OrderTotalRows.LineAmounts(order));
+        Assert.Equal([(550m, 275m)], ReceiptLines(order));
     }
 
     /// <summary>The mock clients put the extras in the line on both platforms: their receipts keep the subtotal they had.</summary>
@@ -169,7 +192,17 @@ public sealed class OrderTotalRowsWithExtrasTests
         using var receipt = JsonDocument.Parse(ReceiptPayloadBuilder.Build(order, "Örnek Restoran", new ReceiptTemplateSettings()));
         decimal? Sent(string name) => receipt.RootElement.TryGetProperty(name, out var amount) ? amount.GetDecimal() : null;
         Assert.Equal((linesTotal, discountRow, vatRow, order.TotalAmount), (Sent("subtotal"), Sent("discountAmount"), Sent("vatAmount"), Sent("totalAmount")!.Value));
-        Assert.Equal(order.Items.Select(i => i.TotalPrice), receipt.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("lineTotal").GetDecimal()));
+        var lines = ReceiptLines(order).Select(l => l.Line).ToList();
+        Assert.Equal(OrderTotalRows.LineAmounts(order).Select(a => a.Line), lines);
+        // The subtotal is what the lines above it come to: no extra is missing and none counts twice.
+        if (linesTotal is not null)
+            Assert.Equal(linesTotal, lines.Sum());
+    }
+
+    private static List<(decimal Line, decimal Unit)> ReceiptLines(Order order)
+    {
+        using var receipt = JsonDocument.Parse(ReceiptPayloadBuilder.Build(order, null));
+        return receipt.RootElement.GetProperty("items").EnumerateArray().Select(i => (i.GetProperty("lineTotal").GetDecimal(), i.GetProperty("unitPrice").GetDecimal())).ToList();
     }
 
     private static Order Yemeksepeti(string total, string? vat, string? discount, string fee, params string[] products)
