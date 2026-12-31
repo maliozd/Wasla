@@ -1,12 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Wasla.Application.Orders;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 using Wasla.Infrastructure.Sync;
-using Wasla.Integrations.Platform.Yemeksepeti;
 using Wasla.UnitTests.Admin;
 using Wasla.UnitTests.Orders;
 
@@ -25,9 +23,6 @@ public sealed partial class OrderItemRemovalBrowserTests
 
     private readonly FakeYemeksepetiMiddleware _middleware = new();
 
-    /// <summary>The host's switches; read by every request's own service, so a test sets them before it opens a page.</summary>
-    private readonly IOptions<YemeksepetiOptions> _switches = Options.Create(new YemeksepetiOptions());
-
     [Theory]
     [InlineData("dialog", "tr-TR", 1440, 900, "light")]
     [InlineData("dialog", "tr-TR", 390, 844, "light")]
@@ -44,10 +39,11 @@ public sealed partial class OrderItemRemovalBrowserTests
         await PressAsync(browser, $"{Scope(place)} [data-order-remove-items=\"{id}\"]");
         await DialogIsOpenAsync(browser);
 
-        // Two products can go, as a whole; the others say what Yemeksepeti reports, or that it sent no code.
-        Assert.Equal("true,true,false,false,false,false", await browser.EvaluateAsync<string>(
+        // Fewer of a product cannot be sent yet, and one has no code; both say it. The others can go, as a whole.
+        Assert.Equal("true,true,false,true,true,false", await browser.EvaluateAsync<string>(
             "[...document.querySelectorAll('[data-removal-pick]')].map(p => !p.disabled).join()", Ct));
-        Assert.Equal(4, await VisibleAsync(browser, ".wasla-removal__line.is-blocked small.is-wish"));
+        Assert.Equal(2, await VisibleAsync(browser, ".wasla-removal__line.is-blocked small.is-wish"));
+        Assert.Equal(6, await VisibleAsync(browser, ".wasla-removal__line small.is-wish"));
         Assert.Equal(0, await CountAsync(browser, "[data-removal-count]"));
         await ClickAsync(browser, "[data-removal-line=\"0\"] [data-removal-pick]");
         await ShootAsync(browser, $"{name}-1-secim");
@@ -167,7 +163,7 @@ public sealed partial class OrderItemRemovalBrowserTests
     {
         var id = why == "new"
             ? await YemeksepetiOrderAsync("tok-new", OrderStatus.New, Basket)
-            : await YemeksepetiOrderAsync("tok-none", OrderStatus.Preparing, new("n1", "Künefe", 1, 120m, "CALL_CUSTOMER_AND_REPLACE"), new("n2", "Ayran", 2, 35m, "CALL_CUSTOMER_AND_REPLACE"));
+            : await YemeksepetiOrderAsync("tok-none", OrderStatus.Preparing, new("n1", "Künefe", 1, 120m, "REDUCE_QUANTITY"), new("n2", "Ayran", 2, 35m, "REDUCE_QUANTITY"));
         await using var browser = await BrowserAsync(culture, width, 900, theme, "board");
         await OpenAsync(browser, "dialog", id);
         await PressAsync(browser, $"{Scope("dialog")} [data-order-remove-items]");
@@ -175,7 +171,8 @@ public sealed partial class OrderItemRemovalBrowserTests
         Assert.True(await browser.WaitForAsync("!!document.querySelector('#orderItemRemovalDialog.show') && document.activeElement.id === 'orderItemRemovalTitle'", Wait, Ct), "The dialog did not open.");
         await SettledAsync(browser);
         Assert.Equal(0, await CountAsync(browser, "[data-removal-pick]:not(:disabled), [data-removal-continue]"));
-        Assert.Equal(1, await VisibleAsync(browser, why == "new" ? ".wasla-removal__note" : ".wasla-removal__warn--all"));
+        // A new order whose customer wants all or nothing also says that it cannot be cancelled here once it is accepted.
+        Assert.Equal(why == "new" ? 2 : 1, await VisibleAsync(browser, why == "new" ? ".wasla-removal__note" : ".wasla-removal__warn--all"));
         await ShootAsync(browser, $"ys-{why}-{culture[..2]}-{width}-{theme}-8-cikarilamaz");
         Assert.Equal("", await OverflowAsync(browser));
 
@@ -186,38 +183,64 @@ public sealed partial class OrderItemRemovalBrowserTests
     }
 
     /// <summary>
-    /// With the switch that is off until the owner decides it: a product with another report goes after a call. Continue opens
-    /// with the tick, which stands beside the customer's phone.
+    /// The owner's rule for each choice, as real orders have it: every product with the same one. "Take it out" goes on at
+    /// once. The others open the box with the customer's phone, and Continue opens with its tick, also by the keyboard alone.
+    /// "Cancel the order" says as well that an accepted order is not cancelled in Wasla.
     /// </summary>
     [Theory]
-    [InlineData("tr-TR", 1440, "light")]
-    [InlineData("tr-TR", 390, "light")]
-    [InlineData("ar-SA", 390, "dark")]
-    [InlineData("ru-RU", 390, "light")]
-    public async Task OnYemeksepeti_AfterACall_AnyProductCanGo(string culture, int width, string theme)
+    [InlineData("REMOVE", "tr-TR", 1440, "light")]
+    [InlineData("REMOVE", "tr-TR", 390, "light")]
+    [InlineData("CALL_CUSTOMER_AND_REPLACE", "tr-TR", 1440, "light")]
+    [InlineData("CALL_CUSTOMER_AND_REPLACE", "tr-TR", 390, "light")]
+    [InlineData("CALL_CUSTOMER_AND_REPLACE", "ar-SA", 390, "dark")]
+    [InlineData("CANCEL_ORDER", "tr-TR", 1440, "light")]
+    [InlineData("CANCEL_ORDER", "tr-TR", 390, "light")]
+    [InlineData("CANCEL_ORDER", "ar-SA", 1440, "light")]
+    [InlineData("CANCEL_ORDER", "ru-RU", 390, "light")]
+    [InlineData(null, "tr-TR", 1440, "light")]
+    [InlineData(null, "en-US", 390, "dark")]
+    public async Task OnYemeksepeti_EachChoice_HasItsDialog(string? wish, string culture, int width, string theme)
     {
-        _switches.Value.RemoveAfterCallEnabled = true;
-        var id = await YemeksepetiOrderAsync("tok-call", OrderStatus.Preparing, Basket);
+        var id = await YemeksepetiOrderAsync("tok-each", OrderStatus.Preparing, new YsProduct("e1", "Adana Kebap", 1, 320m, wish), new YsProduct("e2", "Künefe", 1, 120m, wish), new YsProduct("e3", "Ayran", 2, 35m, wish));
+        var needsCall = wish != "REMOVE";
+        var name = $"ys-istek-{wish ?? "yok"}-{culture[..2]}-{width}-{theme}";
         await using var browser = await BrowserAsync(culture, width, 900, theme, "board");
         await OpenAsync(browser, "dialog", id);
         await PressAsync(browser, $"{Scope("dialog")} [data-order-remove-items]");
         await DialogIsOpenAsync(browser);
-        await ClickAsync(browser, "[data-removal-line=\"0\"] [data-removal-pick]");
+        Assert.Equal(1, await VisibleAsync(browser, ".wasla-removal__warn--all"));
         Assert.Equal(0, await VisibleAsync(browser, "[data-removal-call]"));
 
-        await ClickAsync(browser, "[data-removal-line=\"3\"] [data-removal-pick]");
-        Assert.Equal(1, await VisibleAsync(browser, "[data-removal-call] a[href^=\"tel:\"]"));
-        Assert.True(await browser.EvaluateAsync<bool>("document.querySelector('[data-removal-continue]').disabled", Ct));
-        await browser.EvaluateAsync<bool>("(() => { document.querySelector('[data-removal-call]').scrollIntoView({ block: 'end' }); return true; })()", Ct);
-        await ShootAsync(browser, $"ys-arama-{culture[..2]}-{width}-{theme}-secim");
+        await ClickAsync(browser, "[data-removal-line=\"1\"] [data-removal-pick]");
+        Assert.Equal(needsCall ? 1 : 0, await VisibleAsync(browser, "[data-removal-call] a[href^=\"tel:\"]"));
+        Assert.Equal(wish == "CANCEL_ORDER" ? 1 : 0, await VisibleAsync(browser, "[data-removal-whole-order]"));
+        Assert.Equal(needsCall, await browser.EvaluateAsync<bool>("document.querySelector('[data-removal-continue]').disabled", Ct));
+        await ShootAsync(browser, $"{name}-1-secim");
         Assert.Equal("", await OverflowAsync(browser));
 
-        await ClickAsync(browser, "[data-removal-called]");
-        Assert.False(await browser.EvaluateAsync<bool>("document.querySelector('[data-removal-continue]').disabled", Ct));
-        await ClickAsync(browser, "[data-removal-continue]");
+        if (needsCall)
+        {
+            Assert.True(await browser.EvaluateAsync<bool>("(() => { const t = document.querySelector('[data-removal-called]'); t.focus(); return document.activeElement === t && t.labels[0].textContent.trim().length > 10; })()", Ct), "The tick has no label or no focus.");
+            // Enter goes nowhere before the tick.
+            await browser.PressKeyAsync("Enter", shift: false, Ct);
+            Assert.Equal("choose", await browser.EvaluateAsync<string>("document.querySelector('[data-removal-form]').getAttribute('data-step')", Ct));
+            await browser.PressKeyAsync(" ", shift: false, Ct);
+            Assert.True(await browser.WaitForAsync("document.querySelector('[data-removal-called]').checked && !document.querySelector('[data-removal-continue]').disabled", Wait, Ct), "The tick does not open Continue.");
+            await ShootAsync(browser, $"{name}-2-konusuldu");
+            await browser.PressKeyAsync("Enter", shift: false, Ct);
+        }
+        else
+        {
+            await ClickAsync(browser, "[data-removal-continue]");
+        }
+
+        Assert.True(await browser.WaitForAsync("document.querySelector('[data-removal-form]').getAttribute('data-step') === 'confirm'", Wait, Ct), "The confirmation did not come.");
         await ClickAsync(browser, "[data-removal-confirm]");
         Assert.True(await browser.WaitForAsync($"!!document.querySelector('{Scope("dialog")} [data-item-change=\"Waiting\"]')", Wait, Ct), $"The request was not taken. {_host.ServerErrors}");
-        Assert.Contains("\"id\":\"y4\"", Assert.Single(_middleware.Modifications), StringComparison.Ordinal);
+        Assert.Equal(
+            """{"modifications":{"products":[{"id":"e2","remoteCode":"pos-e2","modification":{"type":"REMOVAL"}}]}}""",
+            Assert.Single(_middleware.Modifications));
+        Assert.Null(_host.ServerErrors);
     }
 
     [Fact]

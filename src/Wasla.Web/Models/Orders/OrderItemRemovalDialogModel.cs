@@ -15,6 +15,12 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
     /// </summary>
     public bool CanReject => Order.Status == OrderStatus.New && CanChoose;
 
+    /// <summary>
+    /// Wasla cannot cancel an accepted order. On Yemeksepeti the dialog names no panel for it: the restaurant arranges it with
+    /// Yemeksepeti (owner, 2026-12-31).
+    /// </summary>
+    public bool WholeOrderIsForThePlatform => Order.Platform == FoodPlatform.Yemeksepeti;
+
     /// <summary>Yemeksepeti: nothing can be taken out before the order is accepted.</summary>
     public bool NeedsAcceptance => Order.RemovalNeedsAcceptance;
 
@@ -23,8 +29,8 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
 
     /// <summary>
     /// What the dialog says under a product, as keys of <c>Orders.ItemRemoval</c> that take the platform's name: what the
-    /// platform reports as the customer's wish, and that the product cannot be taken out here. Empty on a platform that
-    /// reports none.
+    /// customer wants when it is missing, and that it cannot be taken out here when that is so. Empty on a platform that
+    /// sends no wish.
     /// </summary>
     public IReadOnlyList<string> NoteOf(OrderDetailResult.ItemResult item)
     {
@@ -32,8 +38,8 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
             return [];
         if (item.Removable.HasNoCode)
             return ["NoCode"];
-        var reported = "Reported." + (item.UnavailabilityHandling?.ToString() ?? "None");
-        return item.Removable.Any ? [reported] : [reported, "NotHere"];
+        var wish = "Wish." + (item.UnavailabilityHandling?.ToString() ?? "None");
+        return item.Removable.Any ? [wish] : [wish, "NotHere"];
     }
 
     /// <summary>The note that every product has, said once above them; null when they differ or there is none.</summary>
@@ -42,6 +48,13 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
 
     /// <summary>Some product goes only after a call to the customer.</summary>
     public bool MayNeedACall => CanChoose && Order.Items.Any(i => i.Removable.NeedsACall);
+
+    /// <summary>
+    /// The customer does not want the order without this product. Wasla cannot cancel an order after the accept, so the dialog
+    /// says where that is done.
+    /// </summary>
+    public static bool WantsTheOrderCancelled(OrderDetailResult.ItemResult item) =>
+        item.UnavailabilityHandling == OrderItemUnavailabilityHandling.CancelOrder;
 
     /// <summary>
     /// Whether the new total can be told before the platform names it: only while the lines and the fees add up to the

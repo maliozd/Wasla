@@ -31,11 +31,6 @@ public readonly record struct OrderItemRemovalUnits(int Least, int Most)
     public bool Allows(int quantity) => quantity >= 1 && quantity >= Least && quantity <= Most;
 }
 
-/// <summary>The switches of what may be taken out of a Yemeksepeti order (<c>Platform:Yemeksepeti</c>); all off until decided.</summary>
-/// <param name="ReducesQuantity"><c>ReduceQuantityEnabled</c>: some units of a product reported as "reduce the quantity".</param>
-/// <param name="RemovesAfterACall"><c>RemoveAfterCallEnabled</c>: a product with any other report than "remove", after a call to the customer.</param>
-public readonly record struct OrderItemRemovalSwitches(bool ReducesQuantity, bool RemovesAfterACall);
-
 /// <summary>
 /// The rules of taking a sold-out product out of an order (WAS-375). The provider decides: the lines, their quantities and
 /// the total change only with what the provider reports afterwards.
@@ -104,21 +99,22 @@ public static class OrderItemRemovals
 
     /// <summary>
     /// What of a line may be taken out: the one place of this rule, for the dialog, the service and the Worker. Trendyol GO
-    /// takes any units. On Yemeksepeti what it reports as the customer's wish for the product decides (owner, 2026-12-31):
-    /// <c>Remove</c> lets the whole line go. Every other report, and none, keeps the product in the order while the switches
-    /// are off. The report is not a certain wish: three different choices have arrived as three equal ones.
+    /// takes any units. Yemeksepeti takes a whole product out whatever the customer chose for it, so the choice is no limit of
+    /// the platform; it decides what the restaurant does first (owner, 2026-12-31). <c>Remove</c>: nothing. "Call me", "cancel
+    /// the order" and no known choice: a call to the customer. "As many as there are" waits for its own request.
     /// </summary>
     /// <param name="isKnownByCode">The platform sent the product's own codes (<see cref="OrderItemRemovalUnits.HasNoCode"/>).</param>
+    /// <param name="reducesYemeksepetiQuantity">The switch <c>Platform:Yemeksepeti:ReduceQuantityEnabled</c>.</param>
     public static OrderItemRemovalUnits UnitsFor(
-        FoodPlatform platform, OrderItemUnavailabilityHandling? reported, int quantity, bool isKnownByCode, OrderItemRemovalSwitches yemeksepeti) =>
+        FoodPlatform platform, OrderItemUnavailabilityHandling? wish, int quantity, bool isKnownByCode, bool reducesYemeksepetiQuantity) =>
         platform switch
         {
             FoodPlatform.TrendyolYemek => new OrderItemRemovalUnits(1, quantity),
             FoodPlatform.Yemeksepeti when !isKnownByCode => new OrderItemRemovalUnits(0, 0) { HasNoCode = true },
-            FoodPlatform.Yemeksepeti when reported == OrderItemUnavailabilityHandling.Remove => new OrderItemRemovalUnits(quantity, quantity),
-            FoodPlatform.Yemeksepeti when reported == OrderItemUnavailabilityHandling.ReduceQuantity && yemeksepeti.ReducesQuantity && quantity > 1 =>
-                new OrderItemRemovalUnits(1, quantity - 1),
-            FoodPlatform.Yemeksepeti when yemeksepeti.RemovesAfterACall => new OrderItemRemovalUnits(quantity, quantity) { NeedsACall = true },
+            FoodPlatform.Yemeksepeti when wish == OrderItemUnavailabilityHandling.Remove => new OrderItemRemovalUnits(quantity, quantity),
+            FoodPlatform.Yemeksepeti when wish == OrderItemUnavailabilityHandling.ReduceQuantity =>
+                reducesYemeksepetiQuantity && quantity > 1 ? new OrderItemRemovalUnits(1, quantity - 1) : default,
+            FoodPlatform.Yemeksepeti => new OrderItemRemovalUnits(quantity, quantity) { NeedsACall = true },
             _ => default
         };
 

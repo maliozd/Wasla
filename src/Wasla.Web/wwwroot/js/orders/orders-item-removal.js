@@ -67,7 +67,8 @@
           unitPrice: Number(el.getAttribute("data-unit-price")),
           picked: el.querySelector("[data-removal-pick]").checked,
           units: counted ? (chosen ? Number(chosen.value) : 0) : quantity,
-          needsCall: el.getAttribute("data-needs-call") === "true"
+          needsCall: el.getAttribute("data-needs-call") === "true",
+          wantsCancel: el.getAttribute("data-wants-cancel") === "true"
         };
       });
     }
@@ -96,7 +97,10 @@
       next.hidden = last;
       next.disabled = awaitsCall(lines);
       const call = form().querySelector("[data-removal-call]");
-      if (call) call.hidden = last || !lines.some(function (l) { return l.picked && l.needsCall; });
+      if (call) {
+        call.hidden = last || !lines.some(function (l) { return l.picked && l.needsCall; });
+        call.querySelector("[data-removal-whole-order]").hidden = !lines.some(function (l) { return l.picked && l.wantsCancel; });
+      }
       const reject = form().querySelector("[data-removal-reject]");
       if (reject) reject.hidden = !last;
     }

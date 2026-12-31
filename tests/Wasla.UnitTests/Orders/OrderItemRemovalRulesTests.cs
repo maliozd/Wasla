@@ -81,30 +81,24 @@ public sealed class OrderItemRemovalRulesTests
 
     [Theory]
     // Trendyol Go sends no wish and takes any number.
-    [InlineData(FoodPlatform.TrendyolYemek, null, 3, "", 1, 3)]
-    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.Remove, 1, "", 1, 1)]
-    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.Remove, 3, "reduce call", 3, 3)]
-    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.ReduceQuantity, 3, "", 0, 0)]
-    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.ReduceQuantity, 3, "reduce", 1, 2)]
-    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.ReduceQuantity, 1, "reduce", 0, 0)]
-    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.CallCustomerAndReplace, 2, "reduce", 0, 0)]
-    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.CancelOrder, 2, "reduce", 0, 0)]
-    [InlineData(FoodPlatform.Yemeksepeti, null, 2, "reduce", 0, 0)]
-    // After a call: every report but "remove", each as a whole.
-    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.ReduceQuantity, 3, "call", 3, 3, true)]
-    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.ReduceQuantity, 1, "reduce call", 1, 1, true)]
-    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.CallCustomerAndReplace, 2, "call", 2, 2, true)]
-    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.CancelOrder, 1, "call", 1, 1, true)]
-    [InlineData(FoodPlatform.Yemeksepeti, null, 2, "call", 2, 2, true)]
-    public void WhatMayGo_IsThePlatformsRule(
-        FoodPlatform platform, OrderItemUnavailabilityHandling? reported, int quantity, string switches, int least, int most, bool afterACall = false)
+    [InlineData(FoodPlatform.TrendyolYemek, null, 3, false, 1, 3, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.Remove, 1, false, 1, 1, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.Remove, 3, true, 3, 3, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.ReduceQuantity, 3, false, 0, 0, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.ReduceQuantity, 3, true, 1, 2, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.ReduceQuantity, 1, true, 0, 0, false)]
+    // After a call to the customer, each as a whole.
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.CallCustomerAndReplace, 2, false, 2, 2, true)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.CancelOrder, 1, false, 1, 1, true)]
+    [InlineData(FoodPlatform.Yemeksepeti, null, 2, true, 2, 2, true)]
+    public void WhatMayGo_AndAfterACall_IsOneRule(
+        FoodPlatform platform, OrderItemUnavailabilityHandling? wish, int quantity, bool reducesQuantity, int least, int most, bool afterACall)
     {
-        var on = new OrderItemRemovalSwitches(switches.Contains("reduce", StringComparison.Ordinal), switches.Contains("call", StringComparison.Ordinal));
-        var units = OrderItemRemovals.UnitsFor(platform, reported, quantity, isKnownByCode: true, on);
+        var units = OrderItemRemovals.UnitsFor(platform, wish, quantity, isKnownByCode: true, reducesQuantity);
         Assert.Equal(new OrderItemRemovalUnits(least, most) { NeedsACall = afterACall }, units);
         // Without the platform's codes no request can name the product, whatever is switched on.
         if (platform == FoodPlatform.Yemeksepeti)
-            Assert.Equal(new OrderItemRemovalUnits(0, 0) { HasNoCode = true }, OrderItemRemovals.UnitsFor(platform, reported, quantity, isKnownByCode: false, on));
+            Assert.Equal(new OrderItemRemovalUnits(0, 0) { HasNoCode = true }, OrderItemRemovals.UnitsFor(platform, wish, quantity, isKnownByCode: false, reducesQuantity));
         Assert.False(units.Allows(0));
         Assert.Equal(most > 0, units.Allows(most));
         Assert.False(units.Allows(most + 1));

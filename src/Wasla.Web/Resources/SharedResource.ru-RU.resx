@@ -1275,15 +1275,15 @@
   <data name="Orders.ItemRemoval.AcceptFirst" xml:space="preserve"><value>Сначала примите заказ, затем уберите товар.</value></data>
   <data name="Orders.ItemRemoval.NotAllowed" xml:space="preserve"><value>Этот товар нельзя убрать здесь.</value></data>
   <data name="Orders.ItemRemoval.CallFirstRefused" xml:space="preserve"><value>Сначала поговорите с клиентом и поставьте отметку.</value></data>
-  <data name="Orders.ItemRemoval.Reported.Remove" xml:space="preserve"><value>По данным {0}, если товара нет, клиент просит его убрать.</value></data>
-  <data name="Orders.ItemRemoval.Reported.ReduceQuantity" xml:space="preserve"><value>По данным {0}, клиент просит прислать сколько есть.</value></data>
-  <data name="Orders.ItemRemoval.Reported.CallCustomerAndReplace" xml:space="preserve"><value>По данным {0}, клиент просит позвонить.</value></data>
-  <data name="Orders.ItemRemoval.Reported.CancelOrder" xml:space="preserve"><value>По данным {0}, если товара нет, клиент просит отменить заказ.</value></data>
-  <data name="Orders.ItemRemoval.Reported.None" xml:space="preserve"><value>{0} не сообщает пожелание клиента.</value></data>
+  <data name="Orders.ItemRemoval.Wish.Remove" xml:space="preserve"><value>Если товара нет, клиент просит его убрать.</value></data>
+  <data name="Orders.ItemRemoval.Wish.ReduceQuantity" xml:space="preserve"><value>Клиент просит прислать сколько есть.</value></data>
+  <data name="Orders.ItemRemoval.Wish.CallCustomerAndReplace" xml:space="preserve"><value>Клиент просит позвонить.</value></data>
+  <data name="Orders.ItemRemoval.Wish.CancelOrder" xml:space="preserve"><value>Без этого товара клиенту не нужен заказ.</value></data>
+  <data name="Orders.ItemRemoval.Wish.None" xml:space="preserve"><value>{0} не сообщает пожелание клиента.</value></data>
+  <data name="Orders.ItemRemoval.WholeOrder" xml:space="preserve"><value>Принятый заказ нельзя отменить целиком в Wasla, договоритесь об этом с {0}.</value></data>
   <data name="Orders.ItemRemoval.NotHere" xml:space="preserve"><value>Здесь убрать нельзя, позвоните клиенту.</value></data>
   <data name="Orders.ItemRemoval.NoCode" xml:space="preserve"><value>В Wasla убрать нельзя: {0} не прислал код этого товара.</value></data>
   <data name="Orders.ItemRemoval.CallFirst" xml:space="preserve"><value>Позвоните клиенту, прежде чем убрать товар.</value></data>
-  <data name="Orders.ItemRemoval.NoPhone" xml:space="preserve"><value>В заказе нет телефона клиента.</value></data>
   <data name="Orders.ItemRemoval.Called" xml:space="preserve"><value>Клиент в курсе, убираю товар</value></data>
   <data name="Orders.ItemChange.CardTotalUnknown" xml:space="preserve"><value>Сумма неизвестна</value></data>
   <data name="Orders.ItemRemoval.AcceptFirstTitle" xml:space="preserve"><value>Сначала примите заказ</value></data>

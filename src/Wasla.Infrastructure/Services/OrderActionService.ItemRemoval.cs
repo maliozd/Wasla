@@ -295,7 +295,7 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
                 || choice.Quantity < 1 || choice.Quantity > order.Items[choice.Line].Quantity))
             return OrderItemRemovals.ItemsChangedKey;
 
-        var removable = OrderItemRemovalLines.For(order, _removalSwitches);
+        var removable = OrderItemRemovalLines.For(order, _reducesYemeksepetiQuantity);
         if (choices.Any(choice => !removable[choice.Line].Allows(choice.Quantity)))
             return OrderItemRemovals.NotAllowedKey;
         if (!customerAgreed && choices.Any(choice => removable[choice.Line].NeedsACall))

@@ -1275,15 +1275,15 @@
   <data name="Orders.ItemRemoval.AcceptFirst" xml:space="preserve"><value>اقبل الطلب أولاً، ثم أخرج المنتج.</value></data>
   <data name="Orders.ItemRemoval.NotAllowed" xml:space="preserve"><value>لا يمكن إخراج هذا المنتج من هنا.</value></data>
   <data name="Orders.ItemRemoval.CallFirstRefused" xml:space="preserve"><value>تحدث مع العميل أولاً وضع علامة في المربع.</value></data>
-  <data name="Orders.ItemRemoval.Reported.Remove" xml:space="preserve"><value>بحسب {0}، يريد العميل إخراجه إذا لم يتوفر.</value></data>
-  <data name="Orders.ItemRemoval.Reported.ReduceQuantity" xml:space="preserve"><value>بحسب {0}، يريد العميل الكمية المتوفرة.</value></data>
-  <data name="Orders.ItemRemoval.Reported.CallCustomerAndReplace" xml:space="preserve"><value>بحسب {0}، يريد العميل أن تتصل به.</value></data>
-  <data name="Orders.ItemRemoval.Reported.CancelOrder" xml:space="preserve"><value>بحسب {0}، يريد العميل إلغاء الطلب إذا لم يتوفر.</value></data>
-  <data name="Orders.ItemRemoval.Reported.None" xml:space="preserve"><value>لم يذكر {0} رغبة العميل.</value></data>
+  <data name="Orders.ItemRemoval.Wish.Remove" xml:space="preserve"><value>يريد العميل إخراجه إذا لم يتوفر.</value></data>
+  <data name="Orders.ItemRemoval.Wish.ReduceQuantity" xml:space="preserve"><value>يريد العميل الكمية المتوفرة.</value></data>
+  <data name="Orders.ItemRemoval.Wish.CallCustomerAndReplace" xml:space="preserve"><value>يريد العميل أن تتصل به.</value></data>
+  <data name="Orders.ItemRemoval.Wish.CancelOrder" xml:space="preserve"><value>من دون هذا المنتج لا يريد العميل الطلب.</value></data>
+  <data name="Orders.ItemRemoval.Wish.None" xml:space="preserve"><value>لم يذكر {0} رغبة العميل.</value></data>
+  <data name="Orders.ItemRemoval.WholeOrder" xml:space="preserve"><value>لا يمكن إلغاء الطلب المقبول بالكامل من Wasla، رتّب ذلك مع {0}.</value></data>
   <data name="Orders.ItemRemoval.NotHere" xml:space="preserve"><value>لا يمكن إخراجه من هنا، اتصل بالعميل.</value></data>
   <data name="Orders.ItemRemoval.NoCode" xml:space="preserve"><value>لا يمكن إخراجه من Wasla: لم يرسل {0} رمز هذا المنتج.</value></data>
   <data name="Orders.ItemRemoval.CallFirst" xml:space="preserve"><value>اتصل بالعميل قبل إخراجه.</value></data>
-  <data name="Orders.ItemRemoval.NoPhone" xml:space="preserve"><value>لا يوجد رقم هاتف للعميل في الطلب.</value></data>
   <data name="Orders.ItemRemoval.Called" xml:space="preserve"><value>تحدثت مع العميل وسأخرج المنتج</value></data>
   <data name="Orders.ItemChange.CardTotalUnknown" xml:space="preserve"><value>المبلغ غير معروف</value></data>
   <data name="Orders.ItemRemoval.AcceptFirstTitle" xml:space="preserve"><value>اقبل الطلب أولاً</value></data>

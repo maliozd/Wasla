@@ -20,7 +20,7 @@ public sealed class OrderReadService : IOrderReadService
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<OrderReadService> _logger;
-    private readonly OrderItemRemovalSwitches _removalSwitches;
+    private readonly bool _reducesYemeksepetiQuantity;
 
     public OrderReadService(
         ITenantDbContextFactory dbFactory,
@@ -28,7 +28,7 @@ public sealed class OrderReadService : IOrderReadService
         ILogger<OrderReadService> logger,
         IOptions<YemeksepetiOptions>? yemeksepeti = null)
     {
-        _removalSwitches = OrderItemRemovalLines.SwitchesOf(yemeksepeti);
+        _reducesYemeksepetiQuantity = OrderItemRemovalLines.ReducesQuantity(yemeksepeti);
         _dbFactory = dbFactory;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -245,7 +245,7 @@ public sealed class OrderReadService : IOrderReadService
         var canRemoveItems = order.PackageClosedAt is null && OrderItemRemovals.IsOffered(
             order.Platform, order.InternalStatus, order.ItemRemovalState,
             order.AutoApproveState is OrderAutoApproveState.Unconfirmed or OrderAutoApproveState.Calling);
-        var removable = canRemoveItems ? OrderItemRemovalLines.For(order, _removalSwitches) : [];
+        var removable = canRemoveItems ? OrderItemRemovalLines.For(order, _reducesYemeksepetiQuantity) : [];
         return new OrderDetailResult
         {
             Id = order.Id,

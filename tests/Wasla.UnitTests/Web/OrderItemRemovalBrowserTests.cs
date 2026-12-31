@@ -46,7 +46,6 @@ public sealed partial class OrderItemRemovalBrowserTests : IAsyncLifetime
             {
                 _store.Register(services);
                 _middleware.AddTo(services);
-                services.AddSingleton(_switches);
             });
         _store.Add(Preparing, "Picking", ("Lahmacun", 3, 90m), ("Adana Kebap", 1, 320m), ("Künefe", 1, 120m), ("Ayran", 2, 35m));
         _store.Add(New, "Created", ("Adana Kebap", 1, 320m), ("Mercimek Çorbası", 1, 110m));

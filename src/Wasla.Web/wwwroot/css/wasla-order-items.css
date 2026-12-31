@@ -104,6 +104,9 @@ body.wasla-tenant.wasla-app .wasla-order-print-btn.is-due { border: 2px solid va
 .wasla-removal__warn--all { margin: 0 0 12px; }
 .wasla-removal__call { margin-block-start: 12px; padding: 12px 14px; border-radius: 8px; background: var(--oi-warn-bg); font-size: 15px; line-height: 22px; }
 .wasla-removal__call p { display: flex; gap: 10px; margin: 0; color: var(--oi-warn); font-weight: 600; }
+.wasla-removal__call p[hidden] { display: none; }
+.wasla-removal__call p.is-plain { margin-block-start: 8px; color: var(--oi-ink); font-weight: 500; }
+.wasla-removal__call p.is-plain:first-child { margin-block-start: 0; }
 .wasla-removal__call a { color: inherit; white-space: nowrap; }
 .wasla-removal__call label { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-block-start: 4px; font-size: 16px; font-weight: 600; cursor: pointer; }
 .wasla-removal__call .form-check-input { flex: none; width: 22px; height: 22px; margin: 0; border-color: var(--oi-line-strong); }
