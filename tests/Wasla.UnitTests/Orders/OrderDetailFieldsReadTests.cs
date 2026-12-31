@@ -99,6 +99,27 @@ public sealed class OrderDetailFieldsReadTests : IDisposable
     }
 
     /// <summary>
+    /// A stored Yemeksepeti order with a paid extra gets its rows when it is read; nothing has to be written again. The
+    /// amount beside the product stays the platform's, without the extra.
+    /// </summary>
+    [Fact]
+    public async Task AStoredYemeksepetiOrderWithAPaidExtra_HasItsRows()
+    {
+        var order = NewOrder("extra");
+        order.Items[0].Options = [new OrderItemOption { Id = Guid.NewGuid(), Name = "Ekstra peynir", Price = 30m }];
+        order.TotalAmount = 121m;
+        order.DiscountAmount = 20m;
+        order.VatAmount = 11m;
+        await SeedAsync(order);
+
+        var detail = (await Reader().GetByIdAsync(_tenantId, order.Id, Ct))!;
+
+        Assert.Equal((20m, 11m, 121m), (detail.DiscountRowAmount, detail.VatRowAmount, detail.TotalAmount));
+        var item = Assert.Single(detail.Items);
+        Assert.Equal((100m, 30m), (item.TotalPrice, Assert.Single(item.Options).Price));
+    }
+
+    /// <summary>
     /// Whether the total contains the delivery fee follows from the amounts, on both platforms (WAS-355). The amounts
     /// themselves are the platform's.
     /// </summary>
