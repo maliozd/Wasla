@@ -291,7 +291,7 @@ These are stored separately and must not be read as one:
 | --- | --- | --- |
 | **Outcome** | `InternalStatus = Cancelled` | The order ended without delivery. The existing status: rejections are stored as `Cancelled`, and no status was added |
 | **Who initiated it** | `CancellationOrigin` (nullable) | As far as Wasla knows. Null is **unknown** |
-| **Why** | `CancellationReasonPlatform` + `CancellationReasonCode` (nullable, both or neither) | The platform's own numeric reason code and the platform whose list it belongs to. With origin `OperatorRejected` it is the reason the operator chose; with any other origin it is the reason the provider reported. Null is **no reason known** |
+| **Why** | `CancellationReasonPlatform` + `CancellationReasonCode` (nullable, both or neither) | The platform's own numeric reason code and the platform whose list it belongs to. With origin `OperatorRejected` or `OperatorCancelled` it is the reason the operator chose; with any other origin it is the reason the provider reported. Null is **no reason known** |
 | What Wasla merely observed | `PlatformStatus` | The provider's raw status text. It is overwritten by the latest report and says nothing durable about who ended the order |
 
 `OrderCancellationOrigin` (`src/Wasla.Domain/Enums/OrderCancellationOrigin.cs`):
@@ -300,19 +300,19 @@ These are stored separately and must not be read as one:
 | --- | --- | --- |
 | null | Anything else | Unknown. Every order that ended before the migration, and every provider status whose meaning is not verified: Yemeksepeti, Trendyol GO `Returned`, the mock labels |
 | `OperatorRejected` (1) | `OrderActionService` rejected a New order and the provider accepted | An operator acted through Wasla. Carries the validated reason where the platform has a list |
-| `OperatorCancelled` (2) | Nothing yet | Wasla has no operator action that cancels an accepted order. The value is reserved for one |
+| `OperatorCancelled` (2) | `OrderActionService` [cancelled an accepted Trendyol GO order](#cancelling-an-accepted-order-was-302) and the provider accepted, or the order was seen cancelled after a call without an answer | An operator acted through Wasla. Carries the validated reason |
 | `RestaurantOnPlatform` (3) | Sync saw Trendyol GO `UnSupplied` on an order not already Cancelled | Trendyol GO documents the status as cancelled by the restaurant, so the restaurant origin is known. Who did it, and whether it was a rejection or a cancellation, are **not**: it may be the provider's panel, or a Wasla rejection whose local save was lost. A report must not count it as a known cancellation |
 | `ProviderOrCustomer` (4) | Sync saw Trendyol GO `Cancelled` on an order not already Cancelled | Trendyol GO documents the status as not originating from the restaurant. That can be the order customer, the courier or the provider. It **never** claims the customer |
 
 Rules (source: `OrderActionService`, `OrderCancellationOrigins`, `ProviderCancellationReasons`, `OrderIngestion.ApplyProviderCancellation`):
 
-- **Written with the status.** An operator rejection stores its origin and reason in the same conditional `UPDATE` that sets `Cancelled`, after the provider accepted and with no transaction open during the provider call. A sync-observed origin is part of sync's update of the status, under its row lock. A database check (`CK_Orders_CancellationMetadata`) refuses an origin on an order that is not Cancelled, and a reason without an origin or for another platform than the order's.
+- **Written with the status.** An operator rejection or cancellation stores its origin and reason in the same conditional `UPDATE` that sets `Cancelled`, after the provider accepted and with no transaction open during the provider call. A sync-observed origin is part of sync's update of the status, under its row lock. A database check (`CK_Orders_CancellationMetadata`) refuses an origin on an order that is not Cancelled, and a reason without an origin or for another platform than the order's.
 - **A refused action leaves nothing.** A missing or unsupported reason, a provider refusal or a failed provider call stores neither status nor metadata. Only reasons `OrderRejectReasons` accepted for the stored order's platform are stored.
 - **Only the write that makes the order Cancelled records anything.** Later reports never change it: a provider echo, a repeated or stale poll, or a different later status keep what is stored, and `PlatformStatus` still follows the provider. An order that ended unknown stays unknown even if a later poll reports `UnSupplied`, because that poll cannot show the order was not ended earlier by something else.
 - **Provider reasons are stored only with a known origin.** The write that records a Trendyol GO `Cancelled` or `UnSupplied` also stores `cancelInfo.reasonCode`, with its platform, when the code is on the documented Meal list. A missing, null or malformed value, or a code the list does not have, stores no reason and leaves the origin and the status as they are. A code the list does not have is logged, as a number, so a change in the provider's list can be noticed. `reason` and any other provider text are never read into these fields.
 - **A cause is not a person.** A reason code can name a cause, such as the customer asking, a courier problem, an accident or a technical failure. It does not say who pressed cancel, and it does not change the origin.
 - **Provider reasons are not operator reasons.** `ProviderCancellationReasons` lists what Wasla may record from Trendyol GO. `OrderRejectReasons` lists what an operator may send, and it stays 621, 622, 623 and 627. No provider code becomes selectable.
-- **Echo during the action.** If sync stores the provider's `UnSupplied` while the operator's reject call is still in flight, the action loses the status write as before and still answers `Orders.InvalidStatusForAction`; it then replaces that origin and any reason the provider reported with the operator's rejection and reason, because the provider accepted this action's own seller cancellation. It replaces nothing else: an unknown origin, or `ProviderOrCustomer`, stands, because replacing them would be a guess.
+- **Echo during the action.** If sync stores the provider's `UnSupplied` while the operator's reject call is still in flight, the action loses the status write as before and still answers `Orders.InvalidStatusForAction`; it then replaces that origin and any reason the provider reported with the operator's rejection and reason, because the provider accepted this action's own seller cancellation. Cancelling an accepted order does the same with its own origin and answers as done, because the order is cancelled. It replaces nothing else: an unknown origin, or `ProviderOrCustomer`, stands, because replacing them would be a guess.
 
 #### Trendyol GO Meal provider reasons: what is documented and what is not
 
@@ -351,6 +351,7 @@ What this cannot promise, because the remote action and the local write are not 
 - Provider accepted, local write failed: the order stays New, and the operator's reason is lost. A later poll records `RestaurantOnPlatform`, with a documented code if the provider reports one.
 - A provider call that timed out but took effect: Wasla reports the reject as failed and stores nothing; the later poll records the same.
 - Both are recorded honestly as what the provider reported, never as an operator rejection.
+- Cancelling an accepted order reads the order after a call without an answer, so there the second case is left only when the order cannot be read either.
 
 A reason is recorded only with the status write. If the first observation of a cancellation has no usable code, a later report does not add one.
 
@@ -366,12 +367,13 @@ How reports group these fields, their denominators and what the page shows are i
 
 ### Operator transitions (`OrderActionService`)
 
-HTTP surface: `Wasla.Web` `OrdersController` under `/orders/{id}/…` (approve, reject, mark-ready, hand-to-courier, mark-delivered). Implementation: `src/Wasla.Infrastructure/Services/OrderActionService.cs`. The former `start-preparing` route and `MarkPreparingAsync` were removed with WAS-185.
+HTTP surface: `Wasla.Web` `OrdersController` under `/orders/{id}/…` (approve, reject, cancel, mark-ready, hand-to-courier, mark-delivered). Implementation: `src/Wasla.Infrastructure/Services/OrderActionService.cs`. The former `start-preparing` route and `MarkPreparingAsync` were removed with WAS-185.
 
 | Current status required | Action | Next status | Provider call |
 | --- | --- | --- | --- |
 | `New` | Approve | `Preparing` (sets `AcceptedAt`) | `AcceptOrderAsync` |
 | `New` | Reject | `Cancelled` (sets `CancelledAt`, and [how the order ended](#how-an-order-ended-was-200)) | `RejectOrderAsync` |
+| `Preparing` or `ReadyForPickup`, Trendyol GO only | [Cancel](#cancelling-an-accepted-order-was-302) (WAS-302) | `Cancelled` (sets `CancelledAt`, and how the order ended) | `RejectOrderAsync` |
 | `Preparing` | Mark ready | `ReadyForPickup` (sets `ReadyAt`) | `MarkInvoicedAsync` with the stored order (shared name; means ready for all platforms). Yemeksepeti sends `preparation-completed` for a Delivery Hero rider's order only, and nothing for a pickup or vendor-delivery order (WAS-338) |
 | `ReadyForPickup`, a customer pickup the restaurant completes (WAS-320, WAS-315) | Picked up by customer | `Delivered` (sets `DeliveredAt`) | `MarkDeliveredAsync` with the stored order (Yemeksepeti `order_picked_up`, Trendyol GO `manual-delivered`), [recorded before it is made](#recorded-provider-calls-was-320) |
 | `ReadyForPickup`, the restaurant's own courier (WAS-319) | Courier left | `OnTheWay` (sets `OnTheWayAt`) | `MarkShippedAsync` with the stored order (Yemeksepeti `order_picked_up`, Trendyol GO `manual-shipped`), [recorded before it is made](#recorded-provider-calls-was-320) |
@@ -431,6 +433,30 @@ Rules observed in source:
 
 There is no free-form transition graph in code beyond the rows above.
 
+### Cancelling an accepted order (WAS-302)
+
+"Siparişi iptal et" ends an order that the restaurant has already accepted and cannot make after all.
+
+| Rule | |
+| --- | --- |
+| Platforms | Trendyol GO only. A Yemeksepeti order has no such action and the server refuses one: after the accept the platform takes only delivery reasons, none that a kitchen has |
+| Statuses | `Preparing` and `ReadyForPickup`. A New order is rejected; one that has left or ended is refused with `Orders.InvalidStatusForAction` |
+| Not while | A [removal](#taking-a-sold-out-product-out-of-an-order-was-375) has no known end or the order waits for its new package (`OrderItemRemovals.UnconfirmedKey`), or a departure or handover [has no answer](#recorded-provider-calls-was-320) (`Orders.ProviderStepUnconfirmed`) |
+| Who | `CanManageOrders`, like Reject |
+| Reason | One of the four of a rejection (`OrderRejectReasons`), chosen in the reject dialog with its own words; nothing is preselected |
+
+`POST /orders/{id}/cancel` takes `reasonId` (`IOrderItemRemovalService.TryCancelAcceptedAsync`, `OrderActionService.Cancel.cs`; the rules are in `OrderCancellations`). It uses the order's claim and the connection and store checks of the other actions, and sends the [call of the reject](../integrations/food-platforms.md#trendyol-go-reject) with every unit of the stored package, with no transaction open. Then:
+
+- **Accepted.** One conditional write sets `Cancelled` with `OperatorCancelled` and the reason, clears an accept that the platform is still owed for a new package (`PackageStepDue`), and ends an open [courier delivery](#courier-deliveries-was-373). It matches the order while it is Preparing or Ready with the package that was named, so a poll that makes it ready meanwhile changes nothing. When a poll stored the platform's own report first, the operator's origin and reason replace it ([Echo during the action](#how-an-order-ended-was-200)).
+- **Refused** (4xx, 401, 403, or refused before sending): the order stays as it is, `Orders.CancelFailed`.
+- **No usable answer** (timeout, lost connection, 5xx): the order is read after 2 and after 5 seconds, and the request is never sent again by itself. Cancelled there: recorded as above. Unchanged: `Orders.CancelFailed`, and the operator may press again. It cannot be read: `Orders.CancelUnconfirmed`, which says that no answer came. The order stays as it is, and the next poll records a cancellation as `RestaurantOnPlatform`, because it cannot tell whose it was.
+
+The button is a quiet text under the products, in the order's side window and page, the Live Screen's dialog and the Focus panel (`_OrderItemRemovalOpen.cshtml`), away from the next step. The Board's and the List's cards have none. A receipt that was printed or waits behaves as for every other cancelled order.
+
+**What is known about the platform.** Its documentation does not say that this call is taken after the accept. The stage API took it for a `Created`, a `Picking` and an `Invoiced` package (2026-12-27, test orders). It was never seen with a real order, and not on stage through this action.
+
+Tests: `Orders/OrderCancelAcceptedTests` (form post, provider request, answers, polls, courier delivery, roles and the button, over a fake store), `Orders/OrderItemRemovalSqlServerTests` (several people cancelling and removing at once), `Web/OrderItemRemovalBrowserTests` (the button and the dialog on every screen).
+
 ### Taking a sold-out product out of an order (WAS-375)
 
 When a product is sold out the restaurant takes it out of the order instead of rejecting the whole order. It moves no status. **The platform decides:** the lines, their quantities and the total change only with what the platform reports next.
@@ -440,7 +466,7 @@ When a product is sold out the restaurant takes it out of the order instead of r
 | Platforms | Trendyol GO ([the request](../integrations/food-platforms.md#trendyol-go-partial-cancellation-was-375)). Yemeksepeti, with [rules of its own](#on-yemeksepeti) ([the request](../integrations/yemeksepeti-direct.md#taking-products-out-of-an-order-was-375)) |
 | Statuses | `New` and `Preparing`; on Yemeksepeti only `Preparing`. The Trendyol GO stage API also takes it for a ready package; Wasla does not offer it there |
 | Who | `CanManageOrders`, like Reject |
-| What | One or more lines with a number of units each, in one request; on Yemeksepeti whole products, [some after a call to the customer](#on-yemeksepeti). At least one unit stays: taking out everything is a rejection, which a New order gets through the reject dialog and an accepted one on the platform's own panel |
+| What | One or more lines with a number of units each, in one request; on Yemeksepeti whole products, [some after a call to the customer](#on-yemeksepeti). At least one unit stays: taking out everything is a rejection of a New order, and of an accepted one a [cancellation](#cancelling-an-accepted-order-was-302), on Yemeksepeti on the platform's own side |
 | Again | After an accepted removal has arrived, after a refusal, and after a try that did not work. Never while an earlier request has no known end or the order waits for its new package |
 
 `GET /orders/{id}/remove-items` reads the dialog with the order's lines as they are, `POST /orders/{id}/remove-items` sends the choice (`IOrderItemRemovalService`: `OrderItemRemovalService` with `OrderActionService.ItemRemoval.cs`) as `lines[]`, `quantities[]` and `itemsToken`, a fingerprint of the lines the dialog was drawn with: a choice made on other lines is refused. The service uses the order's claim, the connection and store checks and the refusal of an order whose automatic accept is unknown, like the other actions, and [records the request before the call](#recorded-provider-calls-was-320), in columns of its own because it has no target status.
@@ -610,7 +636,7 @@ The browser's native `confirm()` is gone from tenant pages. `WaslaConfirm` (`www
 | --- | --- |
 | Approve, Mark ready | Only when the employee's preference is on (the default) |
 | Courier left, Mark delivered, Picked up by customer | Always, on every screen (owner, 2026-12-27). The dialog does not point to the preference, and its first focus is on the confirm button |
-| Reject | Always. A platform with reasons uses the reason dialog above; its final Reject is the confirmation |
+| Reject, and cancelling an accepted order (WAS-302) | Always. A platform with reasons uses the reason dialog above; its final button is the confirmation |
 | Reprint | Always, because it requests another physical copy. A first print does not ask and can never create another copy: when a receipt finished after the button was drawn, the server creates nothing (`412`) and the button shows Reprint. The server decides this in the same serializable transaction that would insert the job, so a receipt finished by another request while the first one is on its way is seen too |
 | Taking a product out of an order (WAS-375) | Always: the second step of its own dialog |
 | Token regeneration, device removal, reconnect | Always, on the Print Bridge pages |
