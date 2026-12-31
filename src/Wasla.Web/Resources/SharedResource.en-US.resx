@@ -1204,7 +1204,6 @@
   </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Take out a sold-out item</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Which item is sold out?</value></data>
-  <data name="Orders.ItemRemoval.CustomerWish" xml:space="preserve"><value>The customer’s wish</value></data>
   <data name="Orders.ItemRemoval.HowMany" xml:space="preserve"><value>How many are missing?</value></data>
   <data name="Orders.ItemRemoval.All" xml:space="preserve"><value>{0} (all)</value></data>
   <data name="Orders.ItemRemoval.Continue" xml:space="preserve"><value>Continue</value></data>
@@ -1265,15 +1264,23 @@
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>The platform could not be reached. Try again in a moment.</value></data>
   <data name="Orders.ItemRemoval.Waiting" xml:space="preserve"><value>The platform was asked. The order stays as it is until the answer comes.</value></data>
   <data name="Orders.ItemRemoval.AcceptFirst" xml:space="preserve"><value>Accept the order first, then take the product out.</value></data>
-  <data name="Orders.ItemRemoval.NotByWish" xml:space="preserve"><value>Because of what the customer asked for, this product cannot be taken out here.</value></data>
+  <data name="Orders.ItemRemoval.NotAllowed" xml:space="preserve"><value>This product cannot be taken out here.</value></data>
+  <data name="Orders.ItemRemoval.CallFirstRefused" xml:space="preserve"><value>Speak to the customer first and tick the box.</value></data>
+  <data name="Orders.ItemRemoval.Reported.Remove" xml:space="preserve"><value>According to {0}, the customer wants it taken out if it is missing.</value></data>
+  <data name="Orders.ItemRemoval.Reported.ReduceQuantity" xml:space="preserve"><value>According to {0}, the customer wants as many as there are.</value></data>
+  <data name="Orders.ItemRemoval.Reported.CallCustomerAndReplace" xml:space="preserve"><value>According to {0}, the customer wants a call.</value></data>
+  <data name="Orders.ItemRemoval.Reported.CancelOrder" xml:space="preserve"><value>According to {0}, the customer wants the order cancelled if it is missing.</value></data>
+  <data name="Orders.ItemRemoval.Reported.None" xml:space="preserve"><value>{0} did not say what the customer wants.</value></data>
+  <data name="Orders.ItemRemoval.NotHere" xml:space="preserve"><value>It cannot be taken out here, call the customer.</value></data>
+  <data name="Orders.ItemRemoval.NoCode" xml:space="preserve"><value>It cannot be taken out in Wasla: {0} did not send this product's code.</value></data>
+  <data name="Orders.ItemRemoval.CallFirst" xml:space="preserve"><value>Call the customer before you take it out.</value></data>
+  <data name="Orders.ItemRemoval.NoPhone" xml:space="preserve"><value>The order has no phone number of the customer.</value></data>
+  <data name="Orders.ItemRemoval.Called" xml:space="preserve"><value>I spoke to the customer and am taking it out</value></data>
+  <data name="Orders.ItemChange.CardTotalUnknown" xml:space="preserve"><value>Total not known</value></data>
   <data name="Orders.ItemRemoval.AcceptFirstTitle" xml:space="preserve"><value>Accept the order first</value></data>
   <data name="Orders.ItemRemoval.AcceptFirstBody" xml:space="preserve"><value>A product can be taken out of a {0} order only after the order is accepted. Accept it, then open this window again.</value></data>
   <data name="Orders.ItemRemoval.NoneTitle" xml:space="preserve"><value>No product can be taken out of this order</value></data>
   <data name="Orders.ItemRemoval.WholeOnly" xml:space="preserve"><value>All {0} are taken out.</value></data>
-  <data name="Orders.ItemRemoval.Blocked.CallCustomerAndReplace" xml:space="preserve"><value>Cannot be taken out here. The customer wants a call: ask what they want instead.</value></data>
-  <data name="Orders.ItemRemoval.Blocked.CancelOrder" xml:space="preserve"><value>Cannot be taken out here. If this product is missing, the customer wants the order cancelled.</value></data>
-  <data name="Orders.ItemRemoval.Blocked.ReduceQuantity" xml:space="preserve"><value>Cannot be taken out here. If some are missing, the customer wants as many as there are. Call the customer.</value></data>
-  <data name="Orders.ItemRemoval.Blocked.Unknown" xml:space="preserve"><value>Cannot be taken out here. What the customer wants is not known. Call the customer.</value></data>
   <data name="Orders.ItemChange.AmountsUnknownBody" xml:space="preserve"><value>The products are out, but {0} did not send the new total. Check it on the {0} panel.</value></data>
   <data name="Orders.ItemChange.TotalUnknown" xml:space="preserve"><value>Not known</value></data>
   <data name="Orders.AnotherStepRunning" xml:space="preserve"><value>Another step of this order is running right now. Try again in a moment.</value></data>

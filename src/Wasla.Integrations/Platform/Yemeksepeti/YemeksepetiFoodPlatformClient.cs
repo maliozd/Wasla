@@ -258,22 +258,23 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         foreach (var removal in removals)
         {
             var product = removal.Line >= 0 && removal.Line < products.Count ? products[removal.Line] : null;
-            // The middleware knows a product by its id alone, so an id that names two lines cannot say which one is meant.
-            if (product?.Id is not { Length: > 0 } id
-                || products.Count(p => p.Id == id) > 1
+            // The middleware wants both codes of a product, and Wasla makes none up. An id that names two lines cannot say
+            // which one is meant.
+            if (product is null || !YemeksepetiProducts.IsKnownByCode(product.Id, product.RemoteCode)
+                || products.Count(p => p.Id == product.Id) > 1
                 || product.Quantity != removal.CurrentQuantity
                 || removal.Quantity < 1 || removal.Quantity > removal.CurrentQuantity
                 || !IsNamed(product, removal.ProductName))
             {
                 throw new InvalidOperationException(
-                    $"The stored Yemeksepeti order {order.ExternalOrderId} does not have the chosen product at line {removal.Line}; nothing was sent.");
+                    $"The stored Yemeksepeti order {order.ExternalOrderId} does not have the chosen product at line {removal.Line}, or not its codes; nothing was sent.");
             }
 
             var left = removal.CurrentQuantity - removal.Quantity;
             modifications.Add(new ProductModification
             {
-                Id = id,
-                RemoteCode = product.RemoteCode,
+                Id = product.Id!,
+                RemoteCode = product.RemoteCode!,
                 Quantity = left == 0 ? null : left.ToString(CultureInfo.InvariantCulture),
                 Modification = left == 0
                     ? new ModificationKind { Type = "REMOVAL" }
@@ -729,7 +730,7 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         public required string Id { get; init; }
 
         [JsonPropertyName("remoteCode")]
-        public string? RemoteCode { get; init; }
+        public required string RemoteCode { get; init; }
 
         [JsonPropertyName("quantity")]
         public string? Quantity { get; init; }

@@ -7,15 +7,17 @@
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @* The content of the dialog that takes a sold-out product out of an order (WAS-375), read by GET /orders/{id}/remove-items
    each time it opens, so it always starts from the order's lines as they are. Two steps in one form: which products and how
-   many, then what will happen. Nothing is preselected. A product the platform does not let the restaurant take out says what
-   the customer wants instead, and an order that has to be accepted first says that. orders-item-removal.js moves between the
-   steps and sends the form; every sentence it shows is here. *@
+   many, then what will happen. Nothing is preselected. Under a Yemeksepeti product stands what the platform reports as the
+   customer's wish, and when it cannot be taken out; one that goes only after a call opens the box with the customer's phone.
+   An order that has to be accepted first says that. orders-item-removal.js moves between the steps and sends the form; every
+   sentence it shows is here. *@
 @{
     var order = Model.Order;
     var platform = L[Model.PlatformNameKey].Value;
     var codes = Model.Codes;
     string Text(string key) => L["Orders.ItemRemoval." + key].Value;
     string FormatText(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture, Text(key), args);
+    string Note(IEnumerable<string> keys) => string.Join(' ', keys.Select(key => FormatText(key, platform)));
     string Invariant(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
 }
 <form class="modal-content" novalidate data-removal-form data-order-id="@order.Id"
@@ -48,13 +50,9 @@
             {
                 <p class="wasla-removal__note">@FormatText("AcceptFirstBody", platform)</p>
             }
-            @if (Model.SharedBlock is { } block)
+            @if (Model.SharedNote is { } shared)
             {
-                <p class="wasla-removal__warn wasla-removal__warn--all"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><span>@L[block]</span></p>
-            }
-            else if (Model.SharedWish is { } wish)
-            {
-                <p class="wasla-removal__wish"><span>@Text("CustomerWish"):</span> <span>@L["Orders.Details.IfUnavailable"], @L[$"Orders.Details.IfUnavailable.{wish}"]</span></p>
+                <p class="wasla-removal__warn wasla-removal__warn--all" id="removal-@order.Id.ToString("N")-note"><i class="bi bi-info-circle-fill" aria-hidden="true"></i><span>@Note(shared)</span></p>
             }
             <ul class="wasla-removal__lines">
                 @for (var line = 0; line < order.Items.Count; line++)
@@ -63,10 +61,10 @@
                     var id = $"removal-{order.Id:N}-{line}";
                     var units = item.Removable;
                     var isOpen = Model.CanChoose && units.Any;
-                    var lineBlock = Model.SharedBlock is null ? OrderItemRemovalDialogModel.BlockKey(item) : null;
-                    <li class="wasla-removal__line@(isOpen ? null : " is-blocked")" data-removal-line="@line" data-quantity="@item.Quantity" data-unit-price="@(Model.ShowsAmounts ? Invariant(item.UnitPrice) : null)" data-name="@item.ProductName">
+                    var note = Model.SharedNote is null ? Note(Model.NoteOf(item)) : "";
+                    <li class="wasla-removal__line@(isOpen ? null : " is-blocked")" data-removal-line="@line" data-quantity="@item.Quantity" data-unit-price="@(Model.ShowsAmounts ? Invariant(item.UnitPrice) : null)" data-name="@item.ProductName" data-needs-call="@(units.NeedsACall ? "true" : null)">
                         <label class="wasla-removal__pick" for="@id">
-                            <input class="form-check-input" type="checkbox" id="@id" data-removal-pick disabled="@(!isOpen)" aria-describedby="@(lineBlock is null ? null : id + "-block")" />
+                            <input class="form-check-input" type="checkbox" id="@id" data-removal-pick disabled="@(!isOpen)" aria-describedby="@(note.Length > 0 ? id + "-note" : Model.SharedNote is null ? null : $"removal-{order.Id:N}-note")" />
                             <span class="wasla-removal__qty"><bdi dir="ltr">@item.Quantity×</bdi></span>
                             <span class="wasla-removal__text">
                                 <span class="wasla-removal__name" dir="auto">@item.ProductName</span>
@@ -74,13 +72,9 @@
                                 {
                                     <small dir="auto">@OrderItemOptionText.Sign(option.Name) @option.Name</small>
                                 }
-                                @if (lineBlock is not null)
+                                @if (note.Length > 0)
                                 {
-                                    <small class="is-wish" id="@id-block">@L[lineBlock]</small>
-                                }
-                                else if (Model.SharedWish is null && Model.SharedBlock is null && item.UnavailabilityHandling is { } own)
-                                {
-                                    <small class="is-wish">@L["Orders.Details.IfUnavailable"]: @L[$"Orders.Details.IfUnavailable.{own}"]</small>
+                                    <small class="is-wish" id="@id-note">@note</small>
                                 }
                                 @if (units.Any && units.Least > 1)
                                 {
@@ -105,6 +99,26 @@
                     </li>
                 }
             </ul>
+            @if (Model.MayNeedACall)
+            {
+                <div class="wasla-removal__call" data-removal-call hidden>
+                    <p>
+                        <i class="bi bi-telephone-fill" aria-hidden="true"></i>
+                        <span>
+                            @Text("CallFirst")
+                            @if (string.IsNullOrWhiteSpace(order.CustomerPhone))
+                            {
+                                @Text("NoPhone")
+                            }
+                            else
+                            {
+                                <a href="tel:@order.CustomerPhone.Trim()"><bdi dir="ltr">@order.CustomerPhone.Trim()</bdi></a>
+                            }
+                        </span>
+                    </p>
+                    <label><input class="form-check-input" type="checkbox" data-removal-called /> <span>@Text("Called")</span></label>
+                </div>
+            }
             <div role="alert">
                 <p class="wasla-removal__error" data-removal-error="nothing" hidden>@Text("NothingChosen")</p>
                 <p class="wasla-removal__error" data-removal-error="count" hidden>@Text("CountMissing")</p>

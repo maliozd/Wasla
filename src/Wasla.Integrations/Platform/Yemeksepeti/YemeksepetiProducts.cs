@@ -7,6 +7,37 @@ namespace Wasla.Integrations.Platform.Yemeksepeti;
 public static class YemeksepetiProducts
 {
     /// <summary>
+    /// For each product of a stored order, in its own list order, whether a request can name it: it has an <c>id</c> that no
+    /// other product has, and a <c>remoteCode</c>. The contract requires both, and nobody knows yet whether a restaurant
+    /// without a menu mapping gets a <c>remoteCode</c> (2026-12-31). Empty when the text is no order.
+    /// </summary>
+    public static IReadOnlyList<bool> AreKnownByCode(string? storedPayloadJson)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(string.IsNullOrWhiteSpace(storedPayloadJson) ? "{}" : storedPayloadJson);
+            if (document.RootElement.ValueKind != JsonValueKind.Object
+                || !document.RootElement.TryGetProperty("products", out var products) || products.ValueKind != JsonValueKind.Array)
+                return [];
+
+            var known = products.EnumerateArray()
+                .Where(p => p.ValueKind == JsonValueKind.Object)
+                .Select(p => (Id: Text(p, "id"), RemoteCode: Text(p, "remoteCode")))
+                .ToList();
+            return known.Select(p => IsKnownByCode(p.Id, p.RemoteCode) && known.Count(other => other.Id == p.Id) == 1).ToList();
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            return [];
+        }
+    }
+
+    internal static bool IsKnownByCode(string? id, string? remoteCode) => !string.IsNullOrWhiteSpace(id) && !string.IsNullOrWhiteSpace(remoteCode);
+
+    private static string? Text(JsonElement product, string name) =>
+        product.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>
     /// The product's <c>quantity</c>, which the contract sends as a text ("2"), sometimes as a number; null when it is
     /// missing, unreadable or not above 0.
     /// </summary>

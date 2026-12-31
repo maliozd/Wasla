@@ -66,9 +66,16 @@
           quantity: quantity,
           unitPrice: Number(el.getAttribute("data-unit-price")),
           picked: el.querySelector("[data-removal-pick]").checked,
-          units: counted ? (chosen ? Number(chosen.value) : 0) : quantity
+          units: counted ? (chosen ? Number(chosen.value) : 0) : quantity,
+          needsCall: el.getAttribute("data-needs-call") === "true"
         };
       });
+    }
+
+    /** A chosen product goes only after somebody has said that they spoke to the customer. The server asks for it too. */
+    function awaitsCall(lines) {
+      const called = form().querySelector("[data-removal-called]");
+      return lines.some(function (l) { return l.picked && l.needsCall; }) && !(called && called.checked);
     }
 
     function showError(name) {
@@ -85,7 +92,11 @@
       // Choosing every product is a rejection of the order, which has a dialog of its own.
       const last = evaluate(lines).problem === "last";
       showError(last ? "last" : null);
-      form().querySelector("[data-removal-continue]").hidden = last;
+      const next = form().querySelector("[data-removal-continue]");
+      next.hidden = last;
+      next.disabled = awaitsCall(lines);
+      const call = form().querySelector("[data-removal-call]");
+      if (call) call.hidden = last || !lines.some(function (l) { return l.picked && l.needsCall; });
       const reject = form().querySelector("[data-removal-reject]");
       if (reject) reject.hidden = !last;
     }
@@ -138,6 +149,7 @@
       if (form().getAttribute("data-choice") === "none") return;
       const lines = readLines();
       const problem = evaluate(lines).problem;
+      if (!problem && awaitsCall(lines)) return;
       if (form().getAttribute("data-step") === "confirm") {
         if (!problem) send(lines);
         return;
@@ -161,6 +173,8 @@
         body.append("lines", String(l.line));
         body.append("quantities", String(l.units));
       });
+      const called = form().querySelector("[data-removal-called]");
+      if (called && called.checked) body.set("customerAgreed", "true");
       // Until the answer the dialog stays: closing it could not take the request back.
       request.sending = true;
       form().querySelectorAll("button").forEach(function (el) { el.disabled = true; });

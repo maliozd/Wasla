@@ -900,6 +900,7 @@ public sealed class OrdersController : BaseController
         [FromForm] int[]? lines,
         [FromForm] int[]? quantities,
         [FromForm] string? itemsToken,
+        [FromForm] bool customerAgreed,
         [FromServices] IOrderItemRemovalService removals,
         CancellationToken ct)
     {
@@ -910,7 +911,7 @@ public sealed class OrdersController : BaseController
             return BadRequest(new { message = MapOrderActionClientMessageKey(OrderItemRemovals.NothingChosenKey, isApprove: null) });
 
         var choices = (lines ?? []).Zip(quantities ?? [], (line, quantity) => new OrderItemRemovalChoice(line, quantity)).ToList();
-        return OrderActionAnswer(await removals.TryRemoveItemsAsync(tenant.Id, id, choices, itemsToken, ct));
+        return OrderActionAnswer(await removals.TryRemoveItemsAsync(tenant.Id, id, choices, itemsToken, ct, customerAgreed));
     }
 
     /// <summary>"Yeniden dene" on the order: asks once more for the products of the last request, which did not work or got no answer.</summary>
@@ -1017,7 +1018,8 @@ public sealed class OrdersController : BaseController
             OrderItemRemovals.NotDoneKey => "ordersItemsNotDone",
             OrderItemRemovals.WaitingKey => "ordersItemsWaiting",
             OrderItemRemovals.AcceptFirstKey => "ordersItemsAcceptFirst",
-            OrderItemRemovals.NotByWishKey => "ordersItemsNotByWish",
+            OrderItemRemovals.NotAllowedKey => "ordersItemsNotAllowed",
+            OrderItemRemovals.CallFirstKey => "ordersItemsCallFirst",
             OrderItemRemovals.ToldKey => "ordersPlatformTold",
             OrderItemRemovals.NotToldKey => "ordersPlatformNotTold",
             OrderItemRemovals.NothingChosenKey => "ordersItemsNothingChosen",

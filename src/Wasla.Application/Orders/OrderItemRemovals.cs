@@ -22,8 +22,19 @@ public readonly record struct OrderItemRemovalUnits(int Least, int Most)
 {
     public bool Any => Most > 0;
 
+    /// <summary>Only after somebody has said that they spoke to the customer.</summary>
+    public bool NeedsACall { get; init; }
+
+    /// <summary>The platform did not send what it knows the product by, so no request can name it.</summary>
+    public bool HasNoCode { get; init; }
+
     public bool Allows(int quantity) => quantity >= 1 && quantity >= Least && quantity <= Most;
 }
+
+/// <summary>The switches of what may be taken out of a Yemeksepeti order (<c>Platform:Yemeksepeti</c>); all off until decided.</summary>
+/// <param name="ReducesQuantity"><c>ReduceQuantityEnabled</c>: some units of a product reported as "reduce the quantity".</param>
+/// <param name="RemovesAfterACall"><c>RemoveAfterCallEnabled</c>: a product with any other report than "remove", after a call to the customer.</param>
+public readonly record struct OrderItemRemovalSwitches(bool ReducesQuantity, bool RemovesAfterACall);
 
 /// <summary>
 /// The rules of taking a sold-out product out of an order (WAS-375). The provider decides: the lines, their quantities and
@@ -41,7 +52,8 @@ public static class OrderItemRemovals
     public const string ItemsChangedKey = "Orders.ItemRemoval.ItemsChanged";
     public const string WaitingKey = "Orders.ItemRemoval.Waiting";
     public const string AcceptFirstKey = "Orders.ItemRemoval.AcceptFirst";
-    public const string NotByWishKey = "Orders.ItemRemoval.NotByWish";
+    public const string NotAllowedKey = "Orders.ItemRemoval.NotAllowed";
+    public const string CallFirstKey = "Orders.ItemRemoval.CallFirstRefused";
     public const string ToldKey = "Orders.PackageStep.Told";
     public const string NotToldKey = "Orders.PackageStep.NotTold";
 
@@ -91,18 +103,22 @@ public static class OrderItemRemovals
         platform == FoodPlatform.Yemeksepeti && status == OrderStatus.New;
 
     /// <summary>
-    /// What of a line may be taken out. Trendyol GO takes any units. On Yemeksepeti the customer chose it per product when
-    /// they ordered (owner, 2026-12-31): <c>Remove</c> takes the whole line out, <c>ReduceQuantity</c> some of its units, and
-    /// any other choice, an unknown one too, nothing.
+    /// What of a line may be taken out: the one place of this rule, for the dialog, the service and the Worker. Trendyol GO
+    /// takes any units. On Yemeksepeti what it reports as the customer's wish for the product decides (owner, 2026-12-31):
+    /// <c>Remove</c> lets the whole line go. Every other report, and none, keeps the product in the order while the switches
+    /// are off. The report is not a certain wish: three different choices have arrived as three equal ones.
     /// </summary>
-    /// <param name="reducesYemeksepetiQuantity">The switch <c>Platform:Yemeksepeti:ReduceQuantityEnabled</c>.</param>
+    /// <param name="isKnownByCode">The platform sent the product's own codes (<see cref="OrderItemRemovalUnits.HasNoCode"/>).</param>
     public static OrderItemRemovalUnits UnitsFor(
-        FoodPlatform platform, OrderItemUnavailabilityHandling? wish, int quantity, bool reducesYemeksepetiQuantity) => platform switch
+        FoodPlatform platform, OrderItemUnavailabilityHandling? reported, int quantity, bool isKnownByCode, OrderItemRemovalSwitches yemeksepeti) =>
+        platform switch
         {
             FoodPlatform.TrendyolYemek => new OrderItemRemovalUnits(1, quantity),
-            FoodPlatform.Yemeksepeti when wish == OrderItemUnavailabilityHandling.Remove => new OrderItemRemovalUnits(quantity, quantity),
-            FoodPlatform.Yemeksepeti when wish == OrderItemUnavailabilityHandling.ReduceQuantity && reducesYemeksepetiQuantity && quantity > 1 =>
+            FoodPlatform.Yemeksepeti when !isKnownByCode => new OrderItemRemovalUnits(0, 0) { HasNoCode = true },
+            FoodPlatform.Yemeksepeti when reported == OrderItemUnavailabilityHandling.Remove => new OrderItemRemovalUnits(quantity, quantity),
+            FoodPlatform.Yemeksepeti when reported == OrderItemUnavailabilityHandling.ReduceQuantity && yemeksepeti.ReducesQuantity && quantity > 1 =>
                 new OrderItemRemovalUnits(1, quantity - 1),
+            FoodPlatform.Yemeksepeti when yemeksepeti.RemovesAfterACall => new OrderItemRemovalUnits(quantity, quantity) { NeedsACall = true },
             _ => default
         };
 

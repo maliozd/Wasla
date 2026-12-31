@@ -23,8 +23,11 @@ using Wasla.UnitTests.Platform;
 
 namespace Wasla.UnitTests.Orders;
 
-/// <summary>One product of a synthetic Yemeksepeti order; <paramref name="Extra"/> is a paid topping beside its price.</summary>
-internal sealed record YsProduct(string Id, string Name, int Quantity, decimal UnitPrice, string? Wish = "REMOVE", decimal Extra = 0m);
+/// <summary>
+/// One product of a synthetic Yemeksepeti order. <paramref name="Extra"/> is a paid topping beside its price, which counts for
+/// each unit of the product, as in the real orders of 2026-12-31. <paramref name="HasCode"/>: with a <c>remoteCode</c>.
+/// </summary>
+internal sealed record YsProduct(string Id, string Name, int Quantity, decimal UnitPrice, string? Wish = "REMOVE", decimal Extra = 0m, bool HasCode = true);
 
 /// <summary>
 /// The Delivery Hero middleware behind the real Yemeksepeti client (WAS-375). A product modification is answered with 202 and
@@ -113,15 +116,20 @@ internal sealed class FakeYemeksepetiMiddleware : HttpMessageHandler
     }
 
     /// <summary>
-    /// A dispatched order of the restaurant's own courier. As in the real ones, the paid extras stand beside the lines and the
-    /// VAT (here a tenth) on top of the subtotal.
+    /// A dispatched order of the restaurant's own courier. The paid extras stand beside the lines. Real orders had the VAT
+    /// (here a tenth) in both forms: on top of the subtotal, or inside the prices, with a net subtotal.
     /// </summary>
     public static string Order(string token, params YsProduct[] products) => Order(token, discount: 0m, products);
 
-    public static string Order(string token, decimal discount, params YsProduct[] products)
+    public static string Order(string token, decimal discount, params YsProduct[] products) => Order(token, discount, pricesHaveVat: false, products);
+
+    public static string OrderWithVatInItsPrices(string token, params YsProduct[] products) => Order(token, discount: 0m, pricesHaveVat: true, products);
+
+    private static string Order(string token, decimal discount, bool pricesHaveVat, YsProduct[] products)
     {
-        var subtotal = products.Sum(p => (p.UnitPrice + p.Extra) * p.Quantity);
-        var vat = Math.Round(subtotal / 10m, 2);
+        var goods = products.Sum(p => (p.UnitPrice + p.Extra) * p.Quantity);
+        var vat = Math.Round(pricesHaveVat ? goods / 11m : goods / 10m, 2);
+        var subtotal = pricesHaveVat ? goods - vat : goods;
         var order = new JsonObject
         {
             ["token"] = token,
@@ -150,7 +158,7 @@ internal sealed class FakeYemeksepetiMiddleware : HttpMessageHandler
             ["products"] = new JsonArray(products.Select(p => (JsonNode)new JsonObject
             {
                 ["id"] = p.Id,
-                ["remoteCode"] = "pos-" + p.Id,
+                ["remoteCode"] = p.HasCode ? "pos-" + p.Id : null,
                 ["name"] = p.Name,
                 ["quantity"] = p.Quantity.ToString(CultureInfo.InvariantCulture),
                 ["unitPrice"] = Money(p.UnitPrice),

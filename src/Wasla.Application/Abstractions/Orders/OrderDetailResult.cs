@@ -147,7 +147,10 @@ public sealed class OrderDetailResult
         IReadOnlyList<OptionResult> Options,
         OrderItemUnavailabilityHandling? UnavailabilityHandling = null)
     {
-        /// <summary>How many units of the line the restaurant may take out (<see cref="OrderItemRemovals.UnitsFor"/>).</summary>
+        /// <summary>
+        /// How many units of the line the restaurant may take out (<see cref="OrderItemRemovals.UnitsFor"/>); none while
+        /// <see cref="CanRemoveItems"/> is false.
+        /// </summary>
         public OrderItemRemovalUnits Removable { get; init; }
     }
 

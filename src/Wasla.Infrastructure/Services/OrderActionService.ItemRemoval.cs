@@ -25,6 +25,7 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
 
     /// <param name="choices">Null repeats the products of the last request, when it did not work or got no answer.</param>
     /// <param name="read">Null for a client whose orders cannot be read back (the mock).</param>
+    /// <param name="customerAgreed">Somebody has said that they spoke to the customer. A repeated request has it from the first time.</param>
     internal async Task<OrderActionResult> RemoveItemsAsync(
         Guid tenantId,
         Guid orderId,
@@ -32,7 +33,8 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
         string? itemsToken,
         ReadPackages? read,
         Func<TimeSpan, Task> wait,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool customerAgreed = false)
     {
         if (await RefusesTenantAsync(tenantId, orderId, ct))
             return new OrderActionResult(false, "Orders.ActionFailed");
@@ -56,7 +58,7 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
             itemsToken = TokenOf(order);
         }
 
-        if ((OrderRefusal(order) ?? OpenRequestRefusal(order, isRepeated) ?? ChoiceRefusal(order, choices, itemsToken)) is { } refusal)
+        if ((OrderRefusal(order) ?? OpenRequestRefusal(order, isRepeated) ?? ChoiceRefusal(order, choices, itemsToken, customerAgreed || isRepeated)) is { } refusal)
             return new OrderActionResult(false, refusal);
 
         var (providerRefusal, connection, client) = await ResolveProviderAsync(db, order, order.InternalStatus, ct);
@@ -282,7 +284,7 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
         return OrderItemRemovals.IsOpen(order.ItemRemovalState) || order.PackageClosedAt is not null ? OrderItemRemovals.UnconfirmedKey : null;
     }
 
-    private string? ChoiceRefusal(Order order, IReadOnlyList<OrderItemRemovalChoice> choices, string? itemsToken)
+    private string? ChoiceRefusal(Order order, IReadOnlyList<OrderItemRemovalChoice> choices, string? itemsToken, bool customerAgreed)
     {
         if (choices.Count == 0)
             return OrderItemRemovals.NothingChosenKey;
@@ -293,9 +295,11 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
                 || choice.Quantity < 1 || choice.Quantity > order.Items[choice.Line].Quantity))
             return OrderItemRemovals.ItemsChangedKey;
 
-        if (choices.Any(choice => !OrderItemRemovals.UnitsFor(
-                order.Platform, order.Items[choice.Line].UnavailabilityHandling, order.Items[choice.Line].Quantity, _reducesYemeksepetiQuantity).Allows(choice.Quantity)))
-            return OrderItemRemovals.NotByWishKey;
+        var removable = OrderItemRemovalLines.For(order, _removalSwitches);
+        if (choices.Any(choice => !removable[choice.Line].Allows(choice.Quantity)))
+            return OrderItemRemovals.NotAllowedKey;
+        if (!customerAgreed && choices.Any(choice => removable[choice.Line].NeedsACall))
+            return OrderItemRemovals.CallFirstKey;
 
         return choices.Sum(choice => choice.Quantity) >= order.Items.Sum(item => item.Quantity) ? OrderItemRemovals.LastProductKey : null;
     }
@@ -382,7 +386,7 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
         var choices = LastChoices(order);
         if (order.ItemRemovalState == OrderItemRemovalState.Calling
             && nowUtc - order.ItemRemovalSentAt <= OrderItemRemovals.WaitsFor
-            && (OrderRefusal(order) ?? ChoiceRefusal(order, choices, TokenOf(order))) is null)
+            && (OrderRefusal(order) ?? ChoiceRefusal(order, choices, TokenOf(order), customerAgreed: true)) is null)
         {
             var (refusal, connection, client) = await ResolveProviderAsync(db, order, order.InternalStatus, ct);
             if (refusal is null)

@@ -714,9 +714,12 @@ function attachBrowser(O, global, api) {
 
   O.formatLiveAmount = formatMoney;
 
-  /** The order's total, or that it is not known: the platform changed the order without saying what it costs now (WAS-375). */
-  function totalText(order) {
-    return order.totalIsUnknown === true ? message("totalUnknown") : formatMoney(order.totalAmount);
+  /**
+   * The order's total, or that it is not known: the platform changed the order without saying what it costs now (WAS-375).
+   * unknown: the message for that; a card has no label beside its total, so its words name the total themselves.
+   */
+  function totalText(order, unknown) {
+    return order.totalIsUnknown === true ? message(unknown || "cardTotalUnknown") : formatMoney(order.totalAmount);
   }
 
   function ensureDateFormatters() {
@@ -3034,7 +3037,7 @@ function attachBrowser(O, global, api) {
     syncOpenCourier(panel, order, serverTimeUtc);
     if (typeof order.totalAmount === "number" && isFinite(order.totalAmount)) {
       const totalEl = panel.querySelector(".wasla-live-detail__grand dd");
-      const total = totalText(order);
+      const total = totalText(order, "totalUnknown");
       if (totalEl && totalEl.textContent !== total) totalEl.textContent = total;
     }
   }

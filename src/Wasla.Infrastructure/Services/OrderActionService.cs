@@ -35,8 +35,8 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
     /// <summary>Wasla's Yemeksepeti plugin credentials (WAS-328); a Yemeksepeti connection stores none.</summary>
     private readonly YemeksepetiPluginCredentialSource? _yemeksepetiPlugin;
 
-    /// <summary>Whether some units of a Yemeksepeti product may be taken out (WAS-375); never tried, so off by default.</summary>
-    private readonly bool _reducesYemeksepetiQuantity;
+    /// <summary>What may be taken out of a Yemeksepeti order (WAS-375).</summary>
+    private readonly OrderItemRemovalSwitches _removalSwitches;
 
     public OrderActionService(
         ITenantDbContextFactory dbFactory,
@@ -48,7 +48,7 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         YemeksepetiPluginCredentialSource? yemeksepetiPlugin = null,
         IOptions<YemeksepetiOptions>? yemeksepeti = null)
     {
-        _reducesYemeksepetiQuantity = yemeksepeti?.Value.ReduceQuantityEnabled == true;
+        _removalSwitches = OrderItemRemovalLines.SwitchesOf(yemeksepeti);
         _dbFactory = dbFactory;
         _clients = clients;
         _secretManager = secretManager;

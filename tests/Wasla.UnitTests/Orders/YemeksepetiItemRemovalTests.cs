@@ -63,11 +63,16 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         try { _keys.Delete(recursive: true); } catch (IOException) { }
     }
 
-    private async Task StartAsync(bool reducesQuantity = false)
+    private async Task StartAsync(bool reducesQuantity = false, bool removesAfterACall = false)
     {
         _web = await TenantSessionWebHost.StartAsync(
             _keys,
-            new Dictionary<string, string?> { ["Platform:Yemeksepeti:ReduceQuantityEnabled"] = reducesQuantity ? "true" : "false" },
+            // As in production, a switch that is off is not in the configuration at all.
+            new Dictionary<string, string?>
+            {
+                ["Platform:Yemeksepeti:ReduceQuantityEnabled"] = reducesQuantity ? "true" : null,
+                ["Platform:Yemeksepeti:RemoveAfterCallEnabled"] = removesAfterACall ? "true" : null
+            },
             _middleware.Register);
         OrderChangeFixtures.SeedSyncableTenant(_web.Tenants, _web.AlphaId, FoodPlatform.Yemeksepeti);
         OrderChangeFixtures.SeedSyncableTenant(_web.Tenants, _web.BetaId, FoodPlatform.Yemeksepeti);
@@ -483,20 +488,20 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
     // --- What may go ---
 
     /// <summary>
-    /// The customer's own choice decides. In the order: remove (one, two), reduce, call me, cancel, a word Wasla does not know
-    /// and none at all.
+    /// What Yemeksepeti reports as the customer's wish decides. In the order: remove (one, two), reduce, call me, cancel, a word
+    /// Wasla does not know and none at all.
     /// </summary>
     [Theory]
     [InlineData(0, 1, null)]
     [InlineData(1, 2, null)]
-    [InlineData(1, 1, "ordersItemsNotByWish")]
-    [InlineData(2, 1, "ordersItemsNotByWish")]
-    [InlineData(2, 3, "ordersItemsNotByWish")]
-    [InlineData(3, 1, "ordersItemsNotByWish")]
-    [InlineData(4, 1, "ordersItemsNotByWish")]
-    [InlineData(5, 1, "ordersItemsNotByWish")]
-    [InlineData(6, 1, "ordersItemsNotByWish")]
-    public async Task TheCustomersChoice_DecidesWhatMayGo(int line, int quantity, string? refusal)
+    [InlineData(1, 1, "ordersItemsNotAllowed")]
+    [InlineData(2, 1, "ordersItemsNotAllowed")]
+    [InlineData(2, 3, "ordersItemsNotAllowed")]
+    [InlineData(3, 1, "ordersItemsNotAllowed")]
+    [InlineData(4, 1, "ordersItemsNotAllowed")]
+    [InlineData(5, 1, "ordersItemsNotAllowed")]
+    [InlineData(6, 1, "ordersItemsNotAllowed")]
+    public async Task TheReportedWish_DecidesWhatMayGo(int line, int quantity, string? refusal)
     {
         await StartAsync();
         var order = await AcceptedAsync(EveryWish);
@@ -516,7 +521,63 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         new("w7", "Baklava", 1, 150m, null)
     ];
 
-    /// <summary>The switch lets some units go, and only of a product whose customer asked for that: the request names what is left.</summary>
+    /// <summary>
+    /// With the second switch (off until the owner decides it) every other product can go too, as a whole, once somebody has
+    /// said that they spoke to the customer. The server asks for that, not only the dialog, and only the first time.
+    /// </summary>
+    [Fact]
+    public async Task WithTheSwitch_AnyProductCanGo_AfterACallToTheCustomer()
+    {
+        await StartAsync(removesAfterACall: true);
+        var order = await AcceptedAsync(EveryWish);
+        var (client, token) = await SignInAsync(UserRole.Kitchen);
+
+        var dialog = await DialogAsync(client, order.Id);
+        Assert.Equal(5, dialog.Split("data-needs-call=\"true\"").Length - 1);
+        Assert.Contains("href=\"tel:+905550000000\"", dialog, StringComparison.Ordinal);
+        Assert.Contains("Müşteriyle konuştum, ürünü çıkarıyorum", dialog, StringComparison.Ordinal);
+        Assert.DoesNotContain("Buradan çıkarılamaz", dialog, StringComparison.Ordinal);
+
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsCallFirst"), await RemoveAsync(client, token, order, (0, 1), (3, 1)));
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotAllowed"), await RemoveAsync(client, token, order, customerAgreed: true, (2, 1)));
+        Assert.Empty(_middleware.Modifications);
+
+        Assert.Equal((HttpStatusCode.OK, "ordersItemsWaiting"), await RemoveAsync(client, token, order, customerAgreed: true, (3, 1), (4, 1)));
+        await LaterAsync();
+        await LaterAsync();
+        Assert.Equal((HttpStatusCode.OK, "ordersItemsWaiting"), await PostAsync(client, token, "remove-items/retry"));
+        Assert.Equal(3, _middleware.Modifications.Count);
+        Assert.Equal(
+            """{"modifications":{"products":[{"id":"w4","remoteCode":"pos-w4","modification":{"type":"REMOVAL"}},{"id":"w5","remoteCode":"pos-w5","modification":{"type":"REMOVAL"}}]}}""",
+            Assert.Single(_middleware.Modifications.Distinct()));
+    }
+
+    /// <summary>
+    /// The middleware wants the product's own code. Without one nothing is sent, no code is made up, and the dialog says it;
+    /// the other products of the order can go. No switch changes that.
+    /// </summary>
+    [Fact]
+    public async Task AProductWithoutItsCode_StaysInTheOrder_AndTheDialogSaysWhy()
+    {
+        await StartAsync(reducesQuantity: true, removesAfterACall: true);
+        var order = await AcceptedAsync(Ayran with { HasCode = false }, Kunefe, Burger with { HasCode = false, Wish = "CANCEL_ORDER" });
+        var (client, token) = await SignInAsync(UserRole.Owner);
+
+        var dialog = await DialogAsync(client, order.Id);
+        Assert.Equal(2, dialog.Split("Wasla'dan çıkarılamaz: Yemeksepeti bu ürünün kodunu göndermedi.").Length - 1);
+        Assert.Equal(2, dialog.Split("disabled=\"disabled\"").Length - 1);
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotAllowed"), await RemoveAsync(client, token, order, customerAgreed: true, (0, 1)));
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotAllowed"), await RemoveAsync(client, token, order, customerAgreed: true, (1, 1), (2, 2)));
+        Assert.Empty(_middleware.Modifications);
+        Assert.Null((await ReadAsync()).ItemRemovalState);
+
+        Assert.Equal((HttpStatusCode.OK, "ordersItemsWaiting"), await RemoveAsync(client, token, order, (1, 1)));
+        // A notice without a readable order takes only the products that were asked for.
+        await NoticeAsync(TakenOut, null);
+        Assert.Equal([("Ayran", 1), ("Hardal Burger", 2)], Lines(await ReadAsync()));
+    }
+
+    /// <summary>The switch lets some units go, and only of a product that is reported so: the request names what is left.</summary>
     [Fact]
     public async Task WithTheSwitch_FewerOfAProductCanBeSent()
     {
@@ -524,8 +585,8 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         var order = await AcceptedAsync(EveryWish);
         var (client, token) = await SignInAsync(UserRole.Owner);
 
-        Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotByWish"), await RemoveAsync(client, token, order, (2, 3)));
-        Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotByWish"), await RemoveAsync(client, token, order, (1, 1)));
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotAllowed"), await RemoveAsync(client, token, order, (2, 3)));
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersItemsNotAllowed"), await RemoveAsync(client, token, order, (1, 1)));
         Assert.Equal((HttpStatusCode.OK, "ordersItemsWaiting"), await RemoveAsync(client, token, order, (2, 2)));
 
         Assert.Equal(
@@ -557,9 +618,12 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         Assert.Empty(_middleware.Modifications);
     }
 
-    /// <summary>The dialog says for each product what the customer wants instead, in plain words, and lets nobody choose it.</summary>
+    /// <summary>
+    /// The dialog says for each product what Yemeksepeti reports, as its report and not as a certain wish, and lets nobody choose
+    /// one that has to stay. While the switch is off there is no phone and no tick.
+    /// </summary>
     [Fact]
-    public async Task TheDialog_SaysWhatTheCustomerWantsInstead()
+    public async Task TheDialog_SaysWhatYemeksepetiReports()
     {
         await StartAsync();
         var order = await AcceptedAsync(EveryWish);
@@ -570,15 +634,17 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         foreach (var text in new[]
                  {
                      "2 adedin hepsi çıkar.",
-                     "Müşteri aranmak istiyor: arayın, yerine ne istediğini sorun.",
-                     "Müşteri, bu ürün yoksa siparişin iptalini istiyor.",
-                     "Müşteri, eksikse olan kadarını istiyor. Müşteriyi arayın.",
-                     "Müşterinin isteği bilinmiyor. Müşteriyi arayın."
+                     "Yemeksepeti'ye göre müşteri, ürün yoksa çıkarılmasını istiyor.",
+                     "Yemeksepeti'ye göre müşteri aranmak istiyor. Buradan çıkarılamaz, müşteriyi arayın.",
+                     "Yemeksepeti'ye göre müşteri, ürün yoksa siparişin iptalini istiyor. Buradan çıkarılamaz, müşteriyi arayın.",
+                     "Yemeksepeti'ye göre müşteri, eksikse olan kadarını istiyor. Buradan çıkarılamaz, müşteriyi arayın.",
+                     "Yemeksepeti müşterinin isteğini bildirmedi. Buradan çıkarılamaz, müşteriyi arayın."
                  })
             Assert.Contains(text, dialog, StringComparison.Ordinal);
         Assert.Equal(5, dialog.Split("is-blocked").Length - 1);
         Assert.Equal(5, dialog.Split("disabled=\"disabled\"").Length - 1);
         Assert.DoesNotContain("data-removal-count", dialog, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-removal-call", dialog, StringComparison.Ordinal);
         Assert.Contains("data-removal-continue", dialog, StringComparison.Ordinal);
     }
 
@@ -615,6 +681,29 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         var forged = await SendAsync(HttpMethod.Put, NoticePath(order.Id), Notice(TakenOut, FakeYemeksepetiMiddleware.Order(Token, Burger), null), "Bearer forged");
         Assert.Equal(HttpStatusCode.Unauthorized, forged);
         Assert.Null((await ReadAsync()).ItemsChangedAt);
+    }
+
+    /// <summary>
+    /// The other form of real orders: the prices have the VAT in them, so there is no VAT row above the total. A paid extra
+    /// counts for each unit of its product in both forms. The updated order decides here too.
+    /// </summary>
+    [Fact]
+    public async Task WithTheVatInThePrices_TheTotalIsTheProductsAndTheirExtras()
+    {
+        await StartAsync();
+        await DispatchAsync(FakeYemeksepetiMiddleware.OrderWithVatInItsPrices(Token, Burger, Ayran));
+        await SetAsync(s => s.SetProperty(o => o.InternalStatus, OrderStatus.Preparing));
+        var order = await ReadAsync();
+        Assert.Equal(270m, order.TotalAmount);
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        await RemoveAsync(client, token, order, (1, 1));
+
+        await NoticeAsync(TakenOut, FakeYemeksepetiMiddleware.OrderWithVatInItsPrices(Token, Burger));
+
+        var changed = await ReadAsync();
+        Assert.Equal((220m, 20m, 270m), (changed.TotalAmount, changed.VatAmount, changed.TotalBeforeItemsChanged));
+        var detail = await DetailAsync();
+        Assert.Equal((null, null, false), (detail.VatRowAmount, detail.DiscountRowAmount, detail.TotalIsUnknown));
     }
 
     [Fact]
@@ -753,11 +842,16 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
     }
 
     /// <summary>As the dialog sends it: the lines, the units and the fingerprint of the lines it was drawn with.</summary>
-    private static async Task<(HttpStatusCode Status, string? Message)> RemoveAsync(
+    private static Task<(HttpStatusCode Status, string? Message)> RemoveAsync(
         TenantSessionClient client, string token, Order order, params (int Line, int Quantity)[] choices) =>
+        RemoveAsync(client, token, order, customerAgreed: false, choices);
+
+    private static async Task<(HttpStatusCode Status, string? Message)> RemoveAsync(
+        TenantSessionClient client, string token, Order order, bool customerAgreed, params (int Line, int Quantity)[] choices) =>
         await AnswerAsync(await client.SendAsync(HttpMethod.Post, $"/orders/{order.Id}/remove-items", new FormUrlEncodedContent(
             [
                 new("itemsToken", OrderItemRemovals.TokenFor(order.Items.Select(i => (i.ProductName, i.Quantity, i.Options.Select(o => o.Name))))),
+                .. customerAgreed ? new KeyValuePair<string, string>[] { new("customerAgreed", "true") } : [],
                 .. choices.SelectMany(c => new KeyValuePair<string, string>[] { new("lines", c.Line.ToString()), new("quantities", c.Quantity.ToString()) })
             ]), Headers(token)));
 

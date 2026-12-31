@@ -22,14 +22,26 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
     public bool CanChoose => !NeedsAcceptance && Order.Items.Any(i => i.Removable.Any);
 
     /// <summary>
-    /// Why a product cannot be taken out, as a resource key that says what the customer wants instead; null when it can.
+    /// What the dialog says under a product, as keys of <c>Orders.ItemRemoval</c> that take the platform's name: what the
+    /// platform reports as the customer's wish, and that the product cannot be taken out here. Empty on a platform that
+    /// reports none.
     /// </summary>
-    public static string? BlockKey(OrderDetailResult.ItemResult item) =>
-        item.Removable.Any ? null : "Orders.ItemRemoval.Blocked." + (item.UnavailabilityHandling?.ToString() ?? "Unknown");
+    public IReadOnlyList<string> NoteOf(OrderDetailResult.ItemResult item)
+    {
+        if (Order.Platform != FoodPlatform.Yemeksepeti)
+            return [];
+        if (item.Removable.HasNoCode)
+            return ["NoCode"];
+        var reported = "Reported." + (item.UnavailabilityHandling?.ToString() ?? "None");
+        return item.Removable.Any ? [reported] : [reported, "NotHere"];
+    }
 
-    /// <summary>The one reason of every product, said once above them; null when some can be taken out or the reasons differ.</summary>
-    public string? SharedBlock =>
-        Order.Items.Count > 1 && Order.Items.Select(BlockKey).Distinct().ToList() is [{ } only] ? only : null;
+    /// <summary>The note that every product has, said once above them; null when they differ or there is none.</summary>
+    public IReadOnlyList<string>? SharedNote =>
+        Order.Items.Count > 1 && NoteOf(Order.Items[0]) is { Count: > 0 } first && Order.Items.All(i => NoteOf(i).SequenceEqual(first)) ? first : null;
+
+    /// <summary>Some product goes only after a call to the customer.</summary>
+    public bool MayNeedACall => CanChoose && Order.Items.Any(i => i.Removable.NeedsACall);
 
     /// <summary>
     /// Whether the new total can be told before the platform names it: only while the lines and the fees add up to the
@@ -43,12 +55,6 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
     /// its VAT, so there it would be too low.
     /// </summary>
     public bool ShowsAmounts => Order.Platform != FoodPlatform.Yemeksepeti || TotalAddsUp;
-
-    /// <summary>What the customer wants when a product is missing, when it is the same for every line (Yemeksepeti sends it).</summary>
-    public OrderItemUnavailabilityHandling? SharedWish =>
-        Order.Items.Count > 0 && Order.Items.All(i => i.UnavailabilityHandling == Order.Items[0].UnavailabilityHandling)
-            ? Order.Items[0].UnavailabilityHandling
-            : null;
 
     /// <summary>The resource key of the platform's short name, as it stands in a sentence.</summary>
     public string PlatformNameKey => ShortNameKey(Order.Platform);

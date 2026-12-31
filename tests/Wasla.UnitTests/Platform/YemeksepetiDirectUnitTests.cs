@@ -656,7 +656,7 @@ public sealed class YemeksepetiDirectUnitTests
         Assert.Equal(["POST /v2/login", "POST /v2/order/tok-m/modifications/product"], middleware.Lines);
         Assert.Equal(
             """
-            {"modifications":{"products":[{"id":"k1","remoteCode":"pos-1","modification":{"type":"REMOVAL"}},{"id":"k3","quantity":"1","modification":{"type":"CHANGE","properties":["quantity"]}}]}}
+            {"modifications":{"products":[{"id":"k1","remoteCode":"pos-1","modification":{"type":"REMOVAL"}},{"id":"k3","remoteCode":"pos-3","quantity":"1","modification":{"type":"CHANGE","properties":["quantity"]}}]}}
             """.Trim(),
             middleware.Bodies[1]);
     }
@@ -668,7 +668,9 @@ public sealed class YemeksepetiDirectUnitTests
         { "another quantity", 0, "Köfte", 3, 3 },
         { "more than there are", 0, "Köfte", 2, 3 },
         { "none", 0, "Köfte", 2, 0 },
-        { "two products with one id", 3, "Su", 1, 1 }
+        { "two products with one id", 3, "Su", 1, 1 },
+        { "no code", 5, "Çorba", 1, 1 },
+        { "an empty code", 6, "Künefe", 1, 1 }
     };
 
     /// <summary>A choice that does not fit the stored order fails before a login, and so does one that would leave nothing.</summary>
@@ -691,7 +693,7 @@ public sealed class YemeksepetiDirectUnitTests
         var middleware = new RecordingHandler();
         var client = Client(middleware);
         ProviderItemRemoval[] all = [new(0, "Köfte", 2, 2), new(1, "Ayran", 1, 1)];
-        const string Two = """[{"id":"k1","name":"Köfte","quantity":"2"},{"id":"k2","name":"Ayran","quantity":"1"}]""";
+        const string Two = """[{"id":"k1","remoteCode":"pos-1","name":"Köfte","quantity":"2"},{"id":"k2","remoteCode":"pos-2","name":"Ayran","quantity":"1"}]""";
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => client.RemoveItemsAsync(Connection(), ModifiableOrder(products: Two), all, CancellationToken.None));
         await Assert.ThrowsAsync<ArgumentException>(() => client.RemoveItemsAsync(Connection(), ModifiableOrder(products: Two), [], CancellationToken.None));
@@ -702,13 +704,22 @@ public sealed class YemeksepetiDirectUnitTests
         Assert.Empty(middleware.Lines);
     }
 
+    [Fact]
+    public void ProductsAreKnownByCode_OnlyWithBothCodes()
+    {
+        Assert.Equal([true, true, true, false, false, false, false], YemeksepetiProducts.AreKnownByCode(ModifiableOrder().StoredPayloadJson));
+        foreach (var unreadable in new[] { null, "", "{", "[]", "{}", """{"products":{}}""" })
+            Assert.Empty(YemeksepetiProducts.AreKnownByCode(unreadable));
+    }
+
     private static ProviderOrderReference ModifiableOrder(string url = "https://middleware.example/v2/order/tok-m/modifications/product", string? products = null) =>
         new("tok-m", $$"""
             {"token":"tok-m","expeditionType":"delivery","delivery":{"riderPickupTime":null},
              "callbackUrls":{"orderProductModificationUrl":"{{url}}"},
              "products":{{products ?? """
              [{"id":"k1","remoteCode":"pos-1","name":"Köfte","quantity":"2"},{"id":"k2","remoteCode":"pos-2","name":"Ayran","quantity":"1"},
-              {"id":"k3","name":"Lahmacun","quantity":3},{"id":"k4","name":"Su","quantity":"1"},{"id":"k4","name":"Su","quantity":"1"}]
+              {"id":"k3","remoteCode":"pos-3","name":"Lahmacun","quantity":3},{"id":"k4","remoteCode":"pos-4","name":"Su","quantity":"1"},{"id":"k4","remoteCode":"pos-4","name":"Su","quantity":"1"},
+              {"id":"k6","remoteCode":null,"name":"Çorba","quantity":"1"},{"id":"k7","remoteCode":" ","name":"Künefe","quantity":"1"}]
              """}}}
             """);
 

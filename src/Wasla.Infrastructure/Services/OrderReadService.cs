@@ -20,7 +20,7 @@ public sealed class OrderReadService : IOrderReadService
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<OrderReadService> _logger;
-    private readonly bool _reducesYemeksepetiQuantity;
+    private readonly OrderItemRemovalSwitches _removalSwitches;
 
     public OrderReadService(
         ITenantDbContextFactory dbFactory,
@@ -28,7 +28,7 @@ public sealed class OrderReadService : IOrderReadService
         ILogger<OrderReadService> logger,
         IOptions<YemeksepetiOptions>? yemeksepeti = null)
     {
-        _reducesYemeksepetiQuantity = yemeksepeti?.Value.ReduceQuantityEnabled == true;
+        _removalSwitches = OrderItemRemovalLines.SwitchesOf(yemeksepeti);
         _dbFactory = dbFactory;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -242,6 +242,10 @@ public sealed class OrderReadService : IOrderReadService
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
         var totalIsUnknown = order.ItemRemovalState == OrderItemRemovalState.AmountsUnknown;
         var totalRows = totalIsUnknown ? default : OrderTotalRows.For(order);
+        var canRemoveItems = order.PackageClosedAt is null && OrderItemRemovals.IsOffered(
+            order.Platform, order.InternalStatus, order.ItemRemovalState,
+            order.AutoApproveState is OrderAutoApproveState.Unconfirmed or OrderAutoApproveState.Calling);
+        var removable = canRemoveItems ? OrderItemRemovalLines.For(order, _removalSwitches) : [];
         return new OrderDetailResult
         {
             Id = order.Id,
@@ -288,7 +292,7 @@ public sealed class OrderReadService : IOrderReadService
             AcceptedAtUtc = order.AcceptedAt,
             DeliveredAtUtc = order.DeliveredAt,
             CancelledAtUtc = order.CancelledAt,
-            Items = order.Items.Select(i => new OrderDetailResult.ItemResult(
+            Items = order.Items.Select((i, line) => new OrderDetailResult.ItemResult(
                 i.Id,
                 i.ProductName,
                 i.Quantity,
@@ -299,7 +303,7 @@ public sealed class OrderReadService : IOrderReadService
                 i.UnavailabilityHandling
             )
             {
-                Removable = OrderItemRemovals.UnitsFor(order.Platform, i.UnavailabilityHandling, i.Quantity, _reducesYemeksepetiQuantity)
+                Removable = canRemoveItems ? removable[line] : default
             }).ToList(),
             RemovedItems = OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson),
             ItemChange = OrderItemChange.For(
@@ -308,9 +312,7 @@ public sealed class OrderReadService : IOrderReadService
                     order.PackageClosedAt, order.PackageStepDue, order.PackageStepTries),
                 nowUtc),
             PreviousTotalAmount = order.TotalBeforeItemsChanged is { } before && before != order.TotalAmount ? before : null,
-            CanRemoveItems = order.PackageClosedAt is null && OrderItemRemovals.IsOffered(
-                order.Platform, order.InternalStatus, order.ItemRemovalState,
-                order.AutoApproveState is OrderAutoApproveState.Unconfirmed or OrderAutoApproveState.Calling),
+            CanRemoveItems = canRemoveItems,
             RemovalNeedsAcceptance = OrderItemRemovals.HasToBeAcceptedFirst(order.Platform, order.InternalStatus),
             CanSendRemovalAgain = OrderItemRemovals.CanBeSentAgain(order.Platform, order.InternalStatus, order.ItemRemovalState, order.ItemRemovalRequestedAt, nowUtc),
             ItemsToken = OrderItemRemovals.TokenFor(order.Items.Select(i => (i.ProductName, i.Quantity, i.Options.Select(o => o.Name))))

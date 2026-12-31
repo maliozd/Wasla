@@ -77,8 +77,6 @@ body.wasla-tenant.wasla-app .wasla-order-print-btn.is-due { border: 2px solid va
 /* The next step has the look of "Hazır": black in light mode, orange in dark mode (owner, 2026-12-26). */
 .wasla-removal [data-removal-continue] { --bs-btn-bg: var(--wasla-ready-action); --bs-btn-border-color: var(--wasla-ready-action); --bs-btn-color: #fff; }
 .wasla-removal .modal-title:focus { outline: none; }
-.wasla-removal__wish { display: flex; flex-wrap: wrap; gap: 0 6px; margin: 0 0 12px; padding: 10px 14px; border-radius: 8px; background: var(--oi-warn-bg); color: var(--oi-warn); font-size: 15px; font-weight: 600; line-height: 22px; }
-.wasla-removal__wish span:first-child { font-weight: 500; }
 .wasla-removal__lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .wasla-removal__line { padding-inline: 14px; border: 1px solid var(--oi-line); border-radius: 10px; }
 .wasla-removal__line.is-picked { border-color: var(--oi-out); background: var(--oi-out-bg); }
@@ -104,6 +102,11 @@ body.wasla-tenant.wasla-app .wasla-order-print-btn.is-due { border: 2px solid va
 .wasla-removal__warn { display: flex; gap: 10px; margin: 12px 0 0; padding: 12px 14px; border-radius: 8px; background: var(--oi-warn-bg); color: var(--oi-warn); font-size: 15px; font-weight: 500; line-height: 22px; }
 .wasla-removal__warn[hidden] { display: none; }
 .wasla-removal__warn--all { margin: 0 0 12px; }
+.wasla-removal__call { margin-block-start: 12px; padding: 12px 14px; border-radius: 8px; background: var(--oi-warn-bg); font-size: 15px; line-height: 22px; }
+.wasla-removal__call p { display: flex; gap: 10px; margin: 0; color: var(--oi-warn); font-weight: 600; }
+.wasla-removal__call a { color: inherit; white-space: nowrap; }
+.wasla-removal__call label { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-block-start: 4px; font-size: 16px; font-weight: 600; cursor: pointer; }
+.wasla-removal__call .form-check-input { flex: none; width: 22px; height: 22px; margin: 0; border-color: var(--oi-line-strong); }
 .wasla-removal__note { margin: 0 0 12px; font-size: 16px; line-height: 24px; }
 .wasla-removal__warn .bi { font-size: 18px; line-height: 22px; }
 .wasla-removal__error { margin: 12px 0 0; color: var(--oi-out); font-size: 15px; font-weight: 600; }

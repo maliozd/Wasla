@@ -14,10 +14,12 @@ public interface IOrderItemRemovalService
     /// succeeds with "asked, no answer yet" without it, and repeats nothing.
     /// Refused before any provider call: a choice that leaves nothing in the order, a choice made on lines that have changed
     /// since (<paramref name="itemsToken"/>, <c>OrderItemRemovals.TokenFor</c>), a platform that does not take the request,
-    /// and an order whose earlier request has no known end.
+    /// and an order whose earlier request has no known end, and a product the platform or the customer does not let go
+    /// (<c>OrderItemRemovals.UnitsFor</c>).
     /// </summary>
+    /// <param name="customerAgreed">Somebody has said that they spoke to the customer, which some products need.</param>
     Task<OrderActionResult> TryRemoveItemsAsync(
-        Guid tenantId, Guid orderId, IReadOnlyList<OrderItemRemovalChoice> choices, string? itemsToken, CancellationToken ct);
+        Guid tenantId, Guid orderId, IReadOnlyList<OrderItemRemovalChoice> choices, string? itemsToken, CancellationToken ct, bool customerAgreed = false);
 
     /// <summary>
     /// The same for the products of a request that did not work, or on Yemeksepeti got no answer ("Yeniden dene"), while the
