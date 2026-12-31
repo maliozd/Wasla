@@ -74,14 +74,24 @@
             </div>
         </section>
     }
+    else if (Model.NoPlatform)
+    {
+        <section class="wasla-surface wasla-menu__no-connection" aria-labelledby="waslaNoPlatformTitle" data-menu-no-connection>
+            <div class="wasla-empty">
+                <i class="bi bi-journal-text wasla-menu__no-connection-icon" aria-hidden="true"></i>
+                <partial name="_NoPlatform" model="new Wasla.Web.Ui.NoPlatformNotice(Model.CanManagePlatformConnections)" />
+            </div>
+        </section>
+    }
     else if (Model.NoMenuConnection)
     {
-        @* The sidebar's entry, when the tenant has no active connection whose platform offers menu management. *@
+        @* The sidebar's entry, when the tenant has connections, but no active one whose platform offers menu management. *@
         <section class="wasla-surface wasla-menu__no-connection" aria-labelledby="platformMenuNoConnection" data-menu-no-connection>
             <div class="wasla-empty">
                 <i class="bi bi-journal-text wasla-menu__no-connection-icon" aria-hidden="true"></i>
                 <h2 class="wasla-empty__title" id="platformMenuNoConnection">@L["PlatformMenu.NoConnection.Title"]</h2>
                 <p class="wasla-empty__copy">@L["PlatformMenu.NoConnection.Body"]</p>
+                <p class="wasla-empty__copy mt-1">@L[Model.CanManagePlatformConnections ? "PlatformMenu.NoConnection.Owner" : "PlatformMenu.NoConnection.Other"]</p>
                 @if (Model.CanManagePlatformConnections)
                 {
                     <a class="wasla-btn wasla-btn--quiet wasla-menu__no-connection-link" asp-area="Tenant" asp-controller="PlatformConnections" asp-action="Index">
@@ -234,6 +244,7 @@
         {
             <div class="wasla-surface wasla-empty">
                 <p class="wasla-empty__title">@L["PlatformMenu.Empty"]</p>
+                <p class="wasla-empty__copy">@L["PlatformMenu.EmptyHint"]</p>
             </div>
         }
 

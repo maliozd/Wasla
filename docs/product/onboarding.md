@@ -1,12 +1,12 @@
 # Onboarding: how a new business starts
 
-**Owns:** how a new tenant starts, the Dashboard start card, what became of the guided setup, and the Development tenant reset's effect on them.
+**Owns:** how a new tenant starts, the Dashboard start card, empty pages, what became of the guided setup, and the Development tenant reset's effect on them.
 
 **Does not own:** signup, payment and provisioning (see [../operations/cli.md](../operations/cli.md) and [../architecture/tenancy.md](../architecture/tenancy.md)); the first printer setup ([../integrations/print-bridge.md](../integrations/print-bridge.md#setup-page-web-panel)).
 
 ---
 
-A new user signs in to the normal pages (WAS-47, owner decision of 2026-12-29). There is no guided setup, no order training, no practice order and no Setup period. Automatic approval and automatic receipts are off until somebody turns them on, and run from that moment. Explanations are on Help and guides, which every role can open.
+A new user signs in to the normal pages (WAS-47, owner decision of 2026-12-29). There is no guided setup, no order training, no practice order and no Setup period. Automatic approval and automatic receipts are off until somebody turns them on, and run from that moment. What is missing is said where it is missed: see [Empty pages](#empty-pages). Explanations are on Help and guides, which every role can open ([roles-and-permissions.md](roles-and-permissions.md#help-and-guides)).
 
 ## How a tenant is Live
 
@@ -33,6 +33,15 @@ A new business has two steps: connect an order platform, then the receipt printe
 
 **It ends for good, for the whole business:** when both steps are done (stored by the first Dashboard an Owner opens then) or when an Owner closes it. Both are stored in `TenantOperationalSettings.SetupGuidanceCompletedAtUtc`. What is disconnected, removed or switched off afterwards does not bring it back; the Live Screen warns about printing and connections. A step whose facts cannot be read is neither done nor missing, so a failed read shows no card and stores nothing.
 
+## Empty pages
+
+A page with nothing to show says why, and gives the one next step the signed-in role may take (WAS-291).
+
+- **No platform is connected** is a state of its own, apart from "connected, no orders yet". The Orders list, the Dashboard's recent orders, Reports, Store status, Menu and products and the Live Screen say it with the same texts (`NoPlatformNotice`, `_NoPlatform`, `NoPlatform.*`). Whoever may open Platform connections (`CanManageTenantSettings`) gets the link; every other role reads that the owner connects a platform. The Dashboard leaves the button out while the start card offers it.
+- **Only what was read is said.** `NoPlatformReader` reads the connections, and only for a page without content. When that fails, the page says only that there is nothing to show. The Live Screen takes the state from its snapshot's `sync` section.
+- **The Orders list** separates four reasons: no platform; no order today (with the link to the Live Screen); filters that match nothing (with a reset); and dates that cannot be used, for which nothing was looked up.
+- **An earlier period in Reports** keeps "no orders in this period" as its title: today's missing connection does not explain the past.
+
 ## What is left of the guided setup
 
 The Web part is gone: its pages, commands, texts and addresses, which answer like any unknown address. An Owner who was in the middle of the order training sees every real order from the first answer of the new version, also on a Live Screen page that was still open.
@@ -52,5 +61,6 @@ The temporary Development-only tool (`POST /development-tools/tenant-reset`; Dev
 | --- | --- |
 | The new tenant's settings row and the read of its automations | `src/Wasla.Infrastructure/Services/TenantOperationalModeService.cs` |
 | Automation status | `src/Wasla.Application/Abstractions/Setup/TenantAutomationStatus.cs` |
+| Empty pages without a platform | `src/Wasla.Web/Ui/NoPlatformReader.cs`, `src/Wasla.Web/Areas/Tenant/Views/Shared/_NoPlatform.cshtml` |
 | Start card | `src/Wasla.Application/Setup/TenantSetupReadiness.cs`, `src/Wasla.Web/Areas/Tenant/Controllers/DashboardController.cs`, `Views/Dashboard/_StartCard.cshtml` |
 | Migration | `src/Wasla.Infrastructure/Persistence/Tenant/Migrations/*_MoveSetupTenantsLive.cs` |

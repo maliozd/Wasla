@@ -81,8 +81,15 @@
                             <div class="wasla-dash-empty__icon text-muted mb-2" aria-hidden="true">
                                 <i class="bi bi-inbox"></i>
                             </div>
-                            <p class="wasla-dash-empty__title mb-1">@L["Dashboard.NoOrdersYet"]</p>
-                            <p class="wasla-dash-empty__hint text-muted small mb-0">@L["Dashboard.NewOrdersWillAppearHere"]</p>
+                            @if (Model.NoPlatform is { } noPlatform)
+                            {
+                                <partial name="_NoPlatform" model="noPlatform" />
+                            }
+                            else
+                            {
+                                <p class="wasla-dash-empty__title mb-1">@L["Dashboard.NoOrdersYet"]</p>
+                                <p class="wasla-dash-empty__hint text-muted small mb-0">@L["Dashboard.NewOrdersWillAppearHere"]</p>
+                            }
                         </div>
                     }
                     else
@@ -167,7 +174,7 @@
                     @if (Model.PlatformSummary.Count == 0)
                     {
                         <div class="wasla-tenant-empty-state wasla-dash-empty text-center py-4">
-                            <p class="wasla-dash-empty__title text-muted mb-0">@L["Dashboard.NoPlatformSummary"]</p>
+                            <p class="wasla-dash-empty__title text-muted mb-0">@L["Orders.Empty.Today"]</p>
                         </div>
                     }
                     else

@@ -258,7 +258,7 @@ public sealed partial class PrintBridgeFirstInstallTests
     public void Help_FollowsDownloadInstallOpenChooseConnectionThenTest()
     {
         var help = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Help", "Index.cshtml");
-        var article = Section(help, "<article id=\"help-print-bridge\"", "</article>");
+        var article = Section(help, "case \"help-print-bridge\":", "break;");
         var english = Load(".en-US");
 
         var steps = Regex.Matches(article, @"<li>@L\[""(Help\.PrintBridge\.Step\d)""").Select(m => m.Groups[1].Value).ToArray();

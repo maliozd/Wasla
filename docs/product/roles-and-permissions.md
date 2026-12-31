@@ -156,6 +156,25 @@ The tenant sidebar groups its links. Store status and Menu and products follow O
   - Viewer: the four Operations links, and Setup and settings with Account settings and Logout.
 - `TenantSidebarNavigationWebTests` renders the sidebar for every role through the real tenant pipeline.
 
+## Help and guides
+
+**Source:** `HelpTopics` (`src/Wasla.Web/Models/Help/HelpTopics.cs`), drawn by `Views/Help/Index.cshtml` (WAS-291).
+
+Every role opens `/help`, and the server leaves out the topics of pages and actions the user's policies do not admit. The table of contents and the content are drawn from one list, and a group without a topic is left out. The anchors (`help-…`) are stable.
+
+| Topics | Policy |
+|--------|--------|
+| Connecting Trendyol Go and Yemeksepeti, managing connections, how orders arrive, API details, connection problems | `CanManageTenantSettings` |
+| Installing Print Bridge | `CanManageDeviceSecurity` |
+| Print Bridge devices, choosing a printer, test print | `CanManagePrintBridgeDevices` |
+| Approving an order, marking it ready | `CanManageOrders` |
+| Live Screen overview, how long delivered orders stay | `CanViewLiveScreen` |
+| Preparation, courier pickup, delivery completion, completed orders | `CanViewOrders`; the steps to press need `CanManageOrders` |
+| Troubleshooting and support | Every role; the checks on connection and device pages are for the roles that open them, the others learn when to tell the owner |
+
+"How orders arrive" names Store status only while that page is open to the user: `CanManagePlatformStoreAndMenu` and the tenant check of `IPlatformManagementGate`. The Development tools section keeps its own guard (Development, option on, `TenantOwner`).
+
+
 ## Landing page after sign-in
 
 **Source:** `TenantLandingPageResolver.LandingPages` (`src/Wasla.Web/Security/TenantLandingPages.cs`). Added in WAS-113.
