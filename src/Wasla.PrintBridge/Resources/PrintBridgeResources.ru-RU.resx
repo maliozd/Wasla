@@ -724,6 +724,48 @@
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>Пока содержание чека можно изменить только в Wasla Web.</value>
   </data>
+  <data name="Shell.ReceiptPreview.Title" xml:space="preserve">
+    <value>Образец чека</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Wide" xml:space="preserve">
+    <value>Бумага 80 мм · не настоящий заказ</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Narrow" xml:space="preserve">
+    <value>Бумага 58 мм · не настоящий заказ</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Text" xml:space="preserve">
+    <value>Обычный текст · не настоящий заказ</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Failed" xml:space="preserve">
+    <value>Сейчас образец чека нельзя показать. На настройки это не влияет.</value>
+  </data>
+  <data name="ReceiptSample.CustomerName" xml:space="preserve">
+    <value>Джейн Доу</value>
+  </data>
+  <data name="ReceiptSample.Address" xml:space="preserve">
+    <value>Мэйн-стрит, 12</value>
+  </data>
+  <data name="ReceiptSample.AddressDirections" xml:space="preserve">
+    <value>Звонок не работает, позвоните</value>
+  </data>
+  <data name="ReceiptSample.OrderNote" xml:space="preserve">
+    <value>Без приборов, пожалуйста</value>
+  </data>
+  <data name="ReceiptSample.Product" xml:space="preserve">
+    <value>Курица с рисом</value>
+  </data>
+  <data name="ReceiptSample.ProductNote" xml:space="preserve">
+    <value>Неострое</value>
+  </data>
+  <data name="ReceiptSample.ProductOption" xml:space="preserve">
+    <value>Дополнительный соус</value>
+  </data>
+  <data name="ReceiptSample.SecondProduct" xml:space="preserve">
+    <value>Лимонад</value>
+  </data>
+  <data name="ReceiptSample.Payment" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
   <data name="Shell.SavedMark" xml:space="preserve">
     <value>✓ Сохранено</value>
   </data>

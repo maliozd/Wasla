@@ -21,6 +21,7 @@
   var HISTORY_RESULT = 'history.result';
   var RECEIPT_CONTENT = 'receipt.content';
   var RECEIPT_SETTINGS_RESULT = 'receiptSettings.result';
+  var RECEIPT_PREVIEW_RESULT = 'receiptPreview.result';
   var UI_NAVIGATE = 'ui.navigate';
 
   // Mirrors ShellMessageContract.Commands on the host: command -> allowed payload fields.
@@ -42,6 +43,7 @@
     'receipt.load': ['requestId', 'itemRef'],
     'receiptSettings.load': ['requestId'],
     'receiptSettings.save': ['requestId', 'version', 'shown', 'language', 'headerText', 'footerText', 'textSize'],
+    'receiptPreview.draw': ['requestId', 'receiptForm', 'shown', 'language', 'headerText', 'footerText', 'textSize'],
     'logs.openFolder': ['requestId'],
     'settings.save': ['requestId', 'testMode', 'idlePollSeconds', 'busyPollSeconds', 'errorPollSeconds'],
     'theme.save': ['requestId', 'theme'],
@@ -73,6 +75,8 @@
     'deliveryAddress', 'productNotes', 'productOptions', 'subtotal', 'discount', 'deliveryFee', 'footerMessage'];
   // How receipts go to the printer (ReceiptForms on the host): a picture for its paper, or plain text.
   var RECEIPT_FORMS = ['80mm', '58mm', 'text'];
+  // About a line of the drawn receipt.
+  var RECEIPT_LINE_DOTS = 48;
   var RECEIPT_LANGUAGES = ['tr', 'en', 'ar', 'ru'];
   var RECEIPT_TEXT_SIZES = ['extraSmall', 'small', 'normal', 'large', 'extraLarge'];
   var RECEIPT_TEXT_LIMITS = { header: 60, footer: 160 };
@@ -280,6 +284,12 @@
       && (value.picture === null || (value.text !== null && isPicture(value.picture)));
   }
 
+  /** Without a text the sample receipt could not be made. */
+  function isReceiptPreview(value) {
+    return isObject(value) && isString(value.requestId) && isOptionalString(value.text)
+      && (value.picture === null || (value.text !== null && isPicture(value.picture)));
+  }
+
   /** The drawn receipt: its size in dots, and the dots as the host's base64 of one bit each. */
   function isPicture(value) {
     return isObject(value)
@@ -297,6 +307,42 @@
       }
     }
     return colours;
+  }
+
+  /** Where two texts begin to differ, or -1. */
+  function firstDifference(a, b) {
+    var end = Math.min(a.length, b.length);
+    for (var i = 0; i < end; i += 1) {
+      if (a[i] !== b[i]) {
+        return i;
+      }
+    }
+    return a.length === b.length ? -1 : end;
+  }
+
+  /**
+   * Where a sample receipt changed, in rows of dots, or null: the first row that is not the same any more, and as many as
+   * were added there, at least a line. The pictures are of one paper.
+   */
+  function pictureChange(before, after) {
+    var at = firstDifference(before.dots, after.dots);
+    // Base64: four characters are three bytes, of eight dots each.
+    return at < 0 ? null : {
+      top: Math.floor(Math.floor(at * 3 / 4) / (after.width / 8)),
+      height: Math.max(RECEIPT_LINE_DOTS, after.height - before.height)
+    };
+  }
+
+  /**
+   * Whether the sample receipt goes to what changed. A tick or a text belongs to one place on it; another language, size or
+   * paper changes all of it, and then it stays where the user looks.
+   */
+  function previewFollows(before, after) {
+    return ['about', 'receiptForm', 'language', 'textSize'].every(function (key) { return before[key] === after[key]; });
+  }
+
+  function samePreview(a, b) {
+    return previewFollows(a, b) && sameReceiptTexts(a, b) && a.shown.join() === b.shown.join();
   }
 
   function isReceiptSettings(value) {
@@ -335,6 +381,7 @@
   VALIDATORS[HISTORY_RESULT] = { kind: 'history', check: isHistoryResult };
   VALIDATORS[RECEIPT_CONTENT] = { kind: 'receiptContent', check: isReceiptContent };
   VALIDATORS[RECEIPT_SETTINGS_RESULT] = { kind: 'receiptSettings', check: isReceiptSettingsResult };
+  VALIDATORS[RECEIPT_PREVIEW_RESULT] = { kind: 'receiptPreview', check: isReceiptPreview };
   VALIDATORS[UI_NAVIGATE] = { kind: 'navigate', check: isNavigate };
 
   /**
@@ -943,6 +990,10 @@
     sameReceiptTexts: sameReceiptTexts,
     receiptArrived: receiptArrived,
     pictureColours: pictureColours,
+    firstDifference: firstDifference,
+    pictureChange: pictureChange,
+    previewFollows: previewFollows,
+    samePreview: samePreview,
     nowView: nowView,
     receiptTone: receiptTone,
     rowText: rowText,

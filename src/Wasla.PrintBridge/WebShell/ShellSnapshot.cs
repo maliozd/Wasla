@@ -207,6 +207,12 @@ public sealed record ShellHistoryResult(string RequestId, ShellHistoryPage Histo
 /// </summary>
 public sealed record ShellReceiptContent(string RequestId, string ItemRef, string? Text, PrintBridgeReceiptPicture? Picture);
 
+/// <summary>
+/// Reply to <c>receiptPreview.draw</c> (WAS-396): the sample receipt as text and, unless the printer is sent text, as it is
+/// drawn. Without a text it could not be made.
+/// </summary>
+public sealed record ShellReceiptPreview(string RequestId, string? Text, PrintBridgeReceiptPicture? Picture);
+
 /// <summary>Reply to a state-changing command.</summary>
 public sealed record ShellOperationResultView(string? RequestId, string Operation, string Outcome, string Message);
 
@@ -247,6 +253,9 @@ public static class ShellMessageSerializer
 
     public static string SerializeReceiptSettings(ShellReceiptSettingsResult result, long sequence) =>
         Serialize(ShellMessageContract.ReceiptSettingsResult, sequence, result);
+
+    public static string SerializeReceiptPreview(ShellReceiptPreview preview, long sequence) =>
+        Serialize(ShellMessageContract.ReceiptPreviewResult, sequence, preview);
 
     public static string SerializeNavigate(string tab, long sequence) =>
         Serialize(ShellMessageContract.UiNavigate, sequence, new ShellNavigateView(tab));

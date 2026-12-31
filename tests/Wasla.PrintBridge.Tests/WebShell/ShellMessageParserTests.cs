@@ -47,7 +47,7 @@ public sealed class ShellMessageParserTests
                 "ui.ready", "snapshot.request", "language.change",
                 "engine.start", "engine.stop", "connection.test", "connection.openSetup", "connection.reset",
                 "printers.refresh", "printer.save", "printer.testPrint", "history.query", "history.reprint", "history.resolve",
-                "receipt.load", "receiptSettings.load", "receiptSettings.save",
+                "receipt.load", "receiptSettings.load", "receiptSettings.save", "receiptPreview.draw",
                 "logs.openFolder", "settings.save", "theme.save", "update.check", "update.start", "update.cancel"
             ],
             ShellMessageContract.CommandTypes);
@@ -201,7 +201,24 @@ public sealed class ShellMessageParserTests
         Assert.Equal("extraLarge", settings.TextSize);
     }
 
+    /// <summary>The sample receipt (WAS-396) takes what a save takes, and the paper in place of the version.</summary>
+    [Fact]
+    public void AcceptsTheSettingsOfASampleReceipt()
+    {
+        const string fields = "\"receiptForm\":\"58mm\",\"shown\":[\"subtotal\"],\"language\":\"ru\",\"headerText\":\"\",\"footerText\":\"a\\nb\",\"textSize\":\"small\"";
+
+        Assert.True(ShellMessageParser.TryParse(Tracked("receiptPreview.draw", fields), out var command, out _));
+
+        Assert.Equal((ShellCommandType.ReceiptPreviewDraw, "58mm"), (command!.Type, command.ReceiptForm));
+        var settings = command.ReceiptSettings!;
+        Assert.Equal(("ru", string.Empty, "a\nb", "small"), (settings.Language, settings.HeaderText, settings.FooterText, settings.TextSize));
+        Assert.Equal(["subtotal"], settings.Shown);
+    }
+
     [Theory]
+    [InlineData("receiptPreview.draw", "\"shown\":[],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\",\"textSize\":\"normal\"")]
+    [InlineData("receiptPreview.draw", "\"receiptForm\":\"A4\",\"shown\":[],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\",\"textSize\":\"normal\"")]
+    [InlineData("receiptPreview.draw", "\"receiptForm\":\"80mm\",\"version\":\"v\",\"shown\":[],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\",\"textSize\":\"normal\"")]
     [InlineData("theme.save", "\"theme\":\"blue\"")]
     [InlineData("theme.save", "\"theme\":null")]
     [InlineData("receipt.load", "\"itemRef\":\"6f1f4a52-7d0e-4c55-9d0c-2a4b8f0e1d91\"")]

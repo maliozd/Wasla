@@ -133,6 +133,10 @@ public sealed class ShellBridge : IDisposable
                 _ = SendReceiptSettingsAsync(command);
                 break;
 
+            case ShellCommandType.ReceiptPreviewDraw:
+                _ = SendReceiptPreviewAsync(command);
+                break;
+
             default:
                 _ = RunOperationAsync(command);
                 break;
@@ -285,6 +289,28 @@ public sealed class ShellBridge : IDisposable
 
         if (!_disposed && _host.IsAvailable)
             _host.PostWebMessageAsJson(ShellMessageSerializer.SerializeReceiptSettings(result, NextSequence()));
+    }
+
+    /// <summary>Drawn away from the UI thread: the first one reads the fonts and takes about half a second.</summary>
+    private async Task SendReceiptPreviewAsync(ShellCommand command)
+    {
+        PrintBridgeReceiptCopy? sample = null;
+        try
+        {
+            var restaurantName = _statusSource.GetStatus().TenantName;
+            sample = await Task.Run(() => _receipts.DrawSample(command.ReceiptSettings!, command.ReceiptForm!, restaurantName)).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("The sample receipt could not be drawn: {Error}", ex.GetType().Name);
+        }
+
+        if (!_disposed && _host.IsAvailable)
+        {
+            _host.PostWebMessageAsJson(ShellMessageSerializer.SerializeReceiptPreview(
+                new ShellReceiptPreview(command.RequestId!, sample?.Text, sample?.Picture),
+                NextSequence()));
+        }
     }
 
     private async Task RunOperationAsync(ShellCommand command)

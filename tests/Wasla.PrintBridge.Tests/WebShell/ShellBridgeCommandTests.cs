@@ -155,6 +155,38 @@ public sealed class ShellBridgeCommandTests : IDisposable
         Assert.DoesNotContain("secret", string.Concat(_rig.Host.Sent), StringComparison.Ordinal);
     }
 
+    private static string Preview(string header) =>
+        $"\"receiptForm\":\"80mm\",\"shown\":[\"restaurantName\"],\"language\":\"tr\",\"headerText\":\"{header}\",\"footerText\":\"\",\"textSize\":\"normal\"";
+
+    /// <summary>
+    /// The sample receipt (WAS-396) is made in the app and goes to the page alone. A text the font library fails on (see
+    /// <c>AReceiptTheFontLibraryFailsOn_IsPrintedOnceAsText</c>) is answered without a receipt, and the next one is drawn again.
+    /// </summary>
+    [Fact]
+    public async Task ReceiptPreview_AnswersWithTheSample_OrWithNothing_AndAsksNobody()
+    {
+        string[] requests = [NewRequestId(), NewRequestId(), NewRequestId()];
+        string[] headers = ["Lale Lokantası", "Kapı \u0F56\u0F7C\u0F51", "Lale"];
+        for (var i = 0; i < requests.Length; i++)
+        {
+            Assert.Equal(ShellMessageOutcome.Accepted, Send(Tracked("receiptPreview.draw", Preview(headers[i]), requests[i])));
+            await WaitForAsync(() => _rig.Messages(ShellMessageContract.ReceiptPreviewResult).Count == i + 1);
+        }
+
+        var answers = _rig.Messages(ShellMessageContract.ReceiptPreviewResult).Select(m => m.GetProperty("payload")).ToArray();
+        Assert.Equal(requests, answers.Select(a => a.GetProperty("requestId").GetString()));
+        Assert.Contains("Lale Lokantasi", answers[0].GetProperty("text").GetString(), StringComparison.Ordinal);
+        Assert.Equal(576, answers[0].GetProperty("picture").GetProperty("width").GetInt32());
+        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null), (answers[1].GetProperty("text").ValueKind, answers[1].GetProperty("picture").ValueKind));
+        Assert.Equal(JsonValueKind.Object, answers[2].GetProperty("picture").ValueKind);
+        var engine = _rig.Engine;
+        Assert.Equal((0, 0), (engine.TestPrintCalls, engine.ReprintCalls));
+        Assert.Empty(engine.RequestedReceipts);
+        Assert.Empty(engine.ReceiptSettingsChanges);
+        Assert.Null(engine.LastHistoryQuery);
+        Assert.Empty(_rig.Messages(ShellMessageContract.OperationResult));
+    }
+
     private const string SaveReceiptSettings =
         "\"version\":\"v1\",\"shown\":[\"subtotal\"],\"language\":\"en\",\"headerText\":\"\",\"footerText\":\"Bye\",\"textSize\":\"large\"";
 
