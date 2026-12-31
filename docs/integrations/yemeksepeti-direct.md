@@ -98,7 +98,7 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | Fulfillment mode (WAS-318) | The plugin API's order type (`YemeksepetiOrderType`): `expeditionType` `pickup` → customer pickup; `delivery` with a `delivery.riderPickupTime` (Own Delivery Order, a Delivery Hero rider) → platform courier; `delivery` with `riderPickupTime` null (Vendor Delivery Order) → restaurant courier; any other shape → unknown ([food-platforms.md](food-platforms.md#fulfillment-mode-was-318)) |
 | Money | `price.grandTotal` (total), the sum of `price.deliveryFees`, `price.subTotal` or the sum of the items |
 | Payment | `payment.status` `paid` → Paid and online payment; otherwise `pending`, and the method from clear words in the free-text `payment.type` (cash/nakit, card/kart, online), else Unknown. Meal cards: [below](#meal-cards-in-paymenttype-was-378) |
-| Items | `products`: `name`, `quantity`, `unitPrice`, `paidPrice`, `comment`; `selectedToppings` and their `children` as options |
+| Items | `products`: `name`, `quantity`, `unitPrice`, `paidPrice` (the line's amount, without its paid toppings), `comment`; `selectedToppings` and their `children` as options, each with its own `price` |
 | Status | `RECEIVED` (New) |
 | Raw payload | the whole body; accept and reject read the callback addresses and times from it |
 
@@ -152,6 +152,10 @@ A meal card must not show as "Kredi Kartı". **The words are Wasla's guess:** th
 The short code, the pre-order flag, the planned times, the door code, the workplace, the VAT, the discount and the unavailable-item wish are information: a missing, blank or unreadable value leaves the order without it and never refuses the order. How they are stored and shown: [../orders/lifecycle.md](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items). Not read: a removed-ingredient marker, because the contract has none.
 
 No discounted Yemeksepeti order has reached Wasla yet, and the amounts of the contract's example do not agree with each other. Whether the product prices have the discount taken off is therefore not known; the screens and the receipt work it out per order ([the rule](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items)).
+
+**Paid toppings are beside `paidPrice`, not in it.** In the four real orders captured by 2026-12-31 the products and their toppings, nested ones included, added up to `price.subTotal`, and `grandTotal` was that with `vatTotal` on top. Two of the four had paid toppings. The contract says that `unitPrice` leaves toppings and VAT out, and describes `subTotal` as the total before the VAT, the fees and the discount. The mapper stores the amounts as they come; what is made of them is [the rule above](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items).
+
+**Not known:** how a topping's `price` counts when the product's `quantity`, or the topping's own, is above 1. Every captured one was 1, and the contract does not say. `price.subTotal` of the first real order with two of a product and a paid topping answers it.
 
 After the order is stored, the receiver completes the restaurant's setup if it is not yet connected ([Connecting a restaurant](#connecting-a-restaurant-was-328)). A failure to record that is logged; the order stays stored and acknowledged.
 

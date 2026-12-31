@@ -26,10 +26,9 @@ internal static class ReceiptPayloadBuilder
         ReceiptTemplateSettings? template = null,
         bool replacesAnother = false)
     {
-        var subtotal = order.Items.Sum(i => i.TotalPrice);
         var address = NullIfEmpty(order.CustomerAddress);
         var directions = NullIfEmpty(order.CustomerAddressDirections);
-        var totalRows = OrderTotalRows.For(order);
+        var totalRows = OrderTotalRows.For(order, out var subtotal);
 
         var payload = new ReceiptPayloadSnapshot
         {
@@ -225,6 +224,10 @@ internal static class ReceiptPayloadBuilder
         /// </summary>
         public string? CustomerNote { get; init; }
 
+        /// <summary>
+        /// What the products come to with their paid extras, by the rule of the rows (<see cref="OrderTotalRows"/>); left out
+        /// when that rule cannot tell it. Print Bridge then prints no subtotal.
+        /// </summary>
         public decimal? Subtotal { get; init; }
         public decimal? DeliveryFee { get; init; }
 
