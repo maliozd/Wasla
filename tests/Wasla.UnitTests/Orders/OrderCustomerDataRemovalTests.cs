@@ -338,16 +338,17 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
         foreach (var order in new[] { due, late })
         {
             var item = Assert.Single(refunds[order].Items);
-            Assert.Equal((null, null), (item.CustomerNote, item.CustomerPhotosJson));
+            Assert.Equal((null, null, false), (item.CustomerNote, item.CustomerPhotosJson, item.HasPhotosWithoutLink));
             Assert.DoesNotContain(Personal, System.Text.Json.JsonSerializer.Serialize(refunds[order]), StringComparison.Ordinal);
             Assert.Equal((OrderRefundItemState.Accepted, 43.6m, "kept ProductName", "kept ReasonText"), (item.State, item.Amount, item.ProductName, item.ReasonText));
         }
 
         Assert.Equal((Personal + " CustomerNote", Personal + " CustomerPhotosJson"), (refunds[young].Items[0].CustomerNote, refunds[young].Items[0].CustomerPhotosJson));
+        Assert.True(refunds[young].Items[0].HasPhotosWithoutLink);
 
         static OrderRefundRequest FilledRefund(TenantDbContext db, Guid order)
         {
-            var item = new OrderRefundItem { State = OrderRefundItemState.Accepted, Amount = 43.6m };
+            var item = new OrderRefundItem { State = OrderRefundItemState.Accepted, Amount = 43.6m, HasPhotosWithoutLink = true };
             var request = new OrderRefundRequest { Platform = FoodPlatform.Yemeksepeti, OrderId = order, Items = [item] };
             foreach (var row in new object[] { request, item })
             {

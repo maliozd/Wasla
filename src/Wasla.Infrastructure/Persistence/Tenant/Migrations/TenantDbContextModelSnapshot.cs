@@ -928,6 +928,9 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<bool>("HasPhotosWithoutLink")
+                        .HasColumnType("bit");
+
                     b.Property<bool?>("PaidByRestaurant")
                         .HasColumnType("bit");
 

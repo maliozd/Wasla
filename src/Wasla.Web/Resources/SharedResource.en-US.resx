@@ -5947,6 +5947,7 @@
   <data name="Orders.Refund.Reason" xml:space="preserve"><value>Customer's reason</value></data>
   <data name="Orders.Refund.Photo" xml:space="preserve"><value>Photo {0}</value></data>
   <data name="Orders.Refund.PhotoOpens" xml:space="preserve"><value>opens in a new tab</value></data>
+  <data name="Orders.Refund.PhotosInPanel" xml:space="preserve"><value>The customer sent photos, but they cannot be opened in Wasla. See them in the {0} panel.</value></data>
   <data name="Orders.Refund.ProductUnknown" xml:space="preserve"><value>Product name unknown</value></data>
   <data name="Orders.Refund.InOrder" xml:space="preserve"><value>{0} in the order</value></data>
   <data name="Orders.Refund.Whole" xml:space="preserve"><value>The whole order</value></data>
@@ -6027,14 +6028,14 @@
   <data name="Orders.Refund.Given.Accept" xml:space="preserve"><value>Accepted in Wasla</value></data>
   <data name="Orders.Refund.Given.Reject" xml:space="preserve"><value>Rejected in Wasla</value></data>
   <data name="Orders.Refund.Given.Reason" xml:space="preserve"><value>Your reason: {0}</value></data>
-  <data name="Orders.Refund.State.AnswerUnclear" xml:space="preserve"><value>{0} did not respond</value></data>
+  <data name="Orders.Refund.State.AnswerUnclear" xml:space="preserve"><value>Your answer is being checked</value></data>
   <data name="Orders.Refund.State.AnswerUnclearBody" xml:space="preserve"><value>It is not clear whether your answer arrived. Wasla is checking the request again. If it is still open, the buttons come back.</value></data>
   <data name="Orders.Refund.State.YouRejected" xml:space="preserve"><value>You rejected the refund</value></data>
   <data name="Orders.Refund.State.PlatformAccepted" xml:space="preserve"><value>{0} accepted the refund</value></data>
   <data name="Orders.Refund.Mark.AnswerUnclear" xml:space="preserve"><value>Refund request</value></data>
   <data name="Orders.Refund.Result.Done" xml:space="preserve"><value>{0} received your answer.</value></data>
   <data name="Orders.Refund.Result.Partly" xml:space="preserve"><value>Part of the answer was sent. Check the remaining products.</value></data>
-  <data name="Orders.Refund.Result.Unclear" xml:space="preserve"><value>{0} did not respond. It is not clear whether your answer arrived.</value></data>
+  <data name="Orders.Refund.Result.Unclear" xml:space="preserve"><value>Your answer is being checked. It is not clear yet whether it arrived.</value></data>
   <data name="Orders.Refund.Result.Refused" xml:space="preserve"><value>{0} did not take the answer. The request is still open.</value></data>
   <data name="Orders.Refund.Result.StoreMoved" xml:space="preserve"><value>This request cannot be answered in Wasla. Open the {0} panel.</value></data>
   <data name="Orders.Refund.Result.Busy" xml:space="preserve"><value>Someone else is answering this request right now.</value></data>

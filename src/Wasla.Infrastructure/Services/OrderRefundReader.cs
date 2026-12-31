@@ -139,6 +139,7 @@ public sealed class OrderRefundReader(ITenantDbContextFactory tenants, IOptions<
                     item.ReasonText,
                     item.CustomerNote,
                     item.CustomerPhotosJson is null ? [] : OrderItemRemovals.Read<string>(item.CustomerPhotosJson),
+                    item.HasPhotosWithoutLink,
                     item.CompletedAt is { } completed ? Utc(completed) : null,
                     item.PaidByRestaurant,
                     item is { Answer: { } answer, AnswerState: { } answerState, AnswerSentAt: { } sentAt }

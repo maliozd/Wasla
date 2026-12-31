@@ -20,7 +20,8 @@ public sealed record OrderRefundAnswerModel(OrderDetailViewModel Order, OrderRef
 public sealed record OrderRefundSendModel(Guid RequestId, string ButtonClass);
 
 /// <summary>What the page says after an answer (orders-refund-answer.js).</summary>
-public sealed record OrderRefundAnswerMessage(string Message, string Tone)
+/// <param name="KeepsChoices">Nothing was sent and the request is the one the person answered, so what they chose and wrote stays.</param>
+public sealed record OrderRefundAnswerMessage(string Message, string Tone, bool KeepsChoices)
 {
     public static OrderRefundAnswerMessage For(OrderRefundAnswerOutcome outcome, FoodPlatform platform, IStringLocalizer localizer) => new(
         localizer["Orders.Refund.Result." + outcome, OrderRefundText.PlatformName(platform, localizer)].Value,
@@ -29,7 +30,8 @@ public sealed record OrderRefundAnswerMessage(string Message, string Tone)
             OrderRefundAnswerOutcome.Done => "success",
             OrderRefundAnswerOutcome.Partly or OrderRefundAnswerOutcome.Unclear => "warning",
             _ => "error"
-        });
+        },
+        outcome is OrderRefundAnswerOutcome.NotReached or OrderRefundAnswerOutcome.Busy);
 }
 
 /// <summary>How a refund request is worded and coloured (WAS-379). What it says comes from <see cref="OrderRefundRules"/>.</summary>
@@ -83,7 +85,7 @@ public static class OrderRefundText
         return request.State switch
         {
             OrderRefundState.Waiting => localizer["Orders.Refund.Title"].Value,
-            OrderRefundState.AnswerUnclear => localizer["Orders.Refund.State.AnswerUnclear", platform].Value,
+            OrderRefundState.AnswerUnclear => localizer["Orders.Refund.State.AnswerUnclear"].Value,
             OrderRefundState.UnderReview or OrderRefundState.Rejected when IsAnswered(request, OrderRefundAnswer.Reject) => localizer["Orders.Refund.State.YouRejected"].Value,
             OrderRefundState.Accepted when IsAnswered(request, OrderRefundAnswer.Reject) => localizer["Orders.Refund.State.PlatformAccepted", platform].Value,
             _ => localizer["Orders.Refund.State." + request.State].Value
@@ -162,8 +164,9 @@ public static class OrderRefundText
             cause.Key.Reason,
             cause.Key.Note,
             cause.SelectMany(item => item.CustomerPhotos).Distinct(StringComparer.Ordinal).ToList(),
+            cause.Any(item => item.HasPhotosWithoutLink),
             ProductsOf(cause, localizer)))
-        .Where(cause => cause.Reason is not null || cause.Note is not null || cause.Photos.Count > 0)
+        .Where(cause => cause.Reason is not null || cause.Note is not null || cause.Photos.Count > 0 || cause.HasPhotosWithoutLink)
         .ToList();
 }
 
@@ -171,7 +174,7 @@ public static class OrderRefundText
 /// <param name="OrderedQuantity">Only when the order has more of the product than the request.</param>
 public sealed record OrderRefundLine(string? ProductName, int Quantity, int? OrderedQuantity, decimal? Amount, OrderRefundItemState State);
 
-public sealed record OrderRefundCause(string? Reason, string? Note, IReadOnlyList<string> Photos, IReadOnlyList<string> Products);
+public sealed record OrderRefundCause(string? Reason, string? Note, IReadOnlyList<string> Photos, bool HasPhotosWithoutLink, IReadOnlyList<string> Products);
 
 /// <param name="By">Null when the user no longer exists.</param>
 /// <param name="Products">Empty when the answer is about the whole request.</param>

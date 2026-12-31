@@ -57,6 +57,9 @@ public class OrderRefundItem : BaseEntity
     /// <summary>The links of the customer's photos on the platform, as a JSON list; goes like <see cref="CustomerNote"/>.</summary>
     public string? CustomerPhotosJson { get; set; }
 
+    /// <summary>Photos were sent that Wasla has no usable link for; the screens send the reader to the platform's panel. Goes like <see cref="CustomerNote"/>.</summary>
+    public bool HasPhotosWithoutLink { get; set; }
+
     /// <summary>When the platform accepted or rejected it.</summary>
     public DateTime? CompletedAt { get; set; }
 

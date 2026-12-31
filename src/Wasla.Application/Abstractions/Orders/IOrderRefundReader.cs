@@ -46,6 +46,7 @@ public sealed record OrderRefundRequestResult(
 
 /// <param name="ProductName">Null when the stored order does not name the product.</param>
 /// <param name="OrderedQuantity">How many of the product the order has; null when the order does not say.</param>
+/// <param name="HasPhotosWithoutLink">The customer sent photos that only the platform's panel can show.</param>
 /// <param name="Answer">What was answered from Wasla; null when nothing was.</param>
 public sealed record OrderRefundItemResult(
     Guid Id,
@@ -57,6 +58,7 @@ public sealed record OrderRefundItemResult(
     string? ReasonText,
     string? CustomerNote,
     IReadOnlyList<string> CustomerPhotos,
+    bool HasPhotosWithoutLink,
     DateTime? CompletedAtUtc,
     bool? PaidByRestaurant,
     OrderRefundItemAnswerResult? Answer);

@@ -366,6 +366,51 @@ public sealed class OrderRefundBrowserTests : IAsyncLifetime
         Assert.Equal("5003", await browser.EvaluateAsync<string>($"document.querySelector(\"{Window} [data-refund-item][data-name='Ayran'] select\").value", Ct));
     }
 
+    /// <summary>The platform could not be asked, so nothing was sent: the choices, the reason and the note are still there.</summary>
+    [Fact]
+    public async Task AnAnswerThatWasNotSent_KeepsWhatWasChosenAndWritten()
+    {
+        var works = _platform.Answer;
+        await using var browser = await BrowserAsync("tr-TR", 1440, "light");
+        await OpenWindowAsync(browser);
+        await ChooseAsync(browser, "Künefe", "accept");
+        await ChooseAsync(browser, "Ayran", "reject");
+        await ReasonAsync(browser, "Ayran", "5003");
+        await ClickAsync(browser, "[data-refund-send]");
+        Assert.True(await browser.WaitForAsync(Settled(Question + ".show .modal-content"), Wait, Ct), _host.ServerErrors);
+        Assert.True(await browser.EvaluateAsync<bool>($"(() => {{ const n = document.querySelector('{Question} textarea'); n.value = 'İki kişi kontrol etti.'; n.dispatchEvent(new Event('input', {{ bubbles: true }})); return true; }})()", Ct));
+        _platform.Answer = (_, _) => PlatformCallResult<PlatformRefundRequests>.Failed(PlatformCallOutcome.Unknown, PlatformCallFailure.Timeout);
+        Assert.True(await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('{Window} [data-refund-answer]').setAttribute('data-old', ''); return true; }})()", Ct));
+        await ConfirmAsync(browser);
+        // The question is gone and the order was read again.
+        Assert.True(await browser.WaitForAsync($"getComputedStyle(document.querySelector('{Question}')).display === 'none' && !document.querySelector('.modal-backdrop') && !!document.querySelector('.wasla-toast') && !!document.querySelector('{Window} [data-refund-answer]:not([data-old])') && !document.querySelector('{Window} [data-refund-send]').disabled", Wait, Ct), _host.ServerErrors);
+        Assert.Contains("Cevap gönderilmedi", await TextAsync(browser, ".wasla-toast"), StringComparison.Ordinal);
+        Assert.DoesNotContain(_platform.Log, line => line != "read");
+
+        _platform.Answer = works;
+        await AskAndConfirmAsync(browser);
+        Assert.True(await browser.WaitForAsync(Settled(Window + " .wasla-refund[data-refund-state='PartlyAccepted']"), Wait, Ct), _host.ServerErrors);
+        Assert.Equal(["reject 5003 piece-2: İki kişi kontrol etti.", "accept piece-1"], _platform.Log.Where(line => line != "read"));
+    }
+
+    /// <summary>Photos were sent and Wasla has no link: the box says so before anyone rejects because of them.</summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, "light")]
+    [InlineData("ar-SA", 390, "dark")]
+    public async Task PhotosThatCannotBeOpened_AreSaidInTheBox(string culture, int width, string theme)
+    {
+        await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, Ct))
+            await db.OrderRefundItems.Where(i => i.ExternalItemId == "piece-1").ExecuteUpdateAsync(s => s.SetProperty(i => i.HasPhotosWithoutLink, true).SetProperty(i => i.CustomerPhotosJson, (string?)null), Ct);
+        await using var browser = await BrowserAsync(culture, width, theme);
+        await OpenWindowAsync(browser);
+
+        Assert.True(await ShownAsync(browser, Window + " [data-refund-photos-elsewhere]"));
+        Assert.Contains("Trendyol Go", await TextAsync(browser, Window + " [data-refund-photos-elsewhere]"), StringComparison.Ordinal);
+        Assert.False(await ShownAsync(browser, Window + " .wasla-refund__photo"));
+        await AssertReadableAsync(browser, Window + " .wasla-refund");
+        await SaveAsync(browser, $"fotograf-panelde-{culture}-{width}-{theme}");
+    }
+
     /// <summary>Someone else was faster: nothing is sent, the message says so, and Wasla does not call it the restaurant's rejection.</summary>
     [Fact]
     public async Task ARequestAnsweredElsewhere_SaysSo()
@@ -396,6 +441,9 @@ public sealed class OrderRefundBrowserTests : IAsyncLifetime
 
         Assert.True(await browser.WaitForAsync(Settled(Window + " .wasla-refund[data-refund-state='AnswerUnclear']"), Wait, Ct), _host.ServerErrors);
         await AssertBoxAsync(browser, Window + " .wasla-refund");
+        // The platform may well have answered, and the reader may not be the one who sent it: only what is certain is said.
+        if (culture == "tr-TR")
+            Assert.Contains("Cevabınız kontrol ediliyor", await TextAsync(browser, Window + " .wasla-refund"), StringComparison.Ordinal);
         Assert.False(await ShownAsync(browser, Window + " [data-refund-send]"));
         await SaveAsync(browser, $"cevap-gelmedi-{culture}-{width}-{theme}");
     }

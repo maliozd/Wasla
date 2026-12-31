@@ -28,6 +28,7 @@ internal sealed class OrderRefundTestKit : IDisposable
     public const string Store = "900002";
 
     private readonly SqliteConnection _central = new("Data Source=:memory:");
+    private IPlatformRefundClient? _client;
 
     public OrderRefundTestKit()
     {
@@ -39,6 +40,10 @@ internal sealed class OrderRefundTestKit : IDisposable
     public OperationalModeTestDatabases Databases { get; } = new();
     public OperationalModeTestClock Clock { get; } = new();
     public FakePlatform Platform { get; } = new();
+
+    /// <summary>What Wasla talks to; <see cref="Platform"/> unless a test puts the real client here.</summary>
+    public IPlatformRefundClient Client { get => _client ?? Platform; set => _client = value; }
+
     public DateTime Now => Clock.UtcNow;
 
     public static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -112,7 +117,7 @@ internal sealed class OrderRefundTestKit : IDisposable
     };
 
     public OrderRefundRound Round() =>
-        new(Databases, [Platform], new OrderRefundRecorder(), new PlainSecrets(), Clock, NullLogger<OrderRefundRound>.Instance);
+        new(Databases, [Client], new OrderRefundRecorder(), new PlainSecrets(), Clock, NullLogger<OrderRefundRound>.Instance);
 
     public OrderRefundReader Reader(bool enabled = true) =>
         new(Databases, Options.Create(new OrderRefundOptions { Enabled = enabled }), Clock, NullLogger<OrderRefundReader>.Instance);
@@ -120,7 +125,7 @@ internal sealed class OrderRefundTestKit : IDisposable
     public static readonly Guid Cashier = Guid.Parse("79000000-0000-4000-8000-00000000c001");
 
     public OrderRefundAnswerService Answers(bool enabled = true, bool isOrdersTenant = true, ITenantDbContextFactory? databases = null, TimeProvider? clock = null) =>
-        new(databases ?? Databases, new Products(isOrdersTenant), [Platform], new OrderRefundRecorder(), new PlainSecrets(), Options.Create(new OrderRefundOptions { Enabled = enabled }),
+        new(databases ?? Databases, new Products(isOrdersTenant), [Client], new OrderRefundRecorder(), new PlainSecrets(), Options.Create(new OrderRefundOptions { Enabled = enabled }),
             clock ?? Clock, NullLogger<OrderRefundAnswerService>.Instance, new NoPauses());
 
     public OrderRefundWorker Worker(bool enabled = true, ILogger<OrderRefundWorker>? log = null)

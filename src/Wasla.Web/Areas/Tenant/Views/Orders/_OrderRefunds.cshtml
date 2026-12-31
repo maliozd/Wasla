@@ -92,6 +92,10 @@
                                 }
                             </span>
                         }
+                        @if (cause.HasPhotosWithoutLink)
+                        {
+                            <p class="wasla-refund__say wasla-refund__say--strong" data-refund-photos-elsewhere>@L["Orders.Refund.PhotosInPanel", OrderRefundText.PlatformName(refund.Platform, L)]</p>
+                        }
                     </div>
                 }
                 @if (answers)

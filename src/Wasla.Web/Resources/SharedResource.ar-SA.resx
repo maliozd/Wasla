@@ -5947,6 +5947,7 @@
   <data name="Orders.Refund.Reason" xml:space="preserve"><value>سبب العميل</value></data>
   <data name="Orders.Refund.Photo" xml:space="preserve"><value>صورة {0}</value></data>
   <data name="Orders.Refund.PhotoOpens" xml:space="preserve"><value>تُفتح في علامة تبويب جديدة</value></data>
+  <data name="Orders.Refund.PhotosInPanel" xml:space="preserve"><value>أرسل العميل صورًا، لكن لا يمكن فتحها في Wasla. اطّلع عليها في لوحة {0}.</value></data>
   <data name="Orders.Refund.ProductUnknown" xml:space="preserve"><value>اسم المنتج غير معروف</value></data>
   <data name="Orders.Refund.InOrder" xml:space="preserve"><value>في الطلب: {0}</value></data>
   <data name="Orders.Refund.Whole" xml:space="preserve"><value>الطلب كاملاً</value></data>
@@ -6027,14 +6028,14 @@
   <data name="Orders.Refund.Given.Accept" xml:space="preserve"><value>قُبل من Wasla</value></data>
   <data name="Orders.Refund.Given.Reject" xml:space="preserve"><value>رُفض من Wasla</value></data>
   <data name="Orders.Refund.Given.Reason" xml:space="preserve"><value>سبب الرفض: {0}</value></data>
-  <data name="Orders.Refund.State.AnswerUnclear" xml:space="preserve"><value>لم يستجب {0}</value></data>
+  <data name="Orders.Refund.State.AnswerUnclear" xml:space="preserve"><value>جارٍ التحقق من ردك</value></data>
   <data name="Orders.Refund.State.AnswerUnclearBody" xml:space="preserve"><value>ليس من الواضح ما إذا كان ردك قد وصل. يتحقق Wasla من الطلب مرة أخرى. إذا كان لا يزال مفتوحًا فستعود الأزرار.</value></data>
   <data name="Orders.Refund.State.YouRejected" xml:space="preserve"><value>رفضتَ الاسترداد</value></data>
   <data name="Orders.Refund.State.PlatformAccepted" xml:space="preserve"><value>قبِل {0} الاسترداد</value></data>
   <data name="Orders.Refund.Mark.AnswerUnclear" xml:space="preserve"><value>طلب استرداد</value></data>
   <data name="Orders.Refund.Result.Done" xml:space="preserve"><value>استلم {0} ردك.</value></data>
   <data name="Orders.Refund.Result.Partly" xml:space="preserve"><value>أُرسل جزء من الرد. تحقق من المنتجات المتبقية.</value></data>
-  <data name="Orders.Refund.Result.Unclear" xml:space="preserve"><value>لم يستجب {0}. ليس من الواضح ما إذا كان ردك قد وصل.</value></data>
+  <data name="Orders.Refund.Result.Unclear" xml:space="preserve"><value>جارٍ التحقق من ردك. ليس من الواضح بعد ما إذا كان قد وصل.</value></data>
   <data name="Orders.Refund.Result.Refused" xml:space="preserve"><value>لم يقبل {0} الرد. لا يزال الطلب مفتوحًا.</value></data>
   <data name="Orders.Refund.Result.StoreMoved" xml:space="preserve"><value>لا يمكن الرد على هذا الطلب من Wasla. افتح لوحة {0}.</value></data>
   <data name="Orders.Refund.Result.Busy" xml:space="preserve"><value>يرد شخص آخر على هذا الطلب الآن.</value></data>

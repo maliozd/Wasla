@@ -40,6 +40,13 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
                 table: "OrderRefundItems",
                 type: "uniqueidentifier",
                 nullable: true);
+
+            migrationBuilder.AddColumn<bool>(
+                name: "HasPhotosWithoutLink",
+                table: "OrderRefundItems",
+                type: "bit",
+                nullable: false,
+                defaultValue: false);
         }
 
         /// <inheritdoc />
@@ -63,6 +70,10 @@ namespace Wasla.Infrastructure.Persistence.Tenant.Migrations
 
             migrationBuilder.DropColumn(
                 name: "AnsweredByUserId",
+                table: "OrderRefundItems");
+
+            migrationBuilder.DropColumn(
+                name: "HasPhotosWithoutLink",
                 table: "OrderRefundItems");
         }
     }

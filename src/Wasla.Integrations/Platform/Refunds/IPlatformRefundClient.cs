@@ -5,7 +5,7 @@ namespace Wasla.Integrations.Platform.Refunds;
 /// <summary>
 /// Reads the refund requests customers opened on a platform and answers them (WAS-379). An optional capability, like <see cref="IPlatformStoreClient"/>: a platform has it when a client is
 /// registered. Every answer is classified (<see cref="PlatformCallResult"/>) and never thrown; a client throws only before
-/// anything is sent, or when <c>ct</c> is cancelled.
+/// anything is sent, also when an answer would have to wait too long for its turn, or when <c>ct</c> is cancelled.
 /// </summary>
 public interface IPlatformRefundClient
 {
@@ -114,6 +114,9 @@ public sealed record PlatformRefundItem(string Id, PlatformRefundItemState State
 
     /// <summary>The links of the customer's photos, https only.</summary>
     public IReadOnlyList<string> PhotoUrls { get; init; } = [];
+
+    /// <summary>The platform named photos by something else than a whole https address. They exist, and nobody may guess where.</summary>
+    public bool HasPhotosWithoutLink { get; init; }
 
     /// <summary>When it was accepted or rejected.</summary>
     public DateTime? CompletedAtUtc { get; init; }

@@ -36,7 +36,9 @@ began before an answer from Wasla could show never takes it back; an unchanged r
   that it is unknown.
 - **Customer data.** The customer's note and photo links are kept only beside an order that still has its customer data, and
   go with it 30 days after the order ended ([lifecycle.md](lifecycle.md#customer-data-is-removed-30-days-after-the-end-was-369)).
-  Photos are links to the platform; Wasla loads and stores none.
+  Photos are links to the platform; Wasla loads and stores none. Stage named photos without a host (2026-12-29). Wasla guesses
+  none: it remembers that such photos exist (`OrderRefundItems.HasPhotosWithoutLink`, removed with the note), and the box sends
+  the reader to the platform's panel.
 
 ## Answering
 
@@ -56,9 +58,11 @@ began before an answer from Wasla could show never takes it back; an unchanged r
   A second person or a second press is refused at once.
 - **No call is repeated.** The answer is stored before it leaves: what, the reason, who and when, on the product's row
   (`OrderRefundItems.Answer…`, tenant migration `AddOrderRefundAnswers`), with the result `Unclear`. The note is not stored.
-  A clear refusal (4xx) settles it, otherwise only a read does: at once, then after one and three seconds, then the Worker. A
+  A clear refusal (4xx, but not 408, which the platform may have applied) settles it, otherwise only a read does: at once, then
+  after one and three seconds, then the Worker. A
   read that began at least two minutes after the sending and still shows the product waiting gives the answer up (`NotGiven`),
-  and the buttons return.
+  and the buttons return. An answer that would wait longer than 30 seconds for its turn after a throttled call is given up
+  unsent. After that, and after a 429, nothing is read: the answer is known not to have been given.
 - **"You rejected it" needs Wasla's own record.** When nobody answers, the platform rejects by itself, with the same data as a
   restaurant's rejection (seen on Stage). A lost rejection counts as given only when the product was decided after the sending
   and before the time was up; otherwise the screens say "rejected" without saying by whom.
@@ -93,7 +97,8 @@ shows the screens without them.
 | The same box, for who may answer | A choice for each product (`_OrderRefundAnswer`), the reason under a rejected one, what goes back to the customer, and "Send answer" in the order's action bar (`_OrderRefundSend`), or in the box when an order has two requests to answer. The button is off until every product has a choice; a line says what is missing |
 
 `orders-refund-answer.js` asks once before it sends (`_OrderRefundShell`): the products, the amount, and for a rejection an optional
-note. It sends the amount it showed, and the server compares it. Choices stay when the order is read again meanwhile. After
+note. It sends the amount it showed, and the server compares it. When the platform could not be read, or someone else was
+answering, nothing was sent, and the choices, reasons and note stay. Choices stay when the order is read again meanwhile. After
 every answer the order, the list and the line above it are read again. While an answer is unclear the page looks again once a
 minute, and when the time ends the choices go.
 
@@ -107,6 +112,7 @@ own words are shown.
 ## Not known
 
 Whether production counts four hours or 24; what a second answer to an answered product and an answer after the time return;
+whether production sends photo addresses that can be opened;
 whether a rejection without the restaurant's own note is taken (Wasla always sends one); whether the customer sees the note; what
 `WaitingForSellerRefund` asks of the restaurant; the time zone of `createdDate` (read as UTC, like the package times).
 
@@ -114,7 +120,7 @@ whether a rejection without the restaurant's own note is taken (Wasla always sen
 
 1. Apply `AddOrderRefundRequests` and `AddOrderRefundAnswers` to every tenant database before the new Web and Worker start.
 2. Set `OrderRefunds__Enabled="true"` when someone can look at the first requests. It turns on reading **and** answering. Compare
-   the first request with Trendyol GO's panel (its time, its products) before it is answered, and its result afterwards.
+   the first request with Trendyol GO's panel (its time, its products, its photos) before it is answered, and its result afterwards.
 
 Turning it off again stops the reading and the answers. What is stored stays and is no longer updated.
 

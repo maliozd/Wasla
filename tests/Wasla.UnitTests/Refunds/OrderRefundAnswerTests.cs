@@ -1,10 +1,18 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Integrations.Platform.Refunds;
 using Wasla.Integrations.Platform.StoreMenu;
+using Wasla.Integrations.Platform.TrendyolGo;
+using Wasla.UnitTests.Platform;
 using static Wasla.UnitTests.Refunds.OrderRefundTestKit;
 using static Wasla.UnitTests.Refunds.OrderRefundTestKit.FakePlatform;
 
@@ -89,12 +97,122 @@ public sealed class OrderRefundAnswerTests : IDisposable
         _kit.Platform.OnAnswer = _ => PlatformCallResult.Failed(refusal, PlatformCallFailure.Status, status);
 
         Assert.Equal(OrderRefundAnswerOutcome.Refused, await AnswerAsync(request, Reject(request, "piece-2", 5003), Accept(request, "piece-1"), Accept(request, "piece-3")));
-        Assert.DoesNotContain(_kit.Platform.Log, line => line.StartsWith("accept", StringComparison.Ordinal));
+        // A throttled platform is not read again: the read would wait for the whole pause.
+        const string sent = "reject 5003 piece-2: İki kişi kontrol etti.";
+        Assert.Equal(refusal == PlatformCallOutcome.Throttled ? ["read", sent] : ["read", sent, "read"], _kit.Platform.Log);
         Assert.Equal([null, OrderRefundAnswerState.NotGiven, null], (await StoredAsync()).Items.Select(i => i.AnswerState));
         Assert.True((await ShownAsync()).CanBeAnswered);
 
         _kit.Platform.OnAnswer = works;
         Assert.Equal(OrderRefundAnswerOutcome.Done, await AnswerAsync(request, AcceptAll(request)));
+    }
+
+    /// <summary>The client gave the answer up before it left: it is on record as not given, at once and without another read.</summary>
+    [Fact]
+    public async Task AnAnswerThatNeverLeft_CanBeGivenAgainAtOnce()
+    {
+        var request = await WaitingAsync();
+        var works = _kit.Platform.OnAnswer;
+        _kit.Platform.OnAnswer = _ => throw new OperationCanceledException();
+
+        Assert.Equal(OrderRefundAnswerOutcome.Refused, await AnswerAsync(request, AcceptAll(request)));
+        Assert.Equal(["read", "accept piece-1,piece-2,piece-3"], _kit.Platform.Log);
+        Assert.All((await StoredAsync()).Items, i => Assert.Equal(OrderRefundAnswerState.NotGiven, i.AnswerState));
+
+        _kit.Platform.OnAnswer = works;
+        Assert.Equal(OrderRefundAnswerOutcome.Done, await AnswerAsync(request, AcceptAll(request)));
+    }
+
+    /// <summary>The claim was lost and someone else's answer is on its way: theirs is neither repeated nor overwritten.</summary>
+    [Fact]
+    public async Task AProductSomeoneElseIsAnswering_IsNotAnsweredAgain()
+    {
+        var request = await WaitingAsync();
+        var other = Guid.NewGuid();
+        _kit.Platform.OnAnswer = call =>
+        {
+            _kit.Platform.Apply(call);
+            using var db = _kit.Databases.CreateAsync(_tenant, Ct).GetAwaiter().GetResult();
+            db.OrderRefundItems.Where(i => i.ExternalItemId == "piece-3").ExecuteUpdate(s => s
+                .SetProperty(i => i.Answer, OrderRefundAnswer.Reject)
+                .SetProperty(i => i.AnswerState, OrderRefundAnswerState.Unclear)
+                .SetProperty(i => i.AnswerSentAt, _kit.Now)
+                .SetProperty(i => i.AnsweredByUserId, other));
+            return PlatformCallResult.Success(200);
+        };
+
+        Assert.Equal(OrderRefundAnswerOutcome.Unclear, await AnswerAsync(request, Reject(request, "piece-2", 5003), Accept(request, "piece-1"), Accept(request, "piece-3")));
+
+        Assert.DoesNotContain(_kit.Platform.Log, line => line.StartsWith("accept", StringComparison.Ordinal));
+        var stored = await StoredAsync();
+        Assert.Equal((OrderRefundAnswer.Reject, OrderRefundAnswerState.Unclear, other), (stored.Items[2].Answer, stored.Items[2].AnswerState, stored.Items[2].AnsweredByUserId));
+        Assert.Null(stored.Items[0].Answer);
+    }
+
+    /// <summary>
+    /// The platform took the answer and Wasla cannot store that: the answer stays "unclear" with who gave it, is not sent
+    /// again, and the Worker's next round finds out.
+    /// </summary>
+    [Fact]
+    public async Task ADatabaseThatFailsAfterThePlatformAccepted_LeavesTheAnswerUnclear_UntilTheNextRound()
+    {
+        var request = await WaitingAsync();
+        _kit.Platform.OnAnswer = call =>
+        {
+            _kit.Platform.Apply(call);
+            Sql("CREATE TRIGGER fails BEFORE UPDATE ON OrderRefundItems BEGIN SELECT RAISE(ABORT, 'no write'); END");
+            return PlatformCallResult.Success(200);
+        };
+
+        Assert.Equal(OrderRefundAnswerOutcome.Unclear, await AnswerAsync(request, AcceptAll(request)));
+        Assert.All((await StoredAsync()).Items, i =>
+            Assert.Equal((OrderRefundItemState.WaitingForRestaurant, OrderRefundAnswerState.Unclear, Cashier), (i.State, i.AnswerState, i.AnsweredByUserId)));
+
+        Sql("DROP TRIGGER fails");
+        await _kit.RunAsync(_tenant);
+        Assert.All((await StoredAsync()).Items, i => Assert.Equal((OrderRefundItemState.Accepted, OrderRefundAnswerState.Given), (i.State, i.AnswerState)));
+        Assert.Single(_kit.Platform.Log, line => line.StartsWith("accept", StringComparison.Ordinal));
+
+        void Sql(string text)
+        {
+            using var db = _kit.Databases.CreateAsync(_tenant, Ct).GetAwaiter().GetResult();
+            db.Database.ExecuteSqlRaw(text);
+        }
+    }
+
+    /// <summary>
+    /// Everything between the service and the wire: the real Trendyol GO client over a fake handler that behaves as Stage did.
+    /// The acceptance is answered with 408, applied or not, and only a read tells which.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheRealClient_RejectsReadsAndAccepts_AndA408IsSettledByReading(bool isApplied)
+    {
+        _tenant = await _kit.AddTenantAsync();
+        _order = await _kit.AddOrderAsync(_tenant);
+        var platform = new ClaimsHandler(_kit.Now, HttpStatusCode.RequestTimeout, isApplied);
+        _kit.Client = platform.Client();
+        await _kit.RunAsync(_tenant);
+        platform.Requests.Clear();
+        var request = await StoredAsync();
+        Assert.True((await ShownAsync()).Items[0].HasPhotosWithoutLink);
+
+        var outcome = await AnswerAsync(request, Reject(request, "piece-2", 5003), Accept(request, "piece-1"));
+
+        const string address = "/integrator/claim/meal/suppliers/900001/claims";
+        const string read = "GET " + address + "?storeId=900002&orderNumber=98765001&page=0&size=50";
+        string[] calls =
+        [
+            read,
+            "PUT " + address + "/request-1/unresolve {\"claimItemIds\":[\"piece-2\"],\"reasonId\":5003,\"note\":\"İki kişi kontrol etti.\"}",
+            read,
+            "PUT " + address + "/request-1/accept {\"claimItemIds\":[\"piece-1\"]}",
+            read
+        ];
+        Assert.Equal(isApplied ? calls : [.. calls, read, read], platform.Requests);
+        Assert.Equal(isApplied ? OrderRefundAnswerOutcome.Done : OrderRefundAnswerOutcome.Unclear, outcome);
+        Assert.Equal([isApplied ? OrderRefundAnswerState.Given : OrderRefundAnswerState.Unclear, OrderRefundAnswerState.Given], (await StoredAsync()).Items.Select(i => i.AnswerState!.Value));
     }
 
     /// <summary>If one call closed the whole request, nothing more is sent, and only what was answered is on record.</summary>
@@ -353,6 +471,73 @@ public sealed class OrderRefundAnswerTests : IDisposable
     }
 
     // ---- Helpers ----------------------------------------------------------------------------------------------------
+
+    /// <summary>One request with two products, listed in another order each time; a PUT decides the products it names.</summary>
+    private sealed class ClaimsHandler(DateTime now, HttpStatusCode accepting, bool acceptingApplies) : HttpMessageHandler
+    {
+        private readonly List<JsonObject> _pieces = [Piece("piece-1", 1, 120m), Piece("piece-2", 2, 35m)];
+
+        public List<string> Requests { get; } = [];
+
+        public TrendyolGoRefundClient Client()
+        {
+            var clock = new LimiterClock();
+            return new TrendyolGoRefundClient(
+                new TrendyolGoStoreMenuTransport(
+                    () => new HttpClient(this, disposeHandler: false) { BaseAddress = new Uri("https://trendyol-go.example.invalid") },
+                    Options.Create(new TrendyolGoOptions { AgentName = "WaslaTest", BaseUrl = "https://trendyol-go.example.invalid" }),
+                    new TrendyolGoDeploymentApiRouter(),
+                    NullLogger<TrendyolGoStoreMenuTransport>.Instance,
+                    clock,
+                    clock.Limiter(),
+                    clock.Limiter(),
+                    clock.Limiter()),
+                NullLogger<TrendyolGoRefundClient>.Instance);
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var line = $"{request.Method} {request.RequestUri!.PathAndQuery}";
+            if (request.Content is null)
+            {
+                Requests.Add(line);
+                _pieces.Reverse();
+                var page = new JsonObject
+                {
+                    ["totalPages"] = 1,
+                    ["content"] = new JsonArray(new JsonObject
+                    {
+                        ["id"] = "request-1", ["orderNumber"] = "98765001", ["storeId"] = 900002, ["packageId"] = "package-1",
+                        ["claimItems"] = new JsonArray([.. _pieces.Select(piece => piece.DeepClone())]),
+                        ["createdDate"] = Epoch(now.AddMinutes(-10)), ["totalPrice"] = 155m, ["sellerRefundType"] = "PAY_BACK"
+                    })
+                };
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(page.ToJsonString(), Encoding.UTF8, "application/json") };
+            }
+
+            var body = JsonNode.Parse(await request.Content.ReadAsStringAsync(cancellationToken))!;
+            Requests.Add(line + " " + body.ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+            var isAccepting = request.RequestUri.AbsolutePath.EndsWith("/accept", StringComparison.Ordinal);
+            if (!isAccepting || acceptingApplies)
+            {
+                foreach (var piece in _pieces.Where(piece => body["claimItemIds"]!.AsArray().Any(id => (string?)id == (string?)piece["id"])))
+                {
+                    piece["status"] = isAccepting ? "Accepted" : "Rejected";
+                    piece["completionDate"] = Epoch(now);
+                }
+            }
+
+            return new HttpResponseMessage(isAccepting ? accepting : HttpStatusCode.OK);
+        }
+
+        private static long Epoch(DateTime utc) => new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
+
+        private static JsonObject Piece(string id, int line, decimal price) => new()
+        {
+            ["id"] = id, ["lineItemId"] = line, ["status"] = "WaitingInAction", ["price"] = price,
+            ["customerClaimItemReason"] = new JsonObject { ["id"] = 4005, ["name"] = "Eksik ürün" }, ["imageUrls"] = new JsonArray("/tgo2/spm/prod/example/1.jpeg")
+        };
+    }
 
     private static PlatformRefundItem[] Pieces() => [Piece("piece-1", line: "1"), Piece("piece-2", line: "2") with { Amount = 35m }, Piece("piece-3", line: "3") with { Amount = 120m }];
 

@@ -8,6 +8,7 @@ using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Refunds;
 using Wasla.Integrations.Platform.StoreMenu;
 using Wasla.Integrations.Platform.TrendyolGo;
+using Wasla.UnitTests.Demos;
 
 namespace Wasla.UnitTests.Platform;
 
@@ -51,6 +52,24 @@ public sealed class TrendyolGoRefundClientTests
         Assert.Equal((4005, "Eksik ürün", "Paketten çıkmadı.", 43.6m), (piece.ReasonCode, piece.ReasonText, piece.CustomerNote, piece.Amount));
         Assert.Equal((new DateTime(2026, 12, 28, 8, 45, 0, DateTimeKind.Utc), true), (piece.CompletedAtUtc, piece.PaidByRestaurant));
         Assert.Equal(["https://photos.example.invalid/1.jpeg"], piece.PhotoUrls);
+        Assert.False(piece.HasPhotosWithoutLink);
+    }
+
+    /// <summary>Stage named photos without a host (2026-12-29). Wasla guesses none, and says that they exist.</summary>
+    [Theory]
+    [InlineData("[]", 0, false)]
+    [InlineData("null", 0, false)]
+    [InlineData("[null, \" \"]", 0, false)]
+    [InlineData("[\"/tgo2/spm/prod/example/1.jpeg\"]", 0, true)]
+    [InlineData("[{\"url\":\"https://photos.example.invalid/1.jpeg\"}]", 0, true)]
+    [InlineData("[\"https://photos.example.invalid/1.jpeg\", \"/tgo2/spm/prod/example/2.jpeg\"]", 1, true)]
+    public async Task APhotoWithoutAWholeAddress_IsRemembered_AndNeverLinked(string addresses, int links, bool withoutLink)
+    {
+        var answer = Money.Replace("[\"https://photos.example.invalid/1.jpeg\"]", addresses, StringComparison.Ordinal);
+
+        var piece = Assert.Single(Assert.Single((await new Fake(_ => Json(answer)).Client().ReadAsync(Connection(), PlatformRefundQuery.Waiting, Ct)).Value!.Requests).Items);
+
+        Assert.Equal((links, withoutLink), (piece.PhotoUrls.Count, piece.HasPhotosWithoutLink));
     }
 
     [Theory]
@@ -233,6 +252,8 @@ public sealed class TrendyolGoRefundClientTests
     [InlineData(400, "application/json", PlatformCallOutcome.Rejected)]
     [InlineData(401, "application/json", PlatformCallOutcome.AuthFailed)]
     [InlineData(404, "text/plain", PlatformCallOutcome.NotSupported)]
+    // It may have been applied: only a read tells.
+    [InlineData(408, "application/json", PlatformCallOutcome.Unknown)]
     [InlineData(429, "application/json", PlatformCallOutcome.Throttled)]
     [InlineData(502, "text/html", PlatformCallOutcome.Unknown)]
     public async Task AnAnswerThatFails_IsClassified_AndNeverRepeated(int status, string contentType, PlatformCallOutcome expected)
@@ -268,6 +289,43 @@ public sealed class TrendyolGoRefundClientTests
         await transport.ClaimLimiter.AcquireAsync(Ct);
         Assert.Equal([TimeSpan.FromSeconds(7)], clock.Waits);
         Assert.Equal(3, new[] { transport.StoreLimiter, transport.ProductLimiter, transport.ClaimLimiter }.Distinct(ReferenceEqualityComparer.Instance).Count());
+    }
+
+    /// <summary>
+    /// A throttled family pauses for up to a minute, and the answer is on record from before the wait. One that gets its turn in
+    /// time is sent; one that does not is given up unsent, long before a read may settle it.
+    /// </summary>
+    [Theory]
+    [InlineData(20, true)]
+    [InlineData(60, false)]
+    public async Task AnAnswer_WaitsAShortTimeForItsTurn_AndIsThenGivenUpUnsent(int pauseSeconds, bool isSent)
+    {
+        var time = new ManualTime();
+        var fake = new Fake(_ => new HttpResponseMessage(HttpStatusCode.OK));
+        var transport = fake.Transport(time, () => new TrendyolRequestRateLimiter(time));
+        var client = new TrendyolGoRefundClient(transport, NullLogger<TrendyolGoRefundClient>.Instance, time);
+        transport.ClaimLimiter.Defer(TimeSpan.FromSeconds(pauseSeconds));
+
+        var answer = client.AcceptAsync(Connection(), "request-1", ["piece-1"], Ct);
+        time.Advance(TimeSpan.FromSeconds(19));
+        Assert.False(answer.IsCompleted);
+        time.Advance(TimeSpan.FromSeconds(1));
+
+        if (isSent)
+        {
+            Assert.True((await answer.WaitAsync(TimeSpan.FromSeconds(30), Ct)).IsSuccess);
+        }
+        else
+        {
+            time.Advance(TimeSpan.FromSeconds(9));
+            Assert.False(answer.IsCompleted);
+            time.Advance(TimeSpan.FromSeconds(1));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => answer.WaitAsync(TimeSpan.FromSeconds(30), Ct));
+        }
+
+        time.Advance(TimeSpan.FromMinutes(5));
+        Assert.Equal(isSent ? 1 : 0, fake.Requests.Count);
+        Assert.True(TrendyolGoRefundClient.LongestWaitToAnswer + new TrendyolGoOptions().RequestTimeout < Wasla.Application.Orders.OrderRefundRules.AnswerSettlesAfter);
     }
 
     [Theory]
@@ -310,15 +368,17 @@ public sealed class TrendyolGoRefundClientTests
         public TrendyolGoRefundClient Client(LimiterClock? clock = null, ILogger<TrendyolGoRefundClient>? log = null) =>
             new(Transport(clock ?? new LimiterClock()), log ?? NullLogger<TrendyolGoRefundClient>.Instance);
 
-        public TrendyolGoStoreMenuTransport Transport(LimiterClock clock) => new(
+        public TrendyolGoStoreMenuTransport Transport(LimiterClock clock) => Transport(clock, () => clock.Limiter());
+
+        public TrendyolGoStoreMenuTransport Transport(TimeProvider clock, Func<TrendyolRequestRateLimiter> limiter) => new(
             () => new HttpClient(this, disposeHandler: false) { BaseAddress = new Uri("https://trendyol-go.example.invalid") },
             Options.Create(new TrendyolGoOptions { AgentName = "WaslaTest", BaseUrl = "https://trendyol-go.example.invalid" }),
             new TrendyolGoDeploymentApiRouter(),
             NullLogger<TrendyolGoStoreMenuTransport>.Instance,
             clock,
-            clock.Limiter(),
-            clock.Limiter(),
-            clock.Limiter());
+            limiter(),
+            limiter(),
+            limiter());
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {

@@ -261,9 +261,12 @@
         if (said && said.message && said.tone) global.WaslaToast[said.tone](said.message, { key: "refund-answer" });
         else if (answer.response && answer.response.status === 403) global.WaslaToast.error(request.form.getAttribute("data-text-not-allowed"), { key: "refund-answer" });
         else global.WaslaToast.warning(request.form.getAttribute("data-text-unknown"), { key: "refund-answer" });
-        // The answer is given or the request is another one: old choices must not wait in a new box.
-        choices.delete(request.id);
-        notes.delete(request.id);
+        // The answer is given or the request is another one: old choices must not wait in a new box. They stay only when the
+        // server says that nothing was sent and the request is still the same.
+        if (!said || !said.keepsChoices) {
+          choices.delete(request.id);
+          notes.delete(request.id);
+        }
       }
       request.answered = true;
       await global.WaslaConfirm.whenHidden(dialog);

@@ -5947,6 +5947,7 @@
   <data name="Orders.Refund.Reason" xml:space="preserve"><value>Müşterinin nedeni</value></data>
   <data name="Orders.Refund.Photo" xml:space="preserve"><value>Fotoğraf {0}</value></data>
   <data name="Orders.Refund.PhotoOpens" xml:space="preserve"><value>yeni sekmede açılır</value></data>
+  <data name="Orders.Refund.PhotosInPanel" xml:space="preserve"><value>Müşteri fotoğraf göndermiş, ama Wasla'da açılmıyor. Fotoğraflara {0} panelinden bakın.</value></data>
   <data name="Orders.Refund.ProductUnknown" xml:space="preserve"><value>Ürün adı bilinmiyor</value></data>
   <data name="Orders.Refund.InOrder" xml:space="preserve"><value>siparişte {0} adet</value></data>
   <data name="Orders.Refund.Whole" xml:space="preserve"><value>Siparişin tamamı</value></data>
@@ -6027,14 +6028,14 @@
   <data name="Orders.Refund.Given.Accept" xml:space="preserve"><value>Wasla'dan kabul edildi</value></data>
   <data name="Orders.Refund.Given.Reject" xml:space="preserve"><value>Wasla'dan reddedildi</value></data>
   <data name="Orders.Refund.Given.Reason" xml:space="preserve"><value>Ret nedeniniz: {0}</value></data>
-  <data name="Orders.Refund.State.AnswerUnclear" xml:space="preserve"><value>{0} cevap vermedi</value></data>
+  <data name="Orders.Refund.State.AnswerUnclear" xml:space="preserve"><value>Cevabınız kontrol ediliyor</value></data>
   <data name="Orders.Refund.State.AnswerUnclearBody" xml:space="preserve"><value>Cevabınız ulaştı mı, belli değil. Wasla talebi yeniden kontrol ediyor. Talep hâlâ açıksa düğmeler geri gelir.</value></data>
   <data name="Orders.Refund.State.YouRejected" xml:space="preserve"><value>İadeyi reddettiniz</value></data>
   <data name="Orders.Refund.State.PlatformAccepted" xml:space="preserve"><value>{0} iadeyi kabul etti</value></data>
   <data name="Orders.Refund.Mark.AnswerUnclear" xml:space="preserve"><value>İade talebi</value></data>
   <data name="Orders.Refund.Result.Done" xml:space="preserve"><value>{0} cevabınızı aldı.</value></data>
   <data name="Orders.Refund.Result.Partly" xml:space="preserve"><value>Cevabın bir kısmı gönderildi. Kalan ürünlere bakın.</value></data>
-  <data name="Orders.Refund.Result.Unclear" xml:space="preserve"><value>{0} cevap vermedi. Cevabınız ulaştı mı, belli değil.</value></data>
+  <data name="Orders.Refund.Result.Unclear" xml:space="preserve"><value>Cevabınız kontrol ediliyor. Ulaştı mı, henüz belli değil.</value></data>
   <data name="Orders.Refund.Result.Refused" xml:space="preserve"><value>{0} cevabı kabul etmedi. Talep hâlâ açık.</value></data>
   <data name="Orders.Refund.Result.StoreMoved" xml:space="preserve"><value>Bu talebe Wasla'dan cevap verilemez. {0} panelini açın.</value></data>
   <data name="Orders.Refund.Result.Busy" xml:space="preserve"><value>Bu talebi şu anda başka biri cevaplıyor.</value></data>

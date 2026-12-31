@@ -129,6 +129,8 @@ internal sealed class OrderRefundRecorder
                 piece.AnswerState = OrderRefundRules.SettleAnswer(answer, answerState, sentAt, reported, item.CompletedAtUtc, readAtUtc, answerBy);
             piece.CustomerNote = keepsCustomerData ? Cut(item.CustomerNote, OrderRefundSchema.NoteLength) ?? piece.CustomerNote : null;
             piece.CustomerPhotosJson = keepsCustomerData ? OrderItemRemovals.Write(item.PhotoUrls) ?? piece.CustomerPhotosJson : null;
+            // A read that names no photo says nothing about the ones an earlier read had.
+            piece.HasPhotosWithoutLink = keepsCustomerData && (item.HasPhotosWithoutLink || item.PhotoUrls.Count == 0 && piece.HasPhotosWithoutLink);
         }
     }
 

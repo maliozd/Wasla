@@ -78,6 +78,7 @@ public sealed class OrderRefundAnswerWebTests
             Assert.DoesNotContain("{0}", message, StringComparison.Ordinal);
             Assert.True(said.Add(message), $"{outcome} says the same as another result.");
             Assert.Equal(outcome is OrderRefundAnswerOutcome.Done or OrderRefundAnswerOutcome.Partly or OrderRefundAnswerOutcome.Unclear, response.IsSuccessStatusCode);
+            Assert.Equal(outcome is OrderRefundAnswerOutcome.NotReached or OrderRefundAnswerOutcome.Busy, answer.GetProperty("keepsChoices").GetBoolean());
         }
     }
 

@@ -151,8 +151,9 @@ internal sealed class OrderRefundAnswerService(
     {
         var request = (await LoadAsync(exchange.Db, command.RequestId, CancellationToken.None).ConfigureAwait(false))!;
         var items = request.Items.Where(item => itemIds.Contains(item.Id)).ToList();
-        // The answer before this one was read back: what it changed besides its own products stops the rest.
-        if (items.Count != itemIds.Count || items.Any(item => item.State != OrderRefundItemState.WaitingForRestaurant))
+        // The answer before this one was read back: what it changed besides its own products stops the rest. So does an answer
+        // that someone else has on its way, which only a lost claim allows.
+        if (items.Count != itemIds.Count || items.Any(item => item.State != OrderRefundItemState.WaitingForRestaurant || item.AnswerState == OrderRefundAnswerState.Unclear))
             return false;
 
         foreach (var item in items)
@@ -192,6 +193,10 @@ internal sealed class OrderRefundAnswerService(
                 item.AnswerState = state;
             await exchange.Db.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
         }
+
+        // Nothing changed at the platform, and a read would hold the claim through the whole pause of a throttled one.
+        if (call is null or { Outcome: PlatformCallOutcome.Throttled })
+            return false;
 
         for (var again = 0; ; again++)
         {
