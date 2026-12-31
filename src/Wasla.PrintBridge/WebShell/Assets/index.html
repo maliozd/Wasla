@@ -194,70 +194,102 @@
               <div class="pb-row-text"><p class="pb-row-help" id="receipt-settings-message"></p></div>
               <div class="pb-row-controls"><button type="button" class="pb-button" id="receipt-settings-retry" data-i18n="Shell.ReceiptSettings.Retry" hidden></button></div>
             </div>
-            <div id="receipt-settings-form" hidden>
-              <div class="pb-row pb-checks">
-                <fieldset class="pb-check-group">
-                  <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Order"></legend>
-                  <label class="pb-check" for="receipt-field-waslaLogo"><input type="checkbox" id="receipt-field-waslaLogo" data-receipt-field="waslaLogo"><span data-i18n="Shell.ReceiptSettings.Field.WaslaLogo"></span></label>
-                  <label class="pb-check" for="receipt-field-restaurantName"><input type="checkbox" id="receipt-field-restaurantName" data-receipt-field="restaurantName"><span data-i18n="Shell.ReceiptSettings.Field.RestaurantName"></span></label>
-                  <label class="pb-check" for="receipt-field-platformName"><input type="checkbox" id="receipt-field-platformName" data-receipt-field="platformName"><span data-i18n="Shell.ReceiptSettings.Field.PlatformName"></span></label>
-                  <label class="pb-check" for="receipt-field-receivedTime"><input type="checkbox" id="receipt-field-receivedTime" data-receipt-field="receivedTime"><span data-i18n="Shell.ReceiptSettings.Field.ReceivedTime"></span></label>
-                  <label class="pb-check" for="receipt-field-paymentMethod"><input type="checkbox" id="receipt-field-paymentMethod" data-receipt-field="paymentMethod"><span data-i18n="Shell.ReceiptSettings.Field.PaymentMethod"></span></label>
-                </fieldset>
-                <fieldset class="pb-check-group">
-                  <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Customer"></legend>
-                  <label class="pb-check" for="receipt-field-customerName"><input type="checkbox" id="receipt-field-customerName" data-receipt-field="customerName"><span data-i18n="Shell.ReceiptSettings.Field.CustomerName"></span></label>
-                  <label class="pb-check" for="receipt-field-customerPhone"><input type="checkbox" id="receipt-field-customerPhone" data-receipt-field="customerPhone"><span data-i18n="Shell.ReceiptSettings.Field.CustomerPhone"></span></label>
-                  <label class="pb-check" for="receipt-field-deliveryAddress"><input type="checkbox" id="receipt-field-deliveryAddress" data-receipt-field="deliveryAddress"><span data-i18n="Shell.ReceiptSettings.Field.DeliveryAddress"></span></label>
-                </fieldset>
-                <div class="pb-check-column">
+            <div class="pb-receipt-settings" id="receipt-settings-form" hidden>
+              <!-- The sample receipt (WAS-396): an invented order as it would be printed with the settings shown. Beside them, or
+                   folded above them in a narrow window. -->
+              <div class="pb-preview" id="receipt-preview" data-open="false">
+                <button type="button" class="pb-advanced-toggle pb-preview-toggle" id="receipt-preview-toggle" aria-expanded="false" aria-controls="receipt-preview-box" aria-labelledby="receipt-preview-toggle-title" aria-describedby="receipt-preview-line">
+                  <span class="pb-row-text">
+                    <span class="pb-row-title" id="receipt-preview-toggle-title" data-i18n="Shell.ReceiptPreview.Title"></span>
+                    <span class="pb-row-help" data-preview-line></span>
+                  </span>
+                  <span class="pb-chevron" aria-hidden="true"></span>
+                </button>
+                <div class="pb-preview-box" id="receipt-preview-box">
+                  <div class="pb-printer">
+                    <div class="pb-printer-text">
+                      <h3 class="pb-printer-title" id="receipt-preview-title" data-i18n="Shell.ReceiptPreview.Title"></h3>
+                      <p class="pb-printer-line" id="receipt-preview-line" data-preview-line></p>
+                    </div>
+                    <span class="pb-slot" aria-hidden="true"></span>
+                  </div>
+                  <p class="pb-row-help pb-preview-message" id="receipt-preview-message" data-i18n="Shell.ReceiptPreview.Failed" hidden></p>
+                  <div class="pb-paper" id="receipt-preview-paper" data-form="" hidden>
+                    <div class="pb-sheet">
+                      <!-- It scrolls by itself, so it takes keyboard focus. The text is there for screen readers beside a picture. -->
+                      <div class="pb-preview-scroll" id="receipt-preview-scroll" role="region" tabindex="0" aria-labelledby="receipt-preview-title" aria-describedby="receipt-preview-line">
+                        <div class="pb-paper-drawing"><canvas class="pb-paper-picture" id="receipt-preview-picture" aria-hidden="true" hidden></canvas></div>
+                        <pre class="pb-paper-words" id="receipt-preview-words" dir="ltr"></pre>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="pb-receipt-choices">
+                <div class="pb-row pb-checks">
                   <fieldset class="pb-check-group">
-                    <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Products"></legend>
-                    <label class="pb-check" for="receipt-field-productNotes"><input type="checkbox" id="receipt-field-productNotes" data-receipt-field="productNotes"><span data-i18n="Shell.ReceiptSettings.Field.ProductNotes"></span></label>
-                    <label class="pb-check" for="receipt-field-productOptions"><input type="checkbox" id="receipt-field-productOptions" data-receipt-field="productOptions"><span data-i18n="Shell.ReceiptSettings.Field.ProductOptions"></span></label>
+                    <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Order"></legend>
+                    <label class="pb-check" for="receipt-field-waslaLogo"><input type="checkbox" id="receipt-field-waslaLogo" data-receipt-field="waslaLogo"><span data-i18n="Shell.ReceiptSettings.Field.WaslaLogo"></span></label>
+                    <label class="pb-check" for="receipt-field-restaurantName"><input type="checkbox" id="receipt-field-restaurantName" data-receipt-field="restaurantName"><span data-i18n="Shell.ReceiptSettings.Field.RestaurantName"></span></label>
+                    <label class="pb-check" for="receipt-field-platformName"><input type="checkbox" id="receipt-field-platformName" data-receipt-field="platformName"><span data-i18n="Shell.ReceiptSettings.Field.PlatformName"></span></label>
+                    <label class="pb-check" for="receipt-field-receivedTime"><input type="checkbox" id="receipt-field-receivedTime" data-receipt-field="receivedTime"><span data-i18n="Shell.ReceiptSettings.Field.ReceivedTime"></span></label>
+                    <label class="pb-check" for="receipt-field-paymentMethod"><input type="checkbox" id="receipt-field-paymentMethod" data-receipt-field="paymentMethod"><span data-i18n="Shell.ReceiptSettings.Field.PaymentMethod"></span></label>
                   </fieldset>
                   <fieldset class="pb-check-group">
-                    <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Amounts"></legend>
-                    <label class="pb-check" for="receipt-field-subtotal"><input type="checkbox" id="receipt-field-subtotal" data-receipt-field="subtotal"><span data-i18n="Shell.ReceiptSettings.Field.Subtotal"></span></label>
-                    <label class="pb-check" for="receipt-field-discount"><input type="checkbox" id="receipt-field-discount" data-receipt-field="discount"><span data-i18n="Shell.ReceiptSettings.Field.Discount"></span></label>
-                    <label class="pb-check" for="receipt-field-deliveryFee"><input type="checkbox" id="receipt-field-deliveryFee" data-receipt-field="deliveryFee"><span data-i18n="Shell.ReceiptSettings.Field.DeliveryFee"></span></label>
+                    <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Customer"></legend>
+                    <label class="pb-check" for="receipt-field-customerName"><input type="checkbox" id="receipt-field-customerName" data-receipt-field="customerName"><span data-i18n="Shell.ReceiptSettings.Field.CustomerName"></span></label>
+                    <label class="pb-check" for="receipt-field-customerPhone"><input type="checkbox" id="receipt-field-customerPhone" data-receipt-field="customerPhone"><span data-i18n="Shell.ReceiptSettings.Field.CustomerPhone"></span></label>
+                    <label class="pb-check" for="receipt-field-deliveryAddress"><input type="checkbox" id="receipt-field-deliveryAddress" data-receipt-field="deliveryAddress"><span data-i18n="Shell.ReceiptSettings.Field.DeliveryAddress"></span></label>
                   </fieldset>
+                  <div class="pb-check-column">
+                    <fieldset class="pb-check-group">
+                      <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Products"></legend>
+                      <label class="pb-check" for="receipt-field-productNotes"><input type="checkbox" id="receipt-field-productNotes" data-receipt-field="productNotes"><span data-i18n="Shell.ReceiptSettings.Field.ProductNotes"></span></label>
+                      <label class="pb-check" for="receipt-field-productOptions"><input type="checkbox" id="receipt-field-productOptions" data-receipt-field="productOptions"><span data-i18n="Shell.ReceiptSettings.Field.ProductOptions"></span></label>
+                    </fieldset>
+                    <fieldset class="pb-check-group">
+                      <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Amounts"></legend>
+                      <label class="pb-check" for="receipt-field-subtotal"><input type="checkbox" id="receipt-field-subtotal" data-receipt-field="subtotal"><span data-i18n="Shell.ReceiptSettings.Field.Subtotal"></span></label>
+                      <label class="pb-check" for="receipt-field-discount"><input type="checkbox" id="receipt-field-discount" data-receipt-field="discount"><span data-i18n="Shell.ReceiptSettings.Field.Discount"></span></label>
+                      <label class="pb-check" for="receipt-field-deliveryFee"><input type="checkbox" id="receipt-field-deliveryFee" data-receipt-field="deliveryFee"><span data-i18n="Shell.ReceiptSettings.Field.DeliveryFee"></span></label>
+                    </fieldset>
+                  </div>
+                  <p class="pb-row-help pb-check-note" data-i18n="Shell.ReceiptSettings.Always"></p>
                 </div>
-                <p class="pb-row-help pb-check-note" data-i18n="Shell.ReceiptSettings.Always"></p>
-              </div>
-              <div class="pb-row">
-                <div class="pb-row-text">
-                  <label class="pb-row-title" for="receipt-language" data-i18n="Shell.ReceiptSettings.Language"></label>
-                  <p class="pb-row-help" id="receipt-language-help" data-i18n="Shell.ReceiptSettings.ArabicNote" hidden></p>
+                <div class="pb-row">
+                  <div class="pb-row-text">
+                    <label class="pb-row-title" for="receipt-language" data-i18n="Shell.ReceiptSettings.Language"></label>
+                    <p class="pb-row-help" id="receipt-language-help" data-i18n="Shell.ReceiptSettings.ArabicNote" hidden></p>
+                  </div>
+                  <div class="pb-row-controls"><span class="pb-list"><select class="pb-select" id="receipt-language" aria-describedby="receipt-language-help"></select></span></div>
                 </div>
-                <div class="pb-row-controls"><span class="pb-list"><select class="pb-select" id="receipt-language" aria-describedby="receipt-language-help"></select></span></div>
-              </div>
-              <div class="pb-row">
-                <div class="pb-row-text">
-                  <label class="pb-row-title" for="receipt-text-size" data-i18n="Shell.ReceiptSettings.TextSize"></label>
-                  <p class="pb-row-help" id="receipt-text-help" data-i18n="Shell.ReceiptSettings.TextSizeHelp"></p>
+                <div class="pb-row">
+                  <div class="pb-row-text">
+                    <label class="pb-row-title" for="receipt-text-size" data-i18n="Shell.ReceiptSettings.TextSize"></label>
+                    <p class="pb-row-help" id="receipt-text-help" data-i18n="Shell.ReceiptSettings.TextSizeHelp"></p>
+                  </div>
+                  <div class="pb-row-controls">
+                    <span class="pb-list"><select class="pb-select" id="receipt-text-size" aria-describedby="receipt-text-help">
+                      <option value="extraSmall" data-i18n="Shell.ReceiptSettings.TextSize.ExtraSmall"></option>
+                      <option value="small" data-i18n="Shell.ReceiptSettings.TextSize.Small"></option>
+                      <option value="normal" data-i18n="Shell.ReceiptSettings.TextSize.Normal"></option>
+                      <option value="large" data-i18n="Shell.ReceiptSettings.TextSize.Large"></option>
+                      <option value="extraLarge" data-i18n="Shell.ReceiptSettings.TextSize.ExtraLarge"></option>
+                    </select></span>
+                  </div>
                 </div>
-                <div class="pb-row-controls">
-                  <span class="pb-list"><select class="pb-select" id="receipt-text-size" aria-describedby="receipt-text-help">
-                    <option value="extraSmall" data-i18n="Shell.ReceiptSettings.TextSize.ExtraSmall"></option>
-                    <option value="small" data-i18n="Shell.ReceiptSettings.TextSize.Small"></option>
-                    <option value="normal" data-i18n="Shell.ReceiptSettings.TextSize.Normal"></option>
-                    <option value="large" data-i18n="Shell.ReceiptSettings.TextSize.Large"></option>
-                    <option value="extraLarge" data-i18n="Shell.ReceiptSettings.TextSize.ExtraLarge"></option>
-                  </select></span>
+                <div class="pb-row pb-texts">
+                  <div class="pb-text">
+                    <label class="pb-row-title" for="receipt-header" data-i18n="Shell.ReceiptSettings.Header"></label>
+                    <input class="pb-input" id="receipt-header" type="text" maxlength="60" autocomplete="off" aria-describedby="receipt-header-help">
+                    <p class="pb-row-help" id="receipt-header-help" data-i18n="Shell.ReceiptSettings.HeaderHelp"></p>
+                  </div>
+                  <div class="pb-text">
+                    <label class="pb-check" for="receipt-field-footerMessage"><input type="checkbox" id="receipt-field-footerMessage" data-receipt-field="footerMessage"><span class="pb-row-title" data-i18n="Shell.ReceiptSettings.Footer"></span></label>
+                    <textarea class="pb-input" id="receipt-footer" rows="2" maxlength="160" autocomplete="off" data-i18n-label="Shell.ReceiptSettings.Footer"></textarea>
+                  </div>
+                  <button type="button" class="pb-button" id="receipt-texts-save" data-i18n="Button.SaveSettings"></button>
                 </div>
-              </div>
-              <div class="pb-row pb-texts">
-                <div class="pb-text">
-                  <label class="pb-row-title" for="receipt-header" data-i18n="Shell.ReceiptSettings.Header"></label>
-                  <input class="pb-input" id="receipt-header" type="text" maxlength="60" autocomplete="off" aria-describedby="receipt-header-help">
-                  <p class="pb-row-help" id="receipt-header-help" data-i18n="Shell.ReceiptSettings.HeaderHelp"></p>
-                </div>
-                <div class="pb-text">
-                  <label class="pb-check" for="receipt-field-footerMessage"><input type="checkbox" id="receipt-field-footerMessage" data-receipt-field="footerMessage"><span class="pb-row-title" data-i18n="Shell.ReceiptSettings.Footer"></span></label>
-                  <textarea class="pb-input" id="receipt-footer" rows="2" maxlength="160" autocomplete="off" data-i18n-label="Shell.ReceiptSettings.Footer"></textarea>
-                </div>
-                <button type="button" class="pb-button" id="receipt-texts-save" data-i18n="Button.SaveSettings"></button>
               </div>
             </div>
           </div>

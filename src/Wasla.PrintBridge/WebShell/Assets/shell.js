@@ -43,6 +43,9 @@
   };
   var OPS_INPUTS = { idle: 'ops-idle', busy: 'ops-busy', error: 'ops-error' };
   var AUTO_CUT_INPUTS = ['printer-auto-cut', 'setup-auto-cut'];
+  var PREVIEW_LINES = { '80mm': 'Shell.ReceiptPreview.Wide', '58mm': 'Shell.ReceiptPreview.Narrow', text: 'Shell.ReceiptPreview.Text' };
+  var PREVIEW_GAP = 16;        // free room around the sample receipt, in px as in shell.css
+  var PREVIEW_LEAST = 192;     // it is never lower than that
   var RECEIPT_FORM_SELECTS = ['printer-receipt-form', 'setup-receipt-form'];
   var RECEIPT_FORM_TEXTS = { '80mm': 'Shell.Printer.ReceiptForm.Wide', '58mm': 'Shell.Printer.ReceiptForm.Narrow', text: 'Shell.Printer.ReceiptForm.Text' };
   var UPDATE_BUTTONS = { check: 'update-check', start: 'update-start', cancel: 'update-cancel' };
@@ -71,9 +74,11 @@
   // What the receipts say (WAS-362), kept while the page is open. A receipt whose content could not be read is asked for
   // again when it is chosen again or the connection changes.
   var contents = { byRef: {}, missing: {}, requestId: null, height: 0 };
-  var painted = { picture: null, colour: '' };   // what is on the canvas of the paper
+  var paintings = {};          // what is on each canvas, by its id
   // The receipt settings (WAS-363): what the server has, what the user wants to have there, and unsaved texts.
   var receiptSettings = { saved: null, wanted: null, sent: null, texts: null, places: [], defaultFooters: {}, requestId: null, message: '' };
+  // The sample receipt (WAS-396): what was asked for last and what is shown, each with the settings it is made of.
+  var preview = { requestId: null, asked: null, shown: null };
   var toastTimer = null;
   var savedMark = { places: [], timer: null };
   var searchTimer = null;
@@ -336,8 +341,7 @@
     }
     element.setAttribute('data-ref', known ? ref : '');
     element.setAttribute('data-loading', loading ? 'true' : 'false');
-    setText(byId('paper-words'), known ? contents.byRef[ref].text : '');
-    renderPicture(known ? contents.byRef[ref].picture : null);
+    renderReceiptCopy(byId('paper-picture'), byId('paper-words'), known ? contents.byRef[ref].text : '', known ? contents.byRef[ref].picture : null);
     element.style.height = reserve ? contents.height + 'px' : '';
     element.hidden = !known && !reserve;
     byId('paper').setAttribute('data-content', known || reserve ? 'true' : 'false');
@@ -350,16 +354,20 @@
     }
   }
 
-  /** Painted on a canvas, because the page may load no image but its own files; in the text's colour, so also in the dark. */
-  function renderPicture(picture) {
-    var canvas = byId('paper-picture');
-    var colour = picture === null ? '' : window.getComputedStyle(byId('paper-text')).color;
+  /**
+   * The drawn receipt over its words, which stay there for screen readers, or the words alone. Painted on a canvas, because
+   * the page may load no image but its own files; in the text's colour, so also in the dark.
+   */
+  function renderReceiptCopy(canvas, words, text, picture) {
+    setText(words, text);
+    words.classList.toggle('pb-visually-hidden', picture !== null);
     canvas.hidden = picture === null;
-    byId('paper-words').classList.toggle('pb-visually-hidden', picture !== null);
-    if (picture === null || (painted.picture === picture && painted.colour === colour)) {
+    var colour = window.getComputedStyle(words).color;
+    var painted = paintings[canvas.id];
+    if (picture === null || (painted && painted.picture === picture && painted.colour === colour)) {
       return;
     }
-    painted = { picture: picture, colour: colour };
+    paintings[canvas.id] = { picture: picture, colour: colour };
     canvas.width = picture.width;
     canvas.height = picture.height;
     var bytes = Uint8Array.from(atob(picture.dots), function (c) { return c.charCodeAt(0); });
@@ -523,6 +531,7 @@
     byId('printer-test').hidden = printerJustSaved === null || printerJustSaved !== saved || snapshot.dryRun;
     renderAutoCut(snapshot);
     renderReceiptForm(snapshot);
+    renderPreview();
     renderSetupPrinters(snapshot);
   }
 
@@ -590,8 +599,12 @@
     return printerName !== '' && printerName === snapshot.printer.name ? snapshot.printer.receiptForm : '';
   }
 
+  function shownReceiptForm(snapshot) {
+    return printerWanted !== null ? (printerWanted.form || savedReceiptForm(snapshot, printerWanted.name)) : savedReceiptForm(snapshot, snapshot.printer.name || '');
+  }
+
   function renderReceiptForm(snapshot) {
-    var wanted = printerWanted !== null ? (printerWanted.form || savedReceiptForm(snapshot, printerWanted.name)) : savedReceiptForm(snapshot, snapshot.printer.name || '');
+    var wanted = shownReceiptForm(snapshot);
     var entries = model.RECEIPT_FORMS.map(function (form) { return { value: form, label: model.text(snapshot, RECEIPT_FORM_TEXTS[form]) }; });
     RECEIPT_FORM_SELECTS.forEach(function (id) {
       fillOptions(byId(id), entries, entries.map(function (e) { return e.label; }).join('|'));
@@ -729,7 +742,8 @@
     receiptSettings.sent = null;
     receiptSettings.defaultFooters = answer.defaultFooters;
     if (answer.settings !== null) {
-      receiptSettings.saved = answer.settings;
+      // The panel may have saved a text the page could not send back.
+      receiptSettings.saved = model.withReceiptTexts(answer.settings, answer.settings.headerText, answer.settings.footerText);
     }
     if (answer.outcome === 'saved' && receiptSettings.wanted !== sent) {
       saveReceiptSettings();
@@ -817,6 +831,7 @@
       }
     });
     byId('receipt-texts-save').setAttribute('aria-disabled', receiptSettings.texts === null ? 'true' : 'false');
+    renderPreview();
   }
 
   /** Behind a tick's own label or, where its column is too narrow, behind the title of its group or of the section. */
@@ -837,10 +852,137 @@
     receiptSettings.texts = { header: byId('receipt-header').value, footer: byId('receipt-footer').value };
     if (model.sameReceiptTexts(typedReceiptTexts(), receiptSettings.wanted || receiptSettings.saved)) {
       receiptSettings.texts = null;
-      byId('receipt-texts-save').setAttribute('aria-disabled', 'true');
+    }
+    byId('receipt-texts-save').setAttribute('aria-disabled', receiptSettings.texts === null ? 'true' : 'false');
+    renderPreview();
+  }
+
+  // ---- the sample receipt (WAS-396) -----------------------------------------------------------------------
+
+  /**
+   * The sample receipt of the settings as the page shows them: also typed, also not saved yet. One request at a time; the
+   * answer then asks for what is wanted by that time, so typing leaves no drawings behind and an old one replaces nothing.
+   */
+  function renderPreview() {
+    var settings = receiptSettings.wanted || receiptSettings.saved;
+    if (!current || settings === null) {
       return;
     }
-    byId('receipt-texts-save').setAttribute('aria-disabled', 'false');
+    var wanted = receiptSettings.texts === null ? settings : typedReceiptTexts();
+    wanted = {
+      // Whose receipt it is, and the language of the invented order. A printer just chosen keeps the paper until the host knows its own.
+      about: current.connection.title + '|' + current.culture,
+      receiptForm: shownReceiptForm(current) || current.printer.receiptForm,
+      shown: wanted.shown,
+      language: wanted.language,
+      headerText: wanted.headerText,
+      footerText: wanted.footerText,
+      textSize: wanted.textSize
+    };
+    document.querySelectorAll('[data-preview-line]').forEach(function (line) { setText(line, model.text(current, PREVIEW_LINES[wanted.receiptForm])); });
+    if (byId('receipt-preview-box').getClientRects().length === 0) {
+      // The section is closed, or the receipt is folded: nobody sees it.
+      return;
+    }
+    fitPreview();
+    if (preview.shown !== null) {
+      renderReceiptCopy(byId('receipt-preview-picture'), byId('receipt-preview-words'), preview.shown.text, preview.shown.picture);
+    }
+    if (preview.requestId === null && (preview.asked === null || !model.samePreview(preview.asked, wanted))) {
+      var requestId = model.newRequestId();
+      send('receiptPreview.draw', Object.assign({ requestId: requestId }, wanted));
+      // Only now is there an answer to wait for.
+      preview.asked = wanted;
+      preview.requestId = requestId;
+    }
+  }
+
+  function onPreview(answer) {
+    if (answer.requestId !== preview.requestId) {
+      return;
+    }
+    var before = preview.shown;
+    var failed = answer.text === null;
+    preview.requestId = null;
+    preview.shown = failed ? null : { made: preview.asked, text: answer.text.replace(/\s+$/, ''), picture: answer.picture };
+    if (failed && byId('receipt-preview-message').hidden) {
+      setText(byId('announcer'), model.text(current, 'Shell.ReceiptPreview.Failed'));
+    }
+    byId('receipt-preview-message').hidden = !failed;
+    byId('receipt-preview-paper').hidden = failed;
+    byId('receipt-preview-paper').setAttribute('data-form', preview.asked.receiptForm);
+    renderPreview();
+    if (before !== null && preview.shown !== null && model.previewFollows(before.made, preview.shown.made)) {
+      showPreviewChange(before, preview.shown);
+    }
+  }
+
+  /** Scrolls the sample receipt to what changed on it, unless that is in sight. Only the receipt moves, never the page. */
+  function showPreviewChange(before, after) {
+    var region = byId('receipt-preview-scroll');
+    var picture = after.picture !== null;
+    var place = picture ? model.pictureChange(before.picture, after.picture) : model.firstDifference(before.text, after.text);
+    if (place === null || place === -1) {
+      return;
+    }
+    var top;
+    var height;
+    if (picture) {
+      var drawn = byId('receipt-preview-picture').getBoundingClientRect();
+      top = drawn.top + place.top * drawn.height / after.picture.height;
+      height = place.height * drawn.height / after.picture.height;
+    } else {
+      var words = byId('receipt-preview-words').firstChild;
+      var letter = document.createRange();
+      letter.setStart(words, Math.min(place, words.length - 1));
+      letter.setEnd(words, letter.startOffset + 1);
+      top = letter.getBoundingClientRect().top;
+      height = letter.getBoundingClientRect().height;
+    }
+    var seen = region.getBoundingClientRect();
+    height = Math.min(height, seen.height);
+    if (top >= seen.top && top + height <= seen.bottom) {
+      return;
+    }
+    // In the middle, so that what stands around it is seen too; at either end the receipt itself ends the way.
+    region.scrollTop += top + height / 2 - (seen.top + seen.height / 2);
+  }
+
+  /**
+   * Beside the settings the receipt takes the part of its column that is on the screen, so all of it can be scrolled to
+   * wherever the page stands. In a narrow window it stands above them with a height of its own.
+   */
+  function fitPreview() {
+    var box = byId('receipt-preview-box');
+    if (byId('receipt-preview-toggle').getClientRects().length > 0) {
+      box.style.maxBlockSize = '';
+      return;
+    }
+    var page = byId('main').getBoundingClientRect();
+    var column = byId('receipt-preview').getBoundingClientRect();
+    var room = Math.min(page.bottom, column.bottom) - Math.max(page.top, column.top) - 2 * PREVIEW_GAP;
+    box.style.maxBlockSize = Math.max(room, PREVIEW_LEAST) + 'px';
+  }
+
+  function wirePreview() {
+    byId('receipt-preview-toggle').addEventListener('click', function (event) {
+      var open = event.currentTarget.getAttribute('aria-expanded') !== 'true';
+      event.currentTarget.setAttribute('aria-expanded', open ? 'true' : 'false');
+      byId('receipt-preview').setAttribute('data-open', open ? 'true' : 'false');
+      renderPreview();
+    });
+    byId('main').addEventListener('scroll', fitPreview, { passive: true });
+    // Another size of the window or of the section, and the change between beside and above.
+    var sizes = new ResizeObserver(renderPreview);
+    sizes.observe(byId('main'));
+    sizes.observe(byId('receipt-settings-form'));
+    // The pictures have the colour of the text.
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+      if (current) {
+        renderPreview();
+        renderNow();
+      }
+    });
   }
 
   function wireReceiptSettings() {
@@ -1709,6 +1851,8 @@
       onContent(message.payload);
     } else if (message.kind === 'receiptSettings') {
       onReceiptSettings(message.payload);
+    } else if (message.kind === 'receiptPreview') {
+      onPreview(message.payload);
     } else if (message.kind === 'navigate') {
       // The tray's Settings, or Settings after connecting without a printer.
       activateTab(message.payload.tab, true);
@@ -1729,6 +1873,7 @@
   wireCommands();
   wireReceipts();
   wireReceiptSettings();
+  wirePreview();
   wireTools();
   byId('paper').addEventListener('animationend', function () { byId('paper').removeAttribute('data-arriving'); });
   send('ui.ready');

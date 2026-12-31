@@ -724,6 +724,48 @@
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>لا يمكن تغيير محتوى الإيصال حاليًا إلا من Wasla Web.</value>
   </data>
+  <data name="Shell.ReceiptPreview.Title" xml:space="preserve">
+    <value>نموذج إيصال</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Wide" xml:space="preserve">
+    <value>ورق 80 مم · ليس طلبًا حقيقيًا</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Narrow" xml:space="preserve">
+    <value>ورق 58 مم · ليس طلبًا حقيقيًا</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Text" xml:space="preserve">
+    <value>نص عادي · ليس طلبًا حقيقيًا</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Failed" xml:space="preserve">
+    <value>يتعذر عرض نموذج الإيصال الآن. لن تتأثر إعداداتك.</value>
+  </data>
+  <data name="ReceiptSample.CustomerName" xml:space="preserve">
+    <value>فاطمة أحمد</value>
+  </data>
+  <data name="ReceiptSample.Address" xml:space="preserve">
+    <value>شارع أتاتورك رقم 12</value>
+  </data>
+  <data name="ReceiptSample.AddressDirections" xml:space="preserve">
+    <value>الجرس معطل، يرجى الاتصال</value>
+  </data>
+  <data name="ReceiptSample.OrderNote" xml:space="preserve">
+    <value>بدون أدوات مائدة</value>
+  </data>
+  <data name="ReceiptSample.Product" xml:space="preserve">
+    <value>أرز بالدجاج</value>
+  </data>
+  <data name="ReceiptSample.ProductNote" xml:space="preserve">
+    <value>حار قليلاً</value>
+  </data>
+  <data name="ReceiptSample.ProductOption" xml:space="preserve">
+    <value>صلصة إضافية</value>
+  </data>
+  <data name="ReceiptSample.SecondProduct" xml:space="preserve">
+    <value>عصير ليمون</value>
+  </data>
+  <data name="ReceiptSample.Payment" xml:space="preserve">
+    <value>عبر الإنترنت</value>
+  </data>
   <data name="Shell.SavedMark" xml:space="preserve">
     <value>✓ تم الحفظ</value>
   </data>

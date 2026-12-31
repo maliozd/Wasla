@@ -184,6 +184,62 @@ test('accepts a receipt with and without content, and the receipt settings', () 
   }
 });
 
+test('a text with control characters or half a character can still be drawn and saved', () => {
+  for (const pasted of ['\u0001', '\u001b', '\u007f', '\u0085', '\u009f', '\ud83d', '\ude00', '\u0001 \u0085']) {
+    const settings = model.withReceiptTexts(receiptSettings(), `${pasted}Lale${pasted}Kebap${pasted}`, `Afiyet${pasted}olsun\n${pasted}\nBekleriz${pasted}`);
+
+    assert.deepEqual([settings.headerText, settings.footerText], ['Lale Kebap', 'Afiyet olsun\nBekleriz'], JSON.stringify(pasted));
+    assert.doesNotThrow(() => model.createCommand('receiptSettings.save', { requestId: REQUEST_ID, ...settings }));
+    assert.doesNotThrow(() => model.createCommand('receiptPreview.draw', { requestId: REQUEST_ID, receiptForm: '80mm', ...settings }));
+  }
+  assert.equal(model.withReceiptTexts(receiptSettings(), 'Lale 😀', '').headerText, 'Lale 😀');
+});
+
+test('the sample receipt is asked for with the settings shown and answered as text, as a picture or not at all', () => {
+  const sample = (text, picture) => model.readHostMessage({ version: 9, type: 'receiptPreview.result', sequence: 1, payload: { requestId: REQUEST_ID, text, picture } }, 0);
+  const picture = { width: 8, height: 2, dots: 'gX4=' };
+  assert.equal(sample('Siparis: 48', picture).kind, 'receiptPreview');
+  assert.equal(sample('Siparis: 48', null).kind, 'receiptPreview');
+  assert.equal(sample(null, null).kind, 'receiptPreview');
+  assert.equal(sample(null, picture), null);
+  assert.equal(sample('Siparis: 48', { ...picture, height: 9 }), null);
+
+  // Only what the contract names is sent; no version, because nothing is changed.
+  const wanted = { about: 'Lale|tr-TR', receiptForm: '80mm', shown: [], language: 'tr', headerText: '', footerText: '', textSize: 'normal' };
+  const { about, ...sent } = wanted;
+  assert.deepEqual(JSON.parse(model.createCommand('receiptPreview.draw', { requestId: REQUEST_ID, ...wanted })).payload, { requestId: REQUEST_ID, ...sent });
+  assert.throws(() => model.createCommand('receiptPreview.draw', { requestId: REQUEST_ID, ...wanted, receiptForm: 'A4' }));
+});
+
+test('the sample receipt goes to a part or a text that changed, not after another language, size or paper', () => {
+  const start = { about: 'Lale|tr-TR', receiptForm: '80mm', shown: ['subtotal'], language: 'tr', headerText: '', footerText: '', textSize: 'normal' };
+  for (const change of [{ shown: [] }, { headerText: 'Lale' }, { footerText: 'Bekleriz' }]) {
+    assert.equal(model.samePreview(start, { ...start, ...change }), false, JSON.stringify(change));
+    assert.equal(model.previewFollows(start, { ...start, ...change }), true, JSON.stringify(change));
+  }
+  for (const change of [{ about: 'Lale|en-US' }, { receiptForm: '58mm' }, { language: 'ru' }, { textSize: 'large' }]) {
+    assert.equal(model.samePreview(start, { ...start, ...change }), false, JSON.stringify(change));
+    assert.equal(model.previewFollows(start, { ...start, ...change }), false, JSON.stringify(change));
+  }
+  assert.equal(model.samePreview(start, { ...start, shown: ['subtotal'] }), true);
+});
+
+test('finds where the sample receipt changed', () => {
+  assert.equal(model.firstDifference('ab', 'ab'), -1);
+  assert.equal(model.firstDifference('ab', 'axb'), 1);
+  assert.equal(model.firstDifference('ab', 'abc'), 2);
+
+  // 24 dots a row are three bytes, four characters: rows 0, 1, 2 and so on.
+  const picture = (...rows) => ({ width: 24, height: rows.length, dots: Buffer.from(rows.flatMap((r) => [r, r, r])).toString('base64') });
+  const before = picture(1, 2, 3, 4);
+  assert.equal(model.pictureChange(before, picture(1, 2, 3, 4)), null);
+  assert.deepEqual(model.pictureChange(before, picture(1, 2, 9, 4)), { top: 2, height: 48 });
+  // A line switched off: where it was. Switched on: as much as came.
+  assert.deepEqual(model.pictureChange(before, picture(1, 3, 4)), { top: 1, height: 48 });
+  assert.deepEqual(model.pictureChange(before, picture(1, 2, ...Array(60).fill(7), 3, 4)), { top: 2, height: 60 });
+  assert.deepEqual(model.pictureChange(before, picture(1, 2, 3)), { top: 3, height: 48 });
+});
+
 test('changes one part of the receipt settings and keeps the others', () => {
   const start = receiptSettings();
 
@@ -356,7 +412,7 @@ test('creates only allowlisted, versioned commands with their allowed fields', (
     'ui.ready', 'snapshot.request', 'language.change',
     'engine.start', 'engine.stop', 'connection.test', 'connection.openSetup', 'connection.reset',
     'printers.refresh', 'printer.save', 'printer.testPrint', 'history.query', 'history.reprint', 'history.resolve',
-    'receipt.load', 'receiptSettings.load', 'receiptSettings.save',
+    'receipt.load', 'receiptSettings.load', 'receiptSettings.save', 'receiptPreview.draw',
     'logs.openFolder', 'settings.save', 'theme.save', 'update.check', 'update.start', 'update.cancel'
   ]);
   // WAS-61: the user's check of a receipt whose paper outcome is unknown; printed must be a boolean, false included.

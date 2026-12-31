@@ -52,11 +52,17 @@ public static class ShellReceiptSettingsOutcomes
 }
 
 /// <summary>
-/// The page's two requests about receipts that go to the server: the content of a receipt (WAS-362) and the restaurant's
-/// receipt settings (WAS-363). Nothing here is kept or logged.
+/// The page's requests about receipts: the content of a receipt (WAS-362) and the restaurant's receipt settings (WAS-363),
+/// which go to the server, and the sample receipt beside those settings (WAS-396), which does not. Nothing here is kept or
+/// logged.
 /// </summary>
 public sealed class ShellReceiptCommands(IPrintBridgeEngine engine, ShellHistory history, PrintBridgeLocalizer localizer)
 {
+    private readonly ShellReceiptSample _sample = new(localizer);
+
+    public PrintBridgeReceiptCopy DrawSample(ShellReceiptSettings settings, string form, string? restaurantName) =>
+        _sample.Draw(settings, form, restaurantName);
+
     /// <summary>Null for a handle this host did not issue and for a receipt the server does not have.</summary>
     public async Task<PrintBridgeReceiptCopy?> GetReceiptAsync(string itemRef, CancellationToken ct) =>
         history.Resolve(itemRef) is { } jobId ? await engine.GetReceiptAsync(jobId, ct).ConfigureAwait(true) : null;
