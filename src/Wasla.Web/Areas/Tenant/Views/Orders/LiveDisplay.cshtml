@@ -183,7 +183,7 @@
                         @if (navPermissions.CanManageOrders)
                         {
                             @* One employee's own choice (WAS-119), stored per user and tenant. Viewers cannot act on orders, so they do not get it. *@
-                            <div class="wasla-live-settings-menu__group" role="group" aria-labelledby="ordersLiveSettingsOrderActionsHeading" data-order-action-preference>
+                            <div class="wasla-live-settings-menu__group" role="group" aria-labelledby="ordersLiveSettingsOrderActionsHeading" data-order-action-preference data-saves-itself>
                                 <p class="wasla-live-settings-menu__heading" id="ordersLiveSettingsOrderActionsHeading">@L["Orders.ActionPreference.Heading"]</p>
                                 <div class="form-check form-switch wasla-live-settings-menu__switch">
                                     <label class="form-check-label wasla-live-settings-menu__label" for="ordersActionPreferenceSwitch">@L["Orders.ActionPreference.Label"]</label>
@@ -637,6 +637,7 @@
         <partial name="_OrderPrintStatusScripts" />
     }
     <script src="~/js/orders/orders-live-view.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-live-language.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-courier-arrival.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-sheet.js" asp-append-version="true"></script>
