@@ -125,7 +125,7 @@
     <value>Соединение потеряно</value>
   </data>
   <data name="Status.Polling" xml:space="preserve">
-    <value>Бег</value>
+    <value>Работает</value>
   </data>
   <data name="Status.Printing" xml:space="preserve">
     <value>Печать</value>
