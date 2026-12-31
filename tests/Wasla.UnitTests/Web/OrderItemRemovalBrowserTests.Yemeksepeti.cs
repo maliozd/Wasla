@@ -135,10 +135,13 @@ public sealed partial class OrderItemRemovalBrowserTests
         {
             await GoAsync(browser, "/orders/live-display");
             var card = $"#ordersLiveScreenHost [data-order-id=\"{id}\"]";
-            Assert.True(await browser.WaitForAsync($"!!document.querySelector('{card} [data-item-change=\"ChangedWithoutAmounts\"]')", Wait, Ct), "The card does not say it.");
+            // A List line says that the order changed; it names no total and only the products that are left.
+            var list = view == "list";
+            Assert.True(await browser.WaitForAsync($"!!document.querySelector('{card} {(list ? "[data-mark=\"item-change\"]" : "[data-item-change=\"ChangedWithoutAmounts\"]")}')", Wait, Ct), "The card does not say it.");
             await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('{card}').scrollIntoView({{ block: 'center' }}); return true; }})()", Ct);
-            Assert.DoesNotMatch("[0-9]", await TextAsync(browser, $"{card} [data-total]"));
-            Assert.Equal(1, await VisibleAsync(browser, $"{card} .is-out"));
+            if (!list)
+                Assert.DoesNotMatch("[0-9]", await TextAsync(browser, $"{card} [data-total]"));
+            Assert.Equal(list ? 0 : 1, await VisibleAsync(browser, $"{card} .is-out"));
             await ShootAsync(browser, $"{name}-6-kart-tutar-belli-degil");
             Assert.Equal("", await OverflowAsync(browser));
         }

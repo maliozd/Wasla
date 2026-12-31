@@ -49,8 +49,8 @@ public sealed class LiveScreenPressGuardBrowserTests : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await OpenAsync(view, 1440, 900, ct);
-        var pressed = await FirstNewAsync(browser, ct);
-        var (x, y) = await PlaceOfAsync(browser, pressed, "approve", ct);
+        var (pressed, step) = await AimAsync(browser, view, ct);
+        var (x, y) = await PlaceOfAsync(browser, pressed, step, ct);
 
         await browser.PressMouseAsync(x, y, ct);
         await ArriveAsync(ct);
@@ -63,7 +63,7 @@ public sealed class LiveScreenPressGuardBrowserTests : IAsyncLifetime
 
         Assert.True(await browser.WaitForAsync("window.__posts.length > 0", Wait, ct), "The press was lost.");
         Assert.True(await browser.WaitForAsync(Shown(Arriving), Wait, ct), "The new order did not come after the press.");
-        Assert.Equal([$"/orders/{pressed}/approve"], await PostsAsync(browser, ct));
+        Assert.Equal([$"/orders/{pressed}/{step}"], await PostsAsync(browser, ct));
         Assert.Null(_host.ServerErrors);
     }
 
@@ -77,8 +77,8 @@ public sealed class LiveScreenPressGuardBrowserTests : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await OpenAsync(view, width, height, ct);
-        var aimed = await FirstNewAsync(browser, ct);
-        var (x, y) = await PlaceOfAsync(browser, aimed, "approve", ct);
+        var (aimed, step) = await AimAsync(browser, view, ct);
+        var (x, y) = await PlaceOfAsync(browser, aimed, step, ct);
 
         // Longer than on the page, so that a slow computer's press still comes in time.
         await ArriveOnScreenAsync(browser, settleMs: 6000, ct);
@@ -95,17 +95,23 @@ public sealed class LiveScreenPressGuardBrowserTests : IAsyncLifetime
         Assert.Null(_host.ServerErrors);
     }
 
-    /// <summary>The new order stands in another column: this one did not move, so its button works at once.</summary>
-    [Fact]
-    public async Task AnOrderThatDidNotMove_TakesThePressAtOnce()
+    /// <summary>
+    /// The new order stands in another column, or in the List under the older New orders: this one did not move, so its
+    /// button works at once.
+    /// </summary>
+    [Theory]
+    [InlineData("board")]
+    [InlineData("list")]
+    public async Task AnOrderThatDidNotMove_TakesThePressAtOnce(string view)
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var browser = await OpenAsync("board", 1440, 900, ct);
-        var (x, y) = await PlaceOfAsync(browser, Preparing, "mark-ready", ct);
+        await using var browser = await OpenAsync(view, 1440, 900, ct);
+        var (id, step) = view == "list" ? (Newer, "approve") : (Preparing, "mark-ready");
+        var (x, y) = await PlaceOfAsync(browser, id, step, ct);
         await ArriveOnScreenAsync(browser, settleMs: 60000, ct);
         await browser.ClickAtAsync(x, y, ct);
         Assert.True(await browser.WaitForAsync("window.__posts.length > 0", Wait, ct), "The press was held back.");
-        Assert.Equal([$"/orders/{Preparing}/mark-ready"], await PostsAsync(browser, ct));
+        Assert.Equal([$"/orders/{id}/{step}"], await PostsAsync(browser, ct));
     }
 
     private static Task PressAsync(HeadlessChromium browser, bool touch, double x, double y, CancellationToken ct) =>
@@ -116,11 +122,14 @@ public sealed class LiveScreenPressGuardBrowserTests : IAsyncLifetime
     private static Task<string[]> PostsAsync(HeadlessChromium browser, CancellationToken ct) => browser.EvaluateAsync<string[]>("window.__posts", ct);
 
     private static Task<string?> OrderAtAsync(HeadlessChromium browser, double x, double y, CancellationToken ct) =>
-        browser.EvaluateAsync<string?>(FormattableString.Invariant($"document.elementFromPoint({x}, {y})?.closest('[data-order-action=\"approve\"]')?.getAttribute('data-order-id') ?? null"), ct);
+        browser.EvaluateAsync<string?>(FormattableString.Invariant($"document.elementFromPoint({x}, {y})?.closest('[data-order-action]')?.getAttribute('data-order-id') ?? null"), ct);
 
-    /// <summary>The New order that stands first: one that arrives takes its place.</summary>
-    private static async Task<Guid> FirstNewAsync(HeadlessChromium browser, CancellationToken ct) => Guid.Parse(await browser.EvaluateAsync<string>(
-        "[...document.querySelectorAll('#ordersLiveScreenHost [data-order-action=\"approve\"]')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0].getAttribute('data-order-id')", ct));
+    /// <summary>
+    /// The order whose place one that arrives takes: the newest New order on the Board, where it goes on top, and in the List
+    /// the first one under New, where it goes to the end.
+    /// </summary>
+    private static async Task<(Guid Id, string Step)> AimAsync(HeadlessChromium browser, string view, CancellationToken ct) => view == "list" ? (Preparing, "mark-ready") : (Guid.Parse(await browser.EvaluateAsync<string>(
+        "[...document.querySelectorAll('#ordersLiveScreenHost [data-order-action=\"approve\"]')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0].getAttribute('data-order-id')", ct)), "approve");
 
     private static async Task<(double X, double Y)> PlaceOfAsync(HeadlessChromium browser, Guid id, string action, CancellationToken ct)
     {

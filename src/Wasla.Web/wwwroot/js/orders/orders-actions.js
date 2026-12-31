@@ -674,7 +674,7 @@
   // A press that lands within this many pixels of the last one repeats it.
   const SAME_SPOT_PX = 24;
 
-  /** A List row opens its details from any free part: this click repeats an action's press and must not. */
+  /** A List line opens its details from any free part: this click repeats an action's press and must not. */
   function holdsPress(ev) {
     const spot = currentSpots().filter(function (s) {
       return !s.key && !s.moved && Math.hypot(ev.clientX - s.x, ev.clientY - s.y) <= SAME_SPOT_PX;

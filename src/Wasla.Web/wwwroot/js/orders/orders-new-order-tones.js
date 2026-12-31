@@ -1,6 +1,6 @@
 // New-order tones (B2, 2026-12-16). A New order on the Live Screen Board keeps a soft tint of the user's highlight colour
 // until it is approved or rejected, and a newly arrived order plays its effect in a stronger tone of the same colour with
-// a ring. The Board (orders-live-store.js) and the notification settings preview (orders-notification-settings.js) use
+// a ring. In the List all New orders stand on one band of the colour, which is stronger. The Board (orders-live-store.js) and the notification settings preview (orders-notification-settings.js) use
 // these same tones, so the preview shows what the Board paints. Pure functions and one style setter; the Node tests load
 // the same file.
 (function (root, factory) {
@@ -67,6 +67,20 @@
   // the light theme, black in the dark one) is moved toward the theme's text colour until it does.
   const TONE_RING_ANCHOR = { light: [33, 33, 33], dark: [230, 223, 212] };
 
+  // The List's band: its words are the primary ink of the light theme and white in the dark one, and in the light theme the
+  // green Approve button must stand out from it as well (3:1). In the dark one the button has a light edge of its own.
+  const BAND_SHARES = { light: 0.45, dark: 0.38 };
+  const BAND_INK = { light: [29, 29, 27], dark: [255, 255, 255] };
+  const APPROVE = [46, 122, 80];
+
+  function bandMix(hue, theme) {
+    for (let s = BAND_SHARES[theme]; s > 0; s -= 0.02) {
+      const tone = mixRgb(hue, TONE_SURFACE[theme], s).map(Math.round);
+      if (contrastRatio(tone, BAND_INK[theme]) >= 4.5 && (theme === "dark" || contrastRatio(tone, APPROVE) >= 3)) return tone;
+    }
+    return TONE_SURFACE[theme].slice();
+  }
+
   function visibleRing(hue, theme) {
     for (let s = 1; s >= 0; s -= 0.05) {
       const ring = mixRgb(hue, TONE_RING_ANCHOR[theme], s);
@@ -76,7 +90,7 @@
   }
 
   /**
-   * The tones of a highlight colour for both themes ({ light: { pale, edge, strong, ring }, dark: {…} }), or null for
+   * The tones of a highlight colour for both themes ({ light: { pale, edge, strong, ring, band }, dark: {…} }), or null for
    * the default amber, which the stylesheet draws.
    */
   function newOrderTones(color) {
@@ -89,13 +103,14 @@
         pale: toHex(legibleMix(hue, theme, TONE_SHARES.pale)),
         edge: toHex(mixRgb(hue, TONE_SURFACE[theme], TONE_SHARES.edge)),
         strong: toHex(legibleMix(hue, theme, TONE_SHARES.strong)),
-        ring: toHex(visibleRing(hue, theme))
+        ring: toHex(visibleRing(hue, theme)),
+        band: toHex(bandMix(hue, theme))
       };
     });
     return tones;
   }
 
-  const TONE_NAMES = ["pale", "edge", "strong", "ring"];
+  const TONE_NAMES = ["pale", "edge", "strong", "ring", "band"];
 
   /**
    * Sets the tones of a highlight colour on an element for both themes (--lv-new-light-* and --lv-new-dark-*, with

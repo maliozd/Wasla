@@ -190,7 +190,7 @@ public sealed class LiveScreenLargeSnapshotBrowserTests : IClassFixture<LiveScre
         Assert.Empty(unchanged.GetProperty("removed").EnumerateArray().Select(node => node.GetString()));
 
         // Board → List → Focus → Board: the same orders, once each, with the revealed page kept.
-        foreach (var (view, selector) in new[] { ("list", ".wasla-live-screen-card"), ("focus", "[data-focus-select]"), ("board", ".wasla-live-screen-card") })
+        foreach (var (view, selector) in new[] { ("list", ".wasla-live-line"), ("focus", "[data-focus-select]"), ("board", ".wasla-live-screen-card") })
         {
             await browser.EvaluateAsync<bool>($"(() => {{ WaslaOrders.liveView.setView('{view}', {{ animate: false, persist: false }}); return true; }})()", ct);
             var rendered = await browser.EvaluateAsync<JsonElement>($"({Rendered})('{selector}')", ct);

@@ -4,7 +4,7 @@ using Wasla.UnitTests.Admin;
 namespace Wasla.UnitTests.Web;
 
 /// <summary>
-/// What a customer writes about one product (owner, 2026-12-31) in a real headless browser: on Board, List and Focus it
+/// What a customer writes about one product (owner, 2026-12-31) in a real headless browser: on the Board and in Focus it
 /// stands in a box of its own under the product's options and removed ingredient, with a bar at the reading start, so it
 /// does not read as one more option. The Board cuts a long note after four lines and shows nothing of the fifth. Orders
 /// from <see cref="LiveScreenFocusSeed"/>. Same browser and CDN prerequisites as the other headless-browser tests.
@@ -34,8 +34,6 @@ public sealed class LiveScreenProductNoteBrowserTests : IAsyncLifetime
     [InlineData("board", "tr-TR", 1440, "light")]
     [InlineData("board", "ar-SA", 1440, "dark")]
     [InlineData("board", "tr-TR", 390, "light")]
-    [InlineData("list", "tr-TR", 1440, "light")]
-    [InlineData("list", "ar-SA", 390, "dark")]
     [InlineData("focus", "tr-TR", 1440, "light")]
     [InlineData("focus", "ar-SA", 390, "dark")]
     public async Task AProductsNote_StandsInABoxOfItsOwn_UnderTheOptions(string view, string culture, int width, string theme)

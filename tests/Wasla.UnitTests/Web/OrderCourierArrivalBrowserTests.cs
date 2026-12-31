@@ -12,7 +12,7 @@ namespace Wasla.UnitTests.Web;
 
 /// <summary>
 /// The platform courier's expected arrival (WAS-357) in a real headless browser against <see cref="TenantVisualWebHost"/>:
-/// its three texts on the Board card, the List row, the Focus panel, the Live Screen's dialog, the side window and the
+/// its three texts on the Board card, the Focus panel, the Live Screen's dialog, the side window and the
 /// order's page, nothing for every order without it, and a new estimate that changes the line and nothing around it. With
 /// <c>WASLA_TEST_SCREENSHOTS</c> set to a folder, the views are saved there. The countdown itself is
 /// <c>Orders/live-screen-courier-arrival.test.js</c>. Same browser and CDN prerequisites as the other headless-browser tests.
@@ -42,10 +42,6 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
     [InlineData("board", "ar-SA", 1100, "dark")]
     [InlineData("board", "ru-RU", 390, "light")]
     [InlineData("board", "tr-TR", 390, "dark")]
-    [InlineData("list", "tr-TR", 1440, "light")]
-    [InlineData("list", "en-US", 1100, "dark")]
-    [InlineData("list", "ar-SA", 390, "light")]
-    [InlineData("list", "ru-RU", 390, "dark")]
     public async Task TheCards_SayWhenTheCourierComes_AndTheOthersSayNothing(string view, string culture, int width, string theme)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -53,7 +49,7 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector('{Card(ExpectedId)} [data-courier-text]')", ct);
         var context = $"{view} {culture} {width} {theme}";
 
-        await AssertLineAsync(browser, Card(ExpectedId), Expected(culture, view == "list"), hasTimes: true, context, ct);
+        await AssertLineAsync(browser, Card(ExpectedId), Expected(culture), hasTimes: true, context, ct);
         await AssertLineAsync(browser, Card(SoonId), Text(culture, "Orders.CourierArrival.Soon"), hasTimes: true, context, ct);
         await AssertLineAsync(browser, Card(UnassignedId), Text(culture, "Orders.CourierArrival.NotAssigned"), hasTimes: false, context, ct);
         await AssertLineAsync(browser, Card(ReadyId), null, hasTimes: true, context, ct);
@@ -89,7 +85,7 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
 
         foreach (var (id, words, times) in new (Guid, string?, bool)[]
         {
-            (ExpectedId, Expected(culture, false), true),
+            (ExpectedId, Expected(culture), true),
             (UnassignedId, Text(culture, "Orders.CourierArrival.NotAssigned"), false),
             (SoonId, Text(culture, "Orders.CourierArrival.Soon"), true),
             (WithoutIds[0], null, false)
@@ -108,8 +104,8 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
 
     /// <summary>
     /// WAS-376: near (Trendyol Go), at the restaurant and waiting (Yemeksepeti), in the same places, without times. Each
-    /// is set on the orders the other checks use, so what it replaces was there before. The Board and the List are the
-    /// narrow places, so every language is measured there on a phone, and in the List on a tablet, where its column is narrowest.
+    /// is set on the orders the other checks use, so what it replaces was there before. The Board is the
+    /// narrow place, so every language is measured there on a phone.
     /// </summary>
     [Theory]
     [InlineData("board", "tr-TR", 1440, "light")]
@@ -118,15 +114,6 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
     [InlineData("board", "en-US", 390, "light")]
     [InlineData("board", "ar-SA", 390, "light")]
     [InlineData("board", "ru-RU", 390, "light")]
-    [InlineData("list", "tr-TR", 1440, "light")]
-    [InlineData("list", "tr-TR", 1100, "light")]
-    [InlineData("list", "en-US", 1100, "light")]
-    [InlineData("list", "ar-SA", 1100, "light")]
-    [InlineData("list", "ru-RU", 1100, "light")]
-    [InlineData("list", "tr-TR", 390, "light")]
-    [InlineData("list", "en-US", 390, "light")]
-    [InlineData("list", "ar-SA", 390, "light")]
-    [InlineData("list", "ru-RU", 390, "light")]
     [InlineData("focus", "tr-TR", 1440, "light")]
     [InlineData("focus", "ru-RU", 390, "dark")]
     [InlineData("dialog", "en-US", 1440, "light")]
@@ -137,7 +124,7 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
         var states = new (Guid Id, OrderCourierArrivalState State, FoodPlatform Platform, string Key)[]
         {
             (ExpectedId, OrderCourierArrivalState.Nearby, FoodPlatform.TrendyolYemek, "Orders.CourierArrival.Nearby"),
-            (UnassignedId, OrderCourierArrivalState.Waiting, FoodPlatform.Yemeksepeti, place == "list" ? "Orders.CourierArrival.WaitingShort" : "Orders.CourierArrival.Waiting"),
+            (UnassignedId, OrderCourierArrivalState.Waiting, FoodPlatform.Yemeksepeti, "Orders.CourierArrival.Waiting"),
             (ReadyId, OrderCourierArrivalState.AtRestaurant, FoodPlatform.Yemeksepeti, "Orders.CourierArrival.AtRestaurant")
         };
         await using (var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct))
@@ -146,9 +133,9 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
                 await db.Orders.Where(o => o.Id == id).ExecuteUpdateAsync(s => s.SetProperty(o => o.CourierArrivalState, state).SetProperty(o => o.Platform, platform), ct);
         }
 
-        await using var browser = await BrowserAsync(culture, width, theme, place is "list" or "focus" ? place : "board", ct);
+        await using var browser = await BrowserAsync(culture, width, theme, place == "focus" ? place : "board", ct);
         var context = $"{place} {culture} {width} {theme}";
-        if (place is "board" or "list")
+        if (place == "board")
         {
             await LoadAsync(browser, "/orders/live-display", $"!!document.querySelector('{Card(ExpectedId)} [data-courier-text]')", ct);
             foreach (var (id, _, _, key) in states)
@@ -177,7 +164,6 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
     /// </summary>
     [Theory]
     [InlineData("board")]
-    [InlineData("list")]
     [InlineData("focus")]
     public async Task ANewEstimate_ChangesTheLine_AndNothingAroundIt(string view)
     {
@@ -198,9 +184,9 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
 
         var now = DateTime.UtcNow;
         await ChangeAsync(OrderCourierArrivalState.Estimated, now.AddMinutes(20.5), now.AddMinutes(25));
-        await AssertTextsAsync("Kurye yaklaşık 21 dk sonra", "Kurye ~21 dk");
+        await AssertTextsAsync("Kurye yaklaşık 21 dk sonra");
         await ChangeAsync(OrderCourierArrivalState.Estimated, now.AddMinutes(12.5), now.AddMinutes(17));
-        await AssertTextsAsync("Kurye yaklaşık 13 dk sonra", "Kurye ~13 dk");
+        await AssertTextsAsync("Kurye yaklaşık 13 dk sonra");
         await ChangeAsync(null, null, null);
         await AssertTextsAsync(null);
 
@@ -219,11 +205,11 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
             await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
         }
 
-        async Task AssertTextsAsync(string? words, string? chip = null)
+        async Task AssertTextsAsync(string? words)
         {
             await AssertShownAsync(root, words);
             if (card is not null)
-                await AssertShownAsync(card, view == "list" ? chip ?? words : words);
+                await AssertShownAsync(card, words);
         }
 
         async Task AssertShownAsync(string scope, string? words)
@@ -240,10 +226,10 @@ public sealed class OrderCourierArrivalBrowserTests : IAsyncLifetime
     private static string Text(string culture, string key) => ReceiptPayloadCustomerTextTests.Resource(culture, key)!;
 
     /// <summary>The seeded estimate is seven and a half minutes away: eight, or seven when the test took its time.</summary>
-    private static string Expected(string culture, bool shortForm)
+    private static string Expected(string culture)
     {
         var minutes = string.Format(CultureInfo.InvariantCulture, Text(culture, "Orders.LiveScreen.ElapsedMinutes"), "[78]");
-        return string.Format(CultureInfo.InvariantCulture, Text(culture, shortForm ? "Orders.CourierArrival.ExpectedShort" : "Orders.CourierArrival.Expected"), minutes);
+        return string.Format(CultureInfo.InvariantCulture, Text(culture, "Orders.CourierArrival.Expected"), minutes);
     }
 
     /// <summary>

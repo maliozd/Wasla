@@ -69,6 +69,7 @@ Other pages may use other option bags; Orders/Live Screen are the densest exampl
 | `settings/receipt-printer-settings-page.js` | Receipt settings: content, language, text size, texts and preview. Closed until the saved settings are loaded (a failed load offers to try again); a save sends only what was changed and keeps what is typed meanwhile |
 | `orders-live-view.js` | Board/List/Focus selection |
 | `orders-live-store.js` | Snapshot coordinator + incremental render |
+| `orders-live-list.js` | The List's lines ("Tabela"): their order, how heavy a waiting time looks, their few words, and their drawing ([../orders/live-screen.md](../orders/live-screen.md#list-layout-tabela)) |
 | `orders-live-press-guard.js` | A press on the Live Screen counts only for the order that stood there before the orders moved ([../orders/lifecycle.md](../orders/lifecycle.md#confirmations-was-119)) |
 | `orders-live-detail-modal.js` | Lazy detail fetch, the one detail client of the Live Screen and the side window |
 | `orders-courier-arrival.js` | The line about the platform courier's expected arrival (WAS-357), on the Live Screen and in an order's details: its words and its countdown on the server's time |

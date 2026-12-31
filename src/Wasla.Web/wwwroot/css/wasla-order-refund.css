@@ -159,7 +159,7 @@ body.wasla-tenant.wasla-app .wasla-refund-question .wasla-refund-question__send.
 .wasla-orders-row__status .wasla-table__status:has(.wasla-refund-mark) { display: inline-grid; gap: 4px; justify-items: start; }
 
 /* The Live Screen: the place and size of the toast for an order about to be cancelled (wasla-live-screen.css), but calm: it
-   never blinks and has no sound. Closed, it becomes a chip in the counts row. */
+   never blinks and has no sound. Closed, it becomes a chip in the bar, beside the connection. */
 .wasla-live-screen-page > .wasla-refund-toast { position: fixed; inset-block-start: calc(var(--lv-bar-height, 69px) + 5px); inset-inline-end: var(--lv-gutter); z-index: 18; display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: min(424px, calc(100vw - 2 * var(--lv-gutter))); min-height: 56px; padding-block: 8px; padding-inline: 12px 4px; border: 1px solid var(--rf-line-strong); border-radius: 14px; background: var(--rf-panel); color: var(--rf-ink); box-shadow: 0 12px 32px rgba(42, 36, 31, .16), 0 2px 6px rgba(42, 36, 31, .10); }
 .wasla-live-screen-page > .wasla-refund-toast[hidden], .wasla-refund-chip[hidden] { display: none; }
 .wasla-live-screen-page > .wasla-refund-toast.is-late { border-color: var(--rf-warn-line); background: var(--rf-warn-bg); color: var(--rf-warn-ink); }
@@ -177,7 +177,7 @@ body.wasla-tenant.wasla-app .wasla-refund-toast .wasla-refund-go[hidden] { displ
 .wasla-refund-toast__close { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 36px; margin-inline-start: -4px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 14px; }
 .wasla-refund-toast__close:hover { background: color-mix(in srgb, currentcolor 12%, transparent); }
 .wasla-refund-toast__close:focus-visible { outline: 3px solid currentcolor; outline-offset: 1px; }
-.wasla-refund-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin-block: -4px; margin-inline-start: 4px; padding: 4px 12px; border: 1px solid var(--rf-line-strong); border-radius: 999px; background: var(--rf-panel); color: var(--rf-ink); font-size: 13px; font-weight: 600; line-height: 18px; white-space: nowrap; }
+.wasla-refund-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; margin-block: -3px; padding: 2px 12px; border: 1px solid var(--rf-line-strong); border-radius: 999px; background: var(--rf-panel); color: var(--rf-ink); font-size: 13px; font-weight: 600; line-height: 18px; white-space: nowrap; }
 .wasla-refund-chip:hover { border-color: var(--rf-ink); }
 .wasla-refund-chip.is-late { border-color: var(--rf-warn-line); background: var(--rf-warn-bg); color: var(--rf-warn-ink); }
 .wasla-refund-chip .bi { font-size: 15px; line-height: 1; }
@@ -192,7 +192,8 @@ body.wasla-tenant.wasla-app .wasla-refund-toast .wasla-refund-go[hidden] { displ
   body.wasla-tenant.wasla-app :is(.wasla-refund-strip, .wasla-refund-toast) .wasla-refund-go, .wasla-refund-toast__close, .wasla-refund-chip, body.wasla-tenant.wasla-app .wasla-refund__photo { min-height: 44px; }
   .wasla-refund-toast__close { width: 40px; }
   .wasla-refund-toast__text > :is(.wasla-refund-toast__title, .wasla-refund-toast__left) { white-space: normal; }
-  .wasla-refund-chip { margin-block: 0; }
+  /* The longest languages need two lines beside the restaurant's logo. */
+  .wasla-refund-chip { flex-wrap: wrap; gap: 0 8px; max-width: 100%; border-radius: 16px; white-space: normal; text-align: start; }
   /* An opened order fills the phone and hides the bar: the notice stands under "Back to orders". */
   .wasla-live-screen-page:has(.wasla-live-focus--show-detail) > .wasla-refund-toast { inset-block-start: 57px; }
   /* A thumb's width for each choice, and the button above "Print again". */

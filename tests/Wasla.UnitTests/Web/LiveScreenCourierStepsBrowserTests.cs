@@ -207,10 +207,11 @@ public sealed class LiveScreenCourierStepsBrowserTests : IAsyncLifetime
               const ready = document.querySelector('{{container}}#ordersLiveScreenHost [data-order-action="mark-ready"]');
               const least = ready ? ready.getBoundingClientRect().height : 40;
               return [...document.querySelectorAll('{{container}} [data-order-action][data-order-id="{{id}}"]')].filter(b => b.getClientRects().length).map(b => {
-                const s = getComputedStyle(b), r = b.getBoundingClientRect(), box = b.closest('.wasla-live-screen-card, .wasla-live-list-row, .wasla-focus-order, .modal-content').getBoundingClientRect();
+                const s = getComputedStyle(b), r = b.getBoundingClientRect(), box = b.closest('.wasla-live-screen-card, .wasla-live-line, .wasla-focus-order, .modal-content').getBoundingClientRect();
                 return {
                   step: b.getAttribute('data-order-action') + (b.hasAttribute('data-order-variant') ? ':' + b.getAttribute('data-order-variant') : ''),
-                  label: b.textContent.trim(), fill: s.backgroundColor, line: s.borderTopColor, ink: s.color, night, height: r.height, least,
+                  // The List's steps are outlined, so that New stays the one painted block (owner, 2026-12-31).
+                  outlined: !!b.closest('.wasla-live-line'), label: b.textContent.trim(), fill: s.backgroundColor, line: s.borderTopColor, ink: s.color, night, height: r.height, least,
                   cut: b.scrollWidth - b.clientWidth > 1 || b.scrollHeight - b.clientHeight > 1,
                   inside: r.left >= box.left - 0.5 && r.right <= box.right + 0.5
                 };
@@ -222,10 +223,11 @@ public sealed class LiveScreenCourierStepsBrowserTests : IAsyncLifetime
             wrong.Add($"{NumberOf(id)} in {container} offers [{string.Join(", ", steps)}], not [{string.Join(", ", expected)}].");
         foreach (var button in found.EnumerateArray())
         {
-            var fill = theme == "light" ? "rgb(42, 42, 40)" : button.GetProperty("night").GetString();
-            if (button.GetProperty("fill").GetString() != fill || button.GetProperty("line").GetString() != fill || button.GetProperty("ink").GetString() != "rgb(255, 255, 255)"
+            var outlined = button.GetProperty("outlined").GetBoolean();
+            var fill = outlined ? "rgba(0, 0, 0, 0)" : theme == "light" ? "rgb(42, 42, 40)" : button.GetProperty("night").GetString();
+            if (button.GetProperty("fill").GetString() != fill || !outlined && (button.GetProperty("line").GetString() != fill || button.GetProperty("ink").GetString() != "rgb(255, 255, 255)")
                 || button.GetProperty("cut").GetBoolean() || !button.GetProperty("inside").GetBoolean() || button.GetProperty("height").GetDouble() < button.GetProperty("least").GetDouble() - 0.5)
-                wrong.Add($"{NumberOf(id)} in {container}: {button}, expected white on {fill}, whole, inside and at least as tall.");
+                wrong.Add($"{NumberOf(id)} in {container}: {button}, expected {(outlined ? "an outline" : $"white on {fill}")}, whole, inside and at least as tall.");
         }
     }
 

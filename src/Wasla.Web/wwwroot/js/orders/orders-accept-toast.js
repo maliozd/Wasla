@@ -17,7 +17,7 @@
 
   /**
    * One per page. Options: document, window, expiring() (what is about to be lost, the least time first: { id, phase,
-   * code, platform, left }), moreWords(n), goTo(id) and focusOrders() (takes the keyboard focus the toast had).
+   * inSight, code, platform, left }), moreWords(n), goTo(id) and focusOrders() (takes the keyboard focus the toast had).
    */
   function create(options) {
     const doc = options.document;
@@ -37,15 +37,16 @@
     /**
      * Shows the order with the least time left, its number, platform and time, and how many more there are. It stays until
      * every order is answered or out of time, or until it is closed; then it comes back when an order reaches a phase it
-     * was not closed in.
+     * was not closed in. An order that is in sight needs no toast.
      */
     function sync() {
       const toast = element();
       if (!toast) return;
-      const orders = options.expiring();
+      const all = options.expiring();
       closed.forEach(function (phase, id) {
-        if (!orders.some(function (order) { return order.id === id; })) closed.delete(id);
+        if (!all.some(function (order) { return order.id === id; })) closed.delete(id);
       });
+      const orders = all.filter(function (order) { return !order.inSight; });
       if (!orders.some(function (order) { return closed.get(order.id) !== order.phase; })) {
         hide(toast);
         return;
@@ -125,18 +126,23 @@
       else root.style.removeProperty("--wasla-toast-top");
     }
 
+    function barBottom() {
+      const toast = element();
+      const above = toast ? bar(toast) : null;
+      return above ? above.getBoundingClientRect().bottom : 0;
+    }
+
     /** Where the part of the screen begins that neither the bar nor, over this box, the toast covers. */
     function clearTop(box) {
       const toast = element();
       if (!toast) return 0;
-      const above = bar(toast);
       const over = toast.hidden ? null : toast.getBoundingClientRect();
       return Math.max(
-        above ? above.getBoundingClientRect().bottom : 0,
+        barBottom(),
         over && over.left < box.right && over.right > box.left ? over.bottom + 6 : 0);
     }
 
-    return { sync: sync, close: close, click: click, clearTop: clearTop };
+    return { sync: sync, close: close, click: click, clearTop: clearTop, barBottom: barBottom };
   }
 
   return { create: create };
