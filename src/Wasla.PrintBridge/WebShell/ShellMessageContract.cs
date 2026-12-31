@@ -19,7 +19,7 @@ namespace Wasla.PrintBridge.WebShell;
 /// </summary>
 public static partial class ShellMessageContract
 {
-    public const int Version = 8;
+    public const int Version = 9;
 
     /// <summary>Upper bound for one inbound message, in UTF-16 characters, checked before parsing.</summary>
     public const int MaxInboundMessageLength = 2048;
@@ -79,6 +79,7 @@ public static partial class ShellMessageContract
         Theme,
         PrinterName,
         AutoCut,
+        ReceiptForm,
         HistoryPage,
         HistorySearch,
         HistoryItemRef,
@@ -113,12 +114,14 @@ public static partial class ShellMessageContract
             [ConnectionOpenSetup] = new(ShellCommandType.ConnectionOpenSetup, [RequestIdField]),
             [ConnectionReset] = new(ShellCommandType.ConnectionReset, [RequestIdField]),
             [PrintersRefresh] = new(ShellCommandType.PrintersRefresh, [RequestIdField]),
-            // The printer and its automatic-cut choice are saved together, so the choice always names the printer it is for.
+            // The printer and its own choices are saved together, so a choice always names the printer it is for. Without a
+            // receiptForm the host finds out what the printer's driver says about its paper.
             [PrinterSave] = new(ShellCommandType.PrinterSave,
             [
                 RequestIdField,
                 new("name", FieldKind.PrinterName, Required: true),
-                new("autoCut", FieldKind.AutoCut, Required: true)
+                new("autoCut", FieldKind.AutoCut, Required: true),
+                new("receiptForm", FieldKind.ReceiptForm, Required: false)
             ]),
             [PrinterTestPrint] = new(ShellCommandType.PrinterTestPrint, [RequestIdField]),
             [HistoryQuery] = new(ShellCommandType.HistoryQuery,
@@ -211,6 +214,7 @@ public sealed record ShellCommand(
     string? Theme = null,
     string? PrinterName = null,
     bool? AutoCut = null,
+    string? ReceiptForm = null,
     int? HistoryPage = null,
     string? HistorySearch = null,
     string? HistoryItemRef = null,
@@ -418,6 +422,12 @@ public static class ShellMessageParser
                 if (value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
                     return false;
                 command = command with { AutoCut = value.GetBoolean() };
+                return true;
+
+            case ShellMessageContract.FieldKind.ReceiptForm:
+                if (!TryString(value, out var receiptForm) || !ReceiptForms.IsKnown(receiptForm))
+                    return false;
+                command = command with { ReceiptForm = receiptForm };
                 return true;
 
             case ShellMessageContract.FieldKind.Printed:

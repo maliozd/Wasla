@@ -147,14 +147,15 @@ public static class OrderUiHelper
 
     /// <summary>
     /// How the order is paid. A meal card at the door says whose it is and what the customer shows, so the courier takes the
-    /// right terminal (WAS-354); an online payment names the card when the platform did.
+    /// right terminal (WAS-354); an online payment names the card when the platform did. Money still to be collected says so
+    /// (<see cref="OrderPaymentWordings"/>, WAS-394).
     /// </summary>
     public static string PaymentMethodLabel(OrderDetailViewModel order, IStringLocalizer localizer)
     {
         if (order.PaymentMethod == PaymentMethod.Unknown)
             return "—";
 
-        var key = $"PaymentMethod.{order.PaymentMethod}";
+        var key = PaymentKey(order);
         if (order.MealCardBrand is not { } brand)
             return localizer[key].Value;
 
@@ -178,11 +179,22 @@ public static class OrderUiHelper
 
         var key = order.PaymentMethod switch
         {
-            PaymentMethod.MealCard => $"PaymentMethod.MealCard.{order.MealCardForm?.ToString() ?? "Brand"}",
+            PaymentMethod.MealCard => $"{PaymentKey(order)}.{order.MealCardForm?.ToString() ?? "Brand"}",
             PaymentMethod.OnlinePayment => "PaymentMethod.OnlinePayment.Logo",
             _ => null
         };
         // Without arguments the localizer returns the text with its placeholder, wherever the language puts the brand.
         return key is not null && localizer[key].Value.Split("{0}") is [var before, var after] ? (before, logo, after) : null;
     }
+
+    /// <summary>The label of <c>CustomerAddressDirections</c>, by the platform it came from (<see cref="AddressDirectionsWording"/>).</summary>
+    public static string AddressDirectionsLabel(FoodPlatform platform, IStringLocalizer localizer) =>
+        localizer[AddressDirectionsWording.IsCourierNote(platform) ? "Orders.Details.CourierNote" : "Orders.Details.AddressDirections"].Value;
+
+    private static string PaymentKey(OrderDetailViewModel order) =>
+        OrderPaymentWordings.For(order.PaymentMethod, order.PaymentStatus, order.FulfillmentMode) switch
+        {
+            OrderPaymentWording.AsMethod => $"PaymentMethod.{order.PaymentMethod}",
+            var wording => $"PaymentMethod.{order.PaymentMethod}.{wording}"
+        };
 }

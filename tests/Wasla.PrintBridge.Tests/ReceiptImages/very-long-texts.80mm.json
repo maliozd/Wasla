@@ -1,0 +1,45 @@
+{
+  "tenantDisplayName": "DenemeBurgerveIzgaraEviKadıköyModaŞubesiUzunAdlı",
+  "platform": "TrendyolYemek",
+  "platformDisplayName": "Çok Uzun Adlı Bir Yemek Sipariş Platformu Deneme",
+  "waslaOrderNumber": 2147483647,
+  "externalOrderCode": "1234567890-ABCDEFGHIJ-KLMNOPQRST-UVWXYZ",
+  "shortOrderCode": "1E1",
+  "receivedAtUtc": "2026-12-31T16:42:00Z",
+  "customerName": "Ayşe Y.",
+  "customerPhone": "\u202a+90 (532) 000 00 00\u202c dahili 123456",
+  "customerCallCode": "73941205118739412051187394120511",
+  "deliveryAddress": "Örnek Mah. Deneme Cad. No:12 Daire:5 Kadıköy",
+  "items": [
+    {
+      "quantity": 125,
+      "productName": "ÇokUzunVeBoşluksuzYazılmışBirÜrünAdıDenemesiKağıtGenişliğindenTaşar ve devamı",
+      "lineTotal": 1234567.89,
+      "notes": "Emoji 🙏👨‍👩‍👧 ve 漢字\tsekme",
+      "options": [
+        {
+          "name": "Seçenek/Adı/Eğik/Çizgilerle/Yazılmış/Bir/Uzun/Metin",
+          "price": 15
+        }
+      ]
+    },
+    {
+      "quantity": 1,
+      "productName": "",
+      "lineTotal": 0
+    }
+  ],
+  "subtotal": 655,
+  "deliveryFee": 29.9,
+  "totalAmount": 684.9,
+  "template": {
+    "showPaymentMethod": true,
+    "language": "tr",
+    "footerText": "Bizi tercih ettiğiniz için teşekkür ederiz.",
+    "headerText": null
+  },
+  "fulfillmentMode": "RestaurantCourier",
+  "customerDoorCode": "B blok, kapıcıya sorun, sonra üçüncü kat",
+  "deliveryAddressDirections": "A\nB\r\n\r\nC",
+  "paymentMethod": "Kapıda çok uzun adlı bir yemek kartı ile ödeme (Deneme Kart)"
+}

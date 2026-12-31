@@ -637,6 +637,7 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>العنوان</value>
   </data>
+  <data name="Orders.Details.CourierNote" xml:space="preserve"><value>ملاحظة للمندوب</value></data>
   <data name="Orders.Details.AddressDirections" xml:space="preserve">
     <value>إرشادات العنوان</value>
   </data>
@@ -703,6 +704,14 @@
   <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
     <value>{0} عند الباب</value>
   </data>
+  <data name="PaymentMethod.Cash.AtTheDoor" xml:space="preserve"><value>نقداً عند الباب</value></data>
+  <data name="PaymentMethod.CreditCard.AtTheDoor" xml:space="preserve"><value>بطاقة بنكية عند الباب</value></data>
+  <data name="PaymentMethod.CreditCard.AtPickup" xml:space="preserve"><value>بطاقة بنكية</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup" xml:space="preserve"><value>بطاقة طعام</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Card" xml:space="preserve"><value>بطاقة {0}</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Code" xml:space="preserve"><value>رمز {0}</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Mobile" xml:space="preserve"><value>تطبيق {0}</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Brand" xml:space="preserve"><value>{0}</value></data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>دفع إلكتروني ({0})</value>
   </data>
@@ -1450,7 +1459,7 @@
     <value>الروسية</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>طباعة الإيصال بالعربية تعتمد على دعم الطابعة وصفحة الترميز.</value>
+    <value>إذا كان ورق الإيصال في Print Bridge مضبوطًا على «نص عادي» فلا تستطيع كل الطابعات الطباعة بالعربية؛ جرّب أولًا.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>لغة إيصال غير صالحة.</value>
@@ -1525,7 +1534,7 @@
     <value>يعرض وقت استلام الطلب.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowPaymentMethodHint" xml:space="preserve">
-    <value>يعرض طريقة الدفع على الإيصال.</value>
+    <value>يعرض طريقة الدفع على الإيصال. إذا لم يُحصَّل المبلغ بعد، تُطبع حتى لو كان هذا الإعداد مغلقاً.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerNameHint" xml:space="preserve">
     <value>يعرض اسم العميل على الإيصال.</value>
@@ -5585,6 +5594,8 @@
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>رمز الباب / الجرس</value></data>
   <data name="Orders.Details.Discount" xml:space="preserve"><value>الخصم</value></data>
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>يعرض سطر الخصم على إيصال الطلب الذي عليه خصم.</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>شعار Wasla</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>يعرض شعار Wasla الصغير في أعلى الإيصال.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>إذا لم يتوفر منتج</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>احذفه من الطلب</value></data>

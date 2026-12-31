@@ -26,7 +26,7 @@ public sealed class YemeksepetiOrderFieldsMapperTests
         Assert.Equal(36.36m, order.VatAmount);
         Assert.Equal(12.5m, order.DiscountAmount);
         Assert.Equal(396.36m, order.Total);
-        Assert.Equal("Örnek Cd. 5 / Örnek Teknoloji / Örnek Mah., Örnekköy", order.CustomerAddress);
+        Assert.Equal("Örnek Cd. No: 5 / Örnek Teknoloji / Örnek Mah., Örnekköy", order.CustomerAddress);
         Assert.Equal(
             [ProviderItemUnavailabilityHandling.Remove, ProviderItemUnavailabilityHandling.ReduceQuantity,
                 ProviderItemUnavailabilityHandling.CallCustomerAndReplace, ProviderItemUnavailabilityHandling.CancelOrder],
@@ -213,15 +213,15 @@ public sealed class YemeksepetiOrderFieldsMapperTests
         Assert.Equal((decimal?)expected, Map(body).DiscountAmount);
     }
 
-    /// <summary>The workplace is a part of its own before the building, unless another part already says the same.</summary>
+    /// <summary>The workplace is a part of its own after the flat, unless another part already says the same.</summary>
     [Theory]
-    [InlineData("Örnek Teknoloji", "Örnek Cd. 5 / Örnek Teknoloji / A Blok, 3 / Örnek Mah., Örnekköy")]
-    [InlineData("  Örnek Teknoloji ", "Örnek Cd. 5 / Örnek Teknoloji / A Blok, 3 / Örnek Mah., Örnekköy")]
-    [InlineData("a blok", "Örnek Cd. 5 / A Blok, 3 / Örnek Mah., Örnekköy")]
-    [InlineData(" ÖRNEK MAH. ", "Örnek Cd. 5 / A Blok, 3 / Örnek Mah., Örnekköy")]
-    [InlineData("A", "Örnek Cd. 5 / A / A Blok, 3 / Örnek Mah., Örnekköy")]
-    [InlineData("", "Örnek Cd. 5 / A Blok, 3 / Örnek Mah., Örnekköy")]
-    public void TheWorkplace_StandsBeforeTheBuilding_AndNeverTwice(string company, string expected)
+    [InlineData("Örnek Teknoloji", "Örnek Cd. No: 5, A Blok, Kat: 3 / Örnek Teknoloji / Örnek Mah., Örnekköy")]
+    [InlineData("  Örnek Teknoloji ", "Örnek Cd. No: 5, A Blok, Kat: 3 / Örnek Teknoloji / Örnek Mah., Örnekköy")]
+    [InlineData("a blok", "Örnek Cd. No: 5, A Blok, Kat: 3 / Örnek Mah., Örnekköy")]
+    [InlineData(" ÖRNEK MAH. ", "Örnek Cd. No: 5, A Blok, Kat: 3 / Örnek Mah., Örnekköy")]
+    [InlineData("A", "Örnek Cd. No: 5, A Blok, Kat: 3 / A / Örnek Mah., Örnekköy")]
+    [InlineData("", "Örnek Cd. No: 5, A Blok, Kat: 3 / Örnek Mah., Örnekköy")]
+    public void TheWorkplace_StandsAfterTheFlat_AndNeverTwice(string company, string expected)
     {
         var body = Body();
         body["delivery"]!["address"]!["company"] = company;
@@ -265,11 +265,11 @@ public sealed class YemeksepetiOrderFieldsMapperTests
     }
 
     /// <summary>
-    /// WAS-365: every part of the address and its location, beside the unchanged address text. Text and number values are
+    /// WAS-365: every part of the address and its location, beside the address text. Text and number values are
     /// both read.
     /// </summary>
     [Fact]
-    public void AddressParts_AreReadOneByOne_AndTheTextStays()
+    public void AddressParts_AreReadOneByOne()
     {
         var order = Map(RestaurantDelivery("""
             {"street":" Örnek Cd. ","number":"5","building":"A Blok","entrance":"B","floor":3,"flatNumber":"8",
@@ -282,7 +282,7 @@ public sealed class YemeksepetiOrderFieldsMapperTests
             order.AddressParts);
         Assert.Equal((40.123456m, 29.5m), (order.AddressParts!.Latitude, order.AddressParts.Longitude));
         Assert.Null(order.AddressParts.MapUrl);
-        Assert.Equal("Örnek Cd.  5 / A Blok, B, 8 / Örnek Mah., Örnek İlçe, Örnekköy, 00001", order.CustomerAddress);
+        Assert.Equal("Örnek Cd. No: 5, A Blok, B, Kat: 3, Daire: 8 / Örnek Mah. Örnek İlçe, Örnekköy 00001", order.CustomerAddress);
     }
 
     /// <summary>Some parts, as in a real order: the empty ones are absent, never filled from another one or from the text.</summary>
@@ -364,7 +364,7 @@ public sealed class YemeksepetiOrderFieldsMapperTests
         Assert.Equal(4, order.Items.Count);
         Assert.Equal("ys-code-1", order.ExternalOrderCode);
         Assert.Equal(396.36m, order.Total);
-        Assert.Equal("Örnek Cd. 5 / Örnek Mah., Örnekköy", order.CustomerAddress);
+        Assert.Equal("Örnek Cd. No: 5 / Örnek Mah., Örnekköy", order.CustomerAddress);
     }
 
     private static ExternalOrderDto Map(JsonObject body) => Map(body.ToJsonString());

@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using System.Text;
+using Wasla.PrintBridge.Printing.Imaging;
 
 namespace Wasla.PrintBridge.Printing;
 
@@ -27,6 +29,48 @@ public static class ReceiptPrintData
     public const int TearOffEmptyLines = 7;
 
     private const byte LineFeed = 0x0A;
+
+    /// <summary>
+    /// The most dot rows one picture command carries (16 mm). A receipt printer keeps what it received in a small memory, so
+    /// a long receipt goes as several pictures one under the other; no paper is fed between them.
+    /// </summary>
+    public const int ImageBandHeight = 128;
+
+    /// <summary>ESC/POS <c>ESC @</c>: back to the printer's own settings, so no margin or alignment of another program moves the picture.</summary>
+    public static ReadOnlySpan<byte> Initialize => [0x1B, 0x40];
+
+    /// <summary>
+    /// One copy's RAW data for a receipt drawn as a picture (WAS-332): <see cref="Initialize"/>, the picture in bands of
+    /// <see cref="ImageBandHeight"/> rows (<c>GS v 0</c>: bytes in a row, rows, then the rows, one bit for each dot), then the
+    /// paper feed of a text receipt: <see cref="FeedAndPartialCut"/>, or <see cref="TearOffEmptyLines"/> line ends.
+    /// </summary>
+    public static byte[] Encode(ReceiptImage image, bool autoCut)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        var data = new MemoryStream(image.BytesPerRow * image.Height + 1024);
+        data.Write(Initialize);
+        Span<byte> command = [0x1D, 0x76, 0x30, 0x00, 0, 0, 0, 0];
+        for (var row = 0; row < image.Height; row += ImageBandHeight)
+        {
+            var rows = Math.Min(ImageBandHeight, image.Height - row);
+            BinaryPrimitives.WriteUInt16LittleEndian(command[4..], checked((ushort)image.BytesPerRow));
+            BinaryPrimitives.WriteUInt16LittleEndian(command[6..], (ushort)rows);
+            data.Write(command);
+            data.Write(image.Rows(row, rows));
+        }
+
+        if (autoCut)
+        {
+            data.Write(FeedAndPartialCut);
+        }
+        else
+        {
+            for (var line = 0; line < TearOffEmptyLines; line++)
+                data.Write(Encoding.UTF8.GetBytes(Environment.NewLine));
+        }
+
+        return data.ToArray();
+    }
 
     /// <summary>
     /// One copy's RAW data.

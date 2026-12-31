@@ -637,6 +637,7 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>Adres</value>
   </data>
+  <data name="Orders.Details.CourierNote" xml:space="preserve"><value>Kuryeye not</value></data>
   <data name="Orders.Details.AddressDirections" xml:space="preserve">
     <value>Adres tarifi</value>
   </data>
@@ -703,6 +704,14 @@
   <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
     <value>Kapıda {0}</value>
   </data>
+  <data name="PaymentMethod.Cash.AtTheDoor" xml:space="preserve"><value>Kapıda nakit</value></data>
+  <data name="PaymentMethod.CreditCard.AtTheDoor" xml:space="preserve"><value>Kapıda kredi/banka kartı</value></data>
+  <data name="PaymentMethod.CreditCard.AtPickup" xml:space="preserve"><value>Kredi/banka kartı</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup" xml:space="preserve"><value>Yemek kartı</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Card" xml:space="preserve"><value>{0} kartı</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Code" xml:space="preserve"><value>{0} kodu</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Mobile" xml:space="preserve"><value>{0} mobil</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Brand" xml:space="preserve"><value>{0}</value></data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Online Ödeme ({0})</value>
   </data>
@@ -1450,7 +1459,7 @@
     <value>Rusça</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>Arapça fiş yazdırma, yazıcı ve kod sayfası desteğine bağlıdır.</value>
+    <value>Print Bridge'de fiş kâğıdı Düz yazı seçiliyse Arapça fişi her yazıcı basamaz; önce deneyin.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>Geçersiz fiş dili.</value>
@@ -1525,7 +1534,7 @@
     <value>Siparişin alındığı zamanı gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowPaymentMethodHint" xml:space="preserve">
-    <value>Ödeme yöntemini fişte gösterir.</value>
+    <value>Ödeme yöntemini fişte gösterir. Ödeme henüz alınmadıysa bu ayar kapalıyken de yazılır.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerNameHint" xml:space="preserve">
     <value>Müşteri adını fişte gösterir.</value>
@@ -5585,6 +5594,8 @@
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Kapı kodu / zil</value></data>
   <data name="Orders.Details.Discount" xml:space="preserve"><value>İndirim</value></data>
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>İndirimli siparişte indirim satırını fişte gösterir.</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>Wasla logosu</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>Fişin en üstünde küçük Wasla logosunu gösterir.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>KDV</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Ürün yoksa</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>siparişten çıkarın</value></data>

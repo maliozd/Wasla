@@ -637,6 +637,7 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>Address</value>
   </data>
+  <data name="Orders.Details.CourierNote" xml:space="preserve"><value>Note for the courier</value></data>
   <data name="Orders.Details.AddressDirections" xml:space="preserve">
     <value>Address directions</value>
   </data>
@@ -703,6 +704,14 @@
   <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
     <value>{0} at the door</value>
   </data>
+  <data name="PaymentMethod.Cash.AtTheDoor" xml:space="preserve"><value>Cash at the door</value></data>
+  <data name="PaymentMethod.CreditCard.AtTheDoor" xml:space="preserve"><value>Card at the door</value></data>
+  <data name="PaymentMethod.CreditCard.AtPickup" xml:space="preserve"><value>Credit/debit card</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup" xml:space="preserve"><value>Meal card</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Card" xml:space="preserve"><value>{0} card</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Code" xml:space="preserve"><value>{0} code</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Mobile" xml:space="preserve"><value>{0} mobile</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Brand" xml:space="preserve"><value>{0}</value></data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Online Payment ({0})</value>
   </data>
@@ -1450,7 +1459,7 @@
     <value>Russian</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>Arabic receipt printing depends on printer and code page support.</value>
+    <value>If Receipt paper is set to Plain text in Print Bridge, not every printer can print Arabic; try it first.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>Invalid receipt language.</value>
@@ -1525,7 +1534,7 @@
     <value>Shows when the order was received.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowPaymentMethodHint" xml:space="preserve">
-    <value>Shows the payment method on the receipt.</value>
+    <value>Shows the payment method on the receipt. When the money is still to be collected, it is printed even if this is off.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerNameHint" xml:space="preserve">
     <value>Shows the customer name on the receipt.</value>
@@ -5585,6 +5594,8 @@
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Door code / bell</value></data>
   <data name="Orders.Details.Discount" xml:space="preserve"><value>Discount</value></data>
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Shows the discount line on the receipt of a discounted order.</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>Wasla logo</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>Shows the small Wasla logo at the top of the receipt.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>VAT</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>If an item is unavailable</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>leave it out</value></data>

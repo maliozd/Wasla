@@ -84,10 +84,10 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | Order code | `code`, or `shortCode` when `code` is missing |
 | Short code | `shortCode`, as `ShortOrderCode` (at most 32 characters; a longer one is left out, never cut) |
 | Ordered at | `createdAt` |
-| Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note (printed on the receipt above the products) |
-| Address | `delivery.address` for vendor-delivery orders only (values only, as written). Own-delivery and pickup orders have none. The workplace (`company`) is a part of its own between the street and the building, left out when another part already says the same |
+| Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note (printed on the receipt above the products), without the payment words ([below](#payment-words-in-the-note-and-the-directions-was-394)) |
+| Address | `delivery.address` for vendor-delivery orders only, with its number, floor and flat named ([below](#the-address-text-and-the-flat-was-394)). Own-delivery and pickup orders have none. The workplace (`company`) is a part of its own after the flat, left out when another part already says the same |
 | Address parts and location (WAS-365) | `street`, `number`, `building`, `entrance`, `floor`, `flatNumber`, `deliveryArea`, `deliveryMainArea`, `city`, `postcode`, `latitude` and `longitude` of `delivery.address`, each in its own field beside the address text ([the fields and rules](../orders/lifecycle.md#address-parts-and-location-was-365)). None for own-delivery and pickup orders, whatever the object holds. One real vendor-delivery order (2026-12-21) had the location as numbers and every one of these fields except `flatNumber` and `deliveryArea`; no map link is sent |
-| Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address). The receipt prints them under the address; for an older Print Bridge the receipt payload keeps them in the address text ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)) |
+| Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address) and without the payment words ([below](#payment-words-in-the-note-and-the-directions-was-394)). The receipt prints them under the address; for an older Print Bridge the receipt payload keeps them in the address text ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)) |
 | Pickup code and time (WAS-320) | `pickup.pickupCode` when not empty (the plugin API calls it optional, empty by default; at most 64 characters) and `pickup.pickupTime`. Shown on the order detail |
 | Pre-order | `preOrder`, only when it is a JSON `true` or `false` |
 | Planned times | `delivery.expectedDeliveryTime` and `delivery.riderPickupTime`, as `ExpectedDeliveryAt` and `CourierPickupAt`. A year outside 2000 to 2099 is a placeholder and reads as absent |
@@ -102,6 +102,38 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | Status | `RECEIVED` (New) |
 | Raw payload | the whole body; accept and reject read the callback addresses and times from it |
 
+### The address text and the flat (WAS-394)
+
+Yemeksepeti's address form and two test orders (seen 2026-12-31) showed which box arrives where: "Sokak numarası" in `number`, "Apartman" in `building`, "Kat" in `floor`, "Şirket" in `company`, and **"Daire" in `entrance`**. `flatNumber` was empty in every order. `YemeksepetiAddress` writes the text (all values invented):
+
+`Örnek Sk. No: 28, Güneş Apt, Kat: 2, Daire: 3 / Örnek Ltd / Esentepe Şişli, İstanbul 34394`
+
+- The words are Turkish in every language, on the screens and the receipt, because the address is Turkish.
+- A missing part takes its label with it. A value that already says what it is ("3. kat", "Daire 5", "D:5") gets no second label.
+- The building is left out of the text when it only repeats the street number, as customers often type it. Its field keeps it.
+- When `flatNumber` is filled too, it is the flat and `entrance` is a part of its own before the floor, without a label. No such order has been seen.
+- The address parts follow the same rule: the flat is stored in `CustomerAddressFlat`.
+- Orders stored before this keep their text and parts: no migration, and a repeated dispatch of the same address neither writes nor announces a change. An address that Yemeksepeti changed is written by these rules.
+
+### Payment words in the note and the directions (WAS-394)
+
+Yemeksepeti writes the payment method into two customer texts. Four real orders showed it (deliveries and pickups; the texts here are invented):
+
+- `comments.customerComment` was exactly `payment.type`, for example "Kapıda Kredi/Banka Kartı".
+- `deliveryInstructions` was "1 | zil bozuk, arayın; Kapıda Kredi/Banka Kartı": a first part, " | ", what the customer typed for the courier, "; " and `payment.type`. `floor` and `entrance` were both "1".
+
+**What the box is** (yemeksepeti.com, seen 2026-12-31): the customer writes `deliveryInstructions` in the box "Kuryeye Not" of the address form, with the hint "örn. zili çalmayınız!". The note for the kitchen is another box, "Ürün Notu", one for each product, and arrives as `products[].comment`. So the text belongs to the address and is not an order note. The screens call it "Kuryeye not" (`Orders.Details.CourierNote`), while Trendyol Go's text stays "Adres tarifi"; `AddressDirectionsWording` decides by platform. The Live Screen's Board does not show it.
+
+The mapper compares only with the order's own `payment.type`, exactly after trimming, never with a list of words. Without a `payment.type` it cuts nothing. From a `payment.type` in which Wasla reads no method ("Kapıda Ödeme") it does not cut the words either: the screens then show "—" and the receipt has no payment line, so the customer's texts are the only place where the courier finds them.
+
+- **Note:** equal to `payment.type` is no note; a "; " + `payment.type` at the end is cut.
+- **Directions (the note for the courier):** the same ending is cut, also when the customer typed nothing. The first part before " | " is the flat again (the box "Daire"). It is cut only when it equals the order's `entrance`, where the flat arrives, or `floor`, which are in the address already; otherwise it stays, because it may be the customer's own text. A repeated value alone is no directions.
+- Everything else stays as the customer wrote it, also a text with the payment words in the middle. The raw payload is stored as it came.
+
+The note was the only place that said "Kapıda", so the payment itself says it now: [food-platforms.md](food-platforms.md#trendyol-go-payment-and-meal-cards-was-354), "Money still to be collected".
+
+Orders stored before this keep their texts: there is no migration, and a repeated dispatch with the same texts neither writes nor announces a change. If something else in the order changed, that is written and the two texts still stay. A note or directions that Yemeksepeti itself changed are read by these rules.
+
 ### Meal cards in payment.type (WAS-378)
 
 A meal card must not show as "Kredi Kartı". **The words are Wasla's guess:** the contract calls `payment.type` free text that "may change" and lists no value, no public document names a meal card there, and no real Yemeksepeti meal card order has been seen. The two orders captured with a payment at the door both say "Kapıda Kredi/Banka Kartı". `YemeksepetiPaymentText` reads whole words, in either case and with I, İ, ı and i as one letter:
@@ -110,7 +142,7 @@ A meal card must not show as "Kredi Kartı". **The words are Wasla's guess:** th
 | --- | --- | --- |
 | One known brand | `MealCard` with the brand, and the form only when the text also says kart/card, kod/code or mobil/mobile: "Kapıda Multinet", "Kapıda Multinet kartı" | `OnlinePayment` with the brand: "Online Ödeme (Multinet)" |
 | "Yemek Kartı", "Meal Card", or two brands | `MealCard` without a brand: "Kapıda yemek kartı" | `OnlinePayment` |
-| "Kapıda Kredi/Banka Kartı", cash, online | As before | `OnlinePayment` |
+| "Kapıda Kredi/Banka Kartı", cash, online | `CreditCard`, `Cash`, `OnlinePayment` | `OnlinePayment` |
 | Nothing Wasla knows | `Unknown`: the screens show "—" and the receipt has no payment line | `OnlinePayment` |
 
 - **Brands:** Multinet, Pluxee or Sodexo, Edenred or "Ticket Restaurant" ("Ticket" alone is none), Setcard, Metropol, Paye or Payekart, Tokenflex, iWallet. A card in the brand's own name ("Setcard") is not a form.

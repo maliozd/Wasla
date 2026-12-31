@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.PrintBridge.Configuration;
 using Wasla.PrintBridge.Hosting;
+using Wasla.PrintBridge.Options;
 using Wasla.PrintBridge.Printing;
 using Wasla.PrintBridge.Services;
 using Wasla.PrintBridge.Setup;
@@ -30,7 +31,7 @@ public sealed class ShellHostServicesTests : IDisposable
         var (store, holder) = Configured();
         var before = holder.Bridge;
 
-        var errorKey = await Engine(store, holder).SavePrinterAsync(" Microsoft Print to PDF ", autoCut: false, TestContext.Current.CancellationToken);
+        var errorKey = await Engine(store, holder).SavePrinterAsync(" Microsoft Print to PDF ", autoCut: false, receiptForm: null, TestContext.Current.CancellationToken);
 
         Assert.Null(errorKey);
         var saved = store.Load();
@@ -62,7 +63,7 @@ public sealed class ShellHostServicesTests : IDisposable
         var (store, holder) = Configured();
         var fileBefore = File.ReadAllText(PrintBridgePaths.ProgramDataConfigPath);
 
-        var errorKey = await Engine(store, holder).SavePrinterAsync(name, autoCut: false, TestContext.Current.CancellationToken);
+        var errorKey = await Engine(store, holder).SavePrinterAsync(name, autoCut: false, receiptForm: null, TestContext.Current.CancellationToken);
 
         // Only a printer the engine itself lists can be saved.
         Assert.Equal("Shell.Printer.NotInstalled", errorKey);
@@ -75,7 +76,7 @@ public sealed class ShellHostServicesTests : IDisposable
     {
         var (store, holder) = Configured(idlePoll: 0);
 
-        var errorKey = await Engine(store, holder).SavePrinterAsync("Microsoft Print to PDF", autoCut: false, TestContext.Current.CancellationToken);
+        var errorKey = await Engine(store, holder).SavePrinterAsync("Microsoft Print to PDF", autoCut: false, receiptForm: null, TestContext.Current.CancellationToken);
 
         Assert.Equal("Validation.InvalidPollingIntervals", errorKey);
         Assert.Equal("POS-58", store.Load().PrintBridge.PrinterName);
@@ -98,7 +99,7 @@ public sealed class ShellHostServicesTests : IDisposable
         var holder = new PrintBridgeSettingsHolder();
         holder.Replace(document.Wasla, document.PrintBridge, document.Ui);
 
-        Assert.Null(await Engine(store, holder).SavePrinterAsync("Microsoft Print to PDF", autoCut: false, TestContext.Current.CancellationToken));
+        Assert.Null(await Engine(store, holder).SavePrinterAsync("Microsoft Print to PDF", autoCut: false, receiptForm: null, TestContext.Current.CancellationToken));
 
         var root = JsonNode.Parse(File.ReadAllText(PrintBridgePaths.ProgramDataConfigPath))!.AsObject();
         Assert.Equal(["Wasla", "PrintBridge", "Ui"], root.Select(p => p.Key));
@@ -247,7 +248,7 @@ public sealed class ShellHostServicesTests : IDisposable
         Assert.Equal(string.Empty, holder.Bridge.AutoCutPrinterName);
         Assert.False(Wasla.PrintBridge.Ipc.PrintBridgeIpcMapping.ToWire(holder).AutoCut);
 
-        Assert.Null(await Engine(store, holder).SavePrinterAsync("POS-58", autoCut: true, TestContext.Current.CancellationToken));
+        Assert.Null(await Engine(store, holder).SavePrinterAsync("POS-58", autoCut: true, receiptForm: null, TestContext.Current.CancellationToken));
 
         var saved = store.Load();
         Assert.Equal("POS-58", saved.PrintBridge.PrinterName);
@@ -263,9 +264,9 @@ public sealed class ShellHostServicesTests : IDisposable
     {
         var (store, holder) = Configured();
         var engine = Engine(store, holder);
-        Assert.Null(await engine.SavePrinterAsync("POS-58", autoCut: true, TestContext.Current.CancellationToken));
+        Assert.Null(await engine.SavePrinterAsync("POS-58", autoCut: true, receiptForm: null, TestContext.Current.CancellationToken));
 
-        Assert.Null(await engine.SavePrinterAsync("Microsoft Print to PDF", autoCut: false, TestContext.Current.CancellationToken));
+        Assert.Null(await engine.SavePrinterAsync("Microsoft Print to PDF", autoCut: false, receiptForm: null, TestContext.Current.CancellationToken));
 
         var saved = store.Load();
         Assert.Equal("Microsoft Print to PDF", saved.PrintBridge.PrinterName);
@@ -279,9 +280,9 @@ public sealed class ShellHostServicesTests : IDisposable
     {
         var (store, holder) = Configured();
         var engine = Engine(store, holder);
-        Assert.Null(await engine.SavePrinterAsync("POS-58", autoCut: true, TestContext.Current.CancellationToken));
+        Assert.Null(await engine.SavePrinterAsync("POS-58", autoCut: true, receiptForm: null, TestContext.Current.CancellationToken));
 
-        Assert.Null(await engine.SavePrinterAsync("POS-58", autoCut: false, TestContext.Current.CancellationToken));
+        Assert.Null(await engine.SavePrinterAsync("POS-58", autoCut: false, receiptForm: null, TestContext.Current.CancellationToken));
 
         var saved = store.Load();
         Assert.Equal("POS-58", saved.PrintBridge.PrinterName);
@@ -294,7 +295,7 @@ public sealed class ShellHostServicesTests : IDisposable
     {
         var (store, holder) = Configured();
 
-        var errorKey = await Engine(store, holder).SavePrinterAsync("Receipt Printer (absent)", autoCut: true, TestContext.Current.CancellationToken);
+        var errorKey = await Engine(store, holder).SavePrinterAsync("Receipt Printer (absent)", autoCut: true, receiptForm: null, TestContext.Current.CancellationToken);
 
         Assert.Equal("Shell.Printer.NotInstalled", errorKey);
         Assert.Equal(string.Empty, store.Load().PrintBridge.AutoCutPrinterName);
@@ -313,6 +314,81 @@ public sealed class ShellHostServicesTests : IDisposable
 
         Assert.False(holder.Bridge.CutsAfterEachCopy(holder.Bridge.PrinterName));
         Assert.False(Wasla.PrintBridge.Ipc.PrintBridgeIpcMapping.ToWire(holder).AutoCut);
+    }
+
+    /// <summary>WAS-332: a form belongs to one printer, stays until another is chosen, and does not go over to another printer.</summary>
+    [Fact]
+    public async Task TheReceiptsForm_IsSavedForItsPrinterOnly_AndKeptBySavesThatDoNotMentionIt()
+    {
+        var (store, holder) = Configured();
+        var engine = Engine(store, holder);
+        Assert.Null(holder.Bridge.ReceiptFormFor("POS-58"));
+        Assert.Null(Wasla.PrintBridge.Ipc.PrintBridgeIpcMapping.ToWire(holder).ReceiptForm);
+
+        Assert.Null(await engine.SavePrinterAsync("POS-58", autoCut: false, receiptForm: "58mm", TestContext.Current.CancellationToken));
+        Assert.Null(await engine.SavePrinterAsync("POS-58", autoCut: true, receiptForm: null, TestContext.Current.CancellationToken));
+
+        Assert.Equal(("POS-58", "58mm"), (store.Load().PrintBridge.ReceiptFormPrinterName, store.Load().PrintBridge.ReceiptForm));
+        Assert.Equal("58mm", Wasla.PrintBridge.Ipc.PrintBridgeIpcMapping.ToWire(holder).ReceiptForm);
+        Assert.Null(holder.Bridge.ReceiptFormFor("Microsoft Print to PDF"));
+
+        Assert.Null(await engine.SavePrinterAsync("Microsoft Print to PDF", autoCut: false, receiptForm: null, TestContext.Current.CancellationToken));
+
+        Assert.Equal((string.Empty, string.Empty), (store.Load().PrintBridge.ReceiptFormPrinterName, store.Load().PrintBridge.ReceiptForm));
+        Assert.Null(Wasla.PrintBridge.Ipc.PrintBridgeIpcMapping.ToWire(holder).ReceiptForm);
+    }
+
+    /// <summary>"Plain text" chosen for one printer is still there after another printer was used, also after a restart.</summary>
+    [Fact]
+    public async Task GoingBackToAPrinter_FindsItsReceiptsFormAgain()
+    {
+        const string kitchen = "Microsoft Print to PDF";
+        var ct = TestContext.Current.CancellationToken;
+        var (store, holder) = Configured();
+        Assert.Null(await Engine(store, holder).SavePrinterAsync("POS-58", autoCut: false, receiptForm: "text", ct));
+        Assert.Null(await Engine(store, holder).SavePrinterAsync(kitchen, autoCut: false, receiptForm: "80mm", ct));
+
+        var afterRestart = new PrintBridgeSettingsHolder();
+        var saved = store.Load();
+        afterRestart.Replace(saved.Wasla, saved.PrintBridge, saved.Ui);
+        Assert.Equal(("text", "80mm"), (afterRestart.Bridge.ReceiptFormFor("pos-58"), afterRestart.Bridge.ReceiptFormFor(kitchen)));
+        // What the app learns, so it does not ask the driver and overwrite the choice.
+        Assert.Equal([new PrinterReceiptForm("POS-58", "text")], Wasla.PrintBridge.Ipc.PrintBridgeIpcMapping.ToWire(afterRestart).OtherReceiptForms);
+
+        Assert.Null(await Engine(store, afterRestart).SavePrinterAsync("POS-58", autoCut: false, receiptForm: null, ct));
+
+        Assert.Equal("text", Wasla.PrintBridge.Ipc.PrintBridgeIpcMapping.ToWire(afterRestart).ReceiptForm);
+        Assert.Equal([new PrinterReceiptForm(kitchen, "80mm")], store.Load().PrintBridge.OtherReceiptForms);
+
+        Assert.Null(await Engine(store, afterRestart).SavePrinterAsync("POS-58", autoCut: false, receiptForm: "58mm", ct));
+        Assert.Null(await Engine(store, afterRestart).SavePrinterAsync(kitchen, autoCut: false, receiptForm: null, ct));
+
+        Assert.Equal([new PrinterReceiptForm("POS-58", "58mm")], store.Load().PrintBridge.OtherReceiptForms);
+        Assert.Equal("80mm", afterRestart.Bridge.ReceiptFormFor(kitchen));
+    }
+
+    /// <summary>Files written before printers kept their forms, and files somebody edited by hand.</summary>
+    [Theory]
+    [InlineData("""{ "PrinterName": "POS-58", "ReceiptForm": "text", "ReceiptFormPrinterName": "POS-58" }""", "text")]
+    [InlineData("""{ "PrinterName": "POS-58" }""", null)]
+    [InlineData("""{ "PrinterName": "POS-58", "OtherReceiptForms": null }""", null)]
+    [InlineData("""{ "PrinterName": "POS-58", "OtherReceiptForms": [null, { "PrinterName": null, "Form": "80mm" }, { "PrinterName": "POS-58", "Form": "A4" }] }""", null)]
+    [InlineData("""{ "PrinterName": "POS-58", "ReceiptForm": null, "ReceiptFormPrinterName": null, "OtherReceiptForms": [{ "PrinterName": " pos-58 ", "Form": "58mm" }] }""", "58mm")]
+    public async Task ASettingsFileOfAnyKind_GivesTheFormItNames(string printBridge, string? form)
+    {
+        PrintBridgePaths.EnsureProgramDataDirectories();
+        File.WriteAllText(PrintBridgePaths.ProgramDataConfigPath, $$"""{ "Wasla": { "ServerUrl": "http://print-bridge.test", "AgentToken": "{{FakeToken}}" }, "PrintBridge": {{printBridge}} }""");
+        var store = new PrintBridgeSettingsStore();
+        var document = store.Load();
+        var holder = new PrintBridgeSettingsHolder();
+        holder.Replace(document.Wasla, document.PrintBridge, document.Ui);
+
+        Assert.Equal(form, holder.Bridge.ReceiptFormFor("POS-58"));
+        Assert.Equal(form, Wasla.PrintBridge.Ipc.PrintBridgeIpcMapping.ToWire(holder).ReceiptForm);
+
+        Assert.Null(await Engine(store, holder).SavePrinterAsync("Microsoft Print to PDF", autoCut: false, receiptForm: "80mm", TestContext.Current.CancellationToken));
+
+        Assert.Equal(form, store.Load().PrintBridge.ReceiptFormFor("POS-58"));
     }
 
     private static PrintBridgeEngineHost Engine(PrintBridgeSettingsStore store, PrintBridgeSettingsHolder holder) =>

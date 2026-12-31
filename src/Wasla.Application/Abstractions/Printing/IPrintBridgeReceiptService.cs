@@ -49,6 +49,8 @@ public sealed record PrintBridgeReceiptSettingsUpdate(bool Saved, PrintBridgeRec
 /// <summary>The names Print Bridge and the server use for the optional parts of a receipt.</summary>
 public static class ReceiptFieldNames
 {
+    /// <summary>The small Wasla logo at the top of the receipt Print Bridge draws (WAS-80).</summary>
+    public const string WaslaLogo = "waslaLogo";
     public const string RestaurantName = "restaurantName";
     public const string PlatformName = "platformName";
     public const string ReceivedTime = "receivedTime";
@@ -65,7 +67,7 @@ public static class ReceiptFieldNames
 
     public static readonly IReadOnlyList<string> All =
     [
-        RestaurantName, PlatformName, ReceivedTime, PaymentMethod,
+        WaslaLogo, RestaurantName, PlatformName, ReceivedTime, PaymentMethod,
         CustomerName, CustomerPhone, DeliveryAddress,
         ProductNotes, ProductOptions,
         Subtotal, Discount, DeliveryFee,

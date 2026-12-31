@@ -42,6 +42,24 @@ public sealed class ReceiptPayloadPreOrderTests
         Assert.Empty(preOrder.EnumerateObject());
     }
 
+    /// <summary>WAS-332: who takes the order, for the receipt Print Bridge draws. An order that does not say has no such property.</summary>
+    [Theory]
+    [InlineData(OrderFulfillmentMode.PlatformCourier, "PlatformCourier")]
+    [InlineData(OrderFulfillmentMode.RestaurantCourier, "RestaurantCourier")]
+    [InlineData(OrderFulfillmentMode.CustomerPickup, "CustomerPickup")]
+    [InlineData(null, null)]
+    public void WhoTakesTheOrder_IsCarriedByItsName(OrderFulfillmentMode? mode, string? expected)
+    {
+        var order = Order();
+        order.FulfillmentMode = mode;
+
+        var payload = Payload(order);
+
+        Assert.Equal(expected, payload.TryGetProperty("fulfillmentMode", out var sent) ? sent.GetString() : null);
+        Assert.Equal(mode is not null, payload.TryGetProperty("fulfillmentMode", out _));
+        Assert.True(payload.GetProperty("template").GetProperty("showWaslaLogo").GetBoolean());
+    }
+
     /// <summary>A normal order states times too; only a pre-order's is a warning on the receipt.</summary>
     [Fact]
     public void AnOrderWithoutTheData_HasNoneOfTheProperties()

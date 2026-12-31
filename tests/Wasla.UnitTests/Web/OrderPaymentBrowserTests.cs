@@ -27,6 +27,9 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
     private static readonly Guid CashId = Guid.Parse("87000000-0000-4000-8000-000000000004");
     private static readonly Guid BrandId = Guid.Parse("87000000-0000-4000-8000-000000000005");
     private static readonly Guid NoLogoId = Guid.Parse("87000000-0000-4000-8000-000000000006");
+    private static readonly Guid PickupCardId = Guid.Parse("87000000-0000-4000-8000-000000000007");
+    private static readonly Guid DoorCardId = Guid.Parse("87000000-0000-4000-8000-000000000008");
+    private static readonly Guid PickupMealId = Guid.Parse("87000000-0000-4000-8000-000000000009");
     private TenantVisualWebHost _host = null!;
 
     public async ValueTask InitializeAsync() => _host = await TenantVisualWebHost.StartAsync(seed: Seed);
@@ -81,7 +84,7 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await BrowserAsync(culture, width, theme, "focus", ct);
-        foreach (var id in new[] { CodeId, BrandId, OnlineId })
+        foreach (var id in new[] { CodeId, BrandId, OnlineId, CashId, DoorCardId, PickupCardId, PickupMealId })
         {
             var panel = await OpenAsync(browser, "focus", id, ct);
             await AssertPaymentAsync(browser, panel, Expected(culture)[id], $"focus {culture} {width} {theme}", ct);
@@ -277,7 +280,10 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
             [CardId] = Text("PaymentMethod.MealCard.Card", "MetropolCard"),
             [CodeId] = Text("PaymentMethod.MealCard.Code", "Multinet"),
             [OnlineId] = Text("PaymentMethod.OnlinePayment.Brand", "Pluxee"),
-            [CashId] = Text("PaymentMethod.Cash", string.Empty),
+            [CashId] = Text("PaymentMethod.Cash.AtTheDoor", string.Empty),
+            [PickupCardId] = Text("PaymentMethod.CreditCard.AtPickup", string.Empty),
+            [DoorCardId] = Text("PaymentMethod.CreditCard.AtTheDoor", string.Empty),
+            [PickupMealId] = Text("PaymentMethod.MealCard.AtPickup.Card", "Multinet"),
             [BrandId] = Text("PaymentMethod.MealCard.Brand", "Multinet"),
             [NoLogoId] = Text("PaymentMethod.MealCard.Mobile", "Tokenflex")
         };
@@ -365,8 +371,8 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Four invented Trendyol Go orders, each paid in another way, with 200 for the lines: a fee and a discount in the total, a
-    /// fee outside it (as in the documentation's example), a fee in it, and none. One of Yemeksepeti, which named a brand only, and one whose brand has no logo.
+    /// Invented Trendyol Go orders, each paid in another way, with 200 for the lines: a fee and a discount in the total, a
+    /// fee outside it (as in the documentation's example), a fee in it, and none. One of Yemeksepeti, which named a brand only, one whose brand has no logo, a card at the door, and two pickups paid at the counter (WAS-394).
     /// </summary>
     private static void Seed(TenantDbContext db, DateTime now)
     {
@@ -384,7 +390,11 @@ public sealed class OrderPaymentBrowserTests : IAsyncLifetime
         var brandOnly = Make(BrandId, now.AddSeconds(-40), PaymentMethod.MealCard, MealCardBrand.Multinet, null);
         brandOnly.Platform = FoodPlatform.Yemeksepeti;
         var noLogo = Make(NoLogoId, now.AddSeconds(-50), PaymentMethod.MealCard, MealCardBrand.Tokenflex, MealCardForm.Mobile);
-        db.Orders.AddRange(card, code, online, cash, brandOnly, noLogo);
+        var pickupCard = Make(PickupCardId, now.AddSeconds(-60), PaymentMethod.CreditCard, null, null);
+        var pickupMeal = Make(PickupMealId, now.AddSeconds(-70), PaymentMethod.MealCard, MealCardBrand.Multinet, MealCardForm.Card);
+        pickupCard.FulfillmentMode = pickupMeal.FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
+        var doorCard = Make(DoorCardId, now.AddSeconds(-80), PaymentMethod.CreditCard, null, null);
+        db.Orders.AddRange(card, code, online, cash, brandOnly, noLogo, pickupCard, doorCard, pickupMeal);
     }
 
     private static Order Make(Guid id, DateTime at, PaymentMethod method, MealCardBrand? brand, MealCardForm? form)

@@ -637,6 +637,7 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>Адрес</value>
   </data>
+  <data name="Orders.Details.CourierNote" xml:space="preserve"><value>Комментарий для курьера</value></data>
   <data name="Orders.Details.AddressDirections" xml:space="preserve">
     <value>Указания к адресу</value>
   </data>
@@ -703,6 +704,14 @@
   <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
     <value>{0} при получении</value>
   </data>
+  <data name="PaymentMethod.Cash.AtTheDoor" xml:space="preserve"><value>Наличные при получении</value></data>
+  <data name="PaymentMethod.CreditCard.AtTheDoor" xml:space="preserve"><value>Карта при получении</value></data>
+  <data name="PaymentMethod.CreditCard.AtPickup" xml:space="preserve"><value>Банковская карта</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup" xml:space="preserve"><value>Карта на питание</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Card" xml:space="preserve"><value>Карта {0}</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Code" xml:space="preserve"><value>Код {0}</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Mobile" xml:space="preserve"><value>Приложение {0}</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Brand" xml:space="preserve"><value>{0}</value></data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Онлайн оплата ({0})</value>
   </data>
@@ -1450,7 +1459,7 @@
     <value>Русский</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>Печать чеков на арабском языке зависит от поддержки принтера и кодовой страницы.</value>
+    <value>Если в Print Bridge для бумаги чеков выбран «Обычный текст», не каждый принтер печатает по-арабски; сначала проверьте.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>Неверный язык квитанции.</value>
@@ -1525,7 +1534,7 @@
     <value>Показывает, когда был получен заказ.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowPaymentMethodHint" xml:space="preserve">
-    <value>Показывает способ оплаты в квитанции.</value>
+    <value>Показывает способ оплаты в квитанции. Если деньги ещё не получены, он печатается, даже когда настройка выключена.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerNameHint" xml:space="preserve">
     <value>Показывает имя клиента в чеке.</value>
@@ -5961,6 +5970,8 @@
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Домофон / звонок</value></data>
   <data name="Orders.Details.Discount" xml:space="preserve"><value>Скидка</value></data>
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Показывает в чеке строку скидки, если у заказа есть скидка.</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>Логотип Wasla</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>Показывает небольшой логотип Wasla в верхней части чека.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>НДС</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Если товара нет</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>уберите его из заказа</value></data>

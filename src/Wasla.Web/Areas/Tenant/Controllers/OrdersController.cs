@@ -741,6 +741,7 @@ public sealed class OrdersController : BaseController
             VatRowAmount = order.VatRowAmount,
             DeliveryFeeOutsideTotal = order.DeliveryFeeOutsideTotal,
             PaymentMethod = order.PaymentMethod,
+            PaymentStatus = order.PaymentStatus,
             MealCardBrand = order.MealCardBrand,
             MealCardForm = order.MealCardForm,
             CreatedAtPlatformUtc = order.CreatedAtPlatformUtc,

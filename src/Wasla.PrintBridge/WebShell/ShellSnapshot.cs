@@ -154,6 +154,7 @@ public sealed record ShellConnectionView(string State, string Title, string Summ
 /// <param name="State"><c>ready</c>, <c>notConfigured</c>, <c>notFound</c> or <c>dryRun</c>.</param>
 /// <param name="Installed">Printers the host last discovered on this computer (names only).</param>
 /// <param name="AutoCut">Whether automatic cutting is on for the saved printer <paramref name="Name"/>; never for another one.</param>
+/// <param name="ReceiptForm">How receipts go to the saved printer, one of <see cref="Options.ReceiptForms"/>; text while nothing is saved for it.</param>
 /// <param name="UserOnly">The saved printer is installed only for this Windows user, so the service cannot use it; <paramref name="Label"/> says so.</param>
 public sealed record ShellPrinterView(
     string? Name,
@@ -161,6 +162,7 @@ public sealed record ShellPrinterView(
     string Label,
     IReadOnlyList<string> Installed,
     bool AutoCut,
+    string ReceiptForm,
     bool UserOnly);
 
 /// <summary>Which actions make sense right now, decided by the host from engine and settings state.</summary>

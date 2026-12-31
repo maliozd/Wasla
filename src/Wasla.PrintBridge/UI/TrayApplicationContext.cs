@@ -252,7 +252,7 @@ public sealed class TrayApplicationContext : ApplicationContext
             _engine,
             _engine.Settings,
             _printerCatalog,
-            new EnginePrinterSettings(_engine),
+            new EnginePrinterSettings(_engine, PrinterPaperProbe.FindFormAsync),
             new EngineOperationalSettings(_engine),
             new ShellConnectionSetup(_engine, _engine.Settings, _localizer, logger, _lifetime.Token),
             _localizer,

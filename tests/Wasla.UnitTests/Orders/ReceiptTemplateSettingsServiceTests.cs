@@ -34,6 +34,20 @@ public sealed class ReceiptTemplateSettingsServiceTests : IDisposable
         }
     }
 
+    /// <summary>WAS-80: the logo is on for everybody, also where settings were saved before it existed, until it is switched off.</summary>
+    [Fact]
+    public async Task TheWaslaLogo_IsOnUntilItIsSwitchedOff()
+    {
+        Assert.True((await ReadAsync()).ShowWaslaLogo);
+        Assert.True(System.Text.Json.JsonSerializer.Deserialize<ReceiptTemplateSettings>("{\"ShowSubtotal\":false}")!.ShowWaslaLogo);
+
+        Assert.False((await SaveAsync(new(ShowWaslaLogo: false))).ShowWaslaLogo);
+        await SaveAsync(new(ShowCustomerPhone: false));
+
+        var settings = await ReadAsync();
+        Assert.Equal((false, false, true), (settings.ShowWaslaLogo, settings.ShowCustomerPhone, settings.ShowRestaurantName));
+    }
+
     [Fact]
     public async Task AnEmptyText_ClearsIt()
     {

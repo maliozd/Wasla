@@ -201,7 +201,7 @@ internal sealed class OrderIngestion
                 existing.Platform);
         }
 
-        external = WithoutRemovedCustomerData(existing, external);
+        external = WithStoredCustomerData(existing, external);
 
         // Read child rows before any transaction. An unchanged order must not open the
         // mutation transaction, delete children, or call SaveChanges for the order.
@@ -216,7 +216,7 @@ internal sealed class OrderIngestion
         // An operator action or another Worker may have committed a status or items since the reads above (WAS-123):
         // the comparison and the merge below start from the row and items read again under the row lock.
         nowUtc = await LockAndRereadOrderAsync(db, existing, nowUtc, ct).ConfigureAwait(false);
-        external = WithoutRemovedCustomerData(existing, external);
+        external = WithStoredCustomerData(existing, external);
         persistedItems = await LoadPersistedItemSnapshotsAsync(db, existing.Id, ct).ConfigureAwait(false);
 
         // Another caller may have moved the order meanwhile, to this package or away from it, or ended it. What this package
@@ -1593,6 +1593,22 @@ internal sealed class OrderIngestion
         }
 
         return order;
+    }
+
+    /// <summary>
+    /// The observation as it applies to the stored order: without the customer data Wasla removed, or with the Yemeksepeti
+    /// note, directions and address stored before WAS-394 changed how they are read.
+    /// </summary>
+    private static ExternalOrderDto WithStoredCustomerData(Order existing, ExternalOrderDto external)
+    {
+        if (existing.CustomerDataRemovedAt is not null)
+            return WithoutRemovedCustomerData(existing, external);
+
+        external = YemeksepetiDispatchMapper.KeepStoredTexts(external, existing.CustomerNote, existing.CustomerAddressDirections, existing.CustomerAddress);
+        return !SameAddressParts(existing, external.AddressParts)
+            && YemeksepetiDispatchMapper.AddressPartsBefore(external) is { } before && SameAddressParts(existing, before)
+                ? external with { AddressParts = before }
+                : external;
     }
 
     /// <summary>

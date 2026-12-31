@@ -78,7 +78,8 @@ public interface IPrintBridgeEngine : IPrintBridgeStatusSource
     /// Saves the printer and whether receipts printed on it are cut automatically (the choice belongs to that printer
     /// only). Returns null when saved, otherwise the resource key of the reason.
     /// </summary>
-    Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct);
+    /// <param name="receiptForm">How receipts go to that printer, one of <see cref="ReceiptForms"/>; null keeps what is saved for it.</param>
+    Task<string?> SavePrinterAsync(string printerName, bool autoCut, string? receiptForm, CancellationToken ct);
 
     /// <summary>Saves test mode and the poll intervals. Returns null when saved, otherwise the resource key of the reason.</summary>
     Task<string?> SaveOperationalSettingsAsync(PrintBridgeOperationalSettings settings, CancellationToken ct);

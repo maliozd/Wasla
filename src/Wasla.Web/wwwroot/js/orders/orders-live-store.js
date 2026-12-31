@@ -2082,7 +2082,7 @@ function attachBrowser(O, global, api) {
     syncListDoorCode(customer, addressEl, order);
   }
 
-  // WAS-330: the address directions, as the platform sent them, right under the address.
+  // WAS-330: the address directions, as the platform sent them, right under the address, with the platform's own label.
   function syncListAddressDirections(customer, addressEl, order) {
     const directions = order.customerAddressDirections == null ? "" : String(order.customerAddressDirections).trim();
     let block = customer.querySelector("[data-customer-address-directions]");
@@ -2096,7 +2096,7 @@ function attachBrowser(O, global, api) {
       block.setAttribute("data-customer-address-directions", "");
       const label = document.createElement("span");
       label.className = "wasla-live-list-row__customer-directions-label";
-      label.textContent = message("addressDirections") + ": ";
+      label.textContent = message("addressDirections." + order.platform) + ": ";
       const text = document.createElement("span");
       text.setAttribute("data-customer-address-directions-text", "");
       text.dir = "auto";

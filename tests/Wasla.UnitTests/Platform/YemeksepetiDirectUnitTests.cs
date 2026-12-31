@@ -80,7 +80,7 @@ public sealed class YemeksepetiDirectUnitTests
         Assert.Equal("+905551112233", order.CustomerPhone);
         Assert.Equal("Kapıda arayın", order.CustomerNote);
         // WAS-330: deliveryInstructions are the address directions, kept apart from the address text.
-        Assert.Equal("Cumhuriyet Cd. 5 / B, 2, 4 / Merkez, Akyazı", order.CustomerAddress);
+        Assert.Equal("Cumhuriyet Cd. No: 5, B, Kat: 2, Daire: 4 / Merkez, Akyazı", order.CustomerAddress);
         Assert.Equal("Siteye girişte sağ", order.CustomerAddressDirections);
         Assert.Null(order.CustomerCallCode);
         Assert.Equal(120m, order.Subtotal);
@@ -128,7 +128,7 @@ public sealed class YemeksepetiDirectUnitTests
         var order = YemeksepetiDispatchMapper.TryMap("r", json, out _);
 
         Assert.Equal(expected, order!.CustomerAddressDirections);
-        Assert.Equal("Cumhuriyet Cd. 5 / B, 2, 4 / Merkez, Akyazı", order.CustomerAddress);
+        Assert.Equal("Cumhuriyet Cd. No: 5, B, Kat: 2, Daire: 4 / Merkez, Akyazı", order.CustomerAddress);
     }
 
     [Fact]

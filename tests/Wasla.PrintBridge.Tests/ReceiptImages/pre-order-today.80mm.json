@@ -1,0 +1,40 @@
+{
+  "tenantDisplayName": "Deneme Burger",
+  "platform": "Yemeksepeti",
+  "platformDisplayName": "Yemeksepeti",
+  "waslaOrderNumber": 54,
+  "externalOrderCode": "d4e5-f6a7",
+  "shortOrderCode": "9K2",
+  "receivedAtUtc": "2026-12-31T17:10:00Z",
+  "preOrder": {
+    "requestedAtUtc": "2026-12-31T19:30:00Z",
+    "kind": "CourierPickup"
+  },
+  "customerName": "Deneme Müşteri",
+  "items": [
+    {
+      "quantity": 2,
+      "productName": "Tavuk Pilav",
+      "lineTotal": 300,
+      "options": [
+        {
+          "name": "Ekstra sos",
+          "price": 15
+        }
+      ]
+    },
+    {
+      "quantity": 1,
+      "productName": "Ayran",
+      "lineTotal": 85
+    }
+  ],
+  "subtotal": 385,
+  "totalAmount": 385,
+  "template": {
+    "showPaymentMethod": false,
+    "language": "tr",
+    "footerText": "Bizi tercih ettiğiniz için teşekkür ederiz."
+  },
+  "fulfillmentMode": "PlatformCourier"
+}

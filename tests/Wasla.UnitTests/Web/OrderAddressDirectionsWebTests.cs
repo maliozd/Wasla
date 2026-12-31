@@ -45,7 +45,7 @@ public sealed class OrderAddressDirectionsWebTests
         var html = await PageAsync(host, culture, string.Format(path, TrendyolOrderId), ct);
         var text = WebUtility.HtmlDecode(html);
 
-        AssertDirectionsUnderTheAddress(html, culture, path, "Kontrat Sokak 1, Moda, İstanbul", "Arka kapı, 3. kat, zil bozuk");
+        AssertDirectionsUnderTheAddress(html, culture, path, "Kontrat Sokak 1, Moda, İstanbul", "Arka kapı, 3. kat, zil bozuk", "Orders.Details.AddressDirections");
         var call = Regex.Match(text, "<span class=\"wasla-order-call\" data-order-call-line>([\\s\\S]*?)</span>\\s*</(?:dd|span)>\\s*(?:<|$)");
         Assert.True(call.Success, "The Trendyol GO call line is missing.");
         var line = Regex.Replace(Regex.Replace(call.Groups[1].Value, "<[^>]+>", " "), "\\s+", " ").Trim();
@@ -57,16 +57,18 @@ public sealed class OrderAddressDirectionsWebTests
     [Theory]
     [InlineData("tr-TR")]
     [InlineData("en-US")]
-    public async Task Yemeksepeti_ShowsTheDirections_AndAPlainPhone(string culture)
+    [InlineData("ar-SA")]
+    [InlineData("ru-RU")]
+    public async Task Yemeksepeti_ShowsTheDirectionsAsANoteForTheCourier_AndAPlainPhone(string culture)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync(seed: Seed);
 
-        foreach (var path in new[] { $"/orders/details/{YemeksepetiOrderId}", $"/orders/{YemeksepetiOrderId}/detail-panel", $"/orders/{YemeksepetiOrderId}/detail-panel?view=window" })
+        foreach (var path in new[] { $"/orders/details/{YemeksepetiOrderId}", $"/orders/{YemeksepetiOrderId}/detail-panel", $"/orders/{YemeksepetiOrderId}/detail-panel?view=window", $"/orders/{YemeksepetiOrderId}/detail-panel?view=focus" })
         {
             var html = await PageAsync(host, culture, path, ct);
 
-            AssertDirectionsUnderTheAddress(html, culture, path, "Cumhuriyet Cd. 5 / Merkez, Akyazı", "Siteye girişte sağ");
+            AssertDirectionsUnderTheAddress(html, culture, path, "Cumhuriyet Cd. 5 / Merkez, Akyazı", "Siteye girişte sağ", "Orders.Details.CourierNote");
             Assert.DoesNotContain("data-order-call-line", html, StringComparison.Ordinal);
             Assert.Contains("\">+905551112233</a>", WebUtility.HtmlDecode(html), StringComparison.Ordinal);
         }
@@ -95,12 +97,12 @@ public sealed class OrderAddressDirectionsWebTests
         Assert.Null(host.ServerErrors);
     }
 
-    private static void AssertDirectionsUnderTheAddress(string html, string culture, string path, string address, string directions)
+    private static void AssertDirectionsUnderTheAddress(string html, string culture, string path, string address, string directions, string label)
     {
         var text = WebUtility.HtmlDecode(html);
         // The directions are the description right after the address, inside the address term's row.
         var pattern = $"<dd[^>]*>{Regex.Escape(address)}</dd>\\s*<dd class=\"wasla-order-directions\" data-order-address-directions>\\s*"
-            + $"<span class=\"wasla-order-directions__label\">{Regex.Escape(Resource(culture, "Orders.Details.AddressDirections"))}:</span>\\s*"
+            + $"<span class=\"wasla-order-directions__label\">{Regex.Escape(Resource(culture, label))}:</span>\\s*"
             + $"<span class=\"wasla-order-directions__text\" dir=\"auto\">{Regex.Escape(directions)}</span>";
         // The order's own page holds its wide and its phone layout and shows one of them.
         var layouts = path.StartsWith("/orders/details/", StringComparison.Ordinal) ? 2 : 1;
