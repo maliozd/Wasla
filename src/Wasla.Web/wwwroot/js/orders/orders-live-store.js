@@ -206,9 +206,7 @@
       if (raw == null || String(raw).trim() === "") continue;
       const formatted = formatAmount(raw, culture);
       if (!formatted) continue;
-      node.textContent = node.getAttribute("data-money-wrap") === "surcharge"
-        ? "(+" + formatted + ")"
-        : formatted;
+      node.textContent = formatted;
     }
   }
 
@@ -786,7 +784,11 @@ function attachBrowser(O, global, api) {
   }
 
   function formatElapsed(serverTimeUtc, receivedAtUtc) {
-    const minutes = api.elapsedMinutes(serverTimeUtc, receivedAtUtc);
+    return formatMinutes(api.elapsedMinutes(serverTimeUtc, receivedAtUtc));
+  }
+
+  /** "49 dk", from an hour on "1 sa 5 dk". */
+  function formatMinutes(minutes) {
     if (minutes >= 60) {
       const template = message("elapsedHoursMinutes");
       const hours = Math.floor(minutes / 60);
@@ -1096,6 +1098,77 @@ function attachBrowser(O, global, api) {
   }
 
   /** The line the server rendered in the Focus panel or in the open dialog, kept in step with the snapshot. */
+  // What the platform says about its courier without a time (OrderCourierArrival), as the other screens say it. One that is
+  // not assigned yet, or that waits, is what the kitchen has to act on.
+  const COURIER_WORDS = {
+    NotAssigned: { message: "courierNotAssigned", tone: "near" },
+    Nearby: { message: "courierNearby", tone: "" },
+    AtRestaurant: { message: "courierAtRestaurant", tone: "" },
+    Waiting: { message: "courierWaiting", tone: "near" }
+  };
+  /** Whose time it is, and until which status the order waits for it. */
+  const FOCUS_TIMES = {
+    CourierPickup: { message: "focusTimeCourierPickup", until: { New: true, Preparing: true, ReadyForPickup: true } },
+    CustomerPickup: { message: "focusTimeCustomerPickup", until: { New: true, Preparing: true, ReadyForPickup: true } },
+    Delivery: { message: "focusTimeDelivery", until: { New: true, Preparing: true, ReadyForPickup: true, OnTheWay: true } }
+  };
+  /** From here on the time left stands out. */
+  const NEAR_MINUTES = 10;
+
+  /**
+   * The time that counts for an order (owner, 2027-01-01): whose it is, when, and how long until then. Only what the
+   * platform stated, never a time Wasla made up; null when it stated none. The courier's own news comes first.
+   */
+  function focusTimeOf(order, serverTimeUtc) {
+    const now = Date.parse(serverTimeUtc);
+    const arrival = order.courierArrival;
+    if (arrival && COURIER_WORDS[arrival.state]) return { words: message(COURIER_WORDS[arrival.state].message), tone: COURIER_WORDS[arrival.state].tone };
+    if (arrival && arrival.state === "Estimated" && Date.parse(arrival.latestAtUtc) > now) {
+      const until = Date.parse(arrival.earliestAtUtc) - now;
+      const times = courierTimes(arrival);
+      return until > 0
+        ? Object.assign({ label: message("focusTimeCourierEstimate"), time: times }, timeUntil(until))
+        : { label: message("courierSoon"), time: times, tone: "near" };
+    }
+    const requested = order.requestedTime;
+    const kind = requested ? FOCUS_TIMES[requested.kind] : null;
+    if (!kind || !kind.until[order.status]) return null;
+    ensureDateFormatters();
+    const at = new Date(requested.atUtc);
+    // A pre-order can be for another day: then its date says enough.
+    const otherDay = order.isPreOrder === true && dayFormat.format(at) !== dayFormat.format(new Date(now));
+    return Object.assign({
+      label: (order.isPreOrder === true ? message("preOrder") + " \u00b7 " : "") + message(kind.message),
+      time: otherDay ? dateTimeFormat.format(at) : timeFormat.format(at),
+      // The restaurant's own courier needs a part of this time for the way.
+      travel: requested.kind === "Delivery" && order.fulfillmentMode === "RestaurantCourier" && order.status !== "OnTheWay" && at.getTime() > now && !otherDay
+    }, otherDay ? { tone: "" } : timeUntil(at.getTime() - now));
+  }
+
+  /** "49 dk var", or "4 dk geçti". */
+  function timeUntil(ms) {
+    if (ms <= 0) return { left: fillTemplate(message("focusTimePassed"), [formatMinutes(Math.max(1, Math.floor(-ms / 60000)))]), tone: "late" };
+    const minutes = Math.ceil(ms / 60000);
+    return { left: fillTemplate(message("focusTimeLeft"), [formatMinutes(minutes)]), tone: minutes <= NEAR_MINUTES ? "near" : "" };
+  }
+
+  /** Writes it beside the waiting time of the open order, with every snapshot like that one. */
+  function syncFocusTime(panel, order, serverTimeUtc) {
+    const host = panel.querySelector("[data-focus-when]");
+    if (!host) return;
+    const view = focusTimeOf(order, serverTimeUtc);
+    host.hidden = !view;
+    if (!view) return;
+    host.setAttribute("data-tone", view.tone);
+    [["label", view.label], ["time", view.words || view.time], ["left", view.left]].forEach(function (part) {
+      const el = host.querySelector("[data-when-" + part[0] + "]");
+      if (el.textContent !== (part[1] || "")) el.textContent = part[1] || "";
+      el.hidden = !part[1];
+    });
+    host.classList.toggle("wasla-focus-when--words", !!view.words);
+    host.querySelector("[data-when-travel]").hidden = !view.travel;
+  }
+
   function syncOpenCourier(root, order, serverTimeUtc) {
     const host = root ? root.querySelector("[data-courier-host]") : null;
     if (host) showCourier(host, order, serverTimeUtc, false);
@@ -1299,11 +1372,13 @@ function attachBrowser(O, global, api) {
 
   function toggleSummary(key) {
     if (SUMMARY_DEFAULTS[key] === undefined) return;
+    const host = document.getElementById(hostId);
+    const column = host ? host.querySelector('[data-board-column="' + key + '"]') : null;
+    // An empty Focus group is its heading alone: there is nothing to open or close.
+    if (column && column.classList.contains("is-empty")) return;
     const state = readSummaryOpen();
     state[key] = !state[key];
     writeSummaryOpen();
-    const host = document.getElementById(hostId);
-    const column = host ? host.querySelector('[data-board-column="' + key + '"]') : null;
     if (!column) return;
     // An opened summary shows the orders of the snapshot on screen; no request is made.
     if (state[key] && renderedSnapshot) renderSnapshot(renderedSnapshot);
@@ -3064,7 +3139,7 @@ function attachBrowser(O, global, api) {
     const elapsedEl = panel.querySelector("[data-elapsed]");
     if (elapsedEl && elapsedEl.textContent !== elapsed) elapsedEl.textContent = elapsed;
     syncDeadlineLine(panel, panel.querySelector(".wasla-focus-order__head"), order);
-    syncOpenCourier(panel, order, serverTimeUtc);
+    syncFocusTime(panel, order, serverTimeUtc);
     if (typeof order.totalAmount === "number" && isFinite(order.totalAmount)) {
       const totalEl = panel.querySelector(".wasla-live-detail__grand dd");
       const total = totalText(order, "totalUnknown");
@@ -3517,6 +3592,7 @@ function attachBrowser(O, global, api) {
       if (count.textContent !== text) count.textContent = text;
       var hasCard = !!column.querySelector("[data-order-id]");
       column.querySelector("[data-board-empty]").hidden = counts[spec.key] !== 0 || hasCard;
+      column.classList.toggle("is-empty", counts[spec.key] === 0 && !hasCard);
       syncGroupMore(column, spec.key, pager);
       if (column.querySelector("[data-board-summary-toggle]")) applySummaryState(column, spec.key);
     });

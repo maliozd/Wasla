@@ -2197,6 +2197,94 @@ test("on a phone nothing opens by itself: when the open order leaves, the list c
   } finally { h.restore(); }
 });
 
+// WAS-409 (owner, 2027-01-01): the open order says when it is collected or has to be there, and whose time that is.
+const FOCUS_TIME_TEXTS = {
+  focusTimeCourierPickup: "Courier picks up", focusTimeCustomerPickup: "Customer picks up", focusTimeDelivery: "To the customer", focusTimeCourierEstimate: "Courier arrives, estimated",
+  focusTimeLeft: "{0} left", focusTimePassed: "{0} past", elapsedMinutes: "{0} min", elapsedHoursMinutes: "{0} h {1} min", preOrder: "Pre-order", courierSoon: "Courier about to arrive"
+};
+
+function focusTimeHarness() {
+  const h = boardHarness(true, { liveDetailModal: focusDetailModal(), getMessage: key => FOCUS_TIME_TEXTS[key] || key, global: { setTimeout: () => 0 } });
+  h.view("focus");
+  /** What stands beside the waiting time: the shown parts in their order, and the tone; null when nothing does. */
+  h.when = () => {
+    const host = h.host.querySelector("[data-focus-when]");
+    if (host.hidden) return null;
+    const part = name => host.querySelector("[data-when-" + name + "]");
+    return ["label", "time", "left"].filter(name => !part(name).hidden).map(name => part(name).textContent).join(" | ")
+      + (part("travel").hidden ? "" : " + travel") + (host.getAttribute("data-tone") ? " (" + host.getAttribute("data-tone") + ")" : "");
+  };
+  return h;
+}
+
+test("the open order names the time that counts, whose it is and how long is left, only from what the platform stated", async () => {
+  const at = (hours, minutes, seconds) => new Date(Date.UTC(2026, 8, 23, hours, minutes, seconds || 0)).toISOString();
+  const asked = (kind, atUtc, more) => Object.assign({ requestedTime: { kind, atUtc } }, more);
+  const own = { fulfillmentMode: "RestaurantCourier" };
+  const estimate = (from, to) => ({ courierArrival: { state: "Estimated", earliestAtUtc: from, latestAtUtc: to } });
+  // The snapshot is of 08:00 UTC, 11:00 in Türkiye.
+  const cases = [
+    ["Preparing", {}, null],
+    ["Preparing", asked("Delivery", at(8, 48, 30), own), "To the customer | 11:48 | 49 min left + travel"],
+    ["Preparing", asked("Delivery", at(9, 5)), "To the customer | 12:05 | 1 h 5 min left"],
+    ["New", asked("CourierPickup", at(8, 10, 1)), "Courier picks up | 11:10 | 11 min left"],
+    ["New", asked("CourierPickup", at(8, 10)), "Courier picks up | 11:10 | 10 min left (near)"],
+    ["Preparing", asked("CourierPickup", at(8, 0)), "Courier picks up | 11:00 | 1 min past (late)"],
+    ["ReadyForPickup", asked("CustomerPickup", at(7, 55, 30)), "Customer picks up | 10:55 | 4 min past (late)"],
+    ["Preparing", asked("Delivery", at(7, 50), own), "To the customer | 10:50 | 10 min past (late)"],
+    // Once the order is on its way only the customer's time still counts, and the way is what is left of it.
+    ["OnTheWay", asked("CourierPickup", at(8, 10)), null],
+    ["OnTheWay", asked("Delivery", at(8, 30), own), "To the customer | 11:30 | 30 min left"],
+    ["Delivered", asked("Delivery", at(8, 30), own), null],
+    // Another day's pre-order says its date.
+    ["Preparing", asked("CourierPickup", at(12, 0), { isPreOrder: true }), "Pre-order \u00b7 Courier picks up | 15:00 | 4 h 0 min left"],
+    ["Preparing", asked("Delivery", "2026-09-25T09:00:00Z", Object.assign({ isPreOrder: true }, own)), "Pre-order \u00b7 To the customer | 25.09.2026 12:00"],
+    // An order placed before midnight is delivered after it: no date.
+    ["Preparing", asked("Delivery", "2026-09-23T21:30:00Z"), "To the customer | 00:30 | 13 h 30 min left"],
+    ["Preparing", estimate(at(8, 11, 30), at(8, 16)), "Courier arrives, estimated | 11:11-11:16 | 12 min left"],
+    ["Preparing", estimate(at(7, 58), at(8, 3)), "Courier about to arrive | 10:58-11:03 (near)"],
+    ["Preparing", estimate(at(7, 50), at(7, 59)), null],
+    // The courier's own news comes before the time it was planned for.
+    ["Preparing", asked("CourierPickup", at(8, 10), { courierArrival: { state: "Waiting" } }), "courierWaiting (near)"],
+    ["Preparing", { courierArrival: { state: "NotAssigned" } }, "courierNotAssigned (near)"],
+    ["Preparing", { courierArrival: { state: "Nearby" } }, "courierNearby"],
+    ["ReadyForPickup", { courierArrival: { state: "AtRestaurant" } }, "courierAtRestaurant"]
+  ];
+  for (const [status, facts, expected] of cases) {
+    const h = focusTimeHarness();
+    try {
+      const body = snapshot([guid(1)]);
+      Object.assign(body.orders[0], { status }, facts);
+      h.browser.renderSnapshot(body);
+      h.browser.selectOrder(guid(1), true);
+      await flush();
+      assert.equal(h.when(), expected, status + " " + JSON.stringify(facts));
+    } finally { h.restore(); }
+  }
+});
+
+test("the time that counts goes on with every snapshot in the same panel, and goes when the platform takes it back", async () => {
+  const h = focusTimeHarness();
+  try {
+    const body = snapshot([guid(1)]);
+    Object.assign(body.orders[0], { status: "Preparing", requestedTime: { kind: "CourierPickup", atUtc: "2026-09-23T08:11:00Z" } });
+    h.browser.renderSnapshot(body);
+    await flush();
+    const panel = h.host.querySelector(".wasla-live-detail");
+    assert.equal(h.when(), "Courier picks up | 11:11 | 11 min left");
+    for (const [time, expected] of [["08:01:00", "Courier picks up | 11:11 | 10 min left (near)"], ["08:15:10", "Courier picks up | 11:11 | 4 min past (late)"]]) {
+      body.serverTimeUtc = "2026-09-23T" + time + "Z";
+      h.browser.renderSnapshot(body);
+      assert.equal(h.when(), expected);
+    }
+    assert.equal(h.host.querySelector(".wasla-live-detail"), panel, "the panel was not read again");
+    body.orders[0].requestedTime = null;
+    h.browser.renderSnapshot(body);
+    await flush();
+    assert.equal(h.when(), null);
+  } finally { h.restore(); }
+});
+
 test("a Focus line names the platform's codes, a pre-order and a pickup only when they apply", () => {
   const h = boardHarness();
   try {
@@ -2297,11 +2385,17 @@ test("every Focus group opens and closes, and only New forgets on a new page tha
     h.browser.renderSnapshot(body);
     assert.deepEqual(states(h), [false, false, true, true, false]);
     assert.equal(h.host.querySelector('[data-board-column="preparing"] [data-board-count]').textContent, "1");
-    // An empty closed group says nothing under its heading.
+    // An empty group is its heading alone (WAS-409): a press on it changes nothing, and nothing is remembered.
+    const empty = key => hasClass(h.host.querySelector(`[data-board-column="${key}"]`), "is-empty");
+    assert.deepEqual(["new", "preparing", "ready", "on-the-way", "completed"].map(empty), [false, false, true, true, true]);
     h.browser.toggleSummary("ready");
-    assert.equal(h.host.querySelector('[data-board-column="ready"] [data-board-empty]').hidden, true);
+    assert.deepEqual(states(h), [false, false, true, true, false]);
+    body.orders[1].status = "ReadyForPickup";
+    h.browser.renderSnapshot(body);
+    assert.deepEqual(["preparing", "ready"].map(empty), [true, false]);
     h.browser.toggleSummary("ready");
-    assert.equal(h.host.querySelector('[data-board-column="ready"] [data-board-empty]').hidden, false);
+    assert.deepEqual(states(h), [false, false, false, true, false]);
+    h.browser.toggleSummary("ready");
   });
   page(h => assert.deepEqual(states(h), [true, false, true, true, false]));
 });
@@ -3113,6 +3207,14 @@ function paintFocusDetail(container, orderId) {
   info.className = "wasla-focus-order__info";
   info.setAttribute("data-focus-info", "");
   info.hidden = true;
+  const when = document.createElement("div");
+  when.setAttribute("data-focus-when", "");
+  when.hidden = true;
+  ["label", "time", "left", "travel"].forEach(function (part) {
+    const el = document.createElement("span");
+    el.setAttribute("data-when-" + part, "");
+    when.appendChild(el);
+  });
   const products = document.createElement("section");
   products.className = "wasla-focus-order__products";
   products.setAttribute("data-detail-scroll", "");
@@ -3120,6 +3222,7 @@ function paintFocusDetail(container, orderId) {
   itemNote.className = "wasla-focus-item__note";
   itemNote.textContent = "No onions";
   products.appendChild(itemNote);
+  wrap.appendChild(when);
   wrap.appendChild(actions);
   wrap.appendChild(info);
   wrap.appendChild(products);
@@ -3476,7 +3579,6 @@ test("order detail money uses the shared TRY formatter without touching notes", 
   function addMoney(amount, surcharge, className) {
     const el = doc.createElement(surcharge ? "span" : "dd");
     el.setAttribute("data-money", amount);
-    if (surcharge) el.setAttribute("data-money-wrap", "surcharge");
     if (className) el.className = className;
     el.textContent = "plain";
     container.appendChild(el);
@@ -3503,7 +3605,7 @@ test("order detail money uses the shared TRY formatter without touching notes", 
 
   ["tr-TR", "en-US", "ar-SA", "ru-RU"].forEach(function (culture) {
     store.applyDetailCurrency(container, culture);
-    [item, delivery, service, total].forEach(function (node) {
+    [item, cheese, sauce, delivery, service, total].forEach(function (node) {
       const formatted = store.formatAmount(node.getAttribute("data-money"), culture);
       assert.equal(node.textContent, formatted);
       assert.equal(formatted.indexOf("$"), -1);
@@ -3513,11 +3615,6 @@ test("order detail money uses the shared TRY formatter without touching notes", 
       assert.equal(formatted.indexOf("₺") >= 0, true);
       assert.equal(formatted.indexOf("TRY"), -1);
       assert.equal((formatted.match(/₺/g) || []).length, 1);
-    });
-    [cheese, sauce].forEach(function (node) {
-      const formatted = store.formatAmount(node.getAttribute("data-money"), culture);
-      assert.equal(node.textContent, "(+" + formatted + ")");
-      assert.equal(node.textContent.indexOf(formatted), 2);
     });
   });
   store.applyDetailCurrency(container, "tr-TR");
