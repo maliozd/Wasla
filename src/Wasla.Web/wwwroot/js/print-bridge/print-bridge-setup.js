@@ -182,7 +182,7 @@
     function showFallback() {
         var fb = document.getElementById("pbAutoFallback");
         if (fb) fb.classList.remove("d-none");
-        // In the first install the manual connection opens only when the user chooses it (its own button, or
+        // In the first install the manual connection opens only when the user chooses it ("Didn't it open?", or
         // "Connect manually" in this fallback); the ordinary page keeps opening it here.
         if (!cfg.firstInstall) expandManualSetupSection(false);
     }
@@ -196,15 +196,58 @@
         if (watchedSetups.length === 0 && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         stopSpinner();
         setStatus(text);
-        if (type) showMessage(text, type);
+        // The first install shows a success as its own last step.
+        if (type && !(cfg.firstInstall && type === "success")) showMessage(text, type);
     }
 
     /** The server has confirmed that the new device reached Wasla: the first install shows its end. */
     function announceConnected() {
-        var waiting = document.getElementById("pbFirstInstallWaiting");
-        var done = document.getElementById("pbFirstInstallDone");
-        if (waiting) waiting.hidden = true;
-        if (done) done.hidden = false;
+        if (!cfg.firstInstall || firstInstallStage === 3) return;
+
+        // The step that had the keyboard goes away, so the focus moves on with it; anywhere else it stays.
+        var active = document.activeElement;
+        var focusMoves = !active || active === document.body || ["pbStepConnect", "pbManualSetup"].some(function (id) {
+            var step = document.getElementById(id);
+            return !!step && typeof step.contains === "function" && step.contains(active);
+        });
+
+        showStage(3, false);
+        var announcement = document.getElementById("pbFirstInstallAnnouncement");
+        if (announcement) announcement.textContent = messages.connected || "";
+        if (focusMoves) {
+            // With the drawing in sight: that the plug is in and the printer's lamp on is the page's answer.
+            focusStep("pbFirstInstallDoneTitle", true);
+            var scene = document.getElementById("pbFirstInstallScene");
+            if (scene) scene.scrollIntoView({ block: "nearest" });
+        }
+        describeConnectedDevice("");
+        readConnectedDeviceName();
+    }
+
+    /** The drawn receipt carries the time of the connection, and the device's name once it is known. */
+    function describeConnectedDevice(name) {
+        var label = document.getElementById("pbFirstInstallDevice");
+        if (label) label.textContent = name;
+        var receipt = document.getElementById("pbSceneDevice");
+        if (!receipt) return;
+        if (!connectedAt) connectedAt = new Date();
+        var time = new Intl.DateTimeFormat((document.documentElement.lang || "tr") + "-u-nu-latn", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(connectedAt);
+        var shown = name.length > 12 ? name.slice(0, 11).trim() + "…" : name;
+        receipt.textContent = shown ? shown + " · " + time : time;
+    }
+
+    var connectedAt = null;
+
+    /** Asked once. Without an answer, or with more than one connected device, the page names none. */
+    function readConnectedDeviceName() {
+        if (!cfg.deviceListUrl) return;
+        fetch(cfg.deviceListUrl, { headers: { "Accept": "application/json" }, credentials: "same-origin", cache: "no-store" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                var connected = ((data && data.devices) || []).filter(function (device) { return device.isConnected; });
+                if (connected.length === 1 && connected[0].name) describeConnectedDevice(connected[0].name);
+            })
+            .catch(function () { /* the name is not needed */ });
     }
 
     /** Without a success: the setup is no longer watched, and is reported only when no newer one was started. */
@@ -489,20 +532,21 @@
     }
 
     function expandManualSetupSection(scrollIntoView) {
+        if (cfg.firstInstall) {
+            // There it stands in place of the connect step, once the user has asked for it.
+            if (firstInstallStage === 3) return;
+            showStage(2, true);
+            focusStep("pbManualSetupTitle");
+            return;
+        }
+
         var anchor = document.getElementById("pbManualSetup");
-        // The first install keeps it hidden until the user tried to open the app or asked for it.
-        if (anchor) anchor.hidden = false;
         var collapse = document.getElementById("pbManualSetupCollapse");
         if (collapse && window.bootstrap && window.bootstrap.Collapse) {
             bootstrap.Collapse.getOrCreateInstance(collapse).show();
         }
         if (scrollIntoView && anchor) {
             anchor.scrollIntoView({ behavior: "smooth", block: "start" });
-            // Asked for explicitly: keyboard users land on the section they just opened.
-            var header = cfg.firstInstall && typeof anchor.querySelector === "function"
-                ? anchor.querySelector(".accordion-button")
-                : null;
-            if (header && typeof header.focus === "function") header.focus();
         }
     }
 
@@ -518,31 +562,53 @@
         return /^win/i.test(platform) || /Windows NT/i.test(ua);
     }
 
-    /** Shows hidden steps; their numbers are fixed in the markup, so they never shift. */
-    function revealSteps(ids) {
-        ids.forEach(function (id) {
+    // Where the first install stands: 0 download, 1 install and open, 2 connect, 3 connected.
+    var firstInstallStage = 0;
+
+    /** Shows one step alone and moves the drawing to it: the plug to its stop, and at the end into the printer. */
+    function showStage(stage, manually) {
+        firstInstallStage = stage;
+        var shown = ["pbStepDownload", "pbStepPrepare", manually ? "pbManualSetup" : "pbStepConnect", "pbFirstInstallDone"][stage];
+        ["pbStepDownload", "pbStepPrepare", "pbStepConnect", "pbManualSetup", "pbFirstInstallDone"].forEach(function (id) {
             var step = document.getElementById(id);
-            if (step) step.hidden = false;
+            if (step) step.hidden = id !== shown;
+        });
+
+        var scene = document.getElementById("pbFirstInstallScene");
+        if (scene) scene.setAttribute("data-stage", String(stage));
+        var cable = document.getElementById("pbSceneCable");
+        if (cable) cable.setAttribute("d", cable.getAttribute("data-stage-" + stage));
+
+        [1, 2, 3].forEach(function (number) {
+            var stop = document.getElementById("pbStop" + number);
+            if (!stop) return;
+            stop.classList.toggle("is-done", number <= stage);
+            stop.classList.toggle("is-next", number === stage + 1);
+            if (number === stage + 1) stop.setAttribute("aria-current", "step");
+            else stop.removeAttribute("aria-current");
         });
     }
 
-    function focusStep(titleId) {
+    function focusStep(titleId, staysWhereItIs) {
         var title = document.getElementById(titleId);
-        if (title && typeof title.focus === "function") title.focus();
+        if (title && typeof title.focus === "function") title.focus({ preventScroll: !!staysWhereItIs });
     }
 
-    /** Step 3 (choose automatic or manual) and step 4 (printer test), after the user says the app is ready. */
-    function showConnectionChoice() {
-        revealSteps(["pbStepConnect", "pbStepPrinter"]);
-        focusStep("pbStepConnectTitle");
+    function bindStep(buttonId, stage, titleId) {
+        var button = document.getElementById(buttonId);
+        if (!button) return;
+        button.addEventListener("click", function () {
+            showStage(stage, false);
+            focusStep(titleId);
+        });
     }
 
     /**
      * Nothing here runs on load except the Windows notice. Each step appears after an explicit click, and focus
      * follows only that click. The download is the link's own navigation: no session, device or token is created,
      * and starting a download says nothing about installing. None of these buttons creates a session either: only
-     * "Open Print Bridge and connect" does (the automatic flow above), and only "Connect manually" opens the manual
-     * section.
+     * "Open Print Bridge and connect" does (the automatic flow above), and only the user's own choice opens the manual
+     * way. The browser cannot tell when setup has finished or the app has started, so the user confirms it.
      */
     function bindFirstInstall() {
         if (!cfg.firstInstall) return;
@@ -550,22 +616,20 @@
         var notice = document.getElementById("pbNotWindowsNotice");
         if (notice && !isWindowsDesktop(window.navigator)) notice.classList.remove("d-none");
 
-        var download = document.getElementById("pbDownloadBtn");
-        if (download) {
-            download.addEventListener("click", function () {
+        bindStep("pbDownloadBtn", 1, "pbStepPrepareTitle");
+        bindStep("pbPreparedBtn", 2, "pbStepConnectTitle");
+        bindStep("pbAlreadyInstalledBtn", 2, "pbStepConnectTitle");
+        bindStep("pbBackToDownloadBtn", 0, "pbStepDownloadTitle");
+        bindStep("pbRetryAutomaticBtn", 2, "pbStepConnectTitle");
+
+        ["pbDownloadBtn", "pbDownloadAgainLink"].forEach(function (id) {
+            var link = document.getElementById(id);
+            if (!link) return;
+            link.addEventListener("click", function () {
                 var status = document.getElementById("pbDownloadStatus");
                 if (status) status.textContent = messages.downloadStarted || "";
-                revealSteps(["pbStepPrepare"]);
-                focusStep("pbStepPrepareTitle");
             });
-        }
-
-        // The browser cannot tell when setup has finished or the app has started, so the user confirms it.
-        var prepared = document.getElementById("pbPreparedBtn");
-        if (prepared) prepared.addEventListener("click", showConnectionChoice);
-
-        var installed = document.getElementById("pbAlreadyInstalledBtn");
-        if (installed) installed.addEventListener("click", showConnectionChoice);
+        });
 
         var manual = document.getElementById("pbChooseManualBtn");
         if (manual) {
@@ -583,7 +647,7 @@
             });
         });
 
-        // The first install shows no connection controls before step 3, whatever the address says.
+        // The first install shows no connection controls before its last step, whatever the address says.
         if (!cfg.firstInstall && window.location.hash === "#pbManualSetup") {
             expandManualSetupSection(true);
         }
@@ -648,7 +712,10 @@
 
     function setManualStatus(text) {
         var status = document.getElementById("pbManualConnectionStatus");
-        if (status && status.textContent !== (text || "")) status.textContent = text || "";
+        if (!status) return;
+        if (status.textContent !== (text || "")) status.textContent = text || "";
+        // The first install draws the wait beside its words.
+        status.classList.toggle("is-waiting", !!cfg.firstInstall && !!text && text === messages.manualNotConnectedYet);
     }
 
     /**

@@ -2,15 +2,21 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
-  page, MESSAGES, TOKEN, NEW_DEVICE_URL, SESSION_URL, DOWNLOAD_URL, PROTOCOL_URL
+  page, MESSAGES, TOKEN, NEW_DEVICE_URL, SESSION_URL, DOWNLOAD_URL, DEVICE_LIST_URL, PROTOCOL_URL
 } = require("./print-bridge-setup-page.js");
 
-// Guided first install on the Print Bridge setup page: download and run the setup, confirm it (or say it is already
-// installed), then choose automatic or manual connection. Page load does nothing; only "Open Print Bridge and connect"
-// creates the setup session; the manual section opens only when the user chooses it.
+// First install on the Print Bridge setup page: download and run the setup, confirm it (or say it is already installed),
+// then connect with the button or by hand. One step is shown at a time and the drawing stands where it does. Page load does
+// nothing; only "Open Print Bridge and connect" creates the setup session; the manual way opens only when the user chooses it.
 
-const steps = ["pbStepPrepare", "pbStepConnect", "pbStepPrinter"];
+const steps = ["pbStepDownload", "pbStepPrepare", "pbStepConnect", "pbManualSetup", "pbFirstInstallDone"];
 const shown = (p) => steps.filter((id) => !p.els[id].hidden);
+/** The drawing's stage, its cable, and the stops that are behind and next. */
+const scene = (p) => [
+  p.els.pbFirstInstallScene.getAttribute("data-stage"), p.els.pbSceneCable.getAttribute("d"),
+  [1, 2, 3].filter((n) => p.els["pbStop" + n].classList.contains("is-done")),
+  [1, 2, 3].filter((n) => p.els["pbStop" + n].getAttribute("aria-current") === "step")
+];
 
 test("the first install starts with an explicit download and does nothing on load", async () => {
   const p = page({ firstInstall: true });
@@ -20,7 +26,7 @@ test("the first install starts with an explicit download and does nothing on loa
   assert.deepEqual(p.events, []);
   assert.equal(p.win.location.href, "", "nothing is opened or downloaded");
   assert.deepEqual(p.focused, [], "focus stays where the user is");
-  assert.deepEqual(shown(p), [], "only the download step is shown");
+  assert.deepEqual(shown(p), ["pbStepDownload"], "only the download step is shown");
   assert.equal(p.els.pbManualSetup.hidden, true, "no connection controls yet");
   assert.deepEqual(Object.keys(p.radios), [], "no setup-type choice");
   assert.equal(p.els.pbReconnectDeviceSelect, undefined, "no reconnect picker");
@@ -29,7 +35,7 @@ test("the first install starts with an explicit download and does nothing on loa
   assert.doesNotMatch(p.els.pbDownloadBtn.href, /[?#]|tenant|user|token|code|[0-9a-f]{8}-/i);
 });
 
-test("Download leaves the file to the browser, says so politely and reveals only the prepare step", async () => {
+test("Download leaves the file to the browser, says so politely and leads to the install step", async () => {
   const p = page({ firstInstall: true });
 
   const prevented = p.els.pbDownloadBtn.click();
@@ -39,7 +45,8 @@ test("Download leaves the file to the browser, says so politely and reveals only
   assert.deepEqual(p.requests, [], "downloading creates no session, device or token");
   assert.equal(p.els.pbDownloadStatus.textContent, MESSAGES.downloadStarted);
   assert.doesNotMatch(p.els.pbDownloadStatus.textContent, /install(ed)? (complete|success)|connected/i, "never claims more than a started download");
-  assert.deepEqual(shown(p), ["pbStepPrepare"], "the connection choice waits for the user's confirmation");
+  assert.deepEqual(shown(p), ["pbStepPrepare"], "connecting waits for the user's confirmation");
+  assert.deepEqual(scene(p), ["1", "path-1", [1], [2]], "the plug is at the first stop");
   assert.deepEqual(p.focused, ["pbStepPrepareTitle"], "focus follows the click to step 2");
   assert.equal(p.win.location.href, "", "the app is not opened");
   assert.equal(p.els.pbManualSetup.hidden, true);
@@ -51,14 +58,15 @@ test("Download leaves the file to the browser, says so politely and reveals only
   assert.deepEqual(p.requests, []);
 });
 
-test("\"I downloaded and opened Print Bridge\" reveals the connection choice without creating anything", async () => {
+test("\"I installed and opened it\" leads to connecting without creating anything", async () => {
   const p = page({ firstInstall: true });
   p.els.pbDownloadBtn.click();
 
   p.els.pbPreparedBtn.click();
   await p.settle();
 
-  assert.deepEqual(shown(p), ["pbStepPrepare", "pbStepConnect", "pbStepPrinter"]);
+  assert.deepEqual(shown(p), ["pbStepConnect"]);
+  assert.deepEqual(scene(p), ["2", "path-2", [1, 2], [3]]);
   assert.equal(p.focused.at(-1), "pbStepConnectTitle");
   assert.deepEqual(p.requests, [], "confirming creates no session");
   assert.equal(p.win.location.href, "");
@@ -71,7 +79,7 @@ test("\"Print Bridge is already installed\" skips download and prepare, and crea
   p.els.pbAlreadyInstalledBtn.click();
   await p.settle();
 
-  assert.deepEqual(shown(p), ["pbStepConnect", "pbStepPrinter"], "the prepare step stays hidden");
+  assert.deepEqual(shown(p), ["pbStepConnect"], "the install step is never shown");
   assert.deepEqual(p.focused, ["pbStepConnectTitle"]);
   assert.deepEqual(p.requests, []);
   assert.equal(p.win.location.href, "");
@@ -116,15 +124,20 @@ test("the manual section opens only when the user chooses it, also after a faile
   assert.equal(failed.win.location.href, "", "a failed session never opens the app");
   assert.equal(failed.els.pbManualSetup.hidden, true);
 
-  // The step's own "Connect manually": a real button, focus moves to the section it opened, nothing is created.
+  // The step's own "Didn't it open?": a real button, focus moves to the step it opened, nothing is created.
   const chosen = page({ firstInstall: true });
   chosen.els.pbAlreadyInstalledBtn.click();
   chosen.els.pbChooseManualBtn.click();
   await chosen.settle();
   assert.equal(chosen.els.pbManualSetup.hidden, false);
-  assert.equal(chosen.focused.at(-1), "pbManualSetupHeader");
+  assert.deepEqual(shown(chosen), ["pbManualSetup"], "it stands in place of the button's step");
+  assert.equal(chosen.focused.at(-1), "pbManualSetupTitle");
   assert.deepEqual(chosen.requests, [], "choosing manual creates no device or token");
   assert.equal(chosen.els.pbManualTokenValue.value, "");
+  // And back to the button.
+  chosen.els.pbRetryAutomaticBtn.click();
+  assert.deepEqual(shown(chosen), ["pbStepConnect"]);
+  assert.equal(chosen.focused.at(-1), "pbStepConnectTitle");
 });
 
 test("an address pointing at the manual section does not skip ahead in the first install", async () => {
@@ -184,7 +197,7 @@ test("without a published package there is no download control, and an installed
   assert.ok(p.els.pbPackageMissingNotice);
   p.els.pbAlreadyInstalledBtn.click();
   await p.settle();
-  assert.deepEqual(shown(p), ["pbStepConnect", "pbStepPrinter"]);
+  assert.deepEqual(shown(p), ["pbStepConnect"]);
   assert.deepEqual(p.requests, []);
 });
 
@@ -204,7 +217,19 @@ test("the ordinary setup page keeps its setup-type choice and the automatic reco
   assert.equal(p.win.location.href, PROTOCOL_URL);
 });
 
-test("the automatic connection ends in the page's own done step, only when verified", async () => {
+test("whoever said \"already installed\" by mistake can go back to the download", async () => {
+  const p = page({ firstInstall: true });
+  p.els.pbAlreadyInstalledBtn.click();
+  p.els.pbBackToDownloadBtn.click();
+  await p.settle();
+
+  assert.deepEqual(shown(p), ["pbStepDownload"]);
+  assert.deepEqual(scene(p), ["0", "path-0", [], [1]]);
+  assert.equal(p.focused.at(-1), "pbStepDownloadTitle");
+  assert.deepEqual(p.requests, []);
+});
+
+test("the automatic connection ends in the page's own last step, only when verified", async () => {
   const completed = (connectionVerified) => [{ success: true, status: "Completed", connectionVerified }];
   for (const verified of [true, false]) {
     const p = page({ firstInstall: true, statuses: completed(verified) });
@@ -213,6 +238,36 @@ test("the automatic connection ends in the page's own done step, only when verif
     await p.settle();
     assert.equal(p.els.pbFirstInstallDone.hidden, true);
     await p.tickIntervals();
-    assert.equal(p.els.pbFirstInstallDone.hidden, !verified);
+    assert.deepEqual(shown(p), [verified ? "pbFirstInstallDone" : "pbStepConnect"]);
+    assert.equal(p.els.pbFirstInstallScene.getAttribute("data-stage"), verified ? "3" : "2", "the plug goes in only with the server's word");
+    assert.equal(p.els.pbFirstInstallAnnouncement.textContent, verified ? MESSAGES.connected : "");
+    assert.equal(p.focused.at(-1), verified ? "pbFirstInstallDoneTitle" : "pbStepConnectTitle");
+    assert.equal(p.requests.filter((r) => r.url === DEVICE_LIST_URL).length, verified ? 1 : 0);
+  }
+});
+
+test("the last step names the new device, and none when the page cannot tell which it is", async () => {
+  const connected = () => [{ success: true, status: "Completed", connectionVerified: true }];
+  const end = async (options) => {
+    const p = page({ firstInstall: true, statuses: connected(), ...options });
+    p.els.pbAlreadyInstalledBtn.click();
+    p.els.pbAutoOpenBtn.click();
+    await p.settle();
+    await p.tickIntervals();
+    return [p.els.pbFirstInstallDevice.textContent, p.els.pbSceneDevice.textContent];
+  };
+
+  const [name, receipt] = await end({});
+  assert.equal(name, "KASA-PC");
+  assert.match(receipt, /^KASA-PC · \d{2}:\d{2}$/);
+  // A long name is whole beside the title and shortened on the small receipt.
+  const long = await end({ connectedDevices: ["Mutfak girişindeki bilgisayar"] });
+  assert.equal(long[0], "Mutfak girişindeki bilgisayar");
+  assert.match(long[1], /^Mutfak giri… · \d{2}:\d{2}$/);
+  // Two connected devices, or a user the device list does not admit.
+  for (const options of [{ connectedDevices: ["A", "B"] }, { canManageDevices: false }]) {
+    const unnamed = await end(options);
+    assert.equal(unnamed[0], "");
+    assert.match(unnamed[1], /^\d{2}:\d{2}$/);
   }
 });

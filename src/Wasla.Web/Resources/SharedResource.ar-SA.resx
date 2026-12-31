@@ -2439,36 +2439,60 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>يلزم التأكيد قبل استبدال رمز الجهاز النشط الحالي.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>تعذّر إكمال إجراء الرمز.</value></data>
   <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>لم يصل رد. حاول مرة أخرى؛ لن يُنشأ جهاز ثانٍ.</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>نزّل برنامج إعداد Print Bridge</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge تطبيق لنظامي Windows 10 و11 بإصدار 64 بت. ستشغّل برنامج الإعداد على الحاسوب المتصل بطابعة الإيصالات، ويتطلب التثبيت إذن المسؤول.</value></data>
-  <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>الملف: {0}</value></data>
-  <data name="PrintBridge.FirstInstall.NotWindows" xml:space="preserve"><value>يبدو أن هذا ليس حاسوبًا بنظام Windows. افتح هذه الصفحة على حاسوب Windows المتصل بطابعة الإيصالات وأكمل الإعداد هناك. لن يُنزَّل أي شيء ما لم تختر ذلك.</value></data>
-  <data name="PrintBridge.FirstInstall.DownloadStarted" xml:space="preserve"><value>بدأ التنزيل. عندما يحفظ المتصفح ملف الإعداد، اتبع الخطوة 2.</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>نزّل Print Bridge</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>لنظامي Windows 10 و11 بإصدار 64 بت.</value></data>
+  <data name="PrintBridge.FirstInstall.NotWindows" xml:space="preserve"><value>يبدو أن هذا ليس حاسوبًا بنظام Windows. افتح هذه الصفحة على حاسوب Windows المتصل بطابعة الإيصالات. لن يُنزَّل أي شيء ما لم تختر ذلك.</value></data>
+  <data name="PrintBridge.FirstInstall.DownloadStarted" xml:space="preserve"><value>بدأ التنزيل. افتح الملف عندما يحفظه المتصفح.</value></data>
   <data name="PrintBridge.FirstInstall.AlreadyInstalled" xml:space="preserve"><value>Print Bridge مثبّت بالفعل</value></data>
   <data name="PrintBridge.FirstInstall.Download.Button" xml:space="preserve"><value>تنزيل Print Bridge</value></data>
   <data name="PrintBridge.FirstInstall.Download.Missing" xml:space="preserve"><value>لم يُنشر برنامج إعداد Print Bridge هنا بعد، لذا لا يمكن تنزيله من هذه الصفحة. إذا كان Print Bridge مثبّتًا بالفعل يمكنك المتابعة أدناه، أو إكمال هذه الخطوة لاحقًا.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Title" xml:space="preserve"><value>ثبّت Print Bridge</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.RunSetup" xml:space="preserve"><value>افتح الملف الذي تم تنزيله، {0}، واتبع خطوات الإعداد. يطلب Windows إذن المسؤول لأن برنامج الإعداد يثبّت Print Bridge وخدمة الطباعة الخاصة به لكل من يستخدم هذا الحاسوب.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Run" xml:space="preserve"><value>عند انتهاء الإعداد، اختر «Launch» في الشاشة الأخيرة أو افتح Wasla Print Bridge من قائمة ابدأ. بعد ذلك يبدأ تلقائيًا كلما سجّل أحد الدخول إلى Windows.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Title" xml:space="preserve"><value>افتح الملف الذي تم تنزيله وثبّته</value></data>
   <data name="PrintBridge.FirstInstall.Prepare.Runtime" xml:space="preserve"><value>إذا لم يكن Microsoft Edge WebView2 Runtime مثبّتًا على هذا الحاسوب بعد، فسيثبّته برنامج الإعداد أيضًا، ويتطلب ذلك اتصالًا بالإنترنت.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Done" xml:space="preserve"><value>ثبّتُّ Print Bridge وفتحته</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Automatic.Title" xml:space="preserve"><value>الاتصال التلقائي</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Automatic.Body" xml:space="preserve"><value>يفتح Print Bridge على هذا الحاسوب ويربطه بـ Wasla كجهاز جديد. قد يسألك المتصفح عمّا إذا كنت تريد فتح التطبيق.</value></data>
+  <!-- First printer setup (2026-12-31) -->
+  <data name="PrintBridge.FirstInstall.Page.Title" xml:space="preserve"><value>اربط طابعتك</value></data>
+  <data name="PrintBridge.FirstInstall.Page.Intro" xml:space="preserve"><value>ثلاث خطوات. نفّذها على حاسوب Windows المتصل بطابعة الإيصالات.</value></data>
+  <data name="PrintBridge.FirstInstall.Stop.Download" xml:space="preserve"><value>تنزيل</value></data>
+  <data name="PrintBridge.FirstInstall.Stop.Install" xml:space="preserve"><value>تثبيت وفتح</value></data>
+  <data name="PrintBridge.FirstInstall.Stop.Connect" xml:space="preserve"><value>ربط</value></data>
+  <data name="PrintBridge.FirstInstall.StepOf" xml:space="preserve"><value>الخطوة {0} / 3</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Body" xml:space="preserve"><value>برنامج Windows صغير يربط الطابعة بـ Wasla. بعد التنزيل يتقدّم الكابل إلى المحطة الأولى.</value></data>
+  <data name="PrintBridge.FirstInstall.Download.OtherComputer" xml:space="preserve"><value>إذا لم يكن هذا الحاسوب متصلًا بالطابعة، فافتح الصفحة هناك.</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Again" xml:space="preserve"><value>التنزيل مرة أخرى</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Body" xml:space="preserve"><value>إذا طلب Windows الإذن فاختر «نعم». عند انتهاء الإعداد افتح Print Bridge بزر «Launch» في الشاشة الأخيرة.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.YouSay" xml:space="preserve"><value>لا ترى هذه الصفحة عملية التثبيت؛ أخبرها أنت عند انتهائها.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Permission" xml:space="preserve"><value>يتطلب التثبيت إذن المسؤول.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.StartMenu" xml:space="preserve"><value>إذا أغلقت شاشة «Launch» فافتح Wasla Print Bridge من قائمة ابدأ.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.Body" xml:space="preserve"><value>يفتح الزر Print Bridge على هذا الحاسوب ويربطه بمطعمك. إذا سألك المتصفح فاسمح بذلك.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.NotOpened" xml:space="preserve"><value>لم يُفتح؟</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.Checked" xml:space="preserve"><value>تتحقق الصفحة من الاتصال بنفسها.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.NotInstalled" xml:space="preserve"><value>لم يُثبَّت بعد؟</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.BackToStart" xml:space="preserve"><value>العودة إلى الخطوة الأولى</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Step" xml:space="preserve"><value>يدويًا</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Title" xml:space="preserve"><value>وصّل الكابل يدويًا</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Body" xml:space="preserve"><value>إذا لم يفتح الزر Print Bridge فأدخل هاتين القيمتين في الإعدادات في Print Bridge.</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.ShownOnce" xml:space="preserve"><value>يُعرض هذا الرمز مرة واحدة فقط؛ إذا غادرت الصفحة فستنشئ رمزًا جديدًا.</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Waiting" xml:space="preserve"><value>بانتظار Print Bridge</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Note" xml:space="preserve"><value>إنشاء الرمز لا يربط الطابعة. عندما يتصل Print Bridge يتوصّل الكابل تلقائيًا وتُظهر هذه الصفحة ذلك بنفسها.</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Retry" xml:space="preserve"><value>جرّب الزر مرة أخرى</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Label" xml:space="preserve"><value>تم الاتصال</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Title" xml:space="preserve"><value>تم الاتصال بـ Print Bridge</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Body" xml:space="preserve"><value>اختر الآن طابعتك في Print Bridge وجرّبها بزر "طباعة إيصال تجريبي". عندما يصبح الإيصال في يدك انقر على "إنهاء"؛ وبذلك يكتمل الإعداد.</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Panel" xml:space="preserve"><value>الذهاب إلى لوحة التحكم</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Devices" xml:space="preserve"><value>عرض الأجهزة</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Question" xml:space="preserve"><value>هل تريد أن تُطبع الإيصالات تلقائيًا؟</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Settings" xml:space="preserve"><value>فتح إعداد الإيصال التلقائي</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Automatic" xml:space="preserve"><value>الإيصال التلقائي متوقف حتى تشغّله. وحتى ذلك الحين تطبع الإيصالات بنفسك.</value></data>
+  <data name="PrintBridge.FirstInstall.Receipt.Wish" xml:space="preserve"><value>بالهناء والشفاء</value></data>
+  <!-- /First printer setup -->
+  <data name="PrintBridge.FirstInstall.Prepare.Done" xml:space="preserve"><value>ثبّتُّه وفتحته</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Automatic.Button" xml:space="preserve"><value>افتح Print Bridge واتصل</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Manual.Title" xml:space="preserve"><value>الاتصال اليدوي</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>تُدخل بنفسك رابط لوحة Wasla Web ورمز جهاز في الإعدادات في Print Bridge. استخدم هذا إذا لم يُفتح التطبيق تلقائيًا.</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>اختر طريقة الاتصال</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>اختر طابعتك واختبرها</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>في Print Bridge اختر طابعتك من القائمة، وتُحفظ فور اختيارها. جرّبها بزر "طباعة إيصال تجريبي" ثم انقر على "إنهاء".</value></data>
-  <data name="PrintBridge.FirstInstall.Waiting" xml:space="preserve"><value>ستظهر هنا رسالة عند اكتمال الاتصال.</value></data>
-  <data name="PrintBridge.FirstInstall.Done" xml:space="preserve"><value>تم اتصال Print Bridge. إذا طُبع إيصال الاختبار فقد اكتمل الإعداد.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>وصّل الكابل</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>رابط لوحة Wasla Web ورمز الجهاز</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>استخدم هذا إذا لم يُفتح Print Bridge من هذه الصفحة. تطلب شاشة الإعدادات في Print Bridge هاتين القيمتين تحديدًا.</value></data>
   <data name="PrintBridge.Manual.WebPanelUrlLabel" xml:space="preserve"><value>رابط لوحة Wasla Web</value></data>
   <data name="PrintBridge.Manual.CopyWebPanelUrl" xml:space="preserve"><value>نسخ رابط لوحة Wasla Web</value></data>
   <data name="PrintBridge.Manual.WebPanelUrlCopied" xml:space="preserve"><value>تم نسخ رابط لوحة Wasla Web.</value></data>
   <data name="PrintBridge.Manual.TokenIntro" xml:space="preserve"><value>يُنشأ رمز الجهاز حسب اختيارك أعلاه: جهاز جديد، أو الجهاز الحالي الذي اخترته لإعادة الاتصال.</value></data>
-  <data name="PrintBridge.Manual.TokenIntroNewDevice" xml:space="preserve"><value>يُنشأ رمز الجهاز لجهاز جديد.</value></data>
   <data name="PrintBridge.Manual.CreateNewDeviceToken" xml:space="preserve"><value>إنشاء رمز الجهاز</value></data>
   <data name="PrintBridge.Manual.CreateReconnectToken" xml:space="preserve"><value>إنشاء رمز جديد للجهاز المحدد</value></data>
   <data name="PrintBridge.Manual.TokenCreatedFor" xml:space="preserve"><value>تم إنشاء رمز الجهاز لـ {0}.</value></data>

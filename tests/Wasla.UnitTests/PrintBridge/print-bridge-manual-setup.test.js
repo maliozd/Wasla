@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 // The page harness (the real setup script) is shared with print-bridge-first-install.test.js.
 const {
   page, FakeEvent, MESSAGES,
-  WEB_PANEL_URL, TOKEN, NEW_DEVICE_URL, REGENERATE_URL, CONNECTION_URL, SESSION_URL, PROTOCOL_URL
+  WEB_PANEL_URL, TOKEN, NEW_DEVICE_URL, REGENERATE_URL, CONNECTION_URL, DEVICE_LIST_URL, SESSION_URL, PROTOCOL_URL
 } = require("./print-bridge-setup-page.js");
 
 test("the manual connection shows the Web Panel URL and a newly issued token once, and claims no connection", async () => {
@@ -56,11 +56,11 @@ test("the page asks the server about the new device until it is connected, and s
 
   assert.equal(p.status(), MESSAGES.manualVerified);
   assert.equal(p.els.pbFirstInstallDone.hidden, false);
-  assert.equal(p.els.pbFirstInstallWaiting.hidden, true);
+  assert.equal(p.els.pbManualConnectionStatus.classList.contains("is-waiting"), false, "the wait is over");
   assert.equal(p.checksPlanned(), 0, "the page stops asking once connected");
   assert.equal(p.connectionReads(), 3);
-  // Reads only, and nothing of the guide is asked for or posted.
-  assert.deepEqual(p.requests.map((r) => [r.method, r.url]), [["POST", NEW_DEVICE_URL], ...Array(3).fill(["GET", CONNECTION_URL])]);
+  // Reads only: the device's connection, then once the device list for its name.
+  assert.deepEqual(p.requests.map((r) => [r.method, r.url]), [["POST", NEW_DEVICE_URL], ...Array(3).fill(["GET", CONNECTION_URL]), ["GET", DEVICE_LIST_URL]]);
   assert.equal(p.win.location.href, "");
 });
 

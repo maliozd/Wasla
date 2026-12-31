@@ -108,7 +108,15 @@ public sealed class PrintBridgeWebUiSourceTests
         Assert.DoesNotContain("pbManualSetupCode", setupView);
         Assert.Contains("PrintBridge.Auto.OpenButton", setupView);
         Assert.Contains("PrintBridge.Auto.ManualSectionTitle", setupView);
-        Assert.Contains("PrintBridge.Troubleshooting", setupView);
+        // "Can't connect?" is one part under both setups, the general one and a new business's first one, and starts closed.
+        var views = Path.Combine(root, "src", "Wasla.Web", "Areas", "Tenant", "Views", "PrintBridge");
+        var troubleshooting = File.ReadAllText(Path.Combine(views, "_PrintBridgeSetupTroubleshooting.cshtml"));
+        foreach (var page in new[] { setupView, File.ReadAllText(Path.Combine(views, "_PrintBridgeFirstInstall.cshtml")) })
+            Assert.Contains("Html.PartialAsync(\"_PrintBridgeSetupTroubleshooting\"", page);
+        Assert.Contains("PrintBridge.Troubleshooting", troubleshooting);
+        Assert.Contains("id=\"pbTroubleshootingCollapse\" class=\"accordion-collapse collapse\"", troubleshooting);
+        Assert.DoesNotContain("collapse show", troubleshooting);
+        Assert.DoesNotContain("aria-expanded=\"true\"", troubleshooting);
         Assert.DoesNotContain("PrintBridge.DeviceTokenLabel", setupView);
         Assert.DoesNotContain("printBridgeTokenValue", setupView);
         Assert.DoesNotContain("alert alert-warning", setupView);

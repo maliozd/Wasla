@@ -23,7 +23,8 @@ namespace Wasla.UnitTests.Printing;
 /// <summary>
 /// The Print Bridge first install: a business without a device gets one linear path for a new one (download, install, open
 /// and connect, test the printer) instead of the setup-type choice and reconnect. The download is the existing same-origin package route and creates nothing; only "open and
-/// connect" creates the hidden setup session. The ordinary page keeps its choice and reconnect.
+/// connect" creates the hidden setup session. The ordinary page keeps its choice and reconnect. The page as it is drawn is in
+/// <c>Web/PrintBridgeFirstInstallWebTests</c> and <c>Web/PrintBridgeFirstInstallBrowserTests</c>.
 /// </summary>
 public sealed partial class PrintBridgeFirstInstallTests
 {
@@ -132,87 +133,13 @@ public sealed partial class PrintBridgeFirstInstallTests
 
     // Views and script -------------------------------------------------------------------------------
 
-    [Fact]
-    public void SetupPage_KeepsTheChoiceAndReconnectOutsideTheFirstInstall()
-    {
-        var view = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PrintBridge", "Setup.cshtml");
-
-        Assert.Matches(new Regex(@"@if \(Model\.IsFirstInstall\)\s*\{\s*@await Html\.PartialAsync\(""_PrintBridgeFirstInstall"", Model\)\s*\}\s*else\s*\{\s*<fieldset class=""mb-4"" id=""pbSetupModeGroup"">"), view);
-        foreach (var ordinary in new[] { "id=\"pbSetupModeNew\"", "id=\"pbSetupModeReconnect\"", "id=\"pbReconnectDeviceSelect\"", "PrintBridge.Auto.ReconnectModeTitle" })
-            Assert.Contains(ordinary, view, StringComparison.Ordinal);
-        Assert.Contains("id=\"pbManualSetup\" hidden=\"@Model.IsFirstInstall\"", view, StringComparison.Ordinal);
-        Assert.Matches(new Regex(@"@if \(!Model\.IsFirstInstall\)\s*\{\s*<section class=""mb-4 wasla-print-bridge-package-card"" id=""pbPackageSection"">"), view);
-        Assert.Contains("firstInstall = Model.IsFirstInstall,", view, StringComparison.Ordinal);
-        Assert.Contains("@L[Model.IsFirstInstall ? \"PrintBridge.Manual.TokenIntroNewDevice\" : \"PrintBridge.Manual.TokenIntro\"]", view, StringComparison.Ordinal);
-        Assert.Single(Regex.Matches(view, @"PartialAsync\(""_PrintBridgeAutoStatus"""));
-    }
+    // The page itself is checked over HTTP and in a browser: Web/PrintBridgeFirstInstallWebTests and
+    // Web/PrintBridgeFirstInstallBrowserTests.
 
     [Fact]
-    public void FirstInstall_HasNoChoiceOrReconnect_AndStartsWithAnExplicitDownload()
+    public void TheSharedFallback_HasNoDeadDownloadLink()
     {
-        var steps = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PrintBridge", "_PrintBridgeFirstInstall.cshtml");
-        var markup = Regex.Replace(steps, @"@\*.*?\*@", string.Empty, RegexOptions.Singleline);
-
-        foreach (var forbidden in new[]
-                 {
-                     "pbSetupMode", "pbReconnect", "Reconnect", "type=\"radio\"", "<fieldset", "setup/session", "regenerate",
-                     "SetupCode", "autoplay", "<iframe", "http-equiv", "location", "<script"
-                 })
-            Assert.DoesNotContain(forbidden, markup, StringComparison.OrdinalIgnoreCase);
-
-        // Four ordered steps with fixed numbers; only the download step shows at first.
-        Assert.Contains("<ol class=\"wasla-print-bridge-first-install\" id=\"pbFirstInstallSteps\">", markup, StringComparison.Ordinal);
-        string[] ids = ["pbStepDownload", "pbStepPrepare", "pbStepConnect", "pbStepPrinter"];
-        for (var i = 0; i < ids.Length; i++)
-        {
-            var item = Tag(markup, $"id=\"{ids[i]}\"");
-            Assert.StartsWith($"<li value=\"{i + 1}\"", item, StringComparison.Ordinal);
-            Assert.Equal(i > 0, item.Contains(" hidden", StringComparison.Ordinal));
-        }
-        Assert.Equal(4, Regex.Matches(markup, "<li value=").Count);
-
-        // Step 1: a plain download link to the package route, only when the package exists.
-        var download = Tag(markup, "id=\"pbDownloadBtn\"");
-        Assert.Contains("href=\"@Model.PackageDownloadUrl\"", download, StringComparison.Ordinal);
-        Assert.Contains("download=\"@Model.PackageFileName\"", download, StringComparison.Ordinal);
-        Assert.Contains("class=\"btn btn-primary\"", download, StringComparison.Ordinal);
-        Assert.Contains("@L[\"PrintBridge.FirstInstall.Download.Button\"]", markup, StringComparison.Ordinal);
-        Assert.Matches(new Regex(@"@if \(Model\.PackageAvailable\)\s*\{\s*<div class=""wasla-print-bridge-first-install__actions"">\s*<a class=""btn btn-primary"" id=""pbDownloadBtn"""), markup);
-        // Missing package: an honest notice, no download control, and "already installed" still there.
-        var missing = Section(markup, "else", "</li>");
-        Assert.Contains("id=\"pbPackageMissingNotice\" role=\"note\"", missing, StringComparison.Ordinal);
-        Assert.Contains("@L[\"PrintBridge.FirstInstall.Download.Missing\"]", missing, StringComparison.Ordinal);
-        Assert.Contains("id=\"pbAlreadyInstalledBtn\"", missing, StringComparison.Ordinal);
-        foreach (var fake in new[] { "pbDownloadBtn", "disabled", "PackageDownloadUrl", "<a " })
-            Assert.DoesNotContain(fake, missing, StringComparison.Ordinal);
-
-        // Step 2 runs the setup (WAS-62) and confirms it; step 3 holds both connection choices and nothing earlier does.
-        var prepare = Section(markup, "id=\"pbStepPrepare\"", "</li>\n\n");
-        Assert.Equal(
-            ["@L[\"PrintBridge.FirstInstall.Prepare.RunSetup\", Model.PackageFileName]", "@L[\"PrintBridge.FirstInstall.Prepare.Runtime\"]", "@L[\"PrintBridge.FirstInstall.Prepare.Run\"]"],
-            Regex.Matches(prepare, @"<li>(@L\[[^<]+)</li>").Select(m => m.Groups[1].Value));
-        Assert.Contains("<button type=\"button\" class=\"btn btn-primary\" id=\"pbPreparedBtn\" aria-controls=\"pbStepConnect\">@L[\"PrintBridge.FirstInstall.Prepare.Done\"]</button>", prepare, StringComparison.Ordinal);
-        var connect = Section(markup, "id=\"pbStepConnect\"", "id=\"pbStepPrinter\"");
-        foreach (var control in new[] { "id=\"pbAutoOpenBtn\"", "id=\"pbChooseManualBtn\"", "_PrintBridgeAutoStatus" })
-        {
-            Assert.Contains(control, connect, StringComparison.Ordinal);
-            Assert.Single(Regex.Matches(markup, Regex.Escape(control)));
-        }
-        Assert.Contains("class=\"btn btn-primary\"", Tag(connect, "id=\"pbAutoOpenBtn\""), StringComparison.Ordinal);
-        Assert.Contains("@L[\"PrintBridge.FirstInstall.Connect.Automatic.Button\"]", connect, StringComparison.Ordinal);
-        Assert.Contains("@L[\"PrintBridge.Auto.RecommendedBadge\"]", connect, StringComparison.Ordinal);
-        Assert.Contains("<button type=\"button\" class=\"btn btn-outline-secondary\" id=\"pbChooseManualBtn\" aria-controls=\"pbManualSetup\">", connect, StringComparison.Ordinal);
-        Assert.True(markup.IndexOf("id=\"pbDownloadBtn\"", StringComparison.Ordinal) < markup.IndexOf("id=\"pbPreparedBtn\"", StringComparison.Ordinal));
-        Assert.True(markup.IndexOf("id=\"pbPreparedBtn\"", StringComparison.Ordinal) < markup.IndexOf("id=\"pbAutoOpenBtn\"", StringComparison.Ordinal));
-
-        // Accessibility: focus targets for explicit moves, a polite status, real buttons.
-        foreach (var title in new[] { "pbStepDownloadTitle", "pbStepPrepareTitle", "pbStepConnectTitle" })
-            Assert.Contains("tabindex=\"-1\"", Tag(markup, $"id=\"{title}\""), StringComparison.Ordinal);
-        Assert.Contains("id=\"pbDownloadStatus\" role=\"status\" aria-live=\"polite\"", markup, StringComparison.Ordinal);
-        Assert.Contains("<button type=\"button\" class=\"btn btn-link\" id=\"pbAlreadyInstalledBtn\" aria-controls=\"pbStepConnect\">", markup, StringComparison.Ordinal);
-        Assert.Contains("id=\"pbNotWindowsNotice\" role=\"note\"", markup, StringComparison.Ordinal);
-
-        // No dead download link in the shared fallback, in the first install or on the ordinary page (WAS-128).
+        // In the first install and on the general page (WAS-128).
         var status = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PrintBridge", "_PrintBridgeAutoStatus.cshtml");
         Assert.Matches(new Regex(@"@if \(Model\.PackageAvailable\)\s*\{\s*<a class=""btn btn-outline-secondary btn-sm"" href=""@Model\.PackageDownloadUrl"">"), status);
     }
@@ -288,6 +215,7 @@ public sealed partial class PrintBridgeFirstInstallTests
         {
             Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PrintBridge", "Setup.cshtml"),
             Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PrintBridge", "_PrintBridgeFirstInstall.cshtml"),
+            Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PrintBridge", "_PrintBridgeCableScene.cshtml"),
             Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "Help", "Index.cshtml")
         };
         var used = sources.SelectMany(s => Regex.Matches(s, "L\\[\"([A-Za-z0-9_.]+)\"").Select(m => m.Groups[1].Value)).Distinct().ToArray();
@@ -307,7 +235,7 @@ public sealed partial class PrintBridgeFirstInstallTests
             Assert.Equal("Wasla.PrintBridge-Setup-x64.exe", resources["PrintBridge.PackagePlaceholderFileName"]);
         }
 
-        Assert.Equal("Download Print Bridge setup", Load(".en-US")["PrintBridge.FirstInstall.Download.Title"]);
+        Assert.Equal("Download Print Bridge", Load(".en-US")["PrintBridge.FirstInstall.Download.Title"]);
     }
 
     // Localization -----------------------------------------------------------------------------------
@@ -318,9 +246,8 @@ public sealed partial class PrintBridgeFirstInstallTests
         var english = Load(".en-US");
         var keys = english.Keys
             .Where(k => k.StartsWith("PrintBridge.FirstInstall.", StringComparison.Ordinal) || Regex.IsMatch(k, @"^Help\.PrintBridge\.Step\d$"))
-            .Append("PrintBridge.Manual.TokenIntroNewDevice")
             .ToArray();
-        Assert.Equal(23 + 6 + 1, keys.Length);
+        Assert.Equal(46 + 6, keys.Length);
 
         foreach (var culture in Cultures)
         {
@@ -345,16 +272,15 @@ public sealed partial class PrintBridgeFirstInstallTests
         var copy = Load(culture);
         var desktop = LoadResx(Path.Combine(Root(), "src", "Wasla.PrintBridge", "Resources", $"PrintBridgeResources{culture}.resx"));
 
-        foreach (var key in new[] { "PrintBridge.FirstInstall.Printer.Body", "Help.PrintBridge.Step5" })
+        foreach (var key in new[] { "PrintBridge.FirstInstall.Done.Body", "Help.PrintBridge.Step5" })
         foreach (var label in new[] { desktop["Shell.Action.TestReceipt"], desktop["Shell.Setup.Finish"] })
             Assert.Contains(label, copy[key], StringComparison.Ordinal);
         foreach (var key in new[] { "Help.TestPrint.Body" })
             Assert.Contains(desktop["Shell.Action.TestReceipt"], copy[key], StringComparison.Ordinal);
-        // The setup step names the downloaded file ({0}) and the runtime it installs; the last step names setup's own
-        // Launch button, which is in English (the setup's window is not localized yet).
-        Assert.Contains("{0}", copy["PrintBridge.FirstInstall.Prepare.RunSetup"], StringComparison.Ordinal);
+        // The setup step names the runtime it installs and setup's own Launch button, which is in English (the setup's
+        // window is not localized yet).
         Assert.Contains("Microsoft Edge WebView2 Runtime", copy["PrintBridge.FirstInstall.Prepare.Runtime"], StringComparison.Ordinal);
-        Assert.Contains("Launch", copy["PrintBridge.FirstInstall.Prepare.Run"], StringComparison.Ordinal);
+        Assert.Contains("Launch", copy["PrintBridge.FirstInstall.Prepare.Body"], StringComparison.Ordinal);
         Assert.Contains("Windows 10", copy["PrintBridge.FirstInstall.Download.Requirement"], StringComparison.Ordinal);
     }
 
@@ -400,16 +326,6 @@ public sealed partial class PrintBridgeFirstInstallTests
         var to = source.IndexOf(end, from + start.Length, StringComparison.Ordinal);
         Assert.True(to > from, $"'{end}' not found after '{start}'");
         return source[from..to];
-    }
-
-    /// <summary>The whole start tag that contains <paramref name="marker"/>.</summary>
-    private static string Tag(string source, string marker)
-    {
-        var at = source.IndexOf(marker, StringComparison.Ordinal);
-        Assert.True(at >= 0, $"'{marker}' not found.");
-        var open = source.LastIndexOf('<', at);
-        var close = source.IndexOf('>', at);
-        return source[open..(close + 1)];
     }
 
     private static Dictionary<string, string> Load(string culture) =>

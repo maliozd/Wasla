@@ -180,7 +180,7 @@ its extension (`application/vnd.microsoft.portable-executable`; a ZIP for develo
 Without the file the setup page says so and has no download link, and the route answers 404 (WAS-128).
 The setup page's first install and Help say: download the setup → run it (administrator permission; it installs the WebView2
 Runtime if missing) → open Print Bridge (Launch or the Start menu) → connect automatically or manually → choose and test the
-printer.
+printer. The setup page has the last part, choosing and testing, at its end, because it happens in Print Bridge.
 
 ## Verification
 

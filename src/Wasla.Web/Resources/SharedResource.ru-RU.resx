@@ -2815,36 +2815,60 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>Перед заменой токена текущего активного устройства требуется подтверждение.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>Не удалось выполнить действие с токеном.</value></data>
   <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>Ответ не получен. Повторите попытку: второе устройство не будет создано.</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Скачайте программу установки Print Bridge</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge — приложение для 64-разрядных Windows 10 и 11. Вы запустите программу установки на компьютере, к которому подключён принтер чеков; для установки нужны права администратора.</value></data>
-  <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>Файл: {0}</value></data>
-  <data name="PrintBridge.FirstInstall.NotWindows" xml:space="preserve"><value>Похоже, это не компьютер с Windows. Откройте эту страницу на компьютере с Windows, к которому подключён принтер чеков, и завершите настройку там. Ничего не скачивается, пока вы сами этого не выберете.</value></data>
-  <data name="PrintBridge.FirstInstall.DownloadStarted" xml:space="preserve"><value>Загрузка началась. Когда браузер сохранит файл установки, выполните шаг 2.</value></data>
-  <data name="PrintBridge.FirstInstall.AlreadyInstalled" xml:space="preserve"><value>Print Bridge уже установлен</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Скачайте Print Bridge</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Для 64-разрядных Windows 10 и 11.</value></data>
+  <data name="PrintBridge.FirstInstall.NotWindows" xml:space="preserve"><value>Похоже, это не компьютер с Windows. Откройте эту страницу на компьютере с Windows, к которому подключён принтер чеков. Ничего не скачивается, пока вы сами этого не выберете.</value></data>
+  <data name="PrintBridge.FirstInstall.DownloadStarted" xml:space="preserve"><value>Загрузка началась. Откройте файл, когда браузер его сохранит.</value></data>
+  <data name="PrintBridge.FirstInstall.AlreadyInstalled" xml:space="preserve"><value>Уже установлен</value></data>
   <data name="PrintBridge.FirstInstall.Download.Button" xml:space="preserve"><value>Скачать Print Bridge</value></data>
   <data name="PrintBridge.FirstInstall.Download.Missing" xml:space="preserve"><value>Программа установки Print Bridge здесь ещё не опубликована, поэтому скачать её с этой страницы нельзя. Если Print Bridge уже установлен, продолжите ниже или выполните настройку позже.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Title" xml:space="preserve"><value>Установите Print Bridge</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.RunSetup" xml:space="preserve"><value>Откройте скачанный файл {0} и следуйте указаниям установки. Windows запросит права администратора: программа установки устанавливает Print Bridge и его службу печати для всех пользователей этого компьютера.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Run" xml:space="preserve"><value>Когда установка завершится, нажмите «Launch» на последнем экране или откройте Wasla Print Bridge из меню «Пуск». После этого он запускается сам при каждом входе в Windows.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Title" xml:space="preserve"><value>Откройте скачанный файл и установите</value></data>
   <data name="PrintBridge.FirstInstall.Prepare.Runtime" xml:space="preserve"><value>Если на этом компьютере ещё нет Microsoft Edge WebView2 Runtime, программа установки установит и его; для этого нужно подключение к интернету.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Done" xml:space="preserve"><value>Print Bridge установлен и открыт</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Automatic.Title" xml:space="preserve"><value>Автоматическое подключение</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Automatic.Body" xml:space="preserve"><value>Открывает Print Bridge на этом компьютере и подключает его к Wasla как новое устройство. Браузер может спросить, разрешить ли открыть приложение.</value></data>
+  <!-- First printer setup (2026-12-31) -->
+  <data name="PrintBridge.FirstInstall.Page.Title" xml:space="preserve"><value>Подключите принтер</value></data>
+  <data name="PrintBridge.FirstInstall.Page.Intro" xml:space="preserve"><value>Три шага. Выполните их на компьютере с Windows, к которому подключён принтер чеков.</value></data>
+  <data name="PrintBridge.FirstInstall.Stop.Download" xml:space="preserve"><value>Скачать</value></data>
+  <data name="PrintBridge.FirstInstall.Stop.Install" xml:space="preserve"><value>Установить</value></data>
+  <data name="PrintBridge.FirstInstall.Stop.Connect" xml:space="preserve"><value>Подключить</value></data>
+  <data name="PrintBridge.FirstInstall.StepOf" xml:space="preserve"><value>Шаг {0} / 3</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Body" xml:space="preserve"><value>Небольшая программа для Windows, которая подключает принтер к Wasla. После загрузки кабель дойдёт до первой остановки.</value></data>
+  <data name="PrintBridge.FirstInstall.Download.OtherComputer" xml:space="preserve"><value>Если принтер подключён к другому компьютеру, откройте страницу на нём.</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Again" xml:space="preserve"><value>Скачать ещё раз</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Body" xml:space="preserve"><value>Если Windows запросит разрешение, выберите «Да». Когда установка завершится, откройте Print Bridge кнопкой «Launch» на последнем экране.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.YouSay" xml:space="preserve"><value>Эта страница не видит установку: вы сами скажете, когда она закончится.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Permission" xml:space="preserve"><value>Для установки нужны права администратора.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.StartMenu" xml:space="preserve"><value>Если вы закрыли экран с «Launch», откройте Wasla Print Bridge из меню «Пуск».</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.Body" xml:space="preserve"><value>Кнопка открывает Print Bridge на этом компьютере и подключает его к вашему ресторану. Если браузер спросит, разрешите.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.NotOpened" xml:space="preserve"><value>Не открылся?</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.Checked" xml:space="preserve"><value>Страница сама проверит подключение.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.NotInstalled" xml:space="preserve"><value>Ещё не установлен?</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.BackToStart" xml:space="preserve"><value>Вернуться к первому шагу</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Step" xml:space="preserve"><value>Вручную</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Title" xml:space="preserve"><value>Подключите кабель вручную</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Body" xml:space="preserve"><value>Если кнопка не открыла Print Bridge, введите эти два значения в «Настройках» Print Bridge.</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.ShownOnce" xml:space="preserve"><value>Токен показывается только один раз; если вы уйдёте со страницы, придётся создать новый.</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Waiting" xml:space="preserve"><value>Ожидание Print Bridge</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Note" xml:space="preserve"><value>Создание токена не подключает принтер. Когда Print Bridge подключится, кабель встанет на место сам, и страница это покажет.</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Retry" xml:space="preserve"><value>Попробовать кнопкой ещё раз</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Label" xml:space="preserve"><value>Подключено</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Title" xml:space="preserve"><value>Print Bridge подключён</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Body" xml:space="preserve"><value>Теперь выберите принтер в Print Bridge и проверьте его кнопкой «Тестовый чек». Когда чек будет у вас в руках, нажмите «Готово»: настройка завершена.</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Panel" xml:space="preserve"><value>К панели управления</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Devices" xml:space="preserve"><value>К устройствам</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Question" xml:space="preserve"><value>Печатать чеки автоматически?</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Settings" xml:space="preserve"><value>Открыть настройку автоматических чеков</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Automatic" xml:space="preserve"><value>Автоматические чеки выключены, пока вы их не включите. До этого вы печатаете чеки сами.</value></data>
+  <data name="PrintBridge.FirstInstall.Receipt.Wish" xml:space="preserve"><value>Приятного аппетита</value></data>
+  <!-- /First printer setup -->
+  <data name="PrintBridge.FirstInstall.Prepare.Done" xml:space="preserve"><value>Установлено и открыто</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Automatic.Button" xml:space="preserve"><value>Открыть Print Bridge и подключить</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Manual.Title" xml:space="preserve"><value>Подключение вручную</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>Вы сами вводите Wasla Веб-панель URL и токен устройства в «Настройках» Print Bridge. Используйте этот способ, если приложение не открывается автоматически.</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Выберите способ подключения</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Выберите и проверьте принтер</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>В Print Bridge выберите свой принтер в списке: он сохраняется сразу после выбора. Проверьте его кнопкой «Тестовый чек», затем нажмите «Готово».</value></data>
-  <data name="PrintBridge.FirstInstall.Waiting" xml:space="preserve"><value>Когда подключение установится, здесь появится сообщение.</value></data>
-  <data name="PrintBridge.FirstInstall.Done" xml:space="preserve"><value>Print Bridge подключён. Если тестовый чек напечатан, настройка завершена.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Подключите кабель</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Веб-панель URL и токен устройства</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>Используйте этот способ, если Print Bridge не открывается с этой страницы. На экране «Настройки» Print Bridge нужны именно эти два значения.</value></data>
   <data name="PrintBridge.Manual.WebPanelUrlLabel" xml:space="preserve"><value>Wasla Веб-панель URL</value></data>
   <data name="PrintBridge.Manual.CopyWebPanelUrl" xml:space="preserve"><value>Копировать Wasla Веб-панель URL</value></data>
   <data name="PrintBridge.Manual.WebPanelUrlCopied" xml:space="preserve"><value>Wasla Веб-панель URL скопирован.</value></data>
   <data name="PrintBridge.Manual.TokenIntro" xml:space="preserve"><value>Токен устройства создаётся по выбору выше: для нового устройства или для существующего устройства, выбранного для повторного подключения.</value></data>
-  <data name="PrintBridge.Manual.TokenIntroNewDevice" xml:space="preserve"><value>Токен устройства создаётся для нового устройства.</value></data>
   <data name="PrintBridge.Manual.CreateNewDeviceToken" xml:space="preserve"><value>Создать токен устройства</value></data>
   <data name="PrintBridge.Manual.CreateReconnectToken" xml:space="preserve"><value>Создать новый токен для выбранного устройства</value></data>
   <data name="PrintBridge.Manual.TokenCreatedFor" xml:space="preserve"><value>Токен устройства для «{0}» создан.</value></data>
