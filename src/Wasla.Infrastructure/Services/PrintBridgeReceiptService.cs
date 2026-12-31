@@ -47,6 +47,7 @@ public sealed class PrintBridgeReceiptService(ITenantDbContextFactory dbFactory,
             tenantId,
             tenantDisplayName,
             new UpdateReceiptTemplateSettingsCommand(
+                ShowWaslaLogo: Shown(ReceiptFieldNames.WaslaLogo),
                 ShowRestaurantName: Shown(ReceiptFieldNames.RestaurantName),
                 ShowPlatformName: Shown(ReceiptFieldNames.PlatformName),
                 ShowReceivedTime: Shown(ReceiptFieldNames.ReceivedTime),
@@ -74,6 +75,7 @@ public sealed class PrintBridgeReceiptService(ITenantDbContextFactory dbFactory,
     {
         var fields = new Dictionary<string, bool>(StringComparer.Ordinal)
         {
+            [ReceiptFieldNames.WaslaLogo] = s.ShowWaslaLogo,
             [ReceiptFieldNames.RestaurantName] = s.ShowRestaurantName,
             [ReceiptFieldNames.PlatformName] = s.ShowPlatformName,
             [ReceiptFieldNames.ReceivedTime] = s.ShowReceivedTime,

@@ -52,11 +52,19 @@ public sealed class TurkeyTimeScreensWebTests(TurkeyTimeScreensWebTests.TenantHo
 
         AssertCell(page, "dd", At("tr-TR", 9, 1, 15));
 
-        var sample = Regex.Match(page, "receivedAt: (\"[^\"]*\")");
+        // In each receipt language, as Print Bridge writes it on the receipt.
+        var sample = Regex.Match(page, @"received: (\{.*\})");
         Assert.True(sample.Success, "the sample receipt has no time");
-        Assert.Contains(
-            JsonSerializer.Deserialize<string>(sample.Groups[1].Value),
-            new[] { before.AddHours(3).ToString("g", Turkish), after.AddHours(3).ToString("g", Turkish) });
+        using var received = JsonDocument.Parse(sample.Groups[1].Value);
+        foreach (var (language, format) in new[] { ("tr", "HH:mm dd.MM.yyyy"), ("ru", "HH:mm dd.MM.yyyy"), ("en", "h:mm tt M/d/yyyy") })
+        {
+            var shown = received.RootElement.GetProperty(language);
+            Assert.Contains(
+                $"{shown.GetProperty("time").GetString()} {shown.GetProperty("date").GetString()}",
+                new[] { before, after }.Select(at => at.AddHours(3).ToString(format, CultureInfo.InvariantCulture)));
+        }
+
+        Assert.Matches(@"^\d\d:\d\d [صم]$", received.RootElement.GetProperty("ar").GetProperty("time").GetString());
     }
 
     // The setup page's script turns the time into text in the browser. A stored time without its UTC mark would be read

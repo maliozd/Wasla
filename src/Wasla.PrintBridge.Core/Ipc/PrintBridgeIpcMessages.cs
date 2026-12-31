@@ -105,12 +105,16 @@ public sealed record IpcStatus(
     IpcJob? ReceiptToCheck);
 
 /// <summary>The saved settings without secrets: the token is only <see cref="HasSavedToken"/>.</summary>
+/// <param name="ReceiptForm">How receipts go to the saved printer; null while nothing is saved for it.</param>
+/// <param name="OtherReceiptForms">The same for printers used before, so the app does not ask their drivers again.</param>
 public sealed record IpcSettings(
     string ServerUrl,
     bool HasSavedToken,
     string PrinterMode,
     string PrinterName,
     bool AutoCut,
+    string? ReceiptForm,
+    PrinterReceiptForm[] OtherReceiptForms,
     bool DryRun,
     int IdlePollSeconds,
     int BusyPollSeconds,
@@ -132,7 +136,8 @@ public sealed record IpcConnectionCheckPayload(string ServerUrl, string Token, b
 public sealed record IpcConnectionApplyPayload(string VerificationId, bool StartListening);
 
 /// <param name="AutoCut">Whether receipts printed on this printer end with the feed-and-cut command.</param>
-public sealed record IpcPrinterSavePayload(string Name, bool AutoCut);
+/// <param name="ReceiptForm">How receipts go to this printer, one of <see cref="ReceiptForms"/>; null keeps what is saved for it.</param>
+public sealed record IpcPrinterSavePayload(string Name, bool AutoCut, string? ReceiptForm);
 
 public sealed record IpcSettingsSavePayload(bool TestMode, int IdlePollSeconds, int BusyPollSeconds, int ErrorPollSeconds);
 
@@ -177,8 +182,8 @@ public sealed record IpcHistoryResult(int Total, int Page, IpcJob[] Rows, PrintB
 
 public sealed record IpcReprintResult(bool Success, string MessageKey, Guid? NewPrintJobId);
 
-/// <param name="Text">The receipt as it is printed: customer data, never logged.</param>
-public sealed record IpcReceiptResult(string? Text);
+/// <param name="Receipt">The receipt as it is printed: customer data, never logged.</param>
+public sealed record IpcReceiptResult(PrintBridgeReceiptCopy? Receipt);
 
 public sealed record IpcReceiptSettingsResult(bool Saved, IpcReceiptSettingsPayload Settings);
 
@@ -229,7 +234,7 @@ public static class PrintBridgeIpcMapping
                                            && p.Token is { Length: <= MaxTokenLength }
                                            && (!p.KeepSavedToken || p.Token.Length == 0),
             IpcConnectionApplyPayload p => p.VerificationId is not null && PrintBridgeIpcProtocol.OpaqueIdPattern().IsMatch(p.VerificationId),
-            IpcPrinterSavePayload p => IsPrinterName(p.Name),
+            IpcPrinterSavePayload p => IsPrinterName(p.Name) && (p.ReceiptForm is null || ReceiptForms.IsKnown(p.ReceiptForm)),
             IpcSettingsSavePayload p => p.IdlePollSeconds is >= 0 and <= MaxPollSecondsOnWire
                                         && p.BusyPollSeconds is >= 0 and <= MaxPollSecondsOnWire
                                         && p.ErrorPollSeconds is >= 0 and <= MaxPollSecondsOnWire,
@@ -385,6 +390,8 @@ public static class PrintBridgeIpcMapping
             bridge.PrinterName ?? string.Empty,
             // Only the saved printer's own choice: a choice left from another queue reads as off.
             bridge.CutsAfterEachCopy(bridge.PrinterName),
+            bridge.ReceiptFormFor(bridge.PrinterName),
+            [.. bridge.OtherReceiptForms ?? []],
             bridge.DryRun,
             bridge.IdlePollIntervalSeconds,
             bridge.BusyPollIntervalSeconds,

@@ -1,0 +1,18 @@
+{
+  "tenantDisplayName": "Deneme Burger",
+  "platform": "TrendyolYemek",
+  "externalOrderId": "11900000009",
+  "receivedAtUtc": "2026-12-31T16:42:00Z",
+  "customerName": "Deneme Müşteri",
+  "customerPhone": "0532 000 00 00",
+  "deliveryAddress": "Örnek Sok. 12 / Zil bozuk",
+  "totalAmount": 145,
+  "items": [
+    {
+      "productName": "Deneme Menü",
+      "quantity": 0,
+      "unitPrice": 145,
+      "lineTotal": 145
+    }
+  ]
+}

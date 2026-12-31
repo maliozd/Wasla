@@ -1,5 +1,5 @@
 /*
- * Wasla Print Bridge desktop app: message contract (version 8) and pure view helpers.
+ * Wasla Print Bridge desktop app: message contract (version 9) and pure view helpers.
  * No DOM access here, so the same file runs in WebView2 and under `node --test`.
  * The page only renders host messages; it never derives or simulates connection, engine or print state,
  * and it never treats a command as successful until the host answers.
@@ -15,7 +15,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = 8;
+  var VERSION = 9;
   var SNAPSHOT_UPDATED = 'snapshot.updated';
   var OPERATION_RESULT = 'operation.result';
   var HISTORY_RESULT = 'history.result';
@@ -34,7 +34,7 @@
     'connection.openSetup': ['requestId'],
     'connection.reset': ['requestId'],
     'printers.refresh': ['requestId'],
-    'printer.save': ['requestId', 'name', 'autoCut'],
+    'printer.save': ['requestId', 'name', 'autoCut', 'receiptForm'],
     'printer.testPrint': ['requestId'],
     'history.query': ['requestId', 'page', 'search'],
     'history.reprint': ['requestId', 'itemRef'],
@@ -50,7 +50,8 @@
     'update.start': ['requestId'],
     'update.cancel': ['requestId']
   };
-  var OPTIONAL_FIELDS = { search: true };
+  // Without a receiptForm the host asks the driver of a printer that has none saved.
+  var OPTIONAL_FIELDS = { search: true, receiptForm: true };
   // A receipt without a header or a message of its own is a choice too, so these are sent empty.
   var EMPTY_FIELDS = { headerText: true, footerText: true };
   // The host's envelope for seconds fields (ShellMessageContract.MinSecondsField/MaxSecondsField); the real ranges
@@ -67,8 +68,10 @@
   var RECEIPT_STATUSES = ['printed', 'printing', 'pending', 'failed', 'unreported', 'skipped', 'uncertain'];
   var THEMES = ['system', 'light', 'dark'];
   // Mirrors ReceiptFieldNames, ReceiptLanguageCodes, ReceiptTemplateLimits and ShellReceiptSettingsOutcomes on the host.
-  var RECEIPT_FIELDS = ['restaurantName', 'platformName', 'receivedTime', 'paymentMethod', 'customerName', 'customerPhone',
+  var RECEIPT_FIELDS = ['waslaLogo', 'restaurantName', 'platformName', 'receivedTime', 'paymentMethod', 'customerName', 'customerPhone',
     'deliveryAddress', 'productNotes', 'productOptions', 'subtotal', 'discount', 'deliveryFee', 'footerMessage'];
+  // How receipts go to the printer (ReceiptForms on the host): a picture for its paper, or plain text.
+  var RECEIPT_FORMS = ['80mm', '58mm', 'text'];
   var RECEIPT_LANGUAGES = ['tr', 'en', 'ar', 'ru'];
   var RECEIPT_TEXT_LIMITS = { header: 60, footer: 160 };
   var RECEIPT_SETTINGS_OUTCOMES = ['loaded', 'saved', 'changed', 'failed', 'unknown'];
@@ -227,6 +230,7 @@
       && isString(value.printer.label)
       && isStringList(value.printer.installed)
       && typeof value.printer.autoCut === 'boolean'
+      && RECEIPT_FORMS.indexOf(value.printer.receiptForm) >= 0
       && typeof value.printer.userOnly === 'boolean'
       && (value.lastReceipt === null || isReceipt(value.lastReceipt))
       && (value.receiptToCheck === null || isReceipt(value.receiptToCheck))
@@ -270,7 +274,27 @@
   }
 
   function isReceiptContent(value) {
-    return isObject(value) && isString(value.requestId) && isString(value.itemRef) && isOptionalString(value.text);
+    return isObject(value) && isString(value.requestId) && isString(value.itemRef) && isOptionalString(value.text)
+      && (value.picture === null || (value.text !== null && isPicture(value.picture)));
+  }
+
+  /** The drawn receipt: its size in dots, and the dots as the host's base64 of one bit each. */
+  function isPicture(value) {
+    return isObject(value)
+      && isCount(value.width) && value.width > 0 && value.width % 8 === 0
+      && isCount(value.height) && value.height > 0
+      && isString(value.dots) && value.dots.length === Math.ceil(value.width / 8 * value.height / 3) * 4;
+  }
+
+  /** The picture's black dots in the colour [red, green, blue], everything else transparent: four numbers a dot. */
+  function pictureColours(picture, bytes, colour) {
+    var colours = new Uint8ClampedArray(picture.width * picture.height * 4);
+    for (var dot = 0; dot < picture.width * picture.height; dot += 1) {
+      if (bytes[dot >> 3] & (0x80 >> (dot & 7))) {
+        colours.set([colour[0], colour[1], colour[2], 255], dot * 4);
+      }
+    }
+    return colours;
   }
 
   function isReceiptSettings(value) {
@@ -350,6 +374,8 @@
         return isReceiptFieldList(value);
       case 'language':
         return RECEIPT_LANGUAGES.indexOf(value) >= 0;
+      case 'receiptForm':
+        return RECEIPT_FORMS.indexOf(value) >= 0;
       case 'headerText':
         return isString(value) && value.length <= RECEIPT_TEXT_LIMITS.header && !CONTROL.test(value);
       case 'footerText':
@@ -906,6 +932,7 @@
     PRINTING_TONES: PRINTING_TONES.slice(),
     PRINTING_ACTIONS: PRINTING_ACTIONS.slice(),
     RECEIPT_STATUSES: RECEIPT_STATUSES.slice(),
+    RECEIPT_FORMS: RECEIPT_FORMS.slice(),
     TABS: TABS.slice(),
     readHostMessage: readHostMessage,
     createCommand: createCommand,
@@ -916,6 +943,7 @@
     withReceiptTexts: withReceiptTexts,
     sameReceiptTexts: sameReceiptTexts,
     receiptArrived: receiptArrived,
+    pictureColours: pictureColours,
     nowView: nowView,
     receiptTone: receiptTone,
     rowText: rowText,

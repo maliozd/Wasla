@@ -123,16 +123,18 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         await api.PolledAfterJobFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         await harness.Runtime.StopAsync();
 
-        Assert.Null(await harness.Runtime.GetReceiptTextAsync(jobId, TestContext.Current.CancellationToken));
+        Assert.Null(await harness.Runtime.GetReceiptAsync(jobId, TestContext.Current.CancellationToken));
         api.ReceiptPayloads[jobId] = payload;
-        var text = await harness.Runtime.GetReceiptTextAsync(jobId, TestContext.Current.CancellationToken);
+        var receipt = await harness.Runtime.GetReceiptAsync(jobId, TestContext.Current.CancellationToken);
+        var text = receipt!.Text;
+        Assert.Null(receipt.Picture);
 
         Assert.Contains("Sentinel Customer", text, StringComparison.Ordinal);
         // The printed data ends with the empty lines that feed the paper out; the text is the same up to there.
-        Assert.Equal(Assert.Single(harness.Printer.Calls).Text.TrimEnd(), text!.TrimEnd());
+        Assert.Equal(Assert.Single(harness.Printer.Calls).Text.TrimEnd(), text.TrimEnd());
         // A job this computer never handled is not asked for.
         var requests = api.JobActionPaths(jobId).Length;
-        Assert.Null(await harness.Runtime.GetReceiptTextAsync(Guid.NewGuid(), TestContext.Current.CancellationToken));
+        Assert.Null(await harness.Runtime.GetReceiptAsync(Guid.NewGuid(), TestContext.Current.CancellationToken));
         Assert.Equal(requests, api.JobActionPaths(jobId).Length);
         foreach (var file in Directory.EnumerateFiles(_dataRoot.Path, "*", SearchOption.AllDirectories))
             Assert.DoesNotContain("Sentinel Customer", await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken), StringComparison.Ordinal);
@@ -487,6 +489,146 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         Assert.Matches(
             @"\AWasla Print Bridge\r\nTest print\r\n[^\r\n]+\z",
             System.Text.Encoding.UTF8.GetString(copy.Data, 0, copy.Data.Length - tail.Length));
+    }
+
+    /// <summary>WAS-332: a printer chosen for pictures gets every copy as one, each with its own cut.</summary>
+    [Theory]
+    [InlineData(ReceiptForms.Mm80, 72)]
+    [InlineData(ReceiptForms.Mm58, 48)]
+    public async Task APrinterThatTakesPictures_GetsEachCopyOfTheReceiptAsOne(string form, int bytesInARow)
+    {
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(Guid.NewGuid(), copyCount: 2, payloadJson: RepresentativeOrderPayload);
+        using var harness = CreateHarness(api, dryRun: false, bridge =>
+        {
+            bridge.AutoCutPrinterName = bridge.PrinterName;
+            (bridge.ReceiptForm, bridge.ReceiptFormPrinterName) = (form, bridge.PrinterName);
+        });
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        Assert.Equal(2, harness.Spooler.Submissions.Count);
+        Assert.All(harness.Spooler.Submissions, copy =>
+        {
+            var (picture, bands, tail) = ReceiptImagePrintDataTests.Read(copy.Data);
+            Assert.Equal(bands.Sum() * bytesInARow, picture.Length);
+            Assert.Contains(picture, dots => dots != 0);
+            Assert.Equal(FeedAndPartialCut, tail);
+        });
+    }
+
+    /// <summary>
+    /// WAS-332: today's text receipt, byte for byte, for a printer set to text, for one nobody chose a form for, for a form
+    /// that belongs to another printer, and for a payload that is no receipt.
+    /// </summary>
+    [Theory]
+    [InlineData(ReceiptForms.Text, true, RepresentativeOrderPayload)]
+    [InlineData("", true, RepresentativeOrderPayload)]
+    [InlineData("A4", true, RepresentativeOrderPayload)]
+    [InlineData(ReceiptForms.Mm80, false, RepresentativeOrderPayload)]
+    [InlineData(ReceiptForms.Mm80, true, "not json")]
+    public async Task EveryOtherReceipt_IsTheTextReceipt(string form, bool forThisPrinter, string payload)
+    {
+        var api = new FakeWaslaApi();
+        api.EnqueueJob(Guid.NewGuid(), copyCount: 1, payloadJson: payload);
+        using var harness = CreateHarness(api, dryRun: false, bridge =>
+            (bridge.ReceiptForm, bridge.ReceiptFormPrinterName) = (form, forThisPrinter ? bridge.PrinterName : "Another printer"));
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        Assert.Equal(ReceiptPrintData.Encode(new ReceiptFormatter().Format(payload), autoCut: false), Assert.Single(harness.Spooler.Submissions).Data);
+    }
+
+    /// <summary>WAS-332: a drawing that fails costs nothing: each copy is printed once, as text, and reported printed.</summary>
+    [Fact]
+    public async Task AReceiptThatCannotBeDrawn_IsPrintedOnceAsText()
+    {
+        var api = new FakeWaslaApi();
+        var jobId = Guid.NewGuid();
+        api.EnqueueJob(jobId, copyCount: 2, payloadJson: RepresentativeOrderPayload);
+        using var harness = CreateHarness(api, dryRun: false, bridge =>
+            (bridge.ReceiptForm, bridge.ReceiptFormPrinterName) = (ReceiptForms.Mm80, bridge.PrinterName));
+        var attempts = 0;
+        harness.Runtime.DrawReceipt = (_, _) =>
+        {
+            attempts++;
+            throw new InvalidOperationException("no font");
+        };
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        Assert.Equal(1, attempts);
+        Assert.Equal(2, harness.Spooler.Submissions.Count);
+        Assert.All(harness.Spooler.Submissions, copy =>
+            Assert.Equal(System.Text.Encoding.UTF8.GetBytes(RepresentativeOrderReceipt + "\r\n\r\n\r\n\r\n"), copy.Data));
+        Assert.Equal(
+            new[] { $"api/print-bridge/jobs/{jobId:D}/mark-printing", $"api/print-bridge/jobs/{jobId:D}/mark-printed" },
+            api.JobActionPaths(jobId));
+    }
+
+    /// <summary>WAS-332: the app's preview is the picture that was printed, dot by dot, with the text beside it.</summary>
+    [Fact]
+    public async Task TheAppsPreview_IsThePictureThatWasPrinted()
+    {
+        var api = new FakeWaslaApi();
+        var jobId = Guid.NewGuid();
+        api.EnqueueJob(jobId, copyCount: 1, payloadJson: RepresentativeOrderPayload);
+        api.ReceiptPayloads[jobId] = RepresentativeOrderPayload;
+        using var harness = CreateHarness(api, dryRun: false, bridge =>
+            (bridge.ReceiptForm, bridge.ReceiptFormPrinterName) = (ReceiptForms.Mm58, bridge.PrinterName));
+        await PrintTheQueuedJobAsync(harness, api);
+
+        var receipt = await harness.Runtime.GetReceiptAsync(jobId, TestContext.Current.CancellationToken);
+
+        var (printed, bands, _) = ReceiptImagePrintDataTests.Read(Assert.Single(harness.Spooler.Submissions).Data);
+        Assert.Equal((384, bands.Sum()), (receipt!.Picture!.Width, receipt.Picture.Height));
+        Assert.Equal(printed, receipt.Picture.Dots);
+        Assert.Equal(RepresentativeOrderReceipt, receipt.Text);
+    }
+
+    /// <summary>
+    /// The same with the real renderer and real failures of the font library (SixLabors.Fonts 1.0.1): it throws on a Hindi
+    /// vowel sign that stands by itself beside Arabic, and on Tibetan after another script. The first check shows that it
+    /// still does.
+    /// </summary>
+    [Theory]
+    [InlineData("مرحبا \u093F")]
+    [InlineData("Kapı \u0F56\u0F7C\u0F51")]
+    public async Task AReceiptTheFontLibraryFailsOn_IsPrintedOnceAsText(string note)
+    {
+        var payload = System.Text.Json.Nodes.JsonNode.Parse(RepresentativeOrderPayload)!;
+        payload["customerNote"] = note;
+        var json = payload.ToJsonString();
+        Assert.ThrowsAny<Exception>(() => new Wasla.PrintBridge.Printing.Imaging.ReceiptImageRenderer().Render(json, Wasla.PrintBridge.Printing.Imaging.ReceiptPaper.Mm80));
+
+        var api = new FakeWaslaApi();
+        var jobId = Guid.NewGuid();
+        api.EnqueueJob(jobId, copyCount: 2, payloadJson: json);
+        using var harness = CreateHarness(api, dryRun: false, bridge =>
+            (bridge.ReceiptForm, bridge.ReceiptFormPrinterName) = (ReceiptForms.Mm80, bridge.PrinterName));
+
+        await PrintTheQueuedJobAsync(harness, api);
+
+        Assert.Equal(2, harness.Spooler.Submissions.Count);
+        Assert.All(harness.Spooler.Submissions, copy =>
+            Assert.Equal(ReceiptPrintData.Encode(new ReceiptFormatter().Format(json), autoCut: false), copy.Data));
+        Assert.Equal(
+            new[] { $"api/print-bridge/jobs/{jobId:D}/mark-printing", $"api/print-bridge/jobs/{jobId:D}/mark-printed" },
+            api.JobActionPaths(jobId));
+        // The failure leaves nothing behind: the next receipt is a picture again.
+        Assert.NotNull(new Wasla.PrintBridge.Printing.Imaging.ReceiptImageRenderer().Render(RepresentativeOrderPayload, Wasla.PrintBridge.Printing.Imaging.ReceiptPaper.Mm80));
+    }
+
+    [Fact]
+    public async Task TheTestPrint_IsAPictureWhereReceiptsAreOne()
+    {
+        using var harness = CreateHarness(new FakeWaslaApi(), dryRun: false, bridge =>
+            (bridge.ReceiptForm, bridge.ReceiptFormPrinterName) = (ReceiptForms.Mm58, bridge.PrinterName));
+
+        await harness.Runtime.TestPrinterAsync(TestContext.Current.CancellationToken);
+
+        var (picture, _, _) = ReceiptImagePrintDataTests.Read(Assert.Single(harness.Spooler.Submissions).Data);
+        Assert.Contains(picture, dots => dots != 0);
     }
 
     private static async Task PrintTheQueuedJobAsync(Harness harness, FakeWaslaApi api)

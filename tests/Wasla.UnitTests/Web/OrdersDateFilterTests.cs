@@ -355,7 +355,9 @@ public sealed partial class OrdersDateFilterTests
             Assert.DoesNotContain(hijri.GetYear(firstLocal).ToString(CultureInfo.InvariantCulture), orders, StringComparison.Ordinal);
 
             var dashboard = VisibleText(await PageAsync(client, host, "/dashboard", ct));
-            Assert.Contains(today.ToDateTime(TimeOnly.MinValue).ToString("d", gregorian), dashboard, StringComparison.Ordinal);
+            // The Panel says the day in words, without a year: "31 Aralık Perşembe".
+            Assert.Contains(today.ToString("m", gregorian), dashboard, StringComparison.Ordinal);
+            Assert.DoesNotContain(today.ToString("m", CultureInfo.GetCultureInfo("ar-SA")), dashboard, StringComparison.Ordinal);
             Assert.DoesNotContain(hijri.GetYear(today.ToDateTime(TimeOnly.MinValue)).ToString(CultureInfo.InvariantCulture), dashboard, StringComparison.Ordinal);
 
             var live = VisibleText(await PageAsync(client, host, "/orders/live-display", ct));

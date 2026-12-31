@@ -41,6 +41,7 @@
   function defaultTemplate() {
     const lang = normalizeLanguage(opts.defaultReceiptLanguage);
     return {
+      showWaslaLogo: true,
       showRestaurantName: true,
       showPlatformName: true,
       showReceivedTime: true,
@@ -398,9 +399,88 @@
     }
   }
 
-  function previewLine(label, value) {
-    if (!value) return "";
-    return "<div class=\"wasla-receipt-preview-line\"><span class=\"wasla-receipt-preview-label\">" + escapeHtml(label) + "</span><span>" + escapeHtml(value) + "</span></div>";
+  // --- The preview: the receipt Print Bridge draws (WAS-332), in HTML. Its order, texts and sizes are those of
+  // ReceiptImageRenderer; the sizes are printer dots in wasla-theme.css. It shows one sample order the restaurant delivers,
+  // whose times and amounts the server has written in each receipt language. ---
+
+  // A name or a note keeps its own direction, and a number always reads from left to right.
+  function own(text) { return "<bdi>" + escapeHtml(text) + "</bdi>"; }
+  function number(text) { return "<bdi dir=\"ltr\">" + escapeHtml(text) + "</bdi>"; }
+  function label(text) { return "<span class=\"wasla-receipt-preview-label\">" + escapeHtml(text) + "</span>"; }
+  function strong(html) { return "<b>" + html + "</b>"; }
+
+  function block(cls, html) {
+    return "<div" + (cls ? " class=\"wasla-receipt-preview-" + cls + "\"" : "") + ">" + html + "</div>";
+  }
+
+  // Two texts at the two ends of a line; the second goes below when they do not fit.
+  function line(start, end, cls) {
+    return "<div class=\"wasla-receipt-preview-line" + (cls ? " wasla-receipt-preview-line--" + cls : "") + "\"><span>" + start + "</span><span>" + end + "</span></div>";
+  }
+
+  function amount(text, value, cls) { return value ? line(label(text), number(value), cls) : ""; }
+
+  function paper(lang, html) {
+    return "<div class=\"wasla-receipt-preview-paper\" lang=\"" + lang + "\" dir=\"" + (lang === "ar" ? "rtl" : "ltr") + "\"><div class=\"wasla-receipt-preview-content\">" + html + "</div></div>";
+  }
+
+  function previewHead(template) {
+    const header = resolvePreviewHeader(template);
+    return (template.showWaslaLogo ? "<img class=\"wasla-receipt-preview-logo\" src=\"" + escapeHtml(opts.logoUrl || "/images/brand/wasla-logo.svg") + "\" alt=\"Wasla\">" : "")
+      + (header ? block("header", escapeHtml(header)) : "");
+  }
+
+  function previewOrder(template, sample, lang, L) {
+    const received = template.showReceivedTime ? (sample.received || {})[lang] : null;
+    let html = line(
+      "<span class=\"wasla-receipt-preview-number\">" + label(L("order", "Order")) + " " + number(sample.orderNumber || "") + "</span>",
+      received ? strong(own(received.time)) : "",
+      "order");
+    const platform = template.showPlatformName && sample.platform
+      ? "<span class=\"wasla-receipt-preview-platform\">" + own(sample.platform) + "</span>"
+      : "";
+    if (platform || received) html += line(platform, received ? number(received.date) : "");
+    // Without the name the codes say whose they are.
+    if (sample.platformCodes) {
+      html += block("codes", (platform ? "" : label(L("platformCodes", "Platform")) + ": ") + strong(number(sample.platformCodes)));
+    }
+    return html;
+  }
+
+  function previewItems(template, sample, amounts, L) {
+    let html = strong(number("2x")) + strong(own(sample.itemName || "Sample item")) + "<span>" + number(amounts.item || "") + "</span>";
+    if (template.showProductOptions && sample.itemOption) html += block("option", "<span>+</span><span>" + own(sample.itemOption) + "</span>");
+    if (template.showProductNotes && sample.itemNote) html += block("item-note", strong(label(L("note", "Note")) + ": " + own(sample.itemNote)));
+    return block("item", html);
+  }
+
+  function previewAmounts(template, sample, amounts, L) {
+    return (template.showSubtotal ? amount(L("subtotal", "Subtotal"), amounts.subtotal) : "")
+      + (template.showDeliveryFee ? amount(L("delivery", "Delivery"), amounts.deliveryFee) : "")
+      + (template.showDiscount ? amount(L("discount", "Discount"), amounts.discount) : "")
+      // The VAT row goes with the subtotal: it explains why the lines above do not add up to the total.
+      + (template.showSubtotal ? amount(L("vat", "VAT"), amounts.vat) : "")
+      + amount(L("total", "TOTAL"), amounts.total, "total")
+      + (template.showPaymentMethod && sample.paymentMethod ? line(label(L("payment", "Payment")), strong(own(sample.paymentMethod))) : "");
+  }
+
+  function previewCustomer(template, sample, L) {
+    let address = "";
+    if (template.showDeliveryAddress) {
+      if (sample.address) address += block("address", own(sample.address));
+      if (sample.addressDirections) address += block("indented", own(sample.addressDirections));
+      if (sample.customerDoorCode) address += block("indented", label(L("doorCode", "Door code / bell")) + ": " + strong(number(sample.customerDoorCode)));
+    }
+
+    let person = template.showCustomerName && sample.customerName ? block("", own(sample.customerName)) : "";
+    if (template.showCustomerPhone) {
+      const call = [[L("call", "Call"), sample.customerPhone], [L("callCode", "Code"), sample.customerCallCode]]
+        .filter(function (row) { return row[1]; })
+        .map(function (row) { return "<span>" + label(row[0]) + ":</span>" + strong(number(row[1])); }).join("");
+      if (call) person += block("call", call);
+    }
+
+    return (address ? block("group", address) : "") + (person ? block("group", person) : "");
   }
 
   function renderPreview(template) {
@@ -408,78 +488,37 @@
     if (!panel) return;
 
     const sample = opts.sample || {};
-    const header = resolvePreviewHeader(template);
     const lang = normalizeLanguage(template.receiptLanguage);
+    const amounts = (sample.amounts || {})[lang] || {};
     const L = function (key, fallback) { return receiptLabel(lang, key, fallback); };
-    const rtlClass = lang === "ar" ? " wasla-receipt-preview-paper--rtl" : "";
+    const note = template.showProductNotes && sample.orderNote
+      ? block("", label(L("orderNote", "Order note")) + ":") + block("order-note", own(sample.orderNote))
+      : "";
+    const footer = template.showFooterMessage && template.receiptFooterText
+      ? block("footer", escapeHtml(template.receiptFooterText).replace(/\n/g, "<br>"))
+      : "";
 
-    let html = "<div class=\"wasla-receipt-preview-paper" + rtlClass + "\"" + (lang === "ar" ? " dir=\"rtl\"" : "") + ">";
-
-    if (header) {
-      html += "<div class=\"wasla-receipt-preview-header\">" + escapeHtml(header) + "</div>";
-      html += "<div class=\"wasla-receipt-preview-sep\"></div>";
-    }
-
-    // The platform's name alone, centred, with no label: as Print Bridge prints it (WAS-327).
-    if (template.showPlatformName && sample.platform) {
-      html += "<div class=\"wasla-receipt-preview-platform\">" + escapeHtml(sample.platform) + "</div>";
-    }
-    // The restaurant's own number, then the platform's codes below it, as Print Bridge prints them (WAS-358).
-    html += previewLine(L("order", "Order"), sample.orderNumber);
-    html += previewLine(L("platformCodes", "Platform"), sample.platformCodes);
-    if (template.showReceivedTime) html += previewLine(L("received", "Received"), sample.receivedAt);
-
-    const hasCustomer = template.showCustomerName || template.showCustomerPhone || template.showDeliveryAddress;
-    if (hasCustomer) html += "<div class=\"wasla-receipt-preview-sep\"></div>";
-    if (template.showCustomerName) html += previewLine(L("customer", "Customer"), sample.customerName);
-    if (template.showCustomerPhone) {
-      html += previewLine(L("phone", "Phone"), sample.customerPhone);
-      html += previewLine(L("callCode", "Code"), sample.customerCallCode);
-    }
-    if (template.showDeliveryAddress) {
-      html += previewLine(L("address", "Address"), sample.address);
-      html += previewLine(L("doorCode", "Door code / bell"), sample.customerDoorCode);
-      html += previewLine(L("addressDirections", "Address directions"), sample.addressDirections);
-    }
-
-    // The note for the whole order, in a block of its own right above the products, as Print Bridge prints it. One switch
-    // shows it and the products' own notes.
-    if (template.showProductNotes && sample.orderNote) {
-      html += "<div class=\"wasla-receipt-preview-sep\"></div>";
-      html += "<div class=\"wasla-receipt-preview-order-note\"><div>" + escapeHtml(L("orderNote", "Order note")) + ":</div><div>"
-        + escapeHtml(sample.orderNote) + "</div></div>";
-    }
-
-    html += "<div class=\"wasla-receipt-preview-sep\"></div>";
-    html += "<div class=\"wasla-receipt-preview-item\">2x " + escapeHtml(sample.itemName || "Sample item") + "</div>";
-    html += previewLine("  " + L("line", "Line"), "120.00");
-    if (template.showProductNotes) html += previewLine(L("note", "Note"), sample.itemNote);
-    if (template.showProductOptions) html += previewLine("  +", sample.itemOption);
-
-    html += "<div class=\"wasla-receipt-preview-sep\"></div>";
-    if (template.showSubtotal) html += previewLine(L("subtotal", "Subtotal"), sample.subtotal);
-    if (template.showDeliveryFee) html += previewLine(L("delivery", "Delivery"), sample.deliveryFee);
-    if (template.showDiscount) html += previewLine(L("discount", "Discount"), sample.discount);
-    // The VAT row goes with the subtotal: it explains why the lines above do not add up to the total.
-    if (template.showSubtotal) html += previewLine(L("vat", "VAT"), sample.vat);
-    html += previewLine(L("total", "TOTAL"), sample.total);
-    if (template.showPaymentMethod) html += previewLine(L("payment", "Payment"), sample.paymentMethod);
-
-    if (template.showFooterMessage && template.receiptFooterText) {
-      html += "<div class=\"wasla-receipt-preview-sep\"></div>";
-      html += "<div class=\"wasla-receipt-preview-footer\">" + escapeHtml(template.receiptFooterText).replace(/\n/g, "<br>") + "</div>";
-    }
-
-    html += "</div>";
-    panel.innerHTML = html;
-    renderPreOrderBlock(lang);
+    panel.innerHTML = paper(lang, [
+      previewHead(template),
+      previewOrder(template, sample, lang, L),
+      note,
+      previewItems(template, sample, amounts, L),
+      previewAmounts(template, sample, amounts, L),
+      previewCustomer(template, sample, L),
+      footer
+    ].filter(Boolean).join("<div class=\"wasla-receipt-preview-sep\"></div>"));
+    renderPreOrderFrame(lang, L);
   }
 
-  // The block Print Bridge prints at the top of a pre-order's receipt, in the receipt's language. It stands on a paper of
+  // The frame Print Bridge prints at the top of a pre-order's receipt, in the receipt's language. It stands on a paper of
   // its own, because most orders have none and no switch hides it.
-  function renderPreOrderBlock(lang) {
-    const block = document.getElementById("receiptPreOrderPreview");
-    if (block) block.textContent = ((opts.preOrderLines || {})[lang] || []).join("\n");
+  function renderPreOrderFrame(lang, L) {
+    const host = document.getElementById("receiptPreOrderPreview");
+    if (!host) return;
+    host.innerHTML = paper(lang, block("frame",
+      block("frame-title", escapeHtml(L("preOrder", "PRE-ORDER")))
+      + block("frame-time", number(opts.preOrderTime || "20:30"))
+      + block("", escapeHtml(L("requestedDelivery", "Expected delivery")))));
   }
 
   function bind() {

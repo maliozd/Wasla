@@ -4,6 +4,7 @@ using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Orders;
 using Wasla.Application.Printing;
 using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Infrastructure.Printing;
 
@@ -29,6 +30,11 @@ internal static class ReceiptPayloadBuilder
         var address = NullIfEmpty(order.CustomerAddress);
         var directions = NullIfEmpty(order.CustomerAddressDirections);
         var totalRows = OrderTotalRows.For(order, out var subtotal);
+        // WAS-375: the platform took products out without saying what the order costs now. The stored amounts are the earlier
+        // ones, so the receipt has none; every Print Bridge leaves the total out when it is 0.
+        var amountsAreUnknown = order.ItemRemovalState == OrderItemRemovalState.AmountsUnknown;
+        if (amountsAreUnknown)
+            (totalRows, subtotal) = (default, null);
 
         var payload = new ReceiptPayloadSnapshot
         {
@@ -42,22 +48,26 @@ internal static class ReceiptPayloadBuilder
             ReceivedAtUtc = order.ReceivedAt,
             PreOrder = order.IsPreOrder ? PreOrderOf(order) : null,
             Changed = replacesAnother ? ChangeOf(order) : null,
+            FulfillmentMode = order.FulfillmentMode?.ToString(),
             CustomerName = NullIfEmpty(order.CustomerName),
             CustomerPhone = NullIfEmpty(order.CustomerPhone),
             DeliveryAddress = AddressWithDirections(address, directions),
             DeliveryAddressWithoutDirections = directions is null ? null : address ?? string.Empty,
             DeliveryAddressDirections = directions,
+            DeliveryAddressDirectionsLabel = directions is not null && AddressDirectionsWording.IsCourierNote(order.Platform)
+                ? ReceiptLabelLocalizer.GetLabel(ReceiptLanguageCodes.Normalize(template?.ReceiptLanguage), ReceiptLabelLocalizer.CourierNote)
+                : null,
             CustomerDoorCode = NullIfEmpty(order.CustomerDoorCode),
             CustomerCallCode = NullIfEmpty(order.CustomerCallCode),
             CustomerNote = NullIfEmpty(order.CustomerNote),
             Subtotal = subtotal > 0 ? subtotal : null,
-            DeliveryFee = order.DeliveryFee > 0 && !totalRows.DeliveryFeeOutsideTotal ? order.DeliveryFee : null,
+            DeliveryFee = order.DeliveryFee > 0 && !totalRows.DeliveryFeeOutsideTotal && !amountsAreUnknown ? order.DeliveryFee : null,
             DeliveryFeeOutsideTotal = totalRows.DeliveryFeeOutsideTotal ? order.DeliveryFee : null,
             DiscountAmount = totalRows.Discount,
             VatAmount = totalRows.Vat,
-            TotalAmount = order.TotalAmount,
-            PaymentMethod = ReceiptPaymentTexts.For(order.PaymentMethod, order.MealCardBrand, order.MealCardForm, template?.ReceiptLanguage),
-            Template = template is null ? null : MapTemplate(template),
+            TotalAmount = amountsAreUnknown ? 0m : order.TotalAmount,
+            PaymentMethod = ReceiptPaymentTexts.For(order, template?.ReceiptLanguage),
+            Template = template is null ? null : MapTemplate(template, order),
             Items = order.Items.Select(item => new ReceiptItemSnapshot
             {
                 ProductName = item.ProductName,
@@ -78,11 +88,12 @@ internal static class ReceiptPayloadBuilder
         return JsonSerializer.Serialize(payload, JsonOptions);
     }
 
-    private static ReceiptTemplatePayload MapTemplate(ReceiptTemplateSettings template) =>
+    private static ReceiptTemplatePayload MapTemplate(ReceiptTemplateSettings template, Order order) =>
         new()
         {
             HeaderText = template.ReceiptHeaderText,
             FooterText = template.ReceiptFooterText,
+            ShowWaslaLogo = template.ShowWaslaLogo,
             ShowRestaurantName = template.ShowRestaurantName,
             ShowPlatformName = template.ShowPlatformName,
             ShowReceivedTime = template.ShowReceivedTime,
@@ -94,7 +105,9 @@ internal static class ReceiptPayloadBuilder
             ShowSubtotal = template.ShowSubtotal,
             ShowDiscount = template.ShowDiscount,
             ShowDeliveryFee = template.ShowDeliveryFee,
-            ShowPaymentMethod = template.ShowPaymentMethod,
+            // Whoever hands the order over must know what to collect (WAS-394). Decided here and not in Print Bridge, so every
+            // installed version prints the line.
+            ShowPaymentMethod = template.ShowPaymentMethod || OrderPaymentWordings.IsToCollect(order.PaymentMethod, order.PaymentStatus),
             ShowFooterMessage = template.ShowFooterMessage,
             Language = template.ReceiptLanguage
         };
@@ -171,6 +184,13 @@ internal static class ReceiptPayloadBuilder
         /// </summary>
         public ChangeSnapshot? Changed { get; init; }
 
+        /// <summary>
+        /// WAS-332: who takes the order to the customer, the name of the <see cref="Domain.Enums.OrderFulfillmentMode"/>; left
+        /// out when the platform did not say. The receipt Print Bridge draws names the platform's courier or a customer
+        /// pickup. A Print Bridge that does not know this property skips it, and the text receipt does not print it.
+        /// </summary>
+        public string? FulfillmentMode { get; init; }
+
         public string? CustomerName { get; init; }
         public string? CustomerPhone { get; init; }
 
@@ -192,6 +212,13 @@ internal static class ReceiptPayloadBuilder
         /// <c>ShowDeliveryAddress</c> is on.
         /// </summary>
         public string? DeliveryAddressDirections { get; init; }
+
+        /// <summary>
+        /// WAS-394: the label of <see cref="DeliveryAddressDirections"/> in the receipt's language, without a colon, only when
+        /// it is not Print Bridge's own "address directions": Yemeksepeti's text is a note for the courier. A Print Bridge
+        /// that does not know this property skips it and prints its own label.
+        /// </summary>
+        public string? DeliveryAddressDirectionsLabel { get; init; }
 
         /// <summary>
         /// The code to type or the name to ring at the door, printed under the address. Follows <c>ShowDeliveryAddress</c>.
@@ -270,6 +297,7 @@ internal static class ReceiptPayloadBuilder
     {
         public string? HeaderText { get; init; }
         public string? FooterText { get; init; }
+        public bool ShowWaslaLogo { get; init; } = true;
         public bool ShowRestaurantName { get; init; } = true;
         public bool ShowPlatformName { get; init; } = true;
         public bool ShowReceivedTime { get; init; } = true;

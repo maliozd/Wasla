@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "type": "snapshot.updated",
   "sequence": 1,
   "payload": {
@@ -34,6 +34,7 @@
         "POS-58"
       ],
       "autoCut": false,
+      "receiptForm": "text",
       "userOnly": false
     },
     "lastReceipt": {
@@ -200,6 +201,11 @@
       "Shell.Printer.SavedNotInstalled": "Kayıtlı yazıcı bu bilgisayarda bulunamadı. Başka bir yazıcı seçin veya yazıcıyı Windows'a yeniden ekleyin.",
       "Shell.Printer.AutoCut": "Otomatik kes",
       "Shell.Printer.AutoCutHelp": "Her fişin sonunda kâğıdı keser. Otomatik kesicisi olan bir yazıcı gerekir.",
+      "Shell.Printer.ReceiptForm": "Fiş kâğıdı",
+      "Shell.Printer.ReceiptFormHelp": "Fiş boş ya da bozuk harflerle çıkarsa Düz yazı'yı seçin.",
+      "Shell.Printer.ReceiptForm.Wide": "80 mm (geniş)",
+      "Shell.Printer.ReceiptForm.Narrow": "58 mm (dar)",
+      "Shell.Printer.ReceiptForm.Text": "Düz yazı",
       "PrintHistory.Search": "Sipariş ara",
       "PrintHistory.SearchPlaceholder": "Sipariş numarası...",
       "Shell.History.ConfirmReprint": "Bu fiş bir kez daha yazdırılsın mı?",
@@ -221,6 +227,7 @@
       "Shell.ReceiptSettings.Group.Customer": "Müşteri ve teslimat",
       "Shell.ReceiptSettings.Group.Products": "Ürünler",
       "Shell.ReceiptSettings.Group.Amounts": "Tutarlar",
+      "Shell.ReceiptSettings.Field.WaslaLogo": "Wasla logosu",
       "Shell.ReceiptSettings.Field.RestaurantName": "İşletme adı",
       "Shell.ReceiptSettings.Field.PlatformName": "Platform adı",
       "Shell.ReceiptSettings.Field.ReceivedTime": "Sipariş alınma zamanı",

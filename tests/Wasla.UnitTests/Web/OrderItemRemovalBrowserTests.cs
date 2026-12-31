@@ -16,7 +16,7 @@ namespace Wasla.UnitTests.Web;
 /// the other headless-browser tests.
 /// </summary>
 [Trait("Category", "Browser")]
-public sealed class OrderItemRemovalBrowserTests : IAsyncLifetime
+public sealed partial class OrderItemRemovalBrowserTests : IAsyncLifetime
 {
     private const string Preparing = "pkg-preparing";
     private const string New = "pkg-new";
@@ -37,12 +37,16 @@ public sealed class OrderItemRemovalBrowserTests : IAsyncLifetime
                 // The test decides which receipt the kitchen has.
                 db.TenantOperationalSettings.ExecuteUpdate(s => s.SetProperty(x => x.AutoPrintReceiptOnAutoApprove, false));
                 db.SaveChanges();
-                // Beside the orders the store sends: one of a platform without the action, and one that is ready.
+                // Beside the orders the store sends: two that are ready.
                 db.Orders.AddRange(
-                    LiveScreenFocusSeed.Order(Id(12), 612, FoodPlatform.Yemeksepeti, "a375-2652-n612", "612", OrderStatus.Preparing, now.AddMinutes(-7), 190m, LiveScreenFocusSeed.Item("Tavuk Dürüm", 1, 190m)),
+                    LiveScreenFocusSeed.Order(Id(12), 612, FoodPlatform.Yemeksepeti, "a375-2652-n612", "612", OrderStatus.ReadyForPickup, now.AddMinutes(-7), 190m, LiveScreenFocusSeed.Item("Tavuk Dürüm", 1, 190m)),
                     LiveScreenFocusSeed.Order(Id(11), 611, FoodPlatform.TrendyolYemek, "11900000611", "6B1", OrderStatus.ReadyForPickup, now.AddMinutes(-19), 240m, LiveScreenFocusSeed.Item("Lahmacun", 2, 240m)));
             },
-            configureServices: _store.Register);
+            configureServices: services =>
+            {
+                _store.Register(services);
+                _middleware.AddTo(services);
+            });
         _store.Add(Preparing, "Picking", ("Lahmacun", 3, 90m), ("Adana Kebap", 1, 320m), ("Künefe", 1, 120m), ("Ayran", 2, 35m));
         _store.Add(New, "Created", ("Adana Kebap", 1, 320m), ("Mercimek Çorbası", 1, 110m));
         await PollAsync();
@@ -341,7 +345,7 @@ public sealed class OrderItemRemovalBrowserTests : IAsyncLifetime
         Assert.Empty(_store.CancelRequests);
     }
 
-    /// <summary>A platform that does not take the request and an order that is ready show no button.</summary>
+    /// <summary>An order that is ready shows no button, on either platform.</summary>
     [Fact]
     public async Task WhereItIsNotPossible_ThereIsNoButton()
     {

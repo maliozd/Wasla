@@ -248,11 +248,11 @@ public sealed class ShellBridge : IDisposable
     /// </summary>
     private async Task SendReceiptAsync(ShellCommand command)
     {
-        string? text = null;
+        PrintBridgeReceiptCopy? receipt = null;
         try
         {
             using var timeout = new CancellationTokenSource(ShellOperations.DefaultTimeout);
-            text = await _receipts.GetTextAsync(command.HistoryItemRef!, timeout.Token).ConfigureAwait(true);
+            receipt = await _receipts.GetReceiptAsync(command.HistoryItemRef!, timeout.Token).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
@@ -262,7 +262,7 @@ public sealed class ShellBridge : IDisposable
         if (!_disposed && _host.IsAvailable)
         {
             _host.PostWebMessageAsJson(ShellMessageSerializer.SerializeReceiptContent(
-                new ShellReceiptContent(command.RequestId!, command.HistoryItemRef!, text),
+                new ShellReceiptContent(command.RequestId!, command.HistoryItemRef!, receipt?.Text, receipt?.Picture),
                 NextSequence()));
         }
     }

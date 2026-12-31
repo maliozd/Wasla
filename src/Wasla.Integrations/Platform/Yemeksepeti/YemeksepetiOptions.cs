@@ -36,6 +36,13 @@ public sealed class YemeksepetiOptions
     /// <summary>The plugin password that goes with <see cref="PluginUsername"/>. A server secret; never logged.</summary>
     public string PluginPassword { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Lets the restaurant take some units of a product out of an order when the customer chose <c>REDUCE_QUANTITY</c> for it
+    /// (WAS-375). Off: the request follows the contract's example and was never sent to the real middleware, and no order
+    /// with this choice was seen.
+    /// </summary>
+    public bool ReduceQuantityEnabled { get; set; }
+
     /// <summary>HTTP request timeout for API calls.</summary>
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(30);
 

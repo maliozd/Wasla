@@ -141,7 +141,7 @@
       order.customerAddress || "",
       order.customerAddressDirections || "",
       order.customerNote || "",
-      order.totalAmount,
+      order.totalIsUnknown === true ? "unknown" : order.totalAmount,
       order.receivedAtUtc || "",
       order.placedAtUtc || "",
       order.deliveredAtUtc || "",
@@ -714,8 +714,12 @@ function attachBrowser(O, global, api) {
 
   O.formatLiveAmount = formatMoney;
 
-  function formatListMoney(amount) {
-    return formatMoney(amount);
+  /**
+   * The order's total, or that it is not known: the platform changed the order without saying what it costs now (WAS-375).
+   * unknown: the message for that; a card has no label beside its total, so its words name the total themselves.
+   */
+  function totalText(order, unknown) {
+    return order.totalIsUnknown === true ? message(unknown || "cardTotalUnknown") : formatMoney(order.totalAmount);
   }
 
   function ensureDateFormatters() {
@@ -1285,7 +1289,7 @@ function attachBrowser(O, global, api) {
     button.setAttribute("data-order-code", codes.main);
     if (codes.platform) button.setAttribute("data-order-platform-codes", codes.platform);
     else button.removeAttribute("data-order-platform-codes");
-    button.setAttribute("data-order-total", formatMoney(order.totalAmount));
+    button.setAttribute("data-order-total", order.totalIsUnknown === true ? "" : formatMoney(order.totalAmount));
   }
 
   /** The order's own page, in a new tab: the Live Screen stays open and keeps its sound (as in _LiveScreenOrders.cshtml). */
@@ -1460,7 +1464,7 @@ function attachBrowser(O, global, api) {
 
     const footer = document.createElement("div");
     footer.className = "wasla-live-card__footer";
-    const totalRow = metaRow(message("ordersFullscreenTotal"), formatMoney(order.totalAmount), "data-total");
+    const totalRow = metaRow(message("ordersFullscreenTotal"), totalText(order), "data-total");
     const secondary = document.createElement("div");
     secondary.className = "wasla-live-card__secondary";
     secondary.appendChild(totalRow);
@@ -1582,7 +1586,7 @@ function attachBrowser(O, global, api) {
     totalLabel.textContent = message("listTotal") + ": ";
     const totalValue = document.createElement("span");
     totalValue.setAttribute("data-total", "");
-    totalValue.textContent = formatListMoney(order.totalAmount);
+    totalValue.textContent = totalText(order);
     total.appendChild(totalLabel);
     total.appendChild(totalValue);
     const customerName = document.createElement("p");
@@ -1864,7 +1868,10 @@ function attachBrowser(O, global, api) {
         label.textContent = message("itemNote") + ": ";
         const note = document.createElement("span");
         note.className = "wasla-live-screen-card__note";
-        note.textContent = noteText;
+        const noteWords = document.createElement("span");
+        noteWords.className = "wasla-live-screen-card__note-text";
+        noteWords.textContent = noteText;
+        note.appendChild(noteWords);
         line.appendChild(label);
         line.appendChild(note);
       }
@@ -2078,7 +2085,7 @@ function attachBrowser(O, global, api) {
     syncListDoorCode(customer, addressEl, order);
   }
 
-  // WAS-330: the address directions, as the platform sent them, right under the address.
+  // WAS-330: the address directions, as the platform sent them, right under the address, with the platform's own label.
   function syncListAddressDirections(customer, addressEl, order) {
     const directions = order.customerAddressDirections == null ? "" : String(order.customerAddressDirections).trim();
     let block = customer.querySelector("[data-customer-address-directions]");
@@ -2092,7 +2099,7 @@ function attachBrowser(O, global, api) {
       block.setAttribute("data-customer-address-directions", "");
       const label = document.createElement("span");
       label.className = "wasla-live-list-row__customer-directions-label";
-      label.textContent = message("addressDirections") + ": ";
+      label.textContent = message("addressDirections." + order.platform) + ": ";
       const text = document.createElement("span");
       text.setAttribute("data-customer-address-directions-text", "");
       text.dir = "auto";
@@ -2392,9 +2399,7 @@ function attachBrowser(O, global, api) {
     }
     setText(
       card.querySelector("[data-total]"),
-      card.getAttribute("data-live-layout") === "list"
-        ? formatListMoney(order.totalAmount)
-        : (" " + formatMoney(order.totalAmount)));
+      (card.getAttribute("data-live-layout") === "list" ? "" : " ") + totalText(order));
     setText(card.querySelector("[data-received]"), (card.getAttribute("data-live-layout") === "list" ? "" : " ") + formatReceived(orderTimeUtc(order), serverTimeUtc));
     setText(card.querySelector("[data-elapsed]"), formatElapsed(serverTimeUtc, orderTimeUtc(order)));
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
@@ -3035,7 +3040,7 @@ function attachBrowser(O, global, api) {
     syncOpenCourier(panel, order, serverTimeUtc);
     if (typeof order.totalAmount === "number" && isFinite(order.totalAmount)) {
       const totalEl = panel.querySelector(".wasla-live-detail__grand dd");
-      const total = formatMoney(order.totalAmount);
+      const total = totalText(order, "totalUnknown");
       if (totalEl && totalEl.textContent !== total) totalEl.textContent = total;
     }
   }

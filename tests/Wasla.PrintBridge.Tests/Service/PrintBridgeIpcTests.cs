@@ -70,7 +70,8 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
     [InlineData(4)] // an app from before the restaurant's name: its strict reader would reject the state
     [InlineData(5)] // an app from before the latest receipt and the one to check came with the state
     [InlineData(6)] // an app from before the light or dark choice, the receipt's content and the receipt settings
-    [InlineData(8)]
+    [InlineData(7)] // an app from before the receipt's form (WAS-332) and the logo among the receipt settings (WAS-80)
+    [InlineData(9)]
     [InlineData(99)]
     public async Task AnotherProtocolVersion_IsRefused_WithTheSupportedRange_AndTheConnectionCloses(int protocol)
     {
@@ -116,8 +117,15 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
 
         var jobId = Guid.NewGuid();
         _engine.ReceiptTexts[jobId] = "Müşteri: Şule\r\nطلب\r\n";
-        Assert.Equal("Müşteri: Şule\r\nطلب\r\n", await client.GetReceiptTextAsync(jobId, Ct));
-        Assert.Null(await client.GetReceiptTextAsync(Guid.NewGuid(), Ct));
+        Assert.Equal(new Wasla.PrintBridge.Services.PrintBridgeReceiptCopy("Müşteri: Şule\r\nطلب\r\n", null), await client.GetReceiptAsync(jobId, Ct));
+        Assert.Null(await client.GetReceiptAsync(Guid.NewGuid(), Ct));
+        // The longest picture the engine sends fits into one answer.
+        var dots = new byte[72 * 8000];
+        Random.Shared.NextBytes(dots);
+        _engine.ReceiptPictures[jobId] = new(576, 8000, dots);
+        var drawn = (await client.GetReceiptAsync(jobId, Ct))!.Picture!;
+        Assert.Equal((576, 8000), (drawn.Width, drawn.Height));
+        Assert.Equal(dots, drawn.Dots);
 
         var loaded = await client.GetReceiptSettingsAsync(Ct);
         Assert.Equal(_engine.ReceiptSettings.Fields.OrderBy(f => f.Key), loaded.Fields.OrderBy(f => f.Key));

@@ -889,79 +889,96 @@ public sealed class OrderSettingsBrowserTests
     }
 
     /// <summary>
-    /// WAS-327 on Receipt and printer settings: the preview shows the platform's name alone, centred on its own line,
-    /// without a label, as Print Bridge prints it, in Latin letters on an Arabic receipt too.
+    /// The preview is the receipt Print Bridge draws (WAS-332): the Wasla logo in the middle at the top, taken away by its
+    /// switch (WAS-80), the order number larger than anything else, and the platform's name without a label under it
+    /// (WAS-327), in Latin letters on an Arabic receipt too. The receipt's own typeface is loaded and nothing leaves the paper.
     /// </summary>
     [Theory]
-    [InlineData("tr-TR", "tr")]
-    [InlineData("ar-SA", "ar")]
-    public async Task TheReceiptPreview_ShowsThePlatformsName_CentredOnItsOwnLine(string culture, string language)
+    [InlineData("tr-TR", "tr", 1440)]
+    [InlineData("ar-SA", "ar", 1440)]
+    [InlineData("ru-RU", "ru", 390)]
+    public async Task TheReceiptPreview_LooksLikeTheReceiptPrintBridgeDraws(string culture, string language, int width)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync();
-        await using var browser = await OpenAsync(host, culture, 1440, 980, "light", ct, path: "/settings/receipt-printer");
+        await using var browser = await OpenAsync(host, culture, width, 980, "light", ct, path: "/settings/receipt-printer");
         Assert.True(await browser.WaitForAsync("!!document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-platform')", Wait, ct),
             $"The preview did not render its platform line. {host.ServerErrors}");
-
-        var selected = await browser.EvaluateAsync<JsonElement>("""
-            (() => {
+        await browser.EvaluateAsync<bool>($$"""
+            (async () => {
               const select = document.getElementById('receiptLanguageSelect');
-              return { language: select ? select.value : '' };
+              select.value = {{JsonSerializer.Serialize(language)}};
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+              await document.fonts.ready;
+              await document.querySelector('.wasla-receipt-preview-logo').decode();
+              return true;
             })()
             """, ct);
-        if (selected.GetProperty("language").GetString() != language)
-        {
-            await browser.EvaluateAsync<bool>($$"""
-                (() => {
-                  const select = document.getElementById('receiptLanguageSelect');
-                  select.value = {{JsonSerializer.Serialize(language)}};
-                  select.dispatchEvent(new Event('change', { bubbles: true }));
-                  return true;
-                })()
-                """, ct);
-        }
 
-        var platform = await browser.EvaluateAsync<JsonElement>("""
+        const string Read = """
             (() => {
-              const el = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-platform');
               const paper = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper');
-              const range = document.createRange();
-              range.selectNodeContents(el);
-              const text = range.getBoundingClientRect();
               const box = paper.getBoundingClientRect();
-              const style = getComputedStyle(paper);
-              const inner = (box.left + parseFloat(style.paddingLeft) + box.right - parseFloat(style.paddingRight)) / 2;
+              const logo = paper.querySelector('.wasla-receipt-preview-logo');
+              const mark = logo && logo.getBoundingClientRect();
+              const number = paper.querySelector('.wasla-receipt-preview-number > bdi');
+              const platform = paper.querySelector('.wasla-receipt-preview-platform');
+              const start = el => { const r = el.getBoundingClientRect(); return paper.dir === 'rtl' ? box.right - r.right : r.left - box.left; };
+              const size = el => parseFloat(getComputedStyle(el).fontSize);
               return {
-                text: el.textContent,
-                labels: el.querySelectorAll('.wasla-receipt-preview-label').length,
-                offset: Math.abs((text.left + text.right) / 2 - inner),
-                next: el.nextElementSibling ? el.nextElementSibling.className : '',
-                rtl: paper.getAttribute('dir') === 'rtl'
+                rtl: paper.dir === 'rtl',
+                logo: logo ? { offset: Math.abs((mark.left + mark.right) / 2 - (box.left + box.right) / 2), width: mark.width / box.width, first: mark.top < number.getBoundingClientRect().top, filter: getComputedStyle(logo).filter } : null,
+                number: number.textContent,
+                numberIsLargest: [...paper.querySelectorAll('*')].every(el => size(el) <= size(number)),
+                platform: platform.textContent,
+                platformLabels: platform.querySelectorAll('.wasla-receipt-preview-label').length,
+                platformBelow: platform.getBoundingClientRect().top >= number.getBoundingClientRect().bottom - 1,
+                startsTogether: Math.abs(start(platform) - start(platform.closest('.wasla-receipt-preview-line'))) < 1,
+                typeface: [...document.fonts].filter(f => f.status === 'loaded' && f.family.includes('IBM Plex Sans')).length,
+                total: paper.querySelector('.wasla-receipt-preview-line--total > span:last-child').textContent,
+                liraInTypeface: [...document.fonts].some(f => f.status === 'loaded' && f.family.includes('IBM Plex Sans') && f.unicodeRange.includes('U+20BA')),
+                inside: [...paper.querySelectorAll('*')].every(el => { const r = el.getBoundingClientRect(); return r.left >= box.left - 1 && r.right <= box.right + 1; })
               };
             })()
-            """, ct);
+            """;
+        var shown = await browser.EvaluateAsync<JsonElement>(Read, ct);
 
-        Assert.Equal("Trendyol Go by Uber Eats", platform.GetProperty("text").GetString());
-        Assert.Equal(0, platform.GetProperty("labels").GetInt32());
-        Assert.True(platform.GetProperty("offset").GetDouble() < 2, $"The name is {platform.GetProperty("offset").GetDouble()} px off the centre.");
-        Assert.Equal("wasla-receipt-preview-line", platform.GetProperty("next").GetString());
-        Assert.Equal(language == "ar", platform.GetProperty("rtl").GetBoolean());
-        await SaveScreenshotAsync(browser, $"receipt-preview-{culture}", ct);
+        Assert.Equal(language == "ar", shown.GetProperty("rtl").GetBoolean());
+        var logo = shown.GetProperty("logo");
+        Assert.True(logo.GetProperty("offset").GetDouble() < 1, $"The logo is {logo.GetProperty("offset").GetDouble()} px off the centre.");
+        // 90 of the paper's 640 dots.
+        Assert.InRange(logo.GetProperty("width").GetDouble(), 0.13, 0.15);
+        Assert.True(logo.GetProperty("first").GetBoolean());
+        Assert.Equal("brightness(0)", logo.GetProperty("filter").GetString());
+        Assert.Equal("47", shown.GetProperty("number").GetString());
+        Assert.True(shown.GetProperty("numberIsLargest").GetBoolean());
+        Assert.Equal("Trendyol Go by Uber Eats", shown.GetProperty("platform").GetString());
+        Assert.Equal(0, shown.GetProperty("platformLabels").GetInt32());
+        Assert.True(shown.GetProperty("platformBelow").GetBoolean() && shown.GetProperty("startsTogether").GetBoolean());
+        Assert.True(shown.GetProperty("typeface").GetInt32() > 0, "The receipt's typeface was not loaded.");
+        Assert.Equal(ReceiptAmounts.InLira(language, 137), shown.GetProperty("total").GetString());
+        Assert.True(shown.GetProperty("liraInTypeface").GetBoolean(), "The lira sign comes from another typeface.");
+        Assert.True(shown.GetProperty("inside").GetBoolean(), "A line leaves the paper.");
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('receiptPreviewPanel').scrollIntoView({ block: 'start', behavior: 'instant' }); return true; })()", ct);
+        await SaveScreenshotAsync(browser, $"receipt-preview-{culture}-{width}", ct);
+
+        await browser.EvaluateAsync<bool>("(() => { document.getElementById('tplShowWaslaLogo').click(); return true; })()", ct);
+        Assert.Equal(JsonValueKind.Null, (await browser.EvaluateAsync<JsonElement>(Read, ct)).GetProperty("logo").ValueKind);
         Assert.Null(host.ServerErrors);
     }
 
     /// <summary>
-    /// The preview shows the call code under the phone, the address directions under the address and the order note above
-    /// the products, as Print Bridge prints them, and the page's own switches hide them: the phone switch the call code,
+    /// The preview shows the order note above the products, the address directions under the address and the call code under
+    /// the number to call, as Print Bridge prints them, and the page's own switches hide them: the phone switch the call code,
     /// the address switch the directions, the notes switch the order note with the products' notes.
     /// </summary>
     [Theory]
-    [InlineData("tr-TR", "tr", "Kod", "arama kodunu", "Adres tarifi", "Sipariş notu:", "Sipariş ve ürün notları")]
-    [InlineData("en-US", "en", "Code", "call code", "Address directions", "Order note:", "Order and product notes")]
-    [InlineData("ar-SA", "ar", "الرمز", "رمز الاتصال", "إرشادات العنوان", "ملاحظة الطلب:", "ملاحظات الطلب والمنتج")]
-    [InlineData("ru-RU", "ru", "Код", "код для звонка", "Указания к адресу", "Примечание к заказу:", "Примечания к заказу и продукту")]
+    [InlineData("tr-TR", "tr", "Kod", "arama kodunu", "Sipariş notu:", "Sipariş ve ürün notları")]
+    [InlineData("en-US", "en", "Code", "call code", "Order note:", "Order and product notes")]
+    [InlineData("ar-SA", "ar", "الرمز", "رمز الاتصال", "ملاحظة الطلب:", "ملاحظات الطلب والمنتج")]
+    [InlineData("ru-RU", "ru", "Код", "код для звонка", "Примечание к заказу:", "Примечания к заказу и продукту")]
     public async Task TheReceiptPreview_ShowsTheCallCodeTheDirectionsAndTheOrderNote_UnderTheirSwitches(
-        string culture, string language, string codeLabel, string phoneHint, string directionsLabel, string noteLabel, string switchLabel)
+        string culture, string language, string codeLabel, string phoneHint, string noteLabel, string switchLabel)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync();
@@ -983,7 +1000,7 @@ public sealed class OrderSettingsBrowserTests
               const paper = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper');
               const text = paper.textContent;
               const edge = paper.getBoundingClientRect();
-              const noteLabel = paper.querySelector('.wasla-receipt-preview-order-note > :first-child');
+              const noteLabel = paper.querySelector('.wasla-receipt-preview-order-note')?.previousElementSibling;
               return {
                 phone: text.indexOf(sample.customerPhone),
                 code: text.indexOf(sample.customerCallCode),
@@ -1004,12 +1021,11 @@ public sealed class OrderSettingsBrowserTests
         var shown = await browser.EvaluateAsync<JsonElement>(Read, ct);
         var labels = shown.GetProperty("labels").EnumerateArray().Select(l => l.GetString()).ToArray();
         Assert.Contains(codeLabel, labels);
-        Assert.Contains(directionsLabel, labels);
         Assert.Contains(phoneHint, shown.GetProperty("phoneHint").GetString(), StringComparison.Ordinal);
         Assert.Equal(noteLabel, shown.GetProperty("noteLabel").GetString());
         Assert.Equal(switchLabel, shown.GetProperty("switchLabel").GetString());
         Assert.True(shown.GetProperty("inside").GetBoolean(), "A line leaves the paper.");
-        int[] order = [.. new[] { "phone", "code", "address", "directions", "note", "item", "itemNote" }.Select(name => shown.GetProperty(name).GetInt32())];
+        int[] order = [.. new[] { "note", "item", "itemNote", "address", "directions", "phone", "code" }.Select(name => shown.GetProperty(name).GetInt32())];
         Assert.DoesNotContain(-1, order);
         Assert.Equal(order.Order(), order);
         await SaveScreenshotAsync(browser, $"receipt-preview-customer-texts-{culture}", ct);
@@ -1034,16 +1050,16 @@ public sealed class OrderSettingsBrowserTests
     }
 
     /// <summary>
-    /// The preview shows the door code under the address and the discount and the VAT rows above the total, under the address,
-    /// the discount and the subtotal switch. The pre-order block has a paper of its own below, in the receipt's language, and stays with every switch off.
+    /// The preview shows the discount and the VAT rows above the total and the door code under the address, under the discount,
+    /// the subtotal and the address switch. The pre-order frame has a paper of its own below, in the receipt's language, and stays with every switch off.
     /// </summary>
     [Theory]
-    [InlineData("tr-TR", "tr", "Kapı kodu / zil", "KDV", "ÖN SİPARİŞ", "Beklenen teslimat: 20:30", "kapı kodunu", "KDV satırını")]
-    [InlineData("en-US", "en", "Door code / bell", "VAT", "PRE-ORDER", "Expected delivery: 20:30", "door code", "VAT line")]
-    [InlineData("ar-SA", "ar", "رمز الباب / الجرس", "ضريبة القيمة المضافة", "طلب مسبق", "التسليم المتوقع: 20:30", "رمز الباب", "سطر ضريبة")]
-    [InlineData("ru-RU", "ru", "Домофон / звонок", "НДС", "ПРЕДЗАКАЗ", "Ожидаемая доставка: 20:30", "код домофона", "строку НДС")]
+    [InlineData("tr-TR", "tr", "Kapı kodu / zil", "KDV", "ÖN SİPARİŞ", "Beklenen teslimat", "kapı kodunu", "KDV satırını")]
+    [InlineData("en-US", "en", "Door code / bell", "VAT", "PRE-ORDER", "Expected delivery", "door code", "VAT line")]
+    [InlineData("ar-SA", "ar", "رمز الباب / الجرس", "ضريبة القيمة المضافة", "طلب مسبق", "التسليم المتوقع", "رمز الباب", "سطر ضريبة")]
+    [InlineData("ru-RU", "ru", "Домофон / звонок", "НДС", "ПРЕДЗАКАЗ", "Ожидаемая доставка", "код домофона", "строку НДС")]
     public async Task TheReceiptPreview_ShowsTheDoorCodeAndTheVatUnderTheirSwitches_AndThePreOrderBlockAlways(
-        string culture, string language, string doorCodeLabel, string vatLabel, string preOrder, string time, string addressHint, string subtotalHint)
+        string culture, string language, string doorCodeLabel, string vatLabel, string preOrder, string whatHappens, string addressHint, string subtotalHint)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync();
@@ -1064,6 +1080,7 @@ public sealed class OrderSettingsBrowserTests
               const sample = window.waslaReceiptTemplateOptions.sample;
               const paper = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper');
               const text = paper.textContent;
+              const amounts = sample.amounts[paper.lang];
               const block = document.getElementById('receiptPreOrderPreview');
               const box = block.getBoundingClientRect();
               const hint = id => document.getElementById(id).closest('li').querySelector('.wasla-receipt-field-row__hint').textContent;
@@ -1072,10 +1089,10 @@ public sealed class OrderSettingsBrowserTests
                 address: text.indexOf(sample.address),
                 doorCode: text.indexOf(sample.customerDoorCode),
                 directions: text.indexOf(sample.addressDirections),
-                discount: text.indexOf(sample.discount),
+                discount: text.indexOf(amounts.discount),
                 discountSwitch: document.getElementById('tplShowDiscount').checked,
-                vat: text.indexOf(sample.vat),
-                total: text.indexOf(sample.total),
+                vat: text.indexOf(amounts.vat),
+                total: text.indexOf(amounts.total),
                 addressHint: hint('tplShowDeliveryAddress'),
                 subtotalHint: hint('tplShowSubtotal'),
                 block: block.textContent,
@@ -1091,14 +1108,13 @@ public sealed class OrderSettingsBrowserTests
         Assert.Contains(vatLabel, labels);
         Assert.Contains(ReceiptLabelLocalizer.GetLabel(language, ReceiptLabelLocalizer.Discount), labels);
         Assert.True(shown.GetProperty("discountSwitch").GetBoolean(), "The discount line is not on by itself.");
-        int[] order = [.. new[] { "address", "doorCode", "directions", "discount", "vat", "total" }.Select(name => shown.GetProperty(name).GetInt32())];
+        int[] order = [.. new[] { "discount", "vat", "total", "address", "directions", "doorCode" }.Select(name => shown.GetProperty(name).GetInt32())];
         Assert.DoesNotContain(-1, order);
         Assert.Equal(order.Order(), order);
         Assert.Contains(addressHint, shown.GetProperty("addressHint").GetString(), StringComparison.Ordinal);
         Assert.Contains(subtotalHint, shown.GetProperty("subtotalHint").GetString(), StringComparison.Ordinal);
         var block = shown.GetProperty("block").GetString()!;
-        Assert.Contains($"  {preOrder}  ", block, StringComparison.Ordinal);
-        Assert.Contains(time, block, StringComparison.Ordinal);
+        Assert.Equal($"{preOrder}20:30{whatHappens}", block);
         Assert.NotEmpty(shown.GetProperty("blockHint").GetString()!);
         Assert.True(shown.GetProperty("blockFits").GetBoolean(), "The pre-order block is cut or scrolls.");
         await browser.EvaluateAsync<bool>("(() => { document.getElementById('receiptPreOrderPreview').scrollIntoView({ block: 'end', behavior: 'instant' }); return true; })()", ct);

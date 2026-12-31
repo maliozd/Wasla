@@ -637,17 +637,29 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         Assert.Empty(_store.CancelRequests);
     }
 
-    /// <summary>Yemeksepeti documents such a call, but has not said that it is open to Wasla: no button and no request.</summary>
+    /// <summary>
+    /// "Yeniden dene" stands where the order can be asked for at all: not while its package is closed, and not while its
+    /// automatic accept has no known result.
+    /// </summary>
     [Fact]
-    public async Task AYemeksepetiOrder_DoesNotOfferIt()
+    public async Task TheRepetition_IsOfferedOnlyWhereTheActionIs()
     {
-        var order = await ImportAsync("Picking");
-        await SetAsync(s => s.SetProperty(o => o.Platform, FoodPlatform.Yemeksepeti));
-        var (client, token) = await SignInAsync(UserRole.Owner);
+        await ImportAsync("Picking");
+        async Task<(bool, bool)> OfferedAsync()
+        {
+            var detail = await DetailAsync();
+            return (detail.CanRemoveItems, detail.CanSendRemovalAgain);
+        }
 
-        Assert.False((await DetailAsync()).CanRemoveItems);
-        Assert.Equal((HttpStatusCode.BadRequest, "ordersActionFailed"), await RemoveAsync(client, token, order, (1, 1)));
-        Assert.Empty(_store.CancelRequests);
+        DateTime? now = DateTime.UtcNow;
+        await SetAsync(s => s.SetProperty(o => o.ItemRemovalState, OrderItemRemovalState.NotDone).SetProperty(o => o.ItemRemovalRequestedAt, now));
+        Assert.Equal((true, true), await OfferedAsync());
+
+        await SetAsync(s => s.SetProperty(o => o.PackageClosedAt, now));
+        Assert.Equal((false, false), await OfferedAsync());
+
+        await SetAsync(s => s.SetProperty(o => o.PackageClosedAt, (DateTime?)null).SetProperty(o => o.AutoApproveState, OrderAutoApproveState.Unconfirmed));
+        Assert.Equal((false, false), await OfferedAsync());
     }
 
     [Fact]

@@ -11,7 +11,7 @@ namespace Wasla.Web.Ui;
 /// link, everybody else learns that the owner connects a platform.
 /// </summary>
 /// <param name="MayConnect">The user may open Platform connections (<c>CanManageTenantSettings</c>).</param>
-/// <param name="ShowAction">False where the page already offers the same step, as the Dashboard's start card does.</param>
+/// <param name="ShowAction">False where the page already offers the same step, as the Panel's start steps do.</param>
 public sealed record NoPlatformNotice(bool MayConnect, bool ShowAction = true)
 {
     public const string TitleKey = "NoPlatform.Title";

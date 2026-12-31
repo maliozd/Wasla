@@ -53,6 +53,7 @@ public sealed record DeliveryOrder(
     string? CustomerPhone,
     string? CustomerCallCode,
     PaymentMethod PaymentMethod,
+    PaymentStatus PaymentStatus,
     MealCardBrand? MealCardBrand,
     MealCardForm? MealCardForm,
     DeliveryRecord? Last,

@@ -1,217 +1,250 @@
-﻿@model Wasla.Web.Models.Dashboard.DashboardViewModel
+@model Wasla.Web.Models.Dashboard.DashboardViewModel
 @using System.Globalization
-@using Wasla.Web.Ui
-@using Wasla.Web.Models.Ui
+@using Wasla.Web.Models.Dashboard
+@using Wasla.Web.Models.Reports
 @{
     ViewData["Title"] = L["Dashboard.Title"];
-    var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
-    var todayLabel = turkeyToday.ToDateTime(TimeOnly.MinValue).ToString("d", CultureInfo.CurrentCulture);
-    var averageOrderValue = Model.TodayOrderCount > 0
-        ? Model.TodayOrderValue / Model.TodayOrderCount
-        : 0m;
-    var kpis = new[]
-    {
-        (Modifier: "orders", Icon: "bi-receipt", LabelKey: "Dashboard.TodayOrders", HintKey: "Dashboard.OrdersReceivedToday",
-            Value: Model.TodayOrderCount.ToString("N0", CultureInfo.CurrentCulture)),
-        (Modifier: "revenue", Icon: "bi-cash-stack", LabelKey: "Dashboard.TodayOrderValue", HintKey: "Dashboard.TodayOrderValueHint",
-            Value: OrderUiHelper.FormatMoney(Model.TodayOrderValue)),
-        (Modifier: "active", Icon: "bi-lightning-charge", LabelKey: "Dashboard.ActiveOrders", HintKey: "Dashboard.CurrentlyActiveOrders",
-            Value: Model.ActiveOrderCount.ToString("N0", CultureInfo.CurrentCulture)),
-        (Modifier: "cancelled", Icon: "bi-x-circle", LabelKey: "Dashboard.CancelledOrders", HintKey: "Dashboard.CancelledToday",
-            Value: Model.CancelledOrderCount.ToString("N0", CultureInfo.CurrentCulture)),
-        (Modifier: "average", Icon: "bi-calculator", LabelKey: "Dashboard.AverageOrderValue", HintKey: "Dashboard.AverageValuePerOrder",
-            Value: OrderUiHelper.FormatMoney(averageOrderValue))
-    };
+    var tz = Wasla.Application.Time.TimeZoneHelper.ResolveTurkeyTimeZone();
+    static string Css(double percent) => percent.ToString("0.##", CultureInfo.InvariantCulture) + "%";
 }
 
 <link rel="stylesheet" href="~/css/wasla-order-refund.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-dashboard.css" asp-append-version="true" />
 
 <div class="wasla-dashboard">
-
-    <header class="wasla-tenant-page-header wasla-dash-header d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
-        <div class="wasla-tenant-page-header__main">
-            <h1 class="wasla-tenant-page-header__title wasla-dash-header__title h4 mb-1">@L["Dashboard.Title"]</h1>
-            <p class="wasla-tenant-page-header__subtitle text-muted small mb-0">@L["Dashboard.TodayOverview"]</p>
+    <header class="wasla-dash-head">
+        <div>
+            <h1 class="wasla-dash-head__title">@L["Dashboard.Title"]</h1>
+            <p class="wasla-dash-head__now" data-dash-now>@Model.Now</p>
         </div>
-        <div class="wasla-dash-header__scope text-md-end">
-            <span class="badge rounded-pill text-bg-light border wasla-dash-today-badge">
-                @L.GetString("Dashboard.TodayDateLabel", L["Common.Today"], todayLabel)
-            </span>
-        </div>
+        @if (Model.Health.Count > 0)
+        {
+            <ul class="wasla-dash-health" aria-label="@L["Dashboard.Health.Label"]" data-dash-health>
+                @foreach (var label in Model.Health)
+                {
+                    <li class="is-@label.Tone.ToString().ToLowerInvariant()">@label.Text</li>
+                }
+            </ul>
+        }
     </header>
 
-    @if (Model.StartStep is { } startStep)
+    @if (Model.Work is { } work)
     {
-        <partial name="_StartCard" model="startStep" />
+        <partial name="_Work" model="work" />
     }
-
+    @if (Model.Start is { } start)
+    {
+        <partial name="_Start" model="start" />
+    }
     <partial name="_OrderRefundStrip" model="new Wasla.Web.Models.Orders.OrderRefundStripModel(Model.WaitingRefunds)" />
 
-    @* Today's figures: label first, one emphasized number, a short qualifier. Compact enough for a phone. *@
-    <section class="wasla-dash-kpis mb-4" aria-label="@L["Dashboard.TodayOverview"]">
-        @foreach (var kpi in kpis)
-        {
-            <article class="wasla-dash-kpi wasla-dash-kpi--@kpi.Modifier">
-                <div class="wasla-dash-kpi__head">
-                    <span class="wasla-dash-kpi__icon" aria-hidden="true"><i class="bi @kpi.Icon"></i></span>
-                    <p class="wasla-dash-kpi__label">@L[kpi.LabelKey]</p>
-                </div>
-                <p class="wasla-dash-kpi__value">@kpi.Value</p>
-                <p class="wasla-dash-kpi__hint">@L[kpi.HintKey]</p>
-            </article>
-        }
-    </section>
+    <div class="wasla-dash-row">
+        <section class="wasla-dash-card wasla-dash-day" aria-label="@L["Common.Today"]" data-dash-day>
+            @if (Model.Day is { } day)
+            {
+                <partial name="_Day" model="day" />
+            }
+            else
+            {
+                <p class="wasla-dash-unavailable">@L["Dashboard.PartUnavailable"]</p>
+            }
+        </section>
 
-    <div class="row g-3">
-        <div class="col-12" data-dash-recent>
-            <div class="card wasla-card wasla-dash-section">
-                <div class="card-body">
-                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
-                        <div>
-                            <h2 class="wasla-dash-section__title h6 mb-1">@L["Dashboard.RecentOrders"]</h2>
-                            @* The latest orders of any day, as DashboardService reads them; rows from an earlier day show their date. *@
-                            <p class="text-muted small mb-0">@L["Dashboard.LatestOrdersReceived"]</p>
-                        </div>
-                        <a href="/orders" class="btn btn-sm btn-outline-primary">@L["Dashboard.ViewAll"]</a>
+        <section class="wasla-dash-card wasla-dash-kitchen" aria-labelledby="dashKitchenTitle" data-dash-kitchen>
+            <header class="wasla-dash-card__head">
+                <h2 id="dashKitchenTitle">@L["Dashboard.Kitchen"]</h2>
+                <span>@Model.Time</span>
+            </header>
+            @if (Model.Kitchen is { } kitchen)
+            {
+                <div class="wasla-dash-kitchen__all">
+                    <p class="wasla-dash-kitchen__count"><span class="wasla-dash-big">@ReportFormat.Count(kitchen.OrderCount)</span> @L["Dashboard.Orders"]</p>
+                    <div class="wasla-dash-kitchen__bar" aria-hidden="true">
+                        @foreach (var stage in kitchen.Stages.Where(s => s.Count > 0))
+                        {
+                            <span class="is-@stage.Key" style="flex-grow:@stage.Count"></span>
+                        }
                     </div>
-
-                    @if (Model.RecentOrders.Count == 0)
+                </div>
+                <ul class="wasla-dash-stages @(kitchen.OrderCount == 0 ? "is-empty" : "")">
+                    @foreach (var stage in kitchen.Stages)
                     {
-                        <div class="wasla-tenant-empty-state wasla-dash-empty text-center py-4">
-                            <div class="wasla-dash-empty__icon text-muted mb-2" aria-hidden="true">
-                                <i class="bi bi-inbox"></i>
-                            </div>
-                            @if (Model.NoPlatform is { } noPlatform)
+                        <li class="wasla-dash-stage is-@stage.Key" data-dash-stage="@stage.Key">
+                            <span class="wasla-dash-stage__name">@stage.Name</span>
+                            @if (stage.Oldest is { } oldest)
                             {
-                                <partial name="_NoPlatform" model="noPlatform" />
+                                <span class="wasla-dash-stage__oldest">@oldest</span>
                             }
-                            else
-                            {
-                                <p class="wasla-dash-empty__title mb-1">@L["Dashboard.NoOrdersYet"]</p>
-                                <p class="wasla-dash-empty__hint text-muted small mb-0">@L["Dashboard.NewOrdersWillAppearHere"]</p>
-                            }
-                        </div>
+                            <span class="wasla-dash-stage__count">@ReportFormat.Count(stage.Count)</span>
+                        </li>
                     }
-                    else
+                </ul>
+                @if (kitchen.DeliveredToday is { } delivered && kitchen.CancelledToday is { } cancelled)
+                {
+                    <dl class="wasla-dash-kitchen__ended">
+                        <div><dt>@L["Dashboard.Kitchen.DeliveredToday"]</dt><dd>@ReportFormat.Count(delivered)</dd></div>
+                        <div><dt>@L["Dashboard.Kitchen.CancelledToday"]</dt><dd>@ReportFormat.Count(cancelled)</dd></div>
+                    </dl>
+                }
+            }
+            else
+            {
+                <p class="wasla-dash-unavailable">@L["Dashboard.PartUnavailable"]</p>
+            }
+            <a class="wasla-dash-link" href="@DashboardPresenter.LiveScreenPath">@L["Setup.OpenLiveScreen"]</a>
+        </section>
+    </div>
+
+    <div class="wasla-dash-row">
+        <section class="wasla-dash-card wasla-dash-latest" aria-labelledby="dashLatestTitle" data-dash-recent>
+            <header class="wasla-dash-card__head">
+                <h2 id="dashLatestTitle">@L["Dashboard.RecentOrders"]</h2>
+                <a class="wasla-dash-link" href="/orders">@L["Dashboard.AllOrders"]</a>
+            </header>
+            @if (Model.RecentOrders is not { } recent)
+            {
+                <p class="wasla-dash-unavailable">@L["Dashboard.PartUnavailable"]</p>
+            }
+            else
+            {
+                @* The latest orders of any day (DashboardService.RecentOrdersAsync); rows from an earlier day show their date.
+                   The roles keep it a table for screen readers where the phone lays its rows out as a grid. *@
+                <table class="wasla-dash-orders" role="table" aria-labelledby="dashLatestTitle">
+                    <thead role="rowgroup">
+                    <tr role="row">
+                        <th role="columnheader" scope="col" class="wasla-dash-orders__number">@L["Dashboard.Number"]</th>
+                        <th role="columnheader" scope="col" class="wasla-dash-orders__platform">@L["Dashboard.Platform"]</th>
+                        <th role="columnheader" scope="col" class="wasla-dash-orders__customer">@L["Dashboard.Customer"]</th>
+                        <th role="columnheader" scope="col" class="wasla-dash-orders__status">@L["Dashboard.Status"]</th>
+                        <th role="columnheader" scope="col" class="wasla-dash-orders__end">@L["Dashboard.Amount"]</th>
+                        <th role="columnheader" scope="col" class="wasla-dash-orders__end wasla-dash-orders__time" title="@L["Orders.OrderTime"]">@L["Dashboard.Time"]</th>
+                    </tr>
+                    </thead>
+                    <tbody role="rowgroup">
+                    @if (recent.Count == 0)
                     {
-                        <div class="wasla-table-wrap wasla-dash-table-wrap">
-                            <table class="wasla-table wasla-table--stack wasla-dash-table">
-                                <caption class="visually-hidden">@L["Dashboard.RecentOrders"]</caption>
-                                <thead>
-                                <tr>
-                                    <th scope="col">@L["Dashboard.Platform"]</th>
-                                    <th scope="col">@L["Dashboard.Code"]</th>
-                                    <th scope="col">@L["Dashboard.Customer"]</th>
-                                    <th scope="col" class="wasla-table__num">@L["Dashboard.Total"]</th>
-                                    <th scope="col">@L["Dashboard.Status"]</th>
-                                    <th scope="col" class="wasla-table__num">@L["Orders.OrderTime"]</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                @foreach (var o in Model.RecentOrders)
+                        <tr role="row">
+                            <td role="cell" colspan="6" class="wasla-dash-empty">
+                                @if (Model.NoPlatform is { } noPlatform)
                                 {
-                                    <tr>
-                                        <td>
-                                            <span class="wasla-table__cell-label" aria-hidden="true">@L["Dashboard.Platform"]</span>
-                                            @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)o.Platform, DisplayName: (string?)null))
-                                        </td>
-                                        <td class="wasla-table__primary">
-                                            <span class="wasla-table__cell-label" aria-hidden="true">@L["Dashboard.Code"]</span>
-                                            <span>
-                                                <a href="/orders/details/@o.Id" class="wasla-table__link wasla-dash-order-code" aria-label="@(o.Codes.PlatformLine is null ? null : o.Codes.Line)">@o.Codes.Main</a>
-                                                @await Html.PartialAsync("_OrderPlatformCodes", o.Codes)
-                                            </span>
-                                        </td>
-                                        <td class="wasla-table__truncate wasla-dash-customer">
-                                            <span class="wasla-table__cell-label" aria-hidden="true">@L["Dashboard.Customer"]</span>
-                                            @if (o.CustomerDataRemoved)
-                                            {
-                                                var customerRemoved = L["Orders.CustomerDataRemoved", Wasla.Application.Orders.OrderCustomerDataRetention.PeriodDays].Value;
-                                                <span class="wasla-table__muted wasla-dash-customer__removed" data-customer-removed>@customerRemoved</span>
-                                            }
-                                            else
-                                            {
-                                                <span dir="auto" title="@o.CustomerName">@OrderUiHelper.DisplayOrDash(o.CustomerName)</span>
-                                            }
-                                        </td>
-                                        <td class="wasla-table__num wasla-table__amount">
-                                            <span class="wasla-table__cell-label" aria-hidden="true">@L["Dashboard.Total"]</span>
-                                            <span>@OrderUiHelper.FormatMoney(o.TotalAmount)</span>
-                                        </td>
-                                        <td>
-                                            <span class="wasla-table__cell-label" aria-hidden="true">@L["Dashboard.Status"]</span>
-                                            <span class="wasla-dash-order-status">
-                                                @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(o.Status))
-                                                <partial name="_OrderRefundMark" model="o.RefundState" />
-                                            </span>
-                                        </td>
-                                        <td class="wasla-table__num wasla-table__muted wasla-table__datetime wasla-dash-received">
-                                            <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.OrderTime"]</span>
-                                            <span class="wasla-order-time">
-                                                @await Html.PartialAsync("_ReceivedAtTime", new ReceivedAtTimeModel(o.OrderedAtUtc, TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(o.OrderedAtUtc, DateTimeKind.Utc), tz), turkeyToday))
-                                                @if (!o.OrderedAtIsFromPlatform)
-                                                {
-                                                    <span class="wasla-order-time__source" title="@L["Orders.OrderTimeFallbackHint"]">@L["Orders.ReceivedAt"]</span>
-                                                }
-                                            </span>
-                                        </td>
-                                    </tr>
+                                    <partial name="_NoPlatform" model="noPlatform" />
                                 }
-                                </tbody>
-                            </table>
-                        </div>
+                                else
+                                {
+                                    <p>@L["Dashboard.NoOrdersYet"] @L["Dashboard.Latest.FirstOrder"]</p>
+                                }
+                            </td>
+                        </tr>
                     }
-                </div>
-            </div>
-        </div>
-
-        <div class="col-12">
-            <div class="card wasla-card wasla-dash-section">
-                <div class="card-body">
-                    <h2 class="wasla-dash-section__title h6 mb-1">@L["Dashboard.PlatformSummary"]</h2>
-                    <p class="text-muted small mb-3">@L["Dashboard.OrdersByPlatformToday"]</p>
-
-                    @if (Model.PlatformSummary.Count == 0)
+                    @foreach (var o in recent)
                     {
-                        <div class="wasla-tenant-empty-state wasla-dash-empty text-center py-4">
-                            <p class="wasla-dash-empty__title text-muted mb-0">@L["Orders.Empty.Today"]</p>
-                        </div>
+                        // On a phone a time with a date or a source, and a platform's long number, take the row's second line.
+                        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(o.OrderedAtUtc, DateTimeKind.Utc), tz);
+                        var longTime = !o.OrderedAtIsFromPlatform || DateOnly.FromDateTime(local) != Model.Today;
+                        <tr role="row" class="@(longTime ? "has-long-time" : null) @(o.Codes.PlatformLine is null ? "has-long-number" : null)">
+                            <td role="cell" class="wasla-dash-orders__number">
+                                <a href="/orders/details/@o.Id" aria-label="@(o.Codes.PlatformLine is null ? null : o.Codes.Line)">@o.Codes.Main</a>
+                                @await Html.PartialAsync("_OrderPlatformCodes", o.Codes)
+                            </td>
+                            <td role="cell" class="wasla-dash-orders__platform">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)o.Platform, DisplayName: (string?)null))</td>
+                            <td role="cell" class="wasla-dash-orders__customer">
+                                @if (o.CustomerDataRemoved)
+                                {
+                                    var customerRemoved = L["Orders.CustomerDataRemoved", Wasla.Application.Orders.OrderCustomerDataRetention.PeriodDays].Value;
+                                    <span class="wasla-dash-orders__removed" data-customer-removed>@customerRemoved</span>
+                                }
+                                else
+                                {
+                                    <span dir="auto" title="@o.CustomerName">@OrderUiHelper.DisplayOrDash(o.CustomerName)</span>
+                                }
+                            </td>
+                            <td role="cell" class="wasla-dash-orders__status">
+                                <span class="wasla-dash-dot is-@o.Status.ToString().ToLowerInvariant()">@L[$"OrderStatus.{o.Status}"]</span>
+                                <partial name="_OrderRefundMark" model="o.RefundState" />
+                            </td>
+                            <td role="cell" class="wasla-dash-orders__end"><bdi>@(o.TotalIsUnknown ? L["Orders.ItemChange.TotalUnknown"].Value : OrderUiHelper.FormatMoney(o.TotalAmount))</bdi></td>
+                            <td role="cell" class="wasla-dash-orders__end wasla-dash-orders__time">
+                                @await Html.PartialAsync("_ReceivedAtTime", new ReceivedAtTimeModel(o.OrderedAtUtc, local, Model.Today))
+                                @if (!o.OrderedAtIsFromPlatform)
+                                {
+                                    <span class="wasla-dash-orders__source" title="@L["Orders.OrderTimeFallbackHint"]">@L["Orders.ReceivedAt"]</span>
+                                }
+                            </td>
+                        </tr>
                     }
-                    else
-                    {
-                        <div class="wasla-dash-platform-list">
-                            @foreach (var p in Model.PlatformSummary)
-                            {
-                                var share = Model.TodayOrderValue > 0
-                                    ? Math.Round(p.OrderValue / Model.TodayOrderValue * 100m, 1)
-                                    : 0m;
-                                <div class="wasla-dash-platform-item">
-                                    <div class="wasla-dash-platform-item__header">
-                                        @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)p.Platform, DisplayName: (string?)null))
-                                        <div class="wasla-dash-platform-item__stats">
-                                            <span class="wasla-dash-platform-item__count">
-                                                @p.Count <span class="text-muted">@L["Dashboard.Orders"]</span>
-                                            </span>
-                                            <span class="wasla-dash-platform-item__revenue">@OrderUiHelper.FormatMoney(p.OrderValue)</span>
-                                        </div>
-                                    </div>
-                                    @if (share > 0)
+                    </tbody>
+                </table>
+            }
+        </section>
+
+        <div class="wasla-dash-side">
+            <section class="wasla-dash-card wasla-dash-platforms" aria-labelledby="dashPlatformsTitle" data-dash-platforms>
+                <header class="wasla-dash-card__head">
+                    <h2 id="dashPlatformsTitle">@L["Dashboard.Platforms"]</h2>
+                    <span>@L["Dashboard.Platforms.Today"]</span>
+                </header>
+                @if (Model.Platforms is not { } platforms)
+                {
+                    <p class="wasla-dash-unavailable">@L["Dashboard.PartUnavailable"]</p>
+                }
+                else if (platforms.Count == 0)
+                {
+                    <p class="wasla-dash-none">@L["Dashboard.NoOrdersYet"]</p>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var p in platforms)
+                        {
+                            <li class="wasla-dash-platform" data-dash-platform="@p.Platform">
+                                @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)p.Platform, DisplayName: (string?)null))
+                                @if (p.IsConnected || p.Count > 0)
+                                {
+                                    <span><b>@ReportFormat.Count(p.Count)</b> @L["Dashboard.Orders"]</span>
+                                    <bdi class="wasla-dash-platform__end">@OrderUiHelper.FormatMoney(p.Value)</bdi>
+                                    <span class="wasla-dash-share is-@ReportPresenter.PlatformSeries(p.Platform)" aria-hidden="true"><span style="width:@Css(p.Percent)"></span></span>
+                                }
+                                else
+                                {
+                                    <span class="wasla-dash-platform__off">@L["Dashboard.Platforms.NotConnected"]</span>
+                                    @if (p.ConnectUrl is { } connect)
                                     {
-                                        <div class="wasla-dash-platform-item__share">
-                                            <div class="wasla-dash-platform-item__bar" role="presentation">
-                                                <span class="wasla-dash-platform-item__bar-fill" style="width: @(share.ToString(CultureInfo.InvariantCulture))%"></span>
-                                            </div>
-                                            <span class="wasla-dash-platform-item__pct small text-muted">
-                                                @L.GetString("Dashboard.ShareOfTotal", share.ToString("0.#", CultureInfo.CurrentCulture))
-                                            </span>
-                                        </div>
+                                        <a class="wasla-dash-link wasla-dash-platform__end" href="@connect">@L["Dashboard.Platforms.Connect"]<span class="visually-hidden">: @L[ReportFormat.PlatformKey(p.Platform)]</span></a>
                                     }
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
-            </div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            <section class="wasla-dash-card wasla-dash-products" aria-labelledby="dashProductsTitle" data-dash-products>
+                <header class="wasla-dash-card__head">
+                    <h2 id="dashProductsTitle">@L["Dashboard.BestSellers"]</h2>
+                    <span>@L["Dashboard.BestSellers.Note"]</span>
+                </header>
+                @if (Model.BestSellers is not { } products)
+                {
+                    <p class="wasla-dash-unavailable">@L["Dashboard.PartUnavailable"]</p>
+                }
+                else if (products.Count == 0)
+                {
+                    <p class="wasla-dash-none">@L["Dashboard.BestSellers.None"]</p>
+                }
+                else
+                {
+                    <ol>
+                        @foreach (var product in products)
+                        {
+                            <li class="wasla-dash-product">
+                                <span class="wasla-dash-product__name" dir="auto" title="@product.Name">@product.Name</span>
+                                <b>@ReportFormat.Count(product.Quantity)</b>
+                                <span class="wasla-dash-share" aria-hidden="true"><span style="width:@Css(product.Percent)"></span></span>
+                            </li>
+                        }
+                    </ol>
+                }
+            </section>
         </div>
     </div>
 </div>

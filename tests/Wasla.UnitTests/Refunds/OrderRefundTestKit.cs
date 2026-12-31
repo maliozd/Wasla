@@ -27,11 +27,17 @@ internal sealed class OrderRefundTestKit : IDisposable
 {
     public const string Store = "900002";
 
-    private readonly SqliteConnection _central = new("Data Source=:memory:");
+    /// <summary>
+    /// A named in-memory database that <see cref="_central"/> keeps alive. The Worker reads two restaurants at a time, and one
+    /// SqliteConnection must not be used by two threads, so every context opens its own.
+    /// </summary>
+    private readonly string _centralAddress = $"Data Source=wasla-refund-{Guid.NewGuid():N};Mode=Memory;Cache=Shared;Pooling=False";
+    private readonly SqliteConnection _central;
     private IPlatformRefundClient? _client;
 
     public OrderRefundTestKit()
     {
+        _central = new SqliteConnection(_centralAddress);
         _central.Open();
         using var central = Central();
         central.Database.EnsureCreated();
@@ -145,7 +151,7 @@ internal sealed class OrderRefundTestKit : IDisposable
         return await db.OrderRefundRequests.AsNoTracking().Include(r => r.Items.OrderBy(i => i.ExternalItemId)).OrderBy(r => r.ExternalRequestId).ToListAsync(Ct);
     }
 
-    public CentralDbContext Central() => new(new DbContextOptionsBuilder<CentralDbContext>().UseSqlite(_central).Options);
+    public CentralDbContext Central() => new(new DbContextOptionsBuilder<CentralDbContext>().UseSqlite(_centralAddress).Options);
 
     /// <summary>The platform as the tests script it. Every read is written down.</summary>
     internal sealed class FakePlatform : IPlatformRefundClient

@@ -205,8 +205,8 @@ public sealed class PrintBridgeServiceClient : IPrintBridgeEngine, IPrintBridgeU
     public async Task<IReadOnlyList<string>> ListPrintersAsync(CancellationToken ct) =>
         (await SendAsync<IpcPrintersResult>(PrintBridgeIpcProtocol.PrintersList, new IpcEmptyPayload(), ct).ConfigureAwait(false)).Printers;
 
-    public async Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct) =>
-        (await SendAsync<IpcErrorKeyResult>(PrintBridgeIpcProtocol.PrinterSave, new IpcPrinterSavePayload(printerName, autoCut), ct).ConfigureAwait(false)).ErrorKey;
+    public async Task<string?> SavePrinterAsync(string printerName, bool autoCut, string? receiptForm, CancellationToken ct) =>
+        (await SendAsync<IpcErrorKeyResult>(PrintBridgeIpcProtocol.PrinterSave, new IpcPrinterSavePayload(printerName, autoCut, receiptForm), ct).ConfigureAwait(false)).ErrorKey;
 
     public async Task<string?> SaveOperationalSettingsAsync(PrintBridgeOperationalSettings settings, CancellationToken ct) =>
         (await SendAsync<IpcErrorKeyResult>(
@@ -217,8 +217,8 @@ public sealed class PrintBridgeServiceClient : IPrintBridgeEngine, IPrintBridgeU
     public async Task SaveLanguageAsync(string culture, CancellationToken ct) =>
         await SendAsync<IpcEmptyPayload>(PrintBridgeIpcProtocol.LanguageSave, new IpcLanguageSavePayload(culture), ct).ConfigureAwait(false);
 
-    public async Task<string?> GetReceiptTextAsync(Guid jobId, CancellationToken ct) =>
-        (await SendAsync<IpcReceiptResult>(PrintBridgeIpcProtocol.ReceiptGet, new IpcReceiptGetPayload(jobId), ct).ConfigureAwait(false)).Text;
+    public async Task<PrintBridgeReceiptCopy?> GetReceiptAsync(Guid jobId, CancellationToken ct) =>
+        (await SendAsync<IpcReceiptResult>(PrintBridgeIpcProtocol.ReceiptGet, new IpcReceiptGetPayload(jobId), ct).ConfigureAwait(false)).Receipt;
 
     public async Task<PrintBridgeReceiptSettings> GetReceiptSettingsAsync(CancellationToken ct) =>
         PrintBridgeIpcMapping.FromWire(
@@ -694,6 +694,9 @@ public sealed class PrintBridgeServiceClient : IPrintBridgeEngine, IPrintBridgeU
                 PrinterName = settings?.PrinterName ?? string.Empty,
                 // The service reports only whether the saved printer cuts; the queue it belongs to is that printer.
                 AutoCutPrinterName = settings?.AutoCut == true ? settings.PrinterName : string.Empty,
+                ReceiptForm = settings?.ReceiptForm ?? string.Empty,
+                ReceiptFormPrinterName = settings?.ReceiptForm is null ? string.Empty : settings.PrinterName,
+                OtherReceiptForms = settings?.OtherReceiptForms ?? [],
                 DryRun = settings?.DryRun ?? false,
                 IdlePollIntervalSeconds = settings?.IdlePollSeconds ?? 5,
                 BusyPollIntervalSeconds = settings?.BusyPollSeconds ?? 1,

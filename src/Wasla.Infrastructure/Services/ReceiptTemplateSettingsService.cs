@@ -151,6 +151,7 @@ public sealed class ReceiptTemplateSettingsService : IReceiptTemplateSettingsSer
     /// <summary>Puts the settings the command carries over the saved ones.</summary>
     private static void Apply(UpdateReceiptTemplateSettingsCommand command, ReceiptTemplateSettings settings)
     {
+        settings.ShowWaslaLogo = command.ShowWaslaLogo ?? settings.ShowWaslaLogo;
         settings.ShowRestaurantName = command.ShowRestaurantName ?? settings.ShowRestaurantName;
         settings.ShowPlatformName = command.ShowPlatformName ?? settings.ShowPlatformName;
         settings.ShowReceivedTime = command.ShowReceivedTime ?? settings.ShowReceivedTime;

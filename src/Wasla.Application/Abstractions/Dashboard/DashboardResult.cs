@@ -43,6 +43,9 @@ public sealed class DashboardResult
     {
         public string ExternalOrderId { get; init; } = string.Empty;
 
+        /// <summary>The order changed and its new total is not known (WAS-375): <see cref="TotalAmount"/> is the earlier one, and no screen shows it.</summary>
+        public bool TotalIsUnknown { get; init; }
+
         /// <summary>The platform's short order code (WAS-353); null when there is none apart from <see cref="ExternalOrderCode"/>.</summary>
         public string? ShortOrderCode { get; init; }
 

@@ -265,6 +265,7 @@ internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContext
             Trimmed(order.CustomerPhone),
             Trimmed(order.CustomerCallCode),
             order.PaymentMethod,
+            order.PaymentStatus,
             order.MealCardBrand,
             order.MealCardForm,
             last,
@@ -299,11 +300,11 @@ internal sealed class DeliveryReader(ICourierModuleGate module, ITenantDbContext
     private sealed record OrderFacts(
         Guid Id, int? WaslaOrderNumber, string ExternalOrderCode, FoodPlatform Platform, OrderStatus InternalStatus, OrderStatus? ProviderCallTarget,
         DateTime OrderedAt, string CustomerAddress, string? Street, string? HouseNumber, string? Area, string CustomerPhone, string? CustomerCallCode,
-        PaymentMethod PaymentMethod, MealCardBrand? MealCardBrand, MealCardForm? MealCardForm)
+        PaymentMethod PaymentMethod, PaymentStatus PaymentStatus, MealCardBrand? MealCardBrand, MealCardForm? MealCardForm)
     {
         public static readonly Expression<Func<Order, OrderFacts>> From = o => new OrderFacts(
             o.Id, o.WaslaOrderNumber, o.ExternalOrderCode, o.Platform, o.InternalStatus, o.ProviderCallTarget,
             o.OrderedAt, o.CustomerAddress, o.CustomerAddressStreet, o.CustomerAddressHouseNumber, o.CustomerAddressArea, o.CustomerPhone, o.CustomerCallCode,
-            o.PaymentMethod, o.MealCardBrand, o.MealCardForm);
+            o.PaymentMethod, o.PaymentStatus, o.MealCardBrand, o.MealCardForm);
     }
 }

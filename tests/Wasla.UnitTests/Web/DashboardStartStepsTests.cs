@@ -12,10 +12,10 @@ using Wasla.Web.Security;
 namespace Wasla.UnitTests.Web;
 
 /// <summary>
-/// The Dashboard's start card (WAS-47) over HTTP, with the real page, services and role policies: one step and one button,
-/// for a role that may do it, and gone for good for the whole business.
+/// The Panel's two start steps (WAS-47) over HTTP, with the real page, services and role policies: one step at a time with
+/// one button, for a role that may do it, and gone for good for the whole business.
 /// </summary>
-public sealed class DashboardStartCardTests
+public sealed class DashboardStartStepsTests
 {
     private static readonly string[] Cultures = ["tr-TR", "en-US", "ar-SA", "ru-RU"];
 
@@ -27,7 +27,7 @@ public sealed class DashboardStartCardTests
         await using var host = await StartAsync(platform: null, deviceSeen: null);
         using var owner = await SignInAsync(host);
 
-        var first = Card(await DashboardAsync(owner));
+        var first = Steps(await DashboardAsync(owner));
         Assert.Contains("data-start-step=\"ConnectPlatform\"", first, StringComparison.Ordinal);
         Assert.Contains("href=\"/platform-connections\"", first, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(first, "<a "));
@@ -35,55 +35,55 @@ public sealed class DashboardStartCardTests
         await TenantAsync(host, db => { db.PlatformConnections.Add(LinkConnection()); return db.SaveChangesAsync(Ct); });
 
         // A Yemeksepeti connection made by link holds no credentials, and it is done all the same.
-        var second = Card(await DashboardAsync(owner));
+        var second = Steps(await DashboardAsync(owner));
         Assert.Contains("data-start-step=\"ConnectPrinter\"", second, StringComparison.Ordinal);
         Assert.Contains("href=\"/print-bridge/setup\"", second, StringComparison.Ordinal);
         Assert.Null(host.ServerErrors);
     }
 
     [Fact]
-    public async Task WithBothStepsDone_TheCardIsGoneForGood_WithThePrinterComputerOff_AndAfterADisconnection()
+    public async Task WithBothStepsDone_TheyAreGoneForGood_WithThePrinterComputerOff_AndAfterADisconnection()
     {
         await using var host = await StartAsync(LinkConnection(), deviceSeen: DateTime.UtcNow.AddDays(-3));
         using var owner = await SignInAsync(host);
 
-        Assert.DoesNotContain("wasla-start-card", await DashboardAsync(owner), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-start-step", await DashboardAsync(owner), StringComparison.Ordinal);
 
         await RemoveDevicesAsync(host);
         await TenantAsync(host, db => db.PlatformConnections.ExecuteDeleteAsync(Ct));
-        Assert.DoesNotContain("wasla-start-card", await DashboardAsync(owner), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-start-step", await DashboardAsync(owner), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task ClosingTheCard_EndsItForEveryOwnerOfTheBusiness()
+    public async Task ClosingTheSteps_EndsThemForEveryOwnerOfTheBusiness()
     {
         await using var host = await StartAsync(platform: null, deviceSeen: null);
         using var owner = await SignInAsync(host);
         using var other = await SignInAsync(host, "new");
-        Assert.Contains("wasla-start-card", await DashboardAsync(other), StringComparison.Ordinal);
-        var card = Card(await DashboardAsync(owner));
-        var token = Regex.Match(card, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        Assert.Contains("data-start-step", await DashboardAsync(other), StringComparison.Ordinal);
+        var steps = Steps(await DashboardAsync(owner));
+        var token = Regex.Match(steps, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
 
         using var closed = await owner.PostAsync("/dashboard/complete-setup",
             new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token }), Ct);
 
         Assert.True(closed.IsSuccessStatusCode || closed.StatusCode == HttpStatusCode.Redirect, closed.StatusCode.ToString());
-        Assert.DoesNotContain("wasla-start-card", await DashboardAsync(owner), StringComparison.Ordinal);
-        Assert.DoesNotContain("wasla-start-card", await DashboardAsync(other), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-start-step", await DashboardAsync(owner), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-start-step", await DashboardAsync(other), StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("manager")]
     [InlineData("viewer")]
-    public async Task ARoleThatMayNotConnect_SeesNoCard_AndEndsNothing(string role)
+    public async Task ARoleThatMayNotConnect_SeesNoSteps_AndEndsNothing(string role)
     {
         await using var host = await StartAsync(platform: null, deviceSeen: null);
         using var user = await SignInAsync(host, role);
 
-        Assert.DoesNotContain("wasla-start-card", await DashboardAsync(user), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-start-step", await DashboardAsync(user), StringComparison.Ordinal);
 
         using var owner = await SignInAsync(host);
-        Assert.Contains("wasla-start-card", await DashboardAsync(owner), StringComparison.Ordinal);
+        Assert.Contains("data-start-step", await DashboardAsync(owner), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class DashboardStartCardTests
         var welcome = auth[welcomeStart..auth.IndexOf("[AllowAnonymous]", welcomeStart, StringComparison.Ordinal)];
 
         // The welcome link sends the new user to their authorized landing page (WAS-113). The signup user is an Owner,
-        // whose landing page is the Dashboard with the start card, never the static onboarding cards. The HTTP
+        // whose landing page is the Dashboard with the start steps, never the static onboarding cards. The HTTP
         // behaviour is covered by TenantPostLoginRedirectTests.WelcomeLink_LandsOnTheCurrentRolesLandingPage.
         Assert.Contains("_landingPages.GetLandingPageAsync(principal, HttpContext)", welcome, StringComparison.Ordinal);
         Assert.Equal("/dashboard", TenantLandingPageResolver.LandingPages[0]);
@@ -103,14 +103,15 @@ public sealed class DashboardStartCardTests
     }
 
     [Fact]
-    public void TheCardsTexts_AreInEveryCulture()
+    public void TheirTexts_AreInEveryCulture()
     {
         foreach (var culture in Cultures)
         {
             var texts = XDocument.Load(RepositoryFile("src", "Wasla.Web", "Resources", $"SharedResource.{culture}.resx")).Root!
                 .Elements("data").ToDictionary(e => e.Attribute("name")!.Value, e => e.Element("value")?.Value);
-            foreach (var key in new[] { "Platform.Title", "Platform.Next", "Platform.Action", "Printing.Title", "Printing.Last", "Printing.Action", "Close", "GuidanceCompleteFailed" })
-                Assert.False(string.IsNullOrWhiteSpace(texts.GetValueOrDefault("Setup." + key)), $"Setup.{key} is missing for {culture}.");
+            foreach (var key in new[] { "Setup.Platform.Action", "Setup.Printing.Action", "Setup.Close", "Setup.GuidanceCompleteFailed" }
+                         .Concat(new[] { "Label", "PlatformTitle", "PlatformNote", "PlatformDone", "PlatformsDone", "FirstOrder", "PrinterTitle", "PrinterLater", "PrinterNote", "Done" }.Select(k => "Dashboard.Start." + k)))
+                Assert.False(string.IsNullOrWhiteSpace(texts.GetValueOrDefault(key)), $"{key} is missing for {culture}.");
         }
     }
 
@@ -169,10 +170,10 @@ public sealed class DashboardStartCardTests
         return await response.Content.ReadAsStringAsync(Ct);
     }
 
-    private static string Card(string html)
+    private static string Steps(string html)
     {
-        var start = html.IndexOf("<section class=\"wasla-start-card\"", StringComparison.Ordinal);
-        Assert.True(start >= 0, "The Dashboard has no start card.");
+        var start = html.IndexOf("<section class=\"wasla-dash-card wasla-dash-start\"", StringComparison.Ordinal);
+        Assert.True(start >= 0, "The Panel has no start steps.");
         return html[start..html.IndexOf("</section>", start, StringComparison.Ordinal)];
     }
 

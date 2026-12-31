@@ -8,7 +8,7 @@ How Wasla works as a Yemeksepeti restaurant's POS through the Delivery Hero POS 
 - The restaurant accepts or rejects it in Wasla.
 - The middleware reports cancellations.
 
-This page covers the plugin endpoints in Wasla.Api, the Remote ID routing, connecting a restaurant by its Yemeksepeti link or code (WAS-328), the middleware client in `Wasla.Integrations`, pickup orders (WAS-320), marking an order ready (WAS-338), the settings and what is not verified. Store availability, product sale status and opening hours are WAS-284: what the middleware offers for them, and what Wasla builds, is in [yemeksepeti-store-menu.md](yemeksepeti-store-menu.md). The public host is WAS-305.
+This page covers the plugin endpoints in Wasla.Api, the Remote ID routing, connecting a restaurant by its Yemeksepeti link or code (WAS-328), the middleware client in `Wasla.Integrations`, pickup orders (WAS-320), marking an order ready (WAS-338), taking products out of an order (WAS-375), the settings and what is not verified. Store availability, product sale status and opening hours are WAS-284: what the middleware offers for them, and what Wasla builds, is in [yemeksepeti-store-menu.md](yemeksepeti-store-menu.md). The public host is WAS-305.
 
 Sources (read 2026-12-18):
 
@@ -84,23 +84,55 @@ The Remote ID is unique across every setup, retired ones included, so it is neve
 | Order code | `code`, or `shortCode` when `code` is missing |
 | Short code | `shortCode`, as `ShortOrderCode` (at most 32 characters; a longer one is left out, never cut) |
 | Ordered at | `createdAt` |
-| Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note (printed on the receipt above the products) |
-| Address | `delivery.address` for vendor-delivery orders only (values only, as written). Own-delivery and pickup orders have none. The workplace (`company`) is a part of its own between the street and the building, left out when another part already says the same |
+| Customer | `customer.firstName` + `lastName`; `customer.mobilePhone`; `comments.customerComment` as the note (printed on the receipt above the products), without the payment words ([below](#payment-words-in-the-note-and-the-directions-was-394)) |
+| Address | `delivery.address` for vendor-delivery orders only, with its number, floor and flat named ([below](#the-address-text-and-the-flat-was-394)). Own-delivery and pickup orders have none. The workplace (`company`) is a part of its own after the flat, left out when another part already says the same |
 | Address parts and location (WAS-365) | `street`, `number`, `building`, `entrance`, `floor`, `flatNumber`, `deliveryArea`, `deliveryMainArea`, `city`, `postcode`, `latitude` and `longitude` of `delivery.address`, each in its own field beside the address text ([the fields and rules](../orders/lifecycle.md#address-parts-and-location-was-365)). None for own-delivery and pickup orders, whatever the object holds. One real vendor-delivery order (2026-12-21) had the location as numbers and every one of these fields except `flatNumber` and `deliveryArea`; no map link is sent |
-| Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address). The receipt prints them under the address; for an older Print Bridge the receipt payload keeps them in the address text ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)) |
+| Address directions | `delivery.address.deliveryInstructions`, as `CustomerAddressDirections` (at most 500 characters), apart from the address text (WAS-330; before it, the instructions were appended to the address) and without the payment words ([below](#payment-words-in-the-note-and-the-directions-was-394)). The receipt prints them under the address; for an older Print Bridge the receipt payload keeps them in the address text ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)) |
 | Pickup code and time (WAS-320) | `pickup.pickupCode` when not empty (the plugin API calls it optional, empty by default; at most 64 characters) and `pickup.pickupTime`. Shown on the order detail |
 | Pre-order | `preOrder`, only when it is a JSON `true` or `false` |
 | Planned times | `delivery.expectedDeliveryTime` and `delivery.riderPickupTime`, as `ExpectedDeliveryAt` and `CourierPickupAt`. A year outside 2000 to 2099 is a placeholder and reads as absent |
 | Door code | `delivery.address.intercom`, as `CustomerDoorCode`, apart from the address text (at most 255 characters; a longer one is left out) |
 | VAT | `price.vatTotal`, as `VatAmount`. `grandTotal` stays the total |
 | Discount | The sum of the order-level `discounts[].amount`, as `DiscountAmount`; the deprecated `price.discountAmountTotal` only when that list is missing or empty. The `discounts` of products and toppings are not added. A sum of 0, or a list with an amount that cannot be read, is no discount |
-| Unavailable item | `products[].itemUnavailabilityHandling`: `REMOVE`, `REDUCE_QUANTITY`, `CALL_CUSTOMER_AND_REPLACE` or `CANCEL_ORDER`. The contract expects more values; an unknown one is left out |
+| Unavailable item | `products[].itemUnavailabilityHandling`: `REMOVE`, `REDUCE_QUANTITY`, `CALL_CUSTOMER_AND_REPLACE` or `CANCEL_ORDER`. The contract expects more values; an unknown one is left out. [What it is worth](#the-wish-for-a-missing-product) |
 | Fulfillment mode (WAS-318) | The plugin API's order type (`YemeksepetiOrderType`): `expeditionType` `pickup` → customer pickup; `delivery` with a `delivery.riderPickupTime` (Own Delivery Order, a Delivery Hero rider) → platform courier; `delivery` with `riderPickupTime` null (Vendor Delivery Order) → restaurant courier; any other shape → unknown ([food-platforms.md](food-platforms.md#fulfillment-mode-was-318)) |
 | Money | `price.grandTotal` (total), the sum of `price.deliveryFees`, `price.subTotal` or the sum of the items |
 | Payment | `payment.status` `paid` → Paid and online payment; otherwise `pending`, and the method from clear words in the free-text `payment.type` (cash/nakit, card/kart, online), else Unknown. Meal cards: [below](#meal-cards-in-paymenttype-was-378) |
 | Items | `products`: `name`, `quantity`, `unitPrice`, `paidPrice` (the line's amount, without its paid toppings), `comment`; `selectedToppings` and their `children` as options, each with its own `price` |
 | Status | `RECEIVED` (New) |
 | Raw payload | the whole body; accept and reject read the callback addresses and times from it |
+
+### The address text and the flat (WAS-394)
+
+Yemeksepeti's address form and two test orders (seen 2026-12-31) showed which box arrives where: "Sokak numarası" in `number`, "Apartman" in `building`, "Kat" in `floor`, "Şirket" in `company`, and **"Daire" in `entrance`**. `flatNumber` was empty in every order. `YemeksepetiAddress` writes the text (all values invented):
+
+`Örnek Sk. No: 28, Güneş Apt, Kat: 2, Daire: 3 / Örnek Ltd / Esentepe Şişli, İstanbul 34394`
+
+- The words are Turkish in every language, on the screens and the receipt, because the address is Turkish.
+- A missing part takes its label with it. A value that already says what it is ("3. kat", "Daire 5", "D:5") gets no second label.
+- The building is left out of the text when it only repeats the street number, as customers often type it. Its field keeps it.
+- When `flatNumber` is filled too, it is the flat and `entrance` is a part of its own before the floor, without a label. No such order has been seen.
+- The address parts follow the same rule: the flat is stored in `CustomerAddressFlat`.
+- Orders stored before this keep their text and parts: no migration, and a repeated dispatch of the same address neither writes nor announces a change. An address that Yemeksepeti changed is written by these rules.
+
+### Payment words in the note and the directions (WAS-394)
+
+Yemeksepeti writes the payment method into two customer texts. Four real orders showed it (deliveries and pickups; the texts here are invented):
+
+- `comments.customerComment` was exactly `payment.type`, for example "Kapıda Kredi/Banka Kartı".
+- `deliveryInstructions` was "1 | zil bozuk, arayın; Kapıda Kredi/Banka Kartı": a first part, " | ", what the customer typed for the courier, "; " and `payment.type`. `floor` and `entrance` were both "1".
+
+**What the box is** (yemeksepeti.com, seen 2026-12-31): the customer writes `deliveryInstructions` in the box "Kuryeye Not" of the address form, with the hint "örn. zili çalmayınız!". The note for the kitchen is another box, "Ürün Notu", one for each product, and arrives as `products[].comment`. So the text belongs to the address and is not an order note. The screens call it "Kuryeye not" (`Orders.Details.CourierNote`), while Trendyol Go's text stays "Adres tarifi"; `AddressDirectionsWording` decides by platform. The Live Screen's Board does not show it.
+
+The mapper compares only with the order's own `payment.type`, exactly after trimming, never with a list of words. Without a `payment.type` it cuts nothing. From a `payment.type` in which Wasla reads no method ("Kapıda Ödeme") it does not cut the words either: the screens then show "—" and the receipt has no payment line, so the customer's texts are the only place where the courier finds them.
+
+- **Note:** equal to `payment.type` is no note; a "; " + `payment.type` at the end is cut.
+- **Directions (the note for the courier):** the same ending is cut, also when the customer typed nothing. The first part before " | " is the flat again (the box "Daire"). It is cut only when it equals the order's `entrance`, where the flat arrives, or `floor`, which are in the address already; otherwise it stays, because it may be the customer's own text. A repeated value alone is no directions.
+- Everything else stays as the customer wrote it, also a text with the payment words in the middle. The raw payload is stored as it came.
+
+The note was the only place that said "Kapıda", so the payment itself says it now: [food-platforms.md](food-platforms.md#trendyol-go-payment-and-meal-cards-was-354), "Money still to be collected".
+
+Orders stored before this keep their texts: there is no migration, and a repeated dispatch with the same texts neither writes nor announces a change. If something else in the order changed, that is written and the two texts still stay. A note or directions that Yemeksepeti itself changed are read by these rules.
 
 ### Meal cards in payment.type (WAS-378)
 
@@ -110,7 +142,7 @@ A meal card must not show as "Kredi Kartı". **The words are Wasla's guess:** th
 | --- | --- | --- |
 | One known brand | `MealCard` with the brand, and the form only when the text also says kart/card, kod/code or mobil/mobile: "Kapıda Multinet", "Kapıda Multinet kartı" | `OnlinePayment` with the brand: "Online Ödeme (Multinet)" |
 | "Yemek Kartı", "Meal Card", or two brands | `MealCard` without a brand: "Kapıda yemek kartı" | `OnlinePayment` |
-| "Kapıda Kredi/Banka Kartı", cash, online | As before | `OnlinePayment` |
+| "Kapıda Kredi/Banka Kartı", cash, online | `CreditCard`, `Cash`, `OnlinePayment` | `OnlinePayment` |
 | Nothing Wasla knows | `Unknown`: the screens show "—" and the receipt has no payment line | `OnlinePayment` |
 
 - **Brands:** Multinet, Pluxee or Sodexo, Edenred or "Ticket Restaurant" ("Ticket" alone is none), Setcard, Metropol, Paye or Payekart, Tokenflex, iWallet. A card in the brand's own name ("Setcard") is not a form.
@@ -123,7 +155,9 @@ No discounted Yemeksepeti order has reached Wasla yet, and the amounts of the co
 
 **Paid toppings are beside `paidPrice`, not in it.** In the four real orders captured by 2026-12-31 the products and their toppings, nested ones included, added up to `price.subTotal`, and `grandTotal` was that with `vatTotal` on top. Two of the four had paid toppings. The contract says that `unitPrice` leaves toppings and VAT out, and describes `subTotal` as the total before the VAT, the fees and the discount. The mapper stores the amounts as they come; what is made of them is [the rule above](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items).
 
-**Not known:** how a topping's `price` counts when the product's `quantity`, or the topping's own, is above 1. Every captured one was 1, and the contract does not say. `price.subTotal` of the first real order with two of a product and a paid topping answers it.
+**A paid topping counts for each unit of its product** (test orders of 2026-12-31): two of a menu hold its paid toppings twice in the total. **Not known:** how the topping's own `quantity` counts when it is above 1.
+
+**The VAT comes in two forms** (test orders of 2026-12-31). In earlier orders it stood on top: `subTotal` was the products and toppings, and `grandTotal` that with `vatTotal`. Since the test restaurant's prices contain the VAT, `grandTotal` is the products and toppings, `vatTotal` is inside it, and `subTotal` is net. Both forms exist, so nothing may assume one of them; [the rule above](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items) shows a VAT row only when it explains the total.
 
 After the order is stored, the receiver completes the restaurant's setup if it is not yet connected ([Connecting a restaurant](#connecting-a-restaurant-was-328)). A failure to record that is logged; the order stays stored and acknowledged.
 
@@ -133,9 +167,23 @@ After the order is stored, the receiver completes the restaurant's setup if it i
 - the store check;
 - Auto Approve and the automatic receipt.
 
-A repeated or concurrent dispatch of the same order updates or leaves the existing order and answers with the same `remoteOrderId`. It never creates a second order.
+A repeated or concurrent dispatch of the same order updates or leaves the existing order and answers with the same `remoteOrderId`. It never creates a second order. An order whose products have changed since is left as it is, so a repeated dispatch brings nothing back (WAS-375).
 
 `test: true` orders are stored like any other. Test orders must go to a test tenant, never to a live restaurant's tenant.
+
+### The wish for a missing product
+
+`products[].itemUnavailabilityHandling` is what the customer wants when a product is missing. It is a wish that Wasla shows and acts on ([lifecycle.md](../orders/lifecycle.md#on-yemeksepeti)), not a limit of the platform: the middleware took products out with each of the three values below ([what was seen](#taking-products-out-of-an-order-was-375)).
+
+yemeksepeti.com keeps the choice for each product, but in every order seen until 2026-12-31 all products carry one value:
+
+| The customer chose | Arrives for every product as |
+| --- | --- |
+| "Take it out" for every product | `REMOVE` |
+| "Cancel the whole order" for every product | `CANCEL_ORDER` |
+| Different choices for different products (seen in two test orders) | `CALL_CUSTOMER_AND_REPLACE` |
+
+So `REMOVE` and `CANCEL_ORDER` can be taken at their word, and `CALL_CUSTOMER_AND_REPLACE` can also mean that the choices differ. `REDUCE_QUANTITY` was never seen. A topping can carry a value of its own (seen once); Wasla does not read it.
 
 ### Orders for an unknown Remote ID
 
@@ -182,7 +230,8 @@ The Worker fetches nothing from Yemeksepeti, so its pass cannot say whether orde
   | `HIDE_RIDER_WAITING_WARNING` | "Kurye geldi" again: the contract has no notice that a rider left |
 
   The two waiting notices carry `occurredAt`. The newest counts (`Order.CourierWaitingNoticeAt`), so one that arrives late undoes nothing. `riderWaitingWarnings` (`waitingStartsAt`, and `waitingFeeAppliesAt`, from when a waiting fee applies) is not read; the contract does not say who pays it or how much. **Not verified:** none of the three has been seen, on staging or in production.
-- Other statuses (modification results) are acknowledged and change nothing.
+- **The result of a product modification (WAS-375).** `PRODUCT_ORDER_MODIFICATION_SUCCESSFUL` and `PRODUCT_ORDER_MODIFICATION_FAILED`: [Taking products out of an order](#taking-products-out-of-an-order-was-375).
+- Other statuses are acknowledged and change nothing.
 - They are applied even when the tenant's Yemeksepeti connection is inactive (an internal state; no restaurant switch sets it, WAS-343): the order already exists, so a cancellation or a pickup is never answered `404` and lost. A new order on an inactive connection is refused.
 
 ## Connecting a restaurant (WAS-328)
@@ -336,6 +385,64 @@ A Vendor Delivery Order (`expeditionType` `delivery`, `riderPickupTime` null or 
 - A Vendor Delivery Order then waits in Ready until its courier leaves ([The restaurant's own courier](#the-restaurants-own-courier-was-319)).
 - **Not verified:** no `preparation-completed` has been sent to the staging or production middleware. The tests use an in-memory middleware and a recording handler.
 
+## Taking products out of an order (WAS-375)
+
+"Modify Order Products" of the POS Middleware API and "Update Order Status" of the POS Plugin API (read 2026-12-26 and 2026-12-31). What Wasla makes of it, with the states, the one repetition and the rules of what may go, is in [lifecycle.md](../orders/lifecycle.md#on-yemeksepeti).
+
+**The request.** `YemeksepetiFoodPlatformClient.RemoveItemsAsync` sends one `POST` to the order's `callbackUrls.orderProductModificationUrl`, with the same login and the same address check as accept and reject:
+
+```json
+{"modifications":{"products":[{"id":"…","remoteCode":"…","modification":{"type":"REMOVAL"}}]}}
+```
+
+- `id` and `remoteCode` are the product's own from the stored order. The client checks the line's name and quantity, and sends nothing when they differ, when an id names two lines, or when nothing would be left.
+- The contract requires both. A product without a `remoteCode` is therefore never asked for (`YemeksepetiProducts.CodesOf`), and the dialog says why. The same holds for two lines with one `id`, with a reason of its own. A restaurant is registered with "Menü Mapping: Evet veya Hayır", normally "Hayır" for Wasla, which has no product codes. Every product of the test restaurant had a `remoteCode`; whether it is there without a mapping is not known.
+- Fewer of a product is `{"type":"CHANGE","properties":["quantity"]}` with `quantity` as the number that is **left**, a text above "0", as in the contract's example. `Platform:Yemeksepeti:ReduceQuantityEnabled` lets it through; it is off.
+- A single topping cannot be taken out in Wasla.
+- By the contract only after the accept, and one modification at a time: "Make sure you receive the response … before making a new request". A change sent together with the accept is possible there; Wasla does not do it.
+
+**Its answer.** 202 (the request was taken over), 400, 401, 404, 500, and 409 when another modification is running or the order's state does not allow it.
+
+**The result** comes as a status update to the plugin endpoint:
+
+| Status | Carries | Wasla |
+| --- | --- | --- |
+| `PRODUCT_ORDER_MODIFICATION_SUCCESSFUL` | `updatedOrder`, the order in the shape of the dispatch, "mandatorily sent" | Takes its `products`, `price` and `discounts` (`YemeksepetiChangedOrder`). Products are matched by `id`, then by name and unit price. An order that cannot be read in every part Wasla needs is not used at all, and the log says which part, never its content |
+| `PRODUCT_ORDER_MODIFICATION_FAILED` | An error code in `message`, for example `INVALID_TOTAL_PRICE_CHANGE`, `UNKNOWN_PRODUCT_ID`, `PARTIAL_REMOVAL_NOT_ALLOWED` | Logs the code as a warning. The screens say only that Yemeksepeti did not accept it |
+
+**What the updated order leaves out of a product.** No real updated order was seen yet, so Wasla does not take silence for a change. For a product with the same `id`, once in the stored and once in the updated order (`YemeksepetiChangedOrder.KeepWhatIsLeftOut`):
+
+| Field | Missing or null | Explicitly empty |
+| --- | --- | --- |
+| `comment`, `remoteCode`, `itemUnavailabilityHandling` | The stored value stays | The stored value stays. Taking another product out is no reason to empty them, and a note about an allergy that vanishes does more harm than one that stays too long |
+| `selectedToppings` | The stored toppings stay | No toppings: they are part of the price, which is the notice's too |
+| Quantity, prices, total | Never carried over: the updated order is then not used | The same |
+
+A product that comes with a new `id` keeps nothing, because nothing says that it is the same one.
+
+**Seen** (test restaurant, 2026-12-31). One `REMOVAL` for each choice, each once, after the accept, and **outside Wasla**. Each was answered with 202 and followed by `PRODUCT_ORDER_MODIFICATION_SUCCESSFUL`:
+
+| The product's choice | The notice came | Also seen |
+| --- | --- | --- |
+| `REMOVE` | After about two seconds | The 202 has an empty body |
+| `CALL_CUSTOMER_AND_REPLACE` | After three seconds | The lower total on Yemeksepeti's side |
+| `CANCEL_ORDER` | In the same second | The other product stays, and the order is not cancelled |
+
+Wasla's own screens have not taken a product out of a real order yet.
+
+**Cancelling an accepted order** is not possible in Wasla: `order_rejected` with `ITEM_UNAVAILABLE` applies before the accept only. The dialog says so for a `CANCEL_ORDER` product. Before the accept the order is rejected as always, with that reason.
+
+**What a real order still has to show.** Each needs the owner's own yes:
+
+1. The body of that notice: whether `updatedOrder` is there and has the dispatch's shape, whether the products keep their `id`, their notes and their toppings, and what total, VAT and discount it states. Until then the order may end in "total not known".
+2. A removal through Wasla's own screens, for each of the three choices, with a paid topping, a discount and a second product taken out afterwards.
+3. The first real restaurant's order: whether its products have a `remoteCode` without a menu mapping. Without it no product can be taken out in Wasla.
+4. A refusal: which code comes, and whether a 409 comes instead.
+5. A request for a product that is already out: the case of the one repetition.
+6. Whether the middleware sends the notice again when Wasla does not answer it.
+7. An order with `REDUCE_QUANTITY`, and fewer of a product (`CHANGE`), before `ReduceQuantityEnabled` goes on.
+8. The new amount for an order that is paid at the door.
+
 ## Settings
 
 | Key | Where | Meaning |
@@ -344,6 +451,7 @@ A Vendor Delivery Order (`expeditionType` `delivery`, `riderPickupTime` null or 
 | `Platform:Yemeksepeti:CallbackBaseUrl` | `wasla.env` | The one https origin that accept and reject may go to, when it is not the login host. Empty by default. In Real mode the hosts refuse to start with a value that is not an https origin |
 | `Platform:Yemeksepeti:TokenPath` | committed | `/v2/login` |
 | `Platform:Yemeksepeti:PluginUsername`, `:PluginPassword` | `secrets.env` | Wasla's plugin username and password for the middleware login, for every restaurant (WAS-328). Read by Web, Api and Worker (accept and reject run in each). Secrets; never logged or shown |
+| `Platform:Yemeksepeti:ReduceQuantityEnabled` | optional | Lets the restaurant take some units of a product out when the customer chose `REDUCE_QUANTITY` for it (WAS-375). Default off: it was never tried. Read by Web and Worker |
 | `YemeksepetiDirect:Enabled` | `wasla.env` | Receiver on or off (default off) |
 | `YemeksepetiDirect:MaxBodyBytes` | optional | Default and maximum 1 MiB |
 | `YemeksepetiDirect:PluginSecret` | `secrets.env` | The JWT secret. A secret; never logged |
@@ -367,6 +475,8 @@ When the receiver is on, Wasla.Api refuses to start when the secret is missing o
 
 **Moving the test restaurant (WAS-328):** a release with WAS-328 routes by the CentralDb setup and reads the plugin credentials from the server's secrets, not from the `Vendors` setting or the connection row. The test tenant's connection is moved in the release window with `adopt-yemeksepeti-connection` (plan, then `--apply`); the steps and the way back are in the [runbook](../operations/linux-vds-runbook.md#the-release-that-brings-was-328-moving-the-test-restaurant). It keeps Remote ID `wasla-test-hb-54`, so Yemeksepeti's mapping does not change.
 
+**The release that brings WAS-375 (taking products out).** It has no switch: with the release every Yemeksepeti restaurant has the button. So the first removal through Wasla's own screens is made on an order of the test restaurant, with the owner's yes, before the release reaches any other restaurant. What to look at is listed under [What a real order still has to show](#taking-products-out-of-an-order-was-375).
+
 **Not yet verified:**
 
 - Reject and cancellation with a real order, and an accept through `CallbackBaseUrl` itself.
@@ -378,6 +488,7 @@ When the receiver is on, Wasla.Api refuses to start when the secret is missing o
 - `YemeksepetiDirectReceiverTests`: the real Api pipeline over SQLite, Real mode against an in-memory middleware for accept and reject; the `ready` answer, and which failed orders mark which restaurant (WAS-344).
 - `YemeksepetiWebhookMonitorTests`: the check of the public address against a local server. `YemeksepetiOrderIntakeTests`: the badge's rule and its reader. `LiveScreenYemeksepetiBadgeBrowserTests` (headless Chromium): the four situations in one open page, and the badge at 390 to 1,280 px, right to left and dark.
 - `YemeksepetiDirectUnitTests`: token, mapper, settings, client.
+- Taking products out (WAS-375): the tests named in [lifecycle.md](../orders/lifecycle.md#taking-a-sold-out-product-out-of-an-order-was-375).
 - `YemeksepetiConnectionWebTests` (the real tenant pipeline: the form in four cultures, every state, correction, roles, antiforgery, another tenant, Help), `YemeksepetiSetupStepsTests` and `YemeksepetiConnectionBrowserTests` (headless Chromium: layouts at 1440 and 390 px, Arabic right to left, both themes, badge contrast) cover the restaurant's page.
 - `YemeksepetiConnectionAdoptionTests` and `CliAdoptYemeksepetiConnectionTests` cover the move of a connection made before WAS-328: plan, apply, a second run, a partial run, refusals, and output without a credential.
 - `AdminYemeksepetiSetupsWebTests` covers the operator's pages over real HTTP: four cultures, the steps, a stale step, the unknown-Remote-ID list, sign-in and antiforgery.

@@ -1,0 +1,23 @@
+@model Wasla.Web.Models.Dashboard.DashboardWork
+@using Wasla.Web.Models.Dashboard
+@* The work that waits, with the one button to the Live Screen (DashboardPresenter.Work decides what stands here). *@
+<section class="wasla-dash-card wasla-dash-work is-@Model.Tone.ToString().ToLowerInvariant()" aria-label="@L["Dashboard.Work.Label"]" data-dash-work>
+    <ul class="wasla-dash-work__items">
+        @foreach (var item in Model.Items)
+        {
+            <li class="wasla-dash-work__item is-@item.Tone.ToString().ToLowerInvariant()">
+                <i class="bi @item.Icon" aria-hidden="true"></i>
+                <strong>@item.Title</strong>
+                @if (item.Note is { } note)
+                {
+                    <span class="wasla-dash-work__note">@note</span>
+                }
+                @if (item.Link is { } link)
+                {
+                    <a class="wasla-dash-link" href="@link.Href">@link.Text</a>
+                }
+            </li>
+        }
+    </ul>
+    <a class="btn @(Model.ActionIsPrimary ? "btn-primary" : "btn-outline-secondary") wasla-dash-button" href="@DashboardPresenter.LiveScreenPath"><i class="bi bi-display" aria-hidden="true"></i>@Model.ActionText</a>
+</section>

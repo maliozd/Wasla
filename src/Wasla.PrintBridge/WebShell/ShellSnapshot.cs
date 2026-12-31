@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Wasla.PrintBridge.Services;
 
 namespace Wasla.PrintBridge.WebShell;
 
@@ -154,6 +155,7 @@ public sealed record ShellConnectionView(string State, string Title, string Summ
 /// <param name="State"><c>ready</c>, <c>notConfigured</c>, <c>notFound</c> or <c>dryRun</c>.</param>
 /// <param name="Installed">Printers the host last discovered on this computer (names only).</param>
 /// <param name="AutoCut">Whether automatic cutting is on for the saved printer <paramref name="Name"/>; never for another one.</param>
+/// <param name="ReceiptForm">How receipts go to the saved printer, one of <see cref="Options.ReceiptForms"/>; text while nothing is saved for it.</param>
 /// <param name="UserOnly">The saved printer is installed only for this Windows user, so the service cannot use it; <paramref name="Label"/> says so.</param>
 public sealed record ShellPrinterView(
     string? Name,
@@ -161,6 +163,7 @@ public sealed record ShellPrinterView(
     string Label,
     IReadOnlyList<string> Installed,
     bool AutoCut,
+    string ReceiptForm,
     bool UserOnly);
 
 /// <summary>Which actions make sense right now, decided by the host from engine and settings state.</summary>
@@ -198,10 +201,11 @@ public sealed record ShellHostMessage<TPayload>(int Version, string Type, long S
 public sealed record ShellHistoryResult(string RequestId, ShellHistoryPage History);
 
 /// <summary>
-/// Reply to <c>receipt.load</c> (WAS-362). <see cref="Text"/> is the receipt as it is printed, or null when it cannot be
-/// read now. It is customer data: it goes to the page and nowhere else.
+/// Reply to <c>receipt.load</c> (WAS-362). <see cref="Text"/> is the receipt's text, or null when it cannot be read now;
+/// <see cref="Picture"/> the receipt as it is drawn, or null for a printer that is sent text (WAS-332). Both are customer
+/// data: they go to the page and nowhere else.
 /// </summary>
-public sealed record ShellReceiptContent(string RequestId, string ItemRef, string? Text);
+public sealed record ShellReceiptContent(string RequestId, string ItemRef, string? Text, PrintBridgeReceiptPicture? Picture);
 
 /// <summary>Reply to a state-changing command.</summary>
 public sealed record ShellOperationResultView(string? RequestId, string Operation, string Outcome, string Message);

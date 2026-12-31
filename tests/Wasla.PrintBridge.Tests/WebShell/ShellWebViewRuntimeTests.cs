@@ -117,19 +117,19 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
 
             // An unknown field, a non-string message, an unknown type and an oversized message change nothing.
             await EvalAsync(core, """
-                chrome.webview.postMessage('{"version":8,"type":"language.change","payload":{"culture":"en-US","tab":"settings"}}');
-                chrome.webview.postMessage('{"version":8,"type":"host.exec","payload":{"method":"Exit"}}');
-                chrome.webview.postMessage({ version: 8, type: 'language.change', payload: { culture: 'en-US' } });
+                chrome.webview.postMessage('{"version":9,"type":"language.change","payload":{"culture":"en-US","tab":"settings"}}');
+                chrome.webview.postMessage('{"version":9,"type":"host.exec","payload":{"method":"Exit"}}');
+                chrome.webview.postMessage({ version: 9, type: 'language.change', payload: { culture: 'en-US' } });
                 chrome.webview.postMessage('x'.repeat(5000));
                 'sent'
                 """);
             await EvalAsync(core, "new Promise(r => setTimeout(() => r('waited'), 500))");
             Assert.Equal(SupportedCultures.Turkish, culture.CurrentCulture.Name);
 
-            await EvalAsync(core, """chrome.webview.postMessage('{"version":8,"type":"language.change","payload":{"culture":"en-US"}}'); 'sent'""");
+            await EvalAsync(core, """chrome.webview.postMessage('{"version":9,"type":"language.change","payload":{"culture":"en-US"}}'); 'sent'""");
             await WaitUntilAsync(() => Task.FromResult(culture.CurrentCulture.Name == "en-US"));
 
-            await EvalAsync(core, """chrome.webview.postMessage('{"version":8,"type":"ui.ready","payload":{}}'); 'sent'""");
+            await EvalAsync(core, """chrome.webview.postMessage('{"version":9,"type":"ui.ready","payload":{}}'); 'sent'""");
             await WaitUntilAsync(() => Task.FromResult(form.BridgeForTests.SentSnapshotCount > sentBefore));
             Assert.Equal("0", await EvalAsync(core, "String(localStorage.length + sessionStorage.length + document.cookie.length)"));
         });
@@ -246,6 +246,38 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         });
 
     /// <summary>
+    /// How receipts go to the printer (WAS-332): the list shows the saved printer's form, plain text while none is saved, and
+    /// a choice is saved at once with that printer. A printer just chosen sends none, so the host asks its driver.
+    /// </summary>
+    [Fact]
+    public Task TheReceiptsForm_IsSavedAsSoonAsItIsChosen_WithItsPrinter() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
+            var saves = CurrentPrinterSettings!;
+            saves.OnSaved = (name, cut) => SavePrinter(source, name, cut, saves.SavedReceiptForms[^1] ?? "80mm");
+            const string State = "JSON.stringify([document.getElementById('printer-select').value, document.getElementById('printer-receipt-form').value, document.getElementById('printer-receipt-form').selectedOptions[0]?.textContent ?? ''])";
+            string Row(string printer, string form, string key) => JsonSerializer.Serialize(new[] { printer, form, localizer[key] }, PlainJson);
+            await EvalAsync(core, "document.getElementById('tab-settings').click(); 'opened'");
+            await WaitUntilAsync(async () => await EvalAsync(core, State) == Row("POS-58", "text", "Shell.Printer.ReceiptForm.Text"));
+
+            await EvalAsync(core, "(() => { const s = document.getElementById('printer-receipt-form'); s.value = '58mm'; s.dispatchEvent(new Event('change', { bubbles: true })); return 'chosen'; })()");
+            await WaitUntilAsync(() => Task.FromResult(saves.Saved.Count == 1));
+            Assert.Equal((("POS-58", false), "58mm"), ((saves.Saved[0], saves.SavedAutoCuts[0]), saves.SavedReceiptForms[0]));
+            await WaitUntilAsync(async () => await EvalAsync(core, State) == Row("POS-58", "58mm", "Shell.Printer.ReceiptForm.Narrow"));
+
+            await EvalAsync(core, SelectPrinterScript("Microsoft Print to PDF"));
+            await WaitUntilAsync(() => Task.FromResult(saves.Saved.Count == 2));
+            Assert.Null(saves.SavedReceiptForms[1]);
+            await WaitUntilAsync(async () => await EvalAsync(core, State) == Row("Microsoft Print to PDF", "80mm", "Shell.Printer.ReceiptForm.Wide"));
+
+            // The switch beside it changes only the cut.
+            await EvalAsync(core, "document.getElementById('printer-auto-cut').click(); 'on'");
+            await WaitUntilAsync(() => Task.FromResult(saves.Saved.Count == 3));
+            Assert.Equal((true, (string?)null), (saves.SavedAutoCuts[2], saves.SavedReceiptForms[2]));
+        });
+
+    /// <summary>
     /// Automatic cutting in the real page belongs to one printer queue. The switch shows the saved printer's own choice and
     /// is saved at once, together with that printer. Another printer starts with it off, and a different printer saved
     /// elsewhere shows its own choice.
@@ -317,12 +349,13 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         });
 
     /// <summary>What a printer save does in the service: the new settings, then the state event that carries them.</summary>
-    private static void SavePrinter(FakeStatusSource source, string name, bool autoCut)
+    private static void SavePrinter(FakeStatusSource source, string name, bool autoCut, string? receiptForm = null)
     {
         var (connection, bridge, ui) = CurrentSettings!.Snapshot();
         var saved = bridge.Clone();
         saved.PrinterName = name;
         saved.AutoCutPrinterName = autoCut ? name : string.Empty;
+        (saved.ReceiptForm, saved.ReceiptFormPrinterName) = receiptForm is null ? (string.Empty, string.Empty) : (receiptForm, name);
         CurrentSettings.Replace(connection, saved, ui);
         source.Set(WebShellTestSupport.Status(printerName: name));
     }
@@ -625,7 +658,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         string.Join("\n", Enumerable.Range(1, 40).Select(i => i == 1 ? "Musteri: " + customer : $"Satir {i}")) + "\n\n\n";
 
     private const string PaperScript =
-        "JSON.stringify([document.getElementById('paper-number').textContent, document.getElementById('paper-text').hidden ? null : document.getElementById('paper-text').textContent.split('\\n')[0], getComputedStyle(document.getElementById('paper-platform')).display])";
+        "JSON.stringify([document.getElementById('paper-number').textContent, document.getElementById('paper-text').hidden ? null : document.getElementById('paper-words').textContent.split('\\n')[0], getComputedStyle(document.getElementById('paper-platform')).display])";
 
     /// <summary>
     /// WAS-362: the paper carries the receipt as it was printed. A long one scrolls inside the paper, so the buttons under it
@@ -638,6 +671,8 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             source.History = [.. Enumerable.Range(0, 3).Select(i => LongReceipt(LocalPrintJobStatus.Printed, $"{47 - i} · x7kd-{2600 - i}", minutesAgo: i))];
             source.ReceiptTexts[source.History[0].JobId] = SampleReceipt("Bir");
             source.ReceiptTexts[source.History[1].JobId] = SampleReceipt("Iki");
+            // The second one is drawn (WAS-332): a black dot, then white, on 8 by 1000 dots.
+            source.ReceiptPictures[source.History[1].JobId] = new(8, 1000, [.. Enumerable.Repeat((byte)0x80, 1000)]);
             source.Set(Status(lastReceipt: source.History[0]));
 
             await WaitUntilAsync(async () => await EvalAsync(core, PaperScript) == """["47","Musteri: Bir","none"]""");
@@ -651,10 +686,23 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
                     })()
                     """));
             // Trailing empty lines are paper feed, not content.
-            Assert.EndsWith("Satir 40", await EvalAsync(core, "document.getElementById('paper-text').textContent"), StringComparison.Ordinal);
+            Assert.EndsWith("Satir 40", await EvalAsync(core, "document.getElementById('paper-words').textContent"), StringComparison.Ordinal);
 
             await EvalAsync(core, "document.querySelectorAll('#receipts-rows [role=\"option\"]')[1].click(); 'chosen'");
             await WaitUntilAsync(async () => await EvalAsync(core, PaperScript) == """["46","Musteri: Iki","none"]""");
+            // The picture is on the paper in the ink of the text, which only screen readers read now.
+            Assert.Equal(
+                "true 8x1000 true true 1px",
+                await EvalAsync(core, """
+                    (() => {
+                      const canvas = document.getElementById('paper-picture'), words = document.getElementById('paper-words'), region = document.getElementById('paper-text');
+                      const dots = canvas.getContext('2d').getImageData(0, 500, 2, 1).data;
+                      const ink = getComputedStyle(region).color.match(/\d+/g).map(Number);
+                      return [!canvas.hidden && canvas.getBoundingClientRect().width > 100, canvas.width + 'x' + canvas.height,
+                        [0, 1, 2].every(i => dots[i] === ink[i]) && dots[3] === 255 && dots[7] === 0,
+                        region.scrollHeight > region.clientHeight, getComputedStyle(words).width].join(' ');
+                    })()
+                    """));
 
             await EvalAsync(core, "document.querySelectorAll('#receipts-rows [role=\"option\"]')[2].click(); 'chosen'");
             await WaitUntilAsync(async () => await EvalAsync(core, PaperScript) == """["45",null,"block"]""");

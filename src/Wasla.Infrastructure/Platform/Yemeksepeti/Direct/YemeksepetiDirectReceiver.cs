@@ -109,7 +109,8 @@ public sealed class YemeksepetiDirectReceiver(
     /// The middleware's notice about an order Wasla acknowledged. <c>ORDER_CANCELLED</c> cancels it (unless it is already
     /// final). <c>ORDER_PICKED_UP</c> means the order left the restaurant: a customer pickup is then complete (Delivered,
     /// WAS-320), any other order is on the way. Neither moves an order back from a later or final status. The three courier
-    /// notices change only what is said about the courier of an order it has not collected yet (WAS-376). Other statuses
+    /// notices change only what is said about the courier of an order it has not collected yet (WAS-376). The two results of
+    /// a product modification end the restaurant's request to take products out (WAS-375). Other statuses
     /// are acknowledged and change nothing. An inactive connection still gets them (WAS-343): its open orders follow
     /// the platform.
     /// </summary>
@@ -120,6 +121,7 @@ public sealed class YemeksepetiDirectReceiver(
             return YemeksepetiStatusResult.NotFound;
 
         string? status;
+        string? message = null, updatedOrder = null;
         DateTime? occurredAtUtc = null;
         try
         {
@@ -137,6 +139,11 @@ public sealed class YemeksepetiDirectReceiver(
             {
                 occurredAtUtc = at.UtcDateTime;
             }
+
+            if (status is ItemsTakenOut && document.RootElement.TryGetProperty("updatedOrder", out var order))
+                updatedOrder = order.GetRawText();
+            if (status is ItemsNotTakenOut && document.RootElement.TryGetProperty("message", out var text) && text.ValueKind == JsonValueKind.String)
+                message = text.GetString();
         }
         catch (JsonException)
         {
@@ -179,18 +186,43 @@ public sealed class YemeksepetiDirectReceiver(
         var noticeApplied = courierNotice is { } notice
             && await sync.ApplyCourierNoticeAsync(vendor.TenantId, orderId, notice, occurredAtUtc, ct);
 
+        var changeApplied = status switch
+        {
+            ItemsTakenOut => await sync.ApplyItemChangeAsync(vendor.TenantId, orderId, updatedOrder, ct),
+            ItemsNotTakenOut => await sync.RefuseItemChangeAsync(vendor.TenantId, orderId, ct),
+            _ => false
+        };
+        if (status is ItemsNotTakenOut)
+        {
+            logger.LogWarning(
+                "Yemeksepeti did not take the products out of the order. TenantId={TenantId} OrderId={OrderId} Code={Code}",
+                vendor.TenantId,
+                orderId,
+                ErrorCode(message));
+        }
+
         logger.LogInformation(
             "Yemeksepeti order status received. TenantId={TenantId} OrderId={OrderId} Status={Status} Applied={Applied}",
             vendor.TenantId,
             orderId,
             status.Length <= 64 ? status : status[..64],
-            observation is not null || noticeApplied);
+            observation is not null || noticeApplied || changeApplied);
 
         if (observation is not null)
             await sync.ApplyStatusObservationAsync(vendor.TenantId, vendor.ConnectionId, observation, milestonesObservedLive: true, ct);
 
         return YemeksepetiStatusResult.Ok;
     }
+
+    /// <summary>The products were modified as asked; the notice carries the updated order (<c>updatedOrder</c>).</summary>
+    private const string ItemsTakenOut = "PRODUCT_ORDER_MODIFICATION_SUCCESSFUL";
+
+    /// <summary>They were not; <c>message</c> holds an error code.</summary>
+    private const string ItemsNotTakenOut = "PRODUCT_ORDER_MODIFICATION_FAILED";
+
+    /// <summary>The notice's error code for the log; a text that is none is not logged, because nobody knows what it holds.</summary>
+    private static string ErrorCode(string? message) =>
+        message is { Length: > 0 and <= 80 } && message.All(c => char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c) || c == '_') ? message : "(none)";
 
     /// <summary>
     /// The tenant and connection that serve <paramref name="remoteId"/>, or null. Every miss looks the same to the caller:

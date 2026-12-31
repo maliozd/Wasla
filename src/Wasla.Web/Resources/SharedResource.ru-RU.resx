@@ -300,84 +300,104 @@
   <data name="Dashboard.Title" xml:space="preserve">
     <value>Панель управления</value>
   </data>
-  <data name="Dashboard.TodayOrders" xml:space="preserve">
-    <value>Сегодняшние заказы</value>
-  </data>
-  <data name="Dashboard.TodayOrderValue" xml:space="preserve">
-    <value>Сумма заказов за сегодня</value>
-  </data>
   <data name="Dashboard.RecentOrders" xml:space="preserve">
-    <value>Недавние заказы</value>
-  </data>
-  <data name="Dashboard.ActiveOrders" xml:space="preserve">
-    <value>Активные заказы</value>
-  </data>
-  <data name="Dashboard.CancelledOrders" xml:space="preserve">
-    <value>Отмененные заказы</value>
+    <value>Последние заказы</value>
   </data>
   <data name="Dashboard.ViewAll" xml:space="preserve">
     <value>Посмотреть все</value>
   </data>
-  <data name="Dashboard.PlatformSummary" xml:space="preserve">
-    <value>Сводная информация о платформе</value>
-  </data>
-  <data name="Dashboard.TodayOverview" xml:space="preserve">
-    <value>Сегодняшний обзор</value>
-  </data>
   <data name="Dashboard.TodayDateLabel" xml:space="preserve">
     <value>{0} · {1}</value>
-  </data>
-  <data name="Dashboard.OrdersReceivedToday" xml:space="preserve">
-    <value>Заказы получены сегодня</value>
-  </data>
-  <data name="Dashboard.TodayOrderValueHint" xml:space="preserve">
-    <value>Все заказы за сегодня, включая отменённые</value>
-  </data>
-  <data name="Dashboard.CurrentlyActiveOrders" xml:space="preserve">
-    <value>На данный момент активные заказы</value>
-  </data>
-  <data name="Dashboard.CancelledToday" xml:space="preserve">
-    <value>Отменено сегодня</value>
-  </data>
-  <data name="Dashboard.AverageOrderValue" xml:space="preserve">
-    <value>Средняя стоимость заказа</value>
-  </data>
-  <data name="Dashboard.AverageValuePerOrder" xml:space="preserve">
-    <value>Средняя стоимость заказа</value>
-  </data>
-  <data name="Dashboard.LatestOrdersReceived" xml:space="preserve">
-    <value>Последние заказы по времени заказа</value>
-  </data>
-  <data name="Dashboard.OrdersByPlatformToday" xml:space="preserve">
-    <value>Заказы по платформам сегодня</value>
   </data>
   <data name="Dashboard.Platform" xml:space="preserve">
     <value>Платформа</value>
   </data>
-  <data name="Dashboard.Code" xml:space="preserve">
-    <value>Код</value>
-  </data>
   <data name="Dashboard.Customer" xml:space="preserve">
     <value>Клиент</value>
-  </data>
-  <data name="Dashboard.Total" xml:space="preserve">
-    <value>Общий</value>
   </data>
   <data name="Dashboard.Status" xml:space="preserve">
     <value>Статус</value>
   </data>
   <data name="Dashboard.Orders" xml:space="preserve">
-    <value>Заказы</value>
+    <value>зак.</value>
   </data>
   <data name="Dashboard.NoOrdersYet" xml:space="preserve">
     <value>Заказов пока нет.</value>
   </data>
-  <data name="Dashboard.NewOrdersWillAppearHere" xml:space="preserve">
-    <value>Новые заказы появятся здесь по мере поступления.</value>
-  </data>
-  <data name="Dashboard.ShareOfTotal" xml:space="preserve">
-    <value>{0}% от общего количества</value>
-  </data>
+  <!-- Panel (2026-12-31) -->
+  <data name="Dashboard.Health.Label" xml:space="preserve"><value>Подключения</value></data>
+  <data name="Dashboard.Health.PlatformConnected" xml:space="preserve"><value>{0} подключено</value></data>
+  <data name="Dashboard.Health.PlatformOpen" xml:space="preserve"><value>{0} открыто</value></data>
+  <data name="Dashboard.Health.PlatformClosed" xml:space="preserve"><value>{0} закрыто</value></data>
+  <data name="Dashboard.Health.PlatformProblem" xml:space="preserve"><value>{0}: проблема с подключением</value></data>
+  <data name="Dashboard.Health.PlatformFirstSync" xml:space="preserve"><value>{0}: ожидается первая синхронизация</value></data>
+  <data name="Dashboard.Health.PrinterConnected" xml:space="preserve"><value>Принтер подключён</value></data>
+  <data name="Dashboard.Health.PrinterNotConnected" xml:space="preserve"><value>Принтер не подключён</value></data>
+  <data name="Dashboard.Work.Label" xml:space="preserve"><value>Ожидающие дела</value></data>
+  <data name="Dashboard.Work.Approval" xml:space="preserve"><value>Ждут подтверждения: {0}</value></data>
+  <data name="Dashboard.Work.OldestMinutes" xml:space="preserve"><value>самый старый ждёт {0} мин</value></data>
+  <data name="Dashboard.Work.NotPrinted" xml:space="preserve"><value>Не напечатано чеков: {0}</value></data>
+  <data name="Dashboard.Work.SeeReceipts" xml:space="preserve"><value>К чекам</value></data>
+  <data name="Dashboard.Work.Approve" xml:space="preserve"><value>Подтвердить на живом экране</value></data>
+  <data name="Dashboard.Work.See" xml:space="preserve"><value>Открыть на живом экране</value></data>
+  <data name="Dashboard.Work.None" xml:space="preserve"><value>Нет ожидающих дел</value></data>
+  <data name="Dashboard.Work.NoneNote" xml:space="preserve"><value>Нет заказов без подтверждения и ненапечатанных чеков.</value></data>
+  <data name="Dashboard.Work.NoApproval" xml:space="preserve"><value>Нет заказов без подтверждения</value></data>
+  <data name="Dashboard.Work.NoUnprinted" xml:space="preserve"><value>Ненапечатанных чеков нет.</value></data>
+  <data name="Dashboard.Work.ReceiptsUnknown" xml:space="preserve"><value>Сейчас не удалось прочитать состояние чеков.</value></data>
+  <data name="Dashboard.Work.ApprovalUnknown" xml:space="preserve"><value>Сейчас не удалось прочитать заказы без подтверждения</value></data>
+  <data name="Dashboard.Work.PrinterSeen" xml:space="preserve"><value>{0}, последняя связь {1}.</value></data>
+  <data name="Dashboard.Work.PrinterStopped" xml:space="preserve"><value>Чеки не печатаются.</value></data>
+  <data name="Dashboard.Work.OpenDevices" xml:space="preserve"><value>Открыть устройства</value></data>
+  <data name="Dashboard.Start.Label" xml:space="preserve"><value>Шаги настройки</value></data>
+  <data name="Dashboard.Start.PlatformTitle" xml:space="preserve"><value>Подключите платформу</value></data>
+  <data name="Dashboard.Start.PlatformNote" xml:space="preserve"><value>Начните с {0} или Yemeksepeti.</value></data>
+  <data name="Dashboard.Start.PlatformDone" xml:space="preserve"><value>{0} подключено</value></data>
+  <data name="Dashboard.Start.PlatformsDone" xml:space="preserve"><value>Платформы подключены</value></data>
+  <data name="Dashboard.Start.FirstOrder" xml:space="preserve"><value>Ожидается первый заказ.</value></data>
+  <data name="Dashboard.Start.PrinterTitle" xml:space="preserve"><value>Подключите принтер</value></data>
+  <data name="Dashboard.Start.PrinterLater" xml:space="preserve"><value>Чтобы печатать чеки. Делается после платформы.</value></data>
+  <data name="Dashboard.Start.PrinterNote" xml:space="preserve"><value>Чтобы печатать чеки. Займёт несколько минут.</value></data>
+  <data name="Dashboard.Start.Done" xml:space="preserve"><value>Готово</value></data>
+  <data name="Dashboard.Day.Value" xml:space="preserve"><value>Сумма заказов за сегодня, с отменёнными</value></data>
+  <data name="Dashboard.Day.FirstOrder" xml:space="preserve"><value>Ваш день появится здесь с первым заказом.</value></data>
+  <data name="Dashboard.Day.WeekAgoValue" xml:space="preserve"><value>{0} к этому часу {1}</value></data>
+  <data name="Dashboard.Day.WeekAgo" xml:space="preserve"><value>неделю назад {0}</value></data>
+  <data name="Dashboard.Day.More" xml:space="preserve"><value>На {0} больше, чем к этому часу неделю назад</value></data>
+  <data name="Dashboard.Day.Less" xml:space="preserve"><value>На {0} меньше, чем к этому часу неделю назад</value></data>
+  <data name="Dashboard.Day.Orders" xml:space="preserve"><value>Заказы</value></data>
+  <data name="Dashboard.Day.Average" xml:space="preserve"><value>Средний чек</value></data>
+  <data name="Dashboard.Day.Cancelled" xml:space="preserve"><value>Отменено</value></data>
+  <data name="Dashboard.Day.CancelledShare" xml:space="preserve"><value>{0} заказов</value></data>
+  <data name="Dashboard.Day.Chart" xml:space="preserve"><value>Сегодня, заказы по часам</value></data>
+  <data name="Dashboard.Day.Hour" xml:space="preserve"><value>Час</value></data>
+  <data name="Dashboard.Day.Report" xml:space="preserve"><value>Отчёт за сегодня</value></data>
+  <data name="Dashboard.LastWeekday.Monday" xml:space="preserve"><value>В прошлый понедельник</value></data>
+  <data name="Dashboard.LastWeekday.Tuesday" xml:space="preserve"><value>В прошлый вторник</value></data>
+  <data name="Dashboard.LastWeekday.Wednesday" xml:space="preserve"><value>В прошлую среду</value></data>
+  <data name="Dashboard.LastWeekday.Thursday" xml:space="preserve"><value>В прошлый четверг</value></data>
+  <data name="Dashboard.LastWeekday.Friday" xml:space="preserve"><value>В прошлую пятницу</value></data>
+  <data name="Dashboard.LastWeekday.Saturday" xml:space="preserve"><value>В прошлую субботу</value></data>
+  <data name="Dashboard.LastWeekday.Sunday" xml:space="preserve"><value>В прошлое воскресенье</value></data>
+  <data name="Dashboard.Kitchen" xml:space="preserve"><value>Сейчас на кухне</value></data>
+  <data name="Dashboard.Kitchen.Approval" xml:space="preserve"><value>Ждёт подтверждения</value></data>
+  <data name="Dashboard.Kitchen.Oldest" xml:space="preserve"><value>макс. {0}</value></data>
+  <data name="Dashboard.Kitchen.DeliveredToday" xml:space="preserve"><value>Доставлено сегодня</value></data>
+  <data name="Dashboard.Kitchen.CancelledToday" xml:space="preserve"><value>Отменено</value></data>
+  <data name="Dashboard.Latest.FirstOrder" xml:space="preserve"><value>Первый появится здесь.</value></data>
+  <data name="Dashboard.AllOrders" xml:space="preserve"><value>Все заказы</value></data>
+  <data name="Dashboard.Number" xml:space="preserve"><value>№</value></data>
+  <data name="Dashboard.Amount" xml:space="preserve"><value>Сумма</value></data>
+  <data name="Dashboard.Time" xml:space="preserve"><value>Время</value></data>
+  <data name="Dashboard.Platforms" xml:space="preserve"><value>Платформы</value></data>
+  <data name="Dashboard.Platforms.Today" xml:space="preserve"><value>сегодня</value></data>
+  <data name="Dashboard.Platforms.NotConnected" xml:space="preserve"><value>не подключено</value></data>
+  <data name="Dashboard.Platforms.Connect" xml:space="preserve"><value>Подключить</value></data>
+  <data name="Dashboard.BestSellers" xml:space="preserve"><value>Хиты продаж</value></data>
+  <data name="Dashboard.BestSellers.Note" xml:space="preserve"><value>доставлено сегодня</value></data>
+  <data name="Dashboard.BestSellers.None" xml:space="preserve"><value>Продаж пока нет.</value></data>
+  <data name="Dashboard.PartUnavailable" xml:space="preserve"><value>Сейчас не удалось прочитать этот раздел. Обновите страницу.</value></data>
+  <!-- /Panel -->
   <data name="Orders.Title" xml:space="preserve">
     <value>Заказы</value>
   </data>
@@ -637,6 +657,7 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>Адрес</value>
   </data>
+  <data name="Orders.Details.CourierNote" xml:space="preserve"><value>Комментарий для курьера</value></data>
   <data name="Orders.Details.AddressDirections" xml:space="preserve">
     <value>Указания к адресу</value>
   </data>
@@ -703,6 +724,14 @@
   <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
     <value>{0} при получении</value>
   </data>
+  <data name="PaymentMethod.Cash.AtTheDoor" xml:space="preserve"><value>Наличные при получении</value></data>
+  <data name="PaymentMethod.CreditCard.AtTheDoor" xml:space="preserve"><value>Карта при получении</value></data>
+  <data name="PaymentMethod.CreditCard.AtPickup" xml:space="preserve"><value>Банковская карта</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup" xml:space="preserve"><value>Карта на питание</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Card" xml:space="preserve"><value>Карта {0}</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Code" xml:space="preserve"><value>Код {0}</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Mobile" xml:space="preserve"><value>Приложение {0}</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Brand" xml:space="preserve"><value>{0}</value></data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Онлайн оплата ({0})</value>
   </data>
@@ -1204,7 +1233,6 @@
   </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Убрать закончившееся</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Что закончилось?</value></data>
-  <data name="Orders.ItemRemoval.CustomerWish" xml:space="preserve"><value>Пожелание клиента</value></data>
   <data name="Orders.ItemRemoval.HowMany" xml:space="preserve"><value>Сколько штук нет?</value></data>
   <data name="Orders.ItemRemoval.All" xml:space="preserve"><value>{0} (все)</value></data>
   <data name="Orders.ItemRemoval.Continue" xml:space="preserve"><value>Далее</value></data>
@@ -1213,7 +1241,6 @@
   <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция. Если закончилось всё, отклоните заказ.</value></data>
   <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция. Если закончилось всё, отмените заказ в панели {0}.</value></data>
   <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция.</value></data>
-  <data name="Orders.ItemRemoval.CancelWish" xml:space="preserve"><value>Клиент просил отменить заказ, если нет {0}. Позвоните клиенту, прежде чем убирать.</value></data>
   <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>Отклонить заказ</value></data>
   <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>Убрать эти позиции из заказа?</value></data>
   <data name="Orders.ItemRemoval.Part" xml:space="preserve"><value>Уберём {1} из {0}, останется {2}</value></data>
@@ -1264,6 +1291,29 @@
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Сообщить сейчас</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>Платформа получила сообщение.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>Нет связи с платформой. Попробуйте ещё раз чуть позже.</value></data>
+  <data name="Orders.ItemRemoval.Waiting" xml:space="preserve"><value>Платформе отправлен запрос. Заказ не изменится, пока не придёт ответ.</value></data>
+  <data name="Orders.ItemRemoval.AcceptFirst" xml:space="preserve"><value>Сначала примите заказ, затем уберите товар.</value></data>
+  <data name="Orders.ItemRemoval.NotAllowed" xml:space="preserve"><value>Этот товар нельзя убрать здесь.</value></data>
+  <data name="Orders.ItemRemoval.CallFirstRefused" xml:space="preserve"><value>Сначала поговорите с клиентом и поставьте отметку.</value></data>
+  <data name="Orders.ItemRemoval.Wish.Remove" xml:space="preserve"><value>По данным {0}, если товара нет, клиент просит его убрать.</value></data>
+  <data name="Orders.ItemRemoval.Wish.ReduceQuantity" xml:space="preserve"><value>По данным {0}, клиент просит прислать сколько есть.</value></data>
+  <data name="Orders.ItemRemoval.Wish.CallCustomerAndReplace" xml:space="preserve"><value>По данным {0}, клиент просит позвонить.</value></data>
+  <data name="Orders.ItemRemoval.Wish.CancelOrder" xml:space="preserve"><value>По данным {0}, без этого товара клиенту не нужен заказ.</value></data>
+  <data name="Orders.ItemRemoval.Wish.None" xml:space="preserve"><value>{0} не сообщает пожелание клиента.</value></data>
+  <data name="Orders.ItemRemoval.WholeOrder" xml:space="preserve"><value>Принятый заказ нельзя отменить целиком в Wasla, договоритесь об этом с {0}.</value></data>
+  <data name="Orders.ItemRemoval.NotHere" xml:space="preserve"><value>Здесь убрать нельзя, позвоните клиенту.</value></data>
+  <data name="Orders.ItemRemoval.NoCode" xml:space="preserve"><value>В Wasla убрать нельзя: {0} не прислал код этого товара.</value></data>
+  <data name="Orders.ItemRemoval.RejectFirstBody" xml:space="preserve"><value>Из этого заказа нельзя убрать товар и после принятия. Если товара нет, не принимайте заказ, а отклоните его (причина: {0}).</value></data>
+  <data name="Orders.ItemRemoval.OnTwoLines" xml:space="preserve"><value>В Wasla убрать нельзя: товар стоит в нескольких строках, и {0} нельзя сообщить, в какой именно.</value></data>
+  <data name="Orders.ItemRemoval.CallFirst" xml:space="preserve"><value>Позвоните клиенту, прежде чем убрать товар.</value></data>
+  <data name="Orders.ItemRemoval.Called" xml:space="preserve"><value>Клиент в курсе, убираю товар</value></data>
+  <data name="Orders.ItemChange.CardTotalUnknown" xml:space="preserve"><value>Сумма неизвестна</value></data>
+  <data name="Orders.ItemRemoval.AcceptFirstTitle" xml:space="preserve"><value>Сначала примите заказ</value></data>
+  <data name="Orders.ItemRemoval.AcceptFirstBody" xml:space="preserve"><value>Из заказа {0} товар можно убрать только после принятия заказа. Примите заказ и снова откройте это окно.</value></data>
+  <data name="Orders.ItemRemoval.NoneTitle" xml:space="preserve"><value>Из этого заказа нельзя убрать товар</value></data>
+  <data name="Orders.ItemRemoval.WholeOnly" xml:space="preserve"><value>Убираются все {0} шт.</value></data>
+  <data name="Orders.ItemChange.AmountsUnknownBody" xml:space="preserve"><value>Товары убраны, но {0} не прислал новую сумму. Проверьте её в панели {0}.</value></data>
+  <data name="Orders.ItemChange.TotalUnknown" xml:space="preserve"><value>Неизвестно</value></data>
   <data name="Orders.AnotherStepRunning" xml:space="preserve"><value>Сейчас выполняется другое действие с этим заказом. Попробуйте ещё раз чуть позже.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Выберите причину, чтобы отклонить заказ.</value>
@@ -1431,7 +1481,7 @@
     <value>Русский</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>Печать чеков на арабском языке зависит от поддержки принтера и кодовой страницы.</value>
+    <value>Если в Print Bridge для бумаги чеков выбран «Обычный текст», не каждый принтер печатает по-арабски; сначала проверьте.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>Неверный язык квитанции.</value>
@@ -1506,7 +1556,7 @@
     <value>Показывает, когда был получен заказ.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowPaymentMethodHint" xml:space="preserve">
-    <value>Показывает способ оплаты в квитанции.</value>
+    <value>Показывает способ оплаты в квитанции. Если деньги ещё не получены, он печатается, даже когда настройка выключена.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerNameHint" xml:space="preserve">
     <value>Показывает имя клиента в чеке.</value>
@@ -3072,7 +3122,6 @@
   <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>Открыть живой экран</value></data>
   <data name="Setup.GuidanceCompleteFailed" xml:space="preserve"><value>Не удалось завершить настройку. Повторите попытку.</value></data>
   <data name="Setup.Optional" xml:space="preserve"><value>Необязательно</value></data>
-  <data name="Setup.Platform.Title" xml:space="preserve"><value>Подключите платформу заказов</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Подключить платформу</value></data>
   <data name="NoPlatform.Title" xml:space="preserve"><value>Нет подключённых платформ</value></data>
   <data name="NoPlatform.Owner" xml:space="preserve"><value>Подключите платформу, чтобы получать заказы.</value></data>
@@ -3081,7 +3130,6 @@
   <data name="Notification.BrowserPermission.Granted" xml:space="preserve"><value>Этот браузер разрешает уведомления Wasla.</value></data>
   <data name="Notification.BrowserPermission.Denied" xml:space="preserve"><value>Этот браузер блокирует уведомления Wasla. Чтобы разрешить их, измените разрешение для этого сайта в настройках браузера. Звук и подсветка продолжают работать.</value></data>
   <data name="Notification.BrowserPermission.Unsupported" xml:space="preserve"><value>Этот браузер не поддерживает уведомления. Звук и подсветка продолжают работать.</value></data>
-  <data name="Setup.Printing.Title" xml:space="preserve"><value>Подключите чековый принтер</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>Подключить принтер</value></data>
   <data name="Orders.LiveScreen.BoardItemsMore" xml:space="preserve"><value>Ещё позиции в деталях</value></data>
   <data name="Help.Title" xml:space="preserve"><value>Помощь и руководства</value></data>
@@ -3197,7 +3245,7 @@
   <data name="DevelopmentTools.Title" xml:space="preserve"><value>Инструменты разработки</value></data>
   <data name="DevelopmentTools.Reset.Title" xml:space="preserve"><value>Вернуть тестового арендатора к первому запуску</value></data>
   <data name="DevelopmentTools.Reset.Intro" xml:space="preserve"><value>Видно только в локальной среде разработки. Возвращает этого арендатора в состояние сразу после подготовки, чтобы можно было снова проверить первый вход нового заведения.</value></data>
-  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>Это действие нельзя отменить. Будут удалены заказы этого арендатора, подключения к платформам, устройства Print Bridge и тестовые настройки. Задания печати, состояние синхронизации, настройки уведомлений и стартовая карточка на панели тоже будут сброшены.</value></data>
+  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>Это действие нельзя отменить. Будут удалены заказы этого арендатора, подключения к платформам, устройства Print Bridge и тестовые настройки. Задания печати, состояние синхронизации, настройки уведомлений и стартовые шаги на панели тоже будут сброшены.</value></data>
   <data name="DevelopmentTools.Reset.Keeps" xml:space="preserve"><value>Сохраняются: арендатор, его домен и slug, все пользователи, пароли и роли, филиалы, записи о подписке и оплате. На платформах ничего не отзывается — удаляется только локальная конфигурация Wasla.</value></data>
   <data name="DevelopmentTools.Reset.BrowserPermission" xml:space="preserve"><value>Разрешение браузера на уведомления приложение сбросить не может. При проверке этого сценария сбросьте его вручную в настройках сайта в Chrome.</value></data>
   <data name="DevelopmentTools.Reset.Button" xml:space="preserve"><value>Сбросить тестового арендатора</value></data>
@@ -5966,6 +6014,8 @@
   <data name="Orders.Details.DoorCode" xml:space="preserve"><value>Домофон / звонок</value></data>
   <data name="Orders.Details.Discount" xml:space="preserve"><value>Скидка</value></data>
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Показывает в чеке строку скидки, если у заказа есть скидка.</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>Логотип Wasla</value></data>
+  <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>Показывает небольшой логотип Wasla в верхней части чека.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>НДС</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Если товара нет</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>уберите его из заказа</value></data>
@@ -6457,7 +6507,5 @@
   <data name="Orders.Refund.RejectReason.5007" xml:space="preserve"><value>Чек был отправлен, новый выдать не могу</value></data>
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>Чек отправлен клиенту повторно</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>Примечания к товару не было или его нельзя было выполнить</value></data>
-  <data name="Setup.Platform.Next" xml:space="preserve"><value>Следующий шаг: чековый принтер</value></data>
-  <data name="Setup.Printing.Last" xml:space="preserve"><value>Последний шаг</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Закрыть и больше не показывать</value></data>
 </root>

@@ -298,6 +298,21 @@
   <data name="Shell.Printer.AutoCutHelp" xml:space="preserve">
     <value>Her fişin sonunda kâğıdı keser. Otomatik kesicisi olan bir yazıcı gerekir.</value>
   </data>
+  <data name="Shell.Printer.ReceiptForm" xml:space="preserve">
+    <value>Fiş kâğıdı</value>
+  </data>
+  <data name="Shell.Printer.ReceiptFormHelp" xml:space="preserve">
+    <value>Fiş boş ya da bozuk harflerle çıkarsa Düz yazı'yı seçin.</value>
+  </data>
+  <data name="Shell.Printer.ReceiptForm.Wide" xml:space="preserve">
+    <value>80 mm (geniş)</value>
+  </data>
+  <data name="Shell.Printer.ReceiptForm.Narrow" xml:space="preserve">
+    <value>58 mm (dar)</value>
+  </data>
+  <data name="Shell.Printer.ReceiptForm.Text" xml:space="preserve">
+    <value>Düz yazı</value>
+  </data>
   <data name="Shell.Printer.NotInstalled" xml:space="preserve">
     <value>Seçilen yazıcı bu bilgisayarda bulunamadı.</value>
   </data>
@@ -726,6 +741,9 @@ Fiş yazdırma arka planda sürüyor.</value>
   </data>
   <data name="Shell.ReceiptSettings.Group.Amounts" xml:space="preserve">
     <value>Tutarlar</value>
+  </data>
+  <data name="Shell.ReceiptSettings.Field.WaslaLogo" xml:space="preserve">
+    <value>Wasla logosu</value>
   </data>
   <data name="Shell.ReceiptSettings.Field.RestaurantName" xml:space="preserve">
     <value>İşletme adı</value>

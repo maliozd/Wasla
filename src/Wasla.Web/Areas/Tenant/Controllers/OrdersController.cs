@@ -734,12 +734,14 @@ public sealed class OrdersController : BaseController
             CustomerNote = order.CustomerNote,
             CustomerDataRemoved = order.CustomerDataRemoved,
             TotalAmount = order.TotalAmount,
+            TotalIsUnknown = order.TotalIsUnknown,
             DeliveryFee = order.DeliveryFee,
             ServiceFee = order.ServiceFee,
             DiscountRowAmount = order.DiscountRowAmount,
             VatRowAmount = order.VatRowAmount,
             DeliveryFeeOutsideTotal = order.DeliveryFeeOutsideTotal,
             PaymentMethod = order.PaymentMethod,
+            PaymentStatus = order.PaymentStatus,
             MealCardBrand = order.MealCardBrand,
             MealCardForm = order.MealCardForm,
             CreatedAtPlatformUtc = order.CreatedAtPlatformUtc,
@@ -762,6 +764,7 @@ public sealed class OrdersController : BaseController
             ItemChange = order.ItemChange,
             PreviousTotalAmount = order.PreviousTotalAmount,
             CanRemoveItems = order.CanRemoveItems,
+            CanSendRemovalAgain = order.CanSendRemovalAgain,
             Items = order.Items.Select(i => new OrderDetailViewModel.ItemRow
             {
                 ProductName = i.ProductName,
@@ -898,6 +901,7 @@ public sealed class OrdersController : BaseController
         [FromForm] int[]? lines,
         [FromForm] int[]? quantities,
         [FromForm] string? itemsToken,
+        [FromForm] bool customerAgreed,
         [FromServices] IOrderItemRemovalService removals,
         CancellationToken ct)
     {
@@ -908,10 +912,10 @@ public sealed class OrdersController : BaseController
             return BadRequest(new { message = MapOrderActionClientMessageKey(OrderItemRemovals.NothingChosenKey, isApprove: null) });
 
         var choices = (lines ?? []).Zip(quantities ?? [], (line, quantity) => new OrderItemRemovalChoice(line, quantity)).ToList();
-        return OrderActionAnswer(await removals.TryRemoveItemsAsync(tenant.Id, id, choices, itemsToken, ct));
+        return OrderActionAnswer(await removals.TryRemoveItemsAsync(tenant.Id, id, choices, itemsToken, ct, customerAgreed));
     }
 
-    /// <summary>"Yeniden dene" on the order: asks for the products of the last request that did not work once more.</summary>
+    /// <summary>"Yeniden dene" on the order: asks once more for the products of the last request, which did not work or got no answer.</summary>
     [HttpPost("{id:guid}/remove-items/retry")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = TenantPolicies.CanManageOrders)]
@@ -1013,6 +1017,10 @@ public sealed class OrdersController : BaseController
             OrderItemRemovals.UnconfirmedKey => "ordersItemsUnconfirmed",
             OrderItemRemovals.NotSentKey => "ordersItemsNotSent",
             OrderItemRemovals.NotDoneKey => "ordersItemsNotDone",
+            OrderItemRemovals.WaitingKey => "ordersItemsWaiting",
+            OrderItemRemovals.AcceptFirstKey => "ordersItemsAcceptFirst",
+            OrderItemRemovals.NotAllowedKey => "ordersItemsNotAllowed",
+            OrderItemRemovals.CallFirstKey => "ordersItemsCallFirst",
             OrderItemRemovals.ToldKey => "ordersPlatformTold",
             OrderItemRemovals.NotToldKey => "ordersPlatformNotTold",
             OrderItemRemovals.NothingChosenKey => "ordersItemsNothingChosen",
@@ -1047,6 +1055,7 @@ public sealed class OrdersController : BaseController
                 ShortOrderCode = o.ShortOrderCode,
                 CustomerName = includeCustomerName ? o.CustomerName : string.Empty,
                 TotalAmount = o.TotalAmount,
+                TotalIsUnknown = o.TotalIsUnknown,
                 Status = o.Status,
                 ReceivedAtUtc = o.ReceivedAtUtc,
                 ReceivedAtLocal = TimeZoneInfo.ConvertTimeFromUtc(

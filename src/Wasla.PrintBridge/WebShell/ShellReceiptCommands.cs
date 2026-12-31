@@ -56,8 +56,8 @@ public static class ShellReceiptSettingsOutcomes
 public sealed class ShellReceiptCommands(IPrintBridgeEngine engine, ShellHistory history, PrintBridgeLocalizer localizer)
 {
     /// <summary>Null for a handle this host did not issue and for a receipt the server does not have.</summary>
-    public async Task<string?> GetTextAsync(string itemRef, CancellationToken ct) =>
-        history.Resolve(itemRef) is { } jobId ? await engine.GetReceiptTextAsync(jobId, ct).ConfigureAwait(true) : null;
+    public async Task<PrintBridgeReceiptCopy?> GetReceiptAsync(string itemRef, CancellationToken ct) =>
+        history.Resolve(itemRef) is { } jobId ? await engine.GetReceiptAsync(jobId, ct).ConfigureAwait(true) : null;
 
     public async Task<ShellReceiptSettingsResult> LoadSettingsAsync(string requestId, CancellationToken ct) =>
         Result(requestId, ShellReceiptSettingsOutcomes.Loaded, string.Empty, await engine.GetReceiptSettingsAsync(ct).ConfigureAwait(true));

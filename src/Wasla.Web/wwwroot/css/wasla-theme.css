@@ -1151,21 +1151,6 @@ label.receipt-timing-option:hover:not(:has(.receipt-timing-option__radio:disable
   line-height: 1.35;
 }
 
-.wasla-receipt-preview-paper--rtl {
-  direction: rtl;
-  text-align: right;
-}
-
-.wasla-receipt-preview-paper--rtl .wasla-receipt-preview-line {
-  flex-direction: row-reverse;
-}
-
-.wasla-receipt-preview-paper--rtl .wasla-receipt-preview-header,
-.wasla-receipt-preview-paper--rtl .wasla-receipt-preview-platform,
-.wasla-receipt-preview-paper--rtl .wasla-receipt-preview-footer {
-  text-align: center;
-}
-
 .wasla-receipt-field-group {
   padding: 0;
 }
@@ -1490,50 +1475,212 @@ label.receipt-timing-option:hover:not(:has(.receipt-timing-option__radio:disable
   min-height: 12rem;
 }
 
+/* IBM Plex Sans, the typeface of the printed receipt (its preview only), SIL Open Font License: ../fonts/ibm-plex-sans/OFL.txt */
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-sans/ibm-plex-sans-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2212;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-sans/ibm-plex-sans-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20BA;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-sans/ibm-plex-sans-cyrillic-400-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+2116;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-sans/ibm-plex-sans-arabic-400-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-sans/ibm-plex-sans-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2212;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-sans/ibm-plex-sans-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20BA;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-sans/ibm-plex-sans-cyrillic-600-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+2116;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-sans/ibm-plex-sans-arabic-600-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+/* The receipt Print Bridge draws (WAS-332): 1 dot is one dot of an 80 mm printer, whose paper is 640 of them wide with its
+   edges. The sizes are those of ReceiptImageRenderer. */
 .wasla-receipt-preview-paper {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.76rem;
-  line-height: 1.38;
+  container-type: inline-size;
   width: 100%;
-  max-width: 16.5rem;
+  max-width: 18.75rem;
+  margin: 0 auto;
   background: #fff;
-  color: #111;
+  color: #000;
   border: 1px solid color-mix(in srgb, var(--wasla-border) 70%, transparent);
   border-radius: 0.35rem;
-  padding: 0.9rem 0.7rem;
-  margin: 0 auto;
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.06),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.02);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.wasla-receipt-preview-content {
+  --dot: calc(100cqi / 640);
+  padding: calc(44 * var(--dot)) calc(32 * var(--dot)) calc(56 * var(--dot));
+  font: 400 calc(31 * var(--dot)) / calc(44 * var(--dot)) "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.wasla-receipt-preview-content b {
+  font-weight: 600;
+}
+
+.wasla-receipt-preview-logo {
+  display: block;
+  width: calc(90 * var(--dot));
+  height: calc(34 * var(--dot));
+  margin: 0 auto calc(12 * var(--dot));
+  /* Printed black, whatever its colour is. */
+  filter: brightness(0);
 }
 
 .wasla-receipt-preview-header,
 .wasla-receipt-preview-footer {
+  max-width: calc(448 * var(--dot));
+  margin-inline: auto;
   text-align: center;
+  text-wrap: balance;
+}
+
+.wasla-receipt-preview-header {
   font-weight: 600;
 }
 
-.wasla-receipt-preview-platform {
-  text-align: center;
-}
-
 .wasla-receipt-preview-sep {
-  border-top: 1px dashed #bbb;
-  margin: 0.45rem 0;
+  height: max(1px, calc(2 * var(--dot)));
+  margin: calc(26 * var(--dot)) 0 calc(24 * var(--dot));
+  background: repeating-linear-gradient(90deg, #000 0 calc(4 * var(--dot)), transparent calc(4 * var(--dot)) calc(12 * var(--dot)));
 }
 
 .wasla-receipt-preview-line {
   display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 0.35rem;
+  column-gap: calc(24 * var(--dot));
 }
 
-.wasla-receipt-preview-label {
-  flex-shrink: 0;
+.wasla-receipt-preview-line--order b {
+  font-size: calc(36 * var(--dot));
+}
+
+.wasla-receipt-preview-number > bdi {
+  font-size: calc(46 * var(--dot));
+  font-weight: 600;
+  line-height: calc(56 * var(--dot));
+}
+
+.wasla-receipt-preview-order-note,
+.wasla-receipt-preview-address {
+  font-size: calc(34 * var(--dot));
+  font-weight: 600;
+  line-height: calc(46 * var(--dot));
 }
 
 .wasla-receipt-preview-item {
+  display: grid;
+  grid-template-columns: calc(50 * var(--dot)) 1fr auto;
+  column-gap: calc(8 * var(--dot));
+  line-height: calc(46 * var(--dot));
+}
+
+.wasla-receipt-preview-item > b {
+  font-size: calc(36 * var(--dot));
+}
+
+.wasla-receipt-preview-item > span {
+  padding-inline-start: calc(16 * var(--dot));
+}
+
+.wasla-receipt-preview-option,
+.wasla-receipt-preview-item-note {
+  grid-column: 2 / 4;
+  line-height: calc(44 * var(--dot));
+}
+
+.wasla-receipt-preview-option {
+  display: grid;
+  grid-template-columns: calc(27 * var(--dot)) 1fr;
+}
+
+.wasla-receipt-preview-line--total {
+  margin-top: calc(8 * var(--dot));
+  font-size: calc(38 * var(--dot));
   font-weight: 600;
+  line-height: calc(48 * var(--dot));
+}
+
+.wasla-receipt-preview-group + .wasla-receipt-preview-group {
+  margin-top: calc(12 * var(--dot));
+}
+
+.wasla-receipt-preview-indented {
+  padding-inline-start: calc(32 * var(--dot));
+}
+
+.wasla-receipt-preview-call {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: calc(10 * var(--dot));
+}
+
+.wasla-receipt-preview-frame {
+  padding: calc(18 * var(--dot)) calc(20 * var(--dot)) calc(20 * var(--dot));
+  border: max(1px, calc(3 * var(--dot))) solid #000;
+  text-align: center;
+}
+
+.wasla-receipt-preview-frame-title {
+  font-size: calc(36 * var(--dot));
+  font-weight: 600;
+  line-height: calc(46 * var(--dot));
+}
+
+.wasla-receipt-preview-frame-time {
+  font-size: calc(84 * var(--dot));
+  font-weight: 600;
+  line-height: calc(92 * var(--dot));
 }
 
 @media (max-width: 575.98px) {
@@ -2751,14 +2898,9 @@ body.wasla-tenant.wasla-app .table thead th {
   }
 }
 
-/* The same where a table row or a card keeps its height with it (measured 2026-12-22): the Orders table from 1200 px,
-   the Dashboard's platform summary, and Reports' share rows below 768 px. The Orders cards (below 1200 px), the
-   Dashboard's latest orders, Reports' platform table and charts, and the share rows from 768 px grow with any extra
-   height, so they keep 26 px. */
-.wasla-dash-platform-item__header {
-  --wasla-trendyol-badge-height: 32px;
-}
-
+/* The same where a table row or a card keeps its height with it (measured 2026-12-22): the Orders table from 1200 px and
+   Reports' share rows below 768 px. The Orders cards (below 1200 px), the Panel, Reports' platform table and charts, and
+   the share rows from 768 px keep 26 px. */
 @media (min-width: 1200px) {
   .wasla-orders-page .wasla-orders-row__platform {
     --wasla-trendyol-badge-height: 32px;
@@ -4480,8 +4622,7 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 }
 
 /* --- Tenant: shared tenant page patterns --- */
-.wasla-tenant-page-header__title,
-.wasla-dash-header__title {
+.wasla-tenant-page-header__title {
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -4537,213 +4678,6 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   max-width: 100%;
 }
 
-.wasla-dash-today-badge {
-  font-weight: 500;
-  font-size: 0.8rem;
-  padding: 0.45rem 0.75rem;
-}
-
-/* KPI cards: border-first, label + icon on one line, one emphasized number.
-   Five across on wide screens, three on tablets, two on phones. */
-.wasla-dash-kpis {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.wasla-dash-kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-width: 0;
-  padding: 0.85rem 1rem;
-  background: var(--wasla-surface);
-  border: 1px solid var(--wasla-border);
-  border-radius: var(--wasla-radius-md, 0.65rem);
-  box-shadow: var(--wasla-shadow-sm, none);
-}
-
-.wasla-dash-kpi__head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.wasla-dash-kpi__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--wasla-radius-sm, 0.4rem);
-  font-size: 0.9rem;
-  background: var(--wasla-accent-soft, color-mix(in srgb, var(--wasla-primary) 10%, var(--wasla-surface)));
-  color: var(--wasla-accent-hover, var(--wasla-primary));
-}
-
-.wasla-dash-kpi--revenue .wasla-dash-kpi__icon {
-  background: var(--wasla-success-soft, rgba(47, 111, 78, 0.12));
-  color: var(--wasla-success, #2f6f4e);
-}
-
-.wasla-dash-kpi--active .wasla-dash-kpi__icon {
-  background: var(--wasla-info-soft, rgba(59, 110, 165, 0.12));
-  color: var(--wasla-info, #3b6ea5);
-}
-
-.wasla-dash-kpi--cancelled .wasla-dash-kpi__icon {
-  background: var(--wasla-danger-soft, rgba(180, 35, 44, 0.12));
-  color: var(--wasla-danger, #b4232c);
-}
-
-.wasla-dash-kpi--average .wasla-dash-kpi__icon {
-  background: var(--wasla-surface-muted, #F4F0E9);
-  color: var(--wasla-text-secondary, var(--wasla-muted));
-}
-
-.wasla-dash-kpi__label {
-  margin: 0;
-  min-width: 0;
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--wasla-text-secondary, var(--wasla-muted));
-}
-
-/* Pushed to the bottom so numbers stay level when a translated label wraps to two lines. */
-.wasla-dash-kpi__value {
-  margin: auto 0 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--wasla-text);
-  overflow-wrap: anywhere;
-}
-
-.wasla-dash-kpi__hint {
-  margin: 0;
-  font-size: 0.75rem;
-  line-height: 1.35;
-  color: var(--wasla-muted);
-}
-
-/* Tablets: three cards on the first row, the last two share the second row (no empty slot). */
-@media (max-width: 1199.98px) {
-  .wasla-dash-kpis {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .wasla-dash-kpi {
-    grid-column: span 2;
-  }
-
-  .wasla-dash-kpi:nth-child(n + 4) {
-    grid-column: span 3;
-  }
-
-  /* Keep all six Recent Orders columns visible: shorter customer cells, long order codes may wrap. */
-  .wasla-dash-table .wasla-table__truncate > span:not(.wasla-table__cell-label) {
-    max-width: 8rem;
-  }
-
-  .wasla-dash-table .wasla-table__primary {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-}
-
-@media (max-width: 575.98px) {
-  .wasla-dash-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .wasla-dash-kpi {
-    padding: 0.7rem 0.75rem;
-  }
-
-  .wasla-dash-kpi__value {
-    font-size: 1.25rem;
-  }
-
-  .wasla-dash-kpi__hint {
-    display: none;
-  }
-
-  .wasla-dash-kpi,
-  .wasla-dash-kpi:nth-child(n + 4) {
-    grid-column: auto;
-  }
-
-  /* The fifth card spans the row instead of leaving a gap. */
-  .wasla-dash-kpi:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-}
-
-/* Where subgrid is supported, label, number and note rows line up across every card in a row,
-   even when one translation wraps to two lines. */
-@supports (grid-template-rows: subgrid) {
-  .wasla-dash-kpi {
-    display: grid;
-    grid-row: span 3;
-    grid-template-rows: subgrid;
-    row-gap: 0.35rem;
-  }
-
-  .wasla-dash-kpi__value {
-    margin: 0;
-    align-self: end;
-  }
-
-  @media (max-width: 575.98px) {
-    .wasla-dash-kpi {
-      grid-row: span 2;
-    }
-  }
-}
-
-.wasla-dash-section__title {
-  font-weight: 600;
-}
-
-/* Recent Orders uses the shared .wasla-table; only dashboard-specific spacing here. */
-.wasla-dash-table-wrap {
-  margin-inline: -1rem;
-}
-
-.wasla-dash-table th,
-.wasla-dash-table td {
-  padding-block: 0.55rem;
-  padding-inline: 0.65rem;
-}
-
-@media (min-width: 1200px) {
-  .wasla-dash-table .wasla-table__truncate > span:not(.wasla-table__cell-label) {
-    max-width: 12rem;
-  }
-}
-
-@media (min-width: 768px) {
-  .wasla-dash-table th:first-child,
-  .wasla-dash-table td:first-child {
-    padding-inline-start: 1rem;
-  }
-
-  .wasla-dash-table th:last-child,
-  .wasla-dash-table td:last-child {
-    padding-inline-end: 1rem;
-  }
-}
-
-.wasla-dash-received {
-  white-space: nowrap;
-}
-
 /* Shared order status badge (Dashboard, History, Details, Orders view-mode cards) */
 .wasla-dash-status {
   display: inline-block;
@@ -4790,84 +4724,6 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   background: color-mix(in srgb, #dc3545 10%, var(--wasla-surface));
   color: #842029;
   border: 1px solid color-mix(in srgb, #dc3545 25%, transparent);
-}
-
-.wasla-dash-empty__icon {
-  font-size: 2rem;
-  opacity: 0.55;
-}
-
-.wasla-dash-empty__title {
-  font-weight: 500;
-  color: var(--wasla-text);
-}
-
-/* Full-width section below Recent Orders: platforms sit side by side and stack on narrow screens. */
-.wasla-dash-platform-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 0.75rem 1.5rem;
-}
-
-.wasla-dash-platform-item {
-  padding-block: 0.75rem 0;
-  border-top: 1px solid color-mix(in srgb, var(--wasla-border) 65%, transparent);
-}
-
-.wasla-dash-platform-item__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.wasla-dash-platform-item__stats {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.1rem;
-  margin-inline-start: auto;
-}
-
-.wasla-dash-platform-item__count {
-  font-size: 0.82rem;
-  font-weight: 500;
-}
-
-.wasla-dash-platform-item__revenue {
-  font-size: 0.95rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.wasla-dash-platform-item__share {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.45rem;
-}
-
-.wasla-dash-platform-item__bar {
-  flex: 1;
-  height: 0.35rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--wasla-border) 55%, transparent);
-  overflow: hidden;
-}
-
-.wasla-dash-platform-item__bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--wasla-primary);
-  min-width: 2%;
-}
-
-.wasla-dash-platform-item__pct {
-  white-space: nowrap;
-  min-width: 3.5rem;
-  text-align: end;
 }
 
 /* Order status badges in the night palette: the status colour at 22 % (completed 18 %) behind its lighter text step,
@@ -5315,7 +5171,6 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
 /* Surfaces & cards */
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .card,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-card,
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-dash-kpi,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-fs-stat,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-print-bridge-page .wasla-print-bridge-stat,
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .orders-page-header__metric.orders-total-card,
@@ -5720,43 +5575,16 @@ body.wasla-orders-live-display.wasla-orders-view-table .wasla-orders-table-host 
   border-color: var(--color-border);
 }
 
-/* Receipt preview — keep paper look inside dark card */
+/* Receipt preview — paper stays paper inside the dark card */
 [data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-receipt-preview-paper {
   background: #f4f4f5;
-  color: #111827;
   border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
-}
-
-/* Dashboard KPI icons */
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-dash-kpi__icon {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-}
-
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-dash-kpi--revenue .wasla-dash-kpi__icon {
-  background: var(--color-success-soft);
-  color: var(--color-success);
-}
-
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-dash-kpi--active .wasla-dash-kpi__icon {
-  background: var(--color-info-soft);
-  color: var(--color-info);
-}
-
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-dash-kpi--cancelled .wasla-dash-kpi__icon {
-  background: var(--color-surface-elevated);
-  color: var(--color-text-secondary);
-}
-
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-dash-kpi--average .wasla-dash-kpi__icon {
-  background: rgba(167, 139, 250, 0.14);
-  color: #c4b5fd;
+  box-shadow: none;
 }
 
 /* Links (Wasla buttons rendered as links, the menu screen's platform links, the Orders status chips and the links of the
    Live Screen Focus panel keep their own colors) */
-[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):not(:where(.wasla-focus-order a, .wasla-od a, .wasla-refund-go, .wasla-deliveries a, .wasla-delivery-tabs a, .wasla-delivery-btn)) {
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app a:not(.btn):not(.wasla-btn):not(.nav-link):not(.dropdown-item):not(.wasla-menu__platform):not(.wasla-orders-chip):not(:where(.wasla-focus-order a, .wasla-od a, .wasla-refund-go, .wasla-deliveries a, .wasla-delivery-tabs a, .wasla-delivery-btn, .wasla-dashboard a)) {
   color: color-mix(in srgb, var(--color-accent) 88%, #fff);
 }
 

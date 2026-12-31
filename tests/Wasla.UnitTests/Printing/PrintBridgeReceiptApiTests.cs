@@ -151,6 +151,26 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
         Assert.False((await service.UpdateSettingsAsync(_tenant, "QA", new(read.Version, null, "en", null, null), Ct)).Saved);
     }
 
+    /// <summary>WAS-80: Print Bridge switches the logo off and on; one that does not know it leaves it as it is.</summary>
+    [Fact]
+    public async Task TheLogo_IsSwitchedFromPrintBridge_AndLeftAloneByAnOlderOne()
+    {
+        var panel = new StoredSettings();
+        var service = new PrintBridgeReceiptService(_tenants, panel);
+        var read = await service.GetSettingsAsync(_tenant, "QA", Ct);
+        Assert.True(read.Fields[ReceiptFieldNames.WaslaLogo]);
+
+        await service.UpdateSettingsAsync(_tenant, "QA", new(read.Version, new Dictionary<string, bool>(read.Fields) { [ReceiptFieldNames.WaslaLogo] = false }, null, null, null), Ct);
+        Assert.Equal(new UpdateReceiptTemplateSettingsCommand(ShowWaslaLogo: false), panel.Saved);
+
+        panel.Current.ShowWaslaLogo = false;
+        var off = await service.GetSettingsAsync(_tenant, "QA", Ct);
+        Assert.NotEqual(read.Version, off.Version);
+        var older = off.Fields.Where(f => f.Key != ReceiptFieldNames.WaslaLogo).ToDictionary(f => f.Key, f => f.Key != "customerPhone" && f.Value);
+        await service.UpdateSettingsAsync(_tenant, "QA", new(off.Version, older, null, null, null), Ct);
+        Assert.Equal(new UpdateReceiptTemplateSettingsCommand(ShowCustomerPhone: false), panel.Saved);
+    }
+
     private sealed class StoredSettings : IReceiptTemplateSettingsService
     {
         public ReceiptTemplateSettings Current { get; } = ReceiptTemplateSettings.CreateDefaults("QA");
@@ -197,7 +217,7 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
     // Helpers --------------------------------------------------------------------------------------------------------
 
     private static UpdateReceiptTemplateSettingsCommand Command(bool phone, string language, string? header) =>
-        new(true, true, true, true, phone, true, true, true, true, false, true, false, true, language, header, "Alt");
+        new(true, true, true, true, true, phone, true, true, true, true, false, true, false, true, language, header, "Alt");
 
     private async Task<Guid> SeedJobAsync(Guid tenant, string payload)
     {

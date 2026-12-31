@@ -40,6 +40,8 @@
   };
   var OPS_INPUTS = { idle: 'ops-idle', busy: 'ops-busy', error: 'ops-error' };
   var AUTO_CUT_INPUTS = ['printer-auto-cut', 'setup-auto-cut'];
+  var RECEIPT_FORM_SELECTS = ['printer-receipt-form', 'setup-receipt-form'];
+  var RECEIPT_FORM_TEXTS = { '80mm': 'Shell.Printer.ReceiptForm.Wide', '58mm': 'Shell.Printer.ReceiptForm.Narrow', text: 'Shell.Printer.ReceiptForm.Text' };
   var UPDATE_BUTTONS = { check: 'update-check', start: 'update-start', cancel: 'update-cancel' };
 
   var lastSequence = 0;
@@ -50,7 +52,7 @@
   var languageRequestPending = false;
   var pending = {};           // busy group -> request id awaiting the host's answer
   var quiet = {};              // request id -> true: the page's own refresh, answered without a message
-  var printerWanted = null;    // the printer choice on its way to the host, { name, cut }; null shows the saved one
+  var printerWanted = null;    // the printer choice on its way to the host, { name, cut, form }; null shows the saved one
   var printerSent = null;      // the part of it the running request carries
   var printerJustSaved = null; // the printer the host confirmed while Settings is open
   var themeSent = null;        // the choice the running request carries
@@ -65,6 +67,7 @@
   // What the receipts say (WAS-362), kept while the page is open. A receipt whose content could not be read is asked for
   // again when it is chosen again or the connection changes.
   var contents = { byRef: {}, missing: {}, requestId: null, height: 0 };
+  var painted = { picture: null, colour: '' };   // what is on the canvas of the paper
   // The receipt settings (WAS-363): what the server has, what the user wants to have there, and unsaved texts.
   var receiptSettings = { saved: null, wanted: null, sent: null, texts: null, defaultFooters: {}, requestId: null, message: '' };
   var toastTimer = null;
@@ -315,8 +318,8 @@
   }
 
   /**
-   * The receipt's text on the paper. While it is read the paper keeps its height, so the buttons under it do not jump when
-   * the user goes through the list; without a text the paper shows the number, the platform and the codes.
+   * The receipt on the paper, drawn or as text. While it is read the paper keeps its height, so the buttons under it do not
+   * jump when the user goes through the list; without it the paper shows the number, the platform and the codes.
    */
   function renderContent(ref) {
     var known = Object.prototype.hasOwnProperty.call(contents.byRef, ref);
@@ -328,7 +331,8 @@
     }
     element.setAttribute('data-ref', known ? ref : '');
     element.setAttribute('data-loading', loading ? 'true' : 'false');
-    setText(element, known ? contents.byRef[ref] : '');
+    setText(byId('paper-words'), known ? contents.byRef[ref].text : '');
+    renderPicture(known ? contents.byRef[ref].picture : null);
     element.style.height = reserve ? contents.height + 'px' : '';
     element.hidden = !known && !reserve;
     byId('paper').setAttribute('data-content', known || reserve ? 'true' : 'false');
@@ -339,6 +343,23 @@
     } else {
       contents.height = 0;
     }
+  }
+
+  /** Painted on a canvas, because the page may load no image but its own files; in the text's colour, so also in the dark. */
+  function renderPicture(picture) {
+    var canvas = byId('paper-picture');
+    var colour = picture === null ? '' : window.getComputedStyle(byId('paper-text')).color;
+    canvas.hidden = picture === null;
+    byId('paper-words').classList.toggle('pb-visually-hidden', picture !== null);
+    if (picture === null || (painted.picture === picture && painted.colour === colour)) {
+      return;
+    }
+    painted = { picture: picture, colour: colour };
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    var bytes = Uint8Array.from(atob(picture.dots), function (c) { return c.charCodeAt(0); });
+    canvas.getContext('2d').putImageData(
+      new ImageData(model.pictureColours(picture, bytes, colour.match(/\d+/g).map(Number)), picture.width, picture.height), 0, 0);
   }
 
   /** One request at a time; the answer then asks for the receipt that is on the paper by that time. */
@@ -361,7 +382,7 @@
       if (Object.keys(contents.byRef).length >= MAX_CONTENTS) {
         contents.byRef = {};
       }
-      contents.byRef[answer.itemRef] = answer.text.replace(/\s+$/, '');
+      contents.byRef[answer.itemRef] = { text: answer.text.replace(/\s+$/, ''), picture: answer.picture };
     }
     renderNow();
   }
@@ -496,6 +517,7 @@
     byId('printers-refresh').hidden = !model.printerListHelp(snapshot);
     byId('printer-test').hidden = printerJustSaved === null || printerJustSaved !== saved || snapshot.dryRun;
     renderAutoCut(snapshot);
+    renderReceiptForm(snapshot);
     renderSetupPrinters(snapshot);
   }
 
@@ -558,10 +580,26 @@
     renderSwitchState('printer-auto-cut-state', on);
   }
 
+  /** Belongs to one printer queue too. Empty for a printer just chosen: the host asks its driver when it saves it. */
+  function savedReceiptForm(snapshot, printerName) {
+    return printerName !== '' && printerName === snapshot.printer.name ? snapshot.printer.receiptForm : '';
+  }
+
+  function renderReceiptForm(snapshot) {
+    var wanted = printerWanted !== null ? (printerWanted.form || savedReceiptForm(snapshot, printerWanted.name)) : savedReceiptForm(snapshot, snapshot.printer.name || '');
+    var entries = model.RECEIPT_FORMS.map(function (form) { return { value: form, label: model.text(snapshot, RECEIPT_FORM_TEXTS[form]) }; });
+    RECEIPT_FORM_SELECTS.forEach(function (id) {
+      fillOptions(byId(id), entries, entries.map(function (e) { return e.label; }).join('|'));
+      byId(id).value = wanted;
+      // Never disabled either: without a printer a choice is put back at once.
+      byId(id).setAttribute('aria-disabled', printerWanted === null && snapshot.printer.name === null ? 'true' : 'false');
+    });
+  }
+
   function choosePrinter(name) {
     clearTimeout(printerTimer);
     // Another queue starts from its own saved choice (off unless it is the saved printer with cutting on).
-    printerWanted = { name: name, cut: savedAutoCut(current, name) };
+    printerWanted = { name: name, cut: savedAutoCut(current, name), form: null };
     printerJustSaved = null;
     renderPrinter(current);
     renderButtons();
@@ -575,7 +613,8 @@
     if (!current || printerWanted === null || pending.printerSave) {
       return;
     }
-    if (printerWanted.name === current.printer.name && printerWanted.cut === savedAutoCut(current, printerWanted.name)) {
+    if (printerWanted.name === current.printer.name && printerWanted.cut === savedAutoCut(current, printerWanted.name)
+      && (printerWanted.form === null || printerWanted.form === savedReceiptForm(current, printerWanted.name))) {
       printerWanted = null;
       renderPrinter(current);
       return;
@@ -585,7 +624,7 @@
 
   function sendPrinter(changesPrinter) {
     printerSent = { choice: printerWanted, changesPrinter: changesPrinter };
-    sendTracked('printer.save', { name: printerWanted.name, autoCut: printerWanted.cut });
+    sendTracked('printer.save', { name: printerWanted.name, autoCut: printerWanted.cut, receiptForm: printerWanted.form });
   }
 
   function onPrinterAnswered(succeeded) {
@@ -749,7 +788,8 @@
     var languages = current.languages.map(function (l) { return { value: l.culture.slice(0, 2), label: l.nativeName, lang: l.culture }; });
     fillOptions(byId('receipt-language'), languages, languages.map(function (l) { return l.value; }).join('|'));
     byId('receipt-language').value = shown.language;
-    byId('receipt-language-help').hidden = shown.language !== 'ar';
+    // A picture has every letter; only the printer's own font may lack the Arabic ones.
+    byId('receipt-language-help').hidden = shown.language !== 'ar' || current.printer.receiptForm !== 'text';
     var texts = receiptSettings.texts || { header: shown.headerText, footer: shown.footerText };
     [['receipt-header', texts.header], ['receipt-footer', texts.footer]].forEach(function (field) {
       if (byId(field[0]).value !== field[1]) {
@@ -1425,7 +1465,28 @@
         }
       });
       byId(id).addEventListener('change', function (event) {
-        printerWanted = { name: printerWanted !== null ? printerWanted.name : current.printer.name, cut: event.target.checked };
+        printerWanted = {
+          name: printerWanted !== null ? printerWanted.name : current.printer.name,
+          cut: event.target.checked,
+          form: printerWanted !== null ? printerWanted.form : null
+        };
+        renderPrinter(current);
+        savePrinter();
+      });
+    });
+    RECEIPT_FORM_SELECTS.forEach(function (id) {
+      byId(id).addEventListener('change', function (event) {
+        if (!current) {
+          return;
+        }
+        if (printerWanted !== null || current.printer.name !== null) {
+          var name = printerWanted !== null ? printerWanted.name : current.printer.name;
+          printerWanted = {
+            name: name,
+            cut: printerWanted !== null ? printerWanted.cut : savedAutoCut(current, name),
+            form: event.target.value
+          };
+        }
         renderPrinter(current);
         savePrinter();
       });

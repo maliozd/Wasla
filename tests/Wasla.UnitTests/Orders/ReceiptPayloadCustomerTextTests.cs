@@ -77,6 +77,29 @@ public sealed class ReceiptPayloadCustomerTextTests
     {
         Assert.Equal(Resource(culture, "Orders.Details.CallCode"), ReceiptLabelLocalizer.GetLabel(language, ReceiptLabelLocalizer.CallCode));
         Assert.Equal(Resource(culture, "Orders.Details.AddressDirections"), ReceiptLabelLocalizer.GetLabel(language, ReceiptLabelLocalizer.AddressDirections));
+        Assert.Equal(Resource(culture, "Orders.Details.CourierNote"), ReceiptLabelLocalizer.GetLabel(language, ReceiptLabelLocalizer.CourierNote));
+    }
+
+    /// <summary>Only Yemeksepeti's text needs a label of its own (WAS-394); every text an older Print Bridge reads stays as it was.</summary>
+    [Theory]
+    [InlineData(FoodPlatform.Yemeksepeti, "Zili çalmayın", "tr", "Kuryeye not")]
+    [InlineData(FoodPlatform.Yemeksepeti, "Zili çalmayın", "en", "Note for the courier")]
+    [InlineData(FoodPlatform.Yemeksepeti, "Zili çalmayın", "ar", "ملاحظة للمندوب")]
+    [InlineData(FoodPlatform.Yemeksepeti, "Zili çalmayın", "ru", "Комментарий для курьера")]
+    [InlineData(FoodPlatform.Yemeksepeti, "Zili çalmayın", null, "Kuryeye not")]
+    [InlineData(FoodPlatform.Yemeksepeti, " ", "tr", null)]
+    [InlineData(FoodPlatform.TrendyolYemek, "Zili çalmayın", "tr", null)]
+    public void Payload_NamesTheNoteForTheCourier(FoodPlatform platform, string directions, string? language, string? label)
+    {
+        var order = Order(directions, null);
+        order.Platform = platform;
+
+        using var payload = JsonDocument.Parse(ReceiptPayloadBuilder.Build(
+            order, null, language is null ? null : new ReceiptTemplateSettings { ReceiptLanguage = language }));
+
+        Assert.Equal(label, payload.RootElement.TryGetProperty("deliveryAddressDirectionsLabel", out var sent) ? sent.GetString() : null);
+        if (!string.IsNullOrWhiteSpace(directions))
+            Assert.Equal("Kontrat Sokak 1, Moda, İstanbul / " + directions, payload.RootElement.GetProperty("deliveryAddress").GetString());
     }
 
     /// <summary>An empty address alone tells Print Bridge that <c>deliveryAddress</c> holds only the directions.</summary>

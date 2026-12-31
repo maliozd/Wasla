@@ -10,8 +10,8 @@ using Wasla.Infrastructure.Persistence.Tenant;
 namespace Wasla.Infrastructure.Services;
 
 /// <summary>
-/// The Web and API Dashboards. Today's figures are the shared order report for today (WAS-182); this service adds the
-/// latest orders and the API's synchronization statistics, which are not report figures.
+/// The API's Dashboard. Today's figures are the shared order report for today (WAS-182); this service adds the latest
+/// orders and the synchronization statistics, which are not report figures. The Web Panel is <see cref="DashboardPanelService"/>.
 /// </summary>
 public sealed class DashboardService : IDashboardService
 {
@@ -34,30 +34,7 @@ public sealed class DashboardService : IDashboardService
         var report = await _reports.GetAsync(tenantId, new OrderReportFilter(period, Platform: null), ct);
 
         await using var db = await _dbFactory.CreateAsync(tenantId, ct);
-
-        // The latest orders of any day by the operational order time (WAS-125), like Orders and Live Screen.
-        var recent = await db.Orders.AsNoTracking()
-            .OrderByDescending(o => o.OrderedAt)
-            .ThenBy(o => o.Id)
-            .Take(RecentOrderCount)
-            .Select(o => new
-            {
-                o.Id,
-                o.Platform,
-                o.ExternalOrderId,
-                o.ExternalOrderCode,
-                o.ShortOrderCode,
-                o.WaslaOrderNumber,
-                o.InternalStatus,
-                o.PlatformStatus,
-                o.CustomerName,
-                CustomerDataRemoved = o.CustomerDataRemovedAt != null,
-                o.TotalAmount,
-                o.CreatedAtPlatform,
-                o.ReceivedAt,
-                o.OrderedAt
-            })
-            .ToListAsync(ct);
+        var recent = await RecentOrdersAsync(db, RecentOrderCount, ct);
 
         var summary = report.Summary;
         return new DashboardResult
@@ -71,26 +48,57 @@ public sealed class DashboardService : IDashboardService
                 .Select(p => new DashboardResult.PlatformSummaryRow(p.Platform, p.Figures.OrderCount, p.Figures.OrderValue))
                 .ToList(),
             RecentOrders = recent
-                .Select(o => new DashboardResult.RecentOrderRow(
-                    o.Id,
-                    o.Platform,
-                    o.ExternalOrderCode,
-                    o.InternalStatus,
-                    o.CustomerName,
-                    o.TotalAmount,
-                    o.OrderedAt,
-                    o.CreatedAtPlatform != null)
-                {
-                    ExternalOrderId = o.ExternalOrderId,
-                    ShortOrderCode = ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
-                    WaslaOrderNumber = o.WaslaOrderNumber,
-                    CustomerDataRemoved = o.CustomerDataRemoved,
-                    PlatformStatus = o.PlatformStatus,
-                    CreatedAtPlatformUtc = o.CreatedAtPlatform,
-                    ReceivedAtUtc = o.ReceivedAt
-                })
-                .ToList()
         };
+    }
+
+    /// <summary>The latest orders of any day by the operational order time (WAS-125), like Orders and Live Screen.</summary>
+    internal static async Task<IReadOnlyList<DashboardResult.RecentOrderRow>> RecentOrdersAsync(TenantDbContext db, int count, CancellationToken ct)
+    {
+        var recent = await db.Orders.AsNoTracking()
+            .OrderByDescending(o => o.OrderedAt)
+            .ThenBy(o => o.Id)
+            .Take(count)
+            .Select(o => new
+            {
+                o.Id,
+                o.Platform,
+                o.ExternalOrderId,
+                o.ExternalOrderCode,
+                o.ShortOrderCode,
+                o.WaslaOrderNumber,
+                o.InternalStatus,
+                o.PlatformStatus,
+                o.CustomerName,
+                CustomerDataRemoved = o.CustomerDataRemovedAt != null,
+                o.TotalAmount,
+                TotalIsUnknown = o.ItemRemovalState == OrderItemRemovalState.AmountsUnknown,
+                o.CreatedAtPlatform,
+                o.ReceivedAt,
+                o.OrderedAt
+            })
+            .ToListAsync(ct);
+
+        return recent
+            .Select(o => new DashboardResult.RecentOrderRow(
+                o.Id,
+                o.Platform,
+                o.ExternalOrderCode,
+                o.InternalStatus,
+                o.CustomerName,
+                o.TotalAmount,
+                o.OrderedAt,
+                o.CreatedAtPlatform != null)
+            {
+                ExternalOrderId = o.ExternalOrderId,
+                TotalIsUnknown = o.TotalIsUnknown,
+                ShortOrderCode = ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
+                WaslaOrderNumber = o.WaslaOrderNumber,
+                CustomerDataRemoved = o.CustomerDataRemoved,
+                PlatformStatus = o.PlatformStatus,
+                CreatedAtPlatformUtc = o.CreatedAtPlatform,
+                ReceivedAtUtc = o.ReceivedAt
+            })
+            .ToList();
     }
 
     public async Task<DashboardSyncStatistics> GetTodaySyncStatisticsAsync(Guid tenantId, CancellationToken ct)

@@ -1359,11 +1359,6 @@ body.wasla-tenant.wasla-app.wasla-tenant-shell .wasla-connections {
   vertical-align: middle;
 }
 
-/* A sentence in place of the value (an order whose customer data was removed): it wraps instead of being cut. */
-.wasla-table__truncate > span.wasla-dash-customer__removed:not(.wasla-table__cell-label) {
-  white-space: normal;
-}
-
 .wasla-table__status {
   display: inline-flex;
   flex-wrap: wrap;
