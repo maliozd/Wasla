@@ -1,6 +1,7 @@
 @model Wasla.Web.Models.Orders.OrderDetailScreenModel
 @using System.Globalization
 @using Microsoft.Extensions.Localization
+@using Wasla.Application.Abstractions.Printing
 @using Wasla.Domain.Enums
 @using Wasla.Web.Models.Orders
 @using Wasla.Web.Ui
@@ -17,11 +18,11 @@
     var orderEntryCount = history.Count(h => h.Kind == OrderDetailHistoryKind.Order);
     var receiptEntryCount = history.Count - orderEntryCount;
 
-    string ReceiptLabel(PrintJobStatus status) => status switch
+    string ReceiptLabel(OrderDetailHistoryEntry entry) => entry.ReceiptStatus switch
     {
         PrintJobStatus.Printed => L["Orders.Print.Status.Printed"].Value,
         PrintJobStatus.Failed => L["Orders.Print.Status.Failed"].Value,
-        PrintJobStatus.Cancelled => L["PrintBridge.PrintJobStatusCancelled"].Value,
+        PrintJobStatus.Cancelled => L[PrintJobStatusLabelKeys.Get(PrintJobStatus.Cancelled, entry.OrderEndedAs)].Value,
         PrintJobStatus.Printing => L["Orders.Print.Printing"].Value,
         _ => L["Orders.Print.InQueue"].Value
     };
@@ -52,7 +53,7 @@
                 <span class="wasla-od-history__icon" aria-hidden="true"><i class="bi @(isReceipt ? "bi-printer" : tone == "cancelled" ? "bi-x-lg" : "bi-check2")"></i></span>
                 <span class="wasla-od-history__text">
                     <span class="visually-hidden">@(isReceipt ? L["Orders.Details.HistoryFilter.Receipt"] : L["Orders.Details.HistoryFilter.Order"]): </span>
-                    <span class="wasla-od-history__what">@(isReceipt ? ReceiptLabel(entry.ReceiptStatus!.Value) : OrderStepText.Label(steps.First(s => s.Kind == entry.Step), L))</span>
+                    <span class="wasla-od-history__what">@(isReceipt ? ReceiptLabel(entry) : OrderStepText.Label(steps.First(s => s.Kind == entry.Step), L))</span>
                 </span>
                 <time class="wasla-od-history__time" datetime="@DateTime.SpecifyKind(entry.AtUtc, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture)">@Time(entry.AtUtc)</time>
             </li>

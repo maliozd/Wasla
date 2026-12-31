@@ -2162,6 +2162,8 @@
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
     <value>لم يُطبع (الطلب ملغى)</value>
   </data>
+  <data name="PrintBridge.PrintJobStatusNotPrintedDelivered" xml:space="preserve"><value>لم يُطبع (تم تسليم الطلب)</value></data>
+  <data name="PrintBridge.PrintJobStatusNotPrinted" xml:space="preserve"><value>لم يُطبع</value></data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>وقت الإرسال</value>
   </data>
@@ -4096,6 +4098,7 @@
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>إيصالات لم تُطبع: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>إيصالات عالقة أثناء الطباعة: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>إيصالات بانتظار الطباعة: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.WaitingOrder" xml:space="preserve"><value>إيصال الطلب {0} بانتظار الطباعة</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>الإيصال بانتظار الطباعة</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>الإيصال عالق</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>لم يُطبع الإيصال</value></data>

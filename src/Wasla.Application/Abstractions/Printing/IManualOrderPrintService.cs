@@ -40,6 +40,9 @@ public sealed record OrderReceiptPrintState(
     /// (WAS-375): the screens ask for a new one. Not while an automatic one is still owed.
     /// </summary>
     public bool Outdated { get; init; }
+
+    /// <summary>Why the newest receipt was cancelled (<see cref="OrderReceiptJobDto.OrderEndedAs"/>).</summary>
+    public OrderStatus? OrderEndedAs { get; init; }
 }
 
 public sealed record ManualOrderPrintResult(

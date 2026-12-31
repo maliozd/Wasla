@@ -61,8 +61,12 @@ public sealed class LiveScreenPrintStatusSqlServerTests : IClassFixture<SqlServe
         var old = await SeedOrderAsync(OrderStatus.Delivered);
         await SeedJobAsync(old, PrintJobStatus.Failed, createdAt: Now.AddHours(-5), updatedAt: Now.AddHours(-4));
 
+        // Not a problem either: it waited when its order was delivered, so it will not be printed (WAS-341).
+        var delivered = await SeedOrderAsync(OrderStatus.Delivered);
+        await SeedJobAsync(delivered, PrintJobStatus.Pending, createdAt: Now.AddMinutes(-70));
+
         // Many orders on the screen, so their ids travel as one parameter whatever their number.
-        var onScreen = new List<Guid> { waiting, stuck, stuckWithoutClaimTime, failed, reprinted, cancelled, fresh, old };
+        var onScreen = new List<Guid> { waiting, stuck, stuckWithoutClaimTime, failed, reprinted, cancelled, fresh, old, delivered };
         onScreen.AddRange(Enumerable.Range(0, 300).Select(_ => Guid.NewGuid()));
 
         var devices = new FakePrintBridgeDevices();
@@ -71,7 +75,7 @@ public sealed class LiveScreenPrintStatusSqlServerTests : IClassFixture<SqlServe
         var reading = await new LiveScreenPrintStatusReader(_database.Instance("live-screen"), devices, cache, NullLogger<LiveScreenPrintStatusReader>.Instance)
             .ReadAsync(Guid.Empty, onScreen, Now, Ct);
 
-        Assert.Equal(new LiveScreenPrintingStatus(1, 2, 1, LiveScreenPrintBridgePresence.Seen), reading.Status);
+        Assert.Equal(new LiveScreenPrintingStatus(1, 2, 1, LiveScreenPrintBridgePresence.Seen) { WaitingOrderNumber = 1 }, reading.Status);
         Assert.Equal(
             new Dictionary<Guid, LiveScreenReceiptProblem>
             {
@@ -105,7 +109,9 @@ public sealed class LiveScreenPrintStatusSqlServerTests : IClassFixture<SqlServe
             PaymentStatus = PaymentStatus.Paid,
             CreatedAtPlatform = Now.AddMinutes(-15),
             ReceivedAt = Now.AddMinutes(-15),
-            DeliveredAt = status == OrderStatus.Delivered ? Now.AddMinutes(-1) : null
+            DeliveredAt = status == OrderStatus.Delivered ? Now.AddMinutes(-1) : null,
+            WaslaOrderNumber = _orderNumber,
+            WaslaOrderNumberSequence = 0
         });
         await db.SaveChangesAsync(Ct);
         return id;

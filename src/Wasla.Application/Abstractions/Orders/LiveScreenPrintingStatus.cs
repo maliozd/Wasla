@@ -27,7 +27,8 @@ public sealed partial record LiveScreenOrderDto
 
 /// <summary>
 /// The Live Screen's receipt printing warning (WAS-340). <paramref name="WaitingReceipts"/>: receipts Print Bridge has
-/// not taken for longer than <c>LiveScreenPrintRules.WaitingAfter</c>. <paramref name="StuckReceipts"/>: receipts taken
+/// not taken for longer than <c>LiveScreenPrintRules.WaitingAfter</c>, without those that will not be printed any more
+/// because their order ended while they waited (WAS-341). <paramref name="StuckReceipts"/>: receipts taken
 /// for printing longer than <c>LiveScreenPrintRules.StuckAfter</c> ago and still not reported. <paramref name="FailedReceipts"/>:
 /// receipts that failed within <c>LiveScreenPrintRules.FailedShownFor</c> and are still their order's latest receipt,
 /// for orders that were not cancelled. <paramref name="PrintBridge"/>: whether an active Print Bridge device was seen
@@ -39,6 +40,12 @@ public sealed record LiveScreenPrintingStatus(
     int FailedReceipts,
     [property: JsonConverter(typeof(JsonStringEnumConverter))] LiveScreenPrintBridgePresence PrintBridge)
 {
+    /// <summary>
+    /// The restaurant's own number of the order whose receipt waits, when exactly one waits, so the warning names it.
+    /// Null for none or several, and for an order stored without an own number.
+    /// </summary>
+    public int? WaitingOrderNumber { get; init; }
+
     /// <summary>Whether the Live Screen shows the warning.</summary>
     [JsonIgnore]
     public bool HasProblem =>
