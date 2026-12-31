@@ -5,6 +5,7 @@
 @using Wasla.Application.Time
 @using Wasla.Domain.Enums
 @using Wasla.Web.Security
+@using Wasla.Web.Models.Orders
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @inject ITenantNavigationAuthorizationService TenantNavigation
 @inject Wasla.Web.Realtime.LiveScreenPolling LivePolling
@@ -497,7 +498,7 @@
                 ["ordersMarkReadyConfirmAction"] = L["Orders.MarkReadyConfirmAction"].Value,
                 ["ordersRejectConfirmAction"] = L["Orders.RejectConfirmAction"].Value,
                 ["ordersRejectPlainConfirmMessage"] = L["Orders.RejectPlainConfirmMessage"].Value,
-                ["ordersConfirmHint"] = L["Orders.ConfirmHint"].Value,
+                ["ordersConfirmHint"] = OrderWindowMessages.ConfirmHint(L),
                 ["ordersApproving"] = L["Orders.Approving"].Value,
                 ["ordersMarkingReady"] = L["Orders.MarkingReady"].Value,
                 ["ordersRejecting"] = L["Orders.Rejecting"].Value,

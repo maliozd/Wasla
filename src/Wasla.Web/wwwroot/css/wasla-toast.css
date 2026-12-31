@@ -12,12 +12,6 @@
   pointer-events: none;
 }
 
-/* The tenant shell lays its body out left to right and turns only its sidebar and main area right to left
-   (wasla-foundation.css), so the toasts, appended to the body, take the document's direction here. */
-html[dir="rtl"] .wasla-toast-container {
-  direction: rtl;
-}
-
 /* The toast (WAS-351, from the Claude Design canvas "Wasla toast tasarımı"; it replaced the WAS-301 bar toast): the
    raised surface inside a thin edge with a soft shadow; on one row a 32 px icon in the Wasla icon style, the message at
    14 px 600 and a 36 px close button with the cross; along the bottom a 3 px bar that shrinks over the toast's time. In

@@ -106,7 +106,7 @@ Pass strings from Razor into a config object (`messages: { … }`). JS never emb
 ### Responsive, RTL, accessibility
 
 - Viewport meta on layouts; Live Screen has narrow Focus behavior.
-- RTL: `dir="rtl"` + `wwwroot/css/rtl.css` (+ logical properties in foundation/theme where applied).
+- RTL: `dir="rtl"` + `wwwroot/css/rtl.css` (+ logical properties in foundation/theme where applied). The panel's shell (`_TenantLayout`, `_AdminLayout`) lays its body and `.app-wrapper` out left to right and turns the sidebar and the main area back; what stands in the body beside the shell (the shared confirm dialog, the toasts) takes the document's direction through one rule in `wasla-foundation.css` (WAS-406). The Live Screen's layout has no such shell, so a check there says nothing about the panel.
 - Focus-visible styles on key controls; `aria-pressed` on view switch; live regions for connection/sound status.
 - A label's `for` names the id the input actually renders (an explicit `id` overrides the one `asp-for` would give it).
 - The collapsed tenant sidebar shows icons only: link and control text is visually hidden, never `display: none`, so it stays the accessible name; decorative icons are `aria-hidden` (WAS-132).

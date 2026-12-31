@@ -4083,7 +4083,7 @@
   <data name="Orders.MarkReadyConfirmAction" xml:space="preserve"><value>Mark ready</value></data>
   <data name="Orders.RejectConfirmAction" xml:space="preserve"><value>Reject order</value></data>
   <data name="Orders.RejectPlainConfirmMessage" xml:space="preserve"><value>The order is cancelled on the platform and marked Cancelled in Wasla. This cannot be undone.</value></data>
-  <data name="Orders.ConfirmHint" xml:space="preserve"><value>You can turn this confirmation off in the Live Screen settings.</value></data>
+  <data name="Orders.ConfirmHint" xml:space="preserve"><value>Don't want to be asked? Turn off “{0}” in the Live Screen settings.</value></data>
   <data name="Orders.Approving" xml:space="preserve"><value>Approving…</value></data>
   <data name="Orders.MarkingReady" xml:space="preserve"><value>Marking ready…</value></data>
   <data name="Orders.Rejecting" xml:space="preserve"><value>Rejecting…</value></data>

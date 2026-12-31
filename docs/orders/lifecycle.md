@@ -608,7 +608,7 @@ The browser's native `confirm()` is gone from tenant pages. `WaslaConfirm` (`www
 
 | Action | Asks |
 | --- | --- |
-| Approve, Mark ready | Only when the employee's preference is on (the default) |
+| Approve, Mark ready | Only when the employee's preference is on (the default). The dialog names the setting that stops the question |
 | Courier left, Mark delivered, Picked up by customer | Always, on every screen (owner, 2026-12-27). The dialog does not point to the preference, and its first focus is on the confirm button |
 | Reject | Always. A platform with reasons uses the reason dialog above; its final Reject is the confirmation |
 | Reprint | Always, because it requests another physical copy. A first print does not ask and can never create another copy: when a receipt finished after the button was drawn, the server creates nothing (`412`) and the button shows Reprint. The server decides this in the same serializable transaction that would insert the job, so a receipt finished by another request while the first one is on its way is seen too |
