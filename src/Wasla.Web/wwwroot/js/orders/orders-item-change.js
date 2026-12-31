@@ -15,11 +15,11 @@
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
 
-  const ICONS = { Waiting: "bi-hourglass-split", Checking: "bi-hourglass-split", NotDone: "bi-x-octagon-fill", NotTold: "bi-exclamation-octagon-fill", Accepted: "bi-hourglass-split", Refused: "bi-x-octagon-fill", Unknown: "bi-question-circle-fill", Changed: "bi-exclamation-triangle-fill" };
-  const TONES = { Waiting: "wait", Checking: "wait", NotDone: "no", NotTold: "no", Accepted: "wait", Refused: "no", Unknown: "warn", Changed: "warn" };
+  const ICONS = { Waiting: "bi-hourglass-split", Checking: "bi-hourglass-split", NotDone: "bi-x-octagon-fill", NotTold: "bi-exclamation-octagon-fill", Accepted: "bi-hourglass-split", Refused: "bi-x-octagon-fill", Unknown: "bi-question-circle-fill", Changed: "bi-exclamation-triangle-fill", ChangedWithoutAmounts: "bi-exclamation-triangle-fill" };
+  const TONES = { Waiting: "wait", Checking: "wait", NotDone: "no", NotTold: "no", Accepted: "wait", Refused: "no", Unknown: "warn", Changed: "warn", ChangedWithoutAmounts: "warn" };
 
   /** Kinds whose words on a card do not name the platform. */
-  const PLAIN = ["Changed", "Checking", "NotDone"];
+  const PLAIN = ["Changed", "ChangedWithoutAmounts", "Checking", "NotDone"];
 
   function fill(template, value) {
     return String(template || "").replace("{0}", String(value));
@@ -105,7 +105,7 @@
     host.setAttribute("data-item-change", change.kind);
     host.children[0].className = "bi " + ICONS[change.kind];
     host.children[1].textContent = titleOf(order, getMessage);
-    host.children[2].textContent = change.kind === "Changed" ? time : "";
+    host.children[2].textContent = change.kind === "Changed" || change.kind === "ChangedWithoutAmounts" ? time : "";
   }
 
   /**

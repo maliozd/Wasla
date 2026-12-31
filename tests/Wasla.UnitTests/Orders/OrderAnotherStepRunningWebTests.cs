@@ -72,7 +72,7 @@ public sealed class OrderAnotherStepRunningWebTests
         public Task<OrderActionResult> MarkOnTheWayAsync(Guid tenantId, Guid orderId, CancellationToken ct) => Busy;
         public Task<OrderActionResult> MarkDeliveredAsync(Guid tenantId, Guid orderId, CancellationToken ct) => Busy;
         public Task<OrderActionResult> TryRemoveItemsAsync(
-            Guid tenantId, Guid orderId, IReadOnlyList<OrderItemRemovalChoice> choices, string? itemsToken, CancellationToken ct) => Busy;
+            Guid tenantId, Guid orderId, IReadOnlyList<OrderItemRemovalChoice> choices, string? itemsToken, CancellationToken ct, bool customerAgreed = false) => Busy;
         public Task<OrderActionResult> TryRemoveItemsAgainAsync(Guid tenantId, Guid orderId, CancellationToken ct) => Busy;
         public Task<OrderActionResult> TellPlatformAgainAsync(Guid tenantId, Guid orderId, CancellationToken ct) => Busy;
     }

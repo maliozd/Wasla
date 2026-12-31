@@ -78,7 +78,7 @@
                 <div class="wasla-od-total__grand">
                     <dt>@L["Orders.Details.Total"]</dt>
                     <dd>@if (order.PreviousTotalAmount is { } before)
-                        {<del class="wasla-item-change__before"><bdi>@OrderUiHelper.FormatMoney(before)</bdi></del>}<bdi>@OrderUiHelper.FormatMoney(order.TotalAmount)</bdi></dd>
+                        {<del class="wasla-item-change__before"><bdi>@OrderUiHelper.FormatMoney(before)</bdi></del>}<bdi>@(order.TotalIsUnknown ? L["Orders.ItemChange.TotalUnknown"].Value : OrderUiHelper.FormatMoney(order.TotalAmount))</bdi></dd>
                 </div>
             </dl>
 

@@ -45,14 +45,14 @@ public sealed class OrderItemRemovalService : IOrderItemRemovalService
     }
 
     public Task<OrderActionResult> TryRemoveItemsAsync(
-        Guid tenantId, Guid orderId, IReadOnlyList<OrderItemRemovalChoice> choices, string? itemsToken, CancellationToken ct) =>
-        RemoveAsync(tenantId, orderId, choices, itemsToken, ct);
+        Guid tenantId, Guid orderId, IReadOnlyList<OrderItemRemovalChoice> choices, string? itemsToken, CancellationToken ct, bool customerAgreed = false) =>
+        RemoveAsync(tenantId, orderId, choices, itemsToken, customerAgreed, ct);
 
     public Task<OrderActionResult> TryRemoveItemsAgainAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
-        RemoveAsync(tenantId, orderId, choices: null, itemsToken: null, ct);
+        RemoveAsync(tenantId, orderId, choices: null, itemsToken: null, customerAgreed: false, ct);
 
     private async Task<OrderActionResult> RemoveAsync(
-        Guid tenantId, Guid orderId, IReadOnlyList<OrderItemRemovalChoice>? choices, string? itemsToken, CancellationToken ct)
+        Guid tenantId, Guid orderId, IReadOnlyList<OrderItemRemovalChoice>? choices, string? itemsToken, bool customerAgreed, CancellationToken ct)
     {
         var connectionId = await ReadableConnectionAsync(tenantId, orderId, ct);
         var result = await _actions.RemoveItemsAsync(
@@ -62,7 +62,8 @@ public sealed class OrderItemRemovalService : IOrderItemRemovalService
             itemsToken,
             connectionId is { } id ? token => ReadAsync(tenantId, id, token) : null,
             _pauses.WaitAsync,
-            ct);
+            ct,
+            customerAgreed);
 
         // Only now is the order's claim free: an order that was accepted before is accepted again in its new package.
         if (result.Succeeded)

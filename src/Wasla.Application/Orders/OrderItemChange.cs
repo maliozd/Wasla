@@ -28,11 +28,15 @@ public enum OrderItemChangeKind
     NotDone = 7,
 
     /// <summary>The order changed, and the platform still does not know that the restaurant makes it. It may cancel it.</summary>
-    NotTold = 8
+    NotTold = 8,
+
+    /// <summary>The platform took products out, but did not say what the order costs now.</summary>
+    ChangedWithoutAmounts = 9
 }
 
 /// <summary>What is stored on an order about its products being taken out.</summary>
 public readonly record struct OrderItemChangeFacts(
+    FoodPlatform Platform,
     OrderStatus Status,
     OrderItemRemovalState? State,
     DateTime? RequestedAt,
@@ -62,7 +66,10 @@ public sealed record OrderItemChange(
         if (order.PackageStepDue is not null && order.PackageStepTries >= OrderItemRemovals.MaxPackageStepTries)
             return new OrderItemChange(OrderItemChangeKind.NotTold, Utc(order.ItemsChangedAt ?? nowUtc), []);
 
-        if (order.RequestedAt is { } at && KindOf(order.Status, order.State, nowUtc - at) is { } kind)
+        if (order.State == OrderItemRemovalState.AmountsUnknown)
+            return new OrderItemChange(OrderItemChangeKind.ChangedWithoutAmounts, Utc(order.ItemsChangedAt ?? nowUtc), []);
+
+        if (order.RequestedAt is { } at && KindOf(order.Platform, order.Status, order.State, nowUtc - at) is { } kind)
             return new OrderItemChange(kind, Utc(at), OrderItemRemovals.Read<OrderItemRemovalLine>(order.RequestJson));
 
         if (order.PackageClosedAt is { } closed && nowUtc - closed > OrderItemRemovals.WaitsFor)
@@ -71,14 +78,15 @@ public sealed record OrderItemChange(
         return order.ItemsChangedAt is { } changed ? new OrderItemChange(OrderItemChangeKind.Changed, Utc(changed), []) : null;
     }
 
-    private static OrderItemChangeKind? KindOf(OrderStatus status, OrderItemRemovalState? state, TimeSpan since) => state switch
+    private static OrderItemChangeKind? KindOf(FoodPlatform platform, OrderStatus status, OrderItemRemovalState? state, TimeSpan since) => state switch
     {
-        OrderItemRemovalState.Refused => OrderItemRemovals.IsAllowedIn(status) ? OrderItemChangeKind.Refused : null,
-        OrderItemRemovalState.NotDone => OrderItemRemovals.IsAllowedIn(status) ? OrderItemChangeKind.NotDone : null,
+        OrderItemRemovalState.Refused => OrderItemRemovals.IsAllowedIn(platform, status) ? OrderItemChangeKind.Refused : null,
+        OrderItemRemovalState.NotDone => OrderItemRemovals.IsAllowedIn(platform, status) ? OrderItemChangeKind.NotDone : null,
         OrderItemRemovalState.Unconfirmed => OrderItemChangeKind.Unknown,
         not null when since > OrderItemRemovals.WaitsFor => OrderItemChangeKind.Unknown,
         OrderItemRemovalState.Calling => OrderItemChangeKind.Waiting,
-        OrderItemRemovalState.Checking => OrderItemChangeKind.Checking,
+        // Asked again, Yemeksepeti is still only waited for: there is no order Wasla could look at.
+        OrderItemRemovalState.Checking => OrderItemRemovals.ResultComesAsANotice(platform) ? OrderItemChangeKind.Waiting : OrderItemChangeKind.Checking,
         OrderItemRemovalState.Accepted => OrderItemChangeKind.Accepted,
         _ => null
     };

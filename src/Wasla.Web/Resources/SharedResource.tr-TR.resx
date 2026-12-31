@@ -1233,7 +1233,6 @@
   </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Biten ürünü çıkar</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Hangi ürün bitti?</value></data>
-  <data name="Orders.ItemRemoval.CustomerWish" xml:space="preserve"><value>Müşterinin isteği</value></data>
   <data name="Orders.ItemRemoval.HowMany" xml:space="preserve"><value>Kaç tanesi yok?</value></data>
   <data name="Orders.ItemRemoval.All" xml:space="preserve"><value>{0} (hepsi)</value></data>
   <data name="Orders.ItemRemoval.Continue" xml:space="preserve"><value>Devam</value></data>
@@ -1242,7 +1241,6 @@
   <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı. Hepsi bittiyse siparişi reddedin.</value></data>
   <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı. Hepsi bittiyse siparişi {0} panelinden iptal edin.</value></data>
   <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı.</value></data>
-  <data name="Orders.ItemRemoval.CancelWish" xml:space="preserve"><value>Müşteri, {0} yoksa siparişin iptal edilmesini istedi. Çıkarmadan önce müşteriyi arayın.</value></data>
   <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>Siparişi reddet</value></data>
   <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>Bu ürünler siparişten çıkarılsın mı?</value></data>
   <data name="Orders.ItemRemoval.Part" xml:space="preserve"><value>{0} adetten {1} tanesi çıkar, {2} tanesi kalır</value></data>
@@ -1293,6 +1291,29 @@
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Şimdi bildir</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>Platforma bildirildi.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>Platforma ulaşılamadı. Biraz sonra yeniden deneyin.</value></data>
+  <data name="Orders.ItemRemoval.Waiting" xml:space="preserve"><value>Platforma soruldu. Cevap gelene kadar sipariş değişmez.</value></data>
+  <data name="Orders.ItemRemoval.AcceptFirst" xml:space="preserve"><value>Önce siparişi onaylayın, sonra ürünü çıkarın.</value></data>
+  <data name="Orders.ItemRemoval.NotAllowed" xml:space="preserve"><value>Bu ürün buradan çıkarılamaz.</value></data>
+  <data name="Orders.ItemRemoval.CallFirstRefused" xml:space="preserve"><value>Önce müşteriyle konuşun ve kutuyu işaretleyin.</value></data>
+  <data name="Orders.ItemRemoval.Wish.Remove" xml:space="preserve"><value>{0}'ne göre müşteri, ürün yoksa çıkarılmasını istiyor.</value></data>
+  <data name="Orders.ItemRemoval.Wish.ReduceQuantity" xml:space="preserve"><value>{0}'ne göre müşteri, eksikse olan kadarını istiyor.</value></data>
+  <data name="Orders.ItemRemoval.Wish.CallCustomerAndReplace" xml:space="preserve"><value>{0}'ne göre müşteri aranmak istiyor.</value></data>
+  <data name="Orders.ItemRemoval.Wish.CancelOrder" xml:space="preserve"><value>{0}'ne göre bu ürün yoksa müşteri siparişi istemiyor.</value></data>
+  <data name="Orders.ItemRemoval.Wish.None" xml:space="preserve"><value>{0} müşterinin isteğini bildirmedi.</value></data>
+  <data name="Orders.ItemRemoval.WholeOrder" xml:space="preserve"><value>Onaylanan siparişin tamamı Wasla'dan iptal edilemez, bunun için {0} ile görüşün.</value></data>
+  <data name="Orders.ItemRemoval.NotHere" xml:space="preserve"><value>Buradan çıkarılamaz, müşteriyi arayın.</value></data>
+  <data name="Orders.ItemRemoval.NoCode" xml:space="preserve"><value>Wasla'dan çıkarılamaz: {0} bu ürünün kodunu göndermedi.</value></data>
+  <data name="Orders.ItemRemoval.RejectFirstBody" xml:space="preserve"><value>Onaylasanız da bu siparişten ürün çıkarılamaz. Ürün bittiyse onaylamayın, siparişi reddedin (neden: {0}).</value></data>
+  <data name="Orders.ItemRemoval.OnTwoLines" xml:space="preserve"><value>Wasla'dan çıkarılamaz: bu ürün siparişte birden çok satırda, hangisinin çıkacağı {0}'ne bildirilemiyor.</value></data>
+  <data name="Orders.ItemRemoval.CallFirst" xml:space="preserve"><value>Çıkarmadan önce müşteriyi arayın.</value></data>
+  <data name="Orders.ItemRemoval.Called" xml:space="preserve"><value>Müşteriyle konuştum, ürünü çıkarıyorum</value></data>
+  <data name="Orders.ItemChange.CardTotalUnknown" xml:space="preserve"><value>Tutar belli değil</value></data>
+  <data name="Orders.ItemRemoval.AcceptFirstTitle" xml:space="preserve"><value>Önce siparişi onaylayın</value></data>
+  <data name="Orders.ItemRemoval.AcceptFirstBody" xml:space="preserve"><value>{0} siparişinden ürün, sipariş onaylandıktan sonra çıkarılır. Siparişi onaylayın, sonra bu pencereyi yeniden açın.</value></data>
+  <data name="Orders.ItemRemoval.NoneTitle" xml:space="preserve"><value>Bu siparişten ürün çıkarılamaz</value></data>
+  <data name="Orders.ItemRemoval.WholeOnly" xml:space="preserve"><value>{0} adedin hepsi çıkar.</value></data>
+  <data name="Orders.ItemChange.AmountsUnknownBody" xml:space="preserve"><value>Ürünler çıkarıldı, ama {0} yeni tutarı göndermedi. Tutarı {0} panelinden kontrol edin.</value></data>
+  <data name="Orders.ItemChange.TotalUnknown" xml:space="preserve"><value>Belli değil</value></data>
   <data name="Orders.AnotherStepRunning" xml:space="preserve"><value>Bu siparişte şu anda başka bir işlem sürüyor. Birazdan yeniden deneyin.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Siparişi reddetmek için bir neden seçin.</value>

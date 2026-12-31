@@ -1233,7 +1233,6 @@
   </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Take out a sold-out item</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Which item is sold out?</value></data>
-  <data name="Orders.ItemRemoval.CustomerWish" xml:space="preserve"><value>The customer’s wish</value></data>
   <data name="Orders.ItemRemoval.HowMany" xml:space="preserve"><value>How many are missing?</value></data>
   <data name="Orders.ItemRemoval.All" xml:space="preserve"><value>{0} (all)</value></data>
   <data name="Orders.ItemRemoval.Continue" xml:space="preserve"><value>Continue</value></data>
@@ -1242,7 +1241,6 @@
   <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>At least one item has to stay in the order. If everything is sold out, reject the order.</value></data>
   <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>At least one item has to stay in the order. If everything is sold out, cancel the order in the {0} panel.</value></data>
   <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>At least one item has to stay in the order.</value></data>
-  <data name="Orders.ItemRemoval.CancelWish" xml:space="preserve"><value>The customer asked to cancel the order if {0} is missing. Call the customer before you take it out.</value></data>
   <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>Reject the order</value></data>
   <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>Take these items out of the order?</value></data>
   <data name="Orders.ItemRemoval.Part" xml:space="preserve"><value>{1} of {0} go, {2} stay</value></data>
@@ -1293,6 +1291,29 @@
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>Tell them now</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>The platform has been told.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>The platform could not be reached. Try again in a moment.</value></data>
+  <data name="Orders.ItemRemoval.Waiting" xml:space="preserve"><value>The platform was asked. The order stays as it is until the answer comes.</value></data>
+  <data name="Orders.ItemRemoval.AcceptFirst" xml:space="preserve"><value>Accept the order first, then take the product out.</value></data>
+  <data name="Orders.ItemRemoval.NotAllowed" xml:space="preserve"><value>This product cannot be taken out here.</value></data>
+  <data name="Orders.ItemRemoval.CallFirstRefused" xml:space="preserve"><value>Speak to the customer first and tick the box.</value></data>
+  <data name="Orders.ItemRemoval.Wish.Remove" xml:space="preserve"><value>According to {0}, the customer wants it taken out if it is missing.</value></data>
+  <data name="Orders.ItemRemoval.Wish.ReduceQuantity" xml:space="preserve"><value>According to {0}, the customer wants as many as there are.</value></data>
+  <data name="Orders.ItemRemoval.Wish.CallCustomerAndReplace" xml:space="preserve"><value>According to {0}, the customer wants a call.</value></data>
+  <data name="Orders.ItemRemoval.Wish.CancelOrder" xml:space="preserve"><value>According to {0}, the customer does not want the order without this product.</value></data>
+  <data name="Orders.ItemRemoval.Wish.None" xml:space="preserve"><value>{0} did not say what the customer wants.</value></data>
+  <data name="Orders.ItemRemoval.WholeOrder" xml:space="preserve"><value>An accepted order cannot be cancelled as a whole in Wasla; arrange that with {0}.</value></data>
+  <data name="Orders.ItemRemoval.NotHere" xml:space="preserve"><value>It cannot be taken out here, call the customer.</value></data>
+  <data name="Orders.ItemRemoval.NoCode" xml:space="preserve"><value>It cannot be taken out in Wasla: {0} did not send this product's code.</value></data>
+  <data name="Orders.ItemRemoval.RejectFirstBody" xml:space="preserve"><value>No product can be taken out of this order after the accept either. If a product is missing, do not accept the order, reject it (reason: {0}).</value></data>
+  <data name="Orders.ItemRemoval.OnTwoLines" xml:space="preserve"><value>It cannot be taken out in Wasla: this product stands on more than one line, and {0} cannot be told which one.</value></data>
+  <data name="Orders.ItemRemoval.CallFirst" xml:space="preserve"><value>Call the customer before you take it out.</value></data>
+  <data name="Orders.ItemRemoval.Called" xml:space="preserve"><value>I spoke to the customer and am taking it out</value></data>
+  <data name="Orders.ItemChange.CardTotalUnknown" xml:space="preserve"><value>Total not known</value></data>
+  <data name="Orders.ItemRemoval.AcceptFirstTitle" xml:space="preserve"><value>Accept the order first</value></data>
+  <data name="Orders.ItemRemoval.AcceptFirstBody" xml:space="preserve"><value>A product can be taken out of a {0} order only after the order is accepted. Accept it, then open this window again.</value></data>
+  <data name="Orders.ItemRemoval.NoneTitle" xml:space="preserve"><value>No product can be taken out of this order</value></data>
+  <data name="Orders.ItemRemoval.WholeOnly" xml:space="preserve"><value>All {0} are taken out.</value></data>
+  <data name="Orders.ItemChange.AmountsUnknownBody" xml:space="preserve"><value>The products are out, but {0} did not send the new total. Check it on the {0} panel.</value></data>
+  <data name="Orders.ItemChange.TotalUnknown" xml:space="preserve"><value>Not known</value></data>
   <data name="Orders.AnotherStepRunning" xml:space="preserve"><value>Another step of this order is running right now. Try again in a moment.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>Choose a reason to reject the order.</value>

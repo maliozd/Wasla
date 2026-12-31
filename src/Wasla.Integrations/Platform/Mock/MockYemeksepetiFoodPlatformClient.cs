@@ -59,4 +59,11 @@ public sealed class MockYemeksepetiFoodPlatformClient : IFoodPlatformClient, IMo
         MockProviderOrderStatusStore.Set(Platform, order.ExternalOrderId, "CANCELLED");
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Taken over like by the middleware (its 202), but no notice with the result follows: Wasla asks once more after a
+    /// while and then says that no answer came.
+    /// </summary>
+    public Task RemoveItemsAsync(ProviderConnectionContext connection, ProviderOrderReference order, IReadOnlyList<ProviderItemRemoval> removals, CancellationToken ct) =>
+        Task.CompletedTask;
 }

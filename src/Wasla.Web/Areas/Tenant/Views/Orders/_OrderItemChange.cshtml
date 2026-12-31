@@ -27,11 +27,12 @@
         OrderItemChangeKind.NotDone => ("no", "bi-x-octagon-fill", FormatText("NotDone"), FormatText("NotDoneBody", products)),
         OrderItemChangeKind.NotTold => ("no", "bi-exclamation-octagon-fill", FormatText($"NotTold.{Model.Platform}", platform), FormatText("NotToldBody", platform)),
         OrderItemChangeKind.Unknown => ("warn", "bi-question-circle-fill", FormatText($"Unknown.{Model.Platform}", platform), FormatText("UnknownBody", platform)),
+        OrderItemChangeKind.ChangedWithoutAmounts => ("warn", "bi-exclamation-triangle-fill", $"{L["Orders.ItemChange.Changed"].Value} · {time}", FormatText("AmountsUnknownBody", platform)),
         _ => ("warn", "bi-exclamation-triangle-fill", $"{L["Orders.ItemChange.Changed"].Value} · {time}", null)
     };
     var (step, stepIcon, stepText) = change.Kind switch
     {
-        OrderItemChangeKind.NotDone when Model.CanRemoveItems => ("retry", "bi-arrow-clockwise", "Retry"),
+        OrderItemChangeKind.NotDone or OrderItemChangeKind.Unknown when Model.CanSendRemovalAgain => ("retry", "bi-arrow-clockwise", "Retry"),
         OrderItemChangeKind.NotTold => ("tell", "bi-send", "TellNow"),
         _ => (null, null, null)
     };
@@ -54,7 +55,7 @@
             {
                 <p class="wasla-item-change__text" dir="auto">@body</p>
             }
-            else
+            @if (change.Kind is OrderItemChangeKind.Changed or OrderItemChangeKind.ChangedWithoutAmounts)
             {
                 <p class="wasla-item-change__text" data-receipt-outdated-for="@Model.Id" hidden="@(!Model.ReceiptOutdated)">@L["Orders.ItemChange.ReceiptOutdated"]</p>
             }

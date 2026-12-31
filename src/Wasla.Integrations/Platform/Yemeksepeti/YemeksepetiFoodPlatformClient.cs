@@ -24,7 +24,8 @@ namespace Wasla.Integrations.Platform.Yemeksepeti;
 /// credentials are the plugin username and password. <c>order_picked_up</c> reports that the customer collected a pickup
 /// order (WAS-320) or that the restaurant's own courier left with a vendor-delivery order (WAS-319); there is no
 /// delivered report. Marking an order ready tells a Delivery Hero rider the food is prepared
-/// (<c>preparation-completed</c>, WAS-338) and sends nothing for any other order.
+/// (<c>preparation-completed</c>, WAS-338) and sends nothing for any other order. Sold-out products are taken out of an
+/// accepted order through its <c>orderProductModificationUrl</c> (WAS-375).
 /// </summary>
 public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
 {
@@ -79,6 +80,12 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
 
     /// <summary>Number of cached token entries, for tests of the cache bound.</summary>
     internal int CachedTokenCount => _tokenCache.Count;
+
+    /// <summary>
+    /// The operation of a <see cref="ProviderRequestException"/> for a login that was answered with an error: the request it
+    /// was for was never sent.
+    /// </summary>
+    public const string LoginOperation = "Token";
 
     /// <summary>Named HttpClient key used during DI registration.</summary>
     public const string YemeksepetiHttpClientName = "Yemeksepeti";
@@ -225,6 +232,65 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         await SendStatusAsync(connection, url, new StatusUpdate { Status = "order_picked_up" }, "OrderPickedUp", ct);
     }
 
+    /// <summary>
+    /// Takes products out of an accepted order (WAS-375, "Modify Order Products"): a whole line as <c>REMOVAL</c>, some of
+    /// its units as <c>CHANGE</c> of <c>quantity</c> to the number that is left. Completing means only that the middleware
+    /// took the request over (202): the platform decides afterwards, and the middleware reports it to the plugin endpoint as
+    /// <c>PRODUCT_ORDER_MODIFICATION_SUCCESSFUL</c> with the updated order, or as <c>…_FAILED</c>. Lines that are not the
+    /// stored order's, and a choice that leaves nothing in it, fail before any request or credential.
+    /// </summary>
+    public async Task RemoveItemsAsync(
+        ProviderConnectionContext connection, ProviderOrderReference order, IReadOnlyList<ProviderItemRemoval> removals, CancellationToken ct)
+    {
+        var stored = StoredOrder.Parse(order);
+        var url = CallbackAddress(stored.ProductModificationUrl, "orderProductModificationUrl", order);
+        var body = new ProductModificationRequest { Modifications = new ProductModifications { Products = Modifications(order, stored.Products, removals) } };
+        await SendStatusAsync(connection, url, body, "ModifyProducts", ct);
+    }
+
+    private static List<ProductModification> Modifications(
+        ProviderOrderReference order, IReadOnlyList<StoredProduct> products, IReadOnlyList<ProviderItemRemoval> removals)
+    {
+        if (removals.Count == 0 || removals.Select(r => r.Line).Distinct().Count() != removals.Count)
+            throw new ArgumentException("A change needs at least one product, and each only once.", nameof(removals));
+
+        var modifications = new List<ProductModification>();
+        foreach (var removal in removals)
+        {
+            var product = removal.Line >= 0 && removal.Line < products.Count ? products[removal.Line] : null;
+            // The middleware wants both codes of a product, and Wasla makes none up. An id that names two lines cannot say
+            // which one is meant.
+            if (product is null || !YemeksepetiProducts.IsKnownByCode(product.Id, product.RemoteCode)
+                || products.Count(p => p.Id == product.Id) > 1
+                || product.Quantity != removal.CurrentQuantity
+                || removal.Quantity < 1 || removal.Quantity > removal.CurrentQuantity
+                || !IsNamed(product, removal.ProductName))
+            {
+                throw new InvalidOperationException(
+                    $"The stored Yemeksepeti order {order.ExternalOrderId} does not have the chosen product at line {removal.Line}, or not its codes; nothing was sent.");
+            }
+
+            var left = removal.CurrentQuantity - removal.Quantity;
+            modifications.Add(new ProductModification
+            {
+                Id = product.Id!,
+                RemoteCode = product.RemoteCode!,
+                Quantity = left == 0 ? null : left.ToString(CultureInfo.InvariantCulture),
+                Modification = left == 0
+                    ? new ModificationKind { Type = "REMOVAL" }
+                    : new ModificationKind { Type = "CHANGE", Properties = ["quantity"] }
+            });
+        }
+
+        if (removals.Sum(r => r.Quantity) >= products.Sum(p => p.Quantity))
+            throw new InvalidOperationException($"Nothing would be left in Yemeksepeti order {order.ExternalOrderId}; nothing was sent.");
+        return modifications;
+    }
+
+    /// <summary>Whether it is the product the host stored under this name; a very long name is stored cut.</summary>
+    private static bool IsNamed(StoredProduct product, string name) =>
+        product.Name?.Trim() is { } stored && (stored == name || name.Length >= 100 && stored.StartsWith(name, StringComparison.Ordinal));
+
     private DateTimeOffset AcceptanceTime(StoredOrder order, int preparationMinutes)
     {
         var now = _time.GetUtcNow();
@@ -259,17 +325,17 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     }
 
     /// <summary>
-    /// Sends one authenticated <c>POST</c> to <paramref name="url"/>: an order status update with <paramref name="body"/>,
-    /// or, without one, a call whose contract has no request body (preparation-completed).
+    /// Sends one authenticated <c>POST</c> to <paramref name="url"/>: an order status update or a change of its products with
+    /// <paramref name="body"/>, or, without one, a call whose contract has no request body (preparation-completed).
     /// </summary>
     private async Task SendStatusAsync(
-        ProviderConnectionContext connection, Uri url, StatusUpdate? body, string operation, CancellationToken ct)
+        ProviderConnectionContext connection, Uri url, object? body, string operation, CancellationToken ct)
     {
         var access = await AuthorizeAsync(connection, ct);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
-            Content = body is null ? null : JsonContent.Create(body, options: JsonOptions)
+            Content = body is null ? null : JsonContent.Create(body, body.GetType(), options: JsonOptions)
         };
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", access.Token.AccessToken);
 
@@ -486,11 +552,11 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
             _logger.LogWarning(
                 "Provider request failed. Provider={Provider} Operation={Operation} StatusCode={StatusCode} ElapsedMs={ElapsedMs} ConnectionId={ConnectionId}",
                 "Yemeksepeti",
-                "Token",
+                LoginOperation,
                 (int)resp.StatusCode,
                 sw.ElapsedMilliseconds,
                 connectionId);
-            throw new ProviderRequestException("Yemeksepeti", "Token", (int)resp.StatusCode);
+            throw new ProviderRequestException("Yemeksepeti", LoginOperation, (int)resp.StatusCode);
         }
 
         await using var stream = await resp.Content.ReadAsStreamAsync(ct);
@@ -518,8 +584,10 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         string? RejectedUrl,
         string? PickedUpUrl,
         string? PreparedUrl,
+        string? ProductModificationUrl,
         DateTimeOffset? StatedTime,
-        ProviderFulfillmentMode? FulfillmentMode)
+        ProviderFulfillmentMode? FulfillmentMode,
+        IReadOnlyList<StoredProduct> Products)
     {
         public static StoredOrder Parse(ProviderOrderReference order)
         {
@@ -533,26 +601,37 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
                 if (Text(root, "token") is { } token && !string.Equals(token, order.ExternalOrderId, StringComparison.Ordinal))
                     throw Unusable(order);
 
-                string? accepted = null, rejected = null, pickedUp = null, prepared = null;
+                string? accepted = null, rejected = null, pickedUp = null, prepared = null, modification = null;
                 if (root.TryGetProperty("callbackUrls", out var callbacks) && callbacks.ValueKind == JsonValueKind.Object)
                 {
                     accepted = Text(callbacks, "orderAcceptedUrl");
                     rejected = Text(callbacks, "orderRejectedUrl");
                     pickedUp = Text(callbacks, "orderPickedUpUrl");
                     prepared = Text(callbacks, "orderPreparedUrl");
+                    modification = Text(callbacks, "orderProductModificationUrl");
                 }
 
                 var pickup = string.Equals(Text(root, "expeditionType"), "pickup", StringComparison.OrdinalIgnoreCase);
                 var stated = pickup
                     ? Nested(root, "pickup", "pickupTime")
                     : Nested(root, "delivery", "expectedDeliveryTime");
-                return new StoredOrder(accepted, rejected, pickedUp, prepared, ParseTime(stated), YemeksepetiOrderType.FulfillmentMode(root));
+                return new StoredOrder(
+                    accepted, rejected, pickedUp, prepared, modification, ParseTime(stated), YemeksepetiOrderType.FulfillmentMode(root), ProductsOf(root));
             }
             catch (JsonException)
             {
                 throw Unusable(order);
             }
         }
+
+        /// <summary>The products in the order's own list order, which is the order of the lines Wasla shows.</summary>
+        private static List<StoredProduct> ProductsOf(JsonElement root) =>
+            root.TryGetProperty("products", out var products) && products.ValueKind == JsonValueKind.Array
+                ? products.EnumerateArray()
+                    .Where(p => p.ValueKind == JsonValueKind.Object)
+                    .Select(p => new StoredProduct(Text(p, "id"), Text(p, "remoteCode"), Text(p, "name"), YemeksepetiProducts.Quantity(p) ?? 1))
+                    .ToList()
+                : [];
 
         private static InvalidOperationException Unusable(ProviderOrderReference order) =>
             new($"The stored payload of Yemeksepeti order {order.ExternalOrderId} is not a middleware order.");
@@ -566,6 +645,9 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         private static DateTimeOffset? ParseTime(string? value) =>
             DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time) ? time : null;
     }
+
+    /// <summary>One product of a stored order, with what the middleware knows it by.</summary>
+    private sealed record StoredProduct(string? Id, string? RemoteCode, string? Name, int Quantity);
 
     // ── Token cache entry ─────────────────────────────────────────────────────
 
@@ -626,5 +708,43 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
 
         [JsonPropertyName("reason")]
         public string? Reason { get; init; }
+    }
+
+    // "Modify Order Products" (WAS-375): one REMOVAL in this shape was taken over by the middleware on 2026-12-31. A CHANGE
+    // follows the contract's example and was never sent.
+    private sealed class ProductModificationRequest
+    {
+        [JsonPropertyName("modifications")]
+        public required ProductModifications Modifications { get; init; }
+    }
+
+    private sealed class ProductModifications
+    {
+        [JsonPropertyName("products")]
+        public required IReadOnlyList<ProductModification> Products { get; init; }
+    }
+
+    private sealed class ProductModification
+    {
+        [JsonPropertyName("id")]
+        public required string Id { get; init; }
+
+        [JsonPropertyName("remoteCode")]
+        public required string RemoteCode { get; init; }
+
+        [JsonPropertyName("quantity")]
+        public string? Quantity { get; init; }
+
+        [JsonPropertyName("modification")]
+        public required ModificationKind Modification { get; init; }
+    }
+
+    private sealed class ModificationKind
+    {
+        [JsonPropertyName("type")]
+        public required string Type { get; init; }
+
+        [JsonPropertyName("properties")]
+        public IReadOnlyList<string>? Properties { get; init; }
     }
 }

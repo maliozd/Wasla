@@ -56,7 +56,9 @@
     function readLines() {
       return Array.prototype.map.call(form().querySelectorAll("[data-removal-line]"), function (el) {
         const quantity = Number(el.getAttribute("data-quantity"));
-        const chosen = el.querySelector("[data-removal-count] input:checked");
+        // Without a number to choose the line goes as a whole.
+        const counted = el.querySelector("[data-removal-count]");
+        const chosen = counted ? counted.querySelector("input:checked") : null;
         return {
           el: el,
           line: Number(el.getAttribute("data-removal-line")),
@@ -64,9 +66,17 @@
           quantity: quantity,
           unitPrice: Number(el.getAttribute("data-unit-price")),
           picked: el.querySelector("[data-removal-pick]").checked,
-          units: quantity === 1 ? 1 : (chosen ? Number(chosen.value) : 0)
+          units: counted ? (chosen ? Number(chosen.value) : 0) : quantity,
+          needsCall: el.getAttribute("data-needs-call") === "true",
+          wantsCancel: el.getAttribute("data-wants-cancel") === "true"
         };
       });
+    }
+
+    /** A chosen product goes only after somebody has said that they spoke to the customer. The server asks for it too. */
+    function awaitsCall(lines) {
+      const called = form().querySelector("[data-removal-called]");
+      return lines.some(function (l) { return l.picked && l.needsCall; }) && !(called && called.checked);
     }
 
     function showError(name) {
@@ -79,15 +89,34 @@
         l.el.classList.toggle("is-picked", l.picked);
         const count = l.el.querySelector("[data-removal-count]");
         if (count) count.hidden = !l.picked;
-        const wish = l.el.querySelector("[data-removal-cancel-wish]");
-        if (wish) wish.hidden = !l.picked;
       });
       // Choosing every product is a rejection of the order, which has a dialog of its own.
       const last = evaluate(lines).problem === "last";
       showError(last ? "last" : null);
-      form().querySelector("[data-removal-continue]").hidden = last;
+      syncCall(lines, last);
+      const next = form().querySelector("[data-removal-continue]");
+      next.hidden = last;
+      next.disabled = awaitsCall(lines);
       const reject = form().querySelector("[data-removal-reject]");
       if (reject) reject.hidden = !last;
+    }
+
+    /**
+     * The box with the customer's phone and the tick. The tick is about the products that were chosen when it was set, so
+     * another choice clears it. The box stands below the products: when it opens it is brought into view.
+     */
+    function syncCall(lines, last) {
+      const call = form().querySelector("[data-removal-call]");
+      if (!call) return;
+      const about = lines.filter(function (l) { return l.picked && l.needsCall; }).map(function (l) { return l.line; }).join();
+      if (call.getAttribute("data-about") !== about) {
+        call.setAttribute("data-about", about);
+        call.querySelector("[data-removal-called]").checked = false;
+      }
+      call.querySelector("[data-removal-whole-order]").hidden = !lines.some(function (l) { return l.picked && l.wantsCancel; });
+      const wasHidden = call.hidden;
+      call.hidden = last || !about;
+      if (wasHidden && !call.hidden) call.scrollIntoView({ block: "nearest" });
     }
 
     function showStep(name) {
@@ -118,12 +147,15 @@
           small.textContent = part.replace("{0}", l.quantity).replace("{1}", l.units).replace("{2}", l.quantity - l.units);
           text.appendChild(small);
         }
-        const price = document.createElement("span");
-        price.className = "wasla-removal__price";
-        price.textContent = "\u2212" + money.format(l.unitPrice * l.units);
         li.appendChild(qty);
         li.appendChild(text);
-        li.appendChild(price);
+        // Left out where a line alone does not say what goes with it.
+        if (l.el.getAttribute("data-unit-price")) {
+          const price = document.createElement("span");
+          price.className = "wasla-removal__price";
+          price.textContent = "\u2212" + money.format(l.unitPrice * l.units);
+          li.appendChild(price);
+        }
         out.appendChild(li);
       });
       const total = form().querySelector("[data-removal-new-total]");
@@ -132,8 +164,10 @@
     }
 
     function submit() {
+      if (form().getAttribute("data-choice") === "none") return;
       const lines = readLines();
       const problem = evaluate(lines).problem;
+      if (!problem && awaitsCall(lines)) return;
       if (form().getAttribute("data-step") === "confirm") {
         if (!problem) send(lines);
         return;
@@ -157,6 +191,8 @@
         body.append("lines", String(l.line));
         body.append("quantities", String(l.units));
       });
+      const called = form().querySelector("[data-removal-called]");
+      if (called && called.checked) body.set("customerAgreed", "true");
       // Until the answer the dialog stays: closing it could not take the request back.
       request.sending = true;
       form().querySelectorAll("button").forEach(function (el) { el.disabled = true; });
@@ -196,10 +232,10 @@
         const key = payload && payload.message ? String(payload.message) : null;
         // A redirect is the sign-in page answering for an ended session.
         if (response.redirected || response.status >= 500 || response.status === 408) return { type: "warning", key: "ordersActionUnverified" };
-        if (response.ok) return { type: "success", key: key || "ordersItemsRemoved" };
+        if (response.ok) return { type: key === "ordersItemsWaiting" ? "warning" : "success", key: key || "ordersItemsRemoved" };
         if (response.status === 401) return { type: "error", key: "ordersActionSessionExpired" };
         if (response.status === 403) return { type: "error", key: "ordersActionNotAllowed" };
-        return { type: key === "ordersItemsUnconfirmed" ? "warning" : "error", key: key || "ordersOrderActionFailed" };
+        return { type: key === "ordersItemsUnconfirmed" || key === "ordersItemsWaiting" ? "warning" : "error", key: key || "ordersOrderActionFailed" };
       } catch (_) {
         // No answer from Wasla: whether the platform was asked shows on the order itself.
         return { type: "warning", key: "ordersActionUnverified" };
@@ -304,7 +340,7 @@
     });
     dialog.addEventListener("hide.bs.modal", function (ev) { if (current && current.sending) ev.preventDefault(); });
     dialog.addEventListener("shown.bs.modal", function () {
-      const first = host.querySelector("[data-removal-pick]");
+      const first = host.querySelector("[data-removal-pick]:not(:disabled)") || host.querySelector("#orderItemRemovalTitle");
       if (first) first.focus();
     });
     dialog.addEventListener("hidden.bs.modal", function () { finish(true); });
