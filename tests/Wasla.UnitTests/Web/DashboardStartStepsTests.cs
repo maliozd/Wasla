@@ -2,11 +2,13 @@ using System.Net;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Services;
 using Wasla.Web.Security;
 
 namespace Wasla.UnitTests.Web;
@@ -38,6 +40,27 @@ public sealed class DashboardStartStepsTests
         var second = Steps(await DashboardAsync(owner));
         Assert.Contains("data-start-step=\"ConnectPrinter\"", second, StringComparison.Ordinal);
         Assert.Contains("href=\"/print-bridge/setup\"", second, StringComparison.Ordinal);
+        Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>The printer was set up first and the platform is left for later: the second step has its tick, like the first (WAS-400).</summary>
+    [Fact]
+    public async Task APrinterSetUpBeforeThePlatform_HasItsTick_AndSaysWhatItsLabelSays()
+    {
+        await using var host = await StartAsync(platform: null, deviceSeen: DateTime.UtcNow);
+        using var owner = await SignInAsync(host);
+
+        var connected = Steps(await DashboardAsync(owner));
+        Assert.Contains("data-start-step=\"ConnectPlatform\"", connected, StringComparison.Ordinal);
+        Assert.Equal(["1 Platformunuzu bağlayın Trendyol Go veya Yemeksepeti ile başlayın. Platform bağla", "Tamamlandı: Yazıcı bağlı"], StepTexts(connected));
+        Assert.Contains("wasla-dash-step is-done", connected, StringComparison.Ordinal);
+
+        // The computer was switched off since: no tick beside a label that says "not connected", and no step to do again.
+        await CentralAsync(host, db => db.PrintBridgeDevices.ExecuteUpdateAsync(set => set.SetProperty(d => d.LastSeenAt, DateTime.UtcNow.AddHours(-3)), Ct));
+        host.Services.GetRequiredService<IMemoryCache>().Remove(LiveScreenPrintStatusReader.DeviceCacheKey(TenantVisualWebHost.TenantId));
+        var off = Steps(await DashboardAsync(owner));
+        Assert.Equal("2 Yazıcı bağlı değil", StepTexts(off)[1]);
+        Assert.DoesNotContain("is-done", off, StringComparison.Ordinal);
         Assert.Null(host.ServerErrors);
     }
 
@@ -176,6 +199,11 @@ public sealed class DashboardStartStepsTests
         Assert.True(start >= 0, "The Panel has no start steps.");
         return html[start..html.IndexOf("</section>", start, StringComparison.Ordinal)];
     }
+
+    private static string[] StepTexts(string steps) =>
+        Regex.Matches(steps, "<li .*?</li>", RegexOptions.Singleline)
+            .Select(step => Regex.Replace(Regex.Replace(WebUtility.HtmlDecode(step.Value), "<[^>]+>", " "), @"\s+", " ").Trim())
+            .ToArray();
 
     private static string Read(params string[] segments) => File.ReadAllText(RepositoryFile(segments));
 

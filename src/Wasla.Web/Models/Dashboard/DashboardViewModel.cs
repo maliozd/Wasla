@@ -97,9 +97,14 @@ public sealed record DashboardHealthLabel(DashboardTone Tone, string Text);
 /// <param name="PlatformDone">What the first step says with its tick, once a platform is connected.</param>
 /// <param name="IsPrimary">Its step has the page's one orange button; false while waiting orders have it.</param>
 /// <param name="PlatformNotDone">The first step without a tick: a platform was chosen, and none of them is connected yet.</param>
-public sealed record DashboardStart(DashboardStartStep Step, string? PlatformDone, bool HasOrders, bool IsPrimary, DashboardStartPlatform? PlatformNotDone = null);
+/// <param name="Printer">The second step of a printer that was set up before the platform; null while it is still to be set up.</param>
+public sealed record DashboardStart(
+    DashboardStartStep Step, string? PlatformDone, bool HasOrders, bool IsPrimary, DashboardStartPlatform? PlatformNotDone = null, DashboardStartPrinter? Printer = null);
 
 public sealed record DashboardStartPlatform(string Title, string? Note);
+
+/// <param name="IsConnected">It has its tick; without one it was connected before and is not now.</param>
+public sealed record DashboardStartPrinter(string Title, bool IsConnected);
 
 public sealed record DashboardWork(DashboardTone Tone, IReadOnlyList<DashboardWorkItem> Items, string ActionText, bool ActionIsPrimary);
 
