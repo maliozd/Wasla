@@ -637,19 +637,6 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         Assert.Empty(_store.CancelRequests);
     }
 
-    /// <summary>Yemeksepeti documents such a call, but has not said that it is open to Wasla: no button and no request.</summary>
-    [Fact]
-    public async Task AYemeksepetiOrder_DoesNotOfferIt()
-    {
-        var order = await ImportAsync("Picking");
-        await SetAsync(s => s.SetProperty(o => o.Platform, FoodPlatform.Yemeksepeti));
-        var (client, token) = await SignInAsync(UserRole.Owner);
-
-        Assert.False((await DetailAsync()).CanRemoveItems);
-        Assert.Equal((HttpStatusCode.BadRequest, "ordersActionFailed"), await RemoveAsync(client, token, order, (1, 1)));
-        Assert.Empty(_store.CancelRequests);
-    }
-
     [Fact]
     public async Task OnlyWhoMayRejectOrders_MayTakeAProductOut_AndOnlyInTheirOwnRestaurant()
     {

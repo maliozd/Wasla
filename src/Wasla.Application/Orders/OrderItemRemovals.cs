@@ -17,6 +17,14 @@ public sealed record OrderItemRemovalLine(int Line, string ProductName, int Quan
 /// </summary>
 public sealed record OrderRemovedItem(string ProductName, int Quantity, decimal UnitPrice, int Line, bool IsWholeLine);
 
+/// <summary>How many units of one line the restaurant may take out in one request; none when <paramref name="Most"/> is 0.</summary>
+public readonly record struct OrderItemRemovalUnits(int Least, int Most)
+{
+    public bool Any => Most > 0;
+
+    public bool Allows(int quantity) => quantity >= 1 && quantity >= Least && quantity <= Most;
+}
+
 /// <summary>
 /// The rules of taking a sold-out product out of an order (WAS-375). The provider decides: the lines, their quantities and
 /// the total change only with what the provider reports afterwards.
@@ -31,6 +39,9 @@ public static class OrderItemRemovals
     public const string NothingChosenKey = "Orders.ItemRemoval.NothingChosen";
     public const string LastProductKey = "Orders.ItemRemoval.LastProduct";
     public const string ItemsChangedKey = "Orders.ItemRemoval.ItemsChanged";
+    public const string WaitingKey = "Orders.ItemRemoval.Waiting";
+    public const string AcceptFirstKey = "Orders.ItemRemoval.AcceptFirst";
+    public const string NotByWishKey = "Orders.ItemRemoval.NotByWish";
     public const string ToldKey = "Orders.PackageStep.Told";
     public const string NotToldKey = "Orders.PackageStep.NotTold";
 
@@ -50,6 +61,13 @@ public static class OrderItemRemovals
     /// <summary>The waits before each of the two readings that follow a request; together <see cref="BelievedAfter"/>.</summary>
     public static readonly IReadOnlyList<TimeSpan> ReadsAfter = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(3)];
 
+    /// <summary>
+    /// How long a platform that reports the result in a notice of its own (<see cref="ResultComesAsANotice"/>) gets for it
+    /// after each request. The one notice seen came after about two seconds (Yemeksepeti, 2026-12-31). Then Wasla asks once
+    /// more by itself, and after as long again says that no answer came.
+    /// </summary>
+    public static readonly TimeSpan NoticeWaitsFor = TimeSpan.FromMinutes(1);
+
     /// <summary>How often Wasla by itself tells the platform about a new package (<c>Order.PackageStepDue</c>).</summary>
     public const int MaxPackageStepTries = 3;
 
@@ -58,19 +76,46 @@ public static class OrderItemRemovals
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    /// <summary>
-    /// The platforms whose orders can be changed. Trendyol GO's documented cancel call takes single units. Yemeksepeti
-    /// documents a call too, but has not said that it is open to Wasla.
-    /// </summary>
-    public static bool IsSupported(FoodPlatform platform) => platform == FoodPlatform.TrendyolYemek;
+    /// <summary>The platforms whose orders can be changed.</summary>
+    public static bool IsSupported(FoodPlatform platform) => platform is FoodPlatform.TrendyolYemek or FoodPlatform.Yemeksepeti;
 
-    /// <summary>A new order and one being prepared; the products of a ready order are packed.</summary>
-    public static bool IsAllowedIn(OrderStatus status) => status is OrderStatus.New or OrderStatus.Preparing;
+    /// <summary>
+    /// A new order and one being prepared; the products of a ready order are packed. A Yemeksepeti order has to be accepted
+    /// first (<see cref="HasToBeAcceptedFirst"/>).
+    /// </summary>
+    public static bool IsAllowedIn(FoodPlatform platform, OrderStatus status) =>
+        status == OrderStatus.Preparing || status == OrderStatus.New && platform != FoodPlatform.Yemeksepeti;
+
+    /// <summary>Yemeksepeti changes the products only of an order the restaurant has accepted. The dialog says so.</summary>
+    public static bool HasToBeAcceptedFirst(FoodPlatform platform, OrderStatus status) =>
+        platform == FoodPlatform.Yemeksepeti && status == OrderStatus.New;
+
+    /// <summary>
+    /// What of a line may be taken out. Trendyol GO takes any units. On Yemeksepeti the customer chose it per product when
+    /// they ordered (owner, 2026-12-31): <c>Remove</c> takes the whole line out, <c>ReduceQuantity</c> some of its units, and
+    /// any other choice, an unknown one too, nothing.
+    /// </summary>
+    /// <param name="reducesYemeksepetiQuantity">The switch <c>Platform:Yemeksepeti:ReduceQuantityEnabled</c>.</param>
+    public static OrderItemRemovalUnits UnitsFor(
+        FoodPlatform platform, OrderItemUnavailabilityHandling? wish, int quantity, bool reducesYemeksepetiQuantity) => platform switch
+        {
+            FoodPlatform.TrendyolYemek => new OrderItemRemovalUnits(1, quantity),
+            FoodPlatform.Yemeksepeti when wish == OrderItemUnavailabilityHandling.Remove => new OrderItemRemovalUnits(quantity, quantity),
+            FoodPlatform.Yemeksepeti when wish == OrderItemUnavailabilityHandling.ReduceQuantity && reducesYemeksepetiQuantity && quantity > 1 =>
+                new OrderItemRemovalUnits(1, quantity - 1),
+            _ => default
+        };
+
+    /// <summary>
+    /// Whether the platform's answer to the request says nothing about the result, which it reports afterwards in a notice of
+    /// its own. Such an order cannot be read, so without the notice nobody knows whether it changed.
+    /// </summary>
+    public static bool ResultComesAsANotice(FoodPlatform platform) => platform == FoodPlatform.Yemeksepeti;
 
     /// <summary>
     /// Whether a request that got no answer may be sent a second time once the order was read and has not changed (owner,
     /// 2026-12-27). Trendyol GO: the request names units of one package, and an accepted one closes that package, so the
-    /// same request cannot take a second unit out. Every platform has a rule of its own.
+    /// same request cannot take a second unit out. A platform with <see cref="ResultComesAsANotice"/> has a rule of its own.
     /// </summary>
     public static bool ResendsWithoutAnAnswer(FoodPlatform platform) => platform == FoodPlatform.TrendyolYemek;
 
@@ -80,10 +125,25 @@ public static class OrderItemRemovals
 
     /// <summary>
     /// Whether the screens offer the action. An order of one unit has it too: the dialog then says that the order has to
-    /// be rejected instead.
+    /// be rejected instead. So has a Yemeksepeti order that is still new: the dialog says that it has to be accepted first.
     /// </summary>
     public static bool IsOffered(FoodPlatform platform, OrderStatus status, OrderItemRemovalState? state, bool autoApproveUnconfirmed) =>
-        IsSupported(platform) && IsAllowedIn(status) && !IsOpen(state) && !autoApproveUnconfirmed;
+        IsSupported(platform)
+        && (IsAllowedIn(platform, status) || HasToBeAcceptedFirst(platform, status))
+        && !IsOpen(state) && state != OrderItemRemovalState.AmountsUnknown
+        && !autoApproveUnconfirmed;
+
+    /// <summary>
+    /// Whether the last request may be sent again by a person ("Yeniden dene"): after a try that did not work, and on a
+    /// platform with <see cref="ResultComesAsANotice"/> once no answer came. The same request names whole products or the
+    /// number that is left, so it takes nothing else out when the first one had worked after all.
+    /// </summary>
+    public static bool CanBeSentAgain(FoodPlatform platform, OrderStatus status, OrderItemRemovalState? state, DateTime? requestedAtUtc, DateTime nowUtc) =>
+        IsAllowedIn(platform, status)
+        && (state == OrderItemRemovalState.NotDone
+            || ResultComesAsANotice(platform)
+                && (state == OrderItemRemovalState.Unconfirmed
+                    || state is OrderItemRemovalState.Calling or OrderItemRemovalState.Checking && nowUtc - requestedAtUtc > WaitsFor));
 
     /// <summary>
     /// A short fingerprint of an order's lines in the order they are shown. The dialog sends back the one it was drawn

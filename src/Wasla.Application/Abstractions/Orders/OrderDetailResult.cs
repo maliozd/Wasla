@@ -44,6 +44,12 @@ public sealed class OrderDetailResult
 
     public required decimal TotalAmount { get; init; }
     public required decimal DeliveryFee { get; init; }
+
+    /// <summary>
+    /// The platform took products out without saying what the order costs now (WAS-375): <see cref="TotalAmount"/> and the
+    /// fees are the earlier ones, and the screens show no total.
+    /// </summary>
+    public bool TotalIsUnknown { get; init; }
     public required decimal ServiceFee { get; init; }
 
     /// <summary>
@@ -122,6 +128,12 @@ public sealed class OrderDetailResult
     /// <summary>The order's platform and state let the restaurant take a sold-out product out (<see cref="OrderItemRemovals.IsOffered"/>).</summary>
     public bool CanRemoveItems { get; init; }
 
+    /// <summary>The order has to be accepted before a product can be taken out (<see cref="OrderItemRemovals.HasToBeAcceptedFirst"/>).</summary>
+    public bool RemovalNeedsAcceptance { get; init; }
+
+    /// <summary>The last request may be sent again by a person (<see cref="OrderItemRemovals.CanBeSentAgain"/>).</summary>
+    public bool CanSendRemovalAgain { get; init; }
+
     /// <summary><see cref="OrderItemRemovals.TokenFor"/> of <see cref="Items"/>.</summary>
     public string ItemsToken { get; init; } = string.Empty;
 
@@ -133,7 +145,11 @@ public sealed class OrderDetailResult
         decimal TotalPrice,
         string? Notes,
         IReadOnlyList<OptionResult> Options,
-        OrderItemUnavailabilityHandling? UnavailabilityHandling = null);
+        OrderItemUnavailabilityHandling? UnavailabilityHandling = null)
+    {
+        /// <summary>How many units of the line the restaurant may take out (<see cref="OrderItemRemovals.UnitsFor"/>).</summary>
+        public OrderItemRemovalUnits Removable { get; init; }
+    }
 
     public sealed record OptionResult(Guid Id, string Name, decimal Price);
 }

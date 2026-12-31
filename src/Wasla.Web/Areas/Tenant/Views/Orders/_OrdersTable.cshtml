@@ -198,7 +198,7 @@
                     </td>
                     <td class="wasla-table__num wasla-table__amount wasla-orders-row__total">
                         <span class="wasla-table__cell-label" aria-hidden="true">@L["Orders.TotalAmount"]</span>
-                        <span>@OrderUiHelper.FormatMoney(o.TotalAmount)</span>
+                        <span>@(o.TotalIsUnknown ? L["Orders.ItemChange.TotalUnknown"].Value : OrderUiHelper.FormatMoney(o.TotalAmount))</span>
                     </td>
                     <td class="wasla-table__actions wasla-orders-row__actions">
                         @await Html.PartialAsync("_OrderLifecycleActions", new Wasla.Web.Models.Orders.OrderLifecycleActionsModel
@@ -208,7 +208,7 @@
                             Platform = o.Platform,
                             OrderCode = o.Codes.Main,
                             OrderPlatformCodes = o.Codes.PlatformLine,
-                            OrderTotal = OrderUiHelper.FormatMoney(o.TotalAmount),
+                            OrderTotal = o.TotalIsUnknown ? string.Empty : OrderUiHelper.FormatMoney(o.TotalAmount),
                             CanManageOrders = canManageOrders,
                             AutoApproveUnconfirmed = o.AutoApproveUnconfirmed,
                             FulfillmentMode = o.FulfillmentMode,

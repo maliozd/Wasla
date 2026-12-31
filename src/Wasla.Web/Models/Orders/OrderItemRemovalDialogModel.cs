@@ -9,8 +9,27 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
 {
     public OrderCodeDisplay Codes => OrderCodeDisplay.For(Order.WaslaOrderNumber, Order.ExternalOrderCode, Order.ShortOrderCode);
 
-    /// <summary>A new order can be rejected in Wasla; one that was accepted has to be cancelled on the platform's panel.</summary>
-    public bool CanReject => Order.Status == OrderStatus.New;
+    /// <summary>
+    /// A new order can be rejected in Wasla; one that was accepted has to be cancelled on the platform's panel. The dialog
+    /// offers it when every product is chosen, so not while nothing can be chosen.
+    /// </summary>
+    public bool CanReject => Order.Status == OrderStatus.New && CanChoose;
+
+    /// <summary>Yemeksepeti: nothing can be taken out before the order is accepted.</summary>
+    public bool NeedsAcceptance => Order.RemovalNeedsAcceptance;
+
+    /// <summary>At least one product can be taken out now.</summary>
+    public bool CanChoose => !NeedsAcceptance && Order.Items.Any(i => i.Removable.Any);
+
+    /// <summary>
+    /// Why a product cannot be taken out, as a resource key that says what the customer wants instead; null when it can.
+    /// </summary>
+    public static string? BlockKey(OrderDetailResult.ItemResult item) =>
+        item.Removable.Any ? null : "Orders.ItemRemoval.Blocked." + (item.UnavailabilityHandling?.ToString() ?? "Unknown");
+
+    /// <summary>The one reason of every product, said once above them; null when some can be taken out or the reasons differ.</summary>
+    public string? SharedBlock =>
+        Order.Items.Count > 1 && Order.Items.Select(BlockKey).Distinct().ToList() is [{ } only] ? only : null;
 
     /// <summary>
     /// Whether the new total can be told before the platform names it: only while the lines and the fees add up to the
@@ -18,6 +37,12 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
     /// </summary>
     public bool TotalAddsUp =>
         Order.Items.Sum(i => i.TotalPrice) + (Order.DeliveryFeeOutsideTotal ? 0m : Order.DeliveryFee) + Order.ServiceFee == Order.TotalAmount;
+
+    /// <summary>
+    /// Whether what a product costs is said beside it when it goes. A Yemeksepeti line does not contain its paid extras and
+    /// its VAT, so there it would be too low.
+    /// </summary>
+    public bool ShowsAmounts => Order.Platform != FoodPlatform.Yemeksepeti || TotalAddsUp;
 
     /// <summary>What the customer wants when a product is missing, when it is the same for every line (Yemeksepeti sends it).</summary>
     public OrderItemUnavailabilityHandling? SharedWish =>

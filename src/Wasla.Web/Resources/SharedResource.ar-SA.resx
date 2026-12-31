@@ -1213,7 +1213,6 @@
   <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب. إذا نفد كل شيء فارفض الطلب.</value></data>
   <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب. إذا نفد كل شيء فألغِ الطلب من لوحة {0}.</value></data>
   <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب.</value></data>
-  <data name="Orders.ItemRemoval.CancelWish" xml:space="preserve"><value>طلب العميل إلغاء الطلب إذا لم يتوفر {0}. اتصل بالعميل قبل إخراجه.</value></data>
   <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>رفض الطلب</value></data>
   <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>هل تريد إخراج هذه المنتجات من الطلب؟</value></data>
   <data name="Orders.ItemRemoval.Part" xml:space="preserve"><value>يخرج {1} من {0} ويبقى {2}</value></data>
@@ -1264,6 +1263,19 @@
   <data name="Orders.ItemChange.TellNow" xml:space="preserve"><value>أبلغهم الآن</value></data>
   <data name="Orders.PackageStep.Told" xml:space="preserve"><value>تم إبلاغ المنصة.</value></data>
   <data name="Orders.PackageStep.NotTold" xml:space="preserve"><value>تعذر الوصول إلى المنصة. حاول مرة أخرى بعد قليل.</value></data>
+  <data name="Orders.ItemRemoval.Waiting" xml:space="preserve"><value>تم سؤال المنصة. لن يتغير الطلب حتى يصل الرد.</value></data>
+  <data name="Orders.ItemRemoval.AcceptFirst" xml:space="preserve"><value>اقبل الطلب أولاً، ثم أخرج المنتج.</value></data>
+  <data name="Orders.ItemRemoval.NotByWish" xml:space="preserve"><value>بسبب رغبة العميل، لا يمكن إخراج هذا المنتج من هنا.</value></data>
+  <data name="Orders.ItemRemoval.AcceptFirstTitle" xml:space="preserve"><value>اقبل الطلب أولاً</value></data>
+  <data name="Orders.ItemRemoval.AcceptFirstBody" xml:space="preserve"><value>لا يمكن إخراج منتج من طلب {0} إلا بعد قبول الطلب. اقبله ثم افتح هذه النافذة مرة أخرى.</value></data>
+  <data name="Orders.ItemRemoval.NoneTitle" xml:space="preserve"><value>لا يمكن إخراج أي منتج من هذا الطلب</value></data>
+  <data name="Orders.ItemRemoval.WholeOnly" xml:space="preserve"><value>تُخرج الكمية كلها ({0}).</value></data>
+  <data name="Orders.ItemRemoval.Blocked.CallCustomerAndReplace" xml:space="preserve"><value>لا يمكن إخراجه من هنا. يريد العميل أن تتصل به: اسأله عما يريده بدلاً منه.</value></data>
+  <data name="Orders.ItemRemoval.Blocked.CancelOrder" xml:space="preserve"><value>لا يمكن إخراجه من هنا. إذا لم يتوفر هذا المنتج، يريد العميل إلغاء الطلب.</value></data>
+  <data name="Orders.ItemRemoval.Blocked.ReduceQuantity" xml:space="preserve"><value>لا يمكن إخراجه من هنا. إذا نقصت الكمية، يريد العميل المتوفر منها. اتصل بالعميل.</value></data>
+  <data name="Orders.ItemRemoval.Blocked.Unknown" xml:space="preserve"><value>لا يمكن إخراجه من هنا. رغبة العميل غير معروفة. اتصل بالعميل.</value></data>
+  <data name="Orders.ItemChange.AmountsUnknownBody" xml:space="preserve"><value>تم إخراج المنتجات، لكن {0} لم يرسل المبلغ الجديد. تحقق من المبلغ في لوحة {0}.</value></data>
+  <data name="Orders.ItemChange.TotalUnknown" xml:space="preserve"><value>غير معروف</value></data>
   <data name="Orders.AnotherStepRunning" xml:space="preserve"><value>هناك خطوة أخرى قيد التنفيذ على هذا الطلب الآن. أعد المحاولة بعد قليل.</value></data>
   <data name="Orders.RejectReasonRequired" xml:space="preserve">
     <value>اختر سببًا لرفض الطلب.</value>

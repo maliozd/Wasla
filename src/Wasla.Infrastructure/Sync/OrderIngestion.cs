@@ -20,6 +20,7 @@ using Wasla.Infrastructure.Deliveries;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Persistence.Tenant.Configurations;
 using Wasla.Infrastructure.Platform;
+using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Services;
 
@@ -229,6 +230,16 @@ internal sealed class OrderIngestion
             decideAgain = replacement is null && existing.ExternalOrderId != external.ExternalOrderId;
         }
 
+        if (existing.Platform == FoodPlatform.Yemeksepeti && existing.ItemsChangedAt is not null)
+        {
+            // The order as it was placed, delivered once more: products that were taken out since would come back (WAS-375).
+            // A change of it comes only as a notice of its own (ApplyItemChangeAsync).
+            await tx.RollbackAsync(ct).ConfigureAwait(false);
+            db.Entry(existing).State = EntityState.Detached;
+            _logger.LogInformation("A changed order was delivered again as it was placed; nothing was written. OrderId={OrderId}", existing.Id);
+            return new OrderUpsertResult(false, false, false, true, existing.ExternalOrderId);
+        }
+
         if (decideAgain)
         {
             // It ends, because each round needs another committed change.
@@ -312,53 +323,7 @@ internal sealed class OrderIngestion
         if (replacement is not null)
             existing.ChangedReceiptDue = await OwesChangedReceiptAsync(db, existing, milestonesObservedLive, ct).ConfigureAwait(false);
 
-        await db.OrderItemOptions
-            .Where(o => db.OrderItems
-                .Where(i => i.OrderId == existing.Id)
-                .Select(i => i.Id)
-                .Contains(o.OrderItemId))
-            .ExecuteDeleteAsync(ct)
-            .ConfigureAwait(false);
-
-        await db.OrderItems
-            .Where(i => i.OrderId == existing.Id)
-            .ExecuteDeleteAsync(ct)
-            .ConfigureAwait(false);
-
-        // Items and options keep the provider's list order (Sequence), as on insert.
-        var itemSequence = 0;
-        foreach (var itemDto in external.Items)
-        {
-            var item = new OrderItem
-            {
-                OrderId = existing.Id,
-                ProductName = itemDto.ProductName,
-                Quantity = itemDto.Quantity,
-                UnitPrice = itemDto.UnitPrice,
-                TotalPrice = itemDto.TotalPrice,
-                Notes = itemDto.Notes,
-                UnavailabilityHandling = itemDto.UnavailabilityHandling?.ToOrderItemUnavailabilityHandling(),
-                Sequence = itemSequence++,
-                CreatedAt = nowUtc,
-                UpdatedAt = nowUtc
-            };
-
-            var optionSequence = 0;
-            foreach (var opt in itemDto.Options)
-            {
-                item.Options.Add(new OrderItemOption
-                {
-                    Name = opt.Name,
-                    Price = opt.Price,
-                    Sequence = optionSequence++,
-                    CreatedAt = nowUtc,
-                    UpdatedAt = nowUtc
-                });
-            }
-
-            db.OrderItems.Add(item);
-        }
-
+        await ReplaceItemsAsync(db, existing.Id, external.Items, nowUtc, ct).ConfigureAwait(false);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         if (mergedStatus != oldStatus)
             await DeliveryRecords.FollowOrderAsync(db, existing.Id, mergedStatus, DeliveryActor.Platform, nowUtc, ct).ConfigureAwait(false);
@@ -392,6 +357,184 @@ internal sealed class OrderIngestion
             existing.PlatformStatus);
 
         return new OrderUpsertResult(false, true, false, false, existing.ExternalOrderId);
+    }
+
+    /// <summary>Replaces the order's lines inside the caller's transaction; the new ones are saved with its other changes.</summary>
+    private static async Task ReplaceItemsAsync(
+        TenantDbContext db, Guid orderId, IEnumerable<ExternalOrderItemDto> items, DateTime nowUtc, CancellationToken ct)
+    {
+        await db.OrderItemOptions
+            .Where(o => db.OrderItems
+                .Where(i => i.OrderId == orderId)
+                .Select(i => i.Id)
+                .Contains(o.OrderItemId))
+            .ExecuteDeleteAsync(ct)
+            .ConfigureAwait(false);
+
+        await db.OrderItems
+            .Where(i => i.OrderId == orderId)
+            .ExecuteDeleteAsync(ct)
+            .ConfigureAwait(false);
+
+        // Items and options keep the provider's list order (Sequence), as on insert.
+        var itemSequence = 0;
+        foreach (var itemDto in items)
+        {
+            var item = new OrderItem
+            {
+                OrderId = orderId,
+                ProductName = itemDto.ProductName,
+                Quantity = itemDto.Quantity,
+                UnitPrice = itemDto.UnitPrice,
+                TotalPrice = itemDto.TotalPrice,
+                Notes = itemDto.Notes,
+                UnavailabilityHandling = itemDto.UnavailabilityHandling?.ToOrderItemUnavailabilityHandling(),
+                Sequence = itemSequence++,
+                CreatedAt = nowUtc,
+                UpdatedAt = nowUtc
+            };
+
+            var optionSequence = 0;
+            foreach (var opt in itemDto.Options)
+            {
+                item.Options.Add(new OrderItemOption
+                {
+                    Name = opt.Name,
+                    Price = opt.Price,
+                    Sequence = optionSequence++,
+                    CreatedAt = nowUtc,
+                    UpdatedAt = nowUtc
+                });
+            }
+
+            db.OrderItems.Add(item);
+        }
+    }
+
+    /// <summary>
+    /// Applies Yemeksepeti's notice that products were taken out of an order (WAS-375): its lines and amounts become those of
+    /// the updated order in the notice, what is gone is kept, and the open request ends. The order's row, number, times and
+    /// status stay, and so does everything of it that a change of products does not touch.
+    /// <list type="bullet">
+    /// <item>Decided under the row lock, so a repeated notice changes nothing. One that would bring back a product that is
+    /// already out is older than what Wasla has, and is not applied. Neither is one for a cancelled order.</item>
+    /// <item>A notice without an order that can be read still says that the products are out. They are taken out of the lines,
+    /// and the order says that its amounts are not known (<see cref="OrderItemRemovalState.AmountsUnknown"/>). Without an open
+    /// request nobody knows which products it means, and nothing is written.</item>
+    /// <item>An updated order that still has every product ends no request: it says nothing about the one that is open.</item>
+    /// </list>
+    /// False when nothing was written.
+    /// </summary>
+    internal async Task<bool> ApplyItemChangeAsync(Guid tenantId, TenantDbContext db, Guid orderId, string? updatedOrderJson, CancellationToken ct)
+    {
+        var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, ct).ConfigureAwait(false);
+        if (order is null)
+            return false;
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var nowUtc = await LockAndRereadOrderAsync(db, order, DateTime.UtcNow, ct).ConfigureAwait(false);
+        var change = ItemChangeOf(order, updatedOrderJson, out var amountsAreKnown, out var ignoredBecause);
+        if (change is null)
+        {
+            await tx.RollbackAsync(ct).ConfigureAwait(false);
+            db.Entry(order).State = EntityState.Detached;
+            _logger.LogInformation("A notice that products were taken out changed nothing: {Reason}. OrderId={OrderId}, Status={Status}", ignoredBecause, orderId, order.InternalStatus);
+            return false;
+        }
+
+        // The amounts of a change without any were missing until now, so this is news for the kitchen and the courier too.
+        var isNews = change.ChangesTheProducts || order.ItemRemovalState == OrderItemRemovalState.AmountsUnknown;
+        if (isNews)
+            RecordChangedItems(order, change.Replacement, nowUtc);
+        order.RawPayloadJson = change.Order.RawPayloadJson;
+        if (amountsAreKnown)
+        {
+            order.TotalAmount = change.Order.Total;
+            order.DeliveryFee = change.Order.DeliveryFee;
+            order.VatAmount = change.Order.VatAmount;
+            order.DiscountAmount = change.Order.DiscountAmount;
+        }
+        else
+        {
+            order.ItemRemovalState = OrderItemRemovalState.AmountsUnknown;
+        }
+
+        order.UpdatedAt = nowUtc;
+        if (isNews)
+            order.ChangedReceiptDue = await OwesChangedReceiptAsync(db, order, observedLive: true, ct).ConfigureAwait(false);
+        await ReplaceItemsAsync(db, orderId, change.Order.Items, nowUtc, ct).ConfigureAwait(false);
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        var changeVersion = await OrderChangeVersions.NextAsync(db, orderId, ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(orderId, changeVersion), _logger).ConfigureAwait(false);
+
+        if (order.ChangedReceiptDue)
+            await TryCreateChangedReceiptAsync(tenantId, orderId, ct).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>What the notice makes of the locked order, or null with the reason why nothing.</summary>
+    private YemeksepetiChangedOrder? ItemChangeOf(Order order, string? updatedOrderJson, out bool amountsAreKnown, out string? ignoredBecause)
+    {
+        amountsAreKnown = false;
+        ignoredBecause = "the order is cancelled";
+        if (order.InternalStatus is OrderStatus.Cancelled or OrderStatus.Failed)
+            return null;
+
+        if (YemeksepetiChangedOrder.Read(order.StoreId, order.ExternalOrderId, order.RawPayloadJson, updatedOrderJson, out var problem) is { } change)
+        {
+            amountsAreKnown = true;
+            var gone = OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson);
+            if (change.Added.Any(added => gone.Any(g => g.ProductName == added.ProductName && g.UnitPrice == added.UnitPrice)))
+            {
+                ignoredBecause = "it is older than the order";
+                return null;
+            }
+
+            ignoredBecause = "the order is already like this";
+            return change.IsKnown && order.ItemRemovalState != OrderItemRemovalState.AmountsUnknown ? null : change;
+        }
+
+        // Refused is here for a notice that contradicts an earlier one: the products are out after all.
+        var asked = order.ItemRemovalState is OrderItemRemovalState.Calling or OrderItemRemovalState.Checking or OrderItemRemovalState.Unconfirmed or OrderItemRemovalState.Refused
+            ? YemeksepetiChangedOrder.Without(order.StoreId, order.RawPayloadJson, OrderItemRemovals.Read<OrderItemRemovalLine>(order.ItemRemovalRequestJson))
+            : null;
+        _logger.LogWarning(
+            "Yemeksepeti reported that products were taken out, without an order that can be read. OrderId={OrderId}, Problem={Problem}, IsApplied={IsApplied}",
+            order.Id,
+            problem,
+            asked is not null);
+        ignoredBecause = "it has no order that can be read, and no request is open";
+        return asked;
+    }
+
+    /// <summary>
+    /// Applies Yemeksepeti's notice that it did not take the products out (WAS-375). After one request that is a refusal: the
+    /// order is unchanged. After a repeated one it may be the answer to either, and the other one may have worked, so the
+    /// result stays unknown. Without a request that waits for a notice it changes nothing. False when nothing was written.
+    /// </summary>
+    internal async Task<bool> RefuseItemChangeAsync(Guid tenantId, TenantDbContext db, Guid orderId, CancellationToken ct)
+    {
+        var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, ct).ConfigureAwait(false);
+        if (order is null)
+            return false;
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var nowUtc = await LockAndRereadOrderAsync(db, order, DateTime.UtcNow, ct).ConfigureAwait(false);
+        if (order.ItemRemovalState is not (OrderItemRemovalState.Calling or OrderItemRemovalState.Checking))
+        {
+            await tx.RollbackAsync(ct).ConfigureAwait(false);
+            db.Entry(order).State = EntityState.Detached;
+            return false;
+        }
+
+        order.ItemRemovalState = order.ItemRemovalState == OrderItemRemovalState.Calling ? OrderItemRemovalState.Refused : OrderItemRemovalState.Unconfirmed;
+        order.UpdatedAt = nowUtc;
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        var changeVersion = await OrderChangeVersions.NextAsync(db, orderId, ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(orderId, changeVersion), _logger).ConfigureAwait(false);
+        return true;
     }
 
     /// <summary>
@@ -900,14 +1043,7 @@ internal sealed class OrderIngestion
         order.IdempotencyKey = key;
         order.PackageReplacedAt = nowUtc;
         order.PackageClosedAt = null;
-        order.RemovedItemsJson = OrderItemRemovals.Write(WithEarlierRemovals(OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson), replacement));
-        order.ItemsChangedAt = nowUtc;
-        order.TotalBeforeItemsChanged ??= order.TotalAmount;
-
-        order.ItemRemovalState = null;
-        order.ItemRemovalRequestedAt = null;
-        order.ItemRemovalSentAt = null;
-        order.ItemRemovalRequestJson = null;
+        RecordChangedItems(order, replacement, nowUtc);
 
         // Calls whose result was unknown were about the old package.
         order.ProviderCallTarget = null;
@@ -921,6 +1057,22 @@ internal sealed class OrderIngestion
         order.PackageStepTries = 0;
         order.PackageStepTriedAt = null;
         order.PackageStepDue = order.InternalStatus is OrderStatus.Preparing or OrderStatus.ReadyForPickup ? OwedStep(order.InternalStatus, newStatus) : null;
+    }
+
+    /// <summary>
+    /// Adds what is gone to the order's list, before its new lines and total are written, and ends an open request: whatever
+    /// its answer was, the platform has shown the result.
+    /// </summary>
+    private static void RecordChangedItems(Order order, PackageReplacement replacement, DateTime nowUtc)
+    {
+        order.RemovedItemsJson = OrderItemRemovals.Write(WithEarlierRemovals(OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson), replacement));
+        order.ItemsChangedAt = nowUtc;
+        order.TotalBeforeItemsChanged ??= order.TotalAmount;
+
+        order.ItemRemovalState = null;
+        order.ItemRemovalRequestedAt = null;
+        order.ItemRemovalSentAt = null;
+        order.ItemRemovalRequestJson = null;
     }
 
     /// <summary>What the platform has not been told yet of an order that is at <paramref name="status"/> in Wasla.</summary>

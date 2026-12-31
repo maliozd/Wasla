@@ -20,4 +20,11 @@ public interface IOrderPackageFollowUp
     /// showed no new package: the products are still in the order. Does nothing while the request is still being worked on.
     /// </summary>
     Task SettleUnchangedRemovalAsync(Guid tenantId, Guid orderId, DateTime readUpToUtc, CancellationToken ct);
+
+    /// <summary>
+    /// For a platform that reports the result in a notice of its own (<c>OrderItemRemovals.ResultComesAsANotice</c>): when none
+    /// came for <c>OrderItemRemovals.NoticeWaitsFor</c>, sends a request that was sent once a second time, the only one Wasla
+    /// ever sends by itself, and ends one that was sent again as "no answer". Does nothing while a press still works on it.
+    /// </summary>
+    Task FollowUpMissingNoticeAsync(Guid tenantId, Guid orderId, DateTime nowUtc, CancellationToken ct);
 }

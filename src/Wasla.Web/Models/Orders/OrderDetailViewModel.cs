@@ -69,6 +69,12 @@ public sealed class OrderDetailViewModel
     public bool CustomerDataRemoved { get; set; }
 
     public decimal TotalAmount { get; set; }
+
+    /// <summary>The platform changed the order without saying what it costs now (WAS-375): the screens show no total.</summary>
+    public bool TotalIsUnknown { get; set; }
+
+    /// <summary>The total as the confirmation dialogs name the order by it; empty while it is not known.</summary>
+    public string TotalForAQuestion => TotalIsUnknown ? string.Empty : Wasla.Web.Ui.OrderUiHelper.FormatMoney(TotalAmount);
     public decimal DeliveryFee { get; set; }
     public decimal ServiceFee { get; set; }
 
@@ -165,6 +171,9 @@ public sealed class OrderDetailViewModel
 
     /// <summary>The order's platform and state let the restaurant take a sold-out product out; the user's role is asked apart.</summary>
     public bool CanRemoveItems { get; set; }
+
+    /// <summary>The last request to take products out may be sent again ("Yeniden dene"); the user's role is asked apart.</summary>
+    public bool CanSendRemovalAgain { get; set; }
 
     /// <summary>The newest receipt still shows products that were taken out: a new one is asked for.</summary>
     public bool ReceiptOutdated { get; set; }

@@ -56,7 +56,9 @@
     function readLines() {
       return Array.prototype.map.call(form().querySelectorAll("[data-removal-line]"), function (el) {
         const quantity = Number(el.getAttribute("data-quantity"));
-        const chosen = el.querySelector("[data-removal-count] input:checked");
+        // Without a number to choose the line goes as a whole.
+        const counted = el.querySelector("[data-removal-count]");
+        const chosen = counted ? counted.querySelector("input:checked") : null;
         return {
           el: el,
           line: Number(el.getAttribute("data-removal-line")),
@@ -64,7 +66,7 @@
           quantity: quantity,
           unitPrice: Number(el.getAttribute("data-unit-price")),
           picked: el.querySelector("[data-removal-pick]").checked,
-          units: quantity === 1 ? 1 : (chosen ? Number(chosen.value) : 0)
+          units: counted ? (chosen ? Number(chosen.value) : 0) : quantity
         };
       });
     }
@@ -79,8 +81,6 @@
         l.el.classList.toggle("is-picked", l.picked);
         const count = l.el.querySelector("[data-removal-count]");
         if (count) count.hidden = !l.picked;
-        const wish = l.el.querySelector("[data-removal-cancel-wish]");
-        if (wish) wish.hidden = !l.picked;
       });
       // Choosing every product is a rejection of the order, which has a dialog of its own.
       const last = evaluate(lines).problem === "last";
@@ -118,12 +118,15 @@
           small.textContent = part.replace("{0}", l.quantity).replace("{1}", l.units).replace("{2}", l.quantity - l.units);
           text.appendChild(small);
         }
-        const price = document.createElement("span");
-        price.className = "wasla-removal__price";
-        price.textContent = "\u2212" + money.format(l.unitPrice * l.units);
         li.appendChild(qty);
         li.appendChild(text);
-        li.appendChild(price);
+        // Left out where a line alone does not say what goes with it.
+        if (l.el.getAttribute("data-unit-price")) {
+          const price = document.createElement("span");
+          price.className = "wasla-removal__price";
+          price.textContent = "\u2212" + money.format(l.unitPrice * l.units);
+          li.appendChild(price);
+        }
         out.appendChild(li);
       });
       const total = form().querySelector("[data-removal-new-total]");
@@ -132,6 +135,7 @@
     }
 
     function submit() {
+      if (form().getAttribute("data-choice") === "none") return;
       const lines = readLines();
       const problem = evaluate(lines).problem;
       if (form().getAttribute("data-step") === "confirm") {
@@ -196,10 +200,10 @@
         const key = payload && payload.message ? String(payload.message) : null;
         // A redirect is the sign-in page answering for an ended session.
         if (response.redirected || response.status >= 500 || response.status === 408) return { type: "warning", key: "ordersActionUnverified" };
-        if (response.ok) return { type: "success", key: key || "ordersItemsRemoved" };
+        if (response.ok) return { type: key === "ordersItemsWaiting" ? "warning" : "success", key: key || "ordersItemsRemoved" };
         if (response.status === 401) return { type: "error", key: "ordersActionSessionExpired" };
         if (response.status === 403) return { type: "error", key: "ordersActionNotAllowed" };
-        return { type: key === "ordersItemsUnconfirmed" ? "warning" : "error", key: key || "ordersOrderActionFailed" };
+        return { type: key === "ordersItemsUnconfirmed" || key === "ordersItemsWaiting" ? "warning" : "error", key: key || "ordersOrderActionFailed" };
       } catch (_) {
         // No answer from Wasla: whether the platform was asked shows on the order itself.
         return { type: "warning", key: "ordersActionUnverified" };
@@ -304,7 +308,7 @@
     });
     dialog.addEventListener("hide.bs.modal", function (ev) { if (current && current.sending) ev.preventDefault(); });
     dialog.addEventListener("shown.bs.modal", function () {
-      const first = host.querySelector("[data-removal-pick]");
+      const first = host.querySelector("[data-removal-pick]:not(:disabled)") || host.querySelector("#orderItemRemovalTitle");
       if (first) first.focus();
     });
     dialog.addEventListener("hidden.bs.modal", function () { finish(true); });

@@ -2,7 +2,8 @@ namespace Wasla.Domain.Enums;
 
 /// <summary>
 /// What the order customer wants when the restaurant does not have an item, stored on
-/// <c>OrderItem.UnavailabilityHandling</c>. Information for the operator only: Wasla never changes an order from it. Null
+/// <c>OrderItem.UnavailabilityHandling</c>. Wasla never changes an order from it by itself; on Yemeksepeti it decides
+/// whether the restaurant may take the item out (WAS-375, <c>OrderItemRemovals.UnitsFor</c>). Null
 /// there means unknown: the platform sent none, or a value Wasla does not know. Numbers are stored and never reused.
 /// </summary>
 public enum OrderItemUnavailabilityHandling

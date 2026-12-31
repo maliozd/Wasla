@@ -1,12 +1,14 @@
 ﻿using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Orders;
 using Wasla.Application.Time;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Integrations.Platform.Yemeksepeti;
 
 namespace Wasla.Infrastructure.Services;
 
@@ -18,12 +20,15 @@ public sealed class OrderReadService : IOrderReadService
     private readonly ITenantDbContextFactory _dbFactory;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<OrderReadService> _logger;
+    private readonly bool _reducesYemeksepetiQuantity;
 
     public OrderReadService(
         ITenantDbContextFactory dbFactory,
         TimeProvider timeProvider,
-        ILogger<OrderReadService> logger)
+        ILogger<OrderReadService> logger,
+        IOptions<YemeksepetiOptions>? yemeksepeti = null)
     {
+        _reducesYemeksepetiQuantity = yemeksepeti?.Value.ReduceQuantityEnabled == true;
         _dbFactory = dbFactory;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -126,7 +131,8 @@ public sealed class OrderReadService : IOrderReadService
                     ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
                     o.WaslaOrderNumber,
                     o.IsPreOrder,
-                    OrderRequestedTime.For(o.FulfillmentMode, o.ExpectedDeliveryAt, o.CourierPickupAt, o.PickupAt)))
+                    OrderRequestedTime.For(o.FulfillmentMode, o.ExpectedDeliveryAt, o.CourierPickupAt, o.PickupAt),
+                    o.ItemRemovalState == OrderItemRemovalState.AmountsUnknown))
                 .ToListAsync(ct);
         }
         else
@@ -152,7 +158,8 @@ public sealed class OrderReadService : IOrderReadService
                     ShortOrderCodes.ApartFrom(o.ExternalOrderCode, o.ShortOrderCode),
                     o.WaslaOrderNumber,
                     o.IsPreOrder,
-                    OrderRequestedTime.For(o.FulfillmentMode, o.ExpectedDeliveryAt, o.CourierPickupAt, o.PickupAt)))
+                    OrderRequestedTime.For(o.FulfillmentMode, o.ExpectedDeliveryAt, o.CourierPickupAt, o.PickupAt),
+                    o.ItemRemovalState == OrderItemRemovalState.AmountsUnknown))
                 .ToListAsync(ct);
         }
 
@@ -232,7 +239,9 @@ public sealed class OrderReadService : IOrderReadService
 
         if (order is null) return null;
 
-        var totalRows = OrderTotalRows.For(order);
+        var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
+        var totalIsUnknown = order.ItemRemovalState == OrderItemRemovalState.AmountsUnknown;
+        var totalRows = totalIsUnknown ? default : OrderTotalRows.For(order);
         return new OrderDetailResult
         {
             Id = order.Id,
@@ -250,6 +259,7 @@ public sealed class OrderReadService : IOrderReadService
             CustomerNote = string.IsNullOrWhiteSpace(order.CustomerNote) ? null : order.CustomerNote.Trim(),
             CustomerDataRemoved = order.CustomerDataRemovedAt is not null,
             TotalAmount = order.TotalAmount,
+            TotalIsUnknown = totalIsUnknown,
             DeliveryFee = order.DeliveryFee,
             ServiceFee = order.ServiceFee,
             DiscountRowAmount = totalRows.Discount,
@@ -287,17 +297,22 @@ public sealed class OrderReadService : IOrderReadService
                 i.Notes,
                 i.Options.Select(o => new OrderDetailResult.OptionResult(o.Id, o.Name, o.Price)).ToList(),
                 i.UnavailabilityHandling
-            )).ToList(),
+            )
+            {
+                Removable = OrderItemRemovals.UnitsFor(order.Platform, i.UnavailabilityHandling, i.Quantity, _reducesYemeksepetiQuantity)
+            }).ToList(),
             RemovedItems = OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson),
             ItemChange = OrderItemChange.For(
                 new OrderItemChangeFacts(
-                    order.InternalStatus, order.ItemRemovalState, order.ItemRemovalRequestedAt, order.ItemRemovalRequestJson, order.ItemsChangedAt,
+                    order.Platform, order.InternalStatus, order.ItemRemovalState, order.ItemRemovalRequestedAt, order.ItemRemovalRequestJson, order.ItemsChangedAt,
                     order.PackageClosedAt, order.PackageStepDue, order.PackageStepTries),
-                _timeProvider.GetUtcNow().UtcDateTime),
+                nowUtc),
             PreviousTotalAmount = order.TotalBeforeItemsChanged is { } before && before != order.TotalAmount ? before : null,
             CanRemoveItems = order.PackageClosedAt is null && OrderItemRemovals.IsOffered(
                 order.Platform, order.InternalStatus, order.ItemRemovalState,
                 order.AutoApproveState is OrderAutoApproveState.Unconfirmed or OrderAutoApproveState.Calling),
+            RemovalNeedsAcceptance = OrderItemRemovals.HasToBeAcceptedFirst(order.Platform, order.InternalStatus),
+            CanSendRemovalAgain = OrderItemRemovals.CanBeSentAgain(order.Platform, order.InternalStatus, order.ItemRemovalState, order.ItemRemovalRequestedAt, nowUtc),
             ItemsToken = OrderItemRemovals.TokenFor(order.Items.Select(i => (i.ProductName, i.Quantity, i.Options.Select(o => o.Name))))
         };
     }
@@ -407,10 +422,11 @@ public sealed class OrderReadService : IOrderReadService
                 o.Platform, o.InternalStatus, o.AutoApproveUnconfirmed, o.IsPreOrder, o.CreatedAtPlatform, o.ReceivedAt),
             ItemChange = OrderItemChange.For(
                 new OrderItemChangeFacts(
-                    o.InternalStatus, o.ItemRemovalState, o.ItemRemovalRequestedAt, o.ItemRemovalRequestJson, o.ItemsChangedAt,
+                    o.Platform, o.InternalStatus, o.ItemRemovalState, o.ItemRemovalRequestedAt, o.ItemRemovalRequestJson, o.ItemsChangedAt,
                     o.PackageClosedAt, o.PackageStepDue, o.PackageStepTries),
                 serverTimeUtc),
-            RemovedItems = o.RemovedItemsJson is null ? null : OrderItemRemovals.Read<OrderRemovedItem>(o.RemovedItemsJson)
+            RemovedItems = o.RemovedItemsJson is null ? null : OrderItemRemovals.Read<OrderRemovedItem>(o.RemovedItemsJson),
+            TotalIsUnknown = o.ItemRemovalState == OrderItemRemovalState.AmountsUnknown
         }).ToList();
 
         var utcServer = SpecifyUtc(serverTimeUtc);

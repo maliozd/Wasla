@@ -55,7 +55,7 @@
         Outdated = Model.ReceiptOutdated,
         OrderCode = Model.Codes.Main,
         OrderPlatformCodes = Model.Codes.PlatformLine,
-        OrderTotal = OrderUiHelper.FormatMoney(Model.TotalAmount),
+        OrderTotal = Model.TotalForAQuestion,
         ButtonSizeClass = "",
         Part = part
     };
@@ -100,7 +100,7 @@
             Platform = Model.Platform,
             OrderCode = Model.Codes.Main,
             OrderPlatformCodes = Model.Codes.PlatformLine,
-            OrderTotal = OrderUiHelper.FormatMoney(Model.TotalAmount),
+            OrderTotal = Model.TotalForAQuestion,
             CanManageOrders = canManageOrders,
             AutoApproveUnconfirmed = Model.AutoApproveUnconfirmed,
             FulfillmentMode = Model.FulfillmentMode,
@@ -302,7 +302,7 @@
         <div class="wasla-live-detail__grand">
             <dt>@L["Orders.Details.Total"]@if (Model.PreviousTotalAmount is { } before)
                 {<del class="wasla-item-change__before"><bdi data-money="@InvariantAmount(before)">@OrderUiHelper.FormatAmount(before)</bdi></del>}</dt>
-            <dd data-money="@InvariantAmount(Model.TotalAmount)">@OrderUiHelper.FormatAmount(Model.TotalAmount)</dd>
+            <dd data-money="@(Model.TotalIsUnknown ? null : InvariantAmount(Model.TotalAmount))">@(Model.TotalIsUnknown ? L["Orders.ItemChange.TotalUnknown"].Value : OrderUiHelper.FormatAmount(Model.TotalAmount))</dd>
         </div>
     </dl>
 

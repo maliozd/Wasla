@@ -84,7 +84,7 @@ public sealed class OrderDetailScreenModel
         Platform = Order.Platform,
         OrderCode = Order.Codes.Main,
         OrderPlatformCodes = Order.Codes.PlatformLine,
-        OrderTotal = OrderUiHelper.FormatMoney(Order.TotalAmount),
+        OrderTotal = Order.TotalForAQuestion,
         CanManageOrders = CanManageOrders,
         AutoApproveUnconfirmed = Order.AutoApproveUnconfirmed,
         FulfillmentMode = Order.FulfillmentMode,
@@ -103,7 +103,7 @@ public sealed class OrderDetailScreenModel
         Outdated = Order.ReceiptOutdated,
         OrderCode = Order.Codes.Main,
         OrderPlatformCodes = Order.Codes.PlatformLine,
-        OrderTotal = OrderUiHelper.FormatMoney(Order.TotalAmount),
+        OrderTotal = Order.TotalForAQuestion,
         ButtonSizeClass = buttonClass,
         Part = part
     };
