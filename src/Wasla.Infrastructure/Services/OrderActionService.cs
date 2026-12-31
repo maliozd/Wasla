@@ -763,6 +763,10 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
                 .SetProperty(o => o.InternalStatus, nextStatus)
                 .SetProperty(o => o.AcceptedAt, o => o.AcceptedAt ?? nowUtc)
                 .SetProperty(o => o.AcceptedAtSource, o => o.AcceptedAt == null ? source : o.AcceptedAtSource)
+                // The automatic receipt is owed from the acceptance on, whoever accepted (WAS-178): one that the caller cannot
+                // create, or a stop before it does, leaves it to the Worker's recovery.
+                .SetProperty(o => o.FirstReceiptDue, o => o.FirstReceiptDue
+                    || db.TenantOperationalSettings.Any(t => t.Id == TenantOperationalModes.SettingsId && t.AutoPrintReceiptOnAutoApprove))
                 // WAS-375: the platform replaced the package while it was accepted, so the new one still needs the accept.
                 .SetProperty(o => o.PackageStepDue, o => calledPackage != null && o.ExternalOrderId != calledPackage ? nextStatus : o.PackageStepDue)
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)

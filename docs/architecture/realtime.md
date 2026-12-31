@@ -476,8 +476,9 @@ endpoint.
   configuration, so a port or secret that differs from Web's is not caught at startup; it shows as sender warnings
   and refused requests (failure table above).
 - **Concurrency evidence.** Version and single-announcement behavior are tested with SQLite, which serializes writers.
-  On SQL Server, locking of the serializable creation path is tested for a manual first print only
-  (`Orders/ManualOrderPrintRaceSqlServerTests.cs`).
+  On SQL Server, locking of the serializable creation path is tested for a manual first print
+  (`Orders/ManualOrderPrintRaceSqlServerTests.cs`) and for receipts that meet in a deadlock, each announced once
+  (`Orders/ReceiptDeadlockSqlServerTests.cs`).
   the channel.
 
 ## Tests

@@ -37,7 +37,6 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
     /// </summary>
     internal const string CreateLockResource = "Wasla.TenantUsers.Create";
 
-    private const int DeadlockVictim = 1205;
     private const string EmailIndex = "IX_AppUsers_Email";
     private const string SqliteProvider = "Microsoft.EntityFrameworkCore.Sqlite";
     private static readonly TimeSpan CreateLockTimeout = TimeSpan.FromSeconds(10);
@@ -124,34 +123,17 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
             () => TryCreateUserAsync(tenantId, actor, command, passwordHash, ct)).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// The tenant contexts use EF's default execution strategy, which retries nothing and reports a deadlock as an
-    /// InvalidOperationException around the SqlException; this loop is the only retry. SQL Server has rolled a deadlock
-    /// victim back, so nothing was written, and the next attempt reads everything again.
-    /// </summary>
-    private async Task<TResult> RetryDeadlockVictimAsync<TResult>(
+    private Task<TResult> RetryDeadlockVictimAsync<TResult>(
         Guid tenantId,
         string operation,
-        Func<Task<TResult>> attemptAsync)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                return await attemptAsync().ConfigureAwait(false);
-            }
-            catch (Exception ex) when (attempt < MaxDeadlockAttempts && IsDeadlockVictim(ex))
-            {
-                _logger.LogWarning(
-                    "Tenant user {Operation} in tenant {TenantId} was chosen as a deadlock victim (SQL Server error {SqlErrorNumber}); trying again, attempt {Attempt} of {MaxAttempts}.",
-                    operation,
-                    tenantId,
-                    DeadlockVictim,
-                    attempt + 1,
-                    MaxDeadlockAttempts);
-            }
-        }
-    }
+        Func<Task<TResult>> attemptAsync) =>
+        DeadlockRetry.RunAsync(MaxDeadlockAttempts, attemptAsync, attempt => _logger.LogWarning(
+            "Tenant user {Operation} in tenant {TenantId} was chosen as a deadlock victim (SQL Server error {SqlErrorNumber}); trying again, attempt {Attempt} of {MaxAttempts}.",
+            operation,
+            tenantId,
+            DeadlockRetry.VictimError,
+            attempt,
+            MaxDeadlockAttempts));
 
     private async Task<TenantUserMutationResult> TryCreateUserAsync(
         Guid tenantId,
@@ -470,18 +452,6 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
         var result = Convert.ToInt32(await command.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
         if (result < 0)
             throw new InvalidOperationException($"The tenant user creation lock was not granted (sp_getapplock result {result}).");
-    }
-
-    /// <summary>True when SQL Server chose the attempt as a deadlock victim (error 1205), at any depth of the exception.</summary>
-    private static bool IsDeadlockVictim(Exception exception)
-    {
-        for (Exception? current = exception; current is not null; current = current.InnerException)
-        {
-            if (current is SqlException sql)
-                return sql.Number == DeadlockVictim;
-        }
-
-        return false;
     }
 
     /// <summary>
