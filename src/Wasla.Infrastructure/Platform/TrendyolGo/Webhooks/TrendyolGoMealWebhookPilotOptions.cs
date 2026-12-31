@@ -37,7 +37,7 @@ public sealed class TrendyolGoMealWebhookPilotOptions
     public string? StoreId { get; set; }
 
     /// <summary>The header the integrator sends its secret in (set in the integrator's <c>secrets.httpHeaders</c>).</summary>
-    public string HeaderName { get; set; } = "X-Wasla-Webhook-Key";
+    public string HeaderName { get; set; } = TrendyolGoMealWebhookSecret.HeaderName;
 
     /// <summary>
     /// SHA-256 of the integrator's header secret, as 64 hex digits. The secret itself is never configured or stored by

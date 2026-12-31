@@ -98,6 +98,7 @@ A restaurant uses Wasla Orders or Wasla POS, never both at once. `Tenants.Produc
     - nothing is written and no provider is called.
   - **Worker:** loads only active `Orders` tenants (`OrdersTenantQueries.ActiveOrdersTenants`). It reads the assignment again before every tenant pass and every connection pass.
   - **Webhook processor:** reads the assignment before every event it claims.
+  - **Trendyol GO webhook receiver** (WAS-175): matches an event only to an active `Orders` tenant; for any other tenant it stores nothing.
   - **CLI:** the migration gate (`migration-status`), `migrate-all-tenants` and `reset-all-tenant-dbs` skip the tenant and name it in their output.
 - **When a change takes effect.** Each check reads CentralDb again (`ITenantProductReader`), so a change takes effect at the next such boundary.
   - Tenant resolution still uses its 5-minute cache, like `IsActive`.

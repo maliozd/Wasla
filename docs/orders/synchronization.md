@@ -47,7 +47,7 @@ Primary sources:
 
 ## Webhooks and polling
 
-The WAS-17 decision for Trendyol GO is webhook first, with polling as the safety net that reconciles what webhooks miss. That webhook path is **not delivered**: there is no general or production webhook ingestion for any platform, and polling is the ingestion path for every connection. The only receiver is the stage pilot described below, off by default and limited to one configured connection. Yemeksepeti orders are pushed by the Delivery Hero middleware to Wasla.Api (WAS-306, [yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md)); its fetch returns nothing.
+The WAS-17 decision for Trendyol GO is webhook first, with polling as the safety net that reconciles what webhooks miss. That webhook path is **being built** (WAS-175, [design and state](../integrations/provider-webhooks.md#trendyol-go-meal-webhook-for-every-restaurant-was-175)): its receiver exists, off by default, and nothing processes its events yet, so polling is the ingestion path for every connection. The stage pilot described below, off by default too, is limited to one configured connection. Yemeksepeti orders are pushed by the Delivery Hero middleware to Wasla.Api (WAS-306, [yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md)); its fetch returns nothing.
 
 The evidence and the open provider questions are in [../integrations/provider-webhooks.md](../integrations/provider-webhooks.md). It explains why the Trendyol GO webhook (3 retries, no events for `Picking` or `Invoiced`, no documented ordering) does not allow polling to be removed.
 
@@ -61,7 +61,7 @@ For Trendyol GO this is described in [Checkpoint and outage recovery](#checkpoin
 
 The Trendyol GO Meal webhook stage pilot ([../integrations/trendyol-go-meal-webhook-stage-pilot.md](../integrations/trendyol-go-meal-webhook-stage-pilot.md)) adds a **targeted reconciliation** (`OrderSyncService.ReconcileConnectionAsync`): one connection's window from just before an event to now, at most one fetch window, ingested through the shared path. It never moves the checkpoint, the last attempt or the failure counters, and it does not replace the polling pass.
 
-Polling already writes through the path a future webhook adapter would use ([Shared ingestion](#shared-ingestion-was-18)). Only the pilot's endpoint receives provider events, and routing a previously unseen event to a tenant stays blocked on WAS-175.
+Polling already writes through the path a future webhook adapter would use ([Shared ingestion](#shared-ingestion-was-18)). How a Trendyol GO event finds its restaurant is in [the WAS-175 design](../integrations/provider-webhooks.md#trendyol-go-meal-webhook-for-every-restaurant-was-175).
 
 ## Worker cycle
 
@@ -440,7 +440,7 @@ See also [../operations/observability.md](../operations/observability.md#order-s
 
 ## Known gaps
 
-- No general or production webhook ingestion exists for any platform; polling is the ingestion path for every connection. The only receiver is the stage pilot, off by default and limited to one configured connection (see [Webhooks and polling](#webhooks-and-polling)).
+- No Trendyol GO webhook brings orders in production yet; polling is the ingestion path for every connection (see [Webhooks and polling](#webhooks-and-polling)).
 - An automatic accept whose result is unknown waits for a provider status (WAS-178). No provider client reads one order's status, so an order the provider no longer returns in the current window stays `Unconfirmed` in Wasla until the operator handles it on the provider's panel and a later status reaches Wasla; Wasla offers no way to settle it by hand.
 - The operator's Approve and Reject do not record their provider call before making it: a process that stops between that call and its local write still leaves the order New without a trace (WAS-104).
 - Trendyol GO's maximum date range, retention, bound inclusivity, sort order and the scope of its 50-requests-per-10-seconds limit are undocumented and not yet verified against the Stage API. The scope needs written confirmation from Trendyol GO.
