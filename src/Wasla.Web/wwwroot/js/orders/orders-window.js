@@ -5,13 +5,14 @@
 // or a missing script opens the page.
 // The markup is GET /orders/{id}/detail-panel?view=window through the shared detail client. Lifecycle actions stay in
 // orders-actions.js, which reads the window again through O.orderWindow, and printing in orders-print.js and
-// orders-print-status.js. Load after orders-table.js, orders-detail-view.js, orders-detail-sheet.js and
-// orders-live-detail-modal.js, and before orders-actions.js.
+// orders-print-status.js. While the order waits for the platform's answer, orders-item-answer.js has the window and the list
+// read again when it came. Load after orders-table.js, orders-detail-view.js, orders-detail-sheet.js, orders-item-answer.js
+// and orders-live-detail-modal.js, and before orders-actions.js.
 (function (global) {
   "use strict";
 
   const O = global.WaslaOrders;
-  if (!O || !O.table || !O.detailView || typeof O.createDetailClient !== "function" || typeof O.createDetailSheet !== "function") return;
+  if (!O || !O.table || !O.detailView || typeof O.createDetailClient !== "function" || typeof O.createDetailSheet !== "function" || !O.followItemAnswer) return;
 
   const doc = global.document;
   const history = global.history;
@@ -34,6 +35,7 @@
   let phase = "closed"; // closed, opening, open, closing
   let returnTimer = null; // set while history.back() has not answered yet
   let clicked = null; // a click in that time, opened after it
+  let readByItself = false; // the latest read followed no action of the user
   let lastTabWasBackwards = false;
 
   function sameId(a, b) {
@@ -146,6 +148,7 @@
     client.cancel("window");
     if (O.printStatus && O.printStatus.stop) O.printStatus.stop();
     sheet.clear();
+    answer.follow();
     shown = null;
     markRow();
     if (!wanted) focusRow(last.id);
@@ -193,9 +196,17 @@
     read();
   }
 
-  function read() {
+  function read(byItself) {
+    readByItself = byItself === true;
     return client.load(content, shown.id, "window");
   }
+
+  // The list's row shows the order's amount too.
+  const answer = O.followItemAnswer({
+    details: function () { return content && shown ? content.querySelector("[data-od-sheet]") : null; },
+    isBlocked: function () { return phase !== "open"; },
+    show: function () { return Promise.all([read(true), O.table.refreshOrdersTable()]); }
+  });
 
   function createClient() {
     return O.createDetailClient({
@@ -205,7 +216,7 @@
       },
       getMessage: function (key) { return O.getMessage(key); },
       document: doc,
-      onReplacing: function () { sheet.keepPlace(); },
+      onReplacing: function () { sheet.keepPlace(readByItself); },
       onLoaded: onLoaded,
       failWindow: function (status) {
         const sessionEnded = status === 401;
@@ -227,6 +238,7 @@
   function onLoaded() {
     showPart("content");
     if (!sheet.restorePlace(shown.id)) focusInside();
+    answer.follow();
   }
 
   // --- Focus and keys --------------------------------------------------------------------------------------------------

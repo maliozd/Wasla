@@ -71,11 +71,11 @@
       historyIsOpen: historyIsOpen,
       closeHistory: closeHistory,
 
-      /** Before the markup is replaced. */
-      keepPlace: function () {
+      /** Before the markup is replaced. byItself: by a read that followed no action (orders-detail-view.js). */
+      keepPlace: function (byItself) {
         kept = scroller()
           ? {
-            focus: options.isCovered() ? null : view.focusKey(doc.activeElement, content),
+            focus: options.isCovered() ? null : view.focusKey(doc.activeElement, content, byItself),
             place: placeNow(),
             // Behind an open history the order is hidden and tells no place of its own.
             orderPlace: orderPlace,
