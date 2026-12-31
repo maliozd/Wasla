@@ -1,8 +1,10 @@
 using System.Net;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wasla.Infrastructure.Persistence.Central;
+using Wasla.Infrastructure.Security;
 
 namespace Wasla.UnitTests.Web;
 
@@ -117,6 +119,59 @@ public sealed class PrintBridgeFirstInstallWebTests
         foreach (var first in new[] { "pbFirstInstall", "wasla-print-bridge-first-install.css" })
             Assert.DoesNotContain(first, Body(page), StringComparison.Ordinal);
         Assert.Null(host.ServerErrors);
+    }
+
+    /// <summary>
+    /// A token was made, and the page is reloaded or opened in another tab before it was used (WAS-400): the setup goes on
+    /// with the same device and a new token. Once the device has connected it is left alone, and a further one is a new one.
+    /// </summary>
+    [Fact]
+    public async Task AReloadBeforeTheTokenIsUsed_GoesOnWithTheSameDevice_UntilItHasConnected()
+    {
+        await using var host = await StartAsync(withDevice: false, withPackage: true);
+        using var owner = await SignInAsync(host);
+        Assert.Contains("\"continuesManually\":false", await SetupAsync(), StringComparison.Ordinal);
+
+        var first = await NewTokenAsync();
+        Assert.Contains("\"firstInstall\":true,\"continuesManually\":true", await SetupAsync(), StringComparison.Ordinal);
+        var second = await NewTokenAsync();
+
+        Assert.Equal(first.Device, second.Device);
+        Assert.NotEqual(first.Token, second.Token);
+        Assert.Equal([(second.Device, PrintBridgeTokenHasher.HashToken(second.Token))], await StoredAsync());
+
+        // Print Bridge connects with it.
+        await using (var scope = host.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<CentralDbContext>().PrintBridgeDevices.ExecuteUpdateAsync(set => set.SetProperty(d => d.LastSeenAt, DateTime.UtcNow), Ct);
+        Assert.Contains("\"firstInstall\":false,\"continuesManually\":false", await SetupAsync(), StringComparison.Ordinal);
+        var other = await NewTokenAsync();
+
+        Assert.NotEqual(second.Device, other.Device);
+        Assert.Equal(2, (await StoredAsync()).Length);
+        Assert.Contains((second.Device, PrintBridgeTokenHasher.HashToken(second.Token)), await StoredAsync());
+        Assert.Null(host.ServerErrors);
+
+        async Task<string> SetupAsync() => WebUtility.HtmlDecode(await owner.GetStringAsync("/print-bridge/setup", Ct));
+
+        // Every page view is a new attempt, as in the browser once a token has arrived.
+        async Task<(Guid Device, string Token)> NewTokenAsync()
+        {
+            var antiforgery = Regex.Match(await SetupAsync(), "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+            using var answer = await owner.PostAsync("/print-bridge/setup/manual-device", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = antiforgery,
+                ["setupAttemptId"] = Guid.NewGuid().ToString()
+            }), Ct);
+            Assert.True(answer.IsSuccessStatusCode, $"{(int)answer.StatusCode} {host.ServerErrors}");
+            using var body = JsonDocument.Parse(await answer.Content.ReadAsStringAsync(Ct));
+            return (body.RootElement.GetProperty("deviceId").GetGuid(), body.RootElement.GetProperty("token").GetString()!);
+        }
+
+        async Task<(Guid, string)[]> StoredAsync()
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            return (await scope.ServiceProvider.GetRequiredService<CentralDbContext>().PrintBridgeDevices.AsNoTracking().ToListAsync(Ct)).Select(d => (d.Id, d.TokenHash)).ToArray();
+        }
     }
 
     /// <summary>The page without its script configuration, which names every setting for both pages.</summary>
