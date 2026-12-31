@@ -170,7 +170,7 @@ public sealed class OrderDetailViewModel
     /// <summary>The total before products were taken out, when it was another one.</summary>
     public decimal? PreviousTotalAmount { get; set; }
 
-    /// <summary>The order's platform and state let the restaurant take a sold-out product out; the user's role is asked apart.</summary>
+    /// <summary>The order offers to take a sold-out product out (<c>OrderDetailResult.OffersItemRemoval</c>); the user's role is asked apart.</summary>
     public bool CanRemoveItems { get; set; }
 
     /// <summary>The last request to take products out may be sent again ("Yeniden dene"); the user's role is asked apart.</summary>

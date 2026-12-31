@@ -392,6 +392,103 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// WAS-404 (owner, 2026-12-31): the open order is cancelled while another one arrives. Its place stays empty for three
+    /// seconds, so that a late press finds no other order's buttons; then the new order opens by itself, marked in the list,
+    /// without the keyboard focus and without any action. The button under its products has the same room above and below.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, 900, "light")]
+    [InlineData("ar-SA", 1024, 768, "dark")]
+    public async Task TheNextOrder_OpensByItself_WhenNoneIsOpen(string culture, int width, int height, string theme)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, height, theme, ct);
+        await LoadAsync(browser, ct);
+        var first = LiveScreenFocusSeed.PreOrderId;
+        const string shown = "(document.querySelector('#ordersLiveFocusDetail .wasla-live-detail')?.dataset.orderId ?? (document.querySelector('#ordersLiveFocusDetail [data-live-empty]') ? 'empty' : 'loading'))";
+        Assert.Equal(first.ToString(), await browser.EvaluateAsync<string>(shown, ct));
+        await browser.EvaluateAsync<bool>($$"""
+            (() => {
+              document.getElementById('ordersLiveDisplaySettingsToggle').focus();
+              window.__shown = [];
+              const note = () => { const now = {{shown}}; if (window.__shown.at(-1)?.what !== now) window.__shown.push({ what: now, at: performance.now() }); };
+              new MutationObserver(note).observe(document.getElementById('ordersLiveFocusDetail'), { childList: true, subtree: true });
+              note();
+              return true;
+            })()
+            """, ct);
+
+        var next = await ReplaceAsync(first, ct);
+        await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
+
+        Assert.True(await browser.WaitForAsync($"{shown} === '{next}'", Wait, ct), $"The new order did not open by itself. {_host.ServerErrors}");
+        var order = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const row = document.querySelector('.wasla-focus-order .wasla-item-removal'), button = row.querySelector('button').getBoundingClientRect();
+              const texts = [...document.querySelectorAll('.wasla-focus-item:last-child .wasla-focus-item__name')].map(e => e.getBoundingClientRect().bottom);
+              const states = window.__shown.filter(s => s.what !== 'loading');
+              return {
+                states: states.map(s => s.what), pause: states.at(-1).at - states.at(-2).at,
+                marked: [...document.querySelectorAll('[data-focus-select][aria-pressed="true"]')].map(e => e.dataset.orderId),
+                focused: document.activeElement.id,
+                above: button.top - Math.max(...texts), below: document.querySelector('.wasla-focus-order__totals').getBoundingClientRect().top - button.bottom
+              };
+            })()
+            """, ct);
+        Assert.Equal([first.ToString(), "empty", next.ToString()], order.GetProperty("states").EnumerateArray().Select(s => s.GetString()));
+        Assert.True(order.GetProperty("pause").GetDouble() >= 2900, order.ToString());
+        Assert.Equal([next.ToString()], order.GetProperty("marked").EnumerateArray().Select(s => s.GetString()));
+        Assert.Equal("ordersLiveDisplaySettingsToggle", order.GetProperty("focused").GetString());
+        Assert.InRange(order.GetProperty("above").GetDouble(), 12, 18);
+        Assert.True(Math.Abs(order.GetProperty("above").GetDouble() - order.GetProperty("below").GetDouble()) <= 2, order.ToString());
+        await SaveScreenshotAsync(browser, $"next-{width}-{theme}-{culture[..2]}", ct);
+        await AssertUntouchedAsync(next, ct);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>On a phone an order would cover the list, so none opens by itself: once the open one has left, the list is back.</summary>
+    [Fact]
+    public async Task OnAPhone_TheListComesBack_WhenTheOpenOrderLeaves()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync("tr-TR", 390, 844, "light", ct);
+        await LoadAsync(browser, ct);
+        await SelectAsync(browser, LiveScreenFocusSeed.PreOrderId, ct);
+        const string list = "document.querySelector('.wasla-live-focus__queue').getClientRects().length";
+        Assert.Equal(0, await browser.EvaluateAsync<int>(list, ct));
+
+        var next = await ReplaceAsync(LiveScreenFocusSeed.PreOrderId, ct);
+        await browser.EvaluateAsync<bool>("WaslaOrders.liveStore.requestRefresh().then(() => true)", ct);
+
+        Assert.True(await browser.WaitForAsync($"{list} > 0", Wait, ct), "The list did not come back.");
+        Assert.Equal("true,true,true", await browser.EvaluateAsync<string>(
+            $"[WaslaOrders.liveStore.getSelectedOrderId() === null, document.activeElement.matches('[data-focus-select]'), !!document.querySelector('[data-focus-select][data-order-id=\"{next}\"]').getClientRects().length].join()", ct));
+        await SaveScreenshotAsync(browser, "next-390-list", ct);
+        await AssertUntouchedAsync(next, ct);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>The platform cancels the order, and another one arrives. Returns the new one.</summary>
+    private async Task<Guid> ReplaceAsync(Guid cancelled, CancellationToken ct)
+    {
+        var id = Guid.NewGuid();
+        await using var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        (await db.Orders.SingleAsync(o => o.Id == cancelled, ct)).InternalStatus = OrderStatus.Cancelled;
+        db.Orders.Add(LiveScreenFocusSeed.Order(id, 153, FoodPlatform.TrendyolYemek, "11900000499", "2C7", OrderStatus.New, DateTime.UtcNow, 710m,
+            LiveScreenFocusSeed.Item("Adana Kebap", 2, 640m), LiveScreenFocusSeed.Item("Ayran", 2, 70m)));
+        await db.SaveChangesAsync(ct);
+        return id;
+    }
+
+    /// <summary>The order is still new and has no receipt.</summary>
+    private async Task AssertUntouchedAsync(Guid id, CancellationToken ct)
+    {
+        await using var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, ct);
+        Assert.Equal(OrderStatus.New, await db.Orders.Where(o => o.Id == id).Select(o => o.InternalStatus).SingleAsync(ct));
+        Assert.False(await db.PrintJobs.AnyAsync(j => j.OrderId == id, ct));
+    }
+
+    /// <summary>
     /// Every group opens and closes from its heading (owner, 2026-12-28), and a new order opens New again: it is never
     /// behind a closed heading.
     /// </summary>
