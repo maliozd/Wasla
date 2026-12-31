@@ -427,7 +427,8 @@
   function amount(text, value, cls) { return value ? line(label(text), number(value), cls) : ""; }
 
   function paper(template, lang, html) {
-    const percent = Number((opts.textPercents || {})[template.receiptTextSize]) || 100;
+    const percents = opts.textPercents || {};
+    const percent = percents[template.receiptTextSize] || percents.normal || 100;
     return "<div class=\"wasla-receipt-preview-paper\" style=\"--receipt-text: " + percent / 100 + "\" lang=\"" + lang + "\" dir=\"" + (lang === "ar" ? "rtl" : "ltr")
       + "\"><div class=\"wasla-receipt-preview-content\">" + html + "</div></div>";
   }

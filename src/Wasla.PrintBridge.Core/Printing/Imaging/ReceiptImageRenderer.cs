@@ -16,9 +16,10 @@ public enum ReceiptPaper
 /// <summary>
 /// Draws the receipt as a picture (WAS-332), in the layout the owner approved on 2026-12-31. It prints everything
 /// <see cref="ReceiptFormatter"/> prints and follows the same template settings; besides that it says who takes the order to
-/// the customer and carries the Wasla logo (WAS-80). All measures are printer dots, the same on both papers unless said, for
-/// the text size Normal; another size changes the letters and what has to grow with them, not the gaps, the lines and the
-/// logo. Times are Turkey time, whatever the clock zone of the PC.
+/// the customer and carries the Wasla logo (WAS-80). All measures are printer dots, the same on both papers unless said, and
+/// those of the approved drawing. The letters and what has to grow with them take a part of theirs, by the text size
+/// (<see cref="ReceiptTextSizes.Percent"/>); the gaps, the lines and the logo do not. Times are Turkey time, whatever the clock
+/// zone of the PC.
 /// </summary>
 public sealed class ReceiptImageRenderer
 {
@@ -78,7 +79,7 @@ public sealed class ReceiptImageRenderer
 
         private bool IsNarrow => paper == ReceiptPaper.Mm58;
 
-        /// <summary>Large letters on narrow paper: a line holds so few of them that amounts and numbers get lines of their own.</summary>
+        /// <summary>The largest letters on narrow paper: a line holds so few of them that amounts and numbers get lines of their own.</summary>
         private bool IsTight => IsNarrow && _percent > 100;
 
         private int BetweenEnds => IsTight ? 12 : 24;

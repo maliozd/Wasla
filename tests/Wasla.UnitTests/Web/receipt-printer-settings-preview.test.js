@@ -78,7 +78,7 @@ async function renderedPreview(template, extraSample, preOrder) {
       receiptLabels: labels,
       defaultFooters: { tr: "Teşekkürler" },
       logoUrl: "/images/brand/wasla-logo.svg",
-      textPercents: { extraSmall: 77, small: 88, normal: 100, large: 115, extraLarge: 130 },
+      textPercents: { extraSmall: 77, small: 84, normal: 94, large: 103, extraLarge: 115 },
       preOrderTime: "20:30",
       sample: Object.assign(
         { platform: "Trendyol Go by Uber Eats", orderNumber: "47", platformCodes: "TY-45821 / 1E1" },
@@ -160,12 +160,12 @@ test("the chosen text size is on both papers, and Normal for settings that do no
     return sizes[0];
   }
 
-  assert.equal(await size({}), "1");
+  assert.equal(await size({}), "0.94");
   assert.equal(await size({ receiptTextSize: "extraSmall" }), "0.77");
-  assert.equal(await size({ receiptTextSize: "small" }), "0.88");
-  assert.equal(await size({ receiptTextSize: "large" }), "1.15");
-  assert.equal(await size({ receiptTextSize: "extraLarge" }), "1.3");
-  assert.equal(await size({ receiptTextSize: "huge" }), "1");
+  assert.equal(await size({ receiptTextSize: "small" }), "0.84");
+  assert.equal(await size({ receiptTextSize: "large" }), "1.03");
+  assert.equal(await size({ receiptTextSize: "extraLarge" }), "1.15");
+  assert.equal(await size({ receiptTextSize: "huge" }), "0.94");
 });
 
 test("the pre-order frame is in the receipt's language, on a paper of its own, whatever the switches say", async function () {

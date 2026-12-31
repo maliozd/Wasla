@@ -1021,7 +1021,7 @@ public sealed class OrderSettingsBrowserTests
         {
             await ChooseAsync("receiptTextSizeSelect", size);
             var shown = await browser.EvaluateAsync<JsonElement>(Read, ct);
-            var factor = ReceiptTextSizes.Percent(size, isNarrowPaper: false) / 100.0;
+            var factor = (double)ReceiptTextSizes.Percent(size, isNarrowPaper: false) / ReceiptTextSizes.Percent(ReceiptTextSizes.Normal, isNarrowPaper: false);
             Assert.Equal(Number(normal, "letters") * factor, Number(shown, "letters"), 1);
             Assert.Equal(Number(normal, "time") * factor, Number(shown, "time"), 1);
             Assert.Equal(Number(normal, "logo"), Number(shown, "logo"), 1);

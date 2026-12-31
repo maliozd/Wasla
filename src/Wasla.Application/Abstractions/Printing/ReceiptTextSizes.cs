@@ -20,15 +20,16 @@ public static class ReceiptTextSizes
     public static string Normalize(string? value) => IsKnown(value) ? value! : Normal;
 
     /// <summary>
-    /// The size in percent of Normal. 58 mm paper grows less, because a line of it holds only two thirds of the letters
-    /// (owner's choice from printed-size drawings, 2026-12-31).
+    /// The size in percent of the measures <c>ReceiptImageRenderer</c> names, whose normal text is 31 dots: 24, 26, 29, 32 and
+    /// 36 dots on 80 mm paper. 58 mm paper grows less, because a line of it holds only two thirds of the letters: 31 and 34 at
+    /// the end. The owner chose them on 2026-12-31, after larger ones had been printed. Below 24 dots strokes become one dot thin.
     /// </summary>
     public static int Percent(string? size, bool isNarrowPaper) => Normalize(size) switch
     {
         ExtraSmall => 77,
-        Small => 88,
-        Large => isNarrowPaper ? 110 : 115,
-        ExtraLarge => isNarrowPaper ? 120 : 130,
-        _ => 100
+        Small => 84,
+        Large => isNarrowPaper ? 100 : 103,
+        ExtraLarge => isNarrowPaper ? 110 : 115,
+        _ => 94
     };
 }

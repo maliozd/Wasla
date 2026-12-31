@@ -12,7 +12,7 @@ namespace Wasla.PrintBridge.Tests;
 /// The receipt drawn as a picture (WAS-332), against stored pictures in <c>ReceiptImages</c>: a payload (<c>.json</c>) and the
 /// picture it gives (<c>.png</c>, one bit for each printer dot), named with its paper. The first eleven are the states of the
 /// drawing the owner approved on 2026-12-31; the <c>text-*</c> ones are the text sizes the owner chose the same
-/// day. Every name, address and number in them is invented.
+/// day, when Normal became a little smaller than the drawing. Every name, address and number in them is invented.
 /// <para>
 /// To accept a change of the layout, run these tests once with <c>WASLA_UPDATE_RECEIPT_IMAGES=1</c>, look at every changed
 /// picture, and commit it.
