@@ -8,15 +8,15 @@ using Wasla.Infrastructure.Tenant;
 
 namespace Wasla.Infrastructure.Refunds;
 
-/// <summary>Configuration section <c>OrderRefunds</c> of Wasla.Worker (WAS-379).</summary>
+/// <summary>Configuration section <c>OrderRefunds</c> of Wasla.Worker and Wasla.Web (WAS-379).</summary>
 public sealed class OrderRefundOptions
 {
     public const string SectionName = "OrderRefunds";
 
     /// <summary>
-    /// Whether refund requests are read from the platforms. False unless it is set: the address has not been called with a
-    /// real account yet, so the first call is made when someone looks at its answer. While it is false nothing is asked and
-    /// the screens show nothing.
+    /// Whether Wasla.Worker reads refund requests from the platforms and Wasla.Web answers them. False unless it is set: no
+    /// real account has been called yet, so the first call is made when someone looks at its answer. While it is false nothing
+    /// is asked or answered.
     /// </summary>
     public bool Enabled { get; set; }
 }
@@ -24,7 +24,7 @@ public sealed class OrderRefundOptions
 /// <summary>
 /// Reads the refund requests of every active Orders tenant (Wasla.Worker only, WAS-379). A hosted service of its own: it
 /// never takes the order synchronization's time, and nothing it meets touches an order, a connection's sync state or
-/// another tenant. It only reads from the platform; Wasla has no call that answers a request.
+/// another tenant. It only reads from the platform; a person answers in Wasla.Web (<see cref="OrderRefundAnswerService"/>).
 /// </summary>
 public sealed class OrderRefundWorker(
     IServiceScopeFactory scopes,

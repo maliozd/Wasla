@@ -1,0 +1,9 @@
+@model Wasla.Web.Models.Orders.OrderRefundSendModel
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* Sends the answer to a refund request (WAS-379) after one question. Off until every product has a choice; the line says
+   what is missing. orders-refund-answer.js finds the choices by the request's id. *@
+<div class="wasla-refund-send">
+    <p class="wasla-refund-send__missing" data-refund-missing="@Model.RequestId">@L["Orders.Refund.Answer.MissingChoice"]</p>
+    <button type="button" class="btn btn-primary wasla-refund-send__btn @Model.ButtonClass" data-refund-send="@Model.RequestId" disabled>@L["Orders.Refund.Answer.Send"]</button>
+</div>

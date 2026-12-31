@@ -30,6 +30,12 @@ public static class WaslaTenantPolicies
     /// </summary>
     public const string CanManagePlatformStoreAndMenu = nameof(CanManagePlatformStoreAndMenu);
 
+    /// <summary>
+    /// Answering a customer's refund request, which can pay money back (WAS-379): Owner, Manager and Cashier (owner decision
+    /// 2026-12-27). Everyone with <see cref="CanViewOrders"/> sees the request.
+    /// </summary>
+    public const string CanAnswerRefundRequests = nameof(CanAnswerRefundRequests);
+
     /// <summary>Any current tenant user with an assignable role, whatever that role is.</summary>
     public const string AuthenticatedTenantUser = nameof(AuthenticatedTenantUser);
 
@@ -49,6 +55,7 @@ public static class WaslaTenantPolicies
             [CanViewReports] = [UserRole.Owner, UserRole.Manager, UserRole.Viewer],
             [ManagePlatformConnections] = [UserRole.Owner],
             [CanManagePlatformStoreAndMenu] = [UserRole.Owner, UserRole.Manager],
+            [CanAnswerRefundRequests] = [UserRole.Owner, UserRole.Manager, UserRole.Cashier],
             [AuthenticatedTenantUser] = [UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer]
         };
 }

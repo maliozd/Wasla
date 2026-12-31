@@ -68,13 +68,15 @@ Quieter non-Development behavior:
 
 ### Refund requests (WAS-379)
 
-`OrderRefundWorker` logs tenant and connection ids, counts and exception types only.
+`OrderRefundWorker` and `OrderRefundAnswerService` log ids, counts, results and exception types only, never an amount, a note or a product.
 
 | Level | Message | Meaning |
 | --- | --- | --- |
 | Information | `Refund requests are not read (OrderRefunds:Enabled is off).` or `Refund requests are read.` | At start (WAS-379) |
 | Information | `Refund requests recorded.` with `TenantId`, `ConnectionId`, `New`, `Changed`, `OtherStore`; Warning when `OtherStore` is not 0 | A round that changed something |
 | Warning | `Refund requests of a connection could not be handled`, `Refund requests of one tenant could not be handled` | Ids and the exception type; the next round tries again |
+| Information | `Refund request answered from Wasla.` with `TenantId`, `RequestId`, `Accepted`, `Rejected`, `Outcome` | Wasla.Web: every answer a person sent, also a refused one |
+| Warning | `A refund answer could not be sent`, `A refund request could not be read for its answer` | Wasla.Web: ids and the exception type |
 
 ### Removal of order customer data (WAS-369)
 

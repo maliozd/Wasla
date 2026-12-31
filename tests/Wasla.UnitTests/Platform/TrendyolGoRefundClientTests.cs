@@ -8,12 +8,13 @@ using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Refunds;
 using Wasla.Integrations.Platform.StoreMenu;
 using Wasla.Integrations.Platform.TrendyolGo;
+using Wasla.UnitTests.Demos;
 
 namespace Wasla.UnitTests.Platform;
 
 /// <summary>
-/// WAS-379: reading Trendyol GO refund requests as its documentation describes them (read 2026-12-28), through a fake
-/// handler. These tests show what Wasla does with a documented answer; no real answer has been seen yet. Synthetic values.
+/// WAS-379: reading and answering Trendyol GO refund requests as its documentation and one trial on its Stage describe them,
+/// through a fake handler. These tests show what Wasla sends and what it does with an answer. Synthetic values.
 /// </summary>
 public sealed class TrendyolGoRefundClientTests
 {
@@ -51,6 +52,24 @@ public sealed class TrendyolGoRefundClientTests
         Assert.Equal((4005, "Eksik ürün", "Paketten çıkmadı.", 43.6m), (piece.ReasonCode, piece.ReasonText, piece.CustomerNote, piece.Amount));
         Assert.Equal((new DateTime(2026, 12, 28, 8, 45, 0, DateTimeKind.Utc), true), (piece.CompletedAtUtc, piece.PaidByRestaurant));
         Assert.Equal(["https://photos.example.invalid/1.jpeg"], piece.PhotoUrls);
+        Assert.False(piece.HasPhotosWithoutLink);
+    }
+
+    /// <summary>Stage named photos without a host (2026-12-29). Wasla guesses none, and says that they exist.</summary>
+    [Theory]
+    [InlineData("[]", 0, false)]
+    [InlineData("null", 0, false)]
+    [InlineData("[null, \" \"]", 0, false)]
+    [InlineData("[\"/tgo2/spm/prod/example/1.jpeg\"]", 0, true)]
+    [InlineData("[{\"url\":\"https://photos.example.invalid/1.jpeg\"}]", 0, true)]
+    [InlineData("[\"https://photos.example.invalid/1.jpeg\", \"/tgo2/spm/prod/example/2.jpeg\"]", 1, true)]
+    public async Task APhotoWithoutAWholeAddress_IsRemembered_AndNeverLinked(string addresses, int links, bool withoutLink)
+    {
+        var answer = Money.Replace("[\"https://photos.example.invalid/1.jpeg\"]", addresses, StringComparison.Ordinal);
+
+        var piece = Assert.Single(Assert.Single((await new Fake(_ => Json(answer)).Client().ReadAsync(Connection(), PlatformRefundQuery.Waiting, Ct)).Value!.Requests).Items);
+
+        Assert.Equal((links, withoutLink), (piece.PhotoUrls.Count, piece.HasPhotosWithoutLink));
     }
 
     [Theory]
@@ -204,6 +223,57 @@ public sealed class TrendyolGoRefundClientTests
         Assert.Equal((PlatformCallOutcome.Unknown, PlatformCallFailure.UnreadableResponse), (read.Outcome, read.Failure));
     }
 
+    /// <summary>One PUT that names exactly the products it is about; the note is the restaurant's, or the reason's own words.</summary>
+    [Fact]
+    public async Task AnAnswer_NamesItsProducts_AndIsSentOnce()
+    {
+        var bodies = new List<string>();
+        var fake = new Fake(request =>
+        {
+            bodies.Add(request.Content!.ReadAsStringAsync(Ct).GetAwaiter().GetResult());
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        });
+        var client = fake.Client();
+
+        Assert.True((await client.AcceptAsync(Connection(), "request 1", ["piece-1", "piece-2"], Ct)).IsSuccess);
+        Assert.True((await client.RejectAsync(Connection(), "request-1", ["piece-3"], 5003, " İki kişi kontrol etti. ", Ct)).IsSuccess);
+        Assert.True((await client.RejectAsync(Connection(), "request-1", ["piece-4"], 5003, "  ", Ct)).IsSuccess);
+
+        const string address = "PUT /integrator/claim/meal/suppliers/900001/claims/";
+        Assert.Equal([address + "request%201/accept", address + "request-1/unresolve", address + "request-1/unresolve"], fake.Requests);
+        var sent = bodies.Select(body => System.Text.Json.JsonDocument.Parse(body).RootElement).ToList();
+        Assert.Equal(["claimItemIds"], sent[0].EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["piece-1", "piece-2"], sent[0].GetProperty("claimItemIds").EnumerateArray().Select(id => id.GetString()));
+        Assert.Equal(("piece-3", 5003, "İki kişi kontrol etti."), (sent[1].GetProperty("claimItemIds")[0].GetString(), sent[1].GetProperty("reasonId").GetInt32(), sent[1].GetProperty("note").GetString()));
+        Assert.Equal("Gönderdiğim ürünlerde eksik yok.", sent[2].GetProperty("note").GetString());
+    }
+
+    [Theory]
+    [InlineData(400, "application/json", PlatformCallOutcome.Rejected)]
+    [InlineData(401, "application/json", PlatformCallOutcome.AuthFailed)]
+    [InlineData(404, "text/plain", PlatformCallOutcome.NotSupported)]
+    // It may have been applied: only a read tells.
+    [InlineData(408, "application/json", PlatformCallOutcome.Unknown)]
+    [InlineData(429, "application/json", PlatformCallOutcome.Throttled)]
+    [InlineData(502, "text/html", PlatformCallOutcome.Unknown)]
+    public async Task AnAnswerThatFails_IsClassified_AndNeverRepeated(int status, string contentType, PlatformCallOutcome expected)
+    {
+        var fake = new Fake(_ => new HttpResponseMessage((HttpStatusCode)status) { Content = new StringContent("x", Encoding.UTF8, contentType) });
+
+        Assert.Equal(expected, (await fake.Client().AcceptAsync(Connection(), "request-1", ["piece-1"], Ct)).Outcome);
+        Assert.Single(fake.Requests);
+    }
+
+    [Fact]
+    public async Task AnAnswerWithoutAProduct_OrWithAnUnknownReason_IsNeverSent()
+    {
+        var fake = new Fake(_ => new HttpResponseMessage(HttpStatusCode.OK));
+
+        await Assert.ThrowsAsync<ArgumentException>(() => fake.Client().AcceptAsync(Connection(), "request-1", [], Ct));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => fake.Client().RejectAsync(Connection(), "request-1", ["piece-1"], 4005, null, Ct));
+        Assert.Empty(fake.Requests);
+    }
+
     /// <summary>A throttled refund read waits alone: the store and menu calls keep their own budgets.</summary>
     [Fact]
     public async Task ARefundRead_HasALimiterOfItsOwn()
@@ -219,6 +289,43 @@ public sealed class TrendyolGoRefundClientTests
         await transport.ClaimLimiter.AcquireAsync(Ct);
         Assert.Equal([TimeSpan.FromSeconds(7)], clock.Waits);
         Assert.Equal(3, new[] { transport.StoreLimiter, transport.ProductLimiter, transport.ClaimLimiter }.Distinct(ReferenceEqualityComparer.Instance).Count());
+    }
+
+    /// <summary>
+    /// A throttled family pauses for up to a minute, and the answer is on record from before the wait. One that gets its turn in
+    /// time is sent; one that does not is given up unsent, long before a read may settle it.
+    /// </summary>
+    [Theory]
+    [InlineData(20, true)]
+    [InlineData(60, false)]
+    public async Task AnAnswer_WaitsAShortTimeForItsTurn_AndIsThenGivenUpUnsent(int pauseSeconds, bool isSent)
+    {
+        var time = new ManualTime();
+        var fake = new Fake(_ => new HttpResponseMessage(HttpStatusCode.OK));
+        var transport = fake.Transport(time, () => new TrendyolRequestRateLimiter(time));
+        var client = new TrendyolGoRefundClient(transport, NullLogger<TrendyolGoRefundClient>.Instance, time);
+        transport.ClaimLimiter.Defer(TimeSpan.FromSeconds(pauseSeconds));
+
+        var answer = client.AcceptAsync(Connection(), "request-1", ["piece-1"], Ct);
+        time.Advance(TimeSpan.FromSeconds(19));
+        Assert.False(answer.IsCompleted);
+        time.Advance(TimeSpan.FromSeconds(1));
+
+        if (isSent)
+        {
+            Assert.True((await answer.WaitAsync(TimeSpan.FromSeconds(30), Ct)).IsSuccess);
+        }
+        else
+        {
+            time.Advance(TimeSpan.FromSeconds(9));
+            Assert.False(answer.IsCompleted);
+            time.Advance(TimeSpan.FromSeconds(1));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => answer.WaitAsync(TimeSpan.FromSeconds(30), Ct));
+        }
+
+        time.Advance(TimeSpan.FromMinutes(5));
+        Assert.Equal(isSent ? 1 : 0, fake.Requests.Count);
+        Assert.True(TrendyolGoRefundClient.LongestWaitToAnswer + new TrendyolGoOptions().RequestTimeout < Wasla.Application.Orders.OrderRefundRules.AnswerSettlesAfter);
     }
 
     [Theory]
@@ -261,15 +368,17 @@ public sealed class TrendyolGoRefundClientTests
         public TrendyolGoRefundClient Client(LimiterClock? clock = null, ILogger<TrendyolGoRefundClient>? log = null) =>
             new(Transport(clock ?? new LimiterClock()), log ?? NullLogger<TrendyolGoRefundClient>.Instance);
 
-        public TrendyolGoStoreMenuTransport Transport(LimiterClock clock) => new(
+        public TrendyolGoStoreMenuTransport Transport(LimiterClock clock) => Transport(clock, () => clock.Limiter());
+
+        public TrendyolGoStoreMenuTransport Transport(TimeProvider clock, Func<TrendyolRequestRateLimiter> limiter) => new(
             () => new HttpClient(this, disposeHandler: false) { BaseAddress = new Uri("https://trendyol-go.example.invalid") },
             Options.Create(new TrendyolGoOptions { AgentName = "WaslaTest", BaseUrl = "https://trendyol-go.example.invalid" }),
             new TrendyolGoDeploymentApiRouter(),
             NullLogger<TrendyolGoStoreMenuTransport>.Instance,
             clock,
-            clock.Limiter(),
-            clock.Limiter(),
-            clock.Limiter());
+            limiter(),
+            limiter(),
+            limiter());
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {

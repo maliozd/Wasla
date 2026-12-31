@@ -97,7 +97,11 @@
 
         <div class="wasla-od-actions wasla-od-sheet__actions" role="region" aria-label="@L["Orders.Actions"]" data-order-details-actions>
             @await Html.PartialAsync("_OrderLifecycleActions", screen.LifecycleActions("wasla-od-btn"))
-            @if (screen.IdleKey is { } idleKey)
+            @if (order.RefundAnsweredInBar is { } refundId)
+            {
+                <partial name="_OrderRefundSend" model='new OrderRefundSendModel(refundId, "wasla-od-btn")' />
+            }
+            else if (screen.IdleKey is { } idleKey)
             {
                 <p class="wasla-od-idle" data-od-idle>@L[idleKey]</p>
             }
