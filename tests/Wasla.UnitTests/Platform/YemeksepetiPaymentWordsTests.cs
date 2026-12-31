@@ -44,7 +44,7 @@ public sealed class YemeksepetiPaymentWordsTests
     [InlineData(Door, null)]
     [InlineData("; " + Door, null)]
     [InlineData("1", null)]
-    // The entrance counts like the floor.
+    // The flat, which comes as the entrance, counts like the floor.
     [InlineData("B | yan kapı; " + Door, "yan kapı")]
     // Another first part may be the customer's own.
     [InlineData("2 | zil bozuk; " + Door, "2 | zil bozuk")]
@@ -71,10 +71,38 @@ public sealed class YemeksepetiPaymentWordsTests
         Assert.Equal("1 | arayın; " + Door, order.CustomerAddressDirections);
     }
 
-    [Fact]
-    public void AnyPaymentType_IsComparedAsItIs_AndAFloorSentAsANumberCounts()
+    /// <summary>No method is read, so the screen and the receipt say nothing of the payment: the words stay in the customer's texts.</summary>
+    [Theory]
+    [InlineData("Kapıda Ödeme")]
+    [InlineData("Bilinmeyen Yöntem")]
+    public void APaymentTypeWaslaCannotRead_StaysInTheTexts(string type)
     {
-        var body = Body("Bilinmeyen Ödeme", "4 | arayın; Bilinmeyen Ödeme", " Bilinmeyen Ödeme ", pickup: false);
+        var order = Map(note: type, directions: "1 | arayın; " + type, type: type);
+
+        Assert.Equal(ProviderPaymentMethod.Unknown, order.PaymentMethod);
+        Assert.Equal(type, order.CustomerNote);
+        // The repeated floor goes as for any other order.
+        Assert.Equal("arayın; " + type, order.CustomerAddressDirections);
+        Assert.Equal(type, Map(note: type, type: type, pickup: true).CustomerNote);
+        Assert.Equal("1; " + type, Map(directions: "1; " + type, type: type).CustomerAddressDirections);
+    }
+
+    /// <summary>A paid order says "Online Ödeme" whatever the words are, so they are cut.</summary>
+    [Fact]
+    public void APaidOrder_LosesWordsWaslaCannotRead()
+    {
+        var body = Body("Yeni Cüzdan", "1 | arayın; Yeni Cüzdan", "Yeni Cüzdan", pickup: false);
+        body["payment"]!["status"] = "paid";
+
+        var order = Map(body);
+
+        Assert.Equal((ProviderPaymentMethod.OnlinePayment, null, "arayın"), (order.PaymentMethod, order.CustomerNote, order.CustomerAddressDirections));
+    }
+
+    [Fact]
+    public void AnyReadablePaymentType_IsComparedAsItIs_AndAFloorSentAsANumberCounts()
+    {
+        var body = Body("Kapıda Falan Kart", "4 | arayın; Kapıda Falan Kart", " Kapıda Falan Kart ", pickup: false);
         body["delivery"]!["address"]!["floor"] = 4;
 
         var order = Map(body);
@@ -91,8 +119,8 @@ public sealed class YemeksepetiPaymentWordsTests
         var order = Map(body);
 
         Assert.Equal(ProviderPaymentMethod.CreditCard, order.PaymentMethod);
-        Assert.Equal("Örnek Cd. 5 / B, 1 / Örnekköy", order.CustomerAddress);
-        Assert.Equal(("1", "B"), (order.AddressParts!.Floor, order.AddressParts.Entrance));
+        Assert.Equal("Örnek Cd. No: 5, Kat: 1, Daire: B / Örnekköy", order.CustomerAddress);
+        Assert.Equal(("1", "B"), (order.AddressParts!.Floor, order.AddressParts.Flat));
         Assert.Equal(body.ToJsonString(), order.RawPayloadJson);
     }
 

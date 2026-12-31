@@ -187,6 +187,10 @@ public static class OrderUiHelper
         return key is not null && localizer[key].Value.Split("{0}") is [var before, var after] ? (before, logo, after) : null;
     }
 
+    /// <summary>The label of <c>CustomerAddressDirections</c>, by the platform it came from (<see cref="AddressDirectionsWording"/>).</summary>
+    public static string AddressDirectionsLabel(FoodPlatform platform, IStringLocalizer localizer) =>
+        localizer[AddressDirectionsWording.IsCourierNote(platform) ? "Orders.Details.CourierNote" : "Orders.Details.AddressDirections"].Value;
+
     private static string PaymentKey(OrderDetailViewModel order) =>
         OrderPaymentWordings.For(order.PaymentMethod, order.PaymentStatus, order.FulfillmentMode) switch
         {

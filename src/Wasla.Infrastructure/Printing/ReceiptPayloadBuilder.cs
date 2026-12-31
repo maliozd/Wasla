@@ -48,6 +48,9 @@ internal static class ReceiptPayloadBuilder
             DeliveryAddress = AddressWithDirections(address, directions),
             DeliveryAddressWithoutDirections = directions is null ? null : address ?? string.Empty,
             DeliveryAddressDirections = directions,
+            DeliveryAddressDirectionsLabel = directions is not null && AddressDirectionsWording.IsCourierNote(order.Platform)
+                ? ReceiptLabelLocalizer.GetLabel(ReceiptLanguageCodes.Normalize(template?.ReceiptLanguage), ReceiptLabelLocalizer.CourierNote)
+                : null,
             CustomerDoorCode = NullIfEmpty(order.CustomerDoorCode),
             CustomerCallCode = NullIfEmpty(order.CustomerCallCode),
             CustomerNote = NullIfEmpty(order.CustomerNote),
@@ -195,6 +198,13 @@ internal static class ReceiptPayloadBuilder
         /// <c>ShowDeliveryAddress</c> is on.
         /// </summary>
         public string? DeliveryAddressDirections { get; init; }
+
+        /// <summary>
+        /// WAS-394: the label of <see cref="DeliveryAddressDirections"/> in the receipt's language, without a colon, only when
+        /// it is not Print Bridge's own "address directions": Yemeksepeti's text is a note for the courier. A Print Bridge
+        /// that does not know this property skips it and prints its own label.
+        /// </summary>
+        public string? DeliveryAddressDirectionsLabel { get; init; }
 
         /// <summary>
         /// The code to type or the name to ring at the door, printed under the address. Follows <c>ShowDeliveryAddress</c>.

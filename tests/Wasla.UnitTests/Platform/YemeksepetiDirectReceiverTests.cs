@@ -200,7 +200,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(RemoteId, order.StoreId);
         Assert.Equal("Deneme Müşteri", order.CustomerName);
         Assert.Equal(265m, order.TotalAmount);
-        Assert.Contains("Atatürk Cd. 12", order.CustomerAddress, StringComparison.Ordinal);
+        Assert.Contains("Atatürk Cd. No: 12", order.CustomerAddress, StringComparison.Ordinal);
         Assert.Equal(PaymentStatus.Paid, order.PaymentStatus);
         Assert.Contains("\"callbackUrls\"", order.RawPayloadJson, StringComparison.Ordinal);
 
@@ -325,6 +325,49 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal("kapıya bırakın", Assert.Single(await OrdersAsync(_web.AlphaId)).CustomerAddressDirections);
     }
 
+    /// <summary>
+    /// WAS-394: an address stored without the names of its floor and flat stays, and so do its parts with the flat as the
+    /// entrance, until the platform changes the address itself.
+    /// </summary>
+    [Fact]
+    public async Task RepeatedDispatch_OfAnOrderStoredWithTheOldAddress_IsNoChange()
+    {
+        await StartAsync();
+        var body = Order("ys-tok-address").Replace("\"building\": \"A\", \"floor\": \"3\", \"flatNumber\": \"7\"", "\"building\": \"12\", \"floor\": \"3\", \"entrance\": \"7\", \"flatNumber\": \"\"", StringComparison.Ordinal);
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, body, Token(Secret)));
+        var stored = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(
+            ("Atatürk Cd. No: 12, Kat: 3, Daire: 7 / Merkez, Akyazı", null, "7"),
+            (stored.CustomerAddress, stored.CustomerAddressEntrance, stored.CustomerAddressFlat));
+        const string old = "Atatürk Cd. 12 / 12, 7, 3 / Merkez, Akyazı";
+        await using (var db = Tenant(_web.AlphaId))
+        {
+            await db.Orders.ExecuteUpdateAsync(
+                s => s.SetProperty(o => o.CustomerAddress, old).SetProperty(o => o.CustomerAddressEntrance, "7").SetProperty(o => o.CustomerAddressFlat, (string?)null),
+                TestContext.Current.CancellationToken);
+        }
+
+        var before = Assert.Single(await OrdersAsync(_web.AlphaId));
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, body, Token(Secret)));
+
+        var same = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal((before.ChangeVersion, before.UpdatedAt, old), (same.ChangeVersion, same.UpdatedAt, same.CustomerAddress));
+
+        var otherPhone = body.Replace("+905550000000", "+905550000001", StringComparison.Ordinal);
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, otherPhone, Token(Secret)));
+
+        var changed = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(("+905550000001", old, "7", null), (changed.CustomerPhone, changed.CustomerAddress, changed.CustomerAddressEntrance, changed.CustomerAddressFlat));
+        Assert.True(changed.ChangeVersion > before.ChangeVersion);
+
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, otherPhone.Replace("\"floor\": \"3\"", "\"floor\": \"4\"", StringComparison.Ordinal), Token(Secret)));
+
+        var moved = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(
+            ("Atatürk Cd. No: 12, Kat: 4, Daire: 7 / Merkez, Akyazı", null, "7"),
+            (moved.CustomerAddress, moved.CustomerAddressEntrance, moved.CustomerAddressFlat));
+    }
+
     private const string PaymentWords = "Kapıda Kredi/Banka Kartı";
 
     private static string OrderWithPaymentWords(string token) => Order(token)
@@ -355,7 +398,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(("17", "1907#", 20m, 25m), (order.ShortOrderCode, order.CustomerDoorCode, order.VatAmount, order.DiscountAmount));
         // The discount is only stored beside the total the platform states.
         Assert.Equal(265m, order.TotalAmount);
-        Assert.Equal("Atatürk Cd. 12 / Örnek Ofis / A, 3, 7 / Merkez, Akyazı", order.CustomerAddress);
+        Assert.Equal("Atatürk Cd. No: 12, A, Kat: 3, Daire: 7 / Örnek Ofis / Merkez, Akyazı", order.CustomerAddress);
         Assert.DoesNotContain("1907", order.CustomerAddress, StringComparison.Ordinal);
         await using (var db = Tenant(_web.AlphaId))
         {
@@ -384,7 +427,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Null(plain.CustomerDoorCode);
         Assert.Null(plain.VatAmount);
         Assert.Null(plain.DiscountAmount);
-        Assert.Equal("Atatürk Cd. 12 / A, 3, 7 / Merkez, Akyazı", plain.CustomerAddress);
+        Assert.Equal("Atatürk Cd. No: 12, A, Kat: 3, Daire: 7 / Merkez, Akyazı", plain.CustomerAddress);
         Assert.Equal(265m, plain.TotalAmount);
     }
 

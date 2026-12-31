@@ -46,7 +46,7 @@ Accepting an order means starting to prepare it. The restaurant's workflow is Ne
 
 - `CustomerNote` — order-level instruction from the end customer (delivery/prep request). Normalized and capped at 2000 characters on sync.
 - Item instructions use `OrderItem.Notes` (`src/Wasla.Domain/Entities/TenantDb/OrderItem.cs`), not `CustomerNote`.
-- `CustomerAddressDirections` (nullable, 500 characters) — directions to the delivery address as the platform sent them (WAS-330): Trendyol GO `address.addressDescription`, Yemeksepeti `delivery.address.deliveryInstructions` without the payment words it adds ([WAS-394](../integrations/yemeksepeti-direct.md#payment-words-in-the-note-and-the-directions-was-394)). Never a provider placeholder text, and none for an order without a delivery address.
+- `CustomerAddressDirections` (nullable, 500 characters) — directions to the delivery address as the platform sent them (WAS-330): Trendyol GO `address.addressDescription`, Yemeksepeti `delivery.address.deliveryInstructions` without the payment words it adds, shown as "Kuryeye not" ([WAS-394](../integrations/yemeksepeti-direct.md#payment-words-in-the-note-and-the-directions-was-394)). Never a provider placeholder text, and none for an order without a delivery address.
 - `CustomerCallCode` (nullable, 32 characters) — the code to enter after dialling `CustomerPhone` (Trendyol GO `address.pinCode`, WAS-330). For Trendyol GO, `CustomerPhone` is the platform's call-centre or pool number, never the customer's own; see [food-platforms.md](../integrations/food-platforms.md#trendyol-go-customer-address).
 - Both are trimmed, blank becomes null and longer values are cut to the column on sync. Orders stored before WAS-330 have neither; they are never backfilled, and an order gets them only when a sync stores a provider change of it.
 
@@ -61,9 +61,9 @@ Beside the text in `Order.CustomerAddress`, an order the restaurant delivers kee
 | `CustomerAddressStreet` | 300 | `street` | none |
 | `CustomerAddressHouseNumber` | 64 | `number` | none |
 | `CustomerAddressBuilding` | 255 | `building` | `apartmentNumber` |
-| `CustomerAddressEntrance` | 64 | `entrance` | none |
+| `CustomerAddressEntrance` | 64 | `entrance`, only beside a filled `flatNumber` | none |
 | `CustomerAddressFloor` | 64 | `floor` | `floor` |
-| `CustomerAddressFlat` | 64 | `flatNumber` | `doorNumber` |
+| `CustomerAddressFlat` | 64 | `flatNumber`, otherwise `entrance`, where the flat arrives ([WAS-394](../integrations/yemeksepeti-direct.md#the-address-text-and-the-flat-was-394)) | `doorNumber` |
 | `CustomerAddressArea` | 200 | `deliveryArea` | `neighborhood` |
 | `CustomerAddressMainArea` | 200 | `deliveryMainArea` | `district` |
 | `CustomerAddressCity` | 200 | `city` | `city` |

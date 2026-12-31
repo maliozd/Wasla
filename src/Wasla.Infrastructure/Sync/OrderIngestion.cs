@@ -1446,12 +1446,19 @@ internal sealed class OrderIngestion
 
     /// <summary>
     /// The observation as it applies to the stored order: without the customer data Wasla removed, or with the Yemeksepeti
-    /// note and directions stored before the payment words were left out (WAS-394).
+    /// note, directions and address stored before WAS-394 changed how they are read.
     /// </summary>
-    private static ExternalOrderDto WithStoredCustomerData(Order existing, ExternalOrderDto external) =>
-        existing.CustomerDataRemovedAt is null
-            ? YemeksepetiDispatchMapper.KeepStoredTexts(external, existing.CustomerNote, existing.CustomerAddressDirections)
-            : WithoutRemovedCustomerData(existing, external);
+    private static ExternalOrderDto WithStoredCustomerData(Order existing, ExternalOrderDto external)
+    {
+        if (existing.CustomerDataRemovedAt is not null)
+            return WithoutRemovedCustomerData(existing, external);
+
+        external = YemeksepetiDispatchMapper.KeepStoredTexts(external, existing.CustomerNote, existing.CustomerAddressDirections, existing.CustomerAddress);
+        return !SameAddressParts(existing, external.AddressParts)
+            && YemeksepetiDispatchMapper.AddressPartsBefore(external) is { } before && SameAddressParts(existing, before)
+                ? external with { AddressParts = before }
+                : external;
+    }
 
     /// <summary>
     /// An order whose customer data Wasla removed (WAS-369) never gets it back from a later payload. The observation is

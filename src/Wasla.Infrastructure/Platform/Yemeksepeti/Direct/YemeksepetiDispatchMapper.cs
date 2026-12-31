@@ -116,7 +116,7 @@ internal static class YemeksepetiDispatchMapper
                 Time(root, "createdAt"),
                 Bound(customerName, 200) ?? string.Empty,
                 Bound(phone, 50) ?? string.Empty,
-                Bound(Address(root), 1000) ?? string.Empty,
+                Bound(YemeksepetiAddress.Text(Child(delivery, "address")), AddressMaxLength) ?? string.Empty,
                 subtotal,
                 deliveryFee,
                 0m,
@@ -130,7 +130,7 @@ internal static class YemeksepetiDispatchMapper
             {
                 ProviderStoreId = remoteId,
                 CustomerAddressDirections = Bound(Directions(root), DirectionsMaxLength),
-                AddressParts = AddressParts(Child(delivery, "address"), fulfillmentMode),
+                AddressParts = YemeksepetiAddress.Parts(Child(delivery, "address"), fulfillmentMode),
                 FulfillmentMode = fulfillmentMode,
                 MealCard = payment.MealCard,
                 // WAS-320: the pickup object (pluginOrder.yaml "Pickup"): an optional code, empty by default, and the time
@@ -169,16 +169,17 @@ internal static class YemeksepetiDispatchMapper
     /// <c>delivery.address.deliveryInstructions</c>, the directions to a vendor-delivery order's address (WAS-330). Kept
     /// apart from the address text; an order without a delivery address has none. Yemeksepeti sends
     /// "1 | what the customer typed; payment.type" (WAS-394): the payment words are left out, and the first part too when
-    /// it only repeats the floor or the entrance. Any other first part may be the customer's own and stays.
+    /// it only repeats the flat (sent as the entrance) or the floor. Any other first part may be the customer's own and stays.
     /// </summary>
     private static string? Directions(JsonElement root)
     {
         var text = DirectionsAsSent(root)?.Trim();
         if (string.IsNullOrEmpty(text))
             return null;
-        if (PaymentWords(root) is not { } payment)
+        if (PaymentType(root) is null)
             return text;
 
+        var payment = PaymentWords(root);
         const string separator = " | ";
         var address = Child(Child(root, "delivery"), "address");
         var end = text.IndexOf(separator, StringComparison.Ordinal);
@@ -200,12 +201,20 @@ internal static class YemeksepetiDispatchMapper
     private static string? DirectionsAsSent(JsonElement root) =>
         Child(Child(root, "delivery"), "address") is { ValueKind: JsonValueKind.Object } address ? Text(address, "deliveryInstructions") : null;
 
-    /// <summary>This order's own <c>payment.type</c>. The only text ever cut: never a list of known words.</summary>
-    private static string? PaymentWords(JsonElement root) => Payment(root, "type")?.Trim() is { Length: > 0 } type ? type : null;
+    private static string? PaymentType(JsonElement root) => Payment(root, "type")?.Trim() is { Length: > 0 } type ? type : null;
+
+    /// <summary>
+    /// This order's own <c>payment.type</c>, the only text ever cut: never a list of known words. None when Wasla reads no
+    /// method from it: the payment then shows nowhere else, so the courier must still find it in the customer's texts.
+    /// </summary>
+    private static string? PaymentWords(JsonElement root) =>
+        PaymentText(root).Method == ProviderPaymentMethod.Unknown ? null : PaymentType(root);
 
     /// <summary>Empty when the text is the payment words alone; otherwise without one "; payment words" at its end.</summary>
-    private static string WithoutPaymentWords(string text, string payment)
+    private static string WithoutPaymentWords(string text, string? payment)
     {
+        if (payment is null)
+            return text;
         if (string.Equals(text.Trim(), payment, StringComparison.Ordinal))
             return string.Empty;
         var ending = "; " + payment;
@@ -218,15 +227,17 @@ internal static class YemeksepetiDispatchMapper
             || string.Equals(Readable(address, "entrance")?.Trim(), value, StringComparison.Ordinal));
 
     /// <summary>
-    /// An order stored before WAS-394 holds the note and the directions with the payment words. When the platform delivers
+    /// An order stored before WAS-394 holds the note and the directions with the payment words, and an address without the
+    /// names of its floor and flat. When the platform delivers
     /// the same text again, the stored one stays, so the repeated dispatch is no change. A text the platform did change is
     /// read as for a new order.
     /// </summary>
-    public static ExternalOrderDto KeepStoredTexts(ExternalOrderDto external, string? storedNote, string? storedDirections)
+    public static ExternalOrderDto KeepStoredTexts(ExternalOrderDto external, string? storedNote, string? storedDirections, string? storedAddress)
     {
         var noteDiffers = !string.IsNullOrEmpty(storedNote) && storedNote != external.CustomerNote;
         var directionsDiffer = !string.IsNullOrEmpty(storedDirections) && storedDirections != external.CustomerAddressDirections;
-        if (external.Platform != ProviderPlatform.Yemeksepeti || (!noteDiffers && !directionsDiffer))
+        var addressDiffers = !string.IsNullOrEmpty(storedAddress) && storedAddress != external.CustomerAddress;
+        if (external.Platform != ProviderPlatform.Yemeksepeti || (!noteDiffers && !directionsDiffer && !addressDiffers))
             return external;
 
         try
@@ -237,6 +248,8 @@ internal static class YemeksepetiDispatchMapper
                 external = external with { CustomerNote = storedNote };
             if (directionsDiffer && Bound(DirectionsAsSent(root), DirectionsMaxLength)?.Trim() == storedDirections)
                 external = external with { CustomerAddressDirections = storedDirections };
+            if (addressDiffers && Bound(YemeksepetiAddress.TextBefore(Child(Child(root, "delivery"), "address")), AddressMaxLength)?.Trim() == storedAddress!.Trim())
+                external = external with { CustomerAddress = storedAddress };
             return external;
         }
         catch (JsonException)
@@ -246,6 +259,28 @@ internal static class YemeksepetiDispatchMapper
         }
     }
 
+    /// <summary>
+    /// The address parts as an order stored before WAS-394 holds them for this observation, with the flat as the entrance.
+    /// Null when they are no different.
+    /// </summary>
+    public static ExternalAddressParts? AddressPartsBefore(ExternalOrderDto external)
+    {
+        if (external.Platform != ProviderPlatform.Yemeksepeti || external.AddressParts is null)
+            return null;
+
+        try
+        {
+            using var document = JsonDocument.Parse(external.RawPayloadJson);
+            var before = YemeksepetiAddress.PartsBefore(Child(Child(document.RootElement, "delivery"), "address"), external.FulfillmentMode);
+            return before == external.AddressParts ? null : before;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private const int AddressMaxLength = 1000;
     private const int NoteMaxLength = 2000;
     private const int DirectionsMaxLength = 500;
 
@@ -320,7 +355,7 @@ internal static class YemeksepetiDispatchMapper
     /// The text or number of an optional field, or null, also for a text that is not valid Unicode (an unpaired surrogate
     /// escape), which <see cref="JsonElement.GetString"/> refuses.
     /// </summary>
-    private static string? Readable(JsonElement element, string name)
+    internal static string? Readable(JsonElement element, string name)
     {
         if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(name, out var value))
             return null;
@@ -363,73 +398,6 @@ internal static class YemeksepetiDispatchMapper
             return new YemeksepetiOrderIdentifiers(null, null, null, false);
         }
     }
-
-    /// <summary>
-    /// The delivery address of a vendor-delivery order. Own-delivery and pickup orders carry none (the platform's rider
-    /// or the customer collects the order), so their address stays empty.
-    /// </summary>
-    private static string? Address(JsonElement root)
-    {
-        if (!root.TryGetProperty("delivery", out var delivery) || delivery.ValueKind != JsonValueKind.Object
-            || !delivery.TryGetProperty("address", out var address) || address.ValueKind != JsonValueKind.Object)
-        {
-            return null;
-        }
-
-        var street = string.Join(' ', new[] { Text(address, "street"), Text(address, "number") }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        // Values only: the receipt and the screens show the address as the platform wrote it, in any language.
-        var unit = string.Join(", ", new[]
-        {
-            Text(address, "building"),
-            Text(address, "entrance"),
-            Text(address, "floor"),
-            Text(address, "flatNumber")
-        }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
-        var area = string.Join(", ", new[]
-        {
-            Text(address, "deliveryArea"),
-            Text(address, "deliveryMainArea"),
-            Text(address, "city"),
-            Text(address, "postcode")
-        }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        // The workplace the customer named, unless another part already says it (often as the building).
-        var company = Readable(address, "company")?.Trim();
-        if (AddressNames.Any(name => SameText(Text(address, name), company)))
-            company = null;
-        // The delivery instructions are the address directions, stored on their own (Directions), not in this text.
-        var parts = new[] { street, company, unit, area }.Where(s => !string.IsNullOrWhiteSpace(s));
-        var text = string.Join(" / ", parts);
-        return text.Length == 0 ? null : text;
-    }
-
-    /// <summary>
-    /// The parts and the location of the address (WAS-365), each as the platform sent it. An order the platform's rider
-    /// delivers or the customer collects has none, whatever its address object holds. A value that cannot be read or used
-    /// is absent and never refuses the order.
-    /// </summary>
-    private static ExternalAddressParts? AddressParts(JsonElement address, ProviderFulfillmentMode? mode) =>
-        mode is ProviderFulfillmentMode.PlatformCourier or ProviderFulfillmentMode.CustomerPickup
-            ? null
-            : ExternalAddressParts.From(
-                street: Readable(address, "street"),
-                houseNumber: Readable(address, "number"),
-                building: Readable(address, "building"),
-                entrance: Readable(address, "entrance"),
-                floor: Readable(address, "floor"),
-                flat: Readable(address, "flatNumber"),
-                area: Readable(address, "deliveryArea"),
-                mainArea: Readable(address, "deliveryMainArea"),
-                city: Readable(address, "city"),
-                postcode: Readable(address, "postcode"),
-                latitude: Readable(address, "latitude"),
-                longitude: Readable(address, "longitude"));
-
-    private static readonly string[] AddressNames =
-        ["street", "number", "building", "entrance", "floor", "flatNumber", "deliveryArea", "deliveryMainArea", "city", "postcode"];
-
-    /// <summary>The same words whatever their case, with the Turkish i and ı.</summary>
-    private static bool SameText(string? left, string? right) =>
-        string.Compare(left?.Trim(), right, CultureInfo.GetCultureInfo("tr-TR"), CompareOptions.IgnoreCase) == 0;
 
     private static void AddToppings(JsonElement parent, List<ExternalOrderItemOptionDto> options)
     {

@@ -637,6 +637,7 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>Adres</value>
   </data>
+  <data name="Orders.Details.CourierNote" xml:space="preserve"><value>Kuryeye not</value></data>
   <data name="Orders.Details.AddressDirections" xml:space="preserve">
     <value>Adres tarifi</value>
   </data>

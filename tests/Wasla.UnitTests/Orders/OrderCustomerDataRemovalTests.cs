@@ -59,7 +59,7 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
 
     private static readonly string[] KeptOnTheReceipt =
     [
-        "tenantDisplayName", "platform", "platformDisplayName", "externalOrderId", "externalOrderCode", "shortOrderCode", "waslaOrderNumber",
+        "tenantDisplayName", "platform", "platformDisplayName", "deliveryAddressDirectionsLabel", "externalOrderId", "externalOrderCode", "shortOrderCode", "waslaOrderNumber",
         "receivedAtUtc", "preOrder", "subtotal", "deliveryFee", FeeOutsideTotal, "discountAmount", "vatAmount", "totalAmount", "paymentMethod", "template", "items", Changed
     ];
 
