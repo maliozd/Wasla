@@ -4,6 +4,7 @@ using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Realtime;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Printing;
 using Wasla.Infrastructure.Realtime;
 
 namespace Wasla.Infrastructure.Services;
@@ -13,7 +14,7 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
     private const int MaxPendingLimit = 10;
     private const string JobNotFoundKey = "PrintBridge.JobNotFound";
     private const string JobNotPrintingKey = "PrintBridge.JobNotPrinting";
-    private const string JobOrderCancelledKey = "PrintBridge.JobOrderCancelled";
+    private const string JobOrderEndedKey = "PrintBridge.JobOrderEnded";
 
     /// <summary>
     /// WAS-342: how long after its claim a job still counts as claimed again by the installation that holds it. Print
@@ -89,14 +90,13 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
         var now = DateTime.UtcNow;
         var safeLockedBy = SanitizeLockedBy(lockedBy);
 
-        // WAS-341: a receipt that was waiting when its order was cancelled is not printed. The claim reads the order in the
-        // statement that moves the job, and the cancellation below changes only a job still Pending, so a job is either
-        // claimed or cancelled, never both.
+        // WAS-341: a receipt that was waiting when its order ended (delivered, cancelled or failed) is not printed. The claim
+        // reads the order in the statement that moves the job, and the cancellation below changes only a job still Pending,
+        // so a job is either claimed or cancelled, never both.
+        var ended = EndedOrders.In(db);
         var rows = await db.PrintJobs
             .Where(j => j.Id == jobId && j.Status == PrintJobStatus.Pending)
-            .Where(j => !db.Orders.Any(o => o.Id == j.OrderId
-                && o.InternalStatus == OrderStatus.Cancelled
-                && j.CreatedAt <= (o.CancelledAt ?? o.UpdatedAt)))
+            .Where(j => !ended.Any(o => o.OrderId == j.OrderId && j.CreatedAt <= o.EndedAt))
             .ExecuteUpdateAsync(
                 s => s
                     .SetProperty(j => j.Status, PrintJobStatus.Printing)
@@ -121,14 +121,14 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
             return new PrintJobClaimResponse(PrintJobClaimResult.Claimed, "PrintBridge.JobClaimed");
         }
 
-        if (await TryCancelForCancelledOrderAsync(db, jobId, now, ct).ConfigureAwait(false))
+        if (await TryCancelForEndedOrderAsync(db, jobId, ct).ConfigureAwait(false))
         {
             _logger.LogInformation(
-                "Print job cancelled instead of claimed because its order was cancelled before it was printed. TenantId={TenantId}, JobId={JobId}",
+                "Print job cancelled instead of claimed because its order ended before it was printed. TenantId={TenantId}, JobId={JobId}",
                 tenantId,
                 jobId);
             await PublishCurrentStateAsync(db, tenantId, jobId).ConfigureAwait(false);
-            return new PrintJobClaimResponse(PrintJobClaimResult.Skipped, JobOrderCancelledKey);
+            return new PrintJobClaimResponse(PrintJobClaimResult.Skipped, JobOrderEndedKey);
         }
 
         if (await IsHeldByAsync(db, jobId, lockedByInstallationId, now, ct).ConfigureAwait(false))
@@ -238,27 +238,24 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
         if (installationId is not { } holder || holder == Guid.Empty)
             return JobNotPrinting();
 
-        // One conditional update decides the outcome. When the order is cancelled by the rule of WAS-341 (the job was
-        // created no later than the cancellation), the job ends Cancelled like a receipt that was still waiting: Print
-        // Bridge itself reports that it printed nothing. This is the only move from Printing to Cancelled. Otherwise the
-        // job ends Failed with the claim-lost message, so it can be printed by hand.
+        // One conditional update decides the outcome. When the order is over by the rule of WAS-341 (the job was created no
+        // later than the order's end), the job ends Cancelled like a receipt that was still waiting: Print Bridge itself
+        // reports that it printed nothing. This is the only move from Printing to Cancelled. Otherwise the job ends Failed
+        // with the claim-lost message, so it can be printed by hand.
         var now = DateTime.UtcNow;
+        var ended = EndedOrders.In(db);
         var rows = await db.PrintJobs
             .Where(j => j.Id == jobId && j.Status == PrintJobStatus.Printing && j.LockedByInstallationId == holder)
             .ExecuteUpdateAsync(
                 s => s
                     .SetProperty(
                         j => j.Status,
-                        j => db.Orders.Any(o => o.Id == j.OrderId
-                                && o.InternalStatus == OrderStatus.Cancelled
-                                && j.CreatedAt <= (o.CancelledAt ?? o.UpdatedAt))
+                        j => ended.Any(o => o.OrderId == j.OrderId && j.CreatedAt <= o.EndedAt)
                             ? PrintJobStatus.Cancelled
                             : PrintJobStatus.Failed)
                     .SetProperty(
                         j => j.ErrorMessage,
-                        j => db.Orders.Any(o => o.Id == j.OrderId
-                                && o.InternalStatus == OrderStatus.Cancelled
-                                && j.CreatedAt <= (o.CancelledAt ?? o.UpdatedAt))
+                        j => ended.Any(o => o.OrderId == j.OrderId && j.CreatedAt <= o.EndedAt)
                             ? j.ErrorMessage
                             : ClaimLostErrorMessage)
                     .SetProperty(j => j.StatusVersion, j => j.StatusVersion + 1)
@@ -272,10 +269,10 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
             if (settled == PrintJobStatus.Cancelled)
             {
                 _logger.LogInformation(
-                    "Print job cancelled because Print Bridge did not receive its claim answer and its order was cancelled; nothing was sent to the printer. TenantId={TenantId}, JobId={JobId}",
+                    "Print job cancelled because Print Bridge did not receive its claim answer and its order has ended; nothing was sent to the printer. TenantId={TenantId}, JobId={JobId}",
                     tenantId,
                     jobId);
-                return new PrintJobClaimResponse(PrintJobClaimResult.Claimed, JobOrderCancelledKey);
+                return new PrintJobClaimResponse(PrintJobClaimResult.Claimed, JobOrderEndedKey);
             }
 
             _logger.LogWarning(
@@ -296,10 +293,9 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
     /// <summary>
     /// WAS-342: the job is Printing for <paramref name="installationId"/>, claimed within <see cref="RepeatedClaimWindow"/>.
     /// A repeated claim of such a job changes nothing; it only tells Print Bridge that the job is still its own.
-    /// Not while its order is cancelled by the rule of WAS-341 (<see cref="TryCancelForCancelledOrderAsync"/>): the
-    /// installation asking again never received its claim and has printed nothing, so the receipt is not handed out
-    /// after the cancellation; the refused repeat leaves the job to Print Bridge's <c>mark-claim-lost</c> report, which
-    /// cancels it.
+    /// Not when its order is over by the rule of WAS-341 (<see cref="EndedOrders"/>): the installation asking again never
+    /// received its claim and has printed nothing, so the receipt is not handed out after the order's end; the refused
+    /// repeat leaves the job to Print Bridge's <c>mark-claim-lost</c> report, which cancels it.
     /// </summary>
     private static async Task<bool> IsHeldByAsync(
         TenantDbContext db,
@@ -312,6 +308,7 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
             return false;
 
         var claimedSince = now - RepeatedClaimWindow;
+        var ended = EndedOrders.In(db);
         return await db.PrintJobs
             .AsNoTracking()
             .AnyAsync(
@@ -319,26 +316,25 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
                     && j.Status == PrintJobStatus.Printing
                     && j.LockedByInstallationId == holder
                     && j.LockedAt >= claimedSince
-                    && !db.Orders.Any(o => o.Id == j.OrderId
-                        && o.InternalStatus == OrderStatus.Cancelled
-                        && j.CreatedAt <= (o.CancelledAt ?? o.UpdatedAt)),
+                    && !ended.Any(o => o.OrderId == j.OrderId && j.CreatedAt <= o.EndedAt),
                 ct)
             .ConfigureAwait(false);
     }
 
     /// <summary>
-    /// WAS-341: moves a Pending receipt to Cancelled when its order is Cancelled and the receipt was created no later than
-    /// the cancellation was recorded (<c>CancelledAt</c>; when that time is unknown, the order's last change, which is
-    /// never earlier). The kitchen would otherwise prepare an order that no longer exists. A receipt queued after the
-    /// cancellation, which only an operator's print or reprint creates, is claimed and printed as usual. Like the claim,
-    /// it applies only to a Pending job, so of the two exactly one can happen to a job.
+    /// WAS-341: moves a Pending receipt to Cancelled when its order is over and the receipt was made no later than its end
+    /// (<see cref="EndedOrders"/>). The kitchen would otherwise prepare an order that no longer exists, or get the paper of
+    /// one that was delivered long ago. A receipt queued after the end, which only an operator's print or reprint creates,
+    /// is claimed and printed as usual. Like the claim, it applies only to a Pending job, so of the two exactly one can
+    /// happen to a job. The time is read after the claim saw the order's end, so the job never seems to change before it.
     /// </summary>
-    private static async Task<bool> TryCancelForCancelledOrderAsync(TenantDbContext db, Guid jobId, DateTime now, CancellationToken ct) =>
-        await db.PrintJobs
+    private static async Task<bool> TryCancelForEndedOrderAsync(TenantDbContext db, Guid jobId, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var ended = EndedOrders.In(db);
+        return await db.PrintJobs
             .Where(j => j.Id == jobId && j.Status == PrintJobStatus.Pending)
-            .Where(j => db.Orders.Any(o => o.Id == j.OrderId
-                && o.InternalStatus == OrderStatus.Cancelled
-                && j.CreatedAt <= (o.CancelledAt ?? o.UpdatedAt)))
+            .Where(j => ended.Any(o => o.OrderId == j.OrderId && j.CreatedAt <= o.EndedAt))
             .ExecuteUpdateAsync(
                 s => s
                     .SetProperty(j => j.Status, PrintJobStatus.Cancelled)
@@ -346,6 +342,7 @@ public sealed class PrintBridgeJobService : IPrintBridgeJobService
                     .SetProperty(j => j.UpdatedAt, now),
                 ct)
             .ConfigureAwait(false) > 0;
+    }
 
     private static async Task<bool> JobExistsAsync(TenantDbContext db, Guid jobId, CancellationToken ct) =>
         await db.PrintJobs

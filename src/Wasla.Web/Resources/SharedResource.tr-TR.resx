@@ -2162,6 +2162,8 @@
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
     <value>Basılmadı (sipariş iptal)</value>
   </data>
+  <data name="PrintBridge.PrintJobStatusNotPrintedDelivered" xml:space="preserve"><value>Basılmadı (sipariş teslim edildi)</value></data>
+  <data name="PrintBridge.PrintJobStatusNotPrinted" xml:space="preserve"><value>Basılmadı</value></data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>Gönderilme</value>
   </data>
@@ -4095,7 +4097,8 @@
   <data name="Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen" xml:space="preserve"><value>Print Bridge bağlı değil</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Basılamayan fiş: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>Yazdırmada takılan fiş: {0}</value></data>
-  <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>Bekleyen fiş: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>{0} fiş bekliyor</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.WaitingOrder" xml:space="preserve"><value>{0} numaranın fişi bekliyor</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>Fiş bekliyor</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>Fiş takıldı</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>Fiş basılamadı</value></data>

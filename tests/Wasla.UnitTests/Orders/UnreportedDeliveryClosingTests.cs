@@ -3,10 +3,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Orders.Services;
+using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Realtime;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Platform.Mapping;
+using Wasla.Infrastructure.Services;
 using Wasla.Infrastructure.Sync;
 using Wasla.UnitTests.Platform;
 using Wasla.UnitTests.Setup;
@@ -59,6 +61,25 @@ public sealed class UnreportedDeliveryClosingTests : IDisposable
         Assert.Equal(_clock.UtcNow, closed.UpdatedAt);
         Assert.Equal(2, closed.ChangeVersion);
         Assert.Equal([new OrderChanged(orderId, 2)], _notifier.Changes);
+    }
+
+    /// <summary>
+    /// Nobody knows when such an order was delivered, so its closing decides about its receipt (WAS-341): one that still
+    /// waited for Print Bridge then is not printed any more, one an operator asks for afterwards is.
+    /// </summary>
+    [Fact]
+    public async Task TheClosing_StopsAReceiptThatStillWaited_AndNotOneAskedForLater()
+    {
+        var orderId = await SeedAsync(FoodPlatform.Yemeksepeti, null, OrderStatus.OnTheWay, _clock.UtcNow);
+        var waiting = await SeedReceiptAsync(orderId);
+        _clock.Now = _clock.Now.AddHours(1);
+        await PassAsync();
+        _clock.Now = _clock.Now.AddMinutes(1);
+        var asked = await SeedReceiptAsync(orderId);
+
+        var bridge = new PrintBridgeJobService(_databases, _notifier, NullLogger<PrintBridgeJobService>.Instance);
+        Assert.Equal(PrintJobClaimResult.Skipped, (await bridge.TryMarkPrintingAsync(_tenantId, waiting, "Kitchen", null, Ct)).Result);
+        Assert.Equal(PrintJobClaimResult.Claimed, (await bridge.TryMarkPrintingAsync(_tenantId, asked, "Kitchen", null, Ct)).Result);
     }
 
     [Theory]
@@ -198,6 +219,15 @@ public sealed class UnreportedDeliveryClosingTests : IDisposable
         });
         await db.SaveChangesAsync(Ct);
         return id;
+    }
+
+    private async Task<Guid> SeedReceiptAsync(Guid orderId)
+    {
+        await using var db = await _databases.CreateAsync(_tenantId, Ct);
+        var job = new PrintJob { OrderId = orderId, Type = PrintJobType.Receipt, PayloadJson = "{}", CreatedAt = _clock.UtcNow, UpdatedAt = _clock.UtcNow };
+        db.PrintJobs.Add(job);
+        await db.SaveChangesAsync(Ct);
+        return job.Id;
     }
 
     private async Task<Order> ReadAsync(Guid orderId)

@@ -78,10 +78,11 @@ must not drop the notice of committed work) and catches every exception.
 | New receipt job (Pending) | `ReceiptPrintJobService.TryCreateReceiptJobAsync`, after its serializable transaction commits | Web manual print and Approve (in process); Worker auto-approve during sync (internal channel) |
 | Reprint job (Pending) | `PrintJobHistoryService.CreateReprintAsync`, after its serializable transaction commits | Web reprint of a printed or failed receipt, confirmed by the operator, the print history reprint, and the Bridge's reprint request (Web or Api) |
 | Pending → Printing, Printing → Printed / Failed | `PrintBridgeJobService.TryMarkPrinting/Printed/FailedAsync`, when the conditional update changed a row | `PrintBridgeApiController` on Web (in process) or `PrintBridgeController` on Api (internal channel) |
-| Pending → Cancelled (WAS-341) | `PrintBridgeJobService.TryMarkPrintingAsync`, when a claim cancels a waiting receipt of a cancelled order | Same as above |
+| Pending → Cancelled (WAS-341) | `PrintBridgeJobService.TryMarkPrintingAsync`, when a claim cancels a waiting receipt of an order that has ended | Same as above |
 | Printing → Failed / Cancelled (WAS-342) | `PrintBridgeJobService.TryMarkClaimLostAsync`, when Print Bridge reports a claim whose answer it never received | Same as above |
 
-`Cancelled` is written only by the two rows above. The CLI's development `seed-print-job` sets a version but announces
+`Cancelled` is written by the two rows above, and for the old receipt of a changed order (WAS-375) by
+`ReceiptPrintJobService.TryCreateChangedReceiptJobAsync`. The CLI's development `seed-print-job` sets a version but announces
 nothing.
 
 Print Bridge talks to the server named by its `ServerUrl`. The setup page always hands out the tenant's Web URL
@@ -389,12 +390,12 @@ What the action shows (`_OrderPrintAction.cshtml`, text from SharedResource in t
 | Printing | Printing… (`Orders.Print.Printing`), disabled | — |
 | Printed | Reprint (`PrintBridge.Reprint`) | Receipt sent to the printer (`Orders.Print.Status.Printed`) |
 | Failed | Reprint | Receipt could not be printed (`Orders.Print.Status.Failed`) |
-| Cancelled | Print, or Reprint when an earlier receipt was printed or failed | Receipt not printed: the order was cancelled (`Orders.Print.Status.Cancelled`) |
+| Cancelled | Print, or Reprint when an earlier receipt was printed or failed | Not printed (order cancelled) or (order delivered), or only Not printed (`PrintJobStatusLabelKeys`) |
 
 "Sent to the printer" is what Print Bridge's `mark-printed` means: the Windows spooler accepted the receipt; it is not
-proof of paper output. A receipt is Cancelled only when it was waiting while its order was cancelled (WAS-341,
+proof of paper output. A receipt is Cancelled only when it was waiting while its order ended (WAS-341,
 [../integrations/print-bridge.md](../integrations/print-bridge.md#job-flow)), or when Print Bridge reports that it never
-received the claim answer of such a receipt (WAS-342); the operator may still print the order on purpose. The status text uses Bootstrap's theme-aware `text-success-emphasis` / `text-danger-emphasis` colours, and
+received the claim answer of such a receipt (WAS-342), or when a changed order got a new one (WAS-375); the operator may still print the order on purpose. The status text uses Bootstrap's theme-aware `text-success-emphasis` / `text-danger-emphasis` colours, and
 `text-body-secondary` for a cancelled receipt, is written only when it changes (so it is announced once), and follows
 the page direction in Arabic.
 

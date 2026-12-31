@@ -115,7 +115,7 @@ public sealed class PrintJobLostClaimTests : IDisposable
         var repeat = await Service.TryMarkPrintingAsync(_tenant, jobId, "Kasa 1", ThisInstallation, Ct);
         var reported = await Service.TryMarkClaimLostAsync(_tenant, jobId, ThisInstallation, Ct);
 
-        Assert.Equal((PrintJobClaimResult.Skipped, "PrintBridge.JobOrderCancelled"), (first.Result, first.MessageKey));
+        Assert.Equal((PrintJobClaimResult.Skipped, "PrintBridge.JobOrderEnded"), (first.Result, first.MessageKey));
         Assert.Equal(PrintJobClaimResult.Skipped, repeat.Result);
         Assert.Equal(PrintJobClaimResult.Skipped, reported.Result);
         var job = await JobAsync(jobId);
@@ -148,7 +148,7 @@ public sealed class PrintJobLostClaimTests : IDisposable
 
         var reported = await Service.TryMarkClaimLostAsync(_tenant, jobId, ThisInstallation, Ct);
 
-        Assert.Equal((PrintJobClaimResult.Claimed, "PrintBridge.JobOrderCancelled"), (reported.Result, reported.MessageKey));
+        Assert.Equal((PrintJobClaimResult.Claimed, "PrintBridge.JobOrderEnded"), (reported.Result, reported.MessageKey));
         var job = await JobAsync(jobId);
         Assert.Equal(PrintJobStatus.Cancelled, job.Status);
         Assert.Equal(claimed.StatusVersion + 1, job.StatusVersion);

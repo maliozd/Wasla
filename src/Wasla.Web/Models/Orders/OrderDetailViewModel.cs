@@ -134,6 +134,9 @@ public sealed class OrderDetailViewModel
     /// <summary>Status of the order's newest receipt job, or null without one.</summary>
     public PrintJobStatus? ReceiptLatestStatus { get; set; }
 
+    /// <summary>Why the newest receipt was cancelled, when its order had ended (WAS-341).</summary>
+    public OrderStatus? ReceiptOrderEndedAs { get; set; }
+
     /// <summary>Order-scoped receipt version the print state was read at.</summary>
     public long ReceiptPrintVersion { get; set; }
 

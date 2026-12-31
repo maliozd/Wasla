@@ -758,6 +758,7 @@ public sealed class OrdersController : BaseController
             ReceiptPrintInProgress = printState.HasActiveJob,
             ReceiptCanReprint = printState.CanReprint,
             ReceiptLatestStatus = printState.LatestStatus,
+            ReceiptOrderEndedAs = printState.OrderEndedAs,
             ReceiptPrintVersion = printState.Version,
             ReceiptOutdated = printState.Outdated,
             RemovedItems = order.RemovedItems,
