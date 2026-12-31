@@ -321,9 +321,6 @@
   <data name="Dashboard.PlatformSummary" xml:space="preserve">
     <value>ملخص المنصات</value>
   </data>
-  <data name="Dashboard.NoPlatformSummary" xml:space="preserve">
-    <value>لا يوجد ملخص منصات بعد.</value>
-  </data>
   <data name="Dashboard.TodayOverview" xml:space="preserve">
     <value>نظرة عامة على اليوم</value>
   </data>
@@ -376,7 +373,7 @@
     <value>لا توجد طلبات بعد.</value>
   </data>
   <data name="Dashboard.NewOrdersWillAppearHere" xml:space="preserve">
-    <value>ستظهر الطلبات الجديدة هنا تلقائيًا.</value>
+    <value>تُدرج الطلبات الجديدة هنا عند وصولها.</value>
   </data>
   <data name="Dashboard.ShareOfTotal" xml:space="preserve">
     <value>{0}% من الإجمالي</value>
@@ -432,12 +429,12 @@
   <data name="Orders.Today" xml:space="preserve">
     <value>اليوم</value>
   </data>
-  <data name="Orders.NoOrdersFound" xml:space="preserve">
-    <value>لا توجد طلبات بعد.</value>
-  </data>
   <data name="Orders.NoFilteredOrdersFound" xml:space="preserve">
     <value>لا توجد طلبات مطابقة للتصفية.</value>
   </data>
+  <data name="Orders.Empty.Today" xml:space="preserve"><value>لا توجد طلبات اليوم بعد</value></data>
+  <data name="Orders.Empty.TodayHint" xml:space="preserve"><value>يظهر الطلب الجديد على الشاشة المباشرة عند وصوله.</value></data>
+  <data name="Orders.Empty.InvalidDates" xml:space="preserve"><value>صحّح التواريخ لعرض الطلبات.</value></data>
   <data name="Orders.OrderCode" xml:space="preserve">
     <value>الرمز</value>
   </data>
@@ -805,6 +802,7 @@
   <data name="Branches.NoBranchesFound" xml:space="preserve">
     <value>لم تتم إضافة فروع بعد.</value>
   </data>
+  <data name="Branches.NoBranchesHint" xml:space="preserve"><value>اضغط "{0}" لإضافة فرع.</value></data>
   <data name="Branches.Created" xml:space="preserve">
     <value>تم إنشاء الفرع.</value>
   </data>
@@ -1433,7 +1431,7 @@
     <value>الروسية</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>طباعة الإيصال بالعربية تعتمد على دعم الطابعة وصفحة الترميز.</value>
+    <value>إذا كان ورق الإيصال في Print Bridge مضبوطًا على «نص عادي» فلا تستطيع كل الطابعات الطباعة بالعربية؛ جرّب أولًا.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>لغة إيصال غير صالحة.</value>
@@ -2071,6 +2069,7 @@
   <data name="PrintBridge.NoPrintJobs" xml:space="preserve">
     <value>لا توجد مهام طباعة إيصالات بعد.</value>
   </data>
+  <data name="PrintBridge.NoPrintJobsHint" xml:space="preserve"><value>يُدرج إيصال الطلب هنا بعد إرساله إلى الطباعة.</value></data>
   <data name="PrintBridge.RefreshPrintJobs" xml:space="preserve">
     <value>تحديث</value>
   </data>
@@ -2675,6 +2674,9 @@
   <data name="Setup.Optional" xml:space="preserve"><value>اختياري</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>اربط منصة الطلبات</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>ربط المنصة</value></data>
+  <data name="NoPlatform.Title" xml:space="preserve"><value>لا توجد منصة متصلة</value></data>
+  <data name="NoPlatform.Owner" xml:space="preserve"><value>اربط منصة لاستلام الطلبات.</value></data>
+  <data name="NoPlatform.Other" xml:space="preserve"><value>تصل الطلبات بعد أن يربط مالك النشاط التجاري منصة.</value></data>
   <data name="Notification.BrowserPermission.Default" xml:space="preserve"><value>إشعارات المتصفح اختيارية. عند تفعيلها يطلب المتصفح الإذن مرة واحدة. يعمل الصوت والتمييز بدونها.</value></data>
   <data name="Notification.BrowserPermission.Granted" xml:space="preserve"><value>يسمح هذا المتصفح بإشعارات Wasla.</value></data>
   <data name="Notification.BrowserPermission.Denied" xml:space="preserve"><value>يحظر هذا المتصفح إشعارات Wasla. للسماح بها، غيّر إذن هذا الموقع من إعدادات المتصفح. يظل الصوت والتمييز يعملان.</value></data>
@@ -2693,7 +2695,7 @@
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>قبل البدء، احصل على معرّف المتجر وبيانات API (المفتاح والمفتاح السري) من لوحة البائع في Trendyol Go by Uber Eats.</value></data>
   <data name="Help.Trendyol.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" في صف Trendyol Go by Uber Eats.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>أدخل معرّف المتجر ومفتاح API والمفتاح السري. إذا تُرك رقم الحساب الجاري فارغًا فسيُستخدم معرّف المتجر.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>أبقِ الاتصال نشطًا ثم احفظه.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>احفظ. بعد نجاح أول مزامنة تصبح الحالة "{0}".</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>ربط Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>لربط Yemeksepeti يكفي رابط نشاطك التجاري أو رمزه على Yemeksepeti. لا حاجة إلى مفتاح API أو Remote ID أو تأكيد من الجهاز اللوحي؛ يتولى فريق Wasla إعداد الاتصال.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>في صفحة اتصالات المنصات اضغط "{0}" في صف Yemeksepeti.</value></data>
@@ -2702,12 +2704,30 @@
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>اختبار الاتصالات وإدارتها</value></data>
   <data name="Help.PlatformManage.Body" xml:space="preserve"><value>في صفحة اتصالات المنصات تعرض شارةٌ حالةَ كل اتصال. لكل منصة اتصال واحد فقط.</value></data>
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>الوقت أسفل الشارة هو وقت آخر محاولة في حالة "{0}"، ووقت آخر مزامنة ناجحة في حالتي "{1}" و"{2}". يعمل الاتصال إذا تقدّم هذا الوقت بعد تحديث الصفحة.</value></data>
+  <data name="Help.PlatformManage.YemeksepetiTime" xml:space="preserve"><value>في Yemeksepeti هذا هو وقت آخر طلب، فلا يتغير إلا عند وصول طلب جديد.</value></data>
   <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: الاتصال مفعّل وآخر مزامنة ناجحة.</value></data>
   <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: فشلت المحاولات الأخيرة. اضغط "{1}" وتحقّق من بيانات المتجر وAPI.</value></data>
   <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: الاتصال متوقف؛ لا يستقبل Wasla طلبات جديدة من هذه المنصة.</value></data>
   <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: تم حفظ الاتصال ولم تتم أول مزامنة بعد. لا يظهر وقت في هذه الحالة.</value></data>
-  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>افتح صفحة التعديل بالزر "{0}" لتحديث بيانات المتجر وAPI. تصل طلبات المنصة المتصلة إلى Wasla دائمًا. إذا كنت لا تريد استقبال الطلبات، فأغلق متجرك على المنصة.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>افتح صفحة التعديل بالزر "{0}" لتحديث بيانات API. يُقفل المتجر بعد أول اتصال؛ ولتغييره أرسل طلبًا إلى فريق Wasla من الصفحة نفسها.</value></data>
   <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>يحذف الزر "{0}" في الصفحة نفسها الاتصال وبياناته المحفوظة بعد تأكيدك. تبقى الطلبات المستلمة سابقًا في Wasla.</value></data>
+  <data name="Help.PlatformOrders.Title" xml:space="preserve"><value>كيف تصل الطلبات إلى Wasla؟</value></data>
+  <data name="Help.PlatformOrders.Body" xml:space="preserve"><value>تصل طلبات المنصة المتصلة إلى Wasla من تلقاء نفسها، ولا حاجة إلى إبقاء أي صفحة مفتوحة لذلك.</value></data>
+  <data name="Help.PlatformOrders.Trendyol" xml:space="preserve"><value>Trendyol Go by Uber Eats: يتحقّق Wasla من الطلبات الجديدة على فترات منتظمة ويستلمها.</value></data>
+  <data name="Help.PlatformOrders.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti: ترسل المنصة كل طلب جديد إلى Wasla.</value></data>
+  <data name="Help.PlatformOrders.Screens" xml:space="preserve"><value>تعرض "{0}" المفتوحة الطلب الجديد تلقائيًا. ولرؤيته في صفحة "{1}" حدّث الصفحة.</value></data>
+  <data name="Help.PlatformOrders.StopStoreStatus" xml:space="preserve"><value>عندما لا تريد استقبال الطلبات، أغلق متجرك من صفحة "{0}" أو من لوحة المنصة نفسها.</value></data>
+  <data name="Help.PlatformOrders.Stop" xml:space="preserve"><value>عندما لا تريد استقبال الطلبات، أغلق متجرك من لوحة المنصة نفسها.</value></data>
+  <data name="Help.PlatformSecrets.Title" xml:space="preserve"><value>الحفاظ على أمان بيانات API</value></data>
+  <data name="Help.PlatformSecrets.Stored" xml:space="preserve"><value>يُحفظ مفتاح API والمفتاح السري مشفّرين، ولا تعرضهما أي شاشة بعد الحفظ.</value></data>
+  <data name="Help.PlatformSecrets.Change" xml:space="preserve"><value>للتغيير، أدخل القيمة الجديدة في صفحة التعديل. ويحتفظ الحقل الذي تتركه فارغًا بقيمته المحفوظة.</value></data>
+  <data name="Help.PlatformSecrets.Share" xml:space="preserve"><value>لا ترسل هذه البيانات إلى أحد، ولا حتى إلى فريق الدعم. وإذا وصلت إلى شخص آخر فاطلب بيانات جديدة من المنصة وحدّثها في Wasla.</value></data>
+  <data name="Help.PlatformProblems.Title" xml:space="preserve"><value>حل مشكلات الاتصال</value></data>
+  <data name="Help.PlatformProblems.Trendyol" xml:space="preserve"><value>إذا أظهر Trendyol Go by Uber Eats الحالة "{0}": اضغط "{1}" وقارن بيانات API بما في لوحة البائع ثم أدخلها من جديد واحفظ.</value></data>
+  <data name="Help.PlatformProblems.Yemeksepeti" xml:space="preserve"><value>إذا أظهر Yemeksepeti الحالة "{0}": افتح صفحة اتصال Yemeksepeti، فهي توضّح المطلوب. وإذا لم يُعثر على نشاطك التجاري فصحّح الرابط أو الرمز واضغط "{1}".</value></data>
+  <data name="Help.PlatformProblems.StoreOpen" xml:space="preserve"><value>إذا كانت حالة الاتصال "{0}" ولا تصل طلبات: تحقّق من أن متجرك مفتوح على المنصة.</value></data>
+  <data name="Help.PlatformProblems.Share" xml:space="preserve"><value>يمكنك إرسال ما يلي إلى الدعم: اسم النشاط التجاري والمنصة والحالة على الشارة والوقت أسفلها، ورمز المرجع إن ظهرت لك صفحة خطأ.</value></data>
+  <data name="Help.PlatformProblems.NeverShare" xml:space="preserve"><value>لا ترسل كلمات المرور أو مفاتيح API أو المفاتيح السرية أو رموز الأجهزة أو بيانات العملاء.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>تثبيت Print Bridge وربطه</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge هو تطبيق Windows الذي يرسل الإيصالات إلى الطابعة. ثبّته على الحاسوب المتصل بالطابعة.</value></data>
   <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>على حاسوب Windows المتصل بطابعة الإيصالات، افتح صفحة إعداد Print Bridge ونزّل برنامج إعداد Print Bridge.</value></data>
@@ -2745,24 +2765,29 @@
   <data name="Help.Approve.Title" xml:space="preserve"><value>قبول الطلب</value></data>
   <data name="Help.Approve.Body" xml:space="preserve"><value>عند وصول طلب جديد راجعه واضغط "{0}"؛ يُرسَل القبول إلى المنصة ويبدأ تحضير الطلب. إذا لم تتمكن من تلبية الطلب فاستخدم "{1}".</value></data>
   <data name="Help.Prepare.Title" xml:space="preserve"><value>التحضير</value></data>
-  <data name="Help.Prepare.Body" xml:space="preserve"><value>يظهر الطلب المقبول بحالة "{0}" أثناء تحضير فريقك له. لا توجد خطوة منفصلة لبدء التحضير؛ عندما يجهز الطلب اضغط "{1}".</value></data>
+  <data name="Help.Prepare.Body" xml:space="preserve"><value>يظهر الطلب المقبول بحالة "{0}" أثناء تحضير فريقك له.</value></data>
+  <data name="Help.Prepare.Step" xml:space="preserve"><value>لا توجد خطوة منفصلة لبدء التحضير؛ عندما يجهز الطلب اضغط "{0}".</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>وضع علامة جاهز على الطلب</value></data>
   <data name="Help.Ready.Body" xml:space="preserve"><value>عندما يصبح الطلب جاهزًا اضغط "{0}"، ويتم إبلاغ المنصة.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>استلام المندوب للطلب</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>عندما يستلم مندوب المنصة الطلب تُبلغ المنصة بذلك وينقل Wasla الطلب تلقائيًا إلى حالة "{0}"، ولا حاجة لأي إجراء منك. وإذا كان مندوبك أنت من يوصل الطلب فاضغط "{1}" في صفحة "{2}" أو "{3}" عند خروجه.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>عندما يستلم مندوب المنصة الطلب تُبلغ المنصة بذلك وينقل Wasla الطلب تلقائيًا إلى حالة "{0}"، ولا حاجة لأي إجراء منك.</value></data>
+  <data name="Help.CourierPickup.Own" xml:space="preserve"><value>إذا كان مندوبك أنت من يوصل الطلب فاضغط "{0}" في صفحة "{1}" أو "{2}" عند خروجه.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>اكتمال التسليم</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>تُبلغ Trendyol Go by Uber Eats عن تسليم مندوبها وينقل Wasla الطلب تلقائيًا إلى حالة "{0}". وإذا سلّم مندوبك أنت الطلب فاضغط "{1}" في صفحة "{2}" أو "{3}". لا تُبلغ Yemeksepeti عن التسليم: يمكنك الضغط على "{1}"، وإن لم تفعل يكتمل الطلب تلقائيًا بعد ساعة واحدة من خروجه.</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>تُبلغ Trendyol Go by Uber Eats عن تسليم مندوبها وينقل Wasla الطلب تلقائيًا إلى حالة "{0}".</value></data>
+  <data name="Help.Delivered.Own" xml:space="preserve"><value>إذا سلّم مندوبك أنت الطلب فاضغط "{0}" في صفحة "{1}" أو "{2}". لا تُبلغ Yemeksepeti عن التسليم: يمكنك الضغط على "{0}"، وإن لم تفعل يكتمل الطلب تلقائيًا بعد ساعة واحدة من خروجه.</value></data>
+  <data name="Help.Delivered.ReadOnly" xml:space="preserve"><value>لا تُبلغ Yemeksepeti عن التسليم؛ ويكتمل الطلب تلقائيًا بعد ساعة واحدة من خروجه.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>مدة بقاء الطلبات المسلَّمة على الشاشة المباشرة</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>يبقى الطلب المكتمل ظاهرًا مؤقتًا قبل انتقاله إلى سجل الطلبات. المدة بالدقائق: {0}.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>العثور على الطلبات المكتملة</value></data>
   <data name="Help.OrderHistory.Body" xml:space="preserve"><value>جميع الطلبات المسلَّمة والملغاة موجودة في صفحة "{0}". يمكنك التصفية حسب المنصة والحالة والتاريخ أو البحث برمز الطلب.</value></data>
   <data name="Help.Troubleshooting.Title" xml:space="preserve"><value>حل المشكلات والدعم</value></data>
   <data name="Help.Troubleshooting.NoOrders" xml:space="preserve"><value>الطلبات لا تصل: تحقّق في اتصالات المنصات من أن الاتصال نشط وراجع وقت آخر مزامنة ناجحة.</value></data>
+  <data name="Help.Troubleshooting.NoOrdersOther" xml:space="preserve"><value>الطلبات لا تصل: انظر إلى حالة الاتصال أعلى {0}. إذا ظهر "{1}" أو "{2}" فأخبر مالك النشاط التجاري.</value></data>
   <data name="Help.Troubleshooting.NoPrint" xml:space="preserve"><value>الإيصالات لا تُطبع: تحقّق من أن جهاز Print Bridge يظهر متصلًا وأن الطابعة الصحيحة مختارة في التطبيق، ثم راجع آخر مهام الطباعة في صفحة Print Bridge.</value></data>
+  <data name="Help.Troubleshooting.NoPrintOther" xml:space="preserve"><value>الإيصالات لا تُطبع: تحقّق من أن الطابعة تعمل وفيها ورق. وإذا استمرت المشكلة فأخبر مالك النشاط التجاري.</value></data>
   <data name="Help.Troubleshooting.NoSound" xml:space="preserve"><value>صوت الطلب الجديد لا يعمل: تحقّق من تفعيل الصوت في الشاشة المباشرة ومن سماح المتصفح بتشغيل الصوت.</value></data>
   <data name="Help.Troubleshooting.MissingPage" xml:space="preserve"><value>إذا لم تظهر لك صفحة أو زر فقد لا يملك دورك صلاحية ذلك؛ اطلب المساعدة من مالك النشاط التجاري.</value></data>
   <data name="Help.Troubleshooting.Support" xml:space="preserve"><value>إذا استمرت المشكلة فتواصل مع الدعم. إذا ظهرت لك صفحة خطأ فإن مشاركة رمز المرجع الموجود عليها يساعد على إيجاد المشكلة أسرع.</value></data>
-  <data name="Help.NeedsPermission" xml:space="preserve"><value>ليست لديك صلاحية فتح هذه الصفحة؛ اطلب المساعدة من مالك النشاط التجاري إذا احتجت إليها.</value></data>
   <data name="Help.Action.OpenPlatformConnections" xml:space="preserve"><value>فتح اتصالات المنصات</value></data>
   <data name="Help.Action.OpenPrintBridgeSetup" xml:space="preserve"><value>فتح إعداد Print Bridge</value></data>
   <data name="Help.Action.OpenPrintBridgeDevices" xml:space="preserve"><value>فتح أجهزة Print Bridge</value></data>
@@ -3316,9 +3341,12 @@
   <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>يُعرض {0} من أصل {1} منتج</value></data>
   <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>لا يوجد منتج يطابق بحثك.</value></data>
   <data name="PlatformMenu.Empty" xml:space="preserve"><value>لم تُبلغ المنصة عن أي منتجات.</value></data>
+  <data name="PlatformMenu.EmptyHint" xml:space="preserve"><value>أضف المنتجات من لوحة المنصة نفسها، ثم حدّث القائمة هنا.</value></data>
   <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>المنصة التي تُعرض قائمتها</value></data>
   <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>لا يوجد اتصال بمنصة يمكن فتح قائمتها</value></data>
-  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>تُعرض القائمة والمنتجات لاتصال نشط بمنصة تتيح إدارة القائمة. يدير مالك النشاط التجاري الاتصالات من صفحة اتصالات المنصات.</value></data>
+  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>تُعرض القائمة والمنتجات لاتصال نشط بمنصة تتيح إدارة القائمة.</value></data>
+  <data name="PlatformMenu.NoConnection.Owner" xml:space="preserve"><value>تحقّق من اتصالاتك في صفحة اتصالات المنصات.</value></data>
+  <data name="PlatformMenu.NoConnection.Other" xml:space="preserve"><value>يدير مالك النشاط التجاري الاتصالات.</value></data>
   <data name="PlatformMenu.YemeksepetiPartnerPanel.Title" xml:space="preserve"><value>قائمتك على Yemeksepeti في لوحة Partner</value></data>
   <data name="PlatformMenu.YemeksepetiPartnerPanel.Body" xml:space="preserve"><value>تُجرى تغييرات القائمة والمنتجات على Yemeksepeti من خلال لوحة Yemeksepeti Partner. يمكنك استخدام لوحة Partner لإتاحة منتج للبيع أو إيقاف بيعه، أو تحديث سعر، أو إضافة منتج جديد. وتستمر طلباتك من Yemeksepeti في الوصول إلى Wasla كالمعتاد.</value></data>
   <data name="PlatformMenu.YemeksepetiPartnerPanel.Note" xml:space="preserve"><value>يمكنك تعديل قائمتك على Yemeksepeti من لوحة Yemeksepeti Partner.</value></data>
@@ -4412,7 +4440,6 @@
   <data name="Settings.OrderIntake.Description" xml:space="preserve"><value>تصل طلبات المنصات المتصلة إلى Wasla دائمًا. إذا كنت لا تريد استقبال الطلبات، فأغلق متجرك على المنصة.</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>حالة المتجر</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>افتح فرعك على المنصة أو أغلقه واطّلع على حالته. يتحقق Wasla من كل تغيير بقراءة المنصة مرة أخرى؛ ولا يُعرض أي تغيير لم يُؤكَّد على أنه تم.</value></data>
-  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>لا يوجد اتصال بمنصة بعد. يمكن لمالك النشاط التجاري إضافته من صفحة اتصالات المنصات.</value></data>
   <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>لا يمكن الوصول إلى إدارة الفرع الآن. أعد تحميل الصفحة.</value></data>
   <data name="PlatformManagement.Branch.ConnectionInactive" xml:space="preserve"><value>اتصال المنصة هذا غير نشط. تتطلب إدارة الفرع اتصالًا نشطًا.</value></data>
   <data name="PlatformManagement.Branch.NotOffered" xml:space="preserve"><value>لا يتيح Wasla إدارة الفرع لهذه المنصة بعد.</value></data>

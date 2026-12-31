@@ -196,8 +196,11 @@ public sealed class PlatformMenuWebTests
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.True(empty.Success, $"{tenantHas}: no empty state.");
-            Assert.Contains("There is no platform connection whose menu can be opened", empty.Value);
-            Assert.Contains("The business owner manages connections on the Platform Connections page.", empty.Value);
+            // No connection at all is another state than connections without a menu Wasla opens (WAS-291).
+            string[] says = tenantHas == "no connection"
+                ? ["No platform is connected", connectionsLink ? "Connect a platform to receive orders." : "Orders can arrive once the business owner connects a platform."]
+                : ["There is no platform connection whose menu can be opened", connectionsLink ? "Check your connections on the Platform connections page." : "The business owner manages the connections."];
+            Assert.All(says, text => Assert.Contains(text, empty.Value));
             Assert.Equal(connectionsLink, empty.Value.Contains("href=\"/platform-connections\"", StringComparison.Ordinal));
             Assert.DoesNotContain("data-menu-product", html);
             Assert.DoesNotContain("platformMenuAntiForgery", html);

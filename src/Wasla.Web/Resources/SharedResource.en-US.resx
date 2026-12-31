@@ -321,9 +321,6 @@
   <data name="Dashboard.PlatformSummary" xml:space="preserve">
     <value>Platform Summary</value>
   </data>
-  <data name="Dashboard.NoPlatformSummary" xml:space="preserve">
-    <value>No platform summary yet.</value>
-  </data>
   <data name="Dashboard.TodayOverview" xml:space="preserve">
     <value>Today's overview</value>
   </data>
@@ -376,7 +373,7 @@
     <value>No orders yet.</value>
   </data>
   <data name="Dashboard.NewOrdersWillAppearHere" xml:space="preserve">
-    <value>New orders will appear here automatically.</value>
+    <value>New orders are listed here as they arrive.</value>
   </data>
   <data name="Dashboard.ShareOfTotal" xml:space="preserve">
     <value>{0}% of total</value>
@@ -432,12 +429,12 @@
   <data name="Orders.Today" xml:space="preserve">
     <value>Today</value>
   </data>
-  <data name="Orders.NoOrdersFound" xml:space="preserve">
-    <value>No orders found yet.</value>
-  </data>
   <data name="Orders.NoFilteredOrdersFound" xml:space="preserve">
     <value>No orders match the filters.</value>
   </data>
+  <data name="Orders.Empty.Today" xml:space="preserve"><value>No orders yet today</value></data>
+  <data name="Orders.Empty.TodayHint" xml:space="preserve"><value>A new order appears on the Live Screen when it arrives.</value></data>
+  <data name="Orders.Empty.InvalidDates" xml:space="preserve"><value>Correct the dates to see orders.</value></data>
   <data name="Orders.OrderCode" xml:space="preserve">
     <value>Code</value>
   </data>
@@ -805,6 +802,7 @@
   <data name="Branches.NoBranchesFound" xml:space="preserve">
     <value>No branches added yet.</value>
   </data>
+  <data name="Branches.NoBranchesHint" xml:space="preserve"><value>Select "{0}" to add one.</value></data>
   <data name="Branches.Created" xml:space="preserve">
     <value>Branch created.</value>
   </data>
@@ -1433,7 +1431,7 @@
     <value>Russian</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>Arabic receipt printing depends on printer and code page support.</value>
+    <value>If Receipt paper is set to Plain text in Print Bridge, not every printer can print Arabic; try it first.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>Invalid receipt language.</value>
@@ -2071,6 +2069,7 @@
   <data name="PrintBridge.NoPrintJobs" xml:space="preserve">
     <value>No receipt print jobs yet.</value>
   </data>
+  <data name="PrintBridge.NoPrintJobsHint" xml:space="preserve"><value>An order's receipt is listed here once it is sent to print.</value></data>
   <data name="PrintBridge.RefreshPrintJobs" xml:space="preserve">
     <value>Refresh</value>
   </data>
@@ -2675,6 +2674,9 @@
   <data name="Setup.Optional" xml:space="preserve"><value>Optional</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>Connect your order platform</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Connect platform</value></data>
+  <data name="NoPlatform.Title" xml:space="preserve"><value>No platform is connected</value></data>
+  <data name="NoPlatform.Owner" xml:space="preserve"><value>Connect a platform to receive orders.</value></data>
+  <data name="NoPlatform.Other" xml:space="preserve"><value>Orders can arrive once the business owner connects a platform.</value></data>
   <data name="Notification.BrowserPermission.Default" xml:space="preserve"><value>Browser notifications are optional. When you turn them on, your browser asks for permission once. Sound and highlight work without them.</value></data>
   <data name="Notification.BrowserPermission.Granted" xml:space="preserve"><value>This browser allows notifications from Wasla.</value></data>
   <data name="Notification.BrowserPermission.Denied" xml:space="preserve"><value>This browser blocks notifications from Wasla. To allow them, change this site's permission in the browser settings. Sound and highlight still work.</value></data>
@@ -2693,7 +2695,7 @@
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Before you start, get your store ID and API details (API key and secret) from your Trendyol Go by Uber Eats seller panel.</value></data>
   <data name="Help.Trendyol.Step1" xml:space="preserve"><value>On the Platform connections page, select "{0}" on the Trendyol Go by Uber Eats row.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Enter the Store Id, API key and API secret. If the supplier account number is left empty, the Store Id is used.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Keep the connection active and save.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Save. Once the first sync succeeds, the status becomes "{0}".</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Connecting Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>To connect Yemeksepeti, your business's Yemeksepeti link or code is all you need. No API key, Remote ID or tablet confirmation is needed; the Wasla team sets up the connection.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>On the Platform connections page, select "{0}" on the Yemeksepeti row.</value></data>
@@ -2702,12 +2704,30 @@
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Testing and managing connections</value></data>
   <data name="Help.PlatformManage.Body" xml:space="preserve"><value>On the Platform connections page, a badge shows each connection's status. Each platform can have only one connection.</value></data>
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>The time under the badge is the last attempt for "{0}", and the last successful sync for "{1}" and "{2}". A connection is working when this time moves forward after you reload the page.</value></data>
+  <data name="Help.PlatformManage.YemeksepetiTime" xml:space="preserve"><value>For Yemeksepeti this is the time of the last order, so it only changes when a new order arrives.</value></data>
   <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: the connection is on and its latest sync succeeded.</value></data>
   <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: the latest attempts failed. Select "{1}" and check your store and API details.</value></data>
   <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: the connection is stopped; Wasla takes no new orders from this platform.</value></data>
   <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: the connection is saved and the first sync has not run yet. No time is shown in this state.</value></data>
-  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Open a connection's edit page with "{0}" to update the store and API details. A connected platform's orders always reach Wasla. If you don't want to receive orders, close your store on the platform.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Open a connection's edit page with "{0}" to update its API details. The store is locked after the first connection; to change it, send the Wasla team a request from the same page.</value></data>
   <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>"{0}" on the same page deletes the connection and its saved details after you confirm. Orders already received stay in Wasla.</value></data>
+  <data name="Help.PlatformOrders.Title" xml:space="preserve"><value>How orders reach Wasla</value></data>
+  <data name="Help.PlatformOrders.Body" xml:space="preserve"><value>A connected platform's orders reach Wasla by themselves. You don't need to keep a page open for this.</value></data>
+  <data name="Help.PlatformOrders.Trendyol" xml:space="preserve"><value>Trendyol Go by Uber Eats: Wasla checks for new orders at regular intervals and takes them in.</value></data>
+  <data name="Help.PlatformOrders.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti: the platform sends each new order to Wasla.</value></data>
+  <data name="Help.PlatformOrders.Screens" xml:space="preserve"><value>An open "{0}" shows a new order by itself. On the "{1}" page, reload to see it.</value></data>
+  <data name="Help.PlatformOrders.StopStoreStatus" xml:space="preserve"><value>When you don't want to receive orders, close your store on the "{0}" page or in the platform's own panel.</value></data>
+  <data name="Help.PlatformOrders.Stop" xml:space="preserve"><value>When you don't want to receive orders, close your store in the platform's own panel.</value></data>
+  <data name="Help.PlatformSecrets.Title" xml:space="preserve"><value>Keeping API details safe</value></data>
+  <data name="Help.PlatformSecrets.Stored" xml:space="preserve"><value>The API key and secret are stored encrypted. After you save them, no screen shows them again.</value></data>
+  <data name="Help.PlatformSecrets.Change" xml:space="preserve"><value>To change one, enter the new value on the edit page. A field you leave empty keeps its saved value.</value></data>
+  <data name="Help.PlatformSecrets.Share" xml:space="preserve"><value>Don't send these details to anyone, the support team included. If someone else has them, ask the platform for new ones and update them in Wasla.</value></data>
+  <data name="Help.PlatformProblems.Title" xml:space="preserve"><value>Solving connection problems</value></data>
+  <data name="Help.PlatformProblems.Trendyol" xml:space="preserve"><value>If Trendyol Go by Uber Eats shows "{0}": select "{1}", compare the API details with your seller panel, enter them again and save.</value></data>
+  <data name="Help.PlatformProblems.Yemeksepeti" xml:space="preserve"><value>If Yemeksepeti shows "{0}": open the Yemeksepeti connection page; it says what to do. If your business was not found, correct the link or code and select "{1}".</value></data>
+  <data name="Help.PlatformProblems.StoreOpen" xml:space="preserve"><value>If the connection shows "{0}" but no orders arrive: check that your store is open on the platform.</value></data>
+  <data name="Help.PlatformProblems.Share" xml:space="preserve"><value>You can tell support: your business name, the platform, the status on the badge, the time under it, and the reference code if you saw an error page.</value></data>
+  <data name="Help.PlatformProblems.NeverShare" xml:space="preserve"><value>Don't send passwords, API keys, secrets, device tokens or customer details.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>Installing and connecting Print Bridge</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge is the Windows app that sends receipts to your printer. Install it on the computer the printer is connected to.</value></data>
   <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>On the Windows computer your receipt printer is connected to, open the Print Bridge setup page and download Print Bridge setup.</value></data>
@@ -2745,24 +2765,29 @@
   <data name="Help.Approve.Title" xml:space="preserve"><value>Approving an order</value></data>
   <data name="Help.Approve.Body" xml:space="preserve"><value>When a new order arrives, check it and select "{0}"; the approval is sent to the platform and the order moves into preparation. If you can't fulfil the order, use "{1}".</value></data>
   <data name="Help.Prepare.Title" xml:space="preserve"><value>Preparation</value></data>
-  <data name="Help.Prepare.Body" xml:space="preserve"><value>An approved order is shown as "{0}" while your team prepares it. There is no separate step to start preparation; when the order is ready, select "{1}".</value></data>
+  <data name="Help.Prepare.Body" xml:space="preserve"><value>An approved order is shown as "{0}" while your team prepares it.</value></data>
+  <data name="Help.Prepare.Step" xml:space="preserve"><value>There is no separate step to start preparation; when the order is ready, select "{0}".</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>Marking an order ready</value></data>
   <data name="Help.Ready.Body" xml:space="preserve"><value>When the order is ready, select "{0}"; the platform is notified.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Courier pickup</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>When the platform's courier collects the order, the platform reports it and Wasla moves the order to "{0}" automatically; you don't need to do anything. When your own courier takes the order, press "{1}" on the "{2}" page or the "{3}" as the courier leaves.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>When the platform's courier collects the order, the platform reports it and Wasla moves the order to "{0}" automatically; you don't need to do anything.</value></data>
+  <data name="Help.CourierPickup.Own" xml:space="preserve"><value>When your own courier takes the order, press "{0}" on the "{1}" page or the "{2}" as the courier leaves.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Delivery completion</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats reports its courier's delivery, and Wasla moves the order to "{0}" automatically. When your own courier delivered the order, press "{1}" on the "{2}" page or the "{3}". Yemeksepeti does not report deliveries: you can press "{1}", and if you don't, the order is completed on its own 1 hour after it left.</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>Trendyol Go by Uber Eats reports its courier's delivery, and Wasla moves the order to "{0}" automatically.</value></data>
+  <data name="Help.Delivered.Own" xml:space="preserve"><value>When your own courier delivered the order, press "{0}" on the "{1}" page or the "{2}". Yemeksepeti does not report deliveries: you can press "{0}", and if you don't, the order is completed on its own 1 hour after it left.</value></data>
+  <data name="Help.Delivered.ReadOnly" xml:space="preserve"><value>Yemeksepeti does not report deliveries; the order is completed on its own 1 hour after it left.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>How long delivered orders stay on the Live Screen</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>Delivered orders stay on the Live Screen for {0} minutes and are then removed from that screen only. The orders are not deleted.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>Finding completed orders</value></data>
   <data name="Help.OrderHistory.Body" xml:space="preserve"><value>All delivered and cancelled orders are on the "{0}" page. Filter by platform, status and date, or search by order code.</value></data>
   <data name="Help.Troubleshooting.Title" xml:space="preserve"><value>Troubleshooting and support</value></data>
   <data name="Help.Troubleshooting.NoOrders" xml:space="preserve"><value>Orders aren't arriving: check on Platform Connections that the connection is active and look at its last successful sync time.</value></data>
+  <data name="Help.Troubleshooting.NoOrdersOther" xml:space="preserve"><value>Orders aren't arriving: look at the connection status at the top of the {0}. If it says "{1}" or "{2}", tell the business owner.</value></data>
   <data name="Help.Troubleshooting.NoPrint" xml:space="preserve"><value>Receipts aren't printing: check that the Print Bridge device shows as connected and the right printer is selected in the app, then look at recent print jobs on the Print Bridge page.</value></data>
+  <data name="Help.Troubleshooting.NoPrintOther" xml:space="preserve"><value>Receipts aren't printing: check that the printer is on and has paper. If the problem continues, tell the business owner.</value></data>
   <data name="Help.Troubleshooting.NoSound" xml:space="preserve"><value>The new-order sound doesn't play: check that sound is on for the Live Screen and that the browser allows audio.</value></data>
   <data name="Help.Troubleshooting.MissingPage" xml:space="preserve"><value>If you can't see a page or button, your role may not have permission for it; ask the business owner for help.</value></data>
   <data name="Help.Troubleshooting.Support" xml:space="preserve"><value>If the problem continues, contact support. If you saw an error page, sharing its reference code helps find the problem faster.</value></data>
-  <data name="Help.NeedsPermission" xml:space="preserve"><value>You don't have permission to open this page; ask the business owner if you need it.</value></data>
   <data name="Help.Action.OpenPlatformConnections" xml:space="preserve"><value>Open platform connections</value></data>
   <data name="Help.Action.OpenPrintBridgeSetup" xml:space="preserve"><value>Open Print Bridge setup</value></data>
   <data name="Help.Action.OpenPrintBridgeDevices" xml:space="preserve"><value>Open Print Bridge devices</value></data>
@@ -3316,9 +3341,12 @@
   <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>{0} of {1} products shown</value></data>
   <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>No product matches your search.</value></data>
   <data name="PlatformMenu.Empty" xml:space="preserve"><value>The platform reported no products.</value></data>
+  <data name="PlatformMenu.EmptyHint" xml:space="preserve"><value>Add products in the platform's own panel, then refresh the menu here.</value></data>
   <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>Platform whose menu is shown</value></data>
   <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>There is no platform connection whose menu can be opened</value></data>
-  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Menu and products are shown for an active connection to a platform that offers menu management. The business owner manages connections on the Platform Connections page.</value></data>
+  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Menu and products are shown for an active connection to a platform that offers menu management.</value></data>
+  <data name="PlatformMenu.NoConnection.Owner" xml:space="preserve"><value>Check your connections on the Platform connections page.</value></data>
+  <data name="PlatformMenu.NoConnection.Other" xml:space="preserve"><value>The business owner manages the connections.</value></data>
   <data name="PlatformMenu.YemeksepetiPartnerPanel.Title" xml:space="preserve"><value>Your Yemeksepeti menu is in the Partner panel</value></data>
   <data name="PlatformMenu.YemeksepetiPartnerPanel.Body" xml:space="preserve"><value>On Yemeksepeti, menu and product changes are made in the Yemeksepeti Partner panel. You can use the Partner panel to put a product on or off sale, update a price or add a new product. Your Yemeksepeti orders keep coming to Wasla as usual.</value></data>
   <data name="PlatformMenu.YemeksepetiPartnerPanel.Note" xml:space="preserve"><value>You can edit your Yemeksepeti menu in the Yemeksepeti Partner panel.</value></data>
@@ -4412,7 +4440,6 @@
   <data name="Settings.OrderIntake.Description" xml:space="preserve"><value>Orders from your connected platforms always reach Wasla. If you don't want to receive orders, close your store on the platform.</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>Store status</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Open or close your branch on the platform and see its status. Wasla checks every change by reading the platform back; a change it could not confirm is never shown as done.</value></data>
-  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>There is no platform connection yet. The business owner can add one on the Platform Connections page.</value></data>
   <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>Branch management cannot be reached right now. Reload the page.</value></data>
   <data name="PlatformManagement.Branch.ConnectionInactive" xml:space="preserve"><value>This platform connection is inactive. Branch management needs an active connection.</value></data>
   <data name="PlatformManagement.Branch.NotOffered" xml:space="preserve"><value>Wasla does not offer branch management for this platform yet.</value></data>

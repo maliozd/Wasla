@@ -199,7 +199,7 @@ public sealed class ReceiptImageRenderer
 
         private Action? OrderNote()
         {
-            var note = ReceiptText.Lines(payload.CustomerNote);
+            var note = ReceiptText.Written(payload.CustomerNote);
             return payload.Shows(t => t.ShowProductNotes) && note.Length > 0
                 ? () =>
                 {
@@ -249,7 +249,7 @@ public sealed class ReceiptImageRenderer
                         }
                     }
 
-                    if (payload.Shows(t => t.ShowProductNotes) && ReceiptText.Lines(item.Notes) is { Length: > 0 } note)
+                    if (payload.Shows(t => t.ShowProductNotes) && ReceiptText.Written(item.Notes) is { Length: > 0 } note)
                         _page.Text(indent, 0, new TextPiece(L(ReceiptLabelLocalizer.Note) + ": ", Strong, PieceDirection.Receipt), new TextPiece(note, Strong));
 
                     _page.Gap(22);
@@ -310,9 +310,9 @@ public sealed class ReceiptImageRenderer
             var groups = new List<Action>();
             var delivery = Delivery();
             var showAddress = payload.Shows(t => t.ShowDeliveryAddress);
-            var address = showAddress ? ReceiptText.Lines(payload.DeliveryAddressWithoutDirections ?? payload.DeliveryAddress) : string.Empty;
-            var directions = showAddress ? ReceiptText.OneLine(payload.DeliveryAddressDirections) : string.Empty;
-            var doorCode = showAddress ? ReceiptText.OneLine(payload.CustomerDoorCode) : string.Empty;
+            var address = showAddress ? ReceiptText.Written(payload.DeliveryAddressWithoutDirections ?? payload.DeliveryAddress) : string.Empty;
+            var directions = showAddress ? ReceiptText.WrittenOnOneLine(payload.DeliveryAddressDirections) : string.Empty;
+            var doorCode = showAddress ? ReceiptText.WrittenOnOneLine(payload.CustomerDoorCode) : string.Empty;
             if (address.Length + directions.Length + doorCode.Length > 0)
             {
                 groups.Add(() =>
@@ -326,7 +326,7 @@ public sealed class ReceiptImageRenderer
                 });
             }
 
-            var name = payload.Shows(t => t.ShowCustomerName) ? ReceiptText.OneLine(payload.CustomerName) : string.Empty;
+            var name = payload.Shows(t => t.ShowCustomerName) ? ReceiptText.WrittenOnOneLine(payload.CustomerName) : string.Empty;
             var phone = payload.Shows(t => t.ShowCustomerPhone) ? ReceiptText.OneLine(payload.CustomerPhone) : string.Empty;
             var callCode = payload.Shows(t => t.ShowCustomerPhone) ? ReceiptText.OneLine(payload.CustomerCallCode) : string.Empty;
             if (callCode.Length > 0)

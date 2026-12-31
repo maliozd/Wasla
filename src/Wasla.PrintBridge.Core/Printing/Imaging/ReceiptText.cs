@@ -5,14 +5,27 @@ using System.Text.RegularExpressions;
 namespace Wasla.PrintBridge.Printing.Imaging;
 
 /// <summary>
-/// A text of the payload as the drawn receipt prints it: its printable lines, without what nobody sees and without the
-/// pictures (emoji, dingbats) neither font has. Restaurants put those into product names, and an empty box in their place
-/// says nothing. A letter of a script the fonts lack is not a picture: it stays and is printed as a box, so nobody misses
-/// that something there could not be read.
+/// A text of the payload as the drawn receipt prints it: its printable lines, without what nobody sees. The pictures (emoji,
+/// dingbats) neither font has are decoration in what a restaurant writes, its product names above all, and are left out
+/// there: an empty box in their place says nothing. What a customer writes keeps every one of them, because a picture can be
+/// the whole point of it ("Domates 🚫"). A letter of a script the fonts lack is no picture: it is printed as a box in both,
+/// so nobody misses that something there could not be read.
 /// </summary>
 internal static partial class ReceiptText
 {
-    /// <summary>The lines of a text, or an empty text. A line that held only pictures is gone.</summary>
+    private static readonly HashSet<Rune> NoSigns = [.. "🚫⛔🛑✕✖✗✘❌❎🙅👎🔕🔇📵🚭🚯🚱🚳🚷".EnumerateRunes()];
+    private static readonly HashSet<Rune> YesSigns = [.. "✅✔☑".EnumerateRunes()];
+
+    /// <summary>
+    /// The lines a customer wrote. The signs for "no" and "yes" are printed as the cross and the tick the fonts have; any
+    /// other picture they lack becomes a box, so the kitchen sees that the note says more than the receipt can show.
+    /// </summary>
+    public static string Written(string? text) => string.Join('\n', ReceiptPayload.PrintableLines(WithSigns(Seen(text))));
+
+    /// <summary>What a customer wrote, on one line.</summary>
+    public static string WrittenOnOneLine(string? text) => string.Join(' ', ReceiptPayload.PrintableLines(WithSigns(Seen(text))));
+
+    /// <summary>The lines of a restaurant's or platform's text, or an empty text. A line that held only pictures is gone.</summary>
     public static string Lines(string? text) => string.Join('\n', ReceiptPayload.PrintableLines(WithoutPictures(Seen(text))));
 
     public static string OneLine(string? text) => string.Join(' ', ReceiptPayload.PrintableLines(WithoutPictures(Seen(text))));
@@ -23,9 +36,17 @@ internal static partial class ReceiptText
 
     /// <summary>
     /// Without the characters nobody sees, which would each be printed as a box: direction marks copied along with a phone
-    /// number, soft hyphens, and what only changes an emoji (a joined second one, a skin colour, a style, a key's frame).
+    /// number, soft hyphens, and what only changes an emoji (a joined second one or sign, a skin colour, a style, a key's frame).
     /// </summary>
     private static string Seen(string? text) => text is null ? string.Empty : Unseen().Replace(text, string.Empty);
+
+    private static string WithSigns(string text)
+    {
+        var written = new StringBuilder(text.Length);
+        foreach (var rune in text.EnumerateRunes())
+            written.Append(NoSigns.Contains(rune) ? "×" : YesSigns.Contains(rune) ? "✓" : rune.ToString());
+        return written.ToString();
+    }
 
     /// <summary>
     /// A picture goes with the space beside it: "Tavuk 🍗 Pilav" becomes "Tavuk Pilav" and "Afiyet olsun 🙏!" "Afiyet
@@ -84,6 +105,6 @@ internal static partial class ReceiptText
             or >= 0x2B00 and <= 0x2BFF or 0x3030 or 0x303D or 0x3297 or 0x3299 or >= 0x1F000 and <= 0x1FAFF
         && Rune.GetUnicodeCategory(rune) != UnicodeCategory.OtherNumber;
 
-    [GeneratedRegex(@"\u200D[\uD83C-\uD83E][\uDC00-\uDFFF]|\uD83C[\uDFFB-\uDFFF]|\uDB40[\uDC20-\uDC7F]|[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\u20E3\uFE0E\uFE0F\uFEFF]")]
+    [GeneratedRegex(@"\u200D(?:[\uD83C-\uD83E][\uDC00-\uDFFF]|[\u2190-\u2BFF])|\uD83C[\uDFFB-\uDFFF]|\uDB40[\uDC20-\uDC7F]|[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\u20E3\uFE0E\uFE0F\uFEFF]")]
     private static partial Regex Unseen();
 }

@@ -34,6 +34,7 @@
 		<EmbeddedResource Include="Fonts\*.ttf" LogicalName="Wasla.PrintBridge.Fonts.%(Filename)%(Extension)" />
 		<EmbeddedResource Include="..\Wasla.Web\wwwroot\images\brand\wasla-logo.svg" Link="Brand\wasla-logo.svg" LogicalName="Wasla.PrintBridge.Core.Brand.wasla-logo.svg" />
 		<None Update="Fonts\IBMPlex-OFL.txt" Link="licenses\IBMPlex-OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+		<None Update="Fonts\SixLabors.Fonts-Apache-2.0.txt" Link="licenses\SixLabors.Fonts-Apache-2.0.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>

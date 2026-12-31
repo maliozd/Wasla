@@ -184,27 +184,73 @@ public sealed class ReceiptImageTests
     public void PicturesNoFontHas_AreLeftOut_AndLettersNeverAre(string? text, string expected) =>
         Assert.Equal(expected, ReceiptText.Lines(text));
 
-    /// <summary>A line of nothing but pictures goes, but a product keeps its line, its amount and a name, in boxes if need be.</summary>
-    [Fact]
-    public void ALineOfOnlyPictures_Goes_ButNeverAProduct()
+    /// <summary>
+    /// Nothing a customer writes is left out: a "no" sign without its picture would say the opposite. The fonts have × and ✓;
+    /// every other picture stays and is printed as a box.
+    /// </summary>
+    [Theory]
+    [InlineData("Domates 🚫", "Domates ×")]
+    [InlineData("Fıstık ⛔️, soğan ❌", "Fıstık ×, soğan ×")]
+    [InlineData("🥜🚫", "🥜×")]
+    [InlineData("Turşu 🙅🏻‍♀️ sos 👎🏽", "Turşu × sos ×")]
+    [InlineData("✖️ ✗ ✘ ✕ ❎ 🛑", "× × × × × ×")]
+    [InlineData("Zil 🔕", "Zil ×")]
+    [InlineData("Soğan ✅ sos ✔️ ☑️ ✓", "Soğan ✓ sos ✓ ✓ ✓")]
+    [InlineData("Teşekkürler 🙏🏽", "Teşekkürler 🙏")]
+    [InlineData("🙏\n👨‍👩‍👧", "🙏\n👨")]
+    [InlineData("بدون طماطم 🚫", "بدون طماطم ×")]
+    [InlineData("漢字 5㎏", "漢字 5㎏")]
+    [InlineData(" \n\u200B", "")]
+    [InlineData(null, "")]
+    public void WhatACustomerWrites_KeepsEverySign(string? text, string expected)
     {
-        ReceiptImage With(string? name = null, string? option = null, string? note = null, string? orderNote = null, string? header = null)
+        Assert.Equal(expected, ReceiptText.Written(text));
+        Assert.Equal(expected.Replace('\n', ' '), ReceiptText.WrittenOnOneLine(text));
+    }
+
+    /// <summary>The same on the receipt, for every text a customer types.</summary>
+    [Theory]
+    [InlineData("customerNote")]
+    [InlineData("deliveryAddress")]
+    [InlineData("deliveryAddressDirections")]
+    [InlineData("customerDoorCode")]
+    [InlineData("customerName")]
+    [InlineData("notes")]
+    public void ACustomersNoSign_IsPrinted_AndNoTextOfPicturesIsDropped(string property)
+    {
+        ReceiptImage With(string? text)
+        {
+            var payload = JsonNode.Parse(Stored("everything.80mm"))!;
+            (property == "notes" ? payload["items"]![0]! : payload)[property] = text;
+            return Draw(payload.ToJsonString(), ReceiptPaper.Mm80);
+        }
+
+        AssertSame(With("Domates ×"), With("Domates 🚫"));
+        Assert.True(BlackDots(With("Domates 🚫")) > BlackDots(With("Domates")), "The sign is missing.");
+        Assert.True(BlackDots(With("🥜🚫")) > BlackDots(With("×")), "The picture beside the sign has no box.");
+        Assert.True(BlackDots(With("🙏")) > BlackDots(With(null)), "A text of only a picture is missing.");
+    }
+
+    /// <summary>
+    /// A line of nothing but pictures goes from what the restaurant writes, but a product keeps its line, its amount and a
+    /// name, in boxes if need be.
+    /// </summary>
+    [Fact]
+    public void ARestaurantsLineOfOnlyPictures_Goes_ButNeverAProduct()
+    {
+        ReceiptImage With(string? name = null, string? option = null, string? footer = null, string? header = null)
         {
             var payload = JsonNode.Parse(Stored("own-courier.80mm"))!;
             var item = payload["items"]![1]!;
             item["productName"] = name ?? "Ayran";
             if (option is not null)
                 item["options"] = new JsonArray(new JsonObject { ["name"] = option, ["price"] = 0 });
-            item["notes"] = note;
-            payload["customerNote"] = orderNote;
+            payload["template"]!["footerText"] = footer ?? "Afiyet olsun";
             payload["template"]!["headerText"] = header;
             return Draw(payload.ToJsonString(), ReceiptPaper.Mm80);
         }
 
-        void AssertSame(ReceiptImage expected, ReceiptImage actual) =>
-            Assert.True(expected.Height == actual.Height && expected.Rows(0, expected.Height).SequenceEqual(actual.Rows(0, actual.Height)));
-
-        AssertSame(With(), With(option: "🔥", note: "🙏🙏", orderNote: "😊\n🙏"));
+        AssertSame(With(), With(option: "🔥", footer: "Afiyet olsun\n🙏🙏"));
         AssertSame(With("Tavuk Pilav", header: "Deneme"), With("Tavuk 🍗 Pilav", header: "🍔 Deneme"));
 
         Assert.Equal("🍕🔥", ReceiptText.Product("🍕🔥"));
@@ -237,6 +283,51 @@ public sealed class ReceiptImageTests
 
     [Fact]
     public void AnEmptyPayload_StillGivesAPicture() => Assert.True(BlackDots(Draw("{}", ReceiptPaper.Mm58)) > 0);
+
+    /// <summary>A word without a space, however long, breaks where the letters no longer fit, and nothing of it is lost.</summary>
+    [Theory]
+    [InlineData("W", ReceiptPaper.Mm80)]
+    [InlineData("i", ReceiptPaper.Mm80)]
+    [InlineData("a", ReceiptPaper.Mm58)]
+    [InlineData("م", ReceiptPaper.Mm80)]
+    public void AVeryLongWord_FillsItsLines(string letter, ReceiptPaper paper)
+    {
+        ReceiptImage With(string note)
+        {
+            var payload = JsonNode.Parse(Stored("own-courier.80mm"))!;
+            payload["customerNote"] = note;
+            return Draw(payload.ToJsonString(), paper);
+        }
+
+        string Letters(int count) => string.Concat(Enumerable.Repeat(letter, count));
+        var oneLine = With(letter).Height;
+        var inALine = Enumerable.Range(1, 200).TakeWhile(count => With(Letters(count)).Height == oneLine).Last();
+
+        var word = With(Letters(5 * inALine + 1));
+
+        AssertSame(With(string.Join('\n', Enumerable.Repeat(Letters(inALine), 5).Append(letter))), word);
+    }
+
+    /// <summary>The work grows with the word's length, not with its square: 2000 letters took 5 seconds and 700 MB before.</summary>
+    [Fact]
+    public void AVeryLongWord_CostsNoMoreThanItsLength()
+    {
+        long Cost(int letters)
+        {
+            var random = new Random(letters);
+            var payload = JsonNode.Parse(Stored("own-courier.80mm"))!;
+            payload["customerNote"] = string.Concat(Enumerable.Range(0, letters).Select(_ => (char)random.Next('a', 'z' + 1)));
+            var json = payload.ToJsonString();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            Draw(json, ReceiptPaper.Mm80);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+
+        Cost(100);
+        var (short_, long_) = (Cost(1000), Cost(4000));
+
+        Assert.True(long_ < 6 * short_, $"1000 letters: {short_ / 1024} KB, 4000 letters: {long_ / 1024} KB.");
+    }
 
     [Fact]
     public void AReceipt_IsTheSameWhateverTheCultureOfThePc()
@@ -297,6 +388,9 @@ public sealed class ReceiptImageTests
 
         return false;
     }
+
+    private static void AssertSame(ReceiptImage expected, ReceiptImage actual) =>
+        Assert.True(expected.Height == actual.Height && expected.Rows(0, expected.Height).SequenceEqual(actual.Rows(0, actual.Height)));
 
     internal static string Stored(string name) => File.ReadAllText(Path.Combine(Folder(), name + ".json"));
 

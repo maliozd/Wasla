@@ -321,9 +321,6 @@
   <data name="Dashboard.PlatformSummary" xml:space="preserve">
     <value>Сводная информация о платформе</value>
   </data>
-  <data name="Dashboard.NoPlatformSummary" xml:space="preserve">
-    <value>Сводной информации о платформе пока нет.</value>
-  </data>
   <data name="Dashboard.TodayOverview" xml:space="preserve">
     <value>Сегодняшний обзор</value>
   </data>
@@ -376,7 +373,7 @@
     <value>Заказов пока нет.</value>
   </data>
   <data name="Dashboard.NewOrdersWillAppearHere" xml:space="preserve">
-    <value>Новые заказы будут появляться здесь автоматически.</value>
+    <value>Новые заказы появятся здесь по мере поступления.</value>
   </data>
   <data name="Dashboard.ShareOfTotal" xml:space="preserve">
     <value>{0}% от общего количества</value>
@@ -432,12 +429,12 @@
   <data name="Orders.Today" xml:space="preserve">
     <value>Сегодня</value>
   </data>
-  <data name="Orders.NoOrdersFound" xml:space="preserve">
-    <value>Заказов пока не найдено.</value>
-  </data>
   <data name="Orders.NoFilteredOrdersFound" xml:space="preserve">
     <value>Нет заказов, соответствующих фильтрам.</value>
   </data>
+  <data name="Orders.Empty.Today" xml:space="preserve"><value>Сегодня заказов пока нет</value></data>
+  <data name="Orders.Empty.TodayHint" xml:space="preserve"><value>Новый заказ появится на живом экране, когда поступит.</value></data>
+  <data name="Orders.Empty.InvalidDates" xml:space="preserve"><value>Исправьте даты, чтобы увидеть заказы.</value></data>
   <data name="Orders.OrderCode" xml:space="preserve">
     <value>Код</value>
   </data>
@@ -805,6 +802,7 @@
   <data name="Branches.NoBranchesFound" xml:space="preserve">
     <value>Филиалов пока не добавлено.</value>
   </data>
+  <data name="Branches.NoBranchesHint" xml:space="preserve"><value>Чтобы добавить филиал, нажмите «{0}».</value></data>
   <data name="Branches.Created" xml:space="preserve">
     <value>Филиал создан.</value>
   </data>
@@ -1433,7 +1431,7 @@
     <value>Русский</value>
   </data>
   <data name="Settings.ReceiptLanguage.ArabicPrinterNote" xml:space="preserve">
-    <value>Печать чеков на арабском языке зависит от поддержки принтера и кодовой страницы.</value>
+    <value>Если в Print Bridge для бумаги чеков выбран «Обычный текст», не каждый принтер печатает по-арабски; сначала проверьте.</value>
   </data>
   <data name="Settings.ReceiptLanguage.Invalid" xml:space="preserve">
     <value>Неверный язык квитанции.</value>
@@ -2071,6 +2069,7 @@
   <data name="PrintBridge.NoPrintJobs" xml:space="preserve">
     <value>Заданий на печать чеков пока нет.</value>
   </data>
+  <data name="PrintBridge.NoPrintJobsHint" xml:space="preserve"><value>Чек заказа появится здесь после отправки на печать.</value></data>
   <data name="PrintBridge.RefreshPrintJobs" xml:space="preserve">
     <value>Обновить</value>
   </data>
@@ -3051,6 +3050,9 @@
   <data name="Setup.Optional" xml:space="preserve"><value>Необязательно</value></data>
   <data name="Setup.Platform.Title" xml:space="preserve"><value>Подключите платформу заказов</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Подключить платформу</value></data>
+  <data name="NoPlatform.Title" xml:space="preserve"><value>Нет подключённых платформ</value></data>
+  <data name="NoPlatform.Owner" xml:space="preserve"><value>Подключите платформу, чтобы получать заказы.</value></data>
+  <data name="NoPlatform.Other" xml:space="preserve"><value>Заказы начнут поступать, когда владелец заведения подключит платформу.</value></data>
   <data name="Notification.BrowserPermission.Default" xml:space="preserve"><value>Уведомления браузера необязательны. Когда вы их включите, браузер один раз запросит разрешение. Звук и подсветка работают и без них.</value></data>
   <data name="Notification.BrowserPermission.Granted" xml:space="preserve"><value>Этот браузер разрешает уведомления Wasla.</value></data>
   <data name="Notification.BrowserPermission.Denied" xml:space="preserve"><value>Этот браузер блокирует уведомления Wasla. Чтобы разрешить их, измените разрешение для этого сайта в настройках браузера. Звук и подсветка продолжают работать.</value></data>
@@ -3069,7 +3071,7 @@
   <data name="Help.Trendyol.Intro" xml:space="preserve"><value>Прежде чем начать, получите ID магазина и данные API (ключ и секрет) в панели продавца Trendyol Go by Uber Eats.</value></data>
   <data name="Help.Trendyol.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» в строке Trendyol Go by Uber Eats.</value></data>
   <data name="Help.Trendyol.Step2" xml:space="preserve"><value>Введите идентификатор магазина, ключ API и секрет API. Если номер контрагента не указан, используется идентификатор магазина.</value></data>
-  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Оставьте подключение активным и сохраните.</value></data>
+  <data name="Help.Trendyol.Step3" xml:space="preserve"><value>Сохраните. После первой успешной синхронизации статус станет «{0}».</value></data>
   <data name="Help.Yemeksepeti.Title" xml:space="preserve"><value>Подключение Yemeksepeti</value></data>
   <data name="Help.Yemeksepeti.Intro" xml:space="preserve"><value>Чтобы подключить Yemeksepeti, достаточно ссылки или кода вашего заведения на Yemeksepeti. Ключ API, Remote ID и подтверждение на планшете не нужны — подключение настроит команда Wasla.</value></data>
   <data name="Help.Yemeksepeti.Step1" xml:space="preserve"><value>На странице подключений к платформам нажмите «{0}» в строке Yemeksepeti.</value></data>
@@ -3078,12 +3080,30 @@
   <data name="Help.PlatformManage.Title" xml:space="preserve"><value>Проверка подключений и управление ими</value></data>
   <data name="Help.PlatformManage.Body" xml:space="preserve"><value>На странице подключений к платформам статус каждого подключения показывает значок. Для каждой платформы можно добавить только одно подключение.</value></data>
   <data name="Help.PlatformManage.Check" xml:space="preserve"><value>Время под значком — это последняя попытка для статуса «{0}» и последняя успешная синхронизация для статусов «{1}» и «{2}». Подключение работает, если после обновления страницы это время меняется на более позднее.</value></data>
+  <data name="Help.PlatformManage.YemeksepetiTime" xml:space="preserve"><value>Для Yemeksepeti это время последнего заказа: оно меняется только с новым заказом.</value></data>
   <data name="Help.PlatformManage.Ready" xml:space="preserve"><value>{0}: подключение включено, последняя синхронизация прошла успешно.</value></data>
   <data name="Help.PlatformManage.Error" xml:space="preserve"><value>{0}: последние попытки не удались. Нажмите «{1}» и проверьте данные магазина и API.</value></data>
   <data name="Help.PlatformManage.Paused" xml:space="preserve"><value>{0}: подключение остановлено; Wasla не принимает новые заказы с этой платформы.</value></data>
   <data name="Help.PlatformManage.AwaitingFirstSync" xml:space="preserve"><value>{0}: подключение сохранено, первая синхронизация ещё не выполнялась. Время в этом статусе не показывается.</value></data>
-  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Откройте страницу изменения кнопкой «{0}», чтобы обновить данные магазина и API. Заказы с подключённой платформы всегда поступают в Wasla. Если вы не хотите принимать заказы, закройте магазин на платформе.</value></data>
+  <data name="Help.PlatformManage.Edit" xml:space="preserve"><value>Откройте страницу изменения кнопкой «{0}», чтобы обновить данные API. После первого подключения магазин закрепляется; чтобы сменить его, отправьте запрос команде Wasla с той же страницы.</value></data>
   <data name="Help.PlatformManage.Remove" xml:space="preserve"><value>Кнопка «{0}» на той же странице удаляет подключение и его сохранённые данные после вашего подтверждения. Ранее полученные заказы остаются в Wasla.</value></data>
+  <data name="Help.PlatformOrders.Title" xml:space="preserve"><value>Как заказы поступают в Wasla</value></data>
+  <data name="Help.PlatformOrders.Body" xml:space="preserve"><value>Заказы с подключённой платформы поступают в Wasla сами. Держать страницу открытой для этого не нужно.</value></data>
+  <data name="Help.PlatformOrders.Trendyol" xml:space="preserve"><value>Trendyol Go by Uber Eats: Wasla регулярно проверяет новые заказы и забирает их.</value></data>
+  <data name="Help.PlatformOrders.Yemeksepeti" xml:space="preserve"><value>Yemeksepeti: платформа сама отправляет каждый новый заказ в Wasla.</value></data>
+  <data name="Help.PlatformOrders.Screens" xml:space="preserve"><value>Открытый «{0}» показывает новый заказ сам. На странице «{1}» обновите страницу.</value></data>
+  <data name="Help.PlatformOrders.StopStoreStatus" xml:space="preserve"><value>Если не хотите принимать заказы, закройте магазин на странице «{0}» или в панели самой платформы.</value></data>
+  <data name="Help.PlatformOrders.Stop" xml:space="preserve"><value>Если не хотите принимать заказы, закройте магазин в панели самой платформы.</value></data>
+  <data name="Help.PlatformSecrets.Title" xml:space="preserve"><value>Как хранить данные API в безопасности</value></data>
+  <data name="Help.PlatformSecrets.Stored" xml:space="preserve"><value>Ключ и секрет API хранятся в зашифрованном виде. После сохранения ни один экран их больше не показывает.</value></data>
+  <data name="Help.PlatformSecrets.Change" xml:space="preserve"><value>Чтобы изменить значение, введите новое на странице изменения. Поле, оставленное пустым, сохраняет прежнее значение.</value></data>
+  <data name="Help.PlatformSecrets.Share" xml:space="preserve"><value>Никому не отправляйте эти данные, даже поддержке. Если они попали к другому человеку, запросите у платформы новые и обновите их в Wasla.</value></data>
+  <data name="Help.PlatformProblems.Title" xml:space="preserve"><value>Решение проблем с подключением</value></data>
+  <data name="Help.PlatformProblems.Trendyol" xml:space="preserve"><value>Если Trendyol Go by Uber Eats показывает «{0}»: нажмите «{1}», сверьте данные API с панелью продавца, введите их снова и сохраните.</value></data>
+  <data name="Help.PlatformProblems.Yemeksepeti" xml:space="preserve"><value>Если Yemeksepeti показывает «{0}»: откройте страницу подключения Yemeksepeti, там написано, что делать. Если заведение не найдено, исправьте ссылку или код и нажмите «{1}».</value></data>
+  <data name="Help.PlatformProblems.StoreOpen" xml:space="preserve"><value>Если статус подключения «{0}», но заказов нет: проверьте, открыт ли магазин на платформе.</value></data>
+  <data name="Help.PlatformProblems.Share" xml:space="preserve"><value>Поддержке можно сообщить: название заведения, платформу, статус на значке, время под ним и код со страницы ошибки, если вы её видели.</value></data>
+  <data name="Help.PlatformProblems.NeverShare" xml:space="preserve"><value>Не отправляйте пароли, ключи и секреты API, токены устройств и данные клиентов.</value></data>
   <data name="Help.PrintBridge.Title" xml:space="preserve"><value>Установка и подключение Print Bridge</value></data>
   <data name="Help.PrintBridge.Intro" xml:space="preserve"><value>Wasla Print Bridge — приложение Windows, которое отправляет чеки на принтер. Установите его на компьютер, к которому подключён принтер.</value></data>
   <data name="Help.PrintBridge.Step1" xml:space="preserve"><value>На компьютере с Windows, к которому подключён принтер чеков, откройте страницу настройки Print Bridge и скачайте программу установки Print Bridge.</value></data>
@@ -3121,24 +3141,29 @@
   <data name="Help.Approve.Title" xml:space="preserve"><value>Подтверждение заказа</value></data>
   <data name="Help.Approve.Body" xml:space="preserve"><value>Когда поступит новый заказ, проверьте его и нажмите «{0}» — подтверждение уйдёт на платформу, и заказ перейдёт в приготовление. Если вы не можете выполнить заказ, нажмите «{1}».</value></data>
   <data name="Help.Prepare.Title" xml:space="preserve"><value>Приготовление</value></data>
-  <data name="Help.Prepare.Body" xml:space="preserve"><value>Пока команда готовит подтверждённый заказ, он отображается со статусом «{0}». Отдельного шага для начала приготовления нет; когда заказ готов, нажмите «{1}».</value></data>
+  <data name="Help.Prepare.Body" xml:space="preserve"><value>Пока команда готовит подтверждённый заказ, он отображается со статусом «{0}».</value></data>
+  <data name="Help.Prepare.Step" xml:space="preserve"><value>Отдельного шага для начала приготовления нет; когда заказ готов, нажмите «{0}».</value></data>
   <data name="Help.Ready.Title" xml:space="preserve"><value>Отметка о готовности заказа</value></data>
   <data name="Help.Ready.Body" xml:space="preserve"><value>Когда заказ готов, нажмите «{0}»; платформа получит уведомление.</value></data>
   <data name="Help.CourierPickup.Title" xml:space="preserve"><value>Передача заказа курьеру</value></data>
-  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Когда заказ забирает курьер платформы, платформа сообщает об этом, и Wasla автоматически переводит заказ в статус «{0}»; ничего делать не нужно. Если заказ везёт ваш курьер, нажмите «{1}» на странице «{2}» или «{3}», когда он выедет.</value></data>
+  <data name="Help.CourierPickup.Body" xml:space="preserve"><value>Когда заказ забирает курьер платформы, платформа сообщает об этом, и Wasla автоматически переводит заказ в статус «{0}»; ничего делать не нужно.</value></data>
+  <data name="Help.CourierPickup.Own" xml:space="preserve"><value>Если заказ везёт ваш курьер, нажмите «{0}» на странице «{1}» или «{2}», когда он выедет.</value></data>
   <data name="Help.Delivered.Title" xml:space="preserve"><value>Завершение доставки</value></data>
-  <data name="Help.Delivered.Body" xml:space="preserve"><value>О доставке своим курьером сообщает Trendyol Go by Uber Eats, и Wasla автоматически переводит заказ в статус «{0}». Если заказ доставил ваш курьер, нажмите «{1}» на странице «{2}» или «{3}». Yemeksepeti о доставке не сообщает: можно нажать «{1}», а если этого не сделать, заказ завершится сам через 1 час после выезда.</value></data>
+  <data name="Help.Delivered.Body" xml:space="preserve"><value>О доставке своим курьером сообщает Trendyol Go by Uber Eats, и Wasla автоматически переводит заказ в статус «{0}».</value></data>
+  <data name="Help.Delivered.Own" xml:space="preserve"><value>Если заказ доставил ваш курьер, нажмите «{0}» на странице «{1}» или «{2}». Yemeksepeti о доставке не сообщает: можно нажать «{0}», а если этого не сделать, заказ завершится сам через 1 час после выезда.</value></data>
+  <data name="Help.Delivered.ReadOnly" xml:space="preserve"><value>Yemeksepeti о доставке не сообщает; заказ завершается сам через 1 час после выезда.</value></data>
   <data name="Help.DeliveredWindow.Title" xml:space="preserve"><value>Сколько доставленные заказы остаются на живом экране</value></data>
   <data name="Help.DeliveredWindow.Body" xml:space="preserve"><value>Доставленные заказы видны на живом экране {0} мин., после чего исчезают только с этого экрана. Сами заказы не удаляются.</value></data>
   <data name="Help.OrderHistory.Title" xml:space="preserve"><value>Поиск завершённых заказов</value></data>
   <data name="Help.OrderHistory.Body" xml:space="preserve"><value>Все доставленные и отменённые заказы находятся на странице «{0}». Их можно фильтровать по платформе, статусу и дате или искать по коду заказа.</value></data>
   <data name="Help.Troubleshooting.Title" xml:space="preserve"><value>Устранение неполадок и поддержка</value></data>
   <data name="Help.Troubleshooting.NoOrders" xml:space="preserve"><value>Заказы не поступают: проверьте на странице подключений, что подключение активно, и посмотрите время последней успешной синхронизации.</value></data>
+  <data name="Help.Troubleshooting.NoOrdersOther" xml:space="preserve"><value>Заказы не поступают: посмотрите статус подключения вверху экрана «{0}». Если там написано «{1}» или «{2}», сообщите владельцу заведения.</value></data>
   <data name="Help.Troubleshooting.NoPrint" xml:space="preserve"><value>Чеки не печатаются: убедитесь, что устройство Print Bridge отображается как подключённое и в приложении выбран нужный принтер, затем посмотрите последние задания печати на странице Print Bridge.</value></data>
+  <data name="Help.Troubleshooting.NoPrintOther" xml:space="preserve"><value>Чеки не печатаются: проверьте, что принтер включён и в нём есть бумага. Если проблема не исчезает, сообщите владельцу заведения.</value></data>
   <data name="Help.Troubleshooting.NoSound" xml:space="preserve"><value>Нет звука нового заказа: проверьте, что звук на живом экране включён и браузер разрешает воспроизведение.</value></data>
   <data name="Help.Troubleshooting.MissingPage" xml:space="preserve"><value>Если вы не видите страницу или кнопку, у вашей роли может не быть прав; обратитесь к владельцу заведения.</value></data>
   <data name="Help.Troubleshooting.Support" xml:space="preserve"><value>Если проблема не исчезает, обратитесь в поддержку. Если вы видели страницу ошибки, сообщите указанный на ней код — это ускорит поиск причины.</value></data>
-  <data name="Help.NeedsPermission" xml:space="preserve"><value>У вас нет прав на эту страницу; при необходимости обратитесь к владельцу заведения.</value></data>
   <data name="Help.Action.OpenPlatformConnections" xml:space="preserve"><value>Открыть подключения к платформам</value></data>
   <data name="Help.Action.OpenPrintBridgeSetup" xml:space="preserve"><value>Открыть настройку Print Bridge</value></data>
   <data name="Help.Action.OpenPrintBridgeDevices" xml:space="preserve"><value>Открыть устройства Print Bridge</value></data>
@@ -3692,9 +3717,12 @@
   <data name="PlatformMenu.SearchCount" xml:space="preserve"><value>Показано товаров: {0} из {1}</value></data>
   <data name="PlatformMenu.NoMatches" xml:space="preserve"><value>Нет товаров, соответствующих поиску.</value></data>
   <data name="PlatformMenu.Empty" xml:space="preserve"><value>Платформа не сообщила ни одного товара.</value></data>
+  <data name="PlatformMenu.EmptyHint" xml:space="preserve"><value>Добавьте товары в панели самой платформы, затем обновите меню здесь.</value></data>
   <data name="PlatformMenu.PlatformChoice" xml:space="preserve"><value>Платформа, меню которой показано</value></data>
   <data name="PlatformMenu.NoConnection.Title" xml:space="preserve"><value>Нет подключения к платформе, меню которого можно открыть</value></data>
-  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Меню и товары показываются для активного подключения к платформе, которая поддерживает управление меню. Владелец заведения управляет подключениями на странице «Подключения к платформам».</value></data>
+  <data name="PlatformMenu.NoConnection.Body" xml:space="preserve"><value>Меню и товары показываются для активного подключения к платформе, которая поддерживает управление меню.</value></data>
+  <data name="PlatformMenu.NoConnection.Owner" xml:space="preserve"><value>Проверьте подключения на странице «Подключения к платформам».</value></data>
+  <data name="PlatformMenu.NoConnection.Other" xml:space="preserve"><value>Подключениями управляет владелец заведения.</value></data>
   <data name="PlatformMenu.YemeksepetiPartnerPanel.Title" xml:space="preserve"><value>Ваше меню Yemeksepeti — в панели Partner</value></data>
   <data name="PlatformMenu.YemeksepetiPartnerPanel.Body" xml:space="preserve"><value>Меню и товары на Yemeksepeti изменяются в панели Yemeksepeti Partner. Чтобы вернуть товар в продажу или снять его с продажи, изменить цену или добавить новый товар, вы можете воспользоваться панелью Partner. Заказы с Yemeksepeti по-прежнему поступают в Wasla.</value></data>
   <data name="PlatformMenu.YemeksepetiPartnerPanel.Note" xml:space="preserve"><value>Меню Yemeksepeti можно изменить в панели Yemeksepeti Partner.</value></data>
@@ -4788,7 +4816,6 @@
   <data name="Settings.OrderIntake.Description" xml:space="preserve"><value>Заказы с подключённых платформ всегда поступают в Wasla. Если вы не хотите принимать заказы, закройте магазин на платформе.</value></data>
   <data name="PlatformManagement.Title" xml:space="preserve"><value>Статус магазина</value></data>
   <data name="PlatformManagement.Description" xml:space="preserve"><value>Открывайте и закрывайте филиал на платформе и следите за его статусом. Wasla проверяет каждое изменение, повторно читая данные платформы; неподтверждённое изменение никогда не показывается как выполненное.</value></data>
-  <data name="PlatformManagement.NoConnections" xml:space="preserve"><value>Подключений к платформам пока нет. Владелец заведения может добавить подключение на странице «Подключения к платформам».</value></data>
   <data name="PlatformManagement.Unavailable" xml:space="preserve"><value>Управление филиалом сейчас недоступно. Перезагрузите страницу.</value></data>
   <data name="PlatformManagement.Branch.ConnectionInactive" xml:space="preserve"><value>Это подключение к платформе неактивно. Для управления филиалом нужно активное подключение.</value></data>
   <data name="PlatformManagement.Branch.NotOffered" xml:space="preserve"><value>Wasla пока не поддерживает управление филиалом для этой платформы.</value></data>

@@ -95,7 +95,28 @@
                 <td colspan="7">
                     <div class="wasla-table__empty">
                         <i class="bi bi-inbox" aria-hidden="true"></i>
-                        <span>@(Model.UseSimpleNoOrdersMessage ? L["Orders.NoOrdersFound"] : L["Orders.NoFilteredOrdersFound"])</span>
+                        @if (Model.DateFilterUnusable)
+                        {
+                            <span>@L["Orders.Empty.InvalidDates"]</span>
+                        }
+                        else if (!Model.UseSimpleNoOrdersMessage)
+                        {
+                            <span>@L["Orders.NoFilteredOrdersFound"]</span>
+                            <a class="wasla-btn wasla-btn--quiet mt-2" href="@Model.ListBasePath" data-orders-reset>@L["Reports.ResetFilters"]</a>
+                        }
+                        else if (Model.NoPlatform is { } noPlatform)
+                        {
+                            <partial name="_NoPlatform" model="noPlatform" />
+                        }
+                        else
+                        {
+                            <p class="wasla-empty__title">@L["Orders.Empty.Today"]</p>
+                            @if ((await AuthorizationService.AuthorizeAsync(User, TenantPolicies.CanViewLiveScreen)).Succeeded)
+                            {
+                                <p class="wasla-empty__copy">@L["Orders.Empty.TodayHint"]</p>
+                                <a class="wasla-btn wasla-btn--quiet mt-2" href="/orders/live-display">@L["Help.Action.OpenLiveScreen"]</a>
+                            }
+                        }
                     </div>
                 </td>
             </tr>

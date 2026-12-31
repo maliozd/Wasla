@@ -1,0 +1,8 @@
+@model Wasla.Web.Ui.NoPlatformNotice
+@using Wasla.Web.Ui
+@* Under a report's own title, so an earlier period without orders is not explained by today's missing connection alone. *@
+<p class="rpt-state__text" data-no-platform>@L[NoPlatformNotice.TitleKey]. @L[Model.TextKey]</p>
+@if (Model.MayConnect)
+{
+    <a class="wasla-btn rpt-btn" href="@NoPlatformNotice.ConnectPath">@L[NoPlatformNotice.ActionKey]</a>
+}

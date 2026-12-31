@@ -17,6 +17,7 @@ using Wasla.Application.Abstractions.Admin;
 using FluentValidation;
 using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Orders;
+using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Tenant;
@@ -122,6 +123,9 @@ internal sealed class ThemeWebHost : IAsyncDisposable
         services.AddScoped<ICurrentTenantService, CurrentTenantService>();
         services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();
         services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigationAuthorizationService>();
+        services.AddScoped<Wasla.Web.Ui.NoPlatformReader>();
+        // Help asks it whether this tenant may open the Store status page.
+        services.AddSingleton<IPlatformManagementGate, OpenPlatformManagementGate>();
         services.AddWaslaTenantLandingPages();
         services.AddAuthorization(options =>
         {
@@ -302,6 +306,16 @@ internal sealed class ThemeWebHost : IAsyncDisposable
 
         public Task<bool> RemoveAsync(Guid tenantId, CancellationToken ct) =>
             throw new NotSupportedException("Removing a restaurant logo is not part of the theme tests.");
+    }
+
+    /// <summary>The store and menu pages are open for the tenant, as for every active Orders tenant.</summary>
+    private sealed class OpenPlatformManagementGate : IPlatformManagementGate
+    {
+        public Task<IReadOnlyList<Guid>> ListTenantsAsync(CancellationToken ct) =>
+            throw new NotSupportedException("Listing the tenants is not part of the theme tests.");
+
+        public Task<PlatformManagementTenantAccess> CheckTenantAsync(Guid tenantId, CancellationToken ct) =>
+            Task.FromResult(PlatformManagementTenantAccess.Allowed);
     }
 
     /// <summary>A service the served pages need in DI but never call.</summary>
