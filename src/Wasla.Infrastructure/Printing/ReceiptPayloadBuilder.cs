@@ -73,7 +73,7 @@ internal static class ReceiptPayloadBuilder
             {
                 ProductName = item.ProductName,
                 Quantity = item.Quantity,
-                UnitPrice = lineAmounts[line].Unit,
+                UnitPrice = item.UnitPrice,
                 LineTotal = lineAmounts[line].Line,
                 Notes = NullIfEmpty(item.Notes),
                 Options = item.Options.Count == 0
@@ -324,13 +324,13 @@ internal static class ReceiptPayloadBuilder
         public string ProductName { get; init; } = string.Empty;
         public int Quantity { get; init; }
 
-        /// <summary>One unit of the line, by the same rule as <see cref="LineTotal"/>. No Print Bridge prints it.</summary>
+        /// <summary>The platform's price of one unit, without paid extras on Yemeksepeti. No Print Bridge prints it.</summary>
         public decimal UnitPrice { get; init; }
 
         /// <summary>
         /// WAS-408: what the line adds to the total, its paid extras included (<see cref="OrderTotalRows.LineAmounts"/>), so
         /// the printed lines come to <see cref="ReceiptPayloadSnapshot.Subtotal"/>. An extra's own price stands beside its
-        /// name for information.
+        /// name for information. Without paid extras beside the line it is the stored amount, unchanged.
         /// </summary>
         public decimal LineTotal { get; init; }
         public string? Notes { get; init; }
