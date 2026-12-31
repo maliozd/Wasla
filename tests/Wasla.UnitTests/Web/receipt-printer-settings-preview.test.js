@@ -31,7 +31,10 @@ const everything = {
   customerName: "Ayşe Y.", customerPhone: "0532 000 00 00", customerCallCode: "73941205",
   address: "Atatürk Cad. No:12", addressDirections: "Zil bozuk", customerDoorCode: "4512", orderNote: "Çatal <b>koymayın</b>",
   itemName: "Tavuk Pilav", itemNote: "Az acılı", itemOption: "Ekstra sos", paymentMethod: "Nakit",
-  subtotal: "120.00", deliveryFee: "15.00", discount: "-10.00", vat: "12.00", total: "137.00",
+  amounts: {
+    tr: { item: "₺1.205,00", subtotal: "₺1.200,00", deliveryFee: "₺15,00", discount: "\u2212₺10,00", vat: "₺12,00", total: "₺1.217,00" },
+    ar: { item: "₺1٬205٫00", subtotal: "₺1٬200٫00", deliveryFee: "₺15٫00", discount: "\u2212₺10٫00", vat: "₺12٫00", total: "₺1٬217٫00" }
+  },
   received: { tr: { time: "19:42", date: "31.12.2026" }, ar: { time: "07:42 م", date: "31/12/2026" } }
 };
 
@@ -77,7 +80,7 @@ async function renderedPreview(template, extraSample, preOrder) {
       logoUrl: "/images/brand/wasla-logo.svg",
       preOrderTime: "20:30",
       sample: Object.assign(
-        { platform: "Trendyol Go by Uber Eats", orderNumber: "47", platformCodes: "TY-45821 / 1E1", total: "135.00" },
+        { platform: "Trendyol Go by Uber Eats", orderNumber: "47", platformCodes: "TY-45821 / 1E1" },
         extraSample),
       messages: {}
     }
@@ -94,11 +97,12 @@ async function renderedPreview(template, extraSample, preOrder) {
 test("the whole receipt reads in the order Print Bridge prints it, in the receipt's language", async function () {
   for (const language of ["tr", "ar"]) {
     const L = labels[language];
+    const amounts = everything.amounts[language];
     const html = await renderedPreview(template(language), everything);
     assertInOrder(html, [
       "Deneme Restoran", L.order + " 47", everything.received[language].time, "Trendyol Go by Uber Eats", everything.received[language].date, "TY-45821 / 1E1",
-      L.orderNote + ":", "Çatal &lt;b&gt;koymayın&lt;/b&gt;", "2x", "Tavuk Pilav", "₺120.00", "+", "Ekstra sos", L.note + ": Az acılı",
-      L.subtotal, "₺120.00", L.delivery, "₺15.00", L.discount, "\u2212₺10.00", L.vat, "₺12.00", L.total, "₺137.00", L.payment, "Nakit",
+      L.orderNote + ":", "Çatal &lt;b&gt;koymayın&lt;/b&gt;", "2x", "Tavuk Pilav", amounts.item, "+", "Ekstra sos", L.note + ": Az acılı",
+      L.subtotal, amounts.subtotal, L.delivery, amounts.deliveryFee, L.discount, amounts.discount, L.vat, amounts.vat, L.total, amounts.total, L.payment, "Nakit",
       "Atatürk Cad. No:12", "Zil bozuk", L.doorCode + ": 4512", "Ayşe Y.", L.call + ":", "0532 000 00 00", L.callCode + ":", "73941205", "Teşekkürler"
     ]);
     assert.ok(html.includes("lang=\"" + language + "\" dir=\"" + (language === "ar" ? "rtl" : "ltr") + "\""), html);
@@ -143,7 +147,7 @@ test("with every switch off the order, its products and the total are left", asy
   ALL_PARTS.forEach(function (part) { off[part] = false; });
   const read = text(await renderedPreview(template("tr", off), everything));
 
-  assert.deepEqual(read.split("\n"), ["Sipariş 47", "Platform: TY-45821 / 1E1", "2xTavuk Pilav₺120.00", "TOPLAM₺137.00"]);
+  assert.deepEqual(read.split("\n"), ["Sipariş 47", "Platform: TY-45821 / 1E1", "2xTavuk Pilav₺1.205,00", "TOPLAM₺1.217,00"]);
 });
 
 test("the pre-order frame is in the receipt's language, on a paper of its own, whatever the switches say", async function () {

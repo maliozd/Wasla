@@ -956,7 +956,7 @@ public sealed class OrderSettingsBrowserTests
         Assert.Equal(0, shown.GetProperty("platformLabels").GetInt32());
         Assert.True(shown.GetProperty("platformBelow").GetBoolean() && shown.GetProperty("startsTogether").GetBoolean());
         Assert.True(shown.GetProperty("typeface").GetInt32() > 0, "The receipt's typeface was not loaded.");
-        Assert.Equal("₺137.00", shown.GetProperty("total").GetString());
+        Assert.Equal(ReceiptAmounts.InLira(language, 137), shown.GetProperty("total").GetString());
         Assert.True(shown.GetProperty("liraInTypeface").GetBoolean(), "The lira sign comes from another typeface.");
         Assert.True(shown.GetProperty("inside").GetBoolean(), "A line leaves the paper.");
         await browser.EvaluateAsync<bool>("(() => { document.getElementById('receiptPreviewPanel').scrollIntoView({ block: 'start', behavior: 'instant' }); return true; })()", ct);
@@ -1080,6 +1080,7 @@ public sealed class OrderSettingsBrowserTests
               const sample = window.waslaReceiptTemplateOptions.sample;
               const paper = document.querySelector('#receiptPreviewPanel .wasla-receipt-preview-paper');
               const text = paper.textContent;
+              const amounts = sample.amounts[paper.lang];
               const block = document.getElementById('receiptPreOrderPreview');
               const box = block.getBoundingClientRect();
               const hint = id => document.getElementById(id).closest('li').querySelector('.wasla-receipt-field-row__hint').textContent;
@@ -1088,10 +1089,10 @@ public sealed class OrderSettingsBrowserTests
                 address: text.indexOf(sample.address),
                 doorCode: text.indexOf(sample.customerDoorCode),
                 directions: text.indexOf(sample.addressDirections),
-                discount: text.indexOf(sample.discount.replace('-', '\u2212\u20BA')),
+                discount: text.indexOf(amounts.discount),
                 discountSwitch: document.getElementById('tplShowDiscount').checked,
-                vat: text.indexOf(sample.vat),
-                total: text.indexOf(sample.total),
+                vat: text.indexOf(amounts.vat),
+                total: text.indexOf(amounts.total),
                 addressHint: hint('tplShowDeliveryAddress'),
                 subtotalHint: hint('tplShowSubtotal'),
                 block: block.textContent,

@@ -400,15 +400,12 @@
   }
 
   // --- The preview: the receipt Print Bridge draws (WAS-332), in HTML. Its order, texts and sizes are those of
-  // ReceiptImageRenderer; the sizes are printer dots in wasla-theme.css. It shows one sample order the restaurant delivers. ---
-
-  const MINUS = "\u2212";
-  const LIRA = "\u20BA";
+  // ReceiptImageRenderer; the sizes are printer dots in wasla-theme.css. It shows one sample order the restaurant delivers,
+  // whose times and amounts the server has written in each receipt language. ---
 
   // A name or a note keeps its own direction, and a number always reads from left to right.
   function own(text) { return "<bdi>" + escapeHtml(text) + "</bdi>"; }
-  function number(text) { return "<bdi dir=\"ltr\">" + escapeHtml(String(text).replace(/^-/, MINUS)) + "</bdi>"; }
-  function money(amount) { return number(String(amount).replace(/^-?/, "$&" + LIRA)); }
+  function number(text) { return "<bdi dir=\"ltr\">" + escapeHtml(text) + "</bdi>"; }
   function label(text) { return "<span class=\"wasla-receipt-preview-label\">" + escapeHtml(text) + "</span>"; }
   function strong(html) { return "<b>" + html + "</b>"; }
 
@@ -421,7 +418,7 @@
     return "<div class=\"wasla-receipt-preview-line" + (cls ? " wasla-receipt-preview-line--" + cls : "") + "\"><span>" + start + "</span><span>" + end + "</span></div>";
   }
 
-  function amount(text, value, cls) { return value ? line(label(text), money(value), cls) : ""; }
+  function amount(text, value, cls) { return value ? line(label(text), number(value), cls) : ""; }
 
   function paper(lang, html) {
     return "<div class=\"wasla-receipt-preview-paper\" lang=\"" + lang + "\" dir=\"" + (lang === "ar" ? "rtl" : "ltr") + "\"><div class=\"wasla-receipt-preview-content\">" + html + "</div></div>";
@@ -450,20 +447,20 @@
     return html;
   }
 
-  function previewItems(template, sample, L) {
-    let html = strong(number("2x")) + strong(own(sample.itemName || "Sample item")) + "<span>" + money("120.00") + "</span>";
+  function previewItems(template, sample, amounts, L) {
+    let html = strong(number("2x")) + strong(own(sample.itemName || "Sample item")) + "<span>" + number(amounts.item || "") + "</span>";
     if (template.showProductOptions && sample.itemOption) html += block("option", "<span>+</span><span>" + own(sample.itemOption) + "</span>");
     if (template.showProductNotes && sample.itemNote) html += block("item-note", strong(label(L("note", "Note")) + ": " + own(sample.itemNote)));
     return block("item", html);
   }
 
-  function previewAmounts(template, sample, L) {
-    return (template.showSubtotal ? amount(L("subtotal", "Subtotal"), sample.subtotal) : "")
-      + (template.showDeliveryFee ? amount(L("delivery", "Delivery"), sample.deliveryFee) : "")
-      + (template.showDiscount ? amount(L("discount", "Discount"), sample.discount) : "")
+  function previewAmounts(template, sample, amounts, L) {
+    return (template.showSubtotal ? amount(L("subtotal", "Subtotal"), amounts.subtotal) : "")
+      + (template.showDeliveryFee ? amount(L("delivery", "Delivery"), amounts.deliveryFee) : "")
+      + (template.showDiscount ? amount(L("discount", "Discount"), amounts.discount) : "")
       // The VAT row goes with the subtotal: it explains why the lines above do not add up to the total.
-      + (template.showSubtotal ? amount(L("vat", "VAT"), sample.vat) : "")
-      + amount(L("total", "TOTAL"), sample.total, "total")
+      + (template.showSubtotal ? amount(L("vat", "VAT"), amounts.vat) : "")
+      + amount(L("total", "TOTAL"), amounts.total, "total")
       + (template.showPaymentMethod && sample.paymentMethod ? line(label(L("payment", "Payment")), strong(own(sample.paymentMethod))) : "");
   }
 
@@ -492,6 +489,7 @@
 
     const sample = opts.sample || {};
     const lang = normalizeLanguage(template.receiptLanguage);
+    const amounts = (sample.amounts || {})[lang] || {};
     const L = function (key, fallback) { return receiptLabel(lang, key, fallback); };
     const note = template.showProductNotes && sample.orderNote
       ? block("", label(L("orderNote", "Order note")) + ":") + block("order-note", own(sample.orderNote))
@@ -504,8 +502,8 @@
       previewHead(template),
       previewOrder(template, sample, lang, L),
       note,
-      previewItems(template, sample, L),
-      previewAmounts(template, sample, L),
+      previewItems(template, sample, amounts, L),
+      previewAmounts(template, sample, amounts, L),
       previewCustomer(template, sample, L),
       footer
     ].filter(Boolean).join("<div class=\"wasla-receipt-preview-sep\"></div>"));

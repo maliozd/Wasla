@@ -21,6 +21,17 @@
             time = ReceiptTimes.Figures(language, sampleReceivedAt) + ReceiptTimes.Half(language, sampleReceivedAt),
             date = ReceiptTimes.Date(language, sampleReceivedAt)
         });
+    var sampleAmounts = ReceiptLanguageCodes.Supported.ToDictionary(
+        language => language,
+        language => new
+        {
+            item = ReceiptAmounts.InLira(language, 120),
+            subtotal = ReceiptAmounts.InLira(language, 120),
+            deliveryFee = ReceiptAmounts.InLira(language, 15),
+            discount = ReceiptAmounts.InLira(language, -10),
+            vat = ReceiptAmounts.InLira(language, 12),
+            total = ReceiptAmounts.InLira(language, 137)
+        });
 }
 
 <div class="wasla-order-settings-page wasla-receipt-printer-settings-page">
@@ -277,11 +288,7 @@
                 itemNote: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleNote"].Value)),
                 itemOption: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SampleOption"].Value)),
                 paymentMethod: @Html.Raw(JsonSerializer.Serialize(L["Settings.ReceiptPreview.SamplePayment"].Value)),
-                subtotal: "120.00",
-                deliveryFee: "15.00",
-                discount: "-10.00",
-                vat: "12.00",
-                total: "137.00",
+                amounts: @Html.Raw(JsonSerializer.Serialize(sampleAmounts)),
                 received: @Html.Raw(JsonSerializer.Serialize(sampleReceived))
             },
             messages: @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>
