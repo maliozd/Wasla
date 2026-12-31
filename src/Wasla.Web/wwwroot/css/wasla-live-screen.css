@@ -658,7 +658,8 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   display: none;
 }
 
-/* Products: the quantity in its own column (a dark chip from 2), the name, and the item's options and note under it. */
+/* Products: the quantity in its own column (a dark chip from 2), the name with the item's note behind it, and
+   the options under them. */
 .wasla-live-screen-page .wasla-live-board .wasla-live-board-items { display: flex; flex-direction: column; }
 .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__items {
   display: flex;
@@ -727,30 +728,10 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-/* What the customer wrote about a product stands apart from its options, in a small box like the order note's, so the
-   kitchen does not read over it (owner, 2026-12-31). A long note shows four lines; the details show it whole. The words
-   are cut in an element of their own, so the box's padding shows nothing of the fifth line. */
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__note {
-  width: fit-content;
-  max-width: 100%;
-  margin: .3125rem 0 .1875rem;
-  padding: .1875rem .5625rem .25rem .5rem;
-  border-inline-start: 3px solid var(--lv-note-bar);
-  border-radius: .25rem;
-  background: var(--lv-note-bg);
-  color: var(--wasla-text, #212529);
-  font-size: .875rem;
-  font-style: normal;
-  font-weight: 600;
-  line-height: 1.25rem;
-}
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__note-text {
-  display: -webkit-box;
-  overflow: hidden;
-  unicode-bidi: plaintext;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
+/* With the customer's note behind it (.wasla-item-note in wasla-order-items.css) the name goes on for up to eight lines. */
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__product:has(.wasla-item-note) {
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
 }
 
 .wasla-live-screen-page .wasla-live-board .wasla-live-board-items__more {
@@ -2807,20 +2788,6 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 }
 /* What the kitchen must leave out stands out from what it adds. */
 .wasla-focus-item__options--removed { margin-block-start: 2px; color: var(--wasla-order-cancelled-ink); font-weight: 700; }
-.wasla-focus-item__note {
-  width: fit-content;
-  max-width: 100%;
-  margin: 5px 0 2px;
-  padding: 3px 9px 4px 8px;
-  border-inline-start: 3px solid var(--lv-note-bar);
-  border-radius: 4px;
-  background: var(--lv-note-bg);
-  color: var(--wasla-text, #212529);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-}
 .wasla-focus-item__amount {
   flex: none;
   padding-block-start: 3px;
@@ -2845,6 +2812,8 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
   border-block-start: 1px solid var(--lf-hair);
 }
 .wasla-focus-items + .wasla-order-unavailable .wasla-order-unavailable__label { flex: none; }
+/* The last product's own 10px and these 4px above the button, as much below it before the total's line (WAS-404). */
+.wasla-focus-order .wasla-item-removal { padding-block: 4px 14px; }
 .wasla-focus-order__empty { margin: 0; padding-block: 12px; color: var(--lf-ink-3); font-size: 14px; }
 
 /* Fees and VAT at the start, the total at the end. */
@@ -2958,12 +2927,12 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
 
 /* Restaurant and customer text keeps its own direction and starts where the page's text starts. */
 .wasla-live-focus :is(.wasla-live-focus-entry__summary, .wasla-focus-item__name, .wasla-focus-item__options li,
-  .wasla-focus-item__note, .wasla-focus-order__customer-name, .wasla-focus-order__address-text) {
+  .wasla-focus-order__customer-name, .wasla-focus-order__address-text) {
   unicode-bidi: plaintext;
   text-align: left;
 }
 [dir="rtl"] .wasla-live-focus :is(.wasla-live-focus-entry__summary, .wasla-focus-item__name, .wasla-focus-item__options li,
-  .wasla-focus-item__note, .wasla-focus-order__customer-name, .wasla-focus-order__address-text) { text-align: right; }
+  .wasla-focus-order__customer-name, .wasla-focus-order__address-text) { text-align: right; }
 
 /* --- Smaller laptops (1366 × 768): the same content, tighter. ------------------------------------------------- */
 @media (min-width: 768px) and (max-width: 1399.98px), (min-width: 768px) and (max-height: 820px) {

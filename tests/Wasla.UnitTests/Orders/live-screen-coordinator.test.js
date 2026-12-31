@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const store = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-live-store.js");
+const itemNote = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-item-note.js");
 const detailModal = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-live-detail-modal.js");
 
 function flush() {
@@ -483,6 +484,7 @@ test("a minute boundary updates elapsed labels without rebuilding item nodes", f
   let browser;
   try {
   browser = store.attachBrowser({
+    itemNote,
     opts: {
       displayCulture: "tr-TR",
       timeZoneId: "Europe/Istanbul",
@@ -534,7 +536,7 @@ test("a minute boundary updates elapsed labels without rebuilding item nodes", f
   assert.equal(card.querySelector("[data-order-action]"), action);
   assert.notEqual(card.querySelector("[data-elapsed]").textContent, before);
   assert.equal(card.querySelector("[data-elapsed]"), elapsed);
-  assert.equal(item.querySelector(".wasla-live-screen-card__note").textContent, "<script>alert(1)</script>");
+  assert.equal(item.querySelector(".wasla-item-note").textContent, "<script>alert(1)</script>");
   } finally {
     globalThis.document = previousDocument;
   }
@@ -1021,8 +1023,13 @@ function fakeDocument() {
     });
     return current;
   }
+  const listeners = [];
   doc = {
-    addEventListener: function () {},
+    addEventListener: function (type, handler) { listeners.push({ type: type, handler: handler }); },
+    /** Sends an event of the page to everything that listens for it. */
+    send: function (type, event) {
+      listeners.filter(function (l) { return l.type === type; }).forEach(function (l) { l.handler(event); });
+    },
     dispatchEvent: function () { return true; },
     createElement: function (tag) { return new El(tag); },
     createTextNode: function (text) { return { nodeType: 3, textContent: String(text), parentElement: null }; },
@@ -1046,6 +1053,7 @@ function boardHarness(canManageOrders = true, extras) {
   const browser = store.attachBrowser({
     opts: Object.assign({ displayCulture: options.culture || "tr-TR", timeZoneId: "Europe/Istanbul", canManageOrders }, options.opts),
     liveView: { getView: () => view },
+    itemNote,
     getMessage: options.getMessage || (key => key),
     liveDetailModal: options.liveDetailModal,
     acceptDeadline: options.acceptDeadline,
@@ -1148,7 +1156,7 @@ test("Board groups actual statuses, keeps item notes and authorized actions, and
     assert.deepEqual(accepted.querySelectorAll("[data-order-action]").map(b => b.getAttribute("data-order-action")), ["approve", "reject"]);
     assert.equal(cards[2].querySelector("[data-order-action]").getAttribute("data-order-action"), "mark-ready");
     assert.deepEqual(cards[0].querySelectorAll("[data-order-action]").map(b => b.getAttribute("data-order-action")), ["approve", "reject"]);
-    assert.equal(accepted.querySelector(".wasla-live-screen-card__note").textContent, "<script>not markup</script>");
+    assert.equal(accepted.querySelector(".wasla-item-note").textContent, "<script>not markup</script>");
     assert.equal(h.host.querySelectorAll("script").length, 0);
     const item = accepted.querySelector(".wasla-live-screen-card__item");
     accepted.querySelector("[data-order-action]").focus();
@@ -1322,8 +1330,8 @@ test("Board places the order note after the products, before the total and actio
     assert.equal(note.title, note.textContent);
     assert.equal(card.querySelector(".wasla-live-board-items").contains(note), false);
     const item = card.querySelectorAll(".wasla-live-screen-card__item")[1];
-    assert.equal(item.querySelector(".wasla-live-screen-card__product").textContent, "Kuru Fasulye");
-    assert.equal(item.querySelector(".wasla-live-screen-card__note").textContent, "Yağı mümkünse az olsun.");
+    assert.equal(item.querySelector(".wasla-live-screen-card__product").textContent, "Kuru Fasulye –  itemNote: Yağı mümkünse az olsun.");
+    assert.equal(item.querySelector(".wasla-item-note").textContent, "Yağı mümkünse az olsun.");
     assert.equal(card.querySelector("[data-received]"), null);
     assert.equal(card.querySelector("[data-received-row]"), null);
     assert.notEqual(card.querySelector("[data-elapsed]").textContent, "");
@@ -1948,6 +1956,250 @@ test("narrow Focus shows the queue until an order is chosen", () => {
   } finally { h.restore(); }
 });
 
+// WAS-404 (owner, 2026-12-31): with no order open in Focus, the next one opens by itself instead of an empty panel.
+function openingHarness(options) {
+  const settings = options || {};
+  const time = attentionClock(1000);
+  const opened = [];
+  const mediaListeners = [];
+  const media = { matches: !!settings.narrow, addEventListener: (type, fn) => mediaListeners.push(fn) };
+  const page = {
+    setTimeout: time.setTimeout, clearTimeout: time.clearTimeout, scrollY: 0,
+    matchMedia: () => media, scrollTo: to => { page.scrollY = to.top; }
+  };
+  const h = boardHarness(true, {
+    global: page,
+    liveDetailModal: {
+      loadPanel: (container, id) => { opened.push(id); paintFocusDetail(container, id); return Promise.resolve(true); },
+      cancelPanel: () => {}
+    }
+  });
+  h.view("focus");
+  return Object.assign(h, {
+    opened, time, page,
+    show: body => h.browser.renderSnapshot(body),
+    open: () => h.browser.getSelectedOrderId(),
+    empty: () => {
+      const message = h.host.querySelector("[data-focus-detail] .wasla-live-empty");
+      return !!message && !h.host.querySelector("[data-focus-detail] .wasla-live-detail");
+    },
+    covers: () => hasClass(h.host.querySelector(".wasla-live-focus"), "wasla-live-focus--show-detail"),
+    press: element => h.doc.send("pointerdown", { target: { closest: selector => selector === "#ordersLiveScreenHost" && h.host.contains(element) ? h.host : null } }),
+    dialog: shown => {
+      h.doc.body.classList.toggle("modal-open", shown);
+      if (!shown) h.doc.send("hidden.bs.modal", {});
+    },
+    narrow: on => { media.matches = on; mediaListeners.forEach(fn => fn()); }
+  });
+}
+
+/** Orders as [number, status, minute of the order time]; a later minute is a newer order. */
+function queued(...orders) {
+  const body = snapshot(orders.map(order => guid(order[0])));
+  orders.forEach((order, i) => Object.assign(body.orders[i], { status: order[1], receivedAtUtc: "2026-09-23T07:" + String(order[2]).padStart(2, "0") + ":00Z" }));
+  return body;
+}
+
+test("with no order open, the newest of the orders that arrive opens, is marked in the list and leaves the focus where it is", async () => {
+  const h = openingHarness();
+  try {
+    h.show(queued());
+    const elsewhere = h.doc.createElement("button");
+    h.doc.body.appendChild(elsewhere);
+    elsewhere.focus();
+    h.show(queued([1, "New", 10], [2, "New", 12], [3, "New", 11]));
+    await flush();
+    assert.equal(h.open(), guid(2));
+    assert.deepEqual(h.opened, [guid(2)], "read once, and no other order");
+    assert.equal(focusEntry(h.host, guid(2)).getAttribute("aria-pressed"), "true");
+    assert.equal(focusEntry(h.host, guid(1)).getAttribute("aria-pressed"), "false");
+    assert.equal(h.host.querySelector(".wasla-live-detail").getAttribute("data-order-id"), guid(2));
+    assert.equal(h.doc.activeElement, elsewhere);
+
+    // Automatic approval: the order is Preparing when it is seen for the first time.
+    h.show(queued());
+    await h.time.advance(3000);
+    h.show(queued([4, "Preparing", 20]));
+    assert.equal(h.open(), guid(4));
+  } finally { h.restore(); }
+});
+
+test("an open order stays, chosen or opened by itself, whatever arrives", async () => {
+  const h = openingHarness();
+  try {
+    h.show(queued([1, "Preparing", 10]));
+    assert.equal(h.open(), guid(1), "opened by itself");
+    h.show(queued([1, "Preparing", 10], [2, "New", 20]));
+    assert.equal(h.open(), guid(1));
+    h.browser.selectOrder(guid(2), true);
+    // Finished, it stays until it leaves the screen.
+    h.show(queued([1, "Preparing", 10], [2, "Delivered", 20], [3, "New", 30]));
+    await h.time.advance(60000);
+    assert.equal(h.open(), guid(2));
+  } finally { h.restore(); }
+});
+
+test("Focus opens with the newest new order, then the next group's, and never with a finished one", () => {
+  const cases = [
+    [[[1, "Preparing", 30], [2, "New", 10], [3, "New", 20]], 3],
+    [[[1, "ReadyForPickup", 30], [2, "Preparing", 10], [3, "Delivered", 40]], 2],
+    [[[1, "Delivered", 30], [2, "Delivered", 40]], null]
+  ];
+  for (const [orders, expected] of cases) {
+    const h = openingHarness();
+    try {
+      h.show(queued(...orders));
+      assert.equal(h.open(), expected && guid(expected));
+      if (expected) continue;
+      assert.equal(h.empty(), true);
+      h.show(queued(...orders, [9, "New", 50]));
+      assert.equal(h.open(), guid(9), "the place was free for the next one");
+    } finally { h.restore(); }
+  }
+});
+
+test("the place of the order that left stays empty for three seconds, so a late press finds no other order's buttons", async () => {
+  const h = openingHarness();
+  try {
+    h.show(queued([1, "New", 30], [2, "New", 10], [3, "Preparing", 20]));
+    assert.equal(h.open(), guid(1));
+    // It is cancelled in the same snapshot that brings another one.
+    h.show(queued([2, "New", 10], [3, "Preparing", 20], [4, "New", 40]));
+    assert.equal(h.open(), null);
+    assert.equal(h.empty(), true);
+    await h.time.advance(2999);
+    h.show(queued([2, "New", 10], [3, "Preparing", 20], [4, "New", 40]));
+    assert.equal(h.empty(), true);
+    assert.equal(h.host.querySelectorAll("[data-focus-detail] [data-order-action]").length, 0);
+    await h.time.advance(1);
+    assert.equal(h.open(), guid(4));
+    assert.equal(h.empty(), false);
+
+    // The only order leaves and the next one comes a moment later: the same pause.
+    h.show(queued());
+    await h.time.advance(1000);
+    h.show(queued([5, "New", 50]));
+    assert.equal(h.open(), null);
+    await h.time.advance(2000);
+    assert.equal(h.open(), guid(5));
+  } finally { h.restore(); }
+});
+
+test("an order chosen in the pause stays, and Focus opened again after its order left does not wait", async () => {
+  const h = openingHarness();
+  try {
+    h.show(queued([1, "New", 30], [2, "New", 20], [3, "Preparing", 10]));
+    h.show(queued([2, "New", 20], [3, "Preparing", 10]));
+    h.browser.selectOrder(guid(3), true);
+    await h.time.advance(5000);
+    assert.equal(h.open(), guid(3));
+
+    h.view("board");
+    h.show(queued([2, "New", 20]));
+    h.view("focus");
+    h.show(queued([2, "New", 20]));
+    assert.equal(h.open(), guid(2));
+  } finally { h.restore(); }
+});
+
+test("nothing opens behind a dialog; after it the order opens with the same pause", async () => {
+  const h = openingHarness();
+  try {
+    h.show(queued());
+    h.dialog(true);
+    h.show(queued([1, "New", 10]));
+    await h.time.advance(10000);
+    assert.equal(h.open(), null);
+    h.dialog(false);
+    h.show(queued([1, "New", 10]));
+    assert.equal(h.open(), null);
+    await h.time.advance(3000);
+    assert.equal(h.open(), guid(1));
+  } finally { h.restore(); }
+});
+
+test("a press in the view starts the pause again: nothing opens under it, and the order it chose stays", async () => {
+  const h = openingHarness();
+  try {
+    h.show(queued([1, "Delivered", 10]));
+    h.press(focusEntry(h.host, guid(1)));
+    h.show(queued([1, "Delivered", 10], [2, "New", 20]));
+    assert.equal(h.open(), null, "the press is not over");
+    h.browser.selectOrder(guid(1), true);
+    await h.time.advance(10000);
+    assert.equal(h.open(), guid(1));
+
+    // Somebody goes on pressing where the button of the order that left stood.
+    h.show(queued([2, "New", 20]));
+    for (let i = 0; i < 10; i++) {
+      await h.time.advance(1000);
+      h.press(h.host.querySelector("[data-focus-detail]"));
+      assert.equal(h.open(), null);
+    }
+    await h.time.advance(2999);
+    assert.equal(h.open(), null);
+    // A press elsewhere on the page does not count.
+    h.press(h.doc.body);
+    await h.time.advance(1);
+    assert.equal(h.open(), guid(2));
+  } finally { h.restore(); }
+});
+
+test("nothing opens while an action is being sent; the refresh after it opens the order", async () => {
+  const previousFetch = globalThis.fetch;
+  const h = openingHarness();
+  const body = queued([1, "New", 10]);
+  const asked = [];
+  globalThis.fetch = async (url, options) => { asked.push((options.method || "GET") + " " + url); return jsonResponse(200, body); };
+  try {
+    h.show(queued());
+    const end = h.browser.beginMutation(null);
+    h.show(body);
+    assert.equal(h.open(), null);
+    end();
+    await settle();
+    assert.equal(h.open(), guid(1));
+    assert.deepEqual(asked, ["GET /orders/live-data"], "opening an order sends nothing");
+  } finally { h.restore(); globalThis.fetch = previousFetch; }
+});
+
+test("on a phone nothing opens by itself: when the open order leaves, the list comes back after the pause", async () => {
+  const h = openingHarness({ narrow: true });
+  try {
+    h.show(queued([1, "New", 10], [2, "New", 20]));
+    assert.equal(h.open(), null);
+    assert.equal(h.covers(), false);
+    h.page.scrollY = 240;
+    h.browser.selectOrder(guid(1), true);
+    assert.equal(h.covers(), true);
+    h.show(queued([2, "New", 20], [3, "New", 30]));
+    assert.equal(h.empty(), true);
+    await h.time.advance(2999);
+    assert.equal(h.covers(), true, "nothing moves under a press that comes late");
+    await h.time.advance(1);
+    assert.equal(h.covers(), false);
+    assert.equal(h.open(), null);
+    assert.equal(h.page.scrollY, 240);
+    assert.equal(h.doc.activeElement, focusEntry(h.host, guid(3)), "the focus leaves the way back, which is no longer there");
+
+    // Only the way back gives its focus away: it is not taken from anything else, here from a dialog.
+    h.browser.selectOrder(guid(3), true);
+    const dialog = h.doc.createElement("button");
+    h.doc.body.appendChild(dialog);
+    dialog.focus();
+    h.show(queued());
+    h.show(queued([4, "New", 40]));
+    await h.time.advance(3000);
+    assert.equal(h.covers(), false, "the next order is in sight in the list");
+    assert.equal(h.doc.activeElement, dialog);
+
+    // Turned to a wide screen, the panel stands beside the list and fills.
+    h.narrow(false);
+    assert.equal(h.open(), guid(4));
+    assert.deepEqual(h.opened, [guid(1), guid(3), guid(4)]);
+  } finally { h.restore(); }
+});
+
 test("a Focus line names the platform's codes, a pre-order and a pickup only when they apply", () => {
   const h = boardHarness();
   try {
@@ -2354,6 +2606,7 @@ function attentionHarness(options) {
       }
     },
     liveView: { getView: function () { return view; } },
+    itemNote,
     getMessage: function (key) { return key; },
     liveDetailModal: options.liveDetailModal
   };
@@ -2522,18 +2775,18 @@ test("Board order note stays separate and pulses only after the shared card high
     h.view("board");
     h.browser.renderSnapshot(body);
     assert.equal(h.row(noted).querySelector("[data-order-note-text]").textContent, "Kapıya bırakın.");
-    assert.equal(h.row(noted).querySelector(".wasla-live-screen-card__note"), null);
+    assert.equal(h.row(noted).querySelector(".wasla-item-note"), null);
     assert.equal(h.row(itemOnly).querySelector("[data-order-note]"), null);
-    assert.equal(h.row(itemOnly).querySelector(".wasla-live-screen-card__note").textContent, "No onions");
+    assert.equal(h.row(itemOnly).querySelector(".wasla-item-note").textContent, "No onions");
     const bothCard = h.row(both);
     const orderBlock = bothCard.querySelector("[data-order-note]");
-    const itemBlock = bothCard.querySelector(".wasla-live-screen-card__note");
+    const itemBlock = bothCard.querySelector(".wasla-item-note");
     assert.equal(orderBlock.querySelector("[data-order-note-text]").textContent, "Zili çalmayın.");
     assert.equal(itemBlock.textContent, "No onions");
     assert.equal(orderBlock.contains(itemBlock), false);
     assert.equal(itemBlock.contains(orderBlock), false);
     assert.equal(h.row(neither).querySelector("[data-order-note]"), null);
-    assert.equal(h.row(neither).querySelector(".wasla-live-screen-card__note"), null);
+    assert.equal(h.row(neither).querySelector(".wasla-item-note"), null);
     assert.equal(hasClass(orderBlock, "wasla-order-note-attention"), false);
     await clock.advance(60000);
     assert.equal(h.browser.orderNoteAttentionState(noted).phase, "idle");
@@ -2552,7 +2805,7 @@ test("Board order note stays separate and pulses only after the shared card high
     assert.equal(hasClass(h.row(fresh), "order-row-new"), true);
     assert.equal(hasClass(h.row(fresh), "color-orange"), true);
     assert.equal(hasClass(freshNote, "wasla-order-note-attention"), false);
-    assert.equal(h.row(fresh).querySelector(".wasla-live-screen-card__note").textContent, "No onions");
+    assert.equal(h.row(fresh).querySelector(".wasla-item-note").textContent, "No onions");
 
     const pending = h.clock.pending();
     const node = h.row(fresh);
@@ -2868,7 +3121,7 @@ function paintFocusDetail(container, orderId) {
   products.className = "wasla-focus-order__products";
   products.setAttribute("data-detail-scroll", "");
   const itemNote = document.createElement("p");
-  itemNote.className = "wasla-focus-item__note";
+  itemNote.className = "wasla-item-note";
   itemNote.textContent = "No onions";
   products.appendChild(itemNote);
   wrap.appendChild(actions);
@@ -2914,7 +3167,7 @@ test("Focus renders the order note apart from the item note and omits an empty n
     await flush();
     const panel = h.host.querySelector(".wasla-live-detail");
     const orderNote = panel.querySelector("[data-order-note]");
-    const itemNote = panel.querySelector(".wasla-focus-item__note");
+    const itemNote = panel.querySelector(".wasla-item-note");
     assert.equal(panel.getAttribute("data-order-id"), noted);
     assert.equal(orderNote.querySelector("[data-order-note-text]").textContent, "Zili çalmayın, arayın.");
     assert.equal(orderNote.querySelector(".wasla-live-focus-order-note__label").textContent, "orderNote");
@@ -2937,7 +3190,7 @@ test("Focus renders the order note apart from the item note and omits an empty n
     assert.equal(next.getAttribute("data-order-id"), plain);
     assert.equal(next.querySelector("[data-order-note]"), null);
     assert.equal(next.querySelector("[data-focus-info]").hidden, true);
-    assert.equal(next.querySelector(".wasla-focus-item__note") !== null, true);
+    assert.equal(next.querySelector(".wasla-item-note") !== null, true);
     assert.equal(hasClass(next, "order-row-new"), false);
     assert.equal(h.browser.orderNoteAttentionState(plain).phase, "idle");
 
@@ -3020,7 +3273,7 @@ test("Focus highlight finishes before the order-note pulse and selection does no
     h.browser.selectOrder(fresh, true);
     await flush();
     assert.equal(note.querySelector("[data-order-note-text]").textContent, "Güvenliğe teslim.");
-    assert.equal(panel.querySelector(".wasla-focus-item__note").contains(note), false);
+    assert.equal(panel.querySelector(".wasla-item-note").contains(note), false);
     assert.equal(hasClass(note, "wasla-order-note-attention"), false);
     assert.equal(h.browser.orderNoteAttentionState(fresh).phase, "idle");
 
@@ -3101,9 +3354,10 @@ test("Focus highlight finishes before the order-note pulse and selection does no
     departing.orders = departing.orders.filter(function (order) { return order.id !== gone; });
     h.browser.renderSnapshot(departing);
     assert.equal(h.browser.orderNoteAttentionState(gone).phase, "done");
-    assert.equal(clock.pending(), 0);
+    assert.equal(clock.pending(), 1, "only the pause before the next order opens");
     assert.equal(h.host.querySelector('[data-order-id="' + gone + '"]'), null);
     await clock.advance(20000);
+    assert.equal(clock.pending(), 0);
     assert.equal(h.browser.orderNoteAttentionState(gone).phase, "done");
   } finally { h.restore(); }
 });
@@ -3502,11 +3756,13 @@ test("a Board card lists up to eight products with their options and notes; a lo
     assert.equal(first.querySelector(".wasla-live-screen-card__qty").classList.contains("is-multiple"), false);
     assert.equal(rows[1].querySelector(".wasla-live-screen-card__qty").classList.contains("is-multiple"), true, "2 or more is marked");
     const line = first.querySelector(".wasla-live-screen-card__line");
-    assert.deepEqual(line.children.map(el => el.className), [
-      "wasla-live-screen-card__product", "wasla-live-screen-card__options", "visually-hidden", "wasla-live-screen-card__note"]);
+    // The note goes on after the name, before the options; a product without one has only its name there.
+    assert.deepEqual(line.children.map(el => el.className), ["wasla-live-screen-card__product", "wasla-live-screen-card__options"]);
+    assert.equal(line.children[0].textContent, "A –  Note: Az pişmiş");
+    assert.deepEqual(line.children[0].children.map(el => [el.className, el.textContent, el.getAttribute("aria-hidden")]),
+      [["", " – ", "true"], ["visually-hidden", " Note: ", null], ["wasla-item-note", "Az pişmiş", null]]);
+    assert.equal(rows[1].querySelector(".wasla-live-screen-card__product").children.length, 0);
     assert.equal(line.querySelector(".wasla-live-screen-card__options").textContent, "Acısız · Soğan ayrı");
-    assert.equal(line.querySelector(".visually-hidden").textContent, "Note: ");
-    assert.equal(line.querySelector(".wasla-live-screen-card__note").textContent, "Az pişmiş");
 
     const nine = h.card(guid(2));
     assert.deepEqual(nine.querySelectorAll(".wasla-live-screen-card__product").map(el => el.textContent), ["A", "B", "C", "D", "E", "F", "G"]);

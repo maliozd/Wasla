@@ -128,6 +128,14 @@ public sealed class OrderDetailResult
     /// <summary>The order's platform and state let the restaurant take a sold-out product out (<see cref="OrderItemRemovals.IsOffered"/>).</summary>
     public bool CanRemoveItems { get; init; }
 
+    /// <summary>
+    /// Whether the order shows the button for it. An accepted order does not once its last product is all there is and has to
+    /// stay (WAS-404): the dialog could only say no. A new order does, because its dialog leads to the rejection.
+    /// </summary>
+    public bool OffersItemRemoval =>
+        CanRemoveItems
+        && (Status == OrderStatus.New || Items.Count > 1 || Items.Any(i => i.Removable.Any && i.Removable.Least < i.Quantity));
+
     /// <summary>The order has to be accepted before a product can be taken out (<see cref="OrderItemRemovals.HasToBeAcceptedFirst"/>).</summary>
     public bool RemovalNeedsAcceptance { get; init; }
 
@@ -152,6 +160,12 @@ public sealed class OrderDetailResult
         /// <see cref="CanRemoveItems"/> is false.
         /// </summary>
         public OrderItemRemovalUnits Removable { get; init; }
+
+        /// <summary>
+        /// What the line adds to the order's total. <see cref="TotalPrice"/> is the platform's amount beside the product,
+        /// which on Yemeksepeti leaves the paid extras out.
+        /// </summary>
+        public OrderLineAmount Amount { get; init; }
     }
 
     public sealed record OptionResult(Guid Id, string Name, decimal Price);

@@ -414,7 +414,7 @@ public sealed class OrdersLiveScreenSeparationTests
 
         Assert.Contains("string.IsNullOrWhiteSpace(order.CustomerNote)", info, StringComparison.Ordinal);
         Assert.Contains("@L[\"Orders.LiveScreen.OrderNote\"]", info, StringComparison.Ordinal);
-        Assert.Contains("@item.Notes", items, StringComparison.Ordinal);
+        Assert.Contains("OrderItemTitleModel(item.ProductName, item.Notes,", items, StringComparison.Ordinal);
         Assert.Contains("public string? CustomerNote { get; set; }", viewModel, StringComparison.Ordinal);
         Assert.Contains("public string? CustomerNote { get; init; }", detail, StringComparison.Ordinal);
         Assert.Contains("CustomerNote = order.CustomerNote", controller, StringComparison.Ordinal);

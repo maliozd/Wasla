@@ -20,7 +20,7 @@ else
             <li class="wasla-od-item@(line.IsOut ? " is-out" : "")">
                 <span class="wasla-od-item__qty@(item.Quantity > 1 ? " wasla-od-item__qty--multiple" : "")">@item.Quantity×</span>
                 <div class="wasla-od-item__body">
-                    <span class="wasla-od-item__name" dir="auto">@item.ProductName</span>
+                    <partial name="_OrderItemTitle" model='new Wasla.Web.Models.Orders.OrderItemTitleModel(item.ProductName, item.Notes, "wasla-od-item__name")' />
                     @if (item.Options.Count > 0)
                     {
                         <ul class="wasla-od-item__options">
@@ -32,10 +32,6 @@ else
                                     }</li>
                             }
                         </ul>
-                    }
-                    @if (!string.IsNullOrWhiteSpace(item.Notes))
-                    {
-                        <p class="wasla-od-item__note" dir="auto">@item.Notes</p>
                     }
                     <partial name="_OrderItemMarks" model="line.Marks" />
                     @if (order.SharedUnavailabilityHandling is null)

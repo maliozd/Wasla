@@ -1,0 +1,12 @@
+@model Wasla.Web.Models.Orders.OrderItemTitleModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* A product's name and, behind a dash, what the customer wrote about it, on every screen the server draws products for (owner,
+   2027-01-01). The dash stands between the two, so it keeps its place when they read in different directions; a screen reader
+   hears "Note" instead. The look is .wasla-item-note in wasla-order-items.css; orders-item-note.js writes the same. *@
+@{
+    var note = OrderItemNoteText.Shown(Model.Note);
+}
+<span class="@Model.CssClass" dir="auto"><span class="wasla-item-name">@Model.Name</span>@if (note is not null)
+{<span aria-hidden="true"> – </span><span class="visually-hidden"> @L["Orders.LiveScreen.ItemNote"]: </span><span class="wasla-item-note">@note</span>}</span>

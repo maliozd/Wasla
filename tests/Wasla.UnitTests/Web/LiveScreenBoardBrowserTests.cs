@@ -112,7 +112,7 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
                 productSize: sizes('.wasla-live-screen-card__product'),
                 qtySize: sizes('.wasla-live-screen-card__qty'),
                 optionSize: sizes('.wasla-live-screen-card__options'),
-                noteSize: sizes('.wasla-live-screen-card__note'),
+                noteSize: sizes('.wasla-item-note'),
                 totalLines: Math.round(total.getBoundingClientRect().height / parseFloat(getComputedStyle(total).lineHeight)),
                 detailsSize: details.hidden ? null : getComputedStyle(details).fontSize,
                 detailsHeight: details.hidden ? null : details.getBoundingClientRect().height,
@@ -128,7 +128,7 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
             Assert.True(entry.GetProperty("productSize").GetString() == "16px", $"{culture} {width}px: a product name is not 16 px: {entry}");
             Assert.True(entry.GetProperty("qtySize").GetString() == "15px", $"{culture} {width}px: a quantity is not 15 px: {entry}");
             Assert.True(entry.GetProperty("optionSize").GetString() is "" or "13px", $"{culture} {width}px: an option is not 13 px: {entry}");
-            Assert.True(entry.GetProperty("noteSize").GetString() is "" or "14px", $"{culture} {width}px: an item note is not 14 px: {entry}");
+            Assert.True(entry.GetProperty("noteSize").GetString() is "" or "16px", $"{culture} {width}px: an item note is not 16 px, as its product: {entry}");
             Assert.True(entry.GetProperty("overflow").GetArrayLength() == 0, $"{culture} {width}px: content outside the card: {entry}");
             if (entry.GetProperty("detailsSize").ValueKind == JsonValueKind.Null) continue;
             Assert.Equal("14px", entry.GetProperty("detailsSize").GetString());
@@ -141,13 +141,13 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         await Task.Delay(300, ct);
         var phone = await browser.EvaluateAsync<JsonElement>("""
             (() => {
-              const sizes = name => [...new Set([...document.querySelectorAll('#ordersLiveScreenHost .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__' + name)]
+              const sizes = selector => [...new Set([...document.querySelectorAll('#ordersLiveScreenHost .wasla-live-screen-card[data-live-layout="board"] ' + selector)]
                 .map(e => getComputedStyle(e).fontSize))].join(' ');
-              return { root: getComputedStyle(document.documentElement).fontSize, options: sizes('options'), notes: sizes('note') };
+              return { root: getComputedStyle(document.documentElement).fontSize, options: sizes('.wasla-live-screen-card__options'), notes: sizes('.wasla-item-note') };
             })()
             """, ct);
         Assert.True(phone.GetProperty("options").GetString() == "12px", $"{culture} 390px: an option is not 12 px: {phone}");
-        Assert.True(phone.GetProperty("notes").GetString() == "12.25px", $"{culture} 390px: an item note is not 12.25 px: {phone}");
+        Assert.True(phone.GetProperty("notes").GetString() == "14px", $"{culture} 390px: an item note is not 14 px: {phone}");
     }
 
     [Fact]

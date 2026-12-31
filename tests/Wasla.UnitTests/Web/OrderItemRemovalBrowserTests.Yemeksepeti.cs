@@ -39,9 +39,10 @@ public sealed partial class OrderItemRemovalBrowserTests
         await PressAsync(browser, $"{Scope(place)} [data-order-remove-items=\"{id}\"]");
         await DialogIsOpenAsync(browser);
 
-        // Fewer of a product cannot be sent yet, and one has no code; both say it. The others can go, as a whole.
+        // Fewer of a product cannot be sent yet, and one has no code; both say it and have no box. The others can go, as a whole.
         Assert.Equal("true,true,false,true,true,false", await browser.EvaluateAsync<string>(
-            "[...document.querySelectorAll('[data-removal-pick]')].map(p => !p.disabled).join()", Ct));
+            "[...document.querySelectorAll('[data-removal-line]')].map(line => !!line.querySelector('[data-removal-pick]')).join()", Ct));
+        Assert.Equal(2, await VisibleAsync(browser, ".is-blocked .wasla-removal__stays"));
         Assert.Equal(2, await VisibleAsync(browser, ".wasla-removal__line.is-blocked small.is-wish"));
         Assert.Equal(6, await VisibleAsync(browser, ".wasla-removal__line small.is-wish"));
         Assert.Equal(0, await CountAsync(browser, "[data-removal-count]"));
@@ -177,7 +178,7 @@ public sealed partial class OrderItemRemovalBrowserTests
 
         Assert.True(await browser.WaitForAsync("!!document.querySelector('#orderItemRemovalDialog.show') && document.activeElement.id === 'orderItemRemovalTitle'", Wait, Ct), "The dialog did not open.");
         await SettledAsync(browser);
-        Assert.Equal(0, await CountAsync(browser, "[data-removal-pick]:not(:disabled), [data-removal-continue]"));
+        Assert.Equal(0, await CountAsync(browser, "[data-removal-form] :is(input[type=\"checkbox\"], .wasla-removal__stays), [data-removal-continue]"));
         // A new order whose customer wants all or nothing also says that it cannot be cancelled here once it is accepted.
         Assert.Equal(why == "new" ? 2 : 1, await VisibleAsync(browser, why switch { "new" => ".wasla-removal__note", "none" => ".wasla-removal__warn--all", _ => "[data-removal-reject-first]" }));
         Assert.Equal(why == "new-keeps-all" ? 1 : 0, await VisibleAsync(browser, "[data-removal-reject]"));
@@ -269,6 +270,80 @@ public sealed partial class OrderItemRemovalBrowserTests
         Assert.Null(_host.ServerErrors);
     }
 
+    /// <summary>
+    /// One menu twice: the note tells the lines apart, in the dialog and in the question after it, with the look it has in the
+    /// order's details. Each line costs what it adds to the total, so the new total is right.
+    /// </summary>
+    [Theory]
+    [InlineData("page", "tr-TR", 1440, "light")]
+    [InlineData("window", "tr-TR", 390, "dark")]
+    [InlineData("dialog", "ar-SA", 390, "light")]
+    [InlineData("page", "ru-RU", 390, "light")]
+    [InlineData("dialog", "en-US", 1440, "dark")]
+    public async Task OnYemeksepeti_OneMenuTwice_IsToldApartByItsNote(string place, string culture, int width, string theme)
+    {
+        YsProduct[] menus =
+        [
+            new("m1", "Deneme Menü", 1, 300m, "CALL_CUSTOMER_AND_REPLACE", Extra: 15m, Comment: "Turşu olmasın"),
+            new("m2", "Deneme Menü", 2, 300m, "CALL_CUSTOMER_AND_REPLACE", Extra: 40m, Comment: "Bol soslu olsun, yanına iki de fazladan peçete lütfen"),
+            new("m3", "Ayran", 1, 50m, "CALL_CUSTOMER_AND_REPLACE")
+        ];
+        var id = await YemeksepetiOrderAsync("tok-twice", OrderStatus.Preparing, FakeYemeksepetiMiddleware.OrderWithVatInItsPrices("tok-twice", menus));
+        var name = $"ys-ayni-menu-{place}-{culture[..2]}-{width}-{theme}";
+        await using var browser = await BrowserAsync(culture, width, 900, theme, "board");
+        await OpenAsync(browser, place, id);
+        const string look = "(e => { const s = getComputedStyle(e); return [s.color, s.fontWeight].join(); })";
+        var noteOnThePage = place == "dialog" ? null : await browser.EvaluateAsync<string>(
+            $"{look}([...document.querySelectorAll('{Scope(place)} .wasla-item-note')].find(e => e.getClientRects().length))", Ct);
+        await PressAsync(browser, $"{Scope(place)} [data-order-remove-items]");
+        await DialogIsOpenAsync(browser);
+
+        Assert.Equal(["Turşu olmasın", menus[1].Comment!], await browser.EvaluateAsync<string[]>(
+            "[...document.querySelectorAll('[data-removal-line] .wasla-item-note')].map(e => e.textContent)", Ct));
+        if (noteOnThePage is not null)
+            Assert.Equal(noteOnThePage, await browser.EvaluateAsync<string>($"{look}(document.querySelector('[data-removal-line] .wasla-item-note'))", Ct));
+        // It goes on after the name, on the name's own line.
+        Assert.True(await browser.EvaluateAsync<bool>(
+            "(name => Math.abs([...name.querySelector('.wasla-item-name').getClientRects()].at(-1).top - name.querySelector('.wasla-item-note').getClientRects()[0].top) < 1)(document.querySelector('[data-removal-line] .wasla-removal__name'))", Ct), "The note is not on the name's line.");
+        await ClickAsync(browser, "[data-removal-line=\"1\"] [data-removal-pick]");
+        await ClickAsync(browser, "[data-removal-called]");
+        await ShootAsync(browser, $"{name}-1-secim");
+        Assert.Equal("", await OverflowAsync(browser));
+
+        await ClickAsync(browser, "[data-removal-continue]");
+        Assert.Equal([menus[1].Comment!], await browser.EvaluateAsync<string[]>("[...document.querySelectorAll('[data-removal-out] .wasla-item-note')].map(e => e.textContent)", Ct));
+        // 315 + 2 × 340 + 50, and without the second menu.
+        if (culture == "tr-TR")
+            Assert.Equal(("\u2212₺680,00", "₺365,00"), ((await TextAsync(browser, "[data-removal-out] .wasla-removal__price")).Trim(), (await TextAsync(browser, "[data-removal-new-total]")).Trim()));
+        await ShootAsync(browser, $"{name}-2-onay");
+        Assert.Equal("", await OverflowAsync(browser));
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>The same menu twice under one id: Wasla cannot say which one goes, so there is nothing to tick or to press.</summary>
+    [Theory]
+    [InlineData("tr-TR", 1440, "light")]
+    [InlineData("tr-TR", 390, "dark")]
+    [InlineData("ar-SA", 390, "light")]
+    [InlineData("ru-RU", 390, "light")]
+    public async Task OnYemeksepeti_WhereNothingCanBeTicked_TheLinesLookIt(string culture, int width, string theme)
+    {
+        var menu = new YsProduct("m1", "Deneme Menü", 1, 300m, "CALL_CUSTOMER_AND_REPLACE", Extra: 15m, Comment: "Turşu olmasın");
+        var id = await YemeksepetiOrderAsync("tok-one-id", OrderStatus.Preparing, menu, menu with { Extra = 40m, Comment = "Bol soslu olsun" });
+        await using var browser = await BrowserAsync(culture, width, 900, theme, "board");
+        await OpenAsync(browser, "page", id);
+        await PressAsync(browser, $"{Scope("page")} [data-order-remove-items]");
+        Assert.True(await browser.WaitForAsync("!!document.querySelector('#orderItemRemovalDialog.show') && document.activeElement.id === 'orderItemRemovalTitle'", Wait, Ct), "The dialog did not open.");
+        await SettledAsync(browser);
+
+        Assert.Equal(0, await CountAsync(browser, "[data-removal-form] :is(input:not([type=\"hidden\"]), label, .wasla-removal__stays)"));
+        Assert.Equal((2, 2, 1), (await VisibleAsync(browser, ".wasla-removal__line.is-blocked"), await VisibleAsync(browser, "[data-removal-line] .wasla-item-note"), await VisibleAsync(browser, ".wasla-removal__warn--all")));
+        Assert.Equal("default", await browser.EvaluateAsync<string>("getComputedStyle(document.querySelector('.is-blocked .wasla-removal__pick')).cursor", Ct));
+        await ShootAsync(browser, $"ys-kutu-yok-{culture[..2]}-{width}-{theme}");
+        Assert.Equal("", await OverflowAsync(browser));
+        Assert.Null(_host.ServerErrors);
+    }
+
     [Fact]
     public async Task OnYemeksepeti_ARefusal_IsSaid_AndTheProductCanBeChosenAgain()
     {
@@ -282,13 +357,16 @@ public sealed partial class OrderItemRemovalBrowserTests
         await ShootAsync(browser, "ys-9-kabul-etmedi");
     }
 
-    private async Task<Guid> YemeksepetiOrderAsync(string token, OrderStatus status, params YsProduct[] products)
+    private Task<Guid> YemeksepetiOrderAsync(string token, OrderStatus status, params YsProduct[] products) =>
+        YemeksepetiOrderAsync(token, status, FakeYemeksepetiMiddleware.Order(token, products));
+
+    private async Task<Guid> YemeksepetiOrderAsync(string token, OrderStatus status, string dispatched)
     {
         var store = TenantVisualWebHost.StoreIdOf(FoodPlatform.Yemeksepeti)!;
         await using var db = await _host.Services.GetRequiredService<ITenantDbContextFactory>().CreateAsync(TenantVisualWebHost.TenantId, Ct);
         var connection = await db.PlatformConnections.Where(c => c.Platform == FoodPlatform.Yemeksepeti).Select(c => c.Id).SingleAsync(Ct);
         await Elsewhere().IngestPushedOrderAsync(
-            TenantVisualWebHost.TenantId, connection, YemeksepetiDispatchMapper.TryMap(store, FakeYemeksepetiMiddleware.Order(token, products), out _)!, Ct);
+            TenantVisualWebHost.TenantId, connection, YemeksepetiDispatchMapper.TryMap(store, dispatched, out _)!, Ct);
         // Placed now: the synthetic order's own time is days away from the screens' day.
         var placed = DateTime.UtcNow.AddMinutes(-4);
         await db.Orders.Where(o => o.ExternalOrderId == token).ExecuteUpdateAsync(s => s
