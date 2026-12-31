@@ -109,7 +109,6 @@ public sealed class PrintBridgeSetupBrowserTests
             !!document.getElementById('pbStepDownload') && !document.getElementById('pbSetupModeGroup')
               && document.getElementById('pbStepConnect').hidden && document.getElementById('pbManualSetup').hidden
             """, ct), "The page does not start with the download step alone.");
-        Assert.Equal("16px", await browser.EvaluateAsync<string>("getComputedStyle(document.getElementById('pbStepDownloadTitle')).fontSize", ct));
 
         await browser.EvaluateAsync<bool>("(() => { document.getElementById('pbAlreadyInstalledBtn').click(); document.getElementById('pbChooseManualBtn').click(); return true; })()", ct);
         await PressTokenButtonAsync(browser, ct);

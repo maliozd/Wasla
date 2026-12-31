@@ -349,7 +349,7 @@ public sealed partial class PrintBridgeManualConnectionTests
         var english = Load(".en-US");
         var view = Read("src", "Wasla.Web", "Areas", "Tenant", "Views", "PrintBridge", "Setup.cshtml");
         var manualKeys = english.Keys.Where(k => k.StartsWith("PrintBridge.Manual.", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(22, manualKeys.Length);
+        Assert.Equal(21, manualKeys.Length);
 
         foreach (var culture in Cultures)
         {

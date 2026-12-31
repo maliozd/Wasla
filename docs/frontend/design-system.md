@@ -342,6 +342,21 @@ Tests: `Web/OrderSettingsBrowserTests` (Turkish light at 1,440 px with the order
 
 Tests: `Platform/PlatformConnectionListRulesTests`, `Platform/PlatformConnectionListWebTests` (four cultures), `Web/PlatformConnectionListPresentationTests`, `Web/PlatformConnectionsBrowserTests` (Turkish light and dark and Arabic light at 1,440 px, Turkish light and Russian dark at 390 px; screenshots with `WASLA_TEST_SCREENSHOTS`), `Web/PlatformConnectionRemovalBrowserTests` and `Web/PlatformConnectionCredentialBrowserTests`.
 
+## First printer setup
+
+**Owns:** the look of `/print-bridge/setup` for a business without a device, from the owner's drawings of 2026-12-31 ("Kabloyu tak"). What the page does and says is in [../integrations/print-bridge.md](../integrations/print-bridge.md#setup-page-web-panel). A business with a device sees the general setup page, which keeps its look.
+
+- **Where.** `_PrintBridgeFirstInstall.cshtml` (the steps), `_PrintBridgeCableScene.cshtml` (the scene) and `wasla-print-bridge-first-install.css` (`wasla-pb-*`). `print-bridge-setup.js` shows one step at a time and sets the scene's `data-stage`.
+- **The scene is the progress.** The computer, the cable and the printer: after each step the plug is one stop further, and at 3 it is in the printer, which opens its eyes and holds a receipt that says "connected". Stage 3 follows only the server's confirmation, and the receipt is part of the drawing: it does not say that a test receipt printed. The drawing is hidden from screen readers; the stops under it are a list with the current one marked (`aria-current="step"`).
+- **The printer keeps its eyes** (closed until it is connected). This is the owner's choice for this drawing; it does not allow figures elsewhere.
+- **Motion.** The plug and its cable move to the next stop together, once per step. With reduced motion, or in a browser that cannot move a path, both are simply there.
+- **Night.** The scene has its own night colours; the paper stays light in both themes.
+- **Arabic.** The scene is mirrored, so the cable runs from the right to the left. The writing in it is not.
+- **Width.** The scene and the steps follow the width of their container, because the menu can be folded. Where the container is narrower than 860 px the side notes stand under the step. On a low screen the scene gets smaller, so that the step's button stays in sight.
+- **The end.** When the connection is confirmed the focus moves to the new heading only if it was in the step that went away; then the page also scrolls to the scene when it is out of sight.
+
+Tests: `Web/PrintBridgeFirstInstallBrowserTests` (every step in four languages, on a computer, a tablet and a phone, light and dark, and the motion), `Web/PrintBridgeFirstInstallWebTests`, `Printing/PrintBridgeFirstInstallTests` and `PrintBridge/print-bridge-first-install.test.js`.
+
 ## Couriers page (WAS-381)
 
 From the approved Figma file `PgJGQLSm0FTBlulAX5Z67K`, frames `34:669`, `34:829`, `34:1010` and `34:1200`, built with the shared table, status, button and dialog. Styles: `wasla-couriers.css`.
@@ -526,5 +541,6 @@ Tests: `Web/StatusPageWebTests` (which answers get the page, the equal answers f
 | Signup page | `src/Wasla.Web/wwwroot/css/wasla-signup.css`, `wwwroot/js/signup/*.js`, `Views/Signup/Index.cshtml`, `Views/Shared/_Signup*.cshtml` |
 | Registration status and checkout pages | `src/Wasla.Web/wwwroot/css/wasla-registration-status.css`, `Views/Shared/_RegistrationStatus*.cshtml`, `Views/Signup/Pending.cshtml`, `Views/Checkout/*.cshtml`, `Models/Signup/RegistrationStatusPresentation.cs` |
 | Not-found and not-saved pages | `src/Wasla.Web/StatusPages/`, `Views/Error/StatusPage.cshtml`, `wwwroot/css/wasla-status-page.css`, `wwwroot/images/status-pages/` |
+| First printer setup | `src/Wasla.Web/wwwroot/css/wasla-print-bridge-first-install.css`, `Areas/Tenant/Views/PrintBridge/_PrintBridgeFirstInstall.cshtml`, `_PrintBridgeCableScene.cshtml`, `wwwroot/js/print-bridge/print-bridge-setup.js` |
 | Report page | `src/Wasla.Web/wwwroot/css/wasla-reports.css`, `wwwroot/js/reports/reports-page.js`, `Areas/Tenant/Views/Reports/*` |
 | Public marketing site | `src/Wasla.Web/wwwroot/css/wasla-marketing.css`, `wwwroot/js/wasla-marketing.js`, `wwwroot/fonts/`, `wwwroot/lib/bootstrap-5.3.3/`, `wwwroot/lib/bootstrap-icons-1.11.3/`, `wwwroot/images/marketing/`, `Views/Home/Index.cshtml`, `Views/Home/ComingSoon.cshtml`, `Views/Marketing/Pos.cshtml`, `Views/Marketing/PrivacyNotice.cshtml`, `Views/Contact/Index.cshtml`, `Views/Shared/_Public*.cshtml`, `Views/Shared/_Marketing*.cshtml` |

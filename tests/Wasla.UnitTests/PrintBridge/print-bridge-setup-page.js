@@ -16,6 +16,7 @@ const CONNECTION_URL = "/print-bridge/setup/devices/dev-1/connection";
 const SESSION_URL = "/print-bridge/setup/session";
 const STATUS_URL = "/print-bridge/setup/session/s1/status";
 const DOWNLOAD_URL = "/print-bridge/download/package";
+const DEVICE_LIST_URL = "/print-bridge/devices/list";
 const PROTOCOL_URL = "wasla-printbridge://setup?server=x&code=hidden";
 const WINDOWS = { platform: "Win32", userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" };
 
@@ -100,19 +101,21 @@ function element(id, focused, init = {}) {
     scrollIntoView() {},
     querySelector: (selector) => (init.children && init.children[selector]) || null,
     setAttribute: (n, v) => { attributes[n] = String(v); },
-    getAttribute: (n) => (n in attributes ? attributes[n] : null)
+    getAttribute: (n) => (n in attributes ? attributes[n] : null),
+    removeAttribute: (n) => { delete attributes[n]; }
   };
   return el;
 }
 
 /**
  * One Print Bridge setup page. <firstInstall> renders it as the server does for a business without a device:
- * the linear first install, no setup-type choice and no reconnect, and the manual section hidden. <connections> are the server's answers about the
+ * one step at a time, no setup-type choice and no reconnect, and the manual way hidden. <connectedDevices> are the names
+ * the device list gives once asked. <connections> are the server's answers about the
  * new device, in order; an answer that is missing says not connected.
  */
 function page({
   connections = [], statuses = [], issue = null, confirm = () => true, devices = [], canManageDevices = true,
-  firstInstall = false, packageAvailable = true, navigator = WINDOWS, session = null, hash = "",
+  firstInstall = false, packageAvailable = true, connectedDevices = ["KASA-PC"], navigator = WINDOWS, session = null, hash = "",
   // The browser tab's own storage: pass one page's to another page to stand for a reload.
   tabStorage = new Map()
 } = {}) {
@@ -127,7 +130,9 @@ function page({
   const firstInstallIds = [
     "pbStepDownload", "pbStepDownloadTitle", "pbNotWindowsNotice", "pbAlreadyInstalledBtn", "pbDownloadStatus",
     "pbStepPrepare", "pbStepPrepareTitle", "pbPreparedBtn", "pbStepConnect", "pbStepConnectTitle", "pbChooseManualBtn",
-    "pbStepPrinter"
+    "pbDownloadAgainLink", "pbBackToDownloadBtn", "pbRetryAutomaticBtn", "pbManualSetupTitle", "pbFirstInstallScene", "pbSceneCable",
+    "pbStop1", "pbStop2", "pbStop3", "pbFirstInstallDone", "pbFirstInstallDoneTitle", "pbFirstInstallAnnouncement", "pbFirstInstallDevice",
+    "pbSceneDevice"
   ];
   if (firstInstall) {
     ids.push(...firstInstallIds);
@@ -136,11 +141,10 @@ function page({
     // Only the ordinary page has the setup-type choice, the reconnect picker and the "open manual setup" link.
     ids.push("pbReconnectDeviceSection", "pbReconnectDeviceSelect", "pbReconnectDeviceGuidance", "pbOpenManualSetupLink");
   }
-  if (firstInstall) ids.push("pbFirstInstallWaiting", "pbFirstInstallDone");
   // The server renders the device page link only for users that page's policy admits.
   if (canManageDevices) ids.push("pbManualManageDeviceLink");
   const hiddenClass = new Set(["pbManualTokenResult", "pbManualTokenWarning", "pbManualManageDeviceLink", "pbAutoStatus", "pbAutoFallback", "pbReconnectDeviceSection", "pbNotWindowsNotice"]);
-  const hiddenAttribute = new Set(["pbStepPrepare", "pbStepConnect", "pbStepPrinter", "pbFirstInstallDone"]);
+  const hiddenAttribute = new Set(["pbStepPrepare", "pbStepConnect", "pbFirstInstallDone"]);
   const els = Object.fromEntries(ids.map((id) => [id, element(id, focused, {
     classes: hiddenClass.has(id) ? ["d-none"] : [],
     hidden: hiddenAttribute.has(id)
@@ -153,8 +157,8 @@ function page({
   if (els.pbDownloadBtn) els.pbDownloadBtn.href = DOWNLOAD_URL;
   if (els.pbOpenManualSetupLink) els.pbOpenManualSetupLink.href = "#pbManualSetup";
   els.pbAutoUseManualLink.href = "#pbManualSetup";
-  const manualHeader = element("pbManualSetupHeader", focused);
-  els.pbManualSetup = element("pbManualSetup", focused, { hidden: firstInstall, children: { ".accordion-button": manualHeader } });
+  els.pbManualSetup = element("pbManualSetup", focused, { hidden: firstInstall });
+  if (firstInstall) [0, 1, 2, 3].forEach((stage) => els.pbSceneCable.setAttribute("data-stage-" + stage, "path-" + stage));
   els.printBridgeSetupConfig = {
     textContent: JSON.stringify({
       serverUrl: WEB_PANEL_URL,
@@ -163,6 +167,7 @@ function page({
       firstInstall,
       regenerateTokenUrlTemplate: "/print-bridge/devices/{id}/regenerate-token",
       deviceConnectionUrlTemplate: "/print-bridge/setup/devices/{id}/connection",
+      deviceListUrl: firstInstall && canManageDevices ? DEVICE_LIST_URL : null,
       devices,
       messages: MESSAGES
     })
@@ -177,6 +182,7 @@ function page({
   const events = [];
   const doc = {
     readyState: "loading",
+    documentElement: { lang: "tr-TR" },
     getElementById: (id) => els[id] || null,
     querySelector: (selector) => {
       if (selector === 'input[name="__RequestVerificationToken"]') return { value: "antiforgery" };
@@ -212,6 +218,7 @@ function page({
       const result = session ? session() : { ok: true, body: { success: true, protocolUrl: PROTOCOL_URL, statusUrl: STATUS_URL } };
       return result instanceof Error ? Promise.reject(result) : reply(result.ok, result.body, result.status);
     }
+    if (url === DEVICE_LIST_URL) return reply(true, { devices: connectedDevices.map((name) => ({ name, isConnected: true })) });
     if (typeof statuses === "function") return reply(true, statuses(url));
     if (url === STATUS_URL) return reply(true, statuses.length ? statuses.shift() : { success: true, status: "Pending" });
     throw new Error("unexpected request " + url);
@@ -273,7 +280,7 @@ function page({
 
   const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((resolve) => setImmediate(resolve)); };
   return {
-    els, manualHeader, requests, problems, events, win, clipboard, confirms, runResults, focused, radios,
+    els, requests, problems, events, win, clipboard, confirms, runResults, focused, radios,
     async issueToken() { els.pbManualTokenActionBtn.click(); await settle(); },
     async tickIntervals() { for (const fn of [...intervals.values()]) fn(); await settle(); },
     /** Runs the setup script's own timeouts (e.g. the automatic flow's "didn't open?" fallback after 6 s). */
@@ -307,5 +314,5 @@ function page({
 
 module.exports = {
   page, FakeEvent, MESSAGES, WINDOWS,
-  WEB_PANEL_URL, TOKEN, NEW_DEVICE_URL, REGENERATE_URL, CONNECTION_URL, SESSION_URL, STATUS_URL, DOWNLOAD_URL, PROTOCOL_URL
+  WEB_PANEL_URL, TOKEN, NEW_DEVICE_URL, REGENERATE_URL, CONNECTION_URL, SESSION_URL, STATUS_URL, DOWNLOAD_URL, DEVICE_LIST_URL, PROTOCOL_URL
 };

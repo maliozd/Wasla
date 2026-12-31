@@ -2389,36 +2389,60 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>Confirmation is required before replacing the current active device token.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>The token action could not be completed.</value></data>
   <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>No answer was received. Try again; no second device will be created.</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Download Print Bridge setup</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge is an application for 64-bit Windows 10 and 11. You'll run its setup on the computer your receipt printer is connected to; installing it needs administrator permission.</value></data>
-  <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>File: {0}</value></data>
-  <data name="PrintBridge.FirstInstall.NotWindows" xml:space="preserve"><value>This doesn't look like a Windows computer. Open this page on the Windows computer your receipt printer is connected to and finish the setup there. Nothing is downloaded unless you choose to.</value></data>
-  <data name="PrintBridge.FirstInstall.DownloadStarted" xml:space="preserve"><value>Download started. When your browser has saved the setup file, follow step 2.</value></data>
-  <data name="PrintBridge.FirstInstall.AlreadyInstalled" xml:space="preserve"><value>Print Bridge is already installed</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Download Print Bridge</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>For 64-bit Windows 10 and 11.</value></data>
+  <data name="PrintBridge.FirstInstall.NotWindows" xml:space="preserve"><value>This doesn't look like a Windows computer. Open this page on the Windows computer your receipt printer is connected to. Nothing is downloaded unless you choose to.</value></data>
+  <data name="PrintBridge.FirstInstall.DownloadStarted" xml:space="preserve"><value>Download started. Open the file when your browser has saved it.</value></data>
+  <data name="PrintBridge.FirstInstall.AlreadyInstalled" xml:space="preserve"><value>Already installed</value></data>
   <data name="PrintBridge.FirstInstall.Download.Button" xml:space="preserve"><value>Download Print Bridge</value></data>
   <data name="PrintBridge.FirstInstall.Download.Missing" xml:space="preserve"><value>Print Bridge setup hasn't been published here yet, so it can't be downloaded from this page. If Print Bridge is already installed, you can continue below, or set this up later.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Title" xml:space="preserve"><value>Install Print Bridge</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.RunSetup" xml:space="preserve"><value>Open the downloaded file, {0}, and follow the setup. Windows asks for administrator permission, because setup installs Print Bridge and its printing service for everyone who uses this computer.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Run" xml:space="preserve"><value>When setup has finished, choose "Launch" on its last page, or open Wasla Print Bridge from the Start menu. After that it starts by itself whenever someone signs in to Windows.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Title" xml:space="preserve"><value>Open the downloaded file and install it</value></data>
   <data name="PrintBridge.FirstInstall.Prepare.Runtime" xml:space="preserve"><value>If this computer doesn't have the Microsoft Edge WebView2 Runtime yet, setup installs it too; that needs an internet connection.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Done" xml:space="preserve"><value>I installed and opened Print Bridge</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Automatic.Title" xml:space="preserve"><value>Automatic connection</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Automatic.Body" xml:space="preserve"><value>Opens Print Bridge on this computer and connects it to Wasla as a new device. Your browser may ask whether to open the app.</value></data>
+  <!-- First printer setup (2026-12-31) -->
+  <data name="PrintBridge.FirstInstall.Page.Title" xml:space="preserve"><value>Connect your printer</value></data>
+  <data name="PrintBridge.FirstInstall.Page.Intro" xml:space="preserve"><value>Three steps. Do them on the Windows computer your receipt printer is connected to.</value></data>
+  <data name="PrintBridge.FirstInstall.Stop.Download" xml:space="preserve"><value>Download</value></data>
+  <data name="PrintBridge.FirstInstall.Stop.Install" xml:space="preserve"><value>Install</value></data>
+  <data name="PrintBridge.FirstInstall.Stop.Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="PrintBridge.FirstInstall.StepOf" xml:space="preserve"><value>Step {0} / 3</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Body" xml:space="preserve"><value>The small Windows program that connects the printer to Wasla. With the download the cable reaches its first stop.</value></data>
+  <data name="PrintBridge.FirstInstall.Download.OtherComputer" xml:space="preserve"><value>If this isn't the computer the printer is connected to, open the page there.</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Again" xml:space="preserve"><value>Download again</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Body" xml:space="preserve"><value>If Windows asks for permission, choose "Yes". When setup has finished, open Print Bridge with "Launch" on its last page.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.YouSay" xml:space="preserve"><value>This page can't see the setup; you say when it is done.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Permission" xml:space="preserve"><value>Setup needs administrator permission.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.StartMenu" xml:space="preserve"><value>If you closed the "Launch" page, open Wasla Print Bridge from the Start menu.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.Body" xml:space="preserve"><value>The button opens Print Bridge on this computer and connects it to your restaurant. If the browser asks, allow it.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.NotOpened" xml:space="preserve"><value>Didn't it open?</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.Checked" xml:space="preserve"><value>The page checks the connection itself.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.NotInstalled" xml:space="preserve"><value>Not installed yet?</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.BackToStart" xml:space="preserve"><value>Back to the first step</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Step" xml:space="preserve"><value>By hand</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Title" xml:space="preserve"><value>Plug in the cable by hand</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Body" xml:space="preserve"><value>If the button didn't open Print Bridge, enter these two values in Print Bridge's Settings.</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.ShownOnce" xml:space="preserve"><value>This token is shown only once; if you leave the page, you create a new one.</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Waiting" xml:space="preserve"><value>Waiting for Print Bridge</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Note" xml:space="preserve"><value>Creating a token doesn't connect the printer. When Print Bridge connects, the cable plugs itself in and this page shows it.</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Retry" xml:space="preserve"><value>Try the button again</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Label" xml:space="preserve"><value>Connected</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Title" xml:space="preserve"><value>Your printer is awake</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Body" xml:space="preserve"><value>Now choose your printer in Print Bridge and try it with "Print test receipt". When you hold the receipt, click "Finish"; setup is complete.</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Panel" xml:space="preserve"><value>Go to the Dashboard</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Devices" xml:space="preserve"><value>See devices</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Question" xml:space="preserve"><value>Should receipts print by themselves?</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Settings" xml:space="preserve"><value>Open the automatic receipt setting</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Automatic" xml:space="preserve"><value>Automatic receipts are off until you turn them on. Until then you print receipts yourself.</value></data>
+  <data name="PrintBridge.FirstInstall.Receipt.Wish" xml:space="preserve"><value>Enjoy your meal</value></data>
+  <!-- /First printer setup -->
+  <data name="PrintBridge.FirstInstall.Prepare.Done" xml:space="preserve"><value>I installed and opened it</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Automatic.Button" xml:space="preserve"><value>Open Print Bridge and connect</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Manual.Title" xml:space="preserve"><value>Manual connection</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>You enter the Wasla Web Panel URL and a device token in Print Bridge's Settings yourself. Use this if the app doesn't open automatically.</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Choose how to connect</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Choose and test your printer</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>In Print Bridge, choose your printer in the list; it is saved as soon as you choose it. Try it with "Print test receipt", then click "Finish".</value></data>
-  <data name="PrintBridge.FirstInstall.Waiting" xml:space="preserve"><value>This step says so when the connection is made.</value></data>
-  <data name="PrintBridge.FirstInstall.Done" xml:space="preserve"><value>Print Bridge is connected. If your test receipt printed, setup is finished.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Plug in the cable</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Web Panel URL and device token</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>Use this if Print Bridge doesn't open from this page. Print Bridge's Settings screen asks for exactly these two values.</value></data>
   <data name="PrintBridge.Manual.WebPanelUrlLabel" xml:space="preserve"><value>Wasla Web Panel URL</value></data>
   <data name="PrintBridge.Manual.CopyWebPanelUrl" xml:space="preserve"><value>Copy Wasla Web Panel URL</value></data>
   <data name="PrintBridge.Manual.WebPanelUrlCopied" xml:space="preserve"><value>Wasla Web Panel URL copied.</value></data>
   <data name="PrintBridge.Manual.TokenIntro" xml:space="preserve"><value>The device token is created for your choice above: a new device, or the existing device you selected to reconnect.</value></data>
-  <data name="PrintBridge.Manual.TokenIntroNewDevice" xml:space="preserve"><value>The device token is created for a new device.</value></data>
   <data name="PrintBridge.Manual.CreateNewDeviceToken" xml:space="preserve"><value>Create a device token</value></data>
   <data name="PrintBridge.Manual.CreateReconnectToken" xml:space="preserve"><value>Create a new token for the selected device</value></data>
   <data name="PrintBridge.Manual.TokenCreatedFor" xml:space="preserve"><value>Device token created for {0}.</value></data>
