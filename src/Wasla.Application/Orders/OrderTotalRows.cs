@@ -1,4 +1,5 @@
 using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Orders;
 
@@ -23,17 +24,58 @@ public readonly record struct OrderTotalRows(decimal? Discount, decimal? Vat)
     /// difference: a row that does not add up would mislead. A total that is not reached with the delivery fee is tried
     /// once more without it. The lines are rounded one by one, so one cent per line is allowed.
     /// </summary>
-    public static OrderTotalRows For(Order order)
+    public static OrderTotalRows For(Order order) => For(order, out _);
+
+    /// <summary>
+    /// The rows, and what the products and their extras come to: the receipt's subtotal. A Trendyol GO line already has
+    /// its extras in it. A Yemeksepeti line does not (<c>paidPrice</c>), so their prices are added here. No order has shown
+    /// whether an extra of a line with several products is charged once or for each of them, so the order's own total
+    /// decides: the count that reaches it is used.
+    /// </summary>
+    /// <param name="linesTotal">Null when the total does not tell how often the extras count. There are no rows then.</param>
+    public static OrderTotalRows For(Order order, out decimal? linesTotal)
+    {
+        var lines = order.Items.Sum(i => i.TotalPrice);
+        var once = order.Items.Sum(i => i.Options.Sum(o => o.Price));
+        // The mock Yemeksepeti client's lines have them too. It states no discount and no VAT, so nothing else can hide there.
+        var alreadyInTheLines = order.DiscountAmount is null or 0m && order.VatAmount is null or 0m
+            && lines + order.DeliveryFee + order.ServiceFee == order.TotalAmount;
+        if (order.Platform != FoodPlatform.Yemeksepeti || once == 0m || alreadyInTheLines)
+        {
+            linesTotal = lines;
+            return Explain(order, lines) ?? default;
+        }
+
+        var forEachProduct = order.Items.Sum(i => i.Quantity * i.Options.Sum(o => o.Price));
+        decimal[] sums = once == forEachProduct ? [lines + once] : [lines + once, lines + forEachProduct];
+        var fitting = sums.Where(sum => Explain(order, sum) is not null).ToList();
+
+        // Both counts can reach the total by chance. By the contract the total is the products and extras, less the discount
+        // and with the VAT on top, so the count that needs every stated amount is the right one.
+        if (fitting.Count > 1)
+        {
+            var stated = new OrderTotalRows(
+                order.DiscountAmount is > 0m and var discount ? Cents(discount) : null,
+                order.VatAmount is > 0m and var vat ? Cents(vat) : null);
+            fitting.RemoveAll(sum => Explain(order, sum) != stated);
+        }
+
+        linesTotal = fitting.Count == 1 ? fitting[0] : sums.Length == 1 ? sums[0] : null;
+        return linesTotal is { } goods ? Explain(order, goods) ?? default : default;
+    }
+
+    /// <summary>The rows that bring <paramref name="lines"/> to the order's total, or null when none do.</summary>
+    private static OrderTotalRows? Explain(Order order, decimal lines)
     {
         var discount = Cents(order.DiscountAmount ?? 0m);
         var vat = Cents(order.VatAmount ?? 0m);
-        var beyondLines = order.TotalAmount - order.Items.Sum(i => i.TotalPrice) - order.ServiceFee;
+        var beyondLines = order.TotalAmount - lines - order.ServiceFee;
 
         if (Rows(beyondLines - order.DeliveryFee) is { } rows)
             return rows;
         if (order.DeliveryFee > 0m && Rows(beyondLines) is { } rowsWithoutTheFee)
             return rowsWithoutTheFee with { DeliveryFeeOutsideTotal = true };
-        return default;
+        return null;
 
         OrderTotalRows? Rows(decimal toExplain)
         {
