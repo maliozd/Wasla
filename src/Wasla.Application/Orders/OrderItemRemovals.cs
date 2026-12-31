@@ -146,8 +146,9 @@ public static class OrderItemRemovals
         state is OrderItemRemovalState.Calling or OrderItemRemovalState.Checking or OrderItemRemovalState.Accepted or OrderItemRemovalState.Unconfirmed;
 
     /// <summary>
-    /// Whether the screens offer the action. An order of one unit has it too: the dialog then says that the order has to
-    /// be rejected instead. So has a Yemeksepeti order that is still new: the dialog says that it has to be accepted first.
+    /// Whether the order's platform and state allow the action. A new order of one unit has it too: the dialog then says that
+    /// the order has to be rejected instead. So has a Yemeksepeti order that is still new: the dialog says that it has to be
+    /// accepted first. An accepted order whose last product has to stay shows no button (<c>OrderDetailResult.OffersItemRemoval</c>).
     /// </summary>
     public static bool IsOffered(FoodPlatform platform, OrderStatus status, OrderItemRemovalState? state, bool autoApproveUnconfirmed) =>
         IsSupported(platform)
