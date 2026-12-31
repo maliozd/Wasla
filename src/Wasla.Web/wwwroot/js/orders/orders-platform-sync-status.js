@@ -1,5 +1,5 @@
 // Live Screen header: platform synchronization status. Each Live Screen snapshot carries the server's reading of the
-// tenant's platform connections (NotConnected, Live or Issue, each platform's state, the last order's time and the
+// tenant's platform connections (NotConnected, SettingUp, Live or Issue, each platform's state, the last order's time and the
 // oldest last successful sync); this script only shows it. An open page or a working poll is never shown as "Live": a
 // snapshot without the section, or a poll that fails, shows a connection issue. No request is sent and nothing is inferred.
 (function (root, factory) {
@@ -25,7 +25,7 @@
   };
 
   /**
-   * Words, look and icon for a snapshot's sync section. Anything that is not one of the server's three states (a
+   * Words, look and icon for a snapshot's sync section. Anything that is not one of the server's four states (a
    * missing section included) is a connection issue: the page never claims "Live" without the backend saying so.
    * Each state has its own words, so the meaning never depends on color or icon.
    */
@@ -34,18 +34,28 @@
     if (state === "Live") return { key: "live", modifier: null, icon: null, text: liveText(sync, message, serverTimeUtc, options || {}) };
     if (state === "NotConnected") return { key: "not-connected", modifier: "off", icon: "bi-plug", text: message("syncStatusNotConnected") };
 
-    var names = [];
-    var platforms = sync && Array.isArray(sync.platforms) ? sync.platforms : [];
-    for (var i = 0; i < platforms.length; i++) {
-      var platform = platforms[i];
-      var key = platform && platform.state === "Issue" ? PLATFORM_MESSAGES[platform.platform] : null;
-      if (key && names.indexOf(message(key)) < 0) names.push(message(key));
-    }
+    var names = platformNames(sync, state === "SettingUp" ? state : "Issue", message);
+    // The normal state of a new Yemeksepeti connection's first days: muted, never a warning.
+    if (state === "SettingUp" && names.length)
+      return { key: "setting-up", modifier: "off", icon: "bi-clock", text: message("syncStatusSettingUp").replace("{0}", names.join(", ")) };
+
     var template = message("syncStatusIssueWithPlatforms");
     var text = names.length && template.indexOf("{0}") >= 0
       ? template.replace("{0}", names.join(", "))
       : message("syncStatusIssue");
     return { key: "issue", modifier: "issue", icon: "bi-exclamation-triangle-fill", text: text };
+  }
+
+  /** The display names of the platforms in one state. */
+  function platformNames(sync, state, message) {
+    var names = [];
+    var platforms = sync && Array.isArray(sync.platforms) ? sync.platforms : [];
+    for (var i = 0; i < platforms.length; i++) {
+      var platform = platforms[i];
+      var key = platform && platform.state === state ? PLATFORM_MESSAGES[platform.platform] : null;
+      if (key && names.indexOf(message(key)) < 0) names.push(message(key));
+    }
+    return names;
   }
 
   /** "Live", with the time of the last order when the server sends one (a tenant with Yemeksepeti, WAS-344). */

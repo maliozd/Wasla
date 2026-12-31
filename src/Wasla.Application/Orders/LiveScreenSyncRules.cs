@@ -2,6 +2,7 @@ using Wasla.Application.Abstractions.Admin;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Admin;
+using Wasla.Application.PlatformConnections;
 using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Orders;
@@ -13,7 +14,8 @@ namespace Wasla.Application.Orders;
 /// (<c>LastSyncAttempt</c>) is not evidence of success, and neither is the absence of a recorded failure.
 /// <para>
 /// Yemeksepeti is the exception (WAS-344): its orders are pushed to Wasla, so the Worker's pass over its connection is
-/// empty and proves nothing. Its state comes from <see cref="YemeksepetiOrderIntakeRules"/>.
+/// empty and proves nothing. Its state comes from its setup, as on the connections page, and from
+/// <see cref="YemeksepetiOrderIntakeRules"/>.
 /// </para>
 /// </summary>
 public static class LiveScreenSyncRules
@@ -36,8 +38,9 @@ public static class LiveScreenSyncRules
 
     /// <summary>
     /// The indicator for one tenant. No connection: NotConnected. Otherwise Issue when any connection is not healthy (one
-    /// healthy platform never hides another's problem), and Live only when every connection is. No restaurant switch
-    /// stops order intake (WAS-343), so an inactive connection is not "off" but a problem: it is reported as Issue.
+    /// healthy platform never hides another's problem), and Live when a platform is. A Yemeksepeti setup still under way is
+    /// no issue and takes nothing from another platform's Live; alone it is SettingUp. No restaurant switch stops order
+    /// intake (WAS-343), so an inactive connection is not "off" but a problem: it is reported as Issue.
     /// </summary>
     /// <param name="yemeksepeti">
     /// Whether Yemeksepeti's orders reach Wasla; needed when the tenant has a Yemeksepeti connection. Without it that
@@ -56,7 +59,9 @@ public static class LiveScreenSyncRules
             ? LiveScreenSyncState.NotConnected
             : platforms.Any(platform => platform.State == LiveScreenSyncState.Issue)
                 ? LiveScreenSyncState.Issue
-                : LiveScreenSyncState.Live;
+                : platforms.Any(platform => platform.State == LiveScreenSyncState.Live)
+                    ? LiveScreenSyncState.Live
+                    : LiveScreenSyncState.SettingUp;
 
         // Everything up to this instant has been synchronized from every active platform Wasla fetches orders from.
         // Unknown when one has never completed a sync, or when there is none: Yemeksepeti's orders are never fetched.
@@ -84,9 +89,16 @@ public static class LiveScreenSyncRules
         // In Mock mode nothing is pushed: the Worker's pass makes the mock orders, so it is judged like a fetched platform.
         if (connection.Platform == FoodPlatform.Yemeksepeti && yemeksepeti is not { OrdersArePushed: false })
         {
-            return yemeksepeti is not null && YemeksepetiOrderIntakeRules.OrdersArrive(connection, yemeksepeti, nowUtc)
-                ? LiveScreenSyncState.Live
-                : LiveScreenSyncState.Issue;
+            if (yemeksepeti is null || !connection.IsActive)
+                return LiveScreenSyncState.Issue;
+
+            return PlatformConnectionListRules.YemeksepetiSetupState(yemeksepeti.SetupStatus) switch
+            {
+                PlatformConnectionListState.Error => LiveScreenSyncState.Issue,
+                // An order Wasla could not take is a problem at any stage: Yemeksepeti already sends them.
+                PlatformConnectionListState.AwaitingApproval when yemeksepeti.LastOrderFailureUtc is null => LiveScreenSyncState.SettingUp,
+                _ => YemeksepetiOrderIntakeRules.OrdersArrive(connection, yemeksepeti, nowUtc) ? LiveScreenSyncState.Live : LiveScreenSyncState.Issue
+            };
         }
 
         return ProviderConnectionHealthRules.Classify(

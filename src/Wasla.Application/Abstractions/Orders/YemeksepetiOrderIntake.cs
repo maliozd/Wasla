@@ -1,3 +1,5 @@
+using Wasla.Domain.Enums;
+
 namespace Wasla.Application.Abstractions.Orders;
 
 /// <summary>
@@ -17,6 +19,9 @@ public sealed record YemeksepetiOrderIntake
 
     /// <summary>The Remote ID of the tenant's current Yemeksepeti setup, which routes its orders; null without a setup.</summary>
     public string? RoutedRemoteId { get; init; }
+
+    /// <summary>Where that setup stands; null without a setup. No order can arrive before Yemeksepeti mapped the restaurant.</summary>
+    public YemeksepetiLinkStatus? SetupStatus { get; init; }
 
     /// <summary>When Wasla last failed to take one of this tenant's orders, or null once a later one was taken.</summary>
     public DateTime? LastOrderFailureUtc { get; init; }

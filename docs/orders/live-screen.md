@@ -280,8 +280,9 @@ The snapshot carries `sync: { state, lastOrderUtc, lastSuccessfulSyncUtc, platfo
 | State | When | Badge |
 | --- | --- | --- |
 | `NotConnected` | The tenant has no platform connection | `Orders.LiveDisplay.SyncStatus.NotConnected`, muted, plug icon |
-| `Live` | Every Trendyol GO connection has a successful sync within its stale threshold and did not fail its last attempt; Yemeksepeti's orders can arrive | `Orders.LiveDisplay.LiveStatus`, the existing green look with the dot; with a Yemeksepeti connection `Orders.LiveDisplay.LiveStatusWithLastOrder` ("Canlı, son sipariş 14:32") |
-| `Issue` | A connection is inactive; a Trendyol GO connection failed its last attempt, is paused by the circuit breaker, never completed a sync, or has no successful sync within its threshold; or nothing shows that Yemeksepeti's orders arrive | `Orders.LiveDisplay.SyncStatus.IssueWithPlatforms` naming the affected platforms (or `…SyncStatus.Issue`), warning look, triangle icon |
+| `SettingUp` | Yemeksepeti has not mapped the restaurant yet, and no other platform is connected | `Orders.LiveDisplay.SyncStatus.SettingUp` ("Yemeksepeti: kurulum sürüyor"), muted, clock icon |
+| `Live` | Every Trendyol GO connection has a successful sync within its stale threshold and did not fail its last attempt; Yemeksepeti's orders can arrive, or its setup is under way beside a live Trendyol GO | `Orders.LiveDisplay.LiveStatus`, the existing green look with the dot; with a Yemeksepeti connection `Orders.LiveDisplay.LiveStatusWithLastOrder` ("Canlı, son sipariş 14:32") |
+| `Issue` | A connection is inactive; a Trendyol GO connection failed its last attempt, is paused by the circuit breaker, never completed a sync, or has no successful sync within its threshold; Yemeksepeti's setup has a problem; or nothing shows that its orders arrive | `Orders.LiveDisplay.SyncStatus.IssueWithPlatforms` naming the affected platforms (or `…SyncStatus.Issue`), warning look, triangle icon |
 
 Per Trendyol GO connection, the classification is `ProviderConnectionHealthRules.Classify` (the same rule as the Central Admin view) with the Live Screen's own threshold:
 
@@ -296,10 +297,14 @@ Yemeksepeti sends its orders to Wasla, and the Worker's pass over its connection
 
 | Situation | Badge |
 | --- | --- |
+| The setup is under way (`Requested`, `SentToProvider`) | "Yemeksepeti: kurulum sürüyor", or Live beside a live Trendyol GO |
+| The setup has a problem (`Problem`) | Issue |
 | Everything works | Live, with the time of the last order |
 | No order for hours | Live, with the time of the last order. A quiet hour is not a problem |
 | Wasla's own webhook address does not answer | Issue, for every tenant with Yemeksepeti |
 | An order that arrived for this restaurant was not taken | Issue, for this tenant only, until the next order is taken |
+
+**The setup comes first** (WAS-398). Yemeksepeti sends orders only after it mapped the restaurant, so until then the badge does not say live, and it does not warn either: that is the normal state of the first days. The setup's status is read with the rule of Platform connections (`PlatformConnectionListRules.YemeksepetiSetupState`), so the two never contradict each other. An order that came all the same and was not taken is an issue at any stage. `AwaitingFirstOrder`, `Connected` and a connection without a setup go by the evidence below.
 
 The connection is live only while all of these hold:
 

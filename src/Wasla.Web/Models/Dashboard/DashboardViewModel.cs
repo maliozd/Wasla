@@ -94,8 +94,12 @@ public enum DashboardTone
 
 public sealed record DashboardHealthLabel(DashboardTone Tone, string Text);
 
+/// <param name="PlatformDone">What the first step says with its tick, once a platform is connected.</param>
 /// <param name="IsPrimary">Its step has the page's one orange button; false while waiting orders have it.</param>
-public sealed record DashboardStart(DashboardStartStep Step, string? PlatformDone, bool HasOrders, bool IsPrimary);
+/// <param name="PlatformNotDone">The first step without a tick: a platform was chosen, and none of them is connected yet.</param>
+public sealed record DashboardStart(DashboardStartStep Step, string? PlatformDone, bool HasOrders, bool IsPrimary, DashboardStartPlatform? PlatformNotDone = null);
+
+public sealed record DashboardStartPlatform(string Title, string? Note);
 
 public sealed record DashboardWork(DashboardTone Tone, IReadOnlyList<DashboardWorkItem> Items, string ActionText, bool ActionIsPrimary);
 

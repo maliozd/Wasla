@@ -10,7 +10,8 @@ namespace Wasla.Infrastructure.Services;
 
 /// <summary>
 /// Reads whether a tenant's Yemeksepeti orders reach Wasla (WAS-344): the shared result of the public address check, the
-/// tenant's own setup in CentralDb (its Remote ID and its last order Wasla could not take) and its latest stored order.
+/// tenant's own setup in CentralDb (its Remote ID, where it stands and its last order Wasla could not take) and its latest
+/// stored order.
 /// One statement per database, whatever the number of orders.
 /// </summary>
 public sealed class YemeksepetiOrderIntakeReader(
@@ -30,7 +31,7 @@ public sealed class YemeksepetiOrderIntakeReader(
 
         var setup = await central.YemeksepetiRestaurantLinks.AsNoTracking()
             .Where(l => l.TenantId == tenantId && l.RetiredAtUtc == null)
-            .Select(l => new { l.RemoteId, l.LastOrderFailureAtUtc })
+            .Select(l => new { l.RemoteId, l.Status, l.LastOrderFailureAtUtc })
             .SingleOrDefaultAsync(ct)
             .ConfigureAwait(false);
 
@@ -39,6 +40,7 @@ public sealed class YemeksepetiOrderIntakeReader(
             OrdersArePushed = true,
             WebhookCheck = check.Latest,
             RoutedRemoteId = setup?.RemoteId,
+            SetupStatus = setup?.Status,
             LastOrderFailureUtc = setup?.LastOrderFailureAtUtc,
             LastOrderUtc = lastOrder
         };

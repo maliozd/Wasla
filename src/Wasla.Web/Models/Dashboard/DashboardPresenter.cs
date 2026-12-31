@@ -43,7 +43,7 @@ public sealed class DashboardPresenter(IStringLocalizer localizer, DashboardUser
             Today = DateOnly.FromDateTime(now),
             Health = Health(panel),
             Work = work,
-            Start = startStep is { } step ? new DashboardStart(step, ConnectedPlatforms(panel), hasOrders, IsPrimary: work is not { ActionIsPrimary: true }) : null,
+            Start = startStep is { } step ? new DashboardStart(step, ConnectedPlatforms(panel), hasOrders, IsPrimary: work is not { ActionIsPrimary: true }, PlatformNotDone(panel)) : null,
             WaitingRefunds = refunds ?? [],
             Day = panel.Today is { } today ? Day(today, panel.WeekAgo, now, hasOrders) : null,
             Kitchen = panel.Kitchen is { } kitchen ? Kitchen(kitchen, panel.Today, panel.ReadAtUtc) : null,
@@ -77,18 +77,7 @@ public sealed class DashboardPresenter(IStringLocalizer localizer, DashboardUser
         var labels = new List<DashboardHealthLabel>();
         if (panel.Platforms is { Count: 0 })
             labels.Add(new(DashboardTone.Off, L("Orders.LiveDisplay.SyncStatus.NotConnected")));
-        foreach (var platform in (panel.Platforms ?? []).OrderBy(p => ReportPresenter.PlatformOrder(p.Platform)))
-        {
-            var (tone, key) = platform.State switch
-            {
-                DashboardPlatformState.Open => (DashboardTone.Good, "Dashboard.Health.PlatformOpen"),
-                DashboardPlatformState.Closed => (DashboardTone.Off, "Dashboard.Health.PlatformClosed"),
-                DashboardPlatformState.AwaitingFirstSync => (DashboardTone.Off, "Dashboard.Health.PlatformFirstSync"),
-                DashboardPlatformState.Problem => (DashboardTone.Bad, "Dashboard.Health.PlatformProblem"),
-                _ => (DashboardTone.Good, "Dashboard.Health.PlatformConnected")
-            };
-            labels.Add(new(tone, L(key, Name(platform.Platform))));
-        }
+        labels.AddRange((panel.Platforms ?? []).OrderBy(p => ReportPresenter.PlatformOrder(p.Platform)).Select(PlatformLabel));
 
         // Nothing is said about a printer whose computer could not be looked up.
         if (panel.Printing is { Status.PrintBridge: not LiveScreenPrintBridgePresence.Unknown } printing)
@@ -99,6 +88,20 @@ public sealed class DashboardPresenter(IStringLocalizer localizer, DashboardUser
         }
 
         return labels;
+    }
+
+    private DashboardHealthLabel PlatformLabel(DashboardPlatform platform)
+    {
+        var (tone, key) = platform.State switch
+        {
+            DashboardPlatformState.Open => (DashboardTone.Good, "Dashboard.Health.PlatformOpen"),
+            DashboardPlatformState.Closed => (DashboardTone.Off, "Dashboard.Health.PlatformClosed"),
+            DashboardPlatformState.AwaitingFirstSync => (DashboardTone.Off, "Dashboard.Health.PlatformFirstSync"),
+            DashboardPlatformState.SettingUp => (DashboardTone.Off, "Orders.LiveDisplay.SyncStatus.SettingUp"),
+            DashboardPlatformState.Problem => (DashboardTone.Bad, "Dashboard.Health.PlatformProblem"),
+            _ => (DashboardTone.Good, "Dashboard.Health.PlatformConnected")
+        };
+        return new(tone, L(key, Name(platform.Platform)));
     }
 
     /// <summary>A printer computer that worked before and is not seen now. One that never connected is a setup to finish.</summary>
@@ -173,12 +176,27 @@ public sealed class DashboardPresenter(IStringLocalizer localizer, DashboardUser
             : new DashboardWork(tone, items, L("Setup.OpenLiveScreen"), ActionIsPrimary: false);
     }
 
-    private string? ConnectedPlatforms(DashboardPanel panel) => panel.Platforms switch
+    /// <summary>The first step never calls a platform connected whose label above it says otherwise.</summary>
+    private static bool IsConnected(DashboardPlatform platform) =>
+        platform.State is not (DashboardPlatformState.SettingUp or DashboardPlatformState.Problem);
+
+    private string? ConnectedPlatforms(DashboardPanel panel) => panel.Platforms?.Where(IsConnected).ToList() switch
     {
         [var one] => L("Dashboard.Start.PlatformDone", Name(one.Platform)),
         { Count: > 1 } => L("Dashboard.Start.PlatformsDone"),
         _ => null
     };
+
+    private DashboardStartPlatform? PlatformNotDone(DashboardPanel panel)
+    {
+        if (panel.Platforms is not { Count: > 0 } platforms || platforms.Any(IsConnected))
+            return null;
+
+        var platform = platforms.MinBy(p => ReportPresenter.PlatformOrder(p.Platform))!;
+        return platform.State == DashboardPlatformState.SettingUp
+            ? new(Name(platform.Platform), L(YemeksepetiSetupPresentation.SubtitleKey(PlatformConnectionListState.AwaitingApproval)))
+            : new(PlatformLabel(platform).Text, Note: null);
+    }
 
     private DashboardDayCard Day(DashboardDay today, DashboardWeekAgo? weekAgo, DateTime now, bool hasOrders)
     {

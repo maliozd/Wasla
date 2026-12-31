@@ -71,7 +71,10 @@ public enum DashboardPlatformState
     AwaitingFirstSync = 3,
 
     /// <summary>The Live Screen's connection issue (<see cref="LiveScreenSyncState.Issue"/>).</summary>
-    Problem = 4
+    Problem = 4,
+
+    /// <summary>Yemeksepeti has not mapped the restaurant yet (<see cref="LiveScreenSyncState.SettingUp"/>).</summary>
+    SettingUp = 5
 }
 
 /// <summary>The Live Screen's receipt printing status (WAS-340), with the device to name when none is seen.</summary>
