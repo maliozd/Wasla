@@ -22,12 +22,13 @@ namespace Wasla.Infrastructure.Services;
 /// Creating a user (WAS-116) also takes the tenant database's creation lock first in its transaction, so simultaneous
 /// creates run one at a time and the later ones find the email instead of deadlocking at their inserts. A create chosen
 /// as a deadlock victim is tried again from the start, and a duplicate key on the email index is answered as a
-/// duplicate email. An update chosen as a deadlock victim is tried again too: two updates of one user at the same moment
-/// both read the row before either writes, and the one tried again finds the user changed.
+/// duplicate email. Every other change chosen as a deadlock victim is tried again too (WAS-250): two updates of one user
+/// at the same moment both read the row before either writes, and the one tried again finds the user changed; of two
+/// Owners who demote, deactivate or remove each other, the one tried again finds itself no longer authorized.
 /// </remarks>
 public sealed class TenantUserRoleService : ITenantUserRoleService
 {
-    /// <summary>How many times one creation or update is tried in all when SQL Server picks it as a deadlock victim.</summary>
+    /// <summary>How many times one change is tried in all when SQL Server picks it as a deadlock victim.</summary>
     internal const int MaxDeadlockAttempts = 3;
 
     /// <summary>
@@ -128,10 +129,10 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
     /// InvalidOperationException around the SqlException; this loop is the only retry. SQL Server has rolled a deadlock
     /// victim back, so nothing was written, and the next attempt reads everything again.
     /// </summary>
-    private async Task<TenantUserMutationResult> RetryDeadlockVictimAsync(
+    private async Task<TResult> RetryDeadlockVictimAsync<TResult>(
         Guid tenantId,
         string operation,
-        Func<Task<TenantUserMutationResult>> attemptAsync)
+        Func<Task<TResult>> attemptAsync)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -290,7 +291,18 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
         return TenantUserMutationResult.Updated(user.Id);
     }
 
-    public async Task<TenantUserRoleUpdateResult> ChangeRoleAsync(
+    public Task<TenantUserRoleUpdateResult> ChangeRoleAsync(
+        Guid tenantId,
+        TenantUserActor actor,
+        Guid userId,
+        UserRole role,
+        CancellationToken ct) =>
+        RetryDeadlockVictimAsync(
+            tenantId,
+            "role change",
+            () => TryChangeRoleAsync(tenantId, actor, userId, role, ct));
+
+    private async Task<TenantUserRoleUpdateResult> TryChangeRoleAsync(
         Guid tenantId,
         TenantUserActor actor,
         Guid userId,
@@ -325,7 +337,18 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
         return TenantUserRoleUpdateResult.Updated();
     }
 
-    public async Task<TenantUserRoleUpdateResult> SetActiveAsync(
+    public Task<TenantUserRoleUpdateResult> SetActiveAsync(
+        Guid tenantId,
+        TenantUserActor actor,
+        Guid userId,
+        bool isActive,
+        CancellationToken ct) =>
+        RetryDeadlockVictimAsync(
+            tenantId,
+            "activation change",
+            () => TrySetActiveAsync(tenantId, actor, userId, isActive, ct));
+
+    private async Task<TenantUserRoleUpdateResult> TrySetActiveAsync(
         Guid tenantId,
         TenantUserActor actor,
         Guid userId,
@@ -361,7 +384,17 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
         return TenantUserRoleUpdateResult.Updated();
     }
 
-    public async Task<TenantUserRoleUpdateResult> RemoveAsync(
+    public Task<TenantUserRoleUpdateResult> RemoveAsync(
+        Guid tenantId,
+        TenantUserActor actor,
+        Guid userId,
+        CancellationToken ct) =>
+        RetryDeadlockVictimAsync(
+            tenantId,
+            "removal",
+            () => TryRemoveAsync(tenantId, actor, userId, ct));
+
+    private async Task<TenantUserRoleUpdateResult> TryRemoveAsync(
         Guid tenantId,
         TenantUserActor actor,
         Guid userId,
