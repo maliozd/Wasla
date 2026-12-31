@@ -2845,6 +2845,8 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
   border-block-start: 1px solid var(--lf-hair);
 }
 .wasla-focus-items + .wasla-order-unavailable .wasla-order-unavailable__label { flex: none; }
+/* The last product's own 10px and these 4px above the button, as much below it before the total's line (WAS-404). */
+.wasla-focus-order .wasla-item-removal { padding-block: 4px 14px; }
 .wasla-focus-order__empty { margin: 0; padding-block: 12px; color: var(--lf-ink-3); font-size: 14px; }
 
 /* Fees and VAT at the start, the total at the end. */
