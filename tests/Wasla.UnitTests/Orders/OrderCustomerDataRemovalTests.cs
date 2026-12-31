@@ -264,7 +264,7 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
         var printed = (await ReceiptsAsync(id)).Single(j => j.Id == reprint.NewPrintJobId).PayloadJson;
         Assert.DoesNotContain(Personal, printed, StringComparison.OrdinalIgnoreCase);
         Assert.Null(ReceiptPayloadCustomerData.Remove(printed));
-        Assert.Equal(124m, JsonDocument.Parse(printed).RootElement.GetProperty("totalAmount").GetDecimal());
+        Assert.Equal(126m, JsonDocument.Parse(printed).RootElement.GetProperty("totalAmount").GetDecimal());
     }
 
     /// <summary>
@@ -632,7 +632,7 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
             ExpectedDeliveryAt = endedAt,
             WaslaOrderNumber = await db.Orders.CountAsync(Ct) + 1,
             WaslaOrderNumberSequence = 0,
-            TotalAmount = 124m, // net prices: 114 + fees 6 - discount 10 + VAT 14, so the receipt has both rows
+            TotalAmount = 126m, // net prices: 114 + extra 2 + fees 6 - discount 10 + VAT 14, so the receipt has both rows
             DeliveryFee = 5m,
             ServiceFee = 1m,
             TotalBeforeItemsChanged = 200m,
