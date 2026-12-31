@@ -170,10 +170,11 @@ internal static class OrderCustomerDataRemover
     /// <summary>What the customer wrote and the links of their photos in a refund request (WAS-379). The request stays.</summary>
     private static Task RemoveFromRefundsAsync(TenantDbContext db, IQueryable<OrderRefundRequest> requests, CancellationToken ct) =>
         db.OrderRefundItems
-            .Where(i => (i.CustomerNote != null || i.CustomerPhotosJson != null) && requests.Any(r => r.Id == i.RequestId))
+            .Where(i => (i.CustomerNote != null || i.CustomerPhotosJson != null || i.HasPhotosWithoutLink) && requests.Any(r => r.Id == i.RequestId))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(i => i.CustomerNote, (string?)null)
-                .SetProperty(i => i.CustomerPhotosJson, (string?)null), ct);
+                .SetProperty(i => i.CustomerPhotosJson, (string?)null)
+                .SetProperty(i => i.HasPhotosWithoutLink, false), ct);
 
     private static async Task<int> RemoveFromReceiptsAsync(TenantDbContext db, Guid orderId, CancellationToken ct)
     {

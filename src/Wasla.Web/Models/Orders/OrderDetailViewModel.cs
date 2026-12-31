@@ -152,6 +152,15 @@ public sealed class OrderDetailViewModel
     /// <summary>The order's refund requests (WAS-379), the most pressing first; empty without one or when they could not be read.</summary>
     public IReadOnlyList<Wasla.Application.Abstractions.Orders.OrderRefundRequestResult> Refunds { get; set; } = [];
 
+    /// <summary>The user may answer refund requests; set only beside one that can be answered.</summary>
+    public bool CanAnswerRefunds { get; set; }
+
+    /// <summary>
+    /// The one refund request whose answer is sent from the order's action bar. With two of them each has its button in its
+    /// own box.
+    /// </summary>
+    public Guid? RefundAnsweredInBar => CanAnswerRefunds && Refunds.Where(refund => refund.CanBeAnswered).ToList() is [{ } only] ? only.Id : null;
+
     /// <summary>The total before products were taken out, when it was another one.</summary>
     public decimal? PreviousTotalAmount { get; set; }
 

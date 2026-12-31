@@ -107,6 +107,10 @@
             OffersCourierSteps = true,
             ButtonSizeClass = "btn-md"
         })
+        @if (Model.RefundAnsweredInBar is { } refundId)
+        {
+            <partial name="_OrderRefundSend" model='new OrderRefundSendModel(refundId, "btn-md")' />
+        }
         @await Html.PartialAsync("_OrderPrintAction", PrintAction(OrderPrintActionPart.Button))
     </div>
 

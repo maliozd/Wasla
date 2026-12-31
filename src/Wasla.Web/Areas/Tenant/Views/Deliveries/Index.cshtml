@@ -61,6 +61,7 @@
 @await Html.PartialAsync("~/Areas/Tenant/Views/Orders/_OrderWindow.cshtml", L["Deliveries.BackToDeliveries"].Value)
 @await Html.PartialAsync("~/Areas/Tenant/Views/Orders/_OrderRejectDialog.cshtml")
 <partial name="~/Areas/Tenant/Views/Orders/_OrderItemRemovalShell.cshtml" />
+<partial name="~/Areas/Tenant/Views/Orders/_OrderRefundShell.cshtml" />
 <form id="ordersCsrfForm" class="d-none">@Html.AntiForgeryToken()</form>
 
 @section Scripts {
@@ -88,6 +89,7 @@
     <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-delivery.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-refund-answer.js" asp-append-version="true"></script>
     @if (canManualPrint)
     {
         <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>

@@ -100,6 +100,7 @@ internal sealed class OrderRefundRound(
         CancellationToken ct)
     {
         var context = connection.ToProviderContext(secretManager);
+        var readAt = Now();
         var waiting = await client.ReadAsync(context, PlatformRefundQuery.Waiting, ct).ConfigureAwait(false);
         if (!waiting.IsSuccess)
         {
@@ -124,7 +125,7 @@ internal sealed class OrderRefundRound(
             }
         }
 
-        var recorded = await recorder.RecordAsync(db, connection, client, read, Now(), ct).ConfigureAwait(false);
+        var recorded = await recorder.RecordAsync(db, connection, client, read, Now(), readAt, ct).ConfigureAwait(false);
         if (recorded.New > 0 || recorded.Changed > 0 || recorded.OtherStore > 0)
         {
             logger.Log(
