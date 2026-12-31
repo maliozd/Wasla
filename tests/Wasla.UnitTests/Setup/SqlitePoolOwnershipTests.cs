@@ -5,7 +5,6 @@ using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Admin;
-using Wasla.UnitTests.GuidedSetup;
 
 namespace Wasla.UnitTests.Setup;
 
@@ -19,7 +18,6 @@ public sealed class SqlitePoolOwnershipTests
     public enum Helper
     {
         OperationalModeTestDatabases,
-        GuidedSetupTenantDatabases,
         CentralTestDatabase,
         RecordingTenantDbFactory
     }
@@ -28,7 +26,6 @@ public sealed class SqlitePoolOwnershipTests
 
     [Theory]
     [InlineData(Helper.OperationalModeTestDatabases)]
-    [InlineData(Helper.GuidedSetupTenantDatabases)]
     [InlineData(Helper.CentralTestDatabase)]
     [InlineData(Helper.RecordingTenantDbFactory)]
     public async Task AnotherHelpersCleanup_WhileThisConnectionOpens_LeavesTheConnectionUsable(Helper other)
@@ -82,7 +79,6 @@ public sealed class SqlitePoolOwnershipTests
 
     [Theory]
     [InlineData(Helper.OperationalModeTestDatabases)]
-    [InlineData(Helper.GuidedSetupTenantDatabases)]
     [InlineData(Helper.CentralTestDatabase)]
     [InlineData(Helper.RecordingTenantDbFactory)]
     public async Task AnotherHelpersCleanup_LeavesThisTransactionAndThisPoolAlone(Helper other)
@@ -127,7 +123,6 @@ public sealed class SqlitePoolOwnershipTests
 
     [Theory]
     [InlineData(Helper.OperationalModeTestDatabases)]
-    [InlineData(Helper.GuidedSetupTenantDatabases)]
     [InlineData(Helper.CentralTestDatabase)]
     [InlineData(Helper.RecordingTenantDbFactory)]
     public async Task OwnCleanup_ReleasesAndDeletesTheHelpersFiles(Helper helper)
@@ -157,16 +152,6 @@ public sealed class SqlitePoolOwnershipTests
                 Assert.Equal(1, await db.AppUsers.CountAsync(Ct));
                 var file = DataSource(db.Database.GetConnectionString());
                 return new UsedHelper(databases, System.IO.Path.GetDirectoryName(file)!, file, Pooled: true);
-            }
-            case Helper.GuidedSetupTenantDatabases:
-            {
-                var databases = new GuidedSetupServiceTests.TenantDatabases();
-                await using var db = await databases.CreateAsync(tenant, Ct, withHooks: false);
-                db.AppUsers.Add(User(Guid.NewGuid()));
-                await db.SaveChangesAsync(Ct);
-                Assert.Equal(1, await db.AppUsers.CountAsync(Ct));
-                var file = DataSource(db.Database.GetConnectionString());
-                return new UsedHelper(databases, System.IO.Path.GetDirectoryName(file)!, file, Pooled: false);
             }
             case Helper.CentralTestDatabase:
             {

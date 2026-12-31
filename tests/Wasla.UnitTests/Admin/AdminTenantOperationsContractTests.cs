@@ -115,9 +115,11 @@ public sealed partial class AdminTenantOperationsContractTests
         Assert.Contains(":focus-visible", css, StringComparison.Ordinal);
         Assert.Contains("outline: 2px solid", css, StringComparison.Ordinal);
         Assert.DoesNotContain("outline: none", css, StringComparison.Ordinal);
+        Assert.Contains("wasla-foundation.css", layout, StringComparison.Ordinal);
         Assert.Contains("@media (max-width: 575.98px)", css, StringComparison.Ordinal);
         Assert.Contains("[dir=\"rtl\"] .wasla-admin-ops .wasla-admin-flip", css, StringComparison.Ordinal);
-        Assert.Contains("var(--bs-", css, StringComparison.Ordinal);
+        // The foundation's colours, which follow the theme; none of its own.
+        Assert.Contains("var(--wasla-", css, StringComparison.Ordinal);
         Assert.DoesNotMatch(new Regex("#[0-9a-fA-F]{3,6}\\b"), css);
         Assert.Contains("wasla-admin-operations.css", layout, StringComparison.Ordinal);
 
@@ -133,6 +135,9 @@ public sealed partial class AdminTenantOperationsContractTests
         var used = AdminSources()
             .SelectMany(source => UsedKey().Matches(source.Text).Select(m => m.Groups[1].Value))
             .Concat(Enum.GetValues<Wasla.Application.Admin.TenantOperationsGuidanceCode>().Select(AdminOperationsPresenter.GuidanceKey))
+            .Concat(Enum.GetValues<Wasla.Application.Admin.TenantOperationsGuidanceCode>().Select(AdminOperationsPresenter.GuidanceTitleKey))
+            .Concat(new[] { "Registrations", "Migrations", "Yemeksepeti", "StoreChanges", "ContactNotifications" }
+                .SelectMany(kind => new[] { $"Admin.Ops.Todo.{kind}", $"Admin.Ops.Todo.{kind}.Hint" }))
             .Where(key => key.StartsWith("Admin.Ops.", StringComparison.Ordinal))
             .ToHashSet(StringComparer.Ordinal);
         Assert.True(used.Count > 150, $"Only {used.Count} keys found.");

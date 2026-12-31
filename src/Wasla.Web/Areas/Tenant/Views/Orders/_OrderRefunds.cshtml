@@ -1,0 +1,151 @@
+@model Wasla.Web.Models.Orders.OrderDetailViewModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Application.Orders
+@using Wasla.Domain.Enums
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The order's refund requests as the platform last reported them (WAS-379), on every screen that shows an order's details
+   and for everyone who sees the order. Who may answer gets a choice for each product that waits (_OrderRefundAnswer).
+   A photo opens at the platform by its link; Wasla loads and keeps none. *@
+@if (Model.Refunds.Count > 0)
+{
+    var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
+    <div class="wasla-refunds">
+        @foreach (var refund in Model.Refunds)
+        {
+            var (tone, icon) = OrderRefundText.Look(refund);
+            var waiting = refund.State == OrderRefundState.Waiting;
+            var answers = Model.CanAnswerRefunds && refund.CanBeAnswered;
+            var title = OrderRefundText.Title(refund, L);
+            var decided = refund.State is OrderRefundState.Accepted or OrderRefundState.Rejected or OrderRefundState.PartlyAccepted;
+            var completedAt = decided ? refund.Items.Max(i => i.CompletedAtUtc)
+                : refund.State == OrderRefundState.AnswerUnclear ? refund.Items.Max(i => i.Answer?.SentAtUtc)
+                : null;
+            var paidByRestaurant = refund.State is OrderRefundState.Accepted or OrderRefundState.PartlyAccepted
+                ? refund.Items.Where(i => i.State == OrderRefundItemState.Accepted).Select(i => i.PaidByRestaurant).Distinct().ToList() is [{ } one] ? one : (bool?)null
+                : null;
+            var body = OrderRefundText.Body(refund, answers, L);
+            var given = OrderRefundText.Given(refund, L);
+            var lines = OrderRefundText.Lines(refund, withoutWaiting: answers);
+            // Only where the products do not all share the request's own state.
+            var eachHasAState = refund.Items.Select(i => i.State).Distinct().Count() > 1;
+            var causes = OrderRefundText.Causes(refund, L);
+            // A part of the amount may have been turned down, and then nobody has said how much goes back.
+            var showsAmount = !answers && refund.Amount is not null && !refund.ProductIsSentAgain && refund.State is not (OrderRefundState.Rejected or OrderRefundState.PartlyAccepted);
+            <section class="wasla-refund wasla-refund--@tone" data-refund-state="@refund.State" aria-label="@title">
+                <div class="wasla-refund__head">
+                    <i class="bi @icon wasla-refund__icon" aria-hidden="true"></i>
+                    <h3 class="wasla-refund__title">@title</h3>
+                    @if (waiting && refund.AnswerByUtc is { } answerBy)
+                    {
+                        <partial name="_OrderRefundLeft" model="new OrderRefundLeftModel(answerBy)" />
+                    }
+                    else if (completedAt is { } at)
+                    {
+                        <span class="wasla-refund__time">@OrderUiHelper.FormatReceivedAtUtc(at, tz, turkeyToday)</span>
+                    }
+                </div>
+                @if (body is not null)
+                {
+                    <p class="wasla-refund__say">@body</p>
+                }
+                @if (paidByRestaurant is { } restaurantPays)
+                {
+                    <p class="wasla-refund__say">@L[restaurantPays ? "Orders.Refund.PaidByRestaurant" : "Orders.Refund.NotPaidByRestaurant"]</p>
+                }
+                @foreach (var answer in given)
+                {
+                    <p class="wasla-refund__given" data-refund-given>
+                        @if (answer.Products.Count > 0)
+                        {<bdi>@string.Join(", ", answer.Products)</bdi><text>: </text>}@answer.Answer@if (answer.By is not null)
+                        {<text> · </text><bdi>@answer.By</bdi>}<text> · </text><bdi>@OrderUiHelper.FormatReceivedAtUtc(answer.AtUtc, tz, turkeyToday)</bdi>
+                        @if (answer.Reason is not null)
+                        {
+                            <span>@answer.Reason</span>
+                        }
+                    </p>
+                }
+                @if (OrderRefundText.LastAnswerFailed(refund))
+                {
+                    <p class="wasla-refund__say wasla-refund__say--strong" data-refund-not-given>@L["Orders.Refund.Answer.NotGiven", OrderRefundText.PlatformName(refund.Platform, L)]</p>
+                }
+                @foreach (var cause in causes)
+                {
+                    <div class="wasla-refund__cause">
+                        <span class="wasla-refund__label">@L["Orders.Refund.Reason"]@if (causes.Count > 1)
+                        {<text> · </text><bdi>@string.Join(", ", cause.Products)</bdi>}</span>
+                        @if (cause.Reason is not null)
+                        {
+                            <strong class="wasla-refund__reason" dir="auto">@cause.Reason</strong>
+                        }
+                        @if (cause.Note is not null)
+                        {
+                            <p class="wasla-refund__note" dir="auto">“@cause.Note”</p>
+                        }
+                        @if (cause.Photos.Count > 0)
+                        {
+                            <span class="wasla-refund__photos">
+                                @for (var i = 0; i < cause.Photos.Count; i++)
+                                {
+                                    <a class="wasla-refund__photo" href="@cause.Photos[i]" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"><i class="bi bi-image" aria-hidden="true"></i>@L["Orders.Refund.Photo", i + 1]<span class="visually-hidden"> (@L["Orders.Refund.PhotoOpens"])</span></a>
+                                }
+                            </span>
+                        }
+                        @if (cause.HasPhotosWithoutLink)
+                        {
+                            <p class="wasla-refund__say wasla-refund__say--strong" data-refund-photos-elsewhere>@L["Orders.Refund.PhotosInPanel", OrderRefundText.PlatformName(refund.Platform, L)]</p>
+                        }
+                    </div>
+                }
+                @if (answers)
+                {
+                    <partial name="_OrderRefundAnswer" model="new OrderRefundAnswerModel(Model, refund, HasOwnButton: Model.RefundAnsweredInBar is null)" />
+                }
+                @if (lines.Count > 0)
+                {
+                <ul class="wasla-refund__lines">
+                    @foreach (var line in lines)
+                    {
+                        <li>
+                            <span class="wasla-refund__qty">@(line.Quantity)×</span>
+                            <span class="wasla-refund__name">
+                                @if (line.ProductName is null)
+                                {
+                                    <em>@L["Orders.Refund.ProductUnknown"]</em>
+                                }
+                                else
+                                {
+                                    <bdi>@line.ProductName</bdi>
+                                }
+                                @if (line.OrderedQuantity is { } ordered)
+                                {
+                                    <span class="wasla-refund__extra">(@L["Orders.Refund.InOrder", ordered])</span>
+                                }
+                                @if (eachHasAState)
+                                {
+                                    <span class="wasla-refund__state">@L["Orders.Refund.Item." + line.State]</span>
+                                }
+                            </span>
+                            @if (line.Amount is { } price && !refund.ProductIsSentAgain)
+                            {
+                                <span class="wasla-refund__price"><bdi>@OrderUiHelper.FormatMoney(price)</bdi></span>
+                            }
+                        </li>
+                    }
+                </ul>
+                }
+                @if (refund.ProductIsSentAgain && refund.State != OrderRefundState.Rejected)
+                {
+                    <p class="wasla-refund__say wasla-refund__say--strong">@L[decided ? "Orders.Refund.SentAgain" : "Orders.Refund.SentAgainIfAccepted"]</p>
+                }
+                else if (showsAmount)
+                {
+                    <p class="wasla-refund__sum">@L["Orders.Refund.Amount"]<strong><bdi>@OrderUiHelper.FormatMoney(refund.Amount!.Value)</bdi></strong></p>
+                }
+            </section>
+        }
+        @* The order's own products follow; two lists of products must not read as one. *@
+        <p class="wasla-refunds__whole">@L["Orders.Refund.Whole"]</p>
+    </div>
+}

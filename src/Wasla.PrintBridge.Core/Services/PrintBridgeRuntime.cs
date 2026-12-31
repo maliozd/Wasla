@@ -1,9 +1,11 @@
 ﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Wasla.Application.Abstractions.Printing;
 using Wasla.PrintBridge.Configuration;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.Options;
 using Wasla.PrintBridge.Printing;
+using Wasla.PrintBridge.Printing.Imaging;
 
 namespace Wasla.PrintBridge.Services;
 
@@ -19,12 +21,14 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     private readonly PrintBridgeDeviceMetadataSync _deviceMetadataSync;
     private readonly LocalPrintJobHistoryStore _historyStore;
     private readonly PrintBridgeJobJournal _journal;
+    private readonly IPrintBridgeNoticeChannel? _notices;
     private readonly AppVersionInfo _appVersion;
     private readonly ILogger<PrintBridgeRuntime> _logger;
     private readonly object _sync = new();
     private readonly List<LocalPrintJobRecord> _recentJobs = [];
 
     private PollingLoop? _loop;
+    private readonly SemaphoreSlim _pollNow = new(0, 1);
     private Task _lastLoopTask = Task.CompletedTask;
     private bool _isRunning;
     private DateTime? _lastSuccessfulContactUtc;
@@ -41,6 +45,24 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     private (string Printer, PrinterAvailability Value, DateTime AtUtc)? _availability;
     private (string Printer, Task Task)? _availabilityRefresh;
     private PrinterAvailabilityState? _lastLoggedAvailability;
+
+    /// <param name="notices">Where the server announces new receipts (WAS-364); without it they are found by polling only.</param>
+    internal PrintBridgeRuntime(
+        WaslaPrintBridgeClient client,
+        ReceiptFormatter formatter,
+        IPrintSpooler spooler,
+        PrintBridgeSettingsHolder holder,
+        PrintBridgeSettingsStore store,
+        PrintBridgeDeviceMetadataSync deviceMetadataSync,
+        LocalPrintJobHistoryStore historyStore,
+        AppVersionInfo appVersion,
+        ILogger<PrintBridgeRuntime> logger,
+        PrintBridgeJobJournal? journal,
+        IPrintBridgeNoticeChannel? notices)
+        : this(client, formatter, spooler, holder, store, deviceMetadataSync, historyStore, appVersion, logger, journal)
+    {
+        _notices = notices;
+    }
 
     public PrintBridgeRuntime(
         WaslaPrintBridgeClient client,
@@ -71,14 +93,26 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     /// <summary>Test-only: awaited during a connection change while new jobs are held, just before listening stops.</summary>
     internal Func<Task>? WhileJobsAreHeldForTests { get; set; }
 
+    /// <summary>Draws a receipt for a printer that takes pictures (WAS-332). Test-only to replace: a drawing that fails.</summary>
+    internal Func<string, ReceiptPaper, ReceiptImage?> DrawReceipt { get; set; } = new ReceiptImageRenderer().Render;
+
     /// <summary>
     /// How long <see cref="StopAsync"/> waits for a print job that was already claimed. Such a job is not cancelled; if it
     /// takes longer, Stop returns and the job finishes in the background.
     /// </summary>
     internal TimeSpan StopGracePeriod { get; set; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// WAS-364: the shortest pause between idle polls while the server announces new receipts. Polling then only collects
+    /// what a lost notice left behind. A longer idle interval in the settings is kept.
+    /// </summary>
+    internal TimeSpan ConnectedIdlePollInterval { get; set; } = TimeSpan.FromSeconds(30);
+
     /// <summary>Waits before repeating mark-printed after a server or network failure; one attempt more than delays.</summary>
     internal IReadOnlyList<TimeSpan> PrintedReportRetryDelays { get; set; } = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3)];
+
+    /// <summary>WAS-342: waits before repeating a claim that got no answer; one attempt more than delays.</summary>
+    internal IReadOnlyList<TimeSpan> ClaimRetryDelays { get; set; } = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3)];
 
     /// <summary>
     /// WAS-216: how long a job's own cycle watches its Windows jobs leave the queue before it hands them to the journal,
@@ -142,6 +176,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 LocalDeviceName = bridge.DisplayName?.Trim() ?? string.Empty,
                 DisplayName = bridge.DisplayName?.Trim() ?? string.Empty,
                 ServerDeviceNameResolved = bridge.ServerDeviceNameResolved,
+                TenantName = bridge.TenantName?.Trim() ?? string.Empty,
                 MachineName = string.IsNullOrWhiteSpace(bridge.MachineName)
                     ? Environment.MachineName
                     : bridge.MachineName,
@@ -158,7 +193,9 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                     _lastIssue),
                 PrinterHealthStatus = printerHealth,
                 TrayIconState = trayIconState,
-                UncertainJobsCount = _historyStore.CountWithStatus(LocalPrintJobStatus.Uncertain)
+                UncertainJobsCount = _historyStore.CountWithStatus(LocalPrintJobStatus.Uncertain),
+                LastReceipt = _historyStore.FindLatest(),
+                ReceiptToCheck = _historyStore.FindLatest(CanResolveHere)
             };
         }
     }
@@ -330,28 +367,34 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
         if (abandon.IsCancellationRequested)
             return PrintBridgeConnectionChange.Abandoned;
 
-        var (current, bridge, ui) = _holder.Snapshot();
-        var connection = new WaslaOptions
-        {
-            ServerUrl = verified.ServerUrl,
-            AgentToken = verified.AgentToken
-        };
-        var updatedBridge = bridge.Clone();
-        var tokenChanged = !string.Equals(current.AgentToken?.Trim(), connection.AgentToken, StringComparison.Ordinal);
-        if (tokenChanged)
-        {
-            updatedBridge.DisplayName = string.Empty;
-            updatedBridge.ServerDeviceNameResolved = false;
-        }
-
+        bool tokenChanged;
         try
         {
-            _store.Save(new PrintBridgeSettingsStore.AppSettingsDocument
+            lock (_holder.ChangeLock)
             {
-                Wasla = connection,
-                PrintBridge = updatedBridge,
-                Ui = ui
-            });
+                var (current, bridge, ui) = _holder.Snapshot();
+                var connection = new WaslaOptions
+                {
+                    ServerUrl = verified.ServerUrl,
+                    AgentToken = verified.AgentToken
+                };
+                var updatedBridge = bridge.Clone();
+                tokenChanged = !string.Equals(current.AgentToken?.Trim(), connection.AgentToken, StringComparison.Ordinal);
+                if (tokenChanged)
+                {
+                    updatedBridge.DisplayName = string.Empty;
+                    updatedBridge.TenantName = string.Empty;
+                    updatedBridge.ServerDeviceNameResolved = false;
+                }
+
+                _store.Save(new PrintBridgeSettingsStore.AppSettingsDocument
+                {
+                    Wasla = connection,
+                    PrintBridge = updatedBridge,
+                    Ui = ui
+                });
+                _holder.Replace(connection, updatedBridge, ui);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -362,7 +405,6 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
             return PrintBridgeConnectionChange.SaveFailed;
         }
 
-        _holder.Replace(connection, updatedBridge, ui);
         _logger.LogInformation("Print Bridge connection settings saved after verification. TokenChanged={TokenChanged}", tokenChanged);
         RecordVerifiedContact(health);
         change.Dispose();
@@ -453,10 +495,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
         }
     }
 
-    public IReadOnlyList<LocalPrintJobRecord> GetPrintHistory(
-        PrintHistoryDateFilter filter,
-        string? orderSearch) =>
-        _historyStore.Query(filter, orderSearch);
+    public IReadOnlyList<LocalPrintJobRecord> GetPrintHistory(string? orderSearch) => _historyStore.Query(orderSearch);
 
     public async Task<WaslaPrintBridgeClient.ReprintJobResult> ReprintJobAsync(Guid jobId, CancellationToken ct)
     {
@@ -473,6 +512,63 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
             jobId,
             result.NewPrintJobId);
 
+        // The server has the new job by now, so the next poll finds it.
+        PollNow();
+        return result;
+    }
+
+    /// <summary>
+    /// Ends the pause before the next poll. Asked for during a poll it is kept, because that poll may have read the pending
+    /// jobs already. It starts nothing by itself: while printing is stopped, the job waits for Start as any other.
+    /// </summary>
+    private void PollNow()
+    {
+        lock (_pollNow)
+        {
+            if (_pollNow.CurrentCount == 0)
+                _pollNow.Release();
+        }
+    }
+
+    /// <summary>
+    /// The receipt for the app's preview (WAS-362), made by what prints: always its text, and its picture while the chosen
+    /// printer is sent pictures (WAS-332). Their clock stands at the time of the print, because a pre-order's time is printed
+    /// with or without its day. Neither the receipt nor the payload is stored or logged here.
+    /// </summary>
+    public async Task<PrintBridgeReceiptCopy?> GetReceiptAsync(Guid jobId, CancellationToken ct)
+    {
+        if (_historyStore.FindByJobId(jobId) is not { } entry)
+            return null;
+
+        var payload = await _client.GetReceiptPayloadAsync(jobId, ct).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(payload))
+            return null;
+
+        var clock = new StoppedClock(entry.DisplayTimeUtc);
+        var (_, bridge, _) = _holder.Snapshot();
+        var image = TryDraw(bridge.ReceiptFormFor(bridge.PrinterName), paper => new ReceiptImageRenderer(clock).Render(payload, paper));
+        return new PrintBridgeReceiptCopy(
+            new ReceiptFormatter(clock).Format(payload),
+            // One that would not fit into an answer to the app is shown as text there.
+            image is { Height: <= MaxPictureHeight } ? new PrintBridgeReceiptPicture(image.Width, image.Height, image.Rows(0, image.Height).ToArray()) : null);
+    }
+
+    /// <summary>One metre of paper; with 72 bytes a row it stays well below <see cref="Ipc.PrintBridgeIpcProtocol.MaxServiceFrameBytes"/>.</summary>
+    private const int MaxPictureHeight = 8000;
+
+    private sealed class StoppedClock(DateTime utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc));
+    }
+
+    public async Task<PrintBridgeReceiptSettings> GetReceiptSettingsAsync(CancellationToken ct) =>
+        await _client.GetReceiptSettingsAsync(ct).ConfigureAwait(false)
+        ?? throw new LocalizedApplicationException("Shell.ReceiptSettings.OldServer");
+
+    public async Task<PrintBridgeReceiptSettingsUpdate> SaveReceiptSettingsAsync(PrintBridgeReceiptSettingsChange change, CancellationToken ct)
+    {
+        var result = await _client.UpdateReceiptSettingsAsync(change, ct).ConfigureAwait(false);
+        _logger.LogInformation("Receipt settings change sent. Saved={Saved}", result.Saved);
         return result;
     }
 
@@ -493,7 +589,11 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
         var printedAt = DateTime.Now.ToString("G", Wasla.Application.Printing.GregorianCulture.For(TestPrintCulture()));
         var receipt = $"Wasla Print Bridge{Environment.NewLine}Test print{Environment.NewLine}{printedAt}";
         // The same automatic-cut choice as receipts on this printer, so the test print shows whether the cut works.
-        var data = ReceiptPrintData.Encode(receipt, bridge.CutsAfterEachCopy(printerName));
+        var autoCut = bridge.CutsAfterEachCopy(printerName);
+        // As a picture where receipts are one, so the test print shows whether this printer can print them.
+        var data = TryDraw(bridge.ReceiptFormFor(printerName), paper => ReceiptImageRenderer.RenderTestPrint(receipt, paper)) is { } image
+            ? ReceiptPrintData.Encode(image, autoCut)
+            : ReceiptPrintData.Encode(receipt, autoCut);
         // A test print is not a Wasla job: it is handed to Windows once and not tracked or reported.
         var result = await Task.Run(() => _spooler.Submit(printerName, "Wasla Test Print", data, static _ => { }), ct).ConfigureAwait(false);
         if (result.Outcome != SpoolSubmitOutcome.Spooled)
@@ -725,7 +825,45 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 _journal.Remove(entry.JobId);
                 break;
             }
+
+            case PrintJournalStage.Claiming:
+                await SettleLostClaimAsync(entry.JobId, connection).ConfigureAwait(false);
+                break;
         }
+    }
+
+    /// <summary>
+    /// WAS-342: a claim whose answer never arrived (every repeat failed, or the process ended right after sending it).
+    /// Nothing of the receipt was handed to Windows. <c>mark-claim-lost</c> fails the job only while the server has it in
+    /// Printing for this installation, so the restaurant can print it by hand; a job still Pending is answered skipped and
+    /// is offered again by a later poll, and a job another device holds is left alone. A server without this report (404)
+    /// or one that refuses it leaves the job as it is, as before WAS-342; the entry is dropped either way, so it never
+    /// stops polling. A network or server failure keeps it for a later cycle (<see cref="ResumeJournalAsync"/>).
+    /// </summary>
+    private async Task SettleLostClaimAsync(Guid jobId, WaslaOptions connection)
+    {
+        WaslaPrintBridgeClient.PrintJobActionResult reported;
+        try
+        {
+            reported = await _client.MarkClaimLostAsync(jobId, CancellationToken.None, connection).ConfigureAwait(false);
+        }
+        catch (PrintBridgeConnectionException ex) when (!IsTransient(ex) && !ex.IsTokenAuthFailure)
+        {
+            _logger.LogWarning(
+                ex,
+                "A claim whose answer was lost could not be reported; the server keeps the job as it is. JobId={JobId}",
+                jobId);
+            _journal.Remove(jobId);
+            return;
+        }
+
+        _logger.LogInformation(
+            "Claim whose answer was lost reported. JobId={JobId}, SettledOnServer={SettledOnServer}, Skipped={Skipped}, Result={Result}",
+            jobId,
+            reported.Success,
+            reported.Skipped,
+            reported.Result);
+        _journal.Remove(jobId);
     }
 
     /// <summary>The job is shown in history as needing a check; it was claimed and possibly printed before an interruption.</summary>
@@ -751,6 +889,14 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
 
     /// <summary>History note of an uncertain job that only Wasla can resolve (its connection was replaced).</summary>
     public const string UncertainResolveInWaslaNote = "Resolve in Wasla";
+
+    /// <summary>History note of a receipt the user checked and said did not print.</summary>
+    public const string NotPrintedByUserNote = "Confirmed not printed by the user";
+
+    /// <summary>A receipt whose paper outcome is unknown and that the user can settle on this computer.</summary>
+    public static bool CanResolveHere(LocalPrintJobRecord job) =>
+        job.Status == LocalPrintJobStatus.Uncertain
+        && !string.Equals(job.StatusNote, UncertainResolveInWaslaNote, StringComparison.Ordinal);
 
     /// <summary>
     /// WAS-216: a fresh look at the selected printer before polling. New jobs are claimed only when Windows reports no
@@ -927,7 +1073,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
             existing.Status = printed ? LocalPrintJobStatus.Printed : LocalPrintJobStatus.Failed;
             existing.LastAttemptAtUtc = DateTime.UtcNow;
             existing.PrintedAtUtc = printed ? DateTime.UtcNow : existing.PrintedAtUtc;
-            existing.StatusNote = printed ? "Confirmed printed by the user" : null;
+            existing.StatusNote = printed ? "Confirmed printed by the user" : NotPrintedByUserNote;
             existing.ErrorMessage = printed ? null : "Not printed (checked by the user)";
             _historyStore.Record(existing);
         }
@@ -967,6 +1113,8 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     {
         var stoppingToken = loop.Cancellation.Token;
         var firstCycle = true;
+        // Ends with this loop: a stopped or refused device keeps no connection.
+        using var notices = _notices is null ? null : new PrintBridgeNoticeListener(_notices, PollNow, _logger);
         _logger.LogInformation("Wasla Print Bridge background loop started.");
 
         while (!stoppingToken.IsCancellationRequested)
@@ -977,6 +1125,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
             var waitSeconds = Math.Max(1, bridge.IdlePollIntervalSeconds);
             var hadJobs = false;
             var hadError = false;
+            var askedForJobs = false;
 
             lock (_sync)
                 _lastPollUtc = DateTime.UtcNow;
@@ -994,6 +1143,9 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                         _lastSuccessfulContactUtc = DateTime.UtcNow;
                         _lastIssue = null;
                     }
+
+                    // Only for a device the server has just accepted.
+                    notices?.Follow(new PrintBridgeNoticeTarget(connection.ServerUrl, connection.AgentToken, InstallationId(bridge)));
                 }
 
                 // Jobs an earlier run claimed but did not finish reporting (WAS-61) are settled before new ones are claimed.
@@ -1006,6 +1158,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 if (await IsPrinterReadyForNewJobsAsync(bridge).ConfigureAwait(false))
                 {
                     jobs = await _client.GetPendingJobsAsync(stoppingToken, connection).ConfigureAwait(false);
+                    askedForJobs = true;
                     _logger.LogInformation("Polling result: pending job count={Count}", jobs.Count);
                 }
 
@@ -1066,10 +1219,18 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 : hadJobs
                     ? Math.Max(1, currentBridge.BusyPollIntervalSeconds)
                     : Math.Max(1, currentBridge.IdlePollIntervalSeconds);
+            var wait = TimeSpan.FromSeconds(waitSeconds);
+            // A notice tells of new receipts only. A printer that was not ready, and a receipt still in the Windows queue or
+            // not yet reported, are looked at again at the normal interval.
+            if (!hadError && !hadJobs && askedForJobs && notices is { IsReady: true } && wait < ConnectedIdlePollInterval
+                && !_journal.Entries.Any(e => e.Stage != PrintJournalStage.Uncertain))
+            {
+                wait = ConnectedIdlePollInterval;
+            }
 
             try
             {
-                await Task.Delay(TimeSpan.FromSeconds(waitSeconds), stoppingToken).ConfigureAwait(false);
+                await _pollNow.WaitAsync(wait, stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -1103,6 +1264,9 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
         return string.Equals(saved.ServerUrl, connection.ServerUrl, StringComparison.Ordinal)
             && string.Equals(saved.AgentToken, connection.AgentToken, StringComparison.Ordinal);
     }
+
+    private static Guid InstallationId(PrintBridgeOptions bridge) =>
+        Guid.TryParse(bridge.InstallationId, out var id) ? id : Guid.Empty;
 
     private void EndJob()
     {
@@ -1143,20 +1307,36 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
         var ct = CancellationToken.None;
         _logger.LogInformation("Job claim attempted. JobId={JobId}, OrderId={OrderId}", job.Id, job.OrderId);
 
-        WaslaPrintBridgeClient.PrintJobActionResult claim;
-        try
+        // WAS-342: recorded before the claim is sent, so a claim whose answer never arrives, or a crash right after it, is
+        // still known and settled later (SettleLostClaimAsync). Nothing is handed to Windows at this stage.
+        _journal.Record(job.Id, PrintJournalStage.Claiming, connection);
+
+        var (claim, claimFailure, mayHaveClaimed) = await ClaimAsync(job.Id, connection).ConfigureAwait(false);
+        if (claimFailure is not null || claim is null)
         {
-            claim = await _client.MarkPrintingAsync(job.Id, ct, connection).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            UpdateRecentJob(job.Id, LocalPrintJobStatus.Failed, ex.Message);
-            _logger.LogWarning(ex, "Job claim request failed. JobId={JobId}", job.Id);
-            throw;
+            var claimError = claimFailure ?? new InvalidOperationException("The claim returned no result.");
+            // A refused claim did not claim the job; an unanswered one may have, so the journal keeps it as Claiming.
+            if (!mayHaveClaimed)
+                _journal.Remove(job.Id);
+
+            UpdateRecentJob(job.Id, LocalPrintJobStatus.Failed, claimError.Message);
+            _logger.LogWarning(
+                claimError,
+                "Job claim request failed. JobId={JobId}, AnswerMayBeLost={AnswerMayBeLost}",
+                job.Id,
+                mayHaveClaimed);
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(claimError);
+            return;
         }
 
         if (claim.Skipped)
         {
+            // Not this engine's job (another device holds it, or it is no longer Pending). After an unanswered attempt a
+            // server without WAS-342 also answers skipped for a job that attempt claimed: the journal then keeps it, and
+            // the lost-claim report decides (it changes nothing unless this installation holds the job).
+            if (!mayHaveClaimed)
+                _journal.Remove(job.Id);
+
             UpdateRecentJob(job.Id, LocalPrintJobStatus.Skipped, "Job is no longer pending.");
             _logger.LogInformation("Job claim skipped because job is no longer Pending. JobId={JobId}", job.Id);
             return;
@@ -1164,6 +1344,7 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
 
         if (!claim.Success)
         {
+            _journal.Remove(job.Id);
             UpdateRecentJob(job.Id, LocalPrintJobStatus.Failed, $"Claim failed: {claim.Result}");
             _logger.LogWarning("Job claim failed. JobId={JobId}, Result={Result}", job.Id, claim.Result);
             return;
@@ -1189,9 +1370,10 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 // From here until the file is written, a crash leaves the outcome unknown: such a job is never printed again.
                 _journal.Record(job.Id, PrintJournalStage.Submitting, connection);
                 // TEMPORARY: remove after the manual receipt-content verification.
-                var receiptDirectory = Path.Combine(PrintBridgePaths.ProgramDataLogDirectory, "test-receipts");
+                // TestReceiptCleanup deletes the file after 30 days (WAS-369).
+                var receiptDirectory = PrintBridgePaths.TestReceiptDirectory;
                 Directory.CreateDirectory(receiptDirectory);
-                var receiptPath = Path.Combine(receiptDirectory, $"receipt-{job.Id:N}.txt");
+                var receiptPath = Path.Combine(receiptDirectory, TestReceiptCleanup.FileName(job.Id));
                 await File.WriteAllTextAsync(receiptPath, receipt, System.Text.Encoding.UTF8, ct)
                     .ConfigureAwait(false);
                 _logger.LogInformation("DryRun receipt saved. Path={ReceiptPath}", receiptPath);
@@ -1212,17 +1394,21 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
                 {
                     // Read from the same settings snapshot as the printer: a change saved meanwhile applies to the next job.
                     var autoCut = bridge.CutsAfterEachCopy(printerName);
+                    // Drawn, or given up and set as text, before anything is handed to Windows: a failed picture never prints twice.
+                    var image = TryDraw(bridge.ReceiptFormFor(printerName), paper => DrawReceipt(job.PayloadJson, paper));
+                    var data = image is null ? ReceiptPrintData.Encode(receipt, autoCut) : ReceiptPrintData.Encode(image, autoCut);
                     _logger.LogInformation(
-                        "Print send attempted. JobId={JobId}, PrinterName={PrinterName}, CopyCount={CopyCount}, AutoCut={AutoCut}",
+                        "Print send attempted. JobId={JobId}, PrinterName={PrinterName}, CopyCount={CopyCount}, AutoCut={AutoCut}, Picture={Picture}",
                         job.Id,
                         printerName,
                         job.CopyCount,
-                        autoCut);
+                        autoCut,
+                        image is null ? "none" : $"{image.Width}x{image.Height}");
                     (submission, failure) = await SubmitCopiesAsync(
                         job.Id,
                         connection,
                         printerName,
-                        ReceiptPrintData.Encode(receipt, autoCut),
+                        data,
                         job.CopyCount).ConfigureAwait(false);
                 }
             }
@@ -1254,6 +1440,27 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
 
         submission = await TrackSubmissionAsync(job.Id, connection, submission, stopTracking).ConfigureAwait(false);
         await FinishSubmissionAsync(job.Id, connection, submission, failure, live: true).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// WAS-332: the picture for a printer that takes one. Null when the printer is set to text, for a payload that is not a
+    /// receipt's, and when drawing fails: the text receipt is printed then, so an order never goes without a receipt.
+    /// </summary>
+    private ReceiptImage? TryDraw(string? form, Func<ReceiptPaper, ReceiptImage?> draw)
+    {
+        if (ReceiptForms.PaperOf(form) is not { } paper)
+            return null;
+
+        try
+        {
+            return draw(paper);
+        }
+        catch (Exception ex)
+        {
+            // Its type and place only: a message could carry the order's text.
+            _logger.LogWarning("The receipt could not be drawn; it is printed as text. Error={Error}, At={At}", ex.GetType().Name, ex.TargetSite?.Name);
+            return null;
+        }
     }
 
     /// <summary>
@@ -1576,6 +1783,47 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     }
 
     /// <summary>
+    /// WAS-342: sends the claim, repeating it while it gets no answer (unreachable, timed out, 5xx or a redirect, which is
+    /// never followed) after <see cref="ClaimRetryDelays"/>, still holding the job and before anything is handed to Windows.
+    /// The server answers a repeat "claimed" when it already holds the job for this installation, so a claim whose first
+    /// answer was lost is printed once. <c>MayHaveClaimed</c> is true when any attempt got no answer: the server may hold
+    /// the job even if a later attempt was refused or skipped.
+    /// </summary>
+    private async Task<(WaslaPrintBridgeClient.PrintJobActionResult? Result, Exception? Failure, bool MayHaveClaimed)> ClaimAsync(
+        Guid jobId,
+        WaslaOptions connection)
+    {
+        var delays = ClaimRetryDelays;
+        var unanswered = false;
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                var result = await _client.MarkPrintingAsync(jobId, CancellationToken.None, connection).ConfigureAwait(false);
+                return (result, null, unanswered);
+            }
+            catch (PrintBridgeConnectionException ex) when (!IsTransient(ex))
+            {
+                // Refused (rejected token, 4xx) or never sent (certificate): this attempt claimed nothing.
+                return (null, ex, unanswered);
+            }
+            catch (Exception ex)
+            {
+                unanswered = true;
+                if (ex is not PrintBridgeConnectionException || attempt >= delays.Count)
+                    return (null, ex, unanswered);
+
+                _logger.LogWarning(
+                    ex,
+                    "Job claim got no answer; the claim is repeated. JobId={JobId}, Attempt={Attempt}",
+                    jobId,
+                    attempt + 1);
+                await Task.Delay(delays[attempt]).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
     /// The server could not be reached, timed out, failed (5xx) or answered with a redirect, which is never followed
     /// (WAS-191): the report may or may not have been stored, and repeating it to the same server is safe. Rejected
     /// credentials are not transient.
@@ -1736,15 +1984,19 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     {
         try
         {
-            var (current, bridge, ui) = _holder.Snapshot();
-            PrintBridgeRuntimeCredentialFallback.ClearTokenForReconnectRequired(current, bridge);
-            _holder.Replace(current, bridge, ui);
-            _store.Save(new PrintBridgeSettingsStore.AppSettingsDocument
+            lock (_holder.ChangeLock)
             {
-                Wasla = current,
-                PrintBridge = bridge,
-                Ui = ui
-            });
+                var (current, bridge, ui) = _holder.Snapshot();
+                PrintBridgeRuntimeCredentialFallback.ClearTokenForReconnectRequired(current, bridge);
+                _holder.Replace(current, bridge, ui);
+                _store.Save(new PrintBridgeSettingsStore.AppSettingsDocument
+                {
+                    Wasla = current,
+                    PrintBridge = bridge,
+                    Ui = ui
+                });
+            }
+
             _logger.LogInformation("Print Bridge local token cleared after reconnect-required authentication failure.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

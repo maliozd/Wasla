@@ -58,7 +58,7 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
             StoreId = Store,
             SecretSha256 = new string('0', 64)
         };
-        Seed(storeId: Store, supplierId: Seller, orderSyncEnabled: true);
+        Seed(storeId: Store, supplierId: Seller);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -175,6 +175,40 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         Assert.Equal(OrderStatus.New, (await SingleOrderAsync("pkg-odd")).InternalStatus);
     }
 
+    /// <summary>
+    /// WAS-375: Trendyol GO closes a package as UnSupplied also when it goes on with a new one for the products that are left,
+    /// so the event cancels nothing itself: the package is read and decides. The id of an earlier package finds its order too.
+    /// </summary>
+    [Theory]
+    [InlineData("pkg-part")]
+    [InlineData("pkg-earlier")]
+    public async Task AnUnsuppliedEvent_IsReconciled_AndCancelsNothingItself(string package)
+    {
+        _client.Set(Package("pkg-part", "Created"));
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
+        var order = await SingleOrderAsync("pkg-part");
+        await using (var db = await _tenants.CreateAsync(_tenantId, Ct))
+        {
+            db.OrderPreviousPackages.Add(new OrderPreviousPackage
+            {
+                Platform = FoodPlatform.TrendyolYemek, ExternalOrderId = "pkg-earlier", OrderId = order.Id, ReplacedAt = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await AcceptAsync("unsupplied", Cancellation(package, "unsupplied", "UnSupplied"));
+        await Processor().ProcessDueAsync(10, Ct);
+
+        var stored = Assert.Single(await EventsAsync());
+        Assert.Equal(("Reconciled", (Guid?)order.Id), (stored.Outcome, stored.OrderId));
+        Assert.Equal(OrderStatus.New, (await SingleOrderAsync("pkg-part")).InternalStatus);
+
+        // The whole package cancelled is still a cancellation, by what the package itself says.
+        _client.Set(Package("pkg-part", "UnSupplied"));
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
+        Assert.Equal(OrderStatus.Cancelled, (await SingleOrderAsync("pkg-part")).InternalStatus);
+    }
+
     // WAS-200. Payloads have the documented shape of "Event Types and Event Payloads"; values are synthetic.
 
     [Theory]
@@ -184,11 +218,13 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         string eventType, string status, int code, OrderCancellationOrigin origin)
     {
         await StoreNewOrderAsync("pkg-event-reason");
+        // An unsupplied event only makes Wasla read the package (WAS-375).
+        _client.Set(Package("pkg-event-reason", status) with { ProviderCancellationReasonCode = code });
 
         await AcceptAsync(eventType, Cancellation("pkg-event-reason", eventType, status));
         await Processor().ProcessDueAsync(10, Ct);
 
-        Assert.Equal("StatusApplied", Assert.Single(await EventsAsync()).Outcome);
+        Assert.Equal(eventType == "unsupplied" ? "Reconciled" : "StatusApplied", Assert.Single(await EventsAsync()).Outcome);
         var after = await SingleOrderAsync("pkg-event-reason");
         Assert.Equal(OrderStatus.Cancelled, after.InternalStatus);
         Assert.Equal(origin, after.CancellationOrigin);
@@ -411,7 +447,7 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
     [InlineData(Store, "999999")]
     public async Task ConnectionThatIsNotThePilots_IsRefused_WithoutAFetch(string storeId, string supplierId)
     {
-        Seed(storeId, supplierId, orderSyncEnabled: true, replace: true);
+        Seed(storeId, supplierId, replace: true);
         _client.Set(Package("pkg-wrong", "Created"));
         await AcceptAsync("created", Thin("pkg-wrong"));
 
@@ -425,17 +461,50 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         Assert.Empty(await db.Orders.ToListAsync(Ct));
     }
 
+    /// <summary>
+    /// WAS-343: no tenant setting stops order intake, so a created event of an Orders tenant with a settings row is
+    /// always reconciled into an order.
+    /// </summary>
     [Fact]
-    public async Task OrderSyncDisabled_ProcessesTheEventWithoutAFetch()
+    public async Task CreatedEvent_IsNeverRefusedBecauseOfASetting()
     {
-        Seed(Store, Seller, orderSyncEnabled: false, replace: true);
-        _client.Set(Package("pkg-off", "Created"));
-        await AcceptAsync("created", Created("pkg-off"));
+        Seed(Store, Seller, replace: true);
+        _client.Set(Package("pkg-on", "Created"));
+        await AcceptAsync("created", Created("pkg-on"));
 
         await Processor().ProcessDueAsync(10, Ct);
 
-        Assert.Equal("OrderSyncDisabled", Assert.Single(await EventsAsync()).Outcome);
+        Assert.Equal("Reconciled", Assert.Single(await EventsAsync()).Outcome);
+        Assert.NotEmpty(_client.Windows);
+        Assert.Equal(OrderStatus.New, (await SingleOrderAsync("pkg-on")).InternalStatus);
+    }
+
+    /// <summary>
+    /// WAS-343: an inactive connection (internal state only) brings no new order, but the documented cancellation of an
+    /// order Wasla already has from it is still applied.
+    /// </summary>
+    [Fact]
+    public async Task InactiveConnection_StillAppliesTheCancellationOfAStoredOrder_ButFetchesNoNewOrder()
+    {
+        _client.Set(Package("pkg-open", "Created"));
+        await Sync().SyncTenantWithResultAsync(_tenantId, Ct);
+        _tenants.Execute(_tenantId, "UPDATE PlatformConnections SET IsActive = 0;");
+        _client.Windows.Clear();
+        _client.Set(Package("pkg-new", "Created"));
+
+        await AcceptAsync("cancelled", Cancellation("pkg-open", "cancelled", "Cancelled"));
+        await AcceptAsync("created", Created("pkg-new"));
+        await Processor().ProcessDueAsync(10, Ct);
+
+        var events = await EventsAsync();
+        Assert.Equal("StatusApplied", Assert.Single(events, e => e.ExternalOrderId == "pkg-open").Outcome);
+        var created = Assert.Single(events, e => e.ExternalOrderId == "pkg-new");
+        Assert.Equal(ProviderWebhookEventStatus.Processed, created.Status);
+        Assert.Equal("ConnectionInactive", created.Outcome);
         Assert.Empty(_client.Windows);
+        Assert.Equal(OrderStatus.Cancelled, (await SingleOrderAsync("pkg-open")).InternalStatus);
+        await using var db = await _tenants.CreateAsync(_tenantId, Ct);
+        Assert.False(await db.Orders.AnyAsync(o => o.ExternalOrderId == "pkg-new", Ct));
     }
 
     [Fact]
@@ -496,7 +565,7 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
 
     // ---- Helpers ----
 
-    private void Seed(string storeId, string? supplierId, bool orderSyncEnabled, bool replace = false)
+    private void Seed(string storeId, string? supplierId, bool replace = false)
     {
         if (replace)
             _tenants.Execute(_tenantId, "DELETE FROM PlatformConnections; DELETE FROM TenantOperationalSettings;");
@@ -506,7 +575,6 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = SettingsId,
-                OrderSyncEnabled = orderSyncEnabled,
                 OperationalMode = TenantOperationalMode.Live,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
@@ -540,7 +608,6 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         _tenants.Seed(restaurantTenant, db => db.TenantOperationalSettings.Add(new TenantOperationalSettings
         {
             Id = SettingsId,
-            OrderSyncEnabled = true,
             OperationalMode = TenantOperationalMode.Live,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -765,6 +832,9 @@ public sealed class TrendyolGoMealWebhookProcessorTests : IDisposable
         }
 
         public Task<bool> IsActiveOrdersTenantAsync(Guid tenantId, CancellationToken ct) =>
+            throw new InvalidOperationException("The webhook processor reads only the product assignment.");
+
+        public Task<IReadOnlyList<Guid>> ListActiveOrdersTenantIdsAsync(CancellationToken ct) =>
             throw new InvalidOperationException("The webhook processor reads only the product assignment.");
     }
 

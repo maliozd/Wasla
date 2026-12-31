@@ -2,253 +2,173 @@
 @using System.Collections.Generic
 @using System.Globalization
 @using System.Text.Json
+@using Wasla.Domain.Enums
 @using Wasla.Web.Ui
+@using Wasla.Web.Models.Orders
 @using Wasla.Web.Models.Ui
 @using Wasla.Web.Security
 @inject ITenantNavigationAuthorizationService TenantNavigation
 @{
-    var canManualPrint = (await TenantNavigation.GetPermissionsAsync(User)).CanManualPrint;
+    // The order-path page (Figma 3046:2912): the order's steps, its next action and the customer beside its contents.
+    // Reached from the Live Screen, the Panel, a reload and a shared link; on the Orders list the same order opens in the
+    // side window (Index.cshtml). A phone shows _OrderDetailSheet instead, the same screen as the side window there.
+    // A layout of the existing data and actions: lifecycle and printing keep their shared partials, endpoints and
+    // authorization.
+    var permissions = await TenantNavigation.GetPermissionsAsync(User);
+    var canManualPrint = permissions.CanManualPrint;
+    var canManageOrders = permissions.CanManageOrders;
     ViewData["Title"] = L["Orders.Details.Title"];
+    var screen = new OrderDetailScreenModel(Model, canManageOrders, canManualPrint);
+    var sheet = new OrderDetailSheetModel(screen, OrderDetailSheetPlace.Page);
     var (tz, turkeyToday) = OrderUiHelper.GetTurkeyDisplayContext();
-    var receivedLabel = OrderUiHelper.FormatReceivedAtUtc(Model.ReceivedAtUtc, tz, turkeyToday);
-    // WAS-125: the order time is the provider's creation time; without one the import time stands in under its own label.
-    var orderTimeLabel = OrderUiHelper.FormatReceivedAtUtc(Model.OrderedAtUtc, tz, turkeyToday);
-    var orderTimeCaption = Model.OrderedAtIsFromPlatform ? L["Orders.OrderTime"] : L["Orders.Details.Received"];
-    var phoneTel = OrderUiHelper.PhoneTelHref(Model.CustomerPhone);
+    string Time(DateTime utc) => OrderUiHelper.FormatReceivedAtUtc(utc, tz, turkeyToday);
+    string FormatText(string key, string value) => string.Format(CultureInfo.CurrentCulture, L[key].Value, value);
+    // The pickup code belongs beside the action that needs it: in the box of the Ready step while the order waits there.
+    var pickupInStep = screen.IsPickup && Model.Status == OrderStatus.ReadyForPickup;
+    // One text in a sentence: isolated, so the codes keep their left-to-right order in Arabic.
+    var codesInText = Model.Codes.PlatformLine is null ? Model.Codes.Main : $"\u2066{Model.Codes.Line}\u2069";
 }
 
-<div class="wasla-order-details">
-    <header class="wasla-tenant-page-header wasla-order-details__header d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
-        <div class="wasla-order-details__header-main wasla-tenant-page-header__main min-w-0">
-            <h1 class="wasla-tenant-page-header__title wasla-order-details__title h4 mb-2">@L["Orders.Details.Title"]</h1>
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))
-                <span class="wasla-order-details__code font-monospace">@Model.ExternalOrderCode</span>
-                <span class="text-muted" aria-hidden="true">·</span>
-                <span class="text-muted small">@orderTimeCaption @orderTimeLabel</span>
-            </div>
-        </div>
-        <div class="wasla-order-details__header-actions d-flex flex-wrap align-items-center gap-2 ms-auto">
-            @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(Model.Status))
-            @await Html.PartialAsync("_OrderPrintAction", new Wasla.Web.Models.Orders.OrderPrintActionModel
-            {
-                OrderCode = Model.ExternalOrderCode,
-                OrderTotal = OrderUiHelper.FormatMoney(Model.TotalAmount),
-                OrderId = Model.Id,
-                InProgress = Model.ReceiptPrintInProgress,
-                CanReprint = Model.ReceiptCanReprint,
-                LatestStatus = Model.ReceiptLatestStatus,
-                Version = Model.ReceiptPrintVersion,
-                ButtonSizeClass = "btn-sm"
-            })
-            <a class="btn btn-sm btn-outline-secondary" href="@Model.BackUrl">
-                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
-                @L["Orders.Details.BackToOrders"]
-            </a>
-        </div>
-    </header>
+<link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-items.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-refund.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-delivery.css" asp-append-version="true" />
 
-    <div class="row row-cols-2 row-cols-xl-4 g-2 mb-3">
-        <div class="col">
-            <div class="wasla-order-details-stat">
-                <div class="wasla-order-details-stat__label">@L["Orders.Details.Status"]</div>
-                <div class="wasla-order-details-stat__value">
-                    @await Html.PartialAsync("_OrderStatusBadge", new OrderStatusBadgeModel(Model.Status))
+<div class="wasla-od wasla-od-page wasla-od--@screen.Tone@(screen.IsEnded ? " wasla-od--ended" : "")" data-order-details-root data-order-id="@Model.Id" data-order-status="@Model.Status">
+    <div class="wasla-od-page__wide">
+        <section class="wasla-od-path" aria-labelledby="orderDetailsCode">
+            <a class="wasla-od-back" href="@Model.BackUrl" data-order-details-back>
+                <i class="bi bi-chevron-left wasla-od-chevron" aria-hidden="true"></i>
+                <span>@L["Orders.Details.BackToOrders"]</span>
+            </a>
+            <header class="wasla-od-path__head">
+                <div class="wasla-od-path__id">
+                    <h1 class="wasla-od-code@(Model.Codes.Main.Length > 6 ? " wasla-od-code--long" : "")" id="orderDetailsCode" tabindex="-1" data-od-heading><span class="visually-hidden">@L["Orders.Details.Title"]: </span><bdi dir="ltr">@Model.Codes.Main</bdi></h1>
+                    <span class="wasla-od-platform">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))</span>
+                    @await Html.PartialAsync("_OrderFulfillmentBadge", new OrderFulfillmentBadgeModel(Model.FulfillmentMode))
                 </div>
+                <partial name="_OrderDetailCodes" model="new OrderDetailPartModel(screen, InDialog: false)" />
+            </header>
+
+            <ol class="wasla-od-path__steps" aria-label="@L["Orders.Details.StepsTitle"]">
+                @foreach (var step in screen.Steps)
+                {
+                    var isMain = step == screen.MainStep;
+                    <li class="wasla-od-step is-@step.State.ToString().ToLowerInvariant()@(isMain ? " is-main" : "")" data-od-step="@step.Kind"
+                        aria-current="@(step.State == OrderDetailStepState.Current ? "step" : null)">
+                        @if (isMain)
+                        {
+                            <span class="wasla-od-step__dot" aria-hidden="true"><span class="wasla-od-icon"></span></span>
+                            <div class="wasla-od-step__box">
+                                <p class="wasla-od-step__line">
+                                    <span class="wasla-od-step__name">@OrderStepText.PathLabel(step, L)</span>
+                                    @if (step.AtUtc is { } reachedAt && screen.IsClosed)
+                                    {
+                                        <span class="wasla-od-step__time">@Time(reachedAt)</span>
+                                    }
+                                    else
+                                    {
+                                        <partial name="_OrderDetailElapsed" model="screen" />
+                                    }
+                                </p>
+                                @if (pickupInStep)
+                                {
+                                    <partial name="_OrderDetailPickup" model="new OrderDetailPickupModel(Model, ShowTime: true)" />
+                                }
+                                <div class="wasla-od-actions" role="region" aria-label="@L["Orders.Actions"]" data-order-details-actions>
+                                    @await Html.PartialAsync("_OrderLifecycleActions", screen.LifecycleActions("wasla-od-btn"))
+                                    @if (Model.RefundAnsweredInBar is { } refundId)
+                                    {
+                                        <partial name="_OrderRefundSend" model='new OrderRefundSendModel(refundId, "wasla-od-btn")' />
+                                    }
+                                    else if (screen.IdleKey is { } idleKey)
+                                    {
+                                        <p class="wasla-od-idle" data-od-idle>@L[idleKey]</p>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <span class="wasla-od-step__dot" aria-hidden="true"></span>
+                            <p class="wasla-od-step__line">
+                                <span class="wasla-od-step__name">@OrderStepText.PathLabel(step, L)<span class="visually-hidden"> (@(step.State == OrderDetailStepState.Done ? L["Orders.Details.Step.StateDone"] : L["Orders.Details.Step.StateUpcoming"]))</span></span>
+                                @if (step.AtUtc is { } at)
+                                {
+                                    <span class="wasla-od-step__time">@Time(at)</span>
+                                }
+                            </p>
+                        }
+                    </li>
+                }
+            </ol>
+
+            <dl class="wasla-od-customer">
+                <partial name="_OrderDetailCustomer" model="screen" />
+            </dl>
+        </section>
+
+        <section class="wasla-od-order" aria-labelledby="orderDetailsContents">
+            <header class="wasla-od-order__head">
+                <h2 class="wasla-od-order__title" id="orderDetailsContents">@L["Orders.List.OrderContents"]</h2>
+                <span class="wasla-od-order__count">@FormatText("Orders.Details.ItemCount", screen.ItemQuantity.ToString(CultureInfo.CurrentCulture))</span>
+                <partial name="_OrderDetailReceipt" model="sheet" />
+                @await Html.PartialAsync("_OrderPrintAction", screen.PrintAction(OrderPrintActionPart.Button, "wasla-od-btn"))
+            </header>
+            <div class="wasla-od-order__body">
+                <partial name="_OrderRefunds" model="Model" />
+                <partial name="_OrderDelivery" model="screen" />
+                @if (Model.CourierArrival is not null)
+                {
+                    <partial name="_OrderCourierArrival" model="Model" />
+                }
+                <partial name="_OrderDetailInfo" model="new OrderDetailInfoModel(screen, ShowPickup: !pickupInStep)" />
+                <partial name="_OrderItemChange" model="Model" />
+                <partial name="_OrderDetailItems" model="new OrderDetailPartModel(screen, InDialog: false)" />
             </div>
-        </div>
-        <div class="col">
-            <div class="wasla-order-details-stat">
-                <div class="wasla-order-details-stat__label">@L["Orders.Details.Total"]</div>
-                <div class="wasla-order-details-stat__value wasla-order-details-stat__value--amount">@OrderUiHelper.FormatMoney(Model.TotalAmount)</div>
-            </div>
-        </div>
-        <div class="col">
-            <div class="wasla-order-details-stat">
-                <div class="wasla-order-details-stat__label">@L["Orders.Details.Platform"]</div>
-                <div class="wasla-order-details-stat__value">
-                    @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))
+            <dl class="wasla-od-order__foot">
+                <div class="wasla-od-order__payment">
+                    <dt class="visually-hidden">@L["Orders.Details.PaymentMethod"]</dt>
+                    <dd data-order-payment><partial name="_OrderPayment" model="Model" /></dd>
                 </div>
-            </div>
-        </div>
-        <div class="col">
-            <div class="wasla-order-details-stat">
-                <div class="wasla-order-details-stat__label">@orderTimeCaption</div>
-                <div class="wasla-order-details-stat__value wasla-order-details-stat__value--time">@orderTimeLabel</div>
-            </div>
-        </div>
+                <partial name="_OrderDetailFees" model="Model" />
+                <div class="wasla-od-total__grand">
+                    <dt>@L["Orders.Details.Total"]</dt>
+                    <dd>@if (Model.PreviousTotalAmount is { } before)
+                        {<del class="wasla-item-change__before"><bdi>@OrderUiHelper.FormatMoney(before)</bdi></del>}<bdi>@(Model.TotalIsUnknown ? L["Orders.ItemChange.TotalUnknown"].Value : OrderUiHelper.FormatMoney(Model.TotalAmount))</bdi></dd>
+                </div>
+            </dl>
+        </section>
     </div>
 
-    <div class="row g-3">
-        <div class="col-12 col-lg-4 d-flex flex-column gap-3">
-            <div class="card wasla-card wasla-order-details-card">
-                <div class="card-body">
-                    <h2 class="wasla-order-details-card__title h6 mb-3">@L["Orders.Details.Customer"]</h2>
-                    <p class="wasla-order-details-customer-name fw-semibold mb-3">@OrderUiHelper.DisplayOrDash(Model.CustomerName)</p>
-                    <dl class="wasla-order-details-dl mb-0">
-                        <div class="wasla-order-details-dl__row">
-                            <dt>@L["Orders.Details.Phone"]</dt>
-                            <dd>
-                                @if (phoneTel is not null)
-                                {
-                                    <a href="@phoneTel" class="wasla-order-details-phone">@Model.CustomerPhone</a>
-                                }
-                                else
-                                {
-                                    @OrderUiHelper.DisplayOrDash(Model.CustomerPhone)
-                                }
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
-            </div>
+    <div class="wasla-od-page__phone">
+        <a class="wasla-od-back" href="@Model.BackUrl" data-order-details-back>
+            <i class="bi bi-chevron-left wasla-od-chevron" aria-hidden="true"></i>
+            <span>@L["Orders.Details.BackToOrders"]</span>
+        </a>
+        <partial name="_OrderDetailSheet" model="sheet" />
+    </div>
 
-            <div class="card wasla-card wasla-order-details-card">
-                <div class="card-body">
-                    <h2 class="wasla-order-details-card__title h6 mb-3">@L["Orders.Details.Delivery"]</h2>
-                    <dl class="wasla-order-details-dl mb-0">
-                        <div class="wasla-order-details-dl__row">
-                            <dt>@L["Orders.Details.Address"]</dt>
-                            <dd class="wasla-order-details-address">@OrderUiHelper.DisplayOrDash(Model.CustomerAddress)</dd>
-                        </div>
-                    </dl>
-                </div>
+    <div class="offcanvas offcanvas-end wasla-od-history wasla-od-history--panel" tabindex="-1" id="orderHistoryPanel" aria-labelledby="orderHistoryTitle">
+        <div class="offcanvas-header wasla-od-history__header">
+            <div class="wasla-od-history__heading">
+                <h2 class="offcanvas-title wasla-od-history__title" id="orderHistoryTitle">@L["Orders.Details.HistoryTitle"]</h2>
+                <p class="wasla-od-history__subtitle">@FormatText("Orders.Details.HistorySubtitle", codesInText)</p>
             </div>
-
-            <div class="card wasla-card wasla-order-details-card">
-                <div class="card-body">
-                    <h2 class="wasla-order-details-card__title h6 mb-3">@L["Orders.Details.OrderMetadata"]</h2>
-                    <dl class="wasla-order-details-dl mb-0">
-                        <div class="wasla-order-details-dl__row">
-                            <dt>@L["Orders.Details.Platform"]</dt>
-                            <dd>
-                                @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))
-                            </dd>
-                        </div>
-                        <div class="wasla-order-details-dl__row">
-                            <dt>@L["Orders.Details.Code"]</dt>
-                            <dd class="font-monospace">@Model.ExternalOrderCode</dd>
-                        </div>
-                        @* WAS-125: each time with its source: the platform's, then Wasla's. *@
-                        <div class="wasla-order-details-dl__row" data-order-time="placed">
-                            <dt>@L["Orders.Details.PlacedOnPlatform"]</dt>
-                            <dd>@(Model.CreatedAtPlatformUtc is { } placedUtc ? OrderUiHelper.FormatReceivedAtUtc(placedUtc, tz, turkeyToday) : L["Orders.Details.NotProvidedByPlatform"].Value)</dd>
-                        </div>
-                        @if (Model.PlatformModifiedAtUtc is { } platformModifiedUtc)
-                        {
-                            <div class="wasla-order-details-dl__row" data-order-time="platform-modified">
-                                <dt>@L["Orders.Details.PlatformModified"]</dt>
-                                <dd>@OrderUiHelper.FormatReceivedAtUtc(platformModifiedUtc, tz, turkeyToday)</dd>
-                            </div>
-                        }
-                        <div class="wasla-order-details-dl__row" data-order-time="received">
-                            <dt>@L["Orders.Details.Received"]</dt>
-                            <dd>@receivedLabel</dd>
-                        </div>
-                        <div class="wasla-order-details-dl__row" data-order-time="last-changed">
-                            <dt>@L["Orders.Details.LastChangedInWasla"]</dt>
-                            <dd>@OrderUiHelper.FormatReceivedAtUtc(Model.LastChangedAtUtc, tz, turkeyToday)</dd>
-                        </div>
-                        @if (Model.AcceptedAtLocal.HasValue)
-                        {
-                            <div class="wasla-order-details-dl__row">
-                                <dt>@L["Orders.Details.AcceptedAt"]</dt>
-                                <dd>@Model.AcceptedAtLocal.Value.ToString("g", CultureInfo.CurrentCulture)</dd>
-                            </div>
-                        }
-                        <div class="wasla-order-details-dl__row">
-                            <dt>@L["Orders.Details.PaymentMethod"]</dt>
-                            <dd>@OrderUiHelper.PaymentMethodLabel(Model.PaymentMethod, L)</dd>
-                        </div>
-                    </dl>
-                </div>
-            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="@L["Common.Close"]"></button>
         </div>
-
-        <div class="col-12 col-lg-8 d-flex flex-column gap-3">
-            <div class="card wasla-card wasla-order-details-card">
-                <div class="card-body">
-                    <h2 class="wasla-order-details-card__title h6 mb-3">@L["Orders.Details.Items"]</h2>
-                    @if (Model.Items.Count == 0)
-                    {
-                        <div class="wasla-tenant-empty-state wasla-order-details-empty text-center py-4">
-                            <p class="text-muted mb-0">@L["Orders.Details.NoItemsFound"]</p>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="table-responsive">
-                            <table class="table table-sm align-middle mb-0 wasla-order-details-items">
-                                <thead>
-                                <tr>
-                                    <th>@L["Orders.Details.Product"]</th>
-                                    <th class="text-end">@L["Orders.Details.Quantity"]</th>
-                                    <th class="text-end">@L["Orders.Details.Unit"]</th>
-                                    <th class="text-end">@L["Orders.Details.Total"]</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                @foreach (var i in Model.Items)
-                                {
-                                    <tr>
-                                        <td>
-                                            <div class="wasla-order-details-item-name fw-semibold">@i.ProductName</div>
-                                            @if (!string.IsNullOrWhiteSpace(i.Notes))
-                                            {
-                                                <div class="text-muted small mt-1">@i.Notes</div>
-                                            }
-                                            @if (i.Options.Count > 0)
-                                            {
-                                                <ul class="wasla-order-details-item-options list-unstyled mb-0 mt-1">
-                                                    @foreach (var o in i.Options)
-                                                    {
-                                                        <li class="text-muted small">@o.Name @(o.Price > 0 ? $"(+{OrderUiHelper.FormatMoney(o.Price)})" : "")</li>
-                                                    }
-                                                </ul>
-                                            }
-                                        </td>
-                                        <td class="text-end">
-                                            <span class="@(i.Quantity > 1 ? "wasla-order-details-qty wasla-order-details-qty--highlight" : "wasla-order-details-qty")">@i.Quantity</span>
-                                        </td>
-                                        <td class="text-end">@OrderUiHelper.FormatMoney(i.UnitPrice)</td>
-                                        <td class="text-end fw-medium">@OrderUiHelper.FormatMoney(i.TotalPrice)</td>
-                                    </tr>
-                                }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
-                </div>
-            </div>
-
-            <div class="card wasla-card wasla-order-details-card wasla-order-details-totals">
-                <div class="card-body">
-                    <h2 class="wasla-order-details-card__title h6 mb-3">@L["Orders.Details.Summary"]</h2>
-                    <dl class="wasla-order-details-totals-dl mb-0">
-                        @if (Model.DeliveryFee != 0)
-                        {
-                            <div class="wasla-order-details-totals-dl__row">
-                                <dt>@L["Orders.Details.DeliveryFee"]</dt>
-                                <dd>@OrderUiHelper.FormatMoney(Model.DeliveryFee)</dd>
-                            </div>
-                        }
-                        @if (Model.ServiceFee != 0)
-                        {
-                            <div class="wasla-order-details-totals-dl__row">
-                                <dt>@L["Orders.Details.ServiceFee"]</dt>
-                                <dd>@OrderUiHelper.FormatMoney(Model.ServiceFee)</dd>
-                            </div>
-                        }
-                        <div class="wasla-order-details-totals-dl__row wasla-order-details-totals-dl__row--grand">
-                            <dt>@L["Orders.Details.Total"]</dt>
-                            <dd>@OrderUiHelper.FormatMoney(Model.TotalAmount)</dd>
-                        </div>
-                    </dl>
-                </div>
-            </div>
+        <div class="offcanvas-body wasla-od-history__body">
+            <partial name="_OrderDetailHistory" model="screen" />
         </div>
     </div>
 </div>
+
+@if (canManageOrders)
+{
+    @await Html.PartialAsync("_OrderRejectDialog")
+    <partial name="_OrderItemRemovalShell" />
+    <partial name="_OrderRefundShell" />
+}
 
 <form id="ordersDetailsCsrfForm" class="d-none">
     @Html.AntiForgeryToken()
@@ -257,9 +177,11 @@
 @section Scripts {
     <script>
         window.waslaOrdersOptions = {
+            pageMode: "orderDetails",
             orderPrintUrl: "/orders/{id}/print",
             orderPrintStateUrl: "/orders/{id}/print-state",
             realtimeHubUrl: @Html.Raw(JsonSerializer.Serialize(canManualPrint ? Wasla.Web.Realtime.TenantEventsHub.Path : null)),
+            orderActionPreferenceUrl: @Html.Raw(canManageOrders ? "\"/order-action-preference\"" : "null"),
             messages: @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>
             {
                 ["genericError"] = L["Orders.GenericError"].Value,
@@ -271,12 +193,106 @@
                 ["orderPrintAlreadyQueued"] = L["Orders.Print.AlreadyQueued"].Value,
                 ["orderPrintConfirmReprint"] = L["Orders.Print.ConfirmReprint"].Value,
                 ["orderPrintFailed"] = L["Orders.Print.Failed"].Value,
-                ["orderPrintUnverified"] = L["Orders.Print.Unverified"].Value
+                ["orderPrintUnverified"] = L["Orders.Print.Unverified"].Value,
+                ["orderDetailsRefreshFailed"] = L["Orders.Details.RefreshFailed"].Value,
+                ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
+                ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
+                ["courierExpected"] = L["Orders.CourierArrival.Expected"].Value,
+                ["courierSoon"] = L["Orders.CourierArrival.Soon"].Value,
+                ["courierNotAssigned"] = L["Orders.CourierArrival.NotAssigned"].Value,
+                ["courierNearby"] = L["Orders.CourierArrival.Nearby"].Value,
+                ["courierAtRestaurant"] = L["Orders.CourierArrival.AtRestaurant"].Value,
+                ["courierWaiting"] = L["Orders.CourierArrival.Waiting"].Value,
+                ["ordersApproveConfirmTitle"] = L["Orders.ApproveConfirmTitle"].Value,
+                ["ordersApproveConfirmMessage"] = L["Orders.ApproveConfirmMessage"].Value,
+                ["ordersRejectConfirmTitle"] = L["Orders.RejectConfirmTitle"].Value,
+                ["ordersRejectConfirmMessage"] = L["Orders.RejectConfirmMessage"].Value,
+                ["ordersApproveSuccess"] = L["Orders.ApproveSuccess"].Value,
+                ["ordersApproveFailed"] = L["Orders.ApproveFailed"].Value,
+                ["ordersRejectSuccess"] = L["Orders.RejectSuccess"].Value,
+                ["ordersRejectFailed"] = L["Orders.RejectFailed"].Value,
+                ["ordersItemsRemoved"] = L["Orders.ItemRemoval.Accepted"].Value,
+                ["ordersItemsRefused"] = L["Orders.ItemRemoval.Refused"].Value,
+                ["ordersItemsUnconfirmed"] = L["Orders.ItemRemoval.Unconfirmed"].Value,
+                ["ordersItemsNotSent"] = L["Orders.ItemRemoval.NotSent"].Value,
+                ["ordersItemsNotDone"] = L["Orders.ItemRemoval.NotDone"].Value,
+                ["ordersItemsWaiting"] = L["Orders.ItemRemoval.Waiting"].Value,
+                ["ordersItemsAcceptFirst"] = L["Orders.ItemRemoval.AcceptFirst"].Value,
+                ["ordersItemsNotAllowed"] = L["Orders.ItemRemoval.NotAllowed"].Value,
+                ["ordersItemsCallFirst"] = L["Orders.ItemRemoval.CallFirstRefused"].Value,
+                ["ordersPlatformTold"] = L["Orders.PackageStep.Told"].Value,
+                ["ordersPlatformNotTold"] = L["Orders.PackageStep.NotTold"].Value,
+                ["ordersItemsNothingChosen"] = L["Orders.ItemRemoval.NothingChosen"].Value,
+                ["ordersItemsLastProduct"] = L["Orders.ItemRemoval.LastProductRefused"].Value,
+                ["ordersItemsChanged"] = L["Orders.ItemRemoval.ItemsChanged"].Value,
+                ["ordersItemsDialogFailed"] = L["Orders.ItemRemoval.DialogFailed"].Value,
+                ["ordersRejectReasonRequired"] = L["Orders.RejectReasonRequired"].Value,
+                ["ordersRejectReasonNotSupported"] = L["Orders.RejectReasonNotSupported"].Value,
+                ["ordersInvalidStatusForAction"] = L["Orders.InvalidStatusForAction"].Value,
+                ["ordersAnotherStepRunning"] = L["Orders.AnotherStepRunning"].Value,
+                ["ordersActionFailed"] = L["Orders.ActionFailed"].Value,
+                ["ordersActionSessionExpired"] = L["Orders.LiveScreen.SessionExpired"].Value,
+                ["ordersActionNotAllowed"] = L["Orders.ActionNotAllowed"].Value,
+                ["ordersOrderActionFailed"] = L["Orders.OrderActionFailed"].Value,
+                ["ordersStoreNotConfirmed"] = L["Orders.StoreNotConfirmed"].Value,
+                ["ordersAutoApproveUnconfirmed"] = L["Orders.AutoApproveUnconfirmed"].Value,
+                ["ordersAutoApproveUnconfirmedTitle"] = L["Orders.AutoApproveUnconfirmedTitle"].Value,
+                ["ordersMarkReadyConfirmTitle"] = L["Orders.MarkReadyConfirmTitle"].Value,
+                ["ordersMarkReadyConfirmMessage"] = L["Orders.MarkReadyConfirmMessage"].Value,
+                ["ordersApproveConfirmAction"] = L["Orders.ApproveConfirmAction"].Value,
+                ["ordersMarkReadyConfirmAction"] = L["Orders.MarkReadyConfirmAction"].Value,
+                ["ordersRejectConfirmAction"] = L["Orders.RejectConfirmAction"].Value,
+                ["ordersRejectPlainConfirmMessage"] = L["Orders.RejectPlainConfirmMessage"].Value,
+                ["ordersConfirmHint"] = L["Orders.ConfirmHint"].Value,
+                ["ordersApproving"] = L["Orders.Approving"].Value,
+                ["ordersMarkingReady"] = L["Orders.MarkingReady"].Value,
+                ["ordersRejecting"] = L["Orders.Rejecting"].Value,
+                ["ordersActionChecking"] = L["Orders.ActionChecking"].Value,
+                ["ordersActionStillWaiting"] = L["Orders.ActionStillWaiting"].Value,
+                ["ordersActionUnverified"] = L["Orders.ActionUnverified"].Value,
+                ["ordersConfirmStale"] = L["Orders.ConfirmStale"].Value,
+                ["ordersConfirmGone"] = L["Orders.ConfirmGone"].Value,
+                ["statusNew"] = L["OrderStatus.New"].Value,
+                ["statusPreparing"] = L["OrderStatus.Preparing"].Value,
+                ["statusReadyForPickup"] = L["OrderStatus.ReadyForPickup"].Value,
+                ["statusOnTheWay"] = L["OrderStatus.OnTheWay"].Value,
+                ["statusDelivered"] = L["OrderStatus.Delivered"].Value,
+                ["statusCancelled"] = L["OrderStatus.Cancelled"].Value,
+                ["statusFailed"] = L["OrderStatus.Failed"].Value,
+                ["ordersMarkReadySuccess"] = L["Orders.MarkReadySuccess"].Value,
+                ["ordersMarkPickedUpConfirmTitle"] = L["Orders.MarkPickedUpConfirmTitle"].Value,
+                ["ordersMarkPickedUpConfirmMessage"] = L["Orders.MarkPickedUpConfirmMessage"].Value,
+                ["ordersMarkPickedUpConfirmAction"] = L["Orders.MarkPickedUpConfirmAction"].Value,
+                ["ordersMarkingPickedUp"] = L["Orders.MarkingPickedUp"].Value,
+                ["ordersMarkDeliveredSuccess"] = L["Orders.MarkDeliveredSuccess"].Value,
+                ["ordersHandToCourierConfirmTitle"] = L["Orders.HandToCourierConfirmTitle"].Value,
+                ["ordersHandToCourierConfirmMessage"] = L["Orders.HandToCourierConfirmMessage"].Value,
+                ["ordersHandToCourierConfirmAction"] = L["Orders.HandToCourierConfirmAction"].Value,
+                ["ordersHandingToCourier"] = L["Orders.HandingToCourier"].Value,
+                ["ordersHandToCourierSuccess"] = L["Orders.HandToCourierSuccess"].Value,
+                ["ordersMarkDeliveredConfirmTitle"] = L["Orders.MarkDeliveredConfirmTitle"].Value,
+                ["ordersMarkDeliveredConfirmMessage"] = L["Orders.MarkDeliveredConfirmMessage"].Value,
+                ["ordersMarkDeliveredInWaslaConfirmMessage"] = L["Orders.MarkDeliveredInWaslaConfirmMessage"].Value,
+                ["ordersMarkDeliveredConfirmAction"] = L["Orders.MarkDeliveredConfirmAction"].Value,
+                ["ordersMarkingDelivered"] = L["Orders.MarkingDelivered"].Value,
+                ["ordersProviderStepUnconfirmed"] = L["Orders.ProviderStepUnconfirmed"].Value
             }))
         };
     </script>
     <script src="~/js/orders/orders-core.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-courier-arrival.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-detail-page.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-refund-time.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>
+    @if (canManageOrders)
+    {
+        <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
+        <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
+        <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
+        <script src="~/js/orders/orders-delivery.js" asp-append-version="true"></script>
+        <script src="~/js/orders/orders-refund-answer.js" asp-append-version="true"></script>
+    }
     @if (canManualPrint)
     {
         <partial name="_LiveConnectionScripts" />

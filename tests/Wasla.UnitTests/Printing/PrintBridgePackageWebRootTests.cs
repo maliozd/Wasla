@@ -150,8 +150,9 @@ public sealed class PrintBridgePackageWebRootTests : IDisposable
         var html = await setup.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, setup.StatusCode);
-        Assert.Contains("id=\"pbPackagePlaceholderCard\"", html, StringComparison.Ordinal);
-        Assert.Contains("id=\"pbPackageDownloadUnavailableBtn\" disabled", html, StringComparison.Ordinal);
+        // The business has no device yet, so this is the step-by-step first install.
+        Assert.Contains("id=\"pbPackageMissingNotice\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"pbDownloadBtn\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain($"href=\"{DownloadUrl}\"", html, StringComparison.Ordinal);
         AssertNoPathDisclosure(html);
 
@@ -261,5 +262,5 @@ public sealed class PrintBridgePackageWebRootTests : IDisposable
 
     // DownloadPackage reads only the configuration and the host environment.
     private static PrintBridgeController DownloadController(IConfiguration configuration, IWebHostEnvironment environment) =>
-        new(null!, null!, null!, null!, environment, configuration, null!, null!, null!);
+        new(null!, null!, null!, null!, environment, configuration, null!, null!);
 }

@@ -1,0 +1,8 @@
+@model DateTime
+@using System.Globalization
+@using Wasla.Application.Time
+@* When the page's figures were read, in Turkey time. *@
+@{
+    var read = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(Model, DateTimeKind.Utc), TimeZoneHelper.ResolveTurkeyTimeZone());
+}
+<p class="wasla-admin-when">@L["Dashboard.TodayDateLabel", L["Common.Today"], read.ToString("d", CultureInfo.CurrentCulture)] <span>@L["Admin.Ops.AsOf", read.ToString("t", CultureInfo.CurrentCulture)]</span></p>

@@ -22,11 +22,13 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request cancels the pull request's older run. Pushes and manual runs each get a group of their
-# own (a pending run is cancelled by any newer run in its group), so every commit on dev and master gets a result.
-# A run started by a base change to master is in its pull request's group, so it replaces the run for the old base.
+# A new push to a pull request cancels the pull request's older run, and a new push to dev cancels dev's older run: the
+# newer run tests the older commits too, and runs of superseded commits only made every other run wait for a runner. The
+# price: a merge whose run was cancelled has no result of its own (docs/operations/testing.md). Pushes to master and
+# manual runs, on dev too, each get a group of their own, so nothing cancels them. A run started by a base change to
+# master is in its pull request's group, so it replaces the run for the old base.
 concurrency:
-  group: ci-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  group: ci-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && github.ref == 'refs/heads/dev' && 'push-dev' || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -96,9 +98,9 @@ jobs:
     needs: plan
     if: ${{ needs.plan.outputs.unit-tests == 'true' }}
     runs-on: windows-latest
-    # The slowest shard is expected to take about 25 minutes; a runner 1.6 times slower than usual (2026-11-06) still
-    # fits. A hanging test is stopped by --blame-hang-timeout below.
-    timeout-minutes: 60
+    # The slowest shard is expected to take about 30 minutes, and a very slow runner took twice the usual time on
+    # 2026-12-28, which 60 minutes cut off. A hanging test is stopped by --blame-hang-timeout below.
+    timeout-minutes: 90
     strategy:
       # Every shard reports its results even when another fails, as the single job reported both suites before.
       fail-fast: false
@@ -257,7 +259,7 @@ jobs:
     if: ${{ needs.plan.outputs.print-bridge == 'true' }}
     runs-on: windows-latest
     # Installers and tests took 14 to 18 minutes in measured runs; a hanging test is stopped by --blame-hang-timeout.
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     env:
       DOTNET_NOLOGO: true

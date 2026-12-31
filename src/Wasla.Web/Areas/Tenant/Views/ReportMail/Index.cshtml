@@ -1,0 +1,92 @@
+@model Wasla.Web.Models.Reports.ReportMailPageViewModel
+@using Wasla.Domain.Enums
+@using Wasla.Web.Models.Reports
+@{
+    ViewData["Title"] = L["Reports.Mail.Title"];
+    var s = Model.Settings;
+}
+
+<link rel="stylesheet" href="~/css/wasla-reports.css" asp-append-version="true" />
+
+<div class="wasla-reports rpt-mail">
+    <header class="wasla-tenant-page-header mb-3">
+        <a class="rpt-link" href="@ReportPageQuery.PagePath"><i class="bi bi-arrow-left rpt-mail__back" aria-hidden="true"></i> @L["Reports.Mail.Back"]</a>
+        <h1 class="wasla-tenant-page-header__title h4 mt-2 mb-1">@L["Reports.Mail.Title"]</h1>
+        <p class="wasla-tenant-page-header__subtitle text-muted small mb-0">@L["Reports.Mail.Subtitle"]</p>
+    </header>
+
+    @if (!s.CanSend)
+    {
+        <div class="rpt-notice rpt-notice--warning" data-rpt-mail-unavailable>
+            <p class="rpt-notice__text"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>@L["Reports.Mail.Unavailable"]</p>
+        </div>
+    }
+
+    <form method="post" action="/reports/schedule" class="rpt-panel">
+        @Html.AntiForgeryToken()
+        <div class="form-check form-switch rpt-mail__switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="rptMailEnabled" name="enabled" value="true" checked="@s.IsEnabled" />
+            <label class="form-check-label" for="rptMailEnabled">@L["Reports.Mail.Enabled"]</label>
+        </div>
+
+        <fieldset class="rpt-mail__group">
+            <legend class="rpt-label">@L["Reports.Mail.Frequency"]</legend>
+            @foreach (var frequency in Enum.GetValues<ReportMailFrequency>())
+            {
+                <div class="form-check rpt-mail__option">
+                    <input class="form-check-input" type="radio" name="frequency" id="rptMail@(frequency)" value="@frequency" checked="@(s.Frequency == frequency)" />
+                    <label class="form-check-label" for="rptMail@(frequency)">
+                        <span>@L["Reports.Mail.Frequency." + frequency]</span>
+                        <span class="rpt-muted">@L[$"Reports.Mail.Frequency.{frequency}Hint"]</span>
+                    </label>
+                </div>
+            }
+        </fieldset>
+
+        <fieldset class="rpt-mail__group">
+            <legend class="rpt-label">@L["Reports.Mail.Format"]</legend>
+            @foreach (var format in Enum.GetValues<ReportMailFormat>())
+            {
+                <div class="form-check rpt-mail__option">
+                    <input class="form-check-input" type="radio" name="format" id="rptMail@(format)" value="@format" checked="@(s.Format == format)" />
+                    <label class="form-check-label" for="rptMail@(format)">@L["Reports.Mail.Format." + format]</label>
+                </div>
+            }
+        </fieldset>
+
+        <p class="rpt-note"><i class="bi bi-envelope" aria-hidden="true"></i><span>@L["Reports.Mail.Address", s.Email, L["Reports.Mail.Language." + s.Language].Value] <a class="rpt-link rpt-mail__wrap" href="/settings/account">@L["Reports.Mail.LanguageLink"]</a></span></p>
+        <p class="rpt-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.Mail.Content"]</span></p>
+        <button type="submit" class="rpt-btn rpt-btn--primary mt-3">@L["Reports.Mail.Save"]</button>
+    </form>
+
+    <section class="rpt-panel" aria-labelledby="rptMailStatus">
+        <h2 class="rpt-panel__title" id="rptMailStatus">@L["Reports.Mail.Status"]</h2>
+        <dl class="rpt-ledger rpt-ledger--plain">
+            <div class="rpt-ledger__row">
+                <dt>@L["Reports.Mail.Next"]</dt>
+                <dd data-rpt-mail-next>@(Model.NextLocal is { } next ? $"{ReportFormat.DayWithWeekday(DateOnly.FromDateTime(next))}, {ReportFormat.Time(next)}" : L["Reports.Mail.NextOff"].Value)</dd>
+            </div>
+            <div class="rpt-ledger__row">
+                <dt>@L["Reports.Mail.Last"]</dt>
+                <dd class="rpt-mail__last" data-rpt-mail-last="@s.Last?.Status">
+                    @if (s.Last is { } last)
+                    {
+                        <span><bdi>@ReportFormat.Range(last.PeriodStart, last.PeriodEnd)</bdi></span>
+                        <span class="rpt-muted">@(last.Status switch
+                        {
+                            ReportMailStatus.Sent when Model.LastSentLocal is { } sent => L["Reports.Mail.Last.Sent", $"{ReportFormat.DayWithWeekday(DateOnly.FromDateTime(sent))} {ReportFormat.Time(sent)}"].Value,
+                            ReportMailStatus.Failed => L["Reports.Mail.Last.Failed"].Value,
+                            ReportMailStatus.Unconfirmed => L["Reports.Mail.Last.Unconfirmed"].Value,
+                            ReportMailStatus.Withdrawn => L["Reports.Mail.Last.Withdrawn"].Value,
+                            _ => L["Reports.Mail.Last.Waiting"].Value
+                        })</span>
+                    }
+                    else
+                    {
+                        @L["Reports.Mail.LastNone"]
+                    }
+                </dd>
+            </div>
+        </dl>
+    </section>
+</div>

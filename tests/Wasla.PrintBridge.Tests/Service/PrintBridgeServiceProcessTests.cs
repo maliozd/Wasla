@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.PrintBridge.Configuration;
 using Wasla.PrintBridge.Ipc;
@@ -132,7 +133,7 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
         Assert.False(app.IsRunning);
         Assert.Equal(PrinterHealthStatus.NotFound, app.GetStatus().PrinterHealthStatus);
         Assert.DoesNotContain(await app.ListPrintersAsync(Ct), p => string.Equals(p, unseen, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("Shell.Printer.NotInstalled", await app.SavePrinterAsync(unseen, autoCut: false, Ct));
+        Assert.Equal("Shell.Printer.NotInstalled", await app.SavePrinterAsync(unseen, autoCut: false, receiptForm: null, Ct));
         await Task.Delay(TimeSpan.FromSeconds(3), Ct);
         Assert.Equal("Pending", _server.State(job));
         Assert.Equal(1, CountLogLines(declined));
@@ -142,7 +143,11 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
     public async Task TheAutoCutChoice_TravelsToTheServiceWithItsPrinter_AndBackToTheApp()
     {
         // Test mode on and no job queued: the service saves settings here and prints nothing.
-        Configure(document => document.PrintBridge.DryRun = true);
+        Configure(document =>
+        {
+            document.PrintBridge.DryRun = true;
+            document.PrintBridge.OtherReceiptForms = [new("Used before", "text")];
+        });
         StartService();
         var app = Connect();
         await app.Connected.WaitAsync(Wait, Ct);
@@ -153,16 +158,48 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
             Assert.Skip("The service lists no Windows printer on this computer.");
         var printer = printers[0];
 
-        Assert.Null(await app.SavePrinterAsync(printer, autoCut: true, Ct));
+        Assert.Null(await app.SavePrinterAsync(printer, autoCut: true, receiptForm: null, Ct));
 
         await WaitUntilAsync(() => app.Settings.Bridge.CutsAfterEachCopy(printer));
-        Assert.Equal(printer, new PrintBridgeSettingsStore().Load().PrintBridge.AutoCutPrinterName);
+        Assert.Equal(printer, SavedAutoCutPrinter());
 
-        Assert.Null(await app.SavePrinterAsync(printer, autoCut: false, Ct));
+        // WAS-332: how receipts go to it travels the same way, and stays when a later save does not mention it.
+        Assert.Null(app.Settings.Bridge.ReceiptFormFor(printer));
+        Assert.Null(await app.SavePrinterAsync(printer, autoCut: true, receiptForm: "58mm", Ct));
+        await WaitUntilAsync(() => app.Settings.Bridge.ReceiptFormFor(printer) == "58mm");
+
+        Assert.Null(await app.SavePrinterAsync(printer, autoCut: false, receiptForm: null, Ct));
 
         await WaitUntilAsync(() => !app.Settings.Bridge.CutsAfterEachCopy(printer));
+        Assert.Equal("58mm", app.Settings.Bridge.ReceiptFormFor(printer));
+        // The app knows the form of a printer used before too, so going back to it does not ask the driver again.
+        Assert.Equal("text", app.Settings.Bridge.ReceiptFormFor("Used before"));
         Assert.Equal(printer, app.Settings.Bridge.PrinterName);
-        Assert.Equal(string.Empty, new PrintBridgeSettingsStore().Load().PrintBridge.AutoCutPrinterName);
+        Assert.Equal(string.Empty, SavedAutoCutPrinter());
+    }
+
+    [Fact]
+    public async Task ASettingsFileHeldAtStart_EndsTheServiceWithAnError_AndItsNextStartPrintsWithTheSavedConnection()
+    {
+        Configure();
+        var saved = await File.ReadAllBytesAsync(_dataRoot.ConfigPath, Ct);
+        using (new FileStream(_dataRoot.ConfigPath, FileMode.Open, FileAccess.Read, FileShare.Delete))
+        {
+            // The Service Control Manager starts a service that ended with an error again (5 s, 10 s, then every 60 s).
+            var refused = StartService();
+            await refused.WaitForExitAsync(Ct).WaitAsync(Wait, Ct);
+            Assert.Equal(1, refused.ExitCode);
+        }
+
+        Assert.Equal(saved, await File.ReadAllBytesAsync(_dataRoot.ConfigPath, Ct));
+        Assert.Empty(Directory.GetFiles(_dataRoot.Path, "*.corrupt-*"));
+
+        StartService();
+        var app = Connect();
+        await app.Connected.WaitAsync(Wait, Ct);
+        await WaitUntilAsync(() => app.IsRunning);
+        var job = _server.AddJob();
+        await _server.JobFinished(job).WaitAsync(Wait, Ct);
     }
 
     [Fact]
@@ -269,6 +306,13 @@ public sealed class PrintBridgeServiceProcessTests : IAsyncDisposable
         customize?.Invoke(document);
         store.Save(document);
     }
+
+    /// <summary>
+    /// What the running service saved. Only read: <see cref="PrintBridgeSettingsStore.Load"/> writes first settings when it
+    /// finds no file, and this process must never write into the folder of a running service.
+    /// </summary>
+    private string? SavedAutoCutPrinter() =>
+        (string?)JsonNode.Parse(PrintBridgeSettingsStore.ReadText(_dataRoot.ConfigPath))!["PrintBridge"]!["AutoCutPrinterName"];
 
     private Process StartService()
     {

@@ -1,90 +1,190 @@
 @model Wasla.Web.Models.PrintBridge.PrintBridgeSetupViewModel
 @*
-    Guided first install, for a new device: download Print Bridge setup, install and open Print Bridge (WAS-62), choose
-    automatic or manual connection, then test the printer and meet the device. There is no setup-type choice and no reconnect here;
-    reconnecting belongs to the ordinary setup page and the device pages.
-    Nothing happens on load. The download is a plain link the user clicks; it creates no session, device or token.
-    Later steps appear only after an explicit click (print-bridge-setup.js), and their numbers stay fixed. Only "Open
-    Print Bridge and connect" creates the short-lived setup session; the manual section opens only when chosen.
+    First install, for a business without a device ("Kabloyu tak", owner's drawing of 2026-12-31): one scene with the
+    computer, the cable and the printer, and one step at a time under it: download, install and open, connect.
+    There is no setup-type choice and no reconnect here; reconnecting belongs to the general setup page and the device pages.
+    Nothing happens on load. The download is a plain link the user clicks; it creates no session, device or token. Each step
+    follows an explicit click (print-bridge-setup.js), except the last one, which follows only the server's confirmation.
+    Only "Open Print Bridge and connect" creates the short-lived setup session. The manual connection opens only when chosen,
+    and its token is created only by its own button.
 *@
-<ol class="wasla-print-bridge-first-install" id="pbFirstInstallSteps">
-    <li value="1" class="wasla-print-bridge-first-install__step" id="pbStepDownload">
-        <h2 class="wasla-print-bridge-first-install__title" id="pbStepDownloadTitle" tabindex="-1">@L["PrintBridge.FirstInstall.Download.Title"]</h2>
-        <p class="wasla-print-bridge-first-install__text">@L["PrintBridge.FirstInstall.Download.Requirement"]</p>
-        <p class="wasla-print-bridge-first-install__notice d-none" id="pbNotWindowsNotice" role="note">
-            <i class="bi bi-pc-display me-1" aria-hidden="true"></i>@L["PrintBridge.FirstInstall.NotWindows"]
-        </p>
-        @if (Model.PackageAvailable)
-        {
-            <div class="wasla-print-bridge-first-install__actions">
-                <a class="btn btn-primary" id="pbDownloadBtn" href="@Model.PackageDownloadUrl" download="@Model.PackageFileName">
-                    <i class="bi bi-download me-1" aria-hidden="true"></i>@L["PrintBridge.FirstInstall.Download.Button"]
-                </a>
-                <button type="button" class="btn btn-link" id="pbAlreadyInstalledBtn" aria-controls="pbStepConnect">@L["PrintBridge.FirstInstall.AlreadyInstalled"]</button>
-            </div>
-            <p class="wasla-print-bridge-first-install__hint">@L["PrintBridge.FirstInstall.Download.File", Model.PackageFileName]</p>
-        }
-        else
-        {
-            @* Honest when the package is not published: no download control, but an installed app can still connect. *@
-            <p class="wasla-print-bridge-first-install__notice" id="pbPackageMissingNotice" role="note">
-                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>@L["PrintBridge.FirstInstall.Download.Missing"]
+<link rel="stylesheet" href="~/css/wasla-print-bridge-first-install.css" asp-append-version="true" />
+<div class="wasla-print-bridge-page wasla-pb-first" id="pbFirstInstall">
+    @Html.AntiForgeryToken()
+    <header class="wasla-pb-first__head">
+        <h1>@L["PrintBridge.FirstInstall.Page.Title"]</h1>
+        <p>@L["PrintBridge.FirstInstall.Page.Intro"]</p>
+    </header>
+
+    <partial name="_PrintBridgeCableScene" />
+    <div id="printBridgeSetupMessageHost"></div>
+
+    <section class="wasla-pb-step" id="pbStepDownload" aria-labelledby="pbStepDownloadTitle">
+        <div class="wasla-pb-step__main">
+            <p class="wasla-pb-step__number">@L["PrintBridge.FirstInstall.StepOf", 1]</p>
+            <h2 id="pbStepDownloadTitle" tabindex="-1">@L["PrintBridge.FirstInstall.Download.Title"]</h2>
+            <p class="wasla-pb-notice d-none" id="pbNotWindowsNotice" role="note">
+                <i class="bi bi-pc-display" aria-hidden="true"></i><span>@L["PrintBridge.FirstInstall.NotWindows"]</span>
             </p>
-            @if (Model.IsDevelopment)
+            @if (Model.PackageAvailable)
             {
-                <p class="wasla-print-bridge-first-install__hint">@L["PrintBridge.PackageNotPreparedDevHint"]</p>
+                <p class="wasla-pb-step__text">@L["PrintBridge.FirstInstall.Download.Body"]</p>
+                <div class="wasla-pb-step__actions">
+                    <a class="btn btn-primary" id="pbDownloadBtn" href="@Model.PackageDownloadUrl" download="@Model.PackageFileName">
+                        <i class="bi bi-download" aria-hidden="true"></i>@L["PrintBridge.FirstInstall.Download.Button"]
+                    </a>
+                    <button type="button" class="wasla-pb-link" id="pbAlreadyInstalledBtn" aria-controls="pbStepConnect">@L["PrintBridge.FirstInstall.AlreadyInstalled"]</button>
+                </div>
             }
-            <div class="wasla-print-bridge-first-install__actions">
-                <button type="button" class="btn btn-outline-primary" id="pbAlreadyInstalledBtn" aria-controls="pbStepConnect">@L["PrintBridge.FirstInstall.AlreadyInstalled"]</button>
+            else
+            {
+                @* Honest when the package is not published: no download control, but an installed app can still connect. *@
+                <p class="wasla-pb-notice" id="pbPackageMissingNotice" role="note">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["PrintBridge.FirstInstall.Download.Missing"]</span>
+                </p>
+                <div class="wasla-pb-step__actions">
+                    <button type="button" class="btn btn-outline-secondary" id="pbAlreadyInstalledBtn" aria-controls="pbStepConnect">@L["PrintBridge.FirstInstall.AlreadyInstalled"]</button>
+                </div>
+            }
+        </div>
+        <div class="wasla-pb-step__side">
+            <p>@L["PrintBridge.FirstInstall.Download.Requirement"]</p>
+            <p>@L["PrintBridge.FirstInstall.Download.OtherComputer"]</p>
+            @if (!Model.PackageAvailable && Model.IsDevelopment)
+            {
+                <p>@L["PrintBridge.PackageNotPreparedDevHint"]</p>
+            }
+        </div>
+    </section>
+
+    <section class="wasla-pb-step" id="pbStepPrepare" aria-labelledby="pbStepPrepareTitle" hidden>
+        <div class="wasla-pb-step__main">
+            <p class="wasla-pb-step__number">@L["PrintBridge.FirstInstall.StepOf", 2]</p>
+            <h2 id="pbStepPrepareTitle" tabindex="-1">@L["PrintBridge.FirstInstall.Prepare.Title"]</h2>
+            <p class="wasla-pb-step__text">@L["PrintBridge.FirstInstall.Prepare.Body"]</p>
+            <div class="wasla-pb-step__actions">
+                @* The browser cannot see the setup or the app starting, so the user says when it is done. *@
+                <button type="button" class="btn btn-primary" id="pbPreparedBtn" aria-controls="pbStepConnect">@L["PrintBridge.FirstInstall.Prepare.Done"]</button>
             </div>
-        }
-        <p class="wasla-print-bridge-first-install__hint" id="pbDownloadStatus" role="status" aria-live="polite"></p>
-    </li>
-
-    <li value="2" class="wasla-print-bridge-first-install__step" id="pbStepPrepare" hidden>
-        <h2 class="wasla-print-bridge-first-install__title" id="pbStepPrepareTitle" tabindex="-1">@L["PrintBridge.FirstInstall.Prepare.Title"]</h2>
-        <ol class="wasla-print-bridge-first-install__substeps">
-            <li>@L["PrintBridge.FirstInstall.Prepare.RunSetup", Model.PackageFileName]</li>
-            <li>@L["PrintBridge.FirstInstall.Prepare.Runtime"]</li>
-            <li>@L["PrintBridge.FirstInstall.Prepare.Run"]</li>
-        </ol>
-        @* The browser cannot see the setup or the app starting, so the user says when it is done. *@
-        <div class="wasla-print-bridge-first-install__actions">
-            <button type="button" class="btn btn-primary" id="pbPreparedBtn" aria-controls="pbStepConnect">@L["PrintBridge.FirstInstall.Prepare.Done"]</button>
         </div>
-    </li>
-
-    <li value="3" class="wasla-print-bridge-first-install__step" id="pbStepConnect" hidden>
-        <h2 class="wasla-print-bridge-first-install__title" id="pbStepConnectTitle" tabindex="-1">@L["PrintBridge.FirstInstall.Connect.Title"]</h2>
-        <div class="wasla-print-bridge-first-install__choices">
-            <section class="wasla-print-bridge-first-install__choice wasla-print-bridge-first-install__choice--recommended" aria-labelledby="pbChoiceAutomaticTitle">
-                <h3 class="wasla-print-bridge-first-install__choice-title" id="pbChoiceAutomaticTitle">
-                    @L["PrintBridge.FirstInstall.Connect.Automatic.Title"]
-                    <span class="badge rounded-pill wasla-print-bridge-setup-badge">@L["PrintBridge.Auto.RecommendedBadge"]</span>
-                </h3>
-                <p class="wasla-print-bridge-first-install__text">@L["PrintBridge.FirstInstall.Connect.Automatic.Body"]</p>
-                <div class="wasla-print-bridge-first-install__actions">
-                    <button type="button" class="btn btn-primary" id="pbAutoOpenBtn" data-server-url="@(Model.ServerUrl ?? "")">
-                        <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i><span id="pbAutoOpenBtnText">@L["PrintBridge.FirstInstall.Connect.Automatic.Button"]</span>
-                    </button>
-                </div>
-                @await Html.PartialAsync("_PrintBridgeAutoStatus", Model)
-            </section>
-            <section class="wasla-print-bridge-first-install__choice" aria-labelledby="pbChoiceManualTitle">
-                <h3 class="wasla-print-bridge-first-install__choice-title" id="pbChoiceManualTitle">@L["PrintBridge.FirstInstall.Connect.Manual.Title"]</h3>
-                <p class="wasla-print-bridge-first-install__text">@L["PrintBridge.FirstInstall.Connect.Manual.Body"]</p>
-                <div class="wasla-print-bridge-first-install__actions">
-                    <button type="button" class="btn btn-outline-secondary" id="pbChooseManualBtn" aria-controls="pbManualSetup">
-                        <i class="bi bi-sliders me-1" aria-hidden="true"></i>@L["PrintBridge.Auto.UseManual"]
-                    </button>
-                </div>
-            </section>
+        <div class="wasla-pb-step__side">
+            <p>@L["PrintBridge.FirstInstall.Prepare.YouSay"]</p>
+            <p id="pbDownloadStatus" role="status" aria-live="polite"></p>
+            @if (Model.PackageAvailable)
+            {
+                <p>
+                    <bdi>@Model.PackageFileName</bdi>
+                    <a class="wasla-pb-link" id="pbDownloadAgainLink" href="@Model.PackageDownloadUrl" download="@Model.PackageFileName">@L["PrintBridge.FirstInstall.Download.Again"]</a>
+                </p>
+            }
+            <p>@L["PrintBridge.FirstInstall.Prepare.Permission"] @L["PrintBridge.FirstInstall.Prepare.Runtime"]</p>
+            <p>@L["PrintBridge.FirstInstall.Prepare.StartMenu"]</p>
         </div>
-    </li>
+    </section>
 
-    <li value="4" class="wasla-print-bridge-first-install__step" id="pbStepPrinter" hidden>
-        <h2 class="wasla-print-bridge-first-install__title" id="pbStepPrinterTitle">@L["PrintBridge.FirstInstall.Printer.Title"]</h2>
-        <p class="wasla-print-bridge-first-install__text">@L["PrintBridge.FirstInstall.Printer.Body"]</p>
-        <p class="wasla-print-bridge-first-install__text">@L["PrintBridge.FirstInstall.Continue.Body", L["GuidedSetup.PrintBridge.MeetDevice"].Value]</p>
-    </li>
-</ol>
+    <section class="wasla-pb-step" id="pbStepConnect" aria-labelledby="pbStepConnectTitle" hidden>
+        <div class="wasla-pb-step__main">
+            <p class="wasla-pb-step__number">@L["PrintBridge.FirstInstall.StepOf", 3]</p>
+            <h2 id="pbStepConnectTitle" tabindex="-1">@L["PrintBridge.FirstInstall.Connect.Title"]</h2>
+            <p class="wasla-pb-step__text">@L["PrintBridge.FirstInstall.Connect.Body"]</p>
+            <div class="wasla-pb-step__actions">
+                <button type="button" class="btn btn-primary" id="pbAutoOpenBtn" data-server-url="@(Model.ServerUrl ?? "")">
+                    <i class="bi bi-plug" aria-hidden="true"></i><span id="pbAutoOpenBtnText">@L["PrintBridge.FirstInstall.Connect.Automatic.Button"]</span>
+                </button>
+                <button type="button" class="wasla-pb-link" id="pbChooseManualBtn" aria-controls="pbManualSetup">@L["PrintBridge.FirstInstall.Connect.NotOpened"]</button>
+            </div>
+            @await Html.PartialAsync("_PrintBridgeAutoStatus", Model)
+        </div>
+        <div class="wasla-pb-step__side">
+            <p>@L["PrintBridge.FirstInstall.Connect.Checked"]</p>
+            <p>@L["PrintBridge.FirstInstall.Connect.NotInstalled"] <button type="button" class="wasla-pb-link" id="pbBackToDownloadBtn" aria-controls="pbStepDownload">@L["PrintBridge.FirstInstall.Connect.BackToStart"]</button></p>
+        </div>
+    </section>
+
+    @*
+        The manual way: exactly the two values the desktop app's Settings screen asks for. The token is created only on an
+        explicit click, returned once by the server and written into the masked field by the script; it is never rendered
+        here, so a reload can never show it again.
+    *@
+    <section class="wasla-pb-step" id="pbManualSetup" aria-labelledby="pbManualSetupTitle" hidden>
+        <div class="wasla-pb-step__main">
+            <p class="wasla-pb-step__number">@L["PrintBridge.FirstInstall.StepOf", 3] · @L["PrintBridge.FirstInstall.Manual.Step"]</p>
+            <h2 id="pbManualSetupTitle" tabindex="-1">@L["PrintBridge.FirstInstall.Manual.Title"]</h2>
+            <p class="wasla-pb-step__text">@L["PrintBridge.FirstInstall.Manual.Body"]</p>
+            @if (!string.IsNullOrWhiteSpace(Model.ServerUrl))
+            {
+                <div class="wasla-pb-field">
+                    <label for="pbSetupServerUrl">@L["PrintBridge.Manual.WebPanelUrlLabel"]</label>
+                    <div class="wasla-pb-field__row">
+                        <input type="text" class="form-control font-monospace" id="pbSetupServerUrl" value="@Model.ServerUrl" dir="ltr" readonly />
+                        <button type="button" class="btn btn-outline-secondary" id="pbSetupCopyServerUrlBtn" title="@L["PrintBridge.Manual.CopyWebPanelUrl"]" aria-label="@L["PrintBridge.Manual.CopyWebPanelUrl"]">
+                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i>@L["PrintBridge.Copy"]
+                        </button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <p class="wasla-pb-notice" role="note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["PrintBridge.ServerUrlUnavailable"]</span></p>
+            }
+
+            <button type="button" class="btn btn-primary" id="pbManualTokenActionBtn">
+                <i class="bi bi-key" aria-hidden="true"></i><span id="pbManualTokenActionText">@L["PrintBridge.Manual.CreateNewDeviceToken"]</span>
+            </button>
+            <div class="wasla-pb-error" id="pbManualTokenError" role="alert"></div>
+
+            <div id="pbManualTokenResult" class="d-none">
+                <div class="wasla-pb-field">
+                    <label for="pbManualTokenValue">@L["PrintBridge.Manual.DeviceTokenLabel"]</label>
+                    <div class="wasla-pb-field__row">
+                        @* Masked by default; the toggle only changes how the field is displayed. *@
+                        <input type="password" class="form-control font-monospace" id="pbManualTokenValue" dir="ltr" autocomplete="off" spellcheck="false" readonly />
+                        <button type="button" class="btn btn-outline-secondary" id="pbManualTokenToggleBtn" aria-controls="pbManualTokenValue">
+                            <i class="bi bi-eye" id="pbManualTokenToggleIcon" aria-hidden="true"></i>
+                            <span class="ms-1" id="pbManualTokenToggleText">@L["PrintBridge.Manual.ShowToken"]</span>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="pbManualCopyTokenBtn" title="@L["PrintBridge.Manual.CopyDeviceToken"]" aria-label="@L["PrintBridge.Manual.CopyDeviceToken"]">
+                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i>@L["PrintBridge.Copy"]
+                        </button>
+                    </div>
+                    <p class="wasla-pb-field__note">@L["PrintBridge.FirstInstall.Manual.ShownOnce"]</p>
+                </div>
+                @* Where the focus goes with a new token, so that a screen reader says that it was created. *@
+                <p class="visually-hidden" id="pbManualTokenTitle" tabindex="-1"></p>
+                <p class="wasla-pb-waiting" id="pbManualConnectionStatus" role="status"></p>
+                <p class="wasla-pb-field__note">@L["PrintBridge.Manual.Next"]</p>
+            </div>
+            <p class="visually-hidden" id="pbManualCopyStatus" role="status" aria-live="polite"></p>
+        </div>
+        <div class="wasla-pb-step__side">
+            <p>@L["PrintBridge.FirstInstall.Manual.Note"]</p>
+            <p><button type="button" class="wasla-pb-link" id="pbRetryAutomaticBtn" aria-controls="pbStepConnect">@L["PrintBridge.FirstInstall.Manual.Retry"]</button></p>
+        </div>
+    </section>
+
+    @* The end of the path. The script shows it only when the server has confirmed the device; whether a test receipt printed
+       is for the user to say. *@
+    <section class="wasla-pb-step" id="pbFirstInstallDone" aria-labelledby="pbFirstInstallDoneTitle" hidden>
+        <div class="wasla-pb-step__main">
+            <p class="wasla-pb-step__number wasla-pb-step__device"><bdi id="pbFirstInstallDevice"></bdi></p>
+            <h2 id="pbFirstInstallDoneTitle" tabindex="-1">@L["PrintBridge.FirstInstall.Done.Title"]</h2>
+            <p class="wasla-pb-step__text">@L["PrintBridge.FirstInstall.Done.Body"]</p>
+            <div class="wasla-pb-step__actions">
+                <a class="btn btn-primary" href="/dashboard">@L["PrintBridge.FirstInstall.Done.Panel"]</a>
+                @if (Model.CanManageDevices)
+                {
+                    <a class="wasla-pb-link" href="@Model.DevicesUrl">@L["PrintBridge.FirstInstall.Done.Devices"]</a>
+                }
+            </div>
+            <p class="wasla-pb-step__question">@L["PrintBridge.FirstInstall.Done.Question"] <a class="wasla-pb-link" href="/settings/orders#autoReceiptTitle">@L["PrintBridge.FirstInstall.Done.Settings"]</a></p>
+        </div>
+        <div class="wasla-pb-step__side">
+            <p>@L["PrintBridge.FirstInstall.Done.Automatic"]</p>
+        </div>
+    </section>
+    <p class="visually-hidden" id="pbFirstInstallAnnouncement" role="status" aria-live="polite"></p>
+
+    <div class="wasla-pb-first__help">
+        @await Html.PartialAsync("_PrintBridgeSetupTroubleshooting", Model)
+    </div>
+</div>

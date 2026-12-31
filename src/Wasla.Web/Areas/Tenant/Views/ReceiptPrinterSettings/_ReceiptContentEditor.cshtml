@@ -21,7 +21,7 @@
     </div>
 
     <div class="accordion wasla-receipt-content-accordion" id="receiptContentAccordion">
-        <div class="accordion-item wasla-receipt-accordion-item" data-receipt-settings="showRestaurantName,showPlatformName,showReceivedTime,showPaymentMethod">
+        <div class="accordion-item wasla-receipt-accordion-item" data-receipt-settings="showWaslaLogo,showRestaurantName,showPlatformName,showReceivedTime,showPaymentMethod">
             <h3 class="accordion-header" id="receiptContentHeadingOrderInfo">
                 <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#receiptContentOrderInfo" aria-expanded="true" aria-controls="receiptContentOrderInfo">
                     <span class="wasla-receipt-accordion-header-inner">
@@ -36,6 +36,13 @@
             <div id="receiptContentOrderInfo" class="accordion-collapse collapse show" aria-labelledby="receiptContentHeadingOrderInfo">
                 <div class="accordion-body">
                     <ul class="list-unstyled wasla-receipt-field-list mb-0">
+                        <li class="wasla-receipt-field-row">
+                            <div class="wasla-receipt-field-row__text">
+                                <span class="wasla-receipt-field-row__label">@L["Settings.ReceiptContent.ShowWaslaLogo"]</span>
+                                <span class="wasla-receipt-field-row__hint">@L["Settings.ReceiptContent.ShowWaslaLogoHint"]</span>
+                            </div>
+                            <div class="form-check form-switch m-0"><input class="form-check-input wasla-receipt-template-toggle" type="checkbox" data-setting="showWaslaLogo" id="tplShowWaslaLogo" /></div>
+                        </li>
                         <li class="wasla-receipt-field-row">
                             <div class="wasla-receipt-field-row__text">
                                 <span class="wasla-receipt-field-row__label">@L["Settings.ReceiptContent.ShowRestaurantName"]</span>
@@ -144,7 +151,7 @@
             </div>
         </div>
 
-        <div class="accordion-item wasla-receipt-accordion-item" data-receipt-settings="showSubtotal,showDeliveryFee">
+        <div class="accordion-item wasla-receipt-accordion-item" data-receipt-settings="showSubtotal,showDiscount,showDeliveryFee">
             <h3 class="accordion-header" id="receiptContentHeadingAmount">
                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#receiptContentAmount" aria-expanded="false" aria-controls="receiptContentAmount">
                     <span class="wasla-receipt-accordion-header-inner">
@@ -166,12 +173,12 @@
                             </div>
                             <div class="form-check form-switch m-0"><input class="form-check-input wasla-receipt-template-toggle" type="checkbox" data-setting="showSubtotal" id="tplShowSubtotal" /></div>
                         </li>
-                        <li class="wasla-receipt-field-row wasla-receipt-field-row--coming-soon">
+                        <li class="wasla-receipt-field-row">
                             <div class="wasla-receipt-field-row__text">
                                 <span class="wasla-receipt-field-row__label">@L["Settings.ReceiptContent.ShowDiscount"]</span>
-                                <span class="wasla-receipt-field-row__hint">@L["Settings.ReceiptContent.ComingSoonHint"]</span>
+                                <span class="wasla-receipt-field-row__hint">@L["Settings.ReceiptContent.ShowDiscountHint"]</span>
                             </div>
-                            <span class="badge wasla-receipt-coming-soon-badge">@L["Settings.ReceiptContent.ComingSoon"]</span>
+                            <div class="form-check form-switch m-0"><input class="form-check-input wasla-receipt-template-toggle" type="checkbox" data-setting="showDiscount" id="tplShowDiscount" /></div>
                         </li>
                         <li class="wasla-receipt-field-row">
                             <div class="wasla-receipt-field-row__text">

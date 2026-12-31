@@ -1,0 +1,145 @@
+/* Deliveries → Couriers (WAS-381): the list and the dialog that adds a courier and shows the connection code. */
+
+.wasla-couriers {
+  max-width: var(--wasla-content-wide);
+  margin-inline: auto;
+}
+
+/* The table keeps to the card's rounded corners. The row menus are fixed, so they are not cut. */
+.wasla-couriers .wasla-surface { overflow: hidden; }
+.wasla-couriers__table tbody tr:last-child,
+.wasla-couriers__table tbody tr:last-child td { border-bottom: 0; }
+
+.wasla-couriers__table .wasla-status { vertical-align: middle; }
+
+body.wasla-tenant.wasla-app .wasla-couriers__phone {
+  color: var(--wasla-text-secondary);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.wasla-couriers__phone:is(:hover, :focus-visible) { text-decoration: underline; }
+
+/* The shell keeps the sidebar above every dialog, and the code dialog is wide enough to reach under it on a small desktop
+   window. While a dialog of this page is open the sidebar goes behind its backdrop, as in the drawing. */
+body.wasla-tenant.wasla-app.wasla-tenant-shell.modal-open:has(.wasla-couriers) .app-sidebar { z-index: 1040 !important; }
+
+.wasla-couriers__waiting { color: var(--wasla-warning); }
+.wasla-couriers__waiting .wasla-status__dot { background: currentColor; }
+
+.wasla-couriers__more {
+  border-color: transparent;
+}
+
+/* The heading takes the focus when the step changes, so it is read out; it is no control. */
+body.wasla-tenant.wasla-app .wasla-couriers-dialog .modal-title:focus-visible { outline: none; box-shadow: none; }
+
+.wasla-couriers-dialog .modal-header .btn-close {
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+}
+
+.wasla-couriers-dialog .modal-footer { gap: 0.5rem; }
+
+[dir="rtl"] .wasla-couriers-dialog__phone { text-align: right; }
+
+.wasla-couriers-code {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 1rem 1.75rem;
+  align-items: center;
+}
+
+.wasla-couriers-code > :is(p, .alert) { grid-column: 1 / -1; }
+
+/* White in both themes: a camera reads dark on light. */
+.wasla-couriers-code__qr {
+  padding: 0.25rem;
+  border: 1px solid var(--wasla-border);
+  border-radius: var(--wasla-radius-lg);
+  background: #fff;
+}
+
+.wasla-couriers-code__qr img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A code that no longer works must not look usable. */
+.wasla-couriers-code.is-ended :is(.wasla-couriers-code__qr img, .wasla-couriers-code__digits) { opacity: 0.12; }
+
+.wasla-couriers-code__steps ol {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1.1rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: courier-step;
+}
+
+.wasla-couriers-code__steps li {
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: baseline;
+  counter-increment: courier-step;
+}
+
+.wasla-couriers-code__steps li::before {
+  content: counter(courier-step);
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.wasla-couriers-code__typed {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--wasla-border);
+}
+
+.wasla-couriers-code__typed p,
+.wasla-couriers-code__life,
+.wasla-couriers-code__note {
+  margin: 0;
+  color: var(--wasla-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.wasla-couriers-code__typed .wasla-couriers-code__digits {
+  color: var(--wasla-text);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+[dir="rtl"] .wasla-couriers-code__digits { text-align: right; }
+
+.wasla-couriers-code__life { flex: 1 1 0; }
+.wasla-couriers-dialog .modal-footer .wasla-btn { white-space: nowrap; }
+
+@media (min-width: 576px) {
+  .wasla-couriers-dialog .modal-dialog.is-wide { max-width: 40rem; }
+}
+
+@media (max-width: 767.98px) {
+  /* The row's menu sits beside the name instead of on a line of its own. */
+  .wasla-couriers__table tbody tr { position: relative; }
+  .wasla-couriers__table td:first-child { min-height: 2.75rem; padding-inline-end: 3.25rem; }
+  .wasla-couriers__table td:first-child .wasla-table__cell-label { display: none; }
+  .wasla-couriers__table td.wasla-couriers__actions {
+    position: absolute;
+    inset-block-start: 0.7rem;
+    inset-inline-end: 0.5rem;
+    width: auto;
+    padding: 0;
+  }
+  .wasla-couriers__more { min-height: 44px; min-width: 44px; }
+}
+
+@media (max-width: 575.98px) {
+  .wasla-couriers-code { grid-template-columns: minmax(0, 1fr); }
+  .wasla-couriers-code__qr { width: min(100%, 13rem); margin-inline: auto; }
+  .wasla-couriers-dialog .modal-footer > .wasla-btn { flex: 1 1 0; min-height: 44px; }
+}

@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Dtos;
+using Wasla.Integrations.Platform.Yemeksepeti;
 
 namespace Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 
@@ -66,7 +68,7 @@ internal static class YemeksepetiDispatchMapper
                     return null;
                 }
 
-                var quantity = (int)Math.Max(1, Math.Round(Number(product, "quantity") ?? 1));
+                var quantity = YemeksepetiProducts.Quantity(product) ?? 1;
                 var paid = Number(product, "paidPrice") ?? 0m;
                 var unit = Number(product, "unitPrice") ?? (quantity > 0 ? paid / quantity : paid);
                 var options = new List<ExternalOrderItemOptionDto>();
@@ -78,7 +80,10 @@ internal static class YemeksepetiDispatchMapper
                     unit,
                     paid,
                     Bound(Text(product, "comment"), 1000),
-                    options));
+                    options)
+                {
+                    UnavailabilityHandling = UnavailabilityHandling(product)
+                });
             }
 
             var price = root.TryGetProperty("price", out var p) && p.ValueKind == JsonValueKind.Object ? p : default;
@@ -98,11 +103,11 @@ internal static class YemeksepetiDispatchMapper
                 : string.Empty;
             var phone = customer.ValueKind == JsonValueKind.Object ? Text(customer, "mobilePhone") : null;
 
-            var note = root.TryGetProperty("comments", out var comments) && comments.ValueKind == JsonValueKind.Object
-                ? Text(comments, "customerComment")
-                : null;
-
-            var code = Text(root, "code") ?? Text(root, "shortCode") ?? token;
+            var code = Text(root, "code") ?? Readable(root, "shortCode") ?? token;
+            var pickup = root.TryGetProperty("pickup", out var pickupElement) && pickupElement.ValueKind == JsonValueKind.Object ? pickupElement : default;
+            var delivery = Child(root, "delivery");
+            var fulfillmentMode = YemeksepetiOrderType.FulfillmentMode(root);
+            var payment = PaymentText(root);
 
             return new ExternalOrderDto(
                 ProviderPlatform.Yemeksepeti,
@@ -111,54 +116,287 @@ internal static class YemeksepetiDispatchMapper
                 Time(root, "createdAt"),
                 Bound(customerName, 200) ?? string.Empty,
                 Bound(phone, 50) ?? string.Empty,
-                Bound(Address(root), 1000) ?? string.Empty,
+                Bound(YemeksepetiAddress.Text(Child(delivery, "address")), AddressMaxLength) ?? string.Empty,
                 subtotal,
                 deliveryFee,
                 0m,
                 total,
-                PaymentMethod(root),
+                payment.Method,
                 PaymentStatus(root),
                 ReceivedStatus,
                 json,
                 items,
-                Bound(note, 2000))
+                Bound(Note(root), NoteMaxLength))
             {
-                ProviderStoreId = remoteId
+                ProviderStoreId = remoteId,
+                CustomerAddressDirections = Bound(Directions(root), DirectionsMaxLength),
+                AddressParts = YemeksepetiAddress.Parts(Child(delivery, "address"), fulfillmentMode),
+                FulfillmentMode = fulfillmentMode,
+                MealCard = payment.MealCard,
+                // WAS-320: the pickup object (pluginOrder.yaml "Pickup"): an optional code, empty by default, and the time
+                // the order should be ready for the customer (null: as soon as possible).
+                PickupCode = pickup.ValueKind == JsonValueKind.Object && Bound(Text(pickup, "pickupCode"), 64) is { Length: > 0 } pickupCode ? pickupCode : null,
+                PickupAtUtc = pickup.ValueKind == JsonValueKind.Object ? Time(pickup, "pickupTime") : null,
+                // Information for the restaurant: a value that is missing or cannot be read never refuses the order.
+                ShortOrderCode = Whole(root, "shortCode", ExternalOrderDto.ShortOrderCodeMaxLength),
+                IsPreOrder = Flag(root, "preOrder"),
+                ExpectedDeliveryAtUtc = PlannedTime(delivery, "expectedDeliveryTime"),
+                CourierPickupAtUtc = PlannedTime(delivery, "riderPickupTime"),
+                CustomerDoorCode = Whole(Child(delivery, "address"), "intercom", ExternalOrderDto.CustomerDoorCodeMaxLength),
+                VatAmount = Amount(price, "vatTotal"),
+                DiscountAmount = Discount(root, price)
             };
         }
     }
 
     /// <summary>
-    /// The delivery address of a vendor-delivery order. Own-delivery and pickup orders carry none (the platform's rider
-    /// or the customer collects the order), so their address stays empty.
+    /// <c>comments.customerComment</c> without the payment words (WAS-394): Yemeksepeti sends the order's own
+    /// <c>payment.type</c> as the comment, alone or after "; ".
     /// </summary>
-    private static string? Address(JsonElement root)
+    private static string? Note(JsonElement root)
     {
-        if (!root.TryGetProperty("delivery", out var delivery) || delivery.ValueKind != JsonValueKind.Object
-            || !delivery.TryGetProperty("address", out var address) || address.ValueKind != JsonValueKind.Object)
+        var text = NoteAsSent(root)?.Trim();
+        if (string.IsNullOrEmpty(text) || PaymentWords(root) is not { } payment)
+            return text;
+
+        return WithoutPaymentWords(text, payment).Trim() is { Length: > 0 } note ? note : null;
+    }
+
+    private static string? NoteAsSent(JsonElement root) =>
+        Child(root, "comments") is { ValueKind: JsonValueKind.Object } comments ? Text(comments, "customerComment") : null;
+
+    /// <summary>
+    /// <c>delivery.address.deliveryInstructions</c>, the directions to a vendor-delivery order's address (WAS-330). Kept
+    /// apart from the address text; an order without a delivery address has none. Yemeksepeti sends
+    /// "1 | what the customer typed; payment.type" (WAS-394): the payment words are left out, and the first part too when
+    /// it only repeats the flat (sent as the entrance) or the floor. Any other first part may be the customer's own and stays.
+    /// </summary>
+    private static string? Directions(JsonElement root)
+    {
+        var text = DirectionsAsSent(root)?.Trim();
+        if (string.IsNullOrEmpty(text))
+            return null;
+        if (PaymentType(root) is null)
+            return text;
+
+        var payment = PaymentWords(root);
+        const string separator = " | ";
+        var address = Child(Child(root, "delivery"), "address");
+        var end = text.IndexOf(separator, StringComparison.Ordinal);
+        if (end < 0)
+        {
+            text = WithoutPaymentWords(text, payment).Trim();
+            return text.Length == 0 || IsFloorOrEntrance(address, text) ? null : text;
+        }
+
+        var first = text[..end];
+        var typed = WithoutPaymentWords(text[(end + separator.Length)..], payment);
+        if (IsFloorOrEntrance(address, first))
+            text = typed.Trim();
+        else
+            text = string.IsNullOrWhiteSpace(typed) ? first : (first + separator + typed).Trim();
+        return text.Length == 0 ? null : text;
+    }
+
+    private static string? DirectionsAsSent(JsonElement root) =>
+        Child(Child(root, "delivery"), "address") is { ValueKind: JsonValueKind.Object } address ? Text(address, "deliveryInstructions") : null;
+
+    private static string? PaymentType(JsonElement root) => Payment(root, "type")?.Trim() is { Length: > 0 } type ? type : null;
+
+    /// <summary>
+    /// This order's own <c>payment.type</c>, the only text ever cut: never a list of known words. None when Wasla reads no
+    /// method from it: the payment then shows nowhere else, so the courier must still find it in the customer's texts.
+    /// </summary>
+    private static string? PaymentWords(JsonElement root) =>
+        PaymentText(root).Method == ProviderPaymentMethod.Unknown ? null : PaymentType(root);
+
+    /// <summary>Empty when the text is the payment words alone; otherwise without one "; payment words" at its end.</summary>
+    private static string WithoutPaymentWords(string text, string? payment)
+    {
+        if (payment is null)
+            return text;
+        if (string.Equals(text.Trim(), payment, StringComparison.Ordinal))
+            return string.Empty;
+        var ending = "; " + payment;
+        return text.EndsWith(ending, StringComparison.Ordinal) ? text[..^ending.Length] : text;
+    }
+
+    private static bool IsFloorOrEntrance(JsonElement address, string text) =>
+        text.Trim() is { Length: > 0 } value
+        && (string.Equals(Readable(address, "floor")?.Trim(), value, StringComparison.Ordinal)
+            || string.Equals(Readable(address, "entrance")?.Trim(), value, StringComparison.Ordinal));
+
+    /// <summary>
+    /// An order stored before WAS-394 holds the note and the directions with the payment words, and an address without the
+    /// names of its floor and flat. When the platform delivers
+    /// the same text again, the stored one stays, so the repeated dispatch is no change. A text the platform did change is
+    /// read as for a new order.
+    /// </summary>
+    public static ExternalOrderDto KeepStoredTexts(ExternalOrderDto external, string? storedNote, string? storedDirections, string? storedAddress)
+    {
+        var noteDiffers = !string.IsNullOrEmpty(storedNote) && storedNote != external.CustomerNote;
+        var directionsDiffer = !string.IsNullOrEmpty(storedDirections) && storedDirections != external.CustomerAddressDirections;
+        var addressDiffers = !string.IsNullOrEmpty(storedAddress) && storedAddress != external.CustomerAddress;
+        if (external.Platform != ProviderPlatform.Yemeksepeti || (!noteDiffers && !directionsDiffer && !addressDiffers))
+            return external;
+
+        try
+        {
+            using var document = JsonDocument.Parse(external.RawPayloadJson);
+            var root = document.RootElement;
+            if (noteDiffers && Bound(NoteAsSent(root), NoteMaxLength)?.Trim() == storedNote)
+                external = external with { CustomerNote = storedNote };
+            if (directionsDiffer && Bound(DirectionsAsSent(root), DirectionsMaxLength)?.Trim() == storedDirections)
+                external = external with { CustomerAddressDirections = storedDirections };
+            if (addressDiffers && Bound(YemeksepetiAddress.TextBefore(Child(Child(root, "delivery"), "address")), AddressMaxLength)?.Trim() == storedAddress!.Trim())
+                external = external with { CustomerAddress = storedAddress };
+            return external;
+        }
+        catch (JsonException)
+        {
+            // Not a dispatch body (a mock order): there is nothing to compare with.
+            return external;
+        }
+    }
+
+    /// <summary>
+    /// The address parts as an order stored before WAS-394 holds them for this observation, with the flat as the entrance.
+    /// Null when they are no different.
+    /// </summary>
+    public static ExternalAddressParts? AddressPartsBefore(ExternalOrderDto external)
+    {
+        if (external.Platform != ProviderPlatform.Yemeksepeti || external.AddressParts is null)
+            return null;
+
+        try
+        {
+            using var document = JsonDocument.Parse(external.RawPayloadJson);
+            var before = YemeksepetiAddress.PartsBefore(Child(Child(document.RootElement, "delivery"), "address"), external.FulfillmentMode);
+            return before == external.AddressParts ? null : before;
+        }
+        catch (JsonException)
         {
             return null;
         }
+    }
 
-        var street = string.Join(' ', new[] { Text(address, "street"), Text(address, "number") }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        // Values only: the receipt and the screens show the address as the platform wrote it, in any language.
-        var unit = string.Join(", ", new[]
+    private const int AddressMaxLength = 1000;
+    private const int NoteMaxLength = 2000;
+    private const int DirectionsMaxLength = 500;
+
+    /// <summary>
+    /// <c>itemUnavailabilityHandling</c>, what the customer wants when the item is not available. The contract says to
+    /// expect more values, so an unknown one reads as absent.
+    /// </summary>
+    private static ProviderItemUnavailabilityHandling? UnavailabilityHandling(JsonElement product) =>
+        Readable(product, "itemUnavailabilityHandling")?.Trim().ToUpperInvariant() switch
         {
-            Text(address, "building"),
-            Text(address, "entrance"),
-            Text(address, "floor"),
-            Text(address, "flatNumber")
-        }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
-        var area = string.Join(", ", new[]
+            "REMOVE" => ProviderItemUnavailabilityHandling.Remove,
+            "REDUCE_QUANTITY" => ProviderItemUnavailabilityHandling.ReduceQuantity,
+            "CALL_CUSTOMER_AND_REPLACE" => ProviderItemUnavailabilityHandling.CallCustomerAndReplace,
+            "CANCEL_ORDER" => ProviderItemUnavailabilityHandling.CancelOrder,
+            _ => null
+        };
+
+    /// <summary>
+    /// The sum of the order's own <c>discounts</c>, or the deprecated <c>price.discountAmountTotal</c> when that list is
+    /// missing or empty. The <c>discounts</c> of products and toppings are not added: they are not further discounts. A sum
+    /// of 0 is no discount. When one entry has no readable amount the sum would be wrong, so there is none.
+    /// </summary>
+    private static decimal? Discount(JsonElement root, JsonElement price)
+    {
+        var sum = 0m;
+        if (root.TryGetProperty("discounts", out var discounts) && discounts.ValueKind == JsonValueKind.Array && discounts.GetArrayLength() > 0)
         {
-            Text(address, "deliveryArea"),
-            Text(address, "deliveryMainArea"),
-            Text(address, "city"),
-            Text(address, "postcode")
-        }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        var parts = new[] { street, unit, area, Text(address, "deliveryInstructions") }.Where(s => !string.IsNullOrWhiteSpace(s));
-        var text = string.Join(" / ", parts);
-        return text.Length == 0 ? null : text;
+            foreach (var discount in discounts.EnumerateArray())
+            {
+                if (Amount(discount, "amount") is not { } amount)
+                    return null;
+                sum += amount;
+            }
+        }
+        else
+        {
+            sum = Amount(price, "discountAmountTotal") ?? 0m;
+        }
+
+        return sum is > 0m and < MaxAmount ? sum : null;
+    }
+
+    private const decimal MaxAmount = 1_000_000_000m;
+
+    /// <summary>An amount that is only shown. A negative or impossibly large one reads as absent.</summary>
+    private static decimal? Amount(JsonElement element, string name) =>
+        decimal.TryParse(Readable(element, name), NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) && amount is >= 0m and < MaxAmount
+            ? amount
+            : null;
+
+    /// <summary>
+    /// A time the order is planned for. It normally lies in the future, so only the year is checked: a placeholder such as
+    /// 0001-01-01 reads as absent.
+    /// </summary>
+    private static DateTime? PlannedTime(JsonElement element, string name) =>
+        DateTimeOffset.TryParse(Readable(element, name), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time)
+        && time.UtcDateTime is { Year: >= 2000 and < 2100 } utc
+            ? utc
+            : null;
+
+    private static bool? Flag(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean() : null;
+
+    /// <summary>A code that is only useful whole: trimmed, and absent when it is blank or longer than <paramref name="max"/>.</summary>
+    private static string? Whole(JsonElement element, string name, int max) =>
+        Readable(element, name)?.Trim() is { Length: > 0 } text && text.Length <= max ? text : null;
+
+    private static JsonElement Child(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var child) && child.ValueKind == JsonValueKind.Object ? child : default;
+
+    /// <summary>
+    /// The text or number of an optional field, or null, also for a text that is not valid Unicode (an unpaired surrogate
+    /// escape), which <see cref="JsonElement.GetString"/> refuses.
+    /// </summary>
+    internal static string? Readable(JsonElement element, string name)
+    {
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(name, out var value))
+            return null;
+        if (value.ValueKind == JsonValueKind.Number)
+            return value.GetRawText();
+        if (value.ValueKind != JsonValueKind.String)
+            return null;
+        try
+        {
+            return value.GetString();
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The identifiers of a dispatched order that operators may see for an unknown Remote ID (WAS-328): the middleware's
+    /// order id, the order code, the Yemeksepeti restaurant code and the test flag. Never the customer, the address or the
+    /// items. A body that is not a JSON object gives no identifier.
+    /// </summary>
+    public static YemeksepetiOrderIdentifiers ReadIdentifiers(byte[] body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return new YemeksepetiOrderIdentifiers(null, null, null, false);
+
+            var vendorCode = root.TryGetProperty("platformRestaurant", out var restaurant) && restaurant.ValueKind == JsonValueKind.Object
+                ? Text(restaurant, "id")
+                : null;
+            var isTest = root.TryGetProperty("test", out var test) && test.ValueKind == JsonValueKind.True;
+            return new YemeksepetiOrderIdentifiers(Text(root, "token"), Text(root, "code") ?? Readable(root, "shortCode"), vendorCode, isTest);
+        }
+        catch (JsonException)
+        {
+            return new YemeksepetiOrderIdentifiers(null, null, null, false);
+        }
     }
 
     private static void AddToppings(JsonElement parent, List<ExternalOrderItemOptionDto> options)
@@ -196,27 +434,24 @@ internal static class YemeksepetiDispatchMapper
         };
     }
 
-    /// <summary>
-    /// The payment type is the platform's free text and "may change", so only clear words are read: paid online, cash,
-    /// or a card at the door. Anything else is Unknown.
-    /// </summary>
-    private static ProviderPaymentMethod PaymentMethod(JsonElement root)
-    {
-        if (string.Equals(Payment(root, "status"), "paid", StringComparison.OrdinalIgnoreCase))
-            return ProviderPaymentMethod.OnlinePayment;
+    private static YemeksepetiPaymentText PaymentText(JsonElement root) =>
+        YemeksepetiPaymentText.Read(Payment(root, "type"), paid: PaymentStatus(root) == ProviderPaymentStatus.Paid);
 
-        var type = Payment(root, "type")?.ToLowerInvariant() ?? string.Empty;
-        if (type.Contains("cash", StringComparison.Ordinal) || type.Contains("nakit", StringComparison.Ordinal))
-            return ProviderPaymentMethod.Cash;
-        if (type.Contains("card", StringComparison.Ordinal) || type.Contains("kart", StringComparison.Ordinal))
-            return ProviderPaymentMethod.CreditCard;
-        if (type.Contains("online", StringComparison.Ordinal))
-            return ProviderPaymentMethod.OnlinePayment;
-        return ProviderPaymentMethod.Unknown;
+    /// <summary>
+    /// <c>payment.type</c> when Wasla does not know all of its words (WAS-378), for the log: it is the only way to learn
+    /// what the platform really sends. The text alone, on one line, at most 40 characters and with every digit as #: free
+    /// text could hold the number of a card.
+    /// </summary>
+    public static string? UnrecognisedPaymentType(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        if (PaymentText(document.RootElement).IsRecognised || Payment(document.RootElement, "type")?.Trim() is not { Length: > 0 } type)
+            return null;
+
+        return string.Concat(type.EnumerateRunes().Take(40).Select(rune => Rune.IsDigit(rune) ? "#" : Rune.IsControl(rune) ? " " : rune.ToString()));
     }
 
-    private static string? Payment(JsonElement root, string name) =>
-        root.TryGetProperty("payment", out var payment) && payment.ValueKind == JsonValueKind.Object ? Text(payment, name) : null;
+    private static string? Payment(JsonElement root, string name) => Readable(Child(root, "payment"), name);
 
     private static string? Text(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;

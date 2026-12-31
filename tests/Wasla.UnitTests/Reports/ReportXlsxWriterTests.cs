@@ -117,7 +117,7 @@ public sealed class ReportXlsxWriterTests
         var platforms = Rows(workbook.Sheet(1));
         Assert.Equal(3, platforms.Count);
         Assert.Equal("Platform", Text(platforms[0][0]));
-        Assert.Equal(["Yemeksepeti", "Trendyol GO"], platforms.Skip(1).Select(r => Text(r[0])));
+        Assert.Equal(["Yemeksepeti", "Trendyol Go by Uber Eats"], platforms.Skip(1).Select(r => Text(r[0])));
         Assert.Equal([6m, 5m, 1787.26m], [Number(platforms[1][1]), Number(platforms[2][1]), Number(platforms[1][10])]);
         Assert.Equal("@", workbook.NumberFormat(platforms[1][0]));
 
@@ -169,7 +169,7 @@ public sealed class ReportXlsxWriterTests
     {
         using var workbook = Open(Document(Known(), restaurant: name));
 
-        var cell = Rows(workbook.Sheet(0)).Single(r => r.Count == 2 && Text(r[0]) == "Restaurant")[1];
+        var cell = Rows(workbook.Sheet(0)).Single(r => r.Count == 2 && Text(r[0]) == "Business")[1];
         Assert.Equal(name, Text(cell));
         Assert.Equal("@", workbook.NumberFormat(cell));
         Assert.Null(cell.CellFormula);

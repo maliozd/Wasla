@@ -42,14 +42,15 @@ public sealed partial class OrderDataPresentationTests
             var orders = await PageAsync(client, host, $"/orders?startDate={startDate}&endDate={endDate}", ct);
             var details = await PageAsync(client, host, $"/orders/details/{TenantVisualWebHost.DetailOrderId}", ct);
 
-            // The newest seeded order (412.50) is on all three pages; its details add the fee and the line amounts.
+            // The newest seeded order (412.50) is on all three pages; its details add the fee and the line totals (the
+            // ticket layout of WAS-348 shows no unit price).
             foreach (var (path, html) in new[] { ("/dashboard", dashboard), ("/orders", orders), ("details", details) })
             {
                 Assert.True(html.Contains(Lira(412.50m, culture), StringComparison.Ordinal), $"{name} {path}: no {Lira(412.50m, culture)}");
                 AssertNoCultureCurrency(name, path, html);
             }
 
-            foreach (var amount in new[] { 19.90m, 140m, 280m, 25m, 50m, 82.50m })
+            foreach (var amount in new[] { 19.90m, 280m, 50m, 82.50m })
                 Assert.True(details.Contains(Lira(amount, culture), StringComparison.Ordinal), $"{name} details: no {Lira(amount, culture)}");
         }
 
@@ -111,19 +112,19 @@ public sealed partial class OrderDataPresentationTests
     public async Task RecentOrders_ListsTheLatestOrdersOfAnyDay_AndItsCopySaysSo()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var host = await TenantVisualWebHost.StartAsync();
+        // One order fewer than the host's eight, so that yesterday's is among the latest seven.
+        await using var host = await TenantVisualWebHost.StartAsync(seed: (db, _) => db.Orders.Remove(db.Orders.Single(o => o.ExternalOrderCode == "YS-48102")));
 
         foreach (var name in Cultures)
         {
             using var client = await SignedInClientAsync(host, name, ct);
             var dashboard = await PageAsync(client, host, "/dashboard", ct);
             var resources = Resources("." + name);
-            var recent = Section(dashboard, "data-tour=\"dashboard-recent\"");
+            var recent = Section(dashboard, "data-dash-recent");
 
-            // The seeded order from yesterday is among the latest ten, so the section must not claim "today".
+            // The seeded order from yesterday is among the latest seven, so the section must not claim "today".
             Assert.Contains("TY-76002", recent, StringComparison.Ordinal);
             Assert.Contains(resources["Dashboard.RecentOrders"], recent, StringComparison.Ordinal);
-            Assert.Contains(resources["Dashboard.LatestOrdersReceived"], recent, StringComparison.Ordinal);
             foreach (var word in TodayWords)
                 Assert.DoesNotContain(word, VisibleText(recent), StringComparison.OrdinalIgnoreCase);
         }
@@ -148,7 +149,7 @@ public sealed partial class OrderDataPresentationTests
         Assert.DoesNotContain("Dashboard.LatestOrdersReceivedToday", resources.Keys);
         Assert.DoesNotContain("Dashboard.NoOrdersYetToday", resources.Keys);
 
-        string[] recentOrdersCopy = ["Dashboard.RecentOrders", "Dashboard.LatestOrdersReceived", "Dashboard.NoOrdersYet"];
+        string[] recentOrdersCopy = ["Dashboard.RecentOrders", "Dashboard.NoOrdersYet", "Dashboard.Latest.FirstOrder"];
         foreach (var key in recentOrdersCopy)
         {
             if (culture.Length > 0)
@@ -274,7 +275,7 @@ public sealed partial class OrderDataPresentationTests
     {
         var start = html.IndexOf(marker, StringComparison.Ordinal);
         Assert.True(start >= 0, $"{marker} not found");
-        var end = html.IndexOf("<div class=\"col-12\">", start, StringComparison.Ordinal);
+        var end = html.IndexOf("</section>", start, StringComparison.Ordinal);
         return end < 0 ? html[start..] : html[start..end];
     }
 

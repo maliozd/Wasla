@@ -9,7 +9,7 @@ namespace Wasla.UnitTests.PlatformManagement;
 /// <summary>One Web entry point that the HTTP matrix (<see cref="PlatformManagementWebAccessTests"/>) runs.</summary>
 /// <param name="Route">The endpoint as <c>PlatformManagementEndpointContractTests</c> names it: "METHOD route".</param>
 /// <param name="Path">A request path that the test host answers for this endpoint.</param>
-/// <param name="Admitted">The status an Owner or a Manager of a tenant inside the gate gets.</param>
+/// <param name="Admitted">The status an Owner or a Manager of an active Orders tenant gets.</param>
 /// <param name="Records">
 /// What the entry probe records when its action runs. Null for a real entry point: the matrix shows that its refusals
 /// are answered before the action, and its own tests show what its service and the provider receive.
@@ -33,14 +33,13 @@ public sealed record PlatformManagementEntryPoint(
 
 /// <summary>
 /// WAS-268 over HTTP, through the real tenant pipeline (<see cref="TenantSessionWebHost"/>: tenant resolution, the tenant
-/// cookie with its session check, the policies Web registers, antiforgery and the gate filter), with fake users and no
+/// cookie with its session check, the policies Web registers, antiforgery and the tenant check), with fake users and no
 /// provider. Every case is a theory over the entry probe (<see cref="ProbeEntries"/>) and every real entry point in
 /// <see cref="RealEntries"/>, so listing an entry point runs it through the whole matrix:
 /// <list type="bullet">
-/// <item>Owner and Manager are admitted; Kitchen, Cashier and Viewer are sent to the access-denied page; anonymous
-/// requests and another tenant's session are sent to sign-in.</item>
+/// <item>Owner and Manager of every active Orders tenant are admitted, with no setting; Kitchen, Cashier and Viewer are
+/// sent to the access-denied page; anonymous requests and another tenant's session are sent to sign-in.</item>
 /// <item>A write without a valid antiforgery token is refused.</item>
-/// <item>With the gate off, or on for other tenants only, every role that the policy admits gets 404 and nothing runs.</item>
 /// <item>A tenant that has left Orders or has been deactivated gets the same 404 within the tenant-resolution cache
 /// window, before anything runs; after it, tenant resolution refuses it as it refuses an inactive tenant.</item>
 /// </list>
@@ -55,7 +54,7 @@ public sealed class PlatformManagementWebAccessTests
 
     /// <summary>
     /// Real Web entry points of platform branch and menu management. Every case of this matrix runs on each of them.
-    /// <c>EveryRealEntryPoint_IsInTheHttpMatrix</c> fails while a mapped endpoint that carries the policy or the gate is
+    /// <c>EveryRealEntryPoint_IsInTheHttpMatrix</c> fails while a mapped endpoint that carries the policy or the check is
     /// missing. B2 (WAS-274) adds the menu screen's here.
     /// </summary>
     public static IReadOnlyList<PlatformManagementEntryPoint> RealEntries { get; } =
@@ -119,20 +118,6 @@ public sealed class PlatformManagementWebAccessTests
 
     public static TheoryData<string> WriteEntryPoints => Rows(Entries.Values.Where(e => e.IsWrite));
 
-    public static TheoryData<bool, string, string> GateCases
-    {
-        get
-        {
-            var data = new TheoryData<bool, string, string>();
-            foreach (var route in Entries.Keys)
-            {
-                data.Add(false, "alpha", route);
-                data.Add(true, "beta", route);
-            }
-            return data;
-        }
-    }
-
     public static TheoryData<string, string> TenantChanges
     {
         get
@@ -158,7 +143,7 @@ public sealed class PlatformManagementWebAccessTests
     {
         var entry = Entries[route];
         using var storage = new TenantSessionStorage();
-        await using var web = await StartAsync(storage, enabled: true, storage.AlphaId, storage.BetaId);
+        await using var web = await StartAsync(storage);
 
         foreach (var role in new[] { UserRole.Owner, UserRole.Manager })
         {
@@ -176,7 +161,7 @@ public sealed class PlatformManagementWebAccessTests
     {
         var entry = Entries[route];
         using var storage = new TenantSessionStorage();
-        await using var web = await StartAsync(storage, enabled: true, storage.AlphaId);
+        await using var web = await StartAsync(storage);
 
         foreach (var role in new[] { UserRole.Owner, UserRole.Manager })
         {
@@ -194,7 +179,7 @@ public sealed class PlatformManagementWebAccessTests
     {
         var entry = Entries[route];
         using var storage = new TenantSessionStorage();
-        await using var web = await StartAsync(storage, enabled: true, storage.AlphaId);
+        await using var web = await StartAsync(storage);
 
         foreach (var role in new[] { UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer })
         {
@@ -209,7 +194,7 @@ public sealed class PlatformManagementWebAccessTests
     }
 
     /// <summary>
-    /// Both tenants are inside the gate. An alpha Owner's session sent to beta's host is not a beta session: beta's session
+    /// Both tenants are on Orders. An alpha Owner's session sent to beta's host is not a beta session: beta's session
     /// check rejects it, so the request is anonymous there and is sent to sign-in.
     /// </summary>
     [Theory]
@@ -218,7 +203,7 @@ public sealed class PlatformManagementWebAccessTests
     {
         var entry = Entries[route];
         using var storage = new TenantSessionStorage();
-        await using var web = await StartAsync(storage, enabled: true, storage.AlphaId, storage.BetaId);
+        await using var web = await StartAsync(storage);
         using var alpha = await SignInAsync(web, storage.AlphaId, UserRole.Owner);
         var token = await alpha.AntiforgeryTokenAsync(AccessDenied);
         using var replay = alpha.ReplayTo(web.BaseAddress, TenantSessionWebHost.BetaHost);
@@ -230,40 +215,18 @@ public sealed class PlatformManagementWebAccessTests
         Assert.Equal(entry.Admitted, (await SendAsync(beta, entry, await beta.AntiforgeryTokenAsync(AccessDenied))).StatusCode);
     }
 
-    [Theory]
-    [MemberData(nameof(GateCases))]
-    public async Task OutsideTheGate_EveryAdmittedRole_GetsNotFound_AndNothingRuns(bool enabled, string listed, string route)
-    {
-        var entry = Entries[route];
-        using var storage = new TenantSessionStorage();
-        await using var web = await StartAsync(storage, enabled, listed == "alpha" ? storage.AlphaId : storage.BetaId);
-
-        foreach (var role in new[] { UserRole.Owner, UserRole.Manager })
-        {
-            using var client = await SignInAsync(web, storage.AlphaId, role);
-            // A valid token for this session, so a write reaches the gate.
-            await AssertNotFoundAsync(await SendAsync(client, entry, await client.AntiforgeryTokenAsync(AccessDenied)));
-        }
-
-        // The policy still answers first for a role outside it.
-        using (var kitchen = await SignInAsync(web, storage.AlphaId, UserRole.Kitchen))
-            AssertRedirectTo(AccessDenied, await SendAsync(kitchen, entry, await kitchen.AntiforgeryTokenAsync(AccessDenied)));
-
-        Assert.Empty(Calls(web));
-    }
-
     /// <summary>
     /// Tenant resolution keeps a resolved tenant in its cache for a few minutes and the session check reads only the user,
-    /// so within that window a tenant that has left Orders or has been deactivated still reaches the gate. The gate reads
-    /// the registry again and refuses it before anything runs.
+    /// so within that window a tenant that has left Orders or has been deactivated still reaches the entry point. Its
+    /// tenant check reads the registry again and refuses it before anything runs.
     /// </summary>
     [Theory]
     [MemberData(nameof(TenantChanges))]
-    public async Task ATenantThatLeftOrdersOrWasDeactivated_IsRefusedByTheGate_WithinTheResolutionCacheWindow(string change, string route)
+    public async Task ATenantThatLeftOrdersOrWasDeactivated_IsRefused_WithinTheResolutionCacheWindow(string change, string route)
     {
         var entry = Entries[route];
         using var storage = new TenantSessionStorage();
-        await using var web = await StartAsync(storage, enabled: true, storage.AlphaId);
+        await using var web = await StartAsync(storage);
         using var owner = await SignInAsync(web, storage.AlphaId, UserRole.Owner);
         var token = await owner.AntiforgeryTokenAsync(AccessDenied);
         Assert.Equal(entry.Admitted, (await SendAsync(owner, entry, token)).StatusCode);
@@ -274,7 +237,7 @@ public sealed class PlatformManagementWebAccessTests
         else
             SetActive(storage, storage.AlphaId, false);
 
-        // Tenant resolution still holds alpha: a page outside the gate answers as before.
+        // Tenant resolution still holds alpha: a page outside platform management answers as before.
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(AccessDenied)).StatusCode);
         await AssertNotFoundAsync(await SendAsync(owner, entry, token));
         Assert.Equal(before, Calls(web).Count);
@@ -287,18 +250,18 @@ public sealed class PlatformManagementWebAccessTests
     {
         var entry = Entries[route];
         using var storage = new TenantSessionStorage();
-        await using var web = await StartAsync(storage, enabled: true, storage.AlphaId);
+        await using var web = await StartAsync(storage);
         using var owner = await SignInAsync(web, storage.AlphaId, UserRole.Owner);
         var token = await owner.AntiforgeryTokenAsync(AccessDenied);
 
         SetProduct(storage, storage.AlphaId, TenantProduct.MovingToPos);
-        await using var moved = await StartAsync(storage, enabled: true, storage.AlphaId);
+        await using var moved = await StartAsync(storage);
         using var movedReplay = owner.ReplayTo(moved.BaseAddress, TenantSessionWebHost.AlphaHost);
         var movedAnswer = (await SendAsync(movedReplay, entry, token)).StatusCode;
 
         SetProduct(storage, storage.AlphaId, TenantProduct.Orders);
         SetActive(storage, storage.AlphaId, false);
-        await using var inactive = await StartAsync(storage, enabled: true, storage.AlphaId);
+        await using var inactive = await StartAsync(storage);
         using var inactiveReplay = owner.ReplayTo(inactive.BaseAddress, TenantSessionWebHost.AlphaHost);
 
         Assert.NotEqual(entry.Admitted, movedAnswer);
@@ -329,16 +292,13 @@ public sealed class PlatformManagementWebAccessTests
         };
     }
 
-    private static async Task<TenantSessionWebHost> StartAsync(TenantSessionStorage storage, bool enabled, params Guid[] tenantIds)
+    private static async Task<TenantSessionWebHost> StartAsync(TenantSessionStorage storage)
     {
         var configuration = new Dictionary<string, string?>
         {
-            ["Wasla:PlatformManagement:Enabled"] = enabled ? "true" : "false",
             // Several sign-ins from one client network in one test.
             ["AuthenticationRateLimiting:TenantLogin:PermitLimit"] = "10000"
         };
-        for (var i = 0; i < tenantIds.Length; i++)
-            configuration[$"Wasla:PlatformManagement:TenantIds:{i}"] = tenantIds[i].ToString();
 
         var web = await TenantSessionWebHost.StartAsync(
             sharedDataProtectionKeys: storage.Keys,

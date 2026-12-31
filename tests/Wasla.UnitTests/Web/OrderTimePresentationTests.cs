@@ -58,16 +58,18 @@ public sealed partial class OrderDataPresentationTests
             Assert.Contains($"title=\"{resources["Orders.OrderTimeFallbackHint"]}\"", fallbackRow, StringComparison.Ordinal);
 
             var dashboard = await PageAsync(client, host, "/dashboard", ct);
-            var recent = Section(dashboard, "data-tour=\"dashboard-recent\"");
+            var recent = Section(dashboard, "data-dash-recent");
             Assert.Contains(orderTime, recent, StringComparison.Ordinal);
 
             var details = VisibleText(await PageAsync(client, host, $"/orders/details/{recoveryId}", ct));
             foreach (var key in new[] { "Orders.OrderTime", "Orders.Details.PlacedOnPlatform", "Orders.Details.Received", "Orders.Details.LastChangedInWasla" })
                 Assert.True(details.Contains(resources[key], StringComparison.Ordinal), $"{name} details: no {key}");
-            Assert.DoesNotContain(resources["Orders.Details.NotProvidedByPlatform"], details, StringComparison.Ordinal);
 
-            var fallbackDetails = VisibleText(await PageAsync(client, host, $"/orders/details/{fallbackId}", ct));
-            Assert.Contains(resources["Orders.Details.NotProvidedByPlatform"], fallbackDetails, StringComparison.Ordinal);
+            // Without the platform's time the import time stands in, under its own label.
+            var fallbackDetails = await PageAsync(client, host, $"/orders/details/{fallbackId}", ct);
+            Assert.DoesNotContain("data-order-time=\"ordered\"", fallbackDetails, StringComparison.Ordinal);
+            Assert.Contains("data-order-time=\"received\"", fallbackDetails, StringComparison.Ordinal);
+            Assert.Contains(resources["Orders.Details.Received"], VisibleText(fallbackDetails), StringComparison.Ordinal);
         }
 
         Assert.Null(host.ServerErrors);
@@ -85,8 +87,7 @@ public sealed partial class OrderDataPresentationTests
         foreach (var key in new[]
                  {
                      "Orders.OrderTime", "Orders.ReceivedAt", "Orders.OrderTimeFallbackHint", "Orders.Details.Received",
-                     "Orders.Details.PlacedOnPlatform", "Orders.Details.PlatformModified", "Orders.Details.LastChangedInWasla",
-                     "Orders.Details.NotProvidedByPlatform"
+                     "Orders.Details.PlacedOnPlatform", "Orders.Details.PlatformModified", "Orders.Details.LastChangedInWasla"
                  })
             Assert.False(string.IsNullOrWhiteSpace(resources.GetValueOrDefault(key)), $"{key} missing in SharedResource{culture}.resx");
 

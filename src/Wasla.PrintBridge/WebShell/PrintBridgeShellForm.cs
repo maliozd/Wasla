@@ -3,6 +3,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Win32;
 using Wasla.PrintBridge.Localization;
+using Wasla.PrintBridge.Options;
 using Wasla.PrintBridge.Services;
 using Wasla.PrintBridge.UI;
 using Wasla.PrintBridge.Updates;
@@ -30,7 +31,10 @@ internal sealed class PrintBridgeShellForm : Form, IShellHost, IShellNativeActio
     private readonly ShellSecurityProfile _profile;
     private readonly ILogger _logger;
     private readonly System.Windows.Forms.Timer _refreshTimer;
+    private readonly IPrintBridgeEngine _engine;
+    private readonly IPrintBridgeSettingsView _settings;
     private bool _useDarkPalette;
+    private string _theme;
     private bool _windowActive;
     private Form? _openDialog;
 
@@ -62,13 +66,17 @@ internal sealed class PrintBridgeShellForm : Form, IShellHost, IShellNativeActio
         _cultureService = cultureService;
         _logger = logger;
         _profile = ShellSecurityProfile.ForCurrentBuild;
-        _useDarkPalette = ShellWindowTheme.IsWindowsAppDarkModeEnabled();
+        _engine = engine;
+        _settings = settings;
+        _theme = UiThemes.Normalize(settings.Ui.Theme);
+        _useDarkPalette = ShellWindowTheme.IsDark(_theme);
 
         var canvas = ShellPalette.For(_useDarkPalette).Canvas;
         Text = _localizer["Common.AppTitle"];
         AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(760, 580);
+        // Tall enough for a usual receipt without scrolling; a smaller screen gets less (OnLoad).
+        ClientSize = new Size(760, 840);
         MinimumSize = new Size(420, 420);
         BackColor = canvas;
         ShowInTaskbar = true;
@@ -100,6 +108,7 @@ internal sealed class PrintBridgeShellForm : Form, IShellHost, IShellNativeActio
             new ShellSnapshotFactory(
                 localizer,
                 cultureService,
+                history.Receipts,
                 settings,
                 printers,
                 () => operations.Busy,
@@ -111,11 +120,13 @@ internal sealed class PrintBridgeShellForm : Form, IShellHost, IShellNativeActio
             cultureService,
             operations,
             history,
+            new ShellReceiptCommands(engine, history, localizer),
             logger);
 
         _refreshTimer = new System.Windows.Forms.Timer { Interval = RefreshIntervalMilliseconds };
         _refreshTimer.Tick += (_, _) => _bridge.Refresh();
 
+        _engine.StatusChanged += OnEngineStateChanged;
         _cultureService.CultureChanged += OnCultureChanged;
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
     }
@@ -327,6 +338,21 @@ internal sealed class PrintBridgeShellForm : Form, IShellHost, IShellNativeActio
         return ShellConfirmDialog.Ask(this, title, message, confirmText, cancelText, _cultureService.IsRightToLeft, _useDarkPalette);
     }
 
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        if (StartPosition != FormStartPosition.CenterScreen)
+            return;
+
+        var screen = Screen.FromControl(this).WorkingArea;
+        Size = FitTo(Size, screen.Size);
+        Location = new Point(screen.X + (screen.Width - Width) / 2, screen.Y + (screen.Height - Height) / 2);
+    }
+
+    /// <summary>The window's first size on a screen: as designed, but with some of the desktop left around it.</summary>
+    internal static Size FitTo(Size window, Size workingArea) =>
+        new(Math.Min(window.Width, workingArea.Width * 95 / 100), Math.Min(window.Height, workingArea.Height * 95 / 100));
+
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         if (e.CloseReason == CloseReason.UserClosing)
@@ -346,6 +372,7 @@ internal sealed class PrintBridgeShellForm : Form, IShellHost, IShellNativeActio
             // An open connection dialog closes as cancelled; nothing it held is saved.
             _openDialog?.Close();
             SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+            _engine.StatusChanged -= OnEngineStateChanged;
             _cultureService.CultureChanged -= OnCultureChanged;
             _refreshTimer.Stop();
             _refreshTimer.Dispose();
@@ -380,6 +407,7 @@ internal sealed class PrintBridgeShellForm : Form, IShellHost, IShellNativeActio
             var core = _webView.CoreWebView2;
             ApplySettings(core.Settings);
             AttachGuards(core);
+            ApplyThemeToPage();
 
             core.SetVirtualHostNameToFolderMapping(
                 ShellNavigationPolicy.HostName,
@@ -516,35 +544,65 @@ internal sealed class PrintBridgeShellForm : Form, IShellHost, IShellNativeActio
         Post(() => Text = _localizer["Common.AppTitle"]);
 
     /// <summary>
-    /// The app follows the Windows app theme (there is no separate Print Bridge theme setting). The page updates
-    /// through <c>prefers-color-scheme</c>; this keeps the title bar and the pre-paint background in step.
+    /// Follows the Windows app theme while that is the user's choice (WAS-361). The page updates through
+    /// <c>prefers-color-scheme</c>; this keeps the title bar and the pre-paint background in step.
     /// </summary>
     private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
     {
         if (e.Category is not (UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.VisualStyle))
             return;
 
+        // Applied even when light or dark is unchanged: the accent-colour and high-contrast settings also decide the
+        // title bar.
+        Post(ApplyTheme);
+    }
+
+    /// <summary>The choice saved in the service is the app's: one made here comes back with its next state.</summary>
+    private void OnEngineStateChanged(object? sender, EventArgs e)
+    {
+        if (UiThemes.Normalize(_settings.Ui.Theme) == Volatile.Read(ref _theme))
+            return;
+
         Post(() =>
         {
-            // Applied even when light or dark is unchanged: the accent-colour and high-contrast settings also
-            // decide the title bar.
-            var dark = ShellWindowTheme.IsWindowsAppDarkModeEnabled();
-            if (dark != _useDarkPalette)
-            {
-                _useDarkPalette = dark;
-                var canvas = ShellPalette.For(dark).Canvas;
-                BackColor = canvas;
-                _webView.DefaultBackgroundColor = canvas;
-            }
-
-            ApplyTitleBarTheme();
+            Volatile.Write(ref _theme, UiThemes.Normalize(_settings.Ui.Theme));
+            ApplyTheme();
+            ApplyThemeToPage();
         });
+    }
+
+    private void ApplyTheme()
+    {
+        var dark = ShellWindowTheme.IsDark(_theme);
+        if (dark != _useDarkPalette)
+        {
+            _useDarkPalette = dark;
+            var canvas = ShellPalette.For(dark).Canvas;
+            BackColor = canvas;
+            _webView.DefaultBackgroundColor = canvas;
+        }
+
+        ApplyTitleBarTheme();
+    }
+
+    /// <summary>What the page's <c>prefers-color-scheme</c> answers. High contrast still wins (<c>forced-colors</c>).</summary>
+    private void ApplyThemeToPage()
+    {
+        if (_webView.CoreWebView2 is { } core)
+        {
+            core.Profile.PreferredColorScheme = _theme switch
+            {
+                UiThemes.Light => CoreWebView2PreferredColorScheme.Light,
+                UiThemes.Dark => CoreWebView2PreferredColorScheme.Dark,
+                _ => CoreWebView2PreferredColorScheme.Auto
+            };
+        }
     }
 
     private void ApplyTitleBarTheme()
     {
         if (IsHandleCreated)
-            ShellWindowTheme.TryApplyTitleBar(Handle, _useDarkPalette, _windowActive);
+            ShellWindowTheme.TryApplyTitleBar(Handle, _useDarkPalette, _windowActive, appWindow: true);
     }
 
     private void RaiseUnavailable()

@@ -1,0 +1,53 @@
+{
+  "tenantDisplayName": "Deneme Burger",
+  "platform": "TrendyolYemek",
+  "platformDisplayName": "Trendyol Go by Uber Eats",
+  "waslaOrderNumber": 49,
+  "externalOrderCode": "11900000002",
+  "shortOrderCode": "1E2",
+  "receivedAtUtc": "2026-12-31T17:20:00Z",
+  "customerName": "Ayşe Y.",
+  "customerPhone": "0212 000 00 00",
+  "customerCallCode": "73941206",
+  "deliveryAddress": "Örnek Mah. Deneme Cad. No:12 Daire:5 Kadıköy",
+  "items": [
+    {
+      "quantity": 2,
+      "productName": "Tavuk Burger",
+      "lineTotal": 300,
+      "options": [
+        {
+          "name": "Cheddar",
+          "price": 15
+        },
+        {
+          "name": "Soğan (çıkarıldı)",
+          "price": 0
+        }
+      ]
+    },
+    {
+      "quantity": 1,
+      "productName": "Ayran",
+      "lineTotal": 85
+    }
+  ],
+  "subtotal": 385,
+  "deliveryFee": 29.9,
+  "totalAmount": 414.9,
+  "template": {
+    "showPaymentMethod": false,
+    "language": "tr",
+    "footerText": "Bizi tercih ettiğiniz için teşekkür ederiz."
+  },
+  "changed": {
+    "changedAtUtc": "2026-12-31T17:31:00Z",
+    "removedItems": [
+      {
+        "quantity": 1,
+        "productName": "Fırın Sütlaç"
+      }
+    ]
+  },
+  "fulfillmentMode": "RestaurantCourier"
+}

@@ -44,6 +44,8 @@ public sealed class TrendyolGoStoreMenuTransportTests
     [InlineData(404, null, PlatformCallOutcome.Rejected)]
     [InlineData(404, "application/json", PlatformCallOutcome.Rejected)]
     [InlineData(404, "application/problem+json", PlatformCallOutcome.Rejected)]
+    // The refund answers alone read it as unknown (TrendyolGoRefundClient).
+    [InlineData(408, "application/json", PlatformCallOutcome.Rejected)]
     [InlineData(409, "application/json", PlatformCallOutcome.Conflict)]
     [InlineData(422, "application/json", PlatformCallOutcome.Rejected)]
     [InlineData(429, null, PlatformCallOutcome.Throttled)]
@@ -69,6 +71,7 @@ public sealed class TrendyolGoStoreMenuTransportTests
     [InlineData(MenuPath, "Product")]
     [InlineData(ProductStatusPath, "Product")]
     [InlineData("/integrator/product/meal/suppliers/supplier-1/stores/store-1/products/p%201/status", "Product")]
+    [InlineData("/integrator/claim/meal/suppliers/supplier-1/claims?storeId=store-1&itemStatuses=WaitingInAction&page=0&size=50", "Claim")]
     [InlineData("/integrator/store/meal/suppliers/supplier-1/stores?page=0&size=50&note=../..", "Store")]
     public void FamilyOf_TakesTheFamilyFromThePath(string path, string family) =>
         Assert.Equal(family, TrendyolGoStoreMenuTransport.FamilyOf(path).ToString());
@@ -627,8 +630,11 @@ public sealed class TrendyolGoStoreMenuTransportTests
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(TrendyolRequestRateLimiter));
         await using var provider = services.BuildServiceProvider();
         Assert.Null(provider.GetService<TrendyolGoStoreMenuTransport>());
-        Assert.IsType<Wasla.Integrations.Platform.Mock.MockTrendyolYemekStoreClient>(Assert.Single(provider.GetServices<IPlatformStoreClient>()));
+        Assert.Equal(
+            [typeof(Wasla.Integrations.Platform.Mock.MockYemeksepetiStoreClient), typeof(Wasla.Integrations.Platform.Mock.MockTrendyolYemekStoreClient)],
+            provider.GetServices<IPlatformStoreClient>().Select(c => c.GetType()));
         Assert.IsType<Wasla.Integrations.Platform.Mock.MockTrendyolYemekMenuClient>(Assert.Single(provider.GetServices<IPlatformMenuClient>()));
+        Assert.IsType<Wasla.Integrations.Platform.Mock.MockTrendyolYemekRefundClient>(Assert.Single(provider.GetServices<Wasla.Integrations.Platform.Refunds.IPlatformRefundClient>()));
     }
 
     private static ServiceProvider RealModeServices(Func<HttpRequestMessage, HttpResponseMessage> responder)

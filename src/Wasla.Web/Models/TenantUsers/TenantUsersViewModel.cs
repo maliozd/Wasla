@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Wasla.Application.Abstractions.Auth;
 using Wasla.Domain.Enums;
 
 namespace Wasla.Web.Models.TenantUsers;
@@ -46,12 +47,17 @@ public sealed class TenantUserDetailsViewModel : TenantUserRowViewModel
 
 public sealed class TenantUserCreateViewModel
 {
+    /// <summary>The length of the stored email column.</summary>
+    public const int MaxEmailLength = 255;
+
     [Required(ErrorMessage = "Validation.EmailRequired")]
     [EmailAddress(ErrorMessage = "Validation.EmailInvalid")]
+    [StringLength(MaxEmailLength, ErrorMessage = "TenantUsers.EmailTooLong")]
     [Display(Name = "TenantUsers.Email")]
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "TenantUsers.NameRequired")]
+    [StringLength(TenantOwnAccount.MaxFullNameLength, ErrorMessage = "Settings.Profile.Name.TooLong")]
     [Display(Name = "TenantUsers.Name")]
     public string FullName { get; set; } = string.Empty;
 
@@ -80,9 +86,16 @@ public sealed class TenantUserEditViewModel
 {
     public Guid Id { get; set; }
 
+    /// <summary>
+    /// The ticks of the user's UpdatedAt when the page was made. The form sends it back, and a user changed since then
+    /// is not overwritten.
+    /// </summary>
+    public long? Version { get; set; }
+
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "TenantUsers.NameRequired")]
+    [StringLength(TenantOwnAccount.MaxFullNameLength, ErrorMessage = "Settings.Profile.Name.TooLong")]
     [Display(Name = "TenantUsers.Name")]
     public string FullName { get; set; } = string.Empty;
 
@@ -103,6 +116,9 @@ public sealed class TenantUserEditViewModel
     public string? ConfirmPassword { get; set; }
 
     public IReadOnlyList<UserRole> RoleOptions { get; init; } = TenantUserRoleOptions.All;
+
+    /// <summary>The save was refused because the user had changed; the form shows the current values.</summary>
+    public bool ChangedSinceOpened { get; init; }
 }
 
 public static class TenantUserRoleOptions

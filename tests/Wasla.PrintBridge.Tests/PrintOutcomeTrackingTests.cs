@@ -476,10 +476,17 @@ public sealed class PrintOutcomeTrackingTests : IDisposable
         Assert.Equal(JobState.Printing, server.State(jobId));
         Assert.Equal(["mark-printing"], server.Attempted(jobId));
 
+        Assert.Equal(jobId, bridge.Runtime.GetStatus().ReceiptToCheck?.JobId);
+
         spooler.QueueUnreadable = false;
         await bridge.Runtime.ResolveUncertainJobAsync(jobId, printed: false, Ct);
         Assert.Equal(["mark-printing", "mark-failed"], server.Received(jobId));
         Assert.Equal(2, spooler.SubmitCalls);
+
+        // Answered: nothing is asked any more, and the app can tell this receipt from one the printer refused.
+        var status = bridge.Runtime.GetStatus();
+        Assert.Null(status.ReceiptToCheck);
+        Assert.Equal((jobId, PrintBridgeRuntime.NotPrintedByUserNote), (status.LastReceipt!.JobId, status.LastReceipt.StatusNote));
     }
 
     // ---- Helpers ---------------------------------------------------------------------------------------------

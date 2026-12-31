@@ -25,6 +25,8 @@ This document describes committed source, not uncommitted working-tree changes.
 | `Yemeksepeti` | 1 | Yemeksepeti |
 | `TrendyolYemek` | 3 | Trendyol GO |
 
+**The name users read is "Trendyol Go by Uber Eats"** (owner decision of 2026-12-20), spelled the same in every language, in Web, reports and their exports, Central Admin and the marketing pages (`Orders.PlatformTrendyolGo`, `Orders.PlatformTrendyolYemek`). Code, configuration, routes, logs, CLI output and these documents keep the provider's technical name, Trendyol GO. Where that does not fit, the short name is "Trendyol Go" (`Orders.PlatformTrendyolGoShort`, used by the Orders page's platform filter). Receipts use the full name too (WAS-327): the receipt prints it alone on its own line, the receipt settings' preview shows the same line, while the Print Bridge app's list of receipts shows the short name (`Platform.TrendyolYemek.Short` in `PrintBridgeResources`); see [print-bridge.md](print-bridge.md#dates-theme-and-accessibility). A Print Bridge installed before WAS-327 still prints the enum name `TrendyolYemek` until it is updated. `TrendyolPlatformNameTests` checks the Web side.
+
 **GetirYemek is removed** (owner decision of 2026-12-17). It was value 2 and only ever had a mock client, which was registered in Real mode too. Its member, mock client, badge, labels and report series are gone, and the API, the connection form and the report filter accept only the two members. The owner confirmed that every stored GetirYemek row is test data. The tenant migration `RemoveGetirYemekPlatformData` deletes every row of value 2: orders with their lines, options and print jobs, webhook events of those orders, connections with their sync logs, integration errors and branch or menu state; it changes no schema and its rollback restores nothing. A value-2 row left behind would break the Live Screen snapshot (the platform would be written as the number 2), fail every Worker pass of an active connection and mislabel reports.
 
 Value 2 is free only after that migration has run in every tenant database. It must run before any code or migration writes value 2 for another platform (Tıkla Gelsin, WAS-304); otherwise it would delete that platform's rows.
@@ -54,7 +56,7 @@ Since WAS-233 the provider code is its own class library, `src/Wasla.Integration
 
 - **References.** It references no Orders and no POS project. `IntegrationsReferenceDirectionTests` (`Wasla.UnitTests`) reads every project file under `src/`. `IntegrationsIndependenceTests` (`Wasla.Integrations.ConsumerTests`) checks the compiled library and a consumer's build output and loaded assemblies.
 - **Composition.** Orders composes it through `AddWaslaIntegrations`, called by `AddWaslaInfrastructure`. Only Infrastructure references it. Domain, Application and Print Bridge do not, so the Print Bridge payload carries no provider code.
-- **Enums.** The library owns `ProviderPlatform`, `ProviderPaymentMethod` and `ProviderPaymentStatus`. They mirror Domain's `FoodPlatform`, `PaymentMethod` and `PaymentStatus` member for member, with the same names and numeric values (decision D-B; `ProviderEnumParityTests`). Orders converts at its boundary by value (`ProviderEnumConversions`, `src/Wasla.Infrastructure/Platform/`), so stored values and the names written to JSON and payloads keep their meaning.
+- **Enums.** The library owns `ProviderPlatform`, `ProviderPaymentMethod`, `ProviderPaymentStatus`, `ProviderMealCardBrand` and `ProviderMealCardForm`. They mirror Domain's `FoodPlatform`, `PaymentMethod`, `PaymentStatus`, `MealCardBrand` and `MealCardForm` member for member, with the same names and numeric values (decision D-B; `ProviderEnumParityTests`). Orders converts at its boundary by value (`ProviderEnumConversions`, `src/Wasla.Infrastructure/Platform/`), so stored values and the names written to JSON and payloads keep their meaning.
 - **What the host supplies.** The host supplies each connection's credentials with every call (`IProviderCredentialSource`); the library stores none. It also supplies the Trendyol GO API routing (`ITrendyolGoApiRouter`, below). The mock clients take scenario family names and a language (`MockOrderGenerationContext`). Orders maps a tenant's business subtype codes to family names through its signup catalog (`MockScenarioNames`) and passes its normalized receipt language. `MockOrderLanguageTests` keeps both equal to what the mocks did before.
 - **Consumer tests.** `tests/Wasla.Integrations.ConsumerTests` references only the library. It composes `AddWaslaIntegrations` in Mock mode and in Real mode, where a stub handler answers the Trendyol GO client. CI runs it on Linux in the `integrations-consumer` job for every change ([../operations/testing.md](../operations/testing.md#continuous-integration)).
 
@@ -69,7 +71,7 @@ Source: `AddWaslaIntegrations` in `src/Wasla.Integrations/DependencyInjection/Wa
 | Yemeksepeti | `MockYemeksepetiFoodPlatformClient` |
 | TrendyolYemek | `MockTrendyolYemekFoodPlatformClient` |
 
-Branch and menu (WAS-266), Trendyol GO only: `MockTrendyolYemekStoreClient` (`IPlatformStoreClient`) and `MockTrendyolYemekMenuClient` (`IPlatformMenuClient`).
+Branch and menu (WAS-266): `MockYemeksepetiStoreClient` (WAS-334) and `MockTrendyolYemekStoreClient` (`IPlatformStoreClient`), and `MockTrendyolYemekMenuClient` (`IPlatformMenuClient`, Trendyol GO only). Refund requests: `MockTrendyolYemekRefundClient` (`IPlatformRefundClient`, WAS-379), for orders the mock order client delivered.
 
 No `HttpClient` is registered against tgoapis.com or Yemeksepeti partner hosts in Mock mode.
 
@@ -80,7 +82,7 @@ No `HttpClient` is registered against tgoapis.com or Yemeksepeti partner hosts i
 | TrendyolYemek | `TrendyolGoFoodPlatformClient` | Real HTTP (Basic auth + Trendyol GO meal packages API) |
 | Yemeksepeti | `YemeksepetiFoodPlatformClient` | Real HTTP: Delivery Hero POS middleware login and order status updates (Direct flow, WAS-306; [yemeksepeti-direct.md](yemeksepeti-direct.md)). Orders are pushed, not fetched |
 
-Branch and menu: Trendyol GO offers the branch capability through `TrendyolGoStoreClient` (`IPlatformStoreClient`, WAS-270), the menu capability through `TrendyolGoMenuClient` (`IPlatformMenuClient`, WAS-271) and the product price capability through `TrendyolGoPriceClient` (`IPlatformProductPriceClient`, WAS-295), each a singleton. All three send through `TrendyolGoStoreMenuTransport`, a singleton.
+Branch and menu: Trendyol GO offers the branch capability through `TrendyolGoStoreClient` (`IPlatformStoreClient`, WAS-270), the menu capability through `TrendyolGoMenuClient` (`IPlatformMenuClient`, WAS-271) and the product price capability through `TrendyolGoPriceClient` (`IPlatformProductPriceClient`, WAS-295), each a singleton. All three send through `TrendyolGoStoreMenuTransport`, a singleton. Yemeksepeti has a branch client, `YemeksepetiStoreClient` (WAS-334), a singleton that authorizes through the one `YemeksepetiFoodPlatformClient` instance and sends through its named HTTP client ([below](#branch-and-menu-capability-was-266)), but Real mode does not register it yet: Delivery Hero has not allowed the availability calls (WAS-333). Real mode therefore offers no Yemeksepeti branch capability. Yemeksepeti has no menu or price client. Refund requests are read and answered through `TrendyolGoRefundClient` (`IPlatformRefundClient`, WAS-379) and the same transport, with a limiter of their own ([../orders/refund-requests.md](../orders/refund-requests.md)).
 
 ### Provider HTTP clients
 
@@ -105,6 +107,22 @@ Until WAS-97 the Trendyol GO typed client was named after its interface, `IFoodP
 
 - **Duplicate name.** Registering a provider client name twice throws.
 - **Foreign configuration.** Another registration that configures a provider client (a second `AddHttpClient("<name>", ...)`, or `ConfigureHttpClientDefaults(b => b.ConfigureHttpClient(...))`) fails options validation. The hosts fail at startup (`ValidateOnStart`); without a host, the failure comes when the client is first created. The base address is never silently replaced.
+
+#### Provider exchange capture
+
+The owner asked on 2026-12-21 to see everything the providers answer, as files rather than database rows, and on 2026-12-24 to keep it like a log: every provider's exchanges, sent and received, kept for 30 days. `ProviderCaptureFileWriter` (`src/Wasla.Integrations/Diagnostics/`) writes one JSON file per exchange while `ProviderCapture:Directory` is set, in one subfolder per UTC day:
+
+- Two sources:
+  - Outgoing (`"direction": "outgoing"`): `ProviderExchangeCaptureHandler`, the outermost handler of every provider client, for each request Wasla sends to a provider.
+  - Incoming (`"direction": "incoming"`): `ProviderWebhookCaptureMiddleware` in Wasla.Api, for each request to a provider webhook path (`/webhooks/...`, and the older `/api/webhooks/...`), with Wasla's answer. Its source is `webhook-` plus the provider's path segment, for example `webhook-yemeksepeti`. Wasla's own check of the Yemeksepeti address (`/webhooks/yemeksepeti/ready`, WAS-344) is not a provider exchange and is not written.
+- Written: time, direction, source, method, full address (callback addresses included), request body, status, response content type, response body (as JSON when it parses, else text, at most 1 MiB each), elapsed time, or the error type of a failed request.
+- Never written: request and response headers (the `Authorization` value, the middleware JWT, the webhook secrets and the Trendyol GO executor included), the body of a form request (the Yemeksepeti login with the plugin password), and the values of `access_token`, `refresh_token` and `id_token` in a JSON body.
+- A refused webhook request (switch off, wrong token or secret, too large) is written without its body: the body is written only when the endpoint read it itself, so an anonymous caller cannot store data through the capture, and the endpoint's own size limit still applies.
+- Order data is written as it is: the files hold order customers' names, phones and addresses and order tokens, and are never committed.
+- Retention: `ProviderCapture:RetentionDays`, 1 to 30, default 30 (the owner's choice). Today's folder and the days before it up to that count are kept; older day folders are deleted by `ProviderCaptureCleanupService` (Web, Api and Worker, at start and hourly) and at most hourly while writing. Nothing else in the folder is touched.
+- It never changes or fails an exchange. A webhook request body is buffered in memory (up to 1 MiB, above the receivers' own limits), so order data is not spilled to a temporary file; the answer is collected in memory and sent on unchanged, and the file is written after the answer has been sent. Each file is written under a temporary `.partial` name and renamed to `.json` once complete, so a `.json` file in the folder is never half written. The capture runs first in the Api pipeline (`WaslaApiPipeline`), so the in-process test host runs it in the same place. A file that cannot be written is logged as a warning with the error type only.
+- Settings: Real mode only; in Mock mode nothing is written. A retention outside 1 to 30 or an invalid folder stops the hosts at startup. A relative folder is taken from the working directory; on the VDS that is each service's log folder, the only place a service may write.
+- Volume: every Worker poll of Trendyol GO is one file, so a day's folder can hold many files; the day folders keep it navigable. File counts and sizes on the VDS are not measured yet.
 
 **Adding a provider.** A future real provider (for example Migros Yemek or Tıkla Gelsin) must register through `AddProviderHttpClient` with its own constant name:
 
@@ -178,21 +196,21 @@ Capabilities on the interface:
 
 - `FetchOrdersAsync(connection, window, ct)` — used by Worker sync; returns every page of one fetch or throws
 - `MaxFetchWindow` — the longest window the client requests in one fetch (Trendyol GO: 1 hour), or null when the client ignores the window (Yemeksepeti, mock clients)
-- Lifecycle: `AcceptOrderAsync`, `MarkInvoicedAsync`, `MarkShippedAsync`, `MarkDeliveredAsync` (each with the order's external id), `RejectOrderAsync` (with the order's `ProviderOrderReference`, so each client derives its own item ids from the stored payload, and the operator's reason already checked by Orders against the platform's `ProviderRejectReasons`; null for a platform without reasons)
+- Lifecycle: `AcceptOrderAsync`, `MarkInvoicedAsync`, `MarkShippedAsync`, `MarkDeliveredAsync` (each with the order's external id), `RejectOrderAsync` (with the order's `ProviderOrderReference`, so each client derives its own item ids from the stored payload, and the operator's reason already checked by Orders against the platform's `ProviderRejectReasons`; null for a platform without reasons). `MarkInvoicedAsync` (WAS-338) and `MarkDeliveredAsync` (WAS-320) also have a `ProviderOrderReference` overload, which Orders uses; its default calls the id-only one, and only Yemeksepeti overrides it. `RemoveItemsAsync` (WAS-375) takes products out of an order: [Trendyol GO](#trendyol-go-partial-cancellation-was-375), [Yemeksepeti](yemeksepeti-direct.md#taking-products-out-of-an-order-was-375)
 
 ### Client inputs and credentials
 
 No operation takes an Orders persistence entity (WAS-231). The inputs are in `src/Wasla.Integrations/Platform/`:
 
 - `ProviderConnectionContext`: the connection's id, platform, `StoreId`, `SupplierId`, `ExecutorEmail` and `IsActive`, and `Credentials`, an `IProviderCredentialSource`. It holds no credential and no stored (encrypted) form of one. Its text form names only the connection id and platform.
-- `ProviderOrderReference` (reject, and Yemeksepeti accept): the provider's order id and the provider payload stored for the order at its last sync. Its text form names only the order id. `AcceptOrderAsync` has an overload that takes it; its default calls the id-only accept, and only Yemeksepeti overrides it.
-- `IProviderCredentialSource.GetCredentialsAsync` returns `ProviderCredentials`: the API key and secret (for Yemeksepeti, the Delivery Hero plugin username and password), resolved again on every call. Its text form shows neither value.
+- `ProviderOrderReference` (reject, and Yemeksepeti accept and handover): the provider's order id and the provider payload stored for the order at its last sync. Its text form names only the order id. `AcceptOrderAsync` and `MarkDeliveredAsync` have an overload that takes it; its default calls the id-only call, and only Yemeksepeti overrides it.
+- `IProviderCredentialSource.GetCredentialsAsync` returns `ProviderCredentials`: the API key and secret (for Yemeksepeti, Wasla's Delivery Hero plugin username and password), resolved again on every call. Its text form shows neither value.
 
-Orders builds the context with `PlatformConnectionProviderContext.ToProviderContext` (`src/Wasla.Infrastructure/Platform/`) from the connection an operation loaded: once per connection in a sync pass, and once per order action. The source decrypts the stored credentials captured at that point through `ISecretManager`, on every call, keeps nothing it decrypted and never reads the database. A credential edit saved while an operation runs is therefore used from the next operation that loads the connection. When the clients resolve credentials:
+Orders builds the context with `PlatformConnectionProviderContext.ToProviderContext` (`src/Wasla.Infrastructure/Platform/`) from the connection an operation loaded: once per connection in a sync pass, and once per order action. The source decrypts the stored credentials captured at that point through `ISecretManager`, on every call, keeps nothing it decrypted and never reads the database. A credential edit saved while an operation runs is therefore used from the next operation that loads the connection. A Yemeksepeti connection is the exception (WAS-328): its source is Wasla's plugin username and password from the server's configuration (`YemeksepetiPluginCredentialSource`, `Platform:Yemeksepeti:PluginUsername` and `PluginPassword`), and its stored columns are never read. When the clients resolve credentials:
 
 - Trendyol GO: for every request, each page of a fetch and each action, after the API routing check (`ITrendyolGoApiRouter`, below).
-- Yemeksepeti: once per accept or reject, after the callback address check and before the token cache lookup. The client computes the token cache key from the resolved pair. A fetch resolves nothing: orders are pushed.
-- Mock clients: once per completed fetch, discarded. Never for actions.
+- Yemeksepeti: once per accept, reject or handover, after the order type and callback address checks and before the token cache lookup. The client computes the token cache key from the resolved pair. A fetch resolves nothing: orders are pushed.
+- Mock clients: once per completed fetch, discarded. Never for actions. For a Yemeksepeti connection that is the server's plugin credentials, so nothing stored is decrypted.
 
 `ProviderCredentialResolutionTests` and `ProviderConnectionContextTests` cover these rules against loopback fakes; they prove nothing about a real provider.
 
@@ -210,7 +228,7 @@ Provider code is the `Wasla.Integrations` library ([Provider library](#provider-
 - **Identifiers.** Seller, supplier and store ids are compared by one helper, `ProviderIdentifier` (`src/Wasla.Infrastructure/Platform/`). Ingestion's connection check and the webhook pilot both use it.
 - **Mock clients.** They implement `IMockFoodPlatformClient`, which tenant operational health uses to report a platform's client as Mock.
 
-Yemeksepeti's real client accepts and rejects through the Delivery Hero middleware's order status update, at the callback address stored with each order ([yemeksepeti-direct.md](yemeksepeti-direct.md#accept-and-reject-waslaintegrations)); mark ready, shipped and delivered are not implemented. A Yemeksepeti reject needs one of Wasla's five documented reasons. The mock clients set the provider's cancelled status on reject (Trendyol GO `UnSupplied`, Yemeksepeti `CANCELLED`) and read nothing else from the order or the reason.
+Yemeksepeti's real client accepts, rejects and reports a pickup's handover (`order_picked_up`, WAS-320) through the Delivery Hero middleware's order status update, at the callback address stored with each order ([yemeksepeti-direct.md](yemeksepeti-direct.md#accept-and-reject-waslaintegrations)). The same `order_picked_up` reports that the restaurant's own courier left (`MarkShippedAsync`, WAS-319); there is no delivered report. Mark ready sends `preparation-completed` for a Delivery Hero rider's order only (WAS-338, [yemeksepeti-direct.md](yemeksepeti-direct.md#mark-ready-was-338)). A Yemeksepeti reject needs one of Wasla's five documented reasons. The mock clients set the provider's cancelled status on reject (Trendyol GO `UnSupplied`, Yemeksepeti `CANCELLED`) and read nothing else from the order or the reason.
 
 ### Trendyol GO reject
 
@@ -225,13 +243,33 @@ Yemeksepeti's real client accepts and rejects through the Delivery Hero middlewa
 - **History.** The request first carried an empty `itemIdList` and `reasonId` 0; the stage API answered HTTP 400 to it twice on 2026-11-03, and production rejects had the same body.
 - **Verification.** `TrendyolGoRejectRequestTests` fetch a documented-shape page with the real client, store its payload on an order and check the exact body for each supported reason; they check that missing and unsupported reasons and every malformed package send nothing, and that a provider refusal fails. `LiveScreenOperationalRegressionTests` and `OrderRejectReasonWebTests` cover the reason check in `OrderActionService` and through the real Web pipeline (tenant boundary, antiforgery, roles, other platforms); `OrderRejectReasonBrowserTests` cover the dialog in a real browser. None of these prove the provider accepts the body; the check on the stage API (tgo-test tenant) is still open.
 
+### Trendyol GO pages larger than the first buffer
+
+The client reads a page of orders while it arrives. Above 16 KB, about six orders, a JSON converter sees an unfinished page, so it passes over an unexpected value with `TrySkip` (`PassOver`), never with `Skip`: that one throws and fails the whole page, which stops every new order and status change of the connection (stage API, 2026-12-28). A new tolerant field needs a row in `TrendyolGoLargePageTests`.
+
+### Trendyol GO step times
+
+"Ready", "courier left" and "delivered" carry the time of the step as `actualDate`. Trendyol GO refuses one that is ahead of its own clock with HTTP 400 `actualDate.invalid` (stage API, 2026-12-28; the sending clock was 0.45 s ahead). Wasla sends it 2 seconds in the past (`TrendyolGoFoodPlatformClient.ActualDateMargin`), so a server clock that runs slightly ahead does not fail the step. A time before the accept was taken.
+
+### Trendyol GO partial cancellation (WAS-375)
+
+`RemoveItemsAsync` takes single units out of an order through the call of the reject above, with a subset of the package item ids and always reason 621 (supply problem), the only documented restaurant reason that means "sold out". The rules and the states are in [lifecycle.md](../orders/lifecycle.md#taking-a-sold-out-product-out-of-an-order-was-375).
+
+- **Which ids.** One id is one unit. The client finds the chosen line among the stored package's lines that still have a unit that is not cancelled, the same lines `MapToExternalOrderDto` returns, checks its name and number of units, and takes the line's last units. Cancelled units are never listed.
+- **Refusal before any request.** No readable stored package, another name or number of units, a unit without an id, nothing chosen, or nothing left.
+- **What the stage API did (2026-12-27).** It took a subset for a `Created`, a `Picking` and an `Invoiced` package: HTTP 200 with an empty body. The package is closed as `UnSupplied` as a whole, with its total unchanged and only the removed units `isCancelled`. Within a second a **new package** goes on with the rest: another id, other `packageItemId`s, another creation date and a lower total, but the same `orderNumber`, `orderCode` and `lineItemId` per unit. It always starts as `Created`, with preparation time 0, whatever the old package's status was. A second removal gives a third package. Taking out every unit closes the package and opens none.
+- **One place for it.** `TrendyolGoReplacedPackages` tells a package that was replaced from one that was cancelled, and says whether a new package goes on with a real part of an earlier one: every unit of it, by `lineItemId`, and at least one missing. The order number alone never joins two packages. If stores that moved to Uber Eats behave otherwise, this is the class to change.
+- **In the DTO.** `ProviderOrderNumber` and `IsReplacedPackage`. Which order takes the new package is the ingestion's decision ([lifecycle.md](../orders/lifecycle.md#the-order-goes-on-in-a-new-package)).
+- **Answers.** The documentation (read 2026-12-27) says of HTTP 400 that the request has to be sent again and of 403 that the package is not the supplier's. Requests that got no usable answer are [looked up first](../orders/lifecycle.md#no-usable-answer).
+- Seen on the stage API only, with test orders. Production, and a store that moved to Uber Eats, were not tried.
+
 ## Branch and menu capability (WAS-266)
 
 The provider side of branch and menu management. The decision record, [platform-store-management.md](platform-store-management.md), owns the rules that use it: commands, read-back, the Unknown window and the connection lock. Source: `src/Wasla.Integrations/Platform/StoreMenu/` and `src/Wasla.Integrations/Platform/TrendyolGo/TrendyolGoStoreMenuTransport.cs`.
 
 **Contracts.** Two optional capabilities, separate from `IFoodPlatformClient`, which is unchanged. A platform supports one when a client for it is registered. Both take a `ProviderConnectionContext` and work only on the connection's own store.
 
-- `IPlatformStoreClient`: `ReadBranchAsync` (status and weekly working hours) and `SetBranchStatusAsync` (`Open` or `Closed`).
+- `IPlatformStoreClient`: `ReadBranchAsync` (status and weekly working hours) and `SetBranchStatusAsync` (`Open` or `Closed`). Since WAS-334 also `ClosingTakesDetails` and `CloseBranchAsync`, both with a default: a platform whose close takes a reason and a duration (Yemeksepeti) reports them in `PlatformBranch.Availability` and closes through `CloseBranchAsync`; every other platform keeps its plain close.
 - `IPlatformMenuClient`: `ReadMenuAsync` (sections, products, ingredients and modifier groups with their status) and `SetProductSaleStatusAsync` (`Active` or `Passive`, by the product id a menu read returned).
 
 The DTOs (`PlatformBranch`, `PlatformWeeklyHours`, `PlatformMenu` and its entries) are product-neutral and name no platform field. Entries refer to each other by id. Sections, ingredients and modifiers are read only. A status the client does not recognize reads as `Unknown`, never as open, closed, active or passive.
@@ -322,7 +360,18 @@ A write is sent once. Its cancellation token stops only the wait before sending;
 - **Report.** `GET /integrator/product/meal/suppliers/{supplierId}/batch-requests/{batchRequestId}`, readable for four hours. The client maps `status` (`COMPLETED`, `IN_PROGRESS`, anything else `Unknown`) and the item of this product on this store (`items[].requestItem` names the product and restaurant directly or under `request`; an item without a restaurant counts as this store's): `SUCCESS` is `Succeeded`, `FAILED` is `Failed`, no item is `Missing`, anything else `Unknown`. `failureReasons` is counted, never kept or logged. An unrecognized value is logged as one warning.
 - **Limiter.** Both calls take a permit from the `/product/meal` family limiter.
 
-**Mock clients.** `MockTrendyolYemekStoreClient` and `MockTrendyolYemekMenuClient` keep branch and product state in memory per connection and store. `MockTrendyolYemekMenuClient` is also the mock price client: one instance serves both interfaces, a price write for a product of the menu is accepted with a new request id and applied at once (its report reads completed and succeeded), and one for any other id is accepted and its report reads the item failed. A read after a write returns the written value. A branch starts open. The menu is the mock order generator's demo menu: the offal soups start passive, every other entry active. The mock menu leaves the WAS-271 fields null. The mocks send nothing and resolve no credentials. Their state lives in one process only, so Web and Worker each keep their own, and a restart resets it.
+**Yemeksepeti branch client (WAS-334).** `YemeksepetiStoreClient` (`src/Wasla.Integrations/Platform/Yemeksepeti/`) reads and sets the restaurant's availability at the Delivery Hero POS middleware (`middlewareExternalApi.yaml`, "Availability Status GET/PUT", read 2026-12-22; the contract research is WAS-284 and `docs/integrations/yemeksepeti-store-menu.md`). Real mode does not register it until Delivery Hero allows the availability calls and the owner approves the first real read, close and reopen (WAS-333); registering it is one `AddSingleton<IPlatformStoreClient, YemeksepetiStoreClient>()` line in `AddWaslaIntegrations` and a release. Until then no Yemeksepeti store request is sent ([platform-store-management.md](platform-store-management.md#yemeksepeti-branch-lane-was-334)).
+
+- **Ids.** `chainCode` is the connection's `SupplierId`, `posVendorId` its `StoreId` (the Remote ID). A connection without either throws before anything is sent. The ids are escaped into the path.
+- **Credentials and token.** Every call authorizes through `YemeksepetiFoodPlatformClient.AuthorizeAsync`, the path order status updates use ([Yemeksepeti middleware tokens](#yemeksepeti-middleware-tokens)), so a store call and an accept share one login and one cached token. A 401 or 403 discards the token. A refused login is `AuthFailed` (400, 401, 403) or `Unknown`, and nothing else is sent.
+- **Read.** `GET /v2/chains/{chainCode}/remoteVendors/{posVendorId}/availability`. The answer must be an array with exactly one platform entry: none is `StoreNotFound`, several or another shape `UnreadableResponse`, each logged as a warning. A `204` ("not yet available") is read again at most twice, two seconds apart, inside the same read; still `204` is `Unknown`.
+- **Status.** `OPEN` is open; `CLOSED`, `CLOSED_UNTIL` and `CLOSED_TODAY` are closed. `INACTIVE`, `UNKNOWN` and any other value are `Unknown`, logged as a warning that names the value only when it is a short enum-like token.
+- **Availability.** `PlatformBranch.Availability` carries `changeable`, the closure's reason (`closedReason`, mapped to `PlatformBranchCloseReason`; a code Wasla has no name for is `Unrecognized`) and end (`closedUntil`), and what a close may use: the named reasons of `closingReasons`, and the durations `availabilityStates` and `closingMinutes` offer (`CLOSED` until reopened, `CLOSED_TODAY` for the day, `CLOSED_UNTIL` for each offered number of minutes, in ascending order). No name and no working hours are reported.
+- **Write.** `PUT` on the same path, sent once with `CancellationToken.None`. A write reads first, for `platformKey` and `platformRestaurantId`. When that read fails, no `PUT` is sent and its result is returned, as the Trendyol GO client returns a failed lookup. When the read says `changeable` is not true, or does not offer the requested state, reason or minutes, the client throws and sends nothing. Open sends `availabilityState` `OPEN`; a close sends `CLOSED`, `CLOSED_TODAY` or `CLOSED_UNTIL` with `closedReason` and, for `CLOSED_UNTIL`, `closingMinutes`. A plain `SetBranchStatusAsync(Closed)` throws before anything is sent.
+- **Classification.** 2xx succeeds, 401 and 403 are `AuthFailed`, 409 `Conflict`, 429 `Throttled` (its limiter defers by `Retry-After`), every other 4xx `Rejected`, 5xx and anything else `Unknown`. A response body is read only for a successful read and never logged.
+- **Limiter.** Its own instance of the rolling-window limiter (`TrendyolRequestRateLimiter`, 40 requests per 10 seconds), so it never shares a budget with Trendyol GO. The middleware documents no limit.
+
+**Mock clients.** `MockYemeksepetiStoreClient` (WAS-334) starts open, offers six reasons and five durations on every read, applies a close or an open at once, needs no chain code, and opens a timed close again once its time has passed. A plain close, or a close it did not offer, throws. `MockTrendyolYemekStoreClient` and `MockTrendyolYemekMenuClient` keep branch and product state in memory per connection and store. `MockTrendyolYemekMenuClient` is also the mock price client: one instance serves both interfaces, a price write for a product of the menu is accepted with a new request id and applied at once (its report reads completed and succeeded), and one for any other id is accepted and its report reads the item failed. A read after a write returns the written value. A branch starts open. The menu is the mock order generator's demo menu: the offal soups start passive, every other entry active. The mock menu leaves the WAS-271 fields null. The mocks send nothing and resolve no credentials. Their state lives in one process only, so Web and Worker each keep their own, and a restart resets it.
 
 **Tests.** All of these use fake handlers and loopback servers only, and prove nothing about the provider contract:
 - `TrendyolGoStoreMenuTransportTests`: classification, the path guard, write timeouts and dropped connections, plain-text 404, one attempt, family limiters, and the production Real-mode registration.
@@ -330,6 +379,7 @@ A write is sent once. Its cancellation token stops only the wait before sending;
 - `TrendyolGoMenuClientTests` (WAS-271): the documented request over loopback, the documented answer, statuses, ids, ordering, null prices, classification, the product-family limiter, and the refusals before sending.
 - `TrendyolGoPriceClientTests` (WAS-295): the single-item body with the connection's store as `restaurantId` over loopback, two-decimal prices, the refusals before sending (store, supplier, product id, price), answers without a usable request id, classification, the report's mapping in both `requestItem` shapes, and the Mock composition.
 - `TrendyolGoPilotApiRoutingCompositionTests`: the branch and menu calls follow the webhook pilot's routing, and a configured stage base URL is used as is for menu calls.
+- `YemeksepetiStoreClientTests` (WAS-334): over loopback, the path with the chain code and Remote ID, the bearer token, the entry's mapping, the `204` retries, zero or several entries, classification of the read and the write, the read before the write and its body, the refusals before sending (not changeable, not offered, plain close, no chain code), that the production Real-mode registration has no Yemeksepeti branch client, and that the client built from those services shares one login and token with an accept.
 - `MockStoreMenuClientTests`.
 - `ProviderHttpLoggingTests.StoreAndMenuLogs_AtTrace_ContainNoCredentialCookieOrBody`.
 - The consumer tests.
@@ -346,11 +396,11 @@ Implications:
 
 - A second connection for the same platform is rejected even when `StoreId` differs.
 - Deactivating a connection does not free that platform for a second row. The unique index is not filtered by `IsActive`.
-- Removing a connection (Platform Connections, Remove, then the confirmation; GitHub #72) deletes its row and stored credentials, which frees the platform: the same platform and store can be connected again as a new row with a new id. Orders, `SyncLogs` and `IntegrationErrors` are kept (none has a foreign key to the row; logs keep the removed id). Removal is by id in one statement, so a repeated or stale confirmation deletes nothing and says the connection no longer exists. The Worker loads connections on every pass, so a removed one is never polled again; one removed while its pass runs ends that pass without a failure record, and the tenant's other connections continue. Order actions on existing orders of that platform then fail as they do for an inactive connection, until the platform is connected again with the same store.
+- Removing a connection (the connection's edit page, Remove, then the confirmation; GitHub #72, moved from the list by WAS-321) deletes its row and stored credentials, which frees the platform: the same platform and store can be connected again as a new row with a new id. Orders, `SyncLogs` and `IntegrationErrors` are kept (none has a foreign key to the row; logs keep the removed id). Removal is by id in one statement, so a repeated or stale confirmation deletes nothing and says the connection no longer exists. The Worker loads connections on every pass, so a removed one is never polled again; one removed while its pass runs ends that pass without a failure record, and the tenant's other connections continue. Order actions on existing orders of that platform then fail as they do for an inactive connection, until the platform is connected again with the same store.
 - `Platform` cannot be changed on an existing connection. An edit that posts a different platform is rejected and leaves the stored row unchanged.
 - Different platforms may coexist on one tenant (one Trendyol connection and one Yemeksepeti connection).
 - `StoreId` identifies this tenant's location in the provider. It is stored and sent to the provider. It does not model a second restaurant inside the tenant.
-- Each order records the `StoreId` and `SupplierId` of the connection it was imported under (WAS-241). Editing them, or connecting another store after a removal, does not move earlier orders to the new store: Wasla sends no action for those orders (`Orders.StoreNotConfirmed`). Replacing the credentials or the executor e-mail changes nothing for them. See [../orders/lifecycle.md](../orders/lifecycle.md#the-store-an-order-was-imported-under-was-241).
+- Each order records the `StoreId` and `SupplierId` of the connection it was imported under (WAS-241). Changing them (after the first connection only by the Wasla team from a [store change request](store-change-requests.md), WAS-347), or connecting another store after a removal, does not move earlier orders to the new store: Wasla sends no action for those orders (`Orders.StoreNotConfirmed`). Replacing the credentials or the executor e-mail changes nothing for them. See [../orders/lifecycle.md](../orders/lifecycle.md#the-store-an-order-was-imported-under-was-241).
 - A business with several restaurants uses a separate tenant per location. See [../architecture/tenancy.md](../architecture/tenancy.md).
 
 ### Credential field mapping (high level)
@@ -358,20 +408,25 @@ Implications:
 | Platform | Typical mapping |
 |----------|-----------------|
 | Trendyol GO | `SupplierId` or fallback `StoreId` → supplier id; encrypted API key/secret for Basic auth; optional `StoreId` query filter |
-| Yemeksepeti | `StoreId` → the Remote ID Wasla gave Delivery Hero for the restaurant (the receiver's routing check); encrypted API key/secret → the Delivery Hero plugin username/password. `SupplierId` is not used |
+| Yemeksepeti | `StoreId` → the Remote ID Wasla generated for the restaurant (the receiver's routing check). No credential is stored: the Delivery Hero plugin username and password are Wasla's, in the server's secrets (WAS-328). `SupplierId` is not used. The connection is created by the restaurant's link or code, never by the generic form ([yemeksepeti-direct.md](yemeksepeti-direct.md#connecting-a-restaurant-was-328)) |
 
 `SupplierId` holds at most 64 characters, the length of its column (`CreatePlatformConnectionCommandValidator.MaxSupplierIdLength`). The limit applies to the value as stored: trimmed, with a blank value stored as null. Create, from Web and Api, checks it through the create validator. An edit checks it in `PlatformConnectionService.UpdateAsync` before any field is written, so a refused edit leaves the row unchanged. Both refusals use `Validation.SupplierIdMaxLength`, and the Web create and edit forms limit the input to the same length.
+
+`StoreId` holds at most 100 characters on create and edit; its column holds 128. An edit measures the value trimmed (`StoreChangeRequestRules.StoreIdMaxLength`): `UpdateAsync` refuses a longer one with `Validation.StoreIdMaxLength` before any field is written, and the Web edit form limits the input. A longer number stored earlier can be sent back unchanged, so its credentials stay editable. A locked store answers with the store lock first ([store-change-requests.md](store-change-requests.md)).
 
 Never log decrypted secrets.
 
 ### Credentials in the tenant Web forms
 
-Source: `PlatformConnectionsController` (Web), `PlatformConnectionService.UpdateAsync`, the `Create` and `Edit` views and `platform-connection-form.js` (WAS-131). Every platform uses the same two credentials, API key and API secret; `SupplierId` and `ExecutorEmail` are configuration, not secrets.
+Source: `PlatformConnectionsController` (Web), `PlatformConnectionService.UpdateAsync`, the `Create` and `Edit` views and `platform-connection-form.js` (WAS-131). Trendyol GO uses the two credentials, API key and API secret; `SupplierId` is configuration, not a secret. Yemeksepeti has no credential field: `PlatformConnectionService` refuses to create or edit a Yemeksepeti connection (`PlatformConnections.Yemeksepeti.ConnectsByLink`, WAS-328), the create form does not offer it, and its list row leads to the restaurant's Yemeksepeti page ([yemeksepeti-direct.md](yemeksepeti-direct.md#the-restaurants-page)).
+
+The forms do not ask for the Trendyol GO executor e-mail (`x-executor-user`, owner decision of 2026-12-20). Wasla names its own address, `integration@wasla.tr` (`PlatformConnectionService.TrendyolGoExecutorEmail`), and `PlatformConnectionService` stores it in `ExecutorEmail` whenever a Trendyol GO connection is created or edited, from Web and Api alike; other platforms store none. The provider clients still read the stored value, so a connection saved before this rule keeps the address it was given until it is saved again. Whether Trendyol GO requires the executor to be a registered panel user is not verified.
 
 - **Never sent to the browser.** `GetByIdAsync` returns only whether each credential is stored (`HasApiKey`, `HasApiSecret`), and the edit page shows only that. No input value, hidden field, attribute, script or message carries a stored credential.
 - **Masked inputs.** Both fields are `type="password"` with `autocomplete="off"` (provider credentials, not a Wasla login) and `spellcheck="false"`. The reveal button next to each (`aria-pressed`, localized name) only switches the field's type, so it can show only what was typed into the current form; it fetches nothing. A revealed field is masked again on submit and on `pagehide`.
 - **Create** requires both credentials (`CreatePlatformConnectionCommandValidator`, at most 500 characters each).
-- **Edit.** An empty or omitted credential keeps the stored value; a non-blank value replaces only that credential, stored exactly as sent (no trimming). The service checks the effective pair (stored plus replacements: each present, a replacement at most 500 characters) before writing any field, so a refused edit, and any edit that fails later, leaves the row unchanged. Editing other fields never touches the credentials. There is no rule that both must be replaced together: no provider contract in this repository requires it, and a Yemeksepeti secret rotation keeps its client id.
+- **Edit.** An empty or omitted credential keeps the stored value; a non-blank value replaces only that credential. The service checks the effective pair (stored plus replacements: each present, a replacement at most 500 characters) before writing any field, so a refused edit, and any edit that fails later, leaves the row unchanged. Editing other fields never touches the credentials. There is no rule that both must be replaced together: no provider contract in this repository requires it, and a Yemeksepeti secret rotation keeps its client id.
+- **Stored form.** `PlatformConnectionService` removes the spaces and line breaks around a typed credential, on create and edit, before it is encrypted (WAS-374); inside the value nothing changes. The Trendyol GO clients send the stored value as it is, inside the Basic credentials, so a space copied along would make the platform refuse them. A value stored earlier stays as it is until it is typed again.
 - **Failed submissions.** Before either form is shown again, the controller clears the typed credentials from the view model and from ModelState (whose attempted values the input helpers would otherwise prefer), keeps the other fields and every validation error, and tells the user to enter the credentials again.
 
 `PlatformConnectionCredentialWebTests` (real request pipeline, every failure path, roles, antiforgery, cross-tenant, logs at Trace) and `PlatformConnectionCredentialBrowserTests` (reveal control in four cultures, right to left, dark mode, phone width) cover this.
@@ -382,7 +437,7 @@ Source: `YemeksepetiFoodPlatformClient` (WAS-88; since WAS-306 the token comes f
 
 - The `PlatformConnection` id.
 - The token endpoint (`Platform:Yemeksepeti:BaseUrl` and `TokenPath`).
-- The decrypted plugin username **and** password.
+- The plugin username **and** password (since WAS-328 Wasla's own, from the server's configuration, the same for every connection).
 
 The cache key is an HMAC-SHA256 of those fields under a random key generated per client instance. It contains no credential text and means nothing outside the process. Consequences:
 
@@ -401,7 +456,7 @@ Cache size (`MaxCachedTokens` = 4,096):
 - Past 4,096, a new token is used for its own fetch only and a warning is logged. Further fetches of that connection then request a token each time until older entries are pruned.
 - An entry whose token was discarded after a 401 or 403 is removed as soon as no fetch is using it. An entry whose token has expired is removed the next time any connection acquires a token. A rotated credential or a connection that is no longer synced therefore keeps its entry until its token has expired and another token has been acquired.
 
-Inactive connections: the Worker does not sync an inactive connection (`IsActive` false), so its cached token is not sent. An Owner can remove a connection, and the temporary Development reset tool deletes all of a tenant's connections; a deleted connection is never loaded again, so its token is not sent either. A connection's entry ends when its token expires and is pruned.
+Inactive connections: the Worker does not sync an inactive connection (`IsActive` false, an internal state that no restaurant switch sets since WAS-343), so its cached token is not sent. An Owner can remove a connection, and the temporary Development reset tool deletes all of a tenant's connections; a deleted connection is never loaded again, so its token is not sent either. A connection's entry ends when its token expires and is pruned.
 
 The real provider's token scope (chain, vendor or integrator), token lifetime, behavior after a secret rotation, and token-endpoint limits are not confirmed yet (WAS-70). These rules are verified against a fake provider only.
 
@@ -412,7 +467,7 @@ Sections (not tenant secrets):
 | Section | Purpose |
 |---------|---------|
 | `Platform:TrendyolGo` | `BaseUrl`, timeouts, agent name (`AgentName`, default `Wasla`) |
-| `Platform:Yemeksepeti` | `BaseUrl` (the Delivery Hero middleware), `TokenPath` (`/v2/login`), timeouts |
+| `Platform:Yemeksepeti` | `BaseUrl` (the Delivery Hero middleware), `CallbackBaseUrl` (the accept and reject host, when it is another one), `TokenPath` (`/v2/login`), timeouts, `ReduceQuantityEnabled` (off; [WAS-375](yemeksepeti-direct.md#taking-products-out-of-an-order-was-375)), and `PluginUsername` and `PluginPassword` (Wasla's plugin credentials, secrets: `secrets.env` in production, WAS-328) |
 
 Per-tenant API keys live encrypted in TenantDb after UI setup.
 
@@ -433,7 +488,146 @@ Trendyol GO package requests share one process-wide limit of 40 requests per rol
 
 ### Trendyol GO customer address
 
-Wasla builds the order customer's address from the package's `address1`, `neighborhood` and `city`. Trendyol GO writes placeholder texts into the address fields when it has no delivery address to show: "TGO Yemek" for Model 2 sellers (`deliveryType` `GO`, the platform's courier), "Uber Eats Trendyol Go - Yemek" for an in-store pickup (`storePickupSelected`), and the earlier "Trendyol Yemek". A placeholder in `address1` leaves the address empty; a placeholder in another part is left out and the real parts stay. Matching ignores case and surrounding spaces (WAS-313, `TrendyolGoPackageContractTests`). An empty address shows no address on the order detail and prints no address line on the receipt. A stored order changes only when a sync fetches it again. Pickup orders themselves are not identified yet: Wasla reads neither `storePickupSelected` nor `deliveryType`.
+Wasla builds the order customer's address from the package's `address1`, `company` (below), `neighborhood` and `city`. `address1` is the full address as free text and is used as one text, never parsed. Trendyol GO writes placeholder texts into the address fields when it has no delivery address to show: "TGO Yemek" for Model 2 sellers (`deliveryType` `GO`, the platform's courier; the documentation's text calls it "Uber Eats Trendyol Go - Meal"), "Uber Eats Trendyol Go - Yemek" for an in-store pickup (`storePickupSelected`, reported as Model 1), and the earlier "Trendyol Yemek". All four are placeholders. A placeholder in `address1` leaves the address empty; a placeholder in another part is left out and the real parts stay. Matching ignores case and surrounding spaces (WAS-313, `TrendyolGoPackageContractTests`). A package with `deliveryType` `GO` stores no address and no directions, whatever its address fields hold (WAS-330). An empty address shows no address on the order detail and prints no address line on the receipt. A stored order changes only when a sync fetches it again. Pickup orders are identified by their fulfillment mode (next section).
+
+**Address directions and call code (WAS-330).** Checked against Get Order Packages (Model 1 and Model 2 examples) and the Uber Eats transition's Meal changes on 2026-12-21:
+
+- `address.addressDescription` is the address directions (Model 1 example "Kadıköy - ISA2"). Wasla stores it as `Order.CustomerAddressDirections` when the package has an address and the value is not a placeholder (Model 2 sends "TGO Yemek" there).
+- The customer's own phone number is never sent. `address.phone` (and `callCenterPhone`) is Trendyol GO's call-centre number, after the Uber Eats transition a dynamic number from a pool. Wasla keeps it as `CustomerPhone`, but it does not reach the customer by itself: the caller dials it and enters `address.pinCode`, stored as `Order.CustomerCallCode` (8 digits for Uber orders, the 11-digit TGO order number for TGO orders; a string in the examples, a number is read as its digits). The Model 2 example has no `pinCode`.
+- The order details page and the Live Screen detail show a Trendyol GO phone as "Call: … · Code: …" (`Orders.Details.CallNumber`, `Orders.Details.CallCode`), and the directions under the address (`Orders.Details.AddressDirections`; a Yemeksepeti order's text is `Orders.Details.CourierNote`, "Kuryeye not", WAS-394). The Live Screen List row shows the directions under the address; the snapshot carries neither phone nor code.
+- The receipt prints the call code under the phone, under its `ShowCustomerPhone` setting, the directions under the address, under `ShowDeliveryAddress`, and the order note above the products ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)). A Print Bridge that does not know `customerCallCode` skips it and prints the phone without the code.
+- Not yet verified with a Stage order of either model.
+
+**Workplace name (WAS-377).** `address.company` is the workplace the customer named. It stands in the address between `address1` and the neighbourhood, so it shows and prints wherever the address does. It is left out when it is blank, when it is or contains a placeholder, and when the address already says the same: as the neighbourhood, district or city, or as a piece of `address1` between commas, ignoring case. A name over 200 characters is cut. A package with `deliveryType` `GO`, a pickup and any package without an address store none.
+
+- It is personal data. It is stored only inside `Order.CustomerAddress` and in the address of that order's receipts (`PrintJob.PayloadJson`): no column of its own, and it is not written to the stored raw payload.
+- A stored order gets it when a poll next fetches it: one new `ChangeVersion`, no approval and no receipt.
+- Not verified: the documentation's example leaves the field empty, and no order with a workplace name has been seen.
+
+**Address parts and location (WAS-365).** Beside the address text, Wasla stores `neighborhood`, `district`, `city`, `postalCode`, `latitude` and `longitude` (strings in the example), and `apartmentNumber`, `floor` and `doorNumber` as the building, floor and flat ([the fields and rules](../orders/lifecycle.md#address-parts-and-location-was-365)). Checked against Get Order Packages on 2026-12-27:
+
+- For Model 1 orders (the restaurant's own courier) the documentation says that `apartmentNumber`, `floor` and `doorNumber` always hold "TGO Yemek", that the real address is in `address1`, and that `address1` is one text that must not be split. So these orders have no building, floor or flat of their own, and Wasla stores no street or house number for them: whoever needs them reads `CustomerAddress`.
+- A part that is or contains a placeholder is left out (the documented example floor is "2TGO Yemek"). A package whose `address1` is a placeholder, one with `deliveryType` `GO` and a pickup store no parts and no location.
+- `apartmentNumber`, `floor`, `doorNumber`, `district`, `postalCode`, `latitude` and `longitude` are not written to the stored raw payload.
+- No real Model 1 order has been seen, so whether its location is filled and exact is unknown. No map link is documented.
+
+### Trendyol GO order number and short code (WAS-353)
+
+Every package carries a long `orderNumber` and a short `orderCode`. Checked against Get Order Packages and the Uber Eats transition's Meal changes on 2026-12-25: the code is an alphanumeric string that grows from 3 to 5 characters after the transition.
+
+- The client sends the number as `ExternalOrderDto.ExternalOrderCode` and the code as `ShortOrderCode`: trimmed text, leading zeros kept, blank as null. A code longer than 32 characters is not a short code: it is logged by its length and left out, never cut.
+- The package `id` stays the order's identity. The code repeats over time and is never one. How Wasla stores and searches both: [../orders/lifecycle.md](../orders/lifecycle.md#order-number-and-short-code-was-353). The screens and the receipt show them below [Wasla's own number](../orders/lifecycle.md#waslas-own-order-number-was-358).
+- The mock Trendyol GO client derives a code of 3 or 5 characters from the order id, so every fetch of an order repeats it. For Yemeksepeti the short code is the dispatch's `shortCode` ([yemeksepeti-direct.md](yemeksepeti-direct.md#storing-an-order)); the mock Yemeksepeti client sends none.
+- The seller panel's past-orders list ("Geçmiş Siparişler") shows the 11-digit number and no short code (the owner's screenshot, 2026-12-25). The documentation does not say what the code is for. Not verified: which of the two the panel's active orders and the couriers use.
+
+### Trendyol GO extra and removed ingredients (WAS-352)
+
+A package can carry `extraIngredients` and `removedIngredients` in two places: on the product itself (`lines[]`) and on each of its modifier choices (`lines[].modifierProducts[]`, nested ones included). Wasla reads both into the item's options, so they need no field of their own: the order details, the Live Screen's Board cards (an item's options are cut to two lines there) and detail panel, and the receipt payload carry them. The Live Screen's List rows show no options.
+
+- **Wording.** The product's own ingredients come first, before the modifier choices: an extra as its name with its price ("Cheddar", 10), a removed one as "Soğan (çıkarıldı)" with no price. At modifier level the modifier's name stands in front ("Burger > Soğan (çıkarıldı)"). The Live Screen snapshot carries option names without prices, at both levels.
+- **A removed ingredient stands on its own line with a minus**, "- Soğan (çıkarıldı)", never "+" and never on a line with what was added (owner, 2026-12-26): order details, Board card, Live Screen detail and receipt. The minus is not stored. The screens and the receipt recognise the name's ending (`OrderItemOptionText.RemovedMark`), so orders stored before this read the same way. A Print Bridge older than this change still prints "+" in front.
+- **A paid extra is already in the unit price.** On a Stage order of 2026-12-26 a 250 TL product with a 25 TL extra had `price` 250, `unitSellingPrice` 275 and `totalPrice` 275. Wasla takes `unitSellingPrice`, shows the extra's price and adds it to nothing.
+- **Entry shape.** The documentation's examples (Get Order Packages, read 2026-12-25) show these lists only empty. Stage packages of 2026-12-26 carried `{ id, name, price }` for an extra and `{ id, name }` for a removed ingredient on the line. At modifier level no filled list has been seen, so the same shape is an assumption there.
+- **Line level tolerates another shape.** An entry without a readable name is left out with a warning that has the package id and a count. A price that is not a JSON number, or that the option's `decimal(18,2)` column cannot hold, reads as 0. A name is cut to the option's 200 characters, with "(çıkarıldı)" kept whole. None of these fails the page or the order's save.
+- **Modifier level** reads a price the same way, so a `null` one is 0, and leaves a `null` entry out. Names are not cut there.
+- **Stored payload.** The stored raw payload keeps a filled line-level list as it came and writes nothing for an empty one, so a package without any is stored as before. A stored order that has such ingredients is updated once, when a poll next fetches it.
+- **Verified with Stage, not with a real order.** The Stage test-order request ("Test Siparişi Oluşturma") takes `ingredientOptions` on the product and on each modifier choice: `exclude` (`id`, `name`) and `include` (`id`, `name`, `price`). It answered 500 on 2026-12-26 and still created the orders, up to four for one request. `TrendyolGoPackageContractTests` holds the line of one of them; the other test packages are synthetic.
+
+### Trendyol GO payment and meal cards (WAS-354)
+
+The restaurant's courier has to know which terminal an order needs, so a meal card used at the door keeps its brand and its form. Checked against Get Order Packages ("Ödeme Bilgisi") on 2026-12-27.
+
+| `payment` in the package | Method | Paid | Meal card |
+| --- | --- | --- | --- |
+| `PAY_WITH_CARD` | `OnlinePayment` | Yes | None, whatever `mealCard` holds |
+| `PAY_WITH_MEAL_CARD` | `OnlinePayment` | Yes | The brand, when `mealCard.cardSourceType` is a known one |
+| `PAY_WITH_ON_DELIVERY` with `CASH` or `CARD` | `Cash`, `CreditCard` | Not yet | None |
+| `PAY_WITH_ON_DELIVERY` with one of the 15 meal card types | `MealCard` | Not yet | Brand and form |
+| `PAY_WITH_ON_DELIVERY` with anything else | `Unknown` | Not yet | None |
+| Anything else, or no payment | `Unknown` | Unknown | None |
+
+- **The 15 types** are `SODEXO`, `MULTINET`, `EDENRED`, `SETCARD`, `METROPOL` and `PAYEKART`, each with `_CARD` and `_CODE`, and `TOKENFLEX_MOBILE`, `TOKENFLEX_CODE` and `IWALLET_CODE` (`TrendyolGoMealCards`). `SODEXO` is Pluxee, as in Trendyol's own list.
+- **Storage.** `PaymentMethod.MealCard` with the nullable `Order.MealCardBrand` and `Order.MealCardForm`, all numbers that are never reused. Enums and not the provider's text, so every screen and the receipt can say the same in each language and an unlisted text is never shown. The two belong to the payment method and change with it. The tenant migration `AddOrderMealCard` only adds the two columns and reads no stored payload; apply it only with the owner's approval.
+- **Stored orders.** An order stored before this is corrected once, when a poll next fetches it: one new `ChangeVersion`, no approval and no receipt. An order no poll fetches again keeps "—".
+- **Shown** on the order details, in the side window, in the Live Screen's dialog and Focus panel: "Kapıda Multinet kartı", "Kapıda Multinet kodu", "Kapıda Tokenflex mobil", and "Online Ödeme (Multinet)" for one paid online. Brand names (`MealCardNames`) are not translated; the screens show the brand's logo instead of its name where there is one ([design-system.md](../frontend/design-system.md#meal-card-logos)). The Orders list and its filters do not show a payment. The receipt: [print-bridge.md](print-bridge.md#dates-theme-and-accessibility). The Api's order answer has `paymentMethod` `MealCard` and two new fields at its end, `mealCardBrand` and `mealCardForm`.
+- **Money still to be collected** (WAS-394, both platforms). With the payment `Pending`, the screens above, the deliveries board and the receipt say "Kapıda kredi/banka kartı" and "Kapıda nakit". A pickup order has no door: there it is "Kredi/banka kartı", "Nakit" and "Multinet kartı". Cash or a card whose payment is not `Pending` keeps the method's plain name. `OrderPaymentWordings` is the one rule for the screens and the receipt; the receipt then always has the line ([print-bridge.md](print-bridge.md#dates-theme-and-accessibility)). A payment at the door whose kind Wasla does not know stays "—", and its receipt has no payment line; a Yemeksepeti order then keeps the platform's words in the customer's texts.
+- **An unlisted value never fails the import.** It is logged as a warning with the field and the value alone, cut to 40 characters, without the order. The documentation names no `cardSourceType` value, so the brand names alone are accepted there (`PLUXEE`, `MULTINET` and `EDENRED` are examples of the Stage test-order request) and the log shows any other.
+- **Not verified:** no meal card order, real or Stage, has been seen. The Stage test order takes only `CASH` and `CARD` for a payment at the door. Tests: `TrendyolGoPaymentMappingTests`, `MealCardPaymentTests`, `OrderSyncUnchangedShortCircuitTests`, `OrderMealCardMigrationSqlServerTests`, `Web/OrderPaymentBrowserTests` and `ReceiptPaymentTests` in Print Bridge.
+
+### Trendyol GO delivery fee and discounts (WAS-355)
+
+`totalPrice` is the order's total and stays the authority: Wasla stores the fee and the discount beside it and recalculates nothing. Checked on 2026-12-27 against Get Order Packages, the webhook's `created` payload, the Stage test-order request and the Uber Eats transition's Meal changes.
+
+- **Delivery fee.** `totalDeliveryPrice` becomes `Order.DeliveryFee`. The documentation fills it when a fee was charged on an order of the restaurant's own courier and sends null otherwise, which is 0 and shows no row. Stage pickups sent 0.0, which is no fee either.
+- **Discount.** `coupon` and `promotions` become `Order.DiscountAmount`, the field Yemeksepeti's discount uses; null when there is none. After the Uber Eats transition `coupon` is always empty and every discount is a promotion. `TrendyolGoDiscounts` reads them:
+  - The documentation states each discount twice: on every unit of a line (`lines[].items[]`: `amount.seller`, `amount.trendyol`, `amount.total`, `sellerCoverageRatio`) and once on the package (`totalSellerAmount`, the seller's share alone). **Only one level is counted**, the units', because only they can state the whole discount; the package's when no unit states an amount. Coupons and promotions are looked up separately. A cancelled unit's discount is left out, like its product.
+  - A unit's discount is `total`, otherwise the two shares together. When Trendyol's share is missing, as in the webhook example, the seller's share is scaled up by `sellerCoverageRatio`, the percentage the seller bears. The Market documentation's figures agree with that: 0.18 at 90 percent, twice, beside a `discount` of 0.4.
+  - Who bears the discount is not shown.
+- **Any other shape is no fee and no discount.** It never fails the page. The stored raw payload keeps the three fields as they came, and stays as it was for a package without them.
+- **What the total contains is found out order by order** ([the rule](../orders/lifecycle.md#pre-orders-requested-time-door-code-vat-discount-and-unavailable-items)), because the documentation does not say it:
+
+  | Question | What the documentation shows | Proven by |
+  | --- | --- | --- |
+  | Does `totalPrice` contain the delivery fee? | The Model 1 example says **no**: its lines alone are 602.70, its `totalPrice` is 602.70 and its `totalDeliveryPrice` is 15.99. The webhook example's amounts fit no reading | A real order with a delivery fee |
+  | Does it have the discount taken off? | Nothing for Meal: every example is empty or does not add up. For Market, `totalPrice` is the gross amount minus the whole discount | A real order with a restaurant's own promotion |
+  | Is a discount Trendyol pays alone in the payload? | Market leaves the fields empty for one; Meal does not say | A real order with a promotion Trendyol pays |
+
+- **Stored orders.** An order stored with a fee of 0 is corrected once, when a poll next fetches it. No migration: both columns existed.
+- **Not verified:** no order with a fee or a discount, real or Stage, has been seen. The ten Stage packages read on 2026-12-26 (nine pickups, one for the platform's courier, all paid by card online) had neither, and each `totalPrice` was the sum of its lines. Tests: `TrendyolGoAmountsTests`, `OrderSyncUnchangedShortCircuitTests` and `Web/OrderPaymentBrowserTests`.
+
+## Fulfillment mode (WAS-318)
+
+Every order records who takes it to the order customer: the platform's courier, the restaurant's courier, or the customer at the restaurant ("Gel Al"). The provider library states it on `ExternalOrderDto.FulfillmentMode` (`ProviderFulfillmentMode`, which mirrors the Orders `OrderFulfillmentMode` member for member; `ProviderEnumParityTests`), and ingestion stores it on `Order.FulfillmentMode`. Null means the payload did not say. How Orders stores, shows and uses it: [../orders/lifecycle.md](../orders/lifecycle.md#fulfillment-mode-was-318).
+
+| Provider | Platform courier | Restaurant courier | Customer pickup | Anything else | Source |
+| --- | --- | --- | --- | --- | --- |
+| Trendyol GO | `deliveryType` `GO` | `deliveryType` `STORE` | `storePickupSelected` `true`, whatever `deliveryType` says | Unknown | Meal "Paket Modelleri"; the stage check of 2026-12-19 (WAS-315) saw a pickup shown as `STORE` although `GO` was requested |
+| Yemeksepeti (Delivery Hero POS middleware) | `expeditionType` `delivery` with a `delivery.riderPickupTime` (Own Delivery Order) | `expeditionType` `delivery` with `delivery.riderPickupTime` null or empty (Vendor Delivery Order) | `expeditionType` `pickup` | Unknown, a delivery order without a `riderPickupTime` property included | POS Plugin API, "Order Types" and `pluginOrder.yaml` (`ExpeditionType`, `riderPickupTime`) |
+| Mock clients | About 75 in 100 | About 10 in 100 | About 15 in 100, with no address | — | `MockOrders.FulfillmentModeFor`: derived from the order id, so every fetch of an order states the same mode |
+
+- `TrendyolGoFoodPlatformClient` reads `deliveryType` and `storePickupSelected` and keeps them in the stored raw payload when the package sends them. Values compare without case or surrounding spaces.
+- `YemeksepetiOrderType.FulfillmentMode` (`Wasla.Integrations`) reads the stored dispatch body; the Direct-flow mapper sets the mode from it ([yemeksepeti-direct.md](yemeksepeti-direct.md#storing-an-order)).
+- Everything here is documented or stage-observed shape with synthetic test data. No real Trendyol GO pickup has passed through Wasla. The first real Yemeksepeti orders (2026-12-21 and 2026-12-22) had the shapes of a Vendor Delivery Order and a pickup order.
+- Which steps each mode lets the restaurant report, and on which platforms Wasla sends a pickup's completion or the own courier's steps, is decided in Orders (`OrderDeliveryPolicy`).
+
+### Trendyol GO courier's expected arrival (WAS-357)
+
+For an order the platform's courier collects (`deliveryType` `GO`, not an in-store pickup) the package says when that courier is expected at the restaurant. Checked against Get Order Packages ("Tahmini Kurye Atama Bilgileri") on 2026-12-27.
+
+| `pickupEtaState` | `estimatedPickupTimeMin`, `estimatedPickupTimeMax` (epoch milliseconds) | `ExternalOrderDto.CourierArrival` |
+| --- | --- | --- |
+| `SUCCESS` | Both above 0, the latest not before the earliest | `Estimated` with the two times |
+| `SUCCESS` | Missing, 0, or in the wrong order | None |
+| `FAILED`: no courier within 23 minutes | Not read | `NotAssigned`; the documentation says a later assignment turns it into `SUCCESS` |
+| Empty | Not read | None |
+| Anything else | Not read | None, and a warning with the state alone |
+
+- A value of another JSON type is no estimate and never fails the page. The stored raw payload keeps the filled fields and leaves the documented empty values ("" and 0) out.
+- `isCourierNearby` `true` says that the courier is near and replaces the estimate (`Nearby`, "Kurye yaklaştı", WAS-376). The packages page has the field without a description; the webhook event `courierNearby` is documented as the courier approaching the restaurant, so it is never shown as an arrival. Only a JSON `true` counts, and once it is no longer true the estimate is back. It has only been seen `false`. The webhook events `pickupEtaCalculated` and `courierNearby` stay Ignored ([the pilot](trendyol-go-meal-webhook-stage-pilot.md)).
+- How it is stored, compared and shown: [../orders/lifecycle.md](../orders/lifecycle.md#the-platform-couriers-expected-arrival-was-357).
+- **Not verified**, because no filled field has been seen, real or Stage:
+  - **When the fields are filled.** The stage API seems to simulate no courier: the pilot's two orders stayed `Invoiced` for over 30 minutes without a courier event, and the one `GO` package read there on 2026-12-26 was `Picking` with "", 0 and 0. A real order for Trendyol's own courier has to show it.
+  - **Whether a new estimate changes `packageModificationDate`.** Polling asks for packages by that time. If it does not change, a new estimate reaches Wasla only with the package's next other change, and the screens go on counting down the old one until its latest time has passed.
+  - How often an estimate moves.
+
+### Trendyol GO pickup completion (WAS-315)
+
+A ready Trendyol GO pickup offers "Picked up by customer". Wasla sends the existing `PUT …/suppliers/{supplierId}/packages/{packageId}/manual-delivered` with `actualDate` (`TrendyolGoFoodPlatformClient.MarkDeliveredAsync`, `TrendyolGoOrderRequestCharacterizationTests`), straight from `Invoiced`: the stage check of 2026-12-19 (WAS-315) took a test pickup Created → `picked` → `invoiced` → `manual-delivered` and the package became `Delivered`, without `manual-shipped`. The call is [recorded before it is made](../orders/lifecycle.md#recorded-provider-calls-was-320); a lost answer is never followed by a second call, and the next poll that reports the package `Delivered` settles the order.
+
+**Not verified:** no pickup has been completed through Wasla on the stage API or in production; that stage check needs the owner. Which webhook events a pickup sends, and whether Trendyol GO closes an uncollected pickup by itself, are not known.
+
+### The restaurant's own courier (WAS-319)
+
+An order the restaurant's own courier carries gives the restaurant two steps after Ready, and Wasla reports each to the platform that has it:
+
+| Step | Trendyol GO (`deliveryType` `STORE`, Model 2) | Yemeksepeti (Vendor Delivery Order) |
+| --- | --- | --- |
+| Courier left | `PUT …/packages/{packageId}/manual-shipped` with `actualDate` | `order_picked_up` ([yemeksepeti-direct.md](yemeksepeti-direct.md#the-restaurants-own-courier-was-319)) |
+| Delivered | `PUT …/packages/{packageId}/manual-delivered` with `actualDate` | Nothing: the platform has no such report, and the order [ends in Wasla alone](../orders/lifecycle.md#a-delivery-no-platform-reports-was-319) |
+
+Each call is recorded before it is made and never sent twice; for Trendyol GO the next poll settles a lost answer. An order of Trendyol GO's own courier, or of an unknown mode, is offered neither step.
+
+**Not verified:** both platforms' calls are tested against fakes and recording handlers only. No own-courier order has been reported on a stage API or in production; that check needs the owner.
 
 ## Webhooks
 
@@ -454,7 +648,9 @@ When Mock clients generate orders:
 
 ## Known gaps
 
-- Yemeksepeti: mark ready, shipped and delivered are not implemented (WAS-284); the Direct flow is not yet verified against the Delivery Hero staging middleware ([yemeksepeti-direct.md](yemeksepeti-direct.md#release-and-verification)).
+- Yemeksepeti: mark ready (WAS-338), the pickup handover (WAS-320) and the own courier's departure (WAS-319) are implemented, but none has been sent to a real middleware; the Direct flow is not yet verified against the Delivery Hero staging middleware ([yemeksepeti-direct.md](yemeksepeti-direct.md#release-and-verification)).
+- Yemeksepeti store availability (WAS-334) is tested against a loopback stand-in only. No request has been sent to the middleware: Delivery Hero must first enable the availability calls for the integration, the connection needs the chain code, and which host serves them in production is not confirmed (WAS-333). A test restaurant's status cannot be changed, so the first real test is on a pilot restaurant (Yemeksepeti, 2026-12-24). Product sale status is not offered in Türkiye (WAS-336, cancelled); opening hours have no usable call (WAS-337).
+- A pickup's completion is sent for Yemeksepeti (`order_picked_up`, WAS-320) and Trendyol GO (`manual-delivered`, WAS-315); neither has gone through Wasla to a real provider yet. The [own courier's steps](#the-restaurants-own-courier-was-319) are tested with fakes only, and are offered on the Orders list and the Live Screen but not yet on the order details page. The receipt does not print "Gel Al" yet; that needs a Print Bridge release.
 - Trendyol GO date-range limits, retention and the scope of the request limit are undocumented and not yet verified against the Stage API.
 - The Trendyol GO request limiter is per Worker process; several Workers would need a distributed limiter.
 - The [Trendyol GO reject](#trendyol-go-reject) body is not yet verified against the Stage API, including how it treats an item id that is already cancelled.

@@ -1,16 +1,14 @@
-﻿using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Wasla.Application.Abstractions.Dashboard;
+using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Web.Controllers;
-using Wasla.Web.GuidedSetup;
 using Wasla.Web.Models.Dashboard;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
-using Wasla.Web.Ui;
 
 namespace Wasla.Web.Areas.Tenant.Controllers;
 
@@ -20,75 +18,46 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 public sealed class DashboardController : BaseController
 {
     private readonly ICurrentTenantService _currentTenant;
-    private readonly IDashboardService _dashboard;
+    private readonly IDashboardPanelService _panel;
     private readonly ITenantSetupStatusService _setup;
     private readonly IAuthorizationService _authorization;
-    private readonly IGuidedSetupCoordinator _guidedSetup;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<DashboardController> _logger;
 
     public DashboardController(
         ICurrentTenantService currentTenant,
-        IDashboardService dashboard,
+        IDashboardPanelService panel,
         ITenantSetupStatusService setup,
         IAuthorizationService authorization,
-        IGuidedSetupCoordinator guidedSetup,
         IStringLocalizer<SharedResource> localizer,
         ILogger<DashboardController> logger)
     {
         _currentTenant = currentTenant;
-        _dashboard = dashboard;
+        _panel = panel;
         _setup = setup;
         _authorization = authorization;
-        _guidedSetup = guidedSetup;
         _localizer = localizer;
         _logger = logger;
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index([FromServices] IOrderRefundReader refunds, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
 
-        var dto = await _dashboard.GetTodayAsync(tenant.Id, ct);
-        var vm = new DashboardViewModel
-        {
-            TodayOrderCount = dto.TodayOrderCount,
-            TodayOrderValue = dto.TodayOrderValue,
-            ActiveOrderCount = dto.ActiveOrderCount,
-            CancelledOrderCount = dto.CancelledOrderCount,
-            PlatformSummary = dto.PlatformSummary
-                .Select(p => new DashboardViewModel.PlatformSummaryRow { Platform = p.Platform, Count = p.Count, OrderValue = p.OrderValue })
-                .ToList(),
-            RecentOrders = dto.RecentOrders
-                .Select(o => new DashboardViewModel.RecentOrderRow
-                {
-                    Id = o.Id,
-                    Platform = o.Platform,
-                    ExternalOrderCode = o.ExternalOrderCode,
-                    Status = o.Status,
-                    CustomerName = o.CustomerName,
-                    TotalAmount = o.TotalAmount,
-                    OrderedAtUtc = o.OrderedAtUtc,
-                    OrderedAtIsFromPlatform = o.OrderedAtIsFromPlatform
-                })
-                .ToList()
-        };
+        var panel = await _panel.GetAsync(tenant.Id, ct);
+        // Refund requests stand beside the figures (WAS-379); a failed read shows the page without them.
+        var waitingRefunds = await refunds.GetWaitingAsync(tenant.Id, ct);
+        var refundStates = panel.RecentOrders is { Count: > 0 } recent
+            ? await refunds.GetStatesAsync(tenant.Id, recent.Select(o => o.Id).ToList(), ct)
+            : null;
 
-        var guidedSetup = GuidedSetupDashboard.None;
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("UserId");
-        if (Guid.TryParse(userIdValue, out var userId))
-        {
-            // Fails closed inside the coordinator: a read error hides guidance, never the Dashboard.
-            guidedSetup = await _guidedSetup.GetDashboardAsync(tenant.Id, userId, User, ct);
-        }
-
-        vm.GuidedSetup = guidedSetup.Card;
-        vm.GuidedSetupFinished = guidedSetup.HasFinished;
-        vm.Setup = await TryLoadSetupAsync(tenant.Id, tenant.Name, guidedSetup.HasFinished, ct);
-
-        return View("Index", vm);
+        var user = new DashboardUser(
+            MayApprove: await MayAsync(TenantPolicies.CanManageOrders),
+            MayManageConnections: await MayAsync(TenantPolicies.CanManageTenantSettings),
+            MayOpenDevices: await MayAsync(TenantPolicies.CanManagePrintBridgeDevices));
+        return View("Index", new DashboardPresenter(_localizer, user).Build(panel, await NextStartStepAsync(tenant.Id, ct), waitingRefunds, refundStates));
     }
 
     [ValidateAntiForgeryToken]
@@ -100,45 +69,48 @@ public sealed class DashboardController : BaseController
         if (tenant is null)
             return NotFound();
 
-        var completed = await _setup.CompleteGuidanceAsync(tenant.Id, ct);
-        TempData[completed ? "Success" : "Error"] = completed
-            ? _localizer["Setup.GuidanceCompleted"].Value
-            : _localizer["Setup.GuidanceCompleteFailed"].Value;
+        if (!await _setup.CompleteGuidanceAsync(tenant.Id, ct))
+            TempData["Error"] = _localizer["Setup.GuidanceCompleteFailed"].Value;
 
         return Redirect("/dashboard");
     }
 
-    private async Task<TenantSetupPanelViewModel?> TryLoadSetupAsync(
-        Guid tenantId,
-        string restaurantName,
-        bool guidedSetupFinished,
-        CancellationToken ct)
+    /// <summary>
+    /// The step of the start strip: the platform first, then the printer, and only for a user who may do it. The strip ends
+    /// for good, for the whole business, once both are done or when it is closed; what is disconnected or switched off later
+    /// does not bring it back. A failed read shows no strip.
+    /// </summary>
+    private async Task<DashboardStartStep?> NextStartStepAsync(Guid tenantId, CancellationToken ct)
     {
-        var allowed = await _authorization.AuthorizeAsync(User, resource: null, TenantPolicies.CanManageTenantSettings);
-        if (!allowed.Succeeded)
-            return null;
-
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("UserId");
-        if (!Guid.TryParse(userIdValue, out var userId))
+        if (!await MayAsync(TenantPolicies.CanManageTenantSettings))
             return null;
 
         try
         {
-            var status = await _setup.GetAsync(tenantId, userId, ct);
-            // Nothing is left once setup guidance was finished here, or once the user finished guided setup and both
-            // required steps are done; a finished journey leaves no banner behind.
-            if (status.IsSetupGuidanceCompleted || (guidedSetupFinished && status.IsReady))
+            var status = await _setup.GetAsync(tenantId, ct);
+            if (status.IsFinished)
                 return null;
 
-            return TenantSetupPanelMapper.Map(status, restaurantName, tenantId, _localizer);
+            if (status.IsReady)
+            {
+                await _setup.CompleteGuidanceAsync(tenantId, ct);
+                return null;
+            }
+
+            if (status.Platform.IsMissing)
+                return DashboardStartStep.ConnectPlatform;
+
+            return status.Platform.IsComplete && status.Printer.IsMissing && await MayAsync(TenantPolicies.CanManageDeviceSecurity)
+                ? DashboardStartStep.ConnectPrinter
+                : null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(
-                "Tenant setup panel failed: {ExceptionType}",
-                ex.GetType().Name);
+            _logger.LogWarning("The start steps could not be read: {ExceptionType}", ex.GetType().Name);
             return null;
         }
     }
-}
 
+    private async Task<bool> MayAsync(string policy) =>
+        (await _authorization.AuthorizeAsync(User, resource: null, policy)).Succeeded;
+}

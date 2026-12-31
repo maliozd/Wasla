@@ -407,6 +407,14 @@ public sealed class ThemePreferenceBrowserTests : IAsyncLifetime
         var state = await StateAsync(browser, ct);
         Assert.Equal(direction, state.GetProperty("dir").GetString());
         AssertTheme(state, "light", "default", page);
+        // Below lg the toggle is in the closed menu, as in the restaurant panel.
+        if (width < 992)
+        {
+            await ClickElementAsync(browser, "#tenantNavOpen", ct);
+            Assert.True(await browser.WaitForAsync("document.body.classList.contains('wasla-nav-open')", TimeSpan.FromSeconds(5), ct), $"{page}: navigation did not open");
+            await Task.Delay(400, ct);
+        }
+
         foreach (var expected in new[] { "dark", "light" })
         {
             await ClickToggleAsync(browser, ct);
@@ -464,9 +472,8 @@ public sealed class ThemePreferenceBrowserTests : IAsyncLifetime
     private async Task LoadAdminAsync(HeadlessChromium browser, string path, CancellationToken ct)
     {
         await NavigateWithRetryAsync(browser, path, ct);
-        if (!await browser.WaitForAsync("!!document.getElementById('live-region')", TimeSpan.FromSeconds(15), ct))
-            Assert.Skip("AdminLTE did not load (its CDN is unreachable), so the Admin layout cannot be exercised.");
-        await browser.WaitForAsync("document.documentElement.getAttribute('data-wasla-admin-nav') === 'ready'", TimeSpan.FromSeconds(3), ct);
+        if (!await browser.WaitForAsync("getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", TimeSpan.FromSeconds(15), ct))
+            Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the Admin layout cannot be exercised.");
         await Task.Delay(150, ct);
     }
 

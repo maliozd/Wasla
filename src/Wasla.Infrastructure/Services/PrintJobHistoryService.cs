@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Realtime;
+using Wasla.Application.Orders;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence;
@@ -58,9 +59,11 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
                     j.LockedBy,
                     OrderExternalOrderId = o != null ? o.ExternalOrderId : null,
                     OrderExternalOrderCode = o != null ? o.ExternalOrderCode : null,
+                    OrderShortOrderCode = o != null ? o.ShortOrderCode : null,
+                    OrderWaslaOrderNumber = o != null ? o.WaslaOrderNumber : null,
                     OrderPlatform = o != null ? (FoodPlatform?)o.Platform : null,
                     OrderCustomerName = o != null ? o.CustomerName : null,
-                    OrderTotalAmount = o != null ? (decimal?)o.TotalAmount : null
+                    OrderTotalAmount = o != null && o.ItemRemovalState != OrderItemRemovalState.AmountsUnknown ? (decimal?)o.TotalAmount : null
                 })
             .Take(safeLimit)
             .ToListAsync(ct)
@@ -80,8 +83,34 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
             NullIfEmpty(r.ErrorMessage),
             NullIfEmpty(r.LockedBy),
             NullIfEmpty(r.OrderCustomerName),
-            r.OrderTotalAmount))
+            r.OrderTotalAmount)
+            {
+                ShortOrderCode = ShortOrderCodes.ApartFrom(r.OrderExternalOrderCode, r.OrderShortOrderCode),
+                WaslaOrderNumber = r.OrderWaslaOrderNumber
+            })
             .ToList();
+    }
+
+    public async Task<IReadOnlyList<OrderReceiptJobDto>> GetOrderReceiptJobsAsync(
+        Guid tenantId,
+        Guid orderId,
+        int limit,
+        CancellationToken ct)
+    {
+        var safeLimit = Math.Clamp(limit, 1, PrintJobHistoryLimits.Max);
+
+        // The tenant's own database: an order of another tenant is not in it, so its id finds nothing.
+        await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+
+        return await db.PrintJobs
+            .AsNoTracking()
+            .Where(j => j.OrderId == orderId && j.Type == PrintJobType.Receipt)
+            .OrderByDescending(j => j.CreatedAt)
+            .ThenByDescending(j => j.StatusVersion)
+            .Take(safeLimit)
+            .Select(j => new OrderReceiptJobDto(j.Id, j.Status, j.CreatedAt, j.UpdatedAt, j.PrintedAt))
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
     }
 
     public async Task<ReprintReceiptResult> CreateReprintAsync(
@@ -155,7 +184,8 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
         }
 
         var copyCount = Math.Clamp(source.CopyCount, 1, 3);
-        var payloadJson = ReceiptPayloadBuilder.Build(order, tenantDisplayName, template);
+        var payloadJson = ReceiptPayloadBuilder.Build(
+            order, tenantDisplayName, template, await ChangedReceipts.ReplacesAnotherAsync(db, order, ct).ConfigureAwait(false));
 
         var nowUtc = DateTime.UtcNow;
         var statusVersion = await PrintJobStatusVersions.NextForNewJobAsync(db, source.OrderId, ct).ConfigureAwait(false);

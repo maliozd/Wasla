@@ -13,6 +13,9 @@ public sealed class ReceiptTemplateSettingsService : IReceiptTemplateSettingsSer
 {
     private static readonly Guid SingletonId = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
+    /// <summary>How many times one save starts again because another save of the same row came in between.</summary>
+    internal const int MaxSaveAttempts = 5;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -57,37 +60,51 @@ public sealed class ReceiptTemplateSettingsService : IReceiptTemplateSettingsSer
     {
         await _validator.ValidateAndThrowAsync(command, ct).ConfigureAwait(false);
 
-        var settings = MapCommand(command);
-
         await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
 
-        var row = await db.TenantOperationalSettings
-            .FirstOrDefaultAsync(x => x.Id == SingletonId, ct)
-            .ConfigureAwait(false);
-
-        if (row is null)
+        // All receipt settings are one JSON column, so a change is applied to what is saved now and written only while the
+        // row is still the one that was read. Another save in between is read again, and both changes stay.
+        for (var attempt = 1; attempt <= MaxSaveAttempts; attempt++)
         {
-            row = new TenantOperationalSettings
+            var row = await db.TenantOperationalSettings
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == SingletonId, ct)
+                .ConfigureAwait(false);
+
+            var settings = Deserialize(row?.ReceiptTemplateSettingsJson, tenantDisplayName, command.DefaultReceiptLanguage);
+            Apply(command, settings);
+            var json = Serialize(settings);
+            var now = DateTime.UtcNow;
+
+            if (row is null)
             {
-                Id = SingletonId,
-                OrderSyncEnabled = true,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow,
-                ReceiptTemplateSettingsJson = Serialize(settings)
-            };
-            db.TenantOperationalSettings.Add(row);
+                db.TenantOperationalSettings.Add(new TenantOperationalSettings
+                {
+                    Id = SingletonId,
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                    ReceiptTemplateSettingsJson = json
+                });
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            }
+            else if (await db.TenantOperationalSettings
+                .Where(x => x.Id == SingletonId && x.UpdatedAt == row.UpdatedAt)
+                .ExecuteUpdateAsync(
+                    set => set
+                        .SetProperty(x => x.ReceiptTemplateSettingsJson, json)
+                        .SetProperty(x => x.UpdatedAt, now),
+                    ct)
+                .ConfigureAwait(false) == 0)
+            {
+                continue;
+            }
+
+            _logger.LogInformation("Receipt template settings updated. TenantId={TenantId}", tenantId);
+            return settings;
         }
-        else
-        {
-            row.ReceiptTemplateSettingsJson = Serialize(settings);
-            row.UpdatedAt = DateTime.UtcNow;
-        }
 
-        await db.SaveChangesAsync(ct).ConfigureAwait(false);
-
-        _logger.LogInformation("Receipt template settings updated. TenantId={TenantId}", tenantId);
-
-        return settings;
+        throw new InvalidOperationException(
+            $"The receipt settings were changed by other saves {MaxSaveAttempts} times in a row; nothing was written.");
     }
 
     private static ReceiptTemplateSettings Deserialize(string? json, string? tenantDisplayName, string? defaultReceiptLanguage)
@@ -131,24 +148,28 @@ public sealed class ReceiptTemplateSettingsService : IReceiptTemplateSettingsSer
     private static string Serialize(ReceiptTemplateSettings settings) =>
         JsonSerializer.Serialize(settings, JsonOptions);
 
-    private static ReceiptTemplateSettings MapCommand(UpdateReceiptTemplateSettingsCommand command) =>
-        new()
-        {
-            ShowRestaurantName = command.ShowRestaurantName,
-            ShowPlatformName = command.ShowPlatformName,
-            ShowReceivedTime = command.ShowReceivedTime,
-            ShowCustomerName = command.ShowCustomerName,
-            ShowCustomerPhone = command.ShowCustomerPhone,
-            ShowDeliveryAddress = command.ShowDeliveryAddress,
-            ShowProductNotes = command.ShowProductNotes,
-            ShowProductOptions = command.ShowProductOptions,
-            ShowSubtotal = command.ShowSubtotal,
-            ShowDiscount = false,
-            ShowDeliveryFee = command.ShowDeliveryFee,
-            ShowPaymentMethod = command.ShowPaymentMethod,
-            ShowFooterMessage = command.ShowFooterMessage,
-            ReceiptLanguage = ReceiptLanguageCodes.Normalize(command.ReceiptLanguage),
-            ReceiptHeaderText = ReceiptTemplateSettings.NormalizeSingleLine(command.ReceiptHeaderText, ReceiptTemplateLimits.HeaderMaxLength),
-            ReceiptFooterText = ReceiptTemplateSettings.NormalizeFooter(command.ReceiptFooterText)
-        };
+    /// <summary>Puts the settings the command carries over the saved ones.</summary>
+    private static void Apply(UpdateReceiptTemplateSettingsCommand command, ReceiptTemplateSettings settings)
+    {
+        settings.ShowWaslaLogo = command.ShowWaslaLogo ?? settings.ShowWaslaLogo;
+        settings.ShowRestaurantName = command.ShowRestaurantName ?? settings.ShowRestaurantName;
+        settings.ShowPlatformName = command.ShowPlatformName ?? settings.ShowPlatformName;
+        settings.ShowReceivedTime = command.ShowReceivedTime ?? settings.ShowReceivedTime;
+        settings.ShowCustomerName = command.ShowCustomerName ?? settings.ShowCustomerName;
+        settings.ShowCustomerPhone = command.ShowCustomerPhone ?? settings.ShowCustomerPhone;
+        settings.ShowDeliveryAddress = command.ShowDeliveryAddress ?? settings.ShowDeliveryAddress;
+        settings.ShowProductNotes = command.ShowProductNotes ?? settings.ShowProductNotes;
+        settings.ShowProductOptions = command.ShowProductOptions ?? settings.ShowProductOptions;
+        settings.ShowSubtotal = command.ShowSubtotal ?? settings.ShowSubtotal;
+        settings.ShowDiscount = command.ShowDiscount ?? settings.ShowDiscount;
+        settings.ShowDeliveryFee = command.ShowDeliveryFee ?? settings.ShowDeliveryFee;
+        settings.ShowPaymentMethod = command.ShowPaymentMethod ?? settings.ShowPaymentMethod;
+        settings.ShowFooterMessage = command.ShowFooterMessage ?? settings.ShowFooterMessage;
+        if (!string.IsNullOrWhiteSpace(command.ReceiptLanguage))
+            settings.ReceiptLanguage = ReceiptLanguageCodes.Normalize(command.ReceiptLanguage);
+        if (command.ReceiptHeaderText is not null)
+            settings.ReceiptHeaderText = ReceiptTemplateSettings.NormalizeSingleLine(command.ReceiptHeaderText, ReceiptTemplateLimits.HeaderMaxLength);
+        if (command.ReceiptFooterText is not null)
+            settings.ReceiptFooterText = ReceiptTemplateSettings.NormalizeFooter(command.ReceiptFooterText);
+    }
 }

@@ -1,34 +1,14 @@
-using Wasla.Application.Abstractions.Printing;
 using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Abstractions.Setup;
-
-public enum TenantSetupStepKind
-{
-    RestaurantProfile = 1,
-    PlatformConnection = 2,
-    Notifications = 3,
-    Printing = 4,
-    LiveScreen = 5
-}
 
 /// <summary>
 /// Inputs already stored by Wasla. Callers must not contact providers or devices to fill this.
 /// </summary>
 public sealed record TenantSetupFacts(
-    RestaurantProfileFacts Restaurant,
     PlatformConnectionFacts Platforms,
-    NotificationSetupFacts Notifications,
     PrintingSetupFacts Printing,
-    bool SetupGuidanceCompleted = false,
-    TeamMembershipFacts? Team = null);
-
-public sealed record RestaurantProfileFacts(
-    bool Available,
-    string? BusinessName,
-    string? BusinessPhone,
-    string? City,
-    string? Country);
+    bool SetupGuidanceCompleted = false);
 
 public sealed record PlatformConnectionFacts(
     bool Available,
@@ -41,14 +21,6 @@ public sealed record PlatformConnectionFact(
     bool HasApiKey,
     bool HasApiSecret);
 
-/// <summary>
-/// The user's effective new-order sound: the saved value, or the default the notification settings
-/// service serves (and the Live Screen shows) when nothing is saved yet.
-/// </summary>
-public sealed record NotificationSetupFacts(
-    bool Available,
-    bool SoundEnabled);
-
 public sealed record PrintingSetupFacts(
     bool Available,
     IReadOnlyList<PrintingDeviceFact> Devices);
@@ -57,32 +29,20 @@ public sealed record PrintingDeviceFact(
     bool IsActive,
     DateTime? LastSeenAtUtc);
 
-public sealed record TeamMembershipFacts(
-    bool Available,
-    IReadOnlyList<TenantTeamMemberFact> Members);
+/// <param name="IsAvailable">False when the facts could not be read; the step is then neither done nor missing.</param>
+public sealed record TenantSetupStep(bool IsComplete, bool IsAvailable)
+{
+    public bool IsMissing => IsAvailable && !IsComplete;
+}
 
-public sealed record TenantTeamMemberFact(
-    Guid Id,
-    UserRole Role,
-    bool IsActive,
-    DateTime CreatedAt);
-
-public sealed record TenantSetupStep(
-    TenantSetupStepKind Kind,
-    bool IsComplete,
-    bool IsOptional,
-    bool CountsTowardReadiness,
-    bool IsAvailable);
-
+/// <summary>The two steps a new business has: connect an order platform, then the receipt printer.</summary>
+/// <param name="Platform">Done with an active platform connection.</param>
+/// <param name="Printer">Done once Print Bridge has reached Wasla. A computer that is off later does not undo it.</param>
+/// <param name="IsFinished">The business finished or closed the start steps, and they never come back.</param>
 public sealed record TenantSetupStatus(
-    bool IsReady,
-    int RequiredStepsCompleted,
-    int RequiredStepsTotal,
-    IReadOnlyList<FoodPlatform> ActivePlatforms,
-    TenantSetupStep Restaurant,
     TenantSetupStep Platform,
-    TenantSetupStep Notifications,
-    TenantSetupStep Printing,
-    TenantSetupStep LiveScreen,
-    bool IsSetupGuidanceCompleted = false,
-    bool HasAdditionalTeamMembers = false);
+    TenantSetupStep Printer,
+    bool IsFinished)
+{
+    public bool IsReady => Platform is { IsAvailable: true, IsComplete: true } && Printer is { IsAvailable: true, IsComplete: true };
+}

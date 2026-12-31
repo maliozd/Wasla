@@ -1,0 +1,14 @@
+@model string?
+@{
+    ViewData["Title"] = L["Admin.NotFound.Title"].Value;
+}
+
+<div class="py-4">
+    <h1 class="h4 mb-2">@L["Admin.NotFound.Title"]</h1>
+    @if (!string.IsNullOrWhiteSpace(Model))
+    {
+        <p class="mb-1">@Model</p>
+    }
+    <p class="text-body-secondary mb-3">@L["Admin.NotFound.Body"]</p>
+    <a class="btn btn-outline-secondary" href="/admin">@L["StatusPage.BackToPanel"]</a>
+</div>

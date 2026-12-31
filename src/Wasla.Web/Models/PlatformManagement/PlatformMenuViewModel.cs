@@ -20,8 +20,18 @@ public sealed class PlatformMenuViewModel
     /// </summary>
     public bool NoMenuConnection { get; init; }
 
+    /// <summary>With <see cref="NoMenuConnection"/>: the tenant has no platform connection at all (WAS-291).</summary>
+    public bool NoPlatform { get; init; }
+
     /// <summary>The empty state links to the Platform Connections page only for whom that page admits (Owner).</summary>
     public bool CanManagePlatformConnections { get; init; }
+
+    /// <summary>
+    /// The tenant has an active Yemeksepeti connection whose menu Wasla does not open (WAS-349,
+    /// <see cref="YemeksepetiPartnerPanel"/>): with <see cref="NoMenuConnection"/> the page says where that menu is edited in
+    /// place of the generic empty state; with a menu shown, a short note above it says the same.
+    /// </summary>
+    public bool YemeksepetiMenuInPartnerPanel { get; init; }
 
     /// <summary>
     /// The tenant's active connections whose platform offers menu management, when there are several: each opens its own

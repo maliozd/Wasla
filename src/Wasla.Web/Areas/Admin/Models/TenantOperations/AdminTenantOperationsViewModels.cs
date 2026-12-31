@@ -9,9 +9,49 @@ public sealed class AdminOverviewViewModel
     /// <summary>Null when CentralDb could not be read; the page then shows the load-error panel.</summary>
     public TenantOperationsOverview? Overview { get; init; }
 
+    /// <summary>How many of the paid registrations without a tenant the page lists; the rest are one link away.</summary>
+    public const int ListedRegistrations = 5;
+
+    public CentralAdminWaitingWork? Waiting { get; init; }
+
     public IReadOnlyList<AdminPendingRegistrationListItemDto> AttentionRegistrations { get; init; } =
         Array.Empty<AdminPendingRegistrationListItemDto>();
+
+    /// <summary>
+    /// What waits for the team, without the empty lines: what has waited a day or longer first, otherwise in a fixed
+    /// order that puts paying customers first.
+    /// </summary>
+    public IReadOnlyList<AdminWaitingLine> WaitingLines()
+    {
+        if (Overview is not { } overview || Waiting is not { } waiting)
+            return [];
+
+        AdminWaitingLine[] lines =
+        [
+            new("Registrations", waiting.Registrations, "/admin/pending-registrations?filter=PaymentReceivedSetupPending"),
+            new("Migrations", new WaitingWorkItem(overview.Tenants.MigrationFailed, overview.Tenants.OldestMigrationFailureAtUtc), "/admin/restaurants?migration=failed"),
+            new("Yemeksepeti", waiting.YemeksepetiSetups, "/admin/yemeksepeti"),
+            new("StoreChanges", waiting.StoreChanges, "/admin/store-change-requests"),
+            new("ContactNotifications", waiting.ContactNotifications, "/admin/contact-messages?kind=attention")
+        ];
+        return lines
+            .Where(line => line.Item.Count > 0)
+            .OrderBy(line => AdminOperationsPresenter.IsLate(line.Item.OldestSinceUtc, overview.ReadAtUtc) ? 0 : 1)
+            .ToList();
+    }
 }
+
+/// <summary>One line of "Waiting for you"; its texts are <c>Admin.Ops.Todo.{Kind}</c> and <c>.Hint</c>.</summary>
+public sealed record AdminWaitingLine(string Kind, WaitingWorkItem Item, string Href);
+
+/// <summary>A total, its parts and an optional link to the whole list (<c>_AdminSummary</c>).</summary>
+public sealed record AdminSummary(string TitleKey, string UnitKey, IReadOnlyList<AdminSummaryPart> Parts, string? Href = null)
+{
+    public int Total => Parts.Sum(part => part.Count);
+}
+
+/// <param name="Tone">success, warning, danger, accent or neutral.</param>
+public sealed record AdminSummaryPart(string LabelKey, int Count, string Tone, string? Href = null);
 
 public sealed class AdminTenantListViewModel
 {

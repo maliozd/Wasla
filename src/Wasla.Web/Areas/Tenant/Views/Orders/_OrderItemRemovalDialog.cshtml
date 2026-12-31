@@ -1,0 +1,175 @@
+@model Wasla.Web.Models.Orders.OrderItemRemovalDialogModel
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using Wasla.Application.Orders
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Ui
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@* The content of the dialog that takes a sold-out product out of an order (WAS-375), read by GET /orders/{id}/remove-items
+   each time it opens, so it always starts from the order's lines as they are. Two steps in one form: which products and how
+   many, then what will happen. Nothing is preselected. Under a Yemeksepeti product stands what the customer wants when it is
+   missing, and that it cannot be taken out when that is so. One that goes only after a call opens the box with the customer's
+   phone and the tick; the server asks for the tick too. A new order says that it has to be accepted first, or, when nothing
+   can be taken out after that either, that it has to be rejected instead. orders-item-removal.js moves between the steps and sends the form; every
+   sentence it shows is here. *@
+@{
+    var order = Model.Order;
+    var platform = L[Model.PlatformNameKey].Value;
+    var codes = Model.Codes;
+    string Text(string key) => L["Orders.ItemRemoval." + key].Value;
+    string FormatText(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture, Text(key), args);
+    string Note(IEnumerable<string> keys) => string.Join(' ', keys.Select(key => FormatText(key, platform)));
+    var phone = order.CustomerPhone.Trim();
+    string Invariant(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
+}
+<form class="modal-content" novalidate data-removal-form data-order-id="@order.Id"
+      data-total="@(Model.TotalAddsUp ? Invariant(order.TotalAmount) : null)" data-choice="@(Model.CanChoose ? null : "none")">
+    <input type="hidden" name="itemsToken" value="@order.ItemsToken" />
+    <div class="modal-header">
+        <h2 class="modal-title h5" id="orderItemRemovalTitle" tabindex="-1">
+            <span data-removal-step="choose">@Text(Model.NeedsAcceptance ? "AcceptFirstTitle" : Model.CanChoose ? "ChooseTitle" : "NoneTitle")</span>
+            <span data-removal-step="confirm" hidden>@Text("ConfirmTitle")</span>
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Confirm.Cancel"]"></button>
+    </div>
+    <div class="modal-body">
+        <div class="wasla-confirm-identity">
+            <span class="wasla-confirm-identity__lead">
+                @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)order.Platform, DisplayName: (string?)null))
+                <span class="wasla-confirm-identity__stack">
+                    <bdi class="wasla-confirm-identity__primary" dir="ltr">@codes.Main</bdi>
+                    @if (codes.PlatformLine is { } platformCodes)
+                    {
+                        <bdi class="wasla-confirm-identity__codes" dir="ltr">@platformCodes</bdi>
+                    }
+                </span>
+            </span>
+            <span class="wasla-confirm-identity__detail">@OrderUiHelper.FormatMoney(order.TotalAmount)</span>
+        </div>
+
+        <div data-removal-step="choose">
+            @if (Model.NeedsAcceptance)
+            {
+                <p class="wasla-removal__note">@FormatText("AcceptFirstBody", platform)</p>
+                if (order.Items.Any(OrderItemRemovalDialogModel.WantsTheOrderCancelled))
+                {
+                    <p class="wasla-removal__note">@FormatText("WholeOrder", platform)</p>
+                }
+            }
+            @if (Model.HasToBeRejectedInstead)
+            {
+                <p class="wasla-removal__note" data-removal-reject-first>@FormatText("RejectFirstBody", L["Orders.RejectReason.Yemeksepeti.2"].Value)</p>
+            }
+            @if (Model.SharedNote is { } shared)
+            {
+                <p class="wasla-removal__warn wasla-removal__warn--all" id="removal-@order.Id.ToString("N")-note"><i class="bi bi-info-circle-fill" aria-hidden="true"></i><span>@Note(shared)</span></p>
+            }
+            <ul class="wasla-removal__lines">
+                @for (var line = 0; line < order.Items.Count; line++)
+                {
+                    var item = order.Items[line];
+                    var id = $"removal-{order.Id:N}-{line}";
+                    var units = item.Removable;
+                    var isOpen = Model.CanChoose && units.Any;
+                    var note = Model.SharedNote is null ? Note(Model.NoteOf(item)) : "";
+                    <li class="wasla-removal__line@(isOpen ? null : " is-blocked")" data-removal-line="@line" data-quantity="@item.Quantity" data-unit-price="@(Model.ShowsAmounts ? Invariant(item.UnitPrice) : null)" data-name="@item.ProductName" data-needs-call="@(units.NeedsACall ? "true" : null)" data-wants-cancel="@(OrderItemRemovalDialogModel.WantsTheOrderCancelled(item) ? "true" : null)">
+                        <label class="wasla-removal__pick" for="@id">
+                            <input class="form-check-input" type="checkbox" id="@id" data-removal-pick disabled="@(!isOpen)" aria-describedby="@(note.Length > 0 ? id + "-note" : Model.SharedNote is null ? null : $"removal-{order.Id:N}-note")" />
+                            <span class="wasla-removal__qty"><bdi dir="ltr">@item.Quantity×</bdi></span>
+                            <span class="wasla-removal__text">
+                                <span class="wasla-removal__name" dir="auto">@item.ProductName</span>
+                                @foreach (var option in item.Options)
+                                {
+                                    <small dir="auto">@OrderItemOptionText.Sign(option.Name) @option.Name</small>
+                                }
+                                @if (note.Length > 0)
+                                {
+                                    <small class="is-wish" id="@id-note">@note</small>
+                                }
+                                @if (units.Any && units.Least > 1)
+                                {
+                                    <small>@FormatText("WholeOnly", item.Quantity)</small>
+                                }
+                            </span>
+                            <span class="wasla-removal__price">@OrderUiHelper.FormatMoney(item.TotalPrice)</span>
+                        </label>
+                        @if (isOpen && units.Least < units.Most || isOpen && units.Most < item.Quantity)
+                        {
+                            <fieldset class="wasla-removal__count" data-removal-count hidden>
+                                <legend>@Text("HowMany")</legend>
+                                <div class="wasla-removal__units">
+                                    @for (var n = units.Least; n <= units.Most; n++)
+                                    {
+                                        <input class="btn-check" type="radio" name="removal-units-@line" id="@id-@n" value="@n" autocomplete="off" />
+                                        <label class="wasla-removal__unit" for="@id-@n">@(n == item.Quantity ? FormatText("All", n) : n.ToString(CultureInfo.CurrentCulture))</label>
+                                    }
+                                </div>
+                            </fieldset>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (Model.MayNeedACall)
+            {
+                <div role="status">
+                    <div class="wasla-removal__call" data-removal-call hidden>
+                        @if (phone.Length > 0)
+                        {
+                            <p data-removal-phone>
+                                <i class="bi bi-telephone-fill" aria-hidden="true"></i>
+                                <span>
+                                    @Text("CallFirst")
+                                    @if (OrderUiHelper.PhoneTelHref(phone) is { } tel)
+                                    {
+                                        <a href="@tel"><bdi dir="ltr">@phone</bdi></a>
+                                    }
+                                    else
+                                    {
+                                        <bdi dir="ltr">@phone</bdi>
+                                    }
+                                </span>
+                            </p>
+                        }
+                        <p class="is-plain" data-removal-whole-order hidden>@FormatText("WholeOrder", platform)</p>
+                        <label for="removal-@order.Id.ToString("N")-called"><input class="form-check-input" type="checkbox" id="removal-@order.Id.ToString("N")-called" data-removal-called /> <span>@Text("Called")</span></label>
+                    </div>
+                </div>
+            }
+            <div role="alert">
+                <p class="wasla-removal__error" data-removal-error="nothing" hidden>@Text("NothingChosen")</p>
+                <p class="wasla-removal__error" data-removal-error="count" hidden>@Text("CountMissing")</p>
+                <p class="wasla-removal__warn" data-removal-error="last" hidden><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><span>@(Model.CanReject ? Text("LastProduct") : Model.WholeOrderIsForThePlatform ? $"{Text("LastProductRefused")} {FormatText("WholeOrder", platform)}" : FormatText("LastProductAccepted", platform))</span></p>
+            </div>
+        </div>
+
+        <div data-removal-step="confirm" hidden>
+            <ul class="wasla-removal__out" data-removal-out data-part="@Text("Part")"></ul>
+            @if (Model.TotalAddsUp)
+            {
+                <dl class="wasla-removal__total">
+                    <dt>@Text("NewTotal")</dt>
+                    <dd><del><bdi>@OrderUiHelper.FormatMoney(order.TotalAmount)</bdi></del> <bdi data-removal-new-total></bdi></dd>
+                </dl>
+            }
+            <p class="wasla-removal__hint">@FormatText(Model.TotalAddsUp ? "TotalByPlatform" : "TotalUnknown", platform)</p>
+            <p class="wasla-removal__final">@Text("Final")</p>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <div class="wasla-removal__actions" data-removal-step="choose">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@L[Model.CanChoose ? "Confirm.Cancel" : "Common.Close"]</button>
+            @if (Model.CanChoose)
+            {
+                <button type="submit" class="btn btn-dark" data-removal-continue>@Text("Continue")</button>
+            }
+            @if (Model.CanReject)
+            {
+                <button type="button" class="btn btn-outline-danger" data-removal-reject hidden="@Model.CanChoose">@Text("RejectInstead")</button>
+            }
+        </div>
+        <div class="wasla-removal__actions" data-removal-step="confirm" hidden>
+            <button type="button" class="btn btn-outline-secondary" data-removal-back>@L["Common.Back"]</button>
+            <button type="submit" class="btn btn-danger" data-removal-confirm data-pending="@Text("Sending")">@Text("Confirm")</button>
+        </div>
+    </div>
+</form>

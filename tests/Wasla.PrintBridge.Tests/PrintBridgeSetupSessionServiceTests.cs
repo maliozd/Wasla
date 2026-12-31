@@ -41,7 +41,7 @@ public sealed class PrintBridgeSetupSessionServiceTests : IDisposable
             NullLogger<PrintBridgeDeviceManagementService>.Instance,
             NoActivePrintJobChecker.Instance,
             new SqlServerPrintBridgeSetupTenantLock(_db));
-        _deviceId = _devices.CreateDeviceAsync(_tenantId, "Kitchen PC", CancellationToken.None)
+        _deviceId = _devices.CreateDeviceAsync(_tenantId, "Kitchen PC", Guid.NewGuid(), CancellationToken.None)
             .GetAwaiter().GetResult().DeviceId;
 
         _service = new PrintBridgeSetupSessionService(
@@ -110,7 +110,7 @@ public sealed class PrintBridgeSetupSessionServiceTests : IDisposable
     [Fact]
     public async Task CreateSession_ReconnectSelectedTenantDevice_BindsExactDevice()
     {
-        var second = await _devices.CreateDeviceAsync(_tenantId, "Bar PC", CancellationToken.None);
+        var second = await _devices.CreateDeviceAsync(_tenantId, "Bar PC", Guid.NewGuid(), CancellationToken.None);
 
         var created = await _service.CreateSessionAsync(
             _tenantId,
@@ -133,7 +133,7 @@ public sealed class PrintBridgeSetupSessionServiceTests : IDisposable
     public async Task CreateSession_ReconnectForeignTenantDevice_IsRejected()
     {
         var foreignTenantId = SeedTenant("foreign", "foreign.wasla.local");
-        var foreignDevice = await _devices.CreateDeviceAsync(foreignTenantId, "Foreign PC", CancellationToken.None);
+        var foreignDevice = await _devices.CreateDeviceAsync(foreignTenantId, "Foreign PC", Guid.NewGuid(), CancellationToken.None);
 
         await Assert.ThrowsAsync<PrintBridgeSetupDeviceNotFoundException>(() =>
             _service.CreateSessionAsync(
@@ -222,7 +222,7 @@ public sealed class PrintBridgeSetupSessionServiceTests : IDisposable
     [Fact]
     public async Task ActiveNonRemovedToken_Authenticates()
     {
-        var created = await _devices.CreateDeviceAsync(_tenantId, "Auth PC", CancellationToken.None);
+        var created = await _devices.CreateDeviceAsync(_tenantId, "Auth PC", Guid.NewGuid(), CancellationToken.None);
         var auth = new PrintBridgeAuthService(_db, NullLogger<PrintBridgeAuthService>.Instance);
         var installationId = Guid.NewGuid();
 
@@ -239,7 +239,7 @@ public sealed class PrintBridgeSetupSessionServiceTests : IDisposable
     [Fact]
     public async Task Authentication_BindsLegacyNullInstallationIdOnce()
     {
-        var created = await _devices.CreateDeviceAsync(_tenantId, "Legacy PC", CancellationToken.None);
+        var created = await _devices.CreateDeviceAsync(_tenantId, "Legacy PC", Guid.NewGuid(), CancellationToken.None);
         var auth = new PrintBridgeAuthService(_db, NullLogger<PrintBridgeAuthService>.Instance);
         var installationId = Guid.NewGuid();
 
@@ -258,7 +258,7 @@ public sealed class PrintBridgeSetupSessionServiceTests : IDisposable
     [Fact]
     public async Task Authentication_MismatchedInstallationId_IsRejected()
     {
-        var created = await _devices.CreateDeviceAsync(_tenantId, "Bound PC", CancellationToken.None);
+        var created = await _devices.CreateDeviceAsync(_tenantId, "Bound PC", Guid.NewGuid(), CancellationToken.None);
         var device = await _db.PrintBridgeDevices
             .SingleAsync(d => d.Id == created.DeviceId, TestContext.Current.CancellationToken);
         device.InstallationId = Guid.NewGuid();
@@ -276,7 +276,7 @@ public sealed class PrintBridgeSetupSessionServiceTests : IDisposable
     [Fact]
     public async Task RemovedDeviceToken_DoesNotAuthenticate()
     {
-        var created = await _devices.CreateDeviceAsync(_tenantId, "Removed Auth PC", CancellationToken.None);
+        var created = await _devices.CreateDeviceAsync(_tenantId, "Removed Auth PC", Guid.NewGuid(), CancellationToken.None);
         var device = await _db.PrintBridgeDevices
             .SingleAsync(d => d.Id == created.DeviceId, TestContext.Current.CancellationToken);
         device.RemovedAtUtc = DateTime.UtcNow;
@@ -295,7 +295,7 @@ public sealed class PrintBridgeSetupSessionServiceTests : IDisposable
     [Fact]
     public async Task RemovedDeviceToken_DoesNotAuthenticateEvenIfAccidentallyActive()
     {
-        var created = await _devices.CreateDeviceAsync(_tenantId, "Removed Active PC", CancellationToken.None);
+        var created = await _devices.CreateDeviceAsync(_tenantId, "Removed Active PC", Guid.NewGuid(), CancellationToken.None);
         var device = await _db.PrintBridgeDevices
             .SingleAsync(d => d.Id == created.DeviceId, TestContext.Current.CancellationToken);
         device.RemovedAtUtc = DateTime.UtcNow;
@@ -339,7 +339,7 @@ public sealed class PrintBridgeSetupSessionServiceTests : IDisposable
     [Fact]
     public async Task Exchange_ReconnectMode_RotatesOnlySelectedDeviceToken()
     {
-        var other = await _devices.CreateDeviceAsync(_tenantId, "Bar PC", CancellationToken.None);
+        var other = await _devices.CreateDeviceAsync(_tenantId, "Bar PC", Guid.NewGuid(), CancellationToken.None);
         var selectedHashBefore = await GetTokenHashAsync(_deviceId);
         var otherHashBefore = await GetTokenHashAsync(other.DeviceId);
 
@@ -459,7 +459,7 @@ public sealed class PrintBridgeSetupSessionServiceTests : IDisposable
     {
         // Four active devices already (one from the constructor): more than the retired limit of three.
         for (var i = 2; i <= 4; i++)
-            await _devices.CreateDeviceAsync(_tenantId, $"Device {i}", CancellationToken.None);
+            await _devices.CreateDeviceAsync(_tenantId, $"Device {i}", Guid.NewGuid(), CancellationToken.None);
 
         var auth = new PrintBridgeAuthService(_db, NullLogger<PrintBridgeAuthService>.Instance);
         for (var round = 1; round <= 3; round++)
@@ -492,7 +492,7 @@ public sealed class PrintBridgeSetupSessionServiceTests : IDisposable
     public async Task Exchange_NewDeviceMode_BeyondThreeActiveDevices_StillRefusesAnInstallationAlreadyRegistered()
     {
         for (var i = 2; i <= 4; i++)
-            await _devices.CreateDeviceAsync(_tenantId, $"Device {i}", CancellationToken.None);
+            await _devices.CreateDeviceAsync(_tenantId, $"Device {i}", Guid.NewGuid(), CancellationToken.None);
         var installationId = Guid.NewGuid();
         var first = await _service.CreateSessionAsync(
             _tenantId, PrintBridgeSetupMode.NewDevice, null, ServerUrl, null,
@@ -608,8 +608,8 @@ public sealed class PrintBridgeSetupSessionServiceTests : IDisposable
             tenantId = SeedTenant(setupDb, "concurrent", "concurrent.wasla.local");
 
             var deviceService = CreateDeviceService(setupDb);
-            await deviceService.CreateDeviceAsync(tenantId, "Device 1", TestContext.Current.CancellationToken);
-            await deviceService.CreateDeviceAsync(tenantId, "Device 2", TestContext.Current.CancellationToken);
+            await deviceService.CreateDeviceAsync(tenantId, "Device 1", Guid.NewGuid(), TestContext.Current.CancellationToken);
+            await deviceService.CreateDeviceAsync(tenantId, "Device 2", Guid.NewGuid(), TestContext.Current.CancellationToken);
 
             var setupService = CreateSetupService(setupDb, deviceService);
             var session1 = await setupService.CreateSessionAsync(

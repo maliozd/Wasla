@@ -77,6 +77,14 @@ public sealed class PrintBridgeDeviceApiResponseLoggingTests : IDisposable
         var logs = new CapturedLogs();
         using var app = DeviceApiApp.Create(server.Url, logs);
 
+        // A server that does not know these two requests (WAS-362, WAS-363) or the receipt is "nothing", not an error.
+        if (status == 404 && (callName is "receipt" or "receipt-settings"))
+        {
+            await call.Send(app.Client, server.Url);
+            AssertSaysNothingOfTheAnswer(logs.Text());
+            return;
+        }
+
         var error = await Assert.ThrowsAsync<PrintBridgeConnectionException>(() => call.Send(app.Client, server.Url));
 
         // The codes in these answers are not ones the server sends, so the status alone decides, as before.

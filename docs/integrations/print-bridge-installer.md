@@ -177,10 +177,10 @@ setups with it, so the update tests run with real signatures. Such a build says 
 `Wasla:PrintBridgeDownload:PackageFileName` (default `Wasla.PrintBridge-Setup-x64.exe`) from
 `Wasla:PrintBridgeDownload:PackagePath` or the Web root's `downloads/wasla-print-bridge/` folder, with the media type of
 its extension (`application/vnd.microsoft.portable-executable`; a ZIP for development or support stays `application/zip`).
-Without the file the setup page shows the "coming soon" state with no download link, and the route answers 404 (WAS-128).
-Guided setup's first install and Help say: download the setup → run it (administrator permission; it installs the WebView2
+Without the file the setup page says so and has no download link, and the route answers 404 (WAS-128).
+The setup page's first install and Help say: download the setup → run it (administrator permission; it installs the WebView2
 Runtime if missing) → open Print Bridge (Launch or the Start menu) → connect automatically or manually → choose and test the
-printer.
+printer. The setup page has the last part, choosing and testing, at its end, because it happens in Print Bridge.
 
 ## Verification
 

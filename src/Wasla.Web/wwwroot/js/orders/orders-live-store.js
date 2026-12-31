@@ -63,6 +63,71 @@
     return names;
   }
 
+  /**
+   * The codes people read (WAS-358): the restaurant's own number with the platform's codes below it, or, for an order
+   * without an own number, the platform's order number alone. The own number is never shown without the platform's.
+   */
+  function orderCodes(order) {
+    const orderNumber = String((order && order.displayNumber) || "");
+    const own = order ? order.waslaOrderNumber : null;
+    if (own == null) return { main: orderNumber, platform: "", line: orderNumber };
+    const platform = [orderNumber, order.shortOrderCode].filter(Boolean).join(" · ");
+    return { main: String(own), platform: platform, line: [String(own), platform].filter(Boolean).join(" · ") };
+  }
+
+  /** A pre-order's marker as text: "" for an order that is not one, otherwise its requested time and what happens then. */
+  function preOrderSignature(order) {
+    if (!order || order.isPreOrder !== true) return "";
+    const requested = order.requestedTime;
+    return "pre-order" + (requested ? "|" + requested.atUtc + "|" + requested.kind : "");
+  }
+
+  /**
+   * The lines an item's options are shown on, in the provider's order: a removed ingredient (its name ends with
+   * removedMark) has a line of its own, so it is never read as an addition; the others share a line.
+   */
+  function itemOptionGroups(item, removedMark) {
+    const groups = [];
+    let shared = null;
+    itemOptions(item).forEach(function (name) {
+      if (removedMark && name.endsWith(removedMark)) {
+        groups.push({ removed: true, names: [name] });
+        shared = null;
+      } else if (shared) {
+        shared.names.push(name);
+      } else {
+        shared = { removed: false, names: [name] };
+        groups.push(shared);
+      }
+    });
+    return groups;
+  }
+
+  /** The same lines as the text of a Board card: a removed ingredient with a minus. */
+  function itemOptionLines(item, removedMark) {
+    return itemOptionGroups(item, removedMark).map(function (group) {
+      return group.removed ? "- " + group.names[0] : group.names.join(" \u00b7 ");
+    });
+  }
+
+  /** How many of an order's products the Board card and the List row leave out, and how many of those have a removed ingredient. */
+  function hiddenItems(items, removedMark) {
+    const hidden = items.slice(boardItemsShown(items.length));
+    return {
+      count: hidden.length,
+      removed: hidden.filter(function (item) {
+        return itemOptionGroups(item, removedMark).some(function (group) { return group.removed; });
+      }).length
+    };
+  }
+
+  // The steps after Ready the server lets the restaurant report for this order (OrderDeliveryPolicy: WAS-320, WAS-319).
+  // A card draws its action again when they change.
+  function reportedSteps(order) {
+    return ["restaurantCompletesPickup", "restaurantReportsCourierSteps", "restaurantCompletesDelivery", "deliveryIsKnownOnlyToWasla"]
+      .filter(function (step) { return order[step] === true; }).join(" ");
+  }
+
   function orderContentSignature(order) {
     const items = order.items || [];
     const itemPart = items.map(function (item) {
@@ -70,16 +135,23 @@
     }).join("\u001e");
     return [
       order.status || "",
-      order.displayNumber || "",
+      orderCodes(order).line,
       order.platform || "",
       order.customerName || "",
       order.customerAddress || "",
+      order.customerAddressDirections || "",
       order.customerNote || "",
-      order.totalAmount,
+      order.totalIsUnknown === true ? "unknown" : order.totalAmount,
       order.receivedAtUtc || "",
       order.placedAtUtc || "",
       order.deliveredAtUtc || "",
       order.autoApproveUnconfirmed === true ? "unconfirmed" : "",
+      order.fulfillmentMode || "",
+      reportedSteps(order),
+      preOrderSignature(order),
+      order.requestedTime ? order.requestedTime.atUtc : "",
+      order.customerDoorCode || "",
+      order.itemChange || order.removedItems ? JSON.stringify([order.itemChange, order.removedItems]) : "",
       itemPart
     ].join("\u001d");
   }
@@ -151,7 +223,7 @@
     const fresh = [];
     for (let i = 0; i < orders.length; i++) {
       const id = String(orders[i].id);
-      if (orders[i].isDemo || known.has(id)) continue;
+      if (known.has(id)) continue;
       fresh.push(id);
     }
     return fresh;
@@ -161,40 +233,11 @@
     for (let i = 0; i < orders.length; i++) known.add(String(orders[i].id));
   }
 
-  /**
-   * True for an isolated trainee's snapshot: this user is in order training, so the server left real orders out of
-   * the board and sent only how many are waiting and their ids.
-   */
-  function isIsolatedSnapshot(snapshot) {
-    return !!(snapshot && snapshot.training && snapshot.training.isolated === true);
-  }
-
-  /**
-   * The orders new-order detection follows: the snapshot's orders and, during isolated training, the real orders kept
-   * off the board (ids only). One known-id set covers both, so training neither hides a new real order nor makes its
-   * end replay the backlog.
-   */
-  function trackedOrders(snapshot) {
-    const orders = snapshot.orders || [];
-    if (!isIsolatedSnapshot(snapshot) || !Array.isArray(snapshot.training.realOrderIds)) return orders;
-    const tracked = orders.slice();
-    const ids = snapshot.training.realOrderIds;
-    for (let i = 0; i < ids.length; i++) tracked.push({ id: ids[i] });
-    return tracked;
-  }
-
-  /**
-   * How many real orders are active: the header's count. During isolated training the server counts the ones kept
-   * off the board by the same rule; practice orders never count.
-   */
-  function activeRealOrderCount(snapshot) {
-    if (isIsolatedSnapshot(snapshot)) return snapshot.training.waitingRealOrders;
+  /** How many orders are active: the header's count. */
+  function activeOrderCount(snapshot) {
     let active = 0;
     const orders = snapshot.orders || [];
-    for (let i = 0; i < orders.length; i++) {
-      if (orders[i].isDemo) continue;
-      if (ACTIVE_STATUSES[orders[i].status]) active += 1;
-    }
+    for (let i = 0; i < orders.length; i++) if (ACTIVE_STATUSES[orders[i].status]) active += 1;
     return active;
   }
 
@@ -236,16 +279,6 @@
     if (!Array.isArray(snapshot.orders)) return { ok: false, reason: "orders" };
     if (!isWholeNumber(snapshot.todayOrderCount)) return { ok: false, reason: "today" };
     if (!isWholeNumber(snapshot.cancelledOrderCount)) return { ok: false, reason: "cancelled" };
-    if (snapshot.training != null) {
-      const training = snapshot.training;
-      if (typeof training !== "object" || Array.isArray(training)) return { ok: false, reason: "training" };
-      if (!isWholeNumber(training.waitingRealOrders)) return { ok: false, reason: "training" };
-      if (!Array.isArray(training.realOrderIds)) return { ok: false, reason: "training" };
-      if (training.waitingRealOrders > training.realOrderIds.length) return { ok: false, reason: "training" };
-      for (let i = 0; i < training.realOrderIds.length; i++) {
-        if (!isGuid(training.realOrderIds[i])) return { ok: false, reason: "training" };
-      }
-    }
     const seen = new Set();
     for (let i = 0; i < snapshot.orders.length; i++) {
       const order = snapshot.orders[i];
@@ -254,6 +287,8 @@
       if (!isGuid(id) || seen.has(id)) return { ok: false, reason: "id" };
       seen.add(id);
       if (typeof order.displayNumber !== "string") return { ok: false, reason: "displayNumber" };
+      if (order.waslaOrderNumber != null && !isWholeNumber(order.waslaOrderNumber)) return { ok: false, reason: "waslaOrderNumber" };
+      if (order.shortOrderCode != null && typeof order.shortOrderCode !== "string") return { ok: false, reason: "shortOrderCode" };
       if (typeof order.platform !== "string" || !order.platform) return { ok: false, reason: "platform" };
       if (!SUPPORTED_STATUSES[order.status]) return { ok: false, reason: "status" };
       if (!isTimestamp(order.receivedAtUtc)) return { ok: false, reason: "received" };
@@ -261,10 +296,28 @@
       if (order.deliveredAtUtc != null && !isTimestamp(order.deliveredAtUtc)) return { ok: false, reason: "delivered" };
       if (typeof order.customerName !== "string") return { ok: false, reason: "customer" };
       if (order.customerAddress != null && typeof order.customerAddress !== "string") return { ok: false, reason: "address" };
+      if (order.customerAddressDirections != null && typeof order.customerAddressDirections !== "string") return { ok: false, reason: "addressDirections" };
       if (order.customerNote != null && typeof order.customerNote !== "string") return { ok: false, reason: "orderNote" };
       if (typeof order.totalAmount !== "number" || !isFinite(order.totalAmount)) return { ok: false, reason: "amount" };
       if (order.changeVersion != null && !isWholeNumber(order.changeVersion)) return { ok: false, reason: "changeVersion" };
       if (order.autoApproveUnconfirmed != null && typeof order.autoApproveUnconfirmed !== "boolean") return { ok: false, reason: "autoApproveUnconfirmed" };
+      if (order.fulfillmentMode != null && typeof order.fulfillmentMode !== "string") return { ok: false, reason: "fulfillmentMode" };
+      if (order.restaurantCompletesPickup != null && typeof order.restaurantCompletesPickup !== "boolean") return { ok: false, reason: "restaurantCompletesPickup" };
+      if (order.restaurantReportsCourierSteps != null && typeof order.restaurantReportsCourierSteps !== "boolean") return { ok: false, reason: "restaurantReportsCourierSteps" };
+      if (order.restaurantCompletesDelivery != null && typeof order.restaurantCompletesDelivery !== "boolean") return { ok: false, reason: "restaurantCompletesDelivery" };
+      if (order.deliveryIsKnownOnlyToWasla != null && typeof order.deliveryIsKnownOnlyToWasla !== "boolean") return { ok: false, reason: "deliveryIsKnownOnlyToWasla" };
+      if (order.receiptProblem != null && typeof order.receiptProblem !== "string") return { ok: false, reason: "receiptProblem" };
+      if (order.isPreOrder != null && typeof order.isPreOrder !== "boolean") return { ok: false, reason: "isPreOrder" };
+      if (order.requestedTime != null && (!isTimestamp(order.requestedTime.atUtc) || typeof order.requestedTime.kind !== "string")) return { ok: false, reason: "requestedTime" };
+      if (order.customerDoorCode != null && typeof order.customerDoorCode !== "string") return { ok: false, reason: "doorCode" };
+      if (order.acceptDeadline != null && !(isTimestamp(order.acceptDeadline.dueAtUtc) && isTimestamp(order.acceptDeadline.warnAtUtc) && isTimestamp(order.acceptDeadline.ringAtUtc))) return { ok: false, reason: "acceptDeadline" };
+      if (order.courierArrival != null) {
+        const arrival = order.courierArrival;
+        const estimated = arrival.state === "Estimated";
+        if (typeof arrival.state !== "string" || estimated && !(isTimestamp(arrival.earliestAtUtc) && isTimestamp(arrival.latestAtUtc))) return { ok: false, reason: "courierArrival" };
+      }
+      if (order.itemChange != null && (typeof order.itemChange.kind !== "string" || !isTimestamp(order.itemChange.atUtc) || !Array.isArray(order.itemChange.asked))) return { ok: false, reason: "itemChange" };
+      if (order.removedItems != null && !Array.isArray(order.removedItems)) return { ok: false, reason: "removedItems" };
       if (!Array.isArray(order.items)) return { ok: false, reason: "items" };
       for (let n = 0; n < order.items.length; n++) {
         const item = order.items[n];
@@ -311,17 +364,6 @@
     let baselineReady = false;
     let lastSnapshot = null;
     let pendingMutations = 0;
-    // Set once this page has handed its known ids to the next Live Screen page and is leaving (see handOver).
-    let leaving = false;
-
-    // Orders the previous Live Screen page in this tab already knew when it left through an order-training form (see
-    // readKnownOrderHandoff). They stand in for the first snapshot's baseline, so an order that arrived during that
-    // navigation is announced once and the known backlog is not.
-    const handedOver = Array.isArray(options.initialKnownIds) ? options.initialKnownIds : [];
-    if (handedOver.length) {
-      for (let i = 0; i < handedOver.length; i++) known.add(String(handedOver[i]));
-      baselineReady = true;
-    }
 
     function clearTimer() {
       if (timer) options.clearTimeout(timer);
@@ -329,7 +371,7 @@
     }
 
     function schedule(delay) {
-      if (stopped || leaving) return;
+      if (stopped) return;
       clearTimer();
       timer = options.setTimeout(function () {
         timer = null;
@@ -361,7 +403,6 @@
 
     function requestRefresh() {
       if (stopped) return Promise.resolve({ applied: false, reason: "stopped" });
-      if (leaving) return Promise.resolve({ applied: false, reason: "handed-over" });
       if (pendingMutations > 0) return Promise.resolve({ applied: false, reason: "pending-mutation" });
       if (current && !current.invalid) {
         current.followUp = true;
@@ -372,7 +413,6 @@
 
     function start(reason) {
       if (stopped) return Promise.resolve({ applied: false, reason: "stopped" });
-      if (leaving) return Promise.resolve({ applied: false, reason: "handed-over" });
       if (pendingMutations > 0) return Promise.resolve({ applied: false, reason: "pending-mutation" });
       if (current && !current.invalid) {
         current.followUp = true;
@@ -432,17 +472,12 @@
             return { applied: false, reason: "error", kept: lastSnapshot };
           }
 
-          // The first snapshot is the baseline: orders already there are not announced. Isolated order training keeps
-          // following the real orders by id, so a real order that arrives during training is new once, and entering or
-          // leaving training (in this tab or another) is no baseline: the backlog it reveals is already known.
-          const isolated = isIsolatedSnapshot(result.snapshot);
+          // The first snapshot is the baseline: orders already there are not announced.
           const isBaseline = !baselineReady;
-          const tracked = trackedOrders(result.snapshot);
-          const newIds = collectNewIds(known, tracked, !isBaseline);
+          const newIds = collectNewIds(known, result.snapshot.orders, !isBaseline);
           const meta = {
             newIds: newIds,
             isBaseline: isBaseline,
-            isolated: isolated,
             reason: reason,
             payloadBytes: result.payloadBytes || 0,
             parseMs: result.parseMs || 0
@@ -457,7 +492,7 @@
               options.onStatus("stale");
               return { applied: false, reason: "render", kept: lastSnapshot };
             }
-            rememberOrderIds(known, tracked);
+            rememberOrderIds(known, result.snapshot.orders);
             baselineReady = true;
             lastSnapshot = result.snapshot;
             retryAttempt = 0;
@@ -508,23 +543,6 @@
       if (timer && shorter) schedule(intervalMs);
     }
 
-    /**
-     * This page has handed its known ids to the next Live Screen page of this tab and is leaving. Until it is replaced
-     * it reads and announces nothing, and a read under way is dropped: an order it has not announced by now is not in
-     * the handoff, so the next page announces it, once (WAS-117).
-     */
-    function handOver() {
-      leaving = true;
-      invalidateInFlight();
-    }
-
-    /** The page stays after all (restored from the back/forward cache): it reads at once and follows orders again. */
-    function resume() {
-      if (!leaving) return Promise.resolve({ applied: false, reason: "not-handed-over" });
-      leaving = false;
-      return start("resume");
-    }
-
     return {
       beginMutation: beginMutation,
       requestRefresh: requestRefresh,
@@ -532,57 +550,10 @@
       intervalMs: function () { return intervalMs; },
       start: function () { return start("start"); },
       lastSnapshot: function () { return lastSnapshot; },
-      isBaselineReady: function () { return baselineReady; },
-      /** The ids new-order detection already knows; empty before the baseline. */
-      knownIds: function () { return baselineReady ? Array.from(known) : []; },
-      handOver: handOver,
-      resume: resume
+      /** An action is being sent; its own refresh follows. */
+      isMutating: function () { return pendingMutations > 0; },
+      isBaselineReady: function () { return baselineReady; }
     };
-  }
-
-  /**
-   * Order training's forms on the Live Screen (start practice, complete, end) post and come straight back to the Live
-   * Screen, whose first snapshot would otherwise be a silent baseline: a real order that arrived during that
-   * navigation would never be announced (WAS-117). The leaving page hands its known ids to the next page of the same
-   * tab for a short time, and from then on announces nothing itself (handOver), so an order it has not announced is
-   * the next page's to announce. Only this tab, only once, and only right after such a form: a reload, a new tab or a
-   * later visit keeps the silent first snapshot.
-   */
-  const KNOWN_ORDER_HANDOFF_KEY = "Wasla.liveScreen.knownOrderHandoff";
-  const KNOWN_ORDER_HANDOFF_MAX_AGE_MS = 60000;
-
-  function writeKnownOrderHandoff(storage, ids, nowMs) {
-    if (!storage || !Array.isArray(ids) || !ids.length) return false;
-    try {
-      storage.setItem(KNOWN_ORDER_HANDOFF_KEY, JSON.stringify({ savedAt: nowMs, ids: ids }));
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  /** Reads and removes the handoff; null when there is none, it is older than a minute, or it is not a list of ids. */
-  function readKnownOrderHandoff(storage, nowMs) {
-    if (!storage) return null;
-    let raw = null;
-    try {
-      raw = storage.getItem(KNOWN_ORDER_HANDOFF_KEY);
-      storage.removeItem(KNOWN_ORDER_HANDOFF_KEY);
-    } catch (e) {
-      return null;
-    }
-    if (!raw) return null;
-    let handoff;
-    try {
-      handoff = JSON.parse(raw);
-    } catch (e) {
-      return null;
-    }
-    if (!handoff || typeof handoff.savedAt !== "number" || !Array.isArray(handoff.ids) || !handoff.ids.length) return null;
-    const age = nowMs - handoff.savedAt;
-    if (!(age >= 0 && age <= KNOWN_ORDER_HANDOFF_MAX_AGE_MS)) return null;
-    for (let i = 0; i < handoff.ids.length; i++) if (!isGuid(handoff.ids[i])) return null;
-    return handoff.ids;
   }
 
   function isLoginRedirect(response) {
@@ -610,25 +581,14 @@
   }
 
   /**
-   * A Board card lists up to this many products, each with its options and note; a longer order lists one fewer and
-   * "+N" for the rest. The card grows with its content (no fixed height), so the cap is a count, not a measurement;
+   * A Board card and a List row list up to this many products, each with its options and note; a longer order lists one
+   * fewer and "+N" for the rest. The card grows with its content (no fixed height), so the cap is a count, not a measurement;
    * the details show every product.
    */
   const BOARD_ITEM_LIMIT = 8;
 
   function boardItemsShown(count) {
     return count > BOARD_ITEM_LIMIT ? BOARD_ITEM_LIMIT - 1 : count;
-  }
-
-  /**
-   * Whether the order has waited past the limit set for its status in lateAfterMinutes ({ New: 10, ... }, whole
-   * minutes). The product has no such limit yet (an open decision): without one, no order is late.
-   */
-  function isLate(order, serverTimeUtc, lateAfterMinutes) {
-    if (!order || !lateAfterMinutes || typeof lateAfterMinutes !== "object") return false;
-    const limit = lateAfterMinutes[order.status];
-    if (!isWholeNumber(limit) || limit <= 0) return false;
-    return elapsedMinutes(serverTimeUtc, orderTimeUtc(order)) >= limit;
   }
 
   // New-order tones (the soft tint, the arrival effect's strong tone and ring) come from orders-new-order-tones.js, which
@@ -641,13 +601,18 @@
     ACTIVE_STATUSES: ACTIVE_STATUSES,
     BOARD_ITEM_LIMIT: BOARD_ITEM_LIMIT,
     boardItemsShown: boardItemsShown,
-    isLate: isLate,
     newOrderTones: newOrderTones,
     contrastRatio: contrastRatio,
     applyNewOrderTone: applyNewOrderTone,
     itemOptions: itemOptions,
+    itemOptionGroups: itemOptionGroups,
+    itemOptionLines: itemOptionLines,
+    hiddenItems: hiddenItems,
     demoImageUrl: demoImageUrl,
+    orderCodes: orderCodes,
     orderContentSignature: orderContentSignature,
+    reportedSteps: reportedSteps,
+    preOrderSignature: preOrderSignature,
     formatAmount: formatAmount,
     formatCount: formatCount,
     applyDetailCurrency: applyDetailCurrency,
@@ -655,12 +620,7 @@
     orderTimeUtc: orderTimeUtc,
     hasPlacedTime: hasPlacedTime,
     collectNewIds: collectNewIds,
-    isIsolatedSnapshot: isIsolatedSnapshot,
-    trackedOrders: trackedOrders,
-    activeRealOrderCount: activeRealOrderCount,
-    writeKnownOrderHandoff: writeKnownOrderHandoff,
-    readKnownOrderHandoff: readKnownOrderHandoff,
-    KNOWN_ORDER_HANDOFF_MAX_AGE_MS: KNOWN_ORDER_HANDOFF_MAX_AGE_MS,
+    activeOrderCount: activeOrderCount,
     validateSnapshot: validateSnapshot,
     looksLikeHtml: looksLikeHtml,
     nextBackoffMs: nextBackoffMs,
@@ -684,6 +644,7 @@ function attachBrowser(O, global, api) {
   let narrowDetail = false;
   let focusOpener = null;
   let queueScrollTop = 0;
+  let pageScrollTop = 0;
   let loadedOrderId = null;
   let loadedSignature = null;
   let failedOrderId = null;
@@ -696,6 +657,29 @@ function attachBrowser(O, global, api) {
   let narrowMedia = null;
   const cardTimes = new WeakMap();
   const cardItems = new WeakMap();
+  const deadlines = O.acceptDeadline ? O.acceptDeadline.createController({
+    // The page's own running time: unlike the time of day it never jumps when the computer's clock is set.
+    now: function () { return global.performance && global.performance.now ? global.performance.now() : Date.now(); },
+    setTimeout: function (fn, ms) { return global.setTimeout(fn, ms); },
+    clearTimeout: function (id) { global.clearTimeout(id); },
+    refresh: function () { return ensureCoordinator().requestRefresh(); },
+    ring: playOrderSound,
+    // Not while an action is being sent: the refresh after it draws the orders, and gives the keyboard focus back.
+    changed: function () { if (renderedSnapshot && !(coordinator && coordinator.isMutating())) renderSnapshot(renderedSnapshot); },
+    announce: announceDeadlines,
+    storage: sessionStore()
+  }) : null;
+  const toast = deadlines && O.acceptToast ? O.acceptToast.create({
+    document: document,
+    window: global,
+    expiring: expiringOrders,
+    moreWords: function (count) { return fillTemplate(message("acceptDeadlineMoreOrders"), [String(count)]); },
+    goTo: goToOrder,
+    focusOrders: function () {
+      const host = document.getElementById(hostId);
+      if (host) host.focus({ preventScroll: true });
+    }
+  }) : null;
   const lastTimings = {
     payloadBytes: 0,
     parseMs: 0,
@@ -728,8 +712,14 @@ function attachBrowser(O, global, api) {
     return api.formatAmount(amount, culture());
   }
 
-  function formatListMoney(amount) {
-    return formatMoney(amount);
+  O.formatLiveAmount = formatMoney;
+
+  /**
+   * The order's total, or that it is not known: the platform changed the order without saying what it costs now (WAS-375).
+   * unknown: the message for that; a card has no label beside its total, so its words name the total themselves.
+   */
+  function totalText(order, unknown) {
+    return order.totalIsUnknown === true ? message(unknown || "cardTotalUnknown") : formatMoney(order.totalAmount);
   }
 
   function ensureDateFormatters() {
@@ -807,19 +797,13 @@ function attachBrowser(O, global, api) {
     }
     el.hidden = false;
     el.classList.toggle("text-danger", kind === "session");
-    el.classList.toggle("text-warning", kind !== "session");
     setText(el, message(kind === "session" ? "liveScreenSessionExpired" : "liveScreenStale"));
   }
 
   function setSummary(snapshot) {
-    setSummaryCount("ordersLiveDisplayActiveCount", api.activeRealOrderCount(snapshot));
+    setSummaryCount("ordersLiveDisplayActiveCount", api.activeOrderCount(snapshot));
     setSummaryCount("ordersLiveDisplayTodayCount", snapshot.todayOrderCount);
     setSummaryCount("ordersLiveDisplayCancelledCount", snapshot.cancelledOrderCount);
-    // During order training the board holds only the practice order, so the count is labelled as the real orders
-    // waiting outside it rather than as the board's active orders.
-    const label = document.getElementById("ordersLiveDisplayActiveLabel");
-    const text = message(api.isIsolatedSnapshot(snapshot) ? "liveScreenWaitingRealOrders" : "liveScreenActiveOrders");
-    if (label && text && label.textContent !== text) label.textContent = text;
   }
 
   /** Writes a summary count in the page culture's format; a 0 gives its metric the quiet is-zero colours. */
@@ -846,7 +830,7 @@ function attachBrowser(O, global, api) {
       return { css: "platform-badge--yemeksepeti platform-badge--wordmark", icon: "/images/platforms/yemeksepeti.svg", label: message("platformYemeksepeti") };
     }
     if (platform === "TrendyolYemek") {
-      return { css: "platform-badge--trendyol platform-badge--wordmark", icon: "/images/platforms/trendyolgo.svg", label: message("platformTrendyolYemek") };
+      return { css: "platform-badge--trendyol platform-badge--wordmark", icon: "/images/platforms/uber-eats-trendyol-go-06c167.svg", label: message("platformTrendyolYemek") };
     }
     return { css: "", icon: "", label: platform || "" };
   }
@@ -866,12 +850,11 @@ function attachBrowser(O, global, api) {
     return message("status" + status) || status;
   }
 
-  function actionButtons(status, isDemo) {
+  function actionButtons(order) {
+    const status = order.status;
     if (!O.opts.canManageOrders) return [];
     if (status === "New") {
       const approve = { action: "approve", className: "btn btn-success btn-lg", label: message("ordersApprove") };
-      // A practice order is only approved: rejecting it would end the training, and the server refuses it.
-      if (isDemo) return [approve];
       return [
         approve,
         { action: "reject", className: "btn btn-outline-danger btn-lg", label: message("ordersReject") }
@@ -879,15 +862,27 @@ function attachBrowser(O, global, api) {
     }
     // Approve starts preparation (WAS-185), so a preparing order is marked ready directly.
     if (status === "Preparing") return [{ action: "mark-ready", className: "btn btn-primary btn-lg", label: message("ordersMarkReady") }];
-    // Mark ready is the restaurant's last action: the platform courier reports OnTheWay and
-    // Delivered through provider sync, so ReadyForPickup and OnTheWay have no action.
+    // After Ready the server says what the restaurant reports (OrderDeliveryPolicy): the handover of a customer pickup
+    // (WAS-320), its own courier's departure, and a delivery that courier made or the platform never reports (WAS-319).
+    // Everything else comes from the platform's courier through provider sync.
+    if (status === "ReadyForPickup" && order.restaurantCompletesPickup === true) {
+      return [{ action: "mark-delivered", className: "btn btn-primary btn-lg", label: message("ordersMarkPickedUp") }];
+    }
+    if (status === "ReadyForPickup" && order.restaurantReportsCourierSteps === true) {
+      return [{ action: "hand-to-courier", className: "btn btn-primary btn-lg", label: message("ordersHandToCourier") }];
+    }
+    if (status === "OnTheWay" && order.restaurantCompletesDelivery === true) {
+      // The variant picks the question's words (orders-actions.js), as in _OrderLifecycleActions.cshtml.
+      const variant = order.deliveryIsKnownOnlyToWasla === true ? "delivery-in-wasla" : "delivery";
+      return [{ action: "mark-delivered", variant: variant, className: "btn btn-primary btn-lg", label: message("ordersMarkDelivered") }];
+    }
     return [];
   }
 
   // WAS-178: the automatic accept's result is unknown. Wasla sends no accept or reject for the order (the server
   // refuses both), so the card tells the operator to check the order on the provider's panel instead.
   function isAutoApproveUnconfirmed(order) {
-    return order.status === "New" && order.autoApproveUnconfirmed === true && !order.isDemo;
+    return order.status === "New" && order.autoApproveUnconfirmed === true;
   }
 
   function fillAutoApproveNotice(container) {
@@ -909,33 +904,26 @@ function attachBrowser(O, global, api) {
     while (container.firstChild) container.removeChild(container.firstChild);
     const unconfirmed = isAutoApproveUnconfirmed(order);
     container.setAttribute("data-auto-approve-unconfirmed", unconfirmed ? "true" : "false");
+    container.setAttribute("data-reported-steps", api.reportedSteps(order));
     if (unconfirmed) {
       container.hidden = false;
-      container.removeAttribute("data-tour");
       fillAutoApproveNotice(container);
       return;
     }
-    const buttons = actionButtons(order.status, !!order.isDemo);
+    const buttons = actionButtons(order);
     if (!buttons.length) {
       container.hidden = true;
-      container.removeAttribute("data-tour");
       return;
     }
     container.hidden = false;
-    if (order.isDemo) {
-      container.setAttribute("data-tour", "demo-order-actions");
-    } else {
-      container.removeAttribute("data-tour");
-    }
     buttons.forEach(function (spec) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = spec.className;
       button.setAttribute("data-order-action", spec.action);
+      if (spec.variant) button.setAttribute("data-order-variant", spec.variant);
       button.setAttribute("data-order-id", String(order.id));
-      button.setAttribute("data-order-code", String(order.displayNumber || ""));
-      button.setAttribute("data-order-total", formatMoney(order.totalAmount));
-      if (order.isDemo) button.setAttribute("data-wasla-demo", "true");
+      setDialogOrder(button, order);
       // Reject opens the reason dialog of the order's platform when it has one (orders-actions.js).
       if (spec.action === "reject") button.setAttribute("data-order-platform", String(order.platform || ""));
       button.textContent = spec.label;
@@ -943,59 +931,280 @@ function attachBrowser(O, global, api) {
     });
   }
 
-  function markDemo(article, order) {
-    if (!order || !order.isDemo) return;
-    article.setAttribute("data-wasla-demo", "true");
-    article.setAttribute("data-wasla-demo-card", "true");
-    article.setAttribute("data-tour", "demo-order-card");
-  }
-
-  /** The Board card's waiting time: a clock and the elapsed time, or, once the order is late, a warning and "Late". */
+  /** The Board card's waiting time: a clock, or a warning sign while the order is about to be lost, and the elapsed time. */
   function createWait(order, serverTimeUtc) {
     const wait = document.createElement("span");
     wait.className = "wasla-live-card__wait";
     wait.setAttribute("data-wait", "");
     const icon = document.createElement("span");
+    icon.className = "wasla-live-card__wait-icon bi bi-clock";
     icon.setAttribute("aria-hidden", "true");
     icon.setAttribute("data-wait-icon", "");
-    const text = document.createElement("span");
-    text.className = "wasla-live-card__wait-text";
     const elapsed = document.createElement("span");
     elapsed.className = "wasla-live-screen-card__elapsed";
     elapsed.setAttribute("data-elapsed", "");
-    elapsed.setAttribute("data-tour", "live-timer");
     elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
-    const late = document.createElement("span");
-    late.className = "wasla-live-card__late";
-    late.setAttribute("data-late-label", "");
-    late.textContent = message("lateLabel");
-    text.appendChild(elapsed);
-    text.appendChild(late);
     wait.appendChild(icon);
-    wait.appendChild(text);
-    syncLate(wait, order, serverTimeUtc);
+    wait.appendChild(elapsed);
     return wait;
   }
 
-  // Lateness has no product rule yet: without O.opts.liveLateAfterMinutes no order is late (see api.isLate).
-  function syncLate(root, order, serverTimeUtc) {
-    const wait = root && root.hasAttribute && root.hasAttribute("data-wait") ? root
-      : (root && root.querySelector ? root.querySelector("[data-wait]") : null);
-    if (!wait) return;
-    const late = api.isLate(order, serverTimeUtc, O.opts && O.opts.liveLateAfterMinutes);
-    const value = late ? "true" : "false";
-    if (wait.getAttribute("data-late") !== value) wait.setAttribute("data-late", value);
-    const icon = wait.querySelector("[data-wait-icon]");
-    const iconClass = "wasla-live-card__wait-icon bi " + (late ? "bi-exclamation-circle-fill" : "bi-clock");
-    if (icon && icon.className !== iconClass) icon.className = iconClass;
-    const label = wait.querySelector("[data-late-label]");
-    if (label && label.hidden !== !late) label.hidden = !late;
+  // WAS-367: the time left to accept a New order before its platform cancels it (orders-accept-deadline.js). The deadline
+  // comes with the snapshot; here it is drawn: data-accept-phase on the card, row, Focus line or panel, and a line of
+  // words in it.
+  function deadlineOf(order) {
+    return deadlines ? deadlines.viewOf(order.id) : null;
+  }
+
+  function isExpiring(view) {
+    return !!view && (view.phase === "warning" || view.phase === "urgent");
+  }
+
+  function timeLeftText(view, short) {
+    return fillTemplate(message(short ? "acceptDeadlineLeftShort" : "acceptDeadlineLeft"), [String(view.minutes)]);
+  }
+
+  function setAcceptPhase(root, view) {
+    if (!view) root.removeAttribute("data-accept-phase");
+    else if (root.getAttribute("data-accept-phase") !== view.phase) root.setAttribute("data-accept-phase", view.phase);
+  }
+
+  /**
+   * The line that says how long is left: in host, at its end or before the part named by next. An order with a deadline
+   * has it from the start, unseen until the warning (wasla-live-screen.css), and it holds both of its texts in one place,
+   * so nothing moves when it shows.
+   */
+  function syncDeadlineLine(root, host, order, next) {
+    if (!root || !host) return;
+    const view = deadlineOf(order);
+    setAcceptPhase(root, view);
+    let line = host.querySelector("[data-accept-deadline]");
+    if (!view) {
+      if (line) line.remove();
+      return;
+    }
+    if (!line) {
+      line = document.createElement("p");
+      line.className = "wasla-accept-deadline";
+      line.setAttribute("data-accept-deadline", "");
+      const icon = document.createElement("span");
+      icon.className = "wasla-accept-deadline__icon bi bi-exclamation-circle-fill";
+      icon.setAttribute("aria-hidden", "true");
+      const texts = document.createElement("span");
+      texts.className = "wasla-accept-deadline__texts";
+      const left = document.createElement("span");
+      left.className = "wasla-accept-deadline__left";
+      left.setAttribute("data-accept-left", "");
+      const over = document.createElement("span");
+      over.className = "wasla-accept-deadline__over";
+      over.textContent = message("acceptDeadlineOver");
+      texts.appendChild(left);
+      texts.appendChild(over);
+      line.appendChild(icon);
+      line.appendChild(texts);
+      host.insertBefore(line, next ? host.querySelector(next) : null);
+    }
+    const left = line.querySelector("[data-accept-left]");
+    const text = timeLeftText(view, false);
+    if (left.textContent !== text) left.textContent = text;
+  }
+
+  function syncCardDeadline(card, order) {
+    const layout = card.getAttribute("data-live-layout");
+    if (layout === "board") {
+      syncDeadlineLine(card, card.querySelector(".orders-card-body"), order, ".wasla-live-card__footer");
+      const icon = card.querySelector("[data-wait-icon]");
+      const iconClass = "wasla-live-card__wait-icon bi " + (isExpiring(deadlineOf(order)) ? "bi-exclamation-circle-fill" : "bi-clock");
+      if (icon && icon.className !== iconClass) icon.className = iconClass;
+    } else if (layout === "list") {
+      syncDeadlineLine(card, card.querySelector(".wasla-live-list-row__identity"), order);
+    }
+  }
+
+  // WAS-357: when the platform's courier is expected, from the snapshot's courierArrival. orders-courier-arrival.js counts
+  // on between two snapshots; it is no part of the order's signature, so a new estimate rebuilds no card and reads no panel.
+  function courierTimes(arrival) {
+    if (!arrival || !arrival.earliestAtUtc || !arrival.latestAtUtc) return "";
+    ensureDateFormatters();
+    const from = timeFormat.format(new Date(arrival.earliestAtUtc));
+    const to = timeFormat.format(new Date(arrival.latestAtUtc));
+    return from === to ? from : from + "-" + to;
+  }
+
+  function showCourier(host, order, serverTimeUtc, short) {
+    if (O.courierArrival) O.courierArrival.show(host, order.courierArrival, serverTimeUtc, courierTimes(order.courierArrival), short);
+  }
+
+  /** WAS-375: the products a card lists, with the ones that were taken out of the order (orders-item-change.js). */
+  function cardLines(order) {
+    return O.itemChange ? O.itemChange.lines(order, message) : order.items || [];
+  }
+
+  function syncCardItemChange(card, order) {
+    if (!O.itemChange) return;
+    ensureDateFormatters();
+    O.itemChange.syncCard(card, order, order.itemChange ? timeFormat.format(new Date(order.itemChange.atUtc)) : "", message);
+  }
+
+  /** On the Board a line across the card under its number, in the List a chip among the row's markers; no element without one. */
+  function syncCardCourier(card, order, serverTimeUtc) {
+    const list = card.getAttribute("data-live-layout") === "list";
+    let host = card.querySelector("[data-courier-host]");
+    if (!order.courierArrival) {
+      if (host) {
+        if (O.courierArrival) O.courierArrival.hide(host);
+        host.remove();
+      }
+      return;
+    }
+    if (!host) {
+      const place = card.querySelector(list ? ".wasla-live-list-row__marks" : ".orders-card-body");
+      if (!place) return;
+      host = document.createElement(list ? "span" : "p");
+      host.className = "wasla-courier-arrival" + (list ? " wasla-courier-arrival--chip" : "");
+      host.setAttribute("data-courier-host", "");
+      place.insertBefore(host, list ? null : place.querySelector(".wasla-live-board-items"));
+    }
+    showCourier(host, order, serverTimeUtc, list);
+  }
+
+  /** The line the server rendered in the Focus panel or in the open dialog, kept in step with the snapshot. */
+  function syncOpenCourier(root, order, serverTimeUtc) {
+    const host = root ? root.querySelector("[data-courier-host]") : null;
+    if (host) showCourier(host, order, serverTimeUtc, false);
+  }
+
+  function syncDialogCourier() {
+    const sheet = document.querySelector("#ordersLiveDetailModalBody [data-od-sheet]");
+    const order = sheet && renderedSnapshot ? findOrder(sheet.getAttribute("data-order-id")) : null;
+    if (order) syncOpenCourier(sheet, order, renderedSnapshot.serverTimeUtc);
+  }
+
+  /** A Focus line's time: how long the order waits or, once that is what counts, how long is left to accept it. */
+  function entryTime(order, serverTimeUtc) {
+    const view = deadlineOf(order);
+    if (isExpiring(view)) return timeLeftText(view, true);
+    return view && view.phase === "over" ? message("acceptDeadlineOverShort") : formatElapsed(serverTimeUtc, orderTimeUtc(order));
+  }
+
+  /** The Focus line has no room for the whole sentence: it is read aloud and in the tooltip, and the panel shows it. */
+  function syncEntryDeadline(entry, order) {
+    const view = deadlineOf(order);
+    setAcceptPhase(entry, view);
+    const text = isExpiring(view) ? timeLeftText(view, false) : (view && view.phase === "over" ? message("acceptDeadlineOver") : "");
+    const elapsed = entry.querySelector("[data-elapsed]");
+    if (elapsed && elapsed.title !== text) elapsed.title = text;
+    let spoken = entry.querySelector("[data-accept-deadline]");
+    if (!text) {
+      if (spoken) spoken.remove();
+      return;
+    }
+    if (!spoken) {
+      spoken = document.createElement("span");
+      spoken.className = "visually-hidden";
+      spoken.setAttribute("data-accept-deadline", "");
+      entry.appendChild(spoken);
+    }
+    if (spoken.textContent !== text) spoken.textContent = text;
+  }
+
+  /** The orders about to be lost for the toast (orders-accept-toast.js), the one with the least time first. */
+  function expiringOrders() {
+    return deadlines.expiringIds().map(findOrder).filter(Boolean).map(function (order) {
+      const view = deadlineOf(order);
+      return { id: String(order.id), phase: view.phase, code: api.orderCodes(order).main, platform: platformSpec(order.platform).label, left: timeLeftText(view, false) };
+    });
+  }
+
+  const POINTED_OUT_MS = 2400;
+  let pointedOut = null;
+
+  /** A calm ring around the order for a moment, so the eye finds it; nothing blinks and nothing moves. */
+  function pointOut(element) {
+    if (pointedOut) {
+      global.clearTimeout(pointedOut.timer);
+      pointedOut.element.classList.remove("is-pointed-out");
+    }
+    element.classList.add("is-pointed-out");
+    pointedOut = {
+      element: element,
+      timer: global.setTimeout(function () {
+        element.classList.remove("is-pointed-out");
+        pointedOut = null;
+      }, POINTED_OUT_MS)
+    };
+  }
+
+  /**
+   * Leads to an order without pressing anything: Focus selects it; Board and List scroll its card into view when it is
+   * not wholly on the screen and give the card itself the keyboard focus, so a key held down on the toast's button does not
+   * approve the order. Tab goes on inside the card.
+   */
+  function goToOrder(id) {
+    const host = document.getElementById(hostId);
+    if (!host || !findOrder(id)) return;
+    openGroupsOf([id]);
+    const find = function () {
+      const cards = host.querySelectorAll(".wasla-live-screen-card, .wasla-live-focus-entry");
+      for (let i = 0; i < cards.length; i++) if (cards[i].getAttribute("data-order-id") === String(id)) return cards[i];
+      return null;
+    };
+    // An order in its warning is always drawn, also beyond its group's page (pinnedOrderIds).
+    const target = find();
+    if (!target) return;
+    const inFocusView = target.hasAttribute("data-focus-select");
+    if (inFocusView) {
+      selectOrder(id, true);
+      if (narrowDetail) {
+        // A phone shows the order alone.
+        const panel = host.querySelector(".wasla-live-focus__panel");
+        if (panel) pointOut(panel);
+        return;
+      }
+    } else {
+      target.setAttribute("tabindex", "-1");
+    }
+    target.focus({ preventScroll: true });
+    scrollToOrder(target);
+    pointOut(target);
+  }
+
+  function scrollToOrder(target) {
+    if (typeof target.scrollIntoView !== "function") return;
+    const box = target.getBoundingClientRect();
+    // What the bar and, over the card, the toast cover is not on the screen.
+    const top = toast ? toast.clearTop(box) : 0;
+    const wide = document.documentElement.clientWidth;
+    const high = document.documentElement.clientHeight;
+    if (box.top >= top && box.bottom <= high && box.left >= 0 && box.right <= wide) return;
+    if (target.style) target.style.scrollMarginBlockStart = Math.round(top) + "px";
+    target.scrollIntoView({
+      // An order higher than the screen shows its end, where Approve is.
+      block: box.height > high - top ? "end" : "center",
+      inline: "nearest",
+      behavior: prefersReducedMotion() ? "auto" : "smooth"
+    });
+  }
+
+  /** Said once per order, when its warning starts; the minutes that count down on the screen are not read aloud. */
+  function announceDeadlines(ids) {
+    const region = document.getElementById("ordersLiveAcceptDeadline");
+    if (!region) return;
+    const said = ids.map(function (id) {
+      const order = findOrder(id);
+      const view = order ? deadlineOf(order) : null;
+      return view ? fillTemplate(message("acceptDeadlineAnnouncement"), [api.orderCodes(order).main, timeLeftText(view, false)]) : "";
+    }).filter(Boolean).join(". ");
+    region.textContent = said;
+    // Not left behind for someone who reads on through the page: the minutes in it would be old.
+    global.setTimeout(function () { if (region.textContent === said) region.textContent = ""; }, 10000);
   }
 
   // Board columns whose orders sit in a collapsible summary on the side (3+2): one line per order that opens its details.
   const SUMMARY_COLUMNS = { "on-the-way": true, completed: true };
-  // Open by default: On the way (its orders are still on their way); Completed starts closed.
-  const SUMMARY_DEFAULTS = { "on-the-way": true, completed: false };
+  // Every group that opens and closes, and how it starts: the Board's two summaries and all five groups of the Focus
+  // queue (owner, 2026-12-28), which share the state of the two. Only Completed starts closed.
+  const SUMMARY_DEFAULTS = { "new": true, preparing: true, ready: true, "on-the-way": true, completed: false };
   const SUMMARY_STORAGE_KEY = "Wasla.liveScreen.boardSummaries";
   let summaryOpen = null;
 
@@ -1022,7 +1231,10 @@ function attachBrowser(O, global, api) {
 
   function writeSummaryOpen() {
     try {
-      if (global.localStorage) global.localStorage.setItem(summaryStorageKey(), JSON.stringify(summaryOpen));
+      // New is not remembered: a page always starts with the orders that wait to be accepted in sight.
+      const remembered = Object.assign({}, summaryOpen);
+      delete remembered["new"];
+      if (global.localStorage) global.localStorage.setItem(summaryStorageKey(), JSON.stringify(remembered));
     } catch (e) {
       // Not remembered; the page keeps its state for this view.
     }
@@ -1030,10 +1242,10 @@ function attachBrowser(O, global, api) {
 
   /** Shows or hides a summary's orders: its count stays in the heading either way. */
   function applySummaryState(column, key) {
-    if (!column || !SUMMARY_COLUMNS[key]) return;
+    const toggle = column ? column.querySelector("[data-board-summary-toggle]") : null;
+    if (!toggle) return;
     const open = !!readSummaryOpen()[key];
-    const toggle = column.querySelector("[data-board-summary-toggle]");
-    if (toggle && toggle.getAttribute("aria-expanded") !== String(open)) toggle.setAttribute("aria-expanded", String(open));
+    if (toggle.getAttribute("aria-expanded") !== String(open)) toggle.setAttribute("aria-expanded", String(open));
     column.classList.toggle("is-collapsed", !open);
     const list = column.querySelector("[data-board-list]");
     if (list && list.hidden !== !open) list.hidden = !open;
@@ -1046,8 +1258,20 @@ function attachBrowser(O, global, api) {
     }
   }
 
+  /** Opens the Focus groups that hold these orders: one that just arrived, or that a warning leads to, is never hidden. */
+  function openGroupsOf(ids) {
+    const host = document.getElementById(hostId);
+    if (!host || !host.querySelector(".wasla-live-focus")) return;
+    const state = readSummaryOpen();
+    const closed = ids.map(findOrder).filter(Boolean).map(function (order) { return columnKey(order.status); }).filter(function (key) { return !state[key]; });
+    if (!closed.length) return;
+    closed.forEach(function (key) { state[key] = true; });
+    writeSummaryOpen();
+    if (renderedSnapshot) renderSnapshot(renderedSnapshot);
+  }
+
   function toggleSummary(key) {
-    if (!SUMMARY_COLUMNS[key]) return;
+    if (SUMMARY_DEFAULTS[key] === undefined) return;
     const state = readSummaryOpen();
     state[key] = !state[key];
     writeSummaryOpen();
@@ -1057,6 +1281,58 @@ function attachBrowser(O, global, api) {
     // An opened summary shows the orders of the snapshot on screen; no request is made.
     if (state[key] && renderedSnapshot) renderSnapshot(renderedSnapshot);
     else applySummaryState(column, key);
+  }
+
+  /** What the confirmation dialogs read from an action button: the order's codes and total. */
+  function setDialogOrder(button, order) {
+    const codes = api.orderCodes(order);
+    button.setAttribute("data-order-code", codes.main);
+    if (codes.platform) button.setAttribute("data-order-platform-codes", codes.platform);
+    else button.removeAttribute("data-order-platform-codes");
+    button.setAttribute("data-order-total", order.totalIsUnknown === true ? "" : formatMoney(order.totalAmount));
+  }
+
+  /** The order's own page, in a new tab: the Live Screen stays open and keeps its sound (as in _LiveScreenOrders.cshtml). */
+  function linkToOrderPage(link, order) {
+    link.href = "/orders/details/" + encodeURIComponent(String(order.id));
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
+
+  /**
+   * Writes an order's codes into its code element: the main code in the main element, whole in its tooltip and link
+   * name, and the platform's codes below it (same markup as _OrderPlatformCodes.cshtml), or in codesHost when they stand
+   * elsewhere (the List row's line under the number).
+   */
+  function syncCodes(host, main, order, codesHost) {
+    if (!host || !main) return;
+    const codes = api.orderCodes(order);
+    setText(main, codes.main);
+    if (main.tagName === "A") {
+      if (codes.platform) main.setAttribute("aria-label", codes.line);
+      else main.removeAttribute("aria-label");
+    }
+    const place = codesHost || host;
+    let below = place.querySelector("[data-platform-codes]");
+    if (!codes.platform) {
+      if (below) below.remove();
+      return;
+    }
+    if (!below) {
+      below = document.createElement("span");
+      below.className = "wasla-order-codes";
+      below.setAttribute("data-platform-codes", "");
+      const label = document.createElement("span");
+      label.className = "visually-hidden";
+      label.textContent = message("platformCodes") + ": ";
+      const value = document.createElement("bdi");
+      value.setAttribute("dir", "ltr");
+      below.appendChild(label);
+      below.appendChild(value);
+      place.appendChild(below);
+    }
+    below.title = codes.platform;
+    setText(below.querySelector("bdi"), codes.platform);
   }
 
   /** One line of a Board summary: platform, code and elapsed time; the whole line opens the order's details. */
@@ -1075,10 +1351,16 @@ function attachBrowser(O, global, api) {
     const platform = document.createElement("span");
     platform.className = "orders-card-platform";
     platform.appendChild(createPlatformBadge(order.platform, order));
+    syncFulfillmentBadge(platform, order, true);
+    platform.setAttribute("data-preorder-host", "compact");
+    syncPreOrderBadge(platform, order, serverTimeUtc);
     const code = document.createElement("span");
     code.className = "wasla-live-summary-row__code";
-    code.textContent = order.displayNumber || "";
-    code.title = order.displayNumber || "";
+    code.title = api.orderCodes(order).line;
+    const mainCode = document.createElement("span");
+    mainCode.className = "wasla-live-summary-row__main";
+    code.appendChild(mainCode);
+    syncCodes(code, mainCode, order);
     const elapsed = document.createElement("span");
     elapsed.className = "wasla-live-screen-card__elapsed wasla-live-summary-row__elapsed";
     elapsed.setAttribute("data-elapsed", "");
@@ -1110,7 +1392,6 @@ function attachBrowser(O, global, api) {
     article.setAttribute("data-order-status", order.status || "");
     article.setAttribute("data-received-at", order.receivedAtUtc || "");
     article.setAttribute("data-live-layout", "board");
-    markDemo(article, order);
 
     const imageWrap = document.createElement("div");
     imageWrap.className = "orders-card-image orders-card-image--kitchen";
@@ -1130,6 +1411,13 @@ function attachBrowser(O, global, api) {
     const platformHost = document.createElement("div");
     platformHost.className = "orders-card-platform";
     platformHost.appendChild(createPlatformBadge(order.platform, order));
+    // The head has no room for a word beside the platform on a narrow column: the marker has its own line under it.
+    const fulfillmentHost = document.createElement("div");
+    fulfillmentHost.className = "wasla-live-card__fulfillment";
+    fulfillmentHost.setAttribute("data-fulfillment-host", "");
+    fulfillmentHost.setAttribute("data-preorder-host", "");
+    syncFulfillmentBadge(fulfillmentHost, order);
+    syncPreOrderBadge(fulfillmentHost, order, serverTimeUtc);
     const status = document.createElement("span");
     status.className = statusClass(order.status);
     status.setAttribute("data-status-badge", "");
@@ -1142,12 +1430,12 @@ function attachBrowser(O, global, api) {
 
     const code = document.createElement("div");
     code.className = "orders-card-code wasla-live-screen-card__code";
-    const link = document.createElement(order.isDemo ? "span" : "a");
-    if (!order.isDemo) link.href = "/orders/details/" + encodeURIComponent(String(order.id));
-    link.textContent = order.displayNumber || "";
-    // A very long code is cut to one line on the Board card; the tooltip and the details keep it whole.
-    link.title = order.displayNumber || "";
+    const link = document.createElement("a");
+    linkToOrderPage(link, order);
     code.appendChild(link);
+    syncCodes(code, link, order);
+    // A very long code is cut to one line on the Board card; the tooltip and the details keep it whole.
+    link.title = api.orderCodes(order).line;
 
     head.appendChild(createWait(order, serverTimeUtc));
     head.appendChild(code);
@@ -1158,6 +1446,7 @@ function attachBrowser(O, global, api) {
     const identity = document.createElement("div");
     identity.className = "wasla-live-card__identity";
     identity.appendChild(head);
+    identity.appendChild(fulfillmentHost);
 
     const itemsShell = document.createElement("div");
     itemsShell.className = "wasla-live-board-items";
@@ -1171,11 +1460,11 @@ function attachBrowser(O, global, api) {
     itemsViewport.appendChild(items);
     itemsShell.appendChild(itemsViewport);
     itemsShell.appendChild(itemsMore);
-    fillItems(items, order.items || []);
+    fillItems(items, cardLines(order));
 
     const footer = document.createElement("div");
     footer.className = "wasla-live-card__footer";
-    const totalRow = metaRow(message("ordersFullscreenTotal"), formatMoney(order.totalAmount), "data-total");
+    const totalRow = metaRow(message("ordersFullscreenTotal"), totalText(order), "data-total");
     const secondary = document.createElement("div");
     secondary.className = "wasla-live-card__secondary";
     secondary.appendChild(totalRow);
@@ -1189,7 +1478,6 @@ function attachBrowser(O, global, api) {
     details.className = "btn btn-outline-secondary wasla-live-screen-card__details";
     details.setAttribute("data-order-detail", String(order.id));
     details.textContent = message("viewDetails");
-    if (order.isDemo) details.hidden = true;
     const actionGroup = document.createElement("div");
     actionGroup.className = "orders-card-actions wasla-orders-card__actions wasla-orders-actions";
     actionGroup.setAttribute("role", "group");
@@ -1208,7 +1496,7 @@ function attachBrowser(O, global, api) {
     article.appendChild(body);
     syncBoardOrderNote(article, order);
     article.setAttribute("data-live-signature", api.orderContentSignature(order));
-    cardItems.set(article, JSON.stringify(order.items || []));
+    cardItems.set(article, JSON.stringify(cardLines(order)));
     cardTimes.set(article, timeKey(order, serverTimeUtc));
     return article;
   }
@@ -1222,98 +1510,95 @@ function attachBrowser(O, global, api) {
     article.setAttribute("data-order-status", order.status || "");
     article.setAttribute("data-received-at", order.receivedAtUtc || "");
     article.setAttribute("data-live-layout", "list");
-    markDemo(article, order);
 
+    // Who (Figma 3085:6146): the number, the platform and how long the order has waited; under them the order time with
+    // the platform's codes, and the markers. The group's heading names the status, so the row does not repeat it.
     const identity = document.createElement("div");
     identity.className = "wasla-live-list-row__identity";
     const headline = document.createElement("div");
     headline.className = "wasla-live-list-row__headline";
+    const code = document.createElement("div");
+    code.className = "orders-card-code wasla-live-screen-card__code";
+    const link = document.createElement("a");
+    linkToOrderPage(link, order);
+    code.appendChild(link);
     const platformHost = document.createElement("div");
     platformHost.className = "orders-card-platform";
     platformHost.appendChild(createPlatformBadge(order.platform, order));
-    const code = document.createElement("div");
-    code.className = "orders-card-code wasla-live-screen-card__code";
-    const link = document.createElement(order.isDemo ? "span" : "a");
-    if (!order.isDemo) link.href = "/orders/details/" + encodeURIComponent(String(order.id));
-    link.textContent = order.displayNumber || "";
-    code.appendChild(link);
-    const statusSlot = document.createElement("div");
-    statusSlot.className = "wasla-live-list-row__status";
-    const status = document.createElement("span");
-    status.className = statusClass(order.status);
-    status.setAttribute("data-status-badge", "");
-    status.textContent = statusLabel(order.status);
-    const fresh = document.createElement("span");
-    fresh.className = "badge text-bg-primary d-none wasla-orders-new-badge";
-    fresh.setAttribute("data-new-badge", "");
-    fresh.textContent = message("statusNewBadge");
-    // A New order's status badge already says "New"; the arrival badge would repeat it (WAS-129).
-    fresh.hidden = order.status === "New";
-    statusSlot.appendChild(status);
-    statusSlot.appendChild(fresh);
-    headline.appendChild(platformHost);
+    const elapsed = document.createElement("span");
+    elapsed.className = "wasla-live-screen-card__elapsed wasla-live-list-row__elapsed";
+    elapsed.setAttribute("data-elapsed", "");
+    elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
     headline.appendChild(code);
-    headline.appendChild(statusSlot);
+    headline.appendChild(platformHost);
+    headline.appendChild(elapsed);
     const meta = document.createElement("div");
     meta.className = "wasla-live-list-row__meta";
-    const received = document.createElement("div");
+    meta.setAttribute("data-codes-host", "");
+    const received = document.createElement("span");
     received.className = "wasla-live-list-row__received";
     received.setAttribute("data-received-row", "");
     const receivedLabel = document.createElement("span");
-    receivedLabel.className = "wasla-live-list-row__received-label";
     receivedLabel.setAttribute("data-order-time-label", "");
-    receivedLabel.textContent = orderTimeLabel(order);
     const receivedValue = document.createElement("span");
     receivedValue.setAttribute("data-received", "");
     receivedValue.textContent = formatReceived(orderTimeUtc(order), serverTimeUtc);
     received.appendChild(receivedLabel);
+    received.appendChild(document.createTextNode(" "));
     received.appendChild(receivedValue);
     markReceivedDay(received, orderTimeUtc(order), serverTimeUtc);
     meta.appendChild(received);
+    syncListTimeLabel(meta, order);
+    syncCodes(code, link, order, meta);
+    const marks = document.createElement("div");
+    marks.className = "wasla-live-list-row__marks";
+    marks.setAttribute("data-fulfillment-host", "");
+    marks.setAttribute("data-preorder-host", "");
+    const fresh = document.createElement("span");
+    fresh.className = "badge text-bg-primary d-none wasla-orders-new-badge";
+    fresh.setAttribute("data-new-badge", "");
+    fresh.textContent = message("statusNewBadge");
+    // The group's heading already says "New"; the arrival badge would repeat it (WAS-129).
+    fresh.hidden = order.status === "New";
+    marks.appendChild(fresh);
+    syncFulfillmentBadge(marks, order);
+    syncPreOrderBadge(marks, order, serverTimeUtc);
     identity.appendChild(headline);
     identity.appendChild(meta);
+    identity.appendChild(marks);
 
+    // What: the products, and the order note beside a short list or under a longer one.
+    const content = document.createElement("div");
+    content.className = "wasla-live-list-row__content";
+    const items = document.createElement("ul");
+    items.className = "wasla-live-screen-card__items wasla-live-list-row__items list-unstyled";
+    content.appendChild(items);
+    fillItems(items, cardLines(order));
+    syncListOrderNote(content, order);
+
+    // For whom: the total, the name and the whole address.
     const customer = document.createElement("div");
     customer.className = "wasla-live-list-row__customer";
-    const customerIdentity = document.createElement("div");
-    customerIdentity.className = "wasla-live-list-row__customer-identity";
-    const customerMain = document.createElement("div");
-    customerMain.className = "wasla-live-list-row__customer-main";
-    const customerName = document.createElement("span");
+    const total = document.createElement("p");
+    total.className = "wasla-live-list-row__total";
+    const totalLabel = document.createElement("span");
+    totalLabel.className = "visually-hidden";
+    totalLabel.textContent = message("listTotal") + ": ";
+    const totalValue = document.createElement("span");
+    totalValue.setAttribute("data-total", "");
+    totalValue.textContent = totalText(order);
+    total.appendChild(totalLabel);
+    total.appendChild(totalValue);
+    const customerName = document.createElement("p");
     customerName.className = "wasla-live-list-row__customer-name";
     customerName.setAttribute("data-customer-name", "");
     const customerAddress = document.createElement("p");
     customerAddress.className = "wasla-live-list-row__customer-address";
     customerAddress.setAttribute("data-customer-address", "");
-    customerMain.appendChild(customerName);
-    customerIdentity.appendChild(customerMain);
-    customerIdentity.appendChild(customerAddress);
-    customer.appendChild(customerIdentity);
+    customer.appendChild(total);
+    customer.appendChild(customerName);
+    customer.appendChild(customerAddress);
     syncListCustomer(customer, order);
-    const total = document.createElement("div");
-    total.className = "wasla-live-list-row__total";
-    const totalLabel = document.createElement("span");
-    totalLabel.className = "wasla-live-list-row__total-label";
-    totalLabel.textContent = message("listTotal");
-    const totalValue = document.createElement("span");
-    totalValue.className = "wasla-live-list-row__total-value";
-    totalValue.setAttribute("data-total", "");
-    totalValue.textContent = formatListMoney(order.totalAmount);
-    total.appendChild(totalLabel);
-    total.appendChild(totalValue);
-
-    const items = document.createElement("ul");
-    items.className = "wasla-live-screen-card__items wasla-live-list-row__items list-unstyled";
-    fillItems(items, order.items || []);
-
-    const elapsed = document.createElement("span");
-    elapsed.className = "wasla-live-screen-card__elapsed wasla-live-list-row__elapsed";
-    elapsed.setAttribute("data-elapsed", "");
-    elapsed.setAttribute("data-tour", "live-timer");
-    elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
-
-    const aside = document.createElement("div");
-    aside.className = "wasla-live-list-row__aside";
 
     const actions = document.createElement("div");
     actions.className = "orders-card-actions wasla-orders-card__actions wasla-live-list-row__actions";
@@ -1328,35 +1613,25 @@ function attachBrowser(O, global, api) {
     details.className = "btn btn-outline-secondary wasla-live-screen-card__details";
     details.setAttribute("data-order-detail", String(order.id));
     details.textContent = message("viewDetails");
-    if (order.isDemo) details.hidden = true;
     actions.appendChild(actionGroup);
     actions.appendChild(details);
-    aside.appendChild(actions);
 
     article.appendChild(identity);
-    article.appendChild(items);
+    article.appendChild(content);
     article.appendChild(customer);
-    article.appendChild(total);
-    article.appendChild(elapsed);
-    article.appendChild(aside);
+    article.appendChild(actions);
+    syncListDetails(article, order);
     article.setAttribute("data-live-signature", api.orderContentSignature(order));
-    cardItems.set(article, JSON.stringify(order.items || []));
+    cardItems.set(article, JSON.stringify(cardLines(order)));
     cardTimes.set(article, timeKey(order, serverTimeUtc));
     return article;
   }
 
   function createPlatformBadge(platform, order) {
-    if (order && order.isDemo) {
-      const badge = document.createElement("span");
-      badge.className = "platform-badge wasla-demo-badge";
-      const label = message("demoBadge");
-      badge.setAttribute("aria-label", label);
-      badge.textContent = label;
-      return badge;
-    }
     const spec = platformSpec(platform);
     const badge = document.createElement("span");
     badge.className = "platform-badge " + spec.css;
+    badge.setAttribute("role", "img");
     badge.setAttribute("aria-label", spec.label);
     badge.title = spec.label;
     if (spec.icon) {
@@ -1374,6 +1649,178 @@ function attachBrowser(O, global, api) {
     return badge;
   }
 
+  /**
+   * WAS-318: the "Gel Al" marker of a customer pickup, beside the platform badge; the same marker the server pages draw
+   * (_OrderFulfillmentBadge). Platform and restaurant courier orders and an unknown mode have none.
+   */
+  function createFulfillmentBadge(order, compact) {
+    if (!order || order.fulfillmentMode !== "CustomerPickup") return null;
+    const label = message("fulfillmentPickup");
+    if (!label) return null;
+    const hint = message("fulfillmentPickupHint") || "";
+    const badge = document.createElement("span");
+    // Compact (summary and Focus lines, which hold only the platform, the code and the time): the icon alone, with the
+    // word read aloud and in the tooltip.
+    badge.className = "wasla-fulfillment-badge wasla-fulfillment-badge--pickup" + (compact ? " wasla-fulfillment-badge--compact" : "");
+    badge.setAttribute("data-fulfillment-badge", "CustomerPickup");
+    badge.title = compact ? (hint ? label + ": " + hint : label) : hint;
+    const icon = document.createElement("i");
+    icon.className = "bi bi-bag-check";
+    icon.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "wasla-fulfillment-badge__text" + (compact ? " visually-hidden" : "");
+    text.textContent = label;
+    badge.appendChild(icon);
+    badge.appendChild(text);
+    if (hint) {
+      const spoken = document.createElement("span");
+      spoken.className = "visually-hidden";
+      spoken.textContent = ": " + hint;
+      badge.appendChild(spoken);
+    }
+    return badge;
+  }
+
+  /** Adds, keeps or removes the fulfillment marker in its host so it matches the order. */
+  function syncFulfillmentBadge(host, order, compact) {
+    if (!host) return;
+    const current = host.querySelector("[data-fulfillment-badge]");
+    const wanted = createFulfillmentBadge(order, compact);
+    if (!wanted) {
+      if (current) current.remove();
+      return;
+    }
+    if (current) return;
+    host.appendChild(wanted);
+  }
+
+  // What happens at a requested time, by the kind the server sends. Any other kind shows the time alone.
+  const REQUESTED_TIME_MESSAGES = {
+    Delivery: "requestedDelivery",
+    CourierPickup: "requestedCourierPickup",
+    CustomerPickup: "requestedCustomerPickup"
+  };
+
+  /**
+   * The marker of an order for a later time, with that time (and its date when it is not today); the same marker the
+   * server pages draw (_OrderPreOrderBadge). Compact (summary lines): the icon alone, with the words read aloud and in
+   * the tooltip.
+   */
+  function createPreOrderBadge(order, serverTimeUtc, compact) {
+    const requested = order.requestedTime;
+    const time = requested ? formatReceived(requested.atUtc, serverTimeUtc) : "";
+    const kindKey = requested && Object.prototype.hasOwnProperty.call(REQUESTED_TIME_MESSAGES, requested.kind) ? REQUESTED_TIME_MESSAGES[requested.kind] : "";
+    const kind = kindKey ? message(kindKey) : "";
+    const label = message("preOrder");
+    const meaning = [kind, time].filter(Boolean).join(": ");
+    const badge = document.createElement("span");
+    badge.className = "wasla-preorder-badge" + (compact ? " wasla-preorder-badge--compact" : "");
+    badge.setAttribute("data-preorder-badge", "");
+    badge.title = compact ? [label, meaning].filter(Boolean).join(" · ") : meaning;
+    const icon = document.createElement("i");
+    icon.className = "bi bi-calendar-event";
+    icon.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "wasla-preorder-badge__text" + (compact ? " visually-hidden" : "");
+    text.textContent = label;
+    badge.appendChild(icon);
+    badge.appendChild(text);
+    if (time) {
+      if (kind) {
+        const spoken = document.createElement("span");
+        spoken.className = "visually-hidden";
+        spoken.textContent = " " + kind + ": ";
+        badge.appendChild(spoken);
+      }
+      const value = document.createElement("bdi");
+      value.className = "wasla-preorder-badge__time" + (compact ? " visually-hidden" : "");
+      value.setAttribute("data-preorder-time", "");
+      value.textContent = time;
+      badge.appendChild(value);
+    }
+    return badge;
+  }
+
+  /**
+   * Adds, replaces or removes the pre-order marker so it matches the order and today's date: root is the marker's host
+   * (data-preorder-host) or an entry that holds one. It comes before the other markers.
+   */
+  function syncPreOrderBadge(root, order, serverTimeUtc) {
+    if (!root || !root.querySelector) return;
+    const host = root.hasAttribute && root.hasAttribute("data-preorder-host") ? root : root.querySelector("[data-preorder-host]");
+    if (!host) return;
+    const current = host.querySelector("[data-preorder-badge]");
+    if (!api.preOrderSignature(order)) {
+      if (current) current.remove();
+      return;
+    }
+    const compact = host.getAttribute("data-preorder-host") === "compact";
+    const wanted = createPreOrderBadge(order, serverTimeUtc, compact);
+    if (current && current.title === wanted.title && current.textContent === wanted.textContent) return;
+    if (current) current.remove();
+    if (compact) host.appendChild(wanted);
+    else host.insertBefore(wanted, host.firstChild);
+  }
+
+  // WAS-340: the words of each receipt problem the server can set on an order. Any other value shows nothing.
+  const RECEIPT_PROBLEM_MESSAGES = {
+    Waiting: "receiptProblemWaiting",
+    Stuck: "receiptProblemStuck",
+    Failed: "receiptProblemFailed"
+  };
+
+  function receiptProblemOf(order) {
+    if (!order || typeof order.receiptProblem !== "string") return null;
+    return Object.prototype.hasOwnProperty.call(RECEIPT_PROBLEM_MESSAGES, order.receiptProblem) ? order.receiptProblem : null;
+  }
+
+  /**
+   * WAS-340: the receipt marker of an order whose receipt has a problem (waiting for Print Bridge, stuck while printing,
+   * or failed), from the snapshot's receiptProblem. Orders whose receipt is fine, or that have none, show nothing.
+   * Compact (summary and Focus lines): the icon alone, with the words read aloud and in the tooltip.
+   */
+  function createReceiptBadge(order, compact) {
+    const problem = receiptProblemOf(order);
+    if (!problem) return null;
+    const label = message(RECEIPT_PROBLEM_MESSAGES[problem]);
+    const badge = document.createElement("span");
+    badge.className = "wasla-receipt-badge wasla-receipt-badge--" + problem.toLowerCase()
+      + (compact ? " wasla-receipt-badge--compact" : "");
+    badge.setAttribute("data-receipt-badge", problem);
+    if (compact) badge.title = label;
+    const icon = document.createElement("i");
+    icon.className = problem === "Failed" ? "bi bi-printer-fill" : "bi bi-printer";
+    icon.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "wasla-receipt-badge__text" + (compact ? " visually-hidden" : "");
+    text.textContent = label;
+    badge.appendChild(icon);
+    badge.appendChild(text);
+    return badge;
+  }
+
+  /** Adds, replaces or removes the receipt marker in its host so it matches the order's receipt problem. */
+  function syncReceiptBadge(host, order, compact) {
+    if (!host) return;
+    const current = host.querySelector("[data-receipt-badge]");
+    const wanted = receiptProblemOf(order);
+    if (current && current.getAttribute("data-receipt-badge") === wanted) return;
+    if (current) current.remove();
+    const badge = wanted ? createReceiptBadge(order, compact) : null;
+    if (badge) host.appendChild(badge);
+  }
+
+  /**
+   * The receipt marker of a rendered Board card, Board summary line or List row. It is not part of the card's content
+   * signature, so a change of the receipt alone neither rebuilds the card nor reloads an open order detail.
+   */
+  function syncCardReceipt(card, order) {
+    const layout = card.getAttribute("data-live-layout");
+    if (layout === "board") syncReceiptBadge(card.querySelector("[data-fulfillment-host]"), order, false);
+    else if (layout === "board-summary") syncReceiptBadge(card.querySelector(".orders-card-platform"), order, true);
+    else if (layout === "list") syncReceiptBadge(card.querySelector("[data-fulfillment-host]"), order, false);
+  }
+
   function metaRow(label, value, valueAttr) {
     const row = document.createElement("div");
     row.className = "orders-card-meta__row";
@@ -1387,10 +1834,6 @@ function attachBrowser(O, global, api) {
     row.appendChild(valueEl);
     return row;
   }
-
-  // A List row shows at most this many lines of products; a longer order shows one line fewer and "+N" for the rest,
-  // so one large order does not make its row several times taller than the others. Details show every item.
-  const LIST_ITEM_LINES = 5;
 
   /**
    * A Board card's products, in the provider's order: the quantity (marked when 2 or more), the name, and under the name
@@ -1411,13 +1854,13 @@ function attachBrowser(O, global, api) {
       product.className = "wasla-live-screen-card__product";
       product.textContent = item.productName || "";
       line.appendChild(product);
-      const options = api.itemOptions(item);
-      if (options.length) {
+      const removedMark = O.opts.removedOptionMark;
+      api.itemOptionLines(item, removedMark).forEach(function (text) {
         const optionText = document.createElement("span");
-        optionText.className = "wasla-live-screen-card__options";
-        optionText.textContent = options.join(" · ");
+        optionText.className = "wasla-live-screen-card__options" + (removedMark && text.endsWith(removedMark) ? " is-removed" : "");
+        optionText.textContent = text;
         line.appendChild(optionText);
-      }
+      });
       const noteText = item.notes == null ? "" : String(item.notes).trim();
       if (noteText) {
         const label = document.createElement("span");
@@ -1425,13 +1868,17 @@ function attachBrowser(O, global, api) {
         label.textContent = message("itemNote") + ": ";
         const note = document.createElement("span");
         note.className = "wasla-live-screen-card__note";
-        note.textContent = noteText;
+        const noteWords = document.createElement("span");
+        noteWords.className = "wasla-live-screen-card__note-text";
+        noteWords.textContent = noteText;
+        note.appendChild(noteWords);
         line.appendChild(label);
         line.appendChild(note);
       }
       li.appendChild(qty);
       li.appendChild(document.createTextNode(" "));
       li.appendChild(line);
+      if (O.itemChange) O.itemChange.markItem(li, line, item);
       list.appendChild(li);
     });
     list.hidden = items.length === 0;
@@ -1447,58 +1894,106 @@ function attachBrowser(O, global, api) {
   }
 
   function fillItems(list, items) {
-    const listLayout = list.className.indexOf("wasla-live-list-row__items") >= 0;
-    if (!listLayout) {
-      fillBoardItems(list, items);
-      return;
-    }
+    if (list.className.indexOf("wasla-live-list-row__items") >= 0) fillListItems(list, items);
+    else fillBoardItems(list, items);
+  }
+
+  /**
+   * A List row's products: as many as on a Board card, each with its added options, its removed ingredients and its note.
+   * A longer order ends with "+N", and says when a product left out has a removed ingredient.
+   */
+  function fillListItems(list, items) {
     while (list.firstChild) list.removeChild(list.firstChild);
-    const shownCount = listLayout && items.length > LIST_ITEM_LINES ? LIST_ITEM_LINES - 1 : items.length;
-    items.slice(0, shownCount).forEach(function (item) {
+    const removedMark = O.opts.removedOptionMark;
+    items.slice(0, api.boardItemsShown(items.length)).forEach(function (item) {
       const li = document.createElement("li");
       li.className = "wasla-live-screen-card__item";
       const qty = document.createElement("span");
-      qty.className = "wasla-live-screen-card__qty";
-      qty.textContent = String(item.quantity) + "×";
+      qty.className = "wasla-live-screen-card__qty" + (Number(item.quantity) > 1 ? " is-multiple" : "");
+      qty.textContent = String(item.quantity) + "\u00d7";
+      const line = document.createElement("div");
+      line.className = "wasla-live-screen-card__line";
       const product = document.createElement("span");
       product.className = "wasla-live-screen-card__product";
       product.textContent = item.productName || "";
+      line.appendChild(product);
+      api.itemOptionGroups(item, removedMark).forEach(function (group) {
+        const options = document.createElement("span");
+        options.className = "wasla-live-screen-card__options" + (group.removed ? " is-removed" : "");
+        group.names.forEach(function (name, index) {
+          if (index) options.appendChild(document.createTextNode(" "));
+          const option = document.createElement("span");
+          option.textContent = (group.removed ? "- " : "+ ") + name;
+          options.appendChild(option);
+        });
+        line.appendChild(options);
+      });
+      const noteText = item.notes == null ? "" : String(item.notes).trim();
+      if (noteText) {
+        const label = document.createElement("span");
+        label.className = "visually-hidden";
+        label.textContent = message("itemNote") + ": ";
+        const note = document.createElement("span");
+        note.className = "wasla-live-screen-card__note wasla-live-list-row__item-note";
+        note.textContent = noteText;
+        line.appendChild(label);
+        line.appendChild(note);
+      }
       li.appendChild(qty);
       li.appendChild(document.createTextNode(" "));
-      li.appendChild(product);
-      const noteText = item.notes == null ? "" : String(item.notes);
-      if (noteText.trim()) {
-        const note = document.createElement("div");
-        if (listLayout) {
-          note.className = "wasla-live-screen-card__note wasla-live-list-row__item-note";
-          const icon = document.createElement("span");
-          icon.className = "bi bi-sticky wasla-live-list-row__note-icon";
-          icon.setAttribute("aria-hidden", "true");
-          const label = document.createElement("span");
-          label.className = "visually-hidden";
-          label.textContent = message("itemNote");
-          const text = document.createElement("span");
-          text.className = "wasla-live-list-row__note-text";
-          text.textContent = noteText;
-          note.appendChild(icon);
-          note.appendChild(label);
-          note.appendChild(text);
-        } else {
-          note.className = "wasla-live-screen-card__note text-muted";
-          note.textContent = noteText;
-        }
-        li.appendChild(note);
-      }
+      li.appendChild(line);
+      if (O.itemChange) O.itemChange.markItem(li, line, item);
       list.appendChild(li);
     });
-    if (shownCount < items.length) {
+    const hidden = api.hiddenItems(items, removedMark);
+    if (hidden.count) {
       const more = document.createElement("li");
       more.className = "wasla-live-list-row__more";
       more.setAttribute("data-items-more", "");
-      more.textContent = fillTemplate(message("boardItemsHidden"), [formatCount(items.length - shownCount)]);
+      const count = document.createElement("span");
+      count.textContent = fillTemplate(message("boardItemsHidden"), [formatCount(hidden.count)]);
+      more.appendChild(count);
+      if (hidden.removed) {
+        const removed = document.createElement("span");
+        removed.className = "is-removed";
+        removed.setAttribute("data-items-more-removed", "");
+        removed.textContent = fillTemplate(message("hiddenItemsRemoved"), [formatCount(hidden.removed)]);
+        more.appendChild(document.createTextNode(" "));
+        more.appendChild(removed);
+      }
       list.appendChild(more);
     }
     list.hidden = items.length === 0;
+    // Two columns from four products on; the order note then goes under them.
+    const content = list.parentElement;
+    if (content) content.classList.toggle("wasla-live-list-row__content--long", items.length > 3);
+  }
+
+  // The orders whose details button has already pulsed: a poll, another view or a new row of the same order never repeats it.
+  const pulsedDetails = new Set();
+
+  /**
+   * Marks "View details" when the row leaves products out. The mark pulses three times when the order first shows it
+   * (wasla-live-screen.css; not with reduced motion) and then stays.
+   */
+  function syncListDetails(row, order) {
+    const details = row.querySelector("[data-order-detail]");
+    if (!details) return;
+    const marked = api.hiddenItems(cardLines(order), O.opts.removedOptionMark).count > 0;
+    details.classList.toggle("is-marked", marked);
+    const id = String(order.id);
+    if (!marked || pulsedDetails.has(id)) return;
+    pulsedDetails.add(id);
+    details.classList.add("is-pulsing");
+    details.addEventListener("animationend", function () { details.classList.remove("is-pulsing"); }, { once: true });
+  }
+
+  /** The order time stands without its label; the import time, which stands in for a missing one, keeps its own. */
+  function syncListTimeLabel(root, order) {
+    const label = root.querySelector("[data-order-time-label]");
+    if (!label) return;
+    setText(label, orderTimeLabel(order));
+    label.className = "wasla-live-list-row__received-label" + (api.hasPlacedTime(order) ? " visually-hidden" : "");
   }
 
   function orderNoteText(order) {
@@ -1539,9 +2034,9 @@ function attachBrowser(O, global, api) {
     }
     // The order note follows the products, right above the total and the next action: it is read after what to cook
     // and before the order is approved or handed over.
-    const footer = body.querySelector(".wasla-live-card__footer");
-    if (block.parentElement !== body || (footer && block.nextElementSibling !== footer)) {
-      if (footer) body.insertBefore(block, footer);
+    const next = body.querySelector("[data-accept-deadline]") || body.querySelector(".wasla-live-card__footer");
+    if (block.parentElement !== body || (next && block.nextElementSibling !== next)) {
+      if (next) body.insertBefore(block, next);
       else body.appendChild(block);
     }
     const textEl = block.querySelector("[data-order-note-text]");
@@ -1549,12 +2044,11 @@ function attachBrowser(O, global, api) {
     if (textEl) textEl.title = note;
   }
 
-  function syncListOrderNote(customer, order) {
+  function syncListOrderNote(content, order) {
     const note = orderNoteText(order);
-    let block = customer.querySelector("[data-order-note]");
+    let block = content.querySelector("[data-order-note]");
     if (!note) {
       if (block) block.remove();
-      customer.classList.toggle("wasla-live-list-row__customer--with-note", false);
       return;
     }
     if (!block) {
@@ -1569,12 +2063,9 @@ function attachBrowser(O, global, api) {
       text.setAttribute("data-order-note-text", "");
       block.appendChild(label);
       block.appendChild(text);
-      customer.appendChild(block);
+      content.appendChild(block);
     }
-    const textEl = block.querySelector("[data-order-note-text]");
-    if (textEl && textEl.textContent !== note) textEl.textContent = note;
-    if (textEl) textEl.title = note;
-    customer.classList.toggle("wasla-live-list-row__customer--with-note", true);
+    setText(block.querySelector("[data-order-note-text]"), note);
   }
 
   function syncListCustomer(root, order) {
@@ -1582,20 +2073,67 @@ function attachBrowser(O, global, api) {
       ? root
       : root.querySelector(".wasla-live-list-row__customer");
     if (!customer) return;
-    const name = order.customerName == null ? "" : String(order.customerName);
+    const name = order.customerName == null ? "" : String(order.customerName).trim();
     const address = order.customerAddress == null ? "" : String(order.customerAddress).trim();
     const nameEl = customer.querySelector("[data-customer-name]");
-    if (nameEl && nameEl.className.indexOf("wasla-live-list-row__customer-name") >= 0) {
-      if (nameEl.textContent !== name) nameEl.textContent = name;
-      nameEl.hidden = !name.trim();
-    }
+    setText(nameEl, name);
+    if (nameEl) nameEl.hidden = !name;
     const addressEl = customer.querySelector("[data-customer-address]");
-    if (addressEl) {
-      if (addressEl.textContent !== address) addressEl.textContent = address;
-      addressEl.hidden = !address;
-      addressEl.title = address;
+    setText(addressEl, address);
+    if (addressEl) addressEl.hidden = !address;
+    syncListAddressDirections(customer, addressEl, order);
+    syncListDoorCode(customer, addressEl, order);
+  }
+
+  // WAS-330: the address directions, as the platform sent them, right under the address, with the platform's own label.
+  function syncListAddressDirections(customer, addressEl, order) {
+    const directions = order.customerAddressDirections == null ? "" : String(order.customerAddressDirections).trim();
+    let block = customer.querySelector("[data-customer-address-directions]");
+    if (!directions || !addressEl) {
+      if (block) block.remove();
+      return;
     }
-    syncListOrderNote(customer, order);
+    if (!block) {
+      block = document.createElement("p");
+      block.className = "wasla-live-list-row__customer-directions";
+      block.setAttribute("data-customer-address-directions", "");
+      const label = document.createElement("span");
+      label.className = "wasla-live-list-row__customer-directions-label";
+      label.textContent = message("addressDirections." + order.platform) + ": ";
+      const text = document.createElement("span");
+      text.setAttribute("data-customer-address-directions-text", "");
+      text.dir = "auto";
+      block.appendChild(label);
+      block.appendChild(text);
+    }
+    if (block.previousElementSibling !== addressEl) addressEl.insertAdjacentElement("afterend", block);
+    const textEl = block.querySelector("[data-customer-address-directions-text]");
+    if (textEl && textEl.textContent !== directions) textEl.textContent = directions;
+    block.title = directions;
+  }
+
+  // The code or name for the customer's door, right under the address and before its directions.
+  function syncListDoorCode(customer, addressEl, order) {
+    const code = order.customerDoorCode == null ? "" : String(order.customerDoorCode).trim();
+    let block = customer.querySelector("[data-customer-door-code]");
+    if (!code || !addressEl) {
+      if (block) block.remove();
+      return;
+    }
+    if (!block) {
+      block = document.createElement("p");
+      block.className = "wasla-live-list-row__customer-directions";
+      block.setAttribute("data-customer-door-code", "");
+      const label = document.createElement("span");
+      label.className = "wasla-live-list-row__customer-directions-label";
+      label.textContent = message("doorCode") + ": ";
+      block.appendChild(label);
+      block.appendChild(document.createElement("bdi"));
+    }
+    if (block.previousElementSibling !== addressEl) addressEl.insertAdjacentElement("afterend", block);
+    const value = block.querySelector("bdi");
+    if (value.textContent !== code) value.textContent = code;
+    block.title = code;
   }
 
   const ORDER_NOTE_ATTENTION_MS = 10000;
@@ -1759,6 +2297,16 @@ function attachBrowser(O, global, api) {
     } catch (error) {
       if (typeof O.debugWarn === "function") O.debugWarn("orderNoteAttention", error);
     }
+    try {
+      syncDialogCourier();
+    } catch (error) {
+      if (typeof O.debugWarn === "function") O.debugWarn("courierArrival", error);
+    }
+    try {
+      if (toast) toast.sync();
+    } catch (error) {
+      if (typeof O.debugWarn === "function") O.debugWarn("acceptToast", error);
+    }
     return result;
   }
 
@@ -1797,8 +2345,8 @@ function attachBrowser(O, global, api) {
       changed = true;
     }
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
-    setText(card.querySelector("[data-order-time-label]"), orderTimeLabel(order));
-    syncLate(card, order, serverTimeUtc);
+    syncListTimeLabel(card, order);
+    syncPreOrderBadge(card, order, serverTimeUtc);
     cardTimes.set(card, key);
     return changed;
   }
@@ -1826,12 +2374,16 @@ function attachBrowser(O, global, api) {
       status.textContent = statusLabel(order.status);
       if (status.title) status.title = status.textContent;
     }
-    const link = card.querySelector(".wasla-live-screen-card__code a");
-    if (link) link.textContent = order.displayNumber || "";
-    const boardCode = card.getAttribute("data-live-layout") === "board" ? card.querySelector(".wasla-live-screen-card__code > *") : null;
-    if (boardCode) boardCode.title = order.displayNumber || "";
+    const codeHost = card.querySelector(".wasla-live-screen-card__code");
+    const mainCode = codeHost ? codeHost.firstElementChild : null;
+    syncCodes(codeHost, mainCode, order, card.querySelector("[data-codes-host]"));
+    if (mainCode && card.getAttribute("data-live-layout") === "board") mainCode.title = api.orderCodes(order).line;
+    syncFulfillmentBadge(card.querySelector("[data-fulfillment-host]") || card.querySelector(".orders-card-platform"), order);
+    syncPreOrderBadge(card, order, serverTimeUtc);
     if (card.getAttribute("data-live-layout") === "list") {
       syncListCustomer(card, order);
+      syncListOrderNote(card.querySelector(".wasla-live-list-row__content"), order);
+      syncListDetails(card, order);
       const fresh = card.querySelector("[data-new-badge]");
       if (fresh) fresh.hidden = order.status === "New";
     } else if (card.getAttribute("data-live-layout") === "board") {
@@ -1840,30 +2392,28 @@ function attachBrowser(O, global, api) {
       syncBoardOrderNote(card, order);
     }
     const items = card.querySelector(".wasla-live-screen-card__items");
-    const itemsSignature = JSON.stringify(order.items || []);
+    const itemsSignature = JSON.stringify(cardLines(order));
     if (items && cardItems.get(card) !== itemsSignature) {
-      fillItems(items, order.items || []);
+      fillItems(items, cardLines(order));
       cardItems.set(card, itemsSignature);
     }
     setText(
       card.querySelector("[data-total]"),
-      card.getAttribute("data-live-layout") === "list"
-        ? formatListMoney(order.totalAmount)
-        : (" " + formatMoney(order.totalAmount)));
+      (card.getAttribute("data-live-layout") === "list" ? "" : " ") + totalText(order));
     setText(card.querySelector("[data-received]"), (card.getAttribute("data-live-layout") === "list" ? "" : " ") + formatReceived(orderTimeUtc(order), serverTimeUtc));
     setText(card.querySelector("[data-elapsed]"), formatElapsed(serverTimeUtc, orderTimeUtc(order)));
     markReceivedDay(card.querySelector("[data-received-row]"), orderTimeUtc(order), serverTimeUtc);
-    setText(card.querySelector("[data-order-time-label]"), orderTimeLabel(order));
-    syncLate(card, order, serverTimeUtc);
+    syncListTimeLabel(card, order);
     const actions = card.querySelector("[data-order-actions]");
     const noticeChanged = !!actions
-      && (actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order);
+      && ((actions.getAttribute("data-auto-approve-unconfirmed") === "true") !== isAutoApproveUnconfirmed(order)
+        || (actions.getAttribute("data-reported-steps") || "") !== api.reportedSteps(order));
     if (statusChanged || noticeChanged) {
       if (actions) fillActions(actions, order);
     } else {
-      // The confirmation dialog reads the order's total from its buttons.
+      // The confirmation dialog reads the order's codes and total from its buttons.
       card.querySelectorAll("[data-order-total]").forEach(function (button) {
-        button.setAttribute("data-order-total", formatMoney(order.totalAmount));
+        setDialogOrder(button, order);
       });
     }
     card.setAttribute("data-live-signature", signature);
@@ -1931,7 +2481,7 @@ function attachBrowser(O, global, api) {
     const summaries = board ? document.createElement("div") : null;
     if (summaries) summaries.className = "wasla-live-board__summaries";
     boardColumns.forEach(function (spec) {
-      const summary = board && SUMMARY_COLUMNS[spec.key];
+      const summary = focus || (board && SUMMARY_COLUMNS[spec.key]);
       const column = document.createElement("section");
       column.className = board
         ? "wasla-live-board__column" + (summary ? " wasla-live-board__summary" : "")
@@ -1942,7 +2492,7 @@ function attachBrowser(O, global, api) {
       heading.className = board ? "wasla-live-board__heading" : (focus ? "wasla-live-focus__heading" : "wasla-live-group__heading");
       column.setAttribute("aria-labelledby", heading.id);
       const title = document.createElement("span");
-      title.className = board ? "wasla-live-board__title" : "";
+      title.className = board ? "wasla-live-board__title" : (focus ? "wasla-live-focus__title" : "");
       title.textContent = message(spec.label);
       const count = document.createElement("span");
       count.className = board ? "wasla-live-board__count" : (focus ? "wasla-live-focus__count" : "wasla-live-group__count");
@@ -1956,12 +2506,12 @@ function attachBrowser(O, global, api) {
       if (summary) {
         const toggle = document.createElement("button");
         toggle.type = "button";
-        toggle.className = "wasla-live-board__toggle";
+        toggle.className = board ? "wasla-live-board__toggle" : "wasla-live-focus__toggle";
         toggle.setAttribute("data-board-summary-toggle", spec.key);
         toggle.setAttribute("aria-controls", list.id);
         toggle.setAttribute("aria-expanded", String(!!readSummaryOpen()[spec.key]));
         const chevron = document.createElement("span");
-        chevron.className = "wasla-live-board__chevron bi bi-chevron-down";
+        chevron.className = board ? "wasla-live-board__chevron bi bi-chevron-down" : "wasla-live-focus__chevron bi bi-chevron-right";
         chevron.setAttribute("aria-hidden", "true");
         toggle.appendChild(title);
         toggle.appendChild(count);
@@ -1978,7 +2528,7 @@ function attachBrowser(O, global, api) {
       column.appendChild(heading);
       column.appendChild(list);
       column.appendChild(empty);
-      (summary ? summaries : root).appendChild(column);
+      (summary && summaries ? summaries : root).appendChild(column);
       if (summary) applySummaryState(column, spec.key);
     });
     if (summaries) root.appendChild(summaries);
@@ -2009,6 +2559,8 @@ function attachBrowser(O, global, api) {
     if (selectedOrderId) ids.add(String(selectedOrderId));
     const open = O.liveDetailModal && typeof O.liveDetailModal.getOpenOrderId === "function" ? O.liveDetailModal.getOpenOrderId() : null;
     if (open) ids.add(String(open));
+    // An order about to be lost is among the oldest New ones, so a very long column would leave it behind "Show more".
+    if (deadlines) deadlines.expiringIds().forEach(function (id) { ids.add(id); });
     return ids;
   }
 
@@ -2018,8 +2570,6 @@ function attachBrowser(O, global, api) {
 
   /** Counts the order in its group and says whether it is rendered. */
   function pageOrder(pager, key, order, pinned) {
-    // The practice order is always rendered and, as in the column count, never counted (order training).
-    if (order.isDemo) return true;
     pager.totals[key] = (pager.totals[key] || 0) + 1;
     const shown = pager.shown[key] || 0;
     if (shown >= groupLimit(key) && !pinned.has(String(order.id))) return false;
@@ -2137,12 +2687,19 @@ function attachBrowser(O, global, api) {
     return parts.join(", ");
   }
 
+  /** When the customer collects a pickup order ("Gel Al"), when the platform stated it. */
+  function pickupTimeUtc(order) {
+    if (!order || order.fulfillmentMode !== "CustomerPickup") return "";
+    const requested = order.requestedTime;
+    return requested && requested.kind === "CustomerPickup" ? requested.atUtc || "" : "";
+  }
+
   function queueSignature(order) {
     const items = order.items || [];
     const itemPart = items.map(function (item) {
       return String(item.quantity) + "\u001f" + (item.productName || "");
     }).join("\u001e");
-    return [order.status || "", order.displayNumber || "", order.platform || "", itemPart].join("\u001d");
+    return [order.status || "", api.orderCodes(order).line, order.platform || "", order.fulfillmentMode || "", api.preOrderSignature(order), pickupTimeUtc(order), itemPart].join("\u001d");
   }
 
   function createBrandedEmpty(kind) {
@@ -2160,9 +2717,9 @@ function attachBrowser(O, global, api) {
     if (kind === "selectOrder") {
       title.textContent = message("selectOrder");
       description.textContent = message("selectOrderDescription");
-    } else if (kind === "practice") {
-      title.textContent = message("noPracticeOrder");
-      description.textContent = message("noPracticeOrderDescription");
+    } else if (kind === "noPlatform") {
+      title.textContent = message("noPlatform");
+      description.textContent = message("noPlatformDescription");
     } else {
       title.textContent = message("noDisplayableOrders");
       description.textContent = message("noDisplayableOrdersDescription");
@@ -2170,6 +2727,16 @@ function attachBrowser(O, global, api) {
     empty.appendChild(mark);
     empty.appendChild(title);
     empty.appendChild(description);
+    // The page gives the address only to a user who may connect a platform.
+    const connectUrl = kind === "noPlatform" ? O.opts.connectPlatformUrl : null;
+    if (connectUrl) {
+      const action = document.createElement("a");
+      action.className = "btn btn-outline-secondary wasla-live-empty__action";
+      action.setAttribute("data-live-connect-platform", "");
+      action.href = connectUrl;
+      action.textContent = message("connectPlatform");
+      empty.appendChild(action);
+    }
     return empty;
   }
 
@@ -2191,11 +2758,10 @@ function attachBrowser(O, global, api) {
     return null;
   }
 
-  function showAcceptedEmpty(host) {
+  /** No order to show. Only the server's own "no connection" (WAS-291) says why; an unread status claims nothing. */
+  function showAcceptedEmpty(host, snapshot) {
     removeLivePresentations(host);
-    // During order training the board holds only the practice order, so its empty state speaks of that order and never
-    // says the restaurant has no orders (WAS-117).
-    const kind = api.isIsolatedSnapshot(renderedSnapshot) ? "practice" : "none";
+    const kind = snapshot.sync && snapshot.sync.state === "NotConnected" ? "noPlatform" : "none";
     const existing = hostEmpty(host);
     if (existing && existing.getAttribute("data-live-empty") === kind) return existing;
     if (existing) removeKeepingFocus(existing, host);
@@ -2297,10 +2863,16 @@ function attachBrowser(O, global, api) {
     panel.setAttribute("role", "region");
     panel.setAttribute("aria-labelledby", panelHeading.id);
     const back = document.createElement("button");
-    back.className = "btn btn-link btn-sm px-0 wasla-live-focus__back";
+    back.className = "wasla-live-focus__back";
     back.setAttribute("type", "button");
     back.setAttribute("data-focus-back", "");
-    back.textContent = message("backToQueue");
+    const backIcon = document.createElement("span");
+    backIcon.className = "wasla-live-focus__back-icon bi bi-chevron-left";
+    backIcon.setAttribute("aria-hidden", "true");
+    const backText = document.createElement("span");
+    backText.textContent = message("backToQueue");
+    back.appendChild(backIcon);
+    back.appendChild(backText);
     const detail = document.createElement("div");
     detail.id = "ordersLiveFocusDetail";
     detail.className = "wasla-live-focus__detail";
@@ -2313,6 +2885,34 @@ function attachBrowser(O, global, api) {
     return root;
   }
 
+  /** A queue line shows the restaurant's number alone: the platform's codes are in its tooltip and read aloud. */
+  function syncEntryCodes(host, main, order, codesHost) {
+    syncCodes(host, main, order, codesHost);
+    host.title = api.orderCodes(order).line;
+  }
+
+  /** "Pre-order · 19:30" and "Pickup · 14:45" under a queue line; a pre-order's pickup does not repeat the time. */
+  function syncEntryExtra(entry, order, serverTimeUtc) {
+    syncPreOrderBadge(entry, order, serverTimeUtc);
+    const host = entry.querySelector("[data-pickup-host]");
+    if (!host) return;
+    syncFulfillmentBadge(host, order, false);
+    const badge = host.querySelector("[data-fulfillment-badge]");
+    const atUtc = badge && !api.preOrderSignature(order) ? pickupTimeUtc(order) : "";
+    let time = host.querySelector("[data-pickup-line-time]");
+    if (!atUtc) {
+      if (time) time.remove();
+      return;
+    }
+    if (!time) {
+      time = document.createElement("bdi");
+      time.className = "wasla-live-focus-entry__pickup-time";
+      time.setAttribute("data-pickup-line-time", "");
+      host.appendChild(time);
+    }
+    setText(time, formatReceived(atUtc, serverTimeUtc));
+  }
+
   function createFocusEntry(order, serverTimeUtc) {
     const button = document.createElement("button");
     button.className = "wasla-live-focus-entry";
@@ -2322,30 +2922,25 @@ function attachBrowser(O, global, api) {
     button.setAttribute("data-order-status", order.status || "");
     button.setAttribute("data-received-at", order.receivedAtUtc || "");
     button.setAttribute("aria-pressed", "false");
-    if (order.isDemo) button.setAttribute("data-wasla-demo", "true");
 
     const code = document.createElement("span");
     code.className = "wasla-live-focus-entry__code";
-    code.setAttribute("data-order-code", "");
-    code.textContent = order.displayNumber || "";
+    const mainCode = document.createElement("span");
+    mainCode.setAttribute("data-order-code", "");
+    code.appendChild(mainCode);
+    const codes = document.createElement("span");
+    codes.className = "wasla-live-focus-entry__codes";
+    codes.setAttribute("data-codes-host", "");
+    syncEntryCodes(code, mainCode, order, codes);
 
-    const meta = document.createElement("span");
-    meta.className = "wasla-live-focus-entry__meta";
     const platformHost = document.createElement("span");
+    platformHost.className = "wasla-live-focus-entry__platform";
     platformHost.setAttribute("data-platform-host", "");
     platformHost.appendChild(createPlatformBadge(order.platform, order));
-    const status = document.createElement("span");
-    status.className = statusClass(order.status);
-    status.setAttribute("data-status-badge", "");
-    status.textContent = statusLabel(order.status);
     const elapsed = document.createElement("span");
     elapsed.className = "wasla-live-focus-entry__elapsed";
     elapsed.setAttribute("data-elapsed", "");
-    elapsed.setAttribute("data-tour", "live-timer");
-    elapsed.textContent = formatElapsed(serverTimeUtc, orderTimeUtc(order));
-    meta.appendChild(platformHost);
-    meta.appendChild(status);
-    meta.appendChild(elapsed);
+    elapsed.textContent = entryTime(order, serverTimeUtc);
 
     const summary = document.createElement("span");
     summary.className = "wasla-live-focus-entry__summary";
@@ -2353,9 +2948,32 @@ function attachBrowser(O, global, api) {
     summary.textContent = productSummary(order.items);
     summary.title = summary.textContent;
 
+    // A line of its own, only for a pre-order or a customer pickup.
+    const extra = document.createElement("span");
+    extra.className = "wasla-live-focus-entry__extra";
+    const preOrderHost = document.createElement("span");
+    preOrderHost.className = "wasla-live-focus-entry__preorder";
+    preOrderHost.setAttribute("data-preorder-host", "");
+    const pickupHost = document.createElement("span");
+    pickupHost.className = "wasla-live-focus-entry__pickup";
+    pickupHost.setAttribute("data-pickup-host", "");
+    extra.appendChild(preOrderHost);
+    extra.appendChild(pickupHost);
+
+    // The group's heading, line and colour say the status; the words stay for a screen reader.
+    const status = document.createElement("span");
+    status.className = "visually-hidden";
+    status.setAttribute("data-status-badge", "");
+    status.textContent = statusLabel(order.status);
+
     button.appendChild(code);
-    button.appendChild(meta);
+    button.appendChild(codes);
+    button.appendChild(platformHost);
+    button.appendChild(elapsed);
     button.appendChild(summary);
+    button.appendChild(extra);
+    button.appendChild(status);
+    syncEntryExtra(button, order, serverTimeUtc);
     button.setAttribute("data-live-signature", queueSignature(order));
     button.setAttribute("data-platform", order.platform || "");
     return button;
@@ -2363,7 +2981,8 @@ function attachBrowser(O, global, api) {
 
   function updateFocusEntry(entry, order, serverTimeUtc) {
     const signature = queueSignature(order);
-    const elapsed = formatElapsed(serverTimeUtc, orderTimeUtc(order));
+    const elapsed = entryTime(order, serverTimeUtc);
+    syncEntryExtra(entry, order, serverTimeUtc);
     if (entry.getAttribute("data-live-signature") === signature) {
       const elapsedEl = entry.querySelector("[data-elapsed]");
       if (elapsedEl && elapsedEl.textContent !== elapsed) {
@@ -2375,12 +2994,9 @@ function attachBrowser(O, global, api) {
     entry.setAttribute("data-order-status", order.status || "");
     entry.setAttribute("data-received-at", order.receivedAtUtc || "");
     const code = entry.querySelector("[data-order-code]");
-    if (code) code.textContent = order.displayNumber || "";
+    if (code) syncEntryCodes(code.parentElement, code, order, entry.querySelector("[data-codes-host]"));
     const status = entry.querySelector("[data-status-badge]");
-    if (status) {
-      status.className = statusClass(order.status);
-      status.textContent = statusLabel(order.status);
-    }
+    if (status) status.textContent = statusLabel(order.status);
     if (entry.getAttribute("data-platform") !== (order.platform || "")) {
       const platformHost = entry.querySelector("[data-platform-host]");
       if (platformHost) {
@@ -2420,9 +3036,11 @@ function attachBrowser(O, global, api) {
     const elapsed = formatElapsed(serverTimeUtc, orderTimeUtc(order));
     const elapsedEl = panel.querySelector("[data-elapsed]");
     if (elapsedEl && elapsedEl.textContent !== elapsed) elapsedEl.textContent = elapsed;
+    syncDeadlineLine(panel, panel.querySelector(".wasla-focus-order__head"), order);
+    syncOpenCourier(panel, order, serverTimeUtc);
     if (typeof order.totalAmount === "number" && isFinite(order.totalAmount)) {
       const totalEl = panel.querySelector(".wasla-live-detail__grand dd");
-      const total = formatMoney(order.totalAmount);
+      const total = totalText(order, "totalUnknown");
       if (totalEl && totalEl.textContent !== total) totalEl.textContent = total;
     }
   }
@@ -2438,48 +3056,33 @@ function attachBrowser(O, global, api) {
     if (panelId && panelId !== id) return;
     if (!panelId) panel.setAttribute("data-order-id", id);
     const note = orderNoteText(order);
+    const info = panel.querySelector("[data-focus-info]");
     let block = panel.querySelector("[data-order-note]");
     if (!note) {
       if (block) block.remove();
-      return;
-    }
-    if (!block) {
-      block = document.createElement("div");
-      block.className = "wasla-live-focus-order-note";
-      block.setAttribute("data-order-note", "");
-      const label = document.createElement("span");
-      label.className = "wasla-live-focus-order-note__label";
-      label.textContent = message("orderNote");
-      const text = document.createElement("p");
-      text.className = "wasla-live-focus-order-note__text";
-      text.setAttribute("data-order-note-text", "");
-      block.appendChild(label);
-      block.appendChild(text);
-      placeFocusOrderNote(panel, block);
     } else {
-      placeFocusOrderNote(panel, block);
+      if (!block) {
+        block = document.createElement("div");
+        block.className = "wasla-live-focus-order-note";
+        block.setAttribute("data-order-note", "");
+        const label = document.createElement("span");
+        label.className = "wasla-live-focus-order-note__label";
+        label.textContent = message("orderNote");
+        const text = document.createElement("p");
+        text.className = "wasla-live-focus-order-note__text";
+        text.setAttribute("data-order-note-text", "");
+        block.appendChild(label);
+        block.appendChild(text);
+        (info || panel).appendChild(block);
+      }
+      const textEl = block.querySelector("[data-order-note-text]");
+      if (textEl && textEl.textContent !== note) textEl.textContent = note;
     }
-    const textEl = block.querySelector("[data-order-note-text]");
-    if (textEl && textEl.textContent !== note) textEl.textContent = note;
-    if (textEl) textEl.title = note;
-  }
-
-  function placeFocusOrderNote(panel, block) {
-    const facts = panel.querySelector(".wasla-live-detail__facts");
-    const list = facts && facts.querySelector(".wasla-live-detail__fact-list");
-    if (facts && list && list.parentElement === facts) {
-      if (list.nextElementSibling !== block) facts.insertBefore(block, list.nextSibling);
-      return;
+    // The soft area holds the pre-order, the pickup and the note: without any of them there is no area.
+    if (info) {
+      const empty = info.children.length === 0;
+      if (info.hidden !== empty) info.hidden = empty;
     }
-    if (facts) {
-      if (block.parentElement !== facts) facts.appendChild(block);
-      return;
-    }
-    const body = panel.querySelector(".wasla-live-detail__body");
-    const actions = panel.querySelector(".wasla-live-detail__actions");
-    if (body) body.appendChild(block);
-    else if (actions && actions.parentElement === panel) panel.insertBefore(block, actions);
-    else panel.appendChild(block);
   }
 
   function syncFocusOrderNoteFromSnapshot() {
@@ -2548,22 +3151,16 @@ function attachBrowser(O, global, api) {
     if (!force && !detailStale && failedOrderId === id && failedSignature === signature) return;
     if (!force && !detailStale && loadingOrderId === id && loadingSignature === signature) return;
     const detail = detailNode();
-    if (detail && order.isDemo) {
-      abandonDetail();
-      while (detail.firstChild) detail.removeChild(detail.firstChild);
-      const card = createCard(order, renderedSnapshot.serverTimeUtc);
-      card.classList.add("wasla-demo-focus-card");
-      card.setAttribute("role", "group");
-      detail.appendChild(card);
-      detail.setAttribute("aria-busy", "false");
-      loadedOrderId = id;
-      loadedSignature = signature;
-      return;
-    }
     const loader = O.liveDetailModal && O.liveDetailModal.loadPanel;
     if (!detail || !loader) return;
     const replaceAll = loadedOrderId !== id || !detail.querySelector(".wasla-live-detail");
     prepareDetail(detail, replaceAll);
+    const shownProducts = replaceAll ? null : detail.querySelector("[data-detail-scroll]");
+    let scrolledTo = 0;
+    if (shownProducts) {
+      scrolledTo = shownProducts.scrollTop || 0;
+      shownProducts.addEventListener("scroll", function () { scrolledTo = shownProducts.scrollTop; }, { passive: true });
+    }
     const generation = ++detailGeneration;
     loadingOrderId = id;
     loadingSignature = signature;
@@ -2580,6 +3177,9 @@ function attachBrowser(O, global, api) {
           loadedSignature = signature;
           failedOrderId = null;
           failedSignature = null;
+          // The same order read again: its products stay where the operator scrolled them.
+          const products = detail.querySelector("[data-detail-scroll]");
+          if (products && scrolledTo) products.scrollTop = scrolledTo;
           const refreshed = findOrder(id);
           if (refreshed && renderedSnapshot) syncFocusedDetailPresentation(refreshed, renderedSnapshot.serverTimeUtc, detail);
         } else {
@@ -2608,6 +3208,47 @@ function attachBrowser(O, global, api) {
     return null;
   }
 
+  /**
+   * What takes keyboard focus in the queue: the wanted line, or the heading button of its closed group; without one the
+   * first line on the page.
+   */
+  function queueFocusTarget(host, wanted) {
+    if (!host) return null;
+    const closedToggle = function (entry) {
+      const list = entry.closest ? entry.closest("[data-board-list]") : null;
+      if (!list || !list.hidden) return null;
+      return host.querySelector('[data-board-summary-toggle="' + list.getAttribute("data-board-list") + '"]');
+    };
+    if (wanted) return closedToggle(wanted) || wanted;
+    const entries = host.querySelectorAll("[data-focus-select]");
+    for (let i = 0; i < entries.length; i++) {
+      if (!closedToggle(entries[i])) return entries[i];
+    }
+    return entries.length ? closedToggle(entries[0]) : host;
+  }
+
+  /** At once: Bootstrap makes page scrolling smooth, and the queue would slide back into place. */
+  function scrollPage(top) {
+    if (typeof global.scrollTo === "function") global.scrollTo({ left: 0, top: top, behavior: "instant" });
+  }
+
+  /**
+   * On a phone the opened order takes the whole screen (wasla-live-screen.css hides the bar, the counters and the
+   * queue): it opens at its top with focus on "Back to orders", and the queue comes back where it was.
+   */
+  function showNarrowDetail(host) {
+    const root = host.querySelector(".wasla-live-focus");
+    if (!root || root.classList.contains("wasla-live-focus--show-detail")) return;
+    pageScrollTop = global.scrollY || 0;
+    narrowDetail = true;
+    root.classList.add("wasla-live-focus--show-detail");
+    scrollPage(0);
+    const detail = root.querySelector("[data-focus-detail]");
+    if (detail) detail.scrollTop = 0;
+    const back = root.querySelector("[data-focus-back]");
+    if (back && typeof back.focus === "function") back.focus({ preventScroll: true });
+  }
+
   function selectOrder(id, fromUser) {
     if (!id || !findOrder(id)) return;
     const next = String(id);
@@ -2619,7 +3260,7 @@ function attachBrowser(O, global, api) {
       focusOpener = selectedEntry(host);
       const queue = host.querySelector(".wasla-live-focus__queue");
       if (queue) queueScrollTop = queue.scrollTop || 0;
-      if (isNarrow()) narrowDetail = true;
+      if (isNarrow()) showNarrowDetail(host);
     }
     const root = host && host.querySelector(".wasla-live-focus");
     if (root) root.classList.toggle("wasla-live-focus--show-detail", !!(narrowDetail && isNarrow()));
@@ -2643,7 +3284,8 @@ function attachBrowser(O, global, api) {
     if (root) root.classList.toggle("wasla-live-focus--show-detail", false);
     const queue = host.querySelector(".wasla-live-focus__queue");
     if (queue) queue.scrollTop = queueScrollTop;
-    const target = (focusOpener && focusOpener.parentElement && focusOpener) || selectedEntry(host) || host.querySelector("[data-focus-select]") || host;
+    if (isNarrow()) scrollPage(pageScrollTop);
+    const target = queueFocusTarget(host, (focusOpener && focusOpener.parentElement && focusOpener) || selectedEntry(host));
     if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
   }
 
@@ -2676,7 +3318,7 @@ function attachBrowser(O, global, api) {
     const stuck = (panelHidden && panel && panel.contains(active)) || (backHidden && active === back);
     if (!stuck) return;
     const host = document.getElementById(hostId);
-    const target = selectedEntry(host) || root.querySelector("[data-focus-select]") || host;
+    const target = queueFocusTarget(host, selectedEntry(host));
     if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
   }
 
@@ -2724,7 +3366,7 @@ function attachBrowser(O, global, api) {
       abandonDetail();
       selectedOrderId = null;
       selectionDismissed = false;
-      showAcceptedEmpty(host);
+      showAcceptedEmpty(host, snapshot);
       if (focusedId && document.activeElement !== focused) host.focus({ preventScroll: true });
       return finishRender({ added: 0, removed: 0, changed: 0, unchanged: 0, timeUpdates: 0, moved: 0 });
     }
@@ -2767,7 +3409,7 @@ function attachBrowser(O, global, api) {
     orders.forEach(function (order) {
       const id = String(order.id);
       const key = columnKey(order.status);
-      counts[key] += order.isDemo ? 0 : 1;
+      counts[key] += 1;
       if (!pageOrder(pager, key, order, pinned)) return;
       seen.add(id);
       let entry = byId.get(id);
@@ -2780,6 +3422,8 @@ function attachBrowser(O, global, api) {
         else if (result === "time") timeUpdates += 1;
         else unchanged += 1;
       }
+      syncReceiptBadge(entry.querySelector("[data-platform-host]"), order, true);
+      syncEntryDeadline(entry, order);
       const list = lists[key];
       const anchor = anchors[key];
       const expected = anchor ? anchor.nextElementSibling : list.firstElementChild;
@@ -2805,6 +3449,7 @@ function attachBrowser(O, global, api) {
       var hasCard = !!column.querySelector("[data-order-id]");
       column.querySelector("[data-board-empty]").hidden = counts[spec.key] !== 0 || hasCard;
       syncGroupMore(column, spec.key, pager);
+      if (column.querySelector("[data-board-summary-toggle]")) applySummaryState(column, spec.key);
     });
     markPressed();
 
@@ -2828,8 +3473,7 @@ function attachBrowser(O, global, api) {
       const panel = root.querySelector(".wasla-live-focus__panel");
       const focusInPanel = panel && panel.contains(document.activeElement) && document.activeElement !== document.body;
       if (!focusInPanel) {
-        const entry = seen.has(focusedId) ? byId.get(focusedId) : null;
-        const target = entry || root.querySelector("[data-focus-select]") || host;
+        const target = queueFocusTarget(host, seen.has(focusedId) ? byId.get(focusedId) : null);
         if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
       }
     }
@@ -2839,6 +3483,7 @@ function attachBrowser(O, global, api) {
   function renderSnapshot(snapshot) {
     const host = document.getElementById(hostId);
     if (!host) return { added: 0, removed: 0, changed: 0, unchanged: 0 };
+    if (deadlines && snapshot !== renderedSnapshot) deadlines.take(snapshot);
     renderedSnapshot = snapshot;
     const layout = currentLayout();
     if (layout === "focus") return renderFocusSnapshot(snapshot);
@@ -2856,7 +3501,7 @@ function attachBrowser(O, global, api) {
     const focusedCard = focused && focused.closest ? focused.closest(".wasla-live-screen-card, .wasla-live-summary-row") : null;
     const focusedId = focusedCard && focusedCard.getAttribute("data-order-id");
     if (!orders.length) {
-      showAcceptedEmpty(host);
+      showAcceptedEmpty(host, snapshot);
       if (focusedId && document.activeElement !== focused) host.focus({ preventScroll: true });
       return finishRender({ added: 0, removed: 0, changed: 0, unchanged: 0, timeUpdates: 0, moved: 0 });
     }
@@ -2887,11 +3532,10 @@ function attachBrowser(O, global, api) {
     let unchanged = 0;
     let timeUpdates = 0;
     let moved = 0;
-    // On the Board, On the way and Completed list one line per order (the practice order keeps its card, with its
-    // countdown, in every column).
+    // On the Board, On the way and Completed list one line per order.
     function entryLayout(order) {
       if (layout !== "board") return layout;
-      return SUMMARY_COLUMNS[columnKey(order.status)] && !order.isDemo ? "board-summary" : "board";
+      return SUMMARY_COLUMNS[columnKey(order.status)] ? "board-summary" : "board";
     }
     function createEntry(order) {
       const kind = entryLayout(order);
@@ -2904,7 +3548,7 @@ function attachBrowser(O, global, api) {
     orders.forEach(function (order) {
       const id = String(order.id);
       const key = columnKey(order.status);
-      counts[key] += order.isDemo ? 0 : 1;
+      counts[key] += 1;
       // Not rendered on this page of its group: an existing card is removed below like any order that left.
       if (!pageOrder(pager, key, order, pinned)) return;
       seen.add(id);
@@ -2938,10 +3582,19 @@ function attachBrowser(O, global, api) {
       } else {
         unchanged += 1;
       }
+      syncCardReceipt(card, order);
+      syncCardDeadline(card, order);
+      if (kind !== "board-summary") {
+        syncCardCourier(card, order, serverTimeUtc);
+        syncCardItemChange(card, order);
+      }
       const list = lists[key];
       const anchor = anchors[key];
       const expected = anchor ? anchor.nextElementSibling : list.firstElementChild;
       if (card !== expected) {
+        // Moving a row would start its details button's pulse again.
+        const pulsing = kind === "list" && byId.get(id) === card ? card.querySelector(".is-pulsing") : null;
+        if (pulsing) pulsing.classList.remove("is-pulsing");
         list.insertBefore(card, expected);
         moved += 1;
       }
@@ -3019,54 +3672,60 @@ function attachBrowser(O, global, api) {
     lastTimings.movedCards = diff.moved || 0;
     setSummary(snapshot);
     touchUpdated();
-    // Listeners such as order training, the automation and platform sync status and the practice-order countdown read
-    // the accepted snapshot instead of scraping one view's DOM. Neither the automation or sync section nor the practice
-    // order's countdown deadline takes part in new-order detection; serverTimeUtc lets the countdown measure the
-    // server's deadline.
+    // Listeners such as the automation and platform sync status read the accepted snapshot instead of scraping one
+    // view's DOM. Neither section takes part in new-order detection.
     document.dispatchEvent(new CustomEvent("wasla:live-rendered", {
       detail: {
         orders: snapshot.orders,
-        training: snapshot.training || null,
+        printing: snapshot.printing || null,
+        refunds: snapshot.refunds || null,
         automation: snapshot.automation || null,
         sync: snapshot.sync || null,
         serverTimeUtc: snapshot.serverTimeUtc
       }
     }));
+    try {
+      if (deadlines) deadlines.settle(snapshot.serverTimeUtc, !meta.isBaseline && !!meta.newIds && meta.newIds.length > 0);
+    } catch (error) {
+      if (typeof O.debugWarn === "function") O.debugWarn("acceptDeadline", error);
+    }
+  }
+
+  /** The new-order sound with the user's own settings; nothing when it is off. A blocked sound is orders-audio.js's. */
+  async function playOrderSound() {
+    const settings = O.state && O.state.notificationSettings;
+    if (settings && settings.newOrderSoundEnabled && O.audio && typeof O.audio.playSoundNow === "function") {
+      try {
+        await O.audio.playSoundNow({
+          newOrderSoundEnabled: true,
+          newOrderSoundName: settings.newOrderSoundName,
+          newOrderSoundRepeatCount: settings.newOrderSoundRepeatCount,
+          newOrderSoundVolumePercent: settings.newOrderSoundVolumePercent != null
+            ? settings.newOrderSoundVolumePercent
+            : Math.round((settings.newOrderSoundVolume || 1) * 100),
+          showBrowserNotification: settings.showBrowserNotification
+        });
+      } catch (error) {
+        if (typeof O.debugWarn === "function") O.debugWarn("playSoundNow", error);
+      }
+    }
   }
 
   async function onNotify(snapshot, meta) {
     if (meta.isBaseline || !meta.newIds || !meta.newIds.length) return;
 
     try {
-      // During isolated order training the new real order has no card on the practice board to highlight or show;
-      // its sound and browser notification below are the same as outside training.
-      if (!meta.isolated) {
-        if (O.table && typeof O.table.markOrdersAsRecentlyNew === "function") {
-          O.table.markOrdersAsRecentlyNew(meta.newIds);
-          O.table.applyNewOrderVisualState();
-          O.table.scheduleNewOrderHighlightCleanup();
-        }
-        document.dispatchEvent(new CustomEvent("wasla:real-order-arrived", {
-          detail: { orderId: String(meta.newIds[0]) }
-        }));
+      openGroupsOf(meta.newIds);
+      if (O.table && typeof O.table.markOrdersAsRecentlyNew === "function") {
+        O.table.markOrdersAsRecentlyNew(meta.newIds);
+        O.table.applyNewOrderVisualState();
+        O.table.scheduleNewOrderHighlightCleanup();
       }
+      document.dispatchEvent(new CustomEvent("wasla:real-order-arrived", {
+        detail: { orderId: String(meta.newIds[0]) }
+      }));
 
-      const settings = O.state && O.state.notificationSettings;
-      if (settings && settings.newOrderSoundEnabled && O.audio && typeof O.audio.playSoundNow === "function") {
-        try {
-          await O.audio.playSoundNow({
-            newOrderSoundEnabled: true,
-            newOrderSoundName: settings.newOrderSoundName,
-            newOrderSoundRepeatCount: settings.newOrderSoundRepeatCount,
-            newOrderSoundVolumePercent: settings.newOrderSoundVolumePercent != null
-              ? settings.newOrderSoundVolumePercent
-              : Math.round((settings.newOrderSoundVolume || 1) * 100),
-            showBrowserNotification: settings.showBrowserNotification
-          });
-        } catch (error) {
-          if (typeof O.debugWarn === "function") O.debugWarn("playSoundNow", error);
-        }
-      }
+      await playOrderSound();
       if (O.audio && typeof O.audio.showBrowserNotificationIfAllowed === "function") {
         O.audio.showBrowserNotificationIfAllowed();
       }
@@ -3086,8 +3745,7 @@ function attachBrowser(O, global, api) {
       fetchSnapshot: fetchSnapshot,
       onStatus: onStatus,
       onAccepted: onAccepted,
-      onNotify: onNotify,
-      initialKnownIds: api.readKnownOrderHandoff(sessionStore(), Date.now())
+      onNotify: onNotify
     });
     return coordinator;
   }
@@ -3100,17 +3758,6 @@ function attachBrowser(O, global, api) {
     }
   }
 
-  // Order training's forms (start practice, complete, end) leave this page for the Live Screen again: hand the ids this
-  // page already knows to that next page (see readKnownOrderHandoff). The page keeps running until the next one replaces
-  // it and the server may already have ended training, so it reads nothing more: what it would announce now, the next
-  // page announces once instead.
-  function onTrainingFormSubmit(ev) {
-    const form = ev && ev.target;
-    if (!form || typeof form.matches !== "function" || !form.matches("form[data-guided-setup-form]")) return;
-    if (!coordinator || ev.defaultPrevented) return;
-    if (api.writeKnownOrderHandoff(sessionStore(), coordinator.knownIds(), Date.now())) coordinator.handOver();
-  }
-
   /**
    * Sets the New cards' tones for the user's highlight colour on the orders host, for both themes; the default amber
    * (no colour chosen, or "yellow") leaves the stylesheet's own values. Saved custom colours are used as they are.
@@ -3119,15 +3766,7 @@ function attachBrowser(O, global, api) {
     api.applyNewOrderTone(document.getElementById(hostId), settings ? settings.newOrderHighlightColor : null);
   }
 
-  if (global && typeof global.addEventListener === "function") {
-    // A page that handed over and comes back from the back/forward cache is this tab's Live Screen again.
-    global.addEventListener("pageshow", function (ev) {
-      if (ev && ev.persisted && coordinator) coordinator.resume();
-    });
-  }
-
   if (typeof document.addEventListener === "function") {
-    document.addEventListener("submit", onTrainingFormSubmit);
     document.addEventListener("wasla:order-action-completed", onOrderAction);
     // Delegated once: the "Show more" controls are rebuilt with their column, and Try again with the first-load error.
     document.addEventListener("click", function (ev) {
@@ -3137,6 +3776,7 @@ function attachBrowser(O, global, api) {
         retryFirstLoad(retry);
         return;
       }
+      if (toast && toast.click(target)) return;
       const summary = target && target.closest ? target.closest("[data-board-summary-toggle]") : null;
       if (summary && summary.closest("#" + hostId)) {
         toggleSummary(summary.getAttribute("data-board-summary-toggle"));
@@ -3174,7 +3814,7 @@ function attachBrowser(O, global, api) {
     pollingIntervalMs: function () { return coordinator ? coordinator.intervalMs() : null; },
     /**
      * The order's ChangeVersion in the snapshot on screen, or -1 when the order is not shown (not loaded yet, not on
-     * the Live Screen, or hidden by order training). A live OrderChanged at or below it is already shown.
+     * the Live Screen). A live OrderChanged at or below it is already shown.
      */
     shownChangeVersion: function (orderId) {
       const snapshot = coordinator && coordinator.lastSnapshot();
@@ -3193,6 +3833,8 @@ function attachBrowser(O, global, api) {
       if (snapshot) renderSnapshot(snapshot);
     },
     selectOrder: selectOrder,
+    goToOrder: goToOrder,
+    closeAcceptToast: function () { if (toast) toast.close(); },
     showMoreInGroup: showMoreInGroup,
     showQueue: showQueue,
     retrySelectedDetail: retrySelectedDetail,

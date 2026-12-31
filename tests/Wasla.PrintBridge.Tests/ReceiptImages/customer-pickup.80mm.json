@@ -1,0 +1,26 @@
+{
+  "tenantDisplayName": "Deneme Burger",
+  "platform": "Yemeksepeti",
+  "platformDisplayName": "Yemeksepeti",
+  "waslaOrderNumber": 55,
+  "externalOrderCode": "b2c3-d4e5",
+  "shortOrderCode": "7F4",
+  "receivedAtUtc": "2026-12-31T17:35:00Z",
+  "customerName": "Deneme Müşteri",
+  "customerPhone": "0532 000 00 00",
+  "items": [
+    {
+      "quantity": 1,
+      "productName": "Tavuk Burger",
+      "lineTotal": 150
+    }
+  ],
+  "subtotal": 150,
+  "totalAmount": 150,
+  "template": {
+    "showPaymentMethod": false,
+    "language": "tr",
+    "footerText": "Bizi tercih ettiğiniz için teşekkür ederiz."
+  },
+  "fulfillmentMode": "CustomerPickup"
+}

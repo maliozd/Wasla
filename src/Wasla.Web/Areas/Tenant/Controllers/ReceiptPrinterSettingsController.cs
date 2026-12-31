@@ -66,16 +66,17 @@ public sealed class ReceiptPrinterSettingsController : BaseController
     [ValidateAntiForgeryToken]
     [HttpPost("template-settings")]
     public async Task<IActionResult> UpdateTemplateSettings(
-        [FromBody] UpdateReceiptTemplateSettingsCommand command,
+        [FromBody] UpdateReceiptTemplateSettingsCommand? command,
         CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
+        if (command is null) return BadRequest(new { message = _localizer["Settings.SaveFailed"].Value });
 
         try
         {
             var settings = await _templateSettings
-                .UpdateAsync(tenant.Id, tenant.Name, command, ct)
+                .UpdateAsync(tenant.Id, tenant.Name, command with { DefaultReceiptLanguage = ResolveDefaultReceiptLanguage() }, ct)
                 .ConfigureAwait(false);
 
             return Ok(MapTemplateResponse(settings));
@@ -90,6 +91,7 @@ public sealed class ReceiptPrinterSettingsController : BaseController
 
     private static object MapTemplateResponse(ReceiptTemplateSettings settings) => new
     {
+        showWaslaLogo = settings.ShowWaslaLogo,
         showRestaurantName = settings.ShowRestaurantName,
         showPlatformName = settings.ShowPlatformName,
         showReceivedTime = settings.ShowReceivedTime,

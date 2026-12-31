@@ -241,8 +241,8 @@ public sealed class CentralAdminTenantOperationsServiceTests : IDisposable
         _central.AddRegistration("r5", PendingRegistrationStatus.Expired);
         _central.AddRegistration("r6", PendingRegistrationStatus.Cancelled);
         _central.AddRegistration("r7", PendingRegistrationStatus.Provisioned, a.Id);
-        _central.AddDevice(a.Id, "online", true, Now.AddSeconds(-60));
-        _central.AddDevice(a.Id, "stale", true, Now.AddSeconds(-61));
+        _central.AddDevice(a.Id, "online", true, Now.AddSeconds(-120));
+        _central.AddDevice(a.Id, "stale", true, Now.AddSeconds(-121));
         _central.AddDevice(a.Id, "stale-edge", true, Now.AddMinutes(-5));
         _central.AddDevice(a.Id, "offline", true, Now.AddMinutes(-5).AddSeconds(-1));
         _central.AddDevice(a.Id, "never", true, null);
@@ -251,7 +251,7 @@ public sealed class CentralAdminTenantOperationsServiceTests : IDisposable
 
         var overview = await Service().GetOverviewAsync(CancellationToken.None);
 
-        Assert.Equal(new TenantRegistryCounts(3, 2, 1, 1, 1), overview.Tenants);
+        Assert.Equal(new TenantRegistryCounts(3, 2, 1, 1, new DateTime(2026, 1, 1, 12, 0, 0), 1), overview.Tenants);
         Assert.Equal(1, overview.Registrations.AwaitingPayment);
         Assert.Equal(2, overview.Registrations.AwaitingProvisioning);
         Assert.Equal(Now.AddHours(-5), overview.Registrations.OldestAwaitingProvisioningSinceUtc);
@@ -267,7 +267,7 @@ public sealed class CentralAdminTenantOperationsServiceTests : IDisposable
     {
         var overview = await Service().GetOverviewAsync(CancellationToken.None);
 
-        Assert.Equal(new TenantRegistryCounts(0, 0, 0, 0, 0), overview.Tenants);
+        Assert.Equal(new TenantRegistryCounts(0, 0, 0, 0, null, 0), overview.Tenants);
         Assert.Equal(0, overview.PrintBridge.Active);
         Assert.Empty(overview.RecentTenants);
     }

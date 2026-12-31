@@ -430,9 +430,14 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
         Assert.Contains("data-order-action=\"mark-ready\"", actions, StringComparison.Ordinal);
         // Approving starts preparation (WAS-185): there is no separate start-preparing action.
         Assert.DoesNotContain("start-preparing", actions, StringComparison.Ordinal);
-        // The platform courier reports pickup and delivery; no view may offer those actions.
-        Assert.DoesNotContain("hand-to-courier", actions, StringComparison.Ordinal);
-        Assert.DoesNotContain("mark-delivered", actions, StringComparison.Ordinal);
+        // The steps after Ready are offered only behind the per-order policy: a pickup's completion (WAS-320), and the
+        // restaurant's own courier and a delivery no platform reports (WAS-319), which the screen must also opt in to.
+        Assert.Contains("Model.Status == OrderStatus.ReadyForPickup && Model.CanCompletePickup", actions, StringComparison.Ordinal);
+        Assert.Contains("Model.Status == OrderStatus.ReadyForPickup && Model.CanReportOnTheWay", actions, StringComparison.Ordinal);
+        Assert.Contains("Model.Status == OrderStatus.OnTheWay && Model.CanCompleteDelivery", actions, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(actions, "data-order-action=\"hand-to-courier\""));
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(actions, "data-order-action=\"mark-delivered\"").Count);
+        Assert.DoesNotContain("OffersCourierSteps", cards, StringComparison.Ordinal);
     }
 
     private OrderActionService CreateActions(RecordingPlatformClient client) =>
@@ -464,7 +469,6 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
             db.TenantOperationalSettings.Add(new TenantOperationalSettings
             {
                 Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-                OrderSyncEnabled = true,
                 AutoApproveNewOrders = false,
                 AutoPrintReceiptOnAutoApprove = autoPrintOnAccepted,
                 ReceiptPrintCopyCount = copyCount,
@@ -660,6 +664,9 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
             string? tenantDisplayName,
             CancellationToken ct) =>
             TryCreateReceiptJobAsync(tenantId, orderId, copyCount, tenantDisplayName, ct);
+
+        public Task<bool> TryCreateChangedReceiptJobAsync(Guid tenantId, Guid orderId, int copyCount, string? tenantDisplayName, CancellationToken ct) =>
+            throw new InvalidOperationException("print queue unavailable");
     }
 
     private sealed class FixedReceiptTemplateSettings : IReceiptTemplateSettingsService
@@ -735,6 +742,9 @@ public sealed class LiveScreenOperationalRegressionTests : IDisposable
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Its key is no "Id" convention, and every new order takes a number from it (WAS-358).
+            modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderNumberCounterConfiguration());
+            modelBuilder.ApplyConfiguration(new Wasla.Infrastructure.Persistence.Tenant.Configurations.OrderPreviousPackageConfiguration());
             modelBuilder.Entity<TenantOperationalSettings>(builder =>
             {
                 builder.ToTable("TenantOperationalSettings");

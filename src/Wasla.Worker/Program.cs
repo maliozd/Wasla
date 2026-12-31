@@ -54,6 +54,14 @@ builder.Services.AddHostedService<OrderSyncWorker>();
 // Exits at once while no tenant is inside the Wasla:PlatformManagement gate.
 builder.Services.AddPlatformCommandWorker();
 
+// Removes the personal data of the people who ordered 30 days after their order ended (WAS-369), every night in a hosted
+// service of its own. Off unless OrderCustomerDataRemoval:Enabled is true.
+builder.Services.AddOrderCustomerDataWorker(builder.Configuration);
+
+// Reads the platforms' refund requests every few minutes (WAS-379) in a hosted service of its own, apart from the order
+// sync cycle. Off unless OrderRefunds:Enabled is true.
+builder.Services.AddOrderRefundWorker(builder.Configuration);
+
 // Guided order training only: moves a practice order when its stage is due, between order-sync cycles.
 builder.Services.AddSingleton<GuidedDemoSchedule>();
 builder.Services.AddHostedService<GuidedDemoScheduler>();

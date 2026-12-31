@@ -38,6 +38,7 @@
     var ordersActive = path.Equals("/orders", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/orders/details/", StringComparison.OrdinalIgnoreCase);
     var liveScreenActive = IsAt("/orders/live-display");
     var reportsActive = IsAt("/reports");
+    var deliveriesActive = IsAt("/deliveries");
     // "Menu and products" is current on its entry and on a connection's menu, which the branch card's "Open the product
     // menu" opens; "Store status" on the rest of platform management.
     var platformMenuActive = Wasla.Web.Areas.Tenant.Controllers.PlatformMenuController.IsMenuPage(path);
@@ -163,6 +164,15 @@
                             </li>
                             }
 
+                            @if (navPermissions.CanOpenDeliveries)
+                            {
+                            <li class="nav-item">
+                                <a class="nav-link @Active(deliveriesActive)" aria-current="@Current(deliveriesActive)" asp-area="Tenant" asp-controller="Deliveries" asp-action="Index">
+                                    <i class="bi bi-scooter me-2" aria-hidden="true"></i><span class="nav-text">@L["Couriers.PageTitle"]</span>
+                                </a>
+                            </li>
+                            }
+
                             @if (navPermissions.CanViewReports)
                             {
                             <li class="nav-item">
@@ -265,6 +275,12 @@
                         </button>
                     </div>
 
+                    @if (Context.Request.Query[TenantCookieEvents.NotSavedQueryKey] == "1")
+                    {
+                        @* Signed in again after a form was sent without a session (TenantCookieEvents). *@
+                        <div class="alert alert-warning" role="alert" data-not-saved>@L["Requests.NotSavedAfterSignIn"]</div>
+                    }
+
                     @RenderBody()
 
                 </div>
@@ -286,6 +302,8 @@
     <script src="~/js/wasla-toast.js" asp-append-version="true" data-label-region="@L["Toast.Region"]" data-label-close="@L["Common.Close"]"></script>
 
     <script src="~/js/wasla-confirm.js" asp-append-version="true"></script>
+
+    <partial name="_WaslaRequests" />
 
     <partial name="~/Views/Shared/_Notifications.cshtml" />
 

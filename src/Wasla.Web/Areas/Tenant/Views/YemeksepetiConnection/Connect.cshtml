@@ -1,0 +1,84 @@
+@model Wasla.Web.Models.PlatformConnections.YemeksepetiConnectFormViewModel
+@using Microsoft.Extensions.Localization
+@using Wasla.Application.PlatformConnections.Yemeksepeti
+@using Wasla.Domain.Enums
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    var squareLogo = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["PlatformBadgeSquare"] = true };
+    var platformName = L[PlatformConnectionListPresentation.NameKey(FoodPlatform.Yemeksepeti)].Value;
+    var title = Model.IsCorrection ? L["PlatformConnections.Yemeksepeti.CorrectTitle"].Value : L["PlatformConnections.Yemeksepeti.ConnectTitle"].Value;
+    ViewData["Title"] = title;
+    // What happens next: the four steps as they stand before the request (nothing done yet).
+    var steps = Enum.GetValues<YemeksepetiRestaurantStep>();
+}
+
+@*
+    Connecting Yemeksepeti (WAS-328, Figma 2812:5536 "1 Bağlan"): the restaurant gives only its Yemeksepeti link or code.
+    No credential, no Remote ID and no tablet confirmation; the Wasla team sets up the rest. The same form corrects the link
+    while the setup allows it.
+*@
+<div class="wasla-connections wasla-connection-edit wasla-ys-connect wasla-settings-page">
+    <a class="wasla-btn wasla-settings-link wasla-pc-back" href="/platform-connections">
+        <i class="bi bi-chevron-left wasla-pc-back__icon" aria-hidden="true"></i><span>@L["PlatformConnections.Title"]</span>
+    </a>
+
+    <div class="wasla-tenant-page-header wasla-pc-edit-header">
+        <div class="wasla-pc-edit-header__row">
+            <span class="wasla-pc-logo" aria-hidden="true">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)FoodPlatform.Yemeksepeti, DisplayName: (string?)platformName), squareLogo)</span>
+            <h1 class="wasla-tenant-page-header__title">@title</h1>
+        </div>
+        <p class="wasla-tenant-page-header__subtitle">@L[Model.IsCorrection ? "PlatformConnections.Yemeksepeti.CorrectIntro" : "PlatformConnections.Yemeksepeti.ConnectIntro"]</p>
+    </div>
+
+    <form method="post" action="@PlatformConnectionListPresentation.YemeksepetiPageUrl" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="IsCorrection" />
+
+        <section class="wasla-settings-group" aria-labelledby="ysRestaurantGroupTitle">
+            <div class="wasla-settings-group__header">
+                <h2 class="wasla-settings-group__title" id="ysRestaurantGroupTitle">@L["PlatformConnections.Yemeksepeti.RestaurantGroup"]</h2>
+            </div>
+            <div class="wasla-settings-panel wasla-pc-form">
+                <div class="wasla-account-field wasla-ys-reference">
+                    <label class="wasla-account-field__label" asp-for="RestaurantReference"></label>
+                    @* A link or a short code, never a Wasla login: the browser must not offer the owner's saved e-mail or password. *@
+                    <input class="form-control wasla-account-input" asp-for="RestaurantReference" type="text" dir="ltr"
+                           inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+                           maxlength="@Wasla.Domain.Entities.Central.YemeksepetiRestaurantLink.RestaurantReferenceMaxLength"
+                           placeholder="yemeksepeti.com/restaurant/ab12/..." aria-describedby="ysReferenceHelp" />
+                    <div class="form-text" id="ysReferenceHelp">@L["PlatformConnections.Yemeksepeti.ReferenceHelp"]</div>
+                    <span class="text-danger" asp-validation-for="RestaurantReference"></span>
+                </div>
+            </div>
+        </section>
+
+        <div class="wasla-pc-form__actions wasla-ys-actions">
+            <button class="btn btn-primary wasla-settings-primary" type="submit">
+                @L[Model.IsCorrection ? "PlatformConnections.Yemeksepeti.Resubmit" : "PlatformConnections.Yemeksepeti.Submit"]
+            </button>
+            <a class="wasla-btn wasla-settings-link" href="@(Model.IsCorrection ? PlatformConnectionListPresentation.YemeksepetiPageUrl : "/platform-connections")">@L["Common.Cancel"]</a>
+        </div>
+    </form>
+
+    @if (!Model.IsCorrection)
+    {
+        <section class="wasla-settings-group" aria-labelledby="ysWhatNextTitle">
+            <div class="wasla-settings-group__header">
+                <h2 class="wasla-settings-group__title" id="ysWhatNextTitle">@L["PlatformConnections.Yemeksepeti.WhatNext"]</h2>
+            </div>
+            <ol class="wasla-settings-panel wasla-ys-steps">
+                @foreach (var step in steps)
+                {
+                    var text = YemeksepetiSetupPresentation.Step(step, YemeksepetiStepState.Pending);
+                    <li class="wasla-ys-step" data-ys-step="@step" data-ys-step-state="@YemeksepetiStepState.Pending">
+                        <span class="wasla-ys-step__marker" aria-hidden="true">@((int)step + 1)</span>
+                        <div class="wasla-ys-step__text">
+                            <p class="wasla-ys-step__title"><span>@L[text.TitleKey]</span><span class="wasla-ys-step__tag">@L[text.TagKey]</span></p>
+                            <p class="wasla-ys-step__body">@L[text.BodyKey]</p>
+                        </div>
+                    </li>
+                }
+            </ol>
+        </section>
+    }
+</div>

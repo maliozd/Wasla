@@ -23,7 +23,7 @@ public sealed class LiveScreenSettingsAndFocusPolishTests
         Assert.Contains("id=\"ordersLiveSettingsNotificationsHeading\">@L[\"Notification.Notifications\"]", live);
         var automation = live.IndexOf("ordersLiveSettingsAutomationHeading\">", StringComparison.Ordinal);
         var notifications = live.IndexOf("ordersLiveSettingsNotificationsHeading\">", StringComparison.Ordinal);
-        foreach (var id in new[] { "automationStatusSync", "automationStatusAutoApprove", "automationStatusReceipt", "automationPendingSetupHint" })
+        foreach (var id in new[] { "automationStatusAutoApprove", "automationStatusReceipt" })
         {
             var at = live.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
             Assert.InRange(at, automation, notifications);
@@ -45,21 +45,17 @@ public sealed class LiveScreenSettingsAndFocusPolishTests
     }
 
     [Fact]
-    public void FocusRows_ClampLongProductSummaries_ButKeepTheFullText()
+    public void FocusRows_KeepTheProductsOnOneLine_AndTheFullTextInTheTooltip()
     {
-        var theme = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-theme.css");
+        var styles = Read("src", "Wasla.Web", "wwwroot", "css", "wasla-live-screen.css");
         var store = Read("src", "Wasla.Web", "wwwroot", "js", "orders", "orders-live-store.js");
-        var summaryRule = Rule(theme, ".wasla-live-focus-entry__summary {");
-        var actionsRule = Rule(theme, ".wasla-live-focus .wasla-live-detail__actions {");
+        var summaryRule = Rule(styles, ".wasla-live-focus-entry__summary {");
 
-        Assert.Contains("-webkit-line-clamp: 2;", summaryRule);
+        Assert.Contains("white-space: nowrap;", summaryRule);
+        Assert.Contains("text-overflow: ellipsis;", summaryRule);
         Assert.Contains("overflow: hidden;", summaryRule);
         Assert.Contains("summary.title = summary.textContent;", store);
         Assert.Contains("summary.title = summaryText;", store);
-        Assert.Contains("position: sticky;", actionsRule);
-        Assert.Contains("inset-block-end: -1rem;", actionsRule);
-        Assert.Contains("margin-block-end: -1rem;", actionsRule);
-        Assert.Matches(@"\.wasla-live-focus \.wasla-live-detail__items \{\s*grid-template-columns: minmax\(0, 1fr\) auto minmax\(4\.5rem, auto\);", theme);
     }
 
     // Browser review: the pending value wrapped into an oval pill and squeezed its label.

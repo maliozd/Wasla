@@ -3,6 +3,11 @@ using System.Text.Json.Serialization;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Platform;
 using Wasla.Integrations.Platform;
+using Wasla.Integrations.Platform.Refunds;
+using AppCloseReason = Wasla.Application.Abstractions.PlatformManagement.PlatformBranchCloseReason;
+using AppClosingKind = Wasla.Application.Abstractions.PlatformManagement.PlatformBranchClosingKind;
+using ProviderCloseReason = Wasla.Integrations.Platform.StoreMenu.PlatformBranchCloseReason;
+using ProviderClosingKind = Wasla.Integrations.Platform.StoreMenu.PlatformBranchClosingKind;
 
 namespace Wasla.UnitTests.Platform;
 
@@ -18,7 +23,17 @@ public sealed class ProviderEnumParityTests
     {
         { typeof(ProviderPlatform), typeof(FoodPlatform) },
         { typeof(ProviderPaymentMethod), typeof(PaymentMethod) },
-        { typeof(ProviderPaymentStatus), typeof(PaymentStatus) }
+        { typeof(ProviderPaymentStatus), typeof(PaymentStatus) },
+        { typeof(ProviderMealCardBrand), typeof(MealCardBrand) },
+        { typeof(ProviderMealCardForm), typeof(MealCardForm) },
+        { typeof(ProviderFulfillmentMode), typeof(OrderFulfillmentMode) },
+        { typeof(ProviderCourierArrivalState), typeof(OrderCourierArrivalState) },
+        { typeof(ProviderItemUnavailabilityHandling), typeof(OrderItemUnavailabilityHandling) },
+        { typeof(PlatformRefundItemState), typeof(OrderRefundItemState) },
+        { typeof(PlatformRefundSettlement), typeof(OrderRefundSettlement) },
+        // WAS-334: the branch closure enums, mirrored between the library and Application.
+        { typeof(ProviderCloseReason), typeof(AppCloseReason) },
+        { typeof(ProviderClosingKind), typeof(AppClosingKind) }
     };
 
     [Theory]
@@ -61,6 +76,51 @@ public sealed class ProviderEnumParityTests
             Assert.Equal((int)status, (int)status.ToPaymentStatus());
             Assert.Equal(status, status.ToPaymentStatus().ToProviderPaymentStatus());
         }
+
+        foreach (var brand in Enum.GetValues<ProviderMealCardBrand>())
+            Assert.Equal(brand.ToString(), brand.ToMealCardBrand().ToString());
+        foreach (var form in Enum.GetValues<ProviderMealCardForm>())
+            Assert.Equal(form.ToString(), form.ToMealCardForm().ToString());
+    }
+
+    [Fact]
+    public void BranchClosingConversions_KeepEveryMember()
+    {
+        foreach (var reason in Enum.GetValues<ProviderCloseReason>())
+        {
+            Assert.Equal(reason.ToString(), reason.ToAppCloseReason().ToString());
+            Assert.Equal(reason, reason.ToAppCloseReason().ToProviderCloseReason());
+        }
+
+        foreach (var kind in Enum.GetValues<ProviderClosingKind>())
+        {
+            Assert.Equal(kind.ToString(), kind.ToAppClosingKind().ToString());
+            Assert.Equal(kind, kind.ToAppClosingKind().ToProviderClosingKind());
+        }
+    }
+
+    [Fact]
+    public void FulfillmentModeConversions_KeepEveryMember()
+    {
+        foreach (var mode in Enum.GetValues<ProviderFulfillmentMode>())
+        {
+            Assert.Equal(mode.ToString(), mode.ToOrderFulfillmentMode().ToString());
+            Assert.Equal((int)mode, (int)mode.ToOrderFulfillmentMode());
+            Assert.Equal(mode, mode.ToOrderFulfillmentMode().ToProviderFulfillmentMode());
+        }
+
+        foreach (var mode in Enum.GetValues<OrderFulfillmentMode>())
+            Assert.Equal(mode, mode.ToProviderFulfillmentMode().ToOrderFulfillmentMode());
+
+        foreach (var state in Enum.GetValues<ProviderCourierArrivalState>())
+            Assert.Equal(state.ToString(), state.ToOrderCourierArrivalState().ToString());
+    }
+
+    [Fact]
+    public void ItemUnavailabilityConversion_KeepsEveryMember()
+    {
+        foreach (var handling in Enum.GetValues<ProviderItemUnavailabilityHandling>())
+            Assert.Equal(handling.ToString(), handling.ToOrderItemUnavailabilityHandling().ToString());
     }
 
     /// <summary>

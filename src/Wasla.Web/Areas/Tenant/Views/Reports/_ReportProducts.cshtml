@@ -1,0 +1,90 @@
+@model Wasla.Web.Models.Reports.ReportPageViewModel
+@using Wasla.Application.Abstractions.Reports
+@using Wasla.Web.Models.Reports
+@{
+    var products = Model.Products!;
+    var filtered = products.Filter.Platform;
+    string Name(string name) => name.Length == 0 ? L["Reports.Products.Unnamed"].Value : name;
+}
+
+@if (filtered is { } one)
+{
+    <div class="rpt-notice rpt-notice--info">
+        <p class="rpt-notice__text"><i class="bi bi-info-circle" aria-hidden="true"></i>@L["Reports.ShowingOnePlatform", L[ReportFormat.PlatformKey(one)].Value]</p>
+        <div class="rpt-notice__actions">
+            <a class="rpt-link" href="@((Model.Query with { Platform = null }).Url())" data-rpt-link>@L["Reports.ShowAllPlatforms"]</a>
+        </div>
+    </div>
+}
+
+@if (products.Products.Count == 0)
+{
+    <div class="rpt-panel rpt-state">
+        <span class="rpt-state__icon" aria-hidden="true"><i class="bi bi-basket"></i></span>
+        <h2 class="rpt-state__title">@L["Reports.Products.NoneTitle"]</h2>
+        <p class="rpt-state__text">@L["Reports.Products.NoneText"]</p>
+    </div>
+    return;
+}
+
+@{
+    var best = products.Products[0];
+    var highest = products.Products.MaxBy(p => p.Amount)!;
+    // One chosen platform: its own names, its own colour, and nothing to divide.
+    var group = filtered is null ? "total" : "one";
+}
+
+<section class="rpt-panel" aria-label="@L["Reports.Highlights"]">
+    <dl class="rpt-facts">
+        <div class="rpt-fact">
+            <dt>@L["Reports.Products.TopQuantity"]</dt>
+            <dd class="rpt-fact__value"><bdi>@Name(best.Name)</bdi></dd>
+            <dd class="rpt-muted">@L["Reports.Products.QuantityValue", ReportFormat.Count(best.Quantity)]</dd>
+        </div>
+        <div class="rpt-fact">
+            <dt>@L["Reports.Products.TopAmount"]</dt>
+            <dd class="rpt-fact__value"><bdi>@Name(highest.Name)</bdi></dd>
+            <dd class="rpt-muted"><bdi>@ReportFormat.Money(highest.Amount)</bdi></dd>
+        </div>
+        <div class="rpt-fact">
+            <dt>@L["Reports.Products.Sold"]</dt>
+            <dd class="rpt-fact__value">@L["Reports.Products.QuantityValue", ReportFormat.Count(products.Quantity)]</dd>
+            <dd class="rpt-muted">@L["Reports.Products.DifferentProducts", ReportFormat.Count(products.Products.Count)]</dd>
+        </div>
+    </dl>
+</section>
+
+@if (products.IsLimited)
+{
+    <div class="rpt-notice rpt-notice--warning">
+        <p class="rpt-notice__text"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>@L["Reports.Products.LimitedNote", ReportFormat.Count(ProductReport.MaxProducts)]</p>
+    </div>
+}
+
+<div class="rpt-products" data-rpt-products data-rpt-products-limit="@ReportPresenter.ProductRowsShown">
+    <section class="rpt-panel" aria-labelledby="rptProductsTitle" data-rpt-ranked data-group="@group" data-sort="quantity">
+        <div class="rpt-panel__head">
+            <h2 class="rpt-panel__title" id="rptProductsTitle">@L["Reports.Products.Title"]</h2>
+            <div class="rpt-products__controls">
+                @if (filtered is null)
+                {
+                    @await Html.PartialAsync("_ReportGroupToggle")
+                }
+                <div class="rpt-segmented" role="group" aria-label="@L["Reports.Products.SortLabel"]">
+                    <button type="button" class="rpt-segmented__btn" data-rpt-products-sort="quantity" aria-pressed="true">@L["Reports.Products.SortQuantity"]</button>
+                    <button type="button" class="rpt-segmented__btn" data-rpt-products-sort="amount" aria-pressed="false">@L["Reports.Products.SortAmount"]</button>
+                </div>
+            </div>
+        </div>
+        <input type="search" class="form-control form-control-sm rpt-products__search" data-rpt-products-search autocomplete="off"
+               aria-label="@L["Reports.Products.Search"]" placeholder="@L["Reports.Products.Search"]" />
+        @await Html.PartialAsync("_ReportProductList", products.Products)
+    </section>
+
+    <section class="rpt-panel" aria-labelledby="rptProductHoursTitle">
+        <h2 class="rpt-panel__title" id="rptProductHoursTitle">@L["Reports.Products.HoursTitle"]</h2>
+        <p class="rpt-muted">@L["Reports.Products.HoursPick"]</p>
+        @await Html.PartialAsync("_ReportProductHours", products.Hours)
+    </section>
+</div>
+<p class="rpt-note">@L[filtered is null ? "Reports.Products.Note" : "Reports.Products.OnePlatformNote"] @L["Reports.Products.AmountNote"]</p>

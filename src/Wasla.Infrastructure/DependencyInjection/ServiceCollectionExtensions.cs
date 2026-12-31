@@ -10,6 +10,8 @@ using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Billing;
 using Wasla.Application.Abstractions.Branches;
 using Wasla.Application.Abstractions.Dashboard;
+using Wasla.Application.Abstractions.Couriers;
+using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.DevelopmentTools;
 using Wasla.Application.Abstractions.Notifications;
 using Wasla.Application.Abstractions.Orders;
@@ -26,20 +28,25 @@ using Wasla.Application.Abstractions.Onboarding.PendingRegistrations;
 using Wasla.Application.Abstractions.Setup;
 using Wasla.Application.Abstractions.Tours;
 using Wasla.Application.Demos;
-using Wasla.Application.Abstractions.GuidedSetup;
 using Wasla.Application.Abstractions.Signup;
 using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Tenant;
+using Wasla.Infrastructure.Couriers;
+using Wasla.Infrastructure.Deliveries;
+using Wasla.Infrastructure.Diagnostics;
 using Wasla.Infrastructure.Options;
 using Wasla.Infrastructure.Plans;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Platform.Mapping;
 using Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
+using Wasla.Infrastructure.Platform.Yemeksepeti;
+using Wasla.Infrastructure.Platform.Yemeksepeti.Direct;
 using Wasla.Infrastructure.PlatformManagement;
 using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Security;
 using Wasla.Infrastructure.Services;
+using Wasla.Infrastructure.Sync;
 using Wasla.Infrastructure.Tenant;
 using Wasla.Integrations.DependencyInjection;
 
@@ -81,13 +88,14 @@ public static class ServiceCollectionExtensions
         // The food-platform provider clients, Mock or Real by Platforms:ProviderMode, with their options and provider HTTP
         // clients: the provider library's own registration (WAS-233).
         services.AddWaslaIntegrations(configuration);
+        // Deletes the provider capture's expired days hourly in every host that writes them (Web, Api, Worker).
+        services.AddHostedService<ProviderCaptureCleanupService>();
 
         services.AddScoped<ITenantResolver, TenantResolver>();
         services.AddScoped<ITenantProductReader, TenantProductReader>();
 
-        // The rollout gate of platform branch and menu management (WAS-268): every host binds and validates the same
-        // section, so Web and Worker agree on which tenants are inside it. An allowlist entry that is not a tenant id
-        // stops startup.
+        // Platform branch and menu management (WAS-268): open to every active Orders tenant (the gate checks that); its
+        // settings section holds only the menu refresh interval, which startup validates.
         services.AddOptions<PlatformManagementOptions>()
             .Bind(configuration.GetSection(PlatformManagementOptions.SectionName))
             .ValidateOnStart();
@@ -123,6 +131,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICentralAdminSessionValidator, CentralAdminSessionValidator>();
         services.AddScoped<ICentralAdminTenantService, CentralAdminTenantService>();
         services.AddScoped<ICentralAdminTenantOperationsService, CentralAdminTenantOperationsService>();
+        services.AddScoped<ICentralAdminWaitingWorkService, CentralAdminWaitingWorkService>();
         services.AddOptions<TenantOperationalHealthOptions>();
         // Singleton so concurrent detail requests for the same tenant share one in-flight read.
         services.AddSingleton<ITenantOperationalHealthReader, TenantOperationalHealthReader>();
@@ -130,16 +139,41 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITenantDatabaseProvisioningOperations, SqlServerTenantDatabaseProvisioningOperations>();
         services.AddScoped<IPendingRegistrationProvisioningService, PendingRegistrationProvisioningService>();
         services.AddScoped<IOrderReportService, OrderReportService>();
+        services.AddScoped<IOrderHoursReportService, OrderReportService>();
+        services.AddScoped<IProductReportService, ProductReportService>();
+        services.AddScoped<IOrderDurationReportService, OrderDurationReportService>();
+        services.AddScoped<IOpenTimeReportService, OpenTimeReportService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IDashboardPanelService, DashboardPanelService>();
         services.AddScoped<ITenantSetupStatusService, TenantSetupStatusService>();
         services.AddScoped<IUserProductTourService, UserProductTourService>();
-        services.AddScoped<IGuidedDemoService, GuidedDemoService>();
         services.AddScoped<IGuidedDemoDeliverySimulator, GuidedDemoDeliverySimulator>();
-        services.AddScoped<IGuidedSetupService, GuidedSetupService>();
         services.AddScoped<ITenantOperationalModeService, TenantOperationalModeService>();
         services.AddScoped<IOrderReadService, OrderReadService>();
-        services.AddScoped<IOrderActionService, OrderActionService>();
-        services.AddScoped<IOrderSyncSettingsService, OrderSyncSettingsService>();
+        services.AddScoped<ILiveScreenPrintStatusReader, LiveScreenPrintStatusReader>();
+        // Refund requests as Wasla.Worker last read them (AddOrderRefundWorker), and the answers people give (WAS-379).
+        services.AddOrderRefunds(configuration);
+        // Whether Yemeksepeti's pushed orders reach Wasla (WAS-344). The checks that fill the state run only in Wasla.Web
+        // (AddYemeksepetiWebhookCheck); elsewhere it stays empty.
+        services.AddSingleton<YemeksepetiWebhookCheckState>();
+        services.AddScoped<IYemeksepetiOrderIntakeReader, YemeksepetiOrderIntakeReader>();
+        services.AddScoped<OrderActionService>();
+        services.AddScoped<IOrderActionService>(sp => sp.GetRequiredService<OrderActionService>());
+        // Orders the restaurant's own couriers carry (WAS-373), the couriers and their phones (WAS-381). Closed for every
+        // tenant whose courier package is closed, which is the default.
+        services.AddScoped<ICourierModuleGate, CourierModuleGate>();
+        services.AddScoped<ICourierPackageService, CourierPackageService>();
+        services.AddSingleton(_ => CourierCodes.FromMasterKey());
+        services.AddScoped<CourierCodeTryLimiter>();
+        services.AddScoped<ICourierManagementService, CourierManagementService>();
+        services.AddScoped<ICourierPhoneAccess, CourierPhoneAccess>();
+        services.AddScoped<IDeliveryOrderSteps>(sp => sp.GetRequiredService<OrderActionService>());
+        services.AddScoped<IDeliveryService, DeliveryService>();
+        services.AddScoped<IDeliveryReader, DeliveryReader>();
+        services.AddScoped<IOrderPackageFollowUp>(sp => sp.GetRequiredService<OrderActionService>());
+        // Reads the platform's orders again after a request to take products out; it starts no polling (WAS-375).
+        services.TryAddScoped<OrderSyncService>();
+        services.AddScoped<IOrderItemRemovalService, OrderItemRemovalService>();
         services.AddScoped<ITenantOrderSettingsService, TenantOrderSettingsService>();
         services.AddScoped<IReceiptTemplateSettingsService, ReceiptTemplateSettingsService>();
         services.AddScoped<IRestaurantLogoService, RestaurantLogoService>();
@@ -147,6 +181,18 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOrderReceiptCreationService, OrderReceiptCreationService>();
         services.AddScoped<IReceiptPrintJobService, ReceiptPrintJobService>();
         services.AddScoped<IPlatformConnectionService, PlatformConnectionService>();
+        // Yemeksepeti by link or code (WAS-328): the restaurant's setup, the operator's steps, and retiring a setup whose
+        // connection is removed. The setups live in CentralDb.
+        services.AddScoped<IYemeksepetiConnectionService, YemeksepetiConnectionService>();
+        // Wasla's Yemeksepeti plugin credentials, which every Yemeksepeti connection uses (WAS-328).
+        services.AddSingleton<YemeksepetiPluginCredentialSource>();
+        services.AddScoped<IYemeksepetiSetupRetirement, YemeksepetiSetupRetirement>();
+        services.AddScoped<ICentralAdminYemeksepetiService, CentralAdminYemeksepetiService>();
+        // Store change requests (WAS-347): the restaurant asks once its connection's store is locked, the Wasla team
+        // applies or turns it down in Central Admin. The requests live in CentralDb.
+        services.AddScoped<IStoreChangeRequestService, StoreChangeRequestService>();
+        services.AddScoped<IStoreChangeRequestClosure, StoreChangeRequestClosure>();
+        services.AddScoped<ICentralAdminStoreChangeRequestService, CentralAdminStoreChangeRequestService>();
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<IUserNotificationSettingsService, UserNotificationSettingsService>();
         services.AddScoped<IUserOrderActionPreferenceService, UserOrderActionPreferenceService>();
@@ -160,6 +206,7 @@ public static class ServiceCollectionExtensions
         // Temporary Development tool; the Web layer only exposes it in Development with an explicit option.
         services.AddScoped<ITenantDevelopmentResetService, TenantDevelopmentResetService>();
         services.AddScoped<IPrintJobHistoryService, PrintJobHistoryService>();
+        services.AddScoped<IPrintBridgeReceiptService, PrintBridgeReceiptService>();
         services.AddScoped<IManualOrderPrintService, ManualOrderPrintService>();
         // Live change notifications: dropped unless the host registers a channel (Wasla.Web's SignalR hub, or the
         // internal channel to Wasla.Web in Wasla.Worker and Wasla.Api).

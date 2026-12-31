@@ -14,252 +14,374 @@
 <body>
   <div class="pb-app" id="app" aria-busy="true">
     <header class="pb-header">
-      <div class="pb-brand">
-        <h1 class="pb-title" data-i18n-label="Common.AppTitle">
-          <img class="pb-brand-logo" src="wasla-logo.svg" alt="" width="180" height="68">
-        </h1>
-      </div>
-      <p class="pb-pill" id="status-pill" data-state="connecting">
-        <span class="pb-dot" aria-hidden="true"></span>
-        <span id="status-pill-label"></span>
-      </p>
-      <select class="pb-select pb-language" id="language" data-i18n-label="Settings.Language"></select>
+      <h1 class="pb-title" data-i18n-label="Common.AppTitle">
+        <img class="pb-brand-logo" src="wasla-logo.svg" alt="" width="180" height="68">
+      </h1>
+      <nav class="pb-tabs" role="tablist" id="tabs" data-i18n-label="Shell.Nav.Label">
+        <button type="button" class="pb-tab" role="tab" id="tab-receipts" aria-controls="panel-receipts" aria-selected="true" data-i18n="Shell.Tab.Receipts"></button>
+        <button type="button" class="pb-tab" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1" data-i18n="Tab.Settings"></button>
+      </nav>
     </header>
 
-    <nav class="pb-tabs" role="tablist" id="tabs" data-i18n-label="Shell.Nav.Label">
-      <button type="button" class="pb-tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-i18n="Shell.Tab.Overview"></button>
-      <button type="button" class="pb-tab" role="tab" id="tab-printer" aria-controls="panel-printer" aria-selected="false" tabindex="-1" data-i18n="Shell.Tab.Printer"></button>
-      <button type="button" class="pb-tab" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1" data-i18n="Tab.PrintHistory"></button>
-      <button type="button" class="pb-tab" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1" data-i18n="Tab.Settings"></button>
-    </nav>
-
-    <main class="pb-main">
-      <!-- Overview -->
-      <section class="pb-panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="-1">
-        <div class="pb-hero" id="connection" data-state="connecting">
-          <span class="pb-dot pb-dot--hero" aria-hidden="true"></span>
-          <div class="pb-hero-text">
-            <h2 class="pb-eyebrow" data-i18n="Dashboard.ServerStatus"></h2>
-            <p class="pb-hero-label" id="connection-label"></p>
-            <p class="pb-hero-detail" id="connection-detail"></p>
+    <main class="pb-main" id="main">
+      <!-- First setup, in the place of the Receipts section: connect this computer, then choose its printer. One thing to do
+           at a time; the sections appear when it is finished. -->
+      <section class="pb-setup" id="setup" aria-labelledby="setup-title" hidden>
+        <h2 class="pb-setup-title" id="setup-title" tabindex="-1"></h2>
+        <div class="pb-setup-step" id="setup-connect" hidden>
+          <p class="pb-setup-intro" data-i18n="Shell.Setup.Page.Help"></p>
+          <ol class="pb-rows pb-steps">
+            <li class="pb-step"><span data-i18n="Shell.Setup.Page.Step1"></span></li>
+            <li class="pb-step"><span data-i18n="Shell.Setup.Page.Step2"></span></li>
+          </ol>
+          <div class="pb-setup-actions pb-setup-actions--center">
+            <span class="pb-setup-hint" id="setup-manual-hint" data-i18n="Shell.Setup.Page.ManualHint"></span>
+            <button type="button" class="pb-button" id="setup-manual" data-command="connection.openSetup" data-busy="connectionSetup" data-i18n="Shell.Action.Connect"></button>
           </div>
-          <div class="pb-hero-actions" id="hero-actions"></div>
         </div>
-
-        <p class="pb-notice pb-notice--info" id="dry-run" data-i18n="Settings.DryRunEnabledWarning" hidden></p>
-
-        <div class="pb-tiles">
-          <section class="pb-tile" id="tile-printer" data-state="" aria-labelledby="tile-printer-title">
-            <h3 class="pb-tile-title" id="tile-printer-title" data-i18n="Shell.Tile.Printer"></h3>
-            <p class="pb-tile-value" id="printer-name"></p>
-            <p class="pb-tile-meta"><span class="pb-badge" id="printer-state"></span></p>
-          </section>
-          <section class="pb-tile" id="tile-engine" data-state="" aria-labelledby="tile-engine-title">
-            <h3 class="pb-tile-title" id="tile-engine-title" data-i18n="Shell.Tile.Engine"></h3>
-            <p class="pb-tile-value" id="engine-label"></p>
-            <p class="pb-tile-meta" id="device-name"></p>
-          </section>
-          <section class="pb-tile" aria-labelledby="tile-contact-title">
-            <h3 class="pb-tile-title" id="tile-contact-title" data-i18n="Dashboard.LastContact"></h3>
-            <p class="pb-tile-value pb-number" id="last-contact"></p>
-          </section>
-          <section class="pb-tile pb-job" id="last-job" data-status="" aria-labelledby="tile-job-title">
-            <h3 class="pb-tile-title" id="tile-job-title" data-i18n="Shell.LastJob.Title"></h3>
-            <p class="pb-tile-empty" id="last-job-empty" data-i18n="RecentJobs.Empty"></p>
-            <div class="pb-job-line" id="last-job-row" hidden>
-              <span class="pb-tile-value" id="last-job-order"></span>
-              <span class="pb-badge" id="last-job-status"></span>
-            </div>
-            <p class="pb-tile-meta pb-number" id="last-job-time"></p>
-          </section>
-          <section class="pb-tile pb-tile--wide" aria-labelledby="tile-today-title">
-            <h3 class="pb-tile-title" id="tile-today-title" data-i18n="Shell.Today.Title"></h3>
-            <dl class="pb-stats">
-              <div class="pb-stat"><dt data-i18n="Dashboard.JobsToday"></dt><dd class="pb-number" id="jobs-today"></dd></div>
-              <div class="pb-stat" id="failed-stat"><dt data-i18n="Dashboard.FailedToday"></dt><dd class="pb-number" id="failed-today"></dd></div>
-              <div class="pb-stat"><dt data-i18n="Dashboard.LastPrint"></dt><dd class="pb-number" id="last-print"></dd></div>
-              <div class="pb-stat" id="needs-check-stat" hidden><dt data-i18n="Shell.Activity.NeedsCheck"></dt><dd class="pb-number" id="needs-check"></dd></div>
-            </dl>
-          </section>
-        </div>
-      </section>
-
-      <!-- Printer -->
-      <section class="pb-panel" role="tabpanel" id="panel-printer" aria-labelledby="tab-printer" tabindex="-1" hidden>
-        <div class="pb-card">
-          <h2 class="pb-card-title" data-i18n="Shell.Printer.Title"></h2>
-          <p class="pb-help" data-i18n="Shell.Printer.Help"></p>
-          <div class="pb-field">
-            <label class="pb-label" for="printer-select" data-i18n="Settings.PrinterName"></label>
-            <div class="pb-field-row">
-              <select class="pb-select pb-grow" id="printer-select"></select>
-              <button type="button" class="pb-button" id="printers-refresh" data-command="printers.refresh" data-busy="printersRefresh" data-i18n="Button.Refresh"></button>
-            </div>
-            <p class="pb-help pb-help--warning" id="printer-none" data-i18n="Shell.Printer.NoneInstalled" hidden></p>
-            <p class="pb-help pb-help--warning" id="printer-missing" data-i18n="Shell.Printer.SavedNotInstalled" hidden></p>
-            <p class="pb-help" id="printer-scope" data-i18n="Shell.Printer.ServiceScope"></p>
-          </div>
-          <div class="pb-switch-row">
-            <input class="pb-switch" id="printer-auto-cut" type="checkbox" role="switch" aria-describedby="printer-auto-cut-help">
-            <label class="pb-label" for="printer-auto-cut" data-i18n="Shell.Printer.AutoCut"></label>
-          </div>
-          <p class="pb-help" id="printer-auto-cut-help" data-i18n="Shell.Printer.AutoCutHelp"></p>
-          <dl class="pb-facts">
-            <div><dt data-i18n="Dashboard.PrinterStatus"></dt><dd><span class="pb-badge" id="printer-panel-state"></span></dd></div>
-          </dl>
-          <p class="pb-notice pb-notice--info" id="printer-dry-run" data-i18n="Settings.DryRunEnabledWarning" hidden></p>
-          <div class="pb-card-actions">
-            <button type="button" class="pb-button pb-button--primary" id="printer-save" data-busy="printerSave" data-i18n="Button.SavePrinter"></button>
-            <button type="button" class="pb-button" id="printer-test" data-command="printer.testPrint" data-busy="testPrint" data-action="testPrint" data-i18n="Button.TestPrinter"></button>
-          </div>
-          <p class="pb-help" data-i18n="Shell.Printer.TestHelp"></p>
-        </div>
-      </section>
-
-      <!-- History -->
-      <section class="pb-panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history" tabindex="-1" hidden>
-        <div class="pb-toolbar">
-          <label class="pb-visually-hidden" for="history-range" data-i18n="Shell.History.Range"></label>
-          <select class="pb-select" id="history-range">
-            <option value="today" data-i18n="PrintHistory.Filter.Today"></option>
-            <option value="last7Days" data-i18n="PrintHistory.Filter.Last7Days"></option>
-            <option value="last30Days" data-i18n="PrintHistory.Filter.Last30Days"></option>
-          </select>
-          <label class="pb-visually-hidden" for="history-search" data-i18n="PrintHistory.Search"></label>
-          <input class="pb-input pb-grow" id="history-search" type="search" maxlength="64" autocomplete="off" spellcheck="false" data-i18n-placeholder="PrintHistory.SearchPlaceholder">
-          <button type="button" class="pb-button" id="history-refresh" data-i18n="Button.Refresh"></button>
-        </div>
-        <div class="pb-table-wrap" id="history-wrap" aria-busy="false">
-          <table class="pb-table" id="history-table" hidden>
-            <thead>
-              <tr>
-                <th scope="col" data-i18n="PrintHistory.Column.Time"></th>
-                <th scope="col" data-i18n="PrintHistory.Column.Order"></th>
-                <th scope="col" class="pb-col-optional" data-i18n="PrintHistory.Column.Platform"></th>
-                <th scope="col" class="pb-col-optional" data-i18n="PrintHistory.Column.Printer"></th>
-                <th scope="col" data-i18n="PrintHistory.Column.Status"></th>
-              </tr>
-            </thead>
-            <tbody id="history-rows"></tbody>
-          </table>
-          <p class="pb-empty" id="history-empty" hidden></p>
-          <p class="pb-empty" id="history-loading" data-i18n="Shell.History.Loading" hidden></p>
-        </div>
-        <div class="pb-pager">
-          <button type="button" class="pb-button" id="history-previous" data-i18n="Shell.History.Previous"></button>
-          <span class="pb-number" id="history-page"></span>
-          <button type="button" class="pb-button" id="history-next" data-i18n="Shell.History.Next"></button>
-        </div>
-      </section>
-
-      <!-- Settings & diagnostics -->
-      <section class="pb-panel" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" tabindex="-1" hidden>
-        <div class="pb-card">
-          <h2 class="pb-card-title" data-i18n="Shell.Settings.Connection"></h2>
-          <p class="pb-help" data-i18n="Shell.Settings.ConnectionHelp"></p>
-          <dl class="pb-facts">
-            <div><dt data-i18n="Dashboard.ServerStatus"></dt><dd id="settings-connection-state"></dd></div>
-          </dl>
-          <div class="pb-card-actions">
-            <!-- Opens the native connection window; the label (connect, reconnect or change) follows host state. -->
-            <button type="button" class="pb-button pb-button--primary" id="settings-open-setup" data-command="connection.openSetup" data-busy="connectionSetup" data-i18n="Shell.Action.ChangeConnection"></button>
-            <button type="button" class="pb-button" id="settings-test-connection" data-command="connection.test" data-busy="connectionTest" data-action="checkConnection" data-i18n="Button.TestConnection"></button>
-            <button type="button" class="pb-button pb-button--danger" id="settings-reset" data-command="connection.reset" data-busy="connectionReset" data-action="resetConnection" data-i18n="Button.ResetConnection"></button>
-          </div>
-          <p class="pb-help" data-i18n="Settings.ResetConnectionHelp"></p>
-        </div>
-
-        <div class="pb-card">
-          <h2 class="pb-card-title" id="ops-title" data-i18n="Shell.Settings.Printing"></h2>
-          <p class="pb-help" data-i18n="Shell.Settings.PrintingHelp"></p>
-          <div class="pb-switch-row">
-            <input class="pb-switch" id="ops-test-mode" type="checkbox" role="switch" aria-describedby="ops-test-mode-help">
-            <label class="pb-label" for="ops-test-mode" data-i18n="Shell.Settings.TestMode"></label>
-          </div>
-          <p class="pb-help pb-help--warning" id="ops-test-mode-help" data-i18n="Shell.Settings.TestModeHelp"></p>
-          <div class="pb-number-grid">
-            <div class="pb-field">
-              <label class="pb-label" for="ops-idle" data-i18n="Shell.Settings.IdlePoll"></label>
-              <div class="pb-field-row">
-                <input class="pb-input pb-input--number" id="ops-idle" type="number" inputmode="numeric" step="1" autocomplete="off" aria-describedby="ops-idle-range">
-                <span class="pb-help pb-number" id="ops-idle-range"></span>
+        <div class="pb-setup-step" id="setup-printer" hidden>
+          <p class="pb-setup-intro"><bdi id="setup-restaurant"></bdi><span data-i18n="Shell.Setup.Printer.Help"></span></p>
+          <div class="pb-rows">
+            <div class="pb-choices" id="setup-printers" role="radiogroup" aria-labelledby="setup-title"></div>
+            <div class="pb-row" id="setup-printers-note" hidden>
+              <div class="pb-row-text">
+                <p class="pb-row-help" id="setup-printers-help" data-tone="warning"></p>
+                <p class="pb-row-help" data-i18n="Shell.Printer.ServiceScope"></p>
               </div>
             </div>
-            <div class="pb-field">
-              <label class="pb-label" for="ops-busy" data-i18n="Shell.Settings.BusyPoll"></label>
-              <div class="pb-field-row">
-                <input class="pb-input pb-input--number" id="ops-busy" type="number" inputmode="numeric" step="1" autocomplete="off" aria-describedby="ops-busy-range">
-                <span class="pb-help pb-number" id="ops-busy-range"></span>
+            <div class="pb-row">
+              <div class="pb-row-text">
+                <label class="pb-row-title" for="setup-receipt-form" data-i18n="Shell.Printer.ReceiptForm"></label>
+                <p class="pb-row-help" id="setup-receipt-form-help" data-i18n="Shell.Printer.ReceiptFormHelp"></p>
+              </div>
+              <div class="pb-row-controls">
+                <span class="pb-list"><select class="pb-select" id="setup-receipt-form" aria-describedby="setup-receipt-form-help"></select></span>
               </div>
             </div>
-            <div class="pb-field">
-              <label class="pb-label" for="ops-error" data-i18n="Shell.Settings.ErrorPoll"></label>
-              <div class="pb-field-row">
-                <input class="pb-input pb-input--number" id="ops-error" type="number" inputmode="numeric" step="1" autocomplete="off" aria-describedby="ops-error-range">
-                <span class="pb-help pb-number" id="ops-error-range"></span>
+            <div class="pb-row pb-row--switch">
+              <div class="pb-row-text">
+                <label class="pb-row-title" for="setup-auto-cut" data-i18n="Shell.Printer.AutoCut"></label>
+                <p class="pb-row-help" id="setup-auto-cut-help" data-i18n="Shell.Printer.AutoCutHelp"></p>
+              </div>
+              <div class="pb-row-controls">
+                <input class="pb-switch" id="setup-auto-cut" type="checkbox" role="switch" aria-describedby="setup-auto-cut-help">
               </div>
             </div>
           </div>
-          <p class="pb-help pb-help--error" id="ops-invalid" data-i18n="Shell.Settings.Invalid" hidden></p>
-          <p class="pb-help" id="ops-unsaved" data-i18n="Shell.Settings.Unsaved" hidden></p>
-          <div class="pb-card-actions">
-            <button type="button" class="pb-button pb-button--primary" id="ops-save" data-busy="settingsSave" data-i18n="Button.SaveSettings"></button>
-            <button type="button" class="pb-button" id="ops-discard" data-i18n="Shell.Settings.Discard"></button>
+          <div class="pb-setup-actions">
+            <button type="button" class="pb-button pb-button--quiet" id="setup-refresh" data-command="printers.refresh" data-busy="printersRefresh" data-i18n="Button.Refresh"></button>
+            <button type="button" class="pb-button" id="setup-test" data-command="printer.testPrint" data-busy="testPrint" data-action="testPrint" data-i18n="Shell.Action.TestReceipt"></button>
+            <button type="button" class="pb-button pb-button--primary" id="setup-finish" data-busy="printerSave" data-enabled="false" data-i18n="Shell.Setup.Finish"></button>
           </div>
         </div>
+      </section>
 
-        <div class="pb-card">
-          <h2 class="pb-card-title" data-i18n="Shell.Settings.Appearance"></h2>
-          <div class="pb-field">
-            <label class="pb-label" for="settings-language" data-i18n="Settings.Language"></label>
-            <select class="pb-select" id="settings-language"></select>
+      <!-- Receipts: the printer and the receipt in it, next to the list of receipts -->
+      <section class="pb-panel pb-receipts" role="tabpanel" id="panel-receipts" aria-labelledby="tab-receipts" tabindex="-1">
+        <section class="pb-now" aria-labelledby="printing-title">
+          <div class="pb-printer" id="printing" data-tone="quiet" data-state="">
+            <span class="pb-dot" aria-hidden="true"></span>
+            <div class="pb-printer-text">
+              <h2 class="pb-printer-title" id="printing-title" tabindex="-1"></h2>
+              <p class="pb-printer-line" id="printing-line"></p>
+            </div>
+            <!-- What is seldom needed, out of the way of the receipt and its buttons. -->
+            <div class="pb-tools" id="tools">
+              <button type="button" class="pb-icon-button" id="tools-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="tools-menu" data-i18n-label="Shell.Tools">
+                <svg class="pb-icon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="2.5" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13.5" cy="8" r="1.5"/></svg>
+              </button>
+              <div class="pb-menu" id="tools-menu" role="menu" data-i18n-label="Shell.Tools" hidden>
+                <button type="button" class="pb-menu-item" role="menuitem" tabindex="-1" id="tool-test" data-command="printer.testPrint" data-busy="testPrint" data-action="testPrint" data-i18n="Shell.Action.TestReceipt"></button>
+                <button type="button" class="pb-menu-item" role="menuitem" tabindex="-1" id="tool-stop" data-command="engine.stop" data-busy="engine" data-action="stop" data-i18n="Shell.Action.Stop"></button>
+              </div>
+            </div>
+            <span class="pb-slot" aria-hidden="true"></span>
           </div>
-          <p class="pb-help" data-i18n="Shell.Settings.ThemeFollowsWindows"></p>
-        </div>
+          <div class="pb-paper pb-paper--edge" id="paper-edge" aria-hidden="true" hidden><div class="pb-sheet"></div></div>
+          <article class="pb-paper" id="paper" data-tone="" aria-labelledby="paper-heading" hidden>
+            <div class="pb-sheet">
+              <h3 class="pb-paper-heading" id="paper-heading"></h3>
+              <p class="pb-paper-number pb-number" id="paper-number" dir="ltr"></p>
+              <p class="pb-paper-time pb-number" id="paper-time" dir="ltr"></p>
+              <p class="pb-paper-platform" id="paper-platform"></p>
+              <p class="pb-paper-codes pb-number" id="paper-codes"><bdi dir="ltr" id="paper-codes-text"></bdi></p>
+              <!-- The receipt as it was printed (WAS-362). It scrolls by itself, so it takes keyboard focus. -->
+              <div class="pb-paper-text" id="paper-text" role="region" tabindex="0" data-i18n-label="Shell.Receipts.Content" hidden>
+                <!-- The drawn receipt (WAS-332). Its text stays there for screen readers, and is what is shown without a picture. -->
+                <canvas class="pb-paper-picture" id="paper-picture" aria-hidden="true" hidden></canvas>
+                <pre class="pb-paper-words" id="paper-words" dir="ltr"></pre>
+              </div>
+              <!-- With the receipt's content, and in a narrow window, the heading moves into this line; it is read out once, from the heading. -->
+              <p class="pb-paper-status"><span class="pb-paper-status-heading" id="paper-status-heading" aria-hidden="true"></span><span id="paper-status"></span></p>
+            </div>
+          </article>
+          <p class="pb-now-message" id="now-message" hidden></p>
+          <div class="pb-now-actions" id="now-actions"></div>
+        </section>
 
-        <!-- Updates (WAS-63): the host decides every text and action; the page never names a version to install. -->
-        <div class="pb-card" id="update-card" data-stage="">
-          <h2 class="pb-card-title" id="update-title" tabindex="-1" data-i18n="Shell.Update.Title"></h2>
-          <p class="pb-help" data-i18n="Shell.Update.Help"></p>
-          <dl class="pb-facts" aria-labelledby="update-title">
-            <div><dt data-i18n="Shell.Update.Installed"></dt><dd class="pb-number" id="update-installed"></dd></div>
-          </dl>
-          <p class="pb-update-status" id="update-status" tabindex="-1" hidden></p>
-          <div class="pb-progress-row" id="update-progress-row" hidden>
-            <progress class="pb-progress" id="update-progress" max="100" value="0" data-i18n-label="Shell.Update.Progress"></progress>
-            <span class="pb-help pb-number" id="update-percent" aria-hidden="true"></span>
+        <section class="pb-log" id="log" data-searching="false" data-i18n-label="Shell.Receipts.List">
+          <div class="pb-log-head">
+            <label class="pb-visually-hidden" for="receipts-search" data-i18n="PrintHistory.Search"></label>
+            <input class="pb-input pb-log-search" id="receipts-search" type="search" maxlength="64" autocomplete="off" spellcheck="false" data-i18n-placeholder="PrintHistory.SearchPlaceholder" hidden>
+            <button type="button" class="pb-icon-button" id="receipts-search-toggle" aria-expanded="false" aria-controls="receipts-search" data-i18n-label="PrintHistory.Search">
+              <svg class="pb-icon pb-icon--search" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5.25"/><path d="m11 11 3.75 3.75"/></svg>
+              <svg class="pb-icon pb-icon--close" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg>
+            </button>
           </div>
-          <div class="pb-card-actions" id="update-actions">
-            <button type="button" class="pb-button" id="update-check" data-update="check" data-busy="updateCheck" data-i18n="Shell.Update.Check" hidden></button>
-            <button type="button" class="pb-button pb-button--primary" id="update-start" data-update="start" data-busy="updateStart" data-i18n="Shell.Update.Start" hidden></button>
-            <button type="button" class="pb-button" id="update-cancel" data-update="cancel" data-busy="updateCancel" data-i18n="Shell.Update.Cancel" hidden></button>
+          <div class="pb-log-body" id="receipts-body" aria-busy="false">
+            <div class="pb-log-rows" id="receipts-rows" role="listbox" data-i18n-label="Shell.Receipts.List" hidden></div>
+            <p class="pb-log-empty" id="receipts-empty" hidden></p>
+            <p class="pb-log-empty" id="receipts-loading" data-i18n="Shell.History.Loading" hidden></p>
+            <div id="receipts-end" aria-hidden="true"></div>
           </div>
-        </div>
+        </section>
+      </section>
 
-        <div class="pb-card">
-          <h2 class="pb-card-title" id="diagnostics-title" data-i18n="Shell.Diagnostics.Title"></h2>
-          <dl class="pb-facts" aria-labelledby="diagnostics-title">
-            <div><dt data-i18n="Shell.Diagnostics.AppVersion"></dt><dd class="pb-number" id="diag-app-version"></dd></div>
-            <div><dt data-i18n="Shell.Diagnostics.WebView2"></dt><dd class="pb-number" id="diag-webview2"></dd></div>
-            <div><dt data-i18n="Shell.Diagnostics.Engine"></dt><dd id="diag-engine"></dd></div>
-            <div><dt data-i18n="Dashboard.LastContact"></dt><dd class="pb-number" id="diag-last-contact"></dd></div>
-            <div><dt data-i18n="Shell.Diagnostics.LastError"></dt><dd id="diag-last-error"></dd></div>
-            <div><dt data-i18n="Shell.Tile.Printer"></dt><dd id="diag-printer"></dd></div>
-            <div><dt data-i18n="Shell.Settings.TestMode"></dt><dd id="diag-test-mode"></dd></div>
-          </dl>
-          <div class="pb-card-actions">
-            <button type="button" class="pb-button" id="diag-open-logs" data-command="logs.openFolder" data-i18n="Button.OpenLogsFolder"></button>
+      <!-- Settings: the printer, the connection and the app; support tools stay under Advanced -->
+      <section class="pb-panel pb-settings" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" tabindex="-1" hidden>
+        <section class="pb-group" aria-labelledby="group-printer">
+          <h2 class="pb-group-title" id="group-printer" data-i18n="Shell.Tile.Printer"></h2>
+          <div class="pb-rows">
+            <div class="pb-row" id="printer-row">
+              <div class="pb-row-text">
+                <label class="pb-row-title" for="printer-select" data-i18n="Shell.Printer.Title"></label>
+                <p class="pb-row-help" id="printer-help"></p>
+                <p class="pb-row-help" id="printer-scope" data-i18n="Shell.Printer.ServiceScope" hidden></p>
+              </div>
+              <div class="pb-row-controls">
+                <button type="button" class="pb-button" id="printer-test" data-command="printer.testPrint" data-busy="testPrint" data-action="testPrint" data-i18n="Shell.Action.TestReceipt" hidden></button>
+                <button type="button" class="pb-button" id="printers-refresh" data-command="printers.refresh" data-busy="printersRefresh" data-i18n="Button.Refresh" hidden></button>
+                <!-- Saved as soon as it is chosen; the host's answer decides what is shown as saved. -->
+                <span class="pb-list"><select class="pb-select" id="printer-select" aria-describedby="printer-help"></select></span>
+              </div>
+            </div>
+            <div class="pb-row">
+              <div class="pb-row-text">
+                <label class="pb-row-title" for="printer-receipt-form" data-i18n="Shell.Printer.ReceiptForm"></label>
+                <p class="pb-row-help" id="printer-receipt-form-help" data-i18n="Shell.Printer.ReceiptFormHelp"></p>
+              </div>
+              <div class="pb-row-controls">
+                <span class="pb-list"><select class="pb-select" id="printer-receipt-form" aria-describedby="printer-receipt-form-help"></select></span>
+              </div>
+            </div>
+            <div class="pb-row pb-row--switch">
+              <div class="pb-row-text">
+                <label class="pb-row-title" for="printer-auto-cut" data-i18n="Shell.Printer.AutoCut"></label>
+                <p class="pb-row-help" id="printer-auto-cut-help" data-i18n="Shell.Printer.AutoCutHelp"></p>
+              </div>
+              <div class="pb-row-controls">
+                <span class="pb-switch-state" id="printer-auto-cut-state" aria-hidden="true"></span>
+                <input class="pb-switch" id="printer-auto-cut" type="checkbox" role="switch" aria-describedby="printer-auto-cut-help">
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
+
+        <section class="pb-rows" id="receipt-settings" aria-labelledby="receipt-settings-title">
+          <h2 class="pb-advanced-heading">
+            <button type="button" class="pb-advanced-toggle" id="receipt-settings-toggle" aria-expanded="false" aria-controls="receipt-settings-panel" aria-labelledby="receipt-settings-title" aria-describedby="receipt-settings-help">
+              <span class="pb-row-text">
+                <span class="pb-row-title" id="receipt-settings-title" data-i18n="Shell.ReceiptSettings.Title"></span>
+                <span class="pb-row-help" id="receipt-settings-help" data-i18n="Shell.ReceiptSettings.Help"></span>
+              </span>
+              <span class="pb-chevron" aria-hidden="true"></span>
+            </button>
+          </h2>
+          <!-- The restaurant's own settings, read from the server each time the section opens (WAS-363). A tick or the
+               language is saved as soon as it is chosen; the two texts have a Save button. -->
+          <div class="pb-advanced-panel" id="receipt-settings-panel" aria-busy="false" hidden>
+            <div class="pb-row" id="receipt-settings-state">
+              <div class="pb-row-text"><p class="pb-row-help" id="receipt-settings-message"></p></div>
+              <div class="pb-row-controls"><button type="button" class="pb-button" id="receipt-settings-retry" data-i18n="Shell.ReceiptSettings.Retry" hidden></button></div>
+            </div>
+            <div id="receipt-settings-form" hidden>
+              <div class="pb-row pb-checks">
+                <fieldset class="pb-check-group">
+                  <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Order"></legend>
+                  <label class="pb-check" for="receipt-field-waslaLogo"><input type="checkbox" id="receipt-field-waslaLogo" data-receipt-field="waslaLogo"><span data-i18n="Shell.ReceiptSettings.Field.WaslaLogo"></span></label>
+                  <label class="pb-check" for="receipt-field-restaurantName"><input type="checkbox" id="receipt-field-restaurantName" data-receipt-field="restaurantName"><span data-i18n="Shell.ReceiptSettings.Field.RestaurantName"></span></label>
+                  <label class="pb-check" for="receipt-field-platformName"><input type="checkbox" id="receipt-field-platformName" data-receipt-field="platformName"><span data-i18n="Shell.ReceiptSettings.Field.PlatformName"></span></label>
+                  <label class="pb-check" for="receipt-field-receivedTime"><input type="checkbox" id="receipt-field-receivedTime" data-receipt-field="receivedTime"><span data-i18n="Shell.ReceiptSettings.Field.ReceivedTime"></span></label>
+                  <label class="pb-check" for="receipt-field-paymentMethod"><input type="checkbox" id="receipt-field-paymentMethod" data-receipt-field="paymentMethod"><span data-i18n="Shell.ReceiptSettings.Field.PaymentMethod"></span></label>
+                </fieldset>
+                <fieldset class="pb-check-group">
+                  <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Customer"></legend>
+                  <label class="pb-check" for="receipt-field-customerName"><input type="checkbox" id="receipt-field-customerName" data-receipt-field="customerName"><span data-i18n="Shell.ReceiptSettings.Field.CustomerName"></span></label>
+                  <label class="pb-check" for="receipt-field-customerPhone"><input type="checkbox" id="receipt-field-customerPhone" data-receipt-field="customerPhone"><span data-i18n="Shell.ReceiptSettings.Field.CustomerPhone"></span></label>
+                  <label class="pb-check" for="receipt-field-deliveryAddress"><input type="checkbox" id="receipt-field-deliveryAddress" data-receipt-field="deliveryAddress"><span data-i18n="Shell.ReceiptSettings.Field.DeliveryAddress"></span></label>
+                </fieldset>
+                <div class="pb-check-column">
+                  <fieldset class="pb-check-group">
+                    <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Products"></legend>
+                    <label class="pb-check" for="receipt-field-productNotes"><input type="checkbox" id="receipt-field-productNotes" data-receipt-field="productNotes"><span data-i18n="Shell.ReceiptSettings.Field.ProductNotes"></span></label>
+                    <label class="pb-check" for="receipt-field-productOptions"><input type="checkbox" id="receipt-field-productOptions" data-receipt-field="productOptions"><span data-i18n="Shell.ReceiptSettings.Field.ProductOptions"></span></label>
+                  </fieldset>
+                  <fieldset class="pb-check-group">
+                    <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Amounts"></legend>
+                    <label class="pb-check" for="receipt-field-subtotal"><input type="checkbox" id="receipt-field-subtotal" data-receipt-field="subtotal"><span data-i18n="Shell.ReceiptSettings.Field.Subtotal"></span></label>
+                    <label class="pb-check" for="receipt-field-discount"><input type="checkbox" id="receipt-field-discount" data-receipt-field="discount"><span data-i18n="Shell.ReceiptSettings.Field.Discount"></span></label>
+                    <label class="pb-check" for="receipt-field-deliveryFee"><input type="checkbox" id="receipt-field-deliveryFee" data-receipt-field="deliveryFee"><span data-i18n="Shell.ReceiptSettings.Field.DeliveryFee"></span></label>
+                  </fieldset>
+                </div>
+                <p class="pb-row-help pb-check-note" data-i18n="Shell.ReceiptSettings.Always"></p>
+              </div>
+              <div class="pb-row">
+                <div class="pb-row-text">
+                  <label class="pb-row-title" for="receipt-language" data-i18n="Shell.ReceiptSettings.Language"></label>
+                  <p class="pb-row-help" id="receipt-language-help" data-i18n="Shell.ReceiptSettings.ArabicNote" hidden></p>
+                </div>
+                <div class="pb-row-controls"><span class="pb-list"><select class="pb-select" id="receipt-language" aria-describedby="receipt-language-help"></select></span></div>
+              </div>
+              <div class="pb-row pb-texts">
+                <div class="pb-text">
+                  <label class="pb-row-title" for="receipt-header" data-i18n="Shell.ReceiptSettings.Header"></label>
+                  <input class="pb-input" id="receipt-header" type="text" maxlength="60" autocomplete="off" aria-describedby="receipt-header-help">
+                  <p class="pb-row-help" id="receipt-header-help" data-i18n="Shell.ReceiptSettings.HeaderHelp"></p>
+                </div>
+                <div class="pb-text">
+                  <label class="pb-check" for="receipt-field-footerMessage"><input type="checkbox" id="receipt-field-footerMessage" data-receipt-field="footerMessage"><span class="pb-row-title" data-i18n="Shell.ReceiptSettings.Footer"></span></label>
+                  <textarea class="pb-input" id="receipt-footer" rows="2" maxlength="160" autocomplete="off" data-i18n-label="Shell.ReceiptSettings.Footer"></textarea>
+                </div>
+                <button type="button" class="pb-button" id="receipt-texts-save" data-i18n="Button.SaveSettings"></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="pb-group" aria-labelledby="group-connection">
+          <h2 class="pb-group-title" id="group-connection" data-i18n="Shell.Settings.ConnectionSection"></h2>
+          <div class="pb-rows">
+            <div class="pb-row">
+              <div class="pb-row-text">
+                <h3 class="pb-row-title" id="connection-title"></h3>
+                <p class="pb-row-help" id="connection-summary"></p>
+              </div>
+              <div class="pb-row-controls">
+                <!-- Opens the native connection window; the label (connect, reconnect or change) follows host state. -->
+                <button type="button" class="pb-button" id="settings-open-setup" data-command="connection.openSetup" data-busy="connectionSetup" data-i18n="Shell.Action.ChangeConnection"></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="pb-group" aria-labelledby="group-app">
+          <h2 class="pb-group-title" id="group-app" data-i18n="Shell.Settings.Application"></h2>
+          <div class="pb-rows">
+            <div class="pb-row">
+              <div class="pb-row-text">
+                <label class="pb-row-title" for="settings-language" data-i18n="Settings.Language"></label>
+              </div>
+              <div class="pb-row-controls">
+                <span class="pb-list"><select class="pb-select" id="settings-language"></select></span>
+              </div>
+            </div>
+            <div class="pb-row">
+              <div class="pb-row-text">
+                <label class="pb-row-title" for="settings-theme" data-i18n="Shell.Settings.Theme"></label>
+              </div>
+              <div class="pb-row-controls">
+                <!-- Applied as soon as it is chosen, by the host: the page only follows prefers-color-scheme. -->
+                <span class="pb-list"><select class="pb-select" id="settings-theme">
+                  <option value="system" data-i18n="Shell.Settings.Theme.System"></option>
+                  <option value="light" data-i18n="Shell.Settings.Theme.Light"></option>
+                  <option value="dark" data-i18n="Shell.Settings.Theme.Dark"></option>
+                </select></span>
+              </div>
+            </div>
+            <!-- Updates (WAS-63): the host decides every text and action; the page never names a version to install. -->
+            <div class="pb-row" id="update-card" role="group" aria-labelledby="update-title" data-stage="">
+              <div class="pb-row-text">
+                <h3 class="pb-row-title pb-update-title" id="update-title" tabindex="-1"><span class="pb-dot" id="update-dot" aria-hidden="true" hidden></span><span id="update-title-text"></span><span class="pb-update-percent pb-number" id="update-percent" aria-hidden="true" hidden></span></h3>
+                <p class="pb-row-help" id="update-detail"></p>
+                <progress class="pb-progress" id="update-progress" max="100" value="0" data-i18n-label="Shell.Update.Progress" hidden></progress>
+              </div>
+              <div class="pb-row-controls" id="update-actions">
+                <button type="button" class="pb-button" id="update-start" data-update="start" data-busy="updateStart" data-i18n="Shell.Update.Start" hidden></button>
+                <button type="button" class="pb-button" id="update-check" data-update="check" data-busy="updateCheck" data-i18n="Shell.Update.Check" hidden></button>
+                <button type="button" class="pb-button" id="update-cancel" data-update="cancel" data-busy="updateCancel" data-i18n="Shell.Update.Cancel" hidden></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="pb-rows" id="advanced" aria-labelledby="advanced-title">
+          <h2 class="pb-advanced-heading">
+            <button type="button" class="pb-advanced-toggle" id="advanced-toggle" aria-expanded="false" aria-controls="advanced-panel" aria-labelledby="advanced-title" aria-describedby="advanced-help">
+              <span class="pb-row-text">
+                <span class="pb-row-title" id="advanced-title" data-i18n="Shell.Settings.Advanced"></span>
+                <span class="pb-row-help" id="advanced-help" data-i18n="Shell.Settings.AdvancedHelp"></span>
+              </span>
+              <span class="pb-chevron" aria-hidden="true"></span>
+            </button>
+          </h2>
+          <div class="pb-advanced-panel" id="advanced-panel" hidden>
+            <div class="pb-row pb-row--switch">
+              <div class="pb-row-text">
+                <label class="pb-row-title" for="ops-test-mode" data-i18n="Shell.Settings.TestMode"></label>
+                <p class="pb-row-help" id="ops-test-mode-help" data-i18n="Shell.Settings.TestModeHelp"></p>
+              </div>
+              <div class="pb-row-controls">
+                <span class="pb-switch-state pb-switch-state--warning" id="ops-test-mode-state" aria-hidden="true"></span>
+                <input class="pb-switch pb-switch--warning" id="ops-test-mode" type="checkbox" role="switch" aria-describedby="ops-test-mode-help">
+              </div>
+            </div>
+            <div class="pb-row" role="group" aria-labelledby="ops-intervals-title">
+              <div class="pb-row-text">
+                <h3 class="pb-row-title" id="ops-intervals-title" data-i18n="Shell.Settings.Intervals"></h3>
+                <p class="pb-row-help" data-i18n="Shell.Settings.IntervalsHelp"></p>
+                <p class="pb-row-help" id="ops-invalid" data-tone="danger" data-i18n="Shell.Settings.Invalid" hidden></p>
+                <p class="pb-row-help" id="ops-unsaved" data-i18n="Shell.Settings.Unsaved" hidden></p>
+              </div>
+              <div class="pb-row-controls pb-intervals">
+                <div class="pb-interval">
+                  <label class="pb-interval-label" for="ops-idle" data-i18n="Shell.Settings.IdlePoll"></label>
+                  <span class="pb-interval-field">
+                    <input class="pb-interval-input pb-number" id="ops-idle" type="number" inputmode="numeric" step="1" autocomplete="off" aria-describedby="ops-idle-range">
+                    <span class="pb-interval-unit" aria-hidden="true" data-i18n="Shell.Settings.Seconds"></span>
+                  </span>
+                  <span class="pb-interval-range pb-number" id="ops-idle-range"></span>
+                </div>
+                <div class="pb-interval">
+                  <label class="pb-interval-label" for="ops-busy" data-i18n="Shell.Settings.BusyPoll"></label>
+                  <span class="pb-interval-field">
+                    <input class="pb-interval-input pb-number" id="ops-busy" type="number" inputmode="numeric" step="1" autocomplete="off" aria-describedby="ops-busy-range">
+                    <span class="pb-interval-unit" aria-hidden="true" data-i18n="Shell.Settings.Seconds"></span>
+                  </span>
+                  <span class="pb-interval-range pb-number" id="ops-busy-range"></span>
+                </div>
+                <div class="pb-interval">
+                  <label class="pb-interval-label" for="ops-error" data-i18n="Shell.Settings.ErrorPoll"></label>
+                  <span class="pb-interval-field">
+                    <input class="pb-interval-input pb-number" id="ops-error" type="number" inputmode="numeric" step="1" autocomplete="off" aria-describedby="ops-error-range">
+                    <span class="pb-interval-unit" aria-hidden="true" data-i18n="Shell.Settings.Seconds"></span>
+                  </span>
+                  <span class="pb-interval-range pb-number" id="ops-error-range"></span>
+                </div>
+                <button type="button" class="pb-button" id="ops-save" data-busy="settingsSave" data-i18n="Button.SaveSettings"></button>
+              </div>
+            </div>
+            <div class="pb-row">
+              <div class="pb-row-text">
+                <h3 class="pb-row-title" id="diagnostics-title" tabindex="-1" data-i18n="Shell.Diagnostics.Title"></h3>
+                <p class="pb-row-help pb-number pb-selectable" id="diagnostics-summary"></p>
+              </div>
+              <div class="pb-row-controls">
+                <button type="button" class="pb-button" id="diag-open-logs" data-command="logs.openFolder" data-i18n="Button.OpenLogsFolder"></button>
+              </div>
+            </div>
+            <div class="pb-row">
+              <div class="pb-row-text">
+                <h3 class="pb-row-title" id="reset-title" data-i18n="Button.ResetConnection"></h3>
+                <p class="pb-row-help" id="reset-help" data-i18n="Settings.ResetConnectionHelp"></p>
+              </div>
+              <div class="pb-row-controls">
+                <button type="button" class="pb-button pb-button--danger-text" id="settings-reset" data-command="connection.reset" data-busy="connectionReset" data-action="resetConnection" data-i18n="Button.ResetConnectionConfirm"></button>
+              </div>
+            </div>
+          </div>
+        </section>
       </section>
     </main>
-
-    <!-- Stable action area: always visible below the content, never scrolled away -->
-    <footer class="pb-actionbar" id="actionbar" data-i18n-label="Shell.Overview.Actions">
-      <button type="button" class="pb-button pb-button--primary" id="action-engine" data-command="engine.start" data-busy="engine" aria-disabled="true"></button>
-      <button type="button" class="pb-button" id="action-test-print" data-command="printer.testPrint" data-busy="testPrint" data-action="testPrint" data-i18n="Button.TestPrinter"></button>
-      <button type="button" class="pb-button" id="action-check-connection" data-command="connection.test" data-busy="connectionTest" data-action="checkConnection" data-i18n="Button.TestConnection"></button>
-    </footer>
 
     <div class="pb-toast" id="toast" hidden>
       <p class="pb-toast-text" id="toast-text"></p>

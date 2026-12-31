@@ -1,3 +1,5 @@
+using Wasla.PrintBridge.Configuration;
+
 namespace Wasla.PrintBridge.WebShell;
 
 /// <summary>
@@ -19,7 +21,7 @@ internal sealed class WebView2RuntimeNotice : Form
     }
 
     /// <param name="repair">
-    /// The Repair button's text, what it does (true when the setup started) and the text shown when it could not start;
+    /// The Repair button's text, what it does (true when the setup started) and the heading and the text shown when it could not start;
     /// null when there is no installed setup to repair with.
     /// </param>
     public WebView2RuntimeNotice(
@@ -28,11 +30,12 @@ internal sealed class WebView2RuntimeNotice : Form
         string closeText,
         bool rightToLeft,
         bool dark,
-        (string Text, Func<bool> Start, string FailedMessage)? repair)
+        (string Text, Func<bool> Start, string FailedTitle, string FailedMessage)? repair)
     {
         _dark = dark;
         var palette = ShellPalette.For(dark);
-        Text = title;
+        Text = PrintBridgePaths.ProductDisplayName;
+        AccessibleName = title;
         AccessibleDescription = message;
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -63,19 +66,8 @@ internal sealed class WebView2RuntimeNotice : Form
             BackColor = palette.Surface
         };
 
-        var header = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 10) };
-        var brandMark = ShellDialogPaint.BrandMark();
-        header.Controls.Add(brandMark);
-        header.Controls.Add(new Label
-        {
-            Text = title,
-            AutoSize = true,
-            MaximumSize = new Size(ContentWidth - brandMark.Width - brandMark.Margin.Horizontal, 0),
-            Font = ShellWindowTheme.StrongFont(13F),
-            ForeColor = palette.Text,
-            Margin = new Padding(0, 2, 0, 0)
-        });
-        layout.Controls.Add(header);
+        Heading = ShellDialogPaint.Heading(title, ContentWidth, palette);
+        layout.Controls.Add(Heading);
 
         Message = new Label
         {
@@ -87,10 +79,10 @@ internal sealed class WebView2RuntimeNotice : Form
         };
         layout.Controls.Add(Message);
 
-        CloseButton = new ShellDialogButton(repair is null ? ShellButtonKind.Primary : ShellButtonKind.Secondary, palette)
+        CloseButton = new ShellDialogButton(ShellButtonKind.Secondary, palette)
         {
             Text = closeText,
-            Margin = Padding.Empty
+            Margin = repair is null ? Padding.Empty : new Padding(0, 0, 8, 0)
         };
         // Modeless: Escape clicks this button, which closes the notice.
         CloseButton.Click += (_, _) => Close();
@@ -102,11 +94,9 @@ internal sealed class WebView2RuntimeNotice : Form
             Dock = DockStyle.Fill,
             Margin = Padding.Empty
         };
-        buttons.Controls.Add(CloseButton);
-
         if (repair is { } offered)
         {
-            RepairButton = new ShellDialogButton(ShellButtonKind.Primary, palette) { Text = offered.Text, Margin = new Padding(0, 0, 8, 0) };
+            RepairButton = new ShellDialogButton(ShellButtonKind.Primary, palette) { Text = offered.Text, Margin = Padding.Empty, TabIndex = 1 };
             RepairButton.Click += (_, _) =>
             {
                 if (offered.Start())
@@ -116,11 +106,22 @@ internal sealed class WebView2RuntimeNotice : Form
                     return;
                 }
 
+                // Now the user has to do it in Windows; pressing Repair again would only fail again.
+                Heading.Text = offered.FailedTitle;
+                AccessibleName = offered.FailedTitle;
                 Message.Text = offered.FailedMessage;
                 AccessibleDescription = offered.FailedMessage;
+                AcceptButton = CloseButton;
+                CloseButton.Focus();
+                RepairButton!.Visible = false;
+                CloseButton.Margin = Padding.Empty;
             };
+            // The right-to-left flow puts it at the trailing edge, as the page does with the way on.
             buttons.Controls.Add(RepairButton);
         }
+
+        buttons.Controls.Add(CloseButton);
+        CloseButton.TabIndex = 0;
 
         layout.Controls.Add(buttons);
 
@@ -128,6 +129,8 @@ internal sealed class WebView2RuntimeNotice : Form
         AcceptButton = RepairButton ?? CloseButton;
         CancelButton = CloseButton;
     }
+
+    internal Label Heading { get; }
 
     internal Label Message { get; }
 

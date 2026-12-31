@@ -1,0 +1,51 @@
+{
+  "tenantDisplayName": "Deneme Burger",
+  "platform": "TrendyolYemek",
+  "platformDisplayName": "Trendyol Go by Uber Eats",
+  "waslaOrderNumber": 48,
+  "externalOrderCode": "11900000001",
+  "shortOrderCode": "1E1",
+  "receivedAtUtc": "2026-12-31T16:42:00Z",
+  "customerName": "Ayşe Y.",
+  "customerPhone": "0212 000 00 00",
+  "customerCallCode": "73941205",
+  "deliveryAddress": "Örnek Mah. Deneme Cad. No:12 Daire:5 Kadıköy",
+  "items": [
+    {
+      "quantity": 2,
+      "productName": "Tavuk Pilav",
+      "lineTotal": 300,
+      "notes": "Az acılı",
+      "options": [
+        {
+          "name": "Ekstra sos",
+          "price": 15
+        },
+        {
+          "name": "Közlenmiş biber",
+          "price": 0
+        }
+      ]
+    },
+    {
+      "quantity": 1,
+      "productName": "Izgara Köfte Menü (Pilav ve Ayran ile)",
+      "lineTotal": 285
+    },
+    {
+      "quantity": 1,
+      "productName": "Mercimek Çorbası",
+      "lineTotal": 70
+    }
+  ],
+  "subtotal": 655,
+  "deliveryFee": 29.9,
+  "totalAmount": 684.9,
+  "template": {
+    "showPaymentMethod": false,
+    "language": "tr",
+    "footerText": "Bizi tercih ettiğiniz için teşekkür ederiz.",
+    "showWaslaLogo": false
+  },
+  "fulfillmentMode": "RestaurantCourier"
+}

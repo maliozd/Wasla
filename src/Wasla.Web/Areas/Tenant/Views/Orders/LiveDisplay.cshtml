@@ -3,6 +3,7 @@
 @using System.Text.Json
 @using Microsoft.Extensions.Localization
 @using Wasla.Application.Time
+@using Wasla.Domain.Enums
 @using Wasla.Web.Security
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @inject ITenantNavigationAuthorizationService TenantNavigation
@@ -21,6 +22,10 @@
         timeZoneId = "Europe/Istanbul";
     }
 }
+
+<link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-items.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-refund.css" asp-append-version="true" />
 
 <div id="ordersLiveDisplayRoot" class="wasla-orders-live-display-root wasla-live-screen-page">
     <header class="wasla-live-display-header wasla-fs-header">
@@ -47,13 +52,15 @@
                         {
                             <h1 class="wasla-live-display-header__title wasla-fs-header__title mb-0">@tenantName</h1>
                         }
-                        @* Platform synchronization as the server reports it on each snapshot (orders-platform-sync-status.js);
-                           never "Live" until the backend says so. The words carry the state; the dot and icon are decorative. *@
+                        @* Platform synchronization as the server reports it on each snapshot (orders-platform-sync-status.js), with the
+                           last order's time for a restaurant with Yemeksepeti; never "Live" until the backend says so. The words
+                           carry the state; the dot and icon are decorative. *@
                         <span id="ordersLiveDisplaySyncStatus" class="wasla-live-display-status wasla-live-display-status--pending" data-sync-state="pending" role="status">
                             <span class="wasla-live-display-status__dot" aria-hidden="true"></span>
                             <i class="wasla-live-display-status__icon bi" aria-hidden="true" hidden></i>
                             <span data-sync-status-text>@L["Common.Loading"]</span>
                         </span>
+                        <partial name="_LivePrintStatus" model="navPermissions.CanManagePrintBridgeDevices" />
                     </div>
                     <p class="wasla-live-display-header__meta wasla-fs-header__meta mb-0">
                         <span>@L["Orders.Today"] @today.ToString("m", System.Globalization.CultureInfo.CurrentCulture)</span>
@@ -82,7 +89,7 @@
                 <i class="bi bi-volume-mute me-1" aria-hidden="true"></i>
                 <span>@L["Notification.StopSoundButton"]</span>
             </button>
-            <div class="wasla-live-screen-view-switch" role="group" aria-label="@L["Orders.ViewMode.Label"]" data-tour="live-view-selector">
+            <div class="wasla-live-screen-view-switch" role="group" aria-label="@L["Orders.ViewMode.Label"]">
                 <button type="button" class="wasla-live-screen-view-switch__option" data-live-screen-view="board" aria-pressed="true">
                     <i class="bi bi-layout-three-columns" aria-hidden="true"></i>
                     <span>@L["Orders.LiveScreen.ViewBoard"]</span>
@@ -136,10 +143,6 @@
                                 }
                             </div>
                             <div class="wasla-live-settings-menu__row">
-                                <span class="wasla-live-settings-menu__label">@L["Settings.OrderSynchronization.Title"]</span>
-                                <span id="automationStatusSync" class="wasla-live-settings-menu__value wasla-orders-status-chip--muted">…</span>
-                            </div>
-                            <div class="wasla-live-settings-menu__row">
                                 <span class="wasla-live-settings-menu__label">@L["Settings.AutoApproval.Title"]</span>
                                 <span id="automationStatusAutoApprove" class="wasla-live-settings-menu__value wasla-orders-status-chip--muted">…</span>
                             </div>
@@ -147,8 +150,6 @@
                                 <span class="wasla-live-settings-menu__label">@L["Settings.ReceiptPrinting.Title"]</span>
                                 <span id="automationStatusReceipt" class="wasla-live-settings-menu__value wasla-orders-status-chip--muted">…</span>
                             </div>
-                            @* Shown while an automation is configured on but waits for setup; pending indicators point to it. *@
-                            <p id="automationPendingSetupHint" class="wasla-live-settings-menu__hint" hidden>@L["Orders.Automation.PendingSetupDescription"]</p>
                         </div>
                         <div class="wasla-live-settings-menu__group" role="group" aria-labelledby="ordersLiveSettingsNotificationsHeading">
                             <div class="wasla-live-settings-menu__heading-row">
@@ -218,6 +219,45 @@
         </div>
     </header>
 
+    @* The order about to be cancelled because nobody accepted it (WAS-367, orders-accept-toast.js): a toast that stays until
+       the order is answered or out of time. It lies under the bar and moves nothing; it is no live region, because the
+       warning is read out once from #ordersLiveAcceptDeadline. *@
+    <div id="ordersLiveAcceptToast" class="wasla-accept-toast" role="group" aria-labelledby="ordersLiveAcceptToastTitle" hidden>
+        <span class="wasla-accept-toast__icon" aria-hidden="true" data-accept-toast-icon></span>
+        <div class="wasla-accept-toast__text">
+            <p class="wasla-accept-toast__title" id="ordersLiveAcceptToastTitle">
+                <bdi class="wasla-accept-toast__code" dir="ltr" data-accept-toast-code></bdi>
+                <span class="wasla-accept-toast__platform" data-accept-toast-platform></span>
+                <span class="wasla-accept-toast__more" aria-hidden="true" data-accept-toast-more></span>
+                <span class="visually-hidden" data-accept-toast-more-words></span>
+            </p>
+            <p class="wasla-accept-toast__left" id="ordersLiveAcceptToastLeft" data-accept-toast-left></p>
+        </div>
+        <button type="button" class="wasla-accept-toast__go" data-accept-toast-go aria-describedby="ordersLiveAcceptToastTitle ordersLiveAcceptToastLeft">@L["Orders.LiveScreen.AcceptDeadline.GoToOrder"]</button>
+        <button type="button" class="wasla-accept-toast__close" data-accept-toast-close aria-label="@L["Common.Close"]">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    @* Refund requests that wait for an answer (WAS-379, orders-refund-notice.js): a quiet toast in the same place, for one at a
+       time. Closed or opened it becomes the chip in the counts row. *@
+    <div id="ordersLiveRefundToast" class="wasla-refund-toast" role="group" aria-labelledby="ordersLiveRefundToastTitle" hidden>
+        <span class="wasla-refund-toast__icon" aria-hidden="true"><i class="bi bi-arrow-counterclockwise"></i></span>
+        <div class="wasla-refund-toast__text">
+            <p class="wasla-refund-toast__title" id="ordersLiveRefundToastTitle">
+                <bdi data-refund-title></bdi>
+                <span class="wasla-refund-toast__more" aria-hidden="true" data-refund-more></span>
+                <span class="visually-hidden" data-refund-more-words></span>
+            </p>
+            <p class="wasla-refund-toast__left" id="ordersLiveRefundToastLeft">@L["Orders.Refund.Title"] · <span data-refund-time></span></p>
+            <p class="wasla-refund-toast__missing" data-refund-missing hidden></p>
+        </div>
+        <button type="button" class="wasla-refund-go" data-refund-go aria-describedby="ordersLiveRefundToastTitle ordersLiveRefundToastLeft">@L["Orders.Refund.Open"]</button>
+        <button type="button" class="wasla-refund-toast__close" data-refund-close aria-label="@L["Common.Close"]">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    </div>
+
     @* Today's figures on one line, each as icon, count and label; read-only, not a control. The board's columns carry
        the per-status counts. orders-live-store.js writes the counts in the page culture's number format and marks a 0
        with is-zero (quiet colours); active and cancelled show … until the first snapshot, so a screen whose first read failed
@@ -232,15 +272,18 @@
             <div class="wasla-live-summary__metric is-zero">
                 <span class="wasla-live-summary__icon wasla-live-summary__icon--active" aria-hidden="true"></span>
                 <span class="wasla-live-summary__value" id="ordersLiveDisplayActiveCount">…</span>
-                @* During order training the board holds only the practice order: this count is the real orders waiting
-                   outside it, and its label says so (the store keeps it in step with each snapshot). *@
-                <span class="wasla-live-summary__label" id="ordersLiveDisplayActiveLabel">@(Model.GuidedTraining is null ? L["Orders.ActiveOrders"] : L["Orders.LiveScreen.WaitingRealOrders"])</span>
+                <span class="wasla-live-summary__label">@L["Orders.ActiveOrders"]</span>
             </div>
             <div class="wasla-live-summary__metric wasla-live-summary__metric--cancelled is-zero">
                 <span class="wasla-live-summary__icon wasla-live-summary__icon--cancelled" aria-hidden="true"></span>
                 <span class="wasla-live-summary__value" id="ordersLiveDisplayCancelledCount">…</span>
                 <span class="wasla-live-summary__label">@L["Orders.CancelledOrders"]</span>
             </div>
+            <button type="button" id="ordersLiveRefundChip" class="wasla-refund-chip" hidden>
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                <span data-refund-chip-count></span>
+                <span data-refund-chip-left></span>
+            </button>
         </div>
     </div>
 
@@ -262,29 +305,29 @@
         </div>
     </div>
 
-    @if (Model.GuidedTraining is not null)
-    {
-        @await Html.PartialAsync("_GuidedTrainingPanel", Model.GuidedTraining)
-    }
-
     @* The first validated snapshot renders only the selected view. *@
-    <div id="ordersLiveScreenHost" class="wasla-live-screen-host wasla-live-screen-host--board" data-live-screen-view="board" data-tour="live-orders" tabindex="-1" role="region" aria-label="@L["Orders.LiveDisplay.Title"]">
+    <div id="ordersLiveScreenHost" class="wasla-live-screen-host wasla-live-screen-host--board" data-live-screen-view="board" tabindex="-1" role="region" aria-label="@L["Orders.LiveDisplay.Title"]">
         <p data-live-loading role="status" class="text-muted p-3">@L["Common.Loading"]</p>
     </div>
+    @* Read aloud once per order when its time to be accepted runs out (WAS-367, orders-accept-deadline.js). *@
+    <div id="ordersLiveAcceptDeadline" class="visually-hidden" role="status" aria-live="polite"></div>
+    @* Read aloud once for a new refund request and once in its last hour (WAS-379, orders-refund-notice.js). *@
+    <div id="ordersLiveRefundAnnouncement" class="visually-hidden" role="status" aria-live="polite"></div>
 </div>
 
-@* Order detail: two columns from 768 px (only the products scroll), a full-screen single column below it. The panel
-   markup comes from _OrderDetailPanel; wasla-live-screen.css styles it under .wasla-order-detail-modal. *@
-<div class="modal fade wasla-order-detail-modal" id="ordersLiveDetailModal" tabindex="-1" aria-hidden="true" aria-labelledby="ordersLiveDetailModalTitle">
+@* Order detail (Figma 3091:6871): the sheet of the Orders list's side window in a dialog; a phone gives it the whole
+   screen. The markup comes from _OrderDetailSheet; wasla-order-details.css styles both. *@
+<div class="modal fade wasla-od-dialog" id="ordersLiveDetailModal" tabindex="-1" aria-hidden="true" aria-labelledby="ordersLiveDetailModalTitle">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down">
         <div class="modal-content">
-            <div class="modal-header">
-                @await Html.PartialAsync("_WaslaLogo", new Wasla.Web.Models.Ui.WaslaLogoModel { CssClass = "wasla-logo--order-detail", Decorative = true })
-                <h2 class="modal-title h6 mb-0" id="ordersLiveDetailModalTitle">@L["Orders.Details.Title"]</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Common.Close"]"></button>
-            </div>
-            <div class="modal-body" id="ordersLiveDetailModalBody">
-                <p class="text-muted small mb-0">@L["Common.Loading"]</p>
+            <h2 class="wasla-od-dialog__title" id="ordersLiveDetailModalTitle">@L["Orders.Details.Title"]</h2>
+            <button type="button" class="wasla-od-window__close" data-bs-dismiss="modal" aria-label="@L["Common.Close"]">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+            <div class="wasla-od-window__body">
+                <div class="wasla-od-window__content" id="ordersLiveDetailModalBody">
+                    <p class="wasla-od-window__state">@L["Common.Loading"]</p>
+                </div>
             </div>
         </div>
     </div>
@@ -293,6 +336,8 @@
 @await Html.PartialAsync("_NotificationSettingsModalShell")
 
 @await Html.PartialAsync("_OrderRejectDialog")
+<partial name="_OrderItemRemovalShell" />
+<partial name="_OrderRefundShell" />
 
 <form id="ordersLiveDisplayCsrfForm" class="d-none">
     @Html.AntiForgeryToken()
@@ -305,6 +350,8 @@
             tableUrl: "/orders/table",
             liveDataUrl: "/orders/live-data",
             canManageOrders: @(navPermissions.CanManageOrders ? "true" : "false"),
+            // The empty screen's next step without a platform: only for whom Platform connections admits (WAS-291).
+            connectPlatformUrl: @Html.Raw(navPermissions.CanManageTenantSettings ? JsonSerializer.Serialize(Wasla.Web.Ui.NoPlatformNotice.ConnectPath) : "null"),
             orderActionPreferenceUrl: @Html.Raw(navPermissions.CanManageOrders ? "\"/order-action-preference\"" : "null"),
             displayCulture: "@System.Globalization.CultureInfo.CurrentUICulture.Name",
             timeZoneId: "@timeZoneId",
@@ -323,6 +370,8 @@
             todayYmd: "@Wasla.Application.Orders.OrdersReceivedAtQueryRange.FormatWebDate(today)",
             liveDisplayPageSize: 100,
             defaultFoodImage: "/images/demo-food/chicken-rice-01.svg",
+            // What a removed ingredient's stored name ends with; the Board gives it a line of its own (WAS-352).
+            removedOptionMark: @Html.Raw(JsonSerializer.Serialize(Wasla.Application.Orders.OrderItemOptionText.RemovedMark)),
             messages: @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>
             {
                 ["genericError"] = L["Orders.GenericError"].Value,
@@ -353,25 +402,16 @@
                 ["waitingForAudioHelp"] = L["Notification.NotificationsHelp"].Value,
                 ["notificationsOn"] = L["Notification.Enabled"].Value,
                 ["notificationsOnHelp"] = L["Notification.NotificationsHelp"].Value,
-                ["automationStatusSyncActive"] = L["Common.Active"].Value,
-                ["automationStatusSyncDisabled"] = L["Notification.Disabled"].Value,
                 ["automationStatusAutoApproveActive"] = L["Common.Active"].Value,
                 ["automationStatusAutoApproveDisabled"] = L["Notification.Disabled"].Value,
                 ["automationStatusReceiptPrintingActive"] = L["Common.Active"].Value,
                 ["automationStatusReceiptPrintingDisabled"] = L["Notification.Disabled"].Value,
-                ["automationStatusPendingSetup"] = L["Orders.Automation.PendingSetup"].Value,
                 ["syncStatusLive"] = L["Orders.LiveDisplay.LiveStatus"].Value,
+                ["syncStatusLiveWithLastOrder"] = L["Orders.LiveDisplay.LiveStatusWithLastOrder"].Value,
                 ["syncStatusNotConnected"] = L["Orders.LiveDisplay.SyncStatus.NotConnected"].Value,
-                ["syncStatusSyncDisabled"] = L["Orders.LiveDisplay.SyncStatus.SyncDisabled"].Value,
+                ["syncStatusSettingUp"] = L["Orders.LiveDisplay.SyncStatus.SettingUp"].Value,
                 ["syncStatusIssue"] = L["Orders.LiveDisplay.SyncStatus.Issue"].Value,
                 ["syncStatusIssueWithPlatforms"] = L["Orders.LiveDisplay.SyncStatus.IssueWithPlatforms"].Value,
-                ["demoCountdownPickUp"] = L["Orders.DemoCountdown.PickUp"].Value,
-                ["demoCountdownDeliver"] = L["Orders.DemoCountdown.Deliver"].Value,
-                ["demoCountdownLeave"] = L["Orders.DemoCountdown.Leave"].Value,
-                ["demoCountdownWaiting"] = L["Orders.DemoCountdown.Waiting"].Value,
-                ["demoCountdownSeconds"] = L["Orders.DemoCountdown.Seconds"].Value,
-                ["demoCountdownLabel"] = L["Orders.DemoCountdown.Label"].Value,
-                ["demoCountdownHint"] = L["Orders.DemoCountdown.Hint"].Value,
                 ["liveScreenDetailLoadFailed"] = L["Orders.LiveScreen.DetailLoadFailed"].Value,
                 ["commonLoading"] = L["Common.Loading"].Value,
                 ["orderPrintAction"] = L["Orders.Print.Action"].Value,
@@ -382,6 +422,13 @@
                 ["orderPrintConfirmReprint"] = L["Orders.Print.ConfirmReprint"].Value,
                 ["orderPrintFailed"] = L["Orders.Print.Failed"].Value,
                 ["orderPrintUnverified"] = L["Orders.Print.Unverified"].Value,
+                ["printStatusPrintBridgeNotSeen"] = L["Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen"].Value,
+                ["printStatusFailed"] = L["Orders.LiveDisplay.PrintStatus.Failed"].Value,
+                ["printStatusStuck"] = L["Orders.LiveDisplay.PrintStatus.Stuck"].Value,
+                ["printStatusWaiting"] = L["Orders.LiveDisplay.PrintStatus.Waiting"].Value,
+                ["receiptProblemWaiting"] = L["Orders.LiveScreen.ReceiptProblem.Waiting"].Value,
+                ["receiptProblemStuck"] = L["Orders.LiveScreen.ReceiptProblem.Stuck"].Value,
+                ["receiptProblemFailed"] = L["Orders.LiveScreen.ReceiptProblem.Failed"].Value,
                 ["tableRefreshFailed"] = L["Orders.TableRefreshFailed"].Value,
                 ["tableReturnedFullPage"] = L["Orders.TableReturnedFullPage"].Value,
                 ["tableRefreshException"] = L["Orders.TableRefreshException"].Value,
@@ -393,10 +440,53 @@
                 ["ordersApproveFailed"] = L["Orders.ApproveFailed"].Value,
                 ["ordersRejectSuccess"] = L["Orders.RejectSuccess"].Value,
                 ["ordersRejectFailed"] = L["Orders.RejectFailed"].Value,
+                ["ordersItemsRemoved"] = L["Orders.ItemRemoval.Accepted"].Value,
+                ["ordersItemsRefused"] = L["Orders.ItemRemoval.Refused"].Value,
+                ["ordersItemsUnconfirmed"] = L["Orders.ItemRemoval.Unconfirmed"].Value,
+                ["ordersItemsNotSent"] = L["Orders.ItemRemoval.NotSent"].Value,
+                ["ordersItemsNotDone"] = L["Orders.ItemRemoval.NotDone"].Value,
+                ["ordersItemsWaiting"] = L["Orders.ItemRemoval.Waiting"].Value,
+                ["ordersItemsAcceptFirst"] = L["Orders.ItemRemoval.AcceptFirst"].Value,
+                ["ordersItemsNotAllowed"] = L["Orders.ItemRemoval.NotAllowed"].Value,
+                ["ordersItemsCallFirst"] = L["Orders.ItemRemoval.CallFirstRefused"].Value,
+                ["ordersPlatformTold"] = L["Orders.PackageStep.Told"].Value,
+                ["ordersPlatformNotTold"] = L["Orders.PackageStep.NotTold"].Value,
+                ["ordersItemsNothingChosen"] = L["Orders.ItemRemoval.NothingChosen"].Value,
+                ["ordersItemsLastProduct"] = L["Orders.ItemRemoval.LastProductRefused"].Value,
+                ["ordersItemsChanged"] = L["Orders.ItemRemoval.ItemsChanged"].Value,
+                ["ordersItemsDialogFailed"] = L["Orders.ItemRemoval.DialogFailed"].Value,
+                ["itemChangeChanged"] = L["Orders.ItemChange.Changed"].Value,
+                ["itemChangeChangedWithoutAmounts"] = L["Orders.ItemChange.Changed"].Value,
+                ["totalUnknown"] = L["Orders.ItemChange.TotalUnknown"].Value,
+                ["cardTotalUnknown"] = L["Orders.ItemChange.CardTotalUnknown"].Value,
+                ["itemChangeChecking"] = L["Orders.ItemChange.ItemChecking"].Value,
+                ["itemChangeNotDone"] = L["Orders.ItemChange.NotDone"].Value,
+                ["itemChangeNotToldTrendyolYemek"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.NotToldCard.TrendyolYemek"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.TrendyolYemek)].Value),
+                ["itemChangeItemChecking"] = L["Orders.ItemChange.ItemChecking"].Value,
+                ["itemChangeUnitsChecking"] = L["Orders.ItemChange.UnitsChecking"].Value,
+                ["itemChangeItemOut"] = L["Orders.ItemChange.ItemOut"].Value,
+                ["itemChangeUnitsOut"] = L["Orders.ItemChange.UnitsOut"].Value,
+                ["itemChangeItemWaiting"] = L["Orders.ItemChange.ItemWaiting"].Value,
+                ["itemChangeUnitsWaiting"] = L["Orders.ItemChange.UnitsWaiting"].Value,
+                ["itemChangeItemAccepted"] = L["Orders.ItemChange.ItemLeaving"].Value,
+                ["itemChangeUnitsAccepted"] = L["Orders.ItemChange.UnitsLeaving"].Value,
+                ["itemChangeItemUnknown"] = L["Orders.ItemChange.ItemUnknown"].Value,
+                ["itemChangeUnitsUnknown"] = L["Orders.ItemChange.UnitsUnknown"].Value,
+                ["itemChangeWaitingTrendyolYemek"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Waiting.TrendyolYemek"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.TrendyolYemek)].Value),
+                ["itemChangeUnknownTrendyolYemek"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Unknown.TrendyolYemek"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.TrendyolYemek)].Value),
+                ["itemChangeAcceptedTrendyolYemek"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Accepted"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.TrendyolYemek)].Value),
+                ["itemChangeRefusedTrendyolYemek"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Refused"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.TrendyolYemek)].Value),
+                ["itemChangeWaitingYemeksepeti"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Waiting.Yemeksepeti"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.Yemeksepeti)].Value),
+                ["itemChangeUnknownYemeksepeti"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Unknown.Yemeksepeti"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.Yemeksepeti)].Value),
+                ["itemChangeAcceptedYemeksepeti"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Accepted"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.Yemeksepeti)].Value),
+                ["itemChangeRefusedYemeksepeti"] = string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Orders.ItemChange.Refused"].Value, L[Wasla.Web.Models.Orders.OrderItemRemovalDialogModel.ShortNameKey(Wasla.Domain.Enums.FoodPlatform.Yemeksepeti)].Value),
                 ["ordersRejectReasonRequired"] = L["Orders.RejectReasonRequired"].Value,
                 ["ordersRejectReasonNotSupported"] = L["Orders.RejectReasonNotSupported"].Value,
                 ["ordersInvalidStatusForAction"] = L["Orders.InvalidStatusForAction"].Value,
+                ["ordersAnotherStepRunning"] = L["Orders.AnotherStepRunning"].Value,
                 ["ordersActionFailed"] = L["Orders.ActionFailed"].Value,
+                ["ordersActionSessionExpired"] = L["Orders.LiveScreen.SessionExpired"].Value,
+                ["ordersActionNotAllowed"] = L["Orders.ActionNotAllowed"].Value,
                 ["ordersOrderActionFailed"] = L["Orders.OrderActionFailed"].Value,
                 ["ordersStoreNotConfirmed"] = L["Orders.StoreNotConfirmed"].Value,
                 ["ordersAutoApproveUnconfirmed"] = L["Orders.AutoApproveUnconfirmed"].Value,
@@ -417,8 +507,34 @@
                 ["ordersConfirmStale"] = L["Orders.ConfirmStale"].Value,
                 ["ordersConfirmGone"] = L["Orders.ConfirmGone"].Value,
                 ["ordersMarkReadySuccess"] = L["Orders.MarkReadySuccess"].Value,
+                ["ordersMarkPickedUp"] = L["Orders.MarkPickedUp"].Value,
+                ["ordersMarkPickedUpConfirmTitle"] = L["Orders.MarkPickedUpConfirmTitle"].Value,
+                ["ordersMarkPickedUpConfirmMessage"] = L["Orders.MarkPickedUpConfirmMessage"].Value,
+                ["ordersMarkPickedUpConfirmAction"] = L["Orders.MarkPickedUpConfirmAction"].Value,
+                ["ordersMarkingPickedUp"] = L["Orders.MarkingPickedUp"].Value,
+                ["ordersMarkDeliveredSuccess"] = L["Orders.MarkDeliveredSuccess"].Value,
+                ["ordersHandToCourier"] = L["Orders.HandToCourier"].Value,
+                ["ordersHandToCourierConfirmTitle"] = L["Orders.HandToCourierConfirmTitle"].Value,
+                ["ordersHandToCourierConfirmMessage"] = L["Orders.HandToCourierConfirmMessage"].Value,
+                ["ordersHandToCourierConfirmAction"] = L["Orders.HandToCourierConfirmAction"].Value,
+                ["ordersHandingToCourier"] = L["Orders.HandingToCourier"].Value,
+                ["ordersHandToCourierSuccess"] = L["Orders.HandToCourierSuccess"].Value,
+                ["ordersMarkDelivered"] = L["Orders.MarkDelivered"].Value,
+                ["ordersMarkDeliveredConfirmTitle"] = L["Orders.MarkDeliveredConfirmTitle"].Value,
+                ["ordersMarkDeliveredConfirmMessage"] = L["Orders.MarkDeliveredConfirmMessage"].Value,
+                ["ordersMarkDeliveredInWaslaConfirmMessage"] = L["Orders.MarkDeliveredInWaslaConfirmMessage"].Value,
+                ["ordersMarkDeliveredConfirmAction"] = L["Orders.MarkDeliveredConfirmAction"].Value,
+                ["ordersMarkingDelivered"] = L["Orders.MarkingDelivered"].Value,
+                ["ordersProviderStepUnconfirmed"] = L["Orders.ProviderStepUnconfirmed"].Value,
                 ["noLiveOrders"] = L["Orders.NoLiveOrders"].Value,
-                ["demoBadge"] = L["Demo.Badge"].Value,
+                ["platformCodes"] = L["Orders.PlatformCodes"].Value,
+                ["fulfillmentPickup"] = L["Orders.Fulfillment.Pickup"].Value,
+                ["fulfillmentPickupHint"] = L["Orders.Fulfillment.PickupHint"].Value,
+                ["preOrder"] = L["Orders.PreOrder.Badge"].Value,
+                ["requestedDelivery"] = L["Orders.RequestedTime.Delivery"].Value,
+                ["requestedCourierPickup"] = L["Orders.RequestedTime.CourierPickup"].Value,
+                ["requestedCustomerPickup"] = L["Orders.RequestedTime.CustomerPickup"].Value,
+                ["doorCode"] = L["Orders.Details.DoorCode"].Value,
                 ["boardCompleted"] = L["Orders.LiveScreen.Completed"].Value,
                 ["boardEmpty"] = L["Orders.LiveScreen.EmptyColumn"].Value,
                 ["groupShowing"] = L["Orders.LiveScreen.GroupShowing"].Value,
@@ -429,6 +545,7 @@
                 ["noLiveOrdersDescription"] = L["Orders.NoLiveOrdersDescription"].Value,
                 ["boardItemsMore"] = L["Orders.LiveScreen.BoardItemsMore"].Value,
                 ["boardItemsHidden"] = L["Orders.LiveScreen.BoardItemsHidden"].Value,
+                ["hiddenItemsRemoved"] = L["Orders.LiveScreen.HiddenItemsRemoved"].Value,
                 ["ordersFullscreenCustomer"] = L["Orders.Customer"].Value,
                 ["ordersFullscreenTotal"] = L["Orders.TotalAmount"].Value,
                 ["ordersFullscreenReceived"] = L["Orders.ReceivedAt"].Value,
@@ -436,9 +553,33 @@
                 ["listTotal"] = L["Orders.LiveScreen.ListTotal"].Value,
                 ["itemNote"] = L["Orders.LiveScreen.ItemNote"].Value,
                 ["orderNote"] = L["Orders.LiveScreen.OrderNote"].Value,
-                ["lateLabel"] = L["Orders.LiveScreen.Late"].Value,
+                // By platform, under the name the snapshot gives it.
+                [$"addressDirections.{FoodPlatform.TrendyolYemek}"] = OrderUiHelper.AddressDirectionsLabel(FoodPlatform.TrendyolYemek, L),
+                [$"addressDirections.{FoodPlatform.Yemeksepeti}"] = OrderUiHelper.AddressDirectionsLabel(FoodPlatform.Yemeksepeti, L),
+                ["acceptDeadlineLeft"] = L["Orders.LiveScreen.AcceptDeadline.Left"].Value,
+                ["acceptDeadlineLeftShort"] = L["Orders.LiveScreen.AcceptDeadline.LeftShort"].Value,
+                ["acceptDeadlineOver"] = L["Orders.LiveScreen.AcceptDeadline.Over"].Value,
+                ["acceptDeadlineOverShort"] = L["Orders.LiveScreen.AcceptDeadline.OverShort"].Value,
+                ["acceptDeadlineAnnouncement"] = L["Orders.LiveScreen.AcceptDeadline.Announcement"].Value,
+                ["acceptDeadlineMoreOrders"] = L["Orders.LiveScreen.AcceptDeadline.MoreOrders"].Value,
+                ["refundLeftHours"] = L["Orders.Refund.LeftHours"].Value,
+                ["refundLeftMinutes"] = L["Orders.Refund.LeftMinutes"].Value,
+                ["refundLeftNone"] = L["Orders.Refund.LeftNone"].Value,
+                ["refundCount"] = L["Orders.Refund.Count"].Value,
+                ["refundMore"] = L["Orders.Refund.More"].Value,
+                ["refundAnnouncement"] = L["Orders.Refund.Announcement"].Value,
+                ["refundOrderMissing"] = L["Orders.Refund.OrderMissing"].Value,
+                ["refundPlatformTrendyolYemek"] = L["Orders.PlatformTrendyolGoShort"].Value,
                 ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
                 ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
+                ["courierExpected"] = L["Orders.CourierArrival.Expected"].Value,
+                ["courierSoon"] = L["Orders.CourierArrival.Soon"].Value,
+                ["courierNotAssigned"] = L["Orders.CourierArrival.NotAssigned"].Value,
+                ["courierNearby"] = L["Orders.CourierArrival.Nearby"].Value,
+                ["courierAtRestaurant"] = L["Orders.CourierArrival.AtRestaurant"].Value,
+                ["courierWaiting"] = L["Orders.CourierArrival.Waiting"].Value,
+                ["courierWaitingShort"] = L["Orders.CourierArrival.WaitingShort"].Value,
+                ["courierExpectedShort"] = L["Orders.CourierArrival.ExpectedShort"].Value,
                 ["liveScreenStale"] = L["Orders.LiveScreen.ConnectionStale"].Value,
                 ["liveScreenSessionExpired"] = L["Orders.LiveScreen.SessionExpired"].Value,
                 ["liveScreenLoadFailed"] = L["Orders.LiveScreen.LoadFailed"].Value,
@@ -446,7 +587,6 @@
                 ["liveScreenReloadPage"] = L["Orders.LiveScreen.ReloadPage"].Value,
                 ["liveScreenCountUnavailable"] = L["Orders.LiveScreen.CountUnavailable"].Value,
                 ["liveScreenActiveOrders"] = L["Orders.ActiveOrders"].Value,
-                ["liveScreenWaitingRealOrders"] = L["Orders.LiveScreen.WaitingRealOrders"].Value,
                 ["ordersApprove"] = L["Orders.Approve"].Value,
                 ["ordersReject"] = L["Orders.Reject"].Value,
                 ["ordersMarkReady"] = L["Orders.MarkReady"].Value,
@@ -456,8 +596,9 @@
                 ["selectOrderDescription"] = L["Orders.LiveScreen.SelectOrderDescription"].Value,
                 ["noDisplayableOrders"] = L["Orders.LiveScreen.NoDisplayableOrders"].Value,
                 ["noDisplayableOrdersDescription"] = L["Orders.LiveScreen.NoDisplayableOrdersDescription"].Value,
-                ["noPracticeOrder"] = L["Orders.LiveScreen.NoPracticeOrder"].Value,
-                ["noPracticeOrderDescription"] = L["Orders.LiveScreen.NoPracticeOrderDescription"].Value,
+                ["noPlatform"] = L[Wasla.Web.Ui.NoPlatformNotice.TitleKey].Value,
+                ["noPlatformDescription"] = L[Wasla.Web.Ui.NoPlatformNotice.TextKeyFor(navPermissions.CanManageTenantSettings)].Value,
+                ["connectPlatform"] = L[Wasla.Web.Ui.NoPlatformNotice.ActionKey].Value,
                 ["backToQueue"] = L["Orders.LiveScreen.BackToQueue"].Value,
                 ["detailRetry"] = L["Orders.LiveScreen.DetailRetry"].Value,
                 ["focusQueue"] = L["Orders.LiveScreen.Queue"].Value,
@@ -484,19 +625,29 @@
     <script src="~/js/orders/orders-notification-settings.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-automation-status.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-platform-sync-status.js" asp-append-version="true"></script>
-    <script src="~/js/orders/orders-demo-countdown.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-table.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-live-print-status.js" asp-append-version="true"></script>
     <partial name="_LiveConnectionScripts" />
     @if (navPermissions.CanManualPrint)
     {
         <partial name="_OrderPrintStatusScripts" />
     }
     <script src="~/js/orders/orders-live-view.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-courier-arrival.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-detail-sheet.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-detail-modal.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-accept-deadline.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-accept-toast.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-item-change.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-store.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-refund-time.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-refund-notice.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-refund-answer.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-realtime.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-live-display-page.js" asp-append-version="true"></script>
 }

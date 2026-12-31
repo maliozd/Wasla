@@ -54,7 +54,7 @@ public sealed class ReportPageQueryTests
     public void DatesWithoutAPreset_AreACustomRange() => Assert.True(Parse("?startDate=2026-10-01&endDate=2026-10-02").IsCustom);
 
     [Fact]
-    public void AnUnreleasedSection_FallsBackToTheOverview() => Assert.Equal(ReportSections.Overview, Parse("?section=products").Section);
+    public void AnUnreleasedSection_FallsBackToTheOverview() => Assert.Equal(ReportSections.Overview, Parse("?section=stock").Section);
 
     [Fact]
     public void AParameterGivenTwice_IsReported() => Assert.Equal(["platform"], Parse("?platform=1&platform=2").DuplicatedParameters);
@@ -75,9 +75,47 @@ public sealed class ReportPageQueryTests
     public void AChosenPreset_ReplacesARepeatedPreset_AndKeepsARepeatedPlatform() =>
         Assert.Equal("/reports?preset=today&platform=1&platform=2", Parse("?preset=a&preset=b&platform=1&platform=2").UrlForPreset("today"));
 
+    [Theory]
+    [InlineData(1, "5:1-1")]
+    [InlineData(3, "2:1-1 4:2-2 5:3-3")]
+    [InlineData(12, "1:1-2 2:3-4 3:5-7 4:8-9 5:10-12")]
+    public void HeatScale_CoversEveryCountOnce_AndNamesTheStepOfEachCell(int busiest, string expected)
+    {
+        var scale = ReportPresenter.HeatScale(busiest);
+
+        Assert.Equal(expected, string.Join(" ", scale.Select(s => $"{s.Level}:{s.From}-{s.To}")));
+        Assert.Equal(0, ReportPresenter.HeatLevel(0, busiest));
+        for (var count = 1; count <= busiest; count++)
+            Assert.Equal(Assert.Single(scale, s => s.From <= count && count <= s.To).Level, ReportPresenter.HeatLevel(count, busiest));
+    }
+
+    [Theory]
+    [InlineData(0, "0 sec")]
+    [InlineData(59, "59 sec")]
+    [InlineData(60, "1 min")]
+    [InlineData(95, "1 min 35 sec")]
+    [InlineData(599, "9 min 59 sec")]
+    [InlineData(600, "10 min")]
+    [InlineData(870, "15 min")]
+    [InlineData(4_500, "75 min")]
+    public void Durations_AreSecondsThenMinutes(int seconds, string expected)
+    {
+        var language = CultureInfo.CurrentUICulture;
+        using var culture = new CultureScope("en-US");
+        CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture;
+        try
+        {
+            Assert.Equal(expected, new ReportPresenter(ReportExportFixtures.Localizer).Duration(TimeSpan.FromSeconds(seconds)));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = language;
+        }
+    }
+
     [Fact]
     public void ReleasedSections_AreExactlyTheDataSupportedOnes() =>
-        Assert.Equal(["overview", "platforms", "cancellations"], ReportSections.All);
+        Assert.Equal(["overview", "platforms", "products", "hours", "durations", "opentime", "cancellations"], ReportSections.All);
 
     [Fact]
     public void PresetLinks_DropCustomDates_AndKeepTheRest()
@@ -239,5 +277,19 @@ public sealed class ReportPageQueryTests
         public LocalizedString this[string name, params object[] arguments] => new(name, name);
 
         public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
+    }
+
+    /// <summary>Hours without any order in the period are one slot per run, also at both ends of the day.</summary>
+    [Theory]
+    [InlineData("", "0-23*")]
+    [InlineData("0,10,11,13,23", "0 1-9* 10 11 12-12* 13 14-22* 23")]
+    [InlineData("9", "0-8* 9 10-23*")]
+    public void HourSlots_FoldTheHoursWithoutOrders(string hoursWithOrders, string expected)
+    {
+        var busy = hoursWithOrders.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToHashSet();
+
+        var slots = ReportPresenter.HourSlots(Enumerable.Range(0, 24).Select(h => busy.Contains(h) ? 3 : 0).ToList());
+
+        Assert.Equal(expected, string.Join(' ', slots.Select(s => s.IsEmpty ? $"{s.First}-{s.Last}*" : $"{s.First}")));
     }
 }

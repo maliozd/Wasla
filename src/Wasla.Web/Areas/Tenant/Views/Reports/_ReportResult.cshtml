@@ -35,7 +35,14 @@
             <div class="rpt-panel rpt-state">
                 <span class="rpt-state__icon" aria-hidden="true"><i class="bi bi-bag"></i></span>
                 <h2 class="rpt-state__title">@L["Reports.NoOrdersTitle"]</h2>
-                <p class="rpt-state__text">@L["Reports.NoOrdersHint"]</p>
+                @if (Model.NoPlatform is { } noPlatform)
+                {
+                    <partial name="_ReportNoPlatform" model="noPlatform" />
+                }
+                else
+                {
+                    <p class="rpt-state__text">@L["Reports.NoOrdersHint"]</p>
+                }
                 @if (q.HasNonDefaultFilter)
                 {
                     <a class="wasla-btn rpt-btn" href="@q.ResetUrl()" data-rpt-link>@L["Reports.ResetFilters"]</a>
@@ -47,6 +54,22 @@
             if (q.Section == ReportSections.Platforms)
             {
                 @await Html.PartialAsync("_ReportPlatforms", Model)
+            }
+            else if (q.Section == ReportSections.Products)
+            {
+                @await Html.PartialAsync("_ReportProducts", Model)
+            }
+            else if (q.Section == ReportSections.Hours)
+            {
+                @await Html.PartialAsync("_ReportHours", Model.Hours!)
+            }
+            else if (q.Section == ReportSections.Durations)
+            {
+                @await Html.PartialAsync("_ReportDurations", Model.Durations)
+            }
+            else if (q.Section == ReportSections.OpenTime)
+            {
+                @await Html.PartialAsync("_ReportOpenTime", Model)
             }
             else if (q.Section == ReportSections.Cancellations)
             {

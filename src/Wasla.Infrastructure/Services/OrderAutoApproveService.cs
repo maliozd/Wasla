@@ -50,18 +50,6 @@ public sealed class OrderAutoApproveService : IOrderAutoApproveService
             .FirstOrDefaultAsync(x => x.Id == TenantOperationalSettingsSingletonId, ct)
             .ConfigureAwait(false);
 
-        // A tenant still in Setup keeps every order but accepts nothing automatically. Its orders were stored with no
-        // pending approval, so going live later never replays one.
-        if (settings?.OperationalMode == TenantOperationalMode.Setup)
-        {
-            _logger.LogDebug(
-                "Tenant is in setup mode, skipping auto-approve. TenantId={TenantId}, OrderId={OrderId}",
-                tenantId,
-                orderId);
-            await EndPendingApprovalAsync(db, orderId, ct).ConfigureAwait(false);
-            return;
-        }
-
         var pending = await db.Orders
             .AsNoTracking()
             .Where(o => o.Id == orderId)

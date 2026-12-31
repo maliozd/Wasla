@@ -10,18 +10,33 @@ It owns the `/admin`, `/admin/restaurants` and `/admin/restaurants/{id}` pages. 
 
 | Page | Reads | Notes |
 |------|-------|-------|
-| `/admin` overview | CentralDb only | Tenant counts, signup pipeline, Print Bridge fleet presence, paid registrations awaiting provisioning, recent tenants |
+| `/admin` overview | CentralDb only | What waits for the team, tenant, Print Bridge and registration totals with their parts, the five longest-waiting paid registrations, recent tenants |
 | `/admin/restaurants` list | CentralDb only | Search, filters, sort, server-side pagination |
-| `/admin/restaurants/{id}` detail | CentralDb + that one tenant database | Identity, provisioning, database and migrations, mode and automation, providers, orders, Print Bridge, next steps |
+| `/admin/restaurants/{id}` detail | CentralDb + that one tenant database | What needs attention, orders, providers, Print Bridge, account, mode and automation, and the technical details (database, migrations, provider mode), closed while the database is reachable and up to date |
 
-The existing activate/deactivate posts on the detail page predate this feature and are unchanged. The feature adds no write endpoint.
+The writes are on the detail page: activate, deactivate, and the business's courier package ([../orders/couriers.md](../orders/couriers.md#the-package), WAS-381; it counts at once and deletes nothing, so it asks nothing). Deactivating asks for confirmation first, because the business stops: its users cannot open the panel, its orders do not reach Wasla and its receipts are not printed. Each change is logged once with the admin's id, the tenant and the new state (`Central Admin {AdminUserId} set tenant {TenantId} ({Slug}) active state to {IsActive}`; the id is `CentralAdminUsers.Id` in CentralDb). The log is the only record of who did it: CentralDb keeps the state, not its history.
+
+**What waits for the team.** `ICentralAdminWaitingWorkService` counts four things in CentralDb, each with the time the longest-waiting one started to wait, and the menu shows the counts on every Admin page:
+
+| Count | What it counts | Waits since |
+|-------|----------------|-------------|
+| Pending registrations | Paid, without a tenant | The payment |
+| Yemeksepeti setups | Not retired, with the operator's step next: requested, or a first order that was not routed (`YemeksepetiLinkRules.WaitsForOperator`) | The request or the problem |
+| Store changes | Open requests | The request |
+| Contact messages | Messages whose e-mail notification needs attention (`ContactNotificationRetry`) | The message |
+
+A contact message has no read or answered state, so its count is not the number of unanswered messages. The overview lists the same four and the tenants whose last recorded migration failed: what has waited a day or longer first, in the danger colour. A count that cannot be read is left out of the menu, and the page still opens.
+
+**Times.** The overview, the list and the detail show Turkey time in the page culture; the other Admin pages still show UTC and say so.
+
+An unknown address or record under `/admin` answers 404 with a page inside the Admin layout (`AdminNotFoundPageAttribute`, `NotFoundController`). Without a Central Admin session the 404 of an unknown address stays empty.
 
 ## Data access boundaries
 
 - **No fan-out.** The overview and the list never open a tenant database. A tenant whose database is down does not affect them.
-- **Query budget (CentralDb).** Overview: four aggregate queries plus the attention list (five). List: count, page and per-page device counts (three), plus one existence check only when a filtered result is empty. Detail: the tenant, membership and registration (three), then one aggregate row of device counts and one page of at most 50 device rows (five; four for a tenant without devices). No list of device ids is read or sent, so the rows and parameters that cross the connection do not grow with the devices; on SQL Server both device statements scan the device table's clustered index (the WAS-205 device reads in [print-bridge.md](../integrations/print-bridge.md)).
+- **Query budget (CentralDb).** Every Admin page: the menu's four waiting counts (tag `Central Admin menu: waiting work`), read once per request. Overview: four aggregate queries plus the attention list (five). List: count, page and per-page device counts (three), plus one existence check only when a filtered result is empty. Detail: the tenant, membership and registration (three), then one aggregate row of device counts and one page of at most 50 device rows (five; four for a tenant without devices). No list of device ids is read or sent, so the rows and parameters that cross the connection do not grow with the devices; on SQL Server both device statements scan the device table's clustered index (the WAS-205 device reads in [print-bridge.md](../integrations/print-bridge.md)).
 - **Selected-tenant reads only.** The detail page opens exactly one tenant database, resolved through `ITenantDbContextFactory` by the id of the CentralDb row just read. Nothing from the request (database name, connection string, sort field) reaches a query unvalidated.
-- **Tenant read budget.** One explicit connection open, then thirteen read-only commands in total: the migration history (existence check and read), settings, guided setup, users, connections, recent sync failures, four order counts and two print-job counts. No tracking, no writes.
+- **Tenant read budget.** One explicit connection open, then twelve read-only commands in total: the migration history (existence check and read), settings, users, connections, recent sync failures, four order counts and two print-job counts. No tracking, no writes.
 - **Timeouts.** The whole tenant read is bounded at 5 seconds (`TenantOperationalHealthOptions.Timeout`), with the same command timeout and a hard stop even if the driver ignores cancellation. The probe connection disables SqlClient connection retries and uses a connect timeout one second under the deadline, set on that context only; the stored connection string and normal application connections are unchanged.
 - **Concurrency.** Concurrent requests for the same tenant share one in-flight read. Nothing is cached after it finishes. A caller that cancels stops waiting; the shared read ends at its own deadline.
 
@@ -38,9 +53,9 @@ The existing activate/deactivate posts on the detail page predate this feature a
 
 Migrations compare the database's `__EFMigrationsHistory` with the migrations this build ships: Up to date, Pending (with count), Database newer than app, or Unknown. A section that cannot be read (typically because a pending migration has not created a column) is shown as unreadable while the rest of the page renders.
 
-Provider connections: Healthy, Disabled, Sync off (tenant Order Sync off), Paused after repeated failures (circuit open), Failing (consecutive failures), Not synced yet, Sync overdue (no successful sync for more than 10 minutes; an Admin presentation threshold, not a Worker setting). Mock/Real is the process's `Platforms:ProviderMode` and the registered client per platform: a client marked `IMockFoodPlatformClient` is Mock, any other is Real.
+Provider connections: Healthy, Disabled (the connection is inactive, an internal state; no restaurant switch stops order intake since WAS-343), Paused after repeated failures (circuit open), Failing (consecutive failures), Not synced yet, Sync overdue (no successful sync for more than 10 minutes; an Admin presentation threshold, not a Worker setting). Mock/Real is the process's `Platforms:ProviderMode` and the registered client per platform: a client marked `IMockFoodPlatformClient` is Mock, any other is Real.
 
-Print Bridge presence uses the canonical `PrintBridgeConnectionStatusCalculator`: Online when the last heartbeat is at most 60 seconds old, Stale up to 5 minutes, Offline after that; Never connected and Disabled are shown separately. Removed devices are excluded. A tenant may have any number of devices (there is no device limit), so the detail page lists them 50 per page, active devices first and then by name (`?devicesPage=`, previous and next links under the list; a page that does not exist shows the nearest one). The guidance (no device, auto receipt without a device, offline, jobs queued without an online device) reads counts over all of the tenant's devices, never the page shown. Before this change the list was cut at 50 devices with no way to see the rest.
+Print Bridge presence uses the canonical `PrintBridgeConnectionStatusCalculator`: Online when the last heartbeat is at most 120 seconds old, Stale up to 5 minutes, Offline after that; Never connected and Disabled are shown separately. Removed devices are excluded. A tenant may have any number of devices (there is no device limit), so the detail page lists them 50 per page, active devices first and then by name (`?devicesPage=`, previous and next links under the list; a page that does not exist shows the nearest one). The guidance (no device, auto receipt without a device, offline, jobs queued without an online device) reads counts over all of the tenant's devices, never the page shown. Before this change the list was cut at 50 devices with no way to see the rest.
 
 ## Secret redaction
 
@@ -79,4 +94,6 @@ The page only reads. It never migrates, repairs, retries, provisions or changes 
 | CentralDb reads | `src/Wasla.Infrastructure/Services/CentralAdminTenantOperationsService.cs` |
 | Tenant health read | `src/Wasla.Infrastructure/Services/TenantOperationalHealthReader.cs` |
 | Controllers and views | `src/Wasla.Web/Areas/Admin/` |
-| Admin layout RTL corrections | `src/Wasla.Web/wwwroot/css/wasla-admin-layout.css` |
+| Waiting counts | `src/Wasla.Infrastructure/Services/CentralAdminWaitingWorkService.cs` |
+| Admin menu | `src/Wasla.Web/Areas/Admin/AdminSidebarViewComponent.cs` |
+| Admin styles (the mark, the counts; the pages) | `src/Wasla.Web/wwwroot/css/wasla-admin-layout.css`, `wasla-admin-operations.css` |

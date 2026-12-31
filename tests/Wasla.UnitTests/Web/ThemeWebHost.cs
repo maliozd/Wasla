@@ -17,6 +17,7 @@ using Wasla.Application.Abstractions.Admin;
 using FluentValidation;
 using Wasla.Application.Abstractions.Auth;
 using Wasla.Application.Abstractions.Orders;
+using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Application.Abstractions.Plans;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Tenant;
@@ -28,7 +29,6 @@ using Wasla.Infrastructure.Plans;
 using Wasla.Infrastructure.Services;
 using Wasla.UnitTests.Admin;
 using Wasla.Web;
-using Wasla.Web.GuidedSetup;
 using Wasla.Infrastructure.Security;
 using Wasla.Web.Security;
 using CurrentTenantService = Wasla.Web.Tenant.CurrentTenantService;
@@ -123,6 +123,9 @@ internal sealed class ThemeWebHost : IAsyncDisposable
         services.AddScoped<ICurrentTenantService, CurrentTenantService>();
         services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();
         services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigationAuthorizationService>();
+        services.AddScoped<Wasla.Web.Ui.NoPlatformReader>();
+        // Help asks it whether this tenant may open the Store status page.
+        services.AddSingleton<IPlatformManagementGate, OpenPlatformManagementGate>();
         services.AddWaslaTenantLandingPages();
         services.AddAuthorization(options =>
         {
@@ -137,6 +140,8 @@ internal sealed class ThemeWebHost : IAsyncDisposable
             AddTenantRolePolicy(options, TenantPolicies.CanManualPrint, UserRole.Owner, UserRole.Manager, UserRole.Cashier);
             AddTenantRolePolicy(options, TenantPolicies.CanViewLiveScreen, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
             AddTenantRolePolicy(options, TenantPolicies.CanViewReports, UserRole.Owner, UserRole.Manager, UserRole.Viewer);
+            // The sidebar asks it for every page of a resolved tenant, as Program.cs registers it.
+            AddTenantRolePolicy(options, TenantPolicies.CanManagePlatformStoreAndMenu, UserRole.Owner, UserRole.Manager);
             AddTenantRolePolicy(options, TenantPolicies.AuthenticatedTenantUser, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
         });
         services.AddControllersWithViews()
@@ -156,13 +161,11 @@ internal sealed class ThemeWebHost : IAsyncDisposable
         // The Live Screen page is rendered with no orders; its live-data polling and order actions are not served.
         services.AddSingleton(NoOrders.Create());
         services.AddSingleton(Unused<IOrderActionService>.Create());
-        services.AddSingleton(Unused<IOrderSyncSettingsService>.Create());
         services.AddSingleton(Unused<ITenantOrderSettingsService>.Create());
         services.AddSingleton(Unused<IOrderReceiptCreationService>.Create());
         services.AddSingleton(Unused<IManualOrderPrintService>.Create());
-        services.AddSingleton(Unused<IGuidedDemoService>.Create());
+        services.AddSingleton(Unused<IReceiptTemplateSettingsService>.Create());
         services.AddSingleton(Unused<IValidator<UpdateTenantOrderSettingsCommand>>.Create());
-        services.AddSingleton(Unused<IGuidedSetupCoordinator>.Create());
         services.AddSingleton<IRestaurantLogoService, NoRestaurantLogo>();
         // The polling rates the page renders, as AddWaslaRealtime registers them for a Web without its internal listener.
         services.AddSingleton(Wasla.Web.Realtime.LiveScreenPolling.For(new Wasla.Infrastructure.Realtime.InternalRealtimeOptions()));
@@ -172,6 +175,7 @@ internal sealed class ThemeWebHost : IAsyncDisposable
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IWaslaPlanCatalog, WaslaPlanCatalog>();
         services.AddScoped<ICentralAdminTenantOperationsService, CentralAdminTenantOperationsService>();
+        services.AddScoped<ICentralAdminWaitingWorkService, CentralAdminWaitingWorkService>();
         services.AddScoped<ICentralAdminPendingRegistrationService, CentralAdminPendingRegistrationService>();
         services.AddSingleton<ITenantDbContextFactory>(tenants);
         services.Configure<TenantOperationalHealthOptions>(options => options.Timeout = TimeSpan.FromSeconds(10));
@@ -302,6 +306,16 @@ internal sealed class ThemeWebHost : IAsyncDisposable
 
         public Task<bool> RemoveAsync(Guid tenantId, CancellationToken ct) =>
             throw new NotSupportedException("Removing a restaurant logo is not part of the theme tests.");
+    }
+
+    /// <summary>The store and menu pages are open for the tenant, as for every active Orders tenant.</summary>
+    private sealed class OpenPlatformManagementGate : IPlatformManagementGate
+    {
+        public Task<IReadOnlyList<Guid>> ListTenantsAsync(CancellationToken ct) =>
+            throw new NotSupportedException("Listing the tenants is not part of the theme tests.");
+
+        public Task<PlatformManagementTenantAccess> CheckTenantAsync(Guid tenantId, CancellationToken ct) =>
+            Task.FromResult(PlatformManagementTenantAccess.Allowed);
     }
 
     /// <summary>A service the served pages need in DI but never call.</summary>

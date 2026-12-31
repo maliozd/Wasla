@@ -1,0 +1,128 @@
+/* Deliveries → Assignment (WAS-384; Figma PgJGQLSm0FTBlulAX5Z67K: 33:292, 33:550, 34:456, 79:3043, phone 36:1083 and 36:1191, night
+   36:1324), and the tabs it shares with Couriers. Buttons and notice colours: wasla-order-delivery.css. */
+.wasla-deliveries { max-width: var(--wasla-content-wide); margin-inline: auto; }
+
+.wasla-delivery-tabs { display: flex; flex: none; gap: 4px; padding: 4px; border: 1px solid var(--wasla-border); border-radius: 10px; background: var(--wasla-surface); }
+body.wasla-tenant.wasla-app .wasla-delivery-tabs a { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 4px 18px; border-radius: 7px; color: var(--wasla-text); font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: none; }
+body.wasla-tenant.wasla-app .wasla-delivery-tabs a:hover { background: var(--wasla-surface-muted); }
+body.wasla-tenant.wasla-app .wasla-delivery-tabs a[aria-current] { background: #eae5de; font-weight: 600; }
+[data-bs-theme="dark"] body.wasla-tenant.wasla-app .wasla-delivery-tabs a[aria-current] { background: var(--color-selected-bg); }
+
+/* Focus that the script moves to a heading is for the screen reader; it draws no ring. */
+body.wasla-tenant.wasla-app .wasla-deliveries [tabindex="-1"]:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+
+.wasla-deliveries :is(h2, h3, p) { margin: 0; }
+.wasla-deliveries ul, .wasla-deliveries ol { margin: 0; padding: 0; list-style: none; }
+
+/* The notices: they stand still until what they are about is over. */
+.wasla-delivery-notice { display: flex; align-items: center; gap: 16px; margin-block-end: 16px; padding: 14px 18px; border: 1px solid var(--dl-tone-line); border-radius: 10px; background: var(--dl-tone-bg); color: var(--dl-ink); }
+.wasla-delivery-notice--danger { --dl-tone-ink: var(--dl-danger-ink); --dl-tone-bg: var(--dl-danger-bg); --dl-tone-line: var(--dl-danger-line); }
+.wasla-delivery-notice--warning { --dl-tone-ink: var(--dl-warning-ink); --dl-tone-bg: var(--dl-warning-bg); --dl-tone-line: var(--dl-warning-line); }
+.wasla-delivery-notice__icon { flex: none; color: var(--dl-tone-ink); font-size: 24px; line-height: 1; }
+.wasla-delivery-notice__text { flex: 1 1 0; min-width: 0; font-size: 14px; font-weight: 500; line-height: 20px; }
+.wasla-delivery-notice__text h2 { color: var(--dl-tone-ink); font-size: 17px; font-weight: 600; line-height: 24px; overflow-wrap: anywhere; }
+body.wasla-tenant.wasla-app .wasla-delivery-notice__text a { color: inherit; text-decoration: none; }
+body.wasla-tenant.wasla-app .wasla-delivery-notice__text a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
+.wasla-delivery-notice__actions { display: flex; flex: none; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+.wasla-delivery-notice__call { display: grid; justify-items: center; font-size: 13px; line-height: 18px; }
+body.wasla-tenant.wasla-app .wasla-delivery-btn[data-pick][aria-pressed="true"] { border-color: var(--dl-ink); background: var(--color-accent-soft); color: var(--dl-ink); }
+.wasla-delivery-btn[data-pick]:not([aria-pressed="true"]) .bi { display: none; }
+
+.wasla-delivery-columns { display: grid; grid-template-columns: minmax(20rem, 27rem) minmax(0, 1fr); align-items: start; gap: 24px; }
+.wasla-delivery-orders { display: grid; gap: 24px; min-width: 0; }
+.wasla-delivery-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-block-end: 12px; color: var(--dl-muted); font-size: 14px; font-weight: 500; line-height: 20px; }
+.wasla-delivery-heading h2 { color: var(--dl-ink); font-size: 17px; font-weight: 600; line-height: 24px; }
+.wasla-delivery-list { display: grid; gap: 12px; }
+.wasla-deliveries .wasla-delivery-empty { padding: 14px 16px; border: 1px dashed var(--dl-line); border-radius: 10px; color: var(--dl-muted); font-size: 14px; line-height: 20px; }
+
+/* An order: the box or the chef's hat, then three lines. */
+.wasla-delivery-order { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 4px 14px; margin: 0; padding: 14px 16px; border: 1px solid var(--dl-line); border-radius: 10px; color: var(--dl-ink); }
+.wasla-delivery-order > * { grid-column: 2; }
+.wasla-delivery-order > :first-child { grid-column: 1; grid-row: 1; align-self: center; }
+.wasla-delivery-order--ready { background: var(--wasla-surface); cursor: pointer; }
+.wasla-delivery-order--ready:hover { border-color: var(--dl-line-strong); }
+.wasla-delivery-order--ready.is-refused { border-color: var(--dl-danger-line); }
+.wasla-delivery-order--ready:has(:checked) { border-color: var(--dl-ink); background: #fbe9df; box-shadow: inset 0 0 0 1px var(--dl-ink); }
+[data-bs-theme="dark"] .wasla-delivery-order--ready:has(:checked) { background: #3a2a22; }
+.wasla-delivery-order--ready:has(:focus-visible) { outline: 3px solid var(--wasla-accent); outline-offset: 2px; }
+body.wasla-tenant.wasla-app .wasla-delivery-order .form-check-input { float: none; width: 22px; height: 22px; margin: 1px; border: 2px solid var(--dl-line-strong); border-radius: 6px; }
+body.wasla-tenant.wasla-app .wasla-delivery-order .form-check-input:checked { border-color: var(--dl-action); background-color: var(--dl-action); }
+body.wasla-tenant.wasla-app .wasla-delivery-order .form-check-input:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+.wasla-delivery-order__icon { width: 20px; height: 20px; margin-inline: 2px; background: var(--wasla-order-preparing-ink); -webkit-mask: url("../images/live-screen/status-preparing.svg") center / contain no-repeat; mask: url("../images/live-screen/status-preparing.svg") center / contain no-repeat; }
+.wasla-delivery-order__top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.wasla-delivery-order__code { font-size: 21px; font-weight: 700; line-height: 26px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.wasla-delivery-order__platform { --wasla-trendyol-badge-height: 24px; display: inline-flex; }
+.wasla-delivery-order__platform .platform-badge--yemeksepeti .platform-badge__icon { height: 24px; max-width: none; }
+.wasla-delivery-order__age { margin-inline-start: auto; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wasla-delivery-order__address { display: -webkit-box; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+[dir="ltr"] .wasla-delivery-order__address { text-align: left; }
+[dir="rtl"] .wasla-delivery-order__address { text-align: right; }
+.wasla-delivery-order__facts { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--dl-muted); font-size: 13px; font-weight: 500; line-height: 18px; }
+.wasla-delivery-order__status { color: var(--wasla-order-preparing-ink); font-weight: 600; }
+.wasla-delivery-order--ready .wasla-delivery-order__status { color: var(--wasla-order-ready-ink); }
+.wasla-delivery-order > .wasla-delivery-order__refused { display: flex; grid-column: 1 / -1; gap: 8px; margin-block-start: 6px; padding: 8px 10px; border-radius: 6px; background: var(--dl-danger-bg); color: var(--dl-danger-ink); font-size: 13px; font-weight: 600; line-height: 18px; }
+
+/* A courier: who, what they have, and the one button that fits the moment. */
+.wasla-delivery-courier { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 18px; border: 1px solid var(--dl-line); border-radius: 10px; background: var(--wasla-surface); color: var(--dl-ink); }
+.wasla-delivery-courier__initials { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: #eae5de; font-size: 14px; font-weight: 600; }
+[data-bs-theme="dark"] .wasla-delivery-courier__initials { background: var(--color-selected-bg); }
+.wasla-delivery-courier__text { flex: 1 1 12rem; min-width: 0; }
+.wasla-delivery-courier__text h3 { color: var(--dl-ink); font-size: 17px; font-weight: 600; line-height: 24px; overflow-wrap: anywhere; }
+.wasla-delivery-courier__text p { color: var(--dl-muted); font-size: 14px; font-weight: 500; line-height: 20px; }
+.wasla-delivery-courier > .wasla-delivery-btn { margin-inline-start: auto; }
+.wasla-delivery-courier__give { display: none !important; }
+.is-choosing .wasla-delivery-courier__give { display: inline-flex !important; }
+.is-choosing .wasla-delivery-courier__back { display: none !important; }
+.wasla-deliveries .wasla-delivery-courier__refused { display: flex; flex: 1 0 100%; gap: 8px; padding: 8px 10px; border-radius: 6px; background: var(--dl-danger-bg); color: var(--dl-danger-ink); font-size: 13px; font-weight: 600; line-height: 18px; }
+body.wasla-tenant.wasla-app .wasla-delivery-courier__refused a { color: inherit; }
+
+/* The round: the business, then a square a package. Wasla does not know which stop is next, so none stands out. */
+.wasla-delivery-stops { display: flex; flex: none; align-items: center; }
+.wasla-delivery-stops li { display: flex; align-items: center; }
+.wasla-delivery-stops li + li::before { content: ""; width: 14px; height: 3px; background: var(--dl-line); }
+.wasla-delivery-stops li.is-start, body.wasla-tenant.wasla-app .wasla-delivery-stops a { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding-inline: 6px; border: 1px solid transparent; border-radius: 7px; background: #e87342; color: #28231f; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; text-decoration: none; }
+.wasla-delivery-stops li.is-start { background: #28231f; color: #fffefa; }
+[data-bs-theme="dark"] .wasla-delivery-stops li.is-start { border-color: var(--dl-line-strong); background: transparent; color: var(--dl-ink); }
+.wasla-delivery-stops li.is-done::before { background: #e87342; }
+body.wasla-tenant.wasla-app .wasla-delivery-stops .is-done a { background: var(--wasla-order-ready-bg); color: var(--wasla-order-ready-ink); }
+body.wasla-tenant.wasla-app .wasla-delivery-stops .is-waiting a { border-color: var(--dl-line-strong); background: transparent; color: var(--dl-ink); }
+body.wasla-tenant.wasla-app .wasla-delivery-stops a:hover { border-color: var(--dl-ink); }
+body.wasla-tenant.wasla-app .wasla-delivery-stops a:focus-visible { outline: 3px solid var(--wasla-accent); outline-offset: 2px; }
+.wasla-delivery-stops .is-more { gap: 6px; color: var(--dl-muted); font-size: 14px; font-weight: 600; }
+
+.wasla-delivery-bar { display: none; }
+
+@media (max-width: 991.98px) {
+  .wasla-delivery-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .wasla-delivery-courier { padding: 14px; }
+}
+
+@media (max-width: 767.98px) {
+  .wasla-delivery-tabs a { flex: 1 1 0; min-height: 40px !important; }
+  .wasla-delivery-columns { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .wasla-delivery-notice { flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; padding: 14px; }
+  .wasla-delivery-notice__actions { flex: 1 0 100%; }
+  .wasla-delivery-notice__actions > * { flex: 1 1 0; }
+  .wasla-delivery-notice__call > a { width: 100%; }
+  .is-choosing .wasla-delivery-courier__give { display: none !important; }
+  body.wasla-tenant.wasla-app .wasla-delivery-stops a, .wasla-delivery-stops li.is-start { min-width: 40px; height: 40px; }
+
+  .wasla-delivery-bar:not([hidden]) { position: fixed; inset-inline: 0; bottom: 0; z-index: 1030; display: block; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); border-block-start: 1px solid var(--dl-line); background: var(--wasla-surface); }
+  /* The last courier stays reachable above the bar. */
+  .wasla-deliveries.is-choosing { padding-block-end: 92px; }
+  body.wasla-tenant.wasla-app .wasla-delivery-bar .wasla-delivery-btn { width: 100%; min-height: 52px; font-size: 15px; }
+}
+
+.wasla-delivery-sheet { --bs-offcanvas-height: auto; --bs-offcanvas-zindex: 1075; --bs-offcanvas-bg: var(--wasla-surface); --bs-offcanvas-border-width: 0; max-height: 85dvh; border-start-start-radius: 16px; border-start-end-radius: 16px; }
+.wasla-delivery-sheet .offcanvas-body { padding: 24px 16px calc(12px + env(safe-area-inset-bottom)); }
+.wasla-delivery-sheet h2 { margin-block-end: 14px; color: var(--dl-ink); font-size: 22px; font-weight: 600; line-height: 30px; }
+.wasla-delivery-sheet ul { display: grid; gap: 12px; }
+.wasla-delivery-sheet li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; width: 100%; min-height: 72px; padding: 12px 16px; border: 1px solid var(--dl-line-strong); border-radius: 10px; background: var(--wasla-surface); color: var(--dl-ink); text-align: start; }
+.wasla-delivery-sheet li bdi { font-size: 17px; font-weight: 600; line-height: 24px; overflow-wrap: anywhere; }
+.wasla-delivery-sheet li span { color: var(--dl-muted); font-size: 14px; font-weight: 500; line-height: 20px; }
+.wasla-delivery-sheet li .bi { grid-column: 2; grid-row: 1 / span 2; font-size: 18px; }
+[dir="rtl"] .wasla-delivery-sheet li .bi { transform: scaleX(-1); }
+.wasla-delivery-sheet li button[aria-disabled="true"] { opacity: 0.6; }
+.wasla-delivery-sheet__cancel { display: block; width: 100%; min-height: 52px; margin-block-start: 8px; border: 0; background: none; color: var(--dl-ink); font-size: 15px; font-weight: 600; }
+.wasla-delivery-sheet :is(li button, .wasla-delivery-sheet__cancel):focus-visible { outline: 3px solid var(--wasla-accent); outline-offset: 2px; }
+.offcanvas-backdrop:has(~ .wasla-delivery-sheet), .wasla-delivery-sheet ~ .offcanvas-backdrop { z-index: 1070; }

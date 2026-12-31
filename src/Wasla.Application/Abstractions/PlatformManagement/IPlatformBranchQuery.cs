@@ -10,7 +10,7 @@ namespace Wasla.Application.Abstractions.PlatformManagement;
 /// <see cref="IPlatformTargetObservationRecorder"/>.
 /// </summary>
 /// <remarks>
-/// Every call checks the rollout gate and the tenant's Orders assignment first (<see cref="IPlatformManagementGate"/>),
+/// Every call checks the tenant's Orders assignment first (<see cref="IPlatformManagementGate"/>),
 /// then the connection (this tenant's, active) and the platform's capability, before any provider call. Another tenant's
 /// connection id gets the answer of an unknown one. No store or supplier id is taken from the caller: the read uses the
 /// tenant's own connection.
@@ -34,7 +34,7 @@ public interface IPlatformBranchQuery
     Task<PlatformBranchReadResult> ReadStoredAsync(Guid tenantId, Guid connectionId, CancellationToken ct);
 }
 
-/// <summary>The tenant's connections, or <see cref="Available"/> false when the tenant is outside the gate or not on Orders.</summary>
+/// <summary>The tenant's connections, or <see cref="Available"/> false when the tenant is not an active Orders tenant.</summary>
 public sealed record PlatformManagedConnectionList(bool Available, IReadOnlyList<PlatformManagedConnection> Connections)
 {
     public static PlatformManagedConnectionList NotAvailable { get; } = new(false, []);
@@ -53,7 +53,7 @@ public sealed record PlatformManagedConnection(
 /// <summary>What became of a branch read.</summary>
 public enum PlatformBranchReadAnswer
 {
-    /// <summary>Outside the rollout gate or not an active Wasla Orders tenant. The default value; Web answers 404.</summary>
+    /// <summary>Not an active Wasla Orders tenant. The default value; Web answers 404.</summary>
     NotAvailable = 0,
 
     /// <summary>No such connection for this tenant; another tenant's connection id gets this same answer.</summary>
@@ -78,12 +78,17 @@ public sealed record PlatformBranchReadResult(PlatformBranchReadAnswer Answer, P
 /// for the current store, which can be older, or newer when a command finished during the read. <see cref="Request"/> is the user's last request and the latest command,
 /// never the provider's state.
 /// </summary>
+/// <param name="ClosingTakesDetails">
+/// The platform's close takes a reason and a duration from its read (WAS-334): a close is offered only with a successful
+/// <see cref="ProviderRead"/> whose <see cref="PlatformBranchProviderRead.Availability"/> offers them.
+/// </param>
 public sealed record PlatformBranchView(
     Guid ConnectionId,
     FoodPlatform Platform,
     PlatformBranchProviderRead? ProviderRead,
     PlatformTargetObservation? LastObservation,
-    PlatformTargetRequestView Request);
+    PlatformTargetRequestView Request,
+    bool ClosingTakesDetails = false);
 
 /// <summary>
 /// One read of the branch from the provider. When <see cref="Outcome"/> is <see cref="PlatformBranchReadOutcome.Succeeded"/>,
@@ -92,11 +97,16 @@ public sealed record PlatformBranchView(
 /// </summary>
 /// <param name="BranchName">The name the platform shows for the branch, or null.</param>
 /// <param name="WorkingHours">The weekly working hours as the platform reports them, read only; null when it reports none.</param>
+/// <param name="Availability">
+/// The closure details a platform such as Yemeksepeti reports with the state (WAS-334); null when it reports none or the
+/// read failed.
+/// </param>
 public sealed record PlatformBranchProviderRead(
     PlatformBranchReadOutcome Outcome,
     PlatformTargetObservation? Observed,
     string? BranchName,
-    IReadOnlyList<PlatformWorkingPeriodView>? WorkingHours);
+    IReadOnlyList<PlatformWorkingPeriodView>? WorkingHours,
+    PlatformBranchAvailabilityView? Availability = null);
 
 /// <summary>How a provider read of the branch ended. The default value is a read that gave no usable answer.</summary>
 public enum PlatformBranchReadOutcome

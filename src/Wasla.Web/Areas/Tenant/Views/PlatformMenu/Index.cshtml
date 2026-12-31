@@ -62,14 +62,36 @@
         Description = L["PlatformMenu.Description"].Value
     })
 
-    @if (Model.NoMenuConnection)
+    @if (Model.NoMenuConnection && Model.YemeksepetiMenuInPartnerPanel)
     {
-        @* The sidebar's entry, when the tenant has no active connection whose platform offers menu management. *@
+        @* WAS-349: no menu to show, but an active Yemeksepeti connection, whose menu is edited in the Yemeksepeti Partner
+           panel. It replaces the generic empty state; the Partner panel is named, not linked. *@
+        <section class="wasla-surface wasla-menu__no-connection" aria-labelledby="platformMenuPartnerPanel" data-menu-partner-panel>
+            <div class="wasla-empty">
+                <i class="bi bi-journal-text wasla-menu__no-connection-icon" aria-hidden="true"></i>
+                <h2 class="wasla-empty__title" id="platformMenuPartnerPanel">@L[YemeksepetiPartnerPanel.TitleKey]</h2>
+                <p class="wasla-empty__copy">@L[YemeksepetiPartnerPanel.BodyKey]</p>
+            </div>
+        </section>
+    }
+    else if (Model.NoPlatform)
+    {
+        <section class="wasla-surface wasla-menu__no-connection" aria-labelledby="waslaNoPlatformTitle" data-menu-no-connection>
+            <div class="wasla-empty">
+                <i class="bi bi-journal-text wasla-menu__no-connection-icon" aria-hidden="true"></i>
+                <partial name="_NoPlatform" model="new Wasla.Web.Ui.NoPlatformNotice(Model.CanManagePlatformConnections)" />
+            </div>
+        </section>
+    }
+    else if (Model.NoMenuConnection)
+    {
+        @* The sidebar's entry, when the tenant has connections, but no active one whose platform offers menu management. *@
         <section class="wasla-surface wasla-menu__no-connection" aria-labelledby="platformMenuNoConnection" data-menu-no-connection>
             <div class="wasla-empty">
                 <i class="bi bi-journal-text wasla-menu__no-connection-icon" aria-hidden="true"></i>
                 <h2 class="wasla-empty__title" id="platformMenuNoConnection">@L["PlatformMenu.NoConnection.Title"]</h2>
                 <p class="wasla-empty__copy">@L["PlatformMenu.NoConnection.Body"]</p>
+                <p class="wasla-empty__copy mt-1">@L[Model.CanManagePlatformConnections ? "PlatformMenu.NoConnection.Owner" : "PlatformMenu.NoConnection.Other"]</p>
                 @if (Model.CanManagePlatformConnections)
                 {
                     <a class="wasla-btn wasla-btn--quiet wasla-menu__no-connection-link" asp-area="Tenant" asp-controller="PlatformConnections" asp-action="Index">
@@ -129,6 +151,15 @@
 
     @if (Model.HasMenu)
     {
+        @if (Model.YemeksepetiMenuInPartnerPanel)
+        {
+            @* WAS-349: the tenant also has an active Yemeksepeti connection, whose menu is edited in the Partner panel. *@
+            <p class="wasla-menu__partner-note" data-menu-partner-note>
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>@L[YemeksepetiPartnerPanel.NoteKey]</span>
+            </p>
+        }
+
         @* Figma Ö1: the requests being followed, closed at first so the first products stay on a phone's first screen. Its
            count is the real number of requests still followed; the platform's name and each request show when it opens.
            A request that ends while the page is open stays listed with its result, so what the operator followed does
@@ -213,6 +244,7 @@
         {
             <div class="wasla-surface wasla-empty">
                 <p class="wasla-empty__title">@L["PlatformMenu.Empty"]</p>
+                <p class="wasla-empty__copy">@L["PlatformMenu.EmptyHint"]</p>
             </div>
         }
 

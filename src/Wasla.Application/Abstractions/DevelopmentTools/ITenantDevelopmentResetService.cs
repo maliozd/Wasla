@@ -10,8 +10,7 @@ namespace Wasla.Application.Abstractions.DevelopmentTools;
 /// <para>
 /// Removed: all orders and their items, options and print jobs; sync logs and integration errors; every
 /// provider connection with its locally stored encrypted credentials and sync cursors; the tenant's operational
-/// settings (replaced by the row provisioning writes: default settings, operational mode Setup, so the tenant is
-/// not live again until someone completes or skips guided setup); every user's notification settings (the missing
+/// settings (replaced by the row provisioning writes: default settings, Live); every user's notification settings (the missing
 /// row is the canonical post-provisioning default); guided-setup state, practice orders and legacy product-tour
 /// completions for every user; and the
 /// tenant's Print Bridge devices (removed the way device removal does it, so their tokens stop working) and

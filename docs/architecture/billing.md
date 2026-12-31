@@ -56,6 +56,8 @@ Source: `SubscriptionStatusTransitions`. Every other move, including any to `Non
 
 Product decision of 2026-11-17. The device limit and the count tiers it retires were removed from the code afterwards; what the code does now is under [Current behavior](#current-behavior), and what is still open under [Known discrepancies](#known-discrepancies).
 
+**The courier package** (Wasla Kurye, WAS-381) is separate from these plans and is not billed by anything here. `Tenants.CourierPackage` is set by a Central Admin, with no price, payment or subscription record. Later the business buys it itself in its panel (owner, 2026-12-28); that work has its own issue and calls the same operation, `ICourierPackageService`. See [../orders/couriers.md](../orders/couriers.md#the-package).
+
 ### Approved target
 
 - **Packages.** The self-service plans (Starter, Pro, Pro+) and Enterprise, the highest package.

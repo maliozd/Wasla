@@ -86,13 +86,12 @@ public sealed class PlatformMenuBrowserTests
         var label = $"{culture} {theme} {width}px";
         var menu = Menu();
         await using var host = await TenantVisualWebHost.StartAsync(
-            configuration: new Dictionary<string, string?>
-            {
-                ["Wasla:PlatformManagement:Enabled"] = "true",
-                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-            },
             configureServices: services =>
             {
+                // Trendyol GO's branch client only: these tests follow the Trendyol GO card and menu, and the Mock
+                // Yemeksepeti branch client (WAS-334) would add a second card to the entry page.
+                services.RemoveAll<IPlatformStoreClient>();
+                services.AddSingleton<IPlatformStoreClient, Wasla.Integrations.Platform.Mock.MockTrendyolYemekStoreClient>();
                 services.RemoveAll<IPlatformMenuClient>();
                 services.AddSingleton<IPlatformMenuClient>(menu);
             });
@@ -464,13 +463,12 @@ public sealed class PlatformMenuBrowserTests
         var menu = Menu();
         menu.OnWrite = (_, _, _) => Task.FromResult(PlatformCommandTestKit.TimedOut);
         await using var host = await TenantVisualWebHost.StartAsync(
-            configuration: new Dictionary<string, string?>
-            {
-                ["Wasla:PlatformManagement:Enabled"] = "true",
-                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-            },
             configureServices: services =>
             {
+                // Trendyol GO's branch client only: these tests follow the Trendyol GO card and menu, and the Mock
+                // Yemeksepeti branch client (WAS-334) would add a second card to the entry page.
+                services.RemoveAll<IPlatformStoreClient>();
+                services.AddSingleton<IPlatformStoreClient, Wasla.Integrations.Platform.Mock.MockTrendyolYemekStoreClient>();
                 services.RemoveAll<IPlatformMenuClient>();
                 services.AddSingleton<IPlatformMenuClient>(menu);
             });
@@ -625,13 +623,12 @@ public sealed class PlatformMenuBrowserTests
         var menu = Menu();
         menu.OnWrite = (_, _, _) => Task.FromResult(PlatformCommandTestKit.TimedOut);
         await using var host = await TenantVisualWebHost.StartAsync(
-            configuration: new Dictionary<string, string?>
-            {
-                ["Wasla:PlatformManagement:Enabled"] = "true",
-                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-            },
             configureServices: services =>
             {
+                // Trendyol GO's branch client only: these tests follow the Trendyol GO card and menu, and the Mock
+                // Yemeksepeti branch client (WAS-334) would add a second card to the entry page.
+                services.RemoveAll<IPlatformStoreClient>();
+                services.AddSingleton<IPlatformStoreClient, Wasla.Integrations.Platform.Mock.MockTrendyolYemekStoreClient>();
                 services.RemoveAll<IPlatformMenuClient>();
                 services.AddSingleton<IPlatformMenuClient>(menu);
             });
@@ -1494,6 +1491,8 @@ public sealed class PlatformMenuBrowserTests
                 $"(() => {{ const r = {Detail}; return getComputedStyle(document.querySelector('[data-menu-detail]')).position === 'fixed' && Math.abs(r.bottom - innerHeight) <= 1 && r.top > 0; }})()",
                 Wait, ct),
             $"{label}: the details did not open as a sheet from the bottom.");
+        // Escape closes the sheet only from inside it, and it takes the focus once it has slid in.
+        Assert.True(await browser.WaitForAsync("!!document.activeElement && document.activeElement.hasAttribute('data-detail-name-heading')", Wait, ct), $"{label}: the sheet did not take the focus.");
         await browser.PressKeyAsync("Escape", shift: false, ct);
         Assert.True(await browser.WaitForAsync(
                 $"!({SheetShown}) && document.activeElement === document.querySelector({Js($"{Row("p-tatli-10")} [data-product-open]")})", Wait, ct),
@@ -2102,7 +2101,9 @@ public sealed class PlatformMenuBrowserTests
 
     private const string MenuReady = "document.readyState === 'complete' && !!window.bootstrap && !!window.waslaPlatformMenuOptions";
 
-    private const string BranchScreenReady = "document.readyState === 'complete' && !!window.bootstrap && !!window.waslaPlatformBranchOptions";
+    // The branch card's own reading is over too: with its card the page gets a scrollbar, which moves a right-to-left
+    // page's sidebar.
+    private const string BranchScreenReady = "document.readyState === 'complete' && !!window.bootstrap && !!window.waslaPlatformBranchOptions && !!document.querySelector('[data-branch-card] [data-branch-status]') && !document.querySelector('[data-branch-card][aria-busy]')";
 
     /// <summary>The Platforms group's link names in order, and the one link marked as the current page.</summary>
     private static async Task AssertSidebarPlatformsAsync(HeadlessChromium browser, string[] links, string current, CancellationToken ct)
@@ -2233,13 +2234,12 @@ public sealed class PlatformMenuBrowserTests
     /// <param name="other">A second platform's menu client, for a tenant with several menus.</param>
     private static Task<TenantVisualWebHost> StartHostAsync(ScriptedMenuClient menu, CancellationToken ct, ScriptedMenuClient? other = null) =>
         TenantVisualWebHost.StartAsync(
-            configuration: new Dictionary<string, string?>
-            {
-                ["Wasla:PlatformManagement:Enabled"] = "true",
-                ["Wasla:PlatformManagement:TenantIds:0"] = TenantVisualWebHost.TenantId.ToString()
-            },
             configureServices: services =>
             {
+                // Trendyol GO's branch client only: these tests follow the Trendyol GO card and menu, and the Mock
+                // Yemeksepeti branch client (WAS-334) would add a second card to the entry page.
+                services.RemoveAll<IPlatformStoreClient>();
+                services.AddSingleton<IPlatformStoreClient, Wasla.Integrations.Platform.Mock.MockTrendyolYemekStoreClient>();
                 services.RemoveAll<IPlatformMenuClient>();
                 services.AddSingleton<IPlatformMenuClient>(menu);
                 if (other is not null)

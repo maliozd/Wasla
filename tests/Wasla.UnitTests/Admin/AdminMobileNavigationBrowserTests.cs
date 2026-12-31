@@ -4,9 +4,9 @@ namespace Wasla.UnitTests.Admin;
 
 /// <summary>
 /// The Central Admin layout in a real headless Chromium browser (Edge or Chrome), English LTR and Arabic RTL:
-/// the mobile navigation drawer (AdminLTE's PushMenu plus wasla-admin-nav.js), the definition lists on the Admin
+/// the mobile navigation drawer (the panel's shared one, sidebar-toggle.js), the definition lists on the Admin
 /// detail pages and, under reduced motion, a confirmation modal. Real keyboard, mouse and wheel input is used throughout. Skips only when no Chromium browser is
-/// installed (see <see cref="HeadlessChromium.BrowserVariable"/>) or AdminLTE cannot be loaded from its CDN.
+/// installed (see <see cref="HeadlessChromium.BrowserVariable"/>) or Bootstrap cannot be loaded from its CDN.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
@@ -18,29 +18,28 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
 
     private const string State = """
         (() => {
-          const t = document.getElementById('waslaAdminNavToggle');
-          const s = document.getElementById('waslaAdminSidebar');
-          const close = s.querySelector('[data-wasla-admin-nav-close]');
-          const o = document.querySelector('.sidebar-overlay');
-          const logo = document.querySelector('.wasla-admin-header-brand');
-          const header = document.getElementById('waslaAppHeader');
+          const t = document.getElementById('tenantNavOpen');
+          const s = document.getElementById('app-sidebar-tenant');
+          const close = document.getElementById('tenantNavClose');
+          const o = document.getElementById('tenantNavBackdrop');
+          const mark = document.querySelector('.wasla-tenant-nav-bar .wasla-admin-mark');
           const main = document.querySelector('.app-wrapper > .app-main');
           const r = e => { const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, height: b.height }; };
           const shown = e => !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0;
           const a = document.activeElement;
           return {
             width: innerWidth, height: innerHeight, dir: document.documentElement.dir,
-            open: document.body.classList.contains('sidebar-open'), collapsed: document.body.classList.contains('sidebar-collapse'),
+            open: document.body.classList.contains('wasla-nav-open'),
             toggleShown: shown(t), toggleExpanded: t.getAttribute('aria-expanded'), toggleControls: t.getAttribute('aria-controls'),
-            toggleName: t.getAttribute('aria-label') || '', toggleLteOwned: t.getAttribute('data-lte-toggle'),
+            toggleName: t.getAttribute('aria-label') || '',
             closeShown: shown(close), closeName: (close && close.getAttribute('aria-label')) || '',
-            toggle: r(t), logoShown: shown(logo), logo: logo ? r(logo) : null, sidebar: r(s),
-            overlayVisible: !!o && getComputedStyle(o).visibility === 'visible' && o.getBoundingClientRect().width > 0 && o.getBoundingClientRect().height > 0, overlay: o ? r(o) : null,
-            overlays: document.querySelectorAll('.sidebar-overlay').length,
-            sidebarInert: !!s.inert, headerInert: !!header.inert, mainInert: !!main.inert,
+            toggle: r(t), markShown: shown(mark), mark: mark ? r(mark.firstElementChild) : null, sidebar: r(s),
+            overlayVisible: !!o && getComputedStyle(o).display !== 'none' && getComputedStyle(o).visibility === 'visible' && o.getBoundingClientRect().width > 0 && o.getBoundingClientRect().height > 0, overlay: o ? r(o) : null,
+            overlays: document.querySelectorAll('.wasla-tenant-nav-backdrop').length,
+            sidebarInert: !!s.inert, mainInert: !!main.inert,
             bodyOverflow: getComputedStyle(document.body).overflowY, rootOverflow: getComputedStyle(document.documentElement).overflowY,
-            headerControls: [...header.querySelectorAll('.dropdown-toggle, .wasla-theme-toggle, form button')].filter(shown).length,
-            active: a === t ? 'toggle' : a === close ? 'close' : s.contains(a) ? 'sidebar' : header.contains(a) ? 'header'
+            menuControls: [...s.querySelectorAll('.dropdown-toggle, .wasla-theme-toggle, form button')].filter(shown).length,
+            active: a === t ? 'toggle' : a === close ? 'close' : s.contains(a) ? 'sidebar'
               : main.contains(a) ? 'main' : (a ? a.tagName.toLowerCase() : 'none'),
             scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth, scrollY: window.scrollY
           };
@@ -48,20 +47,20 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
         """;
 
     private const string IsOpen = """
-        (() => { const b = document.getElementById('waslaAdminSidebar').getBoundingClientRect();
-          return document.body.classList.contains('sidebar-open') && b.left >= -1 && b.right <= innerWidth + 1
-            && document.getElementById('waslaAdminNavToggle').getAttribute('aria-expanded') === 'true'; })()
+        (() => { const b = document.getElementById('app-sidebar-tenant').getBoundingClientRect();
+          return document.body.classList.contains('wasla-nav-open') && b.left >= -1 && b.right <= innerWidth + 1
+            && document.getElementById('tenantNavOpen').getAttribute('aria-expanded') === 'true'; })()
         """;
 
     private const string IsClosed = """
-        (() => { const b = document.getElementById('waslaAdminSidebar').getBoundingClientRect();
-          return !document.body.classList.contains('sidebar-open') && (b.right <= 1 || b.left >= innerWidth - 1)
-            && document.getElementById('waslaAdminNavToggle').getAttribute('aria-expanded') === 'false'; })()
+        (() => { const b = document.getElementById('app-sidebar-tenant').getBoundingClientRect();
+          return !document.body.classList.contains('wasla-nav-open') && (b.right <= 1 || b.left >= innerWidth - 1)
+            && document.getElementById('tenantNavOpen').getAttribute('aria-expanded') === 'false'; })()
         """;
 
     private const string DefinitionLists = """
-        (() => [...document.querySelectorAll('.app-main dl.row > dd')].map(dd => {
-          const card = (dd.closest('.card-body') || dd.closest('.card') || dd.closest('main')).getBoundingClientRect();
+        (() => [...document.querySelectorAll('.app-main dl.row > dd, .app-main .wasla-admin-facts dd')].map(dd => {
+          const card = (dd.closest('.wasla-admin-panel') || dd.closest('.card-body') || dd.closest('.card') || dd.closest('main')).getBoundingClientRect();
           const b = dd.getBoundingClientRect();
           const cs = getComputedStyle(dd);
           return { text: dd.textContent.trim().replace(/\s+/g, ' ').slice(0, 60), left: b.left, right: b.right, cardLeft: card.left, cardRight: card.right,
@@ -114,23 +113,21 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
         var page = $"{width}px ({culture})";
         await LoadAsync(browser, $"/admin/restaurants/{_tenantId}", ct);
 
-        // Closed: an accessible toggle at the inline-start of the bar, next to the compact logo; the drawer is
-        // off-canvas and out of the focus order; the header controls stay.
+        // Closed: an accessible toggle at the inline-start of the bar, with the Admin mark at its end; the drawer is
+        // off-canvas and out of the focus order.
         var closed = await StateAsync(browser, ct);
         Assert.True(closed.GetProperty("toggleShown").GetBoolean(), $"{page}: no visible navigation toggle");
-        Assert.Equal("sidebar", closed.GetProperty("toggleLteOwned").GetString());
-        Assert.Equal("waslaAdminSidebar", closed.GetProperty("toggleControls").GetString());
+        Assert.Equal("app-sidebar-tenant", closed.GetProperty("toggleControls").GetString());
         Assert.Equal("false", closed.GetProperty("toggleExpanded").GetString());
         Assert.False(string.IsNullOrWhiteSpace(closed.GetProperty("toggleName").GetString()));
-        Assert.True(closed.GetProperty("logoShown").GetBoolean(), $"{page}: the compact logo is missing");
+        Assert.True(closed.GetProperty("markShown").GetBoolean(), $"{page}: the Admin mark is missing");
         var toggle = closed.GetProperty("toggle");
-        var logo = closed.GetProperty("logo");
-        Assert.InRange(Math.Abs(Center(toggle, "top", "bottom") - Center(logo, "top", "bottom")), 0, 8);
+        var mark = closed.GetProperty("mark");
+        Assert.InRange(Math.Abs(Center(toggle, "top", "bottom") - Center(mark, "top", "bottom")), 0, 8);
         if (direction == "ltr")
-            Assert.True(toggle.GetProperty("right").GetDouble() <= logo.GetProperty("left").GetDouble() + 1, $"{page}: toggle is not before the logo");
+            Assert.True(toggle.GetProperty("right").GetDouble() <= mark.GetProperty("left").GetDouble() + 1, $"{page}: toggle is not before the mark");
         else
-            Assert.True(toggle.GetProperty("left").GetDouble() >= logo.GetProperty("right").GetDouble() - 1, $"{page}: toggle is not before the logo in RTL");
-        Assert.Equal(3, closed.GetProperty("headerControls").GetInt32());
+            Assert.True(toggle.GetProperty("left").GetDouble() >= mark.GetProperty("right").GetDouble() - 1, $"{page}: toggle is not before the mark in RTL");
         Assert.True(closed.GetProperty("sidebarInert").GetBoolean(), $"{page}: the off-canvas drawer can take focus");
         Assert.False(closed.GetProperty("mainInert").GetBoolean());
         AssertNoHorizontalOverflow(closed, page);
@@ -142,6 +139,7 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
         await SettleAsync(browser, ct);
         var open = await StateAsync(browser, ct);
         AssertOpenDrawer(open, direction, width, page);
+        Assert.Equal(3, open.GetProperty("menuControls").GetInt32());
         Assert.Equal("close", open.GetProperty("active").GetString());
         Assert.False(string.IsNullOrWhiteSpace(open.GetProperty("closeName").GetString()));
         await browser.WheelAsync(width / 2.0, 400, 700, ct);
@@ -184,7 +182,7 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
 
         var after = await StateAsync(browser, ct);
         Assert.Equal(1, after.GetProperty("overlays").GetInt32());
-        Assert.False(after.GetProperty("open").GetBoolean() && after.GetProperty("collapsed").GetBoolean());
+        Assert.False(after.GetProperty("open").GetBoolean());
         Assert.NotEqual("hidden", after.GetProperty("bodyOverflow").GetString());
         AssertNoHorizontalOverflow(after, page);
     }
@@ -203,20 +201,20 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
         Assert.True(await browser.WaitForAsync(IsOpen, TimeSpan.FromSeconds(5), ct));
         await SettleAsync(browser, ct);
 
-        // Forward and backward through the drawer: focus never reaches the inert header or page content.
+        // Forward and backward through the drawer: focus never reaches the inert page content.
         foreach (var shift in new[] { false, true })
         {
             for (var i = 0; i < 9; i++)
             {
                 await browser.PressKeyAsync("Tab", shift, ct);
                 var active = (await StateAsync(browser, ct)).GetProperty("active").GetString();
-                Assert.True(active is not ("header" or "main"), $"Tab {(shift ? "backward" : "forward")} {i}: focus reached '{active}' behind the open drawer");
+                Assert.True(active is not "main", $"Tab {(shift ? "backward" : "forward")} {i}: focus reached '{active}' behind the open drawer");
             }
         }
 
         // Following a drawer link closes the drawer; the new page opens with it closed.
-        await browser.EvaluateAsync<bool>("(() => { document.querySelector('#waslaAdminSidebar a.nav-link[href=\"/admin/pending-registrations\"]').click(); return true; })()", ct);
-        Assert.True(await browser.WaitForAsync("location.pathname === '/admin/pending-registrations' && document.readyState === 'complete' && !!document.getElementById('live-region')", TimeSpan.FromSeconds(15), ct));
+        await browser.EvaluateAsync<bool>("(() => { document.querySelector('#app-sidebar-tenant a.nav-link[href=\"/admin/pending-registrations\"]').click(); return true; })()", ct);
+        Assert.True(await browser.WaitForAsync("location.pathname === '/admin/pending-registrations' && document.readyState === 'complete' ", TimeSpan.FromSeconds(15), ct));
         Assert.True(await browser.WaitForAsync(IsClosed, TimeSpan.FromSeconds(5), ct));
         Assert.True((await StateAsync(browser, ct)).GetProperty("sidebarInert").GetBoolean());
     }
@@ -237,13 +235,12 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
         var s = await StateAsync(browser, ct);
         Assert.False(s.GetProperty("toggleShown").GetBoolean(), $"{page}: the mobile toggle shows on desktop");
         Assert.False(s.GetProperty("closeShown").GetBoolean(), $"{page}: the drawer close button shows on desktop");
-        Assert.False(s.GetProperty("logoShown").GetBoolean(), $"{page}: the compact header logo shows on desktop");
-        foreach (var flag in new[] { "overlayVisible", "sidebarInert", "headerInert", "mainInert" })
+        Assert.False(s.GetProperty("markShown").GetBoolean(), $"{page}: the phone bar's mark shows on desktop");
+        foreach (var flag in new[] { "overlayVisible", "sidebarInert", "mainInert" })
             Assert.False(s.GetProperty(flag).GetBoolean(), $"{page}: {flag} on desktop");
         Assert.NotEqual("hidden", s.GetProperty("bodyOverflow").GetString());
         Assert.NotEqual("hidden", s.GetProperty("rootOverflow").GetString());
-        Assert.NotEqual("hidden", s.GetProperty("rootOverflow").GetString());
-        Assert.Equal(3, s.GetProperty("headerControls").GetInt32());
+        Assert.Equal(3, s.GetProperty("menuControls").GetInt32());
         var sidebar = s.GetProperty("sidebar");
         // At the inline-start edge of the page. A desktop scrollbar narrows the page, so RTL measures to its client width.
         if (direction == "ltr")
@@ -383,7 +380,7 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await SignedInBrowserAsync("ar-SA", ct);
         await browser.SetViewportAsync(375, 812, mobile: true, ct);
-        await LoadAsync(browser, $"/admin/restaurants/{_tenantId}", ct);
+        await LoadAsync(browser, $"/admin/pending-registrations/{_registrationId}", ct);
 
         // Targeted mutation of the fix: restore the browser's default dd start margin and normal wrapping.
         await browser.EvaluateAsync<bool>(
@@ -402,7 +399,6 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
         var sidebar = s.GetProperty("sidebar");
         Assert.Equal("true", s.GetProperty("toggleExpanded").GetString());
         Assert.False(s.GetProperty("sidebarInert").GetBoolean());
-        Assert.True(s.GetProperty("headerInert").GetBoolean(), $"{page}: the header stays reachable behind the drawer");
         Assert.True(s.GetProperty("mainInert").GetBoolean(), $"{page}: the page stays reachable behind the drawer");
         Assert.Equal("hidden", s.GetProperty("bodyOverflow").GetString());
         Assert.Equal("hidden", s.GetProperty("rootOverflow").GetString());
@@ -446,7 +442,6 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
         var s = await StateAsync(browser, ct);
         Assert.Equal("toggle", s.GetProperty("active").GetString());
         Assert.True(s.GetProperty("sidebarInert").GetBoolean());
-        Assert.False(s.GetProperty("headerInert").GetBoolean());
         Assert.False(s.GetProperty("mainInert").GetBoolean());
         Assert.False(s.GetProperty("overlayVisible").GetBoolean());
         Assert.NotEqual("hidden", s.GetProperty("bodyOverflow").GetString());
@@ -459,7 +454,7 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
     private static Task ClickCenterAsync(HeadlessChromium browser, JsonElement rect, CancellationToken ct) =>
         browser.ClickAtAsync(Center(rect, "left", "right"), Center(rect, "top", "bottom"), ct);
 
-    /// <summary>Waits for AdminLTE's sidebar transition to finish.</summary>
+    /// <summary>Waits for the drawer's transition to finish.</summary>
     private static Task SettleAsync(HeadlessChromium browser, CancellationToken ct) => Task.Delay(450, ct);
 
     private static Task<JsonElement> StateAsync(HeadlessChromium browser, CancellationToken ct) =>
@@ -482,7 +477,7 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
 
     private async Task LoadAsync(HeadlessChromium browser, string path, CancellationToken ct)
     {
-        // The layout loads Bootstrap and AdminLTE from their CDN; a slow CDN response can hold the load event past the
+        // The layout loads Bootstrap and AdminLTE's stylesheet from their CDN; a slow CDN response can hold the load event past the
         // driver's timeout. One retry absorbs that without relaxing any layout assertion.
         try
         {
@@ -493,10 +488,10 @@ public sealed class AdminMobileNavigationBrowserTests : IAsyncLifetime
             await browser.NavigateAsync(new Uri(_host.BaseAddress, path), ct);
         }
 
-        if (!await browser.WaitForAsync("!!document.getElementById('live-region')", TimeSpan.FromSeconds(15), ct))
-            Assert.Skip("AdminLTE did not load (its CDN is unreachable), so the Admin layout cannot be exercised.");
-        // The navigation script initialises right after AdminLTE; its absence is a failure, not a skip.
-        await browser.WaitForAsync("document.documentElement.getAttribute('data-wasla-admin-nav') === 'ready'", TimeSpan.FromSeconds(3), ct);
+        if (!await browser.WaitForAsync("!!window.bootstrap && getComputedStyle(document.documentElement).getPropertyValue('--bs-blue').trim() !== ''", TimeSpan.FromSeconds(15), ct))
+            Assert.Skip("Bootstrap did not load (its CDN is unreachable), so the Admin layout cannot be exercised.");
+        // sidebar-toggle.js takes the phone trigger over when it has initialised; its absence is a failure, not a skip.
+        Assert.True(await browser.WaitForAsync("document.getElementById('tenantNavOpen').getAttribute('data-wasla-nav-owner') === 'sidebar-toggle'", TimeSpan.FromSeconds(3), ct));
         await SettleAsync(browser, ct);
     }
 }

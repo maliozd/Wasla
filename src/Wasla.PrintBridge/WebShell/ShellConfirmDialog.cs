@@ -1,10 +1,14 @@
 using Wasla.PrintBridge.Localization;
+using Wasla.PrintBridge.Configuration;
 using Wasla.PrintBridge.Setup;
 
 namespace Wasla.PrintBridge.WebShell;
 
-/// <summary>One labelled value under a confirmation's message; <see cref="LeftToRight"/> keeps addresses unmirrored.</summary>
-internal readonly record struct ShellConfirmDetail(string Label, string Value, bool LeftToRight = false);
+/// <summary>
+/// One labelled value of a confirmation; <see cref="LeftToRight"/> keeps versions unmirrored. <see cref="Address"/> is a
+/// second, quieter line under the value and always reads left to right.
+/// </summary>
+internal readonly record struct ShellConfirmDetail(string Label, string Value, bool LeftToRight = false, string? Address = null);
 
 /// <summary>
 /// A native confirmation in the app's design, for actions the page must not be able to confirm by itself
@@ -25,11 +29,12 @@ internal sealed class ShellConfirmDialog : Form
         bool rightToLeft,
         bool dark,
         IReadOnlyList<ShellConfirmDetail>? details = null,
-        ShellButtonKind confirmKind = ShellButtonKind.Danger)
+        ShellButtonKind confirmKind = ShellButtonKind.Danger,
+        bool messageLast = false)
     {
         _dark = dark;
         var palette = ShellPalette.For(dark);
-        Text = title;
+        Text = PrintBridgePaths.ProductDisplayName;
         AccessibleName = title;
         AccessibleDescription = message;
         AutoScaleDimensions = new SizeF(96F, 96F);
@@ -60,19 +65,7 @@ internal sealed class ShellConfirmDialog : Form
             BackColor = palette.Surface
         };
 
-        var header = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 10) };
-        var brandMark = ShellDialogPaint.BrandMark();
-        header.Controls.Add(brandMark);
-        header.Controls.Add(new Label
-        {
-            Text = title,
-            AutoSize = true,
-            MaximumSize = new Size(ContentWidth - brandMark.Width - brandMark.Margin.Horizontal, 0),
-            Font = ShellWindowTheme.StrongFont(13F),
-            ForeColor = palette.Text,
-            Margin = new Padding(0, 2, 0, 0)
-        });
-        layout.Controls.Add(header);
+        layout.Controls.Add(ShellDialogPaint.Heading(title, ContentWidth, palette));
         Message = new Label
         {
             Text = message,
@@ -82,13 +75,15 @@ internal sealed class ShellConfirmDialog : Form
             ForeColor = palette.Text,
             Margin = new Padding(0, 0, 0, 16)
         };
-        layout.Controls.Add(Message);
-
+        if (!messageLast)
+            layout.Controls.Add(Message);
         if (details is { Count: > 0 })
             layout.Controls.Add(BuildDetails(details, palette));
+        if (messageLast)
+            layout.Controls.Add(Message);
 
-        Confirm = new ShellDialogButton(confirmKind, palette) { Text = confirmText, DialogResult = DialogResult.OK };
-        Cancel = new ShellDialogButton(ShellButtonKind.Secondary, palette) { Text = cancelText, DialogResult = DialogResult.Cancel, Margin = Padding.Empty };
+        Confirm = new ShellDialogButton(confirmKind, palette) { Text = confirmText, DialogResult = DialogResult.OK, Margin = Padding.Empty };
+        Cancel = new ShellDialogButton(ShellButtonKind.Secondary, palette) { Text = cancelText, DialogResult = DialogResult.Cancel };
         var buttons = new FlowLayoutPanel
         {
             FlowDirection = FlowDirection.RightToLeft,
@@ -97,14 +92,16 @@ internal sealed class ShellConfirmDialog : Form
             Dock = DockStyle.Fill,
             Margin = Padding.Empty
         };
-        buttons.Controls.Add(Cancel);
+        // The right-to-left flow puts the way on at the trailing edge, as the page does.
         buttons.Controls.Add(Confirm);
-        Confirm.TabIndex = 0;
-        Cancel.TabIndex = 1;
+        buttons.Controls.Add(Cancel);
+        Cancel.TabIndex = 0;
+        Confirm.TabIndex = 1;
         layout.Controls.Add(buttons);
 
         Controls.Add(layout);
         CancelButton = Cancel;
+        ActiveControl = Cancel;
     }
 
     internal Button Confirm { get; }
@@ -131,7 +128,7 @@ internal sealed class ShellConfirmDialog : Form
 
     /// <summary>
     /// The confirmation before a setup link moves Print Bridge to another restaurant (WAS-91): the restaurants as the
-    /// server verified them and both servers, nothing secret. It defaults to Cancel; only the danger button approves.
+    /// server verified them and both servers, nothing secret. It defaults to Cancel; only the confirm button approves.
     /// </summary>
     public static ShellConfirmDialog ForConnectionTransfer(
         PrintBridgeConnectionTransferConsentRequest request,
@@ -149,11 +146,11 @@ internal sealed class ShellConfirmDialog : Form
             rightToLeft,
             dark,
             [
-                new(localizer["Auto.Transfer.CurrentRestaurant"], current),
-                new(localizer["Auto.Transfer.CurrentServer"], request.CurrentServer, LeftToRight: true),
-                new(localizer["Auto.Transfer.NewRestaurant"], target),
-                new(localizer["Auto.Transfer.NewServer"], request.TargetServer, LeftToRight: true)
-            ]);
+                new(localizer["Auto.Transfer.CurrentRestaurant"], current, Address: request.CurrentServer),
+                new(localizer["Auto.Transfer.NewRestaurant"], target, Address: request.TargetServer)
+            ],
+            ShellButtonKind.Primary,
+            messageLast: true);
     }
 
     /// <summary>
@@ -185,12 +182,6 @@ internal sealed class ShellConfirmDialog : Form
         ShellWindowTheme.TryApplyTitleBar(Handle, _dark);
     }
 
-    protected override void OnShown(EventArgs e)
-    {
-        base.OnShown(e);
-        Cancel.Focus();
-    }
-
     private TableLayoutPanel BuildDetails(IReadOnlyList<ShellConfirmDetail> details, ShellPalette palette)
     {
         var table = new TableLayoutPanel
@@ -198,13 +189,13 @@ internal sealed class ShellConfirmDialog : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
-            RowCount = details.Count,
             BackColor = palette.SurfaceMuted,
+            MinimumSize = new Size(ContentWidth, 0),
             Padding = new Padding(12, 10, 12, 10),
             Margin = new Padding(0, 0, 0, 18)
         };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
         foreach (var detail in details)
         {
@@ -237,6 +228,26 @@ internal sealed class ShellConfirmDialog : Form
             table.Controls.Add(label);
             table.Controls.Add(value);
             DetailValues.Add(value);
+            if (detail.Address is not { } address)
+                continue;
+
+            value.Margin = new Padding(0, 3, 0, 0);
+            var line = new Label
+            {
+                Text = address,
+                AutoSize = true,
+                UseMnemonic = false,
+                MaximumSize = value.MaximumSize,
+                ForeColor = palette.TextSecondary,
+                BackColor = palette.SurfaceMuted,
+                Margin = new Padding(0, 0, 0, 6),
+                RightToLeft = RightToLeft.No,
+                AccessibleName = detail.Label,
+                AccessibleDescription = address
+            };
+            table.Controls.Add(new Label { AutoSize = true, Margin = Padding.Empty, BackColor = palette.SurfaceMuted });
+            table.Controls.Add(line);
+            DetailValues.Add(line);
         }
 
         return table;

@@ -23,7 +23,7 @@ using Wasla.Web.DevelopmentTools;
 using Wasla.Web.Models.Help;
 using Wasla.Infrastructure.Security;
 using Wasla.Web.Security;
-using static Wasla.UnitTests.GuidedSetup.GuidedSetupCoordinatorTests;
+using static Wasla.UnitTests.Web.TenantWebFakes;
 
 namespace Wasla.UnitTests.DevelopmentTools;
 
@@ -245,6 +245,15 @@ public sealed partial class DevelopmentToolsWebTests
         Assert.False(controller.TempData.ContainsKey("ClearBrowserKeys"));
     }
 
+    /// <summary>The Store status page is open to the tenant.</summary>
+    private sealed class OpenGate : Wasla.Application.Abstractions.PlatformManagement.IPlatformManagementGate
+    {
+        public Task<IReadOnlyList<Guid>> ListTenantsAsync(CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<Wasla.Application.Abstractions.PlatformManagement.PlatformManagementTenantAccess> CheckTenantAsync(Guid tenantId, CancellationToken ct) =>
+            Task.FromResult(Wasla.Application.Abstractions.PlatformManagement.PlatformManagementTenantAccess.Allowed);
+    }
+
     // Help page --------------------------------------------------------------------------------
 
     [Theory]
@@ -265,7 +274,7 @@ public sealed partial class DevelopmentToolsWebTests
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
 
-        var model = Assert.IsType<HelpPageViewModel>(Assert.IsType<ViewResult>(await controller.Index()).Model);
+        var model = Assert.IsType<HelpPageViewModel>(Assert.IsType<ViewResult>(await controller.Index(new OpenGate(), TestContext.Current.CancellationToken)).Model);
 
         Assert.Equal(shown, model.ShowDevelopmentTools);
         Assert.Equal(shown ? "tenant" : null, model.DevelopmentTenantResetSlug);
@@ -280,7 +289,7 @@ public sealed partial class DevelopmentToolsWebTests
         Assert.Matches(new Regex(@"@if \(Model\.ShowDevelopmentTools\)\s*\{\s*@await Html\.PartialAsync\(""_DevelopmentTools"", Model\.DevelopmentTenantResetSlug\)\s*\}"), help);
         Assert.DoesNotContain("development-tools/tenant-reset", help, StringComparison.Ordinal);
         Assert.Contains("id=\"help-development-tools\"", tool, StringComparison.Ordinal);
-        Assert.Contains("method=\"post\" action=\"/development-tools/tenant-reset\" data-guided-setup-form", tool, StringComparison.Ordinal);
+        Assert.Contains("method=\"post\" action=\"/development-tools/tenant-reset\"", tool, StringComparison.Ordinal);
         Assert.Contains("@Html.AntiForgeryToken()", tool, StringComparison.Ordinal);
         Assert.Contains("name=\"confirmSlug\"", tool, StringComparison.Ordinal);
         Assert.Contains("aria-labelledby=\"waslaTenantResetTitle\" aria-describedby=\"waslaTenantResetBody\"", tool, StringComparison.Ordinal);

@@ -1,107 +1,66 @@
-# Onboarding: guided setup and operational mode
+# Onboarding: how a new business starts
 
-**Owns:** who may use guided setup, per-user guided setup state, the tenant's operational mode (Setup / Live), how a tenant goes live, the Dashboard setup checklist's readiness, and the Development tenant reset's effect on both.
+**Owns:** how a new tenant starts, the Panel's two start steps, empty pages, what became of the guided setup, and the Development tenant reset's effect on them.
 
-**Does not own:** signup, payment and provisioning (see [../operations/cli.md](../operations/cli.md) and [../architecture/tenancy.md](../architecture/tenancy.md)); what the Live Screen shows during order training ([../orders/live-screen.md](../orders/live-screen.md)); what synchronization does with orders in Setup ([../orders/synchronization.md](../orders/synchronization.md)).
+**Does not own:** signup, payment and provisioning (see [../operations/cli.md](../operations/cli.md) and [../architecture/tenancy.md](../architecture/tenancy.md)); the first printer setup ([../integrations/print-bridge.md](../integrations/print-bridge.md#setup-page-web-panel)).
 
 ---
 
-## Two separate states
+A new user signs in to the normal pages (WAS-47, owner decision of 2026-12-29). There is no guided setup, no order training, no practice order and no Setup period. Automatic approval and automatic receipts are off until somebody turns them on, and run from that moment. What is missing is said where it is missed: see [Empty pages](#empty-pages). Explanations are on Help and guides, which every role can open ([roles-and-permissions.md](roles-and-permissions.md#help-and-guides)).
 
-| State | Scope | Stored in | Values |
-| --- | --- | --- | --- |
-| Guided setup | One user | `UserGuidedSetupStates` (TenantDb), one row per user | NotStarted (no row), InProgress, Completed, Skipped |
-| Operational mode | The tenant | `TenantOperationalSettings.OperationalMode` (TenantDb) | Setup, Live |
+## How a tenant is Live
 
-A user's guided setup is their own choice and position. It never records that a platform or Print Bridge is set up. The operational mode says whether the restaurant is operating yet. It is not derived from any user's row.
+`TenantOperationalMode.Live` is stored as 0. A tenant without a settings row reads as Live, and so does a row that a settings page creates later for such a tenant. The signup provisioning operations and CLI `add-tenant` insert the new tenant's settings row (Live, both automations off) after creating the Owner. A repeated provisioning run keeps an existing row. CLI `reset-tenant-db` / `reset-all-tenant-dbs` recreate databases without that row.
 
-| Concern | Decided by | Effect |
-| --- | --- | --- |
-| Live Screen isolation during order training | The current user being in order training (per user) | Only that user's Live Screen keeps real orders off its board; it shows how many are waiting and still announces new ones ([../orders/live-screen.md](../orders/live-screen.md)) |
-| Automatic acceptance and automatic receipts | The tenant's operational mode only | Suppressed while Setup ([../orders/synchronization.md](../orders/synchronization.md#operational-mode-setup)); shown as pending, not off ([below](#configured-and-effective-automation)) |
+**Tenants an earlier release left in Setup.** The tenant migration `MoveSetupTenantsLive` moves each of them to Live once, with automatic approval and automatic receipts switched off. In Setup both were held back whatever the switches said, so nothing starts to run by itself and the switches tell the truth afterwards. Orders that arrived in Setup owe no automation and are never replayed. A Live tenant keeps its settings, and a tenant without a settings row gets none. Reverting the migration changes nothing.
 
-An Owner who trains in an already-live restaurant is isolated on their own Live Screen; the tenant stays Live, synchronization and automation keep running, and every other user sees and handles real orders as usual.
+The app shows such a business nothing about it: the Wasla team tells the restaurant itself. Count them before the release, in each tenant database:
 
-## Who may use guided setup
+```sql
+SELECT [AutoApproveNewOrders], [AutoPrintReceiptOnAutoApprove] FROM [TenantOperationalSettings] WHERE [OperationalMode] = 1;
+```
 
-Guided setup and order training are Owner-only. The `TenantOwner` policy (Owner role only) guards every action of `GuidedSetupController` (Start, Skip, End, Continue, Advance, section Continue, section status, device-guide link, practice order, Complete) and of `GuidedDemoController` (the practice order and its actions). The same policy is exposed to the UI as `TenantNavigationPermissions.CanUseGuidedSetup`; without it the coordinator gives the user no sections, so there is no Dashboard card, section panel or training panel, and every coordinator command returns without writing. Manager, Kitchen, Cashier and Viewer keep their normal pages, including the Live Screen and Help, which stay under their existing policies. A guided-setup row a non-Owner created before this rule is left untouched and has no effect.
+Apply the migration with the services stopped, as every release does. Nothing reads the mode any more, so a business the old version still stored in Setup is not held back either.
 
-`TenantOperationalMode.Live` is stored as 0. The migration `AddTenantOperationalMode` added the column with default 0, so every existing tenant is Live. A tenant without a settings row also reads as Live, and so does a settings row that a settings page creates later for such a tenant. Only provisioning writes Setup: the signup provisioning operations and CLI `add-tenant` insert the new tenant's settings row in Setup after creating the Owner. A repeated provisioning run keeps an existing row. CLI `reset-tenant-db` / `reset-all-tenant-dbs` recreate databases without that row, so those tenants read as Live.
+## The two start steps on the Panel
 
-## Transitions
+A new business has two steps: connect an order platform, then the receipt printer. The Panel (`/dashboard`) shows both in one strip under its heading (`Dashboard/_Start.cshtml`, `DashboardController.NextStartStepAsync`): the step that is next has the button, the platform that is connected is ticked by name, the printer comes after it. A chosen platform that is not connected yet has no tick: while Yemeksepeti maps the restaurant the step says that the setup is under way and nothing is needed, and with a connection problem it says that. Only a user who may do the next step sees the strip (`CanManageTenantSettings`, and `CanManageDeviceSecurity` for the printer: the Owner). The strip stands where a working business reads what waits. When an order waits for approval, or a receipt did not print, that work stands above it; the approval then has the page's one orange button and the step an outlined one.
 
-| Command | User | Tenant |
-| --- | --- | --- |
-| Start | NotStarted → InProgress | Unchanged (stays Setup if it never went live) |
-| Complete (order training, practice order delivered) | InProgress → Completed | Setup → Live |
-| Skip (first use) | NotStarted → Skipped | Setup → Live |
-| End (confirmed, started journey) | InProgress → Skipped | Setup → Live |
-| Hide the guide / Escape / "set it up later" | Unchanged | Unchanged |
+| Step | Done when (`TenantSetupReadiness`) |
+| --- | --- |
+| Platform | An active connection with a store and what its platform needs: Trendyol GO its credentials, Yemeksepeti nothing more, because a connection made by link or code holds none (WAS-328) |
+| Printer | A device that is not removed has reached Wasla once. A printer computer that is off later does not undo it |
 
-- Setup → Live happens in `GuidedSetupService`, in the same TenantDb transaction as the user's Completed or Skipped write: a user is never recorded as finished while the tenant stays in Setup. It is a conditional update (`WHERE OperationalMode = Setup`), so it is idempotent and concurrent finishes all succeed.
-- No production flow moves a tenant from Live back to Setup. Once the tenant is Live, another Owner's Start, Skip, End or Complete only changes that Owner's own row.
-- Only an Owner can take a Setup tenant live; a request from any other role is refused before it reaches guided-setup state.
-- Skip, End and Complete open the normal Live Screen (`/orders/live-display`) when the user may view it, otherwise the user's home page. Platform readiness is not required.
-- If no Owner ever decides, the tenant stays in Setup. In Setup, orders are still synchronized and visible, but nothing is accepted or printed automatically (see [../orders/synchronization.md](../orders/synchronization.md#operational-mode-setup)).
+**It ends for good, for the whole business:** when both steps are done (stored by the first Dashboard an Owner opens then) or when an Owner closes it. Both are stored in `TenantOperationalSettings.SetupGuidanceCompletedAtUtc`. What is disconnected, removed or switched off afterwards does not bring it back; the Live Screen warns about printing and connections. A step whose facts cannot be read is neither done nor missing, so a failed read shows no steps and stores nothing.
 
-## Practice order countdown
+## Empty pages
 
-After the Owner marks the practice order ready, it moves on by itself, like a real order moved by the platform's courier: ReadyForPickup → OnTheWay → Delivered, and then the delivered practice order leaves the Live Screen. Each of these three stages lasts `GuidedDemoTiming.StageDuration` (20 seconds), counted from when the practice order entered its status (its `UpdatedAt`, which every status change sets; for Delivered also `CompletedAtUtc`). No new column is needed.
+A page with nothing to show says why, and gives the one next step the signed-in role may take (WAS-291).
 
-- **Worker is authoritative.** Only `Wasla.Worker` moves Ready and OnTheWay, with a conditional update, so concurrent runs and Worker instances move it once. The delivered practice order leaves the Live Screen exactly at its deadline, when `/orders/live-data` stops including it. That is a read rule, not a status change.
-- **On time, without a faster order sync.** The 15-second order-sync cycle is unchanged. For each active tenant it also runs `AdvanceDueAndPlanAsync`, which reads the open practice orders and updates only when a stage is due. It then hands the tenant's next deadline to `GuidedDemoScheduler`, a second hosted service in the Worker that keeps an in-memory list (`GuidedDemoSchedule`) and sleeps until the earliest entry. At the deadline it moves that tenant's practice order and plans the next stage.
-  - Query load:
-    - **Idle:** with no open practice order, the scheduler holds no timer and runs no query. The cycle's read is one statement per active tenant per cycle, through the filtered open-session index; it replaces the two update statements the cycle used to run.
-    - **Active:** a tenant whose practice order still waits for the user's own steps (New or Preparing) is read every `GuidedDemoTiming.UserStepCheckInterval` (5 s), so Mark ready is found well before its 20-second deadline. Each automatic deadline costs one read plus one conditional update. Only tenants with an open practice order are in the list, and each such order expires after two hours.
-  - A Worker restart loses the list. Its first cycle advances any overdue stage by one step only (never straight to Delivered) and plans the rest again.
-  - A tenant database error is logged and left to the next cycle, never retried in a loop.
-- **Display only in the browser.** `/orders/live-data` puts `demoAutomation: { action, dueAtUtc, durationSeconds }` on the Owner's own practice order (null on every real order). The card's countdown (`orders-demo-countdown.js`) measures `dueAtUtc` against the snapshot's `serverTimeUtc`, so the browser's clock offset does not matter. A reload, a second tab or a background tab continues from the real remaining time, and a repeated or stale snapshot never restarts or lengthens a stage.
-- **Seeing each stage start near 20 seconds.**
-  - A successful Mark ready releases the Live Screen store's action guard, which asks for one snapshot at once, so Ready appears at 19–20 s.
-  - 400 ms after a stage's deadline, the countdown asks the store for one read-only refresh (`requestRefresh`, the same GET the poll uses, coalesced with it, never two at once). While the stage has not moved it retries once a second, at most 8 times per stage, and only while the page is visible, the practice order is on the screen and the countdown is not disposed. The ordinary 10-second poll continues throughout.
-  - **Worst-case delay (healthy Worker):** a transition is visible about 0.4 s + one round trip after the deadline. A Worker that is late by *d* seconds is seen within about 1 s of its change. Either way the new stage first shows 18–20 s.
-  - **Stopped Worker:** the card stays at zero with "Platformdan güncelleme bekleniyor…" until a poll shows a change. The countdown never posts, changes a status or raises a new-order effect.
-- **Training goes on.** When the delivered practice order leaves the screen, guided setup stays InProgress at Step 7 and "Eğitimi tamamla" still works: completion checks the persisted delivery (`GetLatestAsync`), not the screen. The practice order never appears in Orders or history.
-- **Real orders are unaffected.** Real delivered orders stay on the Live Screen for `LiveScreenVisibility.RecentDeliveredWindow` (about two minutes).
+- **No platform is connected** is a state of its own, apart from "connected, no orders yet". The Orders list, the Dashboard's recent orders, Reports, Store status, Menu and products and the Live Screen say it with the same texts (`NoPlatformNotice`, `_NoPlatform`, `NoPlatform.*`). Whoever may open Platform connections (`CanManageTenantSettings`) gets the link; every other role reads that the owner connects a platform. The Panel leaves the button out while the start strip offers it.
+- **Only what was read is said.** `NoPlatformReader` reads the connections, and only for a page without content. When that fails, the page says only that there is nothing to show. The Live Screen takes the state from its snapshot's `sync` section.
+- **The Orders list** separates four reasons: no platform; no order today (with the link to the Live Screen); filters that match nothing (with a reset); and dates that cannot be used, for which nothing was looked up.
+- **An earlier period in Reports** keeps "no orders in this period" as its title: today's missing connection does not explain the past.
 
-## Print Bridge section: connected
+## What is left of the guided setup
 
-The Print Bridge section panel (`_GuidedSetupSectionPanel`) shows its connected state only when the server confirms a connected device: on page load, or when its read-only `GET /guided-setup/section-status` check confirms it. The panel runs that check after the automatic flow's verified success (`wasla:print-bridge-setup-completed`), or repeatedly while a manual connection waits for the device's first heartbeat (`wasla:print-bridge-manual-setup-started`). The connected state also includes a panel fixed to the bottom of the viewport ("Print Bridge bağlandı" / "Cihazını tanı"), so a user far down the page sees how to continue. Its link is the same `GET /guided-setup/print-bridge/device` as the panel's own link (both carry `data-guided-setup-continue` and share one click guard). It has no close button or timer, never scrolls or navigates on its own, and moves nothing on: the section Continue stays in the device guide. It disappears with the panel when the section is no longer the Owner's current one. The panel's status line is the single polite announcement of the connection.
+The Web part is gone: its pages, commands, texts and addresses, which answer like any unknown address. An Owner who was in the middle of the order training sees every real order from the first answer of the new version, also on a Live Screen page that was still open.
 
-## Dashboard setup checklist
+These stay for now and do nothing for a user:
 
-The Owner's Dashboard checklist (`TenantSetupReadiness`, `TenantSetupStatusService`, `_TenantSetupPanel`) counts exactly two required operational steps: an active platform connection and a connected Print Bridge (a heartbeat within 60 seconds). Readiness is `n / 2`. The restaurant profile and the user's notification preferences are optional rows: they keep their information and never block readiness. The notifications row shows the effective new-order sound, which is on when no settings row has been saved (the default `/notification-settings/current` serves and the Live Screen shows); it has no action, because the preferences are changed from the Live Screen settings menu ([../orders/live-screen.md](../orders/live-screen.md)).
-
-Guided setup is one-shot. Once the Owner completed or skipped it (`IGuidedSetupCoordinator.GetDashboardAsync`, one read of their row), the Dashboard shows no guided-setup card and no welcome banner with “Start setup”. If both required steps are done, the whole checklist is gone as well; otherwise only the checklist of what is still missing remains. “Finish setup” (`SetupGuidanceCompletedAtUtc`) still removes the checklist for the tenant. A read failure shows neither a card nor the finished state, as before.
-
-## Configured and effective automation
-
-The mode never changes the saved order settings. Screens show both what is configured and what is effective (`TenantAutomationStatus`, the same rule the automation services apply):
-
-| Saved setting | Tenant in Setup | Tenant Live |
-| --- | --- | --- |
-| Order sync on | Active (Setup does not stop ingestion) | Active |
-| Auto-approve or automatic receipts off | Off | Off |
-| Auto-approve or automatic receipts on | PendingSetup: “active once setup is complete” | Active |
-
-Completing or skipping guided setup makes a PendingSetup automation Active by itself, with nothing to change in settings. It applies only to triggers after that moment (see [../orders/synchronization.md](../orders/synchronization.md#operational-mode-setup)). The Live Screen shows the effective states and refreshes them on every poll ([../orders/live-screen.md](../orders/live-screen.md)); the order and receipt settings pages show the saved controls with a pending note.
-
-`ITenantOperationalModeService.GetAutomationStatusAsync` reads the mode and the saved flags from the settings row in one query and has no write. Its consumer is the Live Screen poll. The order-settings endpoints already read that row through `ITenantOrderSettingsService`, which returns the mode with the saved values, so they apply the same rule without a second query.
+- The tables `UserGuidedSetupStates`, `GuidedDemoSessions` and `UserProductTourCompletions`, and the column `TenantOperationalSettings.OperationalMode`. Dropping them is a separate migration and the owner's decision.
+- The practice order scheduler in `Wasla.Worker` (`GuidedDemoDeliverySimulator`, `GuidedDemoSchedule`, `GuidedDemoScheduler`). Nothing starts a practice order any more; one that an earlier release left open is moved on, or ends two hours after its start, and is never shown.
 
 ## Development tenant reset
 
-The temporary Development-only tool (`POST /development-tools/tenant-reset`; Development environment, `DevelopmentTools:EnableTenantReset`, tenant Owner, typed slug) returns the whole test tenant to its post-provisioning state. It deletes every user's guided-setup row and replaces the settings row with the new-tenant row, so the tenant is in Setup again. It is the only operation outside provisioning that writes Setup, and it affects only the tenant it was run for. There is no per-user reset.
+The temporary Development-only tool (`POST /development-tools/tenant-reset`; Development environment, `DevelopmentTools:EnableTenantReset`, tenant Owner, typed slug) returns the whole test tenant to its post-provisioning state: the settings row is replaced by the new-tenant row, so both automations are off and the start steps are shown again. It affects only the tenant it was run for.
 
 ## Source map
 
 | Concern | Location |
 | --- | --- |
-| Enum | `src/Wasla.Domain/Enums/TenantOperationalMode.cs` |
-| Read service, seed and activation | `src/Wasla.Infrastructure/Services/TenantOperationalModeService.cs` |
-| Configured versus effective rule | `src/Wasla.Application/Abstractions/Setup/TenantAutomationStatus.cs` |
-| Activation with the user's change | `src/Wasla.Infrastructure/Services/GuidedSetupService.cs` |
-| Commands, Owner-only plan, per-user isolation and redirects | `src/Wasla.Web/GuidedSetup/GuidedSetupCoordinator.cs` |
-| Owner-only endpoints | `GuidedSetupController`, `GuidedDemoController` (`TenantPolicies.TenantOwner`) |
-| Migration | `src/Wasla.Infrastructure/Persistence/Tenant/Migrations/*_AddTenantOperationalMode.cs` |
-| Practice-order timing and Worker scheduling | `src/Wasla.Application/Demos/GuidedDemoTiming.cs`, `src/Wasla.Infrastructure/Services/GuidedDemoDeliverySimulator.cs`, `GuidedDemoSchedule.cs`, `GuidedDemoScheduler.cs` (hosted only by `src/Wasla.Worker/Program.cs`) |
-| Practice-order countdown and deadline refresh | `src/Wasla.Web/wwwroot/js/orders/orders-demo-countdown.js` |
+| The new tenant's settings row and the read of its automations | `src/Wasla.Infrastructure/Services/TenantOperationalModeService.cs` |
+| Automation status | `src/Wasla.Application/Abstractions/Setup/TenantAutomationStatus.cs` |
+| Empty pages without a platform | `src/Wasla.Web/Ui/NoPlatformReader.cs`, `src/Wasla.Web/Areas/Tenant/Views/Shared/_NoPlatform.cshtml` |
+| Start steps | `src/Wasla.Application/Setup/TenantSetupReadiness.cs`, `src/Wasla.Web/Areas/Tenant/Controllers/DashboardController.cs`, `Views/Dashboard/_Start.cshtml` |
+| Migration | `src/Wasla.Infrastructure/Persistence/Tenant/Migrations/*_MoveSetupTenantsLive.cs` |

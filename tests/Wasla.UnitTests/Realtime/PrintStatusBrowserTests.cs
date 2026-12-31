@@ -138,9 +138,10 @@ public sealed class PrintStatusBrowserTests : IAsyncLifetime
     {
         var state = await browser.EvaluateAsync<JsonElement>("""
             (() => {
-              const root = document.querySelector('[data-print-action-for]');
-              const button = root.querySelector('[data-order-print]');
-              const outcome = root.querySelector('[data-print-outcome]');
+              // The Live Screen modal renders the button and the outcome in one print action; the details page (WAS-348)
+              // puts the button in its action bar and the outcome in its receipt line, each its own print action.
+              const button = document.querySelector('[data-print-action-for] [data-order-print]');
+              const outcome = document.querySelector('[data-print-action-for] [data-print-outcome]');
               return {
                 mode: button.getAttribute('data-print-mode'),
                 label: button.querySelector('[data-print-label]').textContent.trim(),

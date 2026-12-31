@@ -37,11 +37,12 @@
     Wasla.UnitTests shards (the prefixes were chosen from measured class durations so the shards of a group take about
     as long; see docs/operations/testing.md):
 
-      nonbrowser-1  not Category=Browser, namespaces Auth, Routing, Printing, Contact      fast and full scope
-      nonbrowser-2  not Category=Browser, every other namespace                             fast and full scope
-      browser-1     Category=Browser, Web classes whose names start with L, O or P          full scope only
-      browser-2     Category=Browser, the other Web classes                                 full scope only
-      browser-3     Category=Browser, every other namespace                                 full scope only
+      nonbrowser-1  not Category=Browser, namespaces Auth, Signup, Routing, Printing, Contact   fast and full scope
+      nonbrowser-2  not Category=Browser, namespaces Platform, PlatformManagement                fast and full scope
+      nonbrowser-3  not Category=Browser, every other namespace                                  fast and full scope
+      browser-1     Category=Browser, Web classes whose names start with O                       full scope only
+      browser-2     Category=Browser, Web classes whose names start with L or P                  full scope only
+      browser-3     Category=Browser, every other class: the other Web classes, other namespaces full scope only
 
     A browser shard runs at most two test classes at once. In the single job before the shards, at most two browser
     tests ran at once most of the time; four browsers at once on the four-CPU runner made timing-dependent browser tests
@@ -436,18 +437,21 @@ function New-Shard {
     }
 }
 
-$firstNonBrowserNamespaces = @('Wasla.UnitTests.Auth.', 'Wasla.UnitTests.Routing.', 'Wasla.UnitTests.Printing.', 'Wasla.UnitTests.Contact.')
+$firstNonBrowserNamespaces = @('Wasla.UnitTests.Auth.', 'Wasla.UnitTests.Signup.', 'Wasla.UnitTests.Routing.', 'Wasla.UnitTests.Printing.', 'Wasla.UnitTests.Contact.')
+$secondNonBrowserNamespaces = @('Wasla.UnitTests.Platform.', 'Wasla.UnitTests.PlatformManagement.')
 $web = 'Wasla.UnitTests.Web.'
-$firstWebBrowserClasses = @("${web}L", "${web}O", "${web}P")
+$firstWebBrowserClasses = @("${web}O")
+$secondWebBrowserClasses = @("${web}L", "${web}P")
 $browserThreads = 2
 
 $unitShards = New-Object System.Collections.Generic.List[object]
-$unitShards.Add((New-Shard -Id 'nonbrowser-1' -Title 'Auth, Routing, Printing, Contact' -ExcludeTraits $browser -Prefixes $firstNonBrowserNamespaces))
-$unitShards.Add((New-Shard -Id 'nonbrowser-2' -Title 'every other namespace' -ExcludeTraits $browser -ExceptPrefixes $firstNonBrowserNamespaces))
+$unitShards.Add((New-Shard -Id 'nonbrowser-1' -Title 'Auth, Signup, Routing, Printing, Contact' -ExcludeTraits $browser -Prefixes $firstNonBrowserNamespaces))
+$unitShards.Add((New-Shard -Id 'nonbrowser-2' -Title 'Platform, PlatformManagement' -ExcludeTraits $browser -Prefixes $secondNonBrowserNamespaces))
+$unitShards.Add((New-Shard -Id 'nonbrowser-3' -Title 'every other namespace' -ExcludeTraits $browser -ExceptPrefixes ($firstNonBrowserNamespaces + $secondNonBrowserNamespaces)))
 if (-not $fast) {
-    $unitShards.Add((New-Shard -Id 'browser-1' -Title 'browser tests, Web classes L, O, P' -RequireTraits $browser -Prefixes $firstWebBrowserClasses -MaxParallelThreads $browserThreads))
-    $unitShards.Add((New-Shard -Id 'browser-2' -Title 'browser tests, other Web classes' -RequireTraits $browser -Prefixes $web -ExceptPrefixes $firstWebBrowserClasses -MaxParallelThreads $browserThreads))
-    $unitShards.Add((New-Shard -Id 'browser-3' -Title 'browser tests, every other namespace' -RequireTraits $browser -ExceptPrefixes $web -MaxParallelThreads $browserThreads))
+    $unitShards.Add((New-Shard -Id 'browser-1' -Title 'browser tests, Web classes O' -RequireTraits $browser -Prefixes $firstWebBrowserClasses -MaxParallelThreads $browserThreads))
+    $unitShards.Add((New-Shard -Id 'browser-2' -Title 'browser tests, Web classes L, P' -RequireTraits $browser -Prefixes $secondWebBrowserClasses -MaxParallelThreads $browserThreads))
+    $unitShards.Add((New-Shard -Id 'browser-3' -Title 'browser tests, every other class' -RequireTraits $browser -ExceptPrefixes ($firstWebBrowserClasses + $secondWebBrowserClasses) -MaxParallelThreads $browserThreads))
 }
 
 $printBridgeExclusions = @(if ($fast) { $webView2Runtime })

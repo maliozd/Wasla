@@ -61,6 +61,8 @@ public sealed class DashboardController : ControllerBase
                     o.Id,
                     o.Platform,
                     o.ExternalOrderCode,
+                    // The restaurant's own number (WAS-358); null for an order stored without one.
+                    o.WaslaOrderNumber,
                     InternalStatus = o.Status,
                     o.CustomerName,
                     o.TotalAmount,
@@ -101,7 +103,8 @@ public sealed class DashboardController : ControllerBase
                     o.PlatformStatus,
                     o.CreatedAtPlatformUtc,
                     o.ReceivedAtUtc,
-                    o.OrderedAtUtc))
+                    o.OrderedAtUtc,
+                    o.WaslaOrderNumber))
                 .ToList()));
     }
 

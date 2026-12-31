@@ -63,7 +63,8 @@ public sealed class OrdersController : ControllerBase
             o.PlatformStatus,
             o.CreatedAtPlatformUtc,
             o.ReceivedAtUtc,
-            o.OrderedAtUtc)).ToList();
+            o.OrderedAtUtc,
+            o.WaslaOrderNumber)).ToList();
 
         return Ok(new OrderListResponse(items, result.TotalCount, result.Page, result.PageSize));
     }
@@ -106,7 +107,10 @@ public sealed class OrdersController : ControllerBase
             order.CancelledAtUtc,
             items,
             order.OrderedAtUtc,
-            order.PlatformModifiedAtUtc));
+            order.PlatformModifiedAtUtc,
+            order.WaslaOrderNumber,
+            order.MealCardBrand?.ToString(),
+            order.MealCardForm?.ToString()));
     }
 }
 

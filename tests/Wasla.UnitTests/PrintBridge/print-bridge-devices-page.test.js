@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { addRequests } = require("../Web/wasla-requests-in-page.js");
 
 // The Print Bridge Devices page: one device snapshot path (initial state, 15-second refresh, page visibility, toggles,
 // presence expiry and a future push), UTC-safe times shown in the restaurant's time zone and the UI culture.
@@ -46,7 +47,7 @@ function snapshot({ serverMs = T0 + 5000, devices = [device()], summary = {} } =
       lastConnectedDeviceName: latest === null ? null : devices.find((d) => Date.parse(d.lastSeenAtUtc) === latest).name
     }, summary),
     serverTimeUtc: iso(serverMs),
-    connectedThresholdSeconds: 60,
+    connectedThresholdSeconds: 120,
     recentlySeenThresholdSeconds: 300
   };
 }
@@ -196,6 +197,7 @@ function page({ initial = snapshot(), clientOffsetMs = 0, culture = "tr-TR", vis
     }
   };
 
+  addRequests({ window, document, fetch });
   vm.runInNewContext(source, {
     window, document, fetch, URLSearchParams, Intl: intl, Date: FakeDate, AbortController,
     setTimeout: (fn, ms) => addTimer(fn, ms, false), clearTimeout: clearTimer,
@@ -392,21 +394,21 @@ test("Online ends at the server's threshold by the server's clock, then the serv
   const p = page({ initial: snapshot({ serverMs: T0 + 10_000 }), clientOffsetMs: -120_000 });
   assert.equal(p.badge(), "Online");
 
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 7; i++) {
     await p.advance(15_000);
     await p.respond(snapshot({ serverMs: p.serverNow() }));
   }
-  assert.equal(p.serverNow(), T0 + 55_000);
-  assert.equal(p.badge(), "Online", "55 s after the last heartbeat");
-  assert.equal(p.deviceRequests().length, 3, "only the regular 15-second refreshes so far");
+  assert.equal(p.serverNow(), T0 + 115_000);
+  assert.equal(p.badge(), "Online", "115 s after the last heartbeat");
+  assert.equal(p.deviceRequests().length, 7, "only the regular 15-second refreshes so far");
 
   await p.advance(5_000);
-  assert.equal(p.badge(), "Online", "exactly 60 s still counts as connected, as on the server");
-  assert.equal(p.deviceRequests().length, 3);
+  assert.equal(p.badge(), "Online", "exactly 120 s still counts as connected, as on the server");
+  assert.equal(p.deviceRequests().length, 7);
 
   await p.advance(400);
-  assert.equal(p.badge(), "Offline", "just past 60 s, without a reload");
-  assert.equal(p.deviceRequests().length, 4, "the expiry asks the server to confirm right away");
+  assert.equal(p.badge(), "Offline", "just past 120 s, without a reload");
+  assert.equal(p.deviceRequests().length, 8, "the expiry asks the server to confirm right away");
   await p.respond(snapshot({ serverMs: p.serverNow(), devices: [device({ connectionStatus: "RecentlySeen", isConnected: false })] }));
   assert.equal(p.badge(), "Offline");
 });
@@ -414,7 +416,7 @@ test("Online ends at the server's threshold by the server's clock, then the serv
 test("the expiry follows the server clock, not the browser clock", async () => {
   // Browser 30 minutes ahead: with its own clock it would expire at once.
   const ahead = page({ initial: snapshot({ serverMs: T0 + 10_000 }), clientOffsetMs: 1_800_000 });
-  await ahead.advance(49_000);
+  await ahead.advance(109_000);
   assert.equal(ahead.badge(), "Online");
   await ahead.advance(1_500);
   assert.equal(ahead.badge(), "Offline");
@@ -438,7 +440,7 @@ test("missing, invalid or zone-less times show the placeholder and are never use
   assert.deepEqual(p.badges(), ["Offline", "Online", "Online"]);
 
   // Read as local time, the zone-less value would already be past the threshold; it must not drive the status.
-  await p.advance(61_000);
+  await p.advance(121_000);
   assert.deepEqual(p.badges(), ["Offline", "Online", "Online"], "the server's status stays until the next snapshot");
 });
 
@@ -499,6 +501,27 @@ test("a failed toggle reverts the switch, shows the error and refreshes", async 
   assert.equal(toggle.badge.textContent, "Active");
   assert.match(p.els.printBridgeMessageHost.innerHTML, /Limit reached/);
   assert.equal(p.deviceRequests().length, 1);
+});
+
+test("without a network or a session a toggle says so in plain words and goes back", async () => {
+  for (const [problem, answer] of [["offline", null], ["signedOut", { ok: false, status: 401 }], ["noAnswer", null]]) {
+    const p = page();
+    const said = [];
+    const requests = p.window.WaslaRequests;
+    p.window.WaslaRequests = Object.assign({}, requests, {
+      send: () => Promise.resolve({ problem, response: answer, error: new TypeError("Failed to fetch") }),
+      showProblem: (what, options) => { said.push([what, !!options.change]); return what === "offline" || what === "signedOut"; }
+    });
+    const [toggle] = p.toggles();
+    toggle.change(false);
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+
+    assert.equal(toggle.checked, true, problem);
+    assert.deepEqual(said, [[problem, true]]);
+    assert.doesNotMatch(p.els.printBridgeMessageHost.innerHTML, /Failed to fetch|noAnswer/, problem);
+    assert.equal(/alert-danger/.test(p.els.printBridgeMessageHost.innerHTML), problem === "noAnswer", problem);
+  }
 });
 
 test("the 3-second print-job refresh keeps running alongside", async () => {

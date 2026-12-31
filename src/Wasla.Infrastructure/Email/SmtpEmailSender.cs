@@ -46,8 +46,17 @@ public sealed class SmtpEmailSender : IEmailSender
                 .ConfigureAwait(false);
         }
 
-        await client.SendAsync(mime, ct).ConfigureAwait(false);
-        await client.DisconnectAsync(true, ct).ConfigureAwait(false);
+        try
+        {
+            await client.SendAsync(mime, ct).ConfigureAwait(false);
+            await client.DisconnectAsync(true, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not SmtpCommandException)
+        {
+            // Without the server's own refusal, the message may have been accepted before the failure.
+            EmailDelivery.MarkMayHaveBeenSent(ex);
+            throw;
+        }
 
         _logger.LogInformation(
             "Email sent via SMTP. SenderProfile={SenderProfile} OwnSmtpLogin={OwnSmtpLogin} SenderMatchesAuthenticatedAccount={SenderMatchesAuthenticatedAccount} RecipientDomain={RecipientDomain} Subject={Subject}",
@@ -75,6 +84,8 @@ public sealed class SmtpEmailSender : IEmailSender
             TextBody = message.TextBody,
             HtmlBody = message.HtmlBody
         };
+        foreach (var file in message.Attachments)
+            bodyBuilder.Attachments.Add(file.FileName, file.Content, ContentType.Parse(file.ContentType));
         mime.Body = bodyBuilder.ToMessageBody();
 
         return mime;

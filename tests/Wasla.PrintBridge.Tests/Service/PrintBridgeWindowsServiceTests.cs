@@ -218,7 +218,8 @@ public sealed class PrintBridgeWindowsServiceTests : IAsyncDisposable
         Assert.True(app.Settings.HasSavedToken);
         var servicePrinters = await app.ListPrintersAsync(Ct);
         Assert.Contains(servicePrinters, p => string.Equals(p, printer, StringComparison.OrdinalIgnoreCase));
-        var history = await app.QueryPrintHistoryAsync(PrintHistoryDateFilter.Today, null, 0, 20, Ct);
+        // The last 7 days still hold the earlier job if local midnight passes while the service is being set up.
+        var history = await app.QueryPrintHistoryAsync(null, 0, 20, Ct);
         Assert.Contains(history.Rows, r => r.JobId == earlierJob);
         var first = _server.AddJob();
         await _server.JobFinished(first).WaitAsync(Wait, Ct);
@@ -371,7 +372,7 @@ public sealed class PrintBridgeWindowsServiceTests : IAsyncDisposable
         Assert.False(app.IsRunning);
         Assert.Equal(PrinterHealthStatus.NotFound, status.PrinterHealthStatus);
         Assert.DoesNotContain(await app.ListPrintersAsync(Ct), p => string.Equals(p, unseen, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("Shell.Printer.NotInstalled", await app.SavePrinterAsync(unseen, autoCut: false, Ct));
+        Assert.Equal("Shell.Printer.NotInstalled", await app.SavePrinterAsync(unseen, autoCut: false, receiptForm: null, Ct));
         await Task.Delay(TimeSpan.FromSeconds(3), Ct);
         Assert.Equal("Pending", _server.State(job));
         Assert.Equal(1, CountLogLines(declined));
@@ -381,8 +382,8 @@ public sealed class PrintBridgeWindowsServiceTests : IAsyncDisposable
         // probe asks this user's Windows, finds the printer nowhere and keeps the plain "not found".
         var culture = WebShellTestSupport.Culture(SupportedCultures.English);
         var localizer = new PrintBridgeLocalizer(culture);
-        var userHasIt = new ShellSnapshotFactory(localizer, culture, installedForThisUser: name => string.Equals(name, unseen, StringComparison.OrdinalIgnoreCase)).Create(status);
-        var userLacksIt = new ShellSnapshotFactory(localizer, culture, installedForThisUser: UserPrinterProbe.IsInstalledForThisUser).Create(status);
+        var userHasIt = new ShellSnapshotFactory(localizer, culture, WebShellTestSupport.Receipts(culture), installedForThisUser: name => string.Equals(name, unseen, StringComparison.OrdinalIgnoreCase)).Create(status);
+        var userLacksIt = new ShellSnapshotFactory(localizer, culture, WebShellTestSupport.Receipts(culture), installedForThisUser: UserPrinterProbe.IsInstalledForThisUser).Create(status);
         Assert.Equal(localizer["Shell.Printer.UserOnly"], userHasIt.Printer.Label);
         Assert.Equal(localizer.GetPrinterHealthStatus(PrinterHealthStatus.NotFound), userLacksIt.Printer.Label);
         _evidence.Add($"saved printer {unseen} the service cannot see: printing not started (Error.PrinterUnavailable), status NotFound, not in the service's list, saving refused (Shell.Printer.NotInstalled), job {job:N} left Pending");
@@ -401,7 +402,7 @@ public sealed class PrintBridgeWindowsServiceTests : IAsyncDisposable
         Assert.True(installed.ExitCode == 0, "Installing the machine printer: " + installed.Output);
         var servicePrinters = await app.ListPrintersAsync(Ct);
         Assert.Contains(servicePrinters, p => string.Equals(p, printer, StringComparison.OrdinalIgnoreCase));
-        Assert.Null(await app.SavePrinterAsync(printer, autoCut: false, Ct));
+        Assert.Null(await app.SavePrinterAsync(printer, autoCut: false, receiptForm: null, Ct));
         await app.StartAsync(Ct);
         await WaitUntilAsync(
             () => app.IsRunning && app.GetStatus().PrinterHealthStatus == PrinterHealthStatus.Ready,

@@ -62,6 +62,7 @@ public sealed class ShellOperations
         Reprint,
         ConnectionSetup,
         SettingsSave,
+        ThemeSave,
         UpdateCheck,
         UpdateStart,
         UpdateCancel
@@ -255,6 +256,13 @@ public sealed class ShellOperations
                     : (ShellOperationOutcome.Rejected, _localizer[errorKey]);
             }
 
+            case ShellCommandType.ThemeSave:
+            {
+                using var cts = new CancellationTokenSource(_timeout);
+                await _engine.SaveThemeAsync(command.Theme!, cts.Token).ConfigureAwait(true);
+                return (ShellOperationOutcome.Succeeded, _localizer["Shell.Op.SettingsSaved"]);
+            }
+
             case ShellCommandType.PrintersRefresh:
             {
                 using var cts = new CancellationTokenSource(_timeout);
@@ -275,7 +283,7 @@ public sealed class ShellOperations
                     return (ShellOperationOutcome.Rejected, _localizer["Shell.Printer.NotInstalled"]);
 
                 using var save = new CancellationTokenSource(_timeout);
-                var errorKey = await _printerSettings.SavePrinterAsync(name, command.AutoCut == true, save.Token).ConfigureAwait(true);
+                var errorKey = await _printerSettings.SavePrinterAsync(name, command.AutoCut == true, command.ReceiptForm, save.Token).ConfigureAwait(true);
                 return errorKey is null
                     ? (ShellOperationOutcome.Succeeded, _localizer["Shell.Op.PrinterSaved"])
                     : (ShellOperationOutcome.Rejected, _localizer[errorKey]);
@@ -314,7 +322,7 @@ public sealed class ShellOperations
 
             // WAS-63. The confirmation of a start has no time limit (like the connection dialog); the service calls do.
             case ShellCommandType.UpdateCheck or ShellCommandType.UpdateStart or ShellCommandType.UpdateCancel when _updates is null:
-                return (ShellOperationOutcome.Rejected, _localizer["Shell.Update.Status.Unavailable"]);
+                return (ShellOperationOutcome.Rejected, ShellUpdates.UnavailableMessage(_localizer));
 
             case ShellCommandType.UpdateCheck:
             {
@@ -338,7 +346,8 @@ public sealed class ShellOperations
 
     /// <summary>
     /// Waits for the native connection dialog. Only its localized message reaches the page; when the bridge is
-    /// connected but has no usable printer yet, the page is asked to show the Printer tab.
+    /// connected but its saved printer is not usable, the page is asked to show Settings, where another one is chosen.
+    /// Without any saved printer the page's first setup asks for it.
     /// </summary>
     private async Task<ShellOperationResult> RunConnectionSetupAsync(ShellCommand command)
     {
@@ -349,7 +358,8 @@ public sealed class ShellOperations
             ShellConnectionSetupOutcome.Connected =>
                 new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Succeeded, result.Message),
             ShellConnectionSetupOutcome.ConnectedChoosePrinter =>
-                new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Succeeded, result.Message, NavigateTo: "printer"),
+                new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Succeeded, result.Message,
+                    NavigateTo: string.IsNullOrWhiteSpace(_settings.Bridge.PrinterName) ? null : "settings"),
             ShellConnectionSetupOutcome.Cancelled =>
                 new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Cancelled, result.Message),
             _ => new ShellOperationResult(operation, command.RequestId, ShellOperationOutcome.Failed, result.Message)
@@ -408,6 +418,7 @@ public sealed class ShellOperations
         ShellCommandType.HistoryReprint or ShellCommandType.HistoryResolve => Group.Reprint,
         ShellCommandType.ConnectionOpenSetup => Group.ConnectionSetup,
         ShellCommandType.SettingsSave => Group.SettingsSave,
+        ShellCommandType.ThemeSave => Group.ThemeSave,
         ShellCommandType.UpdateCheck => Group.UpdateCheck,
         ShellCommandType.UpdateStart => Group.UpdateStart,
         ShellCommandType.UpdateCancel => Group.UpdateCancel,

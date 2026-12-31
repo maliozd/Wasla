@@ -42,6 +42,19 @@ public sealed class DashboardResult
         bool OrderedAtIsFromPlatform)
     {
         public string ExternalOrderId { get; init; } = string.Empty;
+
+        /// <summary>The order changed and its new total is not known (WAS-375): <see cref="TotalAmount"/> is the earlier one, and no screen shows it.</summary>
+        public bool TotalIsUnknown { get; init; }
+
+        /// <summary>The platform's short order code (WAS-353); null when there is none apart from <see cref="ExternalOrderCode"/>.</summary>
+        public string? ShortOrderCode { get; init; }
+
+        /// <summary>The restaurant's own number (WAS-358); null for an order stored without one.</summary>
+        public int? WaslaOrderNumber { get; init; }
+
+        /// <summary>Wasla removed the order's customer data (WAS-369), so <see cref="CustomerName"/> is empty.</summary>
+        public bool CustomerDataRemoved { get; init; }
+
         public string PlatformStatus { get; init; } = string.Empty;
         public DateTime? CreatedAtPlatformUtc { get; init; }
         public DateTime ReceivedAtUtc { get; init; }

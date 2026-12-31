@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.DevelopmentTools;
+using Wasla.Application.Orders;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Security;
@@ -12,7 +13,7 @@ namespace Wasla.Infrastructure.Services;
 /// TEMPORARY Development tool (see <see cref="ITenantDevelopmentResetService"/>). Everything runs inside two
 /// local transactions, one per database, opened before the first change: a failing step rolls both back, so
 /// the tenant is never left half reset. The Central part touches only this tenant's Print Bridge devices and
-/// setup sessions (the operational data the setup checklist reads); tenant identity, membership, subscription,
+/// setup sessions (the operational data the start steps read); tenant identity, membership, subscription,
 /// checkout and provisioning rows are never read or written.
 /// </summary>
 public sealed class TenantDevelopmentResetService : ITenantDevelopmentResetService
@@ -102,15 +103,31 @@ public sealed class TenantDevelopmentResetService : ITenantDevelopmentResetServi
     /// Deletes in dependency order. Every per-user table cascades from AppUsers, so users are never deleted;
     /// their per-user rows are deleted directly instead. A missing UserNotificationSettings row is exactly what
     /// provisioning leaves. The tenant's settings row is replaced by the one provisioning writes: the canonical
-    /// defaults (sync on, no automatic approval or printing, one receipt copy, default template) in Setup mode, so
-    /// the test tenant is not live again until someone completes or skips guided setup. This full tenant reset is the
-    /// only place outside provisioning that returns a tenant to Setup.
+    /// defaults (no automatic approval or printing, one receipt copy, default template), Live like any new tenant.
     /// </summary>
     private static async Task<TenantDevelopmentResetResult> ResetTenantDatabaseAsync(TenantDbContext db, DateTime now, CancellationToken ct)
     {
+        // Order numbers start from 1 again with the orders gone. First, in the order an insert takes its locks (WAS-358).
+        await db.OrderNumberCounters
+            .Where(c => c.Sequence == OrderNumbering.CountingOnSequence)
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.LastNumber, 0), ct)
+            .ConfigureAwait(false);
+        await db.OrderNumberCounters
+            .Where(c => c.Sequence != OrderNumbering.CountingOnSequence)
+            .ExecuteDeleteAsync(ct)
+            .ConfigureAwait(false);
+
         var printJobs = await db.PrintJobs.ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        // Courier deliveries point to the orders (WAS-373), and a newly provisioned tenant has no courier.
+        await db.DeliveryEvents.ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        await db.Deliveries.ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        await db.DeliveryTrips.ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        await db.Couriers.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.OrderItemOptions.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.OrderItems.ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        await db.OrderPreviousPackages.ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        await db.OrderRefundItems.ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        await db.OrderRefundRequests.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         var orders = await db.Orders.ExecuteDeleteAsync(ct).ConfigureAwait(false);
 
         // Sync history and cursors; the connection rows hold the encrypted credentials and circuit state.
@@ -123,7 +140,7 @@ public sealed class TenantDevelopmentResetService : ITenantDevelopmentResetServi
         var guided = await db.UserGuidedSetupStates.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.UserProductTourCompletions.ExecuteDeleteAsync(ct).ConfigureAwait(false);
 
-        // Back to post-provisioning defaults: no notification rows, and the new-tenant settings row (Setup).
+        // Back to post-provisioning defaults: no notification rows, and the new-tenant settings row.
         await db.UserNotificationSettings.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.UserOrderActionPreferences.ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await db.TenantOperationalSettings.ExecuteDeleteAsync(ct).ConfigureAwait(false);
@@ -164,6 +181,12 @@ public sealed class TenantDevelopmentResetService : ITenantDevelopmentResetServi
         }
 
         await _central.SaveChangesAsync(ct).ConfigureAwait(false);
+
+        // The couriers go with the tenant's database (WAS-381).
+        await _central.CourierPhones
+            .Where(phone => phone.TenantId == tenantId)
+            .ExecuteDeleteAsync(ct)
+            .ConfigureAwait(false);
 
         await _central.PrintBridgeSetupSessions
             .Where(session => session.TenantId == tenantId && session.CompletedAtUtc == null && session.FailedAtUtc == null)

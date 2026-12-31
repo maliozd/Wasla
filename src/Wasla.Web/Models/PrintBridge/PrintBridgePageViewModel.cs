@@ -1,4 +1,5 @@
 ﻿using Wasla.Application.Abstractions.Printing;
+using Wasla.Application.Orders;
 
 namespace Wasla.Web.Models.PrintBridge;
 
@@ -31,8 +32,6 @@ public sealed class PrintBridgePageViewModel
     public IReadOnlyList<PrintJobHistoryRowViewModel> PrintJobs { get; set; } =
         Array.Empty<PrintJobHistoryRowViewModel>();
 
-    /// <summary>Set only while the connected Print Bridge section's device guide applies to the user.</summary>
-    public Wasla.Web.Models.GuidedSetup.GuidedDeviceGuideViewModel? GuidedDeviceGuide { get; set; }
 
     /// <summary>The page's initial device state, in the same contract as the device list endpoint.</summary>
     public PrintBridgeDeviceSnapshot? DeviceSnapshot { get; set; }
@@ -42,7 +41,10 @@ public sealed class PrintJobHistoryRowViewModel
 {
     public Guid Id { get; set; }
     public Guid OrderId { get; set; }
+    /// <summary>The code people read: the restaurant's own number, otherwise the platform's order number.</summary>
     public string OrderDisplay { get; set; } = string.Empty;
+    /// <summary>The restaurant's own number and the platform's codes below it (WAS-358); no codes without an own number.</summary>
+    public OrderCodeDisplay? Codes { get; set; }
     public string? ExternalOrderId { get; set; }
     public string Platform { get; set; } = string.Empty;
     public string PlatformDisplayName { get; set; } = string.Empty;
@@ -94,6 +96,4 @@ public sealed class PrintBridgeDeviceDetailsViewModel
     public string SetupUrl { get; set; } = "/print-bridge/setup";
     public string PrintJobsUrl { get; set; } = "/print-bridge/devices#recent-print-activity";
 
-    /// <summary>Set only while the connected Print Bridge section's device guide applies to the user.</summary>
-    public Wasla.Web.Models.GuidedSetup.GuidedDeviceGuideViewModel? GuidedDeviceGuide { get; set; }
 }

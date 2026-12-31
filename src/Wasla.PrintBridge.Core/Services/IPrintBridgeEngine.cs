@@ -1,3 +1,4 @@
+using Wasla.Application.Abstractions.Printing;
 using Wasla.PrintBridge.Models;
 using Wasla.PrintBridge.Options;
 using Wasla.PrintBridge.Setup;
@@ -42,13 +43,27 @@ public interface IPrintBridgeEngine : IPrintBridgeStatusSource
     Task TestPrinterAsync(CancellationToken ct);
 
     Task<PrintBridgeHistoryPage> QueryPrintHistoryAsync(
-        PrintHistoryDateFilter filter,
         string? orderSearch,
         int page,
         int pageSize,
         CancellationToken ct);
 
     Task<WaslaPrintBridgeClient.ReprintJobResult> ReprintJobAsync(Guid jobId, CancellationToken ct);
+
+    /// <summary>
+    /// A receipt this computer handled, as it is printed (WAS-362): read from the server each time, because the
+    /// service keeps no customer data on this computer. Null when the server has it no more, or is older than this request.
+    /// </summary>
+    Task<PrintBridgeReceiptCopy?> GetReceiptAsync(Guid jobId, CancellationToken ct);
+
+    /// <summary>The restaurant's receipt settings, always read from the server (WAS-363).</summary>
+    Task<PrintBridgeReceiptSettings> GetReceiptSettingsAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Changes the restaurant's receipt settings, for every device. Not saved when they have changed since
+    /// <see cref="PrintBridgeReceiptSettingsChange.Version"/>.
+    /// </summary>
+    Task<PrintBridgeReceiptSettingsUpdate> SaveReceiptSettingsAsync(PrintBridgeReceiptSettingsChange change, CancellationToken ct);
 
     /// <summary>
     /// The user's answer for a job whose paper outcome is unknown (WAS-61): it printed, or it did not (so Wasla can print
@@ -63,12 +78,16 @@ public interface IPrintBridgeEngine : IPrintBridgeStatusSource
     /// Saves the printer and whether receipts printed on it are cut automatically (the choice belongs to that printer
     /// only). Returns null when saved, otherwise the resource key of the reason.
     /// </summary>
-    Task<string?> SavePrinterAsync(string printerName, bool autoCut, CancellationToken ct);
+    /// <param name="receiptForm">How receipts go to that printer, one of <see cref="ReceiptForms"/>; null keeps what is saved for it.</param>
+    Task<string?> SavePrinterAsync(string printerName, bool autoCut, string? receiptForm, CancellationToken ct);
 
     /// <summary>Saves test mode and the poll intervals. Returns null when saved, otherwise the resource key of the reason.</summary>
     Task<string?> SaveOperationalSettingsAsync(PrintBridgeOperationalSettings settings, CancellationToken ct);
 
     Task SaveLanguageAsync(string culture, CancellationToken ct);
+
+    /// <summary>Saves the app's light or dark choice, one of <see cref="UiThemes"/>.</summary>
+    Task SaveThemeAsync(string theme, CancellationToken ct);
 
     /// <summary>
     /// Applies a <c>wasla-printbridge://setup</c> link, asking <paramref name="consent"/> before a move to another
@@ -113,4 +132,19 @@ public sealed record PrintBridgeOperationalSettings(bool TestMode, int IdlePollS
 /// One page of local history. Rows from the engine carry a <see cref="LocalPrintJobRecord.FailureCategory"/> and no
 /// error text.
 /// </summary>
-public sealed record PrintBridgeHistoryPage(int Total, int Page, IReadOnlyList<LocalPrintJobRecord> Rows);
+/// <param name="Days">Every day that has a receipt, newest first, also those whose rows are on another page.</param>
+public sealed record PrintBridgeHistoryPage(
+    int Total,
+    int Page,
+    IReadOnlyList<LocalPrintJobRecord> Rows,
+    IReadOnlyList<PrintBridgeHistoryDay> Days);
+
+/// <param name="Day">The day on this computer's clock.</param>
+public sealed record PrintBridgeHistoryDay(DateOnly Day, int Count);
+
+/// <summary>A receipt for the app's screen: customer data, never stored or logged.</summary>
+/// <param name="Picture">The receipt as it is drawn for the chosen printer (WAS-332); null for a printer that is sent text.</param>
+public sealed record PrintBridgeReceiptCopy(string Text, PrintBridgeReceiptPicture? Picture);
+
+/// <param name="Dots">The rows from the top, one bit for each dot, the left one of eight in the highest bit, 1 for black.</param>
+public sealed record PrintBridgeReceiptPicture(int Width, int Height, byte[] Dots);

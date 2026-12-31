@@ -1,0 +1,73 @@
+@model Wasla.Web.Models.Couriers.CourierListViewModel
+@using System.Globalization
+@if (Model.Couriers.Count == 0)
+{
+    <div class="wasla-empty" data-couriers-empty>
+        <p class="wasla-empty__title">@L["Couriers.Empty.Title"]</p>
+        <p class="wasla-empty__copy">@L["Couriers.Empty.Body"]</p>
+    </div>
+}
+else
+{
+    <table class="wasla-table wasla-table--stack wasla-couriers__table">
+        <thead>
+            <tr>
+                <th scope="col">@L["Couriers.Column.Courier"]</th>
+                <th scope="col">@L["Couriers.Column.Phone"]</th>
+                <th scope="col">@L["Couriers.Column.App"]</th>
+                <th scope="col" class="wasla-table__num">@L["Couriers.Column.DeliveredThisWeek"]</th>
+                <th scope="col" class="wasla-table__actions"><span class="visually-hidden">@L["Common.Actions"]</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var courier in Model.Couriers)
+            {
+                <tr data-courier="@courier.Id" data-courier-name="@courier.Name" data-courier-connected="@(courier.Connected ? "true" : "false")"
+                    data-packages-waiting="@courier.PackagesAtRestaurant.ToString(CultureInfo.InvariantCulture)" data-packages-on-the-way="@courier.PackagesOnTheWay.ToString(CultureInfo.InvariantCulture)">
+                    <td>
+                        <span class="wasla-table__cell-label" aria-hidden="true">@L["Couriers.Column.Courier"]</span>
+                        <bdi class="wasla-table__name">@courier.Name</bdi>
+                    </td>
+                    <td>
+                        <span class="wasla-table__cell-label" aria-hidden="true">@L["Couriers.Column.Phone"]</span>
+                        @if (courier.PhoneText is null)
+                        {
+                            <span class="wasla-table__muted">@L["Couriers.PhoneMissing"]</span>
+                        }
+                        else
+                        {
+                            <a class="wasla-couriers__phone wasla-nowrap" href="@courier.PhoneHref" dir="ltr">@courier.PhoneText</a>
+                        }
+                    </td>
+                    <td>
+                        <span class="wasla-table__cell-label" aria-hidden="true">@L["Couriers.Column.App"]</span>
+                        <span class="wasla-status @(courier.Connected ? "wasla-status--active" : "wasla-couriers__waiting")">
+                            <span class="wasla-status__dot" aria-hidden="true"></span>
+                            @L[courier.Connected ? "Couriers.State.Connected" : "Couriers.State.Waiting"]
+                        </span>
+                    </td>
+                    <td class="wasla-table__num">
+                        <span class="wasla-table__cell-label" aria-hidden="true">@L["Couriers.Column.DeliveredThisWeek"]</span>
+                        <span>@courier.DeliveredThisWeek.ToString(CultureInfo.CurrentCulture)</span>
+                    </td>
+                    <td class="wasla-table__actions wasla-couriers__actions">
+                        <div class="dropdown">
+                            <button type="button" class="wasla-btn wasla-btn--quiet wasla-couriers__more" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'
+                                    aria-expanded="false" aria-label="@L["Couriers.Menu.Label", courier.Name]" data-courier-menu>
+                                <i class="bi bi-three-dots" aria-hidden="true"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><button type="button" class="dropdown-item" data-courier-action="code">@L[courier.Connected ? "Couriers.Menu.NewPhone" : "Couriers.Menu.ShowCode"]</button></li>
+                                @if (courier.Connected)
+                                {
+                                    <li><button type="button" class="dropdown-item" data-courier-action="disconnect">@L["Couriers.Menu.Disconnect"]</button></li>
+                                }
+                                <li><button type="button" class="dropdown-item text-danger" data-courier-action="remove">@L["Couriers.Menu.Remove"]</button></li>
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

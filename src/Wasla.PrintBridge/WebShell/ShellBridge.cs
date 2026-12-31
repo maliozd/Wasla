@@ -46,6 +46,7 @@ public sealed class ShellBridge : IDisposable
     private readonly PrintBridgeCultureService _cultureService;
     private readonly ShellOperations _operations;
     private readonly ShellHistory _history;
+    private readonly ShellReceiptCommands _receipts;
     private readonly ILogger _logger;
 
     private int _pushQueued;
@@ -66,6 +67,7 @@ public sealed class ShellBridge : IDisposable
         PrintBridgeCultureService cultureService,
         ShellOperations operations,
         ShellHistory history,
+        ShellReceiptCommands receipts,
         ILogger logger)
     {
         _statusSource = statusSource;
@@ -75,6 +77,7 @@ public sealed class ShellBridge : IDisposable
         _cultureService = cultureService;
         _operations = operations;
         _history = history;
+        _receipts = receipts;
         _logger = logger;
 
         _statusSource.StatusChanged += OnStateChanged;
@@ -122,6 +125,14 @@ public sealed class ShellBridge : IDisposable
                 _ = SendHistoryAsync(command);
                 break;
 
+            case ShellCommandType.ReceiptLoad:
+                _ = SendReceiptAsync(command);
+                break;
+
+            case ShellCommandType.ReceiptSettingsLoad or ShellCommandType.ReceiptSettingsSave:
+                _ = SendReceiptSettingsAsync(command);
+                break;
+
             default:
                 _ = RunOperationAsync(command);
                 break;
@@ -137,7 +148,7 @@ public sealed class ShellBridge : IDisposable
     public void Resend() => PushSnapshot(force: true);
 
     /// <summary>
-    /// Asks the page to show <paramref name="tab"/> (tray Print history and Settings). Kept until the page is ready
+    /// Asks the page to show <paramref name="tab"/> (the tray's Settings, for example). Kept until the page is ready
     /// when the window is still loading. Unknown tab names are ignored. UI thread only.
     /// </summary>
     public void Navigate(string tab)
@@ -210,7 +221,6 @@ public sealed class ShellBridge : IDisposable
         {
             using var timeout = new CancellationTokenSource(ShellOperations.DefaultTimeout);
             var page = await _history.QueryAsync(
-                command.HistoryRange ?? PrintHistoryDateFilter.Today,
                 command.HistoryPage ?? 0,
                 command.HistorySearch,
                 timeout.Token).ConfigureAwait(true);
@@ -230,6 +240,51 @@ public sealed class ShellBridge : IDisposable
                 ShellOperationOutcome.Failed,
                 _operations.Describe(ex)));
         }
+    }
+
+    /// <summary>
+    /// The paper's content is an extra: when it cannot be read now (no connection, an older server), the page shows the
+    /// receipt without it and says nothing about it.
+    /// </summary>
+    private async Task SendReceiptAsync(ShellCommand command)
+    {
+        PrintBridgeReceiptCopy? receipt = null;
+        try
+        {
+            using var timeout = new CancellationTokenSource(ShellOperations.DefaultTimeout);
+            receipt = await _receipts.GetReceiptAsync(command.HistoryItemRef!, timeout.Token).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogInformation("The content of a receipt could not be read: {Error}", ex.GetType().Name);
+        }
+
+        if (!_disposed && _host.IsAvailable)
+        {
+            _host.PostWebMessageAsJson(ShellMessageSerializer.SerializeReceiptContent(
+                new ShellReceiptContent(command.RequestId!, command.HistoryItemRef!, receipt?.Text, receipt?.Picture),
+                NextSequence()));
+        }
+    }
+
+    private async Task SendReceiptSettingsAsync(ShellCommand command)
+    {
+        ShellReceiptSettingsResult result;
+        try
+        {
+            using var timeout = new CancellationTokenSource(ShellOperations.DefaultTimeout);
+            result = command.Type == ShellCommandType.ReceiptSettingsLoad
+                ? await _receipts.LoadSettingsAsync(command.RequestId!, timeout.Token).ConfigureAwait(true)
+                : await _receipts.SaveSettingsAsync(command.RequestId!, command.ReceiptSettings!, timeout.Token).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("The receipt settings could not be read or saved: {Error}", ex.GetType().Name);
+            result = ShellReceiptSettingsResult.Failed(command.RequestId!, _operations.Describe(ex));
+        }
+
+        if (!_disposed && _host.IsAvailable)
+            _host.PostWebMessageAsJson(ShellMessageSerializer.SerializeReceiptSettings(result, NextSequence()));
     }
 
     private async Task RunOperationAsync(ShellCommand command)

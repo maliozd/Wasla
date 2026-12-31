@@ -1,18 +1,23 @@
+using Wasla.Web.Security;
+
 namespace Wasla.Web.Models.Help;
 
 public sealed class HelpPageViewModel
 {
-    public bool CanOpenPlatformConnections { get; init; }
+    /// <summary>The user's navigation permissions: the policies of the pages and actions the topics explain.</summary>
+    public required TenantNavigationPermissions Permissions { get; init; }
 
-    public bool CanOpenPrintBridgeSetup { get; init; }
+    /// <summary>
+    /// Store status is open to this user now: the <c>CanManagePlatformStoreAndMenu</c> policy and the tenant check of that
+    /// page (<c>IPlatformManagementGate</c>).
+    /// </summary>
+    public bool CanOpenStoreStatus { get; init; }
 
-    public bool CanOpenPrintBridgeDevices { get; init; }
-
-    public bool CanOpenReceiptPrinterSettings { get; init; }
-
-    public bool CanOpenLiveScreen { get; init; }
-
-    public bool CanOpenOrders { get; init; }
+    /// <summary>
+    /// The groups and topics this user sees, in page order. The page draws its table of contents and its content from this
+    /// one list, so each entry leads to a topic that is there.
+    /// </summary>
+    public IReadOnlyList<HelpGroup> Groups => HelpTopics.For(Permissions);
 
     /// <summary>From <c>LiveScreenVisibility.RecentDeliveredWindow</c>; never a second hardcoded value.</summary>
     public int DeliveredWindowMinutes { get; init; }

@@ -68,12 +68,11 @@ public static class ProviderConnectionHealthRules
 
     public static ProviderConnectionHealthState Classify(
         bool isActive,
-        bool tenantOrderSyncEnabled,
         DateTime? lastSuccessfulSyncUtc,
         int consecutiveFailures,
         DateTime? circuitOpenUntilUtc,
         DateTime nowUtc) =>
-        Classify(isActive, tenantOrderSyncEnabled, lastSuccessfulSyncUtc, consecutiveFailures, circuitOpenUntilUtc, nowUtc, StaleAfter);
+        Classify(isActive, lastSuccessfulSyncUtc, consecutiveFailures, circuitOpenUntilUtc, nowUtc, StaleAfter);
 
     /// <summary>
     /// The same classification with another screen's stale threshold (the Live Screen derives its own from the
@@ -83,7 +82,6 @@ public static class ProviderConnectionHealthRules
     /// </summary>
     public static ProviderConnectionHealthState Classify(
         bool isActive,
-        bool tenantOrderSyncEnabled,
         DateTime? lastSuccessfulSyncUtc,
         int consecutiveFailures,
         DateTime? circuitOpenUntilUtc,
@@ -92,8 +90,6 @@ public static class ProviderConnectionHealthRules
     {
         if (!isActive)
             return ProviderConnectionHealthState.Disabled;
-        if (!tenantOrderSyncEnabled)
-            return ProviderConnectionHealthState.SyncOff;
         if (circuitOpenUntilUtc is { } openUntil && openUntil > nowUtc)
             return ProviderConnectionHealthState.CircuitOpen;
         if (consecutiveFailures > 0)
@@ -127,11 +123,9 @@ public enum TenantOperationsGuidanceCode
     DatabaseAheadOfApplication,
     LastMigrationFailed,
     HealthReadIncomplete,
-    TenantInSetup,
     NoActiveOwner,
     NoPlatformConnections,
     AllConnectionsDisabled,
-    OrderSyncDisabled,
     ConnectionCircuitOpen,
     ConnectionFailing,
     ConnectionStale,
@@ -221,14 +215,6 @@ public static class TenantOperationsGuidanceBuilder
             case TenantMigrationState.DatabaseAhead:
                 add(TenantOperationsGuidanceCode.DatabaseAheadOfApplication, TenantOperationsGuidanceSeverity.Warning);
                 break;
-        }
-
-        if (health.Automation is { } automation)
-        {
-            if (automation.Mode == TenantOperationalMode.Setup)
-                add(TenantOperationsGuidanceCode.TenantInSetup, TenantOperationsGuidanceSeverity.Info);
-            if (!automation.OrderSyncConfigured)
-                add(TenantOperationsGuidanceCode.OrderSyncDisabled, TenantOperationsGuidanceSeverity.Warning);
         }
 
         if (health.Users is { ActiveOwners: 0 })

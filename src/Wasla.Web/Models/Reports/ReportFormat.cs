@@ -19,6 +19,16 @@ public static class ReportFormat
         _ => "Orders.Platform" + platform
     };
 
+    /// <summary>
+    /// The resource key of a platform's short name, only for a place its full name does not fit (the Orders platform
+    /// filter); a platform without a short name keeps its full one.
+    /// </summary>
+    public static string PlatformShortKey(Domain.Enums.FoodPlatform platform) => platform switch
+    {
+        Domain.Enums.FoodPlatform.TrendyolYemek => "Orders.PlatformTrendyolGoShort",
+        _ => PlatformKey(platform)
+    };
+
     public static string Count(int value) => value.ToString("N0", CultureInfo.CurrentCulture);
 
     /// <summary>A platform's reason code: an identifier, so never grouped.</summary>
@@ -68,6 +78,19 @@ public static class ReportFormat
     public static string DayWithWeekday(DateOnly date) => date.ToString("d MMM, ddd", CultureInfo.CurrentCulture);
 
     public static string DayWithYear(DateOnly date) => date.ToString("d MMM yyyy", CultureInfo.CurrentCulture);
+
+    public static string Weekday(DayOfWeek weekday) => CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(weekday);
+
+    public static string ShortWeekday(DayOfWeek weekday) => CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(weekday);
+
+    /// <summary>A local hour as a 24-hour clock range, "19:00-20:00"; the last one ends at 24:00.</summary>
+    public static string HourRange(int hour) => HourRange(hour, hour);
+
+    /// <summary>Several hours in a row, the last one included: "01:00-09:00".</summary>
+    public static string HourRange(int first, int last) => string.Create(CultureInfo.InvariantCulture, $"{first:00}:00-{last + 1:00}:00");
+
+    /// <summary>An average with one decimal.</summary>
+    public static string Average(decimal value) => value.ToString("N1", CultureInfo.CurrentCulture);
 
     /// <summary>"10 Eki - 8 Kas 2026", with the year on both ends only when they differ, and a single date for one day.</summary>
     public static string Range(DateOnly start, DateOnly end)

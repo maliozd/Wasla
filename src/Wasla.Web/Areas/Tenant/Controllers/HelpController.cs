@@ -1,6 +1,8 @@
+using System.Data.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Wasla.Application.Abstractions.PlatformManagement;
 using Wasla.Application.Abstractions.Tenant;
 using Wasla.Application.Orders;
 using Wasla.Web.Controllers;
@@ -12,11 +14,9 @@ using Wasla.Web.Security;
 namespace Wasla.Web.Areas.Tenant.Controllers;
 
 /// <summary>
-/// Help and Guides: permanent, readable documentation for every tenant role. It is not a tour:
-/// no coachmarks, replay or training controls. Action links appear only where the user's
-/// existing policies allow the target page. In local Development only, an Owner also sees a separate
-/// "Development tools" section (the temporary test-tenant reset); it stays reachable after guided setup
-/// was skipped or completed.
+/// Help and Guides: permanent, readable documentation for every tenant role. Each role sees the topics of the pages and
+/// actions its policies allow (<see cref="HelpTopics"/>, WAS-291). In local Development only, an Owner also sees a separate
+/// "Development tools" section (the temporary test-tenant reset).
 /// </summary>
 [Area(AreaNames.Tenant)]
 [Authorize(AuthenticationSchemes = AuthSchemes.Tenant, Policy = TenantPolicies.CanViewOrders)]
@@ -44,20 +44,32 @@ public sealed class HelpController : BaseController
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index([FromServices] IPlatformManagementGate platformManagement, CancellationToken ct)
     {
         var permissions = await _navigation.GetPermissionsAsync(User);
         return View("Index", new HelpPageViewModel
         {
-            CanOpenPlatformConnections = permissions.CanManageTenantSettings,
-            CanOpenPrintBridgeSetup = permissions.CanManageDeviceSecurity,
-            CanOpenPrintBridgeDevices = permissions.CanManagePrintBridgeDevices,
-            CanOpenReceiptPrinterSettings = permissions.CanManageTenantSettings,
-            CanOpenLiveScreen = permissions.CanViewLiveScreen,
-            CanOpenOrders = permissions.CanViewOrders,
+            Permissions = permissions,
+            CanOpenStoreStatus = permissions.CanManagePlatformStoreAndMenu && await IsStoreStatusOpenAsync(platformManagement, ct),
             DeliveredWindowMinutes = (int)LiveScreenVisibility.RecentDeliveredWindow.TotalMinutes,
             DevelopmentTenantResetSlug = await DevelopmentTenantResetSlugAsync()
         });
+    }
+
+    /// <summary>The tenant check of the Store status page. When it cannot be read, Help leaves that page out.</summary>
+    private async Task<bool> IsStoreStatusOpenAsync(IPlatformManagementGate gate, CancellationToken ct)
+    {
+        if (_currentTenant.CurrentTenant is not { } tenant)
+            return false;
+
+        try
+        {
+            return await gate.CheckTenantAsync(tenant.Id, ct) == PlatformManagementTenantAccess.Allowed;
+        }
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or TimeoutException)
+        {
+            return false;
+        }
     }
 
     /// <summary>The slug to type for the reset, or null when the tool must not be shown to this user.</summary>

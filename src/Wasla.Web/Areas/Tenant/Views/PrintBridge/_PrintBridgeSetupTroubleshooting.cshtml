@@ -1,0 +1,61 @@
+@* "Can't connect?": the same questions under the first setup and the general setup page. *@
+<div class="accordion wasla-print-bridge-setup-accordion mb-3" id="pbTroubleshootingSection">
+    <div class="accordion-item border-0">
+        <h2 class="accordion-header">
+            <button class="accordion-button collapsed wasla-print-bridge-setup-accordion-btn"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#pbTroubleshootingCollapse"
+                    aria-expanded="false"
+                    aria-controls="pbTroubleshootingCollapse">
+                @L["PrintBridge.Troubleshooting"]
+            </button>
+        </h2>
+        <div id="pbTroubleshootingCollapse" class="accordion-collapse collapse" data-bs-parent="#pbTroubleshootingSection">
+            <div class="accordion-body pt-0">
+                <div class="accordion accordion-flush wasla-print-bridge-faq" id="printBridgeSetupFaq">
+                    <div class="accordion-item">
+                        <h3 class="accordion-header" id="pbFaqHeading1">
+                            <button class="accordion-button collapsed small py-2" type="button" data-bs-toggle="collapse" data-bs-target="#pbFaq1" aria-expanded="false" aria-controls="pbFaq1">
+                                @L["PrintBridge.FaqConnectionFailed"]
+                            </button>
+                        </h3>
+                        <div id="pbFaq1" class="accordion-collapse collapse" aria-labelledby="pbFaqHeading1" data-bs-parent="#printBridgeSetupFaq">
+                            <div class="accordion-body small text-muted pt-0">@L["PrintBridge.FaqConnectionFailedAnswer"]</div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h3 class="accordion-header" id="pbFaqHeading2">
+                            <button class="accordion-button collapsed small py-2" type="button" data-bs-toggle="collapse" data-bs-target="#pbFaq2" aria-expanded="false" aria-controls="pbFaq2">
+                                @L["PrintBridge.FaqPrinterMissing"]
+                            </button>
+                        </h3>
+                        <div id="pbFaq2" class="accordion-collapse collapse" aria-labelledby="pbFaqHeading2" data-bs-parent="#printBridgeSetupFaq">
+                            <div class="accordion-body small text-muted pt-0">@L["PrintBridge.FaqPrinterMissingAnswer"]</div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h3 class="accordion-header" id="pbFaqHeading3">
+                            <button class="accordion-button collapsed small py-2" type="button" data-bs-toggle="collapse" data-bs-target="#pbFaq3" aria-expanded="false" aria-controls="pbFaq3">
+                                @L["PrintBridge.FaqNoReceipt"]
+                            </button>
+                        </h3>
+                        <div id="pbFaq3" class="accordion-collapse collapse" aria-labelledby="pbFaqHeading3" data-bs-parent="#printBridgeSetupFaq">
+                            <div class="accordion-body small text-muted pt-0">@L["PrintBridge.FaqNoReceiptAnswer"]</div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h3 class="accordion-header" id="pbFaqHeading4">
+                            <button class="accordion-button collapsed small py-2" type="button" data-bs-toggle="collapse" data-bs-target="#pbFaq4" aria-expanded="false" aria-controls="pbFaq4">
+                                @L["PrintBridge.FaqTokenChanged"]
+                            </button>
+                        </h3>
+                        <div id="pbFaq4" class="accordion-collapse collapse" aria-labelledby="pbFaqHeading4" data-bs-parent="#printBridgeSetupFaq">
+                            <div class="accordion-body small text-muted pt-0">@L["PrintBridge.FaqTokenChangedAnswer"]</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

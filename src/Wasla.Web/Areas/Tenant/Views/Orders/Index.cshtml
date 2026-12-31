@@ -5,6 +5,8 @@
 @using Microsoft.Extensions.Localization
 @using Wasla.Web.Security
 @using Wasla.Application.Orders
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Models.Reports
 @using Microsoft.AspNetCore.Mvc.ModelBinding
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @inject ITenantNavigationAuthorizationService TenantNavigation
@@ -14,116 +16,124 @@
     var today = Model.TurkeyLocalToday;
     var navPermissions = await TenantNavigation.GetPermissionsAsync(User);
     string StatusLabel(OrderStatus s) => L[$"OrderStatus.{s}"];
+    // The platform's localized short name: the filter's list has no room for a long one ("Trendyol Go", not the full
+    // "Trendyol Go by Uber Eats"); never the raw enum name.
+    string PlatformLabel(FoodPlatform p) => L[ReportFormat.PlatformShortKey(p)];
     // Date inputs carry the invariant Gregorian yyyy-MM-dd value in every UI culture.
     string? DateValue(DateOnly? date) => date.HasValue ? OrdersReceivedAtQueryRange.FormatWebDate(date.Value) : null;
     bool DateInvalid(string key) => ViewData.ModelState.GetFieldValidationState(key) == ModelValidationState.Invalid;
     var startDateInvalid = DateInvalid("startDate");
     var endDateInvalid = DateInvalid("endDate");
 }
+<link rel="stylesheet" href="~/css/wasla-order-details.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-items.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-refund.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-order-delivery.css" asp-append-version="true" />
 
 <div class="wasla-orders-page">
 <div class="orders-page-header">
     <div class="orders-page-header__main">
         <h1 class="orders-page-header__title">@L["Orders.Title"]</h1>
-        <p class="orders-page-header__subtitle">@L["Orders.Subtitle"]</p>
         <p class="orders-page-header__subtitle">
-            @L["Orders.Today"] — @today.ToString("d")
+            <span>@L["Orders.Subtitle"]</span>
+            <span aria-hidden="true">·</span>
+            <span class="orders-page-header__today">@L["Orders.Today"] — <bdi>@today.ToString("d")</bdi></span>
         </p>
     </div>
-    <div class="orders-page-header__metric orders-total-card">
-        <span class="orders-page-header__metric-value orders-total-card__number" id="ordersTotalCount">@Model.TotalCount</span>
-        <span class="orders-page-header__metric-label orders-total-card__label">@L["Orders.History.TotalResults"]</span>
-    </div>
+    @if (navPermissions.CanViewLiveScreen)
+    {
+        @* Live Screen is the operational display and opens in its own tab. *@
+        <a class="btn btn-outline-secondary orders-page-header__live text-nowrap" href="/orders/live-display"
+           target="_blank" rel="noopener noreferrer" title="@L["Orders.OpenLiveDisplay"]">
+            <i class="bi bi-display me-1" aria-hidden="true"></i>@L["Orders.OpenLiveDisplay"]
+        </a>
+    }
 </div>
-
-@if (navPermissions.CanViewLiveScreen)
-{
-    <div class="orders-toolbar">
-        <div class="orders-toolbar-right ms-auto">
-            @* Live Screen is the operational display and opens in its own tab. *@
-            <a class="btn btn-sm btn-primary text-nowrap" href="/orders/live-display"
-               target="_blank" rel="noopener noreferrer" title="@L["Orders.OpenLiveDisplay"]">
-                <i class="bi bi-display me-1" aria-hidden="true"></i>@L["Orders.OpenLiveDisplay"]
-            </a>
-        </div>
-    </div>
-}
 
 <div id="ordersMessageHost"></div>
 
+<div data-refund-host><partial name="_OrderRefundStrip" model="new OrderRefundStripModel(Model.WaitingRefunds)" /></div>
+<div data-undelivered-host><partial name="_UndeliveredStrip" model="new Wasla.Web.Models.Deliveries.UndeliveredStripModel(Model.UndeliveredOrders)" /></div>
+
+@* WAS-322: two rows. Search, dates, Filter and Clear on top; platform and status below. Platform and status apply on
+   change (status chips are links that keep every other filter); dates and search apply with Filter, or with the next
+   platform, status or date shortcut chosen (orders-page.js). *@
 <div id="ordersFiltersPanel" class="card wasla-card mb-3 wasla-orders-filters">
     <div class="card-body">
-        <form id="ordersFilterForm" method="get" action="/orders" class="row g-3 align-items-end">
-            <div class="col-12 col-md-6 col-lg-3">
-                <label class="form-label" for="platformSelect">@L["Orders.Platform"]</label>
-                <select id="platformSelect" class="form-select" name="platform">
-                    <option value="">@L["Common.AllPlatforms"]</option>
-                    @foreach (var p in Enum.GetValues<FoodPlatform>())
-                    {
-                        if (f.Platform == p)
+        <form id="ordersFilterForm" method="get" action="/orders" class="wasla-orders-filters__form">
+            <div class="wasla-orders-filters__row wasla-orders-filters__row--search">
+                <div class="wasla-orders-filters__search">
+                    <label class="visually-hidden" for="ordersSearch">@L["Orders.History.Search"]</label>
+                    <i class="bi bi-search wasla-orders-filters__search-icon" aria-hidden="true"></i>
+                    <input id="ordersSearch" class="form-control" type="search" name="search" value="@f.Search"
+                           placeholder="@(Model.CustomerNameHidden ? L["Orders.History.SearchPlaceholderCodeOnly"] : L["Orders.History.SearchPlaceholder"])" autocomplete="off" />
+                </div>
+                @* One group, so the search leaves its line as a whole when the two do not fit beside each other. *@
+                <div class="wasla-orders-filters__controls">
+                    @* WAS-324: links that set both dates in the address, as a range chosen by hand does, and keep every other
+                       filter. *@
+                    <div class="wasla-orders-filters__shortcuts" role="group" aria-label="@L["Reports.PeriodLabel"]">
+                        @foreach (var shortcut in Model.DateShortcuts)
                         {
-                            <option value="@p" selected>@p</option>
+                            var shortcutSelected = shortcut.IsSelected(f);
+                            <a class="wasla-orders-chip@(shortcutSelected ? " is-selected" : "")" href="@OrderListUrlHelper.BuildWithDates(Model.ListBasePath, f, shortcut.StartDate, shortcut.EndDate)"
+                               aria-current="@(shortcutSelected ? "true" : null)">@L[shortcut.LabelKey]</a>
                         }
-                        else
-                        {
-                            <option value="@p">@p</option>
-                        }
-                    }
-                </select>
-            </div>
-            <div class="col-12 col-md-6 col-lg-3">
-                <label class="form-label" for="statusSelect">@L["Orders.Status"]</label>
-                <select id="statusSelect" class="form-select" name="status">
-                    <option value="">@L["Common.AllStatuses"]</option>
-                    @foreach (var s in Enum.GetValues<OrderStatus>())
-                    {
-                        if (f.Status == s)
-                        {
-                            <option value="@s" selected>@StatusLabel(s)</option>
-                        }
-                        else
-                        {
-                            <option value="@s">@StatusLabel(s)</option>
-                        }
-                    }
-                </select>
-            </div>
-            <div class="col-12 col-md-4 col-lg-2">
-                <label class="form-label" for="ordersStartDate">@L["Orders.StartDate"]</label>
-                <input id="ordersStartDate" class="form-control@(startDateInvalid ? " is-invalid" : "")" type="date" name="startDate" value="@DateValue(f.StartDate)"
-                       aria-invalid="@(startDateInvalid ? "true" : null)" aria-describedby="@(startDateInvalid ? "ordersFilterErrors" : null)" />
-            </div>
-            <div class="col-12 col-md-4 col-lg-2">
-                <label class="form-label" for="ordersEndDate">@L["Orders.EndDate"]</label>
-                <input id="ordersEndDate" class="form-control@(endDateInvalid ? " is-invalid" : "")" type="date" name="endDate" value="@DateValue(f.EndDate)"
-                       aria-invalid="@(endDateInvalid ? "true" : null)" aria-describedby="@(endDateInvalid ? "ordersFilterErrors" : null)" />
-            </div>
-            <div class="col-12 col-md-4 col-lg-2">
-                <label class="form-label" for="ordersPageSize">@L["Orders.History.PageSize"]</label>
-                <select id="ordersPageSize" class="form-select" name="pageSize">
-                    @foreach (var size in new[] { 25, 50, 100 })
-                    {
-                        if (f.PageSize == size)
-                        {
-                            <option value="@size" selected>@size</option>
-                        }
-                        else
-                        {
-                            <option value="@size">@size</option>
-                        }
-                    }
-                </select>
-            </div>
-            <div class="col-12 col-lg-8">
-                <label class="form-label" for="ordersSearch">@L["Orders.History.Search"]</label>
-                <input id="ordersSearch" class="form-control" type="search" name="search" value="@f.Search"
-                       placeholder="@L["Orders.History.SearchPlaceholder"]" autocomplete="off" />
-            </div>
-            <div class="col-12 col-lg-4 d-flex gap-2">
-                <button class="btn btn-primary flex-grow-1" type="submit">@L["Orders.Filter"]</button>
-                <a class="btn btn-outline-secondary" href="/orders">@L["Orders.Clear"]</a>
+                    </div>
+                    <div class="wasla-orders-filters__dates">
+                        <div class="wasla-orders-filters__date">
+                            <label class="wasla-orders-filters__date-label" for="ordersStartDate">@L["Orders.StartDate"]</label>
+                            <input id="ordersStartDate" class="form-control@(startDateInvalid ? " is-invalid" : "")" type="date" name="startDate" value="@DateValue(f.StartDate)"
+                                   aria-invalid="@(startDateInvalid ? "true" : null)" aria-describedby="@(startDateInvalid ? "ordersFilterErrors" : null)" />
+                        </div>
+                        <span class="wasla-orders-filters__dash" aria-hidden="true">–</span>
+                        <div class="wasla-orders-filters__date">
+                            <label class="wasla-orders-filters__date-label" for="ordersEndDate">@L["Orders.EndDate"]</label>
+                            <input id="ordersEndDate" class="form-control@(endDateInvalid ? " is-invalid" : "")" type="date" name="endDate" value="@DateValue(f.EndDate)"
+                                   aria-invalid="@(endDateInvalid ? "true" : null)" aria-describedby="@(endDateInvalid ? "ordersFilterErrors" : null)" />
+                        </div>
+                    </div>
+                    <div class="wasla-orders-filters__buttons">
+                        <button class="btn btn-primary" type="submit">@L["Orders.Filter"]</button>
+                        <a class="btn btn-link wasla-orders-filters__clear" href="/orders">@L["Orders.Clear"]</a>
+                    </div>
+                </div>
             </div>
 
+            <div class="wasla-orders-filters__row wasla-orders-filters__row--facets">
+                <div class="wasla-orders-filters__platform">
+                    <label class="visually-hidden" for="platformSelect">@L["Orders.Platform"]</label>
+                    <select id="platformSelect" class="form-select" name="platform">
+                        <option value="">@L["Common.AllPlatforms"]</option>
+                        @foreach (var p in Enum.GetValues<FoodPlatform>())
+                        {
+                            if (f.Platform == p)
+                            {
+                                <option value="@p" selected>@PlatformLabel(p)</option>
+                            }
+                            else
+                            {
+                                <option value="@p">@PlatformLabel(p)</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <span class="wasla-orders-filters__divider" aria-hidden="true"></span>
+                @* Each chip counts its status under the other filters (one grouped count, WAS-322); "All" is their sum. A
+                   lifecycle action's table refresh updates them (orders-table.js, data-status-count). No counts are shown
+                   while the date filter cannot be used. *@
+                <div class="wasla-orders-chips" role="group" aria-label="@L["Orders.Status"]">
+                    <a class="wasla-orders-chip@(f.Status is null ? " is-selected" : "")" href="@OrderListUrlHelper.BuildWithStatus(Model.ListBasePath, f, null)"
+                       aria-current="@(f.Status is null ? "true" : null)"><span>@L["Orders.List.AllStatuses"]</span><span class="wasla-orders-chip__count" data-status-count="All" hidden="@(Model.AllStatusesCount is null)">@Model.AllStatusesCount</span></a>
+                    @foreach (var s in Enum.GetValues<OrderStatus>())
+                    {
+                        <a class="wasla-orders-chip@(f.Status == s ? " is-selected" : "")" href="@OrderListUrlHelper.BuildWithStatus(Model.ListBasePath, f, s)"
+                           aria-current="@(f.Status == s ? "true" : null)"><span>@StatusLabel(s)</span><span class="wasla-orders-chip__count" data-status-count="@s" hidden="@(Model.StatusCount(s) is null)">@Model.StatusCount(s)</span></a>
+                    }
+                </div>
+            </div>
+
+            <input type="hidden" name="status" value="@f.Status" />
             <input type="hidden" name="sortBy" value="@f.SortBy" />
             <input type="hidden" name="sortDirection" value="@f.SortDirection" />
             <input type="hidden" name="page" value="1" />
@@ -145,7 +155,7 @@
 
 <div id="ordersNormalTableSlot">
 <div class="card wasla-card wasla-orders-table-card wasla-orders-normal-content">
-    <div class="card-body p-0 p-md-3">
+    <div class="card-body p-0">
         <div id="ordersTableHost" class="wasla-orders-table-host">
             @await Html.PartialAsync("_OrdersTable", Model)
         </div>
@@ -155,7 +165,11 @@
 
 </div>
 
+<partial name="_OrderWindow" model="@L["Orders.Details.BackToOrders"].Value" />
+
 @await Html.PartialAsync("_OrderRejectDialog")
+<partial name="_OrderItemRemovalShell" />
+<partial name="_OrderRefundShell" />
 
 <form id="ordersCsrfForm" class="d-none">
     @Html.AntiForgeryToken()
@@ -165,6 +179,11 @@
     <script>
         window.waslaOrdersOptions = {
             tableUrl: "/orders/table",
+            orderDetailPanelUrl: "/orders/{id}/detail-panel",
+            orderPrintUrl: "/orders/{id}/print",
+            orderPrintStateUrl: "/orders/{id}/print-state",
+            realtimeHubUrl: @Html.Raw(JsonSerializer.Serialize(navPermissions.CanManualPrint ? Wasla.Web.Realtime.TenantEventsHub.Path : null)),
+            printStatusOnDemand: true,
             orderActionPreferenceUrl: @Html.Raw(navPermissions.CanManageOrders ? "\"/order-action-preference\"" : "null"),
             todayYmd: "@OrdersReceivedAtQueryRange.FormatWebDate(today)",
             messages: @Html.Raw(JsonSerializer.Serialize(new Dictionary<string, string>
@@ -176,6 +195,23 @@
                 ["tableReturnedFullPage"] = L["Orders.TableReturnedFullPage"].Value,
                 ["tableRefreshException"] = L["Orders.TableRefreshException"].Value,
                 ["pageInitFailed"] = L["Orders.PageInitFailed"].Value,
+                ["orderDetailsRefreshFailed"] = L["Orders.Details.RefreshFailed"].Value,
+                ["elapsedMinutes"] = L["Orders.LiveScreen.ElapsedMinutes"].Value,
+                ["elapsedHoursMinutes"] = L["Orders.LiveScreen.ElapsedHoursMinutes"].Value,
+                ["courierExpected"] = L["Orders.CourierArrival.Expected"].Value,
+                ["courierSoon"] = L["Orders.CourierArrival.Soon"].Value,
+                ["courierNotAssigned"] = L["Orders.CourierArrival.NotAssigned"].Value,
+                ["courierNearby"] = L["Orders.CourierArrival.Nearby"].Value,
+                ["courierAtRestaurant"] = L["Orders.CourierArrival.AtRestaurant"].Value,
+                ["courierWaiting"] = L["Orders.CourierArrival.Waiting"].Value,
+                ["orderPrintAction"] = L["Orders.Print.Action"].Value,
+                ["orderPrintReprint"] = L["PrintBridge.Reprint"].Value,
+                ["orderPrintInQueue"] = L["Orders.Print.InQueue"].Value,
+                ["orderPrintQueued"] = L["Orders.Print.Queued"].Value,
+                ["orderPrintAlreadyQueued"] = L["Orders.Print.AlreadyQueued"].Value,
+                ["orderPrintConfirmReprint"] = L["Orders.Print.ConfirmReprint"].Value,
+                ["orderPrintFailed"] = L["Orders.Print.Failed"].Value,
+                ["orderPrintUnverified"] = L["Orders.Print.Unverified"].Value,
                 ["ordersApproveConfirmTitle"] = L["Orders.ApproveConfirmTitle"].Value,
                 ["ordersApproveConfirmMessage"] = L["Orders.ApproveConfirmMessage"].Value,
                 ["ordersRejectConfirmTitle"] = L["Orders.RejectConfirmTitle"].Value,
@@ -184,10 +220,28 @@
                 ["ordersApproveFailed"] = L["Orders.ApproveFailed"].Value,
                 ["ordersRejectSuccess"] = L["Orders.RejectSuccess"].Value,
                 ["ordersRejectFailed"] = L["Orders.RejectFailed"].Value,
+                ["ordersItemsRemoved"] = L["Orders.ItemRemoval.Accepted"].Value,
+                ["ordersItemsRefused"] = L["Orders.ItemRemoval.Refused"].Value,
+                ["ordersItemsUnconfirmed"] = L["Orders.ItemRemoval.Unconfirmed"].Value,
+                ["ordersItemsNotSent"] = L["Orders.ItemRemoval.NotSent"].Value,
+                ["ordersItemsNotDone"] = L["Orders.ItemRemoval.NotDone"].Value,
+                ["ordersItemsWaiting"] = L["Orders.ItemRemoval.Waiting"].Value,
+                ["ordersItemsAcceptFirst"] = L["Orders.ItemRemoval.AcceptFirst"].Value,
+                ["ordersItemsNotAllowed"] = L["Orders.ItemRemoval.NotAllowed"].Value,
+                ["ordersItemsCallFirst"] = L["Orders.ItemRemoval.CallFirstRefused"].Value,
+                ["ordersPlatformTold"] = L["Orders.PackageStep.Told"].Value,
+                ["ordersPlatformNotTold"] = L["Orders.PackageStep.NotTold"].Value,
+                ["ordersItemsNothingChosen"] = L["Orders.ItemRemoval.NothingChosen"].Value,
+                ["ordersItemsLastProduct"] = L["Orders.ItemRemoval.LastProductRefused"].Value,
+                ["ordersItemsChanged"] = L["Orders.ItemRemoval.ItemsChanged"].Value,
+                ["ordersItemsDialogFailed"] = L["Orders.ItemRemoval.DialogFailed"].Value,
                 ["ordersRejectReasonRequired"] = L["Orders.RejectReasonRequired"].Value,
                 ["ordersRejectReasonNotSupported"] = L["Orders.RejectReasonNotSupported"].Value,
                 ["ordersInvalidStatusForAction"] = L["Orders.InvalidStatusForAction"].Value,
+                ["ordersAnotherStepRunning"] = L["Orders.AnotherStepRunning"].Value,
                 ["ordersActionFailed"] = L["Orders.ActionFailed"].Value,
+                ["ordersActionSessionExpired"] = L["Orders.LiveScreen.SessionExpired"].Value,
+                ["ordersActionNotAllowed"] = L["Orders.ActionNotAllowed"].Value,
                 ["ordersOrderActionFailed"] = L["Orders.OrderActionFailed"].Value,
                 ["ordersStoreNotConfirmed"] = L["Orders.StoreNotConfirmed"].Value,
                 ["ordersAutoApproveUnconfirmed"] = L["Orders.AutoApproveUnconfirmed"].Value,
@@ -214,13 +268,45 @@
                 ["statusDelivered"] = L["OrderStatus.Delivered"].Value,
                 ["statusCancelled"] = L["OrderStatus.Cancelled"].Value,
                 ["statusFailed"] = L["OrderStatus.Failed"].Value,
-                ["ordersMarkReadySuccess"] = L["Orders.MarkReadySuccess"].Value
+                ["ordersMarkReadySuccess"] = L["Orders.MarkReadySuccess"].Value,
+                ["ordersMarkPickedUpConfirmTitle"] = L["Orders.MarkPickedUpConfirmTitle"].Value,
+                ["ordersMarkPickedUpConfirmMessage"] = L["Orders.MarkPickedUpConfirmMessage"].Value,
+                ["ordersMarkPickedUpConfirmAction"] = L["Orders.MarkPickedUpConfirmAction"].Value,
+                ["ordersMarkingPickedUp"] = L["Orders.MarkingPickedUp"].Value,
+                ["ordersMarkDeliveredSuccess"] = L["Orders.MarkDeliveredSuccess"].Value,
+                ["ordersHandToCourierConfirmTitle"] = L["Orders.HandToCourierConfirmTitle"].Value,
+                ["ordersHandToCourierConfirmMessage"] = L["Orders.HandToCourierConfirmMessage"].Value,
+                ["ordersHandToCourierConfirmAction"] = L["Orders.HandToCourierConfirmAction"].Value,
+                ["ordersHandingToCourier"] = L["Orders.HandingToCourier"].Value,
+                ["ordersHandToCourierSuccess"] = L["Orders.HandToCourierSuccess"].Value,
+                ["ordersMarkDeliveredConfirmTitle"] = L["Orders.MarkDeliveredConfirmTitle"].Value,
+                ["ordersMarkDeliveredConfirmMessage"] = L["Orders.MarkDeliveredConfirmMessage"].Value,
+                ["ordersMarkDeliveredInWaslaConfirmMessage"] = L["Orders.MarkDeliveredInWaslaConfirmMessage"].Value,
+                ["ordersMarkDeliveredConfirmAction"] = L["Orders.MarkDeliveredConfirmAction"].Value,
+                ["ordersMarkingDelivered"] = L["Orders.MarkingDelivered"].Value,
+                ["ordersProviderStepUnconfirmed"] = L["Orders.ProviderStepUnconfirmed"].Value
             }))
         };
     </script>
     <script src="~/js/orders/orders-core.js" asp-append-version="true"></script>
+    <script src="~/js/wasla-press-hold.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-table.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-courier-arrival.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-detail-sheet.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-live-detail-modal.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-window.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-action-preference.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-delivery.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-refund-answer.js" asp-append-version="true"></script>
+    @if (navPermissions.CanManualPrint)
+    {
+        <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>
+        <partial name="_LiveConnectionScripts" />
+        <partial name="_OrderPrintStatusScripts" />
+    }
+    <script src="~/js/orders/orders-refund-time.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-page.js" asp-append-version="true"></script>
 }

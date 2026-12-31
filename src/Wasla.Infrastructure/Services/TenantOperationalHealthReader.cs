@@ -142,20 +142,6 @@ public sealed class TenantOperationalHealthReader : ITenantOperationalHealthRead
         var automation = await SectionAsync(tenantId, "automation", ct,
             () => TenantOperationalModes.ReadAutomationStatusAsync(db, ct)).ConfigureAwait(false);
 
-        var guidedSetup = await SectionAsync(tenantId, "guided-setup", ct, async () =>
-        {
-            var groups = await db.UserGuidedSetupStates
-                .GroupBy(s => s.Status)
-                .Select(g => new { Status = g.Key, Count = g.Count() })
-                .ToListAsync(ct)
-                .ConfigureAwait(false);
-            int Count(GuidedSetupStatus status) => groups.Where(g => g.Status == status).Sum(g => g.Count);
-            return new TenantGuidedSetupSummary(
-                Count(GuidedSetupStatus.InProgress),
-                Count(GuidedSetupStatus.Completed),
-                Count(GuidedSetupStatus.Skipped));
-        }).ConfigureAwait(false);
-
         var users = await SectionAsync(tenantId, "users", ct, async () =>
         {
             var counts = (await db.AppUsers
@@ -169,7 +155,7 @@ public sealed class TenantOperationalHealthReader : ITenantOperationalHealthRead
         }).ConfigureAwait(false);
 
         var connections = await SectionAsync(tenantId, "connections", ct,
-            () => ReadConnectionsAsync(db, automation?.OrderSyncConfigured ?? true, now, ct)).ConfigureAwait(false);
+            () => ReadConnectionsAsync(db, now, ct)).ConfigureAwait(false);
 
         var orders = await SectionAsync(tenantId, "orders", ct, async () =>
         {
@@ -198,7 +184,6 @@ public sealed class TenantOperationalHealthReader : ITenantOperationalHealthRead
             TenantDatabaseState.Reachable,
             migrations,
             automation,
-            guidedSetup,
             users,
             providerMode,
             connections,
@@ -209,7 +194,6 @@ public sealed class TenantOperationalHealthReader : ITenantOperationalHealthRead
 
     private async Task<IReadOnlyList<TenantPlatformConnectionHealth>> ReadConnectionsAsync(
         TenantDbContext db,
-        bool tenantOrderSyncEnabled,
         DateTime now,
         CancellationToken ct)
     {
@@ -257,7 +241,6 @@ public sealed class TenantOperationalHealthReader : ITenantOperationalHealthRead
                 c.CircuitOpenUntil,
                 ProviderConnectionHealthRules.Classify(
                     c.IsActive,
-                    tenantOrderSyncEnabled,
                     c.LastSuccessfulSync,
                     c.ConsecutiveFailures,
                     c.CircuitOpenUntil,

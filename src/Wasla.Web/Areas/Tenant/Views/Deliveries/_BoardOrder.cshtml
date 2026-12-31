@@ -1,0 +1,18 @@
+@model Wasla.Application.Abstractions.Deliveries.DeliveryOrder
+@using Wasla.Domain.Enums
+@using Wasla.Web.Models.Orders
+@using Wasla.Web.Ui
+@* An order as the assignment page names it, in spans: a ready one stands inside a label. *@
+<span class="wasla-delivery-order__top">
+    <strong class="wasla-delivery-order__code"><bdi>@Model.Code</bdi></strong>
+    <span class="wasla-delivery-order__platform">@await Html.PartialAsync("_PlatformBadge", (Platform: (object?)Model.Platform, DisplayName: (string?)null))</span>
+    <span class="wasla-delivery-order__age">@OrderUiHelper.FormatElapsed(Model.OrderedAtUtc, DateTime.UtcNow, L)</span>
+</span>
+<span class="wasla-delivery-order__address" dir="auto">@OrderUiHelper.DisplayOrDash(Model.Address)</span>
+<span class="wasla-delivery-order__facts">
+    <span class="wasla-delivery-order__status">@L["OrderStatus." + Model.Status]</span>
+    @if (Model.PaymentMethod != PaymentMethod.Unknown)
+    {
+        <span><partial name="~/Areas/Tenant/Views/Orders/_OrderPayment.cshtml" model="new OrderDetailViewModel { PaymentMethod = Model.PaymentMethod, PaymentStatus = Model.PaymentStatus, MealCardBrand = Model.MealCardBrand, MealCardForm = Model.MealCardForm }" /></span>
+    }
+</span>

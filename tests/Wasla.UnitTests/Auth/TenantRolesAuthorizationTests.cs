@@ -886,6 +886,7 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
         string? newPassword = null) => new()
     {
         Id = user.Id,
+        Version = user.UpdatedAt.Ticks,
         Email = user.Email,
         FullName = fullName ?? user.FullName,
         Role = role?.ToString() ?? user.Role.ToString(),
@@ -1015,7 +1016,7 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
             _tenantId,
             Actor(owner),
             owner.Id,
-            new TenantUserUpdateCommand("Renamed", role, isActive, null),
+            new TenantUserUpdateCommand("Renamed", role, isActive, null, owner.UpdatedAt),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(TenantUserRoleUpdateOutcome.SelfChangeNotAllowed, result.Outcome);
@@ -1031,14 +1032,14 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
 
         var renamed = await service.UpdateUserAsync(
             _tenantId, Actor(owner), owner.Id,
-            new TenantUserUpdateCommand("Renamed Owner", UserRole.Owner, true, null),
+            new TenantUserUpdateCommand("Renamed Owner", UserRole.Owner, true, null, owner.UpdatedAt),
             TestContext.Current.CancellationToken);
         Assert.True(renamed.Succeeded);
         Assert.Equal(owner.SecurityStamp, (await ReadUserAsync(owner.Id)).SecurityStamp);
 
         var newPassword = await service.UpdateUserAsync(
             _tenantId, Actor(owner), owner.Id,
-            new TenantUserUpdateCommand("Renamed Owner", UserRole.Owner, true, "Another-Horse-27"),
+            new TenantUserUpdateCommand("Renamed Owner", UserRole.Owner, true, "Another-Horse-27", (await ReadUserAsync(owner.Id)).UpdatedAt),
             TestContext.Current.CancellationToken);
         Assert.True(newPassword.Succeeded);
         var updated = await ReadUserAsync(owner.Id);
@@ -1076,9 +1077,9 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
         Assert.Equal(TenantUserRoleUpdateOutcome.ActorNotAuthorized, (await service.CreateUserAsync(_tenantId, staleActor,
             new TenantUserCreateCommand("new-owner@example.test", "New Owner", UserRole.Owner, true, "Correct-Horse-9"), ct)).Outcome);
         Assert.Equal(TenantUserRoleUpdateOutcome.ActorNotAuthorized, (await service.UpdateUserAsync(_tenantId, staleActor, victim.Id,
-            new TenantUserUpdateCommand(victim.FullName, UserRole.Viewer, true, "Takeover-Horse-1"), ct)).Outcome);
+            new TenantUserUpdateCommand(victim.FullName, UserRole.Viewer, true, "Takeover-Horse-1", victim.UpdatedAt), ct)).Outcome);
         Assert.Equal(TenantUserRoleUpdateOutcome.ActorNotAuthorized, (await service.UpdateUserAsync(_tenantId, staleActor, attacker.Id,
-            new TenantUserUpdateCommand(attacker.FullName, UserRole.Owner, true, null), ct)).Outcome);
+            new TenantUserUpdateCommand(attacker.FullName, UserRole.Owner, true, null, attacker.UpdatedAt), ct)).Outcome);
         Assert.Equal(TenantUserRoleUpdateOutcome.ActorNotAuthorized, (await service.ChangeRoleAsync(_tenantId, staleActor, victim.Id, UserRole.Viewer, ct)).Outcome);
         Assert.Equal(TenantUserRoleUpdateOutcome.ActorNotAuthorized, (await service.SetActiveAsync(_tenantId, staleActor, victim.Id, false, ct)).Outcome);
         Assert.Equal(TenantUserRoleUpdateOutcome.ActorNotAuthorized, (await service.SetActiveAsync(_tenantId, staleActor, attacker.Id, true, ct)).Outcome);
@@ -1123,11 +1124,74 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
                 user.FullName,
                 change == "role" ? UserRole.Kitchen : UserRole.Manager,
                 change != "active",
-                change == "password" ? "Another-Horse-27" : null),
+                change == "password" ? "Another-Horse-27" : null,
+                user.UpdatedAt),
             TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
         Assert.NotEqual(user.SecurityStamp, (await ReadUserAsync(user.Id)).SecurityStamp);
+    }
+
+    /// <summary>
+    /// Another request changed the user after the form's values were read, or the form does not say when it was made: the
+    /// whole save is refused, a new password included.
+    /// </summary>
+    [Theory]
+    [InlineData("role")]
+    [InlineData("active")]
+    [InlineData("name")]
+    [InlineData("password")]
+    [InlineData("unknown-version")]
+    public async Task UpdateUser_WhenTheUserChangedSinceTheFormWasMade_WritesNothing(string change)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var actor = await SeedUserAsync(_tenantId, UserRole.Owner);
+        var opened = await SeedUserAsync(_tenantId, UserRole.Manager, email: "manager@example.test");
+        await using (var db = await _db.CreateAsync(_tenantId, ct))
+        {
+            var row = await db.AppUsers.SingleAsync(u => u.Id == opened.Id, ct);
+            switch (change)
+            {
+                case "role": row.Role = UserRole.Viewer; break;
+                case "active": row.IsActive = false; break;
+                case "name": row.FullName = "Renamed By Another Owner"; break;
+                case "password": row.PasswordHash = BCrypt.Net.BCrypt.HashPassword("Set-By-Another-Owner-1"); break;
+            }
+
+            await db.SaveChangesAsync(ct);
+        }
+
+        var before = await ReadUserAsync(opened.Id);
+        var result = await CreateTenantUserRoleService().UpdateUserAsync(
+            _tenantId, Actor(actor), opened.Id,
+            new TenantUserUpdateCommand(
+                "Corrected Name", UserRole.Manager, true, "Another-Horse-27", change == "unknown-version" ? null : opened.UpdatedAt),
+            ct);
+
+        Assert.Equal(TenantUserRoleUpdateOutcome.UserChanged, result.Outcome);
+        var after = await ReadUserAsync(opened.Id);
+        Assert.Equal(
+            (before.FullName, before.Role, before.IsActive, before.PasswordHash, before.SecurityStamp, before.UpdatedAt),
+            (after.FullName, after.Role, after.IsActive, after.PasswordHash, after.SecurityStamp, after.UpdatedAt));
+    }
+
+    /// <summary>A double click on Save sends one form twice: the second answer must not say that nothing was saved.</summary>
+    [Fact]
+    public async Task UpdateUser_TheSameFormSentTwice_IsAnsweredAsSaved_AndWritesOnce()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var actor = await SeedUserAsync(_tenantId, UserRole.Owner);
+        var user = await SeedUserAsync(_tenantId, UserRole.Manager, email: "manager@example.test");
+        var service = CreateTenantUserRoleService();
+        var command = new TenantUserUpdateCommand(" New Name ", UserRole.Kitchen, true, "Another-Horse-27", user.UpdatedAt);
+
+        Assert.True((await service.UpdateUserAsync(_tenantId, Actor(actor), user.Id, command, ct)).Succeeded);
+        var saved = await ReadUserAsync(user.Id);
+        Assert.True((await service.UpdateUserAsync(_tenantId, Actor(actor), user.Id, command, ct)).Succeeded);
+
+        var row = await ReadUserAsync(user.Id);
+        Assert.Equal((saved.UpdatedAt, saved.SecurityStamp, saved.PasswordHash), (row.UpdatedAt, row.SecurityStamp, row.PasswordHash));
+        Assert.Equal(("New Name", UserRole.Kitchen), (row.FullName, row.Role));
     }
 
     [Fact]
@@ -1139,7 +1203,7 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
 
         var result = await service.UpdateUserAsync(
             _tenantId, Actor(actor), user.Id,
-            new TenantUserUpdateCommand("New Name", UserRole.Manager, true, null),
+            new TenantUserUpdateCommand("New Name", UserRole.Manager, true, null, user.UpdatedAt),
             TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
@@ -1240,6 +1304,7 @@ public sealed class TenantRolesAuthorizationTests : IDisposable
             AddPolicy(options, TenantPolicies.CanManualPrint, UserRole.Owner, UserRole.Manager, UserRole.Cashier);
             AddPolicy(options, TenantPolicies.CanViewLiveScreen, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
             AddPolicy(options, TenantPolicies.CanViewReports, UserRole.Owner, UserRole.Manager, UserRole.Viewer);
+            AddPolicy(options, TenantPolicies.CanAnswerRefundRequests, UserRole.Owner, UserRole.Manager, UserRole.Cashier);
             AddPolicy(options, TenantPolicies.AuthenticatedTenantUser, UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer);
         });
         services.AddSingleton<ICurrentTenantService>(new FixedCurrentTenantService(currentTenantId));

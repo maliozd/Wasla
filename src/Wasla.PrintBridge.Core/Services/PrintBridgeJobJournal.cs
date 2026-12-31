@@ -32,11 +32,20 @@ public enum PrintJournalStage
     /// removed from the Windows queue, or copies only partly sent. Never printed again and never reported on its own; it
     /// waits for the user's check (printed or not), which is then reported.
     /// </summary>
-    Uncertain
+    Uncertain,
+
+    /// <summary>
+    /// WAS-342: the claim (<c>mark-printing</c>) was sent and its answer has not arrived: the server may or may not have
+    /// claimed the job. Nothing was handed to Windows. Recorded before the claim is sent, so a lost answer or a crash right
+    /// after the claim is still known; settled with <c>mark-claim-lost</c>, which fails the job on the server only while
+    /// it is Printing for this installation. A version without WAS-342 cannot read this stage and sets the journal aside
+    /// (its jobs stay as the server has them), never printing anything because of it.
+    /// </summary>
+    Claiming
 }
 
 /// <summary>
-/// One job between its successful claim and its confirmed last report. It names the connection that claimed the job by
+/// One job between its claim (since WAS-342, from just before the claim is sent) and its confirmed last report. It names the connection that claimed the job by
 /// server URL and a SHA-256 fingerprint of the token; the token itself is never written here.
 /// </summary>
 public sealed record PrintJournalEntry(
@@ -109,6 +118,12 @@ public enum PrintCopyOutcome
 /// Writes are atomic (a temporary file replaces the old one). A write that fails is logged and the job goes on: the
 /// journal can lose recovery information, never print or report anything by itself.
 /// </para>
+/// <para>
+/// The file is read once, at the first use. Only invalid content is set aside. While the file cannot be read (another
+/// program holds it, access denied) it is left in place and every use throws the <see cref="IOException"/> or
+/// <see cref="UnauthorizedAccessException"/>: the engine reads it before it claims anything, so new jobs wait on the server
+/// and the next cycle tries again, instead of printing on with the interrupted jobs forgotten.
+/// </para>
 /// </summary>
 public sealed class PrintBridgeJobJournal
 {
@@ -180,24 +195,27 @@ public sealed class PrintBridgeJobJournal
             return _entries;
 
         var path = PrintBridgePaths.JournalPath;
-        try
+        if (!File.Exists(path))
         {
-            if (File.Exists(path))
-            {
-                var loaded = JsonSerializer.Deserialize<List<PrintJournalEntry>>(File.ReadAllText(path), JsonOptions);
-                _entries = loaded?.Where(e => e is not null && e.JobId != Guid.Empty).ToList() ?? [];
-                return _entries;
-            }
-        }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            // Unreadable content is not a job: setting it aside keeps the engine running. A job it named stays as the
-            // server has it (Printing), which is what happens without a journal.
-            _logger.LogWarning(ex, "The print journal could not be read; it is set aside.");
-            TrySetAside(path);
+            _entries = [];
+            return _entries;
         }
 
-        _entries = [];
+        var json = PrintBridgeSettingsStore.ReadText(path);
+        try
+        {
+            var loaded = JsonSerializer.Deserialize<List<PrintJournalEntry>>(json, JsonOptions);
+            _entries = loaded?.Where(e => e is not null && e.JobId != Guid.Empty).ToList() ?? [];
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        {
+            // Invalid content is not a job: setting it aside keeps the engine running. A job it named stays as the
+            // server has it (Printing), which is what happens without a journal.
+            _logger.LogWarning(ex, "The print journal is damaged; it is set aside.");
+            TrySetAside(path);
+            _entries = [];
+        }
+
         return _entries;
     }
 

@@ -1,0 +1,127 @@
+@model Wasla.Web.Models.Reports.ReportPageViewModel
+@using Wasla.Application.Abstractions.Reports
+@using Wasla.Web.Models.Reports
+@{
+    var presenter = new ReportPresenter(L);
+    var isOneDay = Model.Report!.Filter.Period.DayCount == 1;
+}
+
+@if (Model.OpenTime.Count == 0)
+{
+    <div class="rpt-panel rpt-state">
+        <span class="rpt-state__icon" aria-hidden="true"><i class="bi bi-shop"></i></span>
+        <h2 class="rpt-state__title">@L["Reports.OpenTime.NoPlatformTitle"]</h2>
+        @if (Model.NoPlatform is { } noPlatform)
+        {
+            <partial name="_ReportNoPlatform" model="noPlatform" />
+        }
+        else
+        {
+            <p class="rpt-state__text">@L["Reports.OpenTime.NoPlatformText"]</p>
+            @if (Model.Query.HasNonDefaultFilter)
+            {
+                <a class="wasla-btn rpt-btn" href="@Model.Query.ResetUrl()" data-rpt-link>@L["Reports.ResetFilters"]</a>
+            }
+        }
+    </div>
+}
+
+@foreach (var platform in Model.OpenTime)
+{
+    var total = platform.Total;
+    var name = L[ReportFormat.PlatformKey(platform.Platform)].Value;
+    var parts = new (string Series, string Key, TimeSpan Time)[]
+    {
+        ("open", "Reports.OpenTime.Open", total.Open),
+        ("closed", "Reports.OpenTime.Closed", total.Closed),
+        ("unmeasured", "Reports.OpenTime.NotMeasured", total.NotMeasured)
+    };
+    <section class="rpt-panel" data-rpt-open-time="@platform.Platform" data-rpt-panel="@($"open-{platform.Platform}")" aria-label="@L["Reports.Section.OpenTime"], @name">
+        @await Html.PartialAsync("_PlatformBadge", (Platform: (object?)platform.Platform, DisplayName: (string?)null))
+        @if (total.OpenShare is null)
+        {
+            <div class="rpt-stage__none" data-rpt-open-time-none>
+                <h2 class="rpt-panel__title">@L["Reports.OpenTime.NoneTitle"]</h2>
+                <p class="rpt-muted mb-0">@L["Reports.OpenTime.NoneText"]</p>
+            </div>
+            <div data-rpt-panel-chart hidden></div>
+            <div data-rpt-panel-table hidden></div>
+        }
+        else
+        {
+            <dl class="rpt-facts rpt-open__facts">
+                <div class="rpt-fact">
+                    <dt>@L["Reports.OpenTime.Share"]</dt>
+                    <dd class="rpt-figure rpt-figure--l"><bdi>@ReportFormat.Percent(total.OpenShare)</bdi></dd>
+                    <dd class="rpt-muted">@L[platform.UsesWorkingHours ? "Reports.OpenTime.ShareHint" : "Reports.OpenTime.ShareHintNoHours"]</dd>
+                </div>
+                <div class="rpt-fact">
+                    <dt>@L["Reports.OpenTime.ClosedTime"]</dt>
+                    <dd class="rpt-fact__value">@presenter.Hours(total.Closed)</dd>
+                    @if (platform.UsesWorkingHours)
+                    {
+                        <dd class="rpt-muted">@L["Reports.OpenTime.ClosedTimeHint"]</dd>
+                    }
+                </div>
+                <div class="rpt-fact">
+                    <dt>@L["Reports.OpenTime.Coverage"]</dt>
+                    <dd class="rpt-fact__value"><bdi>@ReportFormat.Percent(total.Coverage)</bdi></dd>
+                    <dd class="rpt-muted">@presenter.Hours(total.Measured). @L["Reports.OpenTime.CoverageOf", presenter.Hours(total.Expected)]</dd>
+                </div>
+            </dl>
+            <div class="rpt-strip" role="img" aria-label="@string.Join(", ", parts.Select(p => $"{L[p.Key]} {presenter.Hours(p.Time)}"))">
+                @foreach (var part in parts.Where(p => p.Time > TimeSpan.Zero))
+                {
+                    <span class="rpt-strip__seg rpt-fill--@part.Series" style="flex-grow:@part.Time.TotalMinutes.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"></span>
+                }
+            </div>
+            <ul class="rpt-legend rpt-legend--values rpt-open__legend">
+                @foreach (var part in parts)
+                {
+                    <li><span class="rpt-swatch rpt-fill--@part.Series"></span>@L[part.Key] <strong>@presenter.Hours(part.Time)</strong></li>
+                }
+            </ul>
+
+            <div class="rpt-panel__head rpt-open__daily" hidden="@isOneDay">
+                <h2 class="rpt-panel__title">@L["Reports.OpenTime.DailyTitle"]</h2>
+                @await Html.PartialAsync("_ReportViewToggle")
+            </div>
+            <div data-rpt-panel-chart>
+                @if (!isOneDay)
+                {
+                    @await Html.PartialAsync("_ReportBarChart", presenter.OpenTimeChart(Model.Report!.Filter.Period, platform))
+                }
+            </div>
+            <div data-rpt-panel-table hidden>
+                <div class="wasla-table-wrap" tabindex="0" role="region" aria-label="@L["Reports.OpenTime.DailyTitle"], @name">
+                    <table class="wasla-table rpt-table">
+                        <caption class="visually-hidden">@L["Reports.OpenTime.DailyTitle"], @name</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">@L["Reports.Day"]</th>
+                                <th scope="col" class="wasla-table__num">@L["Reports.OpenTime.Share"]</th>
+                                @foreach (var part in parts)
+                                {
+                                    <th scope="col" class="wasla-table__num">@L[part.Key]</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var day in platform.Days.Reverse())
+                            {
+                                <tr>
+                                    <th scope="row">@ReportFormat.DayWithWeekday(day.Date)</th>
+                                    <td class="wasla-table__num"><bdi>@ReportFormat.Percent(day.Figures.OpenShare)</bdi></td>
+                                    <td class="wasla-table__num">@presenter.Hours(day.Figures.Open)</td>
+                                    <td class="wasla-table__num">@presenter.Hours(day.Figures.Closed)</td>
+                                    <td class="wasla-table__num">@presenter.Hours(day.Figures.NotMeasured)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <p class="rpt-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@L["Reports.OpenTime.SourceNote", ReportFormat.Count(PlatformOpenTime.ReadEveryMinutes)] @L[platform.UsesWorkingHours ? "Reports.OpenTime.HoursNote" : "Reports.OpenTime.NoHoursNote"]</span></p>
+        }
+    </section>
+}

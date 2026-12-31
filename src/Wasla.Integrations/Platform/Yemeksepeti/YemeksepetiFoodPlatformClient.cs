@@ -21,7 +21,11 @@ namespace Wasla.Integrations.Platform.Yemeksepeti;
 /// pushed to Wasla (the plugin endpoints in Wasla.Api), so there is nothing to poll: <see cref="FetchOrdersAsync"/>
 /// returns no orders and makes no request. Accept and reject are status updates sent to the callback address the
 /// middleware put into each order, authenticated with a bearer token from the middleware login. The connection's two
-/// credentials are the plugin username and password. Marking an order ready, shipped or delivered is not implemented.
+/// credentials are the plugin username and password. <c>order_picked_up</c> reports that the customer collected a pickup
+/// order (WAS-320) or that the restaurant's own courier left with a vendor-delivery order (WAS-319); there is no
+/// delivered report. Marking an order ready tells a Delivery Hero rider the food is prepared
+/// (<c>preparation-completed</c>, WAS-338) and sends nothing for any other order. Sold-out products are taken out of an
+/// accepted order through its <c>orderProductModificationUrl</c> (WAS-375).
 /// </summary>
 public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
 {
@@ -77,6 +81,12 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     /// <summary>Number of cached token entries, for tests of the cache bound.</summary>
     internal int CachedTokenCount => _tokenCache.Count;
 
+    /// <summary>
+    /// The operation of a <see cref="ProviderRequestException"/> for a login that was answered with an error: the request it
+    /// was for was never sent.
+    /// </summary>
+    public const string LoginOperation = "Token";
+
     /// <summary>Named HttpClient key used during DI registration.</summary>
     public const string YemeksepetiHttpClientName = "Yemeksepeti";
 
@@ -131,14 +141,155 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         await SendStatusAsync(connection, url, new StatusUpdate { Status = "order_rejected", Reason = code }, "RejectOrder", ct);
     }
 
+    /// <summary>Not usable for this provider: marking ready needs the order's type and callback address, which only the stored order holds.</summary>
     public Task MarkInvoicedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
-        => throw new NotSupportedException("Yemeksepeti preparation-completed is not implemented (WAS-284).");
+        => throw new NotSupportedException("Yemeksepeti orders are marked ready with their stored order (order type and callback address).");
 
+    /// <summary>
+    /// Marks the order ready (WAS-338). The middleware's "Mark an order as prepared" "should only be used when the order is
+    /// delivered by Delivery Hero riders", so only an Own Delivery Order gets <c>POST</c> without a body to its
+    /// <c>callbackUrls.orderPreparedUrl</c>, and none when the order carries no such address ("you should skip this event").
+    /// A pickup and a vendor-delivery order send nothing: no rider is waiting. An order whose type the stored payload does
+    /// not show fails before any request or credential.
+    /// </summary>
+    public async Task MarkInvoicedAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct)
+    {
+        var stored = StoredOrder.Parse(order);
+        switch (stored.FulfillmentMode)
+        {
+            case ProviderFulfillmentMode.CustomerPickup or ProviderFulfillmentMode.RestaurantCourier:
+                return;
+            case ProviderFulfillmentMode.PlatformCourier when string.IsNullOrWhiteSpace(stored.PreparedUrl):
+                _logger.LogInformation(
+                    "Yemeksepeti order has no prepared callback; preparation-completed is skipped. ConnectionId={ConnectionId}",
+                    connection.ConnectionId);
+                return;
+            case ProviderFulfillmentMode.PlatformCourier:
+                var url = CallbackAddress(stored.PreparedUrl, "orderPreparedUrl", order);
+                await SendStatusAsync(connection, url, body: null, "PreparationCompleted", ct);
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"The stored Yemeksepeti order {order.ExternalOrderId} shows no order type; it is not marked ready on the middleware.");
+        }
+    }
+
+    /// <summary>Not usable for this provider: the step needs the order's callback address and type, which only the stored order holds.</summary>
     public Task MarkShippedAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
-        => throw new NotSupportedException("Yemeksepeti MarkShipped is not implemented.");
+        => throw new NotSupportedException("Yemeksepeti courier steps are reported with their stored order (callback address and order type).");
 
+    /// <summary>
+    /// Reports that the restaurant's own courier left with a vendor-delivery order (WAS-319): <c>order_picked_up</c>, sent
+    /// when the courier takes the order (Yemeksepeti's answer of 2026-12-26). An order without the callback address sends
+    /// nothing, because the contract says to skip the status then. Any other order fails before any request or credential:
+    /// a Delivery Hero rider's pickup comes from the middleware, and a pickup order has no courier.
+    /// </summary>
+    public Task MarkShippedAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct)
+    {
+        var stored = StoredOrder.Parse(order);
+        if (stored.FulfillmentMode == ProviderFulfillmentMode.RestaurantCourier && string.IsNullOrWhiteSpace(stored.PickedUpUrl))
+        {
+            _logger.LogInformation(
+                "Yemeksepeti order has no picked-up callback; order_picked_up is skipped. ConnectionId={ConnectionId}",
+                connection.ConnectionId);
+            return Task.CompletedTask;
+        }
+
+        return SendPickedUpAsync(connection, order, stored, ProviderFulfillmentMode.RestaurantCourier, "vendor-delivery", ct);
+    }
+
+    /// <summary>Not usable for this provider: the handover needs the order's callback address, which only the stored order holds.</summary>
     public Task MarkDeliveredAsync(ProviderConnectionContext connection, string externalOrderId, CancellationToken ct)
-        => throw new NotSupportedException("Yemeksepeti MarkDelivered is not implemented.");
+        => throw new NotSupportedException("Yemeksepeti handovers are reported with their stored order (callback address and order type).");
+
+    /// <summary>
+    /// Reports that the customer collected a pickup order (WAS-320): <c>order_picked_up</c>. Yemeksepeti has no delivered
+    /// report, so a delivery order fails before any request or credential; Wasla completes it on its own (WAS-319).
+    /// </summary>
+    public Task MarkDeliveredAsync(ProviderConnectionContext connection, ProviderOrderReference order, CancellationToken ct) =>
+        SendPickedUpAsync(connection, order, StoredOrder.Parse(order), ProviderFulfillmentMode.CustomerPickup, "pickup", ct);
+
+    /// <summary>
+    /// Sends <c>order_picked_up</c> to the order's <c>callbackUrls.orderPickedUpUrl</c> (Update Order Status). The contract
+    /// allows it "only for vendor delivery and pickup orders", and each caller means one of them: an order of another type,
+    /// or one whose type the stored payload does not show, fails before any request or credential.
+    /// </summary>
+    private async Task SendPickedUpAsync(
+        ProviderConnectionContext connection,
+        ProviderOrderReference order,
+        StoredOrder stored,
+        ProviderFulfillmentMode mode,
+        string typeName,
+        CancellationToken ct)
+    {
+        if (stored.FulfillmentMode != mode)
+        {
+            throw new InvalidOperationException(
+                $"The stored Yemeksepeti order {order.ExternalOrderId} is not a {typeName} order; order_picked_up is not sent for this step.");
+        }
+
+        var url = CallbackAddress(stored.PickedUpUrl, "orderPickedUpUrl", order);
+        await SendStatusAsync(connection, url, new StatusUpdate { Status = "order_picked_up" }, "OrderPickedUp", ct);
+    }
+
+    /// <summary>
+    /// Takes products out of an accepted order (WAS-375, "Modify Order Products"): a whole line as <c>REMOVAL</c>, some of
+    /// its units as <c>CHANGE</c> of <c>quantity</c> to the number that is left. Completing means only that the middleware
+    /// took the request over (202): the platform decides afterwards, and the middleware reports it to the plugin endpoint as
+    /// <c>PRODUCT_ORDER_MODIFICATION_SUCCESSFUL</c> with the updated order, or as <c>…_FAILED</c>. Lines that are not the
+    /// stored order's, and a choice that leaves nothing in it, fail before any request or credential.
+    /// </summary>
+    public async Task RemoveItemsAsync(
+        ProviderConnectionContext connection, ProviderOrderReference order, IReadOnlyList<ProviderItemRemoval> removals, CancellationToken ct)
+    {
+        var stored = StoredOrder.Parse(order);
+        var url = CallbackAddress(stored.ProductModificationUrl, "orderProductModificationUrl", order);
+        var body = new ProductModificationRequest { Modifications = new ProductModifications { Products = Modifications(order, stored.Products, removals) } };
+        await SendStatusAsync(connection, url, body, "ModifyProducts", ct);
+    }
+
+    private static List<ProductModification> Modifications(
+        ProviderOrderReference order, IReadOnlyList<StoredProduct> products, IReadOnlyList<ProviderItemRemoval> removals)
+    {
+        if (removals.Count == 0 || removals.Select(r => r.Line).Distinct().Count() != removals.Count)
+            throw new ArgumentException("A change needs at least one product, and each only once.", nameof(removals));
+
+        var modifications = new List<ProductModification>();
+        foreach (var removal in removals)
+        {
+            var product = removal.Line >= 0 && removal.Line < products.Count ? products[removal.Line] : null;
+            // The middleware wants both codes of a product, and Wasla makes none up. An id that names two lines cannot say
+            // which one is meant.
+            if (product is null || !YemeksepetiProducts.IsKnownByCode(product.Id, product.RemoteCode)
+                || products.Count(p => p.Id == product.Id) > 1
+                || product.Quantity != removal.CurrentQuantity
+                || removal.Quantity < 1 || removal.Quantity > removal.CurrentQuantity
+                || !IsNamed(product, removal.ProductName))
+            {
+                throw new InvalidOperationException(
+                    $"The stored Yemeksepeti order {order.ExternalOrderId} does not have the chosen product at line {removal.Line}, or not its codes; nothing was sent.");
+            }
+
+            var left = removal.CurrentQuantity - removal.Quantity;
+            modifications.Add(new ProductModification
+            {
+                Id = product.Id!,
+                RemoteCode = product.RemoteCode!,
+                Quantity = left == 0 ? null : left.ToString(CultureInfo.InvariantCulture),
+                Modification = left == 0
+                    ? new ModificationKind { Type = "REMOVAL" }
+                    : new ModificationKind { Type = "CHANGE", Properties = ["quantity"] }
+            });
+        }
+
+        if (removals.Sum(r => r.Quantity) >= products.Sum(p => p.Quantity))
+            throw new InvalidOperationException($"Nothing would be left in Yemeksepeti order {order.ExternalOrderId}; nothing was sent.");
+        return modifications;
+    }
+
+    /// <summary>Whether it is the product the host stored under this name; a very long name is stored cut.</summary>
+    private static bool IsNamed(StoredProduct product, string name) =>
+        product.Name?.Trim() is { } stored && (stored == name || name.Length >= 100 && stored.StartsWith(name, StringComparison.Ordinal));
 
     private DateTimeOffset AcceptanceTime(StoredOrder order, int preparationMinutes)
     {
@@ -150,45 +301,43 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     }
 
     /// <summary>
-    /// The callback address, only when it is an absolute https address on the configured middleware host. The bearer
-    /// token is never sent anywhere else, whatever an order payload says.
+    /// The callback address, only when it is an absolute https address on the configured callback origin
+    /// (<see cref="YemeksepetiOptions.CallbackBaseUrl"/>, else the middleware host). The bearer token is never sent
+    /// anywhere else, whatever an order payload says.
     /// </summary>
     private Uri CallbackAddress(string? value, string field, ProviderOrderReference order)
     {
-        var middleware = _httpClient.BaseAddress
-            ?? throw new InvalidOperationException("The Yemeksepeti middleware base address is not configured.");
+        var allowed = string.IsNullOrWhiteSpace(_options.CallbackBaseUrl)
+            ? _httpClient.BaseAddress ?? throw new InvalidOperationException("The Yemeksepeti middleware base address is not configured.")
+            : new Uri(_options.CallbackBaseUrl, UriKind.Absolute);
         if (string.IsNullOrWhiteSpace(value)
             || !Uri.TryCreate(value, UriKind.Absolute, out var url)
             || url.Scheme != Uri.UriSchemeHttps
             || !string.IsNullOrEmpty(url.UserInfo)
-            || !string.Equals(url.IdnHost, middleware.IdnHost, StringComparison.OrdinalIgnoreCase)
-            || url.Port != middleware.Port)
+            || !string.Equals(url.IdnHost, allowed.IdnHost, StringComparison.OrdinalIgnoreCase)
+            || url.Port != allowed.Port)
         {
             throw new InvalidOperationException(
-                $"The stored Yemeksepeti order {order.ExternalOrderId} has no {field} on the configured middleware host.");
+                $"The stored Yemeksepeti order {order.ExternalOrderId} has no {field} on the configured callback host.");
         }
 
         return url;
     }
 
+    /// <summary>
+    /// Sends one authenticated <c>POST</c> to <paramref name="url"/>: an order status update or a change of its products with
+    /// <paramref name="body"/>, or, without one, a call whose contract has no request body (preparation-completed).
+    /// </summary>
     private async Task SendStatusAsync(
-        ProviderConnectionContext connection, Uri url, StatusUpdate body, string operation, CancellationToken ct)
+        ProviderConnectionContext connection, Uri url, object? body, string operation, CancellationToken ct)
     {
-        var credentials = await connection.Credentials.GetCredentialsAsync(ct);
-        var username = credentials.ApiKey;
-        var password = credentials.ApiSecret;
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
-            throw new InvalidOperationException(
-                $"Yemeksepeti plugin credentials (username/password) are missing for PlatformConnection {connection.ConnectionId}.");
-
-        var cacheKey = TokenCacheKey(connection.ConnectionId, username, password);
-        var token = await GetOrRefreshTokenAsync(connection.ConnectionId, cacheKey, username, password, ct);
+        var access = await AuthorizeAsync(connection, ct);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
-            Content = JsonContent.Create(body, options: JsonOptions)
+            Content = body is null ? null : JsonContent.Create(body, body.GetType(), options: JsonOptions)
         };
-        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token.AccessToken);
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", access.Token.AccessToken);
 
         var sw = Stopwatch.StartNew();
         using var response = await _httpClient.SendAsync(request, ct);
@@ -199,7 +348,7 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
             // A rejected token is not reused: the next action asks for a new one.
-            EvictToken(cacheKey, token);
+            Discard(access);
         }
 
         _logger.LogWarning(
@@ -213,6 +362,29 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     }
 
     // ── Token handling ────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The connection's middleware bearer token, from its credentials and the token cache. Order status updates and the
+    /// store calls (<see cref="YemeksepetiStoreClient"/>, WAS-334) both authorize here, so every change to where the
+    /// plugin credentials come from applies to both. Throws <see cref="InvalidOperationException"/> before any request
+    /// when the credentials are missing, and <see cref="ProviderRequestException"/> when the login is refused.
+    /// </summary>
+    internal async Task<MiddlewareAccess> AuthorizeAsync(ProviderConnectionContext connection, CancellationToken ct)
+    {
+        var credentials = await connection.Credentials.GetCredentialsAsync(ct);
+        var username = credentials.ApiKey;
+        var password = credentials.ApiSecret;
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+            throw new InvalidOperationException(
+                $"Yemeksepeti plugin credentials (username/password) are missing for PlatformConnection {connection.ConnectionId}.");
+
+        var cacheKey = TokenCacheKey(connection.ConnectionId, username, password);
+        var token = await GetOrRefreshTokenAsync(connection.ConnectionId, cacheKey, username, password, ct);
+        return new MiddlewareAccess(cacheKey, token);
+    }
+
+    /// <summary>Drops a token the middleware refused (401 or 403), so the next request logs in again.</summary>
+    internal void Discard(MiddlewareAccess access) => EvictToken(access.CacheKey, access.Token);
 
     /// <summary>
     /// Isolation key of a cached token: HMAC-SHA256 over the platform connection id, the login endpoint, the username
@@ -380,11 +552,11 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
             _logger.LogWarning(
                 "Provider request failed. Provider={Provider} Operation={Operation} StatusCode={StatusCode} ElapsedMs={ElapsedMs} ConnectionId={ConnectionId}",
                 "Yemeksepeti",
-                "Token",
+                LoginOperation,
                 (int)resp.StatusCode,
                 sw.ElapsedMilliseconds,
                 connectionId);
-            throw new ProviderRequestException("Yemeksepeti", "Token", (int)resp.StatusCode);
+            throw new ProviderRequestException("Yemeksepeti", LoginOperation, (int)resp.StatusCode);
         }
 
         await using var stream = await resp.Content.ReadAsStreamAsync(ct);
@@ -407,7 +579,15 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
     // ── Stored order ──────────────────────────────────────────────────────────
 
     /// <summary>The parts of a stored middleware order (the dispatch body) that a status update needs.</summary>
-    private sealed record StoredOrder(string? AcceptedUrl, string? RejectedUrl, DateTimeOffset? StatedTime)
+    private sealed record StoredOrder(
+        string? AcceptedUrl,
+        string? RejectedUrl,
+        string? PickedUpUrl,
+        string? PreparedUrl,
+        string? ProductModificationUrl,
+        DateTimeOffset? StatedTime,
+        ProviderFulfillmentMode? FulfillmentMode,
+        IReadOnlyList<StoredProduct> Products)
     {
         public static StoredOrder Parse(ProviderOrderReference order)
         {
@@ -421,24 +601,37 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
                 if (Text(root, "token") is { } token && !string.Equals(token, order.ExternalOrderId, StringComparison.Ordinal))
                     throw Unusable(order);
 
-                string? accepted = null, rejected = null;
+                string? accepted = null, rejected = null, pickedUp = null, prepared = null, modification = null;
                 if (root.TryGetProperty("callbackUrls", out var callbacks) && callbacks.ValueKind == JsonValueKind.Object)
                 {
                     accepted = Text(callbacks, "orderAcceptedUrl");
                     rejected = Text(callbacks, "orderRejectedUrl");
+                    pickedUp = Text(callbacks, "orderPickedUpUrl");
+                    prepared = Text(callbacks, "orderPreparedUrl");
+                    modification = Text(callbacks, "orderProductModificationUrl");
                 }
 
                 var pickup = string.Equals(Text(root, "expeditionType"), "pickup", StringComparison.OrdinalIgnoreCase);
                 var stated = pickup
                     ? Nested(root, "pickup", "pickupTime")
                     : Nested(root, "delivery", "expectedDeliveryTime");
-                return new StoredOrder(accepted, rejected, ParseTime(stated));
+                return new StoredOrder(
+                    accepted, rejected, pickedUp, prepared, modification, ParseTime(stated), YemeksepetiOrderType.FulfillmentMode(root), ProductsOf(root));
             }
             catch (JsonException)
             {
                 throw Unusable(order);
             }
         }
+
+        /// <summary>The products in the order's own list order, which is the order of the lines Wasla shows.</summary>
+        private static List<StoredProduct> ProductsOf(JsonElement root) =>
+            root.TryGetProperty("products", out var products) && products.ValueKind == JsonValueKind.Array
+                ? products.EnumerateArray()
+                    .Where(p => p.ValueKind == JsonValueKind.Object)
+                    .Select(p => new StoredProduct(Text(p, "id"), Text(p, "remoteCode"), Text(p, "name"), YemeksepetiProducts.Quantity(p) ?? 1))
+                    .ToList()
+                : [];
 
         private static InvalidOperationException Unusable(ProviderOrderReference order) =>
             new($"The stored payload of Yemeksepeti order {order.ExternalOrderId} is not a middleware order.");
@@ -453,9 +646,18 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
             DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time) ? time : null;
     }
 
+    /// <summary>One product of a stored order, with what the middleware knows it by.</summary>
+    private sealed record StoredProduct(string? Id, string? RemoteCode, string? Name, int Quantity);
+
     // ── Token cache entry ─────────────────────────────────────────────────────
 
-    private sealed record CachedToken(string AccessToken, DateTimeOffset ExpiresAt);
+    internal sealed record CachedToken(string AccessToken, DateTimeOffset ExpiresAt);
+
+    /// <summary>A token and the cache entry it came from; it names no credential.</summary>
+    internal readonly record struct MiddlewareAccess(string CacheKey, CachedToken Token)
+    {
+        public override string ToString() => "MiddlewareAccess { [redacted] }";
+    }
 
     private sealed class TokenSlot
     {
@@ -506,5 +708,43 @@ public sealed class YemeksepetiFoodPlatformClient : IFoodPlatformClient
 
         [JsonPropertyName("reason")]
         public string? Reason { get; init; }
+    }
+
+    // "Modify Order Products" (WAS-375): one REMOVAL in this shape was taken over by the middleware on 2026-12-31. A CHANGE
+    // follows the contract's example and was never sent.
+    private sealed class ProductModificationRequest
+    {
+        [JsonPropertyName("modifications")]
+        public required ProductModifications Modifications { get; init; }
+    }
+
+    private sealed class ProductModifications
+    {
+        [JsonPropertyName("products")]
+        public required IReadOnlyList<ProductModification> Products { get; init; }
+    }
+
+    private sealed class ProductModification
+    {
+        [JsonPropertyName("id")]
+        public required string Id { get; init; }
+
+        [JsonPropertyName("remoteCode")]
+        public required string RemoteCode { get; init; }
+
+        [JsonPropertyName("quantity")]
+        public string? Quantity { get; init; }
+
+        [JsonPropertyName("modification")]
+        public required ModificationKind Modification { get; init; }
+    }
+
+    private sealed class ModificationKind
+    {
+        [JsonPropertyName("type")]
+        public required string Type { get; init; }
+
+        [JsonPropertyName("properties")]
+        public IReadOnlyList<string>? Properties { get; init; }
     }
 }
