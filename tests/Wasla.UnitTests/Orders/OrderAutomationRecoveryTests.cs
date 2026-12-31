@@ -362,6 +362,71 @@ public sealed class OrderAutomationRecoveryTests : IDisposable
     }
 
     /// <summary>
+    /// WAS-401: the operator approves an order that arrived without a pending receipt, and the Web process stops before it
+    /// creates the receipt. The approval has stored that it is owed, so the Worker's recovery creates it, once.
+    /// </summary>
+    [Fact]
+    public async Task AStopBetweenTheOperatorsApprovalAndItsReceipt_IsRecovered_WithOneReceipt()
+    {
+        var orderId = await ApprovedWithoutItsReceiptAsync("operator-stopped");
+        Assert.True((await OrderAsync("operator-stopped")).FirstReceiptDue);
+
+        await Worker().SyncTenantAsync(_tenant, Ct);
+        await Worker().SyncTenantAsync(_tenant, Ct);
+
+        Assert.Equal([orderId], await ReceiptOrderIdsAsync());
+        Assert.False((await OrderAsync("operator-stopped")).FirstReceiptDue);
+        Assert.Equal(["operator-stopped"], _provider.Accepted);
+    }
+
+    [Fact]
+    public async Task AnOperatorsApproval_WithAutomaticReceiptsOff_OwesNone_EvenWhenTheyAreTurnedOnLater()
+    {
+        var orderId = await ApprovedWithoutItsReceiptAsync("operator-off", autoPrint: false);
+        Assert.False((await OrderAsync("operator-off")).FirstReceiptDue);
+
+        await using (var db = await _tenants.CreateAsync(_tenant, Ct))
+            await db.TenantOperationalSettings.ExecuteUpdateAsync(s => s.SetProperty(x => x.AutoPrintReceiptOnAutoApprove, true), Ct);
+        await Worker().SyncTenantAsync(_tenant, Ct);
+
+        Assert.Empty(await ReceiptStatusesAsync(orderId));
+    }
+
+    /// <summary>What happened to the approved order before the recovery ran decides whether it still gets its receipt.</summary>
+    [Theory]
+    [InlineData("the platform cancelled it")]
+    [InlineData("the kitchen marked it ready")]
+    [InlineData("automatic receipts were turned off")]
+    [InlineData("an operator cancelled its receipt")]
+    public async Task AnApprovedOrderThatShouldHaveNoReceipt_GetsNoneFromTheRecovery(string meanwhile)
+    {
+        var orderId = await ApprovedWithoutItsReceiptAsync("operator-meanwhile");
+        await using (var db = await _tenants.CreateAsync(_tenant, Ct))
+        {
+            switch (meanwhile)
+            {
+                case "the platform cancelled it":
+                    _provider.Orders = [ProviderOrder("operator-meanwhile", "Cancelled")];
+                    break;
+                case "the kitchen marked it ready":
+                    Assert.True((await Actions().MarkReadyForPickupAsync(_tenant, orderId, Ct)).Succeeded);
+                    break;
+                case "automatic receipts were turned off":
+                    await db.TenantOperationalSettings.ExecuteUpdateAsync(s => s.SetProperty(x => x.AutoPrintReceiptOnAutoApprove, false), Ct);
+                    break;
+                default:
+                    await AddReceiptAsync(orderId, PrintJobStatus.Cancelled);
+                    break;
+            }
+        }
+
+        await Worker().SyncTenantAsync(_tenant, Ct);
+
+        Assert.DoesNotContain(PrintJobStatus.Pending, await ReceiptStatusesAsync(orderId));
+        Assert.False((await OrderAsync("operator-meanwhile")).FirstReceiptDue);
+    }
+
+    /// <summary>
     /// The Worker stopped before the automatic approval; the operator's Approve then times out. The operator has decided
     /// the order, so the pending approval ended before that call, and the Worker's recovery sends no second accept. A
     /// second order still pending in the same pass is approved by the recovery, so the recovery did run.
@@ -569,6 +634,20 @@ public sealed class OrderAutomationRecoveryTests : IDisposable
             UpdatedAt = DateTime.UtcNow
         });
         await db.SaveChangesAsync(Ct);
+    }
+
+    /// <summary>An order that arrived with Auto Approve off and was approved by the operator, up to the receipt that never came.</summary>
+    private async Task<Guid> ApprovedWithoutItsReceiptAsync(string externalOrderId, bool autoPrint = true)
+    {
+        await SeedTenantAsync(TenantOperationalMode.Live, autoApprove: false, autoPrint);
+        _provider.Orders = [ProviderOrder(externalOrderId, "Created")];
+        await Worker().SyncTenantAsync(_tenant, Ct);
+        var arrived = await OrderAsync(externalOrderId);
+        Assert.False(arrived.FirstReceiptDue);
+
+        Assert.True((await Actions().TryApproveAsync(_tenant, arrived.Id, Ct)).Succeeded);
+        Assert.Empty(await ReceiptOrderIdsAsync());
+        return arrived.Id;
     }
 
     private async Task<Order> OrderAsync(string externalOrderId)
