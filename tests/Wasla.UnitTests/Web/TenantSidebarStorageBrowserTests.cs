@@ -163,7 +163,12 @@ public sealed class TenantSidebarStorageBrowserTests : IAsyncLifetime
         Assert.Equal("false", stored.GetProperty("sidebar").GetString());
         Assert.Equal("light", stored.GetProperty("theme").GetString());
         Assert.Equal("keep", stored.GetProperty("unrelated").GetString());
-        Assert.Equal(3, stored.GetProperty("count").GetInt32());
+        // The page itself adds one key: the language it came in, which tells the other tabs (wasla-language.js, WAS-405).
+        // The sidebar adds its own and nothing else.
+        Assert.Equal("en-US", stored.GetProperty("language").GetString());
+        Assert.Equal(
+            new[] { SidebarKey, "Wasla.language", "Wasla.tenant.theme", "wasla.test.unrelated" }.Order(StringComparer.Ordinal),
+            stored.GetProperty("keys").EnumerateArray().Select(key => key.GetString()!));
         AssertNoPageErrors(await StateAsync(browser, ct), "storage available");
     }
 
@@ -418,7 +423,8 @@ public sealed class TenantSidebarStorageBrowserTests : IAsyncLifetime
     private static async Task<JsonElement> StoredAsync(HeadlessChromium browser, CancellationToken ct) =>
         await browser.EvaluateAsync<JsonElement>($$"""
             ({ sidebar: localStorage.getItem('{{SidebarKey}}'), theme: localStorage.getItem('Wasla.tenant.theme'),
-               unrelated: localStorage.getItem('wasla.test.unrelated'), count: localStorage.length })
+               unrelated: localStorage.getItem('wasla.test.unrelated'), language: localStorage.getItem('Wasla.language'),
+               keys: Object.keys(localStorage).sort() })
             """, ct);
 
     // A real mouse click on the backdrop beside the open drawer (inline-end side), after checking the backdrop is on top there.
