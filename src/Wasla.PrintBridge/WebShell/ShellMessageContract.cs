@@ -92,7 +92,9 @@ public static partial class ShellMessageContract
         ReceiptShown,
         ReceiptLanguage,
         ReceiptHeader,
-        ReceiptFooter
+        ReceiptFooter,
+        ReceiptTextSize,
+        ReceiptTextWeight
     }
 
     internal sealed record Field(string Name, FieldKind Kind, bool Required);
@@ -149,7 +151,9 @@ public static partial class ShellMessageContract
                 new("shown", FieldKind.ReceiptShown, Required: true),
                 new("language", FieldKind.ReceiptLanguage, Required: true),
                 new("headerText", FieldKind.ReceiptHeader, Required: true),
-                new("footerText", FieldKind.ReceiptFooter, Required: true)
+                new("footerText", FieldKind.ReceiptFooter, Required: true),
+                new("textSize", FieldKind.ReceiptTextSize, Required: true),
+                new("textWeight", FieldKind.ReceiptTextWeight, Required: true)
             ]),
             [LogsOpenFolder] = new(ShellCommandType.LogsOpenFolder, [RequestIdField]),
             // Exactly the operational settings the app edits (test mode and poll intervals); no other setting can be named.
@@ -489,6 +493,18 @@ public static class ShellMessageParser
                 if (!TryString(value, out var footerText) || footerText.Length > ReceiptTemplateLimits.FooterMaxLength || footerText.Any(c => char.IsControl(c) && c != '\n'))
                     return false;
                 command = command with { ReceiptSettings = Settings(command) with { FooterText = footerText } };
+                return true;
+
+            case ShellMessageContract.FieldKind.ReceiptTextSize:
+                if (!TryString(value, out var textSize) || !ReceiptTextSizes.IsKnown(textSize))
+                    return false;
+                command = command with { ReceiptSettings = Settings(command) with { TextSize = textSize } };
+                return true;
+
+            case ShellMessageContract.FieldKind.ReceiptTextWeight:
+                if (!TryString(value, out var textWeight) || !ReceiptTextWeights.IsKnown(textWeight))
+                    return false;
+                command = command with { ReceiptSettings = Settings(command) with { TextWeight = textWeight } };
                 return true;
 
             default:

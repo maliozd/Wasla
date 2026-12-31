@@ -155,7 +155,16 @@ public sealed record IpcHistoryResolvePayload(Guid JobId, bool Printed);
 public sealed record IpcReceiptGetPayload(Guid JobId);
 
 /// <param name="Shown">The parts of the receipt that are printed, of <see cref="ReceiptFieldNames.All"/>; the others are not.</param>
-public sealed record IpcReceiptSettingsPayload(string Version, string[] Shown, string Language, string HeaderText, string FooterText);
+/// <param name="TextSize">One of <see cref="ReceiptTextSizes"/>.</param>
+/// <param name="TextWeight">One of <see cref="ReceiptTextWeights"/>.</param>
+public sealed record IpcReceiptSettingsPayload(
+    string Version,
+    string[] Shown,
+    string Language,
+    string HeaderText,
+    string FooterText,
+    string TextSize,
+    string TextWeight);
 
 public sealed record IpcSetupApplyPayload(string Link);
 
@@ -253,7 +262,9 @@ public static class PrintBridgeIpcMapping
                                            && ReceiptLanguageCodes.Supported.Contains(p.Language, StringComparer.Ordinal)
                                            && p.HeaderText is { Length: <= ReceiptTemplateLimits.HeaderMaxLength } && !HasControlCharacters(p.HeaderText)
                                            && p.FooterText is { Length: <= ReceiptTemplateLimits.FooterMaxLength }
-                                           && !HasControlCharacters(p.FooterText.Replace("\n", string.Empty, StringComparison.Ordinal)),
+                                           && !HasControlCharacters(p.FooterText.Replace("\n", string.Empty, StringComparison.Ordinal))
+                                           && ReceiptTextSizes.IsKnown(p.TextSize)
+                                           && ReceiptTextWeights.IsKnown(p.TextWeight),
             IpcSetupApplyPayload p => p.Link is { Length: > 0 and <= MaxLinkLength }
                                       && p.Link.StartsWith("wasla-printbridge://", StringComparison.OrdinalIgnoreCase)
                                       && !HasControlCharacters(p.Link),
@@ -411,7 +422,9 @@ public static class PrintBridgeIpcMapping
             ReceiptFieldNames.All.Where(f => settings.Fields.GetValueOrDefault(f)).ToArray(),
             ReceiptLanguageCodes.Normalize(settings.Language),
             settings.HeaderText ?? string.Empty,
-            settings.FooterText ?? string.Empty);
+            settings.FooterText ?? string.Empty,
+            ReceiptTextSizes.Normalize(settings.TextSize),
+            ReceiptTextWeights.Normalize(settings.TextWeight));
 
     public static IpcReceiptSettingsPayload ToWire(PrintBridgeReceiptSettingsChange change) =>
         new(
@@ -419,13 +432,15 @@ public static class PrintBridgeIpcMapping
             ReceiptFieldNames.All.Where(f => change.Fields?.GetValueOrDefault(f) == true).ToArray(),
             change.Language ?? string.Empty,
             change.HeaderText ?? string.Empty,
-            change.FooterText ?? string.Empty);
+            change.FooterText ?? string.Empty,
+            change.TextSize ?? string.Empty,
+            change.TextWeight ?? string.Empty);
 
     public static PrintBridgeReceiptSettings FromWire(IpcReceiptSettingsPayload settings) =>
-        new(settings.Version, FieldsOf(settings), settings.Language, settings.HeaderText, settings.FooterText);
+        new(settings.Version, FieldsOf(settings), settings.Language, settings.HeaderText, settings.FooterText, settings.TextSize, settings.TextWeight);
 
     public static PrintBridgeReceiptSettingsChange ToChange(IpcReceiptSettingsPayload settings) =>
-        new(settings.Version, FieldsOf(settings), settings.Language, settings.HeaderText, settings.FooterText);
+        new(settings.Version, FieldsOf(settings), settings.Language, settings.HeaderText, settings.FooterText, settings.TextSize, settings.TextWeight);
 
     private static Dictionary<string, bool> FieldsOf(IpcReceiptSettingsPayload settings) =>
         ReceiptFieldNames.All.ToDictionary(f => f, f => settings.Shown.Contains(f, StringComparer.Ordinal), StringComparer.Ordinal);

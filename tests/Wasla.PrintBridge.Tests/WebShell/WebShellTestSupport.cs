@@ -441,7 +441,7 @@ internal sealed class FakeStatusSource : IPrintBridgeEngine
         if (change.Version != ReceiptSettings.Version)
             return new PrintBridgeReceiptSettingsUpdate(false, ReceiptSettings);
         ReceiptSettings = new PrintBridgeReceiptSettings(
-            "v" + (ReceiptSettingsChanges.Count + 1), change.Fields!, change.Language!, change.HeaderText, change.FooterText);
+            "v" + (ReceiptSettingsChanges.Count + 1), change.Fields!, change.Language!, change.HeaderText, change.FooterText, change.TextSize!, change.TextWeight!);
         if (ReceiptSettingsAnswerLost is not null)
             throw ReceiptSettingsAnswerLost;
         return new PrintBridgeReceiptSettingsUpdate(true, ReceiptSettings);

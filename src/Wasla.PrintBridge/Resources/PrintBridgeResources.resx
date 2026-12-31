@@ -787,6 +787,33 @@ Fiş yazdırma arka planda sürüyor.</value>
   <data name="Shell.ReceiptSettings.ArabicNote" xml:space="preserve">
     <value>Arapça fişi her yazıcı basamaz; önce deneyin.</value>
   </data>
+  <data name="Shell.ReceiptSettings.TextSize" xml:space="preserve">
+    <value>Yazı boyutu</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSizeHelp" xml:space="preserve">
+    <value>Daha büyük yazı daha çok kâğıt kullanır. Fiş kâğıdı Düz yazı olan yazıcılarda boyut ve kalınlık değişmez.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Small" xml:space="preserve">
+    <value>Küçük</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Large" xml:space="preserve">
+    <value>Büyük</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraLarge" xml:space="preserve">
+    <value>Çok büyük</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextWeight" xml:space="preserve">
+    <value>Yazı kalınlığı</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextWeight.Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextWeight.Bold" xml:space="preserve">
+    <value>Kalın</value>
+  </data>
   <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
     <value>Fiş başlığı</value>
   </data>

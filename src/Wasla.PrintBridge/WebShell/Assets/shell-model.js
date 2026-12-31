@@ -41,7 +41,7 @@
     'history.resolve': ['requestId', 'itemRef', 'printed'],
     'receipt.load': ['requestId', 'itemRef'],
     'receiptSettings.load': ['requestId'],
-    'receiptSettings.save': ['requestId', 'version', 'shown', 'language', 'headerText', 'footerText'],
+    'receiptSettings.save': ['requestId', 'version', 'shown', 'language', 'headerText', 'footerText', 'textSize', 'textWeight'],
     'logs.openFolder': ['requestId'],
     'settings.save': ['requestId', 'testMode', 'idlePollSeconds', 'busyPollSeconds', 'errorPollSeconds'],
     'theme.save': ['requestId', 'theme'],
@@ -67,12 +67,15 @@
   var PRINTER_STATES = ['ready', 'notConfigured', 'notFound', 'dryRun', 'unavailable'];
   var RECEIPT_STATUSES = ['printed', 'printing', 'pending', 'failed', 'unreported', 'skipped', 'uncertain'];
   var THEMES = ['system', 'light', 'dark'];
-  // Mirrors ReceiptFieldNames, ReceiptLanguageCodes, ReceiptTemplateLimits and ShellReceiptSettingsOutcomes on the host.
+  // Mirrors ReceiptFieldNames, ReceiptLanguageCodes, ReceiptTextSizes, ReceiptTextWeights, ReceiptTemplateLimits and
+  // ShellReceiptSettingsOutcomes on the host.
   var RECEIPT_FIELDS = ['waslaLogo', 'restaurantName', 'platformName', 'receivedTime', 'paymentMethod', 'customerName', 'customerPhone',
     'deliveryAddress', 'productNotes', 'productOptions', 'subtotal', 'discount', 'deliveryFee', 'footerMessage'];
   // How receipts go to the printer (ReceiptForms on the host): a picture for its paper, or plain text.
   var RECEIPT_FORMS = ['80mm', '58mm', 'text'];
   var RECEIPT_LANGUAGES = ['tr', 'en', 'ar', 'ru'];
+  var RECEIPT_TEXT_SIZES = ['small', 'normal', 'large', 'extraLarge'];
+  var RECEIPT_TEXT_WEIGHTS = ['normal', 'bold'];
   var RECEIPT_TEXT_LIMITS = { header: 60, footer: 160 };
   var RECEIPT_SETTINGS_OUTCOMES = ['loaded', 'saved', 'changed', 'failed', 'unknown'];
   var OUTCOMES = ['succeeded', 'failed', 'busy', 'duplicate', 'rejected', 'cancelled'];
@@ -303,7 +306,9 @@
       && isReceiptFieldList(value.shown)
       && RECEIPT_LANGUAGES.indexOf(value.language) >= 0
       && isString(value.headerText)
-      && isString(value.footerText);
+      && isString(value.footerText)
+      && RECEIPT_TEXT_SIZES.indexOf(value.textSize) >= 0
+      && RECEIPT_TEXT_WEIGHTS.indexOf(value.textWeight) >= 0;
   }
 
   function isReceiptFieldList(value) {
@@ -376,6 +381,10 @@
         return RECEIPT_LANGUAGES.indexOf(value) >= 0;
       case 'receiptForm':
         return RECEIPT_FORMS.indexOf(value) >= 0;
+      case 'textSize':
+        return RECEIPT_TEXT_SIZES.indexOf(value) >= 0;
+      case 'textWeight':
+        return RECEIPT_TEXT_WEIGHTS.indexOf(value) >= 0;
       case 'headerText':
         return isString(value) && value.length <= RECEIPT_TEXT_LIMITS.header && !CONTROL.test(value);
       case 'footerText':
@@ -579,7 +588,7 @@
 
   function withReceipt(settings, changes) {
     var next = {};
-    ['version', 'shown', 'language', 'headerText', 'footerText'].forEach(function (key) {
+    ['version', 'shown', 'language', 'headerText', 'footerText', 'textSize', 'textWeight'].forEach(function (key) {
       next[key] = Object.prototype.hasOwnProperty.call(changes, key) ? changes[key] : settings[key];
     });
     return next;

@@ -232,6 +232,31 @@
                 </div>
                 <div class="pb-row-controls"><span class="pb-list"><select class="pb-select" id="receipt-language" aria-describedby="receipt-language-help"></select></span></div>
               </div>
+              <div class="pb-row">
+                <div class="pb-row-text">
+                  <label class="pb-row-title" for="receipt-text-size" data-i18n="Shell.ReceiptSettings.TextSize"></label>
+                  <p class="pb-row-help" id="receipt-text-help" data-i18n="Shell.ReceiptSettings.TextSizeHelp"></p>
+                </div>
+                <div class="pb-row-controls">
+                  <span class="pb-list"><select class="pb-select" id="receipt-text-size" data-receipt-choice="textSize" aria-describedby="receipt-text-help">
+                    <option value="small" data-i18n="Shell.ReceiptSettings.TextSize.Small"></option>
+                    <option value="normal" data-i18n="Shell.ReceiptSettings.TextSize.Normal"></option>
+                    <option value="large" data-i18n="Shell.ReceiptSettings.TextSize.Large"></option>
+                    <option value="extraLarge" data-i18n="Shell.ReceiptSettings.TextSize.ExtraLarge"></option>
+                  </select></span>
+                </div>
+              </div>
+              <div class="pb-row">
+                <div class="pb-row-text">
+                  <label class="pb-row-title" for="receipt-text-weight" data-i18n="Shell.ReceiptSettings.TextWeight"></label>
+                </div>
+                <div class="pb-row-controls">
+                  <span class="pb-list"><select class="pb-select" id="receipt-text-weight" data-receipt-choice="textWeight" aria-describedby="receipt-text-help">
+                    <option value="normal" data-i18n="Shell.ReceiptSettings.TextWeight.Normal"></option>
+                    <option value="bold" data-i18n="Shell.ReceiptSettings.TextWeight.Bold"></option>
+                  </select></span>
+                </div>
+              </div>
               <div class="pb-row pb-texts">
                 <div class="pb-text">
                   <label class="pb-row-title" for="receipt-header" data-i18n="Shell.ReceiptSettings.Header"></label>

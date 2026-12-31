@@ -791,6 +791,33 @@ Receipt printing continues in the background.</value>
   <data name="Shell.ReceiptSettings.ArabicNote" xml:space="preserve">
     <value>Not every printer can print Arabic; try it first.</value>
   </data>
+  <data name="Shell.ReceiptSettings.TextSize" xml:space="preserve">
+    <value>Text size</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSizeHelp" xml:space="preserve">
+    <value>Larger text uses more paper. Printers whose receipt paper is Plain text keep their own size and weight.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Small" xml:space="preserve">
+    <value>Small</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Large" xml:space="preserve">
+    <value>Large</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraLarge" xml:space="preserve">
+    <value>Extra large</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextWeight" xml:space="preserve">
+    <value>Text weight</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextWeight.Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextWeight.Bold" xml:space="preserve">
+    <value>Bold</value>
+  </data>
   <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
     <value>Receipt header</value>
   </data>

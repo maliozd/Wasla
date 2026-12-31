@@ -787,6 +787,33 @@
   <data name="Shell.ReceiptSettings.ArabicNote" xml:space="preserve">
     <value>لا تستطيع كل الطابعات الطباعة بالعربية؛ جرّب أولًا.</value>
   </data>
+  <data name="Shell.ReceiptSettings.TextSize" xml:space="preserve">
+    <value>حجم النص</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSizeHelp" xml:space="preserve">
+    <value>النص الأكبر يستهلك ورقًا أكثر. الطابعات التي ورق إيصالها «نص عادي» لا يتغيّر حجم نصها ولا سماكته.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Small" xml:space="preserve">
+    <value>صغير</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Normal" xml:space="preserve">
+    <value>عادي</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Large" xml:space="preserve">
+    <value>كبير</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraLarge" xml:space="preserve">
+    <value>كبير جدًا</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextWeight" xml:space="preserve">
+    <value>سماكة النص</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextWeight.Normal" xml:space="preserve">
+    <value>عادية</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextWeight.Bold" xml:space="preserve">
+    <value>عريضة</value>
+  </data>
   <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
     <value>رأس الإيصال</value>
   </data>
