@@ -224,10 +224,10 @@ internal sealed class ReceiptFonts
     {
         public float WidthAt(int size) => Width * size / UnitsPerEm;
 
-        public void Paint(ReceiptImage image, float left, float baseline, int size, bool thicker = false)
+        public void Paint(ReceiptImage image, float left, float baseline, int size)
         {
             var scale = size / UnitsPerEm;
-            Outline.Paint(image, new Vector2(left, baseline - Baseline * scale), scale, thicker);
+            Outline.Paint(image, new Vector2(left, baseline - Baseline * scale), scale);
         }
     }
 }

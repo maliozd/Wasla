@@ -24,8 +24,7 @@ internal readonly record struct TextPiece(string Text, TextStyle Style, PieceDir
 /// are counted from the side where the language starts; an Arabic page is the mirror image. Margins between two blocks do
 /// not add up, the larger one counts, as in the approved drawing's style sheet.
 /// </summary>
-/// <param name="thickerText">Every stroke of a text is one dot thicker. The text takes the same room, and the logo and lines do not change.</param>
-internal sealed class ReceiptPage(int width, bool rightToLeft, bool thickerText = false)
+internal sealed class ReceiptPage(int width, bool rightToLeft)
 {
     private const int MaxBalancedLines = 6;
 
@@ -249,7 +248,7 @@ internal sealed class ReceiptPage(int width, bool rightToLeft, bool thickerText 
         {
             x += part.Before;
             var left = rightToLeft ? width - x - part.Width : x;
-            _paint.Add(image => part.Shape.Paint(image, left, baseline, part.Size, thickerText));
+            _paint.Add(image => part.Shape.Paint(image, left, baseline, part.Size));
             x += part.Width + part.After;
         }
 

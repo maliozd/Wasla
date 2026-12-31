@@ -107,7 +107,6 @@ public sealed class ReceiptPrinterSettingsController : BaseController
         showFooterMessage = settings.ShowFooterMessage,
         receiptLanguage = settings.ReceiptLanguage,
         receiptTextSize = settings.ReceiptTextSize,
-        receiptTextWeight = settings.ReceiptTextWeight,
         receiptHeaderText = settings.ReceiptHeaderText,
         receiptFooterText = settings.ReceiptFooterText
     };

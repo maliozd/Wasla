@@ -93,8 +93,7 @@ public static partial class ShellMessageContract
         ReceiptLanguage,
         ReceiptHeader,
         ReceiptFooter,
-        ReceiptTextSize,
-        ReceiptTextWeight
+        ReceiptTextSize
     }
 
     internal sealed record Field(string Name, FieldKind Kind, bool Required);
@@ -152,8 +151,7 @@ public static partial class ShellMessageContract
                 new("language", FieldKind.ReceiptLanguage, Required: true),
                 new("headerText", FieldKind.ReceiptHeader, Required: true),
                 new("footerText", FieldKind.ReceiptFooter, Required: true),
-                new("textSize", FieldKind.ReceiptTextSize, Required: true),
-                new("textWeight", FieldKind.ReceiptTextWeight, Required: true)
+                new("textSize", FieldKind.ReceiptTextSize, Required: true)
             ]),
             [LogsOpenFolder] = new(ShellCommandType.LogsOpenFolder, [RequestIdField]),
             // Exactly the operational settings the app edits (test mode and poll intervals); no other setting can be named.
@@ -499,12 +497,6 @@ public static class ShellMessageParser
                 if (!TryString(value, out var textSize) || !ReceiptTextSizes.IsKnown(textSize))
                     return false;
                 command = command with { ReceiptSettings = Settings(command) with { TextSize = textSize } };
-                return true;
-
-            case ShellMessageContract.FieldKind.ReceiptTextWeight:
-                if (!TryString(value, out var textWeight) || !ReceiptTextWeights.IsKnown(textWeight))
-                    return false;
-                command = command with { ReceiptSettings = Settings(command) with { TextWeight = textWeight } };
                 return true;
 
             default:

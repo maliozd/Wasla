@@ -78,8 +78,7 @@
     "showPaymentMethod": true,
     "language": "ar",
     "footerText": "شكراً لطلبكم.",
-    "textSize": "extraLarge",
-    "textWeight": "bold"
+    "textSize": "extraLarge"
   },
   "fulfillmentMode": "PlatformCourier"
 }

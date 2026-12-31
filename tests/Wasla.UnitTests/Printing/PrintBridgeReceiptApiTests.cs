@@ -172,26 +172,26 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
     }
 
     /// <summary>
-    /// The text size and weight are read and changed through both device APIs. A Print Bridge that does not send them, or
-    /// sends a value the server does not know, leaves them as they are.
+    /// The text size is read and changed through both device APIs. A Print Bridge that does not send it, or sends a value the
+    /// server does not know, leaves it as it is.
     /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task TheTextSizeAndWeight_AreChosenFromPrintBridge_AndLeftAloneByAnOlderOne(bool api)
+    public async Task TheTextSize_IsChosenFromPrintBridge_AndLeftAloneByAnOlderOne(bool api)
     {
         var read = await ReadAsync(_tenant, api);
-        Assert.Equal(("normal", "normal"), (read.TextSize, read.TextWeight));
+        Assert.Equal("normal", read.TextSize);
 
-        var saved = (await SaveAsync(_tenant, api, new(read.Version, null, null, null, null, "extraLarge", "bold"))).Settings;
-        Assert.Equal(("extraLarge", "bold"), (saved.TextSize, saved.TextWeight));
+        var saved = (await SaveAsync(_tenant, api, new(read.Version, null, null, null, null, "extraSmall"))).Settings;
+        Assert.Equal("extraSmall", saved.TextSize);
         Assert.NotEqual(read.Version, saved.Version);
 
         var older = (await SaveAsync(_tenant, api, new(saved.Version, null, "en", null, null))).Settings;
-        Assert.Equal(("extraLarge", "bold", "en"), (older.TextSize, older.TextWeight, older.Language));
+        Assert.Equal(("extraSmall", "en"), (older.TextSize, older.Language));
 
-        var unknown = (await SaveAsync(_tenant, api, new(older.Version, null, null, null, null, "huge", "light"))).Settings;
-        Assert.Equal((older.Version, "extraLarge", "bold"), (unknown.Version, unknown.TextSize, unknown.TextWeight));
+        var unknown = (await SaveAsync(_tenant, api, new(older.Version, null, null, null, null, "huge"))).Settings;
+        Assert.Equal((older.Version, "extraSmall"), (unknown.Version, unknown.TextSize));
     }
 
     private sealed class StoredSettings : IReceiptTemplateSettingsService
@@ -233,7 +233,7 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
             new JsonSerializerOptions(JsonSerializerDefaults.Web)))!.AsObject();
 
         Assert.Equal(["saved", "settings"], json.Select(p => p.Key));
-        Assert.Equal(["version", "fields", "language", "headerText", "footerText", "textSize", "textWeight"], json["settings"]!.AsObject().Select(p => p.Key));
+        Assert.Equal(["version", "fields", "language", "headerText", "footerText", "textSize"], json["settings"]!.AsObject().Select(p => p.Key));
         Assert.True((bool)json["settings"]!["fields"]!["restaurantName"]!);
     }
 

@@ -791,7 +791,10 @@
     <value>حجم النص</value>
   </data>
   <data name="Shell.ReceiptSettings.TextSizeHelp" xml:space="preserve">
-    <value>النص الأكبر يستهلك ورقًا أكثر. الطابعات التي ورق إيصالها «نص عادي» لا يتغيّر حجم نصها ولا سماكته.</value>
+    <value>النص الأكبر يستهلك ورقًا أكثر. الطابعات التي ورق إيصالها «نص عادي» لا يتغيّر حجم نصها.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraSmall" xml:space="preserve">
+    <value>صغير جدًا</value>
   </data>
   <data name="Shell.ReceiptSettings.TextSize.Small" xml:space="preserve">
     <value>صغير</value>
@@ -804,15 +807,6 @@
   </data>
   <data name="Shell.ReceiptSettings.TextSize.ExtraLarge" xml:space="preserve">
     <value>كبير جدًا</value>
-  </data>
-  <data name="Shell.ReceiptSettings.TextWeight" xml:space="preserve">
-    <value>سماكة النص</value>
-  </data>
-  <data name="Shell.ReceiptSettings.TextWeight.Normal" xml:space="preserve">
-    <value>عادية</value>
-  </data>
-  <data name="Shell.ReceiptSettings.TextWeight.Bold" xml:space="preserve">
-    <value>عريضة</value>
   </data>
   <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
     <value>رأس الإيصال</value>

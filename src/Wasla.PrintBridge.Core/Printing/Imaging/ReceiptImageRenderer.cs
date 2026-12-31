@@ -57,10 +57,7 @@ public sealed class ReceiptImageRenderer
     {
         private readonly string _language = payload.ResolveLanguage();
         private readonly int _percent = ReceiptTextSizes.Percent(payload.Template?.TextSize, isNarrowPaper: paper == ReceiptPaper.Mm58);
-        private readonly ReceiptPage _page = new(
-            (int)paper,
-            payload.ResolveLanguage() == ReceiptLanguageCodes.Arabic,
-            thickerText: ReceiptTextWeights.Normalize(payload.Template?.TextWeight) == ReceiptTextWeights.Bold);
+        private readonly ReceiptPage _page = new((int)paper, payload.ResolveLanguage() == ReceiptLanguageCodes.Arabic);
         private bool _separate;
 
         private TextStyle Normal => Style(31, 44);

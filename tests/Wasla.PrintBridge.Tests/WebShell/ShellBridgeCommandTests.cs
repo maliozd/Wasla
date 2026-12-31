@@ -156,7 +156,7 @@ public sealed class ShellBridgeCommandTests : IDisposable
     }
 
     private const string SaveReceiptSettings =
-        "\"version\":\"v1\",\"shown\":[\"subtotal\"],\"language\":\"en\",\"headerText\":\"\",\"footerText\":\"Bye\",\"textSize\":\"large\",\"textWeight\":\"bold\"";
+        "\"version\":\"v1\",\"shown\":[\"subtotal\"],\"language\":\"en\",\"headerText\":\"\",\"footerText\":\"Bye\",\"textSize\":\"large\"";
 
     /// <summary>A save whose answer is lost is read again: what the server has decides what the page is told.</summary>
     [Theory]
@@ -180,9 +180,9 @@ public sealed class ShellBridgeCommandTests : IDisposable
         Assert.Equal((outcome, _localizer[messageKey]), (answer.GetProperty("outcome").GetString(), answer.GetProperty("message").GetString()));
         Assert.Equal(outcome == "failed", answer.GetProperty("settings").ValueKind == JsonValueKind.Null);
         var sent = Assert.Single(_rig.Engine.ReceiptSettingsChanges);
-        Assert.Equal(("large", "bold"), (sent.TextSize, sent.TextWeight));
+        Assert.Equal("large", sent.TextSize);
         if (outcome == "saved")
-            Assert.Equal(("large", "bold"), (answer.GetProperty("settings").GetProperty("textSize").GetString(), answer.GetProperty("settings").GetProperty("textWeight").GetString()));
+            Assert.Equal("large", answer.GetProperty("settings").GetProperty("textSize").GetString());
     }
 
     [Fact]

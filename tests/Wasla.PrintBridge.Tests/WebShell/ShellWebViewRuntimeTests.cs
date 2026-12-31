@@ -835,16 +835,13 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await WaitUntilAsync(() => Task.FromResult(source.ReceiptSettingsChanges.Count == 4));
             Assert.Equal("Lale Lokantası", source.ReceiptSettingsChanges[3].HeaderText);
 
-            // The text size and weight are lists beside the language, saved as soon as they are chosen.
+            // The text size is a list below the language, saved as soon as it is chosen.
             await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-settings-panel').getAttribute('aria-busy')") == "false");
-            Assert.Equal("normal normal", await EvalAsync(core, "document.getElementById('receipt-text-size').value + ' ' + document.getElementById('receipt-text-weight').value"));
-            await EvalAsync(core, "(e => { e.value = 'extraLarge'; e.dispatchEvent(new Event('change')); })(document.getElementById('receipt-text-size')); 'chosen'");
+            Assert.Equal("normal", await EvalAsync(core, "document.getElementById('receipt-text-size').value"));
+            Assert.Equal("extraSmall small normal large extraLarge", await EvalAsync(core, "[...document.getElementById('receipt-text-size').options].map(o => o.value).join(' ')"));
+            await EvalAsync(core, "(e => { e.value = 'extraSmall'; e.dispatchEvent(new Event('change')); })(document.getElementById('receipt-text-size')); 'chosen'");
             await WaitUntilAsync(() => Task.FromResult(source.ReceiptSettingsChanges.Count == 5));
-            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-settings-panel').getAttribute('aria-busy')") == "false");
-            await EvalAsync(core, "(e => { e.value = 'bold'; e.dispatchEvent(new Event('change')); })(document.getElementById('receipt-text-weight')); 'chosen'");
-            await WaitUntilAsync(() => Task.FromResult(source.ReceiptSettingsChanges.Count == 6));
-            Assert.Equal(("extraLarge", "normal"), (source.ReceiptSettingsChanges[4].TextSize, source.ReceiptSettingsChanges[4].TextWeight));
-            Assert.Equal(("extraLarge", "bold", "Lale Lokantası"), (source.ReceiptSettingsChanges[5].TextSize, source.ReceiptSettingsChanges[5].TextWeight, source.ReceiptSettingsChanges[5].HeaderText));
+            Assert.Equal(("extraSmall", "Lale Lokantası"), (source.ReceiptSettingsChanges[4].TextSize, source.ReceiptSettingsChanges[4].HeaderText));
             await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-header').value") == "Lale Lokantası");
         });
 

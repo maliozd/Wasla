@@ -57,7 +57,6 @@
       showFooterMessage: true,
       receiptLanguage: lang,
       receiptTextSize: "normal",
-      receiptTextWeight: "normal",
       receiptHeaderText: "",
       receiptFooterText: getDefaultFooter(lang)
     };
@@ -151,9 +150,6 @@
       if (!key || el.disabled) return;
       next[key] = !!el.checked;
     });
-    document.querySelectorAll(".wasla-receipt-template-choice").forEach(function (el) {
-      if (el.value) next[el.getAttribute("data-setting")] = el.value;
-    });
 
     const headerEl = document.getElementById("receiptHeaderText");
     const footerEl = document.getElementById("receiptFooterText");
@@ -164,6 +160,8 @@
     }
     const languageEl = document.getElementById("receiptLanguageSelect");
     next.receiptLanguage = languageEl ? normalizeLanguage(languageEl.value) : normalizeLanguage(currentTemplate.receiptLanguage);
+    const sizeEl = document.getElementById("receiptTextSizeSelect");
+    if (sizeEl && sizeEl.value) next.receiptTextSize = sizeEl.value;
     return next;
   }
 
@@ -221,9 +219,8 @@
       if (!key) return;
       el.checked = !!currentTemplate[key];
     });
-    document.querySelectorAll(".wasla-receipt-template-choice").forEach(function (el) {
-      el.value = currentTemplate[el.getAttribute("data-setting")];
-    });
+    const sizeEl = document.getElementById("receiptTextSizeSelect");
+    if (sizeEl) sizeEl.value = currentTemplate.receiptTextSize;
 
     const headerEl = document.getElementById("receiptHeaderText");
     const footerEl = document.getElementById("receiptFooterText");
@@ -409,8 +406,8 @@
 
   // --- The preview: the receipt Print Bridge draws (WAS-332), in HTML. Its order, texts and sizes are those of
   // ReceiptImageRenderer; the sizes are printer dots in wasla-theme.css. It shows one sample order the restaurant delivers,
-  // whose times and amounts the server has written in each receipt language. The text size and weight are those of an 80 mm
-  // printer: a factor on the letters and their line heights, and every stroke one dot thicker. ---
+  // whose times and amounts the server has written in each receipt language. The text size is the one of an 80 mm printer: a
+  // factor on the letters and their line heights. ---
 
   // A name or a note keeps its own direction, and a number always reads from left to right.
   function own(text) { return "<bdi>" + escapeHtml(text) + "</bdi>"; }
@@ -431,8 +428,7 @@
 
   function paper(template, lang, html) {
     const percent = Number((opts.textPercents || {})[template.receiptTextSize]) || 100;
-    return "<div class=\"wasla-receipt-preview-paper" + (template.receiptTextWeight === "bold" ? " wasla-receipt-preview-paper--bold" : "")
-      + "\" style=\"--receipt-text: " + percent / 100 + "\" lang=\"" + lang + "\" dir=\"" + (lang === "ar" ? "rtl" : "ltr")
+    return "<div class=\"wasla-receipt-preview-paper\" style=\"--receipt-text: " + percent / 100 + "\" lang=\"" + lang + "\" dir=\"" + (lang === "ar" ? "rtl" : "ltr")
       + "\"><div class=\"wasla-receipt-preview-content\">" + html + "</div></div>";
   }
 
@@ -534,7 +530,7 @@
   }
 
   function bind() {
-    document.querySelectorAll(".wasla-receipt-template-toggle, .wasla-receipt-template-choice, #receiptHeaderText, #receiptFooterText").forEach(function (el) {
+    document.querySelectorAll(".wasla-receipt-template-toggle, #receiptTextSizeSelect, #receiptHeaderText, #receiptFooterText").forEach(function (el) {
       el.addEventListener("input", function () {
         const next = readTemplateFromUi();
         syncMessageFieldsState(next);

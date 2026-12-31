@@ -791,7 +791,10 @@
     <value>Размер текста</value>
   </data>
   <data name="Shell.ReceiptSettings.TextSizeHelp" xml:space="preserve">
-    <value>Чем крупнее текст, тем больше расход бумаги. На принтерах, где для бумаги чеков выбрано «Обычный текст», размер и толщина не меняются.</value>
+    <value>Чем крупнее текст, тем больше расход бумаги. На принтерах, где для бумаги чеков выбрано «Обычный текст», размер не меняется.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraSmall" xml:space="preserve">
+    <value>Очень мелкий</value>
   </data>
   <data name="Shell.ReceiptSettings.TextSize.Small" xml:space="preserve">
     <value>Мелкий</value>
@@ -804,15 +807,6 @@
   </data>
   <data name="Shell.ReceiptSettings.TextSize.ExtraLarge" xml:space="preserve">
     <value>Очень крупный</value>
-  </data>
-  <data name="Shell.ReceiptSettings.TextWeight" xml:space="preserve">
-    <value>Толщина текста</value>
-  </data>
-  <data name="Shell.ReceiptSettings.TextWeight.Normal" xml:space="preserve">
-    <value>Обычная</value>
-  </data>
-  <data name="Shell.ReceiptSettings.TextWeight.Bold" xml:space="preserve">
-    <value>Жирная</value>
   </data>
   <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
     <value>Заголовок чека</value>

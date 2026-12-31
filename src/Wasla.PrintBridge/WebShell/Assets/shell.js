@@ -694,8 +694,7 @@
       language: w.language,
       headerText: w.headerText,
       footerText: w.footerText,
-      textSize: w.textSize,
-      textWeight: w.textWeight
+      textSize: w.textSize
     });
     renderReceiptSettings();
   }
@@ -790,9 +789,7 @@
     var languages = current.languages.map(function (l) { return { value: l.culture.slice(0, 2), label: l.nativeName, lang: l.culture }; });
     fillOptions(byId('receipt-language'), languages, languages.map(function (l) { return l.value; }).join('|'));
     byId('receipt-language').value = shown.language;
-    document.querySelectorAll('[data-receipt-choice]').forEach(function (list) {
-      list.value = shown[list.getAttribute('data-receipt-choice')];
-    });
+    byId('receipt-text-size').value = shown.textSize;
     // A picture has every letter; only the printer's own font may lack the Arabic ones.
     byId('receipt-language-help').hidden = shown.language !== 'ar' || current.printer.receiptForm !== 'text';
     var texts = receiptSettings.texts || { header: shown.headerText, footer: shown.footerText };
@@ -833,14 +830,8 @@
         return model.withReceiptLanguage(settings, event.target.value, receiptSettings.defaultFooters);
       });
     });
-    document.querySelectorAll('[data-receipt-choice]').forEach(function (list) {
-      list.addEventListener('change', function () {
-        wantReceiptSettings(function (settings) {
-          var chosen = {};
-          chosen[list.getAttribute('data-receipt-choice')] = list.value;
-          return model.withReceipt(settings, chosen);
-        });
-      });
+    byId('receipt-text-size').addEventListener('change', function (event) {
+      wantReceiptSettings(function (settings) { return model.withReceipt(settings, { textSize: event.target.value }); });
     });
     byId('receipt-header').addEventListener('input', onReceiptTextsEdited);
     byId('receipt-footer').addEventListener('input', onReceiptTextsEdited);

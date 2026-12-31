@@ -969,15 +969,15 @@ public sealed class OrderSettingsBrowserTests
     }
 
     /// <summary>
-    /// The text size and weight: named choices whose sentences say that larger text uses more paper and that plain text does
-    /// not change. The preview follows them at once, on both of its papers and without leaving them, the logo keeps its size,
+    /// The text size: a named choice whose sentences say that larger text uses more paper and that plain text does not
+    /// change. The preview follows it at once, on both of its papers and without leaving them, the logo keeps its size,
     /// and what was saved is there when the page is opened again.
     /// </summary>
     [Theory]
     [InlineData("tr-TR", "tr", 1440)]
     [InlineData("ar-SA", "ar", 1440)]
     [InlineData("ru-RU", "ru", 390)]
-    public async Task TheReceiptsTextSizeAndWeight_AreChosenAndSaved_AndThePreviewFollows(string culture, string language, int width)
+    public async Task TheReceiptsTextSize_IsChosenAndSaved_AndThePreviewFollows(string culture, string language, int width)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync();
@@ -993,30 +993,31 @@ public sealed class OrderSettingsBrowserTests
               const inside = paper => { const box = paper.getBoundingClientRect(); return [...paper.querySelectorAll('*')].every(el => { const r = el.getBoundingClientRect(); return r.left >= box.left - 1 && r.right <= box.right + 1; }); };
               return {
                 size: document.getElementById('receiptTextSizeSelect').value,
-                weight: document.getElementById('receiptTextWeightSelect').value,
+                sizes: [...document.getElementById('receiptTextSizeSelect').options].map(o => o.textContent.trim()),
                 letters: parseFloat(getComputedStyle(content).fontSize),
                 time: parseFloat(getComputedStyle(papers[1].querySelector('.wasla-receipt-preview-frame-time')).fontSize),
                 height: content.getBoundingClientRect().height,
                 logo: papers[0].querySelector('.wasla-receipt-preview-logo').getBoundingClientRect().width,
-                bold: papers.map(paper => getComputedStyle(paper.firstElementChild).textShadow !== 'none'),
                 inside: papers.every(inside),
                 pageFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-                help: [...document.querySelectorAll('#receiptTextHelp, #receiptTextPlainNote')].map(p => p.textContent.trim())
+                help: [...document.querySelectorAll('#receiptTextSizeHelp, #receiptTextSizePlainNote')].map(p => p.textContent.trim())
               };
             })()
             """;
         var normal = await browser.EvaluateAsync<JsonElement>(Read, ct);
-        Assert.Equal(("normal", "normal"), (Text(normal, "size"), Text(normal, "weight")));
-        Assert.All(normal.GetProperty("bold").EnumerateArray(), bold => Assert.False(bold.GetBoolean()));
+        Assert.Equal("normal", normal.GetProperty("size").GetString());
         Assert.Equal(
-            new[] { Resource(culture, "Settings.ReceiptText.Description"), Resource(culture, "Settings.ReceiptText.PlainTextNote") },
+            new[] { "ExtraSmall", "Small", "Normal", "Large", "ExtraLarge" }.Select(size => Resource(culture, "Settings.ReceiptTextSize." + size)),
+            normal.GetProperty("sizes").EnumerateArray().Select(size => size.GetString()));
+        Assert.Equal(
+            new[] { Resource(culture, "Settings.ReceiptTextSize.Description"), Resource(culture, "Settings.ReceiptTextSize.PlainTextNote") },
             normal.GetProperty("help").EnumerateArray().Select(p => p.GetString()));
         Assert.Equal(
-            new[] { Resource(culture, "Settings.ReceiptText.Size"), Resource(culture, "Settings.ReceiptText.Weight") },
-            (await browser.AccessibleNodesAsync(".wasla-receipt-template-choice", ct)).Select(n => n.Name));
+            Resource(culture, "Settings.ReceiptTextSize.Title"),
+            Assert.Single(await browser.AccessibleNodesAsync("#receiptTextSizeSelect", ct)).Name);
 
-        var before = normal;
-        foreach (var size in new[] { ReceiptTextSizes.Small, ReceiptTextSizes.Large, ReceiptTextSizes.ExtraLarge })
+        var before = 0.0;
+        foreach (var size in ReceiptTextSizes.All)
         {
             await ChooseAsync("receiptTextSizeSelect", size);
             var shown = await browser.EvaluateAsync<JsonElement>(Read, ct);
@@ -1025,15 +1026,12 @@ public sealed class OrderSettingsBrowserTests
             Assert.Equal(Number(normal, "time") * factor, Number(shown, "time"), 1);
             Assert.Equal(Number(normal, "logo"), Number(shown, "logo"), 1);
             Assert.True(shown.GetProperty("inside").GetBoolean(), $"A line leaves the paper in {size}.");
-            Assert.True(size == ReceiptTextSizes.Small ? Number(shown, "height") < Number(normal, "height") : Number(shown, "height") > Number(before, "height"), size);
-            before = shown;
+            Assert.True(shown.GetProperty("pageFits").GetBoolean(), $"The page scrolls sideways in {size}.");
+            Assert.True(Number(shown, "height") > before, $"{size} is not longer than the size before it.");
+            before = Number(shown, "height");
         }
 
-        await ChooseAsync("receiptTextWeightSelect", ReceiptTextWeights.Bold);
-        var bold = await browser.EvaluateAsync<JsonElement>(Read, ct);
-        Assert.All(bold.GetProperty("bold").EnumerateArray(), isBold => Assert.True(isBold.GetBoolean()));
-        Assert.Equal(Number(before, "height"), Number(bold, "height"), 1);
-        Assert.True(bold.GetProperty("inside").GetBoolean() && bold.GetProperty("pageFits").GetBoolean());
+        await ChooseAsync("receiptTextSizeSelect", ReceiptTextSizes.ExtraSmall);
         await browser.EvaluateAsync<bool>("(() => { document.getElementById('receiptTextSizeSelect').closest('section').scrollIntoView({ block: 'start', behavior: 'instant' }); return true; })()", ct);
         await SaveScreenshotAsync(browser, $"receipt-text-{culture}-{width}", ct);
 
@@ -1042,7 +1040,7 @@ public sealed class OrderSettingsBrowserTests
         await browser.NavigateAsync(new Uri(host.BaseAddress, "/settings/receipt-printer"), ct);
         Assert.True(await browser.WaitForAsync(Rendered, Wait, ct), "The preview did not render again.");
         var again = await browser.EvaluateAsync<JsonElement>(Read, ct);
-        Assert.Equal(("extraLarge", "bold"), (Text(again, "size"), Text(again, "weight")));
+        Assert.Equal("extraSmall", again.GetProperty("size").GetString());
         Assert.Null(host.ServerErrors);
 
         Task ChooseAsync(string id, string value) => browser.EvaluateAsync<bool>($$"""
@@ -1054,7 +1052,6 @@ public sealed class OrderSettingsBrowserTests
             })()
             """, ct);
 
-        static string? Text(JsonElement read, string name) => read.GetProperty(name).GetString();
         static double Number(JsonElement read, string name) => read.GetProperty(name).GetDouble();
     }
 

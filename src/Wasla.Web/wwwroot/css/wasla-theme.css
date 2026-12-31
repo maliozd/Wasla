@@ -1049,12 +1049,6 @@ body.wasla-tenant.wasla-app .wasla-onboarding-icon {
   min-width: 10.5rem;
 }
 
-.wasla-receipt-text-choice {
-  display: flex;
-  flex-direction: column;
-  min-width: 8.5rem;
-}
-
 /* Receipt creation timing — vertical choice group */
 .wasla-receipt-timing-section .receipt-timing-section {
   display: flex;
@@ -1572,11 +1566,6 @@ label.receipt-timing-option:hover:not(:has(.receipt-timing-option__radio:disable
 
 .wasla-receipt-preview-content b {
   font-weight: 600;
-}
-
-/* Every stroke one dot thicker, as the printer gets it: the text once more, one dot to the right. */
-.wasla-receipt-preview-paper--bold .wasla-receipt-preview-content {
-  text-shadow: var(--dot) 0 #000;
 }
 
 .wasla-receipt-preview-logo {

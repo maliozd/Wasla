@@ -25,7 +25,7 @@ public static partial class PrintBridgeIpcProtocol
     /// choice to the settings (WAS-361), the content of a receipt (WAS-362) and the receipt settings (WAS-363), and
     /// <c>history.query</c> lost its date range and answers with the days. 8 added how receipts go to the printer
     /// (WAS-332) to <c>printer.save</c> and the settings, and to the receipt settings the Wasla logo's name (WAS-80) and the
-    /// text size and weight, which a version 7 side would reject, so the service accepts only 8.
+    /// text size, which a version 7 side would reject, so the service accepts only 8.
     /// </summary>
     public const int Version = 8;
 

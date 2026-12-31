@@ -566,18 +566,18 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
             api.JobActionPaths(jobId));
     }
 
-    /// <summary>The text size and weight reach the app; a server that does not know them prints Normal, and that is what is shown.</summary>
+    /// <summary>The text size reaches the app; a server that does not know it prints Normal, and that is what is shown.</summary>
     [Theory]
-    [InlineData("", "normal", "normal")]
-    [InlineData(""","textSize":"extraLarge","textWeight":"bold" """, "extraLarge", "bold")]
-    public async Task TheReceiptSettings_CarryTheTextSizeAndWeight_AlsoFromAnOlderServer(string sent, string size, string weight)
+    [InlineData("", "normal")]
+    [InlineData(""","textSize":"extraSmall" """, "extraSmall")]
+    public async Task TheReceiptSettings_CarryTheTextSize_AlsoFromAnOlderServer(string sent, string size)
     {
         var api = new FakeWaslaApi { ReceiptSettings = $$"""{"version":"v1","fields":{"subtotal":true},"language":"tr"{{sent}}}""" };
         using var harness = CreateHarness(api, dryRun: false);
 
         var settings = await harness.Runtime.GetReceiptSettingsAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal((size, weight), (settings.TextSize, settings.TextWeight));
+        Assert.Equal(size, settings.TextSize);
     }
 
     /// <summary>WAS-332: the app's preview is the picture that was printed, dot by dot, with the text beside it.</summary>

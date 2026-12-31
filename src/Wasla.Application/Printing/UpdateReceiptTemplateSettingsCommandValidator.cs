@@ -14,11 +14,7 @@ public sealed class UpdateReceiptTemplateSettingsCommandValidator
 
         RuleFor(x => x.ReceiptTextSize)
             .Must(v => v is null || ReceiptTextSizes.IsKnown(v))
-            .WithMessage("Settings.ReceiptText.Invalid");
-
-        RuleFor(x => x.ReceiptTextWeight)
-            .Must(v => v is null || ReceiptTextWeights.IsKnown(v))
-            .WithMessage("Settings.ReceiptText.Invalid");
+            .WithMessage("Settings.ReceiptTextSize.Invalid");
 
         RuleFor(x => x.ReceiptHeaderText)
             .Must(v => string.IsNullOrWhiteSpace(v)

@@ -11,8 +11,8 @@ namespace Wasla.PrintBridge.Tests;
 /// <summary>
 /// The receipt drawn as a picture (WAS-332), against stored pictures in <c>ReceiptImages</c>: a payload (<c>.json</c>) and the
 /// picture it gives (<c>.png</c>, one bit for each printer dot), named with its paper. The first eleven are the states of the
-/// drawing the owner approved on 2026-12-31; the <c>text-*</c> ones are the text sizes and weights the owner chose from the
-/// same day. Every name, address and number in them is invented.
+/// drawing the owner approved on 2026-12-31; the <c>text-*</c> ones are the text sizes the owner chose the same
+/// day. Every name, address and number in them is invented.
 /// <para>
 /// To accept a change of the layout, run these tests once with <c>WASLA_UPDATE_RECEIPT_IMAGES=1</c>, look at every changed
 /// picture, and commit it.
@@ -106,77 +106,27 @@ public sealed class ReceiptImageTests
         Assert.Equal(ReceiptLogo.Height + 12, on.Height - off.Height);
     }
 
-    /// <summary>A size or weight this version does not know prints as Normal, and so does a payload that has neither.</summary>
+    /// <summary>A size this version does not know prints as Normal, and so does a payload that has none.</summary>
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("huge")]
     [InlineData("LARGE")]
-    public void AnUnknownTextSizeOrWeight_IsNormal(string? value)
+    public void AnUnknownTextSize_IsNormal(string? value)
     {
         foreach (var name in new[] { "own-courier.80mm", "own-courier.58mm" })
-            AssertSame(Draw(Stored(name), PaperOf(name)), WithText(name, value, value));
+            AssertSame(Draw(Stored(name), PaperOf(name)), InSize(name, value));
     }
 
     [Theory]
     [InlineData("own-courier.80mm")]
     [InlineData("own-courier.58mm")]
     [InlineData("everything-arabic.58mm")]
-    public void ALargerText_MakesALongerReceipt_AndABoldOneDoesNot(string name)
+    public void ALargerText_MakesALongerReceipt(string name)
     {
-        var heights = ReceiptTextSizes.All.Select(size => WithText(name, size, null).Height).ToArray();
+        var heights = ReceiptTextSizes.All.Select(size => InSize(name, size).Height).ToArray();
 
         Assert.Equal(heights.Order().Distinct(), heights);
-        Assert.Equal(heights, ReceiptTextSizes.All.Select(size => WithText(name, size, ReceiptTextWeights.Bold).Height));
-    }
-
-    /// <summary>
-    /// Bold: every stroke is one dot thicker than in Normal, also where the text ends at the paper's edge, as Arabic lines
-    /// do: there it grows inwards. No dot of the letters is lost.
-    /// </summary>
-    [Theory]
-    [InlineData("المجموع الفرعي", true)]
-    [InlineData("شارع التجربة 12", true)]
-    [InlineData("₺1.819,90", false)]
-    [InlineData("Kapıda kredi kartı", false)]
-    public void ABoldStroke_IsOneDotThicker_UpToTheEdgeOfThePaper(string text, bool rightToLeft)
-    {
-        const int width = 384;
-        var shape = new ReceiptFonts().Shape(text, false, rightToLeft);
-        ReceiptImage Paint(float left, bool thicker)
-        {
-            var image = new ReceiptImage(width, 60);
-            shape.Paint(image, left, 40, 31, thicker);
-            return image;
-        }
-
-        // Moved until the last letter touches the edge.
-        var left = Enumerable.Range(0, 40).Select(step => width - shape.WidthAt(31) + step / 4f)
-            .First(at => Enumerable.Range(0, 60).Any(y => Paint(at, false).IsBlack(width - 1, y)));
-        var (normal, bold) = (Paint(left, false), Paint(left, true));
-
-        for (var y = 0; y < normal.Height; y++)
-        {
-            for (var x = 0; x < width; x++)
-            {
-                if (!normal.IsBlack(x, y))
-                    continue;
-                var start = x;
-                while (x + 1 < width && normal.IsBlack(x + 1, y))
-                    x++;
-                Assert.All(Enumerable.Range(start, x - start + 1), dot => Assert.True(bold.IsBlack(dot, y)));
-                Assert.True(x + 1 < width ? bold.IsBlack(x + 1, y) : bold.IsBlack(start - 1, y), $"The stroke {start}-{x} in row {y} is not thicker.");
-            }
-        }
-    }
-
-    [Fact]
-    public void ABoldText_LeavesTheLogoAsItIs()
-    {
-        var (normal, bold) = (WithText("own-courier.80mm", null, null), WithText("own-courier.80mm", null, ReceiptTextWeights.Bold));
-
-        Assert.True(bold.Rows(0, 44 + ReceiptLogo.Height).SequenceEqual(normal.Rows(0, 44 + ReceiptLogo.Height)));
-        Assert.True(BlackDots(bold) > BlackDots(normal));
     }
 
     /// <summary>
@@ -217,6 +167,7 @@ public sealed class ReceiptImageTests
     /// very long texts of the stored pictures.)
     /// </summary>
     [Theory]
+    [InlineData("extraSmall")]
     [InlineData("small")]
     [InlineData("normal")]
     [InlineData("large")]
@@ -416,12 +367,11 @@ public sealed class ReceiptImageTests
         {
             template["showWaslaLogo"] = false;
             template["textSize"] = "extraLarge";
-            template["textWeight"] = "bold";
         }
 
         var with = new Printing.ReceiptFormatter(new Clock()).Format(payload.ToJsonString());
         payload.Remove("fulfillmentMode");
-        foreach (var part in new[] { "showWaslaLogo", "textSize", "textWeight" })
+        foreach (var part in new[] { "showWaslaLogo", "textSize" })
             (payload["template"] as JsonObject)?.Remove(part);
 
         Assert.Equal(new Printing.ReceiptFormatter(new Clock()).Format(payload.ToJsonString()), with);
@@ -540,11 +490,11 @@ public sealed class ReceiptImageTests
 
     internal static string Stored(string name) => File.ReadAllText(Path.Combine(Folder(), name + ".json"));
 
-    /// <summary>A stored receipt in another text size and weight.</summary>
-    private static ReceiptImage WithText(string name, string? size, string? weight)
+    /// <summary>A stored receipt in another text size.</summary>
+    private static ReceiptImage InSize(string name, string? size)
     {
         var payload = JsonNode.Parse(Stored(name))!;
-        (payload["template"]!["textSize"], payload["template"]!["textWeight"]) = (size, weight);
+        payload["template"]!["textSize"] = size;
         return Draw(payload.ToJsonString(), PaperOf(name));
     }
 

@@ -9,17 +9,15 @@ namespace Wasla.PrintBridge.WebShell;
 /// <param name="Version">Names the settings a change starts from.</param>
 /// <param name="Shown">The optional parts that are printed, of <see cref="ReceiptFieldNames.All"/>.</param>
 /// <param name="TextSize">One of <see cref="ReceiptTextSizes"/>.</param>
-/// <param name="TextWeight">One of <see cref="ReceiptTextWeights"/>.</param>
 public sealed record ShellReceiptSettings(
     string Version,
     IReadOnlyList<string> Shown,
     string Language,
     string HeaderText,
     string FooterText,
-    string TextSize,
-    string TextWeight)
+    string TextSize)
 {
-    public static readonly ShellReceiptSettings Empty = new(string.Empty, [], string.Empty, string.Empty, string.Empty, string.Empty, string.Empty);
+    public static readonly ShellReceiptSettings Empty = new(string.Empty, [], string.Empty, string.Empty, string.Empty, string.Empty);
 }
 
 /// <summary>Reply to <c>receiptSettings.load</c> and <c>receiptSettings.save</c>.</summary>
@@ -74,8 +72,7 @@ public sealed class ShellReceiptCommands(IPrintBridgeEngine engine, ShellHistory
             settings.Language,
             settings.HeaderText,
             settings.FooterText,
-            settings.TextSize,
-            settings.TextWeight);
+            settings.TextSize);
         PrintBridgeReceiptSettingsUpdate update;
         try
         {
@@ -120,8 +117,8 @@ public sealed class ShellReceiptCommands(IPrintBridgeEngine engine, ShellHistory
 
         var saved = Result(requestId, ShellReceiptSettingsOutcomes.Saved, localizer["Shell.ReceiptSettings.Saved"], now);
         return saved.Settings!.Shown.ToHashSet(StringComparer.Ordinal).SetEquals(wanted.Shown)
-               && (saved.Settings.Language, saved.Settings.HeaderText, saved.Settings.FooterText) == (wanted.Language, wanted.HeaderText, wanted.FooterText)
-               && (saved.Settings.TextSize, saved.Settings.TextWeight) == (wanted.TextSize, wanted.TextWeight)
+               && (saved.Settings.Language, saved.Settings.HeaderText, saved.Settings.FooterText, saved.Settings.TextSize)
+                   == (wanted.Language, wanted.HeaderText, wanted.FooterText, wanted.TextSize)
             ? saved
             : Result(requestId, ShellReceiptSettingsOutcomes.Changed, localizer["Shell.ReceiptSettings.Changed"], now);
     }
@@ -137,7 +134,6 @@ public sealed class ShellReceiptCommands(IPrintBridgeEngine engine, ShellHistory
                 ReceiptLanguageCodes.Normalize(settings.Language),
                 settings.HeaderText ?? string.Empty,
                 settings.FooterText ?? string.Empty,
-                ReceiptTextSizes.Normalize(settings.TextSize),
-                ReceiptTextWeights.Normalize(settings.TextWeight)),
+                ReceiptTextSizes.Normalize(settings.TextSize)),
             ReceiptLabelLocalizer.GetDefaultFooters());
 }

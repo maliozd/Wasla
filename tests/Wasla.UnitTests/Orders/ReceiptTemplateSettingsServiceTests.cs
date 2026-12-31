@@ -51,9 +51,9 @@ public sealed class ReceiptTemplateSettingsServiceTests : IDisposable
     /// <summary>Settings saved before the text size existed, and a value this version does not know, are Normal.</summary>
     [Theory]
     [InlineData("{\"showSubtotal\":false}")]
-    [InlineData("{\"showSubtotal\":false,\"receiptTextSize\":\"huge\",\"receiptTextWeight\":\"light\"}")]
-    [InlineData("{\"showSubtotal\":false,\"receiptTextSize\":null,\"receiptTextWeight\":null}")]
-    public async Task TheTextSizeAndWeight_AreNormalUntilTheyAreChosen(string stored)
+    [InlineData("{\"showSubtotal\":false,\"receiptTextSize\":\"huge\"}")]
+    [InlineData("{\"showSubtotal\":false,\"receiptTextSize\":null}")]
+    public async Task TheTextSize_IsNormalUntilItIsChosen(string stored)
     {
         await using (var db = await _db.CreateAsync(_tenantId, Ct))
         {
@@ -63,31 +63,34 @@ public sealed class ReceiptTemplateSettingsServiceTests : IDisposable
 
         var settings = await ReadAsync();
 
-        Assert.Equal(("normal", "normal", false), (settings.ReceiptTextSize, settings.ReceiptTextWeight, settings.ShowSubtotal));
-    }
-
-    [Fact]
-    public async Task TheTextSizeAndWeight_AreSavedEachByItself()
-    {
-        Assert.Equal("normal", (await ReadAsync()).ReceiptTextSize);
-
-        await SaveAsync(new(ReceiptTextSize: "extraLarge"));
-        await SaveAsync(new(ReceiptTextWeight: "bold"));
-        await SaveAsync(new(ShowCustomerPhone: false));
-
-        var settings = await ReadAsync();
-        Assert.Equal(("extraLarge", "bold", false), (settings.ReceiptTextSize, settings.ReceiptTextWeight, settings.ShowCustomerPhone));
+        Assert.Equal(("normal", false), (settings.ReceiptTextSize, settings.ShowSubtotal));
     }
 
     [Theory]
-    [InlineData("huge", null)]
-    [InlineData("", null)]
-    [InlineData(null, "Bold")]
-    public async Task AnUnknownTextSizeOrWeight_IsRefused(string? size, string? weight)
+    [InlineData("extraSmall")]
+    [InlineData("small")]
+    [InlineData("large")]
+    [InlineData("extraLarge")]
+    public async Task TheTextSize_IsSavedByItself(string size)
     {
-        var refused = await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => SaveAsync(new(ReceiptTextSize: size, ReceiptTextWeight: weight)));
+        Assert.Equal("normal", (await ReadAsync()).ReceiptTextSize);
 
-        Assert.Equal("Settings.ReceiptText.Invalid", Assert.Single(refused.Errors).ErrorMessage);
+        await SaveAsync(new(ReceiptTextSize: size));
+        await SaveAsync(new(ShowCustomerPhone: false));
+
+        var settings = await ReadAsync();
+        Assert.Equal((size, false), (settings.ReceiptTextSize, settings.ShowCustomerPhone));
+    }
+
+    [Theory]
+    [InlineData("huge")]
+    [InlineData("")]
+    [InlineData("Large")]
+    public async Task AnUnknownTextSize_IsRefused(string size)
+    {
+        var refused = await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => SaveAsync(new(ReceiptTextSize: size)));
+
+        Assert.Equal("Settings.ReceiptTextSize.Invalid", Assert.Single(refused.Errors).ErrorMessage);
     }
 
     [Fact]

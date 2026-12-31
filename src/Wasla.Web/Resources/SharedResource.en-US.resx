@@ -5616,18 +5616,15 @@
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Shows the discount line on the receipt of a discounted order.</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>Wasla logo</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>Shows the small Wasla logo at the top of the receipt.</value></data>
-  <data name="Settings.ReceiptText.Title" xml:space="preserve"><value>Text Size and Weight</value></data>
-  <data name="Settings.ReceiptText.Description" xml:space="preserve"><value>Choose the size and weight of the text on the receipt. Larger text uses more paper.</value></data>
-  <data name="Settings.ReceiptText.PlainTextNote" xml:space="preserve"><value>If Receipt paper is set to Plain text in Print Bridge, this setting does not change the receipt.</value></data>
-  <data name="Settings.ReceiptText.Size" xml:space="preserve"><value>Text size</value></data>
-  <data name="Settings.ReceiptText.Size.Small" xml:space="preserve"><value>Small</value></data>
-  <data name="Settings.ReceiptText.Size.Normal" xml:space="preserve"><value>Normal</value></data>
-  <data name="Settings.ReceiptText.Size.Large" xml:space="preserve"><value>Large</value></data>
-  <data name="Settings.ReceiptText.Size.ExtraLarge" xml:space="preserve"><value>Extra large</value></data>
-  <data name="Settings.ReceiptText.Weight" xml:space="preserve"><value>Text weight</value></data>
-  <data name="Settings.ReceiptText.Weight.Normal" xml:space="preserve"><value>Normal</value></data>
-  <data name="Settings.ReceiptText.Weight.Bold" xml:space="preserve"><value>Bold</value></data>
-  <data name="Settings.ReceiptText.Invalid" xml:space="preserve"><value>Invalid text size or weight.</value></data>
+  <data name="Settings.ReceiptTextSize.Title" xml:space="preserve"><value>Text Size</value></data>
+  <data name="Settings.ReceiptTextSize.Description" xml:space="preserve"><value>Choose the size of the text on the receipt. Larger text uses more paper.</value></data>
+  <data name="Settings.ReceiptTextSize.PlainTextNote" xml:space="preserve"><value>If Receipt paper is set to Plain text in Print Bridge, this setting does not change the receipt.</value></data>
+  <data name="Settings.ReceiptTextSize.ExtraSmall" xml:space="preserve"><value>Extra small</value></data>
+  <data name="Settings.ReceiptTextSize.Small" xml:space="preserve"><value>Small</value></data>
+  <data name="Settings.ReceiptTextSize.Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="Settings.ReceiptTextSize.Large" xml:space="preserve"><value>Large</value></data>
+  <data name="Settings.ReceiptTextSize.ExtraLarge" xml:space="preserve"><value>Extra large</value></data>
+  <data name="Settings.ReceiptTextSize.Invalid" xml:space="preserve"><value>Invalid text size.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>VAT</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>If an item is unavailable</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>leave it out</value></data>

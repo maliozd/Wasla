@@ -78,7 +78,7 @@ async function renderedPreview(template, extraSample, preOrder) {
       receiptLabels: labels,
       defaultFooters: { tr: "Teşekkürler" },
       logoUrl: "/images/brand/wasla-logo.svg",
-      textPercents: { small: 88, normal: 100, large: 115, extraLarge: 130 },
+      textPercents: { extraSmall: 77, small: 88, normal: 100, large: 115, extraLarge: 130 },
       preOrderTime: "20:30",
       sample: Object.assign(
         { platform: "Trendyol Go by Uber Eats", orderNumber: "47", platformCodes: "TY-45821 / 1E1" },
@@ -151,22 +151,21 @@ test("with every switch off the order, its products and the total are left", asy
   assert.deepEqual(read.split("\n"), ["Sipariş 47", "Platform: TY-45821 / 1E1", "2xTavuk Pilav₺1.205,00", "TOPLAM₺1.217,00"]);
 });
 
-test("the chosen text size and weight are on both papers, and Normal for settings that do not say them", async function () {
-  async function look(changes) {
+test("the chosen text size is on both papers, and Normal for settings that do not say it", async function () {
+  async function size(changes) {
     const host = { innerHTML: "" };
     const html = await renderedPreview(template("tr", changes), everything, host);
-    const papers = [html, host.innerHTML].map(function (paper) {
-      return { size: /style="--receipt-text: ([\d.]+)"/.exec(paper)[1], bold: paper.includes("wasla-receipt-preview-paper--bold") };
-    });
-    assert.deepEqual(papers[0], papers[1]);
-    return papers[0];
+    const sizes = [html, host.innerHTML].map(function (paper) { return /style="--receipt-text: ([\d.]+)"/.exec(paper)[1]; });
+    assert.equal(sizes[0], sizes[1]);
+    return sizes[0];
   }
 
-  assert.deepEqual(await look({}), { size: "1", bold: false });
-  assert.deepEqual(await look({ receiptTextSize: "small" }), { size: "0.88", bold: false });
-  assert.deepEqual(await look({ receiptTextSize: "large", receiptTextWeight: "bold" }), { size: "1.15", bold: true });
-  assert.deepEqual(await look({ receiptTextSize: "extraLarge" }), { size: "1.3", bold: false });
-  assert.deepEqual(await look({ receiptTextSize: "huge", receiptTextWeight: "light" }), { size: "1", bold: false });
+  assert.equal(await size({}), "1");
+  assert.equal(await size({ receiptTextSize: "extraSmall" }), "0.77");
+  assert.equal(await size({ receiptTextSize: "small" }), "0.88");
+  assert.equal(await size({ receiptTextSize: "large" }), "1.15");
+  assert.equal(await size({ receiptTextSize: "extraLarge" }), "1.3");
+  assert.equal(await size({ receiptTextSize: "huge" }), "1");
 });
 
 test("the pre-order frame is in the receipt's language, on a paper of its own, whatever the switches say", async function () {

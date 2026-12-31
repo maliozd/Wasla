@@ -46,8 +46,7 @@
     "language": "tr",
     "footerText": "Bizi tercih ettiğiniz için teşekkür ederiz.",
     "showDiscount": true,
-    "textSize": "normal",
-    "textWeight": "bold"
+    "textSize": "extraSmall"
   },
   "fulfillmentMode": "RestaurantCourier",
   "discountAmount": 50

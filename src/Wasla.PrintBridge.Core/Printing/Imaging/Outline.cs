@@ -100,8 +100,7 @@ internal sealed class Outline
     /// Blackens the dots the shape covers, after scaling it and moving its origin to <paramref name="origin"/>. Each dot's
     /// covered area is summed exactly from the lines (a signed area accumulated along the row), then compared once.
     /// </summary>
-    /// <param name="thicker">Makes every stroke one dot thicker: to the right, or inwards where the paper ends.</param>
-    public void Paint(ReceiptImage image, Vector2 origin, float scale, bool thicker = false)
+    public void Paint(ReceiptImage image, Vector2 origin, float scale)
     {
         if (_lines.Count == 0)
             return;
@@ -127,21 +126,11 @@ internal sealed class Outline
         for (var y = 0; y < height; y++)
         {
             var covered = 0f;
-            var stroke = -1;
-            for (var x = 0; x <= width; x++)
+            for (var x = 0; x < width; x++)
             {
                 covered += area[y * stride + x];
-                if (x < width && MathF.Abs(covered) >= BlackFrom)
-                {
+                if (MathF.Abs(covered) >= BlackFrom)
                     image.Blacken(left + x, top + y);
-                    stroke = stroke < 0 ? x : stroke;
-                }
-                else if (stroke >= 0)
-                {
-                    if (thicker)
-                        image.Blacken(left + x < image.Width ? left + x : left + stroke - 1, top + y);
-                    stroke = -1;
-                }
             }
         }
     }
