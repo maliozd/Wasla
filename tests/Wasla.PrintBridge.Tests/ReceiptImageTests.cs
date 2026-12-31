@@ -211,9 +211,13 @@ public sealed class ReceiptImageTests
         Assert.InRange(With(longer + "\nn", amount).Height - With("n\nn", amount).Height, 0, 4);
     }
 
-    /// <summary>Two centred lines are made about equally long, but no word is broken for it (Normal stays as it was approved).</summary>
+    /// <summary>
+    /// Two centred lines are made about equally long, but no word is broken for it. (One wider than the paper has to be: the
+    /// very long texts of the stored pictures.)
+    /// </summary>
     [Theory]
     [InlineData("small")]
+    [InlineData("normal")]
     [InlineData("large")]
     [InlineData("extraLarge")]
     public void ACentredName_KeepsItsWordsWhole(string size)

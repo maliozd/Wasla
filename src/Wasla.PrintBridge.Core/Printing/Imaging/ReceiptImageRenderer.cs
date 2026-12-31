@@ -60,10 +60,7 @@ public sealed class ReceiptImageRenderer
         private readonly ReceiptPage _page = new(
             (int)paper,
             payload.ResolveLanguage() == ReceiptLanguageCodes.Arabic,
-            thickerText: ReceiptTextWeights.Normalize(payload.Template?.TextWeight) == ReceiptTextWeights.Bold)
-        {
-            KeepsCenteredWordsWhole = ReceiptTextSizes.Normalize(payload.Template?.TextSize) != ReceiptTextSizes.Normal
-        };
+            thickerText: ReceiptTextWeights.Normalize(payload.Template?.TextWeight) == ReceiptTextWeights.Bold);
         private bool _separate;
 
         private TextStyle Normal => Style(31, 44);

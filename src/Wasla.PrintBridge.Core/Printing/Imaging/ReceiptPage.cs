@@ -52,12 +52,6 @@ internal sealed class ReceiptPage(int width, bool rightToLeft, bool thickerText 
 
     public int Width => width;
 
-    /// <summary>
-    /// Centred lines are evened out only as far as no word breaks for it. Off for the text size Normal, which stays as the
-    /// owner approved it, dot for dot.
-    /// </summary>
-    public bool KeepsCenteredWordsWhole { get; init; }
-
     /// <summary>Keeps at least this much paper free before what comes next.</summary>
     public void Gap(int dots) => _gap = Math.Max(_gap, dots);
 
@@ -124,15 +118,17 @@ internal sealed class ReceiptPage(int width, bool rightToLeft, bool thickerText 
     public void Text(int indent, int endIndent, params TextPiece[] pieces) =>
         Place(Set(pieces, width - indent - endIndent), indent);
 
-    /// <summary>Centred text of at most <paramref name="maxWidth"/>, its lines about equally long.</summary>
+    /// <summary>
+    /// Centred text of at most <paramref name="maxWidth"/>, its lines about equally long. A word that fits on a line is not
+    /// broken for that.
+    /// </summary>
     public void Centered(int maxWidth, params TextPiece[] pieces)
     {
         var available = Math.Min(width, maxWidth);
         var block = Set(pieces, available);
         if (block.Lines.Count is > 1 and <= MaxBalancedLines)
         {
-            var narrow = KeepsCenteredWordsWhole ? Math.Min((int)MathF.Ceiling(WidestWord(pieces)), available) - 1 : 0;
-            var wide = available;
+            var (narrow, wide) = (Math.Max(0, (int)MathF.Ceiling(WidestWord(pieces, available)) - 1), available);
             while (narrow + 1 < wide)
             {
                 var middle = (narrow + wide) / 2;
@@ -206,8 +202,9 @@ internal sealed class ReceiptPage(int width, bool rightToLeft, bool thickerText 
 
     public float WidthOf(TextPiece piece) => Set([piece], int.MaxValue).Width;
 
-    private float WidestWord(IEnumerable<TextPiece> pieces) =>
-        pieces.SelectMany(piece => Words(piece.Text).Select(word => WidthOf(piece with { Text = word }))).DefaultIfEmpty(0).Max();
+    /// <summary>The width of the widest word, of those no wider than <paramref name="limit"/>.</summary>
+    private float WidestWord(IEnumerable<TextPiece> pieces, float limit = float.MaxValue) =>
+        pieces.SelectMany(piece => Words(piece.Text).Select(word => WidthOf(piece with { Text = word }))).Where(w => w <= limit).DefaultIfEmpty(0).Max();
 
     private void TakeGap()
     {
