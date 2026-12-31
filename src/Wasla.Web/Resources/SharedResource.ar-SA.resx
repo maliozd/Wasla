@@ -4083,7 +4083,7 @@
   <data name="Orders.MarkReadyConfirmAction" xml:space="preserve"><value>وضع كجاهز</value></data>
   <data name="Orders.RejectConfirmAction" xml:space="preserve"><value>رفض الطلب</value></data>
   <data name="Orders.RejectPlainConfirmMessage" xml:space="preserve"><value>سيُلغى الطلب على المنصة ويُعلَّم “ملغى” في Wasla. لا يمكن التراجع عن هذا الإجراء.</value></data>
-  <data name="Orders.ConfirmHint" xml:space="preserve"><value>يمكنك إيقاف هذا التأكيد من إعدادات الشاشة المباشرة.</value></data>
+  <data name="Orders.ConfirmHint" xml:space="preserve"><value>إذا كنت لا تريد هذا السؤال، فأوقف خيار «{0}» في إعدادات الشاشة المباشرة.</value></data>
   <data name="Orders.Approving" xml:space="preserve"><value>جارٍ القبول…</value></data>
   <data name="Orders.MarkingReady" xml:space="preserve"><value>جارٍ وضعه كجاهز…</value></data>
   <data name="Orders.Rejecting" xml:space="preserve"><value>جارٍ الرفض…</value></data>

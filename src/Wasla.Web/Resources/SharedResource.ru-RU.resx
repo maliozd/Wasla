@@ -4459,7 +4459,7 @@
   <data name="Orders.MarkReadyConfirmAction" xml:space="preserve"><value>Отметить готовность</value></data>
   <data name="Orders.RejectConfirmAction" xml:space="preserve"><value>Отклонить заказ</value></data>
   <data name="Orders.RejectPlainConfirmMessage" xml:space="preserve"><value>Заказ будет отменён на платформе и отмечен как «Отменён» в Wasla. Это действие нельзя отменить.</value></data>
-  <data name="Orders.ConfirmHint" xml:space="preserve"><value>Это подтверждение можно отключить в настройках живого экрана.</value></data>
+  <data name="Orders.ConfirmHint" xml:space="preserve"><value>Чтобы этот вопрос не появлялся, отключите в настройках живого экрана „{0}“.</value></data>
   <data name="Orders.Approving" xml:space="preserve"><value>Утверждение…</value></data>
   <data name="Orders.MarkingReady" xml:space="preserve"><value>Отмечается готовность…</value></data>
   <data name="Orders.Rejecting" xml:space="preserve"><value>Отклонение…</value></data>

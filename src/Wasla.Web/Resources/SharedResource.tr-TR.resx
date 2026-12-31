@@ -4083,7 +4083,7 @@
   <data name="Orders.MarkReadyConfirmAction" xml:space="preserve"><value>Hazır olarak işaretle</value></data>
   <data name="Orders.RejectConfirmAction" xml:space="preserve"><value>Siparişi reddet</value></data>
   <data name="Orders.RejectPlainConfirmMessage" xml:space="preserve"><value>Sipariş platformda iptal edilir ve Wasla’da “İptal” olarak işaretlenir. Bu işlem geri alınamaz.</value></data>
-  <data name="Orders.ConfirmHint" xml:space="preserve"><value>Bu onayı Canlı Ekran ayarlarından kapatabilirsiniz.</value></data>
+  <data name="Orders.ConfirmHint" xml:space="preserve"><value>Bu soruyu istemiyorsanız Canlı Ekran ayarlarında “{0}” seçeneğini kapatın.</value></data>
   <data name="Orders.Approving" xml:space="preserve"><value>Onaylanıyor…</value></data>
   <data name="Orders.MarkingReady" xml:space="preserve"><value>Hazır işaretleniyor…</value></data>
   <data name="Orders.Rejecting" xml:space="preserve"><value>Reddediliyor…</value></data>
