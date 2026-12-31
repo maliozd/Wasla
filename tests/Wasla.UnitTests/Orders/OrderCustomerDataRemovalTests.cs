@@ -57,9 +57,12 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
     /// <summary>Only on the receipt of an order that changed: when, and which products are gone (WAS-375).</summary>
     private const string Changed = "changed";
 
+    /// <summary>What the note for the courier is called, not what it says (WAS-394).</summary>
+    private const string DirectionsLabel = "deliveryAddressDirectionsLabel";
+
     private static readonly string[] KeptOnTheReceipt =
     [
-        "tenantDisplayName", "platform", "platformDisplayName", "deliveryAddressDirectionsLabel", "externalOrderId", "externalOrderCode", "shortOrderCode", "waslaOrderNumber",
+        "tenantDisplayName", "platform", "platformDisplayName", "externalOrderId", "externalOrderCode", "shortOrderCode", "waslaOrderNumber",
         "receivedAtUtc", "preOrder", "subtotal", "deliveryFee", FeeOutsideTotal, "discountAmount", "vatAmount", "totalAmount", "paymentMethod", "template", "items", Changed
     ];
 
@@ -202,9 +205,9 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
     {
         var id = await SeedAsync(OrderStatus.Delivered, _clock.UtcNow.AddDays(-31));
         var before = await ReceiptsAsync(id);
-        Assert.Equal(KeptOnTheReceipt.Concat(ReceiptPayloadCustomerData.OrderProperties).Order(), Declared("ReceiptPayloadSnapshot"));
+        Assert.Equal(KeptOnTheReceipt.Append(DirectionsLabel).Concat(ReceiptPayloadCustomerData.OrderProperties).Order(), Declared("ReceiptPayloadSnapshot"));
         Assert.Equal(KeptOnTheReceiptItem.Concat(ReceiptPayloadCustomerData.ItemProperties).Order(), Declared("ReceiptItemSnapshot"));
-        var kept = KeptOnTheReceipt.Where(n => n is not (FeeOutsideTotal or Changed)).ToArray();
+        var kept = KeptOnTheReceipt.Append(DirectionsLabel).Where(n => n is not (FeeOutsideTotal or Changed)).ToArray();
         foreach (var receipt in before.Select(j => JsonDocument.Parse(j.PayloadJson).RootElement))
         {
             Assert.Equal(kept.Concat(ReceiptPayloadCustomerData.OrderProperties).Order(), receipt.EnumerateObject().Select(p => p.Name).Order());
