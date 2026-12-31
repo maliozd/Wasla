@@ -16,7 +16,7 @@ namespace Wasla.UnitTests.Web;
 /// <see cref="LiveScreenBoardSeed"/>: three working columns and the On the way and Completed summaries at 1,440 and
 /// 1,920 px, the card's reading order (products with options and notes, the order note after them, the 1 px line when
 /// there is none), the card's text one step smaller than the first B2 build (owner, 2026-12-24: product name and order
-/// code 16 px, quantity and waiting time 15 px, options and item notes 13 px and never under 12 px on a phone), the
+/// code 16 px, quantity and waiting time 15 px, options 13 px and never under 12 px on a phone, item notes 14 px), the
 /// bottom row (a one-line total, Details at 14 px and 44 px, Approve before Reject, a compact Mark ready), the summaries
 /// opening and closing and their lines opening the order's details, the New cards' amber tint and a custom highlight
 /// colour, the white headings with their status line, the outlined Reject and the summary chevrons
@@ -111,7 +111,8 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
                 waitSize: sizes('.wasla-live-card__wait .wasla-live-screen-card__elapsed'),
                 productSize: sizes('.wasla-live-screen-card__product'),
                 qtySize: sizes('.wasla-live-screen-card__qty'),
-                optionSize: sizes('.wasla-live-screen-card__options, .wasla-live-screen-card__note'),
+                optionSize: sizes('.wasla-live-screen-card__options'),
+                noteSize: sizes('.wasla-live-screen-card__note'),
                 totalLines: Math.round(total.getBoundingClientRect().height / parseFloat(getComputedStyle(total).lineHeight)),
                 detailsSize: details.hidden ? null : getComputedStyle(details).fontSize,
                 detailsHeight: details.hidden ? null : details.getBoundingClientRect().height,
@@ -126,7 +127,8 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
             Assert.True(entry.GetProperty("waitSize").GetString() == "15px", $"{culture} {width}px: the waiting time is not 15 px: {entry}");
             Assert.True(entry.GetProperty("productSize").GetString() == "16px", $"{culture} {width}px: a product name is not 16 px: {entry}");
             Assert.True(entry.GetProperty("qtySize").GetString() == "15px", $"{culture} {width}px: a quantity is not 15 px: {entry}");
-            Assert.True(entry.GetProperty("optionSize").GetString() is "" or "13px", $"{culture} {width}px: an option or item note is not 13 px: {entry}");
+            Assert.True(entry.GetProperty("optionSize").GetString() is "" or "13px", $"{culture} {width}px: an option is not 13 px: {entry}");
+            Assert.True(entry.GetProperty("noteSize").GetString() is "" or "14px", $"{culture} {width}px: an item note is not 14 px: {entry}");
             Assert.True(entry.GetProperty("overflow").GetArrayLength() == 0, $"{culture} {width}px: content outside the card: {entry}");
             if (entry.GetProperty("detailsSize").ValueKind == JsonValueKind.Null) continue;
             Assert.Equal("14px", entry.GetProperty("detailsSize").GetString());
@@ -134,21 +136,18 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         }
         await SaveScreenshotAsync(browser, $"cards-{width}-{culture}", ct);
 
-        // On a phone the root is 14 px and the card's text scales down with it, but options and item notes keep 12 px.
+        // On a phone the root is 14 px and the card's text scales down with it, item notes included; options keep 12 px.
         await browser.SetViewportAsync(390, 844, mobile: true, ct);
         await Task.Delay(300, ct);
         var phone = await browser.EvaluateAsync<JsonElement>("""
             (() => {
-              const notes = [...document.querySelectorAll('#ordersLiveScreenHost .wasla-live-screen-card[data-live-layout="board"] :is(.wasla-live-screen-card__options, .wasla-live-screen-card__note)')];
-              return {
-                root: getComputedStyle(document.documentElement).fontSize,
-                count: notes.length,
-                sizes: [...new Set(notes.map(e => getComputedStyle(e).fontSize))].join(' ')
-              };
+              const sizes = name => [...new Set([...document.querySelectorAll('#ordersLiveScreenHost .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__' + name)]
+                .map(e => getComputedStyle(e).fontSize))].join(' ');
+              return { root: getComputedStyle(document.documentElement).fontSize, options: sizes('options'), notes: sizes('note') };
             })()
             """, ct);
-        Assert.True(phone.GetProperty("count").GetInt32() > 0, $"{culture} 390px: no option or item note on the Board: {phone}");
-        Assert.True(phone.GetProperty("sizes").GetString() == "12px", $"{culture} 390px: an option or item note is not 12 px: {phone}");
+        Assert.True(phone.GetProperty("options").GetString() == "12px", $"{culture} 390px: an option is not 12 px: {phone}");
+        Assert.True(phone.GetProperty("notes").GetString() == "12.25px", $"{culture} 390px: an item note is not 12.25 px: {phone}");
     }
 
     [Fact]
