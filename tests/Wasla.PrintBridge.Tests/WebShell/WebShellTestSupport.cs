@@ -363,14 +363,12 @@ internal sealed class FakeStatusSource : IPrintBridgeEngine
 
     public List<string?> SavedReceiptForms { get; } = [];
 
-    public Exception? SavePrinterFailure { get; set; }
-
     public Task<string?> SavePrinterAsync(string printerName, bool autoCut, string? receiptForm, CancellationToken ct)
     {
         SavedPrinters.Add(printerName);
         SavedAutoCuts.Add(autoCut);
         SavedReceiptForms.Add(receiptForm);
-        return SavePrinterFailure is { } failure ? Task.FromException<string?>(failure) : Task.FromResult<string?>(null);
+        return Task.FromResult<string?>(null);
     }
 
     public Task<string?> SaveOperationalSettingsAsync(PrintBridgeOperationalSettings settings, CancellationToken ct) =>
