@@ -437,7 +437,7 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
     /// <summary>
     /// WAS-404 (owner, 2026-12-31): the open order is cancelled while another one arrives. Its place stays empty for three
     /// seconds, so that a late press finds no other order's buttons; then the new order opens by itself, marked in the list,
-    /// without the keyboard focus and without any action. The button under its products has the same room above and below.
+    /// without the keyboard focus and without any action. The line under its products, whatever it offers, has the same room above and below.
     /// </summary>
     [Theory]
     [InlineData("tr-TR", 1440, 900, "light")]
@@ -467,14 +467,14 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
         Assert.True(await browser.WaitForAsync($"{shown} === '{next}'", Wait, ct), $"The new order did not open by itself. {_host.ServerErrors}");
         var order = await browser.EvaluateAsync<JsonElement>("""
             (() => {
-              const row = document.querySelector('.wasla-focus-order .wasla-item-removal'), button = row.querySelector('button').getBoundingClientRect();
+              const line = [...document.querySelector('.wasla-focus-order .wasla-item-removal').children].map(e => e.getBoundingClientRect());
               const texts = [...document.querySelectorAll('.wasla-focus-item:last-child .wasla-focus-item__name')].map(e => e.getBoundingClientRect().bottom);
               const states = window.__shown.filter(s => s.what !== 'loading');
               return {
                 states: states.map(s => s.what), pause: states.at(-1).at - states.at(-2).at,
                 marked: [...document.querySelectorAll('[data-focus-select][aria-pressed="true"]')].map(e => e.dataset.orderId),
                 focused: document.activeElement.id,
-                above: button.top - Math.max(...texts), below: document.querySelector('.wasla-focus-order__totals').getBoundingClientRect().top - button.bottom
+                above: Math.min(...line.map(r => r.top)) - Math.max(...texts), below: document.querySelector('.wasla-focus-order__totals').getBoundingClientRect().top - Math.max(...line.map(r => r.bottom))
               };
             })()
             """, ct);
