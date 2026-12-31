@@ -194,7 +194,7 @@
               <div class="pb-row-text"><p class="pb-row-help" id="receipt-settings-message"></p></div>
               <div class="pb-row-controls"><button type="button" class="pb-button" id="receipt-settings-retry" data-i18n="Shell.ReceiptSettings.Retry" hidden></button></div>
             </div>
-            <div id="receipt-settings-form" hidden>
+            <div class="pb-receipt-form" id="receipt-settings-form" hidden>
               <div class="pb-row pb-checks">
                 <fieldset class="pb-check-group">
                   <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Order"></legend>
@@ -259,6 +259,8 @@
                 </div>
                 <button type="button" class="pb-button" id="receipt-texts-save" data-i18n="Button.SaveSettings"></button>
               </div>
+              <!-- Seen only: the announcer says it. The script puts it beside what was changed. -->
+              <span class="pb-saved" id="receipt-saved" aria-hidden="true"></span>
             </div>
           </div>
         </section>

@@ -13,6 +13,9 @@
   }
 
   var TOAST_MS = 6000;
+  // How long "Saved" stays beside a change in the receipt settings, and its distance from the text in pixels.
+  var SAVED_MARK_MS = 3000;
+  var SAVED_MARK_GAP = 8;
   var MAX_CONTENTS = 100;
   var SEARCH_DEBOUNCE_MS = 300;
   // The next receipts are read when the end of the list is this close to the visible part.
@@ -71,6 +74,7 @@
   // The receipt settings (WAS-363): what the server has, what the user wants to have there, and unsaved texts.
   var receiptSettings = { saved: null, wanted: null, sent: null, texts: null, defaultFooters: {}, requestId: null, message: '' };
   var toastTimer = null;
+  var savedMark = { places: [], timer: null };
   var searchTimer = null;
   var printerTimer = null;
 
@@ -661,6 +665,7 @@
   // ---- receipt settings (WAS-363) ------------------------------------------------------------------------
 
   function setReceiptSettingsOpen(open) {
+    hideSavedMark();
     byId('receipt-settings-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
     byId('receipt-settings-panel').hidden = !open;
     if (open) {
@@ -699,7 +704,9 @@
     renderReceiptSettings();
   }
 
-  function wantReceiptSettings(change) {
+  /** @param at Where the change is seen as saved: the places of the mark, the best one first. */
+  function wantReceiptSettings(change, at) {
+    savedMark.places = at;
     receiptSettings.wanted = change(receiptSettings.wanted || receiptSettings.saved);
     saveReceiptSettings();
     renderReceiptSettings();
@@ -708,6 +715,9 @@
   function onReceiptSettings(answer) {
     if (answer.requestId !== receiptSettings.requestId) {
       return;
+    }
+    if (answer.outcome !== 'saved') {
+      hideSavedMark();
     }
     var sent = receiptSettings.sent;
     receiptSettings.requestId = null;
@@ -738,13 +748,15 @@
       && model.sameReceiptTexts(typedReceiptTexts(), receiptSettings.saved)) {
       receiptSettings.texts = null;
     }
-    // Nothing to show yet: the section says why. Otherwise a message comes over the page, and "saved" is only read out.
+    // Nothing to show yet: the section says why. Otherwise a message comes over the page, only not for "saved": that is seen
+    // beside the change for a moment and read out once (owner, 2026-12-31).
     receiptSettings.message = receiptSettings.saved === null ? answer.message : '';
     renderReceiptSettings();
     if (receiptSettings.saved === null) {
       setText(byId('announcer'), answer.message);
     } else if (answer.outcome === 'saved') {
       setText(byId('announcer'), answer.message);
+      showSavedMark();
     } else if (answer.message !== '') {
       showToast(answer.message, 'error');
     }
@@ -754,6 +766,7 @@
   function followConnection(previous, snapshot) {
     var otherRestaurant = previous.connection.title !== snapshot.connection.title;
     if (otherRestaurant) {
+      hideSavedMark();
       receiptSettings.saved = null;
       receiptSettings.wanted = null;
       receiptSettings.sent = null;
@@ -801,6 +814,65 @@
     byId('receipt-texts-save').setAttribute('aria-disabled', receiptSettings.texts === null ? 'true' : 'false');
   }
 
+  /** Shows "Saved" where the last change was made, for a moment. One that is still seen moves there or stays. */
+  function showSavedMark() {
+    setText(byId('receipt-saved'), model.text(current, 'Shell.ReceiptSettings.SavedMark'));
+    placeSavedMark();
+    byId('receipt-saved').setAttribute('data-shown', 'true');
+    clearTimeout(savedMark.timer);
+    savedMark.timer = setTimeout(hideSavedMark, SAVED_MARK_MS);
+  }
+
+  function hideSavedMark() {
+    clearTimeout(savedMark.timer);
+    byId('receipt-saved').removeAttribute('data-shown');
+  }
+
+  /**
+   * Puts the mark behind the end of a text, at the first place with room for it, or before a button. Measured and not laid
+   * out: in the flow it would move the page, and the labels are written anew with every snapshot.
+   */
+  function placeSavedMark() {
+    var mark = byId('receipt-saved');
+    var form = byId('receipt-settings-form').getBoundingClientRect();
+    var rtl = document.documentElement.dir === 'rtl';
+    function startOf(rect) { return rtl ? form.right - rect.right : rect.left - form.left; }
+    function endOf(rect) { return startOf(rect) + rect.width; }
+    savedMark.places.some(function (place) {
+      var line = place.before ? place.before.getBoundingClientRect() : lastLineOf(place.after);
+      var start = place.before ? startOf(line) - SAVED_MARK_GAP - mark.offsetWidth : endOf(line) + SAVED_MARK_GAP;
+      mark.style.insetInlineStart = start + 'px';
+      mark.style.insetBlockStart = line.top + (line.height - mark.offsetHeight) / 2 - form.top + 'px';
+      // The columns are three gaps apart: one of them stays free.
+      return !place.within || start + mark.offsetWidth <= endOf(place.within.getBoundingClientRect()) + 2 * SAVED_MARK_GAP;
+    });
+  }
+
+  /** The last line of a text. Words of two directions on it are two boxes, in the order they are read. */
+  function lastLineOf(element) {
+    var text = document.createRange();
+    text.selectNodeContents(element);
+    var boxes = Array.prototype.slice.call(text.getClientRects());
+    var last = boxes[boxes.length - 1];
+    var line = boxes.filter(function (box) { return Math.abs(box.top - last.top) < last.height / 2; });
+    var left = Math.min.apply(null, line.map(function (box) { return box.left; }));
+    var right = Math.max.apply(null, line.map(function (box) { return box.right; }));
+    return { left: left, right: right, width: right - left, top: last.top, height: last.height };
+  }
+
+  /** Behind a tick's own label or, where its column is too narrow, behind the title of its group or of the section. */
+  function placesOfTick(box) {
+    var label = box.nextElementSibling;
+    var group = box.closest('.pb-check-group');
+    return group
+      ? [{ after: label, within: group }, { after: group.querySelector('.pb-check-title'), within: group }, { after: byId('receipt-settings-title') }]
+      : [{ after: label }];
+  }
+
+  function placeOfList(list) {
+    return [{ after: document.querySelector('label[for="' + list.id + '"]') }];
+  }
+
   function onReceiptTextsEdited() {
     receiptSettings.texts = { header: byId('receipt-header').value, footer: byId('receipt-footer').value };
     if (model.sameReceiptTexts(typedReceiptTexts(), receiptSettings.wanted || receiptSettings.saved)) {
@@ -812,6 +884,7 @@
   }
 
   function wireReceiptSettings() {
+    window.addEventListener('resize', placeSavedMark);
     byId('receipt-settings-toggle').addEventListener('click', function (event) {
       if (current) {
         setReceiptSettingsOpen(event.currentTarget.getAttribute('aria-expanded') !== 'true');
@@ -822,16 +895,16 @@
       box.addEventListener('change', function () {
         wantReceiptSettings(function (settings) {
           return model.withReceiptField(settings, box.getAttribute('data-receipt-field'), box.checked);
-        });
+        }, placesOfTick(box));
       });
     });
     byId('receipt-language').addEventListener('change', function (event) {
       wantReceiptSettings(function (settings) {
         return model.withReceiptLanguage(settings, event.target.value, receiptSettings.defaultFooters);
-      });
+      }, placeOfList(event.target));
     });
     byId('receipt-text-size').addEventListener('change', function (event) {
-      wantReceiptSettings(function (settings) { return model.withReceipt(settings, { textSize: event.target.value }); });
+      wantReceiptSettings(function (settings) { return model.withReceipt(settings, { textSize: event.target.value }); }, placeOfList(event.target));
     });
     byId('receipt-header').addEventListener('input', onReceiptTextsEdited);
     byId('receipt-footer').addEventListener('input', onReceiptTextsEdited);
@@ -841,7 +914,7 @@
       }
       var texts = receiptSettings.texts;
       receiptSettings.texts = null;
-      wantReceiptSettings(function (settings) { return model.withReceiptTexts(settings, texts.header, texts.footer); });
+      wantReceiptSettings(function (settings) { return model.withReceiptTexts(settings, texts.header, texts.footer); }, [{ before: event.currentTarget }]);
     });
   }
 

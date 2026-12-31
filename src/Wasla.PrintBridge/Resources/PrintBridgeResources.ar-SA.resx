@@ -727,6 +727,9 @@
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>لا يمكن تغيير محتوى الإيصال حاليًا إلا من Wasla Web.</value>
   </data>
+  <data name="Shell.ReceiptSettings.SavedMark" xml:space="preserve">
+    <value>✓ تم الحفظ</value>
+  </data>
   <data name="Shell.ReceiptSettings.Always" xml:space="preserve">
     <value>يُطبع رقم الطلب والمنتجات والإجمالي الكلي دائمًا.</value>
   </data>

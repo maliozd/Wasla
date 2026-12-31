@@ -727,6 +727,9 @@
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>Пока содержание чека можно изменить только в Wasla Web.</value>
   </data>
+  <data name="Shell.ReceiptSettings.SavedMark" xml:space="preserve">
+    <value>✓ Сохранено</value>
+  </data>
   <data name="Shell.ReceiptSettings.Always" xml:space="preserve">
     <value>Номер заказа, товары и общий итог печатаются всегда.</value>
   </data>

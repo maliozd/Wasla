@@ -731,6 +731,9 @@ Receipt printing continues in the background.</value>
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>For now the receipt content can be changed only in Wasla Web.</value>
   </data>
+  <data name="Shell.ReceiptSettings.SavedMark" xml:space="preserve">
+    <value>✓ Saved</value>
+  </data>
   <data name="Shell.ReceiptSettings.Always" xml:space="preserve">
     <value>The order number, the products and the grand total are always printed.</value>
   </data>

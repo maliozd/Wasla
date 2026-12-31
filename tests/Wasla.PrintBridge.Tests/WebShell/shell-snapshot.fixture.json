@@ -217,6 +217,7 @@
       "Shell.ReceiptSettings.Help": "Fişte neler yazsın. Wasla Web'deki ayarla aynıdır, bütün cihazlar için geçerlidir.",
       "Shell.ReceiptSettings.Loading": "Ayarlar okunuyor…",
       "Shell.ReceiptSettings.Retry": "Yeniden dene",
+      "Shell.ReceiptSettings.SavedMark": "✓ Kaydedildi",
       "Shell.ReceiptSettings.Always": "Sipariş numarası, ürünler ve genel toplam her zaman yazılır.",
       "Shell.ReceiptSettings.Language": "Fiş dili",
       "Shell.ReceiptSettings.ArabicNote": "Arapça fişi her yazıcı basamaz; önce deneyin.",

@@ -727,6 +727,9 @@ Fiş yazdırma arka planda sürüyor.</value>
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>Fiş içeriği şimdilik yalnızca Wasla Web'den değiştirilebilir.</value>
   </data>
+  <data name="Shell.ReceiptSettings.SavedMark" xml:space="preserve">
+    <value>✓ Kaydedildi</value>
+  </data>
   <data name="Shell.ReceiptSettings.Always" xml:space="preserve">
     <value>Sipariş numarası, ürünler ve genel toplam her zaman yazılır.</value>
   </data>

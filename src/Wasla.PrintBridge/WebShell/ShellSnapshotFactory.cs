@@ -79,6 +79,7 @@ public sealed class ShellSnapshotFactory
         "Shell.ReceiptSettings.Help",
         "Shell.ReceiptSettings.Loading",
         "Shell.ReceiptSettings.Retry",
+        "Shell.ReceiptSettings.SavedMark",
         "Shell.ReceiptSettings.Always",
         "Shell.ReceiptSettings.Language",
         "Shell.ReceiptSettings.ArabicNote",
