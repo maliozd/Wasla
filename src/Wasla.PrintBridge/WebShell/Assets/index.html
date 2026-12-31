@@ -12,7 +12,7 @@
   <script src="shell.js" defer></script>
 </head>
 <body>
-  <div class="pb-app" id="app" aria-busy="true">
+  <div class="pb-app" id="app" aria-busy="true" data-opening="true">
     <header class="pb-header">
       <h1 class="pb-title" data-i18n-label="Common.AppTitle">
         <img class="pb-brand-logo" src="wasla-logo.svg" alt="" width="180" height="68">
@@ -108,7 +108,7 @@
               <!-- The receipt as it was printed (WAS-362). It scrolls by itself, so it takes keyboard focus. -->
               <div class="pb-paper-text" id="paper-text" role="region" tabindex="0" data-i18n-label="Shell.Receipts.Content" hidden>
                 <!-- The drawn receipt (WAS-332). Its text stays there for screen readers, and is what is shown without a picture. -->
-                <canvas class="pb-paper-picture" id="paper-picture" aria-hidden="true" hidden></canvas>
+                <div class="pb-paper-drawing"><canvas class="pb-paper-picture" id="paper-picture" aria-hidden="true" hidden></canvas></div>
                 <pre class="pb-paper-words" id="paper-words" dir="ltr"></pre>
               </div>
               <!-- With the receipt's content, and in a narrow window, the heading moves into this line; it is read out once, from the heading. -->
@@ -194,7 +194,7 @@
               <div class="pb-row-text"><p class="pb-row-help" id="receipt-settings-message"></p></div>
               <div class="pb-row-controls"><button type="button" class="pb-button" id="receipt-settings-retry" data-i18n="Shell.ReceiptSettings.Retry" hidden></button></div>
             </div>
-            <div class="pb-receipt-form" id="receipt-settings-form" hidden>
+            <div id="receipt-settings-form" hidden>
               <div class="pb-row pb-checks">
                 <fieldset class="pb-check-group">
                   <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Order"></legend>
@@ -259,8 +259,6 @@
                 </div>
                 <button type="button" class="pb-button" id="receipt-texts-save" data-i18n="Button.SaveSettings"></button>
               </div>
-              <!-- Seen only: the announcer says it. The script puts it beside what was changed. -->
-              <span class="pb-saved" id="receipt-saved" aria-hidden="true"></span>
             </div>
           </div>
         </section>
@@ -397,6 +395,8 @@
             </div>
           </div>
         </section>
+        <!-- Seen only: the announcer says it. The script puts it beside what was changed. -->
+        <span class="pb-saved" id="saved-mark" aria-hidden="true"></span>
       </section>
     </main>
 

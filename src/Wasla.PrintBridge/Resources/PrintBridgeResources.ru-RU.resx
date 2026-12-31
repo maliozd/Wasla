@@ -670,9 +670,6 @@
   <data name="Shell.Printer.SavedOnChoice" xml:space="preserve">
     <value>Сохраняется сразу после выбора.</value>
   </data>
-  <data name="Shell.Printer.Saved" xml:space="preserve">
-    <value>Сохранено.</value>
-  </data>
   <data name="Shell.Settings.ConnectionSection" xml:space="preserve">
     <value>Подключение</value>
   </data>
@@ -727,7 +724,7 @@
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>Пока содержание чека можно изменить только в Wasla Web.</value>
   </data>
-  <data name="Shell.ReceiptSettings.SavedMark" xml:space="preserve">
+  <data name="Shell.SavedMark" xml:space="preserve">
     <value>✓ Сохранено</value>
   </data>
   <data name="Shell.ReceiptSettings.Always" xml:space="preserve">

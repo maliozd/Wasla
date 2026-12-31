@@ -670,9 +670,6 @@ Fiş yazdırma arka planda sürüyor.</value>
   <data name="Shell.Printer.SavedOnChoice" xml:space="preserve">
     <value>Seçtiğiniz anda kaydedilir.</value>
   </data>
-  <data name="Shell.Printer.Saved" xml:space="preserve">
-    <value>Kaydedildi.</value>
-  </data>
   <data name="Shell.Settings.ConnectionSection" xml:space="preserve">
     <value>Bağlantı</value>
   </data>
@@ -727,7 +724,7 @@ Fiş yazdırma arka planda sürüyor.</value>
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>Fiş içeriği şimdilik yalnızca Wasla Web'den değiştirilebilir.</value>
   </data>
-  <data name="Shell.ReceiptSettings.SavedMark" xml:space="preserve">
+  <data name="Shell.SavedMark" xml:space="preserve">
     <value>✓ Kaydedildi</value>
   </data>
   <data name="Shell.ReceiptSettings.Always" xml:space="preserve">

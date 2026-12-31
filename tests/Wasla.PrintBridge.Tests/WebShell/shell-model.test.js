@@ -432,21 +432,18 @@ test('check intervals are checked against the ranges the host sent, and saved to
 
 test('the line under the printer says the one thing that matters now', () => {
   const s = snapshot();
-  const line = (candidate, justSaved, refreshing) => model.printerHelp(candidate, justSaved === undefined ? null : justSaved, refreshing === true);
+  const line = (candidate, refreshing) => model.printerHelp(candidate, refreshing === true);
 
   assert.deepEqual(line(s), { text: s.strings['Shell.Printer.SavedOnChoice'], tone: null });
-  assert.deepEqual(line(s, 'POS-58'), { text: s.strings['Shell.Printer.Saved'], tone: 'success' });
-  // "Saved" belongs to the printer the host saved, never to another one.
-  assert.deepEqual(line(s, 'Microsoft Print to PDF'), { text: s.strings['Shell.Printer.SavedOnChoice'], tone: null });
 
   const missing = snapshot((p) => { p.printer.name = 'Gone'; p.printer.state = 'notFound'; });
-  assert.deepEqual(line(missing, 'Gone'), { text: s.strings['Shell.Printer.SavedNotInstalled'], tone: 'warning' });
+  assert.deepEqual(line(missing), { text: s.strings['Shell.Printer.SavedNotInstalled'], tone: 'warning' });
   const userOnly = snapshot((p) => { p.printer.name = 'Mine'; p.printer.state = 'notFound'; p.printer.userOnly = true; p.printer.label = 'Only for you'; });
   assert.deepEqual(line(userOnly), { text: 'Only for you', tone: 'warning' });
   const none = snapshot((p) => { p.printer.installed = []; });
   assert.deepEqual(line(none), { text: s.strings['Shell.Printer.NoneInstalled'], tone: 'warning' });
   // While Windows is asked for the list, an empty one means nothing yet.
-  assert.deepEqual(line(none, null, true), { text: s.strings['Shell.Printer.SavedOnChoice'], tone: null });
+  assert.deepEqual(line(none, true), { text: s.strings['Shell.Printer.SavedOnChoice'], tone: null });
 
   assert.equal(model.printerListHelp(s), false);
   for (const candidate of [missing, userOnly, none, snapshot((p) => { p.printer.name = null; })]) {

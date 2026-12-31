@@ -776,7 +776,7 @@
 
   /** What keeps the printer step from working, in the words of the printer row in Settings, or an empty text. */
   function setupPrinterProblem(snapshot) {
-    var help = printerHelp(snapshot, null, false);
+    var help = printerHelp(snapshot, false);
     return help.tone === 'warning' ? help.text : '';
   }
 
@@ -793,11 +793,8 @@
     return flag(snapshot, 'actions', 'reconnect') ? 'Shell.Action.Reconnect' : 'Shell.Action.ChangeConnection';
   }
 
-  /**
-   * The line under the receipt printer: the most useful thing to know about the choice. `justSaved` is the printer the
-   * host confirmed while this page was open; "Saved" is shown only while it is still the saved one.
-   */
-  function printerHelp(snapshot, justSaved, refreshing) {
+  /** The line under the receipt printer: the most useful thing to know about the choice. */
+  function printerHelp(snapshot, refreshing) {
     var printer = snapshot.printer;
     if (printer.installed.length === 0 && !refreshing) {
       return { text: text(snapshot, 'Shell.Printer.NoneInstalled'), tone: 'warning' };
@@ -807,9 +804,6 @@
     }
     if (savedPrinterMissing(snapshot)) {
       return { text: text(snapshot, 'Shell.Printer.SavedNotInstalled'), tone: 'warning' };
-    }
-    if (justSaved !== null && justSaved === printer.name) {
-      return { text: text(snapshot, 'Shell.Printer.Saved'), tone: 'success' };
     }
     return { text: text(snapshot, 'Shell.Printer.SavedOnChoice'), tone: null };
   }
