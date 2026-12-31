@@ -258,6 +258,24 @@ public sealed class OrderAutomationAgeTests : IDisposable
         Assert.Equal(["approve-me", "print-me"], await PrintedAsync());
     }
 
+    /// <summary>The age limit counts from the operator's approval, so an old order approved just now still gets its receipt.</summary>
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(61, false)]
+    public async Task AReceiptTheOperatorsApprovalStillOwes_IsPrintedByTheRecovery_WithinAnHourOfTheApproval(int minutesSinceTheApproval, bool printed)
+    {
+        await SeedTenantAsync(checkpoint: _now.AddMinutes(-1));
+        await StoreAsync("old", _now.AddHours(-5));
+        Assert.True((await Actions().TryApproveAsync(_tenant, (await OrdersAsync())["old"].Id, Ct)).Succeeded);
+        Assert.True((await OrdersAsync())["old"].FirstReceiptDue);
+
+        _clock.Now = _now.AddMinutes(minutesSinceTheApproval);
+        await Worker().RecoverPendingAutomationAsync(_tenant, Ct);
+
+        Assert.Equal(printed ? ["old"] : [], await PrintedAsync());
+        Assert.False((await OrdersAsync())["old"].FirstReceiptDue);
+    }
+
     [Fact]
     public async Task AYemeksepetiOrder_PlacedLongAgoButPushedNow_IsApprovedAndPrinted()
     {

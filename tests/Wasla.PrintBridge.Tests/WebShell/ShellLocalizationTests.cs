@@ -88,7 +88,11 @@ public sealed partial class ShellLocalizationTests
         {
             Assert.Equal(turkish[key], neutral[key]);
             foreach (var file in new[] { "PrintBridgeResources.en-US.resx", "PrintBridgeResources.ar-SA.resx", "PrintBridgeResources.ru-RU.resx" })
-                Assert.NotEqual(turkish[key], LoadKeys(file).Single(k => k.Key == key).Value);
+            {
+                // "Normal" is the English word too.
+                if (turkish[key] != "Normal" || !file.Contains("en-US", StringComparison.Ordinal))
+                    Assert.NotEqual(turkish[key], LoadKeys(file).Single(k => k.Key == key).Value);
+            }
         }
     }
 

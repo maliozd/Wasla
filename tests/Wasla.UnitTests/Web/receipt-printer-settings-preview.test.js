@@ -78,6 +78,7 @@ async function renderedPreview(template, extraSample, preOrder) {
       receiptLabels: labels,
       defaultFooters: { tr: "Teşekkürler" },
       logoUrl: "/images/brand/wasla-logo.svg",
+      textPercents: { extraSmall: 77, small: 84, normal: 94, large: 103, extraLarge: 115 },
       preOrderTime: "20:30",
       sample: Object.assign(
         { platform: "Trendyol Go by Uber Eats", orderNumber: "47", platformCodes: "TY-45821 / 1E1" },
@@ -148,6 +149,23 @@ test("with every switch off the order, its products and the total are left", asy
   const read = text(await renderedPreview(template("tr", off), everything));
 
   assert.deepEqual(read.split("\n"), ["Sipariş 47", "Platform: TY-45821 / 1E1", "2xTavuk Pilav₺1.205,00", "TOPLAM₺1.217,00"]);
+});
+
+test("the chosen text size is on both papers, and Normal for settings that do not say it", async function () {
+  async function size(changes) {
+    const host = { innerHTML: "" };
+    const html = await renderedPreview(template("tr", changes), everything, host);
+    const sizes = [html, host.innerHTML].map(function (paper) { return /style="--receipt-text: ([\d.]+)"/.exec(paper)[1]; });
+    assert.equal(sizes[0], sizes[1]);
+    return sizes[0];
+  }
+
+  assert.equal(await size({}), "0.94");
+  assert.equal(await size({ receiptTextSize: "extraSmall" }), "0.77");
+  assert.equal(await size({ receiptTextSize: "small" }), "0.84");
+  assert.equal(await size({ receiptTextSize: "large" }), "1.03");
+  assert.equal(await size({ receiptTextSize: "extraLarge" }), "1.15");
+  assert.equal(await size({ receiptTextSize: "huge" }), "0.94");
 });
 
 test("the pre-order frame is in the receipt's language, on a paper of its own, whatever the switches say", async function () {

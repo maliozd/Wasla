@@ -1037,13 +1037,13 @@
     <value>Подготовка</value>
   </data>
   <data name="OrderStatus.ReadyForPickup" xml:space="preserve">
-    <value>Готовый</value>
+    <value>Готово</value>
   </data>
   <data name="OrderStatus.OnTheWay" xml:space="preserve">
     <value>В пути</value>
   </data>
   <data name="OrderStatus.Delivered" xml:space="preserve">
-    <value>Доставленный</value>
+    <value>Доставлено</value>
   </data>
   <data name="OrderStatus.Cancelled" xml:space="preserve">
     <value>Отменено</value>
@@ -1175,7 +1175,7 @@
     <value>Утвердить</value>
   </data>
   <data name="Orders.Reject" xml:space="preserve">
-    <value>Отклонять</value>
+    <value>Отклонить</value>
   </data>
   <data name="Orders.ApproveConfirmTitle" xml:space="preserve">
     <value>Одобрить этот заказ?</value>
@@ -3496,7 +3496,7 @@
   <data name="Marketing.Home.SimplifiedVisualization" xml:space="preserve"><value>Упрощённая визуализация продукта</value></data>
   <data name="Marketing.Home.Step1Text" xml:space="preserve"><value>Заказ с подключённой платформы попадает в Wasla Orders. На живом экране звук и подсветка не дадут команде его пропустить.</value></data>
   <data name="Marketing.Home.Step1Title" xml:space="preserve"><value>Приходит заказ</value></data>
-  <data name="Marketing.Home.Step2Text" xml:space="preserve"><value>Подтверждайте или отклоняйте заказ одним касанием. Следите за статусами «Новый», «Подготовка», «Готовый» и «В пути» на одном экране. При желании подходящие заказы подтверждаются автоматически.</value></data>
+  <data name="Marketing.Home.Step2Text" xml:space="preserve"><value>Подтверждайте или отклоняйте заказ одним касанием. Следите за статусами «Новый», «Подготовка», «Готово» и «В пути» на одном экране. При желании подходящие заказы подтверждаются автоматически.</value></data>
   <data name="Marketing.Home.Step2Title" xml:space="preserve"><value>Подтверждайте и отслеживайте</value></data>
   <data name="Marketing.Home.Step3Text" xml:space="preserve"><value>Чек подтверждённого заказа уходит на кухонный принтер через Wasla Print Bridge на вашем компьютере с Windows. При необходимости его можно перепечатать одним щелчком.</value></data>
   <data name="Marketing.Home.Step3Title" xml:space="preserve"><value>Уходит на кухню</value></data>
@@ -5189,7 +5189,7 @@
     <value>Следите</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step2Text" xml:space="preserve">
-    <value>Заказы движутся по колонкам живого экрана: «Новый», «Подготовка», «Готовый», «В пути» и «Завершённые».</value>
+    <value>Заказы движутся по колонкам живого экрана: «Новый», «Подготовка», «Готово», «В пути» и «Завершённые».</value>
   </data>
   <data name="Marketing.OrderManagementPage.Step3Title" xml:space="preserve">
     <value>Готовьте</value>
@@ -5761,6 +5761,7 @@
   <data name="Signup.Invitation.Used" xml:space="preserve"><value>Эта ссылка-приглашение уже использована. Если вы создали аккаунт, войдите в свою панель.</value></data>
   <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Панель вашего заведения ещё не готова. Попробуйте немного позже.</value></data>
   <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>Это приглашение больше не действует</value></data>
+  <data name="Signup.Invitation.NotReadyTitle" xml:space="preserve"><value>Ваша панель готовится</value></data>
   <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>Этот адрес привязан к вашему приглашению и не может быть изменён.</value></data>
   <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Пилот</value></data>
   <data name="Signup.Pilot.Submit" xml:space="preserve"><value>Активировать аккаунт и перейти в панель</value></data>
@@ -6019,6 +6020,15 @@
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Показывает в чеке строку скидки, если у заказа есть скидка.</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>Логотип Wasla</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>Показывает небольшой логотип Wasla в верхней части чека.</value></data>
+  <data name="Settings.ReceiptTextSize.Title" xml:space="preserve"><value>Размер текста</value></data>
+  <data name="Settings.ReceiptTextSize.Description" xml:space="preserve"><value>Выберите размер текста на чеке. Чем крупнее текст, тем больше расход бумаги.</value></data>
+  <data name="Settings.ReceiptTextSize.PlainTextNote" xml:space="preserve"><value>Если в Print Bridge для бумаги чеков выбран «Обычный текст», эта настройка не меняет чек.</value></data>
+  <data name="Settings.ReceiptTextSize.ExtraSmall" xml:space="preserve"><value>Очень мелкий</value></data>
+  <data name="Settings.ReceiptTextSize.Small" xml:space="preserve"><value>Мелкий</value></data>
+  <data name="Settings.ReceiptTextSize.Normal" xml:space="preserve"><value>Обычный</value></data>
+  <data name="Settings.ReceiptTextSize.Large" xml:space="preserve"><value>Крупный</value></data>
+  <data name="Settings.ReceiptTextSize.ExtraLarge" xml:space="preserve"><value>Очень крупный</value></data>
+  <data name="Settings.ReceiptTextSize.Invalid" xml:space="preserve"><value>Недопустимый размер текста.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>НДС</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Если товара нет</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>уберите его из заказа</value></data>

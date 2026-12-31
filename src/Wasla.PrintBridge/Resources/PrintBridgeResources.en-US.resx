@@ -674,9 +674,6 @@ Receipt printing continues in the background.</value>
   <data name="Shell.Printer.SavedOnChoice" xml:space="preserve">
     <value>Saved as soon as you choose it.</value>
   </data>
-  <data name="Shell.Printer.Saved" xml:space="preserve">
-    <value>Saved.</value>
-  </data>
   <data name="Shell.Settings.ConnectionSection" xml:space="preserve">
     <value>Connection</value>
   </data>
@@ -730,6 +727,51 @@ Receipt printing continues in the background.</value>
   </data>
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>For now the receipt content can be changed only in Wasla Web.</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Title" xml:space="preserve">
+    <value>Sample receipt</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Wide" xml:space="preserve">
+    <value>80 mm paper · not a real order</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Narrow" xml:space="preserve">
+    <value>58 mm paper · not a real order</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Text" xml:space="preserve">
+    <value>Plain text · not a real order</value>
+  </data>
+  <data name="Shell.ReceiptPreview.Failed" xml:space="preserve">
+    <value>The sample receipt cannot be shown right now. Your settings are not affected.</value>
+  </data>
+  <data name="ReceiptSample.CustomerName" xml:space="preserve">
+    <value>Jane Doe</value>
+  </data>
+  <data name="ReceiptSample.Address" xml:space="preserve">
+    <value>12 Main Street</value>
+  </data>
+  <data name="ReceiptSample.AddressDirections" xml:space="preserve">
+    <value>Doorbell is broken, please call</value>
+  </data>
+  <data name="ReceiptSample.OrderNote" xml:space="preserve">
+    <value>No cutlery, please</value>
+  </data>
+  <data name="ReceiptSample.Product" xml:space="preserve">
+    <value>Chicken Rice</value>
+  </data>
+  <data name="ReceiptSample.ProductNote" xml:space="preserve">
+    <value>Mild spice</value>
+  </data>
+  <data name="ReceiptSample.ProductOption" xml:space="preserve">
+    <value>Extra sauce</value>
+  </data>
+  <data name="ReceiptSample.SecondProduct" xml:space="preserve">
+    <value>Lemonade</value>
+  </data>
+  <data name="ReceiptSample.Payment" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="Shell.SavedMark" xml:space="preserve">
+    <value>✓ Saved</value>
   </data>
   <data name="Shell.ReceiptSettings.Always" xml:space="preserve">
     <value>The order number, the products and the grand total are always printed.</value>
@@ -790,6 +832,27 @@ Receipt printing continues in the background.</value>
   </data>
   <data name="Shell.ReceiptSettings.ArabicNote" xml:space="preserve">
     <value>Not every printer can print Arabic; try it first.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize" xml:space="preserve">
+    <value>Text size</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSizeHelp" xml:space="preserve">
+    <value>Larger text uses more paper. Printers whose receipt paper is Plain text keep their own size.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraSmall" xml:space="preserve">
+    <value>Extra small</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Small" xml:space="preserve">
+    <value>Small</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Large" xml:space="preserve">
+    <value>Large</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraLarge" xml:space="preserve">
+    <value>Extra large</value>
   </data>
   <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
     <value>Receipt header</value>

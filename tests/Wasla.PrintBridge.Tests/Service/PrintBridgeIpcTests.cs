@@ -129,12 +129,14 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
 
         var loaded = await client.GetReceiptSettingsAsync(Ct);
         Assert.Equal(_engine.ReceiptSettings.Fields.OrderBy(f => f.Key), loaded.Fields.OrderBy(f => f.Key));
+        Assert.Equal("normal", loaded.TextSize);
         var fields = loaded.Fields.ToDictionary(f => f.Key, f => f.Key == "customerPhone" ? false : f.Value);
-        var change = new Wasla.Application.Abstractions.Printing.PrintBridgeReceiptSettingsChange(loaded.Version, fields, "ru", "Başlık", "Bir\nİki");
+        var change = new Wasla.Application.Abstractions.Printing.PrintBridgeReceiptSettingsChange(loaded.Version, fields, "ru", "Başlık", "Bir\nİki", "extraLarge");
 
         var saved = await client.SaveReceiptSettingsAsync(change, Ct);
         Assert.True(saved.Saved);
         Assert.Equal(("ru", "Başlık", "Bir\nİki", false), (saved.Settings.Language, saved.Settings.HeaderText, saved.Settings.FooterText, saved.Settings.Fields["customerPhone"]));
+        Assert.Equal("extraLarge", saved.Settings.TextSize);
         Assert.Equal(fields.OrderBy(f => f.Key), Assert.Single(_engine.ReceiptSettingsChanges).Fields!.OrderBy(f => f.Key));
 
         // The same start again: the settings have moved on since.
@@ -207,9 +209,10 @@ public sealed class PrintBridgeIpcTests : IAsyncDisposable
     [InlineData("language.save", """{"culture":"de-DE"}""", "malformed")]
     [InlineData("theme.save", """{"theme":"blue"}""", "malformed")]
     [InlineData("receipt.get", """{"jobId":"00000000-0000-0000-0000-000000000000"}""", "malformed")]
-    [InlineData("receiptSettings.save", """{"version":"v","shown":["token"],"language":"tr","headerText":"","footerText":""}""", "malformed")]
-    [InlineData("receiptSettings.save", """{"version":"v","shown":null,"language":"tr","headerText":"","footerText":""}""", "malformed")]
-    [InlineData("receiptSettings.save", """{"version":"v","shown":[],"language":"de","headerText":"","footerText":""}""", "malformed")]
+    [InlineData("receiptSettings.save", """{"version":"v","shown":["token"],"language":"tr","headerText":"","footerText":"","textSize":"normal"}""", "malformed")]
+    [InlineData("receiptSettings.save", """{"version":"v","shown":null,"language":"tr","headerText":"","footerText":"","textSize":"normal"}""", "malformed")]
+    [InlineData("receiptSettings.save", """{"version":"v","shown":[],"language":"tr","headerText":"","footerText":"","textSize":"huge"}""", "malformed")]
+    [InlineData("receiptSettings.save", """{"version":"v","shown":[],"language":"de","headerText":"","footerText":"","textSize":"normal"}""", "malformed")]
     [InlineData("history.query", """{"range":"today","search":null,"page":0,"pageSize":20}""", "malformed")]
     [InlineData("history.query", """{"search":null,"page":0,"pageSize":51}""", "malformed")]
     [InlineData("history.reprint", """{"jobId":"00000000-0000-0000-0000-000000000000"}""", "malformed")]

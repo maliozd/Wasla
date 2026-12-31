@@ -1,12 +1,13 @@
 // The order-path page (Details.cshtml): reads itself again after a lifecycle action, and its history panel when it opens
 // after the receipt changed. Lifecycle actions stay in orders-actions.js and printing in orders-print.js and
-// orders-print-status.js. Load after orders-core.js and orders-detail-view.js and before orders-actions.js, which re-reads
-// the page through O.detailPage.
+// orders-print-status.js. While the order waits for the platform's answer, orders-item-answer.js has the page read again when
+// it came. Load after orders-core.js, orders-detail-view.js and orders-item-answer.js and before orders-actions.js, which
+// re-reads the page through O.detailPage.
 (function (global) {
   "use strict";
 
   const O = global.WaslaOrders;
-  if (!O || !O.detailView || !O.opts || O.opts.pageMode !== "orderDetails") return;
+  if (!O || !O.detailView || !O.followItemAnswer || !O.opts || O.opts.pageMode !== "orderDetails") return;
 
   const doc = global.document;
   const view = O.detailView;
@@ -43,7 +44,12 @@
     }
   }
 
-  async function readAgain(sequence) {
+  // What scrolls inside the page: the order's path, on a wide screen that is not high enough for it.
+  function pathOf(page) {
+    return page.querySelector("[data-od-path]") || {};
+  }
+
+  async function readAgain(sequence, byItself) {
     const next = await fetchPage();
     // An answer that arrives after a newer read began shows nothing: that read's result stands for both.
     if (sequence !== refreshSequence) return latestRefresh;
@@ -55,8 +61,10 @@
     // Never replaced under an open history panel; that is read again when it opens next.
     if (openHistory()) return true;
 
-    const focusKey = view.focusKey(doc.activeElement, current);
+    const focusKey = view.focusKey(doc.activeElement, current, byItself);
+    const pathTop = pathOf(current).scrollTop;
     current.replaceWith(next);
+    pathOf(next).scrollTop = pathTop;
     view.restoreFocus(next, focusKey);
     follow(next);
     // A notification that came while this read was under way changed only what it replaced.
@@ -72,17 +80,25 @@
   // An open history follows its receipt; a closed one is read again when it opens.
   function follow(page) {
     view.follow(page, function () { if (openHistory()) refreshHistory(); });
+    answer.follow();
   }
 
   /**
    * Replaces the page's order with a fresh read after a lifecycle action. Focus returns to the same control or, when it
-   * is gone, to the next action or the order's heading. Resolves to false when the page could not be read.
+   * is gone, to the next action or the order's heading. byItself: nobody asked for it, so a focus that is not on a control
+   * does not move to one. Resolves to false when the page could not be read.
    */
-  function refresh() {
+  function refresh(byItself) {
     refreshSequence += 1;
-    latestRefresh = readAgain(refreshSequence);
+    latestRefresh = readAgain(refreshSequence, byItself === true);
     return latestRefresh;
   }
+
+  const answer = O.followItemAnswer({
+    details: pageRoot,
+    isBlocked: function () { return !!openHistory(); },
+    show: function () { return refresh(true); }
+  });
 
   // The receipt changed: the history's entries and the receipt's time are read again.
   async function refreshHistory() {
@@ -134,7 +150,7 @@
   const shownId = pageRoot() && pageRoot().getAttribute("data-order-id");
   if (shownId && !global.location.pathname.toLowerCase().includes(shownId.toLowerCase())) global.location.reload();
 
-  O.detailPage = { refresh: refresh };
+  O.detailPage = { refresh: function () { return refresh(); } };
 
   doc.addEventListener("DOMContentLoaded", function () { follow(pageRoot()); });
 })(window);

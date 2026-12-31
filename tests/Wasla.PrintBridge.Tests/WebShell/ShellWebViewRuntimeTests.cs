@@ -186,9 +186,9 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         });
 
     /// <summary>
-    /// Settings in the real page: a printer is saved as soon as it is chosen. The row then says "Saved" and offers a test
-    /// receipt, nothing covers the page, the result is still announced, and keyboard focus stays on the list. A choice the
-    /// host could not save is taken back and explained.
+    /// Settings in the real page: a printer is saved as soon as it is chosen. "Saved" is then seen beside it, the row offers a
+    /// test receipt, nothing covers the page, the result is still announced, and keyboard focus stays on the list. A choice
+    /// the host could not save is taken back and explained.
     /// </summary>
     [Fact]
     public Task APrinter_IsSavedAsSoonAsItIsChosen_AndTheRowSaysSo() =>
@@ -206,10 +206,10 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             // Passing over a printer with the arrow keys does not save it; only the one the user stops at is saved.
             await EvalAsync(core, SelectPrinterScript("Microsoft Print to PDF") + ";" + SelectPrinterScript("POS-58") + ";" + SelectPrinterScript("Microsoft Print to PDF"));
             saves.OnSaved = (name, cut) => SavePrinter(source, name, cut);
-            await WaitUntilAsync(async () => await EvalAsync(core, PrinterRowScript) == PrinterRow("Microsoft Print to PDF", localizer["Shell.Printer.Saved"], tested: true, listHelp: false));
+            await WaitUntilAsync(async () => await EvalAsync(core, PrinterRowScript) == PrinterRow("Microsoft Print to PDF", localizer["Shell.Printer.SavedOnChoice"], tested: true, listHelp: false));
             Assert.Equal(["Microsoft Print to PDF"], saves.Saved);
             Assert.Equal([false], saves.SavedAutoCuts);
-            Assert.Equal("success", await EvalAsync(core, "document.getElementById('printer-help').dataset.tone"));
+            Assert.Equal("true", await EvalAsync(core, SavedMarkBeside("printer-select")));
             Assert.Equal(localizer["Shell.Op.PrinterSaved"], await EvalAsync(core, "document.getElementById('announcer').textContent"));
             Assert.Equal("true", await EvalAsync(core, "String(document.getElementById('toast').hidden)"));
             Assert.Equal("printer-select", await EvalAsync(core, "document.activeElement.id"));
@@ -222,6 +222,7 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await EvalAsync(core, SelectPrinterScript("POS-58"));
             await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('toast-text').textContent") == localizer["Shell.Printer.NotInstalled"]);
             await WaitUntilAsync(async () => await EvalAsync(core, PrinterRowScript) == PrinterRow("Microsoft Print to PDF", localizer["Shell.Printer.SavedOnChoice"], tested: false, listHelp: false));
+            Assert.Equal("false", await EvalAsync(core, SavedMarkSeen));
             Assert.Equal(["Microsoft Print to PDF"], saves.Saved);
         });
 
@@ -265,6 +266,8 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await WaitUntilAsync(() => Task.FromResult(saves.Saved.Count == 1));
             Assert.Equal((("POS-58", false), "58mm"), ((saves.Saved[0], saves.SavedAutoCuts[0]), saves.SavedReceiptForms[0]));
             await WaitUntilAsync(async () => await EvalAsync(core, State) == Row("POS-58", "58mm", "Shell.Printer.ReceiptForm.Narrow"));
+            // The three choices of the group share one save: "saved" is seen beside the one that was changed.
+            await WaitUntilAsync(async () => await EvalAsync(core, SavedMarkBeside("printer-receipt-form")) == "true");
 
             await EvalAsync(core, SelectPrinterScript("Microsoft Print to PDF"));
             await WaitUntilAsync(() => Task.FromResult(saves.Saved.Count == 2));
@@ -275,6 +278,13 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await EvalAsync(core, "document.getElementById('printer-auto-cut').click(); 'on'");
             await WaitUntilAsync(() => Task.FromResult(saves.Saved.Count == 3));
             Assert.Equal((true, (string?)null), (saves.SavedAutoCuts[2], saves.SavedReceiptForms[2]));
+            await WaitUntilAsync(async () => await EvalAsync(core, SavedMarkBeside("printer-auto-cut")) == "true");
+
+            // Not saved: it is not said beside the choice that was taken back, nor left standing.
+            saves.FailWithKey = "Shell.Printer.NotInstalled";
+            await EvalAsync(core, "(() => { const s = document.getElementById('printer-receipt-form'); s.value = '58mm'; s.dispatchEvent(new Event('change', { bubbles: true })); return 'chosen'; })()");
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('toast-text').textContent") == localizer["Shell.Printer.NotInstalled"]);
+            Assert.Equal("false", await EvalAsync(core, SavedMarkSeen));
         });
 
     /// <summary>
@@ -719,6 +729,31 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
         });
 
     /// <summary>
+    /// A drawn receipt with room on the paper does not scroll. The picture's own white margins are cut, and neither they nor
+    /// the text kept for screen readers may count as content that does not fit.
+    /// </summary>
+    [Fact]
+    public Task AShortDrawnReceipt_FitsThePaper_WithoutScrolling() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            source.History = [LongReceipt(LocalPrintJobStatus.Printed, "47 · x7kd-2600")];
+            source.ReceiptTexts[source.History[0].JobId] = SampleReceipt("Bir");
+            source.ReceiptPictures[source.History[0].JobId] = new(8, 9, [.. Enumerable.Repeat((byte)0x80, 9)]);
+            source.Set(Status(lastReceipt: source.History[0]));
+            await WaitUntilAsync(async () => await EvalAsync(core, PaperScript) == """["47","Musteri: Bir","none"]""");
+
+            Assert.Equal(
+                "true 0 0 24",
+                await EvalAsync(core, """
+                    (() => {
+                      const region = document.getElementById('paper-text'), canvas = document.getElementById('paper-picture');
+                      return [!canvas.hidden, region.scrollHeight - region.clientHeight, region.offsetWidth - region.clientWidth,
+                        Math.round(canvas.getBoundingClientRect().height - canvas.parentElement.getBoundingClientRect().height)].join(' ');
+                    })()
+                    """));
+        });
+
+    /// <summary>
     /// A new receipt slides out of the printer, and so does the reprint of the receipt the user looks at. Nothing moves when
     /// another receipt than the one on the paper comes in, or while the receipts are not on the screen.
     /// </summary>
@@ -834,7 +869,139 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await EvalAsync(core, "document.getElementById('receipt-texts-save').click(); 'saved'");
             await WaitUntilAsync(() => Task.FromResult(source.ReceiptSettingsChanges.Count == 4));
             Assert.Equal("Lale Lokantası", source.ReceiptSettingsChanges[3].HeaderText);
+
+            // The text size is a list below the language, saved as soon as it is chosen.
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-settings-panel').getAttribute('aria-busy')") == "false");
+            Assert.Equal("normal", await EvalAsync(core, "document.getElementById('receipt-text-size').value"));
+            Assert.Equal("extraSmall small normal large extraLarge", await EvalAsync(core, "[...document.getElementById('receipt-text-size').options].map(o => o.value).join(' ')"));
+            await EvalAsync(core, "(e => { e.value = 'extraSmall'; e.dispatchEvent(new Event('change')); })(document.getElementById('receipt-text-size')); 'chosen'");
+            await WaitUntilAsync(() => Task.FromResult(source.ReceiptSettingsChanges.Count == 5));
+            Assert.Equal(("extraSmall", "Lale Lokantası"), (source.ReceiptSettingsChanges[4].TextSize, source.ReceiptSettingsChanges[4].HeaderText));
             await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-header').value") == "Lale Lokantası");
+        });
+
+    /// <summary>Whether "saved" is seen at the moment.</summary>
+    private const string SavedMarkSeen =
+        "(m => String(m.hasAttribute('data-shown') && getComputedStyle(m).visibility === 'visible'))(document.getElementById('saved-mark'))";
+
+    /// <summary>Whether "saved" is seen at the moment, on the line of this control's label.</summary>
+    private static string SavedMarkBeside(string control) =>
+        "((m, l) => String(m.hasAttribute('data-shown') && getComputedStyle(m).visibility === 'visible' && m.getBoundingClientRect().top < l.bottom && m.getBoundingClientRect().bottom > l.top))" +
+        $"(document.getElementById('saved-mark'), document.querySelector('label[for=\"{control}\"]').getBoundingClientRect())";
+
+    /// <summary>
+    /// Owner, 2026-12-31: a save the server confirmed is seen beside the change for about three seconds. Nothing moves for it,
+    /// and only the announcer tells a screen reader. A save that did not succeed never says "saved", also not where it still
+    /// stood from the save before.
+    /// </summary>
+    [Fact]
+    public Task ReceiptSettings_ShowSavedBesideTheChange_ForAMoment_AndNotAfterAFailure() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
+            const string layout = """
+                (() => { const form = document.querySelector('.pb-receipt-choices'); const top = form.getBoundingClientRect().top;
+                  return JSON.stringify([...form.querySelectorAll('*')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top - top, r.width, r.height].map(Math.round); })); })()
+                """;
+            await EvalAsync(core, OpenReceiptSettings);
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('receipt-settings-form').hidden)") == "false");
+            Assert.Equal("false", await EvalAsync(core, SavedMarkSeen));
+            var before = await EvalAsync(core, layout);
+
+            await EvalAsync(core, Tick("waslaLogo"));
+            await WaitUntilAsync(async () => await EvalAsync(core, SavedMarkSeen) == "true");
+            Assert.Equal(before, await EvalAsync(core, layout));
+            Assert.Equal(localizer["Shell.SavedMark"], await EvalAsync(core, "document.getElementById('saved-mark').textContent"));
+            Assert.Equal("true", await EvalAsync(core, "document.getElementById('saved-mark').getAttribute('aria-hidden')"));
+            Assert.Equal(localizer["Shell.ReceiptSettings.Saved"], await EvalAsync(core, "document.getElementById('announcer').textContent"));
+            Assert.Equal("true", await EvalAsync(core, "String(document.getElementById('toast').hidden)"));
+            await WaitUntilAsync(async () => await EvalAsync(core, SavedMarkSeen) == "false");
+
+            await EvalAsync(core, "(e => { e.value = 'small'; e.dispatchEvent(new Event('change')); })(document.getElementById('receipt-text-size')); 'chosen'");
+            await WaitUntilAsync(async () => await EvalAsync(core, SavedMarkBeside("receipt-text-size")) == "true");
+
+            source.ReceiptSettingsAnswerLost = new IOException("network");
+            source.ReceiptSettingsSavedAnyway = false;
+            await EvalAsync(core, Tick("platformName"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('toast').hidden)") == "false");
+            Assert.Equal("false", await EvalAsync(core, SavedMarkSeen));
+        });
+
+    /// <summary>What the sample receipt says, its first line, and whether it is at its start or its end.</summary>
+    private const string SampleReceiptScript = """
+        (() => { const r = document.getElementById('receipt-preview-scroll'), words = document.getElementById('receipt-preview-words').textContent.trim();
+          return JSON.stringify([words.split('\n')[0].trim(), r.scrollTop < 2, r.scrollTop + r.clientHeight > r.scrollHeight - 2]); })()
+        """;
+
+    private static string TypeInto(string field, string text) =>
+        $"(e => {{ e.focus({{ preventScroll: true }}); e.value = {JsonSerializer.Serialize(text)}; e.dispatchEvent(new Event('input', {{ bubbles: true }})); }})(document.getElementById('{field}')); 'typed'";
+
+    /// <summary>
+    /// WAS-396: beside the settings stands a sample receipt from the renderer of the printed one. It shows what is typed
+    /// before it is saved and goes to the place that changed; the page, the field and the focus stay where they are.
+    /// </summary>
+    [Fact]
+    public Task TheSampleReceipt_ShowsWhatIsTyped_AndGoesToIt_WhileThePageStays() =>
+        RunShellAsync(async (form, core, source) =>
+        {
+            var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
+            await EmulateAsync(core, "prefers-reduced-motion", "reduce");
+            await ResizeAsync(form, core, new Size(760, 640));
+            SavePrinter(source, "POS-58", autoCut: false, receiptForm: "80mm");
+            await EvalAsync(core, OpenReceiptSettings);
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('receipt-preview-paper').hidden)") == "false");
+            Assert.Equal(localizer["Shell.ReceiptPreview.Title"], await EvalAsync(core, "document.getElementById('receipt-preview-title').textContent"));
+            Assert.Equal(localizer["Shell.ReceiptPreview.Wide"], await EvalAsync(core, "document.getElementById('receipt-preview-line').textContent"));
+            Assert.Equal("576 false", await EvalAsync(core, "(c => c.width + ' ' + c.hidden)(document.getElementById('receipt-preview-picture'))"));
+            await EvalAsync(core, "(m => { m.scrollTop += document.getElementById('receipt-header').getBoundingClientRect().top - m.getBoundingClientRect().top - 200; window.stood = m.scrollTop; })(document.getElementById('main')); 'scrolled'");
+
+            await EvalAsync(core, TypeInto("receipt-footer", "Afiyet olsun"));
+            await WaitUntilAsync(async () => await EvalAsync(core, SampleReceiptScript) == JsonSerializer.Serialize(new object[] { "Lale Lokantasi", false, true }));
+            await EvalAsync(core, TypeInto("receipt-header", "Lale Kebap"));
+            await WaitUntilAsync(async () => await EvalAsync(core, SampleReceiptScript) == JsonSerializer.Serialize(new object[] { "Lale Kebap", true, false }));
+            // A character pasted from a PDF that no message may carry: the sample goes on, with it and after it.
+            await EvalAsync(core, TypeInto("receipt-header", "Lale\u0001Pide"));
+            await WaitUntilAsync(async () => await EvalAsync(core, SampleReceiptScript) == JsonSerializer.Serialize(new object[] { "Lale Pide", true, false }));
+
+            Assert.Equal("true receipt-header", await EvalAsync(core, "(document.getElementById('main').scrollTop === window.stood) + ' ' + document.activeElement.id"));
+            Assert.Empty(source.ReceiptSettingsChanges);
+            Assert.Equal((0, 0), (source.TestPrintCalls, source.ReprintCalls));
+
+            // The printer's paper: plain text is shown as text.
+            SavePrinter(source, "POS-58", autoCut: false, receiptForm: "text");
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('receipt-preview-picture').hidden)") == "true");
+            Assert.Equal("false", await EvalAsync(core, "String(document.getElementById('receipt-preview-words').classList.contains('pb-visually-hidden'))"));
+            Assert.Equal(localizer["Shell.ReceiptPreview.Text"], await EvalAsync(core, "document.getElementById('receipt-preview-line').textContent"));
+        });
+
+    /// <summary>In a narrow window the sample receipt is folded above the settings. One that cannot be drawn says so, and the settings go on.</summary>
+    [Fact]
+    public Task TheSampleReceipt_IsFoldedInANarrowWindow_AndAFailureLeavesTheSettingsAlone() =>
+        RunShellAsync(async (form, core, source) =>
+        {
+            var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
+            const string state = """
+                (() => { const seen = id => document.getElementById(id).getClientRects().length > 0;
+                  return ['receipt-preview-toggle', 'receipt-preview-paper', 'receipt-preview-message'].map(seen).join(' ') + ' ' + document.getElementById('receipt-preview-toggle').getAttribute('aria-expanded'); })()
+                """;
+            await ResizeAsync(form, core, new Size(460, 700));
+            SavePrinter(source, "POS-58", autoCut: false, receiptForm: "80mm");
+            await EvalAsync(core, OpenReceiptSettings);
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('receipt-settings-form').hidden)") == "false");
+            Assert.Equal("true false false false", await EvalAsync(core, state));
+
+            await EvalAsync(core, "document.getElementById('receipt-preview-toggle').click(); 'opened'");
+            await WaitUntilAsync(async () => await EvalAsync(core, state) == "true true false true");
+            Assert.Equal("true", await EvalAsync(core, "String(document.getElementById('receipt-preview').getBoundingClientRect().bottom <= document.querySelector('.pb-receipt-choices').getBoundingClientRect().top + 1)"));
+
+            // The font library fails on this text, as it would for the printed receipt.
+            await EvalAsync(core, TypeInto("receipt-header", "Kapı \u0F56\u0F7C\u0F51"));
+            await WaitUntilAsync(async () => await EvalAsync(core, state) == "true false true true");
+            Assert.Equal(localizer["Shell.ReceiptPreview.Failed"], await EvalAsync(core, "document.getElementById('announcer').textContent"));
+            await EvalAsync(core, Tick("subtotal"));
+            await WaitUntilAsync(() => Task.FromResult(source.ReceiptSettingsChanges.Count == 1));
+            await EvalAsync(core, TypeInto("receipt-header", "Lale"));
+            await WaitUntilAsync(async () => await EvalAsync(core, state) == "true true false true");
         });
 
     /// <summary>A change made in the web panel since the section opened is shown, not undone; a server that cannot be asked says so.</summary>
@@ -1320,7 +1487,15 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await EvalAsync(core, "document.getElementById('setup-refresh').click(); 'refreshed'");
             Assert.Equal("false", await EvalAsync(core, "String(document.getElementById('setup-printers-note').hidden)"));
 
-            await EvalAsync(core, "document.getElementById('setup-finish').click(); 'finished'");
+            // The sections are there at once and take clicks: the opening belongs to the app's start and does not run again.
+            await EmulateAsync(core, "prefers-reduced-motion", "no-preference");
+            Assert.Equal("1 auto 0", await EvalAsync(core, """
+                (() => {
+                  document.getElementById('setup-finish').click();
+                  const tabs = document.getElementById('tabs'), style = getComputedStyle(tabs);
+                  return [style.opacity, style.pointerEvents, tabs.getAnimations().length].join(' ');
+                })()
+                """));
             await WaitUntilAsync(() => Task.FromResult(source.StartCalls == 1));
             Assert.Equal("""["false",false,true,true]""", await EvalAsync(core,
                 "JSON.stringify([document.getElementById('app').dataset.setup, !document.getElementById('setup').hidden, !document.getElementById('tabs').hidden, !document.getElementById('panel-receipts').hidden])"));

@@ -84,7 +84,7 @@
   const TICK_MS = 15000;
   const MINUTE_MS = 60000;
   const FOCUS_ATTRIBUTES = ["data-order-action", "data-order-print", "data-od-history-open", "data-order-details-back",
-    "data-od-history-filter", "data-od-history-close"];
+    "data-od-history-filter", "data-od-history-close", "href"];
 
   /** Shows the history entries of one kind ("order", "receipt") or all of them. */
   function filterHistory(chip) {
@@ -162,8 +162,14 @@
    * A stable description of the focused control inside the details, to find it again in a fresh read. Focus on the body
    * counts as lost from them: an action's button loses focus while it is disabled for the request. null: the focus is
    * somewhere else and stays there.
+   * byItself: the read followed no action. Then a focus on the body stays, and one whose control is gone does not move to
+   * the next action, which the next key would start.
    */
-  function focusKey(active, scope) {
+  function focusKey(active, scope, byItself) {
+    if (byItself) {
+      const key = active && active !== active.ownerDocument.body ? focusKey(active, scope) : null;
+      return key && Object.assign(key, { byItself: true });
+    }
     if (!scope) return null;
     if (!active || active === active.ownerDocument.body) return { attr: null };
     if (!scope.contains(active)) return null;
@@ -197,7 +203,7 @@
       return el.getAttribute(key.attr) === key.value;
     }))
       || (fallback && firstUsable(scope.querySelectorAll(fallback)))
-      || firstUsable(scope.querySelectorAll("[data-order-details-actions] [data-order-action]"))
+      || (!key.byItself && firstUsable(scope.querySelectorAll("[data-order-details-actions] [data-order-action]")))
       || firstUsable(scope.querySelectorAll("[data-od-heading]"));
     if (target) target.focus({ preventScroll: true });
   }

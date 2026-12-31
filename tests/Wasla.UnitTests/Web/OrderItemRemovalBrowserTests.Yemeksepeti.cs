@@ -73,7 +73,7 @@ public sealed partial class OrderItemRemovalBrowserTests
 
     /// <summary>
     /// No notice comes: the order and its card say that Yemeksepeti's answer is waited for, also after Wasla has asked once
-    /// more, and then that none came, with one button that asks again.
+    /// more, and then by itself that none came, with one button that asks again.
     /// </summary>
     [Theory]
     [InlineData("dialog", "tr-TR", 1440, "light")]
@@ -102,7 +102,7 @@ public sealed partial class OrderItemRemovalBrowserTests
         await OverdueAsync(id);
         Assert.Equal(2, _middleware.Modifications.Count);
         await OverdueAsync(id);
-        await OpenAsync(browser, place, id);
+        Assert.True(await browser.WaitForAsync($"!!document.querySelector('{Scope(place)} [data-item-change=\"Unknown\"]')", Wait, Ct), $"The order goes on waiting. {_host.ServerErrors}");
         Assert.Equal(1, await VisibleAsync(browser, $"{Scope(place)} [data-item-change=\"Unknown\"] [data-order-item-step=\"retry\"]"));
         Assert.Equal(0, await CountAsync(browser, $"{Scope(place)} [data-order-remove-items]"));
         await ShootAsync(browser, $"{name}-5-cevap-gelmedi");

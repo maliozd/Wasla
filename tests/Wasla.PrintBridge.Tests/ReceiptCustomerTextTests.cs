@@ -121,6 +121,24 @@ public sealed class ReceiptCustomerTextTests
         Assert.Contains("Adres tarifi:  Mavi kapı 3. kat", lines);
     }
 
+    /// <summary>A Yemeksepeti order's text is a note for the courier, and the server says so with a label of its own (WAS-394).</summary>
+    [Theory]
+    [InlineData("tr", "Kuryeye not", "Kuryeye not:  Zili çalmayın")]
+    [InlineData("ru", "Комментарий для курьера", "Комментарий для курьера:  Zili")]
+    [InlineData("tr", null, "Adres tarifi:  Zili çalmayın")]
+    [InlineData("tr", " ", "Adres tarifi:  Zili çalmayın")]
+    public void TheDirections_HaveTheLabelTheServerSends(string language, string? label, string line)
+    {
+        var payload = JsonNode.Parse(Payload(directions: "Zili çalmayın", language: language))!.AsObject();
+        payload["deliveryAddressDirectionsLabel"] = label;
+
+        var lines = Lines(payload.ToJsonString());
+
+        Assert.Contains(line, lines);
+        Assert.Equal(string.IsNullOrWhiteSpace(label), lines.Any(l => l.StartsWith("Adres tarifi", StringComparison.Ordinal)));
+        Assert.Contains("çalmayın", string.Concat(lines), StringComparison.Ordinal);
+    }
+
     /// <summary>The receipt is RAW data: what a customer typed never reaches the printer as a command.</summary>
     [Fact]
     public void ControlCharacters_AreNotSentToThePrinter()

@@ -5385,6 +5385,7 @@
   <data name="Signup.Invitation.Used" xml:space="preserve"><value>تم استخدام رابط الدعوة هذا من قبل. إذا كنت قد أنشأت حسابك، يمكنك تسجيل الدخول إلى لوحتك.</value></data>
   <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>لوحة نشاطك التجاري ليست جاهزة بعد. يرجى المحاولة مرة أخرى بعد قليل.</value></data>
   <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>لم تعد هذه الدعوة صالحة</value></data>
+  <data name="Signup.Invitation.NotReadyTitle" xml:space="preserve"><value>يجري تجهيز لوحتك</value></data>
   <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>هذا العنوان مرتبط بدعوتك ولا يمكن تغييره.</value></data>
   <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>تجريبي</value></data>
   <data name="Signup.Pilot.Submit" xml:space="preserve"><value>تفعيل الحساب والانتقال إلى اللوحة</value></data>
@@ -5643,6 +5644,15 @@
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>يعرض سطر الخصم على إيصال الطلب الذي عليه خصم.</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>شعار Wasla</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>يعرض شعار Wasla الصغير في أعلى الإيصال.</value></data>
+  <data name="Settings.ReceiptTextSize.Title" xml:space="preserve"><value>حجم النص</value></data>
+  <data name="Settings.ReceiptTextSize.Description" xml:space="preserve"><value>اختر حجم النص على الإيصال. النص الأكبر يستهلك ورقًا أكثر.</value></data>
+  <data name="Settings.ReceiptTextSize.PlainTextNote" xml:space="preserve"><value>إذا كان ورق الإيصال في Print Bridge مضبوطًا على «نص عادي» فلا يغيّر هذا الإعداد الإيصال.</value></data>
+  <data name="Settings.ReceiptTextSize.ExtraSmall" xml:space="preserve"><value>صغير جدًا</value></data>
+  <data name="Settings.ReceiptTextSize.Small" xml:space="preserve"><value>صغير</value></data>
+  <data name="Settings.ReceiptTextSize.Normal" xml:space="preserve"><value>عادي</value></data>
+  <data name="Settings.ReceiptTextSize.Large" xml:space="preserve"><value>كبير</value></data>
+  <data name="Settings.ReceiptTextSize.ExtraLarge" xml:space="preserve"><value>كبير جدًا</value></data>
+  <data name="Settings.ReceiptTextSize.Invalid" xml:space="preserve"><value>حجم النص غير صالح.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>إذا لم يتوفر منتج</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>احذفه من الطلب</value></data>

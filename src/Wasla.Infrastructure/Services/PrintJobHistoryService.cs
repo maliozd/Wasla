@@ -125,6 +125,40 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
             .GetAsync(tenantId, tenantDisplayName, null, ct)
             .ConfigureAwait(false);
 
+        try
+        {
+            return await DeadlockRetry.RunAsync(
+                    ReceiptPrintJobService.MaxDeadlockAttempts,
+                    () => TryCreateReprintAsync(tenantId, printJobId, tenantDisplayName, template, ct),
+                    attempt => _logger.LogWarning(
+                        "Receipt reprint job creation was chosen as a deadlock victim (SQL Server error {SqlErrorNumber}); trying again, attempt {Attempt} of {MaxAttempts}. TenantId={TenantId}, SourceJobId={SourceJobId}",
+                        DeadlockRetry.VictimError,
+                        attempt,
+                        ReceiptPrintJobService.MaxDeadlockAttempts,
+                        tenantId,
+                        printJobId),
+                    ReceiptPrintJobService.DeadlockPause,
+                    ct)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (DeadlockRetry.IsVictim(ex))
+        {
+            _logger.LogWarning(
+                ex,
+                "Receipt reprint job creation lost every attempt to a deadlock. TenantId={TenantId}, SourceJobId={SourceJobId}",
+                tenantId,
+                printJobId);
+            return new ReprintReceiptResult(false, "PrintBridge.ReprintFailed", null);
+        }
+    }
+
+    private async Task<ReprintReceiptResult> TryCreateReprintAsync(
+        Guid tenantId,
+        Guid printJobId,
+        string? tenantDisplayName,
+        ReceiptTemplateSettings template,
+        CancellationToken ct)
+    {
         await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
 
         // Same serializable guard the first-receipt path uses, so concurrent reprint requests
@@ -210,7 +244,7 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             await tx.CommitAsync(ct).ConfigureAwait(false);
         }
-        catch (DbUpdateException ex)
+        catch (DbUpdateException ex) when (!DeadlockRetry.IsVictim(ex))
         {
             await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
 
