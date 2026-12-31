@@ -38,6 +38,10 @@ public sealed class ReceiptTemplateSettings
     public bool ShowPaymentMethod { get; set; }
     public bool ShowFooterMessage { get; set; } = true;
     public string ReceiptLanguage { get; set; } = ReceiptLanguageCodes.Turkish;
+
+    /// <summary>One of <see cref="ReceiptTextSizes"/>. Like the logo, only on the receipt Print Bridge draws.</summary>
+    public string ReceiptTextSize { get; set; } = ReceiptTextSizes.Normal;
+
     public string? ReceiptHeaderText { get; set; }
     public string? ReceiptFooterText { get; set; }
 
@@ -102,7 +106,8 @@ public sealed record UpdateReceiptTemplateSettingsCommand(
     bool? ShowFooterMessage = null,
     string? ReceiptLanguage = null,
     string? ReceiptHeaderText = null,
-    string? ReceiptFooterText = null)
+    string? ReceiptFooterText = null,
+    string? ReceiptTextSize = null)
 {
     /// <summary>
     /// The language of the defaults this change starts from when the restaurant has saved no receipt settings yet: the

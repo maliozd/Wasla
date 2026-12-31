@@ -1542,6 +1542,31 @@ dd {
   cursor: pointer;
 }
 
+.pb-receipt-form {
+  position: relative;
+}
+
+/* "Saved" beside what was changed, for a moment. It lies over free room of the form and takes none, so nothing moves. */
+.pb-saved {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  color: var(--wasla-success);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity var(--wasla-transition), visibility var(--wasla-transition);
+}
+
+.pb-saved[data-shown] {
+  visibility: visible;
+  opacity: 1;
+}
+
 .pb-texts {
   align-items: flex-end;
 }

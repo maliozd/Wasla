@@ -191,13 +191,14 @@ public sealed class ShellMessageParserTests
         var header = new string('Ş', 60);
         var footer = new string('"', 159) + "\n";
         var fields = System.Text.Json.JsonSerializer.Serialize(Wasla.Application.Abstractions.Printing.ReceiptFieldNames.All);
-        var payload = $"\"version\":\"{new string('a', 32)}\",\"shown\":{fields},\"language\":\"ar\",\"headerText\":{System.Text.Json.JsonSerializer.Serialize(header)},\"footerText\":{System.Text.Json.JsonSerializer.Serialize(footer)}";
+        var payload = $"\"version\":\"{new string('a', 32)}\",\"shown\":{fields},\"language\":\"ar\",\"headerText\":{System.Text.Json.JsonSerializer.Serialize(header)},\"footerText\":{System.Text.Json.JsonSerializer.Serialize(footer)},\"textSize\":\"extraLarge\"";
 
         Assert.True(ShellMessageParser.TryParse(Tracked("receiptSettings.save", payload), out var command, out _));
 
         var settings = command!.ReceiptSettings!;
         Assert.Equal((new string('a', 32), "ar", header, footer), (settings.Version, settings.Language, settings.HeaderText, settings.FooterText));
         Assert.Equal(Wasla.Application.Abstractions.Printing.ReceiptFieldNames.All, settings.Shown);
+        Assert.Equal("extraLarge", settings.TextSize);
     }
 
     [Theory]
@@ -205,13 +206,15 @@ public sealed class ShellMessageParserTests
     [InlineData("theme.save", "\"theme\":null")]
     [InlineData("receipt.load", "\"itemRef\":\"6f1f4a52-7d0e-4c55-9d0c-2a4b8f0e1d91\"")]
     [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[],\"language\":\"tr\",\"headerText\":\"\"")]
-    [InlineData("receiptSettings.save", "\"version\":\"\",\"shown\":[],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\"")]
-    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[\"token\"],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\"")]
-    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[\"subtotal\",\"subtotal\"],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\"")]
-    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":\"subtotal\",\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\"")]
-    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[],\"language\":\"de\",\"headerText\":\"\",\"footerText\":\"\"")]
-    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[],\"language\":\"tr\",\"headerText\":\"a\\nb\",\"footerText\":\"\"")]
-    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"a\\tb\"")]
+    [InlineData("receiptSettings.save", "\"version\":\"\",\"shown\":[],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\",\"textSize\":\"normal\"")]
+    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[\"token\"],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\",\"textSize\":\"normal\"")]
+    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[\"subtotal\",\"subtotal\"],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\",\"textSize\":\"normal\"")]
+    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":\"subtotal\",\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\",\"textSize\":\"normal\"")]
+    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[],\"language\":\"de\",\"headerText\":\"\",\"footerText\":\"\",\"textSize\":\"normal\"")]
+    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[],\"language\":\"tr\",\"headerText\":\"a\\nb\",\"footerText\":\"\",\"textSize\":\"normal\"")]
+    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"a\\tb\",\"textSize\":\"normal\"")]
+    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\",\"textSize\":\"huge\"")]
+    [InlineData("receiptSettings.save", "\"version\":\"v\",\"shown\":[],\"language\":\"tr\",\"headerText\":\"\",\"footerText\":\"\"")]
     public void RejectsInvalidThemesAndReceiptSettings(string type, string fields)
     {
         Assert.False(ShellMessageParser.TryParse(Tracked(type, fields), out _, out var rejection));

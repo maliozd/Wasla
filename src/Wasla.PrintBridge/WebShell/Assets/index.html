@@ -194,7 +194,7 @@
               <div class="pb-row-text"><p class="pb-row-help" id="receipt-settings-message"></p></div>
               <div class="pb-row-controls"><button type="button" class="pb-button" id="receipt-settings-retry" data-i18n="Shell.ReceiptSettings.Retry" hidden></button></div>
             </div>
-            <div id="receipt-settings-form" hidden>
+            <div class="pb-receipt-form" id="receipt-settings-form" hidden>
               <div class="pb-row pb-checks">
                 <fieldset class="pb-check-group">
                   <legend class="pb-check-title" data-i18n="Shell.ReceiptSettings.Group.Order"></legend>
@@ -232,6 +232,21 @@
                 </div>
                 <div class="pb-row-controls"><span class="pb-list"><select class="pb-select" id="receipt-language" aria-describedby="receipt-language-help"></select></span></div>
               </div>
+              <div class="pb-row">
+                <div class="pb-row-text">
+                  <label class="pb-row-title" for="receipt-text-size" data-i18n="Shell.ReceiptSettings.TextSize"></label>
+                  <p class="pb-row-help" id="receipt-text-help" data-i18n="Shell.ReceiptSettings.TextSizeHelp"></p>
+                </div>
+                <div class="pb-row-controls">
+                  <span class="pb-list"><select class="pb-select" id="receipt-text-size" aria-describedby="receipt-text-help">
+                    <option value="extraSmall" data-i18n="Shell.ReceiptSettings.TextSize.ExtraSmall"></option>
+                    <option value="small" data-i18n="Shell.ReceiptSettings.TextSize.Small"></option>
+                    <option value="normal" data-i18n="Shell.ReceiptSettings.TextSize.Normal"></option>
+                    <option value="large" data-i18n="Shell.ReceiptSettings.TextSize.Large"></option>
+                    <option value="extraLarge" data-i18n="Shell.ReceiptSettings.TextSize.ExtraLarge"></option>
+                  </select></span>
+                </div>
+              </div>
               <div class="pb-row pb-texts">
                 <div class="pb-text">
                   <label class="pb-row-title" for="receipt-header" data-i18n="Shell.ReceiptSettings.Header"></label>
@@ -244,6 +259,8 @@
                 </div>
                 <button type="button" class="pb-button" id="receipt-texts-save" data-i18n="Button.SaveSettings"></button>
               </div>
+              <!-- Seen only: the announcer says it. The script puts it beside what was changed. -->
+              <span class="pb-saved" id="receipt-saved" aria-hidden="true"></span>
             </div>
           </div>
         </section>

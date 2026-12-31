@@ -143,7 +143,7 @@ test('rejects other versions, types and envelopes', () => {
 const FOOTERS = { tr: 'Teşekkürler.', en: 'Thank you.', ar: 'شكرًا', ru: 'Спасибо.' };
 
 function receiptSettings(overrides) {
-  return Object.assign({ version: 'v1', shown: ['restaurantName', 'subtotal'], language: 'tr', headerText: '', footerText: FOOTERS.tr }, overrides);
+  return Object.assign({ version: 'v1', shown: ['restaurantName', 'subtotal'], language: 'tr', headerText: '', footerText: FOOTERS.tr, textSize: 'normal' }, overrides);
 }
 
 test('accepts a receipt with and without content, and the receipt settings', () => {
@@ -204,9 +204,16 @@ test('changes one part of the receipt settings and keeps the others', () => {
   assert.equal(model.sameReceiptTexts(model.withReceiptTexts(start, ' ', FOOTERS.tr + ' '), start), true);
   // What it makes, the contract accepts, empty texts included.
   const empty = JSON.parse(model.createCommand('receiptSettings.save', Object.assign({ requestId: REQUEST_ID }, receiptSettings({ shown: [], footerText: '' }))));
-  assert.deepEqual(empty.payload, { requestId: REQUEST_ID, version: 'v1', shown: [], language: 'tr', headerText: '', footerText: '' });
+  assert.deepEqual(empty.payload, { requestId: REQUEST_ID, version: 'v1', shown: [], language: 'tr', headerText: '', footerText: '', textSize: 'normal' });
   assert.doesNotThrow(() => model.createCommand('receiptSettings.save', Object.assign({ requestId: REQUEST_ID }, texts)));
   assert.throws(() => model.createCommand('receiptSettings.save', Object.assign({ requestId: REQUEST_ID }, texts, { footerText: 'a\tb' })));
+
+  for (const textSize of ['extraSmall', 'small', 'normal', 'large', 'extraLarge']) {
+    const chosen = model.withReceipt(start, { textSize });
+    assert.deepEqual([chosen.textSize, chosen.footerText], [textSize, start.footerText]);
+    assert.doesNotThrow(() => model.createCommand('receiptSettings.save', Object.assign({ requestId: REQUEST_ID }, chosen)));
+  }
+  assert.throws(() => model.createCommand('receiptSettings.save', Object.assign({ requestId: REQUEST_ID }, start, { textSize: 'huge' })));
   assert.throws(() => model.createCommand('theme.save', { requestId: REQUEST_ID, theme: 'blue' }));
 });
 

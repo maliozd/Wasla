@@ -5640,6 +5640,15 @@
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>يعرض سطر الخصم على إيصال الطلب الذي عليه خصم.</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>شعار Wasla</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>يعرض شعار Wasla الصغير في أعلى الإيصال.</value></data>
+  <data name="Settings.ReceiptTextSize.Title" xml:space="preserve"><value>حجم النص</value></data>
+  <data name="Settings.ReceiptTextSize.Description" xml:space="preserve"><value>اختر حجم النص على الإيصال. النص الأكبر يستهلك ورقًا أكثر.</value></data>
+  <data name="Settings.ReceiptTextSize.PlainTextNote" xml:space="preserve"><value>إذا كان ورق الإيصال في Print Bridge مضبوطًا على «نص عادي» فلا يغيّر هذا الإعداد الإيصال.</value></data>
+  <data name="Settings.ReceiptTextSize.ExtraSmall" xml:space="preserve"><value>صغير جدًا</value></data>
+  <data name="Settings.ReceiptTextSize.Small" xml:space="preserve"><value>صغير</value></data>
+  <data name="Settings.ReceiptTextSize.Normal" xml:space="preserve"><value>عادي</value></data>
+  <data name="Settings.ReceiptTextSize.Large" xml:space="preserve"><value>كبير</value></data>
+  <data name="Settings.ReceiptTextSize.ExtraLarge" xml:space="preserve"><value>كبير جدًا</value></data>
+  <data name="Settings.ReceiptTextSize.Invalid" xml:space="preserve"><value>حجم النص غير صالح.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>إذا لم يتوفر منتج</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>احذفه من الطلب</value></data>

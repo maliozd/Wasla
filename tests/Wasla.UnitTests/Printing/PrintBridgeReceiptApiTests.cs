@@ -171,6 +171,29 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
         Assert.Equal(new UpdateReceiptTemplateSettingsCommand(ShowCustomerPhone: false), panel.Saved);
     }
 
+    /// <summary>
+    /// The text size is read and changed through both device APIs. A Print Bridge that does not send it, or sends a value the
+    /// server does not know, leaves it as it is.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheTextSize_IsChosenFromPrintBridge_AndLeftAloneByAnOlderOne(bool api)
+    {
+        var read = await ReadAsync(_tenant, api);
+        Assert.Equal("normal", read.TextSize);
+
+        var saved = (await SaveAsync(_tenant, api, new(read.Version, null, null, null, null, "extraSmall"))).Settings;
+        Assert.Equal("extraSmall", saved.TextSize);
+        Assert.NotEqual(read.Version, saved.Version);
+
+        var older = (await SaveAsync(_tenant, api, new(saved.Version, null, "en", null, null))).Settings;
+        Assert.Equal(("extraSmall", "en"), (older.TextSize, older.Language));
+
+        var unknown = (await SaveAsync(_tenant, api, new(older.Version, null, null, null, null, "huge"))).Settings;
+        Assert.Equal((older.Version, "extraSmall"), (unknown.Version, unknown.TextSize));
+    }
+
     private sealed class StoredSettings : IReceiptTemplateSettingsService
     {
         public ReceiptTemplateSettings Current { get; } = ReceiptTemplateSettings.CreateDefaults("QA");
@@ -210,7 +233,7 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
             new JsonSerializerOptions(JsonSerializerDefaults.Web)))!.AsObject();
 
         Assert.Equal(["saved", "settings"], json.Select(p => p.Key));
-        Assert.Equal(["version", "fields", "language", "headerText", "footerText"], json["settings"]!.AsObject().Select(p => p.Key));
+        Assert.Equal(["version", "fields", "language", "headerText", "footerText", "textSize"], json["settings"]!.AsObject().Select(p => p.Key));
         Assert.True((bool)json["settings"]!["fields"]!["restaurantName"]!);
     }
 

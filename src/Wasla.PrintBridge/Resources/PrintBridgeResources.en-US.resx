@@ -731,6 +731,9 @@ Receipt printing continues in the background.</value>
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>For now the receipt content can be changed only in Wasla Web.</value>
   </data>
+  <data name="Shell.ReceiptSettings.SavedMark" xml:space="preserve">
+    <value>✓ Saved</value>
+  </data>
   <data name="Shell.ReceiptSettings.Always" xml:space="preserve">
     <value>The order number, the products and the grand total are always printed.</value>
   </data>
@@ -790,6 +793,27 @@ Receipt printing continues in the background.</value>
   </data>
   <data name="Shell.ReceiptSettings.ArabicNote" xml:space="preserve">
     <value>Not every printer can print Arabic; try it first.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize" xml:space="preserve">
+    <value>Text size</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSizeHelp" xml:space="preserve">
+    <value>Larger text uses more paper. Printers whose receipt paper is Plain text keep their own size.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraSmall" xml:space="preserve">
+    <value>Extra small</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Small" xml:space="preserve">
+    <value>Small</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Large" xml:space="preserve">
+    <value>Large</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraLarge" xml:space="preserve">
+    <value>Extra large</value>
   </data>
   <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
     <value>Receipt header</value>

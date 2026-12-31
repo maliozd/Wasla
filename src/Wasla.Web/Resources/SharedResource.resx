@@ -4063,6 +4063,15 @@
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>İndirimli siparişte indirim satırını fişte gösterir.</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>Wasla logosu</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>Fişin en üstünde küçük Wasla logosunu gösterir.</value></data>
+  <data name="Settings.ReceiptTextSize.Title" xml:space="preserve"><value>Yazı Boyutu</value></data>
+  <data name="Settings.ReceiptTextSize.Description" xml:space="preserve"><value>Fişteki yazının boyutunu seçin. Daha büyük yazı daha çok kâğıt kullanır.</value></data>
+  <data name="Settings.ReceiptTextSize.PlainTextNote" xml:space="preserve"><value>Print Bridge'de fiş kâğıdı Düz yazı seçiliyse bu ayar fişi değiştirmez.</value></data>
+  <data name="Settings.ReceiptTextSize.ExtraSmall" xml:space="preserve"><value>Çok küçük</value></data>
+  <data name="Settings.ReceiptTextSize.Small" xml:space="preserve"><value>Küçük</value></data>
+  <data name="Settings.ReceiptTextSize.Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="Settings.ReceiptTextSize.Large" xml:space="preserve"><value>Büyük</value></data>
+  <data name="Settings.ReceiptTextSize.ExtraLarge" xml:space="preserve"><value>Çok büyük</value></data>
+  <data name="Settings.ReceiptTextSize.Invalid" xml:space="preserve"><value>Geçersiz yazı boyutu.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>KDV</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Ürün yoksa</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>siparişten çıkarın</value></data>

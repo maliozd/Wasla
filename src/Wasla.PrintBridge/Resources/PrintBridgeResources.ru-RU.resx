@@ -727,6 +727,9 @@
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>Пока содержание чека можно изменить только в Wasla Web.</value>
   </data>
+  <data name="Shell.ReceiptSettings.SavedMark" xml:space="preserve">
+    <value>✓ Сохранено</value>
+  </data>
   <data name="Shell.ReceiptSettings.Always" xml:space="preserve">
     <value>Номер заказа, товары и общий итог печатаются всегда.</value>
   </data>
@@ -786,6 +789,27 @@
   </data>
   <data name="Shell.ReceiptSettings.ArabicNote" xml:space="preserve">
     <value>Не каждый принтер печатает по-арабски; сначала проверьте.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize" xml:space="preserve">
+    <value>Размер текста</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSizeHelp" xml:space="preserve">
+    <value>Чем крупнее текст, тем больше расход бумаги. На принтерах, где для бумаги чеков выбрано «Обычный текст», размер не меняется.</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraSmall" xml:space="preserve">
+    <value>Очень мелкий</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Small" xml:space="preserve">
+    <value>Мелкий</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Normal" xml:space="preserve">
+    <value>Обычный</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.Large" xml:space="preserve">
+    <value>Крупный</value>
+  </data>
+  <data name="Shell.ReceiptSettings.TextSize.ExtraLarge" xml:space="preserve">
+    <value>Очень крупный</value>
   </data>
   <data name="Shell.ReceiptSettings.Header" xml:space="preserve">
     <value>Заголовок чека</value>

@@ -834,7 +834,61 @@ public sealed class ShellWebViewRuntimeTests : IDisposable
             await EvalAsync(core, "document.getElementById('receipt-texts-save').click(); 'saved'");
             await WaitUntilAsync(() => Task.FromResult(source.ReceiptSettingsChanges.Count == 4));
             Assert.Equal("Lale Lokantası", source.ReceiptSettingsChanges[3].HeaderText);
+
+            // The text size is a list below the language, saved as soon as it is chosen.
+            await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-settings-panel').getAttribute('aria-busy')") == "false");
+            Assert.Equal("normal", await EvalAsync(core, "document.getElementById('receipt-text-size').value"));
+            Assert.Equal("extraSmall small normal large extraLarge", await EvalAsync(core, "[...document.getElementById('receipt-text-size').options].map(o => o.value).join(' ')"));
+            await EvalAsync(core, "(e => { e.value = 'extraSmall'; e.dispatchEvent(new Event('change')); })(document.getElementById('receipt-text-size')); 'chosen'");
+            await WaitUntilAsync(() => Task.FromResult(source.ReceiptSettingsChanges.Count == 5));
+            Assert.Equal(("extraSmall", "Lale Lokantası"), (source.ReceiptSettingsChanges[4].TextSize, source.ReceiptSettingsChanges[4].HeaderText));
             await WaitUntilAsync(async () => await EvalAsync(core, "document.getElementById('receipt-header').value") == "Lale Lokantası");
+        });
+
+    /// <summary>Whether "saved" is seen at the moment.</summary>
+    private const string SavedMarkSeen =
+        "(m => String(m.hasAttribute('data-shown') && getComputedStyle(m).visibility === 'visible'))(document.getElementById('receipt-saved'))";
+
+    /// <summary>
+    /// Owner, 2026-12-31: a save the server confirmed is seen beside the change for about three seconds. Nothing moves for it,
+    /// and only the announcer tells a screen reader. A save that did not succeed never says "saved", also not where it still
+    /// stood from the save before.
+    /// </summary>
+    [Fact]
+    public Task ReceiptSettings_ShowSavedBesideTheChange_ForAMoment_AndNotAfterAFailure() =>
+        RunShellAsync(async (_, core, source) =>
+        {
+            var localizer = new PrintBridgeLocalizer(CurrentCultureService!);
+            const string layout = """
+                (() => { const form = document.getElementById('receipt-settings-form'); const top = form.getBoundingClientRect().top;
+                  return JSON.stringify([...form.querySelectorAll('*')].filter(e => e.id !== 'receipt-saved').map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top - top, r.width, r.height].map(Math.round); })); })()
+                """;
+            await EvalAsync(core, OpenReceiptSettings);
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('receipt-settings-form').hidden)") == "false");
+            Assert.Equal("false", await EvalAsync(core, SavedMarkSeen));
+            var before = await EvalAsync(core, layout);
+
+            await EvalAsync(core, Tick("waslaLogo"));
+            await WaitUntilAsync(async () => await EvalAsync(core, SavedMarkSeen) == "true");
+            Assert.Equal(before, await EvalAsync(core, layout));
+            Assert.Equal(localizer["Shell.ReceiptSettings.SavedMark"], await EvalAsync(core, "document.getElementById('receipt-saved').textContent"));
+            Assert.Equal("true", await EvalAsync(core, "document.getElementById('receipt-saved').getAttribute('aria-hidden')"));
+            Assert.Equal(localizer["Shell.ReceiptSettings.Saved"], await EvalAsync(core, "document.getElementById('announcer').textContent"));
+            Assert.Equal("true", await EvalAsync(core, "String(document.getElementById('toast').hidden)"));
+            await WaitUntilAsync(async () => await EvalAsync(core, SavedMarkSeen) == "false");
+
+            await EvalAsync(core, "(e => { e.value = 'small'; e.dispatchEvent(new Event('change')); })(document.getElementById('receipt-text-size')); 'chosen'");
+            await WaitUntilAsync(async () => await EvalAsync(core, SavedMarkSeen) == "true");
+            Assert.Equal("true", await EvalAsync(core, """
+                (() => { const mark = document.getElementById('receipt-saved').getBoundingClientRect(); const label = document.querySelector('label[for="receipt-text-size"]').getBoundingClientRect();
+                  return String(mark.top < label.bottom && mark.bottom > label.top); })()
+                """));
+
+            source.ReceiptSettingsAnswerLost = new IOException("network");
+            source.ReceiptSettingsSavedAnyway = false;
+            await EvalAsync(core, Tick("platformName"));
+            await WaitUntilAsync(async () => await EvalAsync(core, "String(document.getElementById('toast').hidden)") == "false");
+            Assert.Equal("false", await EvalAsync(core, SavedMarkSeen));
         });
 
     /// <summary>A change made in the web panel since the section opened is shown, not undone; a server that cannot be asked says so.</summary>
