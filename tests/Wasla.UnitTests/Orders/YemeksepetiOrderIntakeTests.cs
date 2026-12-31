@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Orders;
+using Wasla.Application.PlatformConnections;
 using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
@@ -63,6 +64,49 @@ public sealed class YemeksepetiOrderIntakeTests : IDisposable
         Assert.Equal([new LiveScreenPlatformSync(FoodPlatform.Yemeksepeti, LiveScreenSyncState.Issue)], orderNotTaken.Platforms);
     }
 
+    /// <summary>
+    /// Everything on Wasla's side works; only the setup differs. The Live Screen says what the connections page says: no
+    /// "live" before Yemeksepeti mapped the restaurant, and no issue either while that is under way.
+    /// </summary>
+    [Theory]
+    [InlineData(YemeksepetiLinkStatus.Requested, LiveScreenSyncState.SettingUp, PlatformConnectionListState.AwaitingApproval)]
+    [InlineData(YemeksepetiLinkStatus.SentToProvider, LiveScreenSyncState.SettingUp, PlatformConnectionListState.AwaitingApproval)]
+    [InlineData(YemeksepetiLinkStatus.AwaitingFirstOrder, LiveScreenSyncState.Live, PlatformConnectionListState.AwaitingFirstOrder)]
+    [InlineData(YemeksepetiLinkStatus.Connected, LiveScreenSyncState.Live, PlatformConnectionListState.Ready)]
+    [InlineData(YemeksepetiLinkStatus.Problem, LiveScreenSyncState.Issue, PlatformConnectionListState.Error)]
+    public void TheSetupsStatus_DecidesWithTheRuleOfTheConnectionsPage(
+        YemeksepetiLinkStatus setup, LiveScreenSyncState expected, PlatformConnectionListState onTheConnectionsPage)
+    {
+        var intake = Working with { SetupStatus = setup, LastOrderUtc = Now.AddMinutes(-8) };
+
+        var status = Evaluate(intake, Yemeksepeti());
+
+        Assert.Equal(expected, status.State);
+        Assert.Equal([new LiveScreenPlatformSync(FoodPlatform.Yemeksepeti, expected)], status.Platforms);
+        Assert.Equal(expected == LiveScreenSyncState.Live, status.LastOrderUtc is not null);
+        var view = new YemeksepetiSetupView(
+            Guid.NewGuid(), true, new YemeksepetiSetupState("hb54", setup, null, Now.AddDays(-1), null, null), LastOrderAtUtc: null);
+        Assert.Equal(onTheConnectionsPage, PlatformConnectionListRules.DescribeYemeksepeti(Yemeksepeti(), view).State);
+
+        // A working Trendyol GO stays live beside a setup under way; a stopped setup is named as before.
+        var both = Evaluate(intake, Yemeksepeti(), TrendyolGo(Now.AddSeconds(-30)));
+        Assert.Equal(expected == LiveScreenSyncState.Issue ? LiveScreenSyncState.Issue : LiveScreenSyncState.Live, both.State);
+        Assert.Equal(expected, both.Platforms[0].State);
+        // Its own trouble is never hidden by it.
+        Assert.Equal(LiveScreenSyncState.Issue, Evaluate(intake, Yemeksepeti(), TrendyolGo(Now.AddHours(-1))).State);
+    }
+
+    [Fact]
+    public void WhileTheSetupIsUnderWay_OnlyAnOrderThatWasNotTakenIsAnIssue()
+    {
+        var underWay = Working with { SetupStatus = YemeksepetiLinkStatus.SentToProvider };
+
+        // No order is due yet, so Wasla's address being down is not this restaurant's trouble.
+        Assert.Equal(LiveScreenSyncState.SettingUp, Evaluate(underWay with { WebhookCheck = null }, Yemeksepeti()).State);
+        Assert.Equal(LiveScreenSyncState.Issue, Evaluate(underWay with { LastOrderFailureUtc = Now.AddMinutes(-1) }, Yemeksepeti()).State);
+        Assert.Equal(LiveScreenSyncState.Issue, Evaluate(underWay, Yemeksepeti(isActive: false)).State);
+    }
+
     /// <summary>The Worker's pass over the connection is empty: neither its success nor its absence changes the state.</summary>
     [Fact]
     public void TheWorkersPass_ProvesNothing()
@@ -110,7 +154,7 @@ public sealed class YemeksepetiOrderIntakeTests : IDisposable
     public void WithoutEvidence_TheConnectionIsAnIssue()
     {
         // The receiver refuses every order of a restaurant without a setup, or whose setup names another Remote ID.
-        Assert.Equal(LiveScreenSyncState.Issue, Evaluate(Working with { RoutedRemoteId = null }, Yemeksepeti()).State);
+        Assert.Equal(LiveScreenSyncState.Issue, Evaluate(Working with { RoutedRemoteId = null, SetupStatus = null }, Yemeksepeti()).State);
         Assert.Equal(LiveScreenSyncState.Issue, Evaluate(Working with { RoutedRemoteId = "wasla-test-other" }, Yemeksepeti()).State);
         Assert.Equal(LiveScreenSyncState.Issue, Evaluate(Working, Yemeksepeti(isActive: false)).State);
         Assert.Equal(LiveScreenSyncState.Issue, LiveScreenSyncRules.Evaluate([Yemeksepeti()], null, Now).State);
@@ -195,7 +239,7 @@ public sealed class YemeksepetiOrderIntakeTests : IDisposable
         var first = _central.AddTenant("first").Id;
         var second = _central.AddTenant("second").Id;
         AddSetup(first, "wasla-test-first", failedAt: Now.AddMinutes(-1));
-        AddSetup(second, "wasla-test-second", failedAt: null);
+        AddSetup(second, "wasla-test-second", failedAt: null, status: YemeksepetiLinkStatus.AwaitingFirstOrder);
         // An earlier setup of the second restaurant, retired with its failure: it marks nobody any more.
         AddSetup(second, "wasla-test-second-old", failedAt: Now.AddMinutes(-1), retired: true);
         await AddOrderAsync(first, "YS-1", FoodPlatform.Yemeksepeti, Now.AddHours(-2));
@@ -208,9 +252,11 @@ public sealed class YemeksepetiOrderIntakeTests : IDisposable
 
         Assert.True(ofFirst.OrdersArePushed);
         Assert.Equal("wasla-test-first", ofFirst.RoutedRemoteId);
+        Assert.Equal(YemeksepetiLinkStatus.Connected, ofFirst.SetupStatus);
         Assert.Equal(Now.AddMinutes(-1), ofFirst.LastOrderFailureUtc);
         Assert.Equal(Now.AddHours(-2), ofFirst.LastOrderUtc);
         Assert.Equal("wasla-test-second", ofSecond.RoutedRemoteId);
+        Assert.Equal(YemeksepetiLinkStatus.AwaitingFirstOrder, ofSecond.SetupStatus);
         Assert.Null(ofSecond.LastOrderFailureUtc);
         // The latest order of any platform, as the screen lists them.
         Assert.Equal(Now.AddMinutes(-10), ofSecond.LastOrderUtc);
@@ -231,6 +277,7 @@ public sealed class YemeksepetiOrderIntakeTests : IDisposable
         Assert.True(intake.OrdersArePushed);
         Assert.Null(intake.WebhookCheck);
         Assert.Null(intake.RoutedRemoteId);
+        Assert.Null(intake.SetupStatus);
         Assert.Null(intake.LastOrderFailureUtc);
         Assert.Null(intake.LastOrderUtc);
     }
@@ -273,7 +320,8 @@ public sealed class YemeksepetiOrderIntakeTests : IDisposable
     {
         OrdersArePushed = true,
         WebhookCheck = new YemeksepetiWebhookCheck(Now.AddSeconds(-20), 0),
-        RoutedRemoteId = RemoteId
+        RoutedRemoteId = RemoteId,
+        SetupStatus = YemeksepetiLinkStatus.Connected
     };
 
     private static LiveScreenSyncStatus Evaluate(YemeksepetiOrderIntake intake, params PlatformConnectionResult[] connections) =>
@@ -293,7 +341,8 @@ public sealed class YemeksepetiOrderIntakeTests : IDisposable
             _check,
             new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Platforms:ProviderMode"] = mode }).Build());
 
-    private void AddSetup(Guid tenantId, string remoteId, DateTime? failedAt, bool retired = false)
+    private void AddSetup(
+        Guid tenantId, string remoteId, DateTime? failedAt, bool retired = false, YemeksepetiLinkStatus status = YemeksepetiLinkStatus.Connected)
     {
         using var central = _central.CreateContext();
         central.YemeksepetiRestaurantLinks.Add(new YemeksepetiRestaurantLink
@@ -303,7 +352,7 @@ public sealed class YemeksepetiOrderIntakeTests : IDisposable
             RemoteId = remoteId,
             RestaurantReference = "https://www.yemeksepeti.com/restaurant/hb54/hardal-burger",
             VendorCode = "hb54",
-            Status = YemeksepetiLinkStatus.Connected,
+            Status = status,
             RequestedAtUtc = Now.AddDays(-10),
             RetiredAtUtc = retired ? Now.AddDays(-1) : null,
             LastOrderFailureAtUtc = failedAt,

@@ -614,6 +614,9 @@
   <data name="Orders.LiveDisplay.SyncStatus.NotConnected" xml:space="preserve">
     <value>No platform connected</value>
   </data>
+  <data name="Orders.LiveDisplay.SyncStatus.SettingUp" xml:space="preserve">
+    <value>{0}: setup in progress</value>
+  </data>
   <data name="Orders.LiveDisplay.SyncStatus.Issue" xml:space="preserve">
     <value>Connection issue</value>
   </data>

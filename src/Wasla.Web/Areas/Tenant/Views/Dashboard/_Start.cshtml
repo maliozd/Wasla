@@ -19,6 +19,19 @@
                 <a class="btn @button wasla-dash-button" href="@NoPlatformNotice.ConnectPath"><i class="bi bi-plug" aria-hidden="true"></i>@L["Setup.Platform.Action"]</a>
             </li>
         }
+        else if (Model.PlatformNotDone is { } platform)
+        {
+            <li class="wasla-dash-step">
+                <span class="wasla-dash-step__no" aria-hidden="true">1</span>
+                <div class="wasla-dash-step__text">
+                    <h2 class="wasla-dash-step__title">@platform.Title</h2>
+                    @if (platform.Note is { } note)
+                    {
+                        <p class="wasla-dash-step__note">@note</p>
+                    }
+                </div>
+            </li>
+        }
         else
         {
             <li class="wasla-dash-step is-done">

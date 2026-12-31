@@ -170,6 +170,9 @@ public sealed class DashboardPanelService(
         return list
             .Zip(states, (connection, sync) =>
             {
+                if (sync.State == LiveScreenSyncState.SettingUp)
+                    return new DashboardPlatform(connection.Platform, DashboardPlatformState.SettingUp);
+
                 if (sync.State != LiveScreenSyncState.Live)
                 {
                     var isNew = connection.Platform != FoodPlatform.Yemeksepeti
