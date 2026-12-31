@@ -495,8 +495,8 @@ internal sealed class OrderIngestion
             return change.IsKnown && order.ItemRemovalState != OrderItemRemovalState.AmountsUnknown ? null : change;
         }
 
-        // Refused is here for a notice that contradicts an earlier one: the products are out after all.
-        var asked = order.ItemRemovalState is OrderItemRemovalState.Calling or OrderItemRemovalState.Checking or OrderItemRemovalState.Unconfirmed or OrderItemRemovalState.Refused
+        // Only a request without a known result can be what the notice is about. After a refusal it may be about anything.
+        var asked = OrderItemRemovals.IsOpen(order.ItemRemovalState)
             ? YemeksepetiChangedOrder.Without(order.StoreId, order.RawPayloadJson, OrderItemRemovals.Read<OrderItemRemovalLine>(order.ItemRemovalRequestJson))
             : null;
         _logger.LogWarning(

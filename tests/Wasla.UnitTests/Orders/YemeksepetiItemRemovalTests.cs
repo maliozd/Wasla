@@ -291,6 +291,11 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         Assert.Equal([("Hardal Burger", 2), ("Ayran", 1)], Lines(await ReadAsync()));
         Assert.Contains(_api.Logs.Entries, e => e.Contains("INVALID_TOTAL_PRICE_CHANGE", StringComparison.Ordinal));
 
+        // "Done" without its order may now be about any product, so the refused one stays.
+        await NoticeAsync(TakenOut, null);
+        Assert.Equal(OrderItemRemovalState.Refused, (await ReadAsync()).ItemRemovalState);
+        Assert.Equal([("Hardal Burger", 2), ("Ayran", 1)], Lines(await ReadAsync()));
+
         // A new request that nobody answers is repeated. The failure may then be about the second one because the first worked.
         _middleware.Pauses.Meanwhile = null;
         await RemoveAsync(client, token, await ReadAsync(), (1, 1));
