@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const store = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-live-store.js");
+const itemNote = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-item-note.js");
 const detailModal = require("../../../src/Wasla.Web/wwwroot/js/orders/orders-live-detail-modal.js");
 
 function flush() {
@@ -483,6 +484,7 @@ test("a minute boundary updates elapsed labels without rebuilding item nodes", f
   let browser;
   try {
   browser = store.attachBrowser({
+    itemNote,
     opts: {
       displayCulture: "tr-TR",
       timeZoneId: "Europe/Istanbul",
@@ -534,7 +536,7 @@ test("a minute boundary updates elapsed labels without rebuilding item nodes", f
   assert.equal(card.querySelector("[data-order-action]"), action);
   assert.notEqual(card.querySelector("[data-elapsed]").textContent, before);
   assert.equal(card.querySelector("[data-elapsed]"), elapsed);
-  assert.equal(item.querySelector(".wasla-live-screen-card__note").textContent, "<script>alert(1)</script>");
+  assert.equal(item.querySelector(".wasla-item-note").textContent, "<script>alert(1)</script>");
   } finally {
     globalThis.document = previousDocument;
   }
@@ -1051,6 +1053,7 @@ function boardHarness(canManageOrders = true, extras) {
   const browser = store.attachBrowser({
     opts: Object.assign({ displayCulture: options.culture || "tr-TR", timeZoneId: "Europe/Istanbul", canManageOrders }, options.opts),
     liveView: { getView: () => view },
+    itemNote,
     getMessage: options.getMessage || (key => key),
     liveDetailModal: options.liveDetailModal,
     acceptDeadline: options.acceptDeadline,
@@ -1153,7 +1156,7 @@ test("Board groups actual statuses, keeps item notes and authorized actions, and
     assert.deepEqual(accepted.querySelectorAll("[data-order-action]").map(b => b.getAttribute("data-order-action")), ["approve", "reject"]);
     assert.equal(cards[2].querySelector("[data-order-action]").getAttribute("data-order-action"), "mark-ready");
     assert.deepEqual(cards[0].querySelectorAll("[data-order-action]").map(b => b.getAttribute("data-order-action")), ["approve", "reject"]);
-    assert.equal(accepted.querySelector(".wasla-live-screen-card__note").textContent, "<script>not markup</script>");
+    assert.equal(accepted.querySelector(".wasla-item-note").textContent, "<script>not markup</script>");
     assert.equal(h.host.querySelectorAll("script").length, 0);
     const item = accepted.querySelector(".wasla-live-screen-card__item");
     accepted.querySelector("[data-order-action]").focus();
@@ -1327,8 +1330,8 @@ test("Board places the order note after the products, before the total and actio
     assert.equal(note.title, note.textContent);
     assert.equal(card.querySelector(".wasla-live-board-items").contains(note), false);
     const item = card.querySelectorAll(".wasla-live-screen-card__item")[1];
-    assert.equal(item.querySelector(".wasla-live-screen-card__product").textContent, "Kuru Fasulye");
-    assert.equal(item.querySelector(".wasla-live-screen-card__note").textContent, "Yağı mümkünse az olsun.");
+    assert.equal(item.querySelector(".wasla-live-screen-card__product").textContent, "Kuru Fasulye –  itemNote: Yağı mümkünse az olsun.");
+    assert.equal(item.querySelector(".wasla-item-note").textContent, "Yağı mümkünse az olsun.");
     assert.equal(card.querySelector("[data-received]"), null);
     assert.equal(card.querySelector("[data-received-row]"), null);
     assert.notEqual(card.querySelector("[data-elapsed]").textContent, "");
@@ -2603,6 +2606,7 @@ function attentionHarness(options) {
       }
     },
     liveView: { getView: function () { return view; } },
+    itemNote,
     getMessage: function (key) { return key; },
     liveDetailModal: options.liveDetailModal
   };
@@ -2771,18 +2775,18 @@ test("Board order note stays separate and pulses only after the shared card high
     h.view("board");
     h.browser.renderSnapshot(body);
     assert.equal(h.row(noted).querySelector("[data-order-note-text]").textContent, "Kapıya bırakın.");
-    assert.equal(h.row(noted).querySelector(".wasla-live-screen-card__note"), null);
+    assert.equal(h.row(noted).querySelector(".wasla-item-note"), null);
     assert.equal(h.row(itemOnly).querySelector("[data-order-note]"), null);
-    assert.equal(h.row(itemOnly).querySelector(".wasla-live-screen-card__note").textContent, "No onions");
+    assert.equal(h.row(itemOnly).querySelector(".wasla-item-note").textContent, "No onions");
     const bothCard = h.row(both);
     const orderBlock = bothCard.querySelector("[data-order-note]");
-    const itemBlock = bothCard.querySelector(".wasla-live-screen-card__note");
+    const itemBlock = bothCard.querySelector(".wasla-item-note");
     assert.equal(orderBlock.querySelector("[data-order-note-text]").textContent, "Zili çalmayın.");
     assert.equal(itemBlock.textContent, "No onions");
     assert.equal(orderBlock.contains(itemBlock), false);
     assert.equal(itemBlock.contains(orderBlock), false);
     assert.equal(h.row(neither).querySelector("[data-order-note]"), null);
-    assert.equal(h.row(neither).querySelector(".wasla-live-screen-card__note"), null);
+    assert.equal(h.row(neither).querySelector(".wasla-item-note"), null);
     assert.equal(hasClass(orderBlock, "wasla-order-note-attention"), false);
     await clock.advance(60000);
     assert.equal(h.browser.orderNoteAttentionState(noted).phase, "idle");
@@ -2801,7 +2805,7 @@ test("Board order note stays separate and pulses only after the shared card high
     assert.equal(hasClass(h.row(fresh), "order-row-new"), true);
     assert.equal(hasClass(h.row(fresh), "color-orange"), true);
     assert.equal(hasClass(freshNote, "wasla-order-note-attention"), false);
-    assert.equal(h.row(fresh).querySelector(".wasla-live-screen-card__note").textContent, "No onions");
+    assert.equal(h.row(fresh).querySelector(".wasla-item-note").textContent, "No onions");
 
     const pending = h.clock.pending();
     const node = h.row(fresh);
@@ -3117,7 +3121,7 @@ function paintFocusDetail(container, orderId) {
   products.className = "wasla-focus-order__products";
   products.setAttribute("data-detail-scroll", "");
   const itemNote = document.createElement("p");
-  itemNote.className = "wasla-focus-item__note";
+  itemNote.className = "wasla-item-note";
   itemNote.textContent = "No onions";
   products.appendChild(itemNote);
   wrap.appendChild(actions);
@@ -3163,7 +3167,7 @@ test("Focus renders the order note apart from the item note and omits an empty n
     await flush();
     const panel = h.host.querySelector(".wasla-live-detail");
     const orderNote = panel.querySelector("[data-order-note]");
-    const itemNote = panel.querySelector(".wasla-focus-item__note");
+    const itemNote = panel.querySelector(".wasla-item-note");
     assert.equal(panel.getAttribute("data-order-id"), noted);
     assert.equal(orderNote.querySelector("[data-order-note-text]").textContent, "Zili çalmayın, arayın.");
     assert.equal(orderNote.querySelector(".wasla-live-focus-order-note__label").textContent, "orderNote");
@@ -3186,7 +3190,7 @@ test("Focus renders the order note apart from the item note and omits an empty n
     assert.equal(next.getAttribute("data-order-id"), plain);
     assert.equal(next.querySelector("[data-order-note]"), null);
     assert.equal(next.querySelector("[data-focus-info]").hidden, true);
-    assert.equal(next.querySelector(".wasla-focus-item__note") !== null, true);
+    assert.equal(next.querySelector(".wasla-item-note") !== null, true);
     assert.equal(hasClass(next, "order-row-new"), false);
     assert.equal(h.browser.orderNoteAttentionState(plain).phase, "idle");
 
@@ -3269,7 +3273,7 @@ test("Focus highlight finishes before the order-note pulse and selection does no
     h.browser.selectOrder(fresh, true);
     await flush();
     assert.equal(note.querySelector("[data-order-note-text]").textContent, "Güvenliğe teslim.");
-    assert.equal(panel.querySelector(".wasla-focus-item__note").contains(note), false);
+    assert.equal(panel.querySelector(".wasla-item-note").contains(note), false);
     assert.equal(hasClass(note, "wasla-order-note-attention"), false);
     assert.equal(h.browser.orderNoteAttentionState(fresh).phase, "idle");
 
@@ -3753,11 +3757,11 @@ test("a Board card lists up to eight products with their options and notes; a lo
     assert.equal(rows[1].querySelector(".wasla-live-screen-card__qty").classList.contains("is-multiple"), true, "2 or more is marked");
     const line = first.querySelector(".wasla-live-screen-card__line");
     // The note goes on after the name, before the options; a product without one has only its name there.
-    assert.deepEqual(line.children.map(el => el.className), ["wasla-live-screen-card__title", "wasla-live-screen-card__options"]);
-    const words = line.querySelector(".wasla-live-screen-card__title-text");
-    assert.deepEqual(words.children.map(el => [el.className, el.textContent, el.getAttribute("aria-hidden")]), [
-      ["wasla-live-screen-card__product", "A", null], ["", " – ", "true"], ["visually-hidden", " Note: ", null], ["wasla-live-screen-card__note", "Az pişmiş", null]]);
-    assert.deepEqual(rows[1].querySelector(".wasla-live-screen-card__line").children.map(el => el.className), ["wasla-live-screen-card__product"]);
+    assert.deepEqual(line.children.map(el => el.className), ["wasla-live-screen-card__product", "wasla-live-screen-card__options"]);
+    assert.equal(line.children[0].textContent, "A –  Note: Az pişmiş");
+    assert.deepEqual(line.children[0].children.map(el => [el.className, el.textContent, el.getAttribute("aria-hidden")]),
+      [["", " – ", "true"], ["visually-hidden", " Note: ", null], ["wasla-item-note", "Az pişmiş", null]]);
+    assert.equal(rows[1].querySelector(".wasla-live-screen-card__product").children.length, 0);
     assert.equal(line.querySelector(".wasla-live-screen-card__options").textContent, "Acısız · Soğan ayrı");
 
     const nine = h.card(guid(2));

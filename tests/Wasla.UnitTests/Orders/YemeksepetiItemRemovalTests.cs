@@ -1127,7 +1127,7 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
     }
 
     private static List<string> NotesOf(string dialog) =>
-        Regex.Matches(dialog, "<span class=\"wasla-od-item__note\"[^>]*>(.*?)</span>").Select(m => m.Groups[1].Value).ToList();
+        Regex.Matches(dialog, "<span class=\"wasla-item-note\">(.*?)</span>").Select(m => m.Groups[1].Value).ToList();
 
     /// <summary>What the script counts with: the whole line, and one of its units.</summary>
     private static List<(string Line, string Unit)> AmountsOf(string dialog) =>

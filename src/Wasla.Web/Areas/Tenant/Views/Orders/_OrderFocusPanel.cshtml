@@ -230,8 +230,7 @@
                     <li class="wasla-focus-item@(line.IsOut ? " is-out" : "")">
                         <span class="wasla-focus-item__qty@(i.Quantity > 1 ? " wasla-focus-item__qty--multiple" : "")"><bdi dir="ltr">@i.Quantity×</bdi></span>
                         <div class="wasla-focus-item__body">
-                            <span class="wasla-focus-item__title"><span class="wasla-focus-item__name">@i.ProductName</span>@if (!string.IsNullOrWhiteSpace(i.Notes))
-                            {<span aria-hidden="true"> – </span><span class="visually-hidden"> @L["Orders.LiveScreen.ItemNote"]: </span><span class="wasla-focus-item__note">@i.Notes.Trim()</span>}</span>
+                            <partial name="_OrderItemTitle" model='new OrderItemTitleModel(i.ProductName, i.Notes, "wasla-focus-item__name")' />
                             @if (added.Count > 0)
                             {
                                 <ul class="wasla-focus-item__options">

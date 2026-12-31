@@ -71,7 +71,6 @@
         return {
           el: el,
           line: Number(el.getAttribute("data-removal-line")),
-          name: el.getAttribute("data-name") || "",
           quantity: quantity,
           linePrice: Number(el.getAttribute("data-line-price")),
           unitPrice: Number(el.getAttribute("data-unit-price")),
@@ -146,15 +145,9 @@
         qty.dir = "ltr";
         qty.textContent = l.units + "×";
         const text = document.createElement("span");
-        text.className = "wasla-removal__text wasla-od";
-        const name = document.createElement("span");
-        name.className = "wasla-removal__name";
-        name.dir = "auto";
-        name.textContent = l.name;
-        text.appendChild(name);
-        // The same product can be in the order twice: its note says which one goes.
-        const note = l.el.querySelector("[data-removal-item-note]");
-        if (note) text.appendChild(note.cloneNode(true));
+        text.className = "wasla-removal__text";
+        // The name as the line shows it, with its note: the same product can be in the order twice.
+        text.appendChild(l.el.querySelector(".wasla-removal__name").cloneNode(true));
         if (l.units < l.quantity) {
           const small = document.createElement("small");
           small.textContent = part.replace("{0}", l.quantity).replace("{1}", l.units).replace("{2}", l.quantity - l.units);

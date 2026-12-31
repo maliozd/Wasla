@@ -8,39 +8,43 @@ namespace Wasla.UnitTests.Web;
 
 /// <summary>
 /// What a customer writes about one product, on every screen the server renders an order's products for (order dialog, side
-/// window, order page, Focus): it goes on after the product's name, before the options, with "Note" for a screen reader in
-/// place of the dash, and a product without a note shows neither. Razor output only: no browser layout is checked
-/// (<see cref="LiveScreenProductNoteBrowserTests"/>).
+/// window, order page, Focus, the dialog that takes a sold-out product out): it goes on after the product's name, with "Note"
+/// for a screen reader in place of the dash, and a product without a note shows neither. Razor output only: no browser layout
+/// is checked (<see cref="LiveScreenProductNoteBrowserTests"/>).
 /// </summary>
 public sealed class OrderProductNoteWebTests
 {
-    private const string Note = "Soğan olmasın <b>lütfen</b>";
-
     [Theory]
-    [InlineData("tr-TR", "/orders/{0}/detail-panel")]
-    [InlineData("ru-RU", "/orders/{0}/detail-panel?view=window")]
-    [InlineData("en-US", "/orders/details/{0}")]
-    [InlineData("tr-TR", "/orders/{0}/detail-panel?view=focus")]
-    [InlineData("ar-SA", "/orders/{0}/detail-panel?view=focus")]
-    public async Task ANote_GoesOnAfterTheProductsName(string culture, string path)
+    [InlineData("tr-TR", "/orders/{0}/detail-panel", "wasla-od-item__name")]
+    [InlineData("ru-RU", "/orders/{0}/detail-panel?view=window", "wasla-od-item__name")]
+    [InlineData("en-US", "/orders/details/{0}", "wasla-od-item__name")]
+    [InlineData("tr-TR", "/orders/{0}/detail-panel?view=focus", "wasla-focus-item__name")]
+    [InlineData("ar-SA", "/orders/{0}/detail-panel?view=focus", "wasla-focus-item__name")]
+    [InlineData("ar-SA", "/orders/{0}/remove-items", "wasla-removal__name")]
+    public async Task ANote_GoesOnAfterTheProductsName(string culture, string path, string css)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = await TenantVisualWebHost.StartAsync(seed: (db, now) =>
         {
             LiveScreenFocusSeed.Add(db, now);
-            db.Orders.Local.Single(o => o.Id == LiveScreenFocusSeed.PreparingId).Items[0].Notes = $" {Note} ";
+            var items = db.Orders.Local.Single(o => o.Id == LiveScreenFocusSeed.PreparingId).Items;
+            items[0].Notes = " - Soğan olmasın\r\n\r\n<b>Az</b> acılı ";
+            items[1].Notes = " \r\n ";
         });
 
         var html = await PageAsync(host, culture, string.Format(path, LiveScreenFocusSeed.PreparingId), ct);
 
-        var css = path.EndsWith("focus", StringComparison.Ordinal) ? "wasla-focus-item" : "wasla-od-item";
-        var titles = Regex.Matches(html, $"<span class=\"{css}__title\"[^>]*>(?<title>.*?)</span>\\s*(?=<ul|<span class=\"wasla-item-mark|<p|</div>)", RegexOptions.Singleline)
-            .Select(m => Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(m.Groups["title"].Value, "<[^>]+>", "")), "\\s+", " ").Trim())
-            .ToArray();
+        var label = Resource(culture, "Orders.LiveScreen.ItemNote");
+        // One line of Razor per name; the note's own line break is still encoded here.
+        var names = Regex.Matches(html, $"<span class=\"{css}\" dir=\"auto\">(.*)</span>")
+            .Select(m => WebUtility.HtmlDecode(m.Groups[1].Value.Replace("&lt;", "‹").Replace("&gt;", "›")));
         // The order page renders the products twice, once for a phone.
-        Assert.Equal([$"Tavuk Dürüm – {Resource(culture, "Orders.LiveScreen.ItemNote")}: {Note}", "Künefe", "Ayran"], titles.Distinct());
-        Assert.Contains($"<span class=\"{css}__name\">Tavuk D&#xFC;r&#xFC;m</span><span aria-hidden=\"true\"> – </span><span class=\"visually-hidden\"> ", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("<b>lütfen</b>", html, StringComparison.Ordinal);
+        Assert.Equal(
+        [
+            $"<span class=\"wasla-item-name\">Tavuk Dürüm</span><span aria-hidden=\"true\"> – </span><span class=\"visually-hidden\"> {label}: </span><span class=\"wasla-item-note\">Soğan olmasın\n‹b›Az‹/b› acılı</span>",
+            "<span class=\"wasla-item-name\">Künefe</span>",
+            "<span class=\"wasla-item-name\">Ayran</span>"
+        ], names.Distinct());
         Assert.Null(host.ServerErrors);
     }
 

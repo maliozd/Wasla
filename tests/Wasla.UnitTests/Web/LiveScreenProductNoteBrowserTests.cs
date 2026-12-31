@@ -4,9 +4,9 @@ using Wasla.UnitTests.Admin;
 namespace Wasla.UnitTests.Web;
 
 /// <summary>
-/// What a customer writes about one product (owner, 2027-01-01) in a real headless browser: on the Board, in Focus and in
-/// the order dialog it goes on after the product's name, in the same size and in a colour of its own, before the options.
-/// The Board cuts name and note after eight lines. List keeps the note in a box under the options. Orders from
+/// What a customer writes about one product (owner, 2027-01-01) in a real headless browser: on the Board, in Focus, in the
+/// order dialog and in the dialog that takes a sold-out product out, it goes on after the product's name, in the same size and
+/// in a colour of its own, before the options. The Board cuts name and note after eight lines. List keeps the note in a box under the options. Orders from
 /// <see cref="LiveScreenFocusSeed"/>. Same browser and CDN prerequisites as the other headless-browser tests.
 /// </summary>
 [Trait("Category", "Browser")]
@@ -40,43 +40,53 @@ public sealed class LiveScreenProductNoteBrowserTests : IAsyncLifetime
     [InlineData("dialog", "tr-TR", 1440, "light")]
     [InlineData("dialog", "tr-TR", 1440, "dark")]
     [InlineData("dialog", "ar-SA", 390, "dark")]
+    [InlineData("removal", "tr-TR", 1440, "light")]
+    [InlineData("removal", "ar-SA", 390, "dark")]
     public async Task AProductsNote_GoesOnAfterItsName_BeforeTheOptions(string place, string culture, int width, string theme)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var browser = await OpenAsync(place == "focus" ? "focus" : "board", culture, width, theme, ct);
         var id = LiveScreenFocusSeed.PreparingId;
-        var (order, css) = place switch
+        var (names, options) = place switch
         {
-            "focus" => ("#ordersLiveFocusDetail", "wasla-focus-item"),
-            "dialog" => ("#ordersLiveDetailModal", "wasla-od-item"),
-            _ => ($"#ordersLiveScreenHost .wasla-live-screen-card[data-order-id=\"{id}\"]", "wasla-live-screen-card")
+            "focus" => ("#ordersLiveFocusDetail .wasla-focus-item__name", ".wasla-focus-item__options"),
+            "dialog" => ("#ordersLiveDetailModal .wasla-od-item__name", ".wasla-od-item__options"),
+            "removal" => ("[data-order-removal-dialog] [data-removal-line] .wasla-removal__name", "small"),
+            _ => ($"#ordersLiveScreenHost .wasla-live-screen-card[data-order-id=\"{id}\"] .wasla-live-screen-card__product", ".wasla-live-screen-card__options")
         };
-        if (place == "dialog")
+        if (place is "dialog" or "removal")
         {
             await browser.EvaluateAsync<bool>($"(() => {{ document.querySelector('[data-order-detail=\"{id}\"]').click(); return true; }})()", ct);
-            Assert.True(await browser.WaitForAsync("!!document.querySelector('#ordersLiveDetailModal.show .wasla-od-item__note')", Wait, ct), $"The order did not open. {_host.ServerErrors}");
+            Assert.True(await browser.WaitForAsync("!!document.querySelector('#ordersLiveDetailModal.show .wasla-item-note')", Wait, ct), $"The order did not open. {_host.ServerErrors}");
+            await Task.Delay(400, ct);
+        }
+        if (place == "removal")
+        {
+            await browser.EvaluateAsync<bool>("(() => { document.querySelector('#ordersLiveDetailModal [data-order-remove-items]').click(); return true; })()", ct);
+            Assert.True(await browser.WaitForAsync("!!document.querySelector('[data-order-removal-dialog].show [data-removal-line]')", Wait, ct), $"The dialog did not open. {_host.ServerErrors}");
             await Task.Delay(400, ct);
         }
 
         var state = await browser.EvaluateAsync<JsonElement>($$"""
             (() => {
-              const notes = [...document.querySelectorAll('{{order}} .{{css}}__note')];
+              const names = [...document.querySelectorAll('{{names}}')].filter(n => n.querySelector('.wasla-item-note'));
               const ink = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
               const rgb = c => { ink.clearRect(0, 0, 1, 1); ink.fillStyle = c; ink.fillRect(0, 0, 1, 1); return [...ink.getImageData(0, 0, 1, 1).data]; };
               const lum = c => { const v = c.slice(0, 3).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
               const ground = e => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c[3] === 255) return c; } return [255, 255, 255, 255]; };
-              return notes.map(note => {
-                const title = note.closest('.{{css}}__title'), name = title.querySelector('.{{css}}__product, .{{css}}__name');
+              return names.map(title => {
+                const note = title.querySelector('.wasla-item-note'), name = document.createRange();
+                name.selectNodeContents(title.querySelector('.wasla-item-name') || title.firstChild);
                 const look = e => { const s = getComputedStyle(e); return [s.fontSize, s.fontWeight, s.fontStyle, s.lineHeight].join(' '); };
-                const options = [...title.parentElement.querySelectorAll('.{{css}}__options')];
+                const options = [...title.parentElement.querySelectorAll('{{options}}')];
                 const [x, y] = [lum(rgb(getComputedStyle(note).color)), lum(ground(note))].sort((p, q) => q - p);
                 const t = title.getBoundingClientRect(), body = title.parentElement.getBoundingClientRect();
                 const label = note.previousElementSibling, dash = label.previousElementSibling;
                 return {
-                  text: note.textContent, name: name.textContent,
+                  text: note.textContent, name: name.toString(),
                   gap: Math.abs([...name.getClientRects()].at(-1).top - note.getClientRects()[0].top),
-                  sameLook: look(name) === look(note), looks: look(name) + ' | ' + look(note),
-                  ownInk: [name, ...options].every(e => getComputedStyle(e).color !== getComputedStyle(note).color),
+                  sameLook: look(title) === look(note), looks: look(title) + ' | ' + look(note),
+                  ownInk: [title, ...options].every(e => getComputedStyle(e).color !== getComputedStyle(note).color),
                   contrast: (x + 0.05) / (y + 0.05), box: getComputedStyle(note).backgroundColor + ' ' + getComputedStyle(note).borderInlineStartWidth,
                   label: label.className + ':' + label.textContent.trim().length, dash: dash.getAttribute('aria-hidden') + dash.textContent,
                   options: options.length, below: options.every(o => o.getBoundingClientRect().top >= t.bottom - 1),

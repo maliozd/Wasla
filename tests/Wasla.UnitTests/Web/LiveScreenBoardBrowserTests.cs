@@ -112,7 +112,7 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
                 productSize: sizes('.wasla-live-screen-card__product'),
                 qtySize: sizes('.wasla-live-screen-card__qty'),
                 optionSize: sizes('.wasla-live-screen-card__options'),
-                noteSize: sizes('.wasla-live-screen-card__note'),
+                noteSize: sizes('.wasla-item-note'),
                 totalLines: Math.round(total.getBoundingClientRect().height / parseFloat(getComputedStyle(total).lineHeight)),
                 detailsSize: details.hidden ? null : getComputedStyle(details).fontSize,
                 detailsHeight: details.hidden ? null : details.getBoundingClientRect().height,
@@ -141,9 +141,9 @@ public sealed class LiveScreenBoardBrowserTests : IAsyncLifetime
         await Task.Delay(300, ct);
         var phone = await browser.EvaluateAsync<JsonElement>("""
             (() => {
-              const sizes = name => [...new Set([...document.querySelectorAll('#ordersLiveScreenHost .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__' + name)]
+              const sizes = selector => [...new Set([...document.querySelectorAll('#ordersLiveScreenHost .wasla-live-screen-card[data-live-layout="board"] ' + selector)]
                 .map(e => getComputedStyle(e).fontSize))].join(' ');
-              return { root: getComputedStyle(document.documentElement).fontSize, options: sizes('options'), notes: sizes('note') };
+              return { root: getComputedStyle(document.documentElement).fontSize, options: sizes('.wasla-live-screen-card__options'), notes: sizes('.wasla-item-note') };
             })()
             """, ct);
         Assert.True(phone.GetProperty("options").GetString() == "12px", $"{culture} 390px: an option is not 12 px: {phone}");

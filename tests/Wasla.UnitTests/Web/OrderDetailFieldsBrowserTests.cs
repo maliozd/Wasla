@@ -136,8 +136,8 @@ public sealed class OrderDetailFieldsBrowserTests : IAsyncLifetime
         // The item's own note stays above the wish.
         Assert.True(await browser.EvaluateAsync<bool>("""
             (() => {
-              const item = document.querySelector('.modal.show .wasla-od-item__note').closest('.wasla-od-item');
-              return item.querySelector('[data-order-unavailable]').getBoundingClientRect().top >= item.querySelector('.wasla-od-item__note').getBoundingClientRect().bottom - 1;
+              const item = document.querySelector('.modal.show .wasla-od-item .wasla-item-note').closest('.wasla-od-item');
+              return item.querySelector('[data-order-unavailable]').getBoundingClientRect().top >= item.querySelector('.wasla-item-note').getBoundingClientRect().bottom - 1;
             })()
             """, ct));
         Assert.Null(_host.ServerErrors);

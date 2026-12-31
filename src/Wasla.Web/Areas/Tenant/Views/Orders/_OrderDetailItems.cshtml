@@ -3,8 +3,7 @@
 @using Wasla.Application.Orders
 @using Wasla.Web.Ui
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
-@* The order's items. What the customer wrote about a product goes on after its name; an ingredient the customer removed
-   keeps a line of its own (WAS-352). *@
+@* The order's items. An ingredient the customer removed keeps a line of its own (WAS-352). *@
 @{
     var order = Model.Screen.Order;
 }
@@ -21,8 +20,7 @@ else
             <li class="wasla-od-item@(line.IsOut ? " is-out" : "")">
                 <span class="wasla-od-item__qty@(item.Quantity > 1 ? " wasla-od-item__qty--multiple" : "")">@item.Quantity×</span>
                 <div class="wasla-od-item__body">
-                    <span class="wasla-od-item__title" dir="auto"><span class="wasla-od-item__name">@item.ProductName</span>@if (!string.IsNullOrWhiteSpace(item.Notes))
-                    {<span aria-hidden="true"> – </span><span class="visually-hidden"> @L["Orders.LiveScreen.ItemNote"]: </span><span class="wasla-od-item__note" dir="auto">@item.Notes.Trim()</span>}</span>
+                    <partial name="_OrderItemTitle" model='new Wasla.Web.Models.Orders.OrderItemTitleModel(item.ProductName, item.Notes, "wasla-od-item__name")' />
                     @if (item.Options.Count > 0)
                     {
                         <ul class="wasla-od-item__options">

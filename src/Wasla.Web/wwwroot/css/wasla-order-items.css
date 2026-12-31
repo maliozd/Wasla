@@ -11,6 +11,8 @@ body {
   --oi-out: var(--wasla-order-cancelled-ink, #a3302b);
   --oi-out-bg: #fbeae9;
   --oi-warn: #7a5300;
+  /* Dark enough for 4.5:1 on a new order in every highlight colour a user can choose, its arrival effect included. */
+  --oi-note: #6b4a00;
   --oi-warn-bg: #fdf3dc;
   --oi-wait: #2f5a8a;
   --oi-wait-bg: #e8f0f9;
@@ -18,6 +20,7 @@ body {
 [data-bs-theme="dark"] body {
   --oi-out-bg: rgba(230, 120, 110, .16);
   --oi-warn: #e8ba4e;
+  --oi-note: #e6c98a;
   --oi-warn-bg: rgba(232, 186, 78, .16);
   --oi-wait: #92b9ee;
   --oi-wait-bg: rgba(146, 185, 238, .16);
@@ -34,14 +37,20 @@ body {
 .wasla-item-change__before { margin-inline-end: 12px; color: var(--oi-muted); font-size: 16px; font-weight: 500; letter-spacing: 0; }
 dt > .wasla-item-change__before { margin-inline: 12px 0; }
 
-/* The words under a product, and a product that is gone. */
+/* What the customer wrote about a product goes on after the product's name: "Tavuk Dürüm – Soğan olmasın", in the name's
+   size and a brown of its own, never the red of a removed ingredient (owner, 2027-01-01). One look for every screen; the
+   markup is _OrderItemTitle and orders-item-note.js. Name and note each read in their own direction. */
+.wasla-item-note { color: var(--oi-note); unicode-bidi: plaintext; white-space: pre-line; }
+
+/* The words under a product, and a product that is gone: its name is struck through, its note only steps back. */
 .wasla-item-mark { display: block; color: var(--oi-out); font-size: 15px; font-weight: 600; line-height: 22px; }
 .wasla-item-mark--wait { color: var(--oi-wait); }
 .wasla-item-mark--unknown { color: var(--oi-warn); }
-.is-out :is(.wasla-od-item__name, .wasla-od-item__qty, .wasla-od-item__amount, .wasla-focus-item__name, .wasla-focus-item__qty, .wasla-focus-item__amount) {
+.is-out :is(.wasla-item-name, .wasla-od-item__qty, .wasla-od-item__amount, .wasla-focus-item__qty, .wasla-focus-item__amount) {
   color: var(--oi-muted);
   text-decoration: line-through;
 }
+.is-out .wasla-item-note { color: var(--oi-muted); }
 .is-out :is(.wasla-od-item__qty, .wasla-focus-item__qty) { background: none; }
 
 /* The customer's wish and the action, under the products. */
@@ -91,8 +100,6 @@ body.wasla-tenant.wasla-app .wasla-order-print-btn.is-due { border: 2px solid va
 .wasla-removal__qty { flex: none; min-width: 34px; font-size: 16px; font-weight: 700; }
 .wasla-removal__text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .wasla-removal__name { display: block; font-size: 16px; font-weight: 600; line-height: 22px; }
-/* The note has the look it has in an order's details; here it only takes a line of its own. */
-:where(.wasla-removal__text > .wasla-od-item__note) { display: block; }
 .wasla-removal__text small { display: block; color: var(--oi-muted); font-size: 14px; line-height: 20px; }
 .wasla-removal__text small.is-wish { color: var(--oi-warn); font-weight: 500; }
 .wasla-removal__price { flex: none; color: var(--oi-muted); font-size: 15px; font-variant-numeric: tabular-nums; }

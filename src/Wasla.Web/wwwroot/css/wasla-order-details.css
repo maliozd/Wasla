@@ -312,8 +312,7 @@ body.wasla-tenant.wasla-app .wasla-od-code.wasla-od-code--long {
   min-width: 0;
 }
 
-/* The name, and behind it what the customer wrote about the product. */
-.wasla-od-item__title {
+.wasla-od-item__name {
   display: block;
   padding-block-start: 1px;
   font-size: 18px;
@@ -339,8 +338,6 @@ body.wasla-tenant.wasla-app .wasla-od-code.wasla-od-code--long {
   color: var(--od-removed-ink);
   font-weight: 600;
 }
-
-.wasla-od-item__note { color: var(--od-note-ink); }
 
 .wasla-od-item__amount {
   flex: none;
@@ -1439,7 +1436,7 @@ body.wasla-tenant.wasla-app .wasla-od-order__title {
   line-height: 26px;
 }
 
-.wasla-od-order .wasla-od-item__title {
+.wasla-od-order .wasla-od-item__name {
   padding: 0;
   font-size: 20px;
   line-height: 28px;

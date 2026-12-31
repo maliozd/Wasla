@@ -25,19 +25,14 @@
     string Invariant(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
 }
 @functions {
-    // wasla-od: the colours of an order's details (wasla-order-details.css), which the note's own class uses.
-    private void Product(OrderDetailResult.ItemResult item, string id, string note, string? wholeOnly)
+    private async Task Product(OrderDetailResult.ItemResult item, string id, string note, string? wholeOnly)
     {
         <span class="wasla-removal__qty"><bdi dir="ltr">@item.Quantity×</bdi></span>
-        <span class="wasla-removal__text wasla-od">
-            <span class="wasla-removal__name" dir="auto">@item.ProductName</span>
+        <span class="wasla-removal__text">
+            @await Html.PartialAsync("_OrderItemTitle", new OrderItemTitleModel(item.ProductName, item.Notes, "wasla-removal__name"))
             @foreach (var option in item.Options)
             {
                 <small dir="auto">@OrderItemOptionText.Sign(option.Name) @option.Name</small>
-            }
-            @if (!string.IsNullOrWhiteSpace(item.Notes))
-            {
-                <span class="wasla-od-item__note" dir="auto" data-removal-item-note>@item.Notes</span>
             }
             @if (note.Length > 0)
             {
@@ -102,12 +97,12 @@
                     var isOpen = Model.CanChoose && units.Any;
                     var note = Model.SharedNote is null ? Note(Model.NoteOf(item)) : "";
                     var wholeOnly = units.Any && units.Least > 1 ? FormatText("WholeOnly", item.Quantity) : null;
-                    <li class="wasla-removal__line@(isOpen ? null : " is-blocked")" data-removal-line="@line" data-quantity="@item.Quantity" data-line-price="@(Model.ShowsAmounts ? Invariant(item.Amount.Line) : null)" data-unit-price="@(Model.ShowsAmounts ? Invariant(item.Amount.Unit) : null)" data-name="@item.ProductName" data-needs-call="@(units.NeedsACall ? "true" : null)" data-wants-cancel="@(OrderItemRemovalDialogModel.WantsTheOrderCancelled(item) ? "true" : null)">
+                    <li class="wasla-removal__line@(isOpen ? null : " is-blocked")" data-removal-line="@line" data-quantity="@item.Quantity" data-line-price="@(Model.ShowsAmounts ? Invariant(item.Amount.Line) : null)" data-unit-price="@(Model.ShowsAmounts ? Invariant(item.Amount.Unit) : null)" data-needs-call="@(units.NeedsACall ? "true" : null)" data-wants-cancel="@(OrderItemRemovalDialogModel.WantsTheOrderCancelled(item) ? "true" : null)">
                         @if (isOpen)
                         {
                             <label class="wasla-removal__pick" for="@id">
                                 <input class="form-check-input" type="checkbox" id="@id" data-removal-pick aria-describedby="@(note.Length > 0 ? id + "-note" : Model.SharedNote is null ? null : $"removal-{order.Id:N}-note")" />
-                                @{ Product(item, id, note, wholeOnly); }
+                                @{ await Product(item, id, note, wholeOnly); }
                             </label>
                         }
                         else
@@ -117,7 +112,7 @@
                                 {
                                     <i class="bi bi-slash-circle wasla-removal__stays" aria-hidden="true"></i>
                                 }
-                                @{ Product(item, id, note, wholeOnly); }
+                                @{ await Product(item, id, note, wholeOnly); }
                             </div>
                         }
                         @if (isOpen && units.Least < units.Most || isOpen && units.Most < item.Quantity)

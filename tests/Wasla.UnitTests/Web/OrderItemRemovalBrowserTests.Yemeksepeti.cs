@@ -294,24 +294,24 @@ public sealed partial class OrderItemRemovalBrowserTests
         await OpenAsync(browser, place, id);
         const string look = "(e => { const s = getComputedStyle(e); return [s.color, s.fontWeight].join(); })";
         var noteOnThePage = place == "dialog" ? null : await browser.EvaluateAsync<string>(
-            $"{look}([...document.querySelectorAll('{Scope(place)} .wasla-od-item__note')].find(e => e.getClientRects().length))", Ct);
+            $"{look}([...document.querySelectorAll('{Scope(place)} .wasla-item-note')].find(e => e.getClientRects().length))", Ct);
         await PressAsync(browser, $"{Scope(place)} [data-order-remove-items]");
         await DialogIsOpenAsync(browser);
 
         Assert.Equal(["Turşu olmasın", menus[1].Comment!], await browser.EvaluateAsync<string[]>(
-            "[...document.querySelectorAll('[data-removal-line] .wasla-od-item__note')].map(e => e.textContent)", Ct));
+            "[...document.querySelectorAll('[data-removal-line] .wasla-item-note')].map(e => e.textContent)", Ct));
         if (noteOnThePage is not null)
-            Assert.Equal(noteOnThePage, await browser.EvaluateAsync<string>($"{look}(document.querySelector('[data-removal-line] .wasla-od-item__note'))", Ct));
-        // It stands on a line of its own under the name.
+            Assert.Equal(noteOnThePage, await browser.EvaluateAsync<string>($"{look}(document.querySelector('[data-removal-line] .wasla-item-note'))", Ct));
+        // It goes on after the name, on the name's own line.
         Assert.True(await browser.EvaluateAsync<bool>(
-            "(line => line.querySelector('.wasla-od-item__note').getBoundingClientRect().top >= line.querySelector('.wasla-removal__name').getBoundingClientRect().bottom - 1)(document.querySelector('[data-removal-line]'))", Ct), "The note is not under the name.");
+            "(name => Math.abs([...name.querySelector('.wasla-item-name').getClientRects()].at(-1).top - name.querySelector('.wasla-item-note').getClientRects()[0].top) < 1)(document.querySelector('[data-removal-line] .wasla-removal__name'))", Ct), "The note is not on the name's line.");
         await ClickAsync(browser, "[data-removal-line=\"1\"] [data-removal-pick]");
         await ClickAsync(browser, "[data-removal-called]");
         await ShootAsync(browser, $"{name}-1-secim");
         Assert.Equal("", await OverflowAsync(browser));
 
         await ClickAsync(browser, "[data-removal-continue]");
-        Assert.Equal([menus[1].Comment!], await browser.EvaluateAsync<string[]>("[...document.querySelectorAll('[data-removal-out] .wasla-od-item__note')].map(e => e.textContent)", Ct));
+        Assert.Equal([menus[1].Comment!], await browser.EvaluateAsync<string[]>("[...document.querySelectorAll('[data-removal-out] .wasla-item-note')].map(e => e.textContent)", Ct));
         // 315 + 2 × 340 + 50, and without the second menu.
         if (culture == "tr-TR")
             Assert.Equal(("\u2212₺680,00", "₺365,00"), ((await TextAsync(browser, "[data-removal-out] .wasla-removal__price")).Trim(), (await TextAsync(browser, "[data-removal-new-total]")).Trim()));
@@ -337,7 +337,7 @@ public sealed partial class OrderItemRemovalBrowserTests
         await SettledAsync(browser);
 
         Assert.Equal(0, await CountAsync(browser, "[data-removal-form] :is(input:not([type=\"hidden\"]), label, .wasla-removal__stays)"));
-        Assert.Equal((2, 2, 1), (await VisibleAsync(browser, ".wasla-removal__line.is-blocked"), await VisibleAsync(browser, "[data-removal-line] .wasla-od-item__note"), await VisibleAsync(browser, ".wasla-removal__warn--all")));
+        Assert.Equal((2, 2, 1), (await VisibleAsync(browser, ".wasla-removal__line.is-blocked"), await VisibleAsync(browser, "[data-removal-line] .wasla-item-note"), await VisibleAsync(browser, ".wasla-removal__warn--all")));
         Assert.Equal("default", await browser.EvaluateAsync<string>("getComputedStyle(document.querySelector('.is-blocked .wasla-removal__pick')).cursor", Ct));
         await ShootAsync(browser, $"ys-kutu-yok-{culture[..2]}-{width}-{theme}");
         Assert.Equal("", await OverflowAsync(browser));
