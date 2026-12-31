@@ -76,32 +76,40 @@ internal sealed class FakeYemeksepetiMiddleware : HttpMessageHandler
     public void Register(IServiceCollection services)
     {
         services.RemoveAll<IFoodPlatformClient>();
-        services.AddSingleton(Client());
-        services.RemoveAll<YemeksepetiPluginCredentialSource>();
-        services.AddSingleton(Credentials());
+        AddTo(services);
         services.RemoveAll<ISecretManager>();
         services.AddSingleton<ISecretManager, PassthroughSecrets>();
         services.AddSingleton<OrderItemRemovalPauses>(Pauses);
     }
+
+    /// <summary>Adds the client and the plugin's credentials beside another platform's fake.</summary>
+    public void AddTo(IServiceCollection services)
+    {
+        services.AddSingleton(Client());
+        services.RemoveAll<YemeksepetiPluginCredentialSource>();
+        services.AddSingleton(Credentials());
+    }
+
+    /// <summary>The real synchronization of another process (Wasla.Api or the Worker) over the host's own services.</summary>
+    public OrderSyncService Sync(IServiceProvider services) => new(
+        services.GetRequiredService<ITenantDbContextFactory>(),
+        [Client()],
+        new PassthroughSecrets(),
+        new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
+        services.GetRequiredService<IOrderAutoApproveService>(),
+        services.GetRequiredService<IOrderReceiptCreationService>(),
+        services.GetRequiredService<ITenantChangeNotifier>(),
+        NullLogger<OrderSyncService>.Instance,
+        packages: services.GetRequiredService<IOrderPackageFollowUp>());
 
     /// <summary>One pass of the Worker over the tenant, with the host's own receipts and notifications.</summary>
     public async Task WorkerPassAsync(IServiceProvider services, Guid tenantId, CancellationToken ct)
     {
         var tenants = services.GetRequiredService<ITenantDbContextFactory>();
         await using (var db = await tenants.CreateAsync(tenantId, ct))
-            await db.PlatformConnections.ExecuteUpdateAsync(s => s.SetProperty(c => c.LastSyncAttempt, (DateTime?)null), ct);
+            await db.PlatformConnections.Where(c => c.Platform == FoodPlatform.Yemeksepeti).ExecuteUpdateAsync(s => s.SetProperty(c => c.LastSyncAttempt, (DateTime?)null), ct);
         using var scope = services.CreateScope();
-        var sync = new OrderSyncService(
-            tenants,
-            [Client()],
-            new PassthroughSecrets(),
-            new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
-            scope.ServiceProvider.GetRequiredService<IOrderAutoApproveService>(),
-            scope.ServiceProvider.GetRequiredService<IOrderReceiptCreationService>(),
-            scope.ServiceProvider.GetRequiredService<ITenantChangeNotifier>(),
-            NullLogger<OrderSyncService>.Instance,
-            packages: scope.ServiceProvider.GetRequiredService<IOrderPackageFollowUp>());
-        await sync.SyncTenantWithResultAsync(tenantId, ct);
+        await Sync(scope.ServiceProvider).SyncTenantWithResultAsync(tenantId, ct);
     }
 
     /// <summary>
