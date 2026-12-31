@@ -52,15 +52,12 @@ public static class OrderCustomerDataRetention
 
     /// <summary>
     /// Stored provider notices (<see cref="ProviderWebhookEvent"/>) whose body is to be emptied at
-    /// <paramref name="nowUtc"/>: received at least <see cref="Period"/> ago and no longer waiting to be processed. A
-    /// notice need not belong to a stored order, so its own receipt time counts.
+    /// <paramref name="nowUtc"/>: received at least <see cref="Period"/> ago. A notice need not belong to a stored order, so
+    /// its own receipt time counts. Whatever its status says, nothing processes these rows any more (WAS-175).
     /// </summary>
     public static Expression<Func<ProviderWebhookEvent, bool>> NoticeDueAt(DateTime nowUtc)
     {
         var receivedBefore = nowUtc - Period;
-        return e => e.ReceivedAt <= receivedBefore
-            && e.Status != ProviderWebhookEventStatus.Pending
-            && e.Status != ProviderWebhookEventStatus.Processing
-            && e.PayloadJson != string.Empty;
+        return e => e.ReceivedAt <= receivedBefore && e.PayloadJson != string.Empty;
     }
 }

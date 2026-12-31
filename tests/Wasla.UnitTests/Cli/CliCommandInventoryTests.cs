@@ -50,7 +50,7 @@ public sealed class CliCommandInventoryTests
         ["seed-print-job"] = ["--slug", "--tenant-id"],
         ["list-print-jobs"] = ["--slug", "--tenant-id"],
         ["meal-webhook-integrator"] = ["--action", "--name", "--token-file"],
-        ["meal-webhook-inbox"] = ["--limit", "--replay"],
+        ["meal-webhook-inbox"] = ["--limit", "--replay", "--slug"],
         ["pilot-applications-retention"] = ["--dry-run", "--batch-size"],
         ["count-order-customer-data"] = [],
     };

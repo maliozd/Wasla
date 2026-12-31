@@ -190,14 +190,14 @@ dotnet run --project src\Wasla.Cli -- create-user --tenant-slug demo --email kit
 | `seed-print-job` | Create pending receipt PrintJob (dev/testing; `--slug` or `--tenant-id`) |
 | `list-print-jobs` | List recent PrintJobs for a tenant (dev/testing; `--slug` or `--tenant-id`) |
 
-### Webhook pilot
+### Trendyol GO webhook
 
-Trendyol GO Meal webhook stage pilot only ([../integrations/trendyol-go-meal-webhook-stage-pilot.md](../integrations/trendyol-go-meal-webhook-stage-pilot.md)). Both read `TrendyolGoMealWebhookPilot`. `meal-webhook-integrator` runs only when `ProviderApiBaseUrl` is exactly `https://stageapi.tgoapis.com`, and talks only to that API.
+`meal-webhook-inbox` reads CentralDb ([../integrations/provider-webhooks.md](../integrations/provider-webhooks.md#trendyol-go-meal-webhook-for-every-restaurant-was-175)). `meal-webhook-integrator` is for the test shop's stage integrator only ([../integrations/trendyol-go-meal-webhook-stage-pilot.md](../integrations/trendyol-go-meal-webhook-stage-pilot.md)): it reads `TrendyolGoMealWebhookPilot`, runs only when `ProviderApiBaseUrl` is exactly `https://stageapi.tgoapis.com`, and talks only to that API.
 
 | Command | Purpose |
 |---------|---------|
-| `meal-webhook-integrator` | `--action create` registers the integrator for `ReceiverBaseUrl` with the pilot connection's seller credentials, writes its token to `--token-file` (new file, owner-only) and prints only the SHA-256 for `SecretSha256`; `update`, `show`, `enable`, `disable`, `test-order` use the token. `update` moves the integrator to `ReceiverBaseUrl` with a new header secret and prints its SHA-256; it sends nothing when the registration is already exact. `show`, `enable` and `test-order` fail closed unless Get Integrator reports exactly the expected base URL, timeout, seller and event destinations; `enable` reads the integrator back and disables it again if it differs |
-| `meal-webhook-inbox` | List received events (delivery, status, outcome, matched order code and status; never payloads); `--replay <event-id>` queues a Failed or Processed event again |
+| `meal-webhook-integrator` | `--action create` registers the integrator for `ReceiverBaseUrl` with the test shop's seller credentials, writes its token to `--token-file` (new file, owner-only) and prints only the SHA-256 for `TrendyolGoMealWebhook:SecretSha256`; `update`, `show`, `enable`, `disable`, `test-order` use the token. `update` moves the integrator to `ReceiverBaseUrl` with a new header secret and prints its SHA-256; it sends nothing when the registration is already exact. `show`, `enable` and `test-order` fail closed unless Get Integrator reports exactly the expected base URL, timeout, seller and event destinations; `enable` reads the integrator back and disables it again if it differs |
+| `meal-webhook-inbox` | List the newest stored events of every restaurant (`--limit`), or of one (`--slug`): deliveries, status, attempts, outcome, matched order id. Identifiers only. `--replay <event-id>` queues a Failed or Processed event again |
 
 ### Data protection
 

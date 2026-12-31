@@ -546,10 +546,10 @@ internal static class CliCommandTree
                 context.GetCancellationToken());
         });
 
-        // --- meal-webhook-integrator (Trendyol GO Meal webhook stage pilot) ---
+        // --- meal-webhook-integrator (the test shop's Trendyol GO stage integrator) ---
         var mealWebhookIntegrator = new Command(
             "meal-webhook-integrator",
-            "Create, show, enable or disable the Trendyol GO Meal webhook stage pilot's integrator, or request a webhook test order.");
+            "Create, show, enable or disable the test shop's Trendyol GO Meal webhook integrator on the stage API, or request a webhook test order.");
         var optMwiAction = new Option<string>("--action", "create, update, show, enable, disable or test-order") { IsRequired = true };
         var optMwiName = new Option<string>("--name", "Integrator name (alphanumeric, unique at Trendyol GO)") { IsRequired = true };
         var optMwiTokenFile = new Option<string>("--token-file", "File that holds the integrator token (written by create, read by the others)") { IsRequired = true };
@@ -567,13 +567,15 @@ internal static class CliCommandTree
                 context.GetCancellationToken());
         });
 
-        // --- meal-webhook-inbox (Trendyol GO Meal webhook stage pilot) ---
+        // --- meal-webhook-inbox (WAS-175) ---
         var mealWebhookInbox = new Command(
             "meal-webhook-inbox",
-            "List the Trendyol GO Meal webhook stage pilot's received events (no payloads), or replay one.");
+            "List the stored Trendyol GO Meal webhook events of every restaurant (identifiers only), or replay one.");
         var optMwbLimit = new Option<int>("--limit", () => 20, "How many of the newest events to list");
+        var optMwbSlug = new Option<string?>("--slug", "Only this tenant's events");
         var optMwbReplay = new Option<string?>("--replay", "Event id of a Failed or Processed event to process again");
         mealWebhookInbox.AddOption(optMwbLimit);
+        mealWebhookInbox.AddOption(optMwbSlug);
         mealWebhookInbox.AddOption(optMwbReplay);
         mealWebhookInbox.SetHandler(async (InvocationContext context) =>
         {
@@ -581,6 +583,7 @@ internal static class CliCommandTree
             context.ExitCode = await CliMealWebhookCommands.InboxAsync(
                 host,
                 p.GetValueForOption(optMwbLimit),
+                p.GetValueForOption(optMwbSlug),
                 p.GetValueForOption(optMwbReplay),
                 context.GetCancellationToken());
         });

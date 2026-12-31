@@ -373,6 +373,71 @@ public sealed class TrendyolGoMealWebhookEveryRestaurantTests(TrendyolGoMealWebh
         Assert.Contains(Logs, e => e.StartsWith("Warning", StringComparison.Ordinal) && e.Contains("left out", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("9223372036854775807")]   // long.MaxValue: past what a date can hold
+    [InlineData("253402300799999")]       // the last representable instant: far in the future
+    [InlineData("-1")]
+    [InlineData("946684799999")]          // just before 2000
+    [InlineData("1e30")]                  // not a 64-bit integer
+    [InlineData("\"1734951413945\"")]     // a string, not a number
+    [InlineData("null")]
+    public async Task AnOddTimestamp_IsStoredWithoutATime_AndARepeatIsStillTheSameEvent(string timestamp)
+    {
+        await StartAsync();
+        var body = $$"""{"id":"{{Package}}","supplierId":{{Seller}},"storeId":{{AlphaStore}},"timestamp":{{timestamp}}}""";
+
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync("created", body)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync("created", body)).StatusCode);
+
+        var stored = Assert.Single(await EventsAsync());
+        Assert.Equal(2, stored.DeliveryCount);
+        Assert.Null(stored.EventTimestampUtc);
+    }
+
+    [Fact]
+    public void EventTime_AcceptsOnlyInstantsFrom2000UntilTheProviderClockTolerance()
+    {
+        var now = new DateTime(2026, 10, 27, 12, 0, 0, DateTimeKind.Utc);
+        var nowMs = new DateTimeOffset(now).ToUnixTimeMilliseconds();
+        var tolerance = (long)Wasla.Infrastructure.Sync.OrderIngestion.ProviderClockTolerance.TotalMilliseconds;
+
+        Assert.Equal(now, EventTime(nowMs));
+        Assert.Equal(now.AddMilliseconds(tolerance), EventTime(nowMs + tolerance));
+        Assert.Equal(new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc), EventTime(946684800000));
+        foreach (var odd in new long?[]
+                 {
+                     nowMs + tolerance + 1, 946684799999, null, 0, -1, long.MinValue, long.MaxValue,
+                     DateTimeOffset.MaxValue.ToUnixTimeMilliseconds(), DateTimeOffset.MaxValue.ToUnixTimeMilliseconds() + 1
+                 })
+        {
+            Assert.Null(EventTime(odd));
+        }
+
+        DateTime? EventTime(long? ms) => TrendyolGoMealWebhookEnvelope.EventTime(ms, now);
+    }
+
+    /// <summary>
+    /// Tenant resolution skips only the listed receivers (WAS-305). A provider path whose receiver has not shipped keeps the
+    /// plain unknown-tenant 404 on the webhook host: never a redirect, never a 401 or a 200.
+    /// </summary>
+    [Fact]
+    public async Task AWebhookPathWithoutAReceiver_KeepsTheUnknownTenantAnswer()
+    {
+        await StartAsync();
+        using var http = new HttpClient { BaseAddress = _hosts.Api.BaseAddress };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/webhooks/other-provider/order/remote-1")
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json")
+        };
+        request.Headers.Host = "api.wasla.test";
+
+        var response = await http.SendAsync(request, Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Null(response.Headers.Location);
+        Assert.Equal("Tenant not found", await response.Content.ReadAsStringAsync(Ct));
+    }
+
     [Fact]
     public async Task ABodyAboveTheLimit_IsRefused()
     {
@@ -425,7 +490,7 @@ public sealed class TrendyolGoMealWebhookEveryRestaurantTests(TrendyolGoMealWebh
     // --- Startup -------------------------------------------------------------------------------------
 
     [Fact]
-    public void Startup_RefusesTheSettingWithoutAUsableSecret_OrTogetherWithThePilot()
+    public void Startup_RefusesTheSettingWithoutAUsableSecret()
     {
         var hash = Sha256(Secret);
 
@@ -435,11 +500,8 @@ public sealed class TrendyolGoMealWebhookEveryRestaurantTests(TrendyolGoMealWebh
         foreach (var secrets in new[] { [], [""], [Secret], [hash + "\n"], [hash, "odd"], new[] { hash, hash, hash } })
             Assert.True(Validate(new() { Enabled = true, SecretSha256 = secrets }).Failed);
 
-        var both = Validate(new() { Enabled = true, SecretSha256 = [hash] }, pilotEnabled: true);
-        Assert.Contains("TrendyolGoMealWebhookPilot:Enabled", both.FailureMessage, StringComparison.Ordinal);
-
-        static ValidateOptionsResult Validate(TrendyolGoMealWebhookOptions options, bool pilotEnabled = false) =>
-            new TrendyolGoMealWebhookOptionsValidator(Options.Create(new TrendyolGoMealWebhookPilotOptions { Enabled = pilotEnabled })).Validate(null, options);
+        static ValidateOptionsResult Validate(TrendyolGoMealWebhookOptions options) =>
+            new TrendyolGoMealWebhookOptionsValidator().Validate(null, options);
     }
 
     // --- Helpers -------------------------------------------------------------------------------------

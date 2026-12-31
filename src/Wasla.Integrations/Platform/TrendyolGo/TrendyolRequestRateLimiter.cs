@@ -40,6 +40,12 @@ public sealed class TrendyolRequestRateLimiter
     {
     }
 
+    /// <summary>A budget of its own size, for a part of the requests that must not use up the whole.</summary>
+    public TrendyolRequestRateLimiter(TimeProvider time, int permitLimit, TimeSpan window)
+        : this(time, null, permitLimit, window)
+    {
+    }
+
     /// <param name="delay">Waits for the given time. Tests pass a fake that moves a fake clock.</param>
     internal TrendyolRequestRateLimiter(
         TimeProvider time,

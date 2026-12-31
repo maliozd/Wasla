@@ -216,7 +216,7 @@ without a URI). Install the site file only with a release whose receivers are un
 plugin's base URL itself, exactly `/webhooks/yemeksepeti`, is answered by Nginx for a reachability check: `GET` and
 `HEAD` get 200 with a plain `OK` (`HEAD` without a body), any other method 405; the routes below it go to the Api.
 Other HTTPS paths receive a plain 404. The HTTP site serves the ACME challenge and returns 404 for other requests. The proxy allows bodies up to
-1 MiB, and each receiver applies its own limit. The Trendyol GO receiver defaults to 256 KiB. In Development use
+1 MiB, and each receiver applies its own limit. The Trendyol GO receiver takes up to 1 MiB too. In Development use
 `api.wasla.local` for a local reverse proxy with a trusted development certificate. API tests can call the internal
 routes directly.
 
@@ -245,11 +245,34 @@ Install the two site files during the approved server window. The existing panel
    `POST /webhooks/yemeksepeti/order/<remote-id>` answers 401 (404 while `YemeksepetiDirect:Enabled` is false); never
    a redirect or a 200. With a release that has WAS-344, `GET /webhooks/yemeksepeti/ready` answers 204 (404 while it is off). Check the plain 404 on `/`, `/health/ready` and `/api/webhooks/trendyol-go/meal/created`,
    and check that the panel and a tenant login page still open.
-5. For Trendyol GO, move the pilot as in [Moving the Trendyol GO pilot receiver](#moving-the-trendyol-go-pilot-receiver).
+5. For Trendyol GO, move the test shop's integrator as in [Moving the Trendyol GO pilot receiver](#moving-the-trendyol-go-pilot-receiver).
 
 To remove public webhook ingress, disable the webhook HTTPS symlink, run `sudo nginx -t` and reload.
 Keep the HTTP challenge site enabled while managing renewal for the certificate. Coordinate the provider change
 before disabling ingress for any integrator that is accepting deliveries.
+
+### The release that processes Trendyol GO webhook events (WAS-175)
+
+The first release with step 2 of [the design](../integrations/provider-webhooks.md#trendyol-go-meal-webhook-for-every-restaurant-was-175) takes the stage pilot's own receiver and processor out. **Nothing has to change for the services to start**, and polling is untouched. Its gate applies the CentralDb migration `AddTrendyolGoWebhook` (two new tables) and no tenant migration for this feature.
+
+In `/etc/wasla/wasla.env`, while the services are stopped:
+
+| Lines | Do |
+| --- | --- |
+| `TrendyolGoMealWebhookPilot__PlatformConnectionId`, `__SellerId`, `__StoreId`, `__ProviderApiBaseUrl` | **Keep them exactly.** They hold the test shop on the stage API. Without the last one, polling would send the stage seller's credentials to the production API |
+| `TrendyolGoMealWebhookPilot__TenantId`, `__ReceiverBaseUrl` | Keep them; the operator command reads them |
+| `TrendyolGoMealWebhookPilot__Enabled`, `__HeaderName`, `__SecretSha256`, `__MaxBodyBytes` | Delete them, after noting the `SecretSha256` value in the release ticket (a hash, not the secret; the step below uses it). Nothing reads these lines any more, so a forgotten one stops nothing |
+
+After the start, without any new line, the webhook is off: `POST https://api.wasla.tr/webhooks/trendyol-go/meal/created` answers 404 (it answered 401 while the pilot was on), and the stage integrator's events are refused. The test shop's orders still come by polling. Trendyol GO may switch off a stage integrator that is refused for some time; `meal-webhook-integrator --action show` tells, and `enable` turns it on again.
+
+**To take the test shop's stage events again**, as its own step with its own approval, add these two lines and restart Api and Worker. This switches the webhook on for every restaurant, but only sellers of a registration send events, and until step 3 that is the stage seller alone:
+
+```text
+TrendyolGoMealWebhook__Enabled="true"
+TrendyolGoMealWebhook__SecretSha256__0="<the noted value>"
+```
+
+Then the address answers 401 without the secret, the Worker's log says `Trendyol GO Meal webhook events are processed` and `Trendyol GO webhook routes are kept current`, and a test order shows up in `meal-webhook-inbox` ([Trying a webhook on stage](../integrations/trendyol-go-meal-webhook-stage-pilot.md#trying-a-webhook-on-stage)). To switch it off again, set `Enabled` to `"false"` and restart both.
 
 ### Moving the Trendyol GO pilot receiver
 

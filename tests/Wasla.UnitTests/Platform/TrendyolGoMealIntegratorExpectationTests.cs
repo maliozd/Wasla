@@ -206,7 +206,7 @@ public sealed class TrendyolGoMealIntegratorExpectationTests
         var events = root.GetProperty("eventTypes").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetProperty("destinationUrl").GetString());
         Assert.Equal(TrendyolGoMealWebhookEvents.Documented.Order(), events.Keys.Order());
         Assert.All(events, e => Assert.Equal("/" + e.Key, e.Value));
-        Assert.Equal("fake-new-header-secret", root.GetProperty("secrets").GetProperty("httpHeaders").GetProperty(Pilot.HeaderName).GetString());
+        Assert.Equal("fake-new-header-secret", root.GetProperty("secrets").GetProperty("httpHeaders").GetProperty(TrendyolGoMealWebhookSecret.HeaderName).GetString());
     }
 
     [Fact]

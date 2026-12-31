@@ -12,7 +12,7 @@ It owns:
 
 It does not own the current polling implementation ([../orders/synchronization.md](../orders/synchronization.md)), provider configuration and HTTP clients ([food-platforms.md](food-platforms.md)) or order lifecycle rules ([../orders/lifecycle.md](../orders/lifecycle.md)).
 
-This is the WAS-17 decision record. [Comparison with Wasla at commit b27505e](#comparison-with-wasla-at-commit-b27505e-2026-10-18) describes the code at the research date, when no webhook existed; the Trendyol GO Meal webhook pilot was built afterwards ([Stage pilot](#stage-pilot)). Nothing in this record describes existing Wasla behavior unless it says so and names the source file.
+This is the WAS-17 decision record. [Comparison with Wasla at commit b27505e](#comparison-with-wasla-at-commit-b27505e-2026-10-18) describes the code at the research date, when no webhook existed. Nothing in this record describes existing Wasla behavior unless it says so and names the source file.
 
 Research date: 2026-10-19. It re-verifies and supersedes the WAS-17 research comment of 2026-10-06 (see [Changes since the 2026-10-06 research](#changes-since-the-2026-10-06-research)).
 
@@ -41,13 +41,14 @@ restaurants. WAS-70 tracks that confirmation, and WAS-306 owns the Direct-flow r
 
 ## Trendyol GO Meal webhook for every restaurant (WAS-175)
 
-The design of 2027-01-01, and what of it exists. It replaces the [one-seller stage pilot](#stage-pilot) step by step. Everything is off unless `TrendyolGoMealWebhook:Enabled` is true.
+The design of 2027-01-01, and what of it exists. It replaced the [one-seller stage pilot](#stage-pilot). Everything is off unless `TrendyolGoMealWebhook:Enabled` is true.
 
 | Step | Contents | State |
 |---|---|---|
-| 1 | This design, the routes, the receiver, the central event table | Built. Stored events are not processed yet, so leave it off |
-| 2 | The Worker processes the stored events; the pilot's receiver, inbox, processor and tenant table go; events older than 14 days are deleted | Next |
-| 3 | The registration command (plan first), the runbook; the pilot's integrator command goes | After step 2 |
+| 1 | This design, the routes, the receiver, the central event table | Built |
+| 2 | The Worker processes the stored events and deletes those older than 14 days; the pilot's receiver, inbox and processor are gone | Built |
+| 3 | The registration command (plan first), the runbook; the pilot's integrator command goes | Next |
+| 4 | The pilot's tenant table `ProviderWebhookEvents` is dropped | In the release after the one that brings step 2 ([why](#the-pilots-table-goes-one-release-later)) |
 
 **New facts since the research below.** Trendyol GO's mail of 2026-12-29: the webhook works per seller; one registration may hold many sellers, so independent restaurants too; a seller's events come for **all** of its stores, and Wasla answers 200 and filters; for production they create the integrator, switched off, from Wasla's request body and the first seller's key and secret. The documentation, read again on 2027-01-01 [T1, T2, T8]: **only HTTP 200 counts as received**, and every other answer, 201 and 204 included, is sent again (at most 3 times, a minute apart); Remove Seller needs only the integrator's token, not the seller's key.
 
@@ -71,11 +72,32 @@ The design of 2027-01-01, and what of it exists. It replaces the [one-seller sta
 
 One registration serves every restaurant and may be switched off when its receiver is down for some time, so an event Wasla cannot use is not refused. The tenant's database is not touched before the answer.
 
-**4. What happens with it (step 2).** The event is only a signal: the Worker reads that restaurant's recent packages with its own credentials (`ReconcileConnectionAsync`) and stores them through the [shared ingestion](../orders/synchronization.md#shared-ingestion-was-18). So duplicates, late and out-of-order events, replaced packages, automatic approval, the first receipt and notifications behave exactly as with polling. The `created` body is not used as the order: it differs from the polled package in documented ways, and a second mapping would be a second ingestion. As in the pilot, a `cancelled` event of a stored order is applied directly, and `unsupplied` is read, because it can also mean that a product was taken out; that read brings the new package too.
+**4. What happens with it.** An event is only a signal. `TrendyolGoMealWebhookWorker` (Wasla.Worker) looks for due events every 2 seconds and hands each restaurant's to `TrendyolGoMealWebhookProcessor`:
 
-- Events of one restaurant that are due together share one read. Restaurants are worked on side by side, at most five at a time, and a slow one never blocks another.
-- On stage one package was not readable 0.2 seconds after its event. The first retries therefore come after 2, 5 and 15 seconds, then as in the pilot.
-- A claim ends by itself, so a Worker that stops half-way loses nothing. Every read uses the [request limiter](../orders/synchronization.md#trendyol-go-request-limiter) polling uses.
+| Event | What Wasla does | Outcome |
+|---|---|---|
+| `cancelled` with its documented status, order stored | Applies that status and its reason code; no request | `StatusApplied` or `StatusUnchanged` |
+| `created` of an order Wasla has, or any event of a stored order that polling has read since (its checkpoint is 5 minutes past the event) | Nothing | `AlreadyKnown` |
+| Everything else | Reads the restaurant's recent packages with its own credentials (`ReconcileConnectionAsync`) and stores them through the [shared ingestion](../orders/synchronization.md#shared-ingestion-was-18) | `Reconciled`, or a repetition |
+| Any, while the connection is inactive | A documented cancellation of a stored order is applied; nothing is read | `StatusApplied`, `ConnectionInactive` |
+| Any, after the connection was removed | Nothing | `ConnectionMissing` |
+
+So duplicates, late and out-of-order events, replaced packages, automatic approval, the first receipt and notifications behave exactly as with polling, and no event name is mapped to a status. The `created` body is not used as the order: it differs from the polled package in documented ways, and a second mapping would be a second ingestion. `unsupplied` is read, because it can also mean that a product was taken out (WAS-375); that read brings the new package too. An order cancelled through Wasla keeps who cancelled it and why when the platform announces the same cancellation.
+
+- **Requests.** Events of one restaurant that are due together share one read (at most 50 events). Webhook reads start at most 10 times in any 10 seconds (`TrendyolGoWebhookReadLimit`) and also count against the [40 requests](../orders/synchronization.md#trendyol-go-request-limiter) of that time, so at least 30 stay free for polling. After a switched-off registration a day of old events can come at once; polling has covered them, so they cost no request.
+- **Restaurants side by side.** Up to five are worked on at a time, each in a run of its own that ends after 90 seconds. The look for due events never waits for a run, so one that hangs keeps only its own place.
+- **Repetitions.** On stage one package was not readable 0.2 seconds after its event. A failed attempt is repeated after 2, 5, 15 and 30 seconds, 1, 2 and 5 minutes; after the eighth attempt the event is `Failed`. A read that fails because one order cannot be saved still ends the `created` events whose orders were stored.
+- **Stops.** An event is claimed for 2 minutes by one conditional update. When the Worker stops half-way, the claim ends by itself and the event is processed again, without a second order, approval, receipt or notice. Two Workers never process one event at the same time.
+- **Looking at them.** `meal-webhook-inbox` lists the events with their restaurant, and `--replay` queues one again ([cli.md](../operations/cli.md#trendyol-go-webhook)). Events are deleted 14 days after they arrived, whatever became of them.
+
+### The pilot's table goes one release later
+
+Nothing reads or writes the tenant table `ProviderWebhookEvents` any more, except the nightly [removal of order customer data](../orders/lifecycle.md#customer-data-is-removed-30-days-after-the-end-was-369), which empties the bodies the pilot left there. It is not dropped together with the code:
+
+- Dropping it is a migration on every restaurant's database, the only one this feature would need, and it cannot be undone without a backup.
+- The release before still uses the table: the pilot's processor, and the nightly removal in every tenant. Until the drop, a way back needs nothing from the tenant databases for this feature. The way back itself is the usual one: this release has a CentralDb migration, so an older release starts only after the pre-release backups are restored ([runbook](../operations/linux-vds-runbook.md#rollback)).
+
+### Safety net, registration, settings and open points
 
 **5. The safety net.** Polling stays as it is, every 30 seconds. It alone sees acceptance and `Invoiced`, and it brings what a missed event did not. It may become slower for a restaurant once the events prove themselves, for example every 2 minutes while all of these hold, and back to 30 seconds as soon as one fails:
 
@@ -100,7 +122,7 @@ This is not part of the three steps.
 
 The first production registration sends the header secret and a seller's key to Trendyol GO by a channel they name. Right after it, Wasla replaces the header secret (Update Integrator) and the token (Token Refresh), so the ones that travelled are worthless. The seller's key stays valid; the restaurant can renew it on the platform's panel and in Wasla.
 
-**7. Settings.** `TrendyolGoMealWebhook:Enabled` (default false) and `TrendyolGoMealWebhook:SecretSha256:0`, with `:1` while the secret changes: SHA-256 hashes, never the secret. Wasla.Api and Wasla.Worker read both and refuse to start when it is on without a valid hash, or together with the pilot's `Enabled`. The header is `X-Wasla-Webhook-Key`.
+**7. Settings.** `TrendyolGoMealWebhook:Enabled` (default false) and `TrendyolGoMealWebhook:SecretSha256:0`, with `:1` while the secret changes: SHA-256 hashes, never the secret. Wasla.Api and Wasla.Worker read both and refuse to start when it is on without a valid hash. The header is `X-Wasla-Webhook-Key`. What a server that ran the pilot changes: [runbook](../operations/linux-vds-runbook.md#the-release-that-processes-trendyol-go-webhook-events-was-175).
 
 **8. Uber Eats.** Nothing here reads a phone number, an order code or a customer. A moved store that gets another seller or store id is followed through its connection. Whether moved stores send these events is not documented; polling serves them either way.
 
@@ -404,7 +426,7 @@ The question as it stood at the research date. The answer is [the design](#trend
 
 ## Stage pilot
 
-A pilot receives Trendyol GO Meal webhooks from the provider's stage API, on the existing Wasla deployment, for exactly one explicitly configured seller, store, tenant and connection: [trendyol-go-meal-webhook-stage-pilot.md](trendyol-go-meal-webhook-stage-pilot.md). It does not resolve [Tenant routing](#tenant-routing): it needs none, refuses anything that contradicts its configuration and adds no central index. Only its one connection uses the stage API; every other connection keeps the deployment's API. It is the way to collect the stage evidence WAS-175 asks for. [The receiver of every restaurant](#trendyol-go-meal-webhook-for-every-restaurant-was-175) replaces it; the two are never on together.
+From 2026-10-27 until WAS-175 a pilot received Trendyol GO Meal webhooks from the provider's stage API, on the existing Wasla deployment, for exactly one configured seller, store, tenant and connection. [The receiver of every restaurant](#trendyol-go-meal-webhook-for-every-restaurant-was-175) replaced it. What it saw, and what stays of it (the test shop's connection to the stage API and its integrator command), is in [trendyol-go-meal-webhook-stage-pilot.md](trendyol-go-meal-webhook-stage-pilot.md).
 
 ## Implications for WAS-18 to WAS-21
 

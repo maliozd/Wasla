@@ -1,381 +1,357 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Platform;
-using Wasla.Integrations.Platform;
-using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Sync;
-using Wasla.Integrations.Platform.TrendyolGo;
+using Wasla.Infrastructure.Tenant;
 
 namespace Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
 
+/// <summary>A restaurant whose Trendyol GO connection has webhook events to process now.</summary>
+public sealed record TrendyolGoWebhookDueConnection(Guid TenantId, Guid ConnectionId);
+
 /// <summary>
-/// Processes the stored Trendyol GO Meal webhook events of the stage pilot, after they were acknowledged. Every event
-/// is claimed by one processor at a time, checked against the configured connection, and then:
+/// Processes the stored Trendyol GO Meal webhook events of one restaurant at a time (WAS-175), after they were
+/// acknowledged. An event is a signal, not an order:
 /// <list type="bullet">
-/// <item><c>created</c>, <c>shipped</c>, <c>delivered</c>: a targeted reconciliation reads the connection's recent
-/// packages back with its own credentials and ingests them through the shared path. The <c>created</c> payload is not
-/// mapped directly: its documented differences from the polling package (no <c>packageModificationDate</c>,
-/// <c>timestamp</c> in place of <c>packageCreationDate</c>, <c>lines[].quantity</c>) are not yet verified against
-/// stage. No event name is mapped to a status.</item>
-/// <item><c>cancelled</c>, <c>unsupplied</c>: their own <c>status</c> field is a documented package status. For an
-/// order Wasla has stored it is applied as a status-only observation, with the numeric <c>cancelInfo.reasonCode</c> when
-/// the event has one; otherwise the event is reconciled.</item>
+/// <item><c>cancelled</c> with its documented status, for an order Wasla has: that status is applied, without a request.</item>
+/// <item>An event polling has covered already (a new package that is stored, or a change polling has read since): done.</item>
+/// <item>Anything else: the restaurant's recent packages are read once with its own credentials, for all of its due events
+/// together, and stored through the shared ingestion.</item>
 /// </list>
-/// The shared ingestion path keeps every effect single: one order per package, auto-approve and receipts once, one live
-/// notification per change. A failed attempt is retried with backoff; after the last one the event is
-/// <see cref="ProviderWebhookEventStatus.Failed"/> (it can be replayed) and checkpointed polling still imports the order.
+/// The shared ingestion keeps every effect single: one order per package, automatic approval and receipts once, one live
+/// notice per change. A failed attempt is repeated after <see cref="RetryDelays"/>; after the last one the event is
+/// <see cref="ProviderWebhookEventStatus.Failed"/> (it can be replayed), and polling still brings the order.
 /// </summary>
-public sealed class TrendyolGoMealWebhookProcessor
+public sealed class TrendyolGoMealWebhookProcessor(
+    CentralDbContext central,
+    ITenantDbContextFactory tenants,
+    OrderSyncService sync,
+    IOrderStatusMapper statusMapper,
+    TrendyolGoWebhookReadLimit reads,
+    ILogger<TrendyolGoMealWebhookProcessor> logger,
+    TimeProvider time)
 {
     /// <summary>How long a claim lasts; an event whose processor stopped is taken up again after it.</summary>
     internal static readonly TimeSpan ClaimDuration = TimeSpan.FromMinutes(2);
 
     /// <summary>
-    /// The wait after each failed attempt, in order: after attempt <c>n</c> the event is retried after
-    /// <c>RetryDelays[n - 1]</c>. Every delay is used: an event gets <see cref="MaxAttempts"/> attempts (10 s, 30 s,
-    /// 1 min, 2 min and 5 min apart, about 8 min 40 s in all), and the failure of the last one makes it Failed.
+    /// How long one restaurant's run may take. Shorter than a claim, so a run that hangs is over before its events can be
+    /// taken up a second time.
+    /// </summary>
+    internal static readonly TimeSpan RunLimit = TimeSpan.FromSeconds(90);
+
+    /// <summary>The events one run takes; the rest follow in the next.</summary>
+    internal const int EventsPerRun = 50;
+
+    /// <summary>
+    /// The wait after each failed attempt, in order: after attempt <c>n</c> the event is processed again after
+    /// <c>RetryDelays[n - 1]</c>. Short at first, because Trendyol GO was seen announcing a package a moment before it
+    /// could be read. About 9 minutes in all; the failure of the last attempt makes the event Failed.
     /// </summary>
     internal static readonly TimeSpan[] RetryDelays =
     [
-        TimeSpan.FromSeconds(10),
+        TimeSpan.FromSeconds(2),
+        TimeSpan.FromSeconds(5),
+        TimeSpan.FromSeconds(15),
         TimeSpan.FromSeconds(30),
         TimeSpan.FromMinutes(1),
         TimeSpan.FromMinutes(2),
         TimeSpan.FromMinutes(5)
     ];
 
-    /// <summary>The attempts an event gets: the first one and one retry after each delay.</summary>
+    /// <summary>The attempts an event gets: the first one and one after each delay.</summary>
     internal static int MaxAttempts => RetryDelays.Length + 1;
 
-    /// <summary>
-    /// The wait before the next attempt after attempt <paramref name="failedAttempt"/> (1-based) failed, or null when it
-    /// was the last one and the event becomes Failed.
-    /// </summary>
+    /// <summary>The wait after attempt <paramref name="failedAttempt"/> (1-based) failed, or null when it was the last one.</summary>
     internal static TimeSpan? RetryDelayAfter(int failedAttempt) =>
         failedAttempt < MaxAttempts ? RetryDelays[Math.Max(failedAttempt, 1) - 1] : null;
 
-    private readonly TrendyolGoMealWebhookPilotOptions _options;
-    private readonly ITenantDbContextFactory _tenants;
-    private readonly OrderSyncService _sync;
-    private readonly IOrderStatusMapper _statusMapper;
-    private readonly ILogger<TrendyolGoMealWebhookProcessor> _logger;
-    private readonly TimeProvider _time;
-
-    public TrendyolGoMealWebhookProcessor(
-        IOptions<TrendyolGoMealWebhookPilotOptions> options,
-        ITenantDbContextFactory tenants,
-        OrderSyncService sync,
-        IOrderStatusMapper statusMapper,
-        ILogger<TrendyolGoMealWebhookProcessor> logger,
-        TimeProvider time)
-    {
-        _options = options.Value;
-        _tenants = tenants;
-        _sync = sync;
-        _statusMapper = statusMapper;
-        _logger = logger;
-        _time = time;
-    }
-
-    public bool IsEnabled => _options.Enabled;
-
-    /// <summary>Processes up to <paramref name="maxEvents"/> due events, oldest first; returns how many it processed.</summary>
-    public async Task<int> ProcessDueAsync(int maxEvents, CancellationToken ct)
-    {
-        if (!_options.Enabled)
-            return 0;
-
-        // WAS-235: events of a tenant that is not assigned to Wasla Orders stay pending, unread and unapplied.
-        if (!await ServesPilotTenantAsync(ct).ConfigureAwait(false))
-            return 0;
-
-        var now = Now();
-        List<Guid> due;
-        await using (var db = await _tenants.CreateAsync(_options.TenantId, ct).ConfigureAwait(false))
-        {
-            due = await db.ProviderWebhookEvents.AsNoTracking()
-                .Where(e => (e.Status == ProviderWebhookEventStatus.Pending && e.NextAttemptAt <= now)
-                            || (e.Status == ProviderWebhookEventStatus.Processing && e.LockedUntil < now))
-                .OrderBy(e => e.ReceivedAt)
-                .Select(e => e.Id)
-                .Take(maxEvents)
-                .ToListAsync(ct)
-                .ConfigureAwait(false);
-        }
-
-        var processed = 0;
-        foreach (var id in due)
-        {
-            // Checked again before every claim, the first one included: the assignment can change after the list is
-            // read, and a change then stops processing before the next event is claimed.
-            if (!await ServesPilotTenantAsync(ct).ConfigureAwait(false))
-                break;
-
-            if (!await TryClaimAsync(id, ct).ConfigureAwait(false))
-                continue;
-
-            await ProcessClaimedAsync(id, ct).ConfigureAwait(false);
-            processed++;
-        }
-
-        return processed;
-    }
-
-    private async Task<bool> ServesPilotTenantAsync(CancellationToken ct)
-    {
-        if (await _sync.ServesTenantAsync(_options.TenantId, ct).ConfigureAwait(false))
-            return true;
-
-        _logger.LogWarning(
-            "Trendyol GO Meal webhook events not processed: the pilot tenant is not assigned to Wasla Orders. TenantId={TenantId}",
-            _options.TenantId);
-        return false;
-    }
-
     /// <summary>
-    /// Puts a failed or processed event back in the queue with fresh attempts. Safe because processing is idempotent: a
-    /// replay never creates a second order or repeats a side effect. Rejected and ignored events are never replayed.
+    /// Up to <paramref name="max"/> restaurants with events to process now, the one that waits longest first, without the
+    /// connections in <paramref name="busy"/>. Events of a tenant Wasla Orders does not serve stay as they are (WAS-235).
     /// </summary>
-    public async Task<bool> ReplayAsync(Guid eventId, CancellationToken ct)
+    public async Task<IReadOnlyList<TrendyolGoWebhookDueConnection>> FindDueAsync(IReadOnlyCollection<Guid> busy, int max, CancellationToken ct)
     {
-        await using var db = await _tenants.CreateAsync(_options.TenantId, ct).ConfigureAwait(false);
-        return await ReplayAsync(db, eventId, Now(), ct).ConfigureAwait(false);
-    }
-
-    /// <summary><see cref="ReplayAsync(Guid, CancellationToken)"/> on a given tenant database (the CLI's).</summary>
-    public static async Task<bool> ReplayAsync(TenantDbContext db, Guid eventId, DateTime now, CancellationToken ct)
-    {
-        var changed = await db.ProviderWebhookEvents
-            .Where(e => e.Id == eventId
-                        && (e.Status == ProviderWebhookEventStatus.Failed || e.Status == ProviderWebhookEventStatus.Processed))
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(e => e.Status, ProviderWebhookEventStatus.Pending)
-                .SetProperty(e => e.Attempts, 0)
-                .SetProperty(e => e.NextAttemptAt, now)
-                .SetProperty(e => e.LockedUntil, (DateTime?)null)
-                .SetProperty(e => e.LastError, (string?)null)
-                .SetProperty(e => e.UpdatedAt, now), ct)
+        var due = await (
+                from stored in DueAt(Now())
+                join tenant in central.Tenants.ActiveOrdersTenants() on stored.TenantId equals tenant.Id
+                where !busy.Contains(stored.ConnectionId)
+                group stored by new { stored.TenantId, stored.ConnectionId } into connection
+                orderby connection.Min(e => e.NextAttemptAtUtc)
+                select connection.Key)
+            .Take(max)
+            .ToListAsync(ct)
             .ConfigureAwait(false);
-        return changed == 1;
+        return due.Select(key => new TrendyolGoWebhookDueConnection(key.TenantId, key.ConnectionId)).ToList();
     }
 
-    private async Task<bool> TryClaimAsync(Guid id, CancellationToken ct)
+    /// <summary>Processes one restaurant's due events; returns how many it took. A failure is recorded on the events, not thrown.</summary>
+    public async Task<int> ProcessAsync(TrendyolGoWebhookDueConnection due, CancellationToken ct)
     {
-        var now = Now();
-        var lockedUntil = now + ClaimDuration;
-        await using var db = await _tenants.CreateAsync(_options.TenantId, ct).ConfigureAwait(false);
-        // One conditional update: of several processors (or Worker processes) only one moves the row to Processing.
-        var claimed = await db.ProviderWebhookEvents
-            .Where(e => e.Id == id
-                        && ((e.Status == ProviderWebhookEventStatus.Pending && e.NextAttemptAt <= now)
-                            || (e.Status == ProviderWebhookEventStatus.Processing && e.LockedUntil < now)))
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(e => e.Status, ProviderWebhookEventStatus.Processing)
-                .SetProperty(e => e.LockedUntil, lockedUntil)
-                .SetProperty(e => e.Attempts, e => e.Attempts + 1)
-                .SetProperty(e => e.UpdatedAt, now), ct)
-            .ConfigureAwait(false);
-        return claimed == 1;
-    }
+        // Checked again right before the events are taken: the tenant may have left Wasla Orders since they were found.
+        if (!await sync.ServesTenantAsync(due.TenantId, ct).ConfigureAwait(false))
+            return 0;
 
-    private async Task ProcessClaimedAsync(Guid id, CancellationToken ct)
-    {
-        ProviderWebhookEvent stored;
-        await using (var db = await _tenants.CreateAsync(_options.TenantId, ct).ConfigureAwait(false))
-            stored = await db.ProviderWebhookEvents.AsNoTracking().SingleAsync(e => e.Id == id, ct).ConfigureAwait(false);
+        var events = await ClaimAsync(due, ct).ConfigureAwait(false);
+        if (events.Count == 0)
+            return 0;
 
-        Decision decision;
+        using var runLimit = new CancellationTokenSource(RunLimit, time);
+        using var run = CancellationTokenSource.CreateLinkedTokenSource(ct, runLimit.Token);
         try
         {
-            decision = await DecideAsync(stored, ct).ConfigureAwait(false);
+            await DecideAsync(due, events, run.Token, ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            // Host shutdown: the claim expires and the event is taken up again.
-            throw;
-        }
-        catch (Exception ex)
-        {
-            await RecordFailedAttemptAsync(stored, ex, ct).ConfigureAwait(false);
-            return;
+            // Nothing could be decided, for example because the tenant's database is away.
+            foreach (var stored in events)
+                await RecordFailedAttemptAsync(stored, ex, ct).ConfigureAwait(false);
         }
 
-        await CompleteAsync(stored, decision, ct).ConfigureAwait(false);
+        return events.Count;
     }
 
-    private async Task<Decision> DecideAsync(ProviderWebhookEvent stored, CancellationToken ct)
+    /// <param name="run">Ends with the run's time limit.</param>
+    /// <param name="ct">Ends with the host only: what an event came to is still written after the limit.</param>
+    private async Task DecideAsync(TrendyolGoWebhookDueConnection due, List<TrendyolGoWebhookEvent> events, CancellationToken run, CancellationToken ct)
     {
-        var (connectionCheck, connectionActive) = await CheckConnectionAsync(ct).ConfigureAwait(false);
-        if (connectionCheck is not null)
-            return connectionCheck;
-
-        // No tenant setting stops order intake (WAS-343). An inactive connection brings no new orders, but a documented
-        // cancellation of an order Wasla already has from it is still applied.
-        var expectedStatus = TrendyolGoMealWebhookEvents.DocumentedCancellationStatus(stored.EventType);
-        var (reportedStatus, reasonCode) = ReadCancellation(stored.PayloadJson);
-        if (expectedStatus is not null && reportedStatus == expectedStatus)
+        var connection = await ReadConnectionAsync(due, run).ConfigureAwait(false);
+        var toRead = new List<TrendyolGoWebhookEvent>();
+        foreach (var stored in events)
         {
-            var orderId = await _sync.FindOrderIdAsync(_options.TenantId, FoodPlatform.TrendyolYemek, stored.ExternalOrderId, ct).ConfigureAwait(false);
-            // WAS-375: Trendyol GO closes a package as UnSupplied also when only some of its products were taken out, and goes
-            // on with a new one. The event does not decide which it is; the package does, so it is read. An inactive
-            // connection reads nothing and keeps the event's own status.
-            var readsThePackage = connectionActive && stored.EventType == TrendyolGoMealWebhookEvents.Unsupplied;
-            if (orderId is not null && !readsThePackage)
+            try
             {
-                var observation = new OrderStatusObservation(
-                    FoodPlatform.TrendyolYemek,
-                    stored.ExternalOrderId,
-                    _statusMapper.MapToInternalStatus(FoodPlatform.TrendyolYemek, expectedStatus),
-                    expectedStatus,
-                    reasonCode);
-                var result = await _sync.ApplyStatusObservationAsync(
-                        _options.TenantId,
-                        _options.PlatformConnectionId,
-                        observation,
-                        milestonesObservedLive: IsRecent(stored),
-                        ct)
-                    .ConfigureAwait(false);
-                return new Decision(ProviderWebhookEventStatus.Processed, result.Updated ? "StatusApplied" : "StatusUnchanged", orderId);
+                if (await DecideWithoutReadingAsync(due, connection, stored, run).ConfigureAwait(false) is { } decision)
+                    await CompleteAsync(stored, decision, ct).ConfigureAwait(false);
+                else
+                    toRead.Add(stored);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                await RecordFailedAttemptAsync(stored, ex, ct).ConfigureAwait(false);
             }
         }
 
-        if (!connectionActive)
-            return new Decision(ProviderWebhookEventStatus.Processed, "ConnectionInactive", null);
+        if (toRead.Count == 0)
+            return;
 
-        if (stored.EventType is TrendyolGoMealWebhookEvents.Created
-            or TrendyolGoMealWebhookEvents.Shipped
-            or TrendyolGoMealWebhookEvents.Delivered
-            || expectedStatus is not null)
+        Exception? failure = null;
+        try
         {
-            await _sync.ReconcileConnectionAsync(
-                    _options.TenantId,
-                    _options.PlatformConnectionId,
-                    stored.EventTimestampUtc ?? stored.ReceivedAt,
-                    ct)
-                .ConfigureAwait(false);
-            var orderId = await _sync.FindOrderIdAsync(_options.TenantId, FoodPlatform.TrendyolYemek, stored.ExternalOrderId, ct).ConfigureAwait(false);
-            return orderId is not null
-                ? new Decision(ProviderWebhookEventStatus.Processed, "Reconciled", orderId)
-                : throw new PackageNotVisibleException();
+            // One read for all of them, from the oldest on, in one attempt: the events have their own repetitions.
+            await reads.WaitAsync(run).ConfigureAwait(false);
+            await sync.ReconcileConnectionAsync(due.TenantId, due.ConnectionId, toRead.Min(EventTime), run, retry: false).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            failure = ex;
         }
 
-        // Stored as Pending but not an event Wasla acts on: never touch an order for it.
-        return new Decision(ProviderWebhookEventStatus.Ignored, "UndocumentedEventType", null);
+        foreach (var stored in toRead)
+        {
+            try
+            {
+                if (failure is not null && stored.EventType != TrendyolGoMealWebhookEvents.Created)
+                    throw failure;
+
+                // A read that failed may still have stored the new package: another order of it could not be saved.
+                var orderId = await FindOrderIdAsync(due, stored, run).ConfigureAwait(false);
+                if (orderId is null)
+                    throw failure ?? new PackageNotVisibleException();
+                await CompleteAsync(stored, new Decision(ProviderWebhookEventStatus.Processed, "Reconciled", orderId), ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                await RecordFailedAttemptAsync(stored, ex, ct).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>What becomes of the event without asking Trendyol GO, or null when the packages have to be read.</summary>
+    private async Task<Decision?> DecideWithoutReadingAsync(
+        TrendyolGoWebhookDueConnection due,
+        StoredConnection? connection,
+        TrendyolGoWebhookEvent stored,
+        CancellationToken ct)
+    {
+        // Removed since. Its orders stay as they are, as with polling.
+        if (connection is null)
+            return new Decision(ProviderWebhookEventStatus.Rejected, "ConnectionMissing", null);
+
+        var orderId = await FindOrderIdAsync(due, stored, ct).ConfigureAwait(false);
+
+        // WAS-375: Trendyol GO closes a package as UnSupplied also when only some of its products were taken out, and goes on
+        // with a new one. The event does not decide which it is; the package does, so it is read. An inactive connection
+        // (WAS-343) reads nothing and keeps the event's own status.
+        var readsThePackage = connection.IsActive && stored.EventType == TrendyolGoMealWebhookEvents.Unsupplied;
+        if (stored.PackageStatus is { } packageStatus && orderId is not null && !readsThePackage)
+        {
+            var observation = new OrderStatusObservation(
+                FoodPlatform.TrendyolYemek,
+                stored.ExternalOrderId,
+                statusMapper.MapToInternalStatus(FoodPlatform.TrendyolYemek, packageStatus),
+                packageStatus,
+                stored.CancelReasonCode);
+            var result = await sync.ApplyStatusObservationAsync(due.TenantId, due.ConnectionId, observation, milestonesObservedLive: IsRecent(stored), ct)
+                .ConfigureAwait(false);
+            return new Decision(ProviderWebhookEventStatus.Processed, result.Updated ? "StatusApplied" : "StatusUnchanged", orderId);
+        }
+
+        if (!connection.IsActive)
+            return new Decision(ProviderWebhookEventStatus.Processed, "ConnectionInactive", null);
+
+        // Polling was faster, or the event is an old one: after a switched-off registration a whole day of them can come.
+        if (orderId is not null && (stored.EventType == TrendyolGoMealWebhookEvents.Created || PolledSince(connection, stored)))
+            return new Decision(ProviderWebhookEventStatus.Processed, "AlreadyKnown", orderId);
+
+        return null;
     }
 
     /// <summary>
-    /// No decision when the configured connection is the pilot's: the tenant's Trendyol GO connection with the configured
-    /// seller and store, with whether it is active. Otherwise the event is refused and nothing is changed.
+    /// Whether polling has read everything that changed up to the event's time, with the tolerance it uses itself for clocks
+    /// that differ and for changes that can be read a little late.
     /// </summary>
-    private async Task<(Decision? Refusal, bool Active)> CheckConnectionAsync(CancellationToken ct)
+    private static bool PolledSince(StoredConnection connection, TrendyolGoWebhookEvent stored) =>
+        connection.LastSuccessfulSync is { } polledUpTo
+        && OrderFetchWindowPlanner.AsUtc(polledUpTo) >= EventTime(stored) + OrderFetchWindowPlanner.CheckpointOverlap;
+
+    private Task<Guid?> FindOrderIdAsync(TrendyolGoWebhookDueConnection due, TrendyolGoWebhookEvent stored, CancellationToken ct) =>
+        sync.FindOrderIdAsync(due.TenantId, FoodPlatform.TrendyolYemek, stored.ExternalOrderId, ct);
+
+    private async Task<StoredConnection?> ReadConnectionAsync(TrendyolGoWebhookDueConnection due, CancellationToken ct)
     {
-        await using var db = await _tenants.CreateAsync(_options.TenantId, ct).ConfigureAwait(false);
-        var connection = await db.PlatformConnections.AsNoTracking()
-            .SingleOrDefaultAsync(c => c.Id == _options.PlatformConnectionId, ct)
-            .ConfigureAwait(false)
-            ?? throw new InvalidOperationException("The configured platform connection is missing.");
-
-        if (_options.IdentifiesPilotConnection(connection))
-            return (null, connection.IsActive);
-
-        _logger.LogError(
-            "Trendyol GO Meal webhook pilot: the configured connection does not match the configured seller and store; the event was refused. ConnectionId={ConnectionId}",
-            _options.PlatformConnectionId);
-        return (new Decision(ProviderWebhookEventStatus.Rejected, "ConnectionMismatch", null), connection.IsActive);
+        await using var db = await tenants.CreateAsync(due.TenantId, ct).ConfigureAwait(false);
+        return await db.PlatformConnections.AsNoTracking()
+            .Where(c => c.Id == due.ConnectionId && c.Platform == FoodPlatform.TrendyolYemek)
+            .Select(c => new StoredConnection(c.IsActive, c.LastSuccessfulSync))
+            .SingleOrDefaultAsync(ct)
+            .ConfigureAwait(false);
     }
 
-    private bool IsRecent(ProviderWebhookEvent stored) =>
-        stored.EventTimestampUtc is { } at && Now() - at <= OrderSyncService.MilestoneObservationLimit;
+    private IQueryable<TrendyolGoWebhookEvent> DueAt(DateTime now) =>
+        central.TrendyolGoWebhookEvents.AsNoTracking()
+            .Where(e => (e.Status == ProviderWebhookEventStatus.Pending && e.NextAttemptAtUtc <= now)
+                        || (e.Status == ProviderWebhookEventStatus.Processing && e.LockedUntilUtc < now));
 
-    private async Task CompleteAsync(ProviderWebhookEvent stored, Decision decision, CancellationToken ct)
+    /// <summary>
+    /// Takes the restaurant's due events, oldest first. Each is taken by one conditional update, so of several processors
+    /// (or Worker processes) only one gets it.
+    /// </summary>
+    private async Task<List<TrendyolGoWebhookEvent>> ClaimAsync(TrendyolGoWebhookDueConnection due, CancellationToken ct)
     {
         var now = Now();
-        await using var db = await _tenants.CreateAsync(_options.TenantId, ct).ConfigureAwait(false);
-        await db.ProviderWebhookEvents
-            .Where(e => e.Id == stored.Id && e.Status == ProviderWebhookEventStatus.Processing)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(e => e.Status, decision.Status)
-                .SetProperty(e => e.Outcome, decision.Outcome)
-                .SetProperty(e => e.OrderId, decision.OrderId)
-                .SetProperty(e => e.LockedUntil, (DateTime?)null)
-                .SetProperty(e => e.LastError, (string?)null)
-                .SetProperty(e => e.ProcessedAt, now)
-                .SetProperty(e => e.UpdatedAt, now), ct)
+        var lockedUntil = now + ClaimDuration;
+        var events = await DueAt(now)
+            .Where(e => e.TenantId == due.TenantId && e.ConnectionId == due.ConnectionId)
+            .OrderBy(e => e.ReceivedAtUtc)
+            .Take(EventsPerRun)
+            .ToListAsync(ct)
             .ConfigureAwait(false);
 
-        _logger.LogInformation(
-            "Trendyol GO Meal webhook processed. EventId={EventId}, EventType={EventType}, ExternalOrderId={ExternalOrderId}, Status={Status}, Outcome={Outcome}, OrderId={OrderId}",
+        var claimed = new List<TrendyolGoWebhookEvent>(events.Count);
+        foreach (var stored in events)
+        {
+            var taken = await central.TrendyolGoWebhookEvents
+                .Where(e => e.Id == stored.Id && e.Status == stored.Status && e.Attempts == stored.Attempts)
+                .ExecuteUpdateAsync(
+                    s => s
+                        .SetProperty(e => e.Status, ProviderWebhookEventStatus.Processing)
+                        .SetProperty(e => e.LockedUntilUtc, lockedUntil)
+                        .SetProperty(e => e.Attempts, e => e.Attempts + 1),
+                    ct)
+                .ConfigureAwait(false);
+            if (taken == 0)
+                continue;
+
+            stored.Status = ProviderWebhookEventStatus.Processing;
+            stored.Attempts++;
+            claimed.Add(stored);
+        }
+
+        return claimed;
+    }
+
+    /// <summary>The event while this processor still holds it: nobody has taken it up again since.</summary>
+    private IQueryable<TrendyolGoWebhookEvent> Held(TrendyolGoWebhookEvent stored) =>
+        central.TrendyolGoWebhookEvents
+            .Where(e => e.Id == stored.Id && e.Status == ProviderWebhookEventStatus.Processing && e.Attempts == stored.Attempts);
+
+    private async Task CompleteAsync(TrendyolGoWebhookEvent stored, Decision decision, CancellationToken ct)
+    {
+        var now = Now();
+        await Held(stored)
+            .ExecuteUpdateAsync(
+                s => s
+                    .SetProperty(e => e.Status, decision.Status)
+                    .SetProperty(e => e.Outcome, decision.Outcome)
+                    .SetProperty(e => e.OrderId, decision.OrderId)
+                    .SetProperty(e => e.LockedUntilUtc, (DateTime?)null)
+                    .SetProperty(e => e.LastError, (string?)null)
+                    .SetProperty(e => e.ProcessedAtUtc, now),
+                ct)
+            .ConfigureAwait(false);
+
+        logger.LogInformation(
+            "Trendyol GO Meal webhook event processed. EventId={EventId}, TenantId={TenantId}, EventType={EventType}, ExternalOrderId={ExternalOrderId}, Status={Status}, Outcome={Outcome}, OrderId={OrderId}, SecondsSinceReceived={SecondsSinceReceived}",
             stored.Id,
+            stored.TenantId,
             stored.EventType,
             stored.ExternalOrderId,
             decision.Status,
             decision.Outcome,
-            decision.OrderId);
+            decision.OrderId,
+            Math.Round((now - OrderFetchWindowPlanner.AsUtc(stored.ReceivedAtUtc)).TotalSeconds, 1));
     }
 
-    private async Task RecordFailedAttemptAsync(ProviderWebhookEvent stored, Exception ex, CancellationToken ct)
+    private async Task RecordFailedAttemptAsync(TrendyolGoWebhookEvent stored, Exception ex, CancellationToken ct)
     {
-        var now = Now();
-        var attempt = stored.Attempts;
-        var retryAfter = RetryDelayAfter(attempt);
+        var retryAfter = RetryDelayAfter(stored.Attempts);
         var exhausted = retryAfter is null;
-        var nextAttemptAt = now + (retryAfter ?? TimeSpan.Zero);
-        var message = ex is PackageNotVisibleException
-            ? "The reconciliation did not return the package yet."
-            : OrderSyncService.SanitizeErrorMessage(ex);
+        var nextAttemptAt = Now() + (retryAfter ?? TimeSpan.Zero);
+        var notVisible = ex is PackageNotVisibleException;
+        var message = notVisible ? ex.Message : OrderSyncService.SanitizeErrorMessage(ex);
 
-        await using var db = await _tenants.CreateAsync(_options.TenantId, ct).ConfigureAwait(false);
-        await db.ProviderWebhookEvents
-            .Where(e => e.Id == stored.Id && e.Status == ProviderWebhookEventStatus.Processing)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(e => e.Status, exhausted ? ProviderWebhookEventStatus.Failed : ProviderWebhookEventStatus.Pending)
-                .SetProperty(e => e.NextAttemptAt, nextAttemptAt)
-                .SetProperty(e => e.Outcome, ex is PackageNotVisibleException ? "PackageNotVisible" : "Error")
-                .SetProperty(e => e.LastError, message)
-                .SetProperty(e => e.LockedUntil, (DateTime?)null)
-                .SetProperty(e => e.UpdatedAt, now), ct)
+        await Held(stored)
+            .ExecuteUpdateAsync(
+                s => s
+                    .SetProperty(e => e.Status, exhausted ? ProviderWebhookEventStatus.Failed : ProviderWebhookEventStatus.Pending)
+                    .SetProperty(e => e.NextAttemptAtUtc, nextAttemptAt)
+                    .SetProperty(e => e.Outcome, notVisible ? "PackageNotVisible" : "Error")
+                    .SetProperty(e => e.LastError, message)
+                    .SetProperty(e => e.LockedUntilUtc, (DateTime?)null),
+                ct)
             .ConfigureAwait(false);
 
-        _logger.LogWarning(
-            "Trendyol GO Meal webhook processing attempt failed. EventId={EventId}, EventType={EventType}, ExternalOrderId={ExternalOrderId}, Attempt={Attempt}, Exhausted={Exhausted}, ErrorType={ErrorType}, Error={Error}",
+        // The first two of these are expected now and then: the package can be read a moment after its event.
+        logger.Log(
+            notVisible && stored.Attempts <= 2 ? LogLevel.Information : LogLevel.Warning,
+            "Trendyol GO Meal webhook event not processed yet. EventId={EventId}, TenantId={TenantId}, EventType={EventType}, ExternalOrderId={ExternalOrderId}, Attempt={Attempt}, Exhausted={Exhausted}, ErrorType={ErrorType}, Error={Error}",
             stored.Id,
+            stored.TenantId,
             stored.EventType,
             stored.ExternalOrderId,
-            attempt,
+            stored.Attempts,
             exhausted,
             ex.GetType().Name,
             message);
     }
 
-    /// <summary>The payload's <c>status</c> and its <c>cancelInfo.reasonCode</c>; either is null when absent or not of its documented shape.</summary>
-    private static (string? Status, int? ReasonCode) ReadCancellation(string payloadJson)
-    {
-        try
-        {
-            using var document = JsonDocument.Parse(payloadJson);
-            var root = document.RootElement;
-            var status = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("status", out var value) && value.ValueKind == JsonValueKind.String
-                ? value.GetString()
-                : null;
-            var reasonCode = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("cancelInfo", out var cancelInfo)
-                ? TrendyolGoCancelInfo.ReasonCode(cancelInfo)
-                : null;
-            return (status, reasonCode);
-        }
-        catch (JsonException)
-        {
-            return (null, null);
-        }
-    }
+    private static DateTime EventTime(TrendyolGoWebhookEvent stored) =>
+        OrderFetchWindowPlanner.AsUtc(stored.EventTimestampUtc ?? stored.ReceivedAtUtc);
 
-    private DateTime Now() => _time.GetUtcNow().UtcDateTime;
+    private bool IsRecent(TrendyolGoWebhookEvent stored) => Now() - EventTime(stored) <= OrderSyncService.MilestoneObservationLimit;
+
+    private DateTime Now() => time.GetUtcNow().UtcDateTime;
+
+    private sealed record StoredConnection(bool IsActive, DateTime? LastSuccessfulSync);
 
     private sealed record Decision(ProviderWebhookEventStatus Status, string Outcome, Guid? OrderId);
 
-    /// <summary>The reconciliation succeeded but did not return the event's package (yet): retried with backoff.</summary>
-    private sealed class PackageNotVisibleException() : Exception("The reconciliation did not return the package.");
+    /// <summary>The read succeeded but did not return the event's package (yet).</summary>
+    private sealed class PackageNotVisibleException() : Exception("Trendyol GO did not return the package yet.");
 }

@@ -108,7 +108,7 @@ public static class TrendyolGoMealIntegratorOperations
                 new Uri(receiverBaseUrl),
                 TrendyolGoMealIntegratorExpectation.WebhookTimeoutMs,
                 TrendyolGoMealWebhookEvents.Documented,
-                pilot.HeaderName,
+                TrendyolGoMealWebhookSecret.HeaderName,
                 headerSecret,
                 ct)
             .ConfigureAwait(false);

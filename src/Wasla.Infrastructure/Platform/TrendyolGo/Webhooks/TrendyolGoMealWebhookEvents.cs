@@ -4,7 +4,7 @@ namespace Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
 /// The Trendyol GO Meal webhook event types, from "Event Types and Event Payloads" (developers.tgoapps.com, English
 /// "Webhook Meal Integration", checked 2026-10-26). The payloads carry no event-type field: the type is the path segment
 /// of the integrator's <c>destinationUrl</c> for it. Types not listed there (for example <c>storeChanged</c> or
-/// <c>sellerChanged</c>, named in older notes) are stored for inspection and never processed.
+/// <c>sellerChanged</c>, named in older notes) are acknowledged and not used.
 /// </summary>
 public static class TrendyolGoMealWebhookEvents
 {
@@ -23,7 +23,7 @@ public static class TrendyolGoMealWebhookEvents
     public static string? DocumentedType(string? pathSegment) =>
         Documented.FirstOrDefault(t => string.Equals(t, pathSegment?.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Events that report something about a package but no status change: stored, never acted on.</summary>
+    /// <summary>Events that report something about a package but no status change: acknowledged and not used.</summary>
     public static bool IsInformational(string eventType) => eventType is PickupEtaCalculated or CourierNearby;
 
     /// <summary>

@@ -19,12 +19,18 @@ public static class TrendyolGoMealWebhookRegistration
         return services;
     }
 
-    /// <summary>Wasla.Worker's part: keeping the routes the receiver reads. Off with the same setting.</summary>
+    /// <summary>
+    /// Wasla.Worker's part: processing the stored events, keeping the routes the receiver reads and deleting old events. Off
+    /// with the same setting. Needs <c>OrderSyncService</c> registered as itself.
+    /// </summary>
     public static IServiceCollection AddTrendyolGoMealWebhookWorker(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddTrendyolGoMealWebhookOptions(configuration);
         services.TryAddScoped<TrendyolGoWebhookRoutePublisher>();
-        services.AddHostedService<TrendyolGoWebhookRouteWorker>();
+        services.AddHostedService<TrendyolGoWebhookUpkeepWorker>();
+        services.TryAddSingleton<TrendyolGoWebhookReadLimit>();
+        services.TryAddScoped<TrendyolGoMealWebhookProcessor>();
+        services.AddHostedService<TrendyolGoMealWebhookWorker>();
         return services;
     }
 

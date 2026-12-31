@@ -5,8 +5,8 @@ namespace Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
 
 /// <summary>
 /// The Trendyol GO Meal webhook for every restaurant (WAS-175). Section <c>TrendyolGoMealWebhook</c>, read by Wasla.Api
-/// (which receives) and Wasla.Worker (which keeps the routes). Off unless <see cref="Enabled"/> is true: the receiver then
-/// answers 404 and the Worker writes nothing. Which restaurant an event belongs to is not configuration: it follows from
+/// (which receives) and Wasla.Worker (which processes, and keeps the routes). Off unless <see cref="Enabled"/> is true:
+/// otherwise the receiver answers 404 and the Worker does nothing. Which restaurant an event belongs to is not configuration: it follows from
 /// the platform connections (<see cref="TrendyolGoWebhookRoutePublisher"/>).
 /// </summary>
 public sealed class TrendyolGoMealWebhookOptions
@@ -31,9 +31,8 @@ public sealed class TrendyolGoMealWebhookOptions
     public string[] SecretSha256 { get; set; } = [];
 }
 
-/// <summary>Stops the host when the webhook is on without a usable secret, or together with the stage pilot it replaces.</summary>
-internal sealed class TrendyolGoMealWebhookOptionsValidator(IOptions<TrendyolGoMealWebhookPilotOptions> pilot)
-    : IValidateOptions<TrendyolGoMealWebhookOptions>
+/// <summary>Stops the host when the webhook is on without a usable secret.</summary>
+internal sealed class TrendyolGoMealWebhookOptionsValidator : IValidateOptions<TrendyolGoMealWebhookOptions>
 {
     private static readonly Regex Sha256Hex = new("^[0-9a-fA-F]{64}\\z", RegexOptions.CultureInvariant);
 
@@ -43,18 +42,10 @@ internal sealed class TrendyolGoMealWebhookOptionsValidator(IOptions<TrendyolGoM
             return ValidateOptionsResult.Success;
 
         const string section = TrendyolGoMealWebhookOptions.SectionName;
-        var failures = new List<string>();
         var secrets = options.SecretSha256 ?? [];
-        if (secrets.Length is 0 or > TrendyolGoMealWebhookOptions.MaxSecrets || !secrets.All(s => Sha256Hex.IsMatch(s ?? string.Empty)))
-        {
-            failures.Add($"{section}:SecretSha256 must hold one SHA-256 of the integrator's header secret as 64 hex digits, " +
-                         "or two while the secret is being changed.");
-        }
-
-        // Both receive on the same address. The pilot's stage API routing does not depend on its Enabled and stays.
-        if (pilot.Value.Enabled)
-            failures.Add($"{section}:Enabled and {TrendyolGoMealWebhookPilotOptions.SectionName}:Enabled cannot both be true; turn the pilot off.");
-
-        return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
+        return secrets.Length is 0 or > TrendyolGoMealWebhookOptions.MaxSecrets || !secrets.All(s => Sha256Hex.IsMatch(s ?? string.Empty))
+            ? ValidateOptionsResult.Fail($"{section}:SecretSha256 must hold one SHA-256 of the integrator's header secret as 64 hex digits, " +
+                                         "or two while the secret is being changed.")
+            : ValidateOptionsResult.Success;
     }
 }

@@ -122,8 +122,8 @@ internal static class CliHelpPrinter
         Console.WriteLine("  generate-print-bridge-token Register a Print Bridge device and print a one-time agent token.");
         Console.WriteLine("  seed-print-job            Create a pending receipt PrintJob for Print Bridge testing.");
         Console.WriteLine("  list-print-jobs           List recent PrintJobs for a tenant (dev/testing).");
-        Console.WriteLine("  meal-webhook-integrator   Trendyol GO Meal webhook stage pilot: manage its integrator or request a test order.");
-        Console.WriteLine("  meal-webhook-inbox        Trendyol GO Meal webhook stage pilot: list received events or replay one.");
+        Console.WriteLine("  meal-webhook-integrator   Trendyol GO Meal webhook, stage only: manage the test shop's integrator or request a test order.");
+        Console.WriteLine("  meal-webhook-inbox        Trendyol GO Meal webhook: list the stored events or replay one.");
         Console.WriteLine("  help                      Show CLI help.");
         Console.WriteLine();
 
@@ -415,8 +415,8 @@ internal static class CliHelpPrinter
             case "meal-webhook-integrator":
                 Console.WriteLine("meal-webhook-integrator");
                 Console.WriteLine();
-                Console.WriteLine("Trendyol GO Meal webhook stage pilot only: runs against exactly TrendyolGoMealWebhookPilot:ProviderApiBaseUrl (the stage API) with the pilot's platform connection.");
-                Console.WriteLine("create prints the SHA-256 to configure as TrendyolGoMealWebhookPilot:SecretSha256 and writes the token to --token-file.");
+                Console.WriteLine("The test shop only: runs against exactly TrendyolGoMealWebhookPilot:ProviderApiBaseUrl (the stage API) with the platform connection configured there.");
+                Console.WriteLine("create prints the SHA-256 to configure as TrendyolGoMealWebhook:SecretSha256:0 and writes the token to --token-file.");
                 Console.WriteLine("create registers TrendyolGoMealWebhookPilot:ReceiverBaseUrl, the documented event types and a 5000 ms timeout.");
                 Console.WriteLine("update moves an existing integrator of exactly the configured seller to that registration with a new header");
                 Console.WriteLine("secret and prints its SHA-256; it sends nothing when the registration is already exactly that.");
@@ -455,11 +455,11 @@ internal static class CliHelpPrinter
             case "meal-webhook-inbox":
                 Console.WriteLine("meal-webhook-inbox");
                 Console.WriteLine();
-                Console.WriteLine("Lists the stage pilot's newest webhook events: delivery, processing state and outcome, never payloads.");
+                Console.WriteLine("Lists the newest stored webhook events of every restaurant, or of --slug: deliveries, processing state and outcome. Identifiers only.");
                 Console.WriteLine("--replay queues a Failed or Processed event again; processing is idempotent.");
                 Console.WriteLine();
                 Console.WriteLine("Usage:");
-                Console.WriteLine("  meal-webhook-inbox [--limit <n>] [--replay <event-id>]");
+                Console.WriteLine("  meal-webhook-inbox [--limit <n>] [--slug <slug>] [--replay <event-id>]");
                 return;
 
             case "list-central-admins":
