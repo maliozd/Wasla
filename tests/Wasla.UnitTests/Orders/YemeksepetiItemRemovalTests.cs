@@ -733,6 +733,27 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         Assert.Empty(_middleware.Modifications);
     }
 
+    /// <summary>
+    /// WAS-404: a product goes as a whole, so the only one of an accepted order has no button, whatever its number, unless some
+    /// of it may go. While the order is new the button leads to the rejection.
+    /// </summary>
+    [Theory]
+    [InlineData("REMOVE", false, false)]
+    [InlineData("REDUCE_QUANTITY", false, false)]
+    [InlineData("REDUCE_QUANTITY", true, true)]
+    public async Task TheOnlyProductOfAnAcceptedOrder_HasTheButtonOnlyWhenSomeOfItMayGo(string wish, bool reducesQuantity, bool hasIt)
+    {
+        await StartAsync(reducesQuantity);
+        await DispatchAsync(FakeYemeksepetiMiddleware.Order(Token, Burger with { Wish = wish }));
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        Assert.True((await DetailAsync()).OffersItemRemoval);
+
+        await PostAsync(client, token, "approve");
+
+        Assert.Equal(hasIt, (await DetailAsync()).OffersItemRemoval);
+        Assert.True((await DetailAsync()).CanRemoveItems);
+    }
+
     public static TheoryData<string> NewOrdersThatKeepEverything =>
         ["one product", "one product, two of it", "no codes", "as many as there are", "the same product twice"];
 
