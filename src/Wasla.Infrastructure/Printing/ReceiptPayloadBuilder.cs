@@ -103,7 +103,9 @@ internal static class ReceiptPayloadBuilder
             // installed version prints the line.
             ShowPaymentMethod = template.ShowPaymentMethod || OrderPaymentWordings.IsToCollect(order.PaymentMethod, order.PaymentStatus),
             ShowFooterMessage = template.ShowFooterMessage,
-            Language = template.ReceiptLanguage
+            Language = template.ReceiptLanguage,
+            TextSize = template.ReceiptTextSize,
+            TextWeight = template.ReceiptTextWeight
         };
 
     /// <summary>
@@ -306,6 +308,12 @@ internal static class ReceiptPayloadBuilder
         public bool ShowPaymentMethod { get; init; }
         public bool ShowFooterMessage { get; init; } = true;
         public string Language { get; init; } = ReceiptLanguageCodes.Turkish;
+
+        /// <summary>One of <see cref="ReceiptTextSizes"/>. A Print Bridge that does not know it skips it and prints Normal.</summary>
+        public string TextSize { get; init; } = ReceiptTextSizes.Normal;
+
+        /// <summary>One of <see cref="ReceiptTextWeights"/>, likewise.</summary>
+        public string TextWeight { get; init; } = ReceiptTextWeights.Normal;
     }
 
     private sealed class ReceiptItemSnapshot

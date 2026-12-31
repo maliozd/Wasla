@@ -28,20 +28,28 @@ public interface IPrintBridgeReceiptService
 
 /// <param name="Version">Stands for exactly these settings; a change names the version it started from.</param>
 /// <param name="Fields">Whether each of <see cref="ReceiptFieldNames.All"/> is printed.</param>
+/// <param name="TextSize">One of <see cref="ReceiptTextSizes"/>; Normal, which it prints, for a server that does not know it.</param>
+/// <param name="TextWeight">One of <see cref="ReceiptTextWeights"/>, likewise.</param>
 public sealed record PrintBridgeReceiptSettings(
     string Version,
     IReadOnlyDictionary<string, bool> Fields,
     string Language,
     string? HeaderText,
-    string? FooterText);
+    string? FooterText,
+    string TextSize = ReceiptTextSizes.Normal,
+    string TextWeight = ReceiptTextWeights.Normal);
 
 /// <param name="Fields">A field that is missing keeps its value: an older Print Bridge does not know newer fields.</param>
+/// <param name="TextSize">Null, from an older Print Bridge, and an unknown value keep the saved one.</param>
+/// <param name="TextWeight">Likewise.</param>
 public sealed record PrintBridgeReceiptSettingsChange(
     string? Version,
     IReadOnlyDictionary<string, bool>? Fields,
     string? Language,
     string? HeaderText,
-    string? FooterText);
+    string? FooterText,
+    string? TextSize = null,
+    string? TextWeight = null);
 
 /// <param name="Saved">False when the settings had changed meanwhile; <paramref name="Settings"/> are then the current ones.</param>
 public sealed record PrintBridgeReceiptSettingsUpdate(bool Saved, PrintBridgeReceiptSettings Settings);

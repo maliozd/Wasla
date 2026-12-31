@@ -56,6 +56,8 @@
       showPaymentMethod: false,
       showFooterMessage: true,
       receiptLanguage: lang,
+      receiptTextSize: "normal",
+      receiptTextWeight: "normal",
       receiptHeaderText: "",
       receiptFooterText: getDefaultFooter(lang)
     };
@@ -149,6 +151,9 @@
       if (!key || el.disabled) return;
       next[key] = !!el.checked;
     });
+    document.querySelectorAll(".wasla-receipt-template-choice").forEach(function (el) {
+      if (el.value) next[el.getAttribute("data-setting")] = el.value;
+    });
 
     const headerEl = document.getElementById("receiptHeaderText");
     const footerEl = document.getElementById("receiptFooterText");
@@ -215,6 +220,9 @@
       const key = el.getAttribute("data-setting");
       if (!key) return;
       el.checked = !!currentTemplate[key];
+    });
+    document.querySelectorAll(".wasla-receipt-template-choice").forEach(function (el) {
+      el.value = currentTemplate[el.getAttribute("data-setting")];
     });
 
     const headerEl = document.getElementById("receiptHeaderText");
@@ -401,7 +409,8 @@
 
   // --- The preview: the receipt Print Bridge draws (WAS-332), in HTML. Its order, texts and sizes are those of
   // ReceiptImageRenderer; the sizes are printer dots in wasla-theme.css. It shows one sample order the restaurant delivers,
-  // whose times and amounts the server has written in each receipt language. ---
+  // whose times and amounts the server has written in each receipt language. The text size and weight are those of an 80 mm
+  // printer: a factor on the letters and their line heights, and every stroke one dot thicker. ---
 
   // A name or a note keeps its own direction, and a number always reads from left to right.
   function own(text) { return "<bdi>" + escapeHtml(text) + "</bdi>"; }
@@ -420,8 +429,11 @@
 
   function amount(text, value, cls) { return value ? line(label(text), number(value), cls) : ""; }
 
-  function paper(lang, html) {
-    return "<div class=\"wasla-receipt-preview-paper\" lang=\"" + lang + "\" dir=\"" + (lang === "ar" ? "rtl" : "ltr") + "\"><div class=\"wasla-receipt-preview-content\">" + html + "</div></div>";
+  function paper(template, lang, html) {
+    const percent = Number((opts.textPercents || {})[template.receiptTextSize]) || 100;
+    return "<div class=\"wasla-receipt-preview-paper" + (template.receiptTextWeight === "bold" ? " wasla-receipt-preview-paper--bold" : "")
+      + "\" style=\"--receipt-text: " + percent / 100 + "\" lang=\"" + lang + "\" dir=\"" + (lang === "ar" ? "rtl" : "ltr")
+      + "\"><div class=\"wasla-receipt-preview-content\">" + html + "</div></div>";
   }
 
   function previewHead(template) {
@@ -498,7 +510,7 @@
       ? block("footer", escapeHtml(template.receiptFooterText).replace(/\n/g, "<br>"))
       : "";
 
-    panel.innerHTML = paper(lang, [
+    panel.innerHTML = paper(template, lang, [
       previewHead(template),
       previewOrder(template, sample, lang, L),
       note,
@@ -507,22 +519,22 @@
       previewCustomer(template, sample, L),
       footer
     ].filter(Boolean).join("<div class=\"wasla-receipt-preview-sep\"></div>"));
-    renderPreOrderFrame(lang, L);
+    renderPreOrderFrame(template, lang, L);
   }
 
   // The frame Print Bridge prints at the top of a pre-order's receipt, in the receipt's language. It stands on a paper of
   // its own, because most orders have none and no switch hides it.
-  function renderPreOrderFrame(lang, L) {
+  function renderPreOrderFrame(template, lang, L) {
     const host = document.getElementById("receiptPreOrderPreview");
     if (!host) return;
-    host.innerHTML = paper(lang, block("frame",
+    host.innerHTML = paper(template, lang, block("frame",
       block("frame-title", escapeHtml(L("preOrder", "PRE-ORDER")))
       + block("frame-time", number(opts.preOrderTime || "20:30"))
       + block("", escapeHtml(L("requestedDelivery", "Expected delivery")))));
   }
 
   function bind() {
-    document.querySelectorAll(".wasla-receipt-template-toggle, #receiptHeaderText, #receiptFooterText").forEach(function (el) {
+    document.querySelectorAll(".wasla-receipt-template-toggle, .wasla-receipt-template-choice, #receiptHeaderText, #receiptFooterText").forEach(function (el) {
       el.addEventListener("input", function () {
         const next = readTemplateFromUi();
         syncMessageFieldsState(next);

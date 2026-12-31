@@ -114,15 +114,19 @@ public sealed record PrintBridgeReceiptSettingsResponse(
     IReadOnlyDictionary<string, bool> Fields,
     string Language,
     string? HeaderText,
-    string? FooterText);
+    string? FooterText,
+    string TextSize,
+    string TextWeight);
 
 /// <summary><c>Saved</c> is false when the settings had changed meanwhile; <c>Settings</c> are always the current ones.</summary>
 public sealed record UpdatePrintBridgeReceiptSettingsResponse(bool Saved, PrintBridgeReceiptSettingsResponse Settings);
 
-/// <summary>A change that starts from <c>Version</c>. A field that is missing keeps its value.</summary>
+/// <summary>A change that starts from <c>Version</c>. A field, size or weight that is missing keeps its value.</summary>
 public sealed record UpdatePrintBridgeReceiptSettingsRequest(
     string? Version,
     Dictionary<string, bool>? Fields,
     string? Language,
     string? HeaderText,
-    string? FooterText);
+    string? FooterText,
+    string? TextSize = null,
+    string? TextWeight = null);

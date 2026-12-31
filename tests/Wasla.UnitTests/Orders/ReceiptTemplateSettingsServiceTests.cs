@@ -48,6 +48,48 @@ public sealed class ReceiptTemplateSettingsServiceTests : IDisposable
         Assert.Equal((false, false, true), (settings.ShowWaslaLogo, settings.ShowCustomerPhone, settings.ShowRestaurantName));
     }
 
+    /// <summary>Settings saved before the text size existed, and a value this version does not know, are Normal.</summary>
+    [Theory]
+    [InlineData("{\"showSubtotal\":false}")]
+    [InlineData("{\"showSubtotal\":false,\"receiptTextSize\":\"huge\",\"receiptTextWeight\":\"light\"}")]
+    [InlineData("{\"showSubtotal\":false,\"receiptTextSize\":null,\"receiptTextWeight\":null}")]
+    public async Task TheTextSizeAndWeight_AreNormalUntilTheyAreChosen(string stored)
+    {
+        await using (var db = await _db.CreateAsync(_tenantId, Ct))
+        {
+            db.TenantOperationalSettings.Add(new() { Id = Guid.Parse("00000000-0000-0000-0000-000000000001"), ReceiptTemplateSettingsJson = stored });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var settings = await ReadAsync();
+
+        Assert.Equal(("normal", "normal", false), (settings.ReceiptTextSize, settings.ReceiptTextWeight, settings.ShowSubtotal));
+    }
+
+    [Fact]
+    public async Task TheTextSizeAndWeight_AreSavedEachByItself()
+    {
+        Assert.Equal("normal", (await ReadAsync()).ReceiptTextSize);
+
+        await SaveAsync(new(ReceiptTextSize: "extraLarge"));
+        await SaveAsync(new(ReceiptTextWeight: "bold"));
+        await SaveAsync(new(ShowCustomerPhone: false));
+
+        var settings = await ReadAsync();
+        Assert.Equal(("extraLarge", "bold", false), (settings.ReceiptTextSize, settings.ReceiptTextWeight, settings.ShowCustomerPhone));
+    }
+
+    [Theory]
+    [InlineData("huge", null)]
+    [InlineData("", null)]
+    [InlineData(null, "Bold")]
+    public async Task AnUnknownTextSizeOrWeight_IsRefused(string? size, string? weight)
+    {
+        var refused = await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => SaveAsync(new(ReceiptTextSize: size, ReceiptTextWeight: weight)));
+
+        Assert.Equal("Settings.ReceiptText.Invalid", Assert.Single(refused.Errors).ErrorMessage);
+    }
+
     [Fact]
     public async Task AnEmptyText_ClearsIt()
     {

@@ -122,6 +122,8 @@ public sealed class ReceiptTemplateSettingsService : IReceiptTemplateSettingsSer
 
             NormalizeLegacyHeaderText(settings, tenantDisplayName);
             settings.ReceiptLanguage = ReceiptLanguageCodes.Normalize(settings.ReceiptLanguage, fallbackLanguage);
+            settings.ReceiptTextSize = ReceiptTextSizes.Normalize(settings.ReceiptTextSize);
+            settings.ReceiptTextWeight = ReceiptTextWeights.Normalize(settings.ReceiptTextWeight);
             return settings;
         }
         catch (JsonException)
@@ -167,6 +169,8 @@ public sealed class ReceiptTemplateSettingsService : IReceiptTemplateSettingsSer
         settings.ShowFooterMessage = command.ShowFooterMessage ?? settings.ShowFooterMessage;
         if (!string.IsNullOrWhiteSpace(command.ReceiptLanguage))
             settings.ReceiptLanguage = ReceiptLanguageCodes.Normalize(command.ReceiptLanguage);
+        settings.ReceiptTextSize = command.ReceiptTextSize ?? settings.ReceiptTextSize;
+        settings.ReceiptTextWeight = command.ReceiptTextWeight ?? settings.ReceiptTextWeight;
         if (command.ReceiptHeaderText is not null)
             settings.ReceiptHeaderText = ReceiptTemplateSettings.NormalizeSingleLine(command.ReceiptHeaderText, ReceiptTemplateLimits.HeaderMaxLength);
         if (command.ReceiptFooterText is not null)

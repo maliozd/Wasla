@@ -171,6 +171,29 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
         Assert.Equal(new UpdateReceiptTemplateSettingsCommand(ShowCustomerPhone: false), panel.Saved);
     }
 
+    /// <summary>
+    /// The text size and weight are read and changed through both device APIs. A Print Bridge that does not send them, or
+    /// sends a value the server does not know, leaves them as they are.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheTextSizeAndWeight_AreChosenFromPrintBridge_AndLeftAloneByAnOlderOne(bool api)
+    {
+        var read = await ReadAsync(_tenant, api);
+        Assert.Equal(("normal", "normal"), (read.TextSize, read.TextWeight));
+
+        var saved = (await SaveAsync(_tenant, api, new(read.Version, null, null, null, null, "extraLarge", "bold"))).Settings;
+        Assert.Equal(("extraLarge", "bold"), (saved.TextSize, saved.TextWeight));
+        Assert.NotEqual(read.Version, saved.Version);
+
+        var older = (await SaveAsync(_tenant, api, new(saved.Version, null, "en", null, null))).Settings;
+        Assert.Equal(("extraLarge", "bold", "en"), (older.TextSize, older.TextWeight, older.Language));
+
+        var unknown = (await SaveAsync(_tenant, api, new(older.Version, null, null, null, null, "huge", "light"))).Settings;
+        Assert.Equal((older.Version, "extraLarge", "bold"), (unknown.Version, unknown.TextSize, unknown.TextWeight));
+    }
+
     private sealed class StoredSettings : IReceiptTemplateSettingsService
     {
         public ReceiptTemplateSettings Current { get; } = ReceiptTemplateSettings.CreateDefaults("QA");
@@ -210,7 +233,7 @@ public sealed class PrintBridgeReceiptApiTests : IDisposable
             new JsonSerializerOptions(JsonSerializerDefaults.Web)))!.AsObject();
 
         Assert.Equal(["saved", "settings"], json.Select(p => p.Key));
-        Assert.Equal(["version", "fields", "language", "headerText", "footerText"], json["settings"]!.AsObject().Select(p => p.Key));
+        Assert.Equal(["version", "fields", "language", "headerText", "footerText", "textSize", "textWeight"], json["settings"]!.AsObject().Select(p => p.Key));
         Assert.True((bool)json["settings"]!["fields"]!["restaurantName"]!);
     }
 

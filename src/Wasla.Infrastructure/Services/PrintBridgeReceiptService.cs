@@ -65,6 +65,8 @@ public sealed class PrintBridgeReceiptService(ITenantDbContextFactory dbFactory,
                 ReceiptLanguage: ReceiptLanguageCodes.Supported.Contains(change.Language, StringComparer.Ordinal)
                     ? Changed(change.Language, current.Language)
                     : null,
+                ReceiptTextSize: ReceiptTextSizes.IsKnown(change.TextSize) ? Changed(change.TextSize, current.TextSize) : null,
+                ReceiptTextWeight: ReceiptTextWeights.IsKnown(change.TextWeight) ? Changed(change.TextWeight, current.TextWeight) : null,
                 ReceiptHeaderText: Changed(change.HeaderText, current.HeaderText),
                 ReceiptFooterText: Changed(change.FooterText, current.FooterText)),
             ct).ConfigureAwait(false);
@@ -94,10 +96,12 @@ public sealed class PrintBridgeReceiptService(ITenantDbContextFactory dbFactory,
         {
             shown = ReceiptFieldNames.All.Where(f => fields[f]),
             s.ReceiptLanguage,
+            s.ReceiptTextSize,
+            s.ReceiptTextWeight,
             s.ReceiptHeaderText,
             s.ReceiptFooterText
         });
         var version = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content)), 0, 16).ToLowerInvariant();
-        return new PrintBridgeReceiptSettings(version, fields, s.ReceiptLanguage, s.ReceiptHeaderText, s.ReceiptFooterText);
+        return new PrintBridgeReceiptSettings(version, fields, s.ReceiptLanguage, s.ReceiptHeaderText, s.ReceiptFooterText, s.ReceiptTextSize, s.ReceiptTextWeight);
     }
 }

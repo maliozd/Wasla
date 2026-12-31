@@ -5971,6 +5971,18 @@
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Показывает в чеке строку скидки, если у заказа есть скидка.</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>Логотип Wasla</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>Показывает небольшой логотип Wasla в верхней части чека.</value></data>
+  <data name="Settings.ReceiptText.Title" xml:space="preserve"><value>Размер и толщина текста</value></data>
+  <data name="Settings.ReceiptText.Description" xml:space="preserve"><value>Выберите размер и толщину текста на чеке. Чем крупнее текст, тем больше расход бумаги.</value></data>
+  <data name="Settings.ReceiptText.PlainTextNote" xml:space="preserve"><value>Если в Print Bridge для бумаги чеков выбран «Обычный текст», эта настройка не меняет чек.</value></data>
+  <data name="Settings.ReceiptText.Size" xml:space="preserve"><value>Размер текста</value></data>
+  <data name="Settings.ReceiptText.Size.Small" xml:space="preserve"><value>Мелкий</value></data>
+  <data name="Settings.ReceiptText.Size.Normal" xml:space="preserve"><value>Обычный</value></data>
+  <data name="Settings.ReceiptText.Size.Large" xml:space="preserve"><value>Крупный</value></data>
+  <data name="Settings.ReceiptText.Size.ExtraLarge" xml:space="preserve"><value>Очень крупный</value></data>
+  <data name="Settings.ReceiptText.Weight" xml:space="preserve"><value>Толщина текста</value></data>
+  <data name="Settings.ReceiptText.Weight.Normal" xml:space="preserve"><value>Обычная</value></data>
+  <data name="Settings.ReceiptText.Weight.Bold" xml:space="preserve"><value>Жирная</value></data>
+  <data name="Settings.ReceiptText.Invalid" xml:space="preserve"><value>Недопустимый размер или толщина текста.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>НДС</value></data>
   <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>Если товара нет</value></data>
   <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>уберите его из заказа</value></data>
