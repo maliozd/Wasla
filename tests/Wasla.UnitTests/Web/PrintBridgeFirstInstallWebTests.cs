@@ -56,6 +56,22 @@ public sealed class PrintBridgeFirstInstallWebTests
         Assert.Null(host.ServerErrors);
     }
 
+    /// <summary>One main way: each step has one filled button. The manual way and the troubleshooting wait for a click.</summary>
+    [Fact]
+    public async Task EachStep_HasOneMainButton_AndTheTechnicalPartsStartClosed()
+    {
+        await using var host = await StartAsync(withDevice: false, withPackage: true);
+
+        var page = await PageAsync(host);
+
+        var main = Steps.Select(id => Assert.Single(Regex.Matches(Section(page, id), "<(?:a|button)[^>]*class=\"btn btn-primary\"[^>]*>")).Value).ToArray();
+        foreach (var (button, target) in main.Zip(["id=\"pbDownloadBtn\"", "id=\"pbPreparedBtn\"", "id=\"pbAutoOpenBtn\"", "id=\"pbManualTokenActionBtn\"", "href=\"/dashboard\""]))
+            Assert.Contains(target, button, StringComparison.Ordinal);
+        Assert.Contains("class=\"wasla-pb-link\"", Tag(page, "pbChooseManualBtn"), StringComparison.Ordinal);
+        Assert.Contains(" hidden", Tag(page, "pbManualSetup"), StringComparison.Ordinal);
+        AssertClosed(page, "pbTroubleshootingCollapse");
+    }
+
     /// <summary>The last step asks and offers; it never says that a test receipt printed or that receipts print by themselves.</summary>
     [Fact]
     public async Task TheLastStep_LeadsOn_AndClaimsNoReceipt()
@@ -63,8 +79,7 @@ public sealed class PrintBridgeFirstInstallWebTests
         await using var host = await StartAsync(withDevice: false, withPackage: true);
 
         var page = await PageAsync(host);
-        var done = page[page.IndexOf("id=\"pbFirstInstallDone\"", StringComparison.Ordinal)..];
-        done = done[..done.IndexOf("</section>", StringComparison.Ordinal)];
+        var done = Section(page, "pbFirstInstallDone");
 
         Assert.Equal(["/dashboard", "/print-bridge/devices", "/settings/orders#autoReceiptTitle"], Regex.Matches(done, "href=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
         Assert.Contains("Fiş elinizdeyse", done, StringComparison.Ordinal);
@@ -97,6 +112,8 @@ public sealed class PrintBridgeFirstInstallWebTests
         foreach (var id in new[] { "pbSetupModeNew", "pbSetupModeReconnect", "pbReconnectDeviceSelect", "pbPackageSection", "pbManualConnection", "pbTroubleshootingSection", "pbAutoOpenBtn", "printBridgeSetupMessageHost" })
             Assert.Single(Regex.Matches(page, $"id=\"{id}\""));
         Assert.DoesNotContain(" hidden", Tag(page, "pbManualSetup"), StringComparison.Ordinal);
+        AssertClosed(page, "pbManualSetupCollapse");
+        AssertClosed(page, "pbTroubleshootingCollapse");
         foreach (var first in new[] { "pbFirstInstall", "wasla-print-bridge-first-install.css" })
             Assert.DoesNotContain(first, Body(page), StringComparison.Ordinal);
         Assert.Null(host.ServerErrors);
@@ -104,6 +121,18 @@ public sealed class PrintBridgeFirstInstallWebTests
 
     /// <summary>The page without its script configuration, which names every setting for both pages.</summary>
     private static string Body(string page) => page[..page.IndexOf("id=\"printBridgeSetupConfig\"", StringComparison.Ordinal)];
+
+    private static string Section(string page, string id)
+    {
+        var from = page[page.IndexOf($"id=\"{id}\"", StringComparison.Ordinal)..];
+        return from[..from.IndexOf("</section>", StringComparison.Ordinal)];
+    }
+
+    private static void AssertClosed(string page, string id)
+    {
+        Assert.Contains("class=\"accordion-collapse collapse\"", Tag(page, id), StringComparison.Ordinal);
+        Assert.Contains("aria-expanded=\"false\"", Regex.Match(page, $"<button[^>]*data-bs-target=\"#{id}\"[^>]*>").Value, StringComparison.Ordinal);
+    }
 
     private static string Tag(string page, string id)
     {
