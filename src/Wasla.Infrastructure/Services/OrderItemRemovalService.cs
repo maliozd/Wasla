@@ -16,8 +16,9 @@ public class OrderItemRemovalPauses
 }
 
 /// <summary>
-/// Taking sold-out products out of an order for the screens (WAS-375): the requests of <see cref="OrderActionService"/> with
-/// the readings of <see cref="OrderSyncService"/> between them, and afterwards the steps the new package still owes.
+/// Taking sold-out products out of an order for the screens (WAS-375), or everything by cancelling it (WAS-302): the requests
+/// of <see cref="OrderActionService"/> with the readings of <see cref="OrderSyncService"/> between them, and afterwards the
+/// steps the new package still owes.
 /// </summary>
 public sealed class OrderItemRemovalService : IOrderItemRemovalService
 {
@@ -51,16 +52,18 @@ public sealed class OrderItemRemovalService : IOrderItemRemovalService
     public Task<OrderActionResult> TryRemoveItemsAgainAsync(Guid tenantId, Guid orderId, CancellationToken ct) =>
         RemoveAsync(tenantId, orderId, choices: null, itemsToken: null, customerAgreed: false, ct);
 
+    public async Task<OrderActionResult> TryCancelAcceptedAsync(Guid tenantId, Guid orderId, int? reasonId, CancellationToken ct) =>
+        await _actions.CancelAcceptedAsync(tenantId, orderId, reasonId, await ReaderAsync(tenantId, orderId, ct), _pauses.WaitAsync, ct);
+
     private async Task<OrderActionResult> RemoveAsync(
         Guid tenantId, Guid orderId, IReadOnlyList<OrderItemRemovalChoice>? choices, string? itemsToken, bool customerAgreed, CancellationToken ct)
     {
-        var connectionId = await ReadableConnectionAsync(tenantId, orderId, ct);
         var result = await _actions.RemoveItemsAsync(
             tenantId,
             orderId,
             choices,
             itemsToken,
-            connectionId is { } id ? token => ReadAsync(tenantId, id, token) : null,
+            await ReaderAsync(tenantId, orderId, ct),
             _pauses.WaitAsync,
             ct,
             customerAgreed);
@@ -88,8 +91,8 @@ public sealed class OrderItemRemovalService : IOrderItemRemovalService
         }
     }
 
-    /// <summary>The active connection of the order's platform when its client reads orders by time; null otherwise (the mock).</summary>
-    private async Task<Guid?> ReadableConnectionAsync(Guid tenantId, Guid orderId, CancellationToken ct)
+    /// <summary>Reads the orders of the order's platform again; null when its client does not read orders by time (the mock).</summary>
+    private async Task<OrderActionService.ReadPackages?> ReaderAsync(Guid tenantId, Guid orderId, CancellationToken ct)
     {
         await using var db = await _dbFactory.CreateAsync(tenantId, ct);
         var connection = await db.PlatformConnections.AsNoTracking()
@@ -97,7 +100,7 @@ public sealed class OrderItemRemovalService : IOrderItemRemovalService
             .Select(c => new { c.Id, c.Platform })
             .FirstOrDefaultAsync(ct);
         return connection is not null && _clients.Any(c => c.Platform.ToFoodPlatform() == connection.Platform && c.MaxFetchWindow is not null)
-            ? connection.Id
+            ? token => ReadAsync(tenantId, connection.Id, token)
             : null;
     }
 }

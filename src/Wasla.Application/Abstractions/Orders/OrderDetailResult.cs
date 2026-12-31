@@ -142,6 +142,9 @@ public sealed class OrderDetailResult
     /// <summary>The last request may be sent again by a person (<see cref="OrderItemRemovals.CanBeSentAgain"/>).</summary>
     public bool CanSendRemovalAgain { get; init; }
 
+    /// <summary>The restaurant can cancel the accepted order now (<see cref="OrderCancellations.Refusal"/>).</summary>
+    public bool CanCancel { get; init; }
+
     /// <summary><see cref="OrderItemRemovals.TokenFor"/> of <see cref="Items"/>.</summary>
     public string ItemsToken { get; init; } = string.Empty;
 

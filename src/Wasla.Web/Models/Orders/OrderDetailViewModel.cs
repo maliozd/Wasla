@@ -173,6 +173,9 @@ public sealed class OrderDetailViewModel
     /// <summary>The order offers to take a sold-out product out (<c>OrderDetailResult.OffersItemRemoval</c>); the user's role is asked apart.</summary>
     public bool CanRemoveItems { get; set; }
 
+    /// <summary>The accepted order can be cancelled now (<c>OrderDetailResult.CanCancel</c>); the user's role is asked apart.</summary>
+    public bool CanCancel { get; set; }
+
     /// <summary>The last request to take products out may be sent again ("Yeniden dene"); the user's role is asked apart.</summary>
     public bool CanSendRemovalAgain { get; set; }
 
