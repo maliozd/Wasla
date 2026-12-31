@@ -40,8 +40,7 @@ public sealed partial class OrderItemRemovalBrowserTests
         await PressAsync(browser, button);
         await CancelDialogIsOpenAsync(browser);
         Assert.Equal(0, await browser.EvaluateAsync<int>($"document.querySelectorAll('{RejectDialog} input:checked').length", Ct));
-        // Title, question, legend and two buttons are the cancellation's; nothing of the rejection shows.
-        Assert.Equal((5, 0), (await VisibleAsync(browser, $"{RejectDialog} [data-order-reject-for=\"cancel\"]"), await VisibleAsync(browser, $"{RejectDialog} [data-order-reject-for=\"reject\"]")));
+        Assert.Equal(7, await WordsAsync(browser, "data-cancel-text"));
         Assert.Equal(culture == "ar-SA" ? "rtl" : "ltr", await browser.EvaluateAsync<string>($"getComputedStyle(document.querySelector('{RejectDialog} .modal-body')).direction", Ct));
 
         // Without a reason nothing is sent, and the dialog says what is missing.
@@ -76,8 +75,8 @@ public sealed partial class OrderItemRemovalBrowserTests
 
         await PressAsync(browser, $"#ordersLiveScreenHost [data-order-action=\"reject\"][data-order-id=\"{await OrderIdAsync(New)}\"]");
         Assert.True(await browser.WaitForAsync($"!!document.querySelector('{RejectDialog}')", Wait, Ct), "The rejection did not open.");
-        Assert.Equal(0, await VisibleAsync(browser, $"{RejectDialog} [data-order-reject-for=\"cancel\"]"));
-        Assert.Equal("Reddet", await browser.EvaluateAsync<string>($"{Visible($"{RejectDialog} [data-order-reject-confirm] span")}.textContent.trim()", Ct));
+        Assert.Equal(7, await WordsAsync(browser, "data-reject-text"));
+        Assert.Equal("Reddet", await TextAsync(browser, $"{RejectDialog} [data-order-reject-confirm]"));
         Assert.Empty(_store.CancelRequests);
     }
 
@@ -108,6 +107,13 @@ public sealed partial class OrderItemRemovalBrowserTests
         Assert.True(await browser.WaitForAsync($"!!document.querySelector('{RejectDialog}') && document.activeElement.matches('{RejectDialog} input')", Wait, Ct), "The question did not open.");
         await SettledAsync(browser);
     }
+
+    /// <summary>
+    /// How many of the dialog's seven texts (title, question, legend, hint, missing reason, two buttons) hold exactly the words of
+    /// one action. A hidden text counts too: the group's description reads the missing reason to a screen reader.
+    /// </summary>
+    private static Task<int> WordsAsync(HeadlessChromium browser, string of) => browser.EvaluateAsync<int>(
+        $"[...document.querySelectorAll('{RejectDialog} [data-cancel-text]')].filter(e => !e.closest('fieldset[hidden]') && e.textContent === e.getAttribute('{of}')).length", Ct);
 
     private static string Visible(string selector) => $"[...document.querySelectorAll('{selector}')].find(e => e.getClientRects().length)";
 

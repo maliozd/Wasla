@@ -258,9 +258,11 @@
       groups[i].hidden = !active;
       groups[i].disabled = !active;
     }
-    // Rejecting a new order and cancelling an accepted one ask the same in different words.
-    dialog.querySelectorAll("[data-order-reject-for]").forEach(function (text) {
-      text.hidden = text.getAttribute("data-order-reject-for") !== action;
+    // Rejecting a new order and cancelling an accepted one ask the same in different words. The page is drawn with the
+    // rejection's; only one of the two is ever in the dialog.
+    dialog.querySelectorAll("[data-cancel-text]").forEach(function (el) {
+      if (!el.hasAttribute("data-reject-text")) el.setAttribute("data-reject-text", el.textContent);
+      el.textContent = el.getAttribute(action === "cancel" ? "data-cancel-text" : "data-reject-text");
     });
     const inputs = group.querySelectorAll("input[name=\"reasonId\"]");
     for (let i = 0; i < inputs.length; i++) {
