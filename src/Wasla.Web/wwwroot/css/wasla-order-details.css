@@ -312,7 +312,8 @@ body.wasla-tenant.wasla-app .wasla-od-code.wasla-od-code--long {
   min-width: 0;
 }
 
-.wasla-od-item__name {
+/* The name, and behind it what the customer wrote about the product. */
+.wasla-od-item__title {
   display: block;
   padding-block-start: 1px;
   font-size: 18px;
@@ -339,13 +340,7 @@ body.wasla-tenant.wasla-app .wasla-od-code.wasla-od-code--long {
   font-weight: 600;
 }
 
-.wasla-od-item__note {
-  color: var(--od-note-ink);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 22px;
-  overflow-wrap: anywhere;
-}
+.wasla-od-item__note { color: var(--od-note-ink); }
 
 .wasla-od-item__amount {
   flex: none;
@@ -1011,7 +1006,6 @@ body.wasla-orders-live-display:has(.wasla-od-dialog.show) > .modal-backdrop { --
 :where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-info__label { font-size: 13px; }
 :where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-info__note { font-size: 15px; line-height: 22px; }
 :where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-item__options > :not(.is-removed) { font-size: 14px; line-height: 20px; }
-:where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-item__note { font-size: 14px; line-height: 20px; }
 :where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-item__amount { font-size: 15px; }
 :where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-total { padding-block: 12px; }
 :where(html:not([data-bs-theme="dark"])) .wasla-od-dialog .wasla-od-total__grand dt { font-size: 14px; line-height: 20px; }
@@ -1445,14 +1439,13 @@ body.wasla-tenant.wasla-app .wasla-od-order__title {
   line-height: 26px;
 }
 
-.wasla-od-order .wasla-od-item__name {
+.wasla-od-order .wasla-od-item__title {
   padding: 0;
   font-size: 20px;
   line-height: 28px;
 }
 
-.wasla-od-order .wasla-od-item__options,
-.wasla-od-order .wasla-od-item__note { font-size: 15px; line-height: 22px; }
+.wasla-od-order .wasla-od-item__options { font-size: 15px; line-height: 22px; }
 .wasla-od-order .wasla-od-item__amount { font-size: 17px; line-height: 26px; }
 .wasla-od-order .wasla-od-items + .wasla-order-unavailable { padding-block-start: 14px; }
 .wasla-od-order .wasla-od-items + .wasla-order-unavailable > :last-child { color: var(--od-ink); }

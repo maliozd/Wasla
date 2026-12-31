@@ -658,7 +658,8 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   display: none;
 }
 
-/* Products: the quantity in its own column (a dark chip from 2), the name, and the item's options and note under it. */
+/* Products: the quantity in its own column (a dark chip from 2), the name with the item's note behind it, and the options
+   under them. */
 .wasla-live-screen-page .wasla-live-board .wasla-live-board-items { display: flex; flex-direction: column; }
 .wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__items {
   display: flex;
@@ -727,30 +728,28 @@ body.wasla-orders-live-display .wasla-live-screen-page .wasla-live-display-heade
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-/* What the customer wrote about a product stands apart from its options, in a small box like the order note's, so the
-   kitchen does not read over it (owner, 2026-12-31). A long note shows four lines; the details show it whole. The words
-   are cut in an element of their own, so the box's padding shows nothing of the fifth line. */
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__note {
-  width: fit-content;
-  max-width: 100%;
-  margin: .3125rem 0 .1875rem;
-  padding: .1875rem .5625rem .25rem .5rem;
-  border-inline-start: 3px solid var(--lv-note-bar);
-  border-radius: .25rem;
-  background: var(--lv-note-bg);
-  color: var(--wasla-text, #212529);
-  font-size: .875rem;
-  font-style: normal;
-  font-weight: 600;
-  line-height: 1.25rem;
-}
-.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__note-text {
+/* What the customer wrote about a product goes on after its name, in the name's size and the order note's brown (owner,
+   2027-01-01). Name and note show up to eight lines together; the details show them whole. */
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__title {
   display: -webkit-box;
   overflow: hidden;
-  unicode-bidi: plaintext;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4375rem;
+  overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__title-text { display: block; }
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card[data-live-layout="board"] .wasla-live-screen-card__title .wasla-live-screen-card__product {
+  display: inline;
+  unicode-bidi: normal;
+}
+.wasla-live-screen-page .wasla-live-board .wasla-live-screen-card__title .wasla-live-screen-card__note {
+  margin: 0;
+  color: var(--lv-note-label);
+  font: inherit;
 }
 
 .wasla-live-screen-page .wasla-live-board .wasla-live-board-items__more {
@@ -2789,7 +2788,8 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 }
 .wasla-focus-item__qty--multiple { background: var(--lf-chip); font-weight: 700; }
 .wasla-focus-item__body { flex: 1 1 auto; min-width: 0; padding-block-start: 2px; }
-.wasla-focus-item__name {
+/* The name, and behind it what the customer wrote about the product, as on the Board card. */
+.wasla-focus-item__title {
   display: block;
   font-size: 17px;
   font-weight: 600;
@@ -2808,18 +2808,8 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 /* What the kitchen must leave out stands out from what it adds. */
 .wasla-focus-item__options--removed { margin-block-start: 2px; color: var(--wasla-order-cancelled-ink); font-weight: 700; }
 .wasla-focus-item__note {
-  width: fit-content;
-  max-width: 100%;
-  margin: 5px 0 2px;
-  padding: 3px 9px 4px 8px;
-  border-inline-start: 3px solid var(--lv-note-bar);
-  border-radius: 4px;
-  background: var(--lv-note-bg);
-  color: var(--wasla-text, #212529);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-  overflow-wrap: anywhere;
+  color: var(--lv-note-label);
+  unicode-bidi: plaintext;
 }
 .wasla-focus-item__amount {
   flex: none;
@@ -2959,13 +2949,13 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
 .wasla-focus-order__receipt:has([data-print-outcome="none"]) :is(.wasla-order-print, .wasla-focus-order__receipt-time) { display: none !important; }
 
 /* Restaurant and customer text keeps its own direction and starts where the page's text starts. */
-.wasla-live-focus :is(.wasla-live-focus-entry__summary, .wasla-focus-item__name, .wasla-focus-item__options li,
-  .wasla-focus-item__note, .wasla-focus-order__customer-name, .wasla-focus-order__address-text) {
+.wasla-live-focus :is(.wasla-live-focus-entry__summary, .wasla-focus-item__title, .wasla-focus-item__options li,
+  .wasla-focus-order__customer-name, .wasla-focus-order__address-text) {
   unicode-bidi: plaintext;
   text-align: left;
 }
-[dir="rtl"] .wasla-live-focus :is(.wasla-live-focus-entry__summary, .wasla-focus-item__name, .wasla-focus-item__options li,
-  .wasla-focus-item__note, .wasla-focus-order__customer-name, .wasla-focus-order__address-text) { text-align: right; }
+[dir="rtl"] .wasla-live-focus :is(.wasla-live-focus-entry__summary, .wasla-focus-item__title, .wasla-focus-item__options li,
+  .wasla-focus-order__customer-name, .wasla-focus-order__address-text) { text-align: right; }
 
 /* --- Smaller laptops (1366 × 768): the same content, tighter. ------------------------------------------------- */
 @media (min-width: 768px) and (max-width: 1399.98px), (min-width: 768px) and (max-height: 820px) {
@@ -3124,7 +3114,7 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
   .wasla-focus-item__qty { min-width: 38px; padding: 1px 4px; }
   .wasla-focus-item__body,
   .wasla-focus-item__amount { padding-block-start: 2px; }
-  .wasla-focus-item__name { font-size: 16px; line-height: 22px; }
+  .wasla-focus-item__title { font-size: 16px; line-height: 22px; }
   .wasla-focus-items + .wasla-order-unavailable { padding-block: 10px 12px; }
   .wasla-focus-order__totals > .wasla-live-detail__grand { gap: 10px; }
   .wasla-focus-order__totals > .wasla-live-detail__grand dd { font-size: 20px; }
@@ -3166,6 +3156,7 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
 /* Products, notes and customer details are restaurant and customer text in any language: each keeps its own
    direction, so a Turkish name in the Arabic screen reads left to right and is cut at its end. */
 .wasla-live-screen-page .wasla-live-screen-card__product,
+.wasla-live-screen-page .wasla-live-screen-card__title-text,
 .wasla-live-screen-page .wasla-live-screen-card__options,
 .wasla-live-screen-page .wasla-live-screen-card__note,
 .wasla-live-screen-page .wasla-live-list-row__order-note-text,
@@ -3179,6 +3170,7 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
 
 /* ...and still lines up with the page: on the right in Arabic. */
 html[dir="rtl"] .wasla-live-screen-page .wasla-live-screen-card__product,
+html[dir="rtl"] .wasla-live-screen-page .wasla-live-screen-card__title-text,
 html[dir="rtl"] .wasla-live-screen-page .wasla-live-screen-card__options,
 html[dir="rtl"] .wasla-live-screen-page .wasla-live-screen-card__note,
 html[dir="rtl"] .wasla-live-screen-page .wasla-live-list-row__order-note-text,

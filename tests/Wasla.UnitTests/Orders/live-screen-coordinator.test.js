@@ -3752,11 +3752,13 @@ test("a Board card lists up to eight products with their options and notes; a lo
     assert.equal(first.querySelector(".wasla-live-screen-card__qty").classList.contains("is-multiple"), false);
     assert.equal(rows[1].querySelector(".wasla-live-screen-card__qty").classList.contains("is-multiple"), true, "2 or more is marked");
     const line = first.querySelector(".wasla-live-screen-card__line");
-    assert.deepEqual(line.children.map(el => el.className), [
-      "wasla-live-screen-card__product", "wasla-live-screen-card__options", "visually-hidden", "wasla-live-screen-card__note"]);
+    // The note goes on after the name, before the options; a product without one has only its name there.
+    assert.deepEqual(line.children.map(el => el.className), ["wasla-live-screen-card__title", "wasla-live-screen-card__options"]);
+    const words = line.querySelector(".wasla-live-screen-card__title-text");
+    assert.deepEqual(words.children.map(el => [el.className, el.textContent, el.getAttribute("aria-hidden")]), [
+      ["wasla-live-screen-card__product", "A", null], ["", " – ", "true"], ["visually-hidden", " Note: ", null], ["wasla-live-screen-card__note", "Az pişmiş", null]]);
+    assert.deepEqual(rows[1].querySelector(".wasla-live-screen-card__line").children.map(el => el.className), ["wasla-live-screen-card__product"]);
     assert.equal(line.querySelector(".wasla-live-screen-card__options").textContent, "Acısız · Soğan ayrı");
-    assert.equal(line.querySelector(".visually-hidden").textContent, "Note: ");
-    assert.equal(line.querySelector(".wasla-live-screen-card__note").textContent, "Az pişmiş");
 
     const nine = h.card(guid(2));
     assert.deepEqual(nine.querySelectorAll(".wasla-live-screen-card__product").map(el => el.textContent), ["A", "B", "C", "D", "E", "F", "G"]);

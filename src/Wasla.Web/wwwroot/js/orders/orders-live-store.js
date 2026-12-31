@@ -1835,8 +1835,32 @@ function attachBrowser(O, global, api) {
   }
 
   /**
-   * A Board card's products, in the provider's order: the quantity (marked when 2 or more), the name, and under the name
-   * the item's options and its note. Up to api.BOARD_ITEM_LIMIT products; a longer order shows one fewer and "+N".
+   * "Chicken wrap – no onions": what the customer wrote about a product goes on after its name. The dash stands between the
+   * two, not in the note, so it stays there when a note reads in the other direction; a screen reader hears "Note:" instead.
+   */
+  function nameWithNote(product, noteText) {
+    const title = document.createElement("span");
+    title.className = "wasla-live-screen-card__title";
+    // The words are one block inside the box that cuts them, so name and note run on as one text.
+    const words = document.createElement("span");
+    words.className = "wasla-live-screen-card__title-text";
+    const dash = document.createElement("span");
+    dash.setAttribute("aria-hidden", "true");
+    dash.textContent = " \u2013 ";
+    const label = document.createElement("span");
+    label.className = "visually-hidden";
+    label.textContent = " " + message("itemNote") + ": ";
+    const note = document.createElement("span");
+    note.className = "wasla-live-screen-card__note";
+    note.textContent = noteText;
+    [product, dash, label, note].forEach(function (part) { words.appendChild(part); });
+    title.appendChild(words);
+    return title;
+  }
+
+  /**
+   * A Board card's products, in the provider's order: the quantity (marked when 2 or more), the name with the item's note
+   * behind it, and the options under them. Up to api.BOARD_ITEM_LIMIT products; a longer order shows one fewer and "+N".
    */
   function fillBoardItems(list, items) {
     while (list.firstChild) list.removeChild(list.firstChild);
@@ -1852,7 +1876,8 @@ function attachBrowser(O, global, api) {
       const product = document.createElement("span");
       product.className = "wasla-live-screen-card__product";
       product.textContent = item.productName || "";
-      line.appendChild(product);
+      const noteText = item.notes == null ? "" : String(item.notes).trim();
+      line.appendChild(noteText ? nameWithNote(product, noteText) : product);
       const removedMark = O.opts.removedOptionMark;
       api.itemOptionLines(item, removedMark).forEach(function (text) {
         const optionText = document.createElement("span");
@@ -1860,20 +1885,6 @@ function attachBrowser(O, global, api) {
         optionText.textContent = text;
         line.appendChild(optionText);
       });
-      const noteText = item.notes == null ? "" : String(item.notes).trim();
-      if (noteText) {
-        const label = document.createElement("span");
-        label.className = "visually-hidden";
-        label.textContent = message("itemNote") + ": ";
-        const note = document.createElement("span");
-        note.className = "wasla-live-screen-card__note";
-        const noteWords = document.createElement("span");
-        noteWords.className = "wasla-live-screen-card__note-text";
-        noteWords.textContent = noteText;
-        note.appendChild(noteWords);
-        line.appendChild(label);
-        line.appendChild(note);
-      }
       li.appendChild(qty);
       li.appendChild(document.createTextNode(" "));
       li.appendChild(line);
