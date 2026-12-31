@@ -674,9 +674,6 @@ Receipt printing continues in the background.</value>
   <data name="Shell.Printer.SavedOnChoice" xml:space="preserve">
     <value>Saved as soon as you choose it.</value>
   </data>
-  <data name="Shell.Printer.Saved" xml:space="preserve">
-    <value>Saved.</value>
-  </data>
   <data name="Shell.Settings.ConnectionSection" xml:space="preserve">
     <value>Connection</value>
   </data>
@@ -731,7 +728,7 @@ Receipt printing continues in the background.</value>
   <data name="Shell.ReceiptSettings.OldServer" xml:space="preserve">
     <value>For now the receipt content can be changed only in Wasla Web.</value>
   </data>
-  <data name="Shell.ReceiptSettings.SavedMark" xml:space="preserve">
+  <data name="Shell.SavedMark" xml:space="preserve">
     <value>✓ Saved</value>
   </data>
   <data name="Shell.ReceiptSettings.Always" xml:space="preserve">

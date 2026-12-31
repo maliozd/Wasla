@@ -58,6 +58,7 @@
   var printerWanted = null;    // the printer choice on its way to the host, { name, cut, form }; null shows the saved one
   var printerSent = null;      // the part of it the running request carries
   var printerJustSaved = null; // the printer the host confirmed while Settings is open
+  var printerPlaces = [];      // where the last printer choice is seen as saved
   var themeSent = null;        // the choice the running request carries
   var themeWanted = null;      // the light or dark choice on its way to the host; null shows the saved one
   var testModeWanted = null;   // the test mode on its way to the host; null shows the saved one
@@ -72,7 +73,7 @@
   var contents = { byRef: {}, missing: {}, requestId: null, height: 0 };
   var painted = { picture: null, colour: '' };   // what is on the canvas of the paper
   // The receipt settings (WAS-363): what the server has, what the user wants to have there, and unsaved texts.
-  var receiptSettings = { saved: null, wanted: null, sent: null, texts: null, defaultFooters: {}, requestId: null, message: '' };
+  var receiptSettings = { saved: null, wanted: null, sent: null, texts: null, places: [], defaultFooters: {}, requestId: null, message: '' };
   var toastTimer = null;
   var savedMark = { places: [], timer: null };
   var searchTimer = null;
@@ -516,7 +517,7 @@
     }
     fillOptions(select, entries, entries.map(function (e) { return e.value; }).join('|') + '#' + entries[0].label);
     select.value = printerWanted !== null ? printerWanted.name : (saved || '');
-    renderHelp(byId('printer-help'), model.printerHelp(snapshot, printerJustSaved, isBusy('printersRefresh')));
+    renderHelp(byId('printer-help'), model.printerHelp(snapshot, isBusy('printersRefresh')));
     byId('printer-scope').hidden = !model.printerListHelp(snapshot);
     byId('printers-refresh').hidden = !model.printerListHelp(snapshot);
     byId('printer-test').hidden = printerJustSaved === null || printerJustSaved !== saved || snapshot.dryRun;
@@ -641,6 +642,7 @@
       return;
     }
     if (!succeeded) {
+      hideSavedMark();
       forgetChoice('printer.save');
       return;
     }
@@ -649,6 +651,9 @@
     }
     // The host's snapshot with the saved values follows its answer.
     printerWanted = null;
+    if (activeTab === 'settings') {
+      showSavedMark(printerPlaces);
+    }
   }
 
   function renderSettings(snapshot) {
@@ -704,9 +709,9 @@
     renderReceiptSettings();
   }
 
-  /** @param at Where the change is seen as saved: the places of the mark, the best one first. */
+  /** @param at Where the change is seen as saved (showSavedMark). */
   function wantReceiptSettings(change, at) {
-    savedMark.places = at;
+    receiptSettings.places = at;
     receiptSettings.wanted = change(receiptSettings.wanted || receiptSettings.saved);
     saveReceiptSettings();
     renderReceiptSettings();
@@ -756,7 +761,7 @@
       setText(byId('announcer'), answer.message);
     } else if (answer.outcome === 'saved') {
       setText(byId('announcer'), answer.message);
-      showSavedMark();
+      showSavedMark(receiptSettings.places);
     } else if (answer.message !== '') {
       showToast(answer.message, 'error');
     }
@@ -814,52 +819,6 @@
     byId('receipt-texts-save').setAttribute('aria-disabled', receiptSettings.texts === null ? 'true' : 'false');
   }
 
-  /** Shows "Saved" where the last change was made, for a moment. One that is still seen moves there or stays. */
-  function showSavedMark() {
-    setText(byId('receipt-saved'), model.text(current, 'Shell.ReceiptSettings.SavedMark'));
-    placeSavedMark();
-    byId('receipt-saved').setAttribute('data-shown', 'true');
-    clearTimeout(savedMark.timer);
-    savedMark.timer = setTimeout(hideSavedMark, SAVED_MARK_MS);
-  }
-
-  function hideSavedMark() {
-    clearTimeout(savedMark.timer);
-    byId('receipt-saved').removeAttribute('data-shown');
-  }
-
-  /**
-   * Puts the mark behind the end of a text, at the first place with room for it, or before a button. Measured and not laid
-   * out: in the flow it would move the page, and the labels are written anew with every snapshot.
-   */
-  function placeSavedMark() {
-    var mark = byId('receipt-saved');
-    var form = byId('receipt-settings-form').getBoundingClientRect();
-    var rtl = document.documentElement.dir === 'rtl';
-    function startOf(rect) { return rtl ? form.right - rect.right : rect.left - form.left; }
-    function endOf(rect) { return startOf(rect) + rect.width; }
-    savedMark.places.some(function (place) {
-      var line = place.before ? place.before.getBoundingClientRect() : lastLineOf(place.after);
-      var start = place.before ? startOf(line) - SAVED_MARK_GAP - mark.offsetWidth : endOf(line) + SAVED_MARK_GAP;
-      mark.style.insetInlineStart = start + 'px';
-      mark.style.insetBlockStart = line.top + (line.height - mark.offsetHeight) / 2 - form.top + 'px';
-      // The columns are three gaps apart: one of them stays free.
-      return !place.within || start + mark.offsetWidth <= endOf(place.within.getBoundingClientRect()) + 2 * SAVED_MARK_GAP;
-    });
-  }
-
-  /** The last line of a text. Words of two directions on it are two boxes, in the order they are read. */
-  function lastLineOf(element) {
-    var text = document.createRange();
-    text.selectNodeContents(element);
-    var boxes = Array.prototype.slice.call(text.getClientRects());
-    var last = boxes[boxes.length - 1];
-    var line = boxes.filter(function (box) { return Math.abs(box.top - last.top) < last.height / 2; });
-    var left = Math.min.apply(null, line.map(function (box) { return box.left; }));
-    var right = Math.max.apply(null, line.map(function (box) { return box.right; }));
-    return { left: left, right: right, width: right - left, top: last.top, height: last.height };
-  }
-
   /** Behind a tick's own label or, where its column is too narrow, behind the title of its group or of the section. */
   function placesOfTick(box) {
     var label = box.nextElementSibling;
@@ -869,8 +828,9 @@
       : [{ after: label }];
   }
 
-  function placeOfList(list) {
-    return [{ after: document.querySelector('label[for="' + list.id + '"]') }];
+  /** Behind the label of a list or a switch. */
+  function placeOf(control) {
+    return [{ after: document.querySelector('label[for="' + control.id + '"]') }];
   }
 
   function onReceiptTextsEdited() {
@@ -884,7 +844,6 @@
   }
 
   function wireReceiptSettings() {
-    window.addEventListener('resize', placeSavedMark);
     byId('receipt-settings-toggle').addEventListener('click', function (event) {
       if (current) {
         setReceiptSettingsOpen(event.currentTarget.getAttribute('aria-expanded') !== 'true');
@@ -901,10 +860,10 @@
     byId('receipt-language').addEventListener('change', function (event) {
       wantReceiptSettings(function (settings) {
         return model.withReceiptLanguage(settings, event.target.value, receiptSettings.defaultFooters);
-      }, placeOfList(event.target));
+      }, placeOf(event.target));
     });
     byId('receipt-text-size').addEventListener('change', function (event) {
-      wantReceiptSettings(function (settings) { return model.withReceipt(settings, { textSize: event.target.value }); }, placeOfList(event.target));
+      wantReceiptSettings(function (settings) { return model.withReceipt(settings, { textSize: event.target.value }); }, placeOf(event.target));
     });
     byId('receipt-header').addEventListener('input', onReceiptTextsEdited);
     byId('receipt-footer').addEventListener('input', onReceiptTextsEdited);
@@ -916,6 +875,68 @@
       receiptSettings.texts = null;
       wantReceiptSettings(function (settings) { return model.withReceiptTexts(settings, texts.header, texts.footer); }, [{ before: event.currentTarget }]);
     });
+  }
+
+  // ---- what was just saved -------------------------------------------------------------------------------
+
+  /**
+   * Shows "Saved" beside the last change in Settings, for a moment. One that is still seen moves there or stays.
+   * @param places Where it may stand, the best place first.
+   */
+  function showSavedMark(places) {
+    savedMark.places = places;
+    setText(byId('saved-mark'), model.text(current, 'Shell.SavedMark'));
+    byId('saved-mark').setAttribute('data-shown', 'true');
+    clearTimeout(savedMark.timer);
+    savedMark.timer = setTimeout(hideSavedMark, SAVED_MARK_MS);
+    placeSavedMark();
+  }
+
+  function hideSavedMark() {
+    clearTimeout(savedMark.timer);
+    byId('saved-mark').removeAttribute('data-shown');
+  }
+
+  /**
+   * Puts the mark behind the end of a text, at the first place with room for it, or before a button. Measured and not laid
+   * out: in the flow it would move the page, and the labels are written anew with every snapshot. Again whenever the page
+   * may have moved under it.
+   */
+  function placeSavedMark() {
+    var mark = byId('saved-mark');
+    if (!mark.hasAttribute('data-shown')) {
+      return;
+    }
+    var places = savedMark.places.filter(function (place) { return (place.after || place.before).getClientRects().length > 0; });
+    if (places.length === 0) {
+      // Its section was closed or left before the answer came.
+      hideSavedMark();
+      return;
+    }
+    var page = byId('panel-settings').getBoundingClientRect();
+    var rtl = document.documentElement.dir === 'rtl';
+    function startOf(rect) { return rtl ? page.right - rect.right : rect.left - page.left; }
+    function endOf(rect) { return startOf(rect) + rect.width; }
+    places.some(function (place) {
+      var line = place.before ? place.before.getBoundingClientRect() : lastLineOf(place.after);
+      var start = place.before ? startOf(line) - SAVED_MARK_GAP - mark.offsetWidth : endOf(line) + SAVED_MARK_GAP;
+      mark.style.insetInlineStart = start + 'px';
+      mark.style.insetBlockStart = line.top + (line.height - mark.offsetHeight) / 2 - page.top + 'px';
+      // The columns are three gaps apart: one of them stays free.
+      return !place.within || start + mark.offsetWidth <= endOf(place.within.getBoundingClientRect()) + 2 * SAVED_MARK_GAP;
+    });
+  }
+
+  /** The last line of a text. Words of two directions on it are two boxes, in the order they are read. */
+  function lastLineOf(element) {
+    var text = document.createRange();
+    text.selectNodeContents(element);
+    var boxes = Array.prototype.slice.call(text.getClientRects());
+    var last = boxes[boxes.length - 1];
+    var line = boxes.filter(function (box) { return Math.abs(box.top - last.top) < last.height / 2; });
+    var left = Math.min.apply(null, line.map(function (box) { return box.left; }));
+    var right = Math.max.apply(null, line.map(function (box) { return box.right; }));
+    return { left: left, right: right, width: right - left, top: last.top, height: last.height };
   }
 
   function setAdvancedOpen(open) {
@@ -1104,6 +1125,7 @@
     renderSettings(snapshot);
     showSetup(model.setupStep(snapshot, setup));
     renderButtons();
+    placeSavedMark();
     byId('app').setAttribute('aria-busy', 'false');
     var printing = model.printingAnnouncement(previous, snapshot);
     if (printing) {
@@ -1146,6 +1168,10 @@
   /** The first setup stands where the receipts are, without the sections; Settings (from the tray) stays reachable. */
   function showPanels() {
     var inSetup = setup !== null && activeTab === 'receipts';
+    if (byId('tabs').hidden && !inSetup) {
+      // The sections come back after the first setup: at once, without the opening of the app's start.
+      byId('app').removeAttribute('data-opening');
+    }
     byId('app').setAttribute('data-setup', inSetup ? 'true' : 'false');
     byId('tabs').hidden = inSetup;
     byId('setup').hidden = !inSetup;
@@ -1512,6 +1538,7 @@
       })(buttons[i]);
     }
 
+    window.addEventListener('resize', placeSavedMark);
     byId('printer-select').addEventListener('change', function (event) {
       if (!current) {
         return;
@@ -1524,6 +1551,7 @@
         renderPrinter(current);
         return;
       }
+      printerPlaces = placeOf(event.target);
       choosePrinter(name);
     });
     byId('setup-printers').addEventListener('change', function (event) { choosePrinter(event.target.value); });
@@ -1543,6 +1571,7 @@
         }
       });
       byId(id).addEventListener('change', function (event) {
+        printerPlaces = placeOf(event.target);
         printerWanted = {
           name: printerWanted !== null ? printerWanted.name : current.printer.name,
           cut: event.target.checked,
@@ -1557,6 +1586,7 @@
         if (!current) {
           return;
         }
+        printerPlaces = placeOf(event.target);
         if (printerWanted !== null || current.printer.name !== null) {
           var name = printerWanted !== null ? printerWanted.name : current.printer.name;
           printerWanted = {
