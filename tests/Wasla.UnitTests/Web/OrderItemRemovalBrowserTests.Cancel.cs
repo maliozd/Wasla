@@ -95,7 +95,7 @@ public sealed partial class OrderItemRemovalBrowserTests
         await PressAsync(browser, $"{RejectDialog} [data-order-reject-confirm]");
 
         Assert.True(await browser.WaitForAsync(
-            "[...document.querySelectorAll('.wasla-toast')].some(t => t.textContent.includes('Platformdan cevap gelmedi'))", Wait, Ct),
+            "[...document.querySelectorAll('.wasla-toast')].some(t => t.textContent.includes('Trendyol Go by Uber Eats cevap vermedi'))", Wait, Ct),
             "The missing answer is not said: " + await browser.EvaluateAsync<string>("[...document.querySelectorAll('.wasla-toast')].map(t => t.textContent.trim()).join(' | ')", Ct));
         await ShootAsync(browser, "iptal-cevap-yok");
         Assert.Single(_store.CancelRequests);
