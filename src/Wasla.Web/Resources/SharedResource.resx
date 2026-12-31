@@ -959,8 +959,81 @@
   <data name="Setup.OpenLiveScreen" xml:space="preserve"><value>Canlı Ekran'ı aç</value></data>
   <data name="Setup.GuidanceCompleteFailed" xml:space="preserve"><value>Kurulum tamamlanamadı. Lütfen yeniden deneyin.</value></data>
   <data name="Setup.Optional" xml:space="preserve"><value>İsteğe bağlı</value></data>
-  <data name="Setup.Platform.Title" xml:space="preserve"><value>Sipariş platformunuzu bağlayın</value></data>
   <data name="Setup.Platform.Action" xml:space="preserve"><value>Platform bağla</value></data>
+  <!-- Panel (2026-12-31) -->
+  <data name="Dashboard.Health.Label" xml:space="preserve"><value>Bağlantılar</value></data>
+  <data name="Dashboard.Health.PlatformConnected" xml:space="preserve"><value>{0} bağlı</value></data>
+  <data name="Dashboard.Health.PlatformOpen" xml:space="preserve"><value>{0} açık</value></data>
+  <data name="Dashboard.Health.PlatformClosed" xml:space="preserve"><value>{0} kapalı</value></data>
+  <data name="Dashboard.Health.PlatformProblem" xml:space="preserve"><value>{0}: bağlantı sorunu</value></data>
+  <data name="Dashboard.Health.PlatformFirstSync" xml:space="preserve"><value>{0}: ilk eşitleme bekleniyor</value></data>
+  <data name="Dashboard.Health.PrinterConnected" xml:space="preserve"><value>Yazıcı bağlı</value></data>
+  <data name="Dashboard.Health.PrinterNotConnected" xml:space="preserve"><value>Yazıcı bağlı değil</value></data>
+  <data name="Dashboard.Work.Label" xml:space="preserve"><value>Bekleyen işler</value></data>
+  <data name="Dashboard.Work.Approval" xml:space="preserve"><value>{0} sipariş onay bekliyor</value></data>
+  <data name="Dashboard.Work.OldestMinutes" xml:space="preserve"><value>en eskisi {0} dakikadır</value></data>
+  <data name="Dashboard.Work.NotPrinted" xml:space="preserve"><value>{0} fiş basılmadı</value></data>
+  <data name="Dashboard.Work.SeeReceipts" xml:space="preserve"><value>Fişlere bak</value></data>
+  <data name="Dashboard.Work.Approve" xml:space="preserve"><value>Canlı Ekran'da onayla</value></data>
+  <data name="Dashboard.Work.See" xml:space="preserve"><value>Canlı Ekran'da gör</value></data>
+  <data name="Dashboard.Work.None" xml:space="preserve"><value>Bekleyen iş yok</value></data>
+  <data name="Dashboard.Work.NoneNote" xml:space="preserve"><value>Onay bekleyen sipariş ve basılmayan fiş yok.</value></data>
+  <data name="Dashboard.Work.NoApproval" xml:space="preserve"><value>Onay bekleyen sipariş yok</value></data>
+  <data name="Dashboard.Work.NoUnprinted" xml:space="preserve"><value>Basılmayan fiş yok.</value></data>
+  <data name="Dashboard.Work.ReceiptsUnknown" xml:space="preserve"><value>Fişlerin durumu şu an okunamadı.</value></data>
+  <data name="Dashboard.Work.ApprovalUnknown" xml:space="preserve"><value>Onay bekleyen siparişler şu an okunamadı</value></data>
+  <data name="Dashboard.Work.PrinterSeen" xml:space="preserve"><value>{0}, son bağlantı {1}.</value></data>
+  <data name="Dashboard.Work.PrinterStopped" xml:space="preserve"><value>Fiş basılmıyor.</value></data>
+  <data name="Dashboard.Work.OpenDevices" xml:space="preserve"><value>Cihazları aç</value></data>
+  <data name="Dashboard.Start.Label" xml:space="preserve"><value>Kurulum adımları</value></data>
+  <data name="Dashboard.Start.PlatformTitle" xml:space="preserve"><value>Platformunuzu bağlayın</value></data>
+  <data name="Dashboard.Start.PlatformNote" xml:space="preserve"><value>Trendyol Go veya Yemeksepeti ile başlayın.</value></data>
+  <data name="Dashboard.Start.PlatformDone" xml:space="preserve"><value>{0} bağlandı</value></data>
+  <data name="Dashboard.Start.PlatformsDone" xml:space="preserve"><value>Platformlarınız bağlandı</value></data>
+  <data name="Dashboard.Start.FirstOrder" xml:space="preserve"><value>İlk sipariş bekleniyor.</value></data>
+  <data name="Dashboard.Start.PrinterTitle" xml:space="preserve"><value>Yazıcınızı bağlayın</value></data>
+  <data name="Dashboard.Start.PrinterLater" xml:space="preserve"><value>Fişleri basmak için. Platformdan sonra yapılır.</value></data>
+  <data name="Dashboard.Start.PrinterNote" xml:space="preserve"><value>Fişleri basmak için. Birkaç dakika sürer.</value></data>
+  <data name="Dashboard.Start.Done" xml:space="preserve"><value>Tamamlandı</value></data>
+  <data name="Dashboard.Day.Value" xml:space="preserve"><value>Bugünkü sipariş tutarı, iptaller dahil</value></data>
+  <data name="Dashboard.Day.FirstOrder" xml:space="preserve"><value>İlk sipariş geldiğinde gününüz burada görünür.</value></data>
+  <data name="Dashboard.Day.WeekAgoValue" xml:space="preserve"><value>{0} bu saatte {1}</value></data>
+  <data name="Dashboard.Day.WeekAgo" xml:space="preserve"><value>geçen hafta {0}</value></data>
+  <data name="Dashboard.Day.More" xml:space="preserve"><value>Geçen haftanın aynı saatine göre {0} fazla</value></data>
+  <data name="Dashboard.Day.Less" xml:space="preserve"><value>Geçen haftanın aynı saatine göre {0} az</value></data>
+  <data name="Dashboard.Day.Orders" xml:space="preserve"><value>Sipariş</value></data>
+  <data name="Dashboard.Day.Average" xml:space="preserve"><value>Ortalama sepet</value></data>
+  <data name="Dashboard.Day.Cancelled" xml:space="preserve"><value>İptal</value></data>
+  <data name="Dashboard.Day.CancelledShare" xml:space="preserve"><value>iptal oranı {0}</value></data>
+  <data name="Dashboard.Day.Chart" xml:space="preserve"><value>Bugün, saatlik sipariş</value></data>
+  <data name="Dashboard.Day.Hour" xml:space="preserve"><value>Saat</value></data>
+  <data name="Dashboard.Day.Report" xml:space="preserve"><value>Bugünün raporu</value></data>
+  <data name="Dashboard.LastWeekday.Monday" xml:space="preserve"><value>Geçen pazartesi</value></data>
+  <data name="Dashboard.LastWeekday.Tuesday" xml:space="preserve"><value>Geçen salı</value></data>
+  <data name="Dashboard.LastWeekday.Wednesday" xml:space="preserve"><value>Geçen çarşamba</value></data>
+  <data name="Dashboard.LastWeekday.Thursday" xml:space="preserve"><value>Geçen perşembe</value></data>
+  <data name="Dashboard.LastWeekday.Friday" xml:space="preserve"><value>Geçen cuma</value></data>
+  <data name="Dashboard.LastWeekday.Saturday" xml:space="preserve"><value>Geçen cumartesi</value></data>
+  <data name="Dashboard.LastWeekday.Sunday" xml:space="preserve"><value>Geçen pazar</value></data>
+  <data name="Dashboard.Kitchen" xml:space="preserve"><value>Şu an mutfakta</value></data>
+  <data name="Dashboard.Kitchen.Approval" xml:space="preserve"><value>Onay bekliyor</value></data>
+  <data name="Dashboard.Kitchen.Oldest" xml:space="preserve"><value>en eskisi {0}</value></data>
+  <data name="Dashboard.Kitchen.DeliveredToday" xml:space="preserve"><value>Bugün teslim edildi</value></data>
+  <data name="Dashboard.Kitchen.CancelledToday" xml:space="preserve"><value>İptal edildi</value></data>
+  <data name="Dashboard.Latest.FirstOrder" xml:space="preserve"><value>İlk sipariş geldiğinde burada görünür.</value></data>
+  <data name="Dashboard.AllOrders" xml:space="preserve"><value>Tüm siparişler</value></data>
+  <data name="Dashboard.Number" xml:space="preserve"><value>No</value></data>
+  <data name="Dashboard.Amount" xml:space="preserve"><value>Tutar</value></data>
+  <data name="Dashboard.Time" xml:space="preserve"><value>Saat</value></data>
+  <data name="Dashboard.Platforms" xml:space="preserve"><value>Platformlar</value></data>
+  <data name="Dashboard.Platforms.Today" xml:space="preserve"><value>bugün</value></data>
+  <data name="Dashboard.Platforms.NotConnected" xml:space="preserve"><value>bağlı değil</value></data>
+  <data name="Dashboard.Platforms.Connect" xml:space="preserve"><value>Bağla</value></data>
+  <data name="Dashboard.BestSellers" xml:space="preserve"><value>Çok satanlar</value></data>
+  <data name="Dashboard.BestSellers.Note" xml:space="preserve"><value>bugün teslim edilenler</value></data>
+  <data name="Dashboard.BestSellers.None" xml:space="preserve"><value>Henüz satış yok.</value></data>
+  <data name="Dashboard.PartUnavailable" xml:space="preserve"><value>Bu bölüm şu an okunamadı. Sayfayı yenileyin.</value></data>
+  <!-- /Panel -->
   <data name="NoPlatform.Title" xml:space="preserve"><value>Bağlı platform yok</value></data>
   <data name="NoPlatform.Owner" xml:space="preserve"><value>Sipariş almak için bir platform bağlayın.</value></data>
   <data name="NoPlatform.Other" xml:space="preserve"><value>Sipariş gelmesi için işletme sahibinin bir platform bağlaması gerekir.</value></data>
@@ -968,7 +1041,6 @@
   <data name="Notification.BrowserPermission.Granted" xml:space="preserve"><value>Bu tarayıcı Wasla bildirimlerine izin veriyor.</value></data>
   <data name="Notification.BrowserPermission.Denied" xml:space="preserve"><value>Bu tarayıcı Wasla bildirimlerini engelliyor. İzin vermek için tarayıcı ayarlarından bu sitenin iznini değiştirin. Ses ve vurgu yine çalışır.</value></data>
   <data name="Notification.BrowserPermission.Unsupported" xml:space="preserve"><value>Bu tarayıcı bildirimleri desteklemiyor. Ses ve vurgu yine çalışır.</value></data>
-  <data name="Setup.Printing.Title" xml:space="preserve"><value>Fiş yazıcınızı bağlayın</value></data>
   <data name="Setup.Printing.Action" xml:space="preserve"><value>Yazıcıyı bağla</value></data>
   <data name="PlatformConnections.DuplicateError" xml:space="preserve"><value>Bu platform için zaten bir bağlantı mevcut.</value></data>
   <data name="Validation.SupplierIdMaxLength" xml:space="preserve"><value>Cari numarası en fazla 64 karakter olabilir.</value></data>
@@ -1091,7 +1163,7 @@
   <data name="DevelopmentTools.Title" xml:space="preserve"><value>Geliştirme araçları</value></data>
   <data name="DevelopmentTools.Reset.Title" xml:space="preserve"><value>Test tenant’ını ilk kullanım durumuna döndür</value></data>
   <data name="DevelopmentTools.Reset.Intro" xml:space="preserve"><value>Yalnızca yerel geliştirme ortamında görünür. Bu tenant’ı sağlandıktan hemen sonraki haline döndürür; böylece yeni bir işletmenin ilk girişini yeniden test edebilirsiniz.</value></data>
-  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>Bu işlem geri alınamaz. Bu tenant’ın siparişleri, platform bağlantıları, Print Bridge cihazları ve test ayarları silinir. Yazdırma işleri, senkronizasyon durumu, bildirim ayarları ve paneldeki başlangıç kartı da sıfırlanır.</value></data>
+  <data name="DevelopmentTools.Reset.Warning" xml:space="preserve"><value>Bu işlem geri alınamaz. Bu tenant’ın siparişleri, platform bağlantıları, Print Bridge cihazları ve test ayarları silinir. Yazdırma işleri, senkronizasyon durumu, bildirim ayarları ve paneldeki başlangıç adımları da sıfırlanır.</value></data>
   <data name="DevelopmentTools.Reset.Keeps" xml:space="preserve"><value>Korunanlar: tenant, alan adı ve slug, tüm kullanıcılar, şifreler ve roller, şubeler, abonelik ve ödeme kayıtları. Platformlarda hiçbir şey iptal edilmez; yalnızca Wasla’daki yerel yapılandırma silinir.</value></data>
   <data name="DevelopmentTools.Reset.BrowserPermission" xml:space="preserve"><value>Tarayıcının bildirim izni uygulama tarafından sıfırlanamaz. Bu senaryoyu test ederken izni Chrome’un site ayarlarından elle sıfırlayın.</value></data>
   <data name="DevelopmentTools.Reset.Button" xml:space="preserve"><value>Test tenant’ını sıfırla</value></data>
@@ -4393,8 +4465,6 @@
   <data name="Orders.Refund.Reason.4021" xml:space="preserve"><value>Porsiyon küçük</value></data>
   <data name="Orders.Refund.Reason.4022" xml:space="preserve"><value>Teslimatta fark edilen yanlış ya da kalitesiz ürün</value></data>
   <data name="Orders.Refund.Reason.451" xml:space="preserve"><value>Diğer</value></data>
-  <data name="Setup.Platform.Next" xml:space="preserve"><value>Sonraki adım: fiş yazıcısı</value></data>
-  <data name="Setup.Printing.Last" xml:space="preserve"><value>Son adım</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Kapat, bir daha gösterme</value></data>
   <data name="Orders.Empty.Today" xml:space="preserve"><value>Bugün henüz sipariş yok</value></data>
   <data name="Orders.Empty.TodayHint" xml:space="preserve"><value>Yeni sipariş geldiğinde Canlı Ekran'da görünür.</value></data>

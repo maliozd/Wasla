@@ -112,7 +112,7 @@ public sealed class EmptyPageTests
         }
     }
 
-    /// <summary>The start card already offers "connect a platform", so the Dashboard does not show the same button twice.</summary>
+    /// <summary>The start steps already offer "connect a platform", so the Panel does not show the same button twice.</summary>
     [Fact]
     public async Task ANewOwnersDashboard_HasOneButtonToConnectAPlatform()
     {

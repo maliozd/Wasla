@@ -9,7 +9,6 @@ using Wasla.Web.Controllers;
 using Wasla.Web.Models.Dashboard;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
-using Wasla.Web.Ui;
 
 namespace Wasla.Web.Areas.Tenant.Controllers;
 
@@ -19,7 +18,7 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 public sealed class DashboardController : BaseController
 {
     private readonly ICurrentTenantService _currentTenant;
-    private readonly IDashboardService _dashboard;
+    private readonly IDashboardPanelService _panel;
     private readonly ITenantSetupStatusService _setup;
     private readonly IAuthorizationService _authorization;
     private readonly IStringLocalizer<SharedResource> _localizer;
@@ -27,14 +26,14 @@ public sealed class DashboardController : BaseController
 
     public DashboardController(
         ICurrentTenantService currentTenant,
-        IDashboardService dashboard,
+        IDashboardPanelService panel,
         ITenantSetupStatusService setup,
         IAuthorizationService authorization,
         IStringLocalizer<SharedResource> localizer,
         ILogger<DashboardController> logger)
     {
         _currentTenant = currentTenant;
-        _dashboard = dashboard;
+        _panel = panel;
         _setup = setup;
         _authorization = authorization;
         _localizer = localizer;
@@ -42,54 +41,23 @@ public sealed class DashboardController : BaseController
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index([FromServices] IOrderRefundReader refunds, [FromServices] NoPlatformReader noPlatform, CancellationToken ct)
+    public async Task<IActionResult> Index([FromServices] IOrderRefundReader refunds, CancellationToken ct)
     {
         var tenant = _currentTenant.CurrentTenant;
         if (tenant is null) return NotFound();
 
-        var dto = await _dashboard.GetTodayAsync(tenant.Id, ct);
-        var vm = new DashboardViewModel
-        {
-            TodayOrderCount = dto.TodayOrderCount,
-            TodayOrderValue = dto.TodayOrderValue,
-            ActiveOrderCount = dto.ActiveOrderCount,
-            CancelledOrderCount = dto.CancelledOrderCount,
-            PlatformSummary = dto.PlatformSummary
-                .Select(p => new DashboardViewModel.PlatformSummaryRow { Platform = p.Platform, Count = p.Count, OrderValue = p.OrderValue })
-                .ToList(),
-            RecentOrders = dto.RecentOrders
-                .Select(o => new DashboardViewModel.RecentOrderRow
-                {
-                    Id = o.Id,
-                    Platform = o.Platform,
-                    ExternalOrderCode = o.ExternalOrderCode,
-                    WaslaOrderNumber = o.WaslaOrderNumber,
-                    ShortOrderCode = o.ShortOrderCode,
-                    Status = o.Status,
-                    CustomerName = o.CustomerName,
-                    CustomerDataRemoved = o.CustomerDataRemoved,
-                    TotalAmount = o.TotalAmount,
-                    OrderedAtUtc = o.OrderedAtUtc,
-                    OrderedAtIsFromPlatform = o.OrderedAtIsFromPlatform
-                })
-                .ToList()
-        };
-
+        var panel = await _panel.GetAsync(tenant.Id, ct);
         // Refund requests stand beside the figures (WAS-379); a failed read shows the page without them.
-        vm.WaitingRefunds = await refunds.GetWaitingAsync(tenant.Id, ct) ?? [];
-        if (await refunds.GetStatesAsync(tenant.Id, vm.RecentOrders.Select(o => o.Id).ToList(), ct) is { } refundStates)
-        {
-            foreach (var order in vm.RecentOrders)
-                order.RefundState = refundStates.TryGetValue(order.Id, out var state) ? state : null;
-        }
+        var waitingRefunds = await refunds.GetWaitingAsync(tenant.Id, ct);
+        var refundStates = panel.RecentOrders is { Count: > 0 } recent
+            ? await refunds.GetStatesAsync(tenant.Id, recent.Select(o => o.Id).ToList(), ct)
+            : null;
 
-        vm.StartStep = await NextStartStepAsync(tenant.Id, ct);
-
-        // No order at all: with no platform the reason is another one, and the start card may already offer that step.
-        if (vm.RecentOrders.Count == 0 && await noPlatform.ReadAsync(User, tenant.Id, ct) is { } notice)
-            vm.NoPlatform = notice with { ShowAction = vm.StartStep != DashboardStartStep.ConnectPlatform };
-
-        return View("Index", vm);
+        var user = new DashboardUser(
+            MayApprove: await MayAsync(TenantPolicies.CanManageOrders),
+            MayManageConnections: await MayAsync(TenantPolicies.CanManageTenantSettings),
+            MayOpenDevices: await MayAsync(TenantPolicies.CanManagePrintBridgeDevices));
+        return View("Index", new DashboardPresenter(_localizer, user).Build(panel, await NextStartStepAsync(tenant.Id, ct), waitingRefunds, refundStates));
     }
 
     [ValidateAntiForgeryToken]
@@ -108,9 +76,9 @@ public sealed class DashboardController : BaseController
     }
 
     /// <summary>
-    /// The start card's step: the platform first, then the printer, and only a step this user may do. The card ends for
-    /// good, for the whole business, once both are done or when it is closed; what is disconnected or switched off later
-    /// does not bring it back. A failed read shows no card.
+    /// The step of the start strip: the platform first, then the printer, and only for a user who may do it. The strip ends
+    /// for good, for the whole business, once both are done or when it is closed; what is disconnected or switched off later
+    /// does not bring it back. A failed read shows no strip.
     /// </summary>
     private async Task<DashboardStartStep?> NextStartStepAsync(Guid tenantId, CancellationToken ct)
     {
@@ -138,7 +106,7 @@ public sealed class DashboardController : BaseController
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning("The start card could not be read: {ExceptionType}", ex.GetType().Name);
+            _logger.LogWarning("The start steps could not be read: {ExceptionType}", ex.GetType().Name);
             return null;
         }
     }

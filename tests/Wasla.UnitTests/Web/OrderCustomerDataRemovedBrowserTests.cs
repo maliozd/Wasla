@@ -40,6 +40,13 @@ public sealed class OrderCustomerDataRemovedBrowserTests : IAsyncLifetime
         await AssertReadableAsync(browser, "[data-od-sheet] [data-order-customer-removed]", ct);
         await SaveAsync(browser, $"yan-pencere-{culture}-{width}-{theme}", ct);
 
+        // On a phone the Panel's latest orders show no customer.
+        if (width < 640)
+        {
+            Assert.Null(_host.ServerErrors);
+            return;
+        }
+
         await LoadAsync(browser, "/dashboard", "[data-customer-removed]", ct);
         await browser.EvaluateAsync<bool>("(() => { document.querySelector('[data-customer-removed]').scrollIntoView({ block: 'center' }); return true; })()", ct);
         await AssertReadableAsync(browser, "[data-customer-removed]", ct);
