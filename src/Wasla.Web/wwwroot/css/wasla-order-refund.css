@@ -1,5 +1,6 @@
 /* Refund requests (WAS-379): the box in an order's details, the line above the Orders list and on the Panel, the mark in a
-   list, and the Live Screen's notice. One file for every screen that shows them. The markup: _OrderRefunds,
+   list, the Live Screen's notice, and the choices and question of an answer. One file for every screen that shows them. The
+   markup: _OrderRefunds, _OrderRefundAnswer, _OrderRefundSend, _OrderRefundShell,
    _OrderRefundStrip, _OrderRefundLeft, _OrderRefundMark and LiveDisplay.cshtml. */
 body {
   --rf-ink: var(--wasla-text, #28231f);
@@ -16,6 +17,10 @@ body {
   --rf-wait-bg: #e8f0f9;
   --rf-done-ink: #276843;
   --rf-done-bg: #e9f3ec;
+  --rf-no: #a42a22;
+  --rf-no-bg: #fcefed;
+  --rf-off: #e3dbd0;
+  --rf-off-ink: #5c544b;
 }
 [data-bs-theme="dark"] body {
   --rf-muted: var(--color-text-secondary);
@@ -31,6 +36,10 @@ body {
   --rf-wait-bg: #263341;
   --rf-done-ink: #8fd0a8;
   --rf-done-bg: #24362b;
+  --rf-no: #ff9d92;
+  --rf-no-bg: #452825;
+  --rf-off: #3b352e;
+  --rf-off-ink: #b9afa3;
 }
 
 /* The time left, and the button that leads to the request. */
@@ -71,6 +80,65 @@ body.wasla-tenant.wasla-app .wasla-refund__photo:hover { border-color: var(--rf-
 .wasla-refund__price { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 .wasla-refund .wasla-refund__sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--rf-ink); font-size: 16px; font-weight: 600; line-height: 26px; }
 .wasla-refund__sum strong { font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+.wasla-refund .wasla-refund__given { color: var(--rf-ink); font-size: 15px; font-weight: 600; line-height: 22px; }
+.wasla-refund__given > span { display: block; font-weight: 500; }
+
+/* The answer: a choice for each product, and the button in the order's action bar. */
+.wasla-refund-answer { display: grid; padding-block-start: 12px; border-block-start: 1px solid color-mix(in srgb, var(--rf-ink) 20%, transparent); }
+.wasla-refund-answer__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding-block-end: 8px; }
+.wasla-refund-answer .wasla-refund-answer__title { flex: 1 1 auto; margin: 0; font-size: 16px; font-weight: 700; line-height: 22px; }
+body.wasla-tenant.wasla-app .wasla-refund-answer__all { min-height: 32px; padding: 4px 0; border: 0; background: none; color: var(--rf-ink); font-size: 15px; font-weight: 600; line-height: 22px; text-decoration: underline; text-underline-offset: 4px; }
+body.wasla-tenant.wasla-app .wasla-refund-answer__all:hover { text-decoration-thickness: 2px; }
+.wasla-refund-answer__all:focus-visible { border-radius: 4px; outline: 3px solid var(--rf-ink); outline-offset: 2px; }
+.wasla-refund-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding-block: 10px; border-block-start: 1px solid color-mix(in srgb, var(--rf-ink) 14%, transparent); font-size: 16px; line-height: 22px; }
+.wasla-refund-choice > .wasla-refund__name { flex: 1 1 120px; }
+.wasla-refund-choice__buttons { display: flex; flex: none; gap: 8px; margin-inline-start: 6px; }
+.wasla-refund-choice__btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-width: 92px; min-height: 44px; padding: 4px 12px; border: 1px solid var(--rf-line-strong); border-radius: 10px; background: var(--rf-panel); color: var(--rf-ink); font-size: 15px; font-weight: 600; line-height: 20px; cursor: pointer; }
+.wasla-refund-choice__btn:hover { border-color: var(--rf-ink); }
+.wasla-refund-choice__btn .bi { display: none; font-size: 14px; line-height: 1; }
+.btn-check:checked + .wasla-refund-choice__btn .bi { display: inline; }
+.btn-check:checked + .wasla-refund-choice__btn--accept { border-color: var(--rf-go); background: var(--rf-go); color: #fff; }
+.btn-check:checked + .wasla-refund-choice__btn--reject { border: 2px solid var(--rf-no); background: var(--rf-no-bg); color: var(--rf-no); }
+.btn-check:focus-visible + .wasla-refund-choice__btn { outline: 3px solid var(--rf-ink); outline-offset: 2px; }
+.wasla-refund-choice__reason { display: flex; flex: 1 0 100%; align-items: center; gap: 12px; padding-inline-start: 38px; }
+.wasla-refund-choice__reason[hidden] { display: none; }
+.wasla-refund-choice__reason label { flex: none; color: var(--rf-muted); font-size: 14px; line-height: 20px; }
+body.wasla-tenant.wasla-app .wasla-refund-choice__reason .form-select { flex: 1 1 auto; min-width: 0; min-height: 44px; border-color: var(--rf-line-strong); background-color: var(--rf-panel); color: var(--rf-ink); font-size: 15px; font-weight: 600; text-overflow: ellipsis; }
+body.wasla-tenant.wasla-app .wasla-refund-choice__reason .form-select.is-missing { border-color: var(--rf-no); }
+.wasla-refund-answer .wasla-refund__sum { padding-block-start: 12px; border-block-start: 1px solid color-mix(in srgb, var(--rf-ink) 14%, transparent); }
+.wasla-refund-answer .wasla-refund__sum[hidden] { display: none; }
+.wasla-refund-send { display: contents; }
+.wasla-refund-answer .wasla-refund-send { display: grid; gap: 8px; padding-block-start: 12px; }
+:is(.wasla-od-actions, .wasla-focus-order__actions):has(> .wasla-refund-send) { flex-wrap: wrap; }
+.wasla-refund-send .wasla-refund-send__missing { flex: 1 0 100%; margin: 0; color: var(--rf-ink); font-size: 15px; font-weight: 600; line-height: 22px; text-align: center; overflow-wrap: anywhere; }
+.wasla-refund-send .wasla-refund-send__missing[hidden] { display: none; }
+body.wasla-tenant.wasla-app .wasla-refund-send .wasla-refund-send__btn { flex: 1 1 0; min-width: 160px; min-height: 48px; border-color: var(--wasla-ready-action); border-radius: 10px; background: var(--wasla-ready-action); color: #fff; font-size: 15px; font-weight: 600; opacity: 1; }
+body.wasla-tenant.wasla-app .wasla-refund-send .wasla-refund-send__btn:disabled { border-color: transparent; background: var(--rf-off); color: var(--rf-off-ink); }
+
+/* The question before it is sent. */
+.wasla-refund-question .modal-title:focus { outline: none; }
+.wasla-refund-question .modal-header .btn-close { margin: -.5rem 0; margin-inline: auto -.5rem; }
+.wasla-refund-question :is(p, h3, ul) { margin: 0; }
+.wasla-refund-question .modal-body { display: grid; gap: 14px; }
+.wasla-refund-question .modal-body > .wasla-confirm-identity { margin: 0; }
+.wasla-refund-question .wasla-confirm-identity__codes { color: var(--rf-muted); font-size: 14px; }
+.wasla-refund-question__part { display: grid; gap: 8px; }
+.wasla-refund-question__part + .wasla-refund-question__part { padding-block-start: 14px; border-block-start: 1px solid var(--rf-line); }
+.wasla-refund-question .wasla-refund-question__label { color: var(--rf-muted); font-size: 15px; font-weight: 600; line-height: 22px; }
+.wasla-refund-question .wasla-refund-question__lines { display: grid; gap: 8px; padding: 0; list-style: none; }
+.wasla-refund-question__lines li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 16px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
+.wasla-refund-question__lines li > bdi { flex: none; font-variant-numeric: tabular-nums; }
+.wasla-refund-question__lines small { display: block; color: var(--rf-muted); font-size: 14px; font-weight: 500; line-height: 20px; }
+.wasla-refund-question .wasla-refund__sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-block-start: 10px; border-block-start: 1px solid var(--rf-line); font-size: 16px; font-weight: 600; line-height: 30px; }
+.wasla-refund-question .wasla-refund__sum strong { font-size: 24px; }
+.wasla-refund-question .wasla-refund-question__say { font-size: 15px; font-weight: 600; line-height: 22px; }
+.wasla-refund-question__note { margin-block-start: 4px; font-size: 15px; font-weight: 600; line-height: 22px; }
+.wasla-refund-question__note span { color: var(--rf-muted); font-weight: 500; }
+.wasla-refund-question .wasla-refund-question__hint { color: var(--rf-muted); font-size: 14px; line-height: 20px; }
+.wasla-refund-question .modal-footer .btn { min-width: 96px; min-height: 44px; font-weight: 600; }
+body.wasla-tenant.wasla-app .wasla-refund-question .wasla-refund-question__send { border-color: var(--wasla-ready-action); background: var(--wasla-ready-action); color: #fff; }
+body.wasla-tenant.wasla-app .wasla-refund-question .wasla-refund-question__send.is-reject { border-color: var(--bs-danger); background: var(--bs-danger); }
 
 /* Orders and the Panel. */
 .wasla-refund-strip { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 14px; margin-block-end: 16px; padding: 12px 16px; border: 1px solid var(--rf-line-strong); border-radius: 12px; background: var(--rf-panel); color: var(--rf-ink); }
@@ -127,4 +195,16 @@ body.wasla-tenant.wasla-app .wasla-refund-toast .wasla-refund-go[hidden] { displ
   .wasla-refund-chip { margin-block: 0; }
   /* An opened order fills the phone and hides the bar: the notice stands under "Back to orders". */
   .wasla-live-screen-page:has(.wasla-live-focus--show-detail) > .wasla-refund-toast { inset-block-start: 57px; }
+  /* A thumb's width for each choice, and the button above "Print again". */
+  .wasla-refund-choice__buttons { flex: 1 0 100%; margin-inline-start: 0; }
+  .wasla-refund-choice__btn { flex: 1 1 0; }
+  .wasla-refund-choice__reason { flex-wrap: wrap; gap: 4px; padding-inline-start: 0; }
+  body.wasla-tenant.wasla-app .wasla-refund-choice__reason .form-select { flex: 1 0 100%; font-size: 16px; }
+  .wasla-refund-answer .wasla-refund-answer__title { flex-basis: 100%; }
+  body.wasla-tenant.wasla-app .wasla-refund-answer__all { min-height: 44px; }
+  body.wasla-tenant.wasla-app .wasla-refund-send .wasla-refund-send__btn { flex: 1 0 100%; }
+  :is(.wasla-od-actions, .wasla-focus-order__actions):has(> .wasla-refund-send) .wasla-order-print, :is(.wasla-od-actions, .wasla-focus-order__actions):has(> .wasla-refund-send) .wasla-order-print-btn { flex: 1 1 100%; }
+  .wasla-refund-question .modal-footer { flex-wrap: nowrap; }
+  .wasla-refund-question .modal-footer .btn { flex: 1 1 0; min-width: 0; }
+  .wasla-refund-question textarea { font-size: 16px; }
 }

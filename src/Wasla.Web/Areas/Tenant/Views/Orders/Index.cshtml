@@ -52,7 +52,7 @@
 
 <div id="ordersMessageHost"></div>
 
-<partial name="_OrderRefundStrip" model="new OrderRefundStripModel(Model.WaitingRefunds)" />
+<div data-refund-host><partial name="_OrderRefundStrip" model="new OrderRefundStripModel(Model.WaitingRefunds)" /></div>
 <div data-undelivered-host><partial name="_UndeliveredStrip" model="new Wasla.Web.Models.Deliveries.UndeliveredStripModel(Model.UndeliveredOrders)" /></div>
 
 @* WAS-322: two rows. Search, dates, Filter and Clear on top; platform and status below. Platform and status apply on
@@ -169,6 +169,7 @@
 
 @await Html.PartialAsync("_OrderRejectDialog")
 <partial name="_OrderItemRemovalShell" />
+<partial name="_OrderRefundShell" />
 
 <form id="ordersCsrfForm" class="d-none">
     @Html.AntiForgeryToken()
@@ -295,6 +296,7 @@
     <script src="~/js/orders/orders-actions.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-item-removal.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-delivery.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-refund-answer.js" asp-append-version="true"></script>
     @if (navPermissions.CanManualPrint)
     {
         <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>

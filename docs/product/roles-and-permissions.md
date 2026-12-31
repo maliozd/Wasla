@@ -53,6 +53,7 @@ The local CLI command `create-user` assigns the same five roles by name and appl
 | `CanViewReports` | ✓ | ✓ | | | ✓ |
 | `ManagePlatformConnections` (named policy) | ✓ | | | | |
 | `CanManagePlatformStoreAndMenu` (WAS-268) | ✓ | ✓ | | | |
+| `CanAnswerRefundRequests` (WAS-379) | ✓ | ✓ | | ✓ | |
 | `AuthenticatedTenantUser` (any assignable role; used by the API's `/api/auth/me` and Web's Account settings, WAS-301) | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 Obsolete `Staff` is not listed in any of these policies.
@@ -68,6 +69,7 @@ These are the primary Web surfaces that apply the policies (not an exhaustive ac
 | View orders / history | `CanViewOrders` | `OrdersController` class-level |
 | Mutate order lifecycle | `CanManageOrders` | Order action endpoints on `OrdersController` |
 | Confirm before Approve and Mark ready (own choice) | `CanManageOrders` | `OrderActionPreferenceController` |
+| Answering a refund request, which can pay money back (WAS-379); everyone with `CanViewOrders` sees it | `CanAnswerRefundRequests` | `OrdersController.AnswerRefund` |
 | Live Screen view / poll, including the read-only effective automation states, the receipt printing warning (counts and a problem per order only, WAS-340) and the restaurant logo image | `CanViewLiveScreen` | `/orders/live-display`, `/orders/live-screen`, `/orders/live-data`, `GET /restaurant-logo` |
 | Manual print / reprint | `CanManualPrint` | Orders print actions; some Print Bridge job actions |
 | Live receipt print status | `CanManualPrint` | `GET /orders/{id}/print-state`; the hub's `print-status` group ([../architecture/realtime.md](../architecture/realtime.md#the-hub)) |
