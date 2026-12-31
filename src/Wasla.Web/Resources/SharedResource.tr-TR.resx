@@ -2439,36 +2439,60 @@
   <data name="PrintBridge.Auto.ReplaceTokenConfirmationRequired" xml:space="preserve"><value>Mevcut aktif cihaz token'ını değiştirmek için onay gerekir.</value></data>
   <data name="PrintBridge.Auto.ManualTokenFailed" xml:space="preserve"><value>Token işlemi tamamlanamadı.</value></data>
   <data name="PrintBridge.Manual.NoAnswer" xml:space="preserve"><value>Cevap alınamadı. Yeniden deneyin; ikinci bir cihaz oluşmaz.</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Print Bridge kurulumunu indirin</value></data>
-  <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>Print Bridge, 64 bit Windows 10 ve 11 için bir uygulamadır. Kurulumu fiş yazıcınızın bağlı olduğu bilgisayarda çalıştıracaksınız; kurulum için yönetici izni gerekir.</value></data>
-  <data name="PrintBridge.FirstInstall.Download.File" xml:space="preserve"><value>Dosya: {0}</value></data>
-  <data name="PrintBridge.FirstInstall.NotWindows" xml:space="preserve"><value>Bu bir Windows bilgisayarı gibi görünmüyor. Bu sayfayı fiş yazıcınızın bağlı olduğu Windows bilgisayarında açın ve kurulumu orada tamamlayın. Siz seçmedikçe hiçbir şey indirilmez.</value></data>
-  <data name="PrintBridge.FirstInstall.DownloadStarted" xml:space="preserve"><value>İndirme başladı. Tarayıcınız kurulum dosyasını kaydettiğinde 2. adımı izleyin.</value></data>
-  <data name="PrintBridge.FirstInstall.AlreadyInstalled" xml:space="preserve"><value>Print Bridge zaten kurulu</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Title" xml:space="preserve"><value>Print Bridge'i indirin</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Requirement" xml:space="preserve"><value>64 bit Windows 10 ve 11 içindir.</value></data>
+  <data name="PrintBridge.FirstInstall.NotWindows" xml:space="preserve"><value>Bu bir Windows bilgisayarı gibi görünmüyor. Bu sayfayı fiş yazıcınızın bağlı olduğu Windows bilgisayarında açın. Siz seçmedikçe hiçbir şey indirilmez.</value></data>
+  <data name="PrintBridge.FirstInstall.DownloadStarted" xml:space="preserve"><value>İndirme başladı. Tarayıcınız dosyayı kaydettiğinde açın.</value></data>
+  <data name="PrintBridge.FirstInstall.AlreadyInstalled" xml:space="preserve"><value>Zaten kurulu</value></data>
   <data name="PrintBridge.FirstInstall.Download.Button" xml:space="preserve"><value>Print Bridge'i indir</value></data>
   <data name="PrintBridge.FirstInstall.Download.Missing" xml:space="preserve"><value>Print Bridge kurulumu burada henüz yayımlanmadı, bu yüzden bu sayfadan indirilemiyor. Print Bridge zaten kuruluysa aşağıdan devam edebilir ya da bu adımı daha sonra tamamlayabilirsiniz.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Title" xml:space="preserve"><value>Print Bridge'i kurun</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.RunSetup" xml:space="preserve"><value>İndirilen {0} dosyasını açın ve kurulumu izleyin. Kurulum Print Bridge'i ve yazdırma hizmetini bu bilgisayarı kullanan herkes için kurduğundan Windows yönetici izni ister.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Run" xml:space="preserve"><value>Kurulum bitince son ekrandaki "Launch" düğmesini seçin ya da Wasla Print Bridge'i Başlat menüsünden açın. Bundan sonra Windows'ta her oturum açıldığında kendiliğinden başlar.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Title" xml:space="preserve"><value>İndirilen dosyayı açın ve kurun</value></data>
   <data name="PrintBridge.FirstInstall.Prepare.Runtime" xml:space="preserve"><value>Bu bilgisayarda Microsoft Edge WebView2 Runtime henüz yoksa kurulum onu da yükler; bunun için internet bağlantısı gerekir.</value></data>
-  <data name="PrintBridge.FirstInstall.Prepare.Done" xml:space="preserve"><value>Print Bridge'i kurdum ve açtım</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Automatic.Title" xml:space="preserve"><value>Otomatik bağlantı</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Automatic.Body" xml:space="preserve"><value>Bu bilgisayardaki Print Bridge'i açar ve Wasla'ya yeni bir cihaz olarak bağlar. Tarayıcınız uygulamayı açmak için izin isteyebilir.</value></data>
+  <!-- First printer setup (2026-12-31) -->
+  <data name="PrintBridge.FirstInstall.Page.Title" xml:space="preserve"><value>Yazıcınızı bağlayın</value></data>
+  <data name="PrintBridge.FirstInstall.Page.Intro" xml:space="preserve"><value>Üç adım. Fiş yazıcınızın bağlı olduğu Windows bilgisayarında yapın.</value></data>
+  <data name="PrintBridge.FirstInstall.Stop.Download" xml:space="preserve"><value>İndir</value></data>
+  <data name="PrintBridge.FirstInstall.Stop.Install" xml:space="preserve"><value>Kur ve aç</value></data>
+  <data name="PrintBridge.FirstInstall.Stop.Connect" xml:space="preserve"><value>Bağlan</value></data>
+  <data name="PrintBridge.FirstInstall.StepOf" xml:space="preserve"><value>Adım {0} / 3</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Body" xml:space="preserve"><value>Yazıcıyı Wasla'ya bağlayan küçük Windows programı. İndirince kablo ilk durağa gelir.</value></data>
+  <data name="PrintBridge.FirstInstall.Download.OtherComputer" xml:space="preserve"><value>Bu bilgisayar yazıcının bağlı olduğu bilgisayar değilse sayfayı orada açın.</value></data>
+  <data name="PrintBridge.FirstInstall.Download.Again" xml:space="preserve"><value>Yeniden indir</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Body" xml:space="preserve"><value>Windows izin isterse "Evet"i seçin. Kurulum bitince son ekrandaki "Launch" ile Print Bridge'i açın.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.YouSay" xml:space="preserve"><value>Bu sayfa kurulumu göremez; bitince siz söylersiniz.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.Permission" xml:space="preserve"><value>Kurulum yönetici izni ister.</value></data>
+  <data name="PrintBridge.FirstInstall.Prepare.StartMenu" xml:space="preserve"><value>"Launch" ekranını kapattıysanız Wasla Print Bridge'i Başlat menüsünden açın.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.Body" xml:space="preserve"><value>Düğme bu bilgisayardaki Print Bridge'i açar ve işletmenize bağlar. Tarayıcı sorarsa izin verin.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.NotOpened" xml:space="preserve"><value>Açılmadı mı?</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.Checked" xml:space="preserve"><value>Bağlantıyı sayfa kendisi doğrular.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.NotInstalled" xml:space="preserve"><value>Henüz kurulu değil mi?</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.BackToStart" xml:space="preserve"><value>İlk adıma dön</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Step" xml:space="preserve"><value>Elle</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Title" xml:space="preserve"><value>Kabloyu elle takın</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Body" xml:space="preserve"><value>Print Bridge düğmeyle açılmadıysa, Print Bridge'in Ayarlar ekranına bu iki bilgiyi girin.</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.ShownOnce" xml:space="preserve"><value>Bu token yalnızca bir kez gösterilir; sayfadan ayrılırsanız yenisini oluşturursunuz.</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Waiting" xml:space="preserve"><value>Print Bridge bekleniyor</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Note" xml:space="preserve"><value>Token oluşturmak yazıcıyı bağlamaz. Print Bridge bağlanınca kablo kendiliğinden takılır ve bu sayfa bunu kendisi gösterir.</value></data>
+  <data name="PrintBridge.FirstInstall.Manual.Retry" xml:space="preserve"><value>Düğmeyle yeniden dene</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Label" xml:space="preserve"><value>Bağlandı</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Title" xml:space="preserve"><value>Print Bridge bağlandı</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Body" xml:space="preserve"><value>Şimdi Print Bridge'de yazıcınızı seçin ve "Test fişi bas" ile deneyin. Fiş elinizdeyse "Bitir"e tıklayın; kurulum tamam.</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Panel" xml:space="preserve"><value>Panel'e dön</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Devices" xml:space="preserve"><value>Cihazları gör</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Question" xml:space="preserve"><value>Fişler kendiliğinden çıksın mı?</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Settings" xml:space="preserve"><value>Otomatik fiş ayarını aç</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Automatic" xml:space="preserve"><value>Otomatik fiş, siz açana kadar kapalıdır. O zamana kadar fişleri siz yazdırırsınız.</value></data>
+  <data name="PrintBridge.FirstInstall.Receipt.Wish" xml:space="preserve"><value>Afiyet olsun</value></data>
+  <!-- /First printer setup -->
+  <data name="PrintBridge.FirstInstall.Prepare.Done" xml:space="preserve"><value>Kurdum ve açtım</value></data>
   <data name="PrintBridge.FirstInstall.Connect.Automatic.Button" xml:space="preserve"><value>Print Bridge'i aç ve bağlan</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Manual.Title" xml:space="preserve"><value>Manuel bağlantı</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Manual.Body" xml:space="preserve"><value>Wasla Web Panel Linki ile bir cihaz tokenını Print Bridge'in Ayarlar ekranına kendiniz girersiniz. Uygulama otomatik açılmazsa bunu kullanın.</value></data>
-  <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Bağlantı yöntemini seçin</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Title" xml:space="preserve"><value>Yazıcınızı seçin ve test edin</value></data>
-  <data name="PrintBridge.FirstInstall.Printer.Body" xml:space="preserve"><value>Print Bridge'de listeden yazıcınızı seçin; seçtiğiniz anda kaydedilir. "Test fişi bas" düğmesiyle deneyin, ardından "Bitir" düğmesine tıklayın.</value></data>
-  <data name="PrintBridge.FirstInstall.Waiting" xml:space="preserve"><value>Bağlantı kurulduğunda burada yazar.</value></data>
-  <data name="PrintBridge.FirstInstall.Done" xml:space="preserve"><value>Print Bridge bağlandı. Test fişiniz çıktıysa kurulum tamamdır.</value></data>
+  <data name="PrintBridge.FirstInstall.Connect.Title" xml:space="preserve"><value>Kabloyu takın</value></data>
   <data name="PrintBridge.Manual.Title" xml:space="preserve"><value>Wasla Web Panel Linki ve cihaz tokenı</value></data>
   <data name="PrintBridge.Manual.Intro" xml:space="preserve"><value>Print Bridge bu sayfadan açılmıyorsa bunu kullanın. Print Bridge'in Ayarlar ekranı tam olarak bu iki bilgiyi ister.</value></data>
   <data name="PrintBridge.Manual.WebPanelUrlLabel" xml:space="preserve"><value>Wasla Web Panel Linki</value></data>
   <data name="PrintBridge.Manual.CopyWebPanelUrl" xml:space="preserve"><value>Wasla Web Panel Linkini kopyala</value></data>
   <data name="PrintBridge.Manual.WebPanelUrlCopied" xml:space="preserve"><value>Wasla Web Panel Linki kopyalandı.</value></data>
   <data name="PrintBridge.Manual.TokenIntro" xml:space="preserve"><value>Cihaz tokenı yukarıdaki seçime göre oluşturulur: yeni bir cihaz ya da yeniden bağlamak için seçtiğiniz mevcut cihaz.</value></data>
-  <data name="PrintBridge.Manual.TokenIntroNewDevice" xml:space="preserve"><value>Cihaz tokenı yeni bir cihaz için oluşturulur.</value></data>
   <data name="PrintBridge.Manual.CreateNewDeviceToken" xml:space="preserve"><value>Cihaz tokenı oluştur</value></data>
   <data name="PrintBridge.Manual.CreateReconnectToken" xml:space="preserve"><value>Seçilen cihaz için yeni token oluştur</value></data>
   <data name="PrintBridge.Manual.TokenCreatedFor" xml:space="preserve"><value>{0} için cihaz tokenı oluşturuldu.</value></data>

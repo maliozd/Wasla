@@ -388,10 +388,12 @@ While a move is pending, A's token either still works (the move was not stored, 
 
 `/print-bridge/setup` (`CanManageDeviceSecurity`, the Owner) has two forms, decided on the server (`PrintBridgeSetupViewModel.IsFirstInstall`):
 
-- **First install**, for a business without a device: one path in steps (download, install, connect automatically or manually, choose and test the printer). Only the first step shows at first; each next one follows a click.
+- **First install**, for a business without a device: one path in three steps (download, install and open, connect), one step on the page at a time, under a scene with the computer, the cable and the printer ([../frontend/design-system.md](../frontend/design-system.md#first-printer-setup)). Each step follows a click, except the end, which follows only the server's confirmation. Every step has a way back.
 - **The general page**, for a business with a device: set up a new device or reconnect an existing one.
 
 "Without a device" means that the tenant's device list is empty: the list the Devices page shows, with removed devices left out. A device that is offline, switched off or was never connected is a device.
+
+**What the first install says.** It does not know whether the download finished, whether Print Bridge is installed, or whether a test receipt came out on paper, so the user says these. Its end says only that this device is connected, asks for a test receipt in Print Bridge, and says that automatic receipts stay off until they are switched on, with a link to that setting. The end names the device: after the confirmation the page reads `GET /print-bridge/devices/list` once, for a user with `CanManagePrintBridgeDevices`, and shows no name when the read fails.
 
 **Connection check.** Both forms confirm a connection themselves. The automatic flow reads its setup session's status. After a manual connection's token was issued for a new device, the page asks `GET /print-bridge/setup/devices/{id}/connection` every two seconds, for about 15 minutes and not while the page is away. It answers `{ connected }`: whether that device of this tenant is active and has a heartbeat within the connected threshold (120 seconds). Any other id reads as not connected. The page never claims a connection from an issued token. A token that replaces a device's old one is not checked, because the device's last heartbeat may still be the old token's.
 
