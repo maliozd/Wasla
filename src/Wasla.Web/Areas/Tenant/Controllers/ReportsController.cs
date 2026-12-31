@@ -10,6 +10,7 @@ using Wasla.Web.Models.Reports;
 using Wasla.Web.Reports.Export;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
+using Wasla.Web.Ui;
 
 namespace Wasla.Web.Areas.Tenant.Controllers;
 
@@ -28,6 +29,7 @@ public sealed class ReportsController : BaseController
     private readonly IProductReportService _products;
     private readonly IOrderDurationReportService _durations;
     private readonly IOpenTimeReportService _openTime;
+    private readonly NoPlatformReader _noPlatform;
     private readonly TimeProvider _time;
     private readonly ILogger<ReportsController> _logger;
 
@@ -38,6 +40,7 @@ public sealed class ReportsController : BaseController
         IProductReportService products,
         IOrderDurationReportService durations,
         IOpenTimeReportService openTime,
+        NoPlatformReader noPlatform,
         TimeProvider time,
         ILogger<ReportsController> logger)
     {
@@ -47,6 +50,7 @@ public sealed class ReportsController : BaseController
         _products = products;
         _durations = durations;
         _openTime = openTime;
+        _noPlatform = noPlatform;
         _time = time;
         _logger = logger;
     }
@@ -127,8 +131,10 @@ public sealed class ReportsController : BaseController
 
             // Being open does not depend on orders: that section shows a period without any.
             var hasOrders = report.Summary.OrderCount > 0 || previous?.Summary.OrderCount > 0 || query.Section == ReportSections.OpenTime;
+            var nothingToShow = !hasOrders || (query.Section == ReportSections.OpenTime && openTime.Count == 0);
             return new ReportPageViewModel
             {
+                NoPlatform = nothingToShow ? await _noPlatform.ReadAsync(User, tenantId, ct) : null,
                 Query = query,
                 State = hasOrders ? ReportResultState.Report : ReportResultState.NoOrders,
                 Today = today,

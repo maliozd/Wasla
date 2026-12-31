@@ -41,9 +41,9 @@
 
     @if (Model.Connections.Count == 0)
     {
-        <section class="wasla-surface" aria-labelledby="platform-management-empty">
+        <section class="wasla-surface" aria-labelledby="waslaNoPlatformTitle">
             <div class="wasla-empty">
-                <p class="wasla-empty__title" id="platform-management-empty">@L["PlatformManagement.NoConnections"]</p>
+                <partial name="_NoPlatform" model="new Wasla.Web.Ui.NoPlatformNotice(Model.CanManagePlatformConnections)" />
             </div>
         </section>
     }

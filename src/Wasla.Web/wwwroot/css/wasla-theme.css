@@ -2137,6 +2137,11 @@ body.wasla-tenant.wasla-app .btn-outline-primary {
   padding: 0.5rem 0.75rem;
 }
 
+/* On narrow screens the cell is no table cell any more and would cut the empty list's text at that height. */
+.wasla-orders-page .wasla-orders-table .wasla-table__empty-row td {
+  height: auto;
+}
+
 .wasla-orders-page .wasla-orders-table th:first-child,
 .wasla-orders-page .wasla-orders-table td:first-child {
   padding-inline-start: 1rem;

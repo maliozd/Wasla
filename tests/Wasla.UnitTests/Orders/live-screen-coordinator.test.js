@@ -2108,6 +2108,37 @@ test("Focus asks for its own panel and the modal for its own", async () => {
   assert.deepEqual(asked, ["/orders/" + guid(1) + "/detail-panel?view=focus", "/orders/" + guid(1) + "/detail-panel"]);
 });
 
+// WAS-291: "no platform is connected" is the server's word, never a guess from an empty screen or an unread status.
+test("an empty screen names a missing platform only when the server says there is no connection", () => {
+  const read = sync => Object.assign(snapshot([]), { sync });
+  for (const view of ["board", "list", "focus"]) {
+    for (const url of ["/platform-connections", null]) {
+      const h = boardHarness(true, { opts: { connectPlatformUrl: url } });
+      const kind = () => h.host.querySelector(".wasla-live-empty").getAttribute("data-live-empty");
+      try {
+        h.view(view);
+        h.browser.renderSnapshot(read({ state: "NotConnected", platforms: [] }));
+        const empty = h.host.querySelector(".wasla-live-empty");
+        const link = empty.querySelector("[data-live-connect-platform]");
+        assert.equal(kind(), "noPlatform", view);
+        assert.ok(empty.textContent.includes("noPlatformDescription"));
+        assert.equal(link ? link.href : null, url, view + ": the link only for whom the page gives the address");
+        h.browser.renderSnapshot(read({ state: "NotConnected", platforms: [] }));
+        assert.equal(h.host.querySelector(".wasla-live-empty"), empty, "the same state is not announced again");
+
+        for (const sync of [{ state: "Live", platforms: [] }, { state: "Issue", platforms: [] }, null]) {
+          h.browser.renderSnapshot(read(sync));
+          assert.equal(kind(), "none", view);
+          assert.equal(h.host.querySelector("[data-live-connect-platform]"), null);
+          assert.equal(h.host.querySelectorAll(".wasla-live-empty").length, 1);
+        }
+        h.browser.renderSnapshot(read({ state: "NotConnected", platforms: [] }));
+        assert.equal(kind(), "noPlatform");
+      } finally { h.restore(); }
+    }
+  }
+});
+
 test("an empty Focus snapshot uses one branded empty state and the next order restores Focus", () => {
   const h = boardHarness();
   try {
