@@ -16,10 +16,10 @@ namespace Wasla.UnitTests.Realtime;
 /// Covered: a new order and a lifecycle action shown without waiting for polling, one browser notification per new
 /// order however many invalidations arrive, a burst read together, the 10-second fallback while disconnected, the
 /// immediate read on reconnect and after a back/forward-cache restore with one connection throughout, training
-/// isolation (no sound or card for a real order, only its count), and a Kitchen screen. The host runs with Web's
-/// internal listener on (<c>Realtime:Internal</c>), as a deployment with Worker changes pushed does; without it a
-/// connected screen keeps the 10-second rate (WAS-103). Skips only when no Chromium browser is installed or Bootstrap
-/// cannot be loaded from its CDN.
+/// isolation (no sound or card for a real order, only its count), a Kitchen screen, and a switched automation setting in
+/// the settings menu. The host runs with Web's internal listener on (<c>Realtime:Internal</c>), as a deployment with
+/// Worker changes pushed does; without it a connected screen keeps the 10-second rate (WAS-103). Skips only when no
+/// Chromium browser is installed or Bootstrap cannot be loaded from its CDN.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class LiveScreenRealtimeBrowserTests
@@ -427,6 +427,30 @@ public sealed class LiveScreenRealtimeBrowserTests
         var orderId = await InsertNewOrderAsync(host, "RT-KITCHEN-1", ct);
         await AnnounceAsync(host, orderId, ct);
         Assert.True(await browser.WaitForAsync(CardShown(orderId), Push, ct), $"The Kitchen screen did not show the new order. {host.ServerErrors}");
+    }
+
+    [Fact]
+    public async Task ASwitchedAutomationSetting_ShowsInTheSettingsMenu_WithoutPolling()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = await StartHostAsync();
+        // Another user's screen than the one that saves.
+        await using var browser = await OpenLiveScreenAsync(host, "en-US", signInAs: "kitchen", ct);
+        await WaitForReadsToSettleAsync(browser, host, ct);
+        using var scope = host.Services.CreateScope();
+        var settings = scope.ServiceProvider.GetRequiredService<ITenantOrderSettingsService>();
+        var before = await settings.GetAsync(Tenant, ct);
+        static string Shown(bool approve, bool receipt) =>
+            string.Join(" && ", new[] { ("automationStatusAutoApprove", approve), ("automationStatusReceipt", receipt) }
+                .Select(i => $"document.getElementById('{i.Item1}').classList.contains('wasla-orders-status-chip--{(i.Item2 ? "active" : "muted")}')"));
+        Assert.True(await browser.EvaluateAsync<bool>(Shown(before.AutoApproveNewOrders, before.AutoPrintReceiptOnAutoApprove), ct),
+            "The menu does not show the saved settings.");
+
+        await settings.UpdateAsync(Tenant, new(!before.AutoApproveNewOrders, !before.AutoPrintReceiptOnAutoApprove), ct);
+
+        Assert.True(await browser.WaitForAsync(Shown(!before.AutoApproveNewOrders, !before.AutoPrintReceiptOnAutoApprove), Push, ct),
+            $"The switched settings did not appear without polling. {host.ServerErrors}");
+        Assert.Null(host.ServerErrors);
     }
 
     private static async Task<HeadlessChromium> OpenLiveScreenAsync(

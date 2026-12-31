@@ -144,6 +144,7 @@ public static class TenantEventGroups
     /// <summary>Connections of one tenant's users who may print manually; receives <c>PrintJobChanged</c>.</summary>
     public static string PrintStatus(Guid tenantId) => $"tenant:{tenantId:N}:print-status";
 
-    /// <summary>Connections of one tenant's users who may view the Live Screen; receives <c>OrderChanged</c>.</summary>
+    /// <summary>Connections of one tenant's users who may view the Live Screen; receives <c>OrderChanged</c> and
+    /// <c>AutomationSettingsChanged</c>.</summary>
     public static string LiveScreen(Guid tenantId) => $"tenant:{tenantId:N}:live-screen";
 }
