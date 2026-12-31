@@ -351,7 +351,7 @@
   <data name="Dashboard.Work.OpenDevices" xml:space="preserve"><value>Open devices</value></data>
   <data name="Dashboard.Start.Label" xml:space="preserve"><value>Setup steps</value></data>
   <data name="Dashboard.Start.PlatformTitle" xml:space="preserve"><value>Connect your platform</value></data>
-  <data name="Dashboard.Start.PlatformNote" xml:space="preserve"><value>Start with Trendyol Go or Yemeksepeti.</value></data>
+  <data name="Dashboard.Start.PlatformNote" xml:space="preserve"><value>Start with {0} or Yemeksepeti.</value></data>
   <data name="Dashboard.Start.PlatformDone" xml:space="preserve"><value>{0} is connected</value></data>
   <data name="Dashboard.Start.PlatformsDone" xml:space="preserve"><value>Your platforms are connected</value></data>
   <data name="Dashboard.Start.FirstOrder" xml:space="preserve"><value>Waiting for the first order.</value></data>
@@ -6075,7 +6075,5 @@
   <data name="Orders.Refund.RejectReason.5007" xml:space="preserve"><value>The receipt was sent; I cannot issue a new one</value></data>
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>The receipt was sent to the customer again</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>There was no product note, or it could not be followed</value></data>
-  <data name="Setup.Platform.Next" xml:space="preserve"><value>Next step: receipt printer</value></data>
-  <data name="Setup.Printing.Last" xml:space="preserve"><value>Last step</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Close and don't show again</value></data>
 </root>

@@ -351,7 +351,7 @@
   <data name="Dashboard.Work.OpenDevices" xml:space="preserve"><value>Открыть устройства</value></data>
   <data name="Dashboard.Start.Label" xml:space="preserve"><value>Шаги настройки</value></data>
   <data name="Dashboard.Start.PlatformTitle" xml:space="preserve"><value>Подключите платформу</value></data>
-  <data name="Dashboard.Start.PlatformNote" xml:space="preserve"><value>Начните с Trendyol Go или Yemeksepeti.</value></data>
+  <data name="Dashboard.Start.PlatformNote" xml:space="preserve"><value>Начните с {0} или Yemeksepeti.</value></data>
   <data name="Dashboard.Start.PlatformDone" xml:space="preserve"><value>{0} подключено</value></data>
   <data name="Dashboard.Start.PlatformsDone" xml:space="preserve"><value>Платформы подключены</value></data>
   <data name="Dashboard.Start.FirstOrder" xml:space="preserve"><value>Ожидается первый заказ.</value></data>
@@ -6451,7 +6451,5 @@
   <data name="Orders.Refund.RejectReason.5007" xml:space="preserve"><value>Чек был отправлен, новый выдать не могу</value></data>
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>Чек отправлен клиенту повторно</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>Примечания к товару не было или его нельзя было выполнить</value></data>
-  <data name="Setup.Platform.Next" xml:space="preserve"><value>Следующий шаг: чековый принтер</value></data>
-  <data name="Setup.Printing.Last" xml:space="preserve"><value>Последний шаг</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Закрыть и больше не показывать</value></data>
 </root>

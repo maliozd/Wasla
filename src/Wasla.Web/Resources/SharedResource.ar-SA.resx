@@ -351,7 +351,7 @@
   <data name="Dashboard.Work.OpenDevices" xml:space="preserve"><value>فتح الأجهزة</value></data>
   <data name="Dashboard.Start.Label" xml:space="preserve"><value>خطوات الإعداد</value></data>
   <data name="Dashboard.Start.PlatformTitle" xml:space="preserve"><value>اربط منصتك</value></data>
-  <data name="Dashboard.Start.PlatformNote" xml:space="preserve"><value>ابدأ مع Trendyol Go أو Yemeksepeti.</value></data>
+  <data name="Dashboard.Start.PlatformNote" xml:space="preserve"><value>ابدأ مع {0} أو Yemeksepeti.</value></data>
   <data name="Dashboard.Start.PlatformDone" xml:space="preserve"><value>تم ربط {0}</value></data>
   <data name="Dashboard.Start.PlatformsDone" xml:space="preserve"><value>تم ربط منصاتك</value></data>
   <data name="Dashboard.Start.FirstOrder" xml:space="preserve"><value>بانتظار أول طلب.</value></data>
@@ -6075,7 +6075,5 @@
   <data name="Orders.Refund.RejectReason.5007" xml:space="preserve"><value>أُرسل الإيصال ولا يمكنني إصدار إيصال جديد</value></data>
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>أُرسل الإيصال إلى العميل من جديد</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>لم تكن هناك ملاحظة على المنتج أو تعذر تنفيذها</value></data>
-  <data name="Setup.Platform.Next" xml:space="preserve"><value>الخطوة التالية: طابعة الإيصالات</value></data>
-  <data name="Setup.Printing.Last" xml:space="preserve"><value>الخطوة الأخيرة</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>إغلاق وعدم الإظهار مجددًا</value></data>
 </root>

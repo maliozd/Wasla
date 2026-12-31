@@ -987,7 +987,7 @@
   <data name="Dashboard.Work.OpenDevices" xml:space="preserve"><value>Cihazları aç</value></data>
   <data name="Dashboard.Start.Label" xml:space="preserve"><value>Kurulum adımları</value></data>
   <data name="Dashboard.Start.PlatformTitle" xml:space="preserve"><value>Platformunuzu bağlayın</value></data>
-  <data name="Dashboard.Start.PlatformNote" xml:space="preserve"><value>Trendyol Go veya Yemeksepeti ile başlayın.</value></data>
+  <data name="Dashboard.Start.PlatformNote" xml:space="preserve"><value>{0} veya Yemeksepeti ile başlayın.</value></data>
   <data name="Dashboard.Start.PlatformDone" xml:space="preserve"><value>{0} bağlandı</value></data>
   <data name="Dashboard.Start.PlatformsDone" xml:space="preserve"><value>Platformlarınız bağlandı</value></data>
   <data name="Dashboard.Start.FirstOrder" xml:space="preserve"><value>İlk sipariş bekleniyor.</value></data>
@@ -4525,8 +4525,6 @@
   <data name="Orders.Refund.RejectReason.5007" xml:space="preserve"><value>Fiş gönderilmişti, yeni fiş kesemiyorum</value></data>
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>Fiş müşteriye yeniden gönderildi</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>Ürün notu yoktu ya da uygulanamazdı</value></data>
-  <data name="Setup.Platform.Next" xml:space="preserve"><value>Sonraki adım: fiş yazıcısı</value></data>
-  <data name="Setup.Printing.Last" xml:space="preserve"><value>Son adım</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Kapat, bir daha gösterme</value></data>
   <data name="Orders.Empty.Today" xml:space="preserve"><value>Bugün henüz sipariş yok</value></data>
   <data name="Orders.Empty.TodayHint" xml:space="preserve"><value>Yeni sipariş geldiğinde Canlı Ekran'da görünür.</value></data>
