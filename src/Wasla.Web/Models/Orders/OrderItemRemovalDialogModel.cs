@@ -10,13 +10,13 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
     public OrderCodeDisplay Codes => OrderCodeDisplay.For(Order.WaslaOrderNumber, Order.ExternalOrderCode, Order.ShortOrderCode);
 
     /// <summary>
-    /// A new order can be rejected in Wasla; one that was accepted has to be cancelled on the platform's panel. The dialog
-    /// offers it when every product is chosen, and at once when nothing can ever be taken out.
+    /// Only a new order can be rejected; one that was accepted is cancelled with its own action (WAS-302). The dialog offers
+    /// the rejection when every product is chosen, and at once when nothing can ever be taken out.
     /// </summary>
     public bool CanReject => Order.Status == OrderStatus.New && (CanChoose || HasToBeRejectedInstead);
 
     /// <summary>
-    /// Wasla cannot cancel an accepted order. On Yemeksepeti the dialog names no panel for it: the restaurant arranges it with
+    /// Wasla cannot cancel an accepted Yemeksepeti order. The dialog names no panel for it: the restaurant arranges it with
     /// Yemeksepeti (owner, 2026-12-31).
     /// </summary>
     public bool WholeOrderIsForThePlatform => Order.Platform == FoodPlatform.Yemeksepeti;
