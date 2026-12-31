@@ -3789,6 +3789,7 @@
   <data name="Signup.Invitation.Used" xml:space="preserve"><value>Bu davet bağlantısı daha önce kullanıldı. Hesabınızı oluşturduysanız panelinize giriş yapabilirsiniz.</value></data>
   <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>İşletme paneliniz henüz hazır değil. Lütfen biraz sonra tekrar deneyin.</value></data>
   <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>Bu davet artık geçerli değil</value></data>
+  <data name="Signup.Invitation.NotReadyTitle" xml:space="preserve"><value>Paneliniz hazırlanıyor</value></data>
   <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>Bu adres davetinize bağlıdır ve değiştirilemez.</value></data>
   <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Pilot</value></data>
   <data name="Signup.Pilot.Submit" xml:space="preserve"><value>Hesabı etkinleştir ve panele geç</value></data>
