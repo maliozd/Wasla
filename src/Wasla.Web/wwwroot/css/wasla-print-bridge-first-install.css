@@ -88,7 +88,8 @@ body.wasla-tenant.wasla-app .wasla-pb-first__head h1 { font-size: 26px; font-wei
 .wasla-pb-step__number { margin-block-end: 12px; color: var(--wasla-text-secondary); font-size: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 :lang(ar) .wasla-pb-step__number { letter-spacing: 0; }
 .wasla-pb-step__number bdi { letter-spacing: 0; text-transform: none; }
-.wasla-pb-step__device:has(> bdi:empty) { display: none; }
+/* The computer's name comes a moment after the heading, or not at all; its line is kept, so that nothing moves. */
+.wasla-pb-step__device { min-block-size: 1lh; }
 body.wasla-tenant.wasla-app .wasla-pb-step h2 { inline-size: fit-content; margin-block-end: 8px; color: var(--wasla-text); font-size: 26px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
 .wasla-pb-step h2:focus { outline: none; }
 .wasla-pb-step h2:focus-visible { border-radius: 4px; outline: 2px solid var(--wasla-accent); outline-offset: 4px; }

@@ -367,7 +367,7 @@ Tests: `Platform/PlatformConnectionListRulesTests`, `Platform/PlatformConnection
 - **Night.** The scene has its own night colours; the paper stays light in both themes.
 - **Arabic.** The scene is mirrored, so the cable runs from the right to the left. The writing in it is not.
 - **Width.** The scene and the steps follow the width of their container, because the menu can be folded. Where the container is narrower than 860 px the side notes stand under the step. On a low screen the scene gets smaller, so that the step's button stays in sight.
-- **The end.** When the connection is confirmed the focus moves to the new heading only if it was in the step that went away; then the page also scrolls to the scene when it is out of sight.
+- **The end.** The heading says that Print Bridge is connected, not the printer, which the user chooses only then. The small line above it carries the computer's name alone, and stays empty when the page does not know it. When the connection is confirmed the focus moves to the new heading only if it was in the step that went away; then the page also scrolls to the scene when it is out of sight.
 
 Tests: `Web/PrintBridgeFirstInstallBrowserTests` (every step in four languages, on a computer, a tablet and a phone, light and dark, and the motion), `Web/PrintBridgeFirstInstallWebTests`, `Printing/PrintBridgeFirstInstallTests` and `PrintBridge/print-bridge-first-install.test.js`.
 

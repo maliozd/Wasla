@@ -2475,7 +2475,7 @@
   <data name="PrintBridge.FirstInstall.Manual.Note" xml:space="preserve"><value>Token oluşturmak yazıcıyı bağlamaz. Print Bridge bağlanınca kablo kendiliğinden takılır ve bu sayfa bunu kendisi gösterir.</value></data>
   <data name="PrintBridge.FirstInstall.Manual.Retry" xml:space="preserve"><value>Düğmeyle yeniden dene</value></data>
   <data name="PrintBridge.FirstInstall.Done.Label" xml:space="preserve"><value>Bağlandı</value></data>
-  <data name="PrintBridge.FirstInstall.Done.Title" xml:space="preserve"><value>Yazıcınız bağlandı</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Title" xml:space="preserve"><value>Print Bridge bağlandı</value></data>
   <data name="PrintBridge.FirstInstall.Done.Body" xml:space="preserve"><value>Şimdi Print Bridge'de yazıcınızı seçin ve "Test fişi bas" ile deneyin. Fiş elinizdeyse "Bitir"e tıklayın; kurulum tamam.</value></data>
   <data name="PrintBridge.FirstInstall.Done.Panel" xml:space="preserve"><value>Panel'e dön</value></data>
   <data name="PrintBridge.FirstInstall.Done.Devices" xml:space="preserve"><value>Cihazları gör</value></data>

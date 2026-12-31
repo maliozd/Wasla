@@ -2475,7 +2475,7 @@
   <data name="PrintBridge.FirstInstall.Manual.Note" xml:space="preserve"><value>إنشاء الرمز لا يربط الطابعة. عندما يتصل Print Bridge يتوصّل الكابل تلقائيًا وتُظهر هذه الصفحة ذلك بنفسها.</value></data>
   <data name="PrintBridge.FirstInstall.Manual.Retry" xml:space="preserve"><value>جرّب الزر مرة أخرى</value></data>
   <data name="PrintBridge.FirstInstall.Done.Label" xml:space="preserve"><value>تم الاتصال</value></data>
-  <data name="PrintBridge.FirstInstall.Done.Title" xml:space="preserve"><value>تم توصيل طابعتك</value></data>
+  <data name="PrintBridge.FirstInstall.Done.Title" xml:space="preserve"><value>تم الاتصال بـ Print Bridge</value></data>
   <data name="PrintBridge.FirstInstall.Done.Body" xml:space="preserve"><value>اختر الآن طابعتك في Print Bridge وجرّبها بزر "طباعة إيصال تجريبي". عندما يصبح الإيصال في يدك انقر على "إنهاء"؛ وبذلك يكتمل الإعداد.</value></data>
   <data name="PrintBridge.FirstInstall.Done.Panel" xml:space="preserve"><value>الذهاب إلى لوحة التحكم</value></data>
   <data name="PrintBridge.FirstInstall.Done.Devices" xml:space="preserve"><value>عرض الأجهزة</value></data>
