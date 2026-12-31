@@ -56,6 +56,7 @@ public sealed class DashboardPresenter(IStringLocalizer localizer, DashboardUser
                 CustomerName = o.CustomerName,
                 CustomerDataRemoved = o.CustomerDataRemoved,
                 TotalAmount = o.TotalAmount,
+                TotalIsUnknown = o.TotalIsUnknown,
                 OrderedAtUtc = o.OrderedAtUtc,
                 OrderedAtIsFromPlatform = o.OrderedAtIsFromPlatform,
                 RefundState = refundStates is not null && refundStates.TryGetValue(o.Id, out var state) ? state : null

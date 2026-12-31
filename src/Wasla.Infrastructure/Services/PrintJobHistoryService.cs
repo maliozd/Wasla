@@ -63,7 +63,7 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
                     OrderWaslaOrderNumber = o != null ? o.WaslaOrderNumber : null,
                     OrderPlatform = o != null ? (FoodPlatform?)o.Platform : null,
                     OrderCustomerName = o != null ? o.CustomerName : null,
-                    OrderTotalAmount = o != null ? (decimal?)o.TotalAmount : null
+                    OrderTotalAmount = o != null && o.ItemRemovalState != OrderItemRemovalState.AmountsUnknown ? (decimal?)o.TotalAmount : null
                 })
             .Take(safeLimit)
             .ToListAsync(ct)

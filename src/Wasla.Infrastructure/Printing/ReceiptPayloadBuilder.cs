@@ -4,6 +4,7 @@ using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Orders;
 using Wasla.Application.Printing;
 using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
 
 namespace Wasla.Infrastructure.Printing;
 
@@ -29,6 +30,11 @@ internal static class ReceiptPayloadBuilder
         var address = NullIfEmpty(order.CustomerAddress);
         var directions = NullIfEmpty(order.CustomerAddressDirections);
         var totalRows = OrderTotalRows.For(order, out var subtotal);
+        // WAS-375: the platform took products out without saying what the order costs now. The stored amounts are the earlier
+        // ones, so the receipt has none; every Print Bridge leaves the total out when it is 0.
+        var amountsAreUnknown = order.ItemRemovalState == OrderItemRemovalState.AmountsUnknown;
+        if (amountsAreUnknown)
+            (totalRows, subtotal) = (default, null);
 
         var payload = new ReceiptPayloadSnapshot
         {
@@ -55,11 +61,11 @@ internal static class ReceiptPayloadBuilder
             CustomerCallCode = NullIfEmpty(order.CustomerCallCode),
             CustomerNote = NullIfEmpty(order.CustomerNote),
             Subtotal = subtotal > 0 ? subtotal : null,
-            DeliveryFee = order.DeliveryFee > 0 && !totalRows.DeliveryFeeOutsideTotal ? order.DeliveryFee : null,
+            DeliveryFee = order.DeliveryFee > 0 && !totalRows.DeliveryFeeOutsideTotal && !amountsAreUnknown ? order.DeliveryFee : null,
             DeliveryFeeOutsideTotal = totalRows.DeliveryFeeOutsideTotal ? order.DeliveryFee : null,
             DiscountAmount = totalRows.Discount,
             VatAmount = totalRows.Vat,
-            TotalAmount = order.TotalAmount,
+            TotalAmount = amountsAreUnknown ? 0m : order.TotalAmount,
             PaymentMethod = ReceiptPaymentTexts.For(order, template?.ReceiptLanguage),
             Template = template is null ? null : MapTemplate(template, order),
             Items = order.Items.Select(item => new ReceiptItemSnapshot

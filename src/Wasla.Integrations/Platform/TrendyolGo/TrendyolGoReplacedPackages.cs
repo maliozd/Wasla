@@ -3,17 +3,6 @@ using System.Text.Json;
 namespace Wasla.Integrations.Platform.TrendyolGo;
 
 /// <summary>
-/// Units of a product that are in an order's earlier package and not in its new one. <paramref name="Line"/> is a position
-/// among the new package's lines: with <paramref name="IsWholeLine"/> the product stood before that line (after the last one
-/// when it equals their count), otherwise that line is what is left of it.
-/// </summary>
-public sealed record RemovedPackageUnits(string ProductName, int Quantity, decimal UnitPrice, int Line, bool IsWholeLine);
-
-/// <summary>What a new package changes: the units that are gone, and for each line of the earlier package its place in the new one.</summary>
-/// <param name="LineMap">Index: a line of the earlier package. Value: its position in the new one, and whether any of it is left.</param>
-public sealed record PackageReplacement(IReadOnlyList<RemovedPackageUnits> Removed, IReadOnlyList<(int Line, bool IsLeft)> LineMap);
-
-/// <summary>
 /// Everything Wasla knows about how Trendyol GO takes products out of an order (WAS-375), seen on its stage API on
 /// 2026-12-27 and documented nowhere: it closes the whole package as <c>UnSupplied</c> with only the removed units marked
 /// <c>isCancelled</c>, and within a second opens a new package for the rest. The new one has another id and other

@@ -170,7 +170,8 @@ public sealed class OrderSyncService : IOrderSyncService
     /// <summary>
     /// WAS-375, after a pass has stored what the platform shows: sends the steps that new packages still owe, and ends the
     /// requests without a known result whose order a complete poll has read since and found unchanged. The Worker never
-    /// sends such a request itself. A failure is logged and left for the next pass.
+    /// sends such a request itself, except the one repetition on a platform that reports the result in a notice and sent
+    /// none. A failure is logged and left for the next pass.
     /// </summary>
     private async Task FollowUpPackagesAsync(Guid tenantId, TenantDbContext db, CancellationToken ct)
     {
@@ -197,6 +198,7 @@ public sealed class OrderSyncService : IOrderSyncService
             // checked again where it is settled.
             var open = await db.Orders.AsNoTracking()
                 .Where(o => (o.InternalStatus == OrderStatus.New || o.InternalStatus == OrderStatus.Preparing || o.InternalStatus == OrderStatus.ReadyForPickup)
+                    && o.Platform != FoodPlatform.Yemeksepeti
                     && o.PackageClosedAt == null
                     && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking
                         || o.ItemRemovalState == OrderItemRemovalState.Unconfirmed || o.ItemRemovalState == OrderItemRemovalState.Accepted))
@@ -214,6 +216,22 @@ public sealed class OrderSyncService : IOrderSyncService
                 if (order.ReadUpTo is { } readUpTo && order.ItemRemovalSentAt + OrderItemRemovals.BelievedAfter <= readUpTo)
                     await _packages.SettleUnchangedRemovalAsync(tenantId, order.Id, readUpTo, ct).ConfigureAwait(false);
             }
+
+            // Yemeksepeti's orders cannot be read: its notice brings the result, or none comes.
+            var nowUtc = _time.GetUtcNow().UtcDateTime;
+            var sentBefore = nowUtc - OrderItemRemovals.NoticeWaitsFor;
+            var unanswered = await db.Orders.AsNoTracking()
+                .Where(o => o.Platform == FoodPlatform.Yemeksepeti
+                    && (o.InternalStatus == OrderStatus.Preparing || o.InternalStatus == OrderStatus.ReadyForPickup)
+                    && (o.ItemRemovalState == OrderItemRemovalState.Calling || o.ItemRemovalState == OrderItemRemovalState.Checking)
+                    && o.ItemRemovalSentAt <= sentBefore)
+                .OrderBy(o => o.ItemRemovalSentAt)
+                .Select(o => o.Id)
+                .Take(OrderIngestion.RecoveryBatchSize)
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+            foreach (var orderId in unanswered)
+                await _packages.FollowUpMissingNoticeAsync(tenantId, orderId, nowUtc, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -548,6 +566,23 @@ public sealed class OrderSyncService : IOrderSyncService
     {
         await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
         return await _ingestion.ApplyCourierNoticeAsync(tenantId, db, orderId, notice, occurredAtUtc, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Applies Yemeksepeti's notice that products were taken out of an order Wasla has, with the updated order it carries
+    /// (<see cref="OrderIngestion.ApplyItemChangeAsync"/>, WAS-375).
+    /// </summary>
+    internal async Task<bool> ApplyItemChangeAsync(Guid tenantId, Guid orderId, string? updatedOrderJson, CancellationToken ct)
+    {
+        await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        return await _ingestion.ApplyItemChangeAsync(tenantId, db, orderId, updatedOrderJson, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>The notice that they were not (<see cref="OrderIngestion.RefuseItemChangeAsync"/>).</summary>
+    internal async Task<bool> RefuseItemChangeAsync(Guid tenantId, Guid orderId, CancellationToken ct)
+    {
+        await using var db = await _tenantDbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        return await _ingestion.RefuseItemChangeAsync(tenantId, db, orderId, ct).ConfigureAwait(false);
     }
 
     /// <summary>

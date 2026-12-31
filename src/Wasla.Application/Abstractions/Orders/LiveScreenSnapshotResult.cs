@@ -198,6 +198,9 @@ public sealed partial record LiveScreenOrderDto(
 
     /// <summary>The products the platform lists as taken out, shown struck through among <see cref="Items"/>; null when there are none.</summary>
     public IReadOnlyList<OrderRemovedItem>? RemovedItems { get; init; }
+
+    /// <summary>The platform changed the order without saying what it costs now (WAS-375): the screens show no total.</summary>
+    public bool TotalIsUnknown { get; init; }
 }
 
 public sealed record LiveScreenLineItemDto(

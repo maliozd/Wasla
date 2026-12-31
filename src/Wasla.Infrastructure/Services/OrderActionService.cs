@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Platform;
 using Wasla.Integrations.Platform;
+using Wasla.Integrations.Platform.Yemeksepeti;
 using Wasla.Application.Abstractions.Realtime;
 using Wasla.Application.Abstractions.Security;
 using Wasla.Application.Orders;
@@ -33,6 +35,9 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
     /// <summary>Wasla's Yemeksepeti plugin credentials (WAS-328); a Yemeksepeti connection stores none.</summary>
     private readonly YemeksepetiPluginCredentialSource? _yemeksepetiPlugin;
 
+    /// <summary>Whether some units of a Yemeksepeti product may be taken out (WAS-375); never tried, so off by default.</summary>
+    private readonly bool _reducesYemeksepetiQuantity;
+
     public OrderActionService(
         ITenantDbContextFactory dbFactory,
         IEnumerable<IFoodPlatformClient> clients,
@@ -40,8 +45,10 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         ITenantChangeNotifier notifier,
         ILogger<OrderActionService> logger,
         ITenantProductReader? products = null,
-        YemeksepetiPluginCredentialSource? yemeksepetiPlugin = null)
+        YemeksepetiPluginCredentialSource? yemeksepetiPlugin = null,
+        IOptions<YemeksepetiOptions>? yemeksepeti = null)
     {
+        _reducesYemeksepetiQuantity = OrderItemRemovalLines.ReducesQuantity(yemeksepeti);
         _dbFactory = dbFactory;
         _clients = clients;
         _secretManager = secretManager;

@@ -173,7 +173,7 @@ What a platform may state beyond the order itself. Yemeksepeti states them ([yem
   - **More than one of a product.** Whether Yemeksepeti charges an extra once for the line or for each product is not known. Both are tried, and the one that reaches the order's total is used. If both do, it is the one that needs every discount and VAT amount the platform stated.
   - **When the total does not tell**, there is no discount or VAT row, and the receipt has no subtotal.
 - **A delivery fee the total does not contain (WAS-355).** When no row above fits with the delivery fee and one fits without it, the total does not contain the fee. Its row then reads "Teslimat Ücreti (toplama dahil değil)", on every platform, and says nothing about who collects it. When nothing fits, the fee has its usual row, as the platform stated it.
-- **Unavailable items.** One line under the items when they all share the wish, otherwise one under each item that has one. It is information: Wasla removes, replaces and cancels nothing by itself.
+- **Unavailable items.** One line under the items when they all share the wish, otherwise one under each item that has one. Wasla removes, replaces and cancels nothing by itself. On Yemeksepeti the wish decides whether the restaurant has to call the customer before it [takes the item out](#on-yemeksepeti). How the customer's choice arrives: [yemeksepeti-direct.md](../integrations/yemeksepeti-direct.md#the-wish-for-a-missing-product).
 - **No effect on the automation.** Auto Approve, the automatic receipt, the age limit, the sounds and the late marking treat a pre-order like any other order. An accepted pre-order moves to Preparing and its automatic receipt prints at once, however far away its time is (owner's decision of 2026-12-26).
 - **On the receipt.** A pre-order has a large block with its time near the top, which no setting hides. The door code stands under the address, and the discount and VAT rows above the total, under the settings of the address, the discount and the subtotal. A delivery fee the total does not contain stands below the total. The unavailable-item wish is not printed ([print-bridge.md](../integrations/print-bridge.md#dates-theme-and-accessibility)).
 - **Stored orders.** Nothing is backfilled. An order stored earlier gets the values once if the platform delivers it again.
@@ -437,10 +437,10 @@ When a product is sold out the restaurant takes it out of the order instead of r
 
 | Rule | |
 | --- | --- |
-| Platforms | Trendyol GO ([the request](../integrations/food-platforms.md#trendyol-go-partial-cancellation-was-375)). Yemeksepeti documents a call too, but has not said that it is open to Wasla: no button, and the service refuses (`OrderItemRemovals.IsSupported`) |
-| Statuses | `New` and `Preparing`. The stage API also takes it for a ready package; Wasla does not offer it there |
+| Platforms | Trendyol GO ([the request](../integrations/food-platforms.md#trendyol-go-partial-cancellation-was-375)). Yemeksepeti, with [rules of its own](#on-yemeksepeti) ([the request](../integrations/yemeksepeti-direct.md#taking-products-out-of-an-order-was-375)) |
+| Statuses | `New` and `Preparing`; on Yemeksepeti only `Preparing`. The Trendyol GO stage API also takes it for a ready package; Wasla does not offer it there |
 | Who | `CanManageOrders`, like Reject |
-| What | One or more lines with a number of units each, in one request. At least one unit stays: taking out everything is a rejection, which a New order gets through the reject dialog and an accepted one on the platform's own panel |
+| What | One or more lines with a number of units each, in one request; on Yemeksepeti whole products, [some after a call to the customer](#on-yemeksepeti). At least one unit stays: taking out everything is a rejection, which a New order gets through the reject dialog and an accepted one on the platform's own panel |
 | Again | After an accepted removal has arrived, after a refusal, and after a try that did not work. Never while an earlier request has no known end or the order waits for its new package |
 
 `GET /orders/{id}/remove-items` reads the dialog with the order's lines as they are, `POST /orders/{id}/remove-items` sends the choice (`IOrderItemRemovalService`: `OrderItemRemovalService` with `OrderActionService.ItemRemoval.cs`) as `lines[]`, `quantities[]` and `itemsToken`, a fingerprint of the lines the dialog was drawn with: a choice made on other lines is refused. The service uses the order's claim, the connection and store checks and the refusal of an order whose automatic accept is unknown, like the other actions, and [records the request before the call](#recorded-provider-calls-was-320), in columns of its own because it has no target status.
@@ -453,6 +453,9 @@ When a product is sold out the restaurant takes it out of the order instead of r
 | `Unconfirmed` (4) | No usable answer, and the order could not be read either | With the new package, or with the first complete poll that has read everything up to 5 seconds after the request: then `NotDone` |
 | `Checking` (5) | No usable answer; Wasla reads the order | As below. A process that stopped leaves it, like `Calling`; the same poll ends both |
 | `NotDone` (6) | The order was read after the last request and still has every unit | With the next request |
+| `AmountsUnknown` (7) | Yemeksepeti only: the products are out, but the notice had no order that can be read, so what the order costs now is not known | With a later notice that has one |
+
+Yemeksepeti uses `Calling`, `Checking` and `Unconfirmed` [in its own way](#on-yemeksepeti), and never `Accepted` and `NotDone`.
 
 A request that certainly reached nothing (refused before sending, 401, 403) leaves no state, and the operator may try again. After five minutes in `Calling`, `Checking` or `Accepted` the screens say that the result is not known (`OrderItemRemovals.WaitsFor`).
 
@@ -486,15 +489,62 @@ Trendyol GO [closes the package and opens a new one](../integrations/food-platfo
 - An order whose package was replaced while an accept was on its way owes the accept as well.
 - The follow-up takes the order's [action claim](#concurrent-actions-was-104) only when a step is owed. A press that meets a claim is refused, so one taken for nothing would refuse a restaurant's press.
 
+#### On Yemeksepeti
+
+Owner's rules of 2026-12-31. The platform reports the result in a notice of its own (`OrderItemRemovals.ResultComesAsANotice`), and an order cannot be read, so nothing here looks at the order.
+
+**What may go, and after what.** Yemeksepeti takes a product out whatever the customer chose for it. The choice (`OrderItem.UnavailabilityHandling`) decides what the restaurant does first. `OrderItemRemovals.UnitsFor` is the one place of this rule, for the dialog, the service and the Worker. A product goes always as a whole: with 2 of it, both.
+
+| The customer's choice | The dialog says | In Wasla |
+| --- | --- | --- |
+| `Remove` | "Yemeksepeti'ne göre müşteri, ürün yoksa çıkarılmasını istiyor." | Goes at once, with the normal confirmation |
+| `CallCustomerAndReplace` | "Yemeksepeti'ne göre müşteri aranmak istiyor." | Goes after a call |
+| `CancelOrder` | "Yemeksepeti'ne göre bu ürün yoksa müşteri siparişi istemiyor." | Goes after a call. The dialog also says that an accepted order cannot be cancelled as a whole in Wasla and that this is arranged with Yemeksepeti |
+| None, or a word Wasla does not know | "Yemeksepeti müşterinin isteğini bildirmedi." | Goes after a call |
+| `ReduceQuantity` | "Yemeksepeti'ne göre müşteri, eksikse olan kadarını istiyor." | Stays, until the switch `Platform:Yemeksepeti:ReduceQuantityEnabled` is on; then some of its units may go, never all. **Off, because it was never tried** |
+| Any of them, for a product without the platform's own code (`remoteCode`) | The choice, and that Yemeksepeti did not send its code | Stays. Wasla sends nothing and makes no code up |
+| Any of them, for a product that stands on two lines under one `id` | The choice, and that Yemeksepeti cannot be told which line is meant | Stays |
+
+The sentences name Yemeksepeti as their source, because it sends "call me" for every product when the customer chose differently for each ([what arrives](../integrations/yemeksepeti-direct.md#the-wish-for-a-missing-product)).
+
+**After a call.** The dialog shows the customer's phone, and "Devam" opens once the person has ticked "Müşteriyle konuştum, ürünü çıkarıyorum". The tick is checked on the server (`customerAgreed`): a request without it is refused when any of its products needs it, and one tick covers all of them. It is about the products chosen when it was set: choosing another one that needs a call clears it. A repetition does not ask again. Nothing records who ticked it. The phone is the one that everybody who may open the order sees in it; without a number the row is left out and the tick stays.
+
+**A new order** has the button too. Its dialog lists the products with the customer's choices, which help to decide between accepting and rejecting, and says one of two things:
+
+- A product can go and another one stays: the order has to be accepted first. When one of the choices is `CancelOrder` it also says that an accepted order cannot be cancelled as a whole in Wasla.
+- Nothing could be taken out after the accept either (one product, or none that may go): not to accept the order when a product is missing, but to reject it, with the button to the order's own rejection. After the accept Wasla could neither change nor cancel it.
+
+**From the press to the result.**
+
+1. The request is recorded (`Calling`), then sent. Its answer decides nothing: a 202 only says that it arrived. No answer and a 5xx are treated the same. A 4xx to a first request is a refusal (`Refused`) and is not repeated, a 409 included. A request that was never sent, a refused login included, leaves no state.
+2. The press waits up to 5 seconds for the notice, so the dialog usually closes with the result. Otherwise the order says "Yemeksepeti'nin cevabı bekleniyor".
+3. No notice for a minute (`OrderItemRemovals.NoticeWaitsFor`): the Worker sends the same request once more (`Checking`, recorded before it is sent). This is the only one Wasla ever sends by itself. It is not sent when the order has left preparation, when the choice no longer fits the order, or more than five minutes after the first request, for example after a long stop.
+4. No notice for another minute: `Unconfirmed`. The order says "Yemeksepeti'den cevap gelmedi" with "Yeniden dene". From then on only a person sends the request again. It names whole products or the number that is left, so a repetition takes nothing else out.
+
+**The notices** (`OrderIngestion.ApplyItemChangeAsync` and `RefuseItemChangeAsync`, called by the receiver) work under the order's row lock and need no claim, so one is applied while a press still waits:
+
+- **Done, with the updated order.** Its products and amounts (total, delivery fee, VAT, discount) replace the stored ones, in the stored payload too. Everything else of the order stays, whatever the notice leaves out: the customer, the address, the times, the callback addresses of the later steps, the status. A product that stays also keeps its note, toppings, code and choice when the notice leaves them out ([the rule](../integrations/yemeksepeti-direct.md#taking-products-out-of-an-order-was-375)). What is gone, the notice on the screens and the receipt are the same as for Trendyol GO. The order's id never changes, so nothing is accepted again.
+- **Done, without an order that can be read** (missing, another order's, or a product, a quantity, a line price or the total that cannot be read). The products that were asked for are taken out of the lines, and no amount is guessed: `AmountsUnknown`. Every screen of the order says "Belli değil" for the total, and the receipt has no amounts below its lines. The Panel's latest orders say so too. The stored total stays the earlier one, and the reports, the Panel's sums and the API count that. No other product can be taken out of such an order in Wasla. A later notice with a readable order brings the amounts.
+- **Not done.** After one request it is a refusal. After a repeated one it may belong to either request, and the other may have worked, so the order stays "no answer".
+- **About another product.** Somebody may take a product out on Yemeksepeti's own screen while a request is open. The order changes, and the request ends only for the products that are out: it stays open for those the order still has, at their new places, and the Worker's repetition names only them.
+- **Late, repeated, in between.** The same notice again changes nothing and ends no newer request. A notice older than the order, and the order dispatched once more as it was placed, never bring a product back. A cancelled order stays as it is. A notice nobody asked for counts only with a readable order.
+
+Two cases stay open:
+
+- When the first request worked after its repetition was sent, and a person at once asks for another product, a late "not done" for the repetition shows that new request as refused. Its own "done" still changes the order.
+- After a request that got no answer (`Unconfirmed`) only the same request can be sent again. No other product can be taken out of that order in Wasla until a notice comes, because by the contract the earlier modification may still be running. Whether an order can stay like this for long has to be seen with real orders.
+
 **The receipt.** A printed receipt then shows products that are gone. With automatic receipts on, the same write sets `ChangedReceiptDue`, and a new receipt is created after the commit; the Worker's recovery creates it later when the process stopped or the old one was still being printed. An old receipt that Print Bridge has not taken yet is cancelled in the same transaction, so the kitchen gets one paper. Nothing is printed for a change found after a gap (WAS-345) or once the order has left the kitchen. With automatic receipts off, the screens ask for a new one. A receipt that follows an earlier one is [marked as changed](../integrations/print-bridge.md#dates-theme-and-accessibility), whoever printed it.
 
 **On the screens.** The button stands under the products in the Live Screen's dialog and Focus view, the side window and the order page (`_OrderItemRemovalOpen`), and one box above the products says how it stands (`_OrderItemChange`, `OrderItemChange.For`). Products that are gone stay at their old place, struck through. The Board and the List: [live-screen.md](live-screen.md#products-taken-out-of-an-order-was-375).
 
-**Rollout.** The tenant migration `AddOrderItemRemoval` adds eleven nullable columns, `ChangedReceiptDue` (false) and `PackageStepTries` (0) with three filtered indexes to `Orders`, and the table `OrderPreviousPackages`. It reads no stored order.
+**Rollout.** Yemeksepeti needs no migration: `AmountsUnknown` is a new number in an existing column. A process of an earlier version that reads it shows no notice, so Web, Api and Worker are released together. The Yemeksepeti part has no switch, so its [first use after the release](../integrations/yemeksepeti-direct.md#release-and-verification) is on the test restaurant. The tenant migration `AddOrderItemRemoval` adds eleven nullable columns, `ChangedReceiptDue` (false) and `PackageStepTries` (0) with three filtered indexes to `Orders`, and the table `OrderPreviousPackages`. It reads no stored order.
 
 Seen on the stage API with test orders, outside Wasla (2026-12-27): a subset in three statuses, a second removal, and the new package. Through Wasla's own screens, with Web and Worker (2026-12-28): a unit and a whole product out of an accepted order, a second removal, a removal before the accept, the accept of each new package by itself, "ready" on it, the changed receipt as a stored job, and a full cancellation; all with orders for the platform's courier. The same removal or accept sent a second time was answered with 200 and changed nothing. Not verified: production, a store that moved to Uber Eats, how long Trendyol GO waits for the accept of a new package, whether it also sends the `unsupplied` webhook for a part ([handled](../integrations/trendyol-go-meal-webhook-stage-pilot.md)). The mock client accepts and never returns the changed order.
 
-Tests: `Orders/OrderItemRemovalTests` (form post, provider request, polls, new packages, repeated steps and receipts end to end over a fake store that replaces packages like the stage API), `Orders/OrderItemRemovalRulesTests`, `Orders/OrderItemRemovalSqlServerTests` (migration, several people and several readers at once), `Orders/order-item-removal.test.js`, `Web/OrderItemRemovalBrowserTests`, `ReceiptChangedOrderTests` in Print Bridge.
+Yemeksepeti: tested only against a fake. What a real order still has to show is listed with [the request](../integrations/yemeksepeti-direct.md#taking-products-out-of-an-order-was-375).
+
+Tests for Yemeksepeti: `Orders/YemeksepetiItemRemovalTests` (the press through Web, the notices through Wasla.Api and the Worker's pass over one database), `Orders/YemeksepetiItemRemovalSqlServerTests` (people, Workers and notices at once), `Platform/YemeksepetiChangedOrderTests`, `YemeksepetiDirectUnitTests` (the request) and the Yemeksepeti part of `Web/OrderItemRemovalBrowserTests`. For Trendyol GO and both: `Orders/OrderItemRemovalTests` (form post, provider request, polls, new packages, repeated steps and receipts end to end over a fake store that replaces packages like the stage API), `Orders/OrderItemRemovalRulesTests`, `Orders/OrderItemRemovalSqlServerTests` (migration, several people and several readers at once), `Orders/order-item-removal.test.js`, `Web/OrderItemRemovalBrowserTests`, `ReceiptChangedOrderTests` in Print Bridge.
 
 ### Courier deliveries (WAS-373)
 
@@ -650,7 +700,7 @@ An order action reaches the provider only with the store the order belongs to. B
 | Order / notes | `src/Wasla.Domain/Entities/TenantDb/Order.cs`, `OrderItem.cs` |
 | How a milestone time was obtained | `src/Wasla.Domain/Enums/OrderMilestoneSource.cs` |
 | Operator actions | `src/Wasla.Infrastructure/Services/OrderActionService.cs` |
-| Taking products out of an order | `src/Wasla.Application/Orders/OrderItemRemovals.cs`, `OrderItemChange.cs`, `src/Wasla.Infrastructure/Services/OrderItemRemovalService.cs`, `OrderActionService.ItemRemoval.cs`; new packages: `src/Wasla.Integrations/Platform/TrendyolGo/TrendyolGoReplacedPackages.cs`, `OrderIngestion.cs` |
+| Taking products out of an order | `src/Wasla.Application/Orders/OrderItemRemovals.cs`, `OrderItemChange.cs`, `src/Wasla.Infrastructure/Services/OrderItemRemovalService.cs`, `OrderActionService.ItemRemoval.cs`; new packages: `src/Wasla.Integrations/Platform/TrendyolGo/TrendyolGoReplacedPackages.cs`, `OrderIngestion.cs`; Yemeksepeti's notices: `src/Wasla.Infrastructure/Platform/Yemeksepeti/Direct/YemeksepetiChangedOrder.cs`, `OrderIngestion.cs` |
 | Courier deliveries | `src/Wasla.Application/Abstractions/Deliveries/`, `src/Wasla.Infrastructure/Deliveries/`, `src/Wasla.Domain/Entities/TenantDb/Delivery.cs` (with `Courier.cs`, `DeliveryTrip.cs`, `DeliveryEvent.cs`) |
 | Closing a delivery no platform reports | `src/Wasla.Infrastructure/Sync/UnreportedDeliveryCloser.cs` |
 | Fulfillment mode and the per-order delivery policy | `src/Wasla.Domain/Enums/OrderFulfillmentMode.cs`, `src/Wasla.Application/Orders/OrderDeliveryPolicy.cs` |

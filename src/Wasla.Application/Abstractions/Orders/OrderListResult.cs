@@ -22,6 +22,7 @@ public sealed class OrderListResult
     /// <param name="WaslaOrderNumber">The restaurant's own number (WAS-358); null for an order stored without one.</param>
     /// <param name="IsPreOrder">The customer ordered for a later time, <paramref name="RequestedTime"/>.</param>
     /// <param name="RequestedTime">The time the platform stated for the order; null when none.</param>
+    /// <param name="TotalIsUnknown">The order changed and the platform did not say what it costs now (WAS-375); <paramref name="TotalAmount"/> is the earlier total.</param>
     public sealed record Row(
         Guid Id,
         FoodPlatform Platform,
@@ -42,5 +43,6 @@ public sealed class OrderListResult
         string? ShortOrderCode = null,
         int? WaslaOrderNumber = null,
         bool IsPreOrder = false,
-        OrderRequestedTime? RequestedTime = null);
+        OrderRequestedTime? RequestedTime = null,
+        bool TotalIsUnknown = false);
 }

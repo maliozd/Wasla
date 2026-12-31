@@ -4,6 +4,8 @@ using Wasla.Application.Orders;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Services;
 using Wasla.Infrastructure.Sync;
+using Wasla.Integrations.Diagnostics;
+using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.TrendyolGo;
 
 namespace Wasla.UnitTests.Orders;
@@ -18,6 +20,10 @@ public sealed class OrderItemRemovalRulesTests
         { new HttpRequestException("", null, HttpStatusCode.Unauthorized), null },
         { new HttpRequestException("", null, HttpStatusCode.Forbidden), null },
         { new HttpRequestException("", null, HttpStatusCode.BadRequest), OrderItemRemovalState.Refused },
+        { new ProviderRequestException("Yemeksepeti", "ModifyProducts", 400), OrderItemRemovalState.Refused },
+        // The login before it was refused, so the request itself was never sent.
+        { new ProviderRequestException("Yemeksepeti", "Token", 400), null },
+        { new ProviderRequestException("Yemeksepeti", "Token", 500), null },
         { new HttpRequestException("", null, HttpStatusCode.Conflict), OrderItemRemovalState.Refused },
         { new HttpRequestException("", null, HttpStatusCode.RequestTimeout), OrderItemRemovalState.Unconfirmed },
         { new HttpRequestException("", null, HttpStatusCode.BadGateway), OrderItemRemovalState.Unconfirmed },
@@ -48,7 +54,58 @@ public sealed class OrderItemRemovalRulesTests
     public void TheNotice_FollowsTheRequest(OrderStatus status, OrderItemRemovalState state, int minutesAgo, OrderItemChangeKind? expected)
     {
         var now = new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc);
-        Assert.Equal(expected, OrderItemChange.For(new OrderItemChangeFacts(status, state, now.AddMinutes(-minutesAgo), null, null), now)?.Kind);
+        Assert.Equal(expected, OrderItemChange.For(new OrderItemChangeFacts(FoodPlatform.TrendyolYemek, status, state, now.AddMinutes(-minutesAgo), null, null), now)?.Kind);
+    }
+
+    /// <summary>
+    /// Yemeksepeti reports the result by itself, so an order asked for once or twice only waits for it. After "no answer" the
+    /// restaurant may ask again, but not while an answer may still come, and not once the order has left the kitchen.
+    /// </summary>
+    [Theory]
+    [InlineData(OrderStatus.Preparing, OrderItemRemovalState.Calling, 1, OrderItemChangeKind.Waiting, false)]
+    [InlineData(OrderStatus.Preparing, OrderItemRemovalState.Checking, 1, OrderItemChangeKind.Waiting, false)]
+    // The Worker did not run: nobody asks again by itself any more.
+    [InlineData(OrderStatus.Preparing, OrderItemRemovalState.Calling, 6, OrderItemChangeKind.Unknown, true)]
+    [InlineData(OrderStatus.Preparing, OrderItemRemovalState.Unconfirmed, 3, OrderItemChangeKind.Unknown, true)]
+    [InlineData(OrderStatus.ReadyForPickup, OrderItemRemovalState.Unconfirmed, 3, OrderItemChangeKind.Unknown, false)]
+    [InlineData(OrderStatus.Preparing, OrderItemRemovalState.Refused, 1, OrderItemChangeKind.Refused, false)]
+    [InlineData(OrderStatus.ReadyForPickup, OrderItemRemovalState.AmountsUnknown, 60, OrderItemChangeKind.ChangedWithoutAmounts, false)]
+    [InlineData(OrderStatus.Delivered, OrderItemRemovalState.AmountsUnknown, 60, null, false)]
+    public void OnYemeksepeti_TheNoticeWaitsForThePlatforms(OrderStatus status, OrderItemRemovalState state, int minutesAgo, OrderItemChangeKind? expected, bool mayAskAgain)
+    {
+        var now = new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
+        var at = now.AddMinutes(-minutesAgo);
+        Assert.Equal(expected, OrderItemChange.For(new OrderItemChangeFacts(FoodPlatform.Yemeksepeti, status, state, at, null, at), now)?.Kind);
+        Assert.Equal(mayAskAgain, OrderItemRemovals.CanBeSentAgain(FoodPlatform.Yemeksepeti, status, state, at, now));
+    }
+
+    [Theory]
+    // Trendyol Go sends no wish and takes any number.
+    [InlineData(FoodPlatform.TrendyolYemek, null, 3, false, 1, 3, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.Remove, 1, false, 1, 1, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.Remove, 3, true, 3, 3, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.ReduceQuantity, 3, false, 0, 0, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.ReduceQuantity, 3, true, 1, 2, false)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.ReduceQuantity, 1, true, 0, 0, false)]
+    // After a call to the customer, each as a whole.
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.CallCustomerAndReplace, 2, false, 2, 2, true)]
+    [InlineData(FoodPlatform.Yemeksepeti, OrderItemUnavailabilityHandling.CancelOrder, 1, false, 1, 1, true)]
+    [InlineData(FoodPlatform.Yemeksepeti, null, 2, true, 2, 2, true)]
+    public void WhatMayGo_AndAfterACall_IsOneRule(
+        FoodPlatform platform, OrderItemUnavailabilityHandling? wish, int quantity, bool reducesQuantity, int least, int most, bool afterACall)
+    {
+        var units = OrderItemRemovals.UnitsFor(platform, wish, quantity, block: null, reducesQuantity);
+        Assert.Equal(new OrderItemRemovalUnits(least, most) { NeedsACall = afterACall }, units);
+        // No request can name the product: it stays, whatever is switched on, and the reason is kept.
+        foreach (var block in Enum.GetValues<OrderItemRemovalBlock>())
+        {
+            if (platform == FoodPlatform.Yemeksepeti)
+                Assert.Equal(new OrderItemRemovalUnits(0, 0) { Block = block }, OrderItemRemovals.UnitsFor(platform, wish, quantity, block, reducesQuantity));
+        }
+
+        Assert.False(units.Allows(0));
+        Assert.Equal(most > 0, units.Allows(most));
+        Assert.False(units.Allows(most + 1));
     }
 
     /// <summary>An order the platform may cancel comes before everything else, but only when Wasla's own tries are used up.</summary>
@@ -60,7 +117,7 @@ public sealed class OrderItemRemovalRulesTests
     public void AnOrderThePlatformDoesNotKnowAbout_IsSaidFirst(OrderStatus status, int tries, OrderItemRemovalState? state, OrderItemChangeKind? expected)
     {
         var now = new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc);
-        var facts = new OrderItemChangeFacts(status, state, now, null, now.AddMinutes(-1), PackageStepDue: OrderStatus.Preparing, PackageStepTries: tries);
+        var facts = new OrderItemChangeFacts(FoodPlatform.TrendyolYemek, status, state, now, null, now.AddMinutes(-1), PackageStepDue: OrderStatus.Preparing, PackageStepTries: tries);
         Assert.Equal(expected, OrderItemChange.For(facts, now)?.Kind);
     }
 
@@ -70,7 +127,7 @@ public sealed class OrderItemRemovalRulesTests
     public void AClosedPackageWithoutItsSuccessor_IsSaidAfterAWhile(int minutesAgo, OrderItemChangeKind? expected)
     {
         var now = new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc);
-        var facts = new OrderItemChangeFacts(OrderStatus.Preparing, null, null, null, null, PackageClosedAt: now.AddMinutes(-minutesAgo));
+        var facts = new OrderItemChangeFacts(FoodPlatform.TrendyolYemek, OrderStatus.Preparing, null, null, null, null, PackageClosedAt: now.AddMinutes(-minutesAgo));
         Assert.Equal(expected, OrderItemChange.For(facts, now)?.Kind);
     }
 

@@ -643,6 +643,87 @@ public sealed class YemeksepetiDirectUnitTests
             """;
     }
 
+    // --- Taking products out (WAS-375) ---
+
+    [Fact]
+    public async Task RemoveItems_SendsWholeProductsAsARemoval_AndFewerAsWhatIsLeft_ToTheOrdersOwnAddress()
+    {
+        var middleware = new RecordingHandler { StatusAnswer = HttpStatusCode.Accepted };
+
+        await Client(middleware).RemoveItemsAsync(
+            Connection(), ModifiableOrder(), [new ProviderItemRemoval(0, "Köfte", 2, 2), new ProviderItemRemoval(2, "Lahmacun", 3, 2)], CancellationToken.None);
+
+        Assert.Equal(["POST /v2/login", "POST /v2/order/tok-m/modifications/product"], middleware.Lines);
+        Assert.Equal(
+            """
+            {"modifications":{"products":[{"id":"k1","remoteCode":"pos-1","modification":{"type":"REMOVAL"}},{"id":"k3","remoteCode":"pos-3","quantity":"1","modification":{"type":"CHANGE","properties":["quantity"]}}]}}
+            """.Trim(),
+            middleware.Bodies[1]);
+    }
+
+    public static TheoryData<string, int, string, int, int> ChoicesThatAreNotTheOrders => new()
+    {
+        { "no such line", 9, "Köfte", 2, 2 },
+        { "another product", 0, "Ayran", 2, 2 },
+        { "another quantity", 0, "Köfte", 3, 3 },
+        { "more than there are", 0, "Köfte", 2, 3 },
+        { "none", 0, "Köfte", 2, 0 },
+        { "two products with one id", 3, "Su", 1, 1 },
+        { "no code", 5, "Çorba", 1, 1 },
+        { "an empty code", 6, "Künefe", 1, 1 }
+    };
+
+    /// <summary>A choice that does not fit the stored order fails before a login, and so does one that would leave nothing.</summary>
+    [Theory]
+    [MemberData(nameof(ChoicesThatAreNotTheOrders))]
+    public async Task RemoveItems_ThatAreNotTheOrders_SendNothing(string what, int line, string name, int of, int quantity)
+    {
+        var middleware = new RecordingHandler();
+        var credentials = new CountingCredentials();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Client(middleware).RemoveItemsAsync(
+            Connection(credentials), ModifiableOrder(), [new ProviderItemRemoval(line, name, of, quantity)], CancellationToken.None));
+
+        Assert.True(middleware.Lines.Count == 0 && credentials.Calls == 0, what);
+    }
+
+    [Fact]
+    public async Task RemoveItems_OfEverything_OrToAnotherHost_OrWithoutAnAddress_SendNothing()
+    {
+        var middleware = new RecordingHandler();
+        var client = Client(middleware);
+        ProviderItemRemoval[] all = [new(0, "Köfte", 2, 2), new(1, "Ayran", 1, 1)];
+        const string Two = """[{"id":"k1","remoteCode":"pos-1","name":"Köfte","quantity":"2"},{"id":"k2","remoteCode":"pos-2","name":"Ayran","quantity":"1"}]""";
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.RemoveItemsAsync(Connection(), ModifiableOrder(products: Two), all, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.RemoveItemsAsync(Connection(), ModifiableOrder(products: Two), [], CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.RemoveItemsAsync(
+            Connection(), ModifiableOrder("https://elsewhere.example/v2/order/tok-m/modifications/product", Two), [all[0]], CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.RemoveItemsAsync(Connection(), ModifiableOrder("", Two), [all[0]], CancellationToken.None));
+
+        Assert.Empty(middleware.Lines);
+    }
+
+    [Fact]
+    public void ProductsAreKnownByCode_OnlyWithBothCodes_AndOnOneLine()
+    {
+        const YemeksepetiProductCode Known = YemeksepetiProductCode.Known, Twice = YemeksepetiProductCode.OnTwoLines, Missing = YemeksepetiProductCode.Missing;
+        Assert.Equal([Known, Known, Known, Twice, Twice, Missing, Missing], YemeksepetiProducts.CodesOf(ModifiableOrder().StoredPayloadJson));
+        foreach (var unreadable in new[] { null, "", "{", "[]", "{}", """{"products":{}}""" })
+            Assert.Empty(YemeksepetiProducts.CodesOf(unreadable));
+    }
+
+    private static ProviderOrderReference ModifiableOrder(string url = "https://middleware.example/v2/order/tok-m/modifications/product", string? products = null) =>
+        new("tok-m", $$"""
+            {"token":"tok-m","expeditionType":"delivery","delivery":{"riderPickupTime":null},
+             "callbackUrls":{"orderProductModificationUrl":"{{url}}"},
+             "products":{{products ?? """
+             [{"id":"k1","remoteCode":"pos-1","name":"Köfte","quantity":"2"},{"id":"k2","remoteCode":"pos-2","name":"Ayran","quantity":"1"},
+              {"id":"k3","remoteCode":"pos-3","name":"Lahmacun","quantity":3},{"id":"k4","remoteCode":"pos-4","name":"Su","quantity":"1"},{"id":"k4","remoteCode":"pos-4","name":"Su","quantity":"1"},
+              {"id":"k6","remoteCode":null,"name":"Çorba","quantity":"1"},{"id":"k7","remoteCode":" ","name":"Künefe","quantity":"1"}]
+             """}}}
+            """);
+
     private static ProviderOrderReference Reference(string token, string? expected, string? accepted = "default", string? rejected = "default")
     {
         var acceptedUrl = accepted == "default" ? $"https://middleware.example/v2/order/status/{token}" : accepted;

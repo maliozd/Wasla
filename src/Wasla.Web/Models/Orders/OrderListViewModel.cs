@@ -89,6 +89,9 @@ public sealed class OrderListViewModel
 
         public string CustomerName { get; set; } = string.Empty;
         public decimal TotalAmount { get; set; }
+
+        /// <summary>The order changed and its new total is not known (WAS-375): the list shows none.</summary>
+        public bool TotalIsUnknown { get; set; }
         public OrderStatus Status { get; set; }
         /// <summary>When Wasla first stored the order (UTC).</summary>
         public DateTime ReceivedAtUtc { get; set; }

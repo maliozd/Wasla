@@ -162,7 +162,7 @@
                                 <span class="wasla-dash-dot is-@o.Status.ToString().ToLowerInvariant()">@L[$"OrderStatus.{o.Status}"]</span>
                                 <partial name="_OrderRefundMark" model="o.RefundState" />
                             </td>
-                            <td role="cell" class="wasla-dash-orders__end"><bdi>@OrderUiHelper.FormatMoney(o.TotalAmount)</bdi></td>
+                            <td role="cell" class="wasla-dash-orders__end"><bdi>@(o.TotalIsUnknown ? L["Orders.ItemChange.TotalUnknown"].Value : OrderUiHelper.FormatMoney(o.TotalAmount))</bdi></td>
                             <td role="cell" class="wasla-dash-orders__end wasla-dash-orders__time">
                                 @await Html.PartialAsync("_ReceivedAtTime", new ReceivedAtTimeModel(o.OrderedAtUtc, local, Model.Today))
                                 @if (!o.OrderedAtIsFromPlatform)

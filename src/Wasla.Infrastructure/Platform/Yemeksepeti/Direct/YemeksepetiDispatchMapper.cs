@@ -68,7 +68,7 @@ internal static class YemeksepetiDispatchMapper
                     return null;
                 }
 
-                var quantity = (int)Math.Max(1, Math.Round(Number(product, "quantity") ?? 1));
+                var quantity = YemeksepetiProducts.Quantity(product) ?? 1;
                 var paid = Number(product, "paidPrice") ?? 0m;
                 var unit = Number(product, "unitPrice") ?? (quantity > 0 ? paid / quantity : paid);
                 var options = new List<ExternalOrderItemOptionDto>();
