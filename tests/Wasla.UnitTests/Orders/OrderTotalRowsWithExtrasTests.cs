@@ -94,6 +94,27 @@ public sealed class OrderTotalRowsWithExtrasTests
     }
 
     /// <summary>
+    /// What each line adds to the total: two of 100 with an extra of 30 and one of 50 with an extra of 20. The extras count as
+    /// the total says, and where it says nothing, for each product. What one of two costs leaves an extra that counts once.
+    /// </summary>
+    [Theory]
+    [InlineData("330", null, null, 260, 130)]
+    [InlineData("363", "33", null, 260, 130)]
+    [InlineData("300", null, null, 230, 100)]
+    [InlineData("330", "30", null, 230, 100)]
+    [InlineData("343", "33", "20", 260, 130)]
+    [InlineData("999", "33", null, 260, 130)]
+    public void ALine_CostsWhatItAddsToTheTotal(string total, string? vat, string? discount, int line, int unit)
+    {
+        var order = Yemeksepeti(total, vat, discount, "0",
+            Product(2, 100, """{ "name": "Ekstra peynir", "price": "30", "quantity": 1, "type": "EXTRA", "children": [] }"""),
+            Product(1, 50, """{ "name": "Ekstra sos", "price": "20", "quantity": 1, "type": "EXTRA", "children": [] }"""),
+            Product(3, 0, NoExtras));
+
+        Assert.Equal([new OrderLineAmount(line, unit), new OrderLineAmount(70m, 70m), new OrderLineAmount(0m, 0m)], OrderTotalRows.LineAmounts(order));
+    }
+
+    /// <summary>
     /// Two products of 275 that have the extra of 25 and the choice of 10 in their price. The extras are never added again,
     /// also where that would reach the total: 550 + 25 + 10 - 15 is 570.
     /// </summary>
@@ -119,6 +140,7 @@ public sealed class OrderTotalRowsWithExtrasTests
 
         Assert.Equal([25m, 10m], Assert.Single(order.Items).Options.Select(o => o.Price));
         AssertRows(order, 550m, (decimal?)discountRow, null, feeOutside: false);
+        Assert.Equal([new OrderLineAmount(550m, 275m)], OrderTotalRows.LineAmounts(order));
     }
 
     /// <summary>The mock clients put the extras in the line on both platforms: their receipts keep the subtotal they had.</summary>

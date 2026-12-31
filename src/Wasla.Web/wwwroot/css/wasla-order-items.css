@@ -83,11 +83,16 @@ body.wasla-tenant.wasla-app .wasla-order-print-btn.is-due { border: 2px solid va
 .wasla-removal__pick { display: flex; align-items: center; gap: 12px; min-height: 52px; padding-block: 8px; cursor: pointer; }
 .wasla-removal__pick .form-check-input { flex: none; width: 22px; height: 22px; margin: 0; border-color: var(--oi-line-strong); }
 :is(.wasla-removal__pick, .wasla-removal__call) .form-check-input:checked { border-color: var(--oi-out); background-color: var(--oi-out); }
+/* A product that cannot be taken out: nothing to press, so it has no box and no frame. */
+.wasla-removal__line.is-blocked { border-color: transparent; background: var(--wasla-surface-muted); }
 .wasla-removal__line.is-blocked .wasla-removal__pick { cursor: default; }
 .wasla-removal__line.is-blocked :is(.wasla-removal__qty, .wasla-removal__name) { color: var(--oi-muted); }
+.wasla-removal__stays { flex: none; width: 22px; color: var(--oi-muted); font-size: 18px; line-height: 1; text-align: center; }
 .wasla-removal__qty { flex: none; min-width: 34px; font-size: 16px; font-weight: 700; }
 .wasla-removal__text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .wasla-removal__name { display: block; font-size: 16px; font-weight: 600; line-height: 22px; }
+/* The note has the look it has in an order's details; here it only takes a line of its own. */
+:where(.wasla-removal__text > .wasla-od-item__note) { display: block; }
 .wasla-removal__text small { display: block; color: var(--oi-muted); font-size: 14px; line-height: 20px; }
 .wasla-removal__text small.is-wish { color: var(--oi-warn); font-weight: 500; }
 .wasla-removal__price { flex: none; color: var(--oi-muted); font-size: 15px; font-variant-numeric: tabular-nums; }
