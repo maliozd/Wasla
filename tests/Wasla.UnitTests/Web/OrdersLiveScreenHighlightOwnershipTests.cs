@@ -38,7 +38,7 @@ public sealed class OrdersLiveScreenHighlightOwnershipTests
         var tableJs = ReadWwwroot("js", "orders", "orders-table.js");
         var storeJs = ReadWwwroot("js", "orders", "orders-live-store.js");
 
-        var renderIdx = storeJs.IndexOf("diff = renderSnapshot(snapshot);", StringComparison.Ordinal);
+        var renderIdx = storeJs.IndexOf("diff = drawMoving(snapshot);", StringComparison.Ordinal);
         var markIdx = storeJs.IndexOf("O.table.markOrdersAsRecentlyNew(meta.newIds)", StringComparison.Ordinal);
         var applyAfterMark = storeJs.IndexOf("O.table.applyNewOrderVisualState()", markIdx, StringComparison.Ordinal);
         Assert.True(renderIdx >= 0 && markIdx > renderIdx && applyAfterMark > markIdx);
