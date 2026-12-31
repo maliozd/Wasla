@@ -19,19 +19,6 @@ internal enum PieceDirection
 /// <summary>A piece of text with one style and one direction. It never mixes with its neighbours' direction.</summary>
 internal readonly record struct TextPiece(string Text, TextStyle Style, PieceDirection Direction = PieceDirection.OwnText);
 
-/// <summary>What gives way when a product's name and its amount do not fit beside each other.</summary>
-internal enum ProductNameRoom
-{
-    /// <summary>The name wraps beside the amount, inside a word if it has to.</summary>
-    BesideTheAmount,
-
-    /// <summary>The same as long as every word stays whole. Otherwise the name has the line to itself.</summary>
-    BesideTheAmountInWholeWords,
-
-    /// <summary>The name has the line to itself; the amount stands at the end of its last line, or under it.</summary>
-    TheWholeLine
-}
-
 /// <summary>
 /// Sets text on a receipt of one width, from the top down, and paints it at the end, when the height is known. Positions
 /// are counted from the side where the language starts; an Arabic page is the mirror image. Margins between two blocks do
@@ -167,8 +154,13 @@ internal sealed class ReceiptPage(int width, bool rightToLeft, bool thickerText 
         PlaceBeside(onOneBaseline: true, (start, 0), (end, width - end.Width));
     }
 
-    /// <summary>A product: its quantity, its name and its amount in three columns, the name wrapping in its own.</summary>
-    public void Product(TextPiece quantity, int quantityWidth, TextPiece name, TextPiece? amount, int beforeAmount, ProductNameRoom room)
+    /// <summary>
+    /// A product: its quantity, its name and its amount in three columns, the name wrapping in its own. When one of its words
+    /// would break there but not on a line of its own, the name has the line to itself, and the amount stands at the end of
+    /// its last line or under it.
+    /// </summary>
+    /// <param name="nameAlone">Gives every name the line to itself.</param>
+    public void Product(TextPiece quantity, int quantityWidth, TextPiece name, TextPiece? amount, int beforeAmount, bool nameAlone)
     {
         const int between = 8;
         var count = Set([quantity], width);
@@ -176,13 +168,9 @@ internal sealed class ReceiptPage(int width, bool rightToLeft, bool thickerText 
         // An amount as wide as the name's column leaves no room for a name: it stands alone under it then.
         var nameWidth = width - quantityWidth - between - (price.Width > 0 ? price.Width + beforeAmount : beforeAmount);
         var beside = nameWidth >= width / 4f;
-        var wholeLine = price.Lines.Count == 1 && room switch
-        {
-            ProductNameRoom.TheWholeLine => true,
-            ProductNameRoom.BesideTheAmountInWholeWords => beside && WidestWord([name]) > nameWidth,
-            _ => false
-        };
-        var text = Set([name], beside && !wholeLine ? nameWidth : width - quantityWidth - between);
+        var lineWidth = width - quantityWidth - between;
+        var wholeLine = price.Lines.Count == 1 && (nameAlone || (beside && WidestWord([name], lineWidth) > nameWidth));
+        var text = Set([name], beside && !wholeLine ? nameWidth : lineWidth);
         if (beside && !wholeLine)
         {
             PlaceBeside(onOneBaseline: false, (count, 0), (text, quantityWidth + between), (price, width - price.Width));
@@ -190,7 +178,7 @@ internal sealed class ReceiptPage(int width, bool rightToLeft, bool thickerText 
         }
 
         PlaceBeside(onOneBaseline: false, (count, 0), (text, quantityWidth + between));
-        if (wholeLine && text.Lines.Count > 0 && quantityWidth + between + text.Lines[^1].Width + beforeAmount + price.Width <= width)
+        if (wholeLine && text.Lines.Count > 0 && text.Lines[^1].Width + beforeAmount + price.Width <= lineWidth)
             PlaceOnLastLine(text.Lines[^1], price.Lines[0]);
         else
             Place(price, 0, atEnd: true);

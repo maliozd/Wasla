@@ -1,0 +1,69 @@
+{
+  "tenantDisplayName": "Deneme Burger & Izgara Evi Kadıköy",
+  "platform": "TrendyolYemek",
+  "platformDisplayName": "Trendyol Go by Uber Eats",
+  "waslaOrderNumber": 1048,
+  "externalOrderCode": "11900000002",
+  "shortOrderCode": "2F7",
+  "receivedAtUtc": "2026-12-31T16:42:00Z",
+  "customerName": "Abdurrahman Büyükkaraosmanoğlu",
+  "customerPhone": "0212 000 00 00",
+  "customerCallCode": "73941205",
+  "deliveryAddress": "Örnek Mahallesi Deneme Caddesi Uzunçarşı Sokak No:128/B Güneşli Konakları C Blok Kat:14 Daire:57 Kadıköy / İstanbul",
+  "deliveryAddressDirections": "Eczanenin yanındaki mavi kapı, güvenliğe Wasla deyin",
+  "customerNote": "Lütfen zili çalmayın, bebek uyuyor. Plastik çatal bıçak istemiyorum, 200 TL üzeri para üstü getirin.",
+  "items": [
+    {
+      "quantity": 12,
+      "productName": "Közlenmişpatlıcanlı Kebap Tabağı (Adana, Urfa, Kuzu Şiş) 4 Kişilik",
+      "lineTotal": 10788,
+      "notes": "Acısız olsun, soğan 🚫",
+      "options": [
+        {
+          "name": "Porsiyon: Büyük boy (1,5 porsiyon)",
+          "price": 145.5
+        },
+        {
+          "name": "İçecek: Şekersiz kola 1 L",
+          "price": 65
+        },
+        {
+          "name": "Közlenmiş domates (çıkarıldı)",
+          "price": 0
+        },
+        {
+          "name": "Ekstra közlenmiş patlıcan salatası",
+          "price": 1120.75
+        }
+      ]
+    },
+    {
+      "quantity": 2,
+      "productName": "Çıtır Soğan Halkası",
+      "lineTotal": 259.8,
+      "options": [
+        {
+          "name": "Sarımsaklı mayonez",
+          "price": 12.5
+        }
+      ]
+    },
+    {
+      "quantity": 1,
+      "productName": "Künefe",
+      "lineTotal": 1348
+    }
+  ],
+  "subtotal": 12395.8,
+  "deliveryFee": 49.9,
+  "discountAmount": 99.8,
+  "totalAmount": 12345.9,
+  "paymentMethod": "Kapıda Kredi Kartı",
+  "template": {
+    "showPaymentMethod": true,
+    "language": "tr",
+    "footerText": "Bizi tercih ettiğiniz için teşekkür ederiz.",
+    "showDiscount": true
+  },
+  "fulfillmentMode": "PlatformCourier"
+}

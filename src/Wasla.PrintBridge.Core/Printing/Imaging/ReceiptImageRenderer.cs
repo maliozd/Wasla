@@ -86,11 +86,6 @@ public sealed class ReceiptImageRenderer
 
         private int BetweenEnds => IsTight ? 12 : 24;
 
-        /// <summary>Normal on 80 mm paper breaks a word that does not fit beside its amount: it stays as it was approved, dot for dot.</summary>
-        private ProductNameRoom NameRoom => IsTight
-            ? ProductNameRoom.TheWholeLine
-            : IsNarrow || _percent != 100 ? ProductNameRoom.BesideTheAmountInWholeWords : ProductNameRoom.BesideTheAmount;
-
         private int Sized(int dots) => (dots * _percent + 50) / 100;
 
         private TextStyle Style(int size, int lineHeight, bool bold = false) => new(Sized(size), Sized(lineHeight), bold);
@@ -252,7 +247,7 @@ public sealed class ReceiptImageRenderer
                         new TextPiece(ReceiptText.Product(item.ProductName), Heading),
                         item.LineTotal > 0 ? Money(item.LineTotal, Amount) : null,
                         IsNarrow ? 16 : 24,
-                        NameRoom);
+                        nameAlone: IsTight);
 
                     if (payload.Shows(t => t.ShowProductOptions))
                     {

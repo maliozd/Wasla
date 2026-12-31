@@ -181,12 +181,13 @@ public sealed class ReceiptImageTests
 
     /// <summary>
     /// A word of a product's name is never broken for the amount beside it: the name takes the whole line then. A name whose
-    /// words all fit beside the amount keeps it there, and 80 mm paper in Normal prints as it was approved.
+    /// words all fit beside the amount keeps it there.
     /// </summary>
     [Theory]
     [InlineData(ReceiptPaper.Mm58, "normal")]
     [InlineData(ReceiptPaper.Mm58, "small")]
     [InlineData(ReceiptPaper.Mm80, "small")]
+    [InlineData(ReceiptPaper.Mm80, "normal")]
     [InlineData(ReceiptPaper.Mm80, "extraLarge")]
     public void AWideAmount_DoesNotBreakAWordOfTheName(ReceiptPaper paper, string size)
     {
