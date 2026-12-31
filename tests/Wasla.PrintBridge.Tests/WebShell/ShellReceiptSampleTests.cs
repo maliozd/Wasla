@@ -1,3 +1,4 @@
+using System.Globalization;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.PrintBridge.Localization;
 using Wasla.PrintBridge.Options;
@@ -55,7 +56,9 @@ public sealed class ShellReceiptSampleTests : IDisposable
         Assert.Contains("Lale Kebap", text.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("Lale Lokantasi", text.Text, StringComparison.Ordinal);
         Assert.Contains("Yine bekleriz", text.Text, StringComparison.Ordinal);
-        Assert.Contains("31.12.2026 19:42", text.Text, StringComparison.Ordinal);
+        // The text receipt has the time of the PC's own clock zone, the picture always Turkey's.
+        var received = new DateTime(2026, 12, 31, 16, 42, 0, DateTimeKind.Utc).ToLocalTime();
+        Assert.Contains(received.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture), text.Text, StringComparison.Ordinal);
     }
 
     /// <summary>The page looks for the first difference between two pictures, so the clock may not make one.</summary>
