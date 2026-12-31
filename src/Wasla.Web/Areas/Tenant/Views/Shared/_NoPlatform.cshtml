@@ -1,0 +1,11 @@
+@model Wasla.Web.Ui.NoPlatformNotice
+@using Wasla.Web.Ui
+@* Why the page is empty and the next step of this role, when the business has no platform connection (WAS-291). *@
+<div data-no-platform>
+    <p class="wasla-empty__title" id="waslaNoPlatformTitle">@L[NoPlatformNotice.TitleKey]</p>
+    <p class="wasla-empty__copy">@L[Model.TextKey]</p>
+    @if (Model.MayConnect && Model.ShowAction)
+    {
+        <a class="wasla-btn wasla-btn--quiet mt-3" href="@NoPlatformNotice.ConnectPath">@L[NoPlatformNotice.ActionKey]</a>
+    }
+</div>

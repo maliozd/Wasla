@@ -11,7 +11,18 @@
     <div class="rpt-panel rpt-state">
         <span class="rpt-state__icon" aria-hidden="true"><i class="bi bi-shop"></i></span>
         <h2 class="rpt-state__title">@L["Reports.OpenTime.NoPlatformTitle"]</h2>
-        <p class="rpt-state__text">@L["Reports.OpenTime.NoPlatformText"]</p>
+        @if (Model.NoPlatform is { } noPlatform)
+        {
+            <partial name="_ReportNoPlatform" model="noPlatform" />
+        }
+        else
+        {
+            <p class="rpt-state__text">@L["Reports.OpenTime.NoPlatformText"]</p>
+            @if (Model.Query.HasNonDefaultFilter)
+            {
+                <a class="wasla-btn rpt-btn" href="@Model.Query.ResetUrl()" data-rpt-link>@L["Reports.ResetFilters"]</a>
+            }
+        }
     </div>
 }
 

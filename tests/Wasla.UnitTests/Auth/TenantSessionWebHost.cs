@@ -172,6 +172,7 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         services.AddScoped<ICurrentTenantService, CurrentTenantService>();
         services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();
         services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigationAuthorizationService>();
+        services.AddScoped<Wasla.Web.Ui.NoPlatformReader>();
         services.AddWaslaTenantLandingPages();
         // The tenant role policies Web Program.cs registers (the shared table, also used by Wasla.Api).
         services.AddAuthorization(options => options.AddWaslaTenantRolePolicies());

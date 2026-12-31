@@ -349,6 +349,8 @@
             tableUrl: "/orders/table",
             liveDataUrl: "/orders/live-data",
             canManageOrders: @(navPermissions.CanManageOrders ? "true" : "false"),
+            // The empty screen's next step without a platform: only for whom Platform connections admits (WAS-291).
+            connectPlatformUrl: @Html.Raw(navPermissions.CanManageTenantSettings ? JsonSerializer.Serialize(Wasla.Web.Ui.NoPlatformNotice.ConnectPath) : "null"),
             orderActionPreferenceUrl: @Html.Raw(navPermissions.CanManageOrders ? "\"/order-action-preference\"" : "null"),
             displayCulture: "@System.Globalization.CultureInfo.CurrentUICulture.Name",
             timeZoneId: "@timeZoneId",
@@ -583,6 +585,9 @@
                 ["selectOrderDescription"] = L["Orders.LiveScreen.SelectOrderDescription"].Value,
                 ["noDisplayableOrders"] = L["Orders.LiveScreen.NoDisplayableOrders"].Value,
                 ["noDisplayableOrdersDescription"] = L["Orders.LiveScreen.NoDisplayableOrdersDescription"].Value,
+                ["noPlatform"] = L[Wasla.Web.Ui.NoPlatformNotice.TitleKey].Value,
+                ["noPlatformDescription"] = L[Wasla.Web.Ui.NoPlatformNotice.TextKeyFor(navPermissions.CanManageTenantSettings)].Value,
+                ["connectPlatform"] = L[Wasla.Web.Ui.NoPlatformNotice.ActionKey].Value,
                 ["backToQueue"] = L["Orders.LiveScreen.BackToQueue"].Value,
                 ["detailRetry"] = L["Orders.LiveScreen.DetailRetry"].Value,
                 ["focusQueue"] = L["Orders.LiveScreen.Queue"].Value,

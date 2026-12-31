@@ -2712,6 +2712,9 @@ function attachBrowser(O, global, api) {
     if (kind === "selectOrder") {
       title.textContent = message("selectOrder");
       description.textContent = message("selectOrderDescription");
+    } else if (kind === "noPlatform") {
+      title.textContent = message("noPlatform");
+      description.textContent = message("noPlatformDescription");
     } else {
       title.textContent = message("noDisplayableOrders");
       description.textContent = message("noDisplayableOrdersDescription");
@@ -2719,6 +2722,16 @@ function attachBrowser(O, global, api) {
     empty.appendChild(mark);
     empty.appendChild(title);
     empty.appendChild(description);
+    // The page gives the address only to a user who may connect a platform.
+    const connectUrl = kind === "noPlatform" ? O.opts.connectPlatformUrl : null;
+    if (connectUrl) {
+      const action = document.createElement("a");
+      action.className = "btn btn-outline-secondary wasla-live-empty__action";
+      action.setAttribute("data-live-connect-platform", "");
+      action.href = connectUrl;
+      action.textContent = message("connectPlatform");
+      empty.appendChild(action);
+    }
     return empty;
   }
 
@@ -2740,9 +2753,10 @@ function attachBrowser(O, global, api) {
     return null;
   }
 
-  function showAcceptedEmpty(host) {
+  /** No order to show. Only the server's own "no connection" (WAS-291) says why; an unread status claims nothing. */
+  function showAcceptedEmpty(host, snapshot) {
     removeLivePresentations(host);
-    const kind = "none";
+    const kind = snapshot.sync && snapshot.sync.state === "NotConnected" ? "noPlatform" : "none";
     const existing = hostEmpty(host);
     if (existing && existing.getAttribute("data-live-empty") === kind) return existing;
     if (existing) removeKeepingFocus(existing, host);
@@ -3347,7 +3361,7 @@ function attachBrowser(O, global, api) {
       abandonDetail();
       selectedOrderId = null;
       selectionDismissed = false;
-      showAcceptedEmpty(host);
+      showAcceptedEmpty(host, snapshot);
       if (focusedId && document.activeElement !== focused) host.focus({ preventScroll: true });
       return finishRender({ added: 0, removed: 0, changed: 0, unchanged: 0, timeUpdates: 0, moved: 0 });
     }
@@ -3482,7 +3496,7 @@ function attachBrowser(O, global, api) {
     const focusedCard = focused && focused.closest ? focused.closest(".wasla-live-screen-card, .wasla-live-summary-row") : null;
     const focusedId = focusedCard && focusedCard.getAttribute("data-order-id");
     if (!orders.length) {
-      showAcceptedEmpty(host);
+      showAcceptedEmpty(host, snapshot);
       if (focusedId && document.activeElement !== focused) host.focus({ preventScroll: true });
       return finishRender({ added: 0, removed: 0, changed: 0, unchanged: 0, timeUpdates: 0, moved: 0 });
     }
