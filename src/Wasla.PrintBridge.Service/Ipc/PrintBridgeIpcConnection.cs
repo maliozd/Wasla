@@ -409,7 +409,7 @@ internal sealed class PrintBridgeIpcConnection
             case PrintBridgeIpcProtocol.ReceiptGet:
             {
                 var receipt = Payload<IpcReceiptGetPayload>(request);
-                return new IpcReceiptResult(await engine.GetReceiptTextAsync(receipt.JobId, ct).ConfigureAwait(false));
+                return new IpcReceiptResult(await engine.GetReceiptAsync(receipt.JobId, ct).ConfigureAwait(false));
             }
 
             case PrintBridgeIpcProtocol.ReceiptSettingsGet:

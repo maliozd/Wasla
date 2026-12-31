@@ -106,7 +106,11 @@
               <p class="pb-paper-platform" id="paper-platform"></p>
               <p class="pb-paper-codes pb-number" id="paper-codes"><bdi dir="ltr" id="paper-codes-text"></bdi></p>
               <!-- The receipt as it was printed (WAS-362). It scrolls by itself, so it takes keyboard focus. -->
-              <pre class="pb-paper-text" id="paper-text" dir="ltr" role="region" tabindex="0" data-i18n-label="Shell.Receipts.Content" hidden></pre>
+              <div class="pb-paper-text" id="paper-text" role="region" tabindex="0" data-i18n-label="Shell.Receipts.Content" hidden>
+                <!-- The drawn receipt (WAS-332). Its text stays there for screen readers, and is what is shown without a picture. -->
+                <canvas class="pb-paper-picture" id="paper-picture" aria-hidden="true" hidden></canvas>
+                <pre class="pb-paper-words" id="paper-words" dir="ltr"></pre>
+              </div>
               <!-- With the receipt's content, and in a narrow window, the heading moves into this line; it is read out once, from the heading. -->
               <p class="pb-paper-status"><span class="pb-paper-status-heading" id="paper-status-heading" aria-hidden="true"></span><span id="paper-status"></span></p>
             </div>

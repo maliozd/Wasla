@@ -531,20 +531,30 @@ public sealed class PrintBridgeRuntime : IDisposable, IPrintBridgeStatusSource, 
     }
 
     /// <summary>
-    /// The receipt's text for the app's preview (WAS-362), made by the formatter that prints. Its clock stands at the time of
-    /// the print, because a pre-order's time is printed with or without its day. Neither the text nor the payload is stored
-    /// or logged here.
+    /// The receipt for the app's preview (WAS-362), made by what prints: always its text, and its picture while the chosen
+    /// printer is sent pictures (WAS-332). Their clock stands at the time of the print, because a pre-order's time is printed
+    /// with or without its day. Neither the receipt nor the payload is stored or logged here.
     /// </summary>
-    public async Task<string?> GetReceiptTextAsync(Guid jobId, CancellationToken ct)
+    public async Task<PrintBridgeReceiptCopy?> GetReceiptAsync(Guid jobId, CancellationToken ct)
     {
         if (_historyStore.FindByJobId(jobId) is not { } entry)
             return null;
 
         var payload = await _client.GetReceiptPayloadAsync(jobId, ct).ConfigureAwait(false);
-        return string.IsNullOrWhiteSpace(payload)
-            ? null
-            : new ReceiptFormatter(new StoppedClock(entry.DisplayTimeUtc)).Format(payload);
+        if (string.IsNullOrWhiteSpace(payload))
+            return null;
+
+        var clock = new StoppedClock(entry.DisplayTimeUtc);
+        var (_, bridge, _) = _holder.Snapshot();
+        var image = TryDraw(bridge.ReceiptFormFor(bridge.PrinterName), paper => new ReceiptImageRenderer(clock).Render(payload, paper));
+        return new PrintBridgeReceiptCopy(
+            new ReceiptFormatter(clock).Format(payload),
+            // One that would not fit into an answer to the app is shown as text there.
+            image is { Height: <= MaxPictureHeight } ? new PrintBridgeReceiptPicture(image.Width, image.Height, image.Rows(0, image.Height).ToArray()) : null);
     }
+
+    /// <summary>One metre of paper; with 72 bytes a row it stays well below <see cref="Ipc.PrintBridgeIpcProtocol.MaxServiceFrameBytes"/>.</summary>
+    private const int MaxPictureHeight = 8000;
 
     private sealed class StoppedClock(DateTime utcNow) : TimeProvider
     {
