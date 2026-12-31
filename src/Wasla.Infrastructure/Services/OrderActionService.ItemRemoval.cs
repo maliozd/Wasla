@@ -302,8 +302,8 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
 
     /// <summary>
     /// What a failed call says. Null: the request certainly reached nothing (<see cref="ProviderStepCertainlyNotApplied"/>, or
-    /// the login before it was answered with an error), so no trace of it stays. A 4xx answer is the provider's refusal. A timeout, a lost connection, a 5xx and everything
-    /// else are no answer.
+    /// the login before it was answered with an error), so no trace of it stays. A 4xx answer is the provider's refusal. A
+    /// timeout, a lost connection, a 5xx and everything else are no answer.
     /// </summary>
     internal static OrderItemRemovalState? ItemRemovalAnswer(Exception exception)
     {
@@ -373,8 +373,9 @@ public sealed partial class OrderActionService : IOrderPackageFollowUp
         if (order is null || !OrderItemRemovals.ResultComesAsANotice(order.Platform))
             return;
 
-        // Whatever happened to the request meanwhile, the notice included, ends this.
+        // Whatever happened to the order meanwhile, the notice and a cancellation included, ends this.
         var stillThis = db.Orders.Where(o => o.Id == orderId
+            && o.InternalStatus == order.InternalStatus
             && o.ItemRemovalState == order.ItemRemovalState && o.ItemRemovalSentAt == order.ItemRemovalSentAt && o.ItemsChangedAt == order.ItemsChangedAt);
 
         // Once by itself, and only while the answer is still of use: after a long stop nobody waits for it any more.

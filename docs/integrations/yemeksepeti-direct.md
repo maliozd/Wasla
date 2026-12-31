@@ -8,7 +8,7 @@ How Wasla works as a Yemeksepeti restaurant's POS through the Delivery Hero POS 
 - The restaurant accepts or rejects it in Wasla.
 - The middleware reports cancellations.
 
-This page covers the plugin endpoints in Wasla.Api, the Remote ID routing, connecting a restaurant by its Yemeksepeti link or code (WAS-328), the middleware client in `Wasla.Integrations`, pickup orders (WAS-320), marking an order ready (WAS-338), the settings and what is not verified. Store availability, product sale status and opening hours are WAS-284: what the middleware offers for them, and what Wasla builds, is in [yemeksepeti-store-menu.md](yemeksepeti-store-menu.md). The public host is WAS-305.
+This page covers the plugin endpoints in Wasla.Api, the Remote ID routing, connecting a restaurant by its Yemeksepeti link or code (WAS-328), the middleware client in `Wasla.Integrations`, pickup orders (WAS-320), marking an order ready (WAS-338), taking products out of an order (WAS-375), the settings and what is not verified. Store availability, product sale status and opening hours are WAS-284: what the middleware offers for them, and what Wasla builds, is in [yemeksepeti-store-menu.md](yemeksepeti-store-menu.md). The public host is WAS-305.
 
 Sources (read 2026-12-18):
 
@@ -133,7 +133,7 @@ After the order is stored, the receiver completes the restaurant's setup if it i
 - the store check;
 - Auto Approve and the automatic receipt.
 
-A repeated or concurrent dispatch of the same order updates or leaves the existing order and answers with the same `remoteOrderId`. It never creates a second order.
+A repeated or concurrent dispatch of the same order updates or leaves the existing order and answers with the same `remoteOrderId`. It never creates a second order. An order whose products have changed since is left as it is, so a repeated dispatch brings nothing back (WAS-375).
 
 `test: true` orders are stored like any other. Test orders must go to a test tenant, never to a live restaurant's tenant.
 
@@ -182,7 +182,8 @@ The Worker fetches nothing from Yemeksepeti, so its pass cannot say whether orde
   | `HIDE_RIDER_WAITING_WARNING` | "Kurye geldi" again: the contract has no notice that a rider left |
 
   The two waiting notices carry `occurredAt`. The newest counts (`Order.CourierWaitingNoticeAt`), so one that arrives late undoes nothing. `riderWaitingWarnings` (`waitingStartsAt`, and `waitingFeeAppliesAt`, from when a waiting fee applies) is not read; the contract does not say who pays it or how much. **Not verified:** none of the three has been seen, on staging or in production.
-- Other statuses (modification results) are acknowledged and change nothing.
+- **The result of a product modification (WAS-375).** `PRODUCT_ORDER_MODIFICATION_SUCCESSFUL` and `PRODUCT_ORDER_MODIFICATION_FAILED`: [Taking products out of an order](#taking-products-out-of-an-order-was-375).
+- Other statuses are acknowledged and change nothing.
 - They are applied even when the tenant's Yemeksepeti connection is inactive (an internal state; no restaurant switch sets it, WAS-343): the order already exists, so a cancellation or a pickup is never answered `404` and lost. A new order on an inactive connection is refused.
 
 ## Connecting a restaurant (WAS-328)
@@ -336,6 +337,42 @@ A Vendor Delivery Order (`expeditionType` `delivery`, `riderPickupTime` null or 
 - A Vendor Delivery Order then waits in Ready until its courier leaves ([The restaurant's own courier](#the-restaurants-own-courier-was-319)).
 - **Not verified:** no `preparation-completed` has been sent to the staging or production middleware. The tests use an in-memory middleware and a recording handler.
 
+## Taking products out of an order (WAS-375)
+
+"Modify Order Products" of the POS Middleware API and "Update Order Status" of the POS Plugin API (read 2026-12-26 and 2026-12-31). What Wasla makes of it, with the states, the one repetition and the rules of what may go, is in [lifecycle.md](../orders/lifecycle.md#on-yemeksepeti).
+
+**The request.** `YemeksepetiFoodPlatformClient.RemoveItemsAsync` sends one `POST` to the order's `callbackUrls.orderProductModificationUrl`, with the same login and the same address check as accept and reject:
+
+```json
+{"modifications":{"products":[{"id":"…","remoteCode":"…","modification":{"type":"REMOVAL"}}]}}
+```
+
+- `id` and `remoteCode` are the product's own from the stored order. The client checks the line's name and quantity, and sends nothing when they differ, when an id names two lines, or when nothing would be left.
+- Fewer of a product is `{"type":"CHANGE","properties":["quantity"]}` with `quantity` as the number that is **left**, a text above "0", as in the contract's example. `Platform:Yemeksepeti:ReduceQuantityEnabled` lets it through; it is off.
+- A single topping cannot be taken out in Wasla.
+- By the contract only after the accept, and one modification at a time: "Make sure you receive the response … before making a new request". A change sent together with the accept is possible there; Wasla does not do it.
+
+**Its answer.** 202 (the request was taken over), 400, 401, 404, 500, and 409 when another modification is running or the order's state does not allow it.
+
+**The result** comes as a status update to the plugin endpoint:
+
+| Status | Carries | Wasla |
+| --- | --- | --- |
+| `PRODUCT_ORDER_MODIFICATION_SUCCESSFUL` | `updatedOrder`, the order in the shape of the dispatch, "mandatorily sent" | Takes its `products`, `price` and `discounts` (`YemeksepetiChangedOrder`). Products are matched by `id`, then by name and unit price. An order that cannot be read in every part Wasla needs is not used at all, and the log says which part, never its content |
+| `PRODUCT_ORDER_MODIFICATION_FAILED` | An error code in `message`, for example `INVALID_TOTAL_PRICE_CHANGE`, `UNKNOWN_PRODUCT_ID`, `PARTIAL_REMOVAL_NOT_ALLOWED` | Logs the code as a warning. The screens say only that Yemeksepeti did not accept it |
+
+**Seen once** (test restaurant, 2026-12-31, outside Wasla): after the accept, one `REMOVAL` was answered with 202 and an empty body, and about two seconds later the middleware reported `PRODUCT_ORDER_MODIFICATION_SUCCESSFUL`.
+
+**What a real order still has to show.** Each needs the owner's own yes:
+
+1. The body of that notice: whether `updatedOrder` is there and has the dispatch's shape, whether the products keep their `id`, and what total, VAT and discount it states. Until then the order may end in "total not known".
+2. The same through Wasla's own screens, with a paid topping, a discount and a second product taken out afterwards.
+3. A refusal: which code comes, and whether a 409 comes instead.
+4. A request for a product that is already out: the case of the one repetition.
+5. Whether the middleware sends the notice again when Wasla does not answer it.
+6. Fewer of a product (`CHANGE`), before the switch goes on.
+7. The new amount for an order that is paid at the door.
+
 ## Settings
 
 | Key | Where | Meaning |
@@ -344,6 +381,7 @@ A Vendor Delivery Order (`expeditionType` `delivery`, `riderPickupTime` null or 
 | `Platform:Yemeksepeti:CallbackBaseUrl` | `wasla.env` | The one https origin that accept and reject may go to, when it is not the login host. Empty by default. In Real mode the hosts refuse to start with a value that is not an https origin |
 | `Platform:Yemeksepeti:TokenPath` | committed | `/v2/login` |
 | `Platform:Yemeksepeti:PluginUsername`, `:PluginPassword` | `secrets.env` | Wasla's plugin username and password for the middleware login, for every restaurant (WAS-328). Read by Web, Api and Worker (accept and reject run in each). Secrets; never logged or shown |
+| `Platform:Yemeksepeti:ReduceQuantityEnabled` | optional | Lets the restaurant take some units of a product out when the customer asked for that (WAS-375). Default off: it was never tried. Read by Web and Worker |
 | `YemeksepetiDirect:Enabled` | `wasla.env` | Receiver on or off (default off) |
 | `YemeksepetiDirect:MaxBodyBytes` | optional | Default and maximum 1 MiB |
 | `YemeksepetiDirect:PluginSecret` | `secrets.env` | The JWT secret. A secret; never logged |
@@ -378,6 +416,7 @@ When the receiver is on, Wasla.Api refuses to start when the secret is missing o
 - `YemeksepetiDirectReceiverTests`: the real Api pipeline over SQLite, Real mode against an in-memory middleware for accept and reject; the `ready` answer, and which failed orders mark which restaurant (WAS-344).
 - `YemeksepetiWebhookMonitorTests`: the check of the public address against a local server. `YemeksepetiOrderIntakeTests`: the badge's rule and its reader. `LiveScreenYemeksepetiBadgeBrowserTests` (headless Chromium): the four situations in one open page, and the badge at 390 to 1,280 px, right to left and dark.
 - `YemeksepetiDirectUnitTests`: token, mapper, settings, client.
+- Taking products out (WAS-375): the tests named in [lifecycle.md](../orders/lifecycle.md#taking-a-sold-out-product-out-of-an-order-was-375).
 - `YemeksepetiConnectionWebTests` (the real tenant pipeline: the form in four cultures, every state, correction, roles, antiforgery, another tenant, Help), `YemeksepetiSetupStepsTests` and `YemeksepetiConnectionBrowserTests` (headless Chromium: layouts at 1440 and 390 px, Arabic right to left, both themes, badge contrast) cover the restaurant's page.
 - `YemeksepetiConnectionAdoptionTests` and `CliAdoptYemeksepetiConnectionTests` cover the move of a connection made before WAS-328: plan, apply, a second run, a partial run, refusals, and output without a credential.
 - `AdminYemeksepetiSetupsWebTests` covers the operator's pages over real HTTP: four cultures, the steps, a stale step, the unknown-Remote-ID list, sign-in and antiforgery.
