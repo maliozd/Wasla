@@ -396,7 +396,7 @@ A Vendor Delivery Order (`expeditionType` `delivery`, `riderPickupTime` null or 
 ```
 
 - `id` and `remoteCode` are the product's own from the stored order. The client checks the line's name and quantity, and sends nothing when they differ, when an id names two lines, or when nothing would be left.
-- The contract requires both. A product without a `remoteCode` is therefore never asked for (`YemeksepetiProducts.AreKnownByCode`), and the dialog says why. A restaurant is registered with "Menü Mapping: Evet veya Hayır", normally "Hayır" for Wasla, which has no product codes. Every product of the test restaurant had a `remoteCode`; whether it is there without a mapping is not known.
+- The contract requires both. A product without a `remoteCode` is therefore never asked for (`YemeksepetiProducts.CodesOf`), and the dialog says why. The same holds for two lines with one `id`, with a reason of its own. A restaurant is registered with "Menü Mapping: Evet veya Hayır", normally "Hayır" for Wasla, which has no product codes. Every product of the test restaurant had a `remoteCode`; whether it is there without a mapping is not known.
 - Fewer of a product is `{"type":"CHANGE","properties":["quantity"]}` with `quantity` as the number that is **left**, a text above "0", as in the contract's example. `Platform:Yemeksepeti:ReduceQuantityEnabled` lets it through; it is off.
 - A single topping cannot be taken out in Wasla.
 - By the contract only after the accept, and one modification at a time: "Make sure you receive the response … before making a new request". A change sent together with the accept is possible there; Wasla does not do it.
@@ -409,6 +409,16 @@ A Vendor Delivery Order (`expeditionType` `delivery`, `riderPickupTime` null or 
 | --- | --- | --- |
 | `PRODUCT_ORDER_MODIFICATION_SUCCESSFUL` | `updatedOrder`, the order in the shape of the dispatch, "mandatorily sent" | Takes its `products`, `price` and `discounts` (`YemeksepetiChangedOrder`). Products are matched by `id`, then by name and unit price. An order that cannot be read in every part Wasla needs is not used at all, and the log says which part, never its content |
 | `PRODUCT_ORDER_MODIFICATION_FAILED` | An error code in `message`, for example `INVALID_TOTAL_PRICE_CHANGE`, `UNKNOWN_PRODUCT_ID`, `PARTIAL_REMOVAL_NOT_ALLOWED` | Logs the code as a warning. The screens say only that Yemeksepeti did not accept it |
+
+**What the updated order leaves out of a product.** No real updated order was seen yet, so Wasla does not take silence for a change. For a product with the same `id`, once in the stored and once in the updated order (`YemeksepetiChangedOrder.KeepWhatIsLeftOut`):
+
+| Field | Missing or null | Explicitly empty |
+| --- | --- | --- |
+| `comment`, `remoteCode`, `itemUnavailabilityHandling` | The stored value stays | The stored value stays. Taking another product out is no reason to empty them, and a note about an allergy that vanishes does more harm than one that stays too long |
+| `selectedToppings` | The stored toppings stay | No toppings: they are part of the price, which is the notice's too |
+| Quantity, prices, total | Never carried over: the updated order is then not used | The same |
+
+A product that comes with a new `id` keeps nothing, because nothing says that it is the same one.
 
 **Seen** (test restaurant, 2026-12-31). One `REMOVAL` for each choice, each once, after the accept, and **outside Wasla**. Each was answered with 202 and followed by `PRODUCT_ORDER_MODIFICATION_SUCCESSFUL`:
 
@@ -424,7 +434,7 @@ Wasla's own screens have not taken a product out of a real order yet.
 
 **What a real order still has to show.** Each needs the owner's own yes:
 
-1. The body of that notice: whether `updatedOrder` is there and has the dispatch's shape, whether the products keep their `id`, and what total, VAT and discount it states. Until then the order may end in "total not known".
+1. The body of that notice: whether `updatedOrder` is there and has the dispatch's shape, whether the products keep their `id`, their notes and their toppings, and what total, VAT and discount it states. Until then the order may end in "total not known".
 2. A removal through Wasla's own screens, for each of the three choices, with a paid topping, a discount and a second product taken out afterwards.
 3. The first real restaurant's order: whether its products have a `remoteCode` without a menu mapping. Without it no product can be taken out in Wasla.
 4. A refusal: which code comes, and whether a 409 comes instead.
@@ -464,6 +474,8 @@ When the receiver is on, Wasla.Api refuses to start when the secret is missing o
 - Its accept was answered with success. The first attempt failed on the separate callback host (WAS-329); it passed after a settings change that routed the login and the callbacks to their own hosts.
 
 **Moving the test restaurant (WAS-328):** a release with WAS-328 routes by the CentralDb setup and reads the plugin credentials from the server's secrets, not from the `Vendors` setting or the connection row. The test tenant's connection is moved in the release window with `adopt-yemeksepeti-connection` (plan, then `--apply`); the steps and the way back are in the [runbook](../operations/linux-vds-runbook.md#the-release-that-brings-was-328-moving-the-test-restaurant). It keeps Remote ID `wasla-test-hb-54`, so Yemeksepeti's mapping does not change.
+
+**The release that brings WAS-375 (taking products out).** It has no switch: with the release every Yemeksepeti restaurant has the button. So the first removal through Wasla's own screens is made on an order of the test restaurant, with the owner's yes, before the release reaches any other restaurant. What to look at is listed under [What a real order still has to show](#taking-products-out-of-an-order-was-375).
 
 **Not yet verified:**
 
