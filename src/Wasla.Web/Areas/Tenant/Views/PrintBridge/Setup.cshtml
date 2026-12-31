@@ -24,8 +24,9 @@
         serverUrl = Model.ServerUrl ?? "",
         sessionCreateUrl,
         manualDeviceCreateUrl,
-        // Decided on the server (no Print Bridge device yet); the script never infers it from the page.
+        // Decided on the server (no Print Bridge device was ever used); the script never infers it from the page.
         firstInstall = Model.IsFirstInstall,
+        continuesManually = Model.ContinuesManually,
         messages = new
         {
             downloadStarted = L["PrintBridge.FirstInstall.DownloadStarted"].Value,

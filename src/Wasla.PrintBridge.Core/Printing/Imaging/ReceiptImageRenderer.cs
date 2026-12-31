@@ -16,28 +16,15 @@ public enum ReceiptPaper
 /// <summary>
 /// Draws the receipt as a picture (WAS-332), in the layout the owner approved on 2026-12-31. It prints everything
 /// <see cref="ReceiptFormatter"/> prints and follows the same template settings; besides that it says who takes the order to
-/// the customer and carries the Wasla logo (WAS-80). All measures are printer dots, the same on both papers unless said.
-/// Times are Turkey time, whatever the clock zone of the PC.
+/// the customer and carries the Wasla logo (WAS-80). All measures are printer dots, the same on both papers unless said, and
+/// those of the approved drawing. The letters and what has to grow with them take a part of theirs, by the text size
+/// (<see cref="ReceiptTextSizes.Percent"/>); the gaps, the lines and the logo do not. Times are Turkey time, whatever the clock
+/// zone of the PC.
 /// </summary>
 public sealed class ReceiptImageRenderer
 {
-    private static readonly TextStyle Normal = new(31, 44);
-    private static readonly TextStyle Strong = new(31, 44, Bold: true);
-    private static readonly TextStyle Number = new(46, 56, Bold: true);
-    private static readonly TextStyle NumberLabel = new(31, 56);
-    private static readonly TextStyle Time = new(36, 44, Bold: true);
-    private static readonly TextStyle Heading = new(36, 46, Bold: true);
-    private static readonly TextStyle Day = new(46, 56, Bold: true);
-    private static readonly TextStyle LargeTime = new(84, 92, Bold: true);
-    private static readonly TextStyle Important = new(34, 46, Bold: true);
-    private static readonly TextStyle Amount = new(31, 46);
-    private static readonly TextStyle Total = new(38, 48, Bold: true);
-
     private const string Minus = "\u2212";
-    private const int MaxCenteredWidth = 448;
     private const int FramePadding = 23;
-    private const int OptionTextIndent = 27;
-    private const int AddressIndent = 32;
 
     private readonly TimeProvider _time;
 
@@ -48,7 +35,10 @@ public sealed class ReceiptImageRenderer
     public ReceiptImage? Render(string payloadJson, ReceiptPaper paper) =>
         ReceiptPayload.Read(payloadJson) is { } payload ? new Receipt(payload, paper, _time.GetUtcNow()).Draw() : null;
 
-    /// <summary>The test print: the logo and the test text, across the whole width so a wrong paper choice shows.</summary>
+    /// <summary>
+    /// The test print: the logo and the test text, across the whole width so a wrong paper choice shows. It is no receipt and
+    /// keeps its size whatever the receipt settings say.
+    /// </summary>
     public static ReceiptImage RenderTestPrint(string text, ReceiptPaper paper)
     {
         var page = new ReceiptPage((int)paper, rightToLeft: false);
@@ -58,7 +48,7 @@ public sealed class ReceiptImageRenderer
         page.Frame(border: 3, paddingTop: 18, paddingBottom: 20, () =>
         {
             foreach (var line in ReceiptPayload.PrintableLines(text))
-                page.Centered(page.Width - 2 * FramePadding, new TextPiece(line, Normal));
+                page.Centered(page.Width - 2 * FramePadding, new TextPiece(line, new TextStyle(31, 44)));
         });
         page.Space(56);
         return page.ToImage();
@@ -67,10 +57,36 @@ public sealed class ReceiptImageRenderer
     private sealed class Receipt(ReceiptPayload payload, ReceiptPaper paper, DateTimeOffset now)
     {
         private readonly string _language = payload.ResolveLanguage();
+        private readonly int _percent = ReceiptTextSizes.Percent(payload.Template?.TextSize, isNarrowPaper: paper == ReceiptPaper.Mm58);
         private readonly ReceiptPage _page = new((int)paper, payload.ResolveLanguage() == ReceiptLanguageCodes.Arabic);
         private bool _separate;
 
+        private TextStyle Normal => Style(31, 44);
+        private TextStyle Strong => Style(31, 44, bold: true);
+        private TextStyle Number => Style(46, 56, bold: true);
+        private TextStyle NumberLabel => Style(31, 56);
+        private TextStyle Time => Style(36, 44, bold: true);
+        private TextStyle Heading => Style(36, 46, bold: true);
+        private TextStyle Day => Style(46, 56, bold: true);
+        private TextStyle LargeTime => Style(84, 92, bold: true);
+        private TextStyle Important => Style(34, 46, bold: true);
+        private TextStyle Amount => Style(31, 46);
+        private TextStyle Total => Style(38, 48, bold: true);
+
+        private int MaxCenteredWidth => Sized(448);
+        private int OptionTextIndent => Sized(27);
+        private int AddressIndent => Sized(32);
+
         private bool IsNarrow => paper == ReceiptPaper.Mm58;
+
+        /// <summary>The largest letters on narrow paper: a line holds so few of them that amounts and numbers get lines of their own.</summary>
+        private bool IsTight => IsNarrow && _percent > 100;
+
+        private int BetweenEnds => IsTight ? 12 : 24;
+
+        private int Sized(int dots) => (dots * _percent + 50) / 100;
+
+        private TextStyle Style(int size, int lineHeight, bool bold = false) => new(Sized(size), Sized(lineHeight), bold);
 
         public ReceiptImage Draw()
         {
@@ -186,8 +202,8 @@ public sealed class ReceiptImageRenderer
 
             return () =>
             {
-                _page.Row(number, time);
-                _page.Row(name, date);
+                _page.Row(number, time, BetweenEnds);
+                _page.Row(name, date, BetweenEnds);
                 if (platformCodes.Length == 0)
                     return;
                 if (platform is null)
@@ -217,7 +233,7 @@ public sealed class ReceiptImageRenderer
 
             // The quantities' column fits the longest of them, so every name starts at the same place.
             var digits = items.Max(i => QuantityOf(i).Length - 1);
-            var quantityWidth = (IsNarrow ? 48 : 50) + 22 * (digits - 1);
+            var quantityWidth = Sized(IsNarrow ? 48 : 50) + Sized(22) * (digits - 1);
             var indent = quantityWidth + 8;
             return () =>
             {
@@ -228,7 +244,8 @@ public sealed class ReceiptImageRenderer
                         quantityWidth,
                         new TextPiece(ReceiptText.Product(item.ProductName), Heading),
                         item.LineTotal > 0 ? Money(item.LineTotal, Amount) : null,
-                        IsNarrow ? 16 : 24);
+                        IsNarrow ? 16 : 24,
+                        nameAlone: IsTight);
 
                     if (payload.Shows(t => t.ShowProductOptions))
                     {
@@ -278,7 +295,7 @@ public sealed class ReceiptImageRenderer
         {
             var rows = new List<Action>();
             void Row(string label, decimal amount) =>
-                rows.Add(() => _page.Row([new TextPiece(WithoutBreakInBrackets(L(label)), Normal, PieceDirection.Receipt)], [Money(amount, Normal)], wrapFirst: true));
+                rows.Add(() => _page.Row([new TextPiece(WithoutBreakInBrackets(L(label)), Normal, PieceDirection.Receipt)], [Money(amount, Normal)], BetweenEnds, wrapFirst: true));
 
             if (payload.Shows(t => t.ShowSubtotal) && payload.Subtotal is > 0)
                 Row(ReceiptLabelLocalizer.Subtotal, payload.Subtotal.Value);
@@ -293,14 +310,14 @@ public sealed class ReceiptImageRenderer
                 rows.Add(() =>
                 {
                     _page.Gap(8);
-                    _page.Row([new TextPiece(L(ReceiptLabelLocalizer.Total), Total, PieceDirection.Receipt)], [Money(payload.TotalAmount, Total)], wrapFirst: true);
+                    _page.Row([new TextPiece(L(ReceiptLabelLocalizer.Total), Total, PieceDirection.Receipt)], [Money(payload.TotalAmount, Total)], BetweenEnds, wrapFirst: true);
                 });
             }
 
             if (payload.Shows(t => t.ShowDeliveryFee) && payload.DeliveryFeeOutsideTotal is > 0)
                 Row(ReceiptLabelLocalizer.DeliveryOutsideTotal, payload.DeliveryFeeOutsideTotal.Value);
             if (payload.Shows(t => t.ShowPaymentMethod) && ReceiptText.Lines(payload.PaymentMethod) is { Length: > 0 } payment)
-                rows.Add(() => _page.Row([new TextPiece(L(ReceiptLabelLocalizer.Payment), Normal, PieceDirection.Receipt)], [new TextPiece(payment, Strong)]));
+                rows.Add(() => _page.Row([new TextPiece(L(ReceiptLabelLocalizer.Payment), Normal, PieceDirection.Receipt)], [new TextPiece(payment, Strong)], BetweenEnds));
 
             return rows.Count == 0 ? null : () => rows.ForEach(row => row());
         }
@@ -338,8 +355,17 @@ public sealed class ReceiptImageRenderer
                     var call = new TextPiece(L(ReceiptLabelLocalizer.Call) + ":", Normal, PieceDirection.Receipt);
                     var code = new TextPiece(L(ReceiptLabelLocalizer.CallCode) + ":", Normal, PieceDirection.Receipt);
                     var column = (int)MathF.Ceiling(Math.Max(phone.Length > 0 ? _page.WidthOf(call) : 0, _page.WidthOf(code))) + 10;
-                    if (phone.Length > 0)
+                    if (phone.Length > 0 && IsTight && _page.WidthOf(LeftToRight(phone, Strong)) > _page.Width - column)
+                    {
+                        // A number in two parts is hard to dial.
+                        _page.Text(0, 0, call);
+                        _page.Text(AddressIndent, 0, LeftToRight(phone, Strong));
+                    }
+                    else if (phone.Length > 0)
+                    {
                         _page.Hanging(0, column, call, LeftToRight(phone, Strong));
+                    }
+
                     _page.Hanging(0, column, code, LeftToRight(callCode, Strong));
                 });
             }
@@ -348,7 +374,7 @@ public sealed class ReceiptImageRenderer
                 groups.Add(() =>
                 {
                     if (name.Length > 0)
-                        _page.Row([new TextPiece(name, Normal)], [LeftToRight(phone, Normal)]);
+                        _page.Row([new TextPiece(name, Normal)], [LeftToRight(phone, Normal)], BetweenEnds);
                     else
                         _page.Text(0, 0, LeftToRight(phone, Normal));
                 });
@@ -397,7 +423,7 @@ public sealed class ReceiptImageRenderer
         private static string WithoutBreakInBrackets(string label) =>
             label.IndexOf('(') is var bracket and >= 0 ? label[..bracket] + label[bracket..].Replace(' ', '\u00A0') : label;
 
-        private static TextPiece Label(string label) => new(label + ": ", Normal, PieceDirection.Receipt);
+        private TextPiece Label(string label) => new(label + ": ", Normal, PieceDirection.Receipt);
 
         private static TextPiece LeftToRight(string text, TextStyle style) => new(text, style, PieceDirection.LeftToRight);
 

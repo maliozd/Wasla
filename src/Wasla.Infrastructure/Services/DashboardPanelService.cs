@@ -191,15 +191,24 @@ public sealed class DashboardPanelService(
             .ToList();
     }
 
+    /// <summary>
+    /// The Live Screen's printing status. That one keeps the devices for some seconds, which is right for a screen that asks
+    /// again and again; before the Panel, opened once, says that the printer is not connected, it reads them now. So a
+    /// printer that has just connected is connected, and the state never contradicts the last contact beside it.
+    /// </summary>
     private async Task<DashboardPrinting> ReadPrintingAsync(Guid tenantId, DateTime nowUtc, CancellationToken ct)
     {
         var status = (await printStatus.ReadAsync(tenantId, [], nowUtc, ct)).Status;
-        if (status.PrintBridge != LiveScreenPrintBridgePresence.NotSeen)
+        if (status.PrintBridge is LiveScreenPrintBridgePresence.Seen or LiveScreenPrintBridgePresence.Unknown)
             return new DashboardPrinting(status, null, NeverConnected: false);
 
         try
         {
             var active = (await devices.ListDevicesAsync(tenantId, ct)).Where(device => device.IsActive).ToList();
+            status = status with { PrintBridge = LiveScreenPrintRules.Presence(active.Select(device => (device.IsActive, device.LastSeenAtUtc)), nowUtc) };
+            if (status.PrintBridge != LiveScreenPrintBridgePresence.NotSeen)
+                return new DashboardPrinting(status, null, NeverConnected: false);
+
             var seen = active.Where(device => device.LastSeenAtUtc is not null).MaxBy(device => device.LastSeenAtUtc);
             return new DashboardPrinting(
                 status,

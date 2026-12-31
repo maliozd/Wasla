@@ -95,6 +95,21 @@ public sealed partial class PrintBridgeManualConnectionTests
         Assert.DoesNotContain(controller.Response.Headers, header => header.Value.ToString().Contains(RawToken, StringComparison.Ordinal));
     }
 
+    /// <summary>A setup that was left after its token was made goes on with the device it has (WAS-400).</summary>
+    [Fact]
+    public async Task ManualDevice_OfAnUnfinishedSetup_RenewsItsUnusedDevice_AndAddsNone()
+    {
+        var devices = new RecordingDevices { HasUnusedDevice = true };
+
+        var result = Assert.IsType<OkObjectResult>(await Controller(devices).CreateManualDevice(Guid.NewGuid(), CancellationToken.None));
+
+        using var body = JsonDocument.Parse(JsonSerializer.Serialize(result.Value));
+        Assert.Equal((RawToken, devices.CreatedId), (body.RootElement.GetProperty("token").GetString(), body.RootElement.GetProperty("deviceId").GetGuid()));
+        Assert.Equal([_tenantId], devices.Renewed);
+        Assert.Empty(devices.Created);
+        Assert.Empty(devices.Regenerated);
+    }
+
     /// <summary>Without the attempt's id a repeat could not be told from a new setup, so nothing is created.</summary>
     [Theory]
     [InlineData(null)]
@@ -492,6 +507,8 @@ public sealed partial class PrintBridgeManualConnectionTests
     {
         public Guid CreatedId { get; } = Guid.NewGuid();
         public bool AttemptClosed { get; init; }
+        public bool HasUnusedDevice { get; init; }
+        public List<Guid> Renewed { get; } = new();
         public List<(Guid TenantId, string Name, Guid Attempt)> Created { get; } = new();
         public List<(Guid TenantId, Guid DeviceId)> Regenerated { get; } = new();
 
@@ -501,6 +518,14 @@ public sealed partial class PrintBridgeManualConnectionTests
                 throw new PrintBridgeSetupAttemptClosedException();
             Created.Add((tenantId, deviceName, setupAttemptId));
             return Task.FromResult(new GeneratePrintBridgeTokenResult(CreatedId, RawToken, "Print Bridge"));
+        }
+
+        public Task<GeneratePrintBridgeTokenResult?> RenewUnusedDeviceAsync(Guid tenantId, CancellationToken ct)
+        {
+            if (!HasUnusedDevice)
+                return Task.FromResult<GeneratePrintBridgeTokenResult?>(null);
+            Renewed.Add(tenantId);
+            return Task.FromResult<GeneratePrintBridgeTokenResult?>(new GeneratePrintBridgeTokenResult(CreatedId, RawToken, "Print Bridge"));
         }
 
         public Task<GeneratePrintBridgeTokenResult> RegenerateTokenAsync(Guid tenantId, Guid deviceId, CancellationToken ct)

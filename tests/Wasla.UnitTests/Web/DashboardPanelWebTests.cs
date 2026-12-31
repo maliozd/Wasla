@@ -9,6 +9,7 @@ using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Reports;
 using Wasla.Application.Reports;
+using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Central;
@@ -101,6 +102,41 @@ public sealed class DashboardPanelWebTests
         Assert.Contains("wasla-dash-work is-bad", page, StringComparison.Ordinal);
         Assert.Contains("Yazıcı bağlı değil KASA-PC, son bağlantı 19:31. 2 fiş basılmadı. Cihazları aç 2 sipariş onay bekliyor Canlı Ekran'da onayla",
             Text(Part(page, "data-dash-work", "</section>")), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The Live Screen's reading keeps the devices for some seconds. The Panel does not repeat a kept "not connected" beside
+    /// a contact of this minute, whether the computer was away, had never connected or did not exist yet (WAS-400).
+    /// </summary>
+    [Theory]
+    [InlineData("away")]
+    [InlineData("never connected")]
+    [InlineData("no device")]
+    public async Task APrinterThatHasJustConnected_IsConnectedOnTheNextPage(string before)
+    {
+        await using var host = await DashboardPanelSeed.StartAsync(PanelScene.PrinterGone);
+        await using var scope = host.Services.CreateAsyncScope();
+        var central = scope.ServiceProvider.GetRequiredService<CentralDbContext>();
+        if (before == "never connected")
+            await central.PrintBridgeDevices.ExecuteUpdateAsync(set => set.SetProperty(d => d.LastSeenAt, (DateTime?)null), Ct);
+        if (before == "no device")
+            await central.PrintBridgeDevices.ExecuteDeleteAsync(Ct);
+        Assert.Contains("Yazıcı bağlı değil", Items(Part(await PageAsync(host, "owner"), "data-dash-health", "</ul>")));
+
+        var seen = DashboardPanelSeed.Now.AddSeconds(-2);
+        if (before == "no device")
+        {
+            central.PrintBridgeDevices.Add(new PrintBridgeDevice { TenantId = TenantVisualWebHost.TenantId, Name = DashboardPanelSeed.PrinterName, TokenHash = "fake-hash", IsActive = true, LastSeenAt = seen });
+            await central.SaveChangesAsync(Ct);
+        }
+        else
+        {
+            await central.PrintBridgeDevices.ExecuteUpdateAsync(set => set.SetProperty(d => d.LastSeenAt, seen), Ct);
+        }
+
+        var page = await PageAsync(host, "owner");
+        Assert.Contains("Yazıcı bağlı", Items(Part(page, "data-dash-health", "</ul>")));
+        Assert.DoesNotContain("Yazıcı bağlı değil", page, StringComparison.Ordinal);
     }
 
     /// <summary>An order that was accepted before Wasla stored the time leaves its stage without a wait: it may be the oldest.</summary>

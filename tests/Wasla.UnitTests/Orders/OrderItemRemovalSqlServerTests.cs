@@ -296,14 +296,10 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
                 s => s.SetProperty(o => o.ItemsChangedAt, DateTime.UtcNow.AddMinutes(-1)).SetProperty(o => o.ChangedReceiptDue, true), Ct);
         }
 
-        var created = await Task.WhenAll(Enumerable.Range(0, 5).Select(i => Task.Run(async () =>
-        {
-            var receipts = new ReceiptPrintJobService(
-                database.Instance($"receipt-{i}"), new DefaultReceiptTemplates(), new RecordingTenantChangeNotifier(), NullLogger<ReceiptPrintJobService>.Instance);
-            // A deadlock victim is left for the Worker's next pass, like every failed creation.
-            try { return await receipts.TryCreateChangedReceiptJobAsync(Tenant, orderId, 1, "Test", Ct); }
-            catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or DbUpdateException or InvalidOperationException) { return false; }
-        }, Ct)));
+        // A deadlock victim is tried again (WAS-401) and then finds the order's new receipt.
+        var created = await Task.WhenAll(Enumerable.Range(0, 5).Select(i => Task.Run(() => new ReceiptPrintJobService(
+                database.Instance($"receipt-{i}"), new DefaultReceiptTemplates(), new RecordingTenantChangeNotifier(), NullLogger<ReceiptPrintJobService>.Instance)
+            .TryCreateChangedReceiptJobAsync(Tenant, orderId, 1, "Test", Ct), Ct)));
 
         Assert.Single(created, c => c);
         await using var after = database.Open();

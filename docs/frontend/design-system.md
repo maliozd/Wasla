@@ -358,7 +358,7 @@ Tests: `Platform/PlatformConnectionListRulesTests`, `Platform/PlatformConnection
 
 ## First printer setup
 
-**Owns:** the look of `/print-bridge/setup` for a business without a device, from the owner's drawings of 2026-12-31 ("Kabloyu tak"). What the page does and says is in [../integrations/print-bridge.md](../integrations/print-bridge.md#setup-page-web-panel). A business with a device sees the general setup page, which keeps its look.
+**Owns:** the look of `/print-bridge/setup` for a business without a device that was ever used, from the owner's drawings of 2026-12-31 ("Kabloyu tak"). What the page does and says is in [../integrations/print-bridge.md](../integrations/print-bridge.md#setup-page-web-panel). A business with a used device sees the general setup page, which keeps its look.
 
 - **Where.** `_PrintBridgeFirstInstall.cshtml` (the steps), `_PrintBridgeCableScene.cshtml` (the scene) and `wasla-print-bridge-first-install.css` (`wasla-pb-*`). `print-bridge-setup.js` shows one step at a time and sets the scene's `data-stage`.
 - **The scene is the progress.** The computer, the cable and the printer: after each step the plug is one stop further, and at 3 it is in the printer, a plain receipt printer whose lamp turns green and which then holds a receipt that says "connected". Stage 3 follows only the server's confirmation, and the receipt is part of the drawing: it does not say that a test receipt printed. The drawing is hidden from screen readers; the stops under it are a list with the current one marked (`aria-current="step"`).

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -511,6 +512,55 @@ public sealed class PilotApplicationRetentionTests : IDisposable
             Assert.Equal($"SqlException (SQL Server error {errorNumber})", run.StopReason);
             Assert.Contains(logger.Entries, e => e.Level == LogLevel.Error && e.Text.Contains($"SqlErrorNumber={errorNumber}", StringComparison.Ordinal));
         }
+    }
+
+    /// <summary>
+    /// WAS-242: a run cancelled while it waits before reading a batch again ends with the cancellation, at once. It is
+    /// not reported as a stopped run or a failed row, and it reads nothing more.
+    /// </summary>
+    /// <remarks>
+    /// The wait before the second read takes 100 ms, so a run that ignored the cancellation could never end within half
+    /// of that. On a busy computer a run may miss that half, or the cancellation may come after the wait; such a run
+    /// shows nothing and is done again.
+    /// </remarks>
+    [Fact]
+    public async Task ARunCancelledWhileItWaitsToReadABatchAgain_EndsAtOnce_AndReadsNothingMore()
+    {
+        Guid id;
+        await using (var db = _central.CreateContext())
+            id = await PilotRetentionTestData.AddPilotAsync(db, Now.AddDays(-120), ct: Ct);
+
+        var endedDuringTheWait = false;
+        for (var round = 0; round < 50 && !endedDuringTheWait; round++)
+        {
+            var failure = new FailReads(PilotApplicationRetentionCleanup.ExpiredBatchTag, _ => SqlServerErrors.Create(SqlServerErrors.DeadlockVictim));
+            var logger = new CapturingLogger<PilotApplicationRetentionCleanup>();
+            using var cancel = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+            await using var db = _central.CreateContextWith(failure);
+
+            // SQLite answers without waiting, so the run comes back to the caller where it first waits: before the retry.
+            var started = Stopwatch.GetTimestamp();
+            var run = new PilotApplicationRetentionCleanup(db, new ManualClock(new DateTimeOffset(Now)), logger).RunAsync(new PilotRetentionRunRequest(false), cancel.Token);
+            cancel.Cancel();
+            if (failure.Reads != 1)
+            {
+                await Record.ExceptionAsync(() => run);
+                continue;
+            }
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+            endedDuringTheWait = Stopwatch.GetElapsedTime(started) < TimeSpan.FromMilliseconds(50);
+
+            Assert.Equal(1, failure.Reads);
+            var line = Assert.Single(logger.Entries);
+            Assert.Equal(LogLevel.Warning, line.Level);
+            Assert.Contains("lost a deadlock", line.Text, StringComparison.Ordinal);
+        }
+
+        Assert.True(endedDuringTheWait, "No cancelled run ended before its wait was over.");
+        await using var check = _central.CreateContext();
+        Assert.Equal(id, (await check.ContactMessages.AsNoTracking().SingleAsync(Ct)).Id);
+        Assert.False(await check.DataDestructionRecords.AnyAsync(Ct));
     }
 
     // --- Destruction records -----------------------------------------------------------------------

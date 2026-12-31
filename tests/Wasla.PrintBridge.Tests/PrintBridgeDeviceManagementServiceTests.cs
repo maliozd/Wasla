@@ -109,6 +109,57 @@ public sealed class PrintBridgeDeviceManagementServiceTests : IDisposable
         Assert.Equal(PrintBridgeTokenHasher.HashToken(created.RawToken), stored.TokenHash);
     }
 
+    /// <summary>A setup that was left after its token was made goes on with its newest unused device (WAS-400).</summary>
+    [Fact]
+    public async Task AnUnfinishedSetup_GoesOnWithItsUnusedDevice_AndANewToken()
+    {
+        Assert.Null(await _service.RenewUnusedDeviceAsync(_tenantId, CancellationToken.None));
+        var foreign = await _service.CreateDeviceAsync(SeedTenant("bahce", "bahce.wasla.local"), string.Empty, Guid.NewGuid(), CancellationToken.None);
+        Assert.Null(await _service.RenewUnusedDeviceAsync(_tenantId, CancellationToken.None));
+        var left = await _service.CreateDeviceAsync(_tenantId, "Counter", Guid.NewGuid(), CancellationToken.None);
+
+        var renewed = await _service.RenewUnusedDeviceAsync(_tenantId, CancellationToken.None);
+
+        Assert.Equal((left.DeviceId, left.DeviceName), (renewed!.DeviceId, renewed.DeviceName));
+        Assert.NotEqual(left.RawToken, renewed.RawToken);
+        Assert.Single(await _service.ListDevicesAsync(_tenantId, CancellationToken.None));
+        var hashes = await _db.PrintBridgeDevices.AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.TokenHash);
+        Assert.Equal(PrintBridgeTokenHasher.HashToken(renewed.RawToken), hashes[left.DeviceId]);
+        Assert.Equal(PrintBridgeTokenHasher.HashToken(foreign.RawToken), hashes[foreign.DeviceId]);
+    }
+
+    /// <summary>
+    /// A device that was ever used keeps its token, and so does an unused one beside it: that business is past its first
+    /// setup. One that was switched off or removed is not brought back.
+    /// </summary>
+    [Theory]
+    [InlineData("seen")]
+    [InlineData("bound")]
+    [InlineData("removed")]
+    [InlineData("off")]
+    public async Task ADeviceThatIsNotUnused_IsNeverRenewed(string state)
+    {
+        var device = await _service.CreateDeviceAsync(_tenantId, string.Empty, Guid.NewGuid(), CancellationToken.None);
+        if (state is "seen" or "bound")
+            await _service.CreateDeviceAsync(_tenantId, "Waiting", Guid.NewGuid(), CancellationToken.None);
+        DateTime? seenAt = state == "seen" ? DateTime.UtcNow.AddDays(-30) : null;
+        Guid? installation = state == "bound" ? Guid.NewGuid() : null;
+        DateTime? removedAt = state == "removed" ? DateTime.UtcNow : null;
+        var isActive = state is not ("removed" or "off");
+        await _db.PrintBridgeDevices.Where(d => d.Id == device.DeviceId).ExecuteUpdateAsync(set => set
+            .SetProperty(d => d.LastSeenAt, seenAt)
+            .SetProperty(d => d.InstallationId, installation)
+            .SetProperty(d => d.RemovedAtUtc, removedAt)
+            .SetProperty(d => d.IsActive, isActive));
+        var before = await HashesAsync();
+
+        Assert.Null(await _service.RenewUnusedDeviceAsync(_tenantId, CancellationToken.None));
+
+        Assert.Equal(before, await HashesAsync());
+
+        Task<List<string>> HashesAsync() => _db.PrintBridgeDevices.AsNoTracking().OrderBy(d => d.Id).Select(d => d.TokenHash).ToListAsync();
+    }
+
     [Fact]
     public async Task IssuedTokens_AreStoredOnlyAsHashes_AndNoReadReturnsThemAgain()
     {

@@ -14,6 +14,9 @@ Implemented:
 - **Live Screen invalidation (WAS-24).** When an order is stored or changed (provider ingestion, an operator's lifecycle
   action, automatic approval), open Live Screens read their snapshot (`/orders/live-data`) at once instead of waiting
   for the next poll. Polling stays, at a lower rate while connected ([../orders/live-screen.md](../orders/live-screen.md)).
+- **An awaited answer (WAS-399).** The order-path page and the side window use the same `OrderChanged` notice while their
+  order waits for the platform's answer to a removal
+  ([../orders/lifecycle.md](../orders/lifecycle.md#taking-a-sold-out-product-out-of-an-order-was-375)), and ignore it otherwise.
 - **Print Bridge device hub (WAS-364).** When a receipt job is created, the restaurant's connected devices are told that
   receipts are waiting. The contract is [Print Bridge device hub](#print-bridge-device-hub-was-364); what the app does with
   it is in [../integrations/print-bridge.md](../integrations/print-bridge.md#live-notices-was-364). Versions of Print Bridge
@@ -109,7 +112,7 @@ A browser receives, on client method `tenantChange`:
 
 Nothing else: no order content, customer data, receipt payload, device, printer, token or error text.
 
-For an order change (WAS-24), only Live Screen connections receive:
+For an order change (WAS-24), the connections of the roles that may see the Live Screen receive, on whatever page they are:
 
 ```json
 { "type": "OrderChanged", "orderId": "…", "version": 3 }
@@ -353,6 +356,7 @@ not carry is dropped without pausing it.
 | `wwwroot/js/realtime/wasla-realtime.js` | One connection per page (`window.WaslaRealtime.get`). Handlers are attached before the first start; the first start is retried (2, 5, 10, then every 30 seconds), because automatic reconnect does not cover it; automatic reconnect retries at 0, 2, 5, 10 and then every 30 seconds without giving up. Every delay after the immediate first retry is lengthened by a random 0–50 % (at most 45 seconds), so screens dropped together by a Web restart do not reconnect in the same second (WAS-25). Stopped on `pagehide` and started again if the page returns from the back/forward cache; a message that arrives after the stop reaches no screen. "Connected" means the hub's `tenantEventsReady` arrived (groups joined), not just that the transport opened. The hub URL carries `attempt=initial` or `attempt=reconnect` for the server's metrics only. `stats()` returns read-only counters (starts, failed starts, drops, ready messages, reconnects, messages) for tests and support. |
 | `wwwroot/js/orders/orders-print-status.js` | Keeps every shown print action current (below). |
 | `wwwroot/js/orders/orders-live-realtime.js` | Live Screen invalidation (WAS-24, below). |
+| `wwwroot/js/orders/orders-item-answer.js` | An order page or side window whose order waits for the platform's answer (WAS-399). It subscribes to `OrderChanged` on the connection that the receipt status started and starts none of its own; without one its own look every 10 seconds remains. |
 | `Views/Orders/_LiveConnectionScripts.cshtml` | Loads the SignalR client and `wasla-realtime.js`: on the Live Screen for every user, on the order-path page and the Orders list for `CanManualPrint` users. |
 | `Views/Orders/_OrderPrintStatusScripts.cshtml` | Loads `orders-print-status.js`, only for users with `CanManualPrint`. |
 
@@ -476,8 +480,9 @@ endpoint.
   configuration, so a port or secret that differs from Web's is not caught at startup; it shows as sender warnings
   and refused requests (failure table above).
 - **Concurrency evidence.** Version and single-announcement behavior are tested with SQLite, which serializes writers.
-  On SQL Server, locking of the serializable creation path is tested for a manual first print only
-  (`Orders/ManualOrderPrintRaceSqlServerTests.cs`).
+  On SQL Server, locking of the serializable creation path is tested for a manual first print
+  (`Orders/ManualOrderPrintRaceSqlServerTests.cs`) and for receipts that meet in a deadlock, each announced once
+  (`Orders/ReceiptDeadlockSqlServerTests.cs`).
   the channel.
 
 ## Tests
@@ -502,6 +507,9 @@ endpoint.
 - `PrintStatusBrowserTests.cs`: headless Chromium, details page (LTR and RTL) and the Live Screen modal, including the
   disconnected fallback and the read on reconnect.
 - `Web/OrderWindowBrowserTests.cs`: the side window connects when it opens and disconnects when it closes.
+- WAS-399: `order-item-answer.test.js` (when an order is looked at and when not, on a manual clock) and
+  `Web/OrderItemRemovalBrowserTests.Answer.cs` (headless Chromium: the answer on the open page and window through the live
+  connection alone and through the timer alone, the user's place, an open dialog and history, an ended session).
 - `realtime-client.test.js`, `order-print-status.test.js`: the two browser modules.
 - WAS-24: `OrderChangeNotificationTests.cs` (ingestion insert, update and unchanged; every lifecycle action; refused
   and failed actions; failing notifier; tenant attribution), `TenantEventsHubTests.cs` (Kitchen and Viewer get order

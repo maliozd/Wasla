@@ -15,6 +15,12 @@ public sealed record PrintBridgeDeviceSummaryDto(
         PrintBridgeConnectionStatusCalculator.GetLabelKey(ConnectionStatus);
 
     public bool IsConnected => ConnectionStatus == PrintBridgeConnectionStatus.Connected;
+
+    /// <summary>A computer has taken this device over in a setup, also when it has not reached Wasla with it yet.</summary>
+    public bool HasInstallation { get; init; }
+
+    /// <summary>Made for a setup that was not finished: no request came with its token, and no computer has it.</summary>
+    public bool IsUnused => LastSeenAtUtc is null && !HasInstallation;
 }
 
 public sealed record PrintBridgeDeviceDetailsDto(
@@ -96,6 +102,14 @@ public interface IPrintBridgeDeviceManagementService
         string deviceName,
         Guid setupAttemptId,
         CancellationToken ct);
+
+    /// <summary>
+    /// Goes on with a printer setup that was left after its token was made: gives the tenant's unused device a new token, and
+    /// the token before it stops working. A token is shown once, so this is what a reloaded page can offer instead of a second
+    /// device. Null, and nothing changed, when any device of the tenant was ever used
+    /// (<see cref="PrintBridgeDeviceSummaryDto.IsUnused"/>), or when none is unused and switched on.
+    /// </summary>
+    Task<GeneratePrintBridgeTokenResult?> RenewUnusedDeviceAsync(Guid tenantId, CancellationToken ct);
 
     Task<GeneratePrintBridgeTokenResult> RegenerateTokenAsync(
         Guid tenantId,

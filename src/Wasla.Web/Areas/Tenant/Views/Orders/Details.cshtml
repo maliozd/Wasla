@@ -36,7 +36,7 @@
 
 <div class="wasla-od wasla-od-page wasla-od--@screen.Tone@(screen.IsEnded ? " wasla-od--ended" : "")" data-order-details-root data-order-id="@Model.Id" data-order-status="@Model.Status">
     <div class="wasla-od-page__wide">
-        <section class="wasla-od-path" aria-labelledby="orderDetailsCode">
+        <section class="wasla-od-path" aria-labelledby="orderDetailsCode" data-od-path>
             <a class="wasla-od-back" href="@Model.BackUrl" data-order-details-back>
                 <i class="bi bi-chevron-left wasla-od-chevron" aria-hidden="true"></i>
                 <span>@L["Orders.Details.BackToOrders"]</span>
@@ -280,8 +280,10 @@
         };
     </script>
     <script src="~/js/orders/orders-core.js" asp-append-version="true"></script>
+    <script src="~/js/wasla-press-hold.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-courier-arrival.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-view.js" asp-append-version="true"></script>
+    <script src="~/js/orders/orders-item-answer.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-detail-page.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-refund-time.js" asp-append-version="true"></script>
     <script src="~/js/orders/orders-print.js" asp-append-version="true"></script>
