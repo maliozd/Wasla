@@ -21,6 +21,7 @@ public sealed class LiveScreenAddressDirectionsBrowserTests
 {
     private const string ViewModeKey = "Wasla.liveScreen.viewMode";
     private static readonly Guid WithDirectionsId = Guid.Parse("83300000-0000-4000-8000-0000000000b1");
+    private static readonly Guid CourierNoteId = Guid.Parse("83300000-0000-4000-8000-0000000000b3");
     private static readonly Guid WithoutDirectionsId = Guid.Parse("83300000-0000-4000-8000-0000000000b2");
 
     private const string RowState = """
@@ -63,6 +64,11 @@ public sealed class LiveScreenAddressDirectionsBrowserTests
         Assert.True(row.GetProperty("underAddress").GetBoolean());
         Assert.True(row.GetProperty("visible").GetBoolean());
 
+        // Yemeksepeti's text is what the customer wrote to the courier (WAS-394).
+        var note = await browser.EvaluateAsync<JsonElement>($"({RowState})('{CourierNoteId}')", ct);
+        Assert.Equal("Zili çalmayın", note.GetProperty("directions").GetString());
+        Assert.Equal(Resource(culture, "Orders.Details.CourierNote") + ": ", note.GetProperty("label").GetString());
+
         var plain = await browser.EvaluateAsync<JsonElement>($"({RowState})('{WithoutDirectionsId}')", ct);
         Assert.Equal(JsonValueKind.Null, plain.GetProperty("directions").ValueKind);
 
@@ -94,17 +100,19 @@ public sealed class LiveScreenAddressDirectionsBrowserTests
     private static void Seed(TenantDbContext db, DateTime now) =>
         db.Orders.AddRange(
             Order(WithDirectionsId, "TY-33001", now.AddMinutes(-5), "Kontrat Sokak 1, Moda, İstanbul", "Arka kapı, 3. kat"),
+            Order(CourierNoteId, "YS-33003", now.AddMinutes(-3), "Bahariye Cad. 9, Kadıköy", "Zili çalmayın", FoodPlatform.Yemeksepeti),
             Order(WithoutDirectionsId, "TY-33002", now.AddMinutes(-4), "Moda Cad. 7, Kadıköy", null));
 
-    private static Order Order(Guid id, string code, DateTime receivedAt, string address, string? directions) => new()
+    private static Order Order(Guid id, string code, DateTime receivedAt, string address, string? directions,
+        FoodPlatform platform = FoodPlatform.TrendyolYemek) => new()
     {
         Id = id,
-        Platform = FoodPlatform.TrendyolYemek,
+        Platform = platform,
         ExternalOrderId = code,
         ExternalOrderCode = code,
-        IdempotencyKey = $"{FoodPlatform.TrendyolYemek}:{code}",
-        StoreId = TenantVisualWebHost.StoreIdOf(FoodPlatform.TrendyolYemek),
-        SupplierId = TenantVisualWebHost.SupplierIdOf(FoodPlatform.TrendyolYemek),
+        IdempotencyKey = $"{platform}:{code}",
+        StoreId = TenantVisualWebHost.StoreIdOf(platform),
+        SupplierId = TenantVisualWebHost.SupplierIdOf(platform),
         InternalStatus = OrderStatus.Preparing,
         PlatformStatus = "Picking",
         CustomerName = "Oms M",

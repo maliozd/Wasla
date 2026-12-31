@@ -32,6 +32,8 @@ public static class ReceiptLabelLocalizer
     public const string DoorCode = "doorCode";
     /// <summary>The directions to the delivery address, under it.</summary>
     public const string AddressDirections = "addressDirections";
+    /// <summary>The same text's label when the customer wrote it as a note for the courier (<see cref="Orders.AddressDirectionsWording"/>).</summary>
+    public const string CourierNote = "courierNote";
     /// <summary>The customer's note for the whole order, above the products; <see cref="Note"/> is one product's.</summary>
     public const string OrderNote = "orderNote";
     public const string Line = "line";
@@ -66,6 +68,7 @@ public static class ReceiptLabelLocalizer
                 [Address] = "Adres",
                 [DoorCode] = "Kapı kodu / zil",
                 [AddressDirections] = "Adres tarifi",
+                [CourierNote] = "Kuryeye not",
                 [OrderNote] = "Sipariş notu",
                 [Line] = "Satır",
                 [Note] = "Not",
@@ -95,6 +98,7 @@ public static class ReceiptLabelLocalizer
                 [Address] = "Address",
                 [DoorCode] = "Door code / bell",
                 [AddressDirections] = "Address directions",
+                [CourierNote] = "Note for the courier",
                 [OrderNote] = "Order note",
                 [Line] = "Line",
                 [Note] = "Note",
@@ -124,6 +128,7 @@ public static class ReceiptLabelLocalizer
                 [Address] = "العنوان",
                 [DoorCode] = "رمز الباب / الجرس",
                 [AddressDirections] = "إرشادات العنوان",
+                [CourierNote] = "ملاحظة للمندوب",
                 [OrderNote] = "ملاحظة الطلب",
                 [Line] = "السطر",
                 [Note] = "ملاحظة",
@@ -153,6 +158,7 @@ public static class ReceiptLabelLocalizer
                 [Address] = "Адрес",
                 [DoorCode] = "Домофон / звонок",
                 [AddressDirections] = "Указания к адресу",
+                [CourierNote] = "Комментарий для курьера",
                 [OrderNote] = "Примечание к заказу",
                 [Line] = "Строка",
                 [Note] = "Примечание",

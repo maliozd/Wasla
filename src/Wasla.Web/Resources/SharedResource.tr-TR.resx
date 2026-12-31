@@ -637,6 +637,7 @@
   <data name="Orders.Details.Address" xml:space="preserve">
     <value>Adres</value>
   </data>
+  <data name="Orders.Details.CourierNote" xml:space="preserve"><value>Kuryeye not</value></data>
   <data name="Orders.Details.AddressDirections" xml:space="preserve">
     <value>Adres tarifi</value>
   </data>
@@ -703,6 +704,14 @@
   <data name="PaymentMethod.MealCard.Brand" xml:space="preserve">
     <value>Kapıda {0}</value>
   </data>
+  <data name="PaymentMethod.Cash.AtTheDoor" xml:space="preserve"><value>Kapıda nakit</value></data>
+  <data name="PaymentMethod.CreditCard.AtTheDoor" xml:space="preserve"><value>Kapıda kredi/banka kartı</value></data>
+  <data name="PaymentMethod.CreditCard.AtPickup" xml:space="preserve"><value>Kredi/banka kartı</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup" xml:space="preserve"><value>Yemek kartı</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Card" xml:space="preserve"><value>{0} kartı</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Code" xml:space="preserve"><value>{0} kodu</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Mobile" xml:space="preserve"><value>{0} mobil</value></data>
+  <data name="PaymentMethod.MealCard.AtPickup.Brand" xml:space="preserve"><value>{0}</value></data>
   <data name="PaymentMethod.OnlinePayment.Brand" xml:space="preserve">
     <value>Online Ödeme ({0})</value>
   </data>
@@ -1506,7 +1515,7 @@
     <value>Siparişin alındığı zamanı gösterir.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowPaymentMethodHint" xml:space="preserve">
-    <value>Ödeme yöntemini fişte gösterir.</value>
+    <value>Ödeme yöntemini fişte gösterir. Ödeme henüz alınmadıysa bu ayar kapalıyken de yazılır.</value>
   </data>
   <data name="Settings.ReceiptContent.ShowCustomerNameHint" xml:space="preserve">
     <value>Müşteri adını fişte gösterir.</value>

@@ -3,6 +3,7 @@
 @using System.Text.Json
 @using Microsoft.Extensions.Localization
 @using Wasla.Application.Time
+@using Wasla.Domain.Enums
 @using Wasla.Web.Security
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @inject ITenantNavigationAuthorizationService TenantNavigation
@@ -544,7 +545,9 @@
                 ["listTotal"] = L["Orders.LiveScreen.ListTotal"].Value,
                 ["itemNote"] = L["Orders.LiveScreen.ItemNote"].Value,
                 ["orderNote"] = L["Orders.LiveScreen.OrderNote"].Value,
-                ["addressDirections"] = L["Orders.Details.AddressDirections"].Value,
+                // By platform, under the name the snapshot gives it.
+                [$"addressDirections.{FoodPlatform.TrendyolYemek}"] = OrderUiHelper.AddressDirectionsLabel(FoodPlatform.TrendyolYemek, L),
+                [$"addressDirections.{FoodPlatform.Yemeksepeti}"] = OrderUiHelper.AddressDirectionsLabel(FoodPlatform.Yemeksepeti, L),
                 ["acceptDeadlineLeft"] = L["Orders.LiveScreen.AcceptDeadline.Left"].Value,
                 ["acceptDeadlineLeftShort"] = L["Orders.LiveScreen.AcceptDeadline.LeftShort"].Value,
                 ["acceptDeadlineOver"] = L["Orders.LiveScreen.AcceptDeadline.Over"].Value,

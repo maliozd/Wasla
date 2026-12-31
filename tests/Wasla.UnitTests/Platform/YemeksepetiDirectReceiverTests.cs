@@ -200,7 +200,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(RemoteId, order.StoreId);
         Assert.Equal("Deneme Müşteri", order.CustomerName);
         Assert.Equal(265m, order.TotalAmount);
-        Assert.Contains("Atatürk Cd. 12", order.CustomerAddress, StringComparison.Ordinal);
+        Assert.Contains("Atatürk Cd. No: 12", order.CustomerAddress, StringComparison.Ordinal);
         Assert.Equal(PaymentStatus.Paid, order.PaymentStatus);
         Assert.Contains("\"callbackUrls\"", order.RawPayloadJson, StringComparison.Ordinal);
 
@@ -231,6 +231,151 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// WAS-394: Yemeksepeti repeats payment.type in the note and at the end of the directions. A new order is stored without
+    /// it, with the body kept as it came, and the receipt an older Print Bridge gets has none of it in the address either.
+    /// </summary>
+    [Fact]
+    public async Task Dispatch_LeavesThePaymentWordsOutOfTheNoteAndTheDirections()
+    {
+        await StartAsync();
+
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, OrderWithPaymentWords("ys-tok-words"), Token(Secret)));
+
+        var order = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Null(order.CustomerNote);
+        Assert.Equal("zil bozuk, arayın", order.CustomerAddressDirections);
+        Assert.Equal(PaymentMethod.CreditCard, order.PaymentMethod);
+        Assert.Equal(OrderWithPaymentWords("ys-tok-words"), order.RawPayloadJson);
+        using var receipt = JsonDocument.Parse(Wasla.Infrastructure.Printing.ReceiptPayloadBuilder.Build(order, "Deneme"));
+        Assert.False(receipt.RootElement.TryGetProperty("customerNote", out _));
+        Assert.Equal("zil bozuk, arayın", receipt.RootElement.GetProperty("deliveryAddressDirections").GetString());
+        var addressForAnOlderPrintBridge = receipt.RootElement.GetProperty("deliveryAddress").GetString();
+        Assert.Contains("zil bozuk, arayın", addressForAnOlderPrintBridge, StringComparison.Ordinal);
+        Assert.DoesNotContain(PaymentWords, addressForAnOlderPrintBridge, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// WAS-394: with the words out of the note, the payment itself says where the money is taken, from the dispatched body to
+    /// the values every Print Bridge version reads, while the restaurant's payment setting is off.
+    /// </summary>
+    [Theory]
+    [InlineData("pending", PaymentWords, false, "Kapıda kredi/banka kartı", true)]
+    [InlineData("pending", PaymentWords, true, "Kredi/banka kartı", true)]
+    [InlineData("pending", "Kapıda Nakit", false, "Kapıda nakit", true)]
+    [InlineData("pending", "Kapıda Nakit", true, "Nakit", true)]
+    [InlineData("pending", "Kapıda Multinet kartı", false, "Kapıda Multinet kartı", true)]
+    [InlineData("pending", "Kapıda Multinet kartı", true, "Multinet kartı", true)]
+    [InlineData("paid", "online", false, "Online Ödeme", false)]
+    [InlineData("something-new", "Kapıda Nakit", false, "Nakit", false)]
+    public async Task Dispatch_SaysOnTheReceiptThatTheMoneyIsStillToBeCollected(string status, string type, bool pickup, string words, bool alwaysPrinted)
+    {
+        await StartAsync();
+        var body = (pickup ? PickupOrder("ys-tok-collect") : Order("ys-tok-collect"))
+            .Replace("{ \"status\": \"paid\", \"type\": \"online\" }", $"{{ \"status\": \"{status}\", \"type\": \"{type}\" }}", StringComparison.Ordinal);
+
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, body, Token(Secret)));
+
+        var order = Assert.Single(await OrdersAsync(_web.AlphaId));
+        foreach (var setting in new[] { false, true })
+        {
+            using var receipt = JsonDocument.Parse(Wasla.Infrastructure.Printing.ReceiptPayloadBuilder.Build(
+                order, "Deneme", new Wasla.Application.Abstractions.Printing.ReceiptTemplateSettings { ShowPaymentMethod = setting }));
+            Assert.Equal(words, receipt.RootElement.GetProperty("paymentMethod").GetString());
+            Assert.Equal(setting || alwaysPrinted, receipt.RootElement.GetProperty("template").GetProperty("showPaymentMethod").GetBoolean());
+        }
+    }
+
+    /// <summary>
+    /// WAS-394: an order stored before the fix keeps its texts. The same dispatch again writes nothing; one that changes
+    /// something else writes only that; a text the platform changed is read by the new rule.
+    /// </summary>
+    [Fact]
+    public async Task RepeatedDispatch_OfAnOrderStoredWithThePaymentWords_IsNoChange()
+    {
+        await StartAsync();
+        var body = OrderWithPaymentWords("ys-tok-old");
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, body, Token(Secret)));
+        const string oldDirections = "1 | zil bozuk, arayın; " + PaymentWords;
+        await using (var db = Tenant(_web.AlphaId))
+        {
+            await db.Orders.ExecuteUpdateAsync(
+                s => s.SetProperty(o => o.CustomerNote, PaymentWords).SetProperty(o => o.CustomerAddressDirections, oldDirections),
+                TestContext.Current.CancellationToken);
+        }
+
+        var before = Assert.Single(await OrdersAsync(_web.AlphaId));
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, body, Token(Secret)));
+
+        var same = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal((PaymentWords, oldDirections), (same.CustomerNote, same.CustomerAddressDirections));
+        // The live notice is sent only with a new change version.
+        Assert.Equal((before.ChangeVersion, before.UpdatedAt), (same.ChangeVersion, same.UpdatedAt));
+
+        var otherPhone = body.Replace("+905550000000", "+905550000001", StringComparison.Ordinal);
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, otherPhone, Token(Secret)));
+
+        var changed = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal("+905550000001", changed.CustomerPhone);
+        Assert.Equal((PaymentWords, oldDirections), (changed.CustomerNote, changed.CustomerAddressDirections));
+        Assert.True(changed.ChangeVersion > before.ChangeVersion);
+
+        var otherText = otherPhone.Replace("zil bozuk, arayın", "kapıya bırakın", StringComparison.Ordinal);
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, otherText, Token(Secret)));
+
+        Assert.Equal("kapıya bırakın", Assert.Single(await OrdersAsync(_web.AlphaId)).CustomerAddressDirections);
+    }
+
+    /// <summary>
+    /// WAS-394: an address stored without the names of its floor and flat stays, and so do its parts with the flat as the
+    /// entrance, until the platform changes the address itself.
+    /// </summary>
+    [Fact]
+    public async Task RepeatedDispatch_OfAnOrderStoredWithTheOldAddress_IsNoChange()
+    {
+        await StartAsync();
+        var body = Order("ys-tok-address").Replace("\"building\": \"A\", \"floor\": \"3\", \"flatNumber\": \"7\"", "\"building\": \"12\", \"floor\": \"3\", \"entrance\": \"7\", \"flatNumber\": \"\"", StringComparison.Ordinal);
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, body, Token(Secret)));
+        var stored = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(
+            ("Atatürk Cd. No: 12, Kat: 3, Daire: 7 / Merkez, Akyazı", null, "7"),
+            (stored.CustomerAddress, stored.CustomerAddressEntrance, stored.CustomerAddressFlat));
+        const string old = "Atatürk Cd. 12 / 12, 7, 3 / Merkez, Akyazı";
+        await using (var db = Tenant(_web.AlphaId))
+        {
+            await db.Orders.ExecuteUpdateAsync(
+                s => s.SetProperty(o => o.CustomerAddress, old).SetProperty(o => o.CustomerAddressEntrance, "7").SetProperty(o => o.CustomerAddressFlat, (string?)null),
+                TestContext.Current.CancellationToken);
+        }
+
+        var before = Assert.Single(await OrdersAsync(_web.AlphaId));
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, body, Token(Secret)));
+
+        var same = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal((before.ChangeVersion, before.UpdatedAt, old), (same.ChangeVersion, same.UpdatedAt, same.CustomerAddress));
+
+        var otherPhone = body.Replace("+905550000000", "+905550000001", StringComparison.Ordinal);
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, otherPhone, Token(Secret)));
+
+        var changed = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(("+905550000001", old, "7", null), (changed.CustomerPhone, changed.CustomerAddress, changed.CustomerAddressEntrance, changed.CustomerAddressFlat));
+        Assert.True(changed.ChangeVersion > before.ChangeVersion);
+
+        await RemoteOrderIdAsync(await DispatchAsync(RemoteId, otherPhone.Replace("\"floor\": \"3\"", "\"floor\": \"4\"", StringComparison.Ordinal), Token(Secret)));
+
+        var moved = Assert.Single(await OrdersAsync(_web.AlphaId));
+        Assert.Equal(
+            ("Atatürk Cd. No: 12, Kat: 4, Daire: 7 / Merkez, Akyazı", null, "7"),
+            (moved.CustomerAddress, moved.CustomerAddressEntrance, moved.CustomerAddressFlat));
+    }
+
+    private const string PaymentWords = "Kapıda Kredi/Banka Kartı";
+
+    private static string OrderWithPaymentWords(string token) => Order(token)
+        .Replace("Zile basmayın", PaymentWords, StringComparison.Ordinal)
+        .Replace("{ \"status\": \"paid\", \"type\": \"online\" }", "{ \"status\": \"pending\", \"type\": \"" + PaymentWords + "\" }", StringComparison.Ordinal)
+        .Replace("\"floor\": \"3\"", "\"floor\": \"1\", \"entrance\": \"1\", \"deliveryInstructions\": \"1 | zil bozuk, arayın; " + PaymentWords + "\"", StringComparison.Ordinal);
+
+    /// <summary>
     /// The optional order fields end to end: a dispatched pre-order is stored with them, the same dispatch again changes no
     /// row, and values that cannot be read leave the order stored without them.
     /// </summary>
@@ -253,7 +398,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Equal(("17", "1907#", 20m, 25m), (order.ShortOrderCode, order.CustomerDoorCode, order.VatAmount, order.DiscountAmount));
         // The discount is only stored beside the total the platform states.
         Assert.Equal(265m, order.TotalAmount);
-        Assert.Equal("Atatürk Cd. 12 / Örnek Ofis / A, 3, 7 / Merkez, Akyazı", order.CustomerAddress);
+        Assert.Equal("Atatürk Cd. No: 12, A, Kat: 3, Daire: 7 / Örnek Ofis / Merkez, Akyazı", order.CustomerAddress);
         Assert.DoesNotContain("1907", order.CustomerAddress, StringComparison.Ordinal);
         await using (var db = Tenant(_web.AlphaId))
         {
@@ -282,7 +427,7 @@ public sealed class YemeksepetiDirectReceiverTests : IAsyncLifetime
         Assert.Null(plain.CustomerDoorCode);
         Assert.Null(plain.VatAmount);
         Assert.Null(plain.DiscountAmount);
-        Assert.Equal("Atatürk Cd. 12 / A, 3, 7 / Merkez, Akyazı", plain.CustomerAddress);
+        Assert.Equal("Atatürk Cd. No: 12, A, Kat: 3, Daire: 7 / Merkez, Akyazı", plain.CustomerAddress);
         Assert.Equal(265m, plain.TotalAmount);
     }
 

@@ -97,6 +97,7 @@ internal static class DeliveryPageSeed
         CustomerAddressHouseNumber = houseNumber,
         CustomerAddressArea = area,
         PaymentMethod = payment,
+        PaymentStatus = payment == PaymentMethod.OnlinePayment ? PaymentStatus.Paid : PaymentStatus.Pending,
         TotalAmount = 310m,
         CreatedAtPlatform = atUtc,
         ReceivedAt = atUtc,

@@ -47,6 +47,9 @@ internal static class ReceiptPayloadBuilder
             DeliveryAddress = AddressWithDirections(address, directions),
             DeliveryAddressWithoutDirections = directions is null ? null : address ?? string.Empty,
             DeliveryAddressDirections = directions,
+            DeliveryAddressDirectionsLabel = directions is not null && AddressDirectionsWording.IsCourierNote(order.Platform)
+                ? ReceiptLabelLocalizer.GetLabel(ReceiptLanguageCodes.Normalize(template?.ReceiptLanguage), ReceiptLabelLocalizer.CourierNote)
+                : null,
             CustomerDoorCode = NullIfEmpty(order.CustomerDoorCode),
             CustomerCallCode = NullIfEmpty(order.CustomerCallCode),
             CustomerNote = NullIfEmpty(order.CustomerNote),
@@ -56,8 +59,8 @@ internal static class ReceiptPayloadBuilder
             DiscountAmount = totalRows.Discount,
             VatAmount = totalRows.Vat,
             TotalAmount = order.TotalAmount,
-            PaymentMethod = ReceiptPaymentTexts.For(order.PaymentMethod, order.MealCardBrand, order.MealCardForm, template?.ReceiptLanguage),
-            Template = template is null ? null : MapTemplate(template),
+            PaymentMethod = ReceiptPaymentTexts.For(order, template?.ReceiptLanguage),
+            Template = template is null ? null : MapTemplate(template, order),
             Items = order.Items.Select(item => new ReceiptItemSnapshot
             {
                 ProductName = item.ProductName,
@@ -78,7 +81,7 @@ internal static class ReceiptPayloadBuilder
         return JsonSerializer.Serialize(payload, JsonOptions);
     }
 
-    private static ReceiptTemplatePayload MapTemplate(ReceiptTemplateSettings template) =>
+    private static ReceiptTemplatePayload MapTemplate(ReceiptTemplateSettings template, Order order) =>
         new()
         {
             HeaderText = template.ReceiptHeaderText,
@@ -94,7 +97,9 @@ internal static class ReceiptPayloadBuilder
             ShowSubtotal = template.ShowSubtotal,
             ShowDiscount = template.ShowDiscount,
             ShowDeliveryFee = template.ShowDeliveryFee,
-            ShowPaymentMethod = template.ShowPaymentMethod,
+            // Whoever hands the order over must know what to collect (WAS-394). Decided here and not in Print Bridge, so every
+            // installed version prints the line.
+            ShowPaymentMethod = template.ShowPaymentMethod || OrderPaymentWordings.IsToCollect(order.PaymentMethod, order.PaymentStatus),
             ShowFooterMessage = template.ShowFooterMessage,
             Language = template.ReceiptLanguage
         };
@@ -192,6 +197,13 @@ internal static class ReceiptPayloadBuilder
         /// <c>ShowDeliveryAddress</c> is on.
         /// </summary>
         public string? DeliveryAddressDirections { get; init; }
+
+        /// <summary>
+        /// WAS-394: the label of <see cref="DeliveryAddressDirections"/> in the receipt's language, without a colon, only when
+        /// it is not Print Bridge's own "address directions": Yemeksepeti's text is a note for the courier. A Print Bridge
+        /// that does not know this property skips it and prints its own label.
+        /// </summary>
+        public string? DeliveryAddressDirectionsLabel { get; init; }
 
         /// <summary>
         /// The code to type or the name to ring at the door, printed under the address. Follows <c>ShowDeliveryAddress</c>.

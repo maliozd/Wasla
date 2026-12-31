@@ -13,6 +13,6 @@
     <span class="wasla-delivery-order__status">@L["OrderStatus." + Model.Status]</span>
     @if (Model.PaymentMethod != PaymentMethod.Unknown)
     {
-        <span><partial name="~/Areas/Tenant/Views/Orders/_OrderPayment.cshtml" model="new OrderDetailViewModel { PaymentMethod = Model.PaymentMethod, MealCardBrand = Model.MealCardBrand, MealCardForm = Model.MealCardForm }" /></span>
+        <span><partial name="~/Areas/Tenant/Views/Orders/_OrderPayment.cshtml" model="new OrderDetailViewModel { PaymentMethod = Model.PaymentMethod, PaymentStatus = Model.PaymentStatus, MealCardBrand = Model.MealCardBrand, MealCardForm = Model.MealCardForm }" /></span>
     }
 </span>
