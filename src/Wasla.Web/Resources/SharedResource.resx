@@ -4465,6 +4465,8 @@
   <data name="Orders.Refund.Reason.4021" xml:space="preserve"><value>Porsiyon küçük</value></data>
   <data name="Orders.Refund.Reason.4022" xml:space="preserve"><value>Teslimatta fark edilen yanlış ya da kalitesiz ürün</value></data>
   <data name="Orders.Refund.Reason.451" xml:space="preserve"><value>Diğer</value></data>
+  <data name="Setup.Platform.Next" xml:space="preserve"><value>Sonraki adım: fiş yazıcısı</value></data>
+  <data name="Setup.Printing.Last" xml:space="preserve"><value>Son adım</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Kapat, bir daha gösterme</value></data>
   <data name="Orders.Empty.Today" xml:space="preserve"><value>Bugün henüz sipariş yok</value></data>
   <data name="Orders.Empty.TodayHint" xml:space="preserve"><value>Yeni sipariş geldiğinde Canlı Ekran'da görünür.</value></data>

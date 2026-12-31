@@ -6015,5 +6015,7 @@
   <data name="Orders.Refund.Reason.4021" xml:space="preserve"><value>الحصة صغيرة</value></data>
   <data name="Orders.Refund.Reason.4022" xml:space="preserve"><value>منتج خاطئ أو رديء لوحظ عند التسليم</value></data>
   <data name="Orders.Refund.Reason.451" xml:space="preserve"><value>سبب آخر</value></data>
+  <data name="Setup.Platform.Next" xml:space="preserve"><value>الخطوة التالية: طابعة الإيصالات</value></data>
+  <data name="Setup.Printing.Last" xml:space="preserve"><value>الخطوة الأخيرة</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>إغلاق وعدم الإظهار مجددًا</value></data>
 </root>

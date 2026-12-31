@@ -6015,5 +6015,7 @@
   <data name="Orders.Refund.Reason.4021" xml:space="preserve"><value>Portion too small</value></data>
   <data name="Orders.Refund.Reason.4022" xml:space="preserve"><value>Wrong or low quality product noticed on delivery</value></data>
   <data name="Orders.Refund.Reason.451" xml:space="preserve"><value>Other</value></data>
+  <data name="Setup.Platform.Next" xml:space="preserve"><value>Next step: receipt printer</value></data>
+  <data name="Setup.Printing.Last" xml:space="preserve"><value>Last step</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Close and don't show again</value></data>
 </root>

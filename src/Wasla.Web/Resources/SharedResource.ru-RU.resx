@@ -6391,5 +6391,7 @@
   <data name="Orders.Refund.Reason.4021" xml:space="preserve"><value>Маленькая порция</value></data>
   <data name="Orders.Refund.Reason.4022" xml:space="preserve"><value>Неверный или некачественный товар, замечено при доставке</value></data>
   <data name="Orders.Refund.Reason.451" xml:space="preserve"><value>Другое</value></data>
+  <data name="Setup.Platform.Next" xml:space="preserve"><value>Следующий шаг: чековый принтер</value></data>
+  <data name="Setup.Printing.Last" xml:space="preserve"><value>Последний шаг</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Закрыть и больше не показывать</value></data>
 </root>
