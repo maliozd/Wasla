@@ -22,12 +22,13 @@ namespace Wasla.Infrastructure.Services;
 /// Creating a user (WAS-116) also takes the tenant database's creation lock first in its transaction, so simultaneous
 /// creates run one at a time and the later ones find the email instead of deadlocking at their inserts. A create chosen
 /// as a deadlock victim is tried again from the start, and a duplicate key on the email index is answered as a
-/// duplicate email. An update chosen as a deadlock victim is tried again too: two updates of one user at the same moment
-/// both read the row before either writes, and the one tried again finds the user changed.
+/// duplicate email. Every other change chosen as a deadlock victim is tried again too (WAS-250): two updates of one user
+/// at the same moment both read the row before either writes, and the one tried again finds the user changed; of two
+/// Owners who demote, deactivate or remove each other, the one tried again finds itself no longer authorized.
 /// </remarks>
 public sealed class TenantUserRoleService : ITenantUserRoleService
 {
-    /// <summary>How many times one creation or update is tried in all when SQL Server picks it as a deadlock victim.</summary>
+    /// <summary>How many times one change is tried in all when SQL Server picks it as a deadlock victim.</summary>
     internal const int MaxDeadlockAttempts = 3;
 
     /// <summary>
@@ -36,7 +37,6 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
     /// </summary>
     internal const string CreateLockResource = "Wasla.TenantUsers.Create";
 
-    private const int DeadlockVictim = 1205;
     private const string EmailIndex = "IX_AppUsers_Email";
     private const string SqliteProvider = "Microsoft.EntityFrameworkCore.Sqlite";
     private static readonly TimeSpan CreateLockTimeout = TimeSpan.FromSeconds(10);
@@ -123,34 +123,17 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
             () => TryCreateUserAsync(tenantId, actor, command, passwordHash, ct)).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// The tenant contexts use EF's default execution strategy, which retries nothing and reports a deadlock as an
-    /// InvalidOperationException around the SqlException; this loop is the only retry. SQL Server has rolled a deadlock
-    /// victim back, so nothing was written, and the next attempt reads everything again.
-    /// </summary>
-    private async Task<TenantUserMutationResult> RetryDeadlockVictimAsync(
+    private Task<TResult> RetryDeadlockVictimAsync<TResult>(
         Guid tenantId,
         string operation,
-        Func<Task<TenantUserMutationResult>> attemptAsync)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                return await attemptAsync().ConfigureAwait(false);
-            }
-            catch (Exception ex) when (attempt < MaxDeadlockAttempts && IsDeadlockVictim(ex))
-            {
-                _logger.LogWarning(
-                    "Tenant user {Operation} in tenant {TenantId} was chosen as a deadlock victim (SQL Server error {SqlErrorNumber}); trying again, attempt {Attempt} of {MaxAttempts}.",
-                    operation,
-                    tenantId,
-                    DeadlockVictim,
-                    attempt + 1,
-                    MaxDeadlockAttempts);
-            }
-        }
-    }
+        Func<Task<TResult>> attemptAsync) =>
+        DeadlockRetry.RunAsync(MaxDeadlockAttempts, attemptAsync, attempt => _logger.LogWarning(
+            "Tenant user {Operation} in tenant {TenantId} was chosen as a deadlock victim (SQL Server error {SqlErrorNumber}); trying again, attempt {Attempt} of {MaxAttempts}.",
+            operation,
+            tenantId,
+            DeadlockRetry.VictimError,
+            attempt,
+            MaxDeadlockAttempts));
 
     private async Task<TenantUserMutationResult> TryCreateUserAsync(
         Guid tenantId,
@@ -290,7 +273,18 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
         return TenantUserMutationResult.Updated(user.Id);
     }
 
-    public async Task<TenantUserRoleUpdateResult> ChangeRoleAsync(
+    public Task<TenantUserRoleUpdateResult> ChangeRoleAsync(
+        Guid tenantId,
+        TenantUserActor actor,
+        Guid userId,
+        UserRole role,
+        CancellationToken ct) =>
+        RetryDeadlockVictimAsync(
+            tenantId,
+            "role change",
+            () => TryChangeRoleAsync(tenantId, actor, userId, role, ct));
+
+    private async Task<TenantUserRoleUpdateResult> TryChangeRoleAsync(
         Guid tenantId,
         TenantUserActor actor,
         Guid userId,
@@ -325,7 +319,18 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
         return TenantUserRoleUpdateResult.Updated();
     }
 
-    public async Task<TenantUserRoleUpdateResult> SetActiveAsync(
+    public Task<TenantUserRoleUpdateResult> SetActiveAsync(
+        Guid tenantId,
+        TenantUserActor actor,
+        Guid userId,
+        bool isActive,
+        CancellationToken ct) =>
+        RetryDeadlockVictimAsync(
+            tenantId,
+            "activation change",
+            () => TrySetActiveAsync(tenantId, actor, userId, isActive, ct));
+
+    private async Task<TenantUserRoleUpdateResult> TrySetActiveAsync(
         Guid tenantId,
         TenantUserActor actor,
         Guid userId,
@@ -361,7 +366,17 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
         return TenantUserRoleUpdateResult.Updated();
     }
 
-    public async Task<TenantUserRoleUpdateResult> RemoveAsync(
+    public Task<TenantUserRoleUpdateResult> RemoveAsync(
+        Guid tenantId,
+        TenantUserActor actor,
+        Guid userId,
+        CancellationToken ct) =>
+        RetryDeadlockVictimAsync(
+            tenantId,
+            "removal",
+            () => TryRemoveAsync(tenantId, actor, userId, ct));
+
+    private async Task<TenantUserRoleUpdateResult> TryRemoveAsync(
         Guid tenantId,
         TenantUserActor actor,
         Guid userId,
@@ -437,18 +452,6 @@ public sealed class TenantUserRoleService : ITenantUserRoleService
         var result = Convert.ToInt32(await command.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
         if (result < 0)
             throw new InvalidOperationException($"The tenant user creation lock was not granted (sp_getapplock result {result}).");
-    }
-
-    /// <summary>True when SQL Server chose the attempt as a deadlock victim (error 1205), at any depth of the exception.</summary>
-    private static bool IsDeadlockVictim(Exception exception)
-    {
-        for (Exception? current = exception; current is not null; current = current.InnerException)
-        {
-            if (current is SqlException sql)
-                return sql.Number == DeadlockVictim;
-        }
-
-        return false;
     }
 
     /// <summary>

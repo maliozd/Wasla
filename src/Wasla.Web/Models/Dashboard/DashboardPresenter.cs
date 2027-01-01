@@ -43,7 +43,7 @@ public sealed class DashboardPresenter(IStringLocalizer localizer, DashboardUser
             Today = DateOnly.FromDateTime(now),
             Health = Health(panel),
             Work = work,
-            Start = startStep is { } step ? new DashboardStart(step, ConnectedPlatforms(panel), hasOrders, IsPrimary: work is not { ActionIsPrimary: true }, PlatformNotDone(panel)) : null,
+            Start = startStep is { } step ? new DashboardStart(step, ConnectedPlatforms(panel), hasOrders, IsPrimary: work is not { ActionIsPrimary: true }, PlatformNotDone(panel), PrinterSetUpFirst(panel, step)) : null,
             WaitingRefunds = refunds ?? [],
             Day = panel.Today is { } today ? Day(today, panel.WeekAgo, now, hasOrders) : null,
             Kitchen = panel.Kitchen is { } kitchen ? Kitchen(kitchen, panel.Today, panel.ReadAtUtc) : null,
@@ -196,6 +196,17 @@ public sealed class DashboardPresenter(IStringLocalizer localizer, DashboardUser
         return platform.State == DashboardPlatformState.SettingUp
             ? new(Name(platform.Platform), L(YemeksepetiSetupPresentation.SubtitleKey(PlatformConnectionListState.AwaitingApproval)))
             : new(PlatformLabel(platform).Text, Note: null);
+    }
+
+    /// <summary>A printer that was set up while the platform is still next. The step says what the printer's label above it says.</summary>
+    private DashboardStartPrinter? PrinterSetUpFirst(DashboardPanel panel, DashboardStartStep step)
+    {
+        if (step != DashboardStartStep.ConnectPlatform)
+            return null;
+
+        return panel.Printing is { Status.PrintBridge: LiveScreenPrintBridgePresence.Seen }
+            ? new(L("Dashboard.Health.PrinterConnected"), IsConnected: true)
+            : PrinterIsGone(panel.Printing) ? new(L("Dashboard.Health.PrinterNotConnected"), IsConnected: false) : null;
     }
 
     private DashboardDayCard Day(DashboardDay today, DashboardWeekAgo? weekAgo, DateTime now, bool hasOrders)

@@ -566,6 +566,20 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
             api.JobActionPaths(jobId));
     }
 
+    /// <summary>The text size reaches the app; a server that does not know it prints Normal, and that is what is shown.</summary>
+    [Theory]
+    [InlineData("", "normal")]
+    [InlineData(""","textSize":"extraSmall" """, "extraSmall")]
+    public async Task TheReceiptSettings_CarryTheTextSize_AlsoFromAnOlderServer(string sent, string size)
+    {
+        var api = new FakeWaslaApi { ReceiptSettings = $$"""{"version":"v1","fields":{"subtotal":true},"language":"tr"{{sent}}}""" };
+        using var harness = CreateHarness(api, dryRun: false);
+
+        var settings = await harness.Runtime.GetReceiptSettingsAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(size, settings.TextSize);
+    }
+
     /// <summary>WAS-332: the app's preview is the picture that was printed, dot by dot, with the text beside it.</summary>
     [Fact]
     public async Task TheAppsPreview_IsThePictureThatWasPrinted()
@@ -779,6 +793,9 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
         /// <summary>What <c>jobs/{id}/receipt</c> answers; any other job is not found.</summary>
         public ConcurrentDictionary<Guid, string> ReceiptPayloads { get; } = new();
 
+        /// <summary>What <c>receipt-settings</c> answers.</summary>
+        public string? ReceiptSettings { get; init; }
+
         public int CountRequests(string path) => _requests.Count(r => r == path);
 
         public string[] JobActionPaths(Guid jobId) =>
@@ -793,6 +810,9 @@ public sealed class PrintBridgeRuntimeEngineTests : IDisposable
 
             if (path == "api/print-bridge/health")
                 return await HealthAsync(cancellationToken);
+
+            if (path == "api/print-bridge/receipt-settings" && ReceiptSettings is not null)
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(ReceiptSettings, System.Text.Encoding.UTF8, "application/json") };
 
             if (path == "api/print-bridge/jobs/pending")
             {

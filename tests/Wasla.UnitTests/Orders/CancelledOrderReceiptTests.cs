@@ -43,7 +43,7 @@ public sealed class CancelledOrderReceiptTests : IDisposable
 
         var claim = await _print.Bridge.TryMarkPrintingAsync(_tenant, jobId, "Kitchen", Guid.NewGuid(), Ct);
 
-        Assert.Equal(new PrintJobClaimResponse(PrintJobClaimResult.Skipped, "PrintBridge.JobOrderCancelled"), claim);
+        Assert.Equal(new PrintJobClaimResponse(PrintJobClaimResult.Skipped, "PrintBridge.JobOrderEnded"), claim);
         var job = await _print.ReadJobAsync(_tenant, jobId);
         Assert.Equal(PrintJobStatus.Cancelled, job.Status);
         Assert.Equal(2, job.StatusVersion);
@@ -95,7 +95,7 @@ public sealed class CancelledOrderReceiptTests : IDisposable
 
         var claim = await _print.Bridge.TryMarkPrintingAsync(_tenant, jobId, "Kitchen", null, Ct);
 
-        Assert.Equal(new PrintJobClaimResponse(PrintJobClaimResult.Skipped, "PrintBridge.JobOrderCancelled"), claim);
+        Assert.Equal(new PrintJobClaimResponse(PrintJobClaimResult.Skipped, "PrintBridge.JobOrderEnded"), claim);
         Assert.Equal(PrintJobStatus.Cancelled, (await _print.ReadJobAsync(_tenant, jobId)).Status);
     }
 
@@ -147,7 +147,7 @@ public sealed class CancelledOrderReceiptTests : IDisposable
         await _print.Bridge.TryMarkPrintingAsync(_tenant, stopped, "Kitchen", null, Ct);
 
         var state = await _print.Manual.GetReceiptPrintStateAsync(_tenant, orderId, Ct);
-        Assert.Equal(new OrderReceiptPrintState(PrintJobStatus.Cancelled, false, false, 2), state);
+        Assert.Equal(new OrderReceiptPrintState(PrintJobStatus.Cancelled, false, false, 2) { OrderEndedAs = OrderStatus.Cancelled }, state);
         var action = OrderPrintActionModel.From(orderId, state);
         Assert.Equal("print", action.Mode);
         Assert.Equal("cancelled", action.Outcome);
@@ -164,9 +164,7 @@ public sealed class CancelledOrderReceiptTests : IDisposable
     [InlineData(OrderStatus.Preparing)]
     [InlineData(OrderStatus.ReadyForPickup)]
     [InlineData(OrderStatus.OnTheWay)]
-    [InlineData(OrderStatus.Delivered)]
-    [InlineData(OrderStatus.Failed)]
-    public async Task OnlyACancellation_StopsAWaitingReceipt(OrderStatus status)
+    public async Task AWaitingReceiptOfAnOrderThatGoesOn_IsPrinted(OrderStatus status)
     {
         var orderId = PrintServices.SeedOrder(_tenants, _tenant);
         Assert.True(await _print.Receipts.TryCreateReceiptJobAsync(_tenant, orderId, 1, "Test", Ct));

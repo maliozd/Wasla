@@ -1201,6 +1201,36 @@
   <data name="Orders.RejectFailed" xml:space="preserve">
     <value>Order could not be rejected.</value>
   </data>
+  <data name="Orders.Cancel" xml:space="preserve">
+    <value>Cancel order</value>
+  </data>
+  <data name="Orders.CancelConfirmTitle" xml:space="preserve">
+    <value>Cancel this order?</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage" xml:space="preserve">
+    <value>The customer's order is cancelled at Trendyol Go by Uber Eats, and this cannot be undone.</value>
+  </data>
+  <data name="Orders.CancelReasonLegend" xml:space="preserve">
+    <value>Reason for cancelling</value>
+  </data>
+  <data name="Orders.CancelReasonRequired" xml:space="preserve">
+    <value>Choose a reason to cancel the order.</value>
+  </data>
+  <data name="Orders.CancelKeep" xml:space="preserve">
+    <value>Keep order</value>
+  </data>
+  <data name="Orders.Cancelling" xml:space="preserve">
+    <value>Cancelling…</value>
+  </data>
+  <data name="Orders.CancelSuccess" xml:space="preserve">
+    <value>Order cancelled.</value>
+  </data>
+  <data name="Orders.CancelFailed" xml:space="preserve">
+    <value>The order could not be cancelled. Try again, or cancel it in the Trendyol Go by Uber Eats panel.</value>
+  </data>
+  <data name="Orders.CancelUnconfirmed" xml:space="preserve">
+    <value>Trendyol Go by Uber Eats did not answer. If the order was cancelled, it will show here shortly.</value>
+  </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>Reason for rejecting</value>
   </data>
@@ -1242,7 +1272,7 @@
   <data name="Orders.ItemRemoval.NothingChosen" xml:space="preserve"><value>Choose the sold-out item first.</value></data>
   <data name="Orders.ItemRemoval.CountMissing" xml:space="preserve"><value>Choose how many are missing.</value></data>
   <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>At least one item has to stay in the order. If everything is sold out, reject the order.</value></data>
-  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>At least one item has to stay in the order. If everything is sold out, cancel the order in the {0} panel.</value></data>
+  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>At least one item has to stay in the order. If everything is sold out, cancel the order.</value></data>
   <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>At least one item has to stay in the order.</value></data>
   <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>Reject the order</value></data>
   <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>Take these items out of the order?</value></data>
@@ -2162,6 +2192,8 @@
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
     <value>Not printed (order cancelled)</value>
   </data>
+  <data name="PrintBridge.PrintJobStatusNotPrintedDelivered" xml:space="preserve"><value>Not printed (order delivered)</value></data>
+  <data name="PrintBridge.PrintJobStatusNotPrinted" xml:space="preserve"><value>Not printed</value></data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>Sent at</value>
   </data>
@@ -4083,7 +4115,7 @@
   <data name="Orders.MarkReadyConfirmAction" xml:space="preserve"><value>Mark ready</value></data>
   <data name="Orders.RejectConfirmAction" xml:space="preserve"><value>Reject order</value></data>
   <data name="Orders.RejectPlainConfirmMessage" xml:space="preserve"><value>The order is cancelled on the platform and marked Cancelled in Wasla. This cannot be undone.</value></data>
-  <data name="Orders.ConfirmHint" xml:space="preserve"><value>You can turn this confirmation off in the Live Screen settings.</value></data>
+  <data name="Orders.ConfirmHint" xml:space="preserve"><value>Don't want to be asked? Turn off “{0}” in the Live Screen settings.</value></data>
   <data name="Orders.Approving" xml:space="preserve"><value>Approving…</value></data>
   <data name="Orders.MarkingReady" xml:space="preserve"><value>Marking ready…</value></data>
   <data name="Orders.Rejecting" xml:space="preserve"><value>Rejecting…</value></data>
@@ -4096,6 +4128,7 @@
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Receipts not printed: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>Receipts stuck printing: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>Receipts waiting: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.WaitingOrder" xml:space="preserve"><value>Receipt of order {0} is waiting</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>Receipt waiting</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>Receipt stuck</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>Receipt not printed</value></data>
@@ -5385,6 +5418,7 @@
   <data name="Signup.Invitation.Used" xml:space="preserve"><value>This invitation link has already been used. If you created your account, you can sign in to your panel.</value></data>
   <data name="Signup.Invitation.NotReady" xml:space="preserve"><value>Your business panel is not ready yet. Please try again a little later.</value></data>
   <data name="Signup.Invitation.UnavailableTitle" xml:space="preserve"><value>This invitation is no longer valid</value></data>
+  <data name="Signup.Invitation.NotReadyTitle" xml:space="preserve"><value>Your panel is being prepared</value></data>
   <data name="Signup.Pilot.SlugFixed" xml:space="preserve"><value>This address is bound to your invitation and cannot be changed.</value></data>
   <data name="Signup.Pilot.PlanValue" xml:space="preserve"><value>Pilot</value></data>
   <data name="Signup.Pilot.Submit" xml:space="preserve"><value>Activate the account and open the panel</value></data>
@@ -5635,6 +5669,13 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Pickup code</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Pickup time</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Pre-order</value></data>
+  <data name="Orders.FocusTime.CourierPickup" xml:space="preserve"><value>Courier picks up</value></data>
+  <data name="Orders.FocusTime.CustomerPickup" xml:space="preserve"><value>Customer picks up</value></data>
+  <data name="Orders.FocusTime.Delivery" xml:space="preserve"><value>Delivery to the customer</value></data>
+  <data name="Orders.FocusTime.CourierEstimate" xml:space="preserve"><value>Courier arrives, estimated</value></data>
+  <data name="Orders.FocusTime.Left" xml:space="preserve"><value>{0} left</value></data>
+  <data name="Orders.FocusTime.Passed" xml:space="preserve"><value>{0} past</value></data>
+  <data name="Orders.FocusTime.Travel" xml:space="preserve"><value>travel included</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Expected delivery</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Courier pickup</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Customer pickup</value></data>
@@ -5643,12 +5684,20 @@
   <data name="Settings.ReceiptContent.ShowDiscountHint" xml:space="preserve"><value>Shows the discount line on the receipt of a discounted order.</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogo" xml:space="preserve"><value>Wasla logo</value></data>
   <data name="Settings.ReceiptContent.ShowWaslaLogoHint" xml:space="preserve"><value>Shows the small Wasla logo at the top of the receipt.</value></data>
+  <data name="Settings.ReceiptTextSize.Title" xml:space="preserve"><value>Text Size</value></data>
+  <data name="Settings.ReceiptTextSize.Description" xml:space="preserve"><value>Choose the size of the text on the receipt. Larger text uses more paper.</value></data>
+  <data name="Settings.ReceiptTextSize.PlainTextNote" xml:space="preserve"><value>If Receipt paper is set to Plain text in Print Bridge, this setting does not change the receipt.</value></data>
+  <data name="Settings.ReceiptTextSize.ExtraSmall" xml:space="preserve"><value>Extra small</value></data>
+  <data name="Settings.ReceiptTextSize.Small" xml:space="preserve"><value>Small</value></data>
+  <data name="Settings.ReceiptTextSize.Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="Settings.ReceiptTextSize.Large" xml:space="preserve"><value>Large</value></data>
+  <data name="Settings.ReceiptTextSize.ExtraLarge" xml:space="preserve"><value>Extra large</value></data>
+  <data name="Settings.ReceiptTextSize.Invalid" xml:space="preserve"><value>Invalid text size.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>VAT</value></data>
-  <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>If an item is unavailable</value></data>
-  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>leave it out</value></data>
-  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>send as many as there are</value></data>
-  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>call the customer and agree on a replacement</value></data>
-  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>cancel the order</value></data>
+  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>if an item is missing, it should be left out</value></data>
+  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>if there are too few, what is there should be sent</value></data>
+  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>if an item is missing, they want a call about a replacement</value></data>
+  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>if an item is missing, the order should be cancelled</value></data>
   <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Awaiting approval</value></data>
   <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Handed to the courier</value></data>
   <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Handed to the customer</value></data>

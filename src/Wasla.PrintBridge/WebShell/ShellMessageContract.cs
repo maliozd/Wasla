@@ -15,7 +15,7 @@ namespace Wasla.PrintBridge.WebShell;
 /// JSON object <c>{ "version": 8, "type": "...", "payload": { ... } }</c>.
 /// The page may only send the commands in <see cref="CommandTypes"/>; the host only sends
 /// <see cref="SnapshotUpdated"/>, <see cref="OperationResult"/>, <see cref="HistoryResult"/>, <see cref="ReceiptContent"/>,
-/// <see cref="ReceiptSettingsResult"/> and <see cref="UiNavigate"/>.
+/// <see cref="ReceiptSettingsResult"/>, <see cref="ReceiptPreviewResult"/> and <see cref="UiNavigate"/>.
 /// </summary>
 public static partial class ShellMessageContract
 {
@@ -53,6 +53,7 @@ public static partial class ShellMessageContract
     public const string ReceiptLoad = "receipt.load";
     public const string ReceiptSettingsLoad = "receiptSettings.load";
     public const string ReceiptSettingsSave = "receiptSettings.save";
+    public const string ReceiptPreviewDraw = "receiptPreview.draw";
     public const string LogsOpenFolder = "logs.openFolder";
     public const string SettingsSave = "settings.save";
     public const string ThemeSave = "theme.save";
@@ -65,6 +66,7 @@ public static partial class ShellMessageContract
     public const string HistoryResult = "history.result";
     public const string ReceiptContent = "receipt.content";
     public const string ReceiptSettingsResult = "receiptSettings.result";
+    public const string ReceiptPreviewResult = "receiptPreview.result";
 
     /// <summary>Host to page: show one of <see cref="Tabs"/> (the tray's Settings, and the printer choice after connecting).</summary>
     public const string UiNavigate = "ui.navigate";
@@ -92,7 +94,8 @@ public static partial class ShellMessageContract
         ReceiptShown,
         ReceiptLanguage,
         ReceiptHeader,
-        ReceiptFooter
+        ReceiptFooter,
+        ReceiptTextSize
     }
 
     internal sealed record Field(string Name, FieldKind Kind, bool Required);
@@ -149,7 +152,19 @@ public static partial class ShellMessageContract
                 new("shown", FieldKind.ReceiptShown, Required: true),
                 new("language", FieldKind.ReceiptLanguage, Required: true),
                 new("headerText", FieldKind.ReceiptHeader, Required: true),
-                new("footerText", FieldKind.ReceiptFooter, Required: true)
+                new("footerText", FieldKind.ReceiptFooter, Required: true),
+                new("textSize", FieldKind.ReceiptTextSize, Required: true)
+            ]),
+            // WAS-396: the sample receipt with these settings, which need not be saved. It names no version: nothing is changed.
+            [ReceiptPreviewDraw] = new(ShellCommandType.ReceiptPreviewDraw,
+            [
+                RequestIdField,
+                new("receiptForm", FieldKind.ReceiptForm, Required: true),
+                new("shown", FieldKind.ReceiptShown, Required: true),
+                new("language", FieldKind.ReceiptLanguage, Required: true),
+                new("headerText", FieldKind.ReceiptHeader, Required: true),
+                new("footerText", FieldKind.ReceiptFooter, Required: true),
+                new("textSize", FieldKind.ReceiptTextSize, Required: true)
             ]),
             [LogsOpenFolder] = new(ShellCommandType.LogsOpenFolder, [RequestIdField]),
             // Exactly the operational settings the app edits (test mode and poll intervals); no other setting can be named.
@@ -198,6 +213,7 @@ public enum ShellCommandType
     ReceiptLoad,
     ReceiptSettingsLoad,
     ReceiptSettingsSave,
+    ReceiptPreviewDraw,
     LogsOpenFolder,
     SettingsSave,
     ThemeSave,
@@ -489,6 +505,12 @@ public static class ShellMessageParser
                 if (!TryString(value, out var footerText) || footerText.Length > ReceiptTemplateLimits.FooterMaxLength || footerText.Any(c => char.IsControl(c) && c != '\n'))
                     return false;
                 command = command with { ReceiptSettings = Settings(command) with { FooterText = footerText } };
+                return true;
+
+            case ShellMessageContract.FieldKind.ReceiptTextSize:
+                if (!TryString(value, out var textSize) || !ReceiptTextSizes.IsKnown(textSize))
+                    return false;
+                command = command with { ReceiptSettings = Settings(command) with { TextSize = textSize } };
                 return true;
 
             default:

@@ -37,6 +37,11 @@ public static class OrderWindowMessages
         ("ordersApproveFailed", "Orders.ApproveFailed"),
         ("ordersRejectSuccess", "Orders.RejectSuccess"),
         ("ordersRejectFailed", "Orders.RejectFailed"),
+        ("ordersCancelSuccess", "Orders.CancelSuccess"),
+        ("ordersCancelFailed", "Orders.CancelFailed"),
+        ("ordersCancelUnconfirmed", "Orders.CancelUnconfirmed"),
+        ("ordersCancelReasonRequired", "Orders.CancelReasonRequired"),
+        ("ordersCancelling", "Orders.Cancelling"),
         ("ordersItemsRemoved", "Orders.ItemRemoval.Accepted"),
         ("ordersItemsRefused", "Orders.ItemRemoval.Refused"),
         ("ordersItemsUnconfirmed", "Orders.ItemRemoval.Unconfirmed"),
@@ -69,7 +74,6 @@ public static class OrderWindowMessages
         ("ordersMarkReadyConfirmAction", "Orders.MarkReadyConfirmAction"),
         ("ordersRejectConfirmAction", "Orders.RejectConfirmAction"),
         ("ordersRejectPlainConfirmMessage", "Orders.RejectPlainConfirmMessage"),
-        ("ordersConfirmHint", "Orders.ConfirmHint"),
         ("ordersApproving", "Orders.Approving"),
         ("ordersMarkingReady", "Orders.MarkingReady"),
         ("ordersRejecting", "Orders.Rejecting"),
@@ -105,5 +109,14 @@ public static class OrderWindowMessages
     ];
 
     public static IReadOnlyDictionary<string, string> For(IStringLocalizer localizer) =>
-        Texts.ToDictionary(text => text.Name, text => localizer[text.Key].Value);
+        Texts.Select(text => (text.Name, localizer[text.Key].Value))
+            .Append(("ordersConfirmHint", ConfirmHint(localizer)))
+            .ToDictionary();
+
+    /// <summary>
+    /// The confirm dialog's hint under Approve and Mark ready: which setting stops the question, by the name the setting
+    /// has on the Live Screen.
+    /// </summary>
+    public static string ConfirmHint(IStringLocalizer localizer) =>
+        localizer["Orders.ConfirmHint", localizer["Orders.ActionPreference.Label"].Value].Value;
 }

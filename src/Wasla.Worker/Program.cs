@@ -47,6 +47,10 @@ builder.Services.AddScoped<IOrderSyncService>(sp => sp.GetRequiredService<OrderS
 builder.Services.AddTrendyolGoMealWebhookPilotProcessing(builder.Configuration);
 builder.Services.AddHostedService<TrendyolGoMealWebhookWorker>();
 
+// Trendyol GO Meal webhook of every restaurant (WAS-175): keeps the seller and store of each connection in CentralDb, where
+// Wasla.Api looks an event's restaurant up. Off unless TrendyolGoMealWebhook:Enabled is true.
+builder.Services.AddTrendyolGoMealWebhookWorker(builder.Configuration);
+
 builder.Services.AddHostedService<OrderSyncWorker>();
 
 // Platform branch and menu commands (WAS-272): a hosted service of its own, apart from the order sync cycle. It only

@@ -111,11 +111,12 @@ function element(id, focused, init = {}) {
  * One Print Bridge setup page. <firstInstall> renders it as the server does for a business without a device:
  * one step at a time, no setup-type choice and no reconnect, and the manual way hidden. <connectedDevices> are the names
  * the device list gives once asked. <connections> are the server's answers about the
- * new device, in order; an answer that is missing says not connected.
+ * new device, in order; an answer that is missing says not connected. <continuesManually>: the server knows a token that was
+ * made and never used.
  */
 function page({
   connections = [], statuses = [], issue = null, confirm = () => true, devices = [], canManageDevices = true,
-  firstInstall = false, packageAvailable = true, connectedDevices = ["KASA-PC"], navigator = WINDOWS, session = null, hash = "",
+  firstInstall = false, continuesManually = false, packageAvailable = true, connectedDevices = ["KASA-PC"], navigator = WINDOWS, session = null, hash = "",
   // The browser tab's own storage: pass one page's to another page to stand for a reload.
   tabStorage = new Map()
 } = {}) {
@@ -165,6 +166,7 @@ function page({
       sessionCreateUrl: SESSION_URL,
       manualDeviceCreateUrl: NEW_DEVICE_URL,
       firstInstall,
+      continuesManually,
       regenerateTokenUrlTemplate: "/print-bridge/devices/{id}/regenerate-token",
       deviceConnectionUrlTemplate: "/print-bridge/setup/devices/{id}/connection",
       deviceListUrl: firstInstall && canManageDevices ? DEVICE_LIST_URL : null,

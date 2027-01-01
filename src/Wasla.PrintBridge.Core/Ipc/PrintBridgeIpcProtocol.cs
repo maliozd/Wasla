@@ -24,8 +24,8 @@ public static partial class PrintBridgeIpcProtocol
     /// 6 added the newest receipt and the receipt that waits for a check to the same status. 7 added the light or dark
     /// choice to the settings (WAS-361), the content of a receipt (WAS-362) and the receipt settings (WAS-363), and
     /// <c>history.query</c> lost its date range and answers with the days. 8 added how receipts go to the printer
-    /// (WAS-332) to <c>printer.save</c> and the settings, and the Wasla logo (WAS-80) to the receipt settings' names, which a
-    /// version 7 side would reject, so the service accepts only 8.
+    /// (WAS-332) to <c>printer.save</c> and the settings, and to the receipt settings the Wasla logo's name (WAS-80) and the
+    /// text size, which a version 7 side would reject, so the service accepts only 8.
     /// </summary>
     public const int Version = 8;
 

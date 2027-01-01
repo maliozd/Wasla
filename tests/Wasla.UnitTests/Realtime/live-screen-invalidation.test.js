@@ -174,6 +174,38 @@ test("a version the snapshot already shows is not read again; a newer one or an 
   assert.equal(calls.reads, 2);
 });
 
+test("a switched automation setting is read once, whatever orders the screen shows, and a burst of saves does not become a burst of reads", function () {
+  const c = clock();
+  const { sync, calls } = live(c, { "": 9 });
+  const switched = { type: "AutomationSettingsChanged" };
+
+  sync.onNotification(switched);
+  c.advance(invalidation.SETTLE_MS);
+  assert.equal(calls.reads, 1);
+
+  // Ten more saves within half a second: one read, a second after the previous read.
+  for (let i = 0; i < 10; i++) {
+    c.advance(50);
+    sync.onNotification(switched);
+  }
+  assert.equal(calls.reads, 1);
+  c.advance(invalidation.MIN_GAP_MS);
+  assert.equal(calls.reads, 2);
+  c.advance(5000);
+  assert.equal(calls.reads, 2);
+
+  // A setting and an order together are one read.
+  sync.onNotification(switched);
+  sync.onNotification(changed(1));
+  c.advance(5000);
+  assert.equal(calls.reads, 3);
+
+  // Not connected: a notice sent meanwhile never arrives; the read on reconnect shows the setting.
+  sync.onConnectionState({ state: "disconnected" });
+  sync.onConnectionState({ state: "connected", reconnected: true });
+  assert.equal(calls.reads, 4);
+});
+
 test("other notification types and malformed messages read nothing", function () {
   const c = clock();
   const { sync, calls } = live(c);

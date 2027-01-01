@@ -136,6 +136,24 @@ public sealed class DashboardPresenterTests
             Build(Panel() with { Platforms = platforms }, start: DashboardStartStep.ConnectPrinter).Start!;
     }
 
+    /// <summary>The second step says what the printer's label says, and stays a step to do until a printer was connected once (WAS-400).</summary>
+    [Fact]
+    public void TheSecondStartStep_IsDone_WithAPrinterThatWasSetUpBeforeThePlatform()
+    {
+        Assert.Equal(new DashboardStartPrinter("Dashboard.Health.PrinterConnected", IsConnected: true), Printer(LiveScreenPrintBridgePresence.Seen));
+        Assert.Equal(new DashboardStartPrinter("Dashboard.Health.PrinterNotConnected", IsConnected: false), Printer(LiveScreenPrintBridgePresence.NotSeen));
+
+        Assert.Null(Printer(LiveScreenPrintBridgePresence.NotSeen, neverConnected: true));
+        Assert.Null(Printer(LiveScreenPrintBridgePresence.NoDevice));
+        Assert.Null(Printer(LiveScreenPrintBridgePresence.Unknown));
+        Assert.Null(Build(Panel() with { Printing = null }, start: DashboardStartStep.ConnectPlatform).Start!.Printer);
+        // Where the printer is the next step, it is the step to do.
+        Assert.Null(Build(Panel(), start: DashboardStartStep.ConnectPrinter).Start!.Printer);
+
+        static DashboardStartPrinter? Printer(LiveScreenPrintBridgePresence presence, bool neverConnected = false) =>
+            Build(Panel(printing: Receipts(presence: presence) with { NeverConnected = neverConnected }) with { Platforms = [] }, start: DashboardStartStep.ConnectPlatform).Start!.Printer;
+    }
+
     [Fact]
     public void EachStage_ShowsItsOldestWait_AndNoneWhereItIsNotKnown()
     {

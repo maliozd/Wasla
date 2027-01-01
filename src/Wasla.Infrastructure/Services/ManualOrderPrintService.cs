@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.Persistence;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Printing;
 
 namespace Wasla.Infrastructure.Services;
 
@@ -173,16 +175,30 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
                 null);
         }
 
-        // Only a print the operator confirmed may follow a receipt that finished since the read above.
-        var created = await (reprintConfirmed
-                ? _receiptJobs.TryCreateReceiptJobAsync(tenantId, orderId, copyCount, tenantDisplayName, ct)
-                : _receiptJobs.TryCreateFirstReceiptJobAsync(tenantId, orderId, copyCount, tenantDisplayName, ct))
-            .ConfigureAwait(false);
+        bool created;
+        try
+        {
+            // Only a print the operator confirmed may follow a receipt that finished since the read above.
+            created = await (reprintConfirmed
+                    ? _receiptJobs.TryCreateReceiptJobAsync(tenantId, orderId, copyCount, tenantDisplayName, ct)
+                    : _receiptJobs.TryCreateFirstReceiptJobAsync(tenantId, orderId, copyCount, tenantDisplayName, ct))
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is DbUpdateException || DeadlockRetry.IsVictim(ex))
+        {
+            // The database refused the receipt and rolled it back, so the answer is certain: nothing was queued.
+            _logger.LogWarning(
+                ex,
+                "Manual receipt print could not be stored. TenantId={TenantId}, OrderId={OrderId}",
+                tenantId,
+                orderId);
+            return Failed();
+        }
 
         if (!created)
         {
-            // Creation declines when an active job already exists (including the serializable-transaction duplicate
-            // race) or, for a first print, when a receipt has finished, so re-read to report the real state.
+            // Creation declines when an active job already exists (including one created by a request at the same moment)
+            // or, for a first print, when a receipt has finished, so re-read to report the real state.
             await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
             var jobs = await LoadReceiptJobsAsync(db, orderId, ct).ConfigureAwait(false);
 
@@ -196,12 +212,7 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
                 "Manual receipt print could not be queued. TenantId={TenantId}, OrderId={OrderId}",
                 tenantId,
                 orderId);
-
-            return new ManualOrderPrintResult(
-                false,
-                ManualOrderPrintOutcome.Failed,
-                ManualOrderPrintMessageKeys.Failed,
-                null);
+            return Failed();
         }
 
         _logger.LogInformation(
@@ -215,6 +226,9 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
             ManualOrderPrintMessageKeys.Queued,
             null);
     }
+
+    private static ManualOrderPrintResult Failed() =>
+        new(false, ManualOrderPrintOutcome.Failed, ManualOrderPrintMessageKeys.Failed, null);
 
     private static ManualOrderPrintResult AlreadyQueued() =>
         new(false, ManualOrderPrintOutcome.AlreadyQueued, ManualOrderPrintMessageKeys.AlreadyQueued, null);
@@ -234,7 +248,7 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
         var canReprint = !hasActive
             && jobs.Any(j => j.Status is PrintJobStatus.Printed or PrintJobStatus.Failed);
 
-        return new OrderReceiptPrintState(jobs[0].Status, hasActive, canReprint, jobs[0].StatusVersion);
+        return new OrderReceiptPrintState(jobs[0].Status, hasActive, canReprint, jobs[0].StatusVersion) { OrderEndedAs = jobs[0].OrderEndedAs };
     }
 
     // Newest first by the order-scoped StatusVersion; jobs created before it existed all have 0 and keep the
@@ -242,16 +256,27 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
     private static async Task<IReadOnlyList<ReceiptJobRow>> LoadReceiptJobsAsync(
         TenantDbContext db,
         Guid orderId,
-        CancellationToken ct) =>
-        await db.PrintJobs
+        CancellationToken ct)
+    {
+        var ended = EndedOrders.In(db);
+        return await db.PrintJobs
             .AsNoTracking()
             .Where(j => j.OrderId == orderId && j.Type == PrintJobType.Receipt)
             .OrderByDescending(j => j.StatusVersion)
             .ThenByDescending(j => j.CreatedAt)
             .ThenByDescending(j => j.Id)
-            .Select(j => new ReceiptJobRow(j.Id, j.Status, j.StatusVersion, j.CreatedAt))
+            .Select(j => new ReceiptJobRow(
+                j.Id,
+                j.Status,
+                j.StatusVersion,
+                j.CreatedAt,
+                ended
+                    .Where(e => e.OrderId == j.OrderId && j.Status == PrintJobStatus.Cancelled && e.EndedAt <= j.UpdatedAt)
+                    .Select(e => (OrderStatus?)e.Status)
+                    .FirstOrDefault()))
             .ToListAsync(ct)
             .ConfigureAwait(false);
+    }
 
-    private sealed record ReceiptJobRow(Guid Id, PrintJobStatus Status, long StatusVersion, DateTime CreatedAt);
+    private sealed record ReceiptJobRow(Guid Id, PrintJobStatus Status, long StatusVersion, DateTime CreatedAt, OrderStatus? OrderEndedAs);
 }

@@ -191,7 +191,7 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         if (await CommitTransitionAsync(db, orderId, OrderStatus.New, target, CancellationToken.None, rejection, calledPackage: order.ExternalOrderId) is not { } version)
         {
             if (rejection is { } lostRace)
-                await RecordRejectionOverItsEchoAsync(tenantId, db, orderId, lostRace);
+                await RecordOverItsEchoAsync(tenantId, db, orderId, lostRace);
             return StatusChangedAfterProviderCall(orderId, order.Platform, OrderStatus.New, target);
         }
 
@@ -374,12 +374,12 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
                 .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null), ct);
 
     /// <summary>
-    /// The provider accepted this rejection, but sync stored the provider's own report of it first (WAS-200). Only a
-    /// status the provider documents as the restaurant's own cancellation is this action's echo, so only that is
-    /// replaced by what the operator chose. An unknown origin or a cancellation not from the restaurant stands: replacing
-    /// it would be a guess. The status is untouched, and the action still answers as a lost race.
+    /// The provider carried out this rejection or cancellation, but sync stored the provider's own report of it first
+    /// (WAS-200). Only a status the provider documents as the restaurant's own cancellation is this action's echo, so only
+    /// that is replaced by what the operator chose. An unknown origin or a cancellation not from the restaurant stands:
+    /// replacing it would be a guess. The status is untouched. False when there was no such echo.
     /// </summary>
-    private async Task RecordRejectionOverItsEchoAsync(Guid tenantId, TenantDbContext db, Guid orderId, RecordedCancellation rejection)
+    private async Task<bool> RecordOverItsEchoAsync(Guid tenantId, TenantDbContext db, Guid orderId, RecordedCancellation action)
     {
         var nowUtc = DateTime.UtcNow;
         await using var tx = await db.Database.BeginTransactionAsync(CancellationToken.None);
@@ -388,19 +388,20 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
                         && o.InternalStatus == OrderStatus.Cancelled
                         && o.CancellationOrigin == OrderCancellationOrigin.RestaurantOnPlatform)
             .ExecuteUpdateAsync(s => s
-                .SetProperty(o => o.CancellationOrigin, rejection.Origin)
-                .SetProperty(o => o.CancellationReasonPlatform, rejection.ReasonPlatform)
-                .SetProperty(o => o.CancellationReasonCode, rejection.ReasonCode)
+                .SetProperty(o => o.CancellationOrigin, action.Origin)
+                .SetProperty(o => o.CancellationReasonPlatform, action.ReasonPlatform)
+                .SetProperty(o => o.CancellationReasonCode, action.ReasonCode)
                 .SetProperty(o => o.UpdatedAt, o => o.UpdatedAt > nowUtc ? o.UpdatedAt : nowUtc), CancellationToken.None);
         if (rows <= 0)
         {
             await tx.RollbackAsync(CancellationToken.None);
-            return;
+            return false;
         }
 
         var version = await OrderChangeVersions.NextAsync(db, orderId, CancellationToken.None);
         await tx.CommitAsync(CancellationToken.None);
         await PublishChangedAsync(tenantId, orderId, version);
+        return true;
     }
 
     /// <summary>What an action knows about a cancellation it makes; written with the status (WAS-200).</summary>
@@ -738,10 +739,25 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
     /// transition clears a recorded provider call (WAS-320): the step it recorded is now settled. The order's courier
     /// delivery, when it has one, follows in the same transaction (WAS-373); <paramref name="actor"/> took the step.
     /// </summary>
-    private static async Task<long?> CommitTransitionAsync(
+    private static Task<long?> CommitTransitionAsync(
         TenantDbContext db,
         Guid orderId,
         OrderStatus requiredCurrent,
+        OrderStatus nextStatus,
+        CancellationToken ct,
+        RecordedCancellation? cancellation = null,
+        OrderMilestoneSource milestoneSource = OrderMilestoneSource.OperatorAction,
+        string? calledPackage = null,
+        DeliveryActor? actor = null) =>
+        CommitTransitionAsync(
+            db, orderId, db.Orders.Where(o => o.Id == orderId && o.InternalStatus == requiredCurrent), nextStatus, ct, cancellation, milestoneSource, calledPackage, actor);
+
+    /// <param name="claimed">The order while it may still take the step.</param>
+    /// <inheritdoc cref="CommitTransitionAsync(TenantDbContext, Guid, OrderStatus, OrderStatus, CancellationToken, RecordedCancellation?, OrderMilestoneSource, string?, DeliveryActor?)"/>
+    private static async Task<long?> CommitTransitionAsync(
+        TenantDbContext db,
+        Guid orderId,
+        IQueryable<Order> claimed,
         OrderStatus nextStatus,
         CancellationToken ct,
         RecordedCancellation? cancellation = null,
@@ -755,7 +771,6 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
         int? reasonCode = cancellation?.ReasonCode;
         OrderMilestoneSource? source = milestoneSource;
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var claimed = db.Orders.Where(o => o.Id == orderId && o.InternalStatus == requiredCurrent);
         // Leaving New ends any pending automatic approval in the same statement (WAS-178): the state exists only on a New order.
         var rows = nextStatus switch
         {
@@ -763,6 +778,10 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
                 .SetProperty(o => o.InternalStatus, nextStatus)
                 .SetProperty(o => o.AcceptedAt, o => o.AcceptedAt ?? nowUtc)
                 .SetProperty(o => o.AcceptedAtSource, o => o.AcceptedAt == null ? source : o.AcceptedAtSource)
+                // The automatic receipt is owed from the acceptance on, whoever accepted (WAS-178): one that the caller cannot
+                // create, or a stop before it does, leaves it to the Worker's recovery.
+                .SetProperty(o => o.FirstReceiptDue, o => o.FirstReceiptDue
+                    || db.TenantOperationalSettings.Any(t => t.Id == TenantOperationalModes.SettingsId && t.AutoPrintReceiptOnAutoApprove))
                 // WAS-375: the platform replaced the package while it was accepted, so the new one still needs the accept.
                 .SetProperty(o => o.PackageStepDue, o => calledPackage != null && o.ExternalOrderId != calledPackage ? nextStatus : o.PackageStepDue)
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
@@ -777,6 +796,8 @@ public sealed partial class OrderActionService : IOrderActionService, IDeliveryO
                 .SetProperty(o => o.CancellationOrigin, origin)
                 .SetProperty(o => o.CancellationReasonPlatform, reasonPlatform)
                 .SetProperty(o => o.CancellationReasonCode, reasonCode)
+                // WAS-302: the platform is told nothing more about a cancelled order's package.
+                .SetProperty(o => o.PackageStepDue, (OrderStatus?)null)
                 .SetProperty(o => o.AutoApproveState, (OrderAutoApproveState?)null)
                 .SetProperty(o => o.AutoApproveCallStartedAt, (DateTime?)null)
                 .SetProperty(o => o.ProviderCallTarget, (OrderStatus?)null)

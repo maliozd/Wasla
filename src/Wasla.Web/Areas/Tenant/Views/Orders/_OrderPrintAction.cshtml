@@ -29,12 +29,14 @@
         "printed" => L["Orders.Print.Status.Printed"].Value,
         "failed" => L["Orders.Print.Status.Failed"].Value,
         "cancelled" => L["PrintBridge.PrintJobStatusCancelled"].Value,
+        "not-printed-delivered" => L["PrintBridge.PrintJobStatusNotPrintedDelivered"].Value,
+        "not-printed" => L["PrintBridge.PrintJobStatusNotPrinted"].Value,
         _ => ""
     };
     var outcomeClass = Model.Outcome switch
     {
         "failed" => "text-danger-emphasis",
-        "cancelled" => "text-body-secondary",
+        "cancelled" or "not-printed-delivered" or "not-printed" => "text-body-secondary",
         _ => "text-success-emphasis"
     };
 
@@ -72,7 +74,9 @@
                   data-print-outcome="@Model.Outcome"
                   data-label-printed="@L["Orders.Print.Status.Printed"].Value"
                   data-label-failed="@L["Orders.Print.Status.Failed"].Value"
-                  data-label-cancelled="@L["PrintBridge.PrintJobStatusCancelled"].Value">@outcomeText</span>
+                  data-label-cancelled="@L["PrintBridge.PrintJobStatusCancelled"].Value"
+                  data-label-not-printed-delivered="@L["PrintBridge.PrintJobStatusNotPrintedDelivered"].Value"
+                  data-label-not-printed="@L["PrintBridge.PrintJobStatusNotPrinted"].Value">@outcomeText</span>
         }
     </span>
 }

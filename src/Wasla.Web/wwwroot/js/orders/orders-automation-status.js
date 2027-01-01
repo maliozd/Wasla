@@ -1,5 +1,6 @@
 // Live Screen automation status (settings menu): automatic approval and automatic receipts.
 // Each Live Screen snapshot carries their effective state from the server (Active or Off); this script only shows it. Nothing is inferred from the page, and no request is sent.
+// A switched setting makes the screen read that snapshot at once (orders-live-realtime.js).
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;

@@ -84,6 +84,39 @@ public sealed class PrintBridgeDeviceConcurrencySqlServerTests : IAsyncLifetime
         _log.AssertNoErrors();
     }
 
+    /// <summary>
+    /// The setup page is open in several tabs after its token was made (WAS-400): each gets a new token for the one unused
+    /// device, and only the token given last still works.
+    /// </summary>
+    [Fact]
+    public async Task AnUnusedDevice_RenewedSeveralTimesAtOnce_StaysOneDevice()
+    {
+        for (var round = 0; round < Rounds; round++)
+        {
+            var tenant = await TenantAsync();
+            Guid unused;
+            await using (var db = _database.Open("First"))
+                unused = (await Devices(db).CreateDeviceAsync(tenant, string.Empty, Guid.NewGuid(), Ct)).DeviceId;
+            using var together = new Barrier(4);
+
+            var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(i => Task.Run(async () =>
+            {
+                await using var db = _database.Open($"Tab-{i}");
+                await db.PrintBridgeDevices.AnyAsync(Ct);
+                together.SignalAndWait(TimeSpan.FromSeconds(30), Ct);
+                return await Devices(db).RenewUnusedDeviceAsync(tenant, Ct);
+            }, Ct)));
+
+            await using var inspector = _database.Open("Inspector");
+            var device = Assert.Single(await inspector.PrintBridgeDevices.AsNoTracking().Where(d => d.TenantId == tenant).ToListAsync(Ct));
+            Assert.Equal(unused, device.Id);
+            Assert.All(results, r => Assert.Equal(unused, r?.DeviceId));
+            Assert.Single(results, r => PrintBridgeTokenHasher.HashToken(r!.RawToken) == device.TokenHash);
+        }
+
+        _log.AssertNoErrors();
+    }
+
     [Fact]
     public async Task NewDeviceExchangesOfDifferentRestaurants_AtOnce_AllSucceed()
     {

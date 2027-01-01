@@ -242,6 +242,7 @@ public sealed class OrderReadService : IOrderReadService
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
         var totalIsUnknown = order.ItemRemovalState == OrderItemRemovalState.AmountsUnknown;
         var totalRows = totalIsUnknown ? default : OrderTotalRows.For(order);
+        var lineAmounts = OrderTotalRows.LineAmounts(order);
         var autoApproveIsOpen = order.AutoApproveState is OrderAutoApproveState.Unconfirmed or OrderAutoApproveState.Calling;
         var canRemoveItems = order.PackageClosedAt is null
             && OrderItemRemovals.IsOffered(order.Platform, order.InternalStatus, order.ItemRemovalState, autoApproveIsOpen);
@@ -303,7 +304,8 @@ public sealed class OrderReadService : IOrderReadService
                 i.UnavailabilityHandling
             )
             {
-                Removable = canRemoveItems ? removable[line] : default
+                Removable = canRemoveItems ? removable[line] : default,
+                Amount = lineAmounts[line]
             }).ToList(),
             RemovedItems = OrderItemRemovals.Read<OrderRemovedItem>(order.RemovedItemsJson),
             ItemChange = OrderItemChange.For(
@@ -315,6 +317,8 @@ public sealed class OrderReadService : IOrderReadService
             CanRemoveItems = canRemoveItems,
             RemovalNeedsAcceptance = OrderItemRemovals.HasToBeAcceptedFirst(order.Platform, order.InternalStatus),
             CanSendRemovalAgain = order.PackageClosedAt is null && !autoApproveIsOpen && OrderItemRemovals.CanBeSentAgain(order.Platform, order.InternalStatus, order.ItemRemovalState, order.ItemRemovalRequestedAt, nowUtc),
+            CanCancel = OrderCancellations.Refusal(
+                order.Platform, order.InternalStatus, order.ItemRemovalState, order.PackageClosedAt, order.ProviderCallTarget) is null,
             ItemsToken = OrderItemRemovals.TokenFor(order.Items.Select(i => (i.ProductName, i.Quantity, i.Options.Select(o => o.Name))))
         };
     }

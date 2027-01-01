@@ -1,17 +1,19 @@
 @model Wasla.Web.Models.Orders.OrderItemRemovalDialogModel
 @using System.Globalization
 @using Microsoft.Extensions.Localization
+@using Wasla.Application.Abstractions.Orders
 @using Wasla.Application.Orders
 @using Wasla.Web.Models.Orders
 @using Wasla.Web.Ui
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @* The content of the dialog that takes a sold-out product out of an order (WAS-375), read by GET /orders/{id}/remove-items
    each time it opens, so it always starts from the order's lines as they are. Two steps in one form: which products and how
-   many, then what will happen. Nothing is preselected. Under a Yemeksepeti product stands what the customer wants when it is
-   missing, and that it cannot be taken out when that is so. One that goes only after a call opens the box with the customer's
-   phone and the tick; the server asks for the tick too. A new order says that it has to be accepted first, or, when nothing
-   can be taken out after that either, that it has to be rejected instead. orders-item-removal.js moves between the steps and sends the form; every
-   sentence it shows is here. *@
+   many, then what will happen. Nothing is preselected. A product stands with its toppings and its note, because the same one
+   can be in the order twice, and with what it adds to the total. Under a Yemeksepeti product stands what the customer wants
+   when it is missing. A product that cannot be taken out has no box to tick and says why. One that goes only after a call
+   opens the box with the customer's phone and the tick; the server asks for the tick too. A new order says that it has to be
+   accepted first, or, when nothing can be taken out after that either, that it has to be rejected instead.
+   orders-item-removal.js moves between the steps and sends the form; every sentence it shows is here. *@
 @{
     var order = Model.Order;
     var platform = L[Model.PlatformNameKey].Value;
@@ -21,6 +23,33 @@
     string Note(IEnumerable<string> keys) => string.Join(' ', keys.Select(key => FormatText(key, platform)));
     var phone = order.CustomerPhone.Trim();
     string Invariant(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
+}
+@functions {
+    // wasla-od: the colours of an order's details (wasla-order-details.css), which the note's own class uses.
+    private void Product(OrderDetailResult.ItemResult item, string id, string note, string? wholeOnly)
+    {
+        <span class="wasla-removal__qty"><bdi dir="ltr">@item.Quantity×</bdi></span>
+        <span class="wasla-removal__text wasla-od">
+            <span class="wasla-removal__name" dir="auto">@item.ProductName</span>
+            @foreach (var option in item.Options)
+            {
+                <small dir="auto">@OrderItemOptionText.Sign(option.Name) @option.Name</small>
+            }
+            @if (!string.IsNullOrWhiteSpace(item.Notes))
+            {
+                <span class="wasla-od-item__note" dir="auto" data-removal-item-note>@item.Notes</span>
+            }
+            @if (note.Length > 0)
+            {
+                <small class="is-wish" id="@id-note">@note</small>
+            }
+            @if (wholeOnly is not null)
+            {
+                <small>@wholeOnly</small>
+            }
+        </span>
+        <span class="wasla-removal__price">@OrderUiHelper.FormatMoney(item.Amount.Line)</span>
+    }
 }
 <form class="modal-content" novalidate data-removal-form data-order-id="@order.Id"
       data-total="@(Model.TotalAddsUp ? Invariant(order.TotalAmount) : null)" data-choice="@(Model.CanChoose ? null : "none")">
@@ -72,27 +101,25 @@
                     var units = item.Removable;
                     var isOpen = Model.CanChoose && units.Any;
                     var note = Model.SharedNote is null ? Note(Model.NoteOf(item)) : "";
-                    <li class="wasla-removal__line@(isOpen ? null : " is-blocked")" data-removal-line="@line" data-quantity="@item.Quantity" data-unit-price="@(Model.ShowsAmounts ? Invariant(item.UnitPrice) : null)" data-name="@item.ProductName" data-needs-call="@(units.NeedsACall ? "true" : null)" data-wants-cancel="@(OrderItemRemovalDialogModel.WantsTheOrderCancelled(item) ? "true" : null)">
-                        <label class="wasla-removal__pick" for="@id">
-                            <input class="form-check-input" type="checkbox" id="@id" data-removal-pick disabled="@(!isOpen)" aria-describedby="@(note.Length > 0 ? id + "-note" : Model.SharedNote is null ? null : $"removal-{order.Id:N}-note")" />
-                            <span class="wasla-removal__qty"><bdi dir="ltr">@item.Quantity×</bdi></span>
-                            <span class="wasla-removal__text">
-                                <span class="wasla-removal__name" dir="auto">@item.ProductName</span>
-                                @foreach (var option in item.Options)
+                    var wholeOnly = units.Any && units.Least > 1 ? FormatText("WholeOnly", item.Quantity) : null;
+                    <li class="wasla-removal__line@(isOpen ? null : " is-blocked")" data-removal-line="@line" data-quantity="@item.Quantity" data-line-price="@(Model.ShowsAmounts ? Invariant(item.Amount.Line) : null)" data-unit-price="@(Model.ShowsAmounts ? Invariant(item.Amount.Unit) : null)" data-name="@item.ProductName" data-needs-call="@(units.NeedsACall ? "true" : null)" data-wants-cancel="@(OrderItemRemovalDialogModel.WantsTheOrderCancelled(item) ? "true" : null)">
+                        @if (isOpen)
+                        {
+                            <label class="wasla-removal__pick" for="@id">
+                                <input class="form-check-input" type="checkbox" id="@id" data-removal-pick aria-describedby="@(note.Length > 0 ? id + "-note" : Model.SharedNote is null ? null : $"removal-{order.Id:N}-note")" />
+                                @{ Product(item, id, note, wholeOnly); }
+                            </label>
+                        }
+                        else
+                        {
+                            <div class="wasla-removal__pick">
+                                @if (Model.CanChoose)
                                 {
-                                    <small dir="auto">@OrderItemOptionText.Sign(option.Name) @option.Name</small>
+                                    <i class="bi bi-slash-circle wasla-removal__stays" aria-hidden="true"></i>
                                 }
-                                @if (note.Length > 0)
-                                {
-                                    <small class="is-wish" id="@id-note">@note</small>
-                                }
-                                @if (units.Any && units.Least > 1)
-                                {
-                                    <small>@FormatText("WholeOnly", item.Quantity)</small>
-                                }
-                            </span>
-                            <span class="wasla-removal__price">@OrderUiHelper.FormatMoney(item.TotalPrice)</span>
-                        </label>
+                                @{ Product(item, id, note, wholeOnly); }
+                            </div>
+                        }
                         @if (isOpen && units.Least < units.Most || isOpen && units.Most < item.Quantity)
                         {
                             <fieldset class="wasla-removal__count" data-removal-count hidden>

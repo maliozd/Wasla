@@ -579,6 +579,29 @@ public sealed class OrderItemRemovalTests : IAsyncLifetime
         Assert.Equal([("Lahmacun", 3), ("Ayran", 2)], Lines(after));
     }
 
+    /// <summary>
+    /// WAS-404: an accepted order offers the action while something can go and something stays. A new order keeps the button
+    /// for its last unit too, because the dialog leads to the rejection.
+    /// </summary>
+    [Theory]
+    [InlineData("Created", true)]
+    [InlineData("Picking", false)]
+    public async Task TheLastUnit_HasTheButtonOnlyWhileTheOrderIsNew(string packageStatus, bool hasIt)
+    {
+        var order = await ImportAsync(packageStatus);
+        var (client, token) = await SignInAsync(UserRole.Owner);
+        async Task<bool> ButtonAsync() =>
+            (await (await client.GetAsync($"/orders/{order.Id}/detail-panel?view=focus")).Content.ReadAsStringAsync(Ct)).Contains("data-order-remove-items", StringComparison.Ordinal);
+
+        await RemoveAsync(client, token, order, (1, 1), (2, 2));
+        Assert.Equal([("Lahmacun", 3)], Lines(await ReadAsync()));
+        Assert.True(await ButtonAsync());
+
+        await RemoveAsync(client, token, await ReadAsync(), (0, 2));
+        Assert.Equal([("Lahmacun", 1)], Lines(await ReadAsync()));
+        Assert.Equal(hasIt, await ButtonAsync());
+    }
+
     [Fact]
     public async Task TwoPeopleAtOnce_AskThePlatformOnce()
     {

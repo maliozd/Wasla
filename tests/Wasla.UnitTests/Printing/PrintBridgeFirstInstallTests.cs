@@ -45,19 +45,36 @@ public sealed partial class PrintBridgeFirstInstallTests
         var model = await SetupModel(Owner);
 
         Assert.True(model.IsFirstInstall);
+        Assert.False(model.ContinuesManually);
     }
 
-    /// <summary>The device list leaves out removed devices only, so every other device counts, whatever its state.</summary>
+    /// <summary>Beside a device that was used, one that waits for its first connection changes nothing.</summary>
     [Theory]
     [InlineData(true, 0)]
     [InlineData(true, -3)]
-    [InlineData(true, null)]
     [InlineData(false, -3)]
-    public async Task ABusinessWithADevice_KeepsTheGeneralPage_AlsoWhenItIsOfflineOffOrNeverConnected(bool isActive, int? lastSeenDays)
+    public async Task ABusinessWithAUsedDevice_KeepsTheGeneralPage_AlsoWhenItIsOfflineOrOff(bool isActive, int lastSeenDays)
     {
-        _devices.Add(_tenant, "Kitchen", isActive, lastSeenDays is { } days ? DateTime.UtcNow.AddDays(days) : null);
+        _devices.Add(_tenant, "Kitchen", isActive, DateTime.UtcNow.AddDays(lastSeenDays));
+        _devices.Add(_tenant, "Waiting");
 
-        Assert.False((await SetupModel(Owner)).IsFirstInstall);
+        var model = await SetupModel(Owner);
+
+        Assert.Equal((false, false), (model.IsFirstInstall, model.ContinuesManually));
+    }
+
+    /// <summary>A token that was made and never used leaves the first install unfinished: it goes on at that step (WAS-400).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ABusinessWhoseDevicesWereNeverUsed_IsStillInTheFirstInstall(bool isActive)
+    {
+        _devices.Add(_tenant, "Waiting", isActive);
+
+        var model = await SetupModel(Owner);
+
+        // One that was switched off is not taken again, so the setup starts at its beginning.
+        Assert.Equal((true, isActive), (model.IsFirstInstall, model.ContinuesManually));
     }
 
     [Fact]

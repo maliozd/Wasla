@@ -23,7 +23,8 @@
   /**
    * The warning's parts, the most likely cause first: Print Bridge not seen, then failed, stuck and waiting receipts.
    * Each part has its own words, so the meaning never depends on color or icon. Counts are written by formatNumber (the
-   * page's culture, like the Live Screen's other counts). Null when the section is missing or not an object (the page
+   * page's culture, like the Live Screen's other counts). One waiting receipt is named by its order's number, written as
+   * on the cards, so a count is never read as an order number. Null when the section is missing or not an object (the page
    * then keeps what it showed); an empty list when nothing is wrong.
    */
   function parts(printing, message, formatNumber) {
@@ -37,7 +38,9 @@
     var stuck = count(printing.stuckReceipts);
     if (stuck) list.push(withCount("printStatusStuck", stuck));
     var waiting = count(printing.waitingReceipts);
-    if (waiting) list.push(withCount("printStatusWaiting", waiting));
+    var order = waiting === 1 ? count(printing.waitingOrderNumber) : 0;
+    if (order) list.push(String(message("printStatusWaitingOrder")).replace("{0}", String(order)));
+    else if (waiting) list.push(withCount("printStatusWaiting", waiting));
     return list;
   }
 

@@ -1,8 +1,8 @@
 // Live Screen invalidation (WAS-24). The page's single live connection (wasla-realtime.js) says when an order was
-// stored or changed; this module then asks the Live Screen store for its ordinary snapshot read
-// (O.liveStore.requestRefresh, GET /orders/live-data) unless the snapshot on screen already shows the order at that
-// version (Order.ChangeVersion only grows). A notification is never rendered: ordering, role filters,
-// new-order detection, sound and browser notifications all stay with the snapshot coordinator.
+// stored or changed, or that automatic approval or automatic receipts were switched; this module then asks the Live
+// Screen store for its ordinary snapshot read (O.liveStore.requestRefresh, GET /orders/live-data) unless the snapshot on
+// screen already shows the order at that version (Order.ChangeVersion only grows). A notification is never rendered:
+// ordering, role filters, new-order detection, sound and browser notifications all stay with the snapshot coordinator.
 // - Connected: notifications trigger a read, bursts coalesced; polling continues as a safety net, at a lower rate only
 //   when the page says Wasla.Web receives Worker and Api changes (connectedPollingIntervalMs, WAS-103).
 // - Connecting or disconnected: the normal polling rate; every (re)connect, including after the back/forward cache,
@@ -40,6 +40,7 @@
     // Read-only for tests and support (counters, pending read); the page itself only uses the subscriptions below.
     O.liveInvalidation = { stats: live.stats, isConnected: live.isConnected };
     realtime.on("OrderChanged", live.onNotification);
+    realtime.on("AutomationSettingsChanged", live.onNotification);
     realtime.onState(live.onConnectionState);
     live.onConnectionState({ state: realtime.state(), reconnected: false });
     // A page kept in the back/forward cache keeps this module; the live client reconnects on return and that reconnect
@@ -85,7 +86,7 @@
     let lastReadAt = -Infinity;
     let connected = false;
     let disposed = false;
-    // notifications: OrderChanged received; skipped: already shown at that version; coalesced: folded into a read
+    // notifications: received; skipped: an order already shown at that version; coalesced: folded into a read
     // already scheduled; reads: snapshot reads asked for (notification-triggered and on every (re)connect).
     const counters = { notifications: 0, skipped: 0, coalesced: 0, reads: 0, connectReads: 0, ignoredAfterDispose: 0 };
 
@@ -106,9 +107,10 @@
           counters.ignoredAfterDispose += 1;
           return;
         }
-        if (!message || message.type !== "OrderChanged") return;
+        if (!message || (message.type !== "OrderChanged" && message.type !== "AutomationSettingsChanged")) return;
         counters.notifications += 1;
-        // Already shown at this version or a later one (a duplicate, or a change an earlier read already included).
+        // Already shown at this version or a later one (a duplicate, or a change an earlier read already included). A
+        // switched automation setting carries no version, so it is always read.
         const version = Number(message.version);
         if (typeof options.shownVersion === "function" && isFinite(version) && options.shownVersion(String(message.orderId || "")) >= version) {
           counters.skipped += 1;
