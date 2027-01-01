@@ -56,6 +56,11 @@ public sealed class StorefrontWebTests : IAsyncLifetime
         Assert.DoesNotContain("5320000001", ready);
         await ChangeOrderAsync(OrderStatus.Cancelled);
         Assert.Contains("data-state=\"Cancelled\" data-ended=\"true\"", await StatusAsync(client, key));
+
+        // The reason the restaurant chose, in the words meant for the customer.
+        await using (var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct))
+            await db.Orders.ExecuteUpdateAsync(s => s.SetProperty(o => o.CancellationReasonPlatform, FoodPlatform.OwnChannel).SetProperty(o => o.CancellationReasonCode, 2), Ct);
+        Assert.Contains("A product in your order is not available right now.", await StatusAsync(client, key));
     }
 
     /// <summary>The page's own words for the choices, and a number in the browser's JSON, arrive as they were meant.</summary>

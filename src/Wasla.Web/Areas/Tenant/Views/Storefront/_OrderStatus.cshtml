@@ -1,5 +1,6 @@
 @using System.Globalization
 @using Wasla.Application.Abstractions.OwnChannel
+@using Wasla.Application.Orders
 @using Wasla.Application.Time
 @using Wasla.Domain.Enums
 @using Wasla.Web.Models.OwnChannel
@@ -17,6 +18,10 @@
 }
 @if (cancelled)
 {
+    if (OrderRejectReasons.CustomerTextKey(Model.CancellationReasonCode) is { } reason)
+    {
+        <p>@L[reason]</p>
+    }
     <p>@T("Status.Cancelled.Text")</p>
 }
 else
