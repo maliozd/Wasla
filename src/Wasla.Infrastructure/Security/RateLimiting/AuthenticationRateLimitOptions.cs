@@ -98,6 +98,19 @@ public static class AuthenticationRateLimitPolicies
     /// </summary>
     public const string PrintBridgeDevice = "auth-print-bridge-device";
 
+    /// <summary>
+    /// Connecting a courier's phone, <c>POST /courier/v1/connection</c> of Wasla.Api (WAS-428), with a scanned or a typed
+    /// code. Partitioned by client network. Wrong typed codes are also counted in CentralDb, far more strictly
+    /// (<see cref="Wasla.Application.Abstractions.Couriers.CourierLimits.TriesPerNetwork"/>).
+    /// </summary>
+    public const string CourierConnect = "auth-courier-connect";
+
+    /// <summary>
+    /// The other addresses of the courier app's API (WAS-428). Partitioned by client network. Only requests whose token is
+    /// not known to work take part (<see cref="CourierPhoneAttempts"/>).
+    /// </summary>
+    public const string CourierPhone = "auth-courier-phone";
+
     /// <summary>Whether the policy's partitions are per tenant (the tenant resolved from the host, never from the request body).</summary>
     public static bool IsTenantScoped(string policy) =>
         policy is TenantLogin or ApiCredentialValidation or TenantForgotPassword or TenantPasswordChange or TenantResetPassword;
@@ -107,7 +120,8 @@ public static class AuthenticationRateLimitPolicies
     /// <see cref="CredentialAttemptLimiter"/>).
     /// </summary>
     public static bool IsCredentialCheck(string policy) =>
-        policy is TenantLogin or CentralAdminLogin or ApiCredentialValidation or TenantPasswordChange or PrintBridgeDevice;
+        policy is TenantLogin or CentralAdminLogin or ApiCredentialValidation or TenantPasswordChange or PrintBridgeDevice
+            or CourierConnect or CourierPhone;
 }
 
 /// <summary>
@@ -138,6 +152,15 @@ public sealed class AuthenticationRateLimitOptions
     /// that end in no failure, such as requests cancelled by the client or made while CentralDb is unavailable.
     /// </summary>
     public CredentialAttemptRule PrintBridgeDevice { get; set; } = new() { PermitLimit = 600, FailureLimit = 30, Window = TimeSpan.FromMinutes(5) };
+
+    /// <summary>
+    /// Phones connecting (WAS-428): a restaurant connects all its couriers from one network in a few minutes, and a mobile
+    /// operator's address is shared by many restaurants. A scanned code cannot be guessed, so this bounds the requests.
+    /// </summary>
+    public CredentialAttemptRule CourierConnect { get; set; } = new() { PermitLimit = 60, FailureLimit = 20, Window = TimeSpan.FromMinutes(10) };
+
+    /// <summary>Courier app requests with a missing or wrong token (WAS-428). A short window: see <see cref="CourierPhoneAttempts"/>.</summary>
+    public CredentialAttemptRule CourierPhone { get; set; } = new() { PermitLimit = 600, FailureLimit = 60, Window = TimeSpan.FromMinutes(1) };
 
     public AuthenticationRateLimitRule TenantForgotPassword { get; set; } = new() { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) };
 
@@ -184,6 +207,8 @@ public sealed class AuthenticationRateLimitOptions
         AuthenticationRateLimitPolicies.ApiCredentialValidation => ApiCredentialValidation,
         AuthenticationRateLimitPolicies.TenantPasswordChange => TenantPasswordChange,
         AuthenticationRateLimitPolicies.PrintBridgeDevice => PrintBridgeDevice,
+        AuthenticationRateLimitPolicies.CourierConnect => CourierConnect,
+        AuthenticationRateLimitPolicies.CourierPhone => CourierPhone,
         AuthenticationRateLimitPolicies.TenantForgotPassword => TenantForgotPassword,
         AuthenticationRateLimitPolicies.TenantResetPassword => TenantResetPassword,
         AuthenticationRateLimitPolicies.SignupSubmission => SignupSubmission,
@@ -207,6 +232,8 @@ public sealed class AuthenticationRateLimitOptions
         AuthenticationRateLimitPolicies.ApiCredentialValidation => ApiCredentialValidation,
         AuthenticationRateLimitPolicies.TenantPasswordChange => TenantPasswordChange,
         AuthenticationRateLimitPolicies.PrintBridgeDevice => PrintBridgeDevice,
+        AuthenticationRateLimitPolicies.CourierConnect => CourierConnect,
+        AuthenticationRateLimitPolicies.CourierPhone => CourierPhone,
         _ => throw new ArgumentOutOfRangeException(nameof(policy), policy, "Not a password-check policy.")
     };
 }
@@ -249,6 +276,8 @@ public sealed class AuthenticationRateLimitOptionsValidator : IValidateOptions<A
         Check(options.ApiCredentialValidation, nameof(AuthenticationRateLimitOptions.ApiCredentialValidation), failures);
         Check(options.TenantPasswordChange, nameof(AuthenticationRateLimitOptions.TenantPasswordChange), failures);
         Check(options.PrintBridgeDevice, nameof(AuthenticationRateLimitOptions.PrintBridgeDevice), failures);
+        Check(options.CourierConnect, nameof(AuthenticationRateLimitOptions.CourierConnect), failures);
+        Check(options.CourierPhone, nameof(AuthenticationRateLimitOptions.CourierPhone), failures);
         Check(options.TenantForgotPassword, nameof(AuthenticationRateLimitOptions.TenantForgotPassword), failures);
         Check(options.TenantPasswordResetEmails, nameof(AuthenticationRateLimitOptions.TenantPasswordResetEmails), failures);
         // A longer window would let someone use up a user's emails and leave the user without a working link once the

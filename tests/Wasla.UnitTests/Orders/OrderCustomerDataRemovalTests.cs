@@ -383,9 +383,16 @@ public sealed class OrderCustomerDataRemovalTests : IDisposable
             ],
             Columns(typeof(Delivery)));
         Assert.Equal(["ActorId", "ActorKind", "DeliveryId", "Id", "Kind", "OccurredAt"], Columns(typeof(DeliveryEvent)));
+        // WAS-428: the hash is over ids and fixed choices, and the packages are ids with their results.
         Assert.Equal(
-            ["Courier.Name", "Courier.PhoneNumber"],
-            new[] { typeof(Courier), typeof(DeliveryTrip), typeof(Delivery), typeof(DeliveryEvent) }
+            [
+                "ContentHash", "CourierId", "CreatedAt", "DeliveryId", "DueAt", "Id", "Kind", "OperationId", "Outcome", "Packages", "Recipient",
+                "State", "UndeliveredReason", "UndoUntil", "UpdatedAt"
+            ],
+            Columns(typeof(CourierOperation)));
+        Assert.Equal(
+            ["Courier.Name", "Courier.PhoneNumber", "CourierOperation.ContentHash", "CourierOperation.Packages"],
+            new[] { typeof(Courier), typeof(CourierOperation), typeof(DeliveryTrip), typeof(Delivery), typeof(DeliveryEvent) }
                 .SelectMany(t => db.Model.FindEntityType(t)!.GetProperties())
                 .Where(p => p.ClrType == typeof(string) || p.ClrType == typeof(byte[]))
                 .Select(p => $"{p.DeclaringType.ClrType.Name}.{p.Name}"));

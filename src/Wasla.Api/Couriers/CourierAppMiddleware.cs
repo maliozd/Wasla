@@ -1,0 +1,82 @@
+using Microsoft.Extensions.Options;
+using Wasla.Application.Abstractions.Couriers;
+using Wasla.Infrastructure.Diagnostics;
+using Wasla.Infrastructure.Options;
+using Wasla.Infrastructure.Security.RateLimiting;
+
+namespace Wasla.Api.Couriers;
+
+/// <summary>Marks an endpoint of the courier app's API. Without a phone: only connecting, which is how a phone gets its token.</summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
+public sealed class CourierAppEndpointAttribute : Attribute
+{
+    public bool WithoutPhone { get; init; }
+}
+
+/// <summary>
+/// The door of the courier app's API (WAS-428), for every path under <see cref="Prefix"/>: the configured host, then the
+/// app's version, then the phone's token. The token alone says which courier and which tenant a request is for; nothing in
+/// the host, the path or the body does. It is read again on every request, so a removed courier, a cut phone, a closed
+/// package and a tenant that is not active or not on Orders are refused on their next one, all with one answer.
+/// </summary>
+public sealed class CourierAppMiddleware(RequestDelegate next)
+{
+    public const string Prefix = "/courier";
+    public const string VersionHeader = "X-Courier-App-Version";
+
+    private const string Bearer = "Bearer ";
+    private const string CourierItemKey = "CourierApp.Courier";
+
+    /// <summary>The courier whose phone sent the request. Every endpoint that needs a phone has one.</summary>
+    public static ConnectedCourier Courier(HttpContext context) =>
+        context.Items[CourierItemKey] as ConnectedCourier ?? throw new InvalidOperationException("The endpoint did not require a courier's phone.");
+
+    public async Task InvokeAsync(
+        HttpContext context, IOptionsMonitor<CourierAppOptions> options, CourierPhoneAttempts attempts, ICourierPhoneAccess access)
+    {
+        if (!context.Request.Path.StartsWithSegments(Prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            await next(context);
+            return;
+        }
+
+        context.Response.Headers.CacheControl = "no-store";
+        var app = options.CurrentValue;
+        if (!app.Serves(context.Request.Host.Host) || context.GetEndpoint()?.Metadata.GetMetadata<CourierAppEndpointAttribute>() is not { } endpoint)
+        {
+            await AnswerAsync(context, StatusCodes.Status404NotFound, new { error = CourierAppCodes.NotFound });
+            return;
+        }
+
+        if (!app.Accepts(context.Request.Headers[VersionHeader].ToString()))
+        {
+            await AnswerAsync(context, StatusCodes.Status403Forbidden, new { error = CourierAppCodes.AppTooOld, minimumVersion = app.MinimumVersion });
+            return;
+        }
+
+        if (!endpoint.WithoutPhone)
+        {
+            var header = context.Request.Headers.Authorization.ToString();
+            var found = await attempts.FindAsync(
+                context, header.StartsWith(Bearer, StringComparison.OrdinalIgnoreCase) ? header[Bearer.Length..].Trim() : null, access);
+            if (found.Answered)
+                return;
+            if (found.Courier is not { } courier)
+            {
+                await AnswerAsync(context, StatusCodes.Status401Unauthorized, new { error = CourierAppCodes.NotConnected });
+                return;
+            }
+
+            context.Items[CourierItemKey] = courier;
+            TenantDiagnosticContext.Apply(context, courier.TenantId);
+        }
+
+        await next(context);
+    }
+
+    private static Task AnswerAsync(HttpContext context, int status, object body)
+    {
+        context.Response.StatusCode = status;
+        return context.Response.WriteAsJsonAsync(body, context.RequestAborted);
+    }
+}

@@ -49,6 +49,16 @@ public sealed class ApiAuthorizationContractTests : IAsyncLifetime
         ["POST api/print-bridge/jobs/{jobId:guid}/reprint"] = Expected.Anonymous(PrintBridgeDeviceToken),
         ["POST api/print-bridge/jobs/{jobId:guid}/mark-failed"] = Expected.Anonymous(PrintBridgeDeviceToken),
         ["POST api/print-bridge/jobs/{jobId:guid}/mark-claim-lost"] = Expected.Anonymous(PrintBridgeDeviceToken),
+        ["POST courier/v1/connection"] = Expected.Anonymous("Connects a courier's phone with a one-time code (WAS-428); limited per network, 404 on every host but the configured ones."),
+        ["GET courier/v1/connection"] = Expected.Anonymous(CourierPhoneToken),
+        ["DELETE courier/v1/connection"] = Expected.Anonymous(CourierPhoneToken),
+        ["GET courier/v1/packages"] = Expected.Anonymous(CourierPhoneToken),
+        ["GET courier/v1/packages/{id:guid}"] = Expected.Anonymous(CourierPhoneToken),
+        ["POST courier/v1/packages/{id:guid}/refuse"] = Expected.Anonymous(CourierPhoneToken),
+        ["POST courier/v1/packages/{id:guid}/delivered"] = Expected.Anonymous(CourierPhoneToken),
+        ["POST courier/v1/packages/{id:guid}/undelivered"] = Expected.Anonymous(CourierPhoneToken),
+        ["POST courier/v1/packages/{id:guid}/undo"] = Expected.Anonymous(CourierPhoneToken),
+        ["POST courier/v1/trips"] = Expected.Anonymous(CourierPhoneToken),
         ["POST webhooks/trendyol-go/meal/{eventType}"] = Expected.Anonymous("Trendyol GO Meal webhook stage pilot; authenticated by the integrator's header secret, 404 while the pilot is off."),
         ["GET webhooks/yemeksepeti/ready"] = Expected.Anonymous("Wasla's own check of the public Yemeksepeti webhook address (WAS-344); an empty 204, or 404 while the receiver is off, that reads no data."),
         ["POST webhooks/yemeksepeti/order/{remoteId}"] = Expected.Anonymous("Yemeksepeti Direct-flow Dispatch Order (WAS-306); authenticated by the Delivery Hero middleware JWT, 404 while the receiver is off."),
@@ -60,6 +70,9 @@ public sealed class ApiAuthorizationContractTests : IAsyncLifetime
 
     private const string PrintBridgeDeviceToken =
         "Authenticated by the X-PrintBridge-Token device token in PrintBridgeAuthMiddleware, not by the tenant cookie.";
+
+    private const string CourierPhoneToken =
+        "Authenticated by the courier's phone token in CourierAppMiddleware (WAS-428), not by the tenant cookie.";
 
     private static readonly UserRole[] AssignableRoles =
         [UserRole.Owner, UserRole.Manager, UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer];

@@ -1,3 +1,4 @@
+using Wasla.Api.Couriers;
 using Wasla.Api.Middleware;
 using Wasla.Api.Security;
 using Wasla.Infrastructure.Diagnostics;
@@ -13,7 +14,8 @@ public static class WaslaApiPipeline
     /// <summary>
     /// The provider capture's incoming half first (provider webhook requests and Wasla's answers, while
     /// <c>ProviderCapture</c> is on), so it also sees what tenant resolution or authentication answers. Then tenant
-    /// resolution from the host, then the credential-check rate limit (its partitions need the resolved tenant,
+    /// resolution from the host, then the courier app's own door (its tenant comes from the phone's token, never from the
+    /// host, WAS-428), then the credential-check rate limit (its partitions need the resolved tenant,
     /// and a rejected request must not reach authentication, which opens the tenant database for a session cookie),
     /// then Print Bridge device authentication, then the tenant cookie: authentication revalidates the session against
     /// the resolved tenant's database, and authorization applies the tenant role policies.
@@ -22,6 +24,7 @@ public static class WaslaApiPipeline
     {
         app.UseMiddleware<ProviderWebhookCaptureMiddleware>();
         app.UseMiddleware<TenantResolutionMiddleware>();
+        app.UseMiddleware<CourierAppMiddleware>();
         app.UseMiddleware<ApiCredentialAttemptLimitMiddleware>();
         app.UseMiddleware<PrintBridgeAuthMiddleware>();
         app.UseMiddleware<TenantSessionUnavailableMiddleware>();

@@ -31,7 +31,7 @@ internal sealed class DeliveryTestKit(ITenantDbContextFactory databases, Func<st
 {
     private const string StoreId = "store-kurye";
 
-    public Guid TenantId { get; } = Guid.NewGuid();
+    public Guid TenantId { get; init; } = Guid.NewGuid();
     public Guid UserId { get; } = Guid.NewGuid();
     public ScriptedPlatform TrendyolGo { get; } = new(ProviderPlatform.TrendyolYemek);
     public ScriptedPlatform Yemeksepeti { get; } = new(ProviderPlatform.Yemeksepeti);
