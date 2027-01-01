@@ -276,6 +276,43 @@ public sealed class OrderAutomationAgeTests : IDisposable
         Assert.False((await OrdersAsync())["old"].FirstReceiptDue);
     }
 
+    /// <summary>
+    /// WAS-413: the receipt an own-channel order still owes is made up in a pass that reads no connection: the restaurant has
+    /// none, only an inactive one, or its one waits with an open circuit. A platform order waits for a pass that reads its connection.
+    /// </summary>
+    [Theory]
+    [InlineData("none")]
+    [InlineData("inactive")]
+    [InlineData("circuit open")]
+    public async Task AnOwnChannelOrdersOwedReceipt_IsPrintedWithoutAConnectionToRead(string connection)
+    {
+        await SeedTenantAsync();
+        await using (var db = await _tenants.CreateAsync(_tenant, Ct))
+        {
+            var only = await db.PlatformConnections.SingleAsync(Ct);
+            if (connection == "none")
+                db.PlatformConnections.Remove(only);
+            only.IsActive = connection != "inactive";
+            only.CircuitOpenUntil = connection == "circuit open" ? _now.AddMinutes(5) : null;
+            await db.SaveChangesAsync(Ct);
+        }
+
+        foreach (var (id, platform, acceptedAt, status) in new[]
+                 {
+                     ("own", FoodPlatform.OwnChannel, _now.AddMinutes(-5), OrderStatus.Preparing),
+                     ("own-late", FoodPlatform.OwnChannel, _now.AddHours(-2), OrderStatus.Preparing),
+                     ("own-ended", FoodPlatform.OwnChannel, _now.AddMinutes(-5), OrderStatus.Cancelled),
+                     ("platform", FoodPlatform.TrendyolYemek, _now.AddMinutes(-5), OrderStatus.Preparing)
+                 })
+            await StoreAsync(id, _now.AddHours(-3), status: status, acceptedAt: acceptedAt, receiptDue: true, platform: platform);
+
+        await Worker().SyncTenantAsync(_tenant, Ct);
+        await Worker().SyncTenantAsync(_tenant, Ct);
+
+        Assert.Equal(["own"], await PrintedAsync());
+        Assert.Equal(["platform"], (await OrdersAsync()).Values.Where(o => o.FirstReceiptDue).Select(o => o.ExternalOrderId));
+    }
+
     [Fact]
     public async Task AYemeksepetiOrder_PlacedLongAgoButPushedNow_IsApprovedAndPrinted()
     {

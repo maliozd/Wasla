@@ -200,6 +200,7 @@ body.wasla-tenant.wasla-app .wasla-dash-orders__number a:hover { text-decoration
 .wasla-dash-share > span { display: block; block-size: 100%; border-radius: 3px; background: var(--dash-share); }
 .wasla-dash-share.is-ty { --dash-share: #06C167; }
 .wasla-dash-share.is-ys { --dash-share: #FA0050; }
+.wasla-dash-share.is-own { --dash-share: #4A86C5; }
 .wasla-dash-product { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 10px; padding-block: 5px; font-size: 15px; }
 .wasla-dash-product__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wasla-dash-product > b { font-variant-numeric: tabular-nums; }

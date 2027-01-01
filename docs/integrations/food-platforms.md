@@ -18,16 +18,18 @@ This document describes committed source, not uncommitted working-tree changes.
 
 ## Platforms
 
-`FoodPlatform` (Orders) and `ProviderPlatform` (`Wasla.Integrations`) have the same two members, stored by value:
+`ProviderPlatform` (`Wasla.Integrations`) and the members of `FoodPlatform` (Orders) that have a provider (`FoodPlatforms.WithProvider`) are the same two, stored by value:
 
 | Member | Value | Platform |
 |--------|-------|----------|
 | `Yemeksepeti` | 1 | Yemeksepeti |
 | `TrendyolYemek` | 3 | Trendyol GO |
 
+`FoodPlatform` has one more member, `OwnChannel` (4): the restaurant's own order page. It has no provider, so it has no member in the library, no client and no connection ([lifecycle.md](../orders/lifecycle.md#orders-without-a-provider-was-411)).
+
 **The name users read is "Trendyol Go by Uber Eats"** (owner decision of 2026-12-20), spelled the same in every language, in Web, reports and their exports, Central Admin and the marketing pages (`Orders.PlatformTrendyolGo`, `Orders.PlatformTrendyolYemek`). Code, configuration, routes, logs, CLI output and these documents keep the provider's technical name, Trendyol GO. Where that does not fit, the short name is "Trendyol Go" (`Orders.PlatformTrendyolGoShort`, used by the Orders page's platform filter). Receipts use the full name too (WAS-327): the receipt prints it alone on its own line, the receipt settings' preview shows the same line, while the Print Bridge app's list of receipts shows the short name (`Platform.TrendyolYemek.Short` in `PrintBridgeResources`); see [print-bridge.md](print-bridge.md#dates-theme-and-accessibility). A Print Bridge installed before WAS-327 still prints the enum name `TrendyolYemek` until it is updated. `TrendyolPlatformNameTests` checks the Web side.
 
-**GetirYemek is removed** (owner decision of 2026-12-17). It was value 2 and only ever had a mock client, which was registered in Real mode too. Its member, mock client, badge, labels and report series are gone, and the API, the connection form and the report filter accept only the two members. The owner confirmed that every stored GetirYemek row is test data. The tenant migration `RemoveGetirYemekPlatformData` deletes every row of value 2: orders with their lines, options and print jobs, webhook events of those orders, connections with their sync logs, integration errors and branch or menu state; it changes no schema and its rollback restores nothing. A value-2 row left behind would break the Live Screen snapshot (the platform would be written as the number 2), fail every Worker pass of an active connection and mislabel reports.
+**GetirYemek is removed** (owner decision of 2026-12-17). It was value 2 and only ever had a mock client, which was registered in Real mode too. Its member, mock client, badge, labels and report series are gone, and the API, the connection form and the report filter refuse value 2. The owner confirmed that every stored GetirYemek row is test data. The tenant migration `RemoveGetirYemekPlatformData` deletes every row of value 2: orders with their lines, options and print jobs, webhook events of those orders, connections with their sync logs, integration errors and branch or menu state; it changes no schema and its rollback restores nothing. A value-2 row left behind would break the Live Screen snapshot (the platform would be written as the number 2), fail every Worker pass of an active connection and mislabel reports.
 
 Value 2 is free only after that migration has run in every tenant database. It must run before any code or migration writes value 2 for another platform (Tıkla Gelsin, WAS-304); otherwise it would delete that platform's rows.
 

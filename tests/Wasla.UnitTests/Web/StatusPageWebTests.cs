@@ -58,31 +58,25 @@ public sealed class StatusPageWebTests : IClassFixture<StatusPageHost>
     // --- The choice of the drawing --------------------------------------------------------------------
 
     [Fact]
-    public void Picker_NeverRepeatsTheLastDrawing_AndReachesEveryDrawingOfItsKind()
+    public void Picker_ReachesEveryDrawingOfItsKind()
     {
         foreach (var kind in Enum.GetValues<StatusPageKind>())
         {
             var scenes = StatusPageScenePicker.ScenesOf(kind);
-            foreach (var last in Enum.GetValues<StatusPageScene>())
+            var reached = Enumerable.Range(0, scenes.Count).Select(choice => new StatusPageScenePicker(size =>
             {
-                var reached = new List<StatusPageScene>();
-                var count = scenes.Contains(last) ? scenes.Count - 1 : scenes.Count;
-                for (var i = 0; i < count; i++)
-                {
-                    var choice = i;
-                    reached.Add(new StatusPageScenePicker(size =>
-                    {
-                        Assert.Equal(count, size);
-                        return choice;
-                    }).Pick(kind, last));
-                }
+                Assert.Equal(scenes.Count, size);
+                return choice;
+            }).Pick(kind));
 
-                Assert.Equal(scenes.Where(scene => scene != last), reached);
-            }
+            Assert.Equal(scenes, reached);
         }
 
         Assert.Equal([StatusPageScene.Bread, StatusPageScene.Milk], StatusPageScenePicker.ScenesOf(StatusPageKind.NotSaved));
-        Assert.Equal(7, StatusPageScenePicker.ScenesOf(StatusPageKind.PageNotFound).Count);
+        // Every other drawing is for a page that was not found.
+        Assert.Equal(
+            Enum.GetValues<StatusPageScene>().Except(StatusPageScenePicker.ScenesOf(StatusPageKind.NotSaved)).Order(),
+            StatusPageScenePicker.ScenesOf(StatusPageKind.PageNotFound).Order());
     }
 
     // --- 404 ------------------------------------------------------------------------------------------
@@ -132,7 +126,6 @@ public sealed class StatusPageWebTests : IClassFixture<StatusPageHost>
         var answers = new List<(HttpStatusCode Status, string Headers, string Html)>();
         foreach (var id in new[] { foreign.ToString("D"), Guid.NewGuid().ToString("D"), "not-an-order" })
         {
-            client.Cookies.Remove(StatusPageMiddleware.LastSceneCookie);
             var response = await OpenAsync(client, $"/orders/details/{id}");
             var html = await HtmlAsync(response);
             Assert.DoesNotContain(id, html, StringComparison.OrdinalIgnoreCase);
@@ -192,7 +185,6 @@ public sealed class StatusPageWebTests : IClassFixture<StatusPageHost>
                 var response = await client.SendAsync(HttpMethod.Get, path, null, headers);
                 Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
                 Assert.Empty(await HtmlAsync(response));
-                Assert.DoesNotContain(client.LastSetCookies, c => c.StartsWith(StatusPageMiddleware.LastSceneCookie, StringComparison.Ordinal));
             }
         }
     }
@@ -212,8 +204,9 @@ public sealed class StatusPageWebTests : IClassFixture<StatusPageHost>
     [Theory]
     [InlineData(TenantSessionWebHost.AlphaHost, "/api/print-bridge/setup/no-such-endpoint")]
     [InlineData(TenantSessionWebHost.AlphaHost, "/admin/no-such-page")]
-    [InlineData("wasla.local", "/no-such-page")]
-    public async Task PrintBridgeCentralAdminAndTheMarketingSite_AreLeftAlone(string host, string path)
+    // The application entry: the pilot application does not exist there.
+    [InlineData("app.wasla.local", "/pilot")]
+    public async Task PrintBridgeCentralAdminAndTheApplicationHost_AreLeftAlone(string host, string path)
     {
         using var client = _host.Client(host);
 
@@ -299,8 +292,9 @@ public sealed class StatusPageWebTests : IClassFixture<StatusPageHost>
             SetCulture(client, culture);
             var titles = new Dictionary<string, string>();
             string? last = null;
-            for (var i = 0; i < 32; i++)
+            for (var i = 0; titles.Count < Enum.GetValues<StatusPageScene>().Length; i++)
             {
+                Assert.True(i < 200, $"{culture}: only {string.Join(", ", titles.Keys.Order())} came in 200 answers.");
                 // Every fourth answer is a refused form, taking its two drawings in turn.
                 var notSaved = i % 4 == 3;
                 _fixture.Choice = notSaved ? i / 4 : i;
@@ -316,6 +310,8 @@ public sealed class StatusPageWebTests : IClassFixture<StatusPageHost>
                 Assert.NotEqual(last, scene);
                 last = scene;
                 titles[scene] = Regex.Match(html, "<h1>(.+?)</h1>").Groups[1].Value;
+                // The small number stands above the title only where the drawing does not show it.
+                Assert.Equal(scene is "bag" or "cat" or "fridge" or "tea", html.Contains("wasla-status-page__code\">404<", StringComparison.Ordinal));
 
                 foreach (Match image in Regex.Matches(html, "src=\"(/images/status-pages/[a-z]+\\.svg)\""))
                     Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(image.Groups[1].Value)).StatusCode);

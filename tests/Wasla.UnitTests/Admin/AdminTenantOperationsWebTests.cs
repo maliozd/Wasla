@@ -546,6 +546,7 @@ public sealed partial class AdminTenantOperationsWebTests : IAsyncLifetime
                 "admin/restaurants/{id:guid}/activate",
                 "admin/restaurants/{id:guid}/courier-package",
                 "admin/restaurants/{id:guid}/deactivate",
+                "admin/restaurants/{id:guid}/own-channel",
                 // Store change requests (WAS-347): the Wasla team's decisions, not a second home for restaurant pages.
                 "admin/store-change-requests",
                 "admin/store-change-requests/{id:guid}",

@@ -138,7 +138,7 @@
 
 /* Spaced capitals suit Latin and Cyrillic labels; Arabic letters join, so they keep normal spacing. */
 :root[lang^="ar"] .wasla-landing :is(.wm-eyebrow, .wm-mono-caption, .wm-footer__heading, .wm-mobile-flow__step,
-  .wm-mobile-flow__caption, .wm-concept-badge, .wm-contact-channel__label, .wm-photo-credit) {
+  .wm-mobile-flow__caption, .wm-concept-badge, .wm-photo-credit) {
   letter-spacing: 0;
 }
 
@@ -3147,109 +3147,7 @@
   }
 }
 
-/* ---------- Contact page (Figma "İletişim sayfası") ---------- */
-
-.wm-contact {
-  padding-block: clamp(40px, 1.5rem + 4vw, 88px) clamp(64px, 2.5rem + 5vw, 120px);
-  background: var(--wm-canvas);
-}
-
-.wm-contact__grid {
-  display: grid;
-  gap: 40px;
-  align-items: start;
-}
-
-.wm-contact__intro {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 24px;
-  min-inline-size: 0;
-}
-
-.wm-contact__intro .wm-display-l {
-  max-inline-size: 12ch;
-}
-
-.wm-contact__direct {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  min-inline-size: 0;
-}
-
-.wm-contact-channels {
-  align-self: stretch;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.wm-contact-channels__title {
-  margin: 8px 0 0;
-}
-
-.wm-contact-channel {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding-block: 18px;
-  border-block-start: 1px solid var(--wm-border);
-  color: var(--wm-text);
-  text-decoration: none;
-}
-
-.wm-contact-channels li:last-child .wm-contact-channel {
-  border-block-end: 1px solid var(--wm-border);
-}
-
-.wm-contact-channel:hover .wm-contact-channel__value {
-  color: var(--wm-action);
-  text-decoration: underline;
-}
-
-.wm-contact-channel__icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  inline-size: 48px;
-  block-size: 48px;
-  border: 1px solid var(--wm-border);
-  border-radius: 14px;
-  background: var(--wm-surface);
-  color: var(--wm-text);
-  font-size: 1.25rem;
-}
-
-.wm-contact-channel__text {
-  display: grid;
-  flex: 1 1 auto;
-  gap: 4px;
-  min-inline-size: 0;
-}
-
-.wm-contact-channel__label {
-  color: var(--wm-text-muted);
-  font-family: var(--wm-font-mono);
-  font-size: 0.6875rem;
-  line-height: 14px;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.wm-contact-channel__value {
-  overflow-wrap: anywhere;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 20px;
-}
-
-.wm-contact-channel__arrow {
-  flex: none;
-  color: var(--wm-text-muted);
-}
+/* ---------- Contact form ---------- */
 
 /* Phone numbers and addresses are left-to-right data inside right-to-left text. */
 .wm-ltr {
@@ -3547,20 +3445,6 @@
   }
 }
 
-/* Phone order (Figma mobile): intro, form, then the direct channels. From 992 px the channels sit under the intro. */
-@media (min-width: 992px) {
-  .wm-contact__grid {
-    grid-template-columns: minmax(0, 456px) minmax(0, 1fr);
-    grid-template-areas: "intro form" "direct form";
-    grid-template-rows: auto 1fr;
-    gap: 28px 96px;
-  }
-
-  .wm-contact__intro { grid-area: intro; }
-  .wm-contact__grid > .wm-form-card { grid-area: form; }
-  .wm-contact__direct { grid-area: direct; }
-}
-
 /* ---------- Integration and feature pages (_MarketingTopicPage; built from the homepage's type, steps and checks) ---------- */
 
 .wm-topic-hero__copy {
@@ -3709,6 +3593,636 @@
 
 .wm-legal__apply a {
   color: var(--wm-action);
+}
+
+.wm-legal__head a,
+.wm-legal__section a {
+  color: var(--wm-action);
+}
+
+/* The contact page and the legal texts share a frame (WAS-314, Views/Shared/_LegalFrame.cshtml): the list of pages with
+   the shown text's sections beside the text, two drop-down lists above it on a narrow screen, only the text on paper. */
+.wm-legal-frame {
+  /* The full site's header stays on top while the page scrolls; the coming-soon header scrolls away. */
+  --wm-legal-top: var(--wm-header-height);
+  padding-block-end: 72px;
+  background: var(--wm-canvas);
+}
+
+.wm-header--soon ~ main .wm-legal-frame {
+  --wm-legal-top: 0px;
+}
+
+/* A short page (contact) fills the screen down to the footer. */
+.wasla-landing.wm-site:has(.wm-legal-frame) {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100vh;
+}
+
+.wasla-landing.wm-site:has(.wm-legal-frame) main {
+  flex: 1;
+  background: var(--wm-canvas);
+}
+
+.wm-legal-frame a:not(.wm-btn) {
+  color: var(--wm-action);
+  text-underline-offset: 3px;
+}
+
+.wm-legal-nav {
+  display: none;
+}
+
+.wm-legal-nav :is(ul, ol),
+.wm-legal-bar__panel :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wm-legal-bar {
+  position: sticky;
+  z-index: 5;
+  top: var(--wm-legal-top);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-inline: calc(-1 * var(--wm-gutter));
+  padding-inline: var(--wm-gutter);
+  border-block-end: 1px solid var(--wm-border);
+  background: var(--wm-surface);
+  font-family: var(--wm-font-body);
+}
+
+.wm-legal-bar summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 48px;
+  color: var(--wm-text);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.wm-legal-bar summary::-webkit-details-marker {
+  display: none;
+}
+
+.wm-legal-bar summary .bi {
+  color: var(--wm-text-muted);
+  font-size: 0.75rem;
+  transition: transform 0.15s ease;
+}
+
+.wm-legal-bar details[open] summary {
+  color: var(--wm-action);
+}
+
+.wm-legal-bar details[open] summary .bi {
+  transform: rotate(180deg);
+}
+
+.wm-legal-bar__panel {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  max-block-size: calc(100vh - var(--wm-header-height) - 72px);
+  padding: 8px var(--wm-gutter) 16px;
+  border-block-end: 1px solid var(--wm-border);
+  background: var(--wm-surface);
+  box-shadow: 0 18px 30px -18px rgba(41, 31, 23, 0.35);
+  overflow-y: auto;
+}
+
+.wm-legal-frame .wm-legal-bar__panel a {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  color: var(--wm-text);
+  font-size: 1.0625rem;
+  line-height: 24px;
+  text-decoration: none;
+}
+
+.wm-legal-bar__panel li + li {
+  border-block-start: 1px solid var(--wm-border);
+}
+
+.wm-legal-bar__panel a[aria-current] {
+  font-weight: 600;
+}
+
+.wm-legal-bar__panel .bi {
+  color: var(--wm-action);
+}
+
+.wm-legal-doc {
+  display: grid;
+  gap: 28px;
+  min-inline-size: 0;
+  max-inline-size: 680px;
+  padding-block-start: 28px;
+}
+
+.wm-legal-doc > p {
+  margin: 0;
+}
+
+/* The heading carries the anchor: a jump to it stops below the header and the bar. */
+.wm-legal-doc .wm-legal__section h2 {
+  scroll-margin-block-start: calc(var(--wm-legal-top) + 64px);
+}
+
+.wm-legal-doc__head {
+  display: grid;
+  gap: 12px;
+}
+
+.wm-legal-doc__title {
+  margin: 0;
+  color: var(--wm-text);
+  font-family: var(--wm-font-display);
+  font-size: clamp(2rem, 1.4rem + 2vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.wm-legal-doc__subtitle {
+  margin: 0;
+  color: var(--wm-text-body);
+  font-size: 1.125rem;
+  line-height: 28px;
+}
+
+.wm-legal-doc__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-block-start: 8px;
+  color: var(--wm-text-muted);
+  font-size: 0.9375rem;
+  line-height: 22px;
+}
+
+.wm-legal-doc__meta p {
+  margin: 0;
+}
+
+.wm-legal-doc__print {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--wm-border-strong);
+  border-radius: 10px;
+  background: var(--wm-white);
+  color: var(--wm-text);
+  font: 500 0.9375rem/1.2 var(--wm-font-body);
+}
+
+.wm-legal-doc__print[hidden] {
+  display: none;
+}
+
+.wm-legal-doc__print:hover {
+  border-color: var(--wm-action);
+  color: var(--wm-action);
+}
+
+.wm-legal-doc__next {
+  padding: 20px 24px;
+  border: 1px solid var(--wm-border);
+  border-radius: 14px;
+  background: var(--wm-white);
+  color: var(--wm-text-body);
+  font-size: 1.0625rem;
+  line-height: 26px;
+}
+
+.wm-legal-doc__next a {
+  font-weight: 600;
+}
+
+/* The annex below the terms, for paper only. */
+.wm-legal-doc__annex {
+  display: none;
+}
+
+/* A cookie's or storage entry's technical name, muted below what it is. */
+.wm-legal__name {
+  display: block;
+  color: var(--wm-text-muted);
+  font: 400 0.8125rem/20px Consolas, "SFMono-Regular", monospace;
+  text-align: start;
+}
+
+[dir="rtl"] .wm-legal__name {
+  text-align: end;
+}
+
+/* Who runs Wasla and how to reach them. */
+.wm-legal-contact {
+  margin: 0;
+  border-block-start: 1px solid var(--wm-border);
+}
+
+.wm-legal-contact > div {
+  padding-block: 16px;
+  border-block-end: 1px solid var(--wm-border);
+}
+
+.wm-legal-contact dt {
+  color: var(--wm-text-muted);
+  font-weight: 400;
+  line-height: 28px;
+}
+
+.wm-legal-contact dd {
+  margin: 0;
+  color: var(--wm-text);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 30px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+@media (min-width: 1000px) {
+  .wm-legal-frame {
+    padding-block: 56px 112px;
+  }
+
+  .wm-legal-frame__grid {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 680px);
+    gap: 96px;
+    align-items: start;
+  }
+
+  .wm-legal-frame--single .wm-legal-frame__grid {
+    display: block;
+  }
+
+  .wm-legal-bar {
+    display: none;
+  }
+
+  .wm-legal-nav {
+    position: sticky;
+    top: calc(var(--wm-legal-top) + 32px);
+    display: block;
+    max-block-size: calc(100vh - var(--wm-legal-top) - 64px);
+    font-family: var(--wm-font-body);
+    overflow-y: auto;
+  }
+
+  .wm-legal-nav__pages {
+    display: grid;
+    gap: 2px;
+  }
+
+  .wm-legal-frame .wm-legal-nav__pages > li > a {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    color: var(--wm-text-body);
+    line-height: 24px;
+    text-decoration: none;
+  }
+
+  .wm-legal-frame .wm-legal-nav__pages > li > a:hover {
+    background: var(--wm-sand);
+    color: var(--wm-text);
+  }
+
+  .wm-legal-frame .wm-legal-nav__pages > li > a[aria-current] {
+    background: var(--wm-white);
+    box-shadow: inset 0 0 0 1px var(--wm-border);
+    color: var(--wm-text);
+    font-weight: 600;
+  }
+
+  .wm-legal-nav__tag {
+    flex: none;
+    color: var(--wm-text-muted);
+    font-weight: 400;
+  }
+
+  .wm-legal-nav .wm-legal-nav__sections {
+    padding-block: 8px 12px;
+  }
+
+  .wm-legal-frame .wm-legal-nav__sections a {
+    display: block;
+    padding: 5px 14px;
+    border-radius: 8px;
+    color: var(--wm-text-body);
+    font-size: 0.9375rem;
+    line-height: 22px;
+    text-decoration: none;
+  }
+
+  .wm-legal-frame .wm-legal-nav__sections a:hover {
+    color: var(--wm-action);
+    text-decoration: underline;
+  }
+
+  .wm-legal-doc {
+    gap: 32px;
+    padding-block-start: 0;
+  }
+
+  .wm-legal-doc .wm-legal__section h2 {
+    scroll-margin-block-start: calc(var(--wm-legal-top) + 24px);
+  }
+
+  .wm-legal-contact > div {
+    display: grid;
+    grid-template-columns: 152px minmax(0, 1fr);
+    gap: 4px 24px;
+    align-items: baseline;
+    padding-block: 22px;
+  }
+
+  .wm-legal-contact dd {
+    font-size: 1.25rem;
+  }
+}
+
+.wm-legal__binding {
+  margin: 0;
+  color: var(--wm-text);
+  font-weight: 600;
+}
+
+/* A fact that is not configured yet; only the Development draft shows one. */
+.wm-legal__blank {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #ffe08a;
+  color: var(--wm-text);
+}
+
+.wm-legal__missing {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding-inline-start: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+/* On a phone each row is a card and each cell names its column. */
+.wm-legal__table {
+  display: grid;
+  gap: 12px;
+  inline-size: 100%;
+  color: var(--wm-text-body);
+  font-size: 1rem;
+  line-height: 24px;
+}
+
+.wm-legal__table thead {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.wm-legal__table tbody {
+  display: grid;
+  gap: 12px;
+}
+
+.wm-legal__table tr {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--wm-border);
+  border-radius: 12px;
+  background: var(--wm-white);
+}
+
+.wm-legal__table td::before {
+  display: block;
+  color: var(--wm-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 20px;
+  content: attr(data-label);
+}
+
+@media (min-width: 768px) {
+  .wm-legal__table {
+    display: table;
+    border-collapse: collapse;
+  }
+
+  .wm-legal__table thead {
+    position: static;
+    display: table-header-group;
+    clip-path: none;
+  }
+
+  .wm-legal__table tbody {
+    display: table-row-group;
+  }
+
+  .wm-legal__table tr {
+    display: table-row;
+    background: none;
+  }
+
+  .wm-legal__table :is(th, td) {
+    padding: 12px 16px;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .wm-legal__table th {
+    color: var(--wm-text);
+    font-weight: 600;
+  }
+
+  .wm-legal__table td::before {
+    content: none;
+  }
+
+  .wm-legal__table--compact :is(th, td):first-child {
+    inline-size: 33%;
+  }
+
+  .wm-legal__table--compact :is(th, td):last-child {
+    inline-size: 28%;
+  }
+}
+
+/* On a phone a cookie is one short card: its name as the heading, why, and for how long. */
+@media screen and (max-width: 767px) {
+  .wm-legal__table--compact tr {
+    gap: 8px;
+  }
+
+  .wm-legal__table--compact td:first-child {
+    color: var(--wm-text);
+    font-weight: 600;
+  }
+
+  .wm-legal__table--compact td:not(:last-child)::before {
+    content: none;
+  }
+
+  .wm-legal__table--compact td:last-child::before {
+    display: inline;
+    margin-inline-end: 6px;
+    content: attr(data-label) ":";
+  }
+}
+
+/* On paper and in a PDF: only the text, the terms with their annex. */
+@page wm-legal {
+  size: A4;
+  margin: 16mm 18mm;
+}
+
+@media print {
+  .wasla-landing.wm-site:has(.wm-legal-frame),
+  .wasla-landing.wm-site:has(.wm-legal-frame) main {
+    display: block;
+    min-block-size: 0;
+    background: none;
+  }
+
+  .wasla-landing:has(.wm-legal-frame) :is(.wm-header, .wm-footer, .wm-skip-link),
+  .wm-legal-frame :is(.wm-legal-nav, .wm-legal-bar, .wm-legal-doc__print, .wm-legal-doc__next, .wm-form-card) {
+    display: none !important;
+  }
+
+  .wm-legal-frame {
+    page: wm-legal;
+    padding: 0;
+    background: none;
+  }
+
+  .wm-legal-frame .wm-container {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+
+  .wm-legal-frame__grid,
+  .wm-legal-doc,
+  .wm-legal-doc__annex {
+    display: block;
+    max-inline-size: none;
+    padding: 0;
+  }
+
+  .wm-legal-doc :is(p, li, td, th) {
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+
+  .wm-legal-doc > * + *,
+  .wm-legal-doc__annex > * + * {
+    margin-block-start: 9pt;
+  }
+
+  .wm-legal-doc__head {
+    gap: 5pt;
+  }
+
+  .wm-legal-doc__meta {
+    margin: 0;
+  }
+
+  .wm-legal-doc__title {
+    font-size: 22pt;
+  }
+
+  .wm-legal-doc__annex {
+    break-before: page;
+  }
+
+  .wm-legal-doc .wm-legal-doc__annex-title {
+    margin: 0;
+    color: var(--wm-text);
+    font-family: var(--wm-font-display);
+    font-size: 18pt;
+    font-weight: 800;
+  }
+
+  .wm-legal-doc .wm-legal__section {
+    display: block;
+    padding-block-start: 7pt;
+  }
+
+  .wm-legal-doc .wm-legal__section h2 {
+    margin: 0 0 4pt;
+    font-size: 12pt;
+    break-after: avoid;
+  }
+
+  .wm-legal-doc .wm-legal__section > * + p {
+    margin-block-start: 4pt;
+  }
+
+  .wm-legal-doc .wm-legal__list {
+    gap: 3pt;
+  }
+
+  .wm-legal-doc :is(li, tr) {
+    break-inside: avoid;
+  }
+
+  .wm-legal-frame a:not(.wm-btn) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .wm-legal__table {
+    display: table;
+    margin-block: 4pt;
+    border-collapse: collapse;
+  }
+
+  .wm-legal__table thead {
+    position: static;
+    display: table-header-group;
+    inline-size: auto;
+    block-size: auto;
+    clip-path: none;
+  }
+
+  .wm-legal__table tbody {
+    display: table-row-group;
+  }
+
+  .wm-legal__table tr {
+    display: table-row;
+    border-radius: 0;
+    background: none;
+  }
+
+  .wm-legal__table :is(th, td) {
+    padding: 4pt 7pt;
+    border: 0.5pt solid #bbb;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .wm-legal__table td::before {
+    content: none;
+  }
 }
 
 /* ---------- Wasla POS page ---------- */
@@ -6015,6 +6529,21 @@
   font-family: var(--wm-font-mono);
   font-size: 0.9375rem;
   font-weight: 500;
+}
+
+.wm-invite__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 0.9375rem;
+}
+
+.wm-invite__legal a {
+  color: var(--wm-on-dark-muted);
+}
+
+.wm-invite__legal a:hover {
+  color: var(--wm-on-dark);
 }
 
 .wm-invite__credit {

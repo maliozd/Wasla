@@ -5,6 +5,7 @@ using Wasla.Infrastructure.Persistence.Central;
 using Wasla.UnitTests.Admin;
 using Wasla.UnitTests.Auth;
 using Wasla.UnitTests.Contact;
+using Wasla.UnitTests.Legal;
 using Wasla.Web.Routing;
 
 namespace Wasla.UnitTests.Web;
@@ -65,6 +66,9 @@ public sealed class MarketingVendorFilesBrowserTests
         var notice = PilotApplicationModelTests.CompleteNotice();
         foreach (var property in typeof(PilotPrivacyNoticeOptions).GetProperties())
             settings[$"Wasla:PilotApplication:PrivacyNotice:{property.Name}"] = property.GetValue(notice) as string;
+        // The contact form's privacy notice opens only with its facts (WAS-314).
+        foreach (var (key, value) in LegalTextTestSettings.ContactNotice)
+            settings[key] = value;
         await using var host = await TenantSessionWebHost.StartAsync(configuration: settings);
         using (var scope = host.Services.CreateScope())
         {

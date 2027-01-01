@@ -1688,6 +1688,34 @@
   padding: 8px 0 0;
 }
 
+/* The acceptance of the terms of use (WAS-314) */
+.su-terms {
+  display: grid;
+  gap: 8px;
+}
+
+.su-terms__accept {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--su-text-body);
+  font-size: 0.9375rem;
+  line-height: 1.47;
+}
+
+.su-terms__box {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--su-action);
+}
+
+.su-terms__box[aria-invalid="true"] {
+  outline: 2px solid var(--su-danger);
+  outline-offset: 1px;
+}
+
 .su-pay .su-actions {
   margin-block-start: 4px;
 }

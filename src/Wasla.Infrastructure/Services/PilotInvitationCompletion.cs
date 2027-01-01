@@ -68,7 +68,8 @@ public sealed class PilotInvitationCompletion
         _logger = logger;
     }
 
-    public async Task<RegistrationDraftSubmitResult> CompleteAsync(Guid draftId, EmailLanguage? emailLanguage, CancellationToken ct)
+    public async Task<RegistrationDraftSubmitResult> CompleteAsync(
+        Guid draftId, EmailLanguage? emailLanguage, AcceptedLegalTexts? accepted, CancellationToken ct)
     {
         for (var attempt = 0; attempt < MaxAttempts; attempt++)
         {
@@ -149,6 +150,8 @@ public sealed class PilotInvitationCompletion
             }
 
             var submitted = await StoreSubmittedValuesAsync(registration.Id, tenant.Id, request, draft.OwnerMobilePhone!, emailLanguage, now, ct);
+            await RegistrationDraftRecords.StoreAcceptanceAsync(
+                _central, accepted, registration.Id, tenant.PrimaryDomain, request, now, ct);
             await RegistrationDraftRecords.CompleteSubmitAsync(_central, draftId, registration.Id, ct);
 
             await transaction.CommitAsync(ct);

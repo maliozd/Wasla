@@ -1698,6 +1698,9 @@
     <value>Bu platform bağlantısı artık yok. Hiçbir şey değiştirilmedi.</value>
   </data>
   <data name="Orders.PlatformTrendyolGoShort" xml:space="preserve"><value>Trendyol Go</value></data>
+  <data name="Orders.PlatformOwnChannel" xml:space="preserve">
+    <value>Kendi Kanalı</value>
+  </data>
   <data name="PlatformConnections.ListIntro" xml:space="preserve"><value>Sipariş aldığınız platformlar. Her platforma işletmenizin tek mağazası bağlanır.</value></data>
   <data name="PlatformConnections.ConnectedGroup" xml:space="preserve"><value>Bağlı platformlar</value></data>
   <data name="PlatformConnections.ConnectableGroup" xml:space="preserve"><value>Bağlanabilecek platformlar</value></data>
@@ -1737,6 +1740,12 @@
   <data name="Orders.CancelConfirmMessage" xml:space="preserve">
     <value>Müşterinin siparişi Trendyol Go by Uber Eats üzerinde iptal edilir ve bu geri alınamaz.</value>
   </data>
+  <data name="Orders.CancelConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Müşterinin siparişi iptal edilir ve bu geri alınamaz.</value>
+  </data>
+  <data name="Orders.ApproveConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Sipariş onaylanır ve hazırlanmaya başlar.</value>
+  </data>
   <data name="Orders.CancelReasonLegend" xml:space="preserve">
     <value>İptal nedeni</value>
   </data>
@@ -1764,6 +1773,9 @@
   <data name="Orders.RejectReason.SentToPlatform" xml:space="preserve">
     <value>Seçtiğiniz neden, ret ile birlikte platforma iletilir.</value>
   </data>
+  <data name="Orders.RejectReason.ShownToCustomer" xml:space="preserve">
+    <value>Müşteri, seçtiğiniz nedeni siparişinin durum sayfasında görür.</value>
+  </data>
   <data name="Orders.RejectReason.TrendyolYemek.621" xml:space="preserve">
     <value>Tedarik problemi</value>
   </data>
@@ -1790,6 +1802,33 @@
   </data>
   <data name="Orders.RejectReason.Yemeksepeti.5" xml:space="preserve">
     <value>Menü veya fiyat hatası</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.1" xml:space="preserve">
+    <value>Restoran çok yoğun</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.2" xml:space="preserve">
+    <value>Ürün mevcut değil</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.3" xml:space="preserve">
+    <value>Restoran kapalı</value>
+  </data>
+  <data name="Orders.RejectReason.OwnChannel.4" xml:space="preserve">
+    <value>Diğer</value>
+  </data>
+  <data name="OwnChannel.Reason.1" xml:space="preserve">
+    <value>Restoran şu an çok yoğun.</value>
+  </data>
+  <data name="OwnChannel.Reason.2" xml:space="preserve">
+    <value>Siparişinizdeki bir ürün şu an mevcut değil.</value>
+  </data>
+  <data name="OwnChannel.Reason.3" xml:space="preserve">
+    <value>Restoran şu an kapalı.</value>
+  </data>
+  <data name="OwnChannel.Reason.4" xml:space="preserve">
+    <value>Restoran siparişinizi hazırlayamıyor.</value>
+  </data>
+  <data name="OwnChannel.Reason.NotAnswered" xml:space="preserve">
+    <value>Restoran siparişinize zamanında cevap vermedi.</value>
   </data>
   <data name="Orders.ItemRemoval.Open" xml:space="preserve"><value>Biten ürünü çıkar</value></data>
   <data name="Orders.ItemRemoval.ChooseTitle" xml:space="preserve"><value>Hangi ürün bitti?</value></data>
@@ -2234,7 +2273,7 @@
   <data name="Reports.Ending.KnownRejected" xml:space="preserve"><value>Bilinen ret</value></data>
   <data name="Reports.Ending.KnownRejectedHint" xml:space="preserve"><value>Wasla üzerinden reddedildi.</value></data>
   <data name="Reports.Ending.KnownCancelled" xml:space="preserve"><value>Bilinen iptal</value></data>
-  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Wasla üzerinden iptal edildi ya da platform iptalin işletmeden kaynaklanmadığını bildirdi.</value></data>
+  <data name="Reports.Ending.KnownCancelledHint" xml:space="preserve"><value>Wasla üzerinden iptal edildi, cevaplanmadığı için iptal oldu ya da platform iptalin işletmeden kaynaklanmadığını bildirdi.</value></data>
   <data name="Reports.Ending.Unknown" xml:space="preserve"><value>Ret mi iptal mi bilinmiyor</value></data>
   <data name="Reports.Ending.UnknownHint" xml:space="preserve"><value>Bu siparişlerin reddedildiği mi iptal edildiği mi bilinmiyor.</value></data>
   <data name="Reports.Ending.RestaurantOrigin" xml:space="preserve"><value>İşletme platformda sonlandırdı</value></data>
@@ -2417,6 +2456,9 @@
   <data name="Orders.Rejecting" xml:space="preserve"><value>Reddediliyor…</value></data>
   <data name="Orders.ActionChecking" xml:space="preserve"><value>Sonuç doğrulanamadı. Sipariş durumu kontrol ediliyor…</value></data>
   <data name="Orders.ActionStillWaiting" xml:space="preserve"><value>Sonuç doğrulanamadı. Sipariş hâlâ işlem bekliyor; tekrar denemeden önce platform panelini kontrol edin.</value></data>
+  <data name="Orders.ActionStillWaiting.OwnChannel" xml:space="preserve">
+    <value>Sonuç doğrulanamadı. Sipariş hâlâ işlem bekliyor; yeniden deneyebilirsiniz.</value>
+  </data>
   <data name="Orders.ActionUnverified" xml:space="preserve"><value>Sonuç doğrulanamadı. Sipariş durumunu kontrol edin.</value></data>
   <data name="Orders.ActionNotAllowed" xml:space="preserve"><value>Bu işlem için yetkiniz yok. Sipariş değişmedi.</value></data>
   <data name="Orders.Print.Unverified" xml:space="preserve"><value>Yazdırma isteği doğrulanamadı. Tekrar denemeden önce fiş durumunu kontrol edin.</value></data>
@@ -2450,6 +2492,9 @@
   <data name="PrintBridge.Auto.ReconnectConfirmTitle" xml:space="preserve"><value>Yeni bağlantı oluşturulsun mu?</value></data>
   <data name="PrintBridge.Auto.ReconnectConfirmAction" xml:space="preserve"><value>Bağlantıyı başlat</value></data>
   <data name="Orders.MarkReadyConfirmMessage" xml:space="preserve"><value>Sipariş platformda hazır olarak işaretlenir.</value></data>
+  <data name="Orders.MarkReadyConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Sipariş hazır olarak işaretlenir.</value>
+  </data>
   <data name="Signup.Address.NeighborhoodLabel" xml:space="preserve">
     <value>Mahalle / köy</value>
   </data>
@@ -2642,7 +2687,104 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>Durumu yenile</value>
   </data>
+  <data name="OwnChannel.Store.Add" xml:space="preserve"><value>Ekle</value></data>
+  <data name="OwnChannel.Store.Address" xml:space="preserve"><value>Adres</value></data>
+  <data name="OwnChannel.Store.Area" xml:space="preserve"><value>Mahalle</value></data>
+  <data name="OwnChannel.Store.Area.Choose" xml:space="preserve"><value>Mahallenizi seçin</value></data>
+  <data name="OwnChannel.Store.Cart.Added" xml:space="preserve"><value>{product} sepete eklendi.</value></data>
+  <data name="OwnChannel.Store.Cart.Count" xml:space="preserve"><value>{count} ürün</value></data>
+  <data name="OwnChannel.Store.Cart.Dropped" xml:space="preserve"><value>Sepetinizdeki bazı ürünler artık satışta değil ve çıkarıldı. Göndermeden önce sepeti kontrol edin.</value></data>
+  <data name="OwnChannel.Store.Cart.Empty" xml:space="preserve"><value>Sepetiniz boş.</value></data>
+  <data name="OwnChannel.Store.Cart.Full" xml:space="preserve"><value>Sepete bu kadar ürün sığmıyor. Büyük siparişler için restoranı arayın.</value></data>
+  <data name="OwnChannel.Store.Cart.Less" xml:space="preserve"><value>{product}: bir azalt</value></data>
+  <data name="OwnChannel.Store.Cart.Locked" xml:space="preserve"><value>Siparişinizin restorana ulaşıp ulaşmadığı belli değil. Sepet bu yüzden değiştirilemiyor. Tekrar gönderin; aynı sipariş iki kez oluşmaz.</value></data>
+  <data name="OwnChannel.Store.Cart.Missing" xml:space="preserve"><value>Adrese teslim için sepete {amount} daha ekleyin.</value></data>
+  <data name="OwnChannel.Store.Cart.More" xml:space="preserve"><value>{product}: bir artır</value></data>
+  <data name="OwnChannel.Store.Cart.Open" xml:space="preserve"><value>Sepeti aç</value></data>
+  <data name="OwnChannel.Store.Cart.Remove" xml:space="preserve"><value>{product}: sepetten çıkar</value></data>
+  <data name="OwnChannel.Store.Cart.Title" xml:space="preserve"><value>Sepetiniz</value></data>
+  <data name="OwnChannel.Store.Categories" xml:space="preserve"><value>Menü bölümleri</value></data>
+  <data name="OwnChannel.Store.Choose.Between" xml:space="preserve"><value>{min} ile {max} arasında seçin</value></data>
+  <data name="OwnChannel.Store.Choose.Exactly" xml:space="preserve"><value>{count} seçim yapın</value></data>
+  <data name="OwnChannel.Store.Choose.UpTo" xml:space="preserve"><value>En fazla {max} seçim</value></data>
+  <data name="OwnChannel.Store.Closed.Text" xml:space="preserve"><value>Sipariş vermek için restoranla doğrudan iletişime geçebilirsiniz.</value></data>
+  <data name="OwnChannel.Store.Closed.Title" xml:space="preserve"><value>Bu sayfadan şu anda sipariş alınmıyor</value></data>
+  <data name="OwnChannel.Store.CustomerName" xml:space="preserve"><value>Adınız ve soyadınız</value></data>
+  <data name="OwnChannel.Store.CustomerPhone" xml:space="preserve"><value>Cep telefonunuz</value></data>
+  <data name="OwnChannel.Store.CustomerPhone.Hint" xml:space="preserve"><value>Restoran gerekirse sizi bu numaradan arar.</value></data>
+  <data name="OwnChannel.Store.DeliveryFee" xml:space="preserve"><value>Teslimat ücreti</value></data>
+  <data name="OwnChannel.Store.Directions" xml:space="preserve"><value>Adres tarifi (isteğe bağlı)</value></data>
+  <data name="OwnChannel.Store.Error.BelowMinimum" xml:space="preserve"><value>Sepetiniz adrese teslim için en düşük tutarın altında.</value></data>
+  <data name="OwnChannel.Store.Error.Closed" xml:space="preserve"><value>Restoran bu sayfadan sipariş almayı durdurdu. Siparişiniz oluşmadı.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Address" xml:space="preserve"><value>Adresinizi yazın.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Area" xml:space="preserve"><value>Listeden mahallenizi seçin.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerName" xml:space="preserve"><value>Adınızı yazın.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerPhone" xml:space="preserve"><value>Geçerli bir cep telefonu numarası yazın.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Directions" xml:space="preserve"><value>Adres tarifini kısaltın.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Mode" xml:space="preserve"><value>Teslim şeklini seçin.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Note" xml:space="preserve"><value>Notunuzu kısaltın.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Payment" xml:space="preserve"><value>Ödeme şeklini seçin.</value></data>
+  <data name="OwnChannel.Store.Error.Invalid" xml:space="preserve"><value>Siparişiniz gönderilmedi. Aşağıdaki bilgileri kontrol edin.</value></data>
+  <data name="OwnChannel.Store.Error.MenuChanged" xml:space="preserve"><value>Menü veya fiyatlar değişti, siparişiniz gönderilmedi. Sepetinizi kontrol edip tekrar gönderin.</value></data>
+  <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>Restoran şu anda kapalı. Siparişiniz oluşmadı.</value></data>
+  <data name="OwnChannel.Store.Error.TooManyWaiting" xml:space="preserve"><value>Yanıt bekleyen siparişler var, bu yüzden yeni sipariş alınamadı. Biraz sonra deneyin veya restoranı arayın.</value></data>
+  <data name="OwnChannel.Store.Goods" xml:space="preserve"><value>Ürünler</value></data>
+  <data name="OwnChannel.Store.InCart" xml:space="preserve"><value>Sepette {count}</value></data>
+  <data name="OwnChannel.Store.LastOrder" xml:space="preserve"><value>Son siparişinizin durumuna bakın</value></data>
+  <data name="OwnChannel.Store.LineNote" xml:space="preserve"><value>Bu ürün için not (isteğe bağlı)</value></data>
+  <data name="OwnChannel.Store.Mode" xml:space="preserve"><value>Teslim şekli</value></data>
+  <data name="OwnChannel.Store.Mode.Delivery" xml:space="preserve"><value>Adresime gelsin</value></data>
+  <data name="OwnChannel.Store.Mode.Pickup" xml:space="preserve"><value>Restorandan alacağım</value></data>
+  <data name="OwnChannel.Store.NoAnswer" xml:space="preserve"><value>Bağlantı koptu, siparişinizin ulaşıp ulaşmadığı belli değil. Tekrar gönderin; aynı sipariş iki kez oluşmaz.</value></data>
+  <data name="OwnChannel.Store.NoScript" xml:space="preserve"><value>Bu sayfa tarayıcınızda çalışmıyor. Sipariş için restoranı arayın:</value></data>
+  <data name="OwnChannel.Store.Note" xml:space="preserve"><value>Sipariş notu (isteğe bağlı)</value></data>
+  <data name="OwnChannel.Store.OutsideHours" xml:space="preserve"><value>Restoran şu anda kapalı. Menüye bakabilirsiniz, sipariş alınmıyor.</value></data>
+  <data name="OwnChannel.Store.PageOld" xml:space="preserve"><value>Sayfa uzun süre açık kaldığı için siparişiniz gönderilmedi. Kontrol edip tekrar gönderin.</value></data>
+  <data name="OwnChannel.Store.Payment" xml:space="preserve"><value>Ödeme</value></data>
+  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>Kart</value></data>
+  <data name="OwnChannel.Store.Payment.Cash" xml:space="preserve"><value>Nakit</value></data>
+  <data name="OwnChannel.Store.Payment.Hint" xml:space="preserve"><value>Ödemeyi siparişinizi alırken yaparsınız.</value></data>
+  <data name="OwnChannel.Store.Phone" xml:space="preserve"><value>Telefon</value></data>
+  <data name="OwnChannel.Store.PickupAddress" xml:space="preserve"><value>Teslim alma adresi</value></data>
+  <data name="OwnChannel.Store.Privacy" xml:space="preserve"><value>Adınız, telefonunuz ve varsa adresiniz siparişiniz için restorana iletilir.</value></data>
+  <data name="OwnChannel.Store.Privacy.Link" xml:space="preserve"><value>Aydınlatma metni</value></data>
+  <data name="OwnChannel.Store.Quantity.Less" xml:space="preserve"><value>Adedi azalt</value></data>
+  <data name="OwnChannel.Store.Quantity.More" xml:space="preserve"><value>Adedi artır</value></data>
+  <data name="OwnChannel.Store.Send" xml:space="preserve"><value>Siparişi gönder</value></data>
+  <data name="OwnChannel.Store.SendAgain" xml:space="preserve"><value>Tekrar gönder</value></data>
+  <data name="OwnChannel.Store.Sending" xml:space="preserve"><value>Gönderiliyor…</value></data>
+  <data name="OwnChannel.Store.SoldOut" xml:space="preserve"><value>Tükendi</value></data>
+  <data name="OwnChannel.Store.Status.AnswerDue" xml:space="preserve"><value>Restoranın yanıtını bekliyoruz. Saat {0} olduğunda yanıt yoksa sipariş iptal edilir.</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled" xml:space="preserve"><value>Siparişiniz iptal edildi</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled.Text" xml:space="preserve"><value>Sizden ödeme alınmadı. Sorunuz varsa restoranı arayabilirsiniz.</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Delivery" xml:space="preserve"><value>Siparişiniz teslim edildi</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Pickup" xml:space="preserve"><value>Siparişinizi teslim aldınız</value></data>
+  <data name="OwnChannel.Store.Status.Menu" xml:space="preserve"><value>Menüye dön</value></data>
+  <data name="OwnChannel.Store.Status.New" xml:space="preserve"><value>Siparişiniz restorana ulaştı</value></data>
+  <data name="OwnChannel.Store.Status.NoAnswer" xml:space="preserve"><value>Şu anda güncel durum okunamıyor. Bağlantı gelince kendiliğinden yenilenir.</value></data>
+  <data name="OwnChannel.Store.Status.NoScript" xml:space="preserve"><value>Sipariş durumunu görmek için tarayıcınızda JavaScript açık olmalı.</value></data>
+  <data name="OwnChannel.Store.Status.NotFound" xml:space="preserve"><value>Bu bağlantıda görülecek bir sipariş yok. Durum sayfası siparişten sonra üç gün açık kalır.</value></data>
+  <data name="OwnChannel.Store.Status.Number" xml:space="preserve"><value>Sipariş {0}</value></data>
+  <data name="OwnChannel.Store.Status.OnTheWay" xml:space="preserve"><value>Siparişiniz yolda</value></data>
+  <data name="OwnChannel.Store.Status.PlacedAt" xml:space="preserve"><value>Sipariş saati: {0}</value></data>
+  <data name="OwnChannel.Store.Status.Preparing" xml:space="preserve"><value>Siparişiniz hazırlanıyor</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Delivery" xml:space="preserve"><value>Siparişiniz hazır, kurye bekleniyor</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Pickup" xml:space="preserve"><value>Siparişiniz hazır, gelip alabilirsiniz</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Delivery" xml:space="preserve"><value>Teslim edildi</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Pickup" xml:space="preserve"><value>Teslim alındı</value></data>
+  <data name="OwnChannel.Store.Status.Step.New" xml:space="preserve"><value>Restorana ulaştı</value></data>
+  <data name="OwnChannel.Store.Status.Step.OnTheWay" xml:space="preserve"><value>Yolda</value></data>
+  <data name="OwnChannel.Store.Status.Step.Preparing" xml:space="preserve"><value>Hazırlanıyor</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>Hazır</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>Hazır</value></data>
+  <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>Sipariş durumu</value></data>
+  <data name="OwnChannel.Store.Today" xml:space="preserve"><value>Bugün {0}</value></data>
+  <data name="OwnChannel.Store.Today.AllDay" xml:space="preserve"><value>Bugün 24 saat açık</value></data>
+  <data name="OwnChannel.Store.Today.Closed" xml:space="preserve"><value>Bugün kapalı</value></data>
+  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Kısa sürede çok fazla deneme yapıldı. Birkaç dakika sonra tekrar gönderin.</value></data>
+  <data name="OwnChannel.Store.Total" xml:space="preserve"><value>Toplam</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>Sayfa kaldırılmış, taşınmış ya da adresi eskimiş olabilir.</value></data>
+  <data name="StatusPage.Site.Body" xml:space="preserve"><value>Bu adreste bir sayfa yok, ana&#160;sayfadan devam edebilirsiniz.</value></data>
   <data name="StatusPage.Plate.Title" xml:space="preserve"><value>Bu tabak boş çıktı</value></data>
   <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>Panelinizde her şey yerinde.</value></data>
   <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>Bu dilimi biri yemiş</value></data>
@@ -2657,6 +2799,12 @@
   <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>Paneliniz ise dopdolu.</value></data>
   <data name="StatusPage.Printer.Title" xml:space="preserve"><value>Yazıcının dili tutuldu</value></data>
   <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>Paneliniz çalışmaya devam ediyor.</value></data>
+  <data name="StatusPage.Pepper.Title" xml:space="preserve"><value>Bir tek biber kalmış</value></data>
+  <data name="StatusPage.Pepper.Reassurance" xml:space="preserve"><value>Panelinizde eksik yok.</value></data>
+  <data name="StatusPage.Tea.Title" xml:space="preserve"><value>Çay bitmiş, kaşığı&#160;kalmış</value></data>
+  <data name="StatusPage.Tea.Reassurance" xml:space="preserve"><value>Panelinizin keyfi yerinde.</value></data>
+  <data name="StatusPage.Cloche.Title" xml:space="preserve"><value>Kapağı açtık, altı&#160;boş</value></data>
+  <data name="StatusPage.Cloche.Reassurance" xml:space="preserve"><value>Paneliniz ise yerinde duruyor.</value></data>
   <data name="StatusPage.Order.Title" xml:space="preserve"><value>Bu sipariş bulunamadı</value></data>
   <data name="StatusPage.Order.Body" xml:space="preserve"><value>Adresi kontrol edin ya da siparişi listeden açın.</value></data>
   <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>KAYDEDİLMEDİ</value></data>
@@ -2733,6 +2881,7 @@
   <data name="PilotPrivacy.ControllerHeading" xml:space="preserve"><value>1. Veri sorumlusu</value></data>
   <data name="PilotPrivacy.ControllerName" xml:space="preserve"><value>Unvan</value></data>
   <data name="PilotPrivacy.ControllerAddress" xml:space="preserve"><value>Adres</value></data>
+  <data name="PilotPrivacy.AddressOnContactPage" xml:space="preserve"><value>{0} sayfasında</value></data>
   <data name="PilotPrivacy.ControllerContact" xml:space="preserve"><value>İletişim</value></data>
   <data name="PilotPrivacy.DataHeading" xml:space="preserve"><value>2. Hangi kişisel verileri işliyoruz?</value></data>
   <data name="PilotPrivacy.DataText" xml:space="preserve"><value>Pilot başvuru formunda paylaştığınız işletme adı ve şehir; yetkili kişinin adı soyadı, telefon numarası ve e-posta adresi; isteğe bağlı notunuz. Başvurunun tarihi ve formu kullandığınız dil de kaydedilir.</value></data>
@@ -2804,7 +2953,7 @@
   <data name="Admin.Pilot.FindLink" xml:space="preserve"><value>Kişinin başvurusunu bul</value></data>
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Kaydet</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Vazgeç</value></data>
-  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Başvurunuzun saklama süresi, sizinle son anlamlı iletişimimizden veya başvuru durumundaki son değişiklikten {0} gün sonra dolar; başvurunuz bu tarihten sonraki ilk planlı temizlikte silinir. İşletmeniz pilota katılırsa, bundan sonra gereken veriler ayrı müşteri süreci ve onun saklama kuralları kapsamında işlenir.</value></data>
+  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Başvurunuzu aldığımız günden {0} gün sonra, sonraki ilk planlı temizlikte sileriz. Bu sürede görüşürsek veya başvurunun durumu değişirse süre o günden yeniden başlar. Pilota katılırsanız kullanıcılar için olan Aydınlatma Metni geçerli olur.</value></data>
   <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>Bu şubede başka bir işlem sürüyor. Biraz sonra yeniden deneyin.</value></data>
   <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>Bu platform bağlantısı pasif; hiçbir değişiklik gönderilmedi.</value></data>
   <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla bu işlemi bu platform için henüz sunmuyor.</value></data>
@@ -4068,9 +4217,15 @@
   <data name="Orders.MarkDelivered" xml:space="preserve"><value>Teslim edildi</value></data>
   <data name="Orders.HandToCourierConfirmTitle" xml:space="preserve"><value>Kurye siparişle yola çıktı mı?</value></data>
   <data name="Orders.HandToCourierConfirmMessage" xml:space="preserve"><value>Sipariş yolda olarak işaretlenir ve platforma yola çıktığı bildirilir.</value></data>
+  <data name="Orders.HandToCourierConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Sipariş yolda olarak işaretlenir.</value>
+  </data>
   <data name="Orders.HandToCourierSuccess" xml:space="preserve"><value>Sipariş yolda olarak güncellendi.</value></data>
   <data name="Orders.MarkDeliveredConfirmTitle" xml:space="preserve"><value>Sipariş müşteriye teslim edildi mi?</value></data>
   <data name="Orders.MarkDeliveredConfirmMessage" xml:space="preserve"><value>Sipariş tamamlanır ve platforma teslim edildiği bildirilir.</value></data>
+  <data name="Orders.MarkDeliveredConfirmMessage.OwnChannel" xml:space="preserve">
+    <value>Sipariş teslim edildi olarak tamamlanır.</value>
+  </data>
   <data name="Orders.HandToCourierConfirmAction" xml:space="preserve"><value>Yola çıktı</value></data>
   <data name="Orders.HandingToCourier" xml:space="preserve"><value>Yola çıktı işaretleniyor…</value></data>
   <data name="Orders.MarkDeliveredConfirmAction" xml:space="preserve"><value>Teslim edildi</value></data>
@@ -4134,6 +4289,9 @@
   <data name="Orders.Details.CancelledAtCaption" xml:space="preserve"><value>İptal {0}</value></data>
   <data name="Orders.Details.DeliveredAtCaption" xml:space="preserve"><value>Teslim {0}</value></data>
   <data name="Orders.Details.NoAction.Cancelled" xml:space="preserve"><value>İşlem yok · sipariş iptal edildi</value></data>
+  <data name="Orders.Details.NoAction.NotAnswered" xml:space="preserve">
+    <value>İşlem yok · sipariş cevaplanmadığı için iptal edildi</value>
+  </data>
   <data name="Orders.Details.NoAction.Delivered" xml:space="preserve"><value>İşlem yok · sipariş teslim edildi</value></data>
   <data name="Orders.Details.NoAction.PlatformCourier" xml:space="preserve"><value>İşletmenin işlemi yok · kurye adımlarını platform bildirir</value></data>
   <data name="Orders.Details.NoAction.PlatformPickup" xml:space="preserve"><value>İşletmenin işlemi yok · teslimi platform bildirir</value></data>
@@ -4230,6 +4388,9 @@
   <data name="Orders.Details.ItemCount" xml:space="preserve"><value>{0} ürün</value></data>
   <data name="Orders.Details.Payment" xml:space="preserve"><value>Ödeme</value></data>
   <data name="Orders.Details.Step.Cancelled" xml:space="preserve"><value>İptal edildi</value></data>
+  <data name="Orders.Details.Step.NotAnswered" xml:space="preserve">
+    <value>Cevaplanmadığı için iptal edildi</value>
+  </data>
   <data name="Branches.Created" xml:space="preserve"><value>Şube oluşturuldu.</value></data>
   <data name="Validation.StoreIdRequired" xml:space="preserve"><value>Mağaza kodu gerekli.</value></data>
   <data name="Validation.ApiKeyRequired" xml:space="preserve"><value>API anahtarı gerekli.</value></data>
@@ -4317,6 +4478,360 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>İşlem yapılamadı. Yeniden deneyin.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>Sunucudan cevap gelmedi. İşlem yapılmış olabilir, listeyi kontrol edin.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Yapılıyor…</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Kendi Sipariş Kanalı</value></data>
+  <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Açık</value></data>
+  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>İşletme kendi sipariş sayfasını hazırlayıp yayınlayabilir.</value></data>
+  <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>İşletme bu kanalla ilgili hiçbir şey görmez.</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Aylık 500 TL ek hizmet, KDV dahil. Pilotta elle verilir, hiçbir ücret otomatik alınmaz. Bitirilince yeni sipariş gelmez, açık siparişler tamamlanabilir.</value></data>
+  <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Kanalı aç</value></data>
+  <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Kanalı kapat</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Kendi Sipariş Kanalı açıldı.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Kendi Sipariş Kanalı kapatıldı.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>{0} için Kendi Sipariş Kanalı kapatılsın mı?</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Sipariş sayfası hemen kapanır ve yeni sipariş gelmez. Açık siparişler tamamlanabilir. Menü ve ayarlar silinmez; kanal yeniden açılınca sayfa kaldığı yerden devam eder.</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Kendi Sipariş Kanalı yalnızca Wasla Orders kullanan işletmeye açılır.</value></data>
+  <data name="OwnChannel.PageTitle" xml:space="preserve"><value>Kendi Kanalı</value></data>
+  <data name="OwnChannel.PageDescription" xml:space="preserve"><value>Müşterileriniz bu sayfadan doğrudan size sipariş verir.</value></data>
+  <data name="OwnChannel.TabsLabel" xml:space="preserve"><value>Kendi Kanalı bölümleri</value></data>
+  <data name="OwnChannel.Tab.Page" xml:space="preserve"><value>Sipariş sayfası</value></data>
+  <data name="OwnChannel.Tab.Menu" xml:space="preserve"><value>Menü</value></data>
+  <data name="OwnChannel.State.Title" xml:space="preserve"><value>Durum</value></data>
+  <data name="OwnChannel.State.Published" xml:space="preserve"><value>Yayında</value></data>
+  <data name="OwnChannel.State.Published.Text" xml:space="preserve"><value>Müşteriler çalışma saatlerinizde sipariş verebilir.</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete" xml:space="preserve"><value>Yayında, sipariş alınamıyor</value></data>
+  <data name="OwnChannel.State.PublishedIncomplete.Text" xml:space="preserve"><value>Bunlar tamamlanana kadar müşteriler sipariş veremez:</value></data>
+  <data name="OwnChannel.State.Incomplete" xml:space="preserve"><value>Yayında değil</value></data>
+  <data name="OwnChannel.State.Incomplete.Text" xml:space="preserve"><value>Yayınlamadan önce bunları tamamlayın:</value></data>
+  <data name="OwnChannel.State.Stopped" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="OwnChannel.State.Stopped.Text" xml:space="preserve"><value>Her şey hazır. Yayınlayana kadar yeni sipariş gelmez.</value></data>
+  <data name="OwnChannel.Publish" xml:space="preserve"><value>Yayınla</value></data>
+  <data name="OwnChannel.Publish.ConfirmTitle" xml:space="preserve"><value>Kaydetmeden yayınlansın mı?</value></data>
+  <data name="OwnChannel.Publish.Done" xml:space="preserve"><value>Sipariş sayfası yayında.</value></data>
+  <data name="OwnChannel.Publish.Refused" xml:space="preserve"><value>Yayınlanamadı. Eksikleri tamamlayın.</value></data>
+  <data name="OwnChannel.Stop" xml:space="preserve"><value>Sipariş almayı durdur</value></data>
+  <data name="OwnChannel.Stop.ConfirmTitle" xml:space="preserve"><value>Sipariş alma durdurulsun mu?</value></data>
+  <data name="OwnChannel.Stop.ConfirmBody" xml:space="preserve"><value>Sayfa hemen kapanır ve yeni sipariş gelmez. Açık siparişlerinizi tamamlamaya devam edersiniz.</value></data>
+  <data name="OwnChannel.Stop.Done" xml:space="preserve"><value>Sipariş alma durduruldu.</value></data>
+  <data name="OwnChannel.Unsaved" xml:space="preserve"><value>Kaydetmediğiniz değişiklikler silinir.</value></data>
+  <data name="OwnChannel.Problem.NotReleased" xml:space="preserve"><value>Bu özellik henüz kullanıma açılmadı. Açıldığında yayınlayabilirsiniz.</value></data>
+  <data name="OwnChannel.Problem.NoProduct" xml:space="preserve"><value>Menüye en az bir ürün ekleyin.</value></data>
+  <data name="OwnChannel.Problem.NoFulfillment" xml:space="preserve"><value>En az bir teslim şekli seçin.</value></data>
+  <data name="OwnChannel.Problem.NoPayment" xml:space="preserve"><value>En az bir ödeme şekli seçin.</value></data>
+  <data name="OwnChannel.Problem.NoContactPhone" xml:space="preserve"><value>Müşterinin arayacağı telefon numarasını yazın.</value></data>
+  <data name="OwnChannel.Problem.NoPickupAddress" xml:space="preserve"><value>Siparişin alınacağı adresi yazın.</value></data>
+  <data name="OwnChannel.Problem.NoDeliveryArea" xml:space="preserve"><value>Teslimat yaptığınız en az bir mahalle yazın.</value></data>
+  <data name="OwnChannel.Problem.NoOpeningHours" xml:space="preserve"><value>En az bir gün için çalışma saati girin.</value></data>
+  <data name="OwnChannel.Problem.ContactPhoneInvalid" xml:space="preserve"><value>Telefon numarasını kontrol edin. Örnek: 0212 000 00 00</value></data>
+  <data name="OwnChannel.Problem.PickupAddressTooLong" xml:space="preserve"><value>Adres en fazla {0} karakter olabilir.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAreasTooMany" xml:space="preserve"><value>En fazla {0} mahalle yazabilirsiniz; her ad en fazla {1} karakter olabilir.</value></data>
+  <data name="OwnChannel.Problem.DeliveryAmountInvalid" xml:space="preserve"><value>0 ile {0} arasında bir tutar yazın. Örnek: {1}</value></data>
+  <data name="OwnChannel.Address.Title" xml:space="preserve"><value>Sayfanızın adresi</value></data>
+  <data name="OwnChannel.Address.Description" xml:space="preserve"><value>Bu adresi ve QR kodu müşterilerinizle paylaşın.</value></data>
+  <data name="OwnChannel.Address.NotYet" xml:space="preserve"><value>Sayfa yayında değilken bu adreste menü görünmez.</value></data>
+  <data name="OwnChannel.Address.Copy" xml:space="preserve"><value>Adresi kopyala</value></data>
+  <data name="OwnChannel.Address.Copied" xml:space="preserve"><value>Adres kopyalandı.</value></data>
+  <data name="OwnChannel.Address.CopyFailed" xml:space="preserve"><value>Kopyalanamadı. Adresi seçip elle kopyalayın.</value></data>
+  <data name="OwnChannel.Address.DownloadQr" xml:space="preserve"><value>QR kodu indir</value></data>
+  <data name="OwnChannel.Address.QrAlt" xml:space="preserve"><value>Sipariş sayfanızın QR kodu</value></data>
+  <data name="OwnChannel.Settings.Saved" xml:space="preserve"><value>Ayarlar kaydedildi.</value></data>
+  <data name="OwnChannel.Settings.Refused" xml:space="preserve"><value>Kaydedilmedi. İşaretli alanları düzeltin.</value></data>
+  <data name="OwnChannel.Settings.RefusedPublished" xml:space="preserve"><value>Kaydedilmedi. Sayfa yayındayken bilgiler eksik kalamaz. Düzeltin ya da önce sipariş almayı durdurun.</value></data>
+  <data name="OwnChannel.Ways.Title" xml:space="preserve"><value>Siparişin teslimi</value></data>
+  <data name="OwnChannel.Ways.Description" xml:space="preserve"><value>Birini ya da ikisini seçin.</value></data>
+  <data name="OwnChannel.Ways.Pickup" xml:space="preserve"><value>Müşteri gelip alır</value></data>
+  <data name="OwnChannel.Ways.Delivery" xml:space="preserve"><value>Kendi kuryem götürür</value></data>
+  <data name="OwnChannel.PickupAddress.Hint" xml:space="preserve"><value>Siparişini gelip alan müşteri bu adresi görür.</value></data>
+  <data name="OwnChannel.Delivery.Title" xml:space="preserve"><value>Teslimat</value></data>
+  <data name="OwnChannel.Delivery.Description" xml:space="preserve"><value>Kendi kuryenizle götürdüğünüz siparişler için.</value></data>
+  <data name="OwnChannel.Delivery.Fee" xml:space="preserve"><value>Teslimat ücreti (₺)</value></data>
+  <data name="OwnChannel.Delivery.FeeHint" xml:space="preserve"><value>0 yazarsanız teslimat ücretsiz olur.</value></data>
+  <data name="OwnChannel.Delivery.Minimum" xml:space="preserve"><value>En az sipariş tutarı (₺)</value></data>
+  <data name="OwnChannel.Delivery.MinimumHint" xml:space="preserve"><value>Teslimat ücreti hariç. 0 yazarsanız sınır olmaz.</value></data>
+  <data name="OwnChannel.Delivery.Areas" xml:space="preserve"><value>Teslimat yaptığınız mahalleler</value></data>
+  <data name="OwnChannel.Delivery.AreasHint" xml:space="preserve"><value>Her satıra bir mahalle yazın. Müşteri bu listeden seçer.</value></data>
+  <data name="OwnChannel.Payment.Title" xml:space="preserve"><value>Teslimde ödeme</value></data>
+  <data name="OwnChannel.Payment.Description" xml:space="preserve"><value>Ödemeyi siparişi teslim ederken siz alırsınız.</value></data>
+  <data name="OwnChannel.Payment.Cash" xml:space="preserve"><value>Nakit</value></data>
+  <data name="OwnChannel.Payment.Card" xml:space="preserve"><value>Kart</value></data>
+  <data name="OwnChannel.Contact.Title" xml:space="preserve"><value>İletişim</value></data>
+  <data name="OwnChannel.Contact.Phone" xml:space="preserve"><value>Telefon</value></data>
+  <data name="OwnChannel.Contact.PhoneHint" xml:space="preserve"><value>Müşteri siparişiyle ilgili bu numarayı arar.</value></data>
+  <data name="OwnChannel.Hours.Title" xml:space="preserve"><value>Çalışma saatleri</value></data>
+  <data name="OwnChannel.Hours.Description" xml:space="preserve"><value>Bu saatlerin dışında müşteri menüyü görür ama sipariş veremez. Kapanış açılıştan erkense ertesi gündür; ikisi aynıysa tüm gün açıksınız.</value></data>
+  <data name="OwnChannel.Hours.Closed" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="OwnChannel.Hours.Opens" xml:space="preserve"><value>{0} açılış</value></data>
+  <data name="OwnChannel.Hours.Closes" xml:space="preserve"><value>{0} kapanış</value></data>
+  <data name="OwnChannel.Hours.Invalid" xml:space="preserve"><value>Açılış ve kapanış saatini girin ya da günü kapalı işaretleyin.</value></data>
+  <data name="OwnChannel.Hours.NextDay" xml:space="preserve"><value>Ertesi gün kapanır</value></data>
+  <data name="OwnChannel.Hours.AllDay" xml:space="preserve"><value>Tüm gün açık</value></data>
+  <data name="OwnChannel.Menu.Title" xml:space="preserve"><value>Sipariş sayfasının menüsü</value></data>
+  <data name="OwnChannel.Menu.Description" xml:space="preserve"><value>Müşteriler ürünleri bu sırayla görür. Platformlardaki menüleriniz değişmez.</value></data>
+  <data name="OwnChannel.Menu.Empty" xml:space="preserve"><value>Menünüz boş. Önce bir kategori ekleyin, sonra ürünlerinizi yazın.</value></data>
+  <data name="OwnChannel.Menu.CategoryFirst" xml:space="preserve"><value>Ürün eklemek için önce bir kategori ekleyin.</value></data>
+  <data name="OwnChannel.Menu.AddCategory" xml:space="preserve"><value>Yeni kategori</value></data>
+  <data name="OwnChannel.Menu.CategoryName" xml:space="preserve"><value>Kategori adı</value></data>
+  <data name="OwnChannel.Menu.CategoryExample" xml:space="preserve"><value>Örneğin: Pizzalar</value></data>
+  <data name="OwnChannel.Menu.Add" xml:space="preserve"><value>Ekle</value></data>
+  <data name="OwnChannel.Menu.CategoryAdded" xml:space="preserve"><value>Kategori eklendi.</value></data>
+  <data name="OwnChannel.Menu.CategoryRenamed" xml:space="preserve"><value>Kategori adı değiştirildi.</value></data>
+  <data name="OwnChannel.Menu.CategoryRemoved" xml:space="preserve"><value>Kategori silindi.</value></data>
+  <data name="OwnChannel.Menu.CategoryEmpty" xml:space="preserve"><value>Bu kategoride ürün yok. Boş kategori müşteriye görünmez.</value></data>
+  <data name="OwnChannel.Menu.Rename" xml:space="preserve"><value>Adını değiştir</value></data>
+  <data name="OwnChannel.Menu.RemoveCategory" xml:space="preserve"><value>{0} kategorisini sil</value></data>
+  <data name="OwnChannel.Menu.MoveUp" xml:space="preserve"><value>Yukarı taşı: {0}</value></data>
+  <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>Aşağı taşı: {0}</value></data>
+  <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>Ürün ekle</value></data>
+  <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>Düzenle: {0}</value></data>
+  <data name="OwnChannel.Menu.Edit" xml:space="preserve"><value>Düzenle</value></data>
+  <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>Ürün kaydedildi.</value></data>
+  <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>Ürün silindi.</value></data>
+  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>Tükendi yap</value></data>
+  <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>Satışa aç</value></data>
+  <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>Şu an tükendi</value></data>
+  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Gizli, müşteri görmüyor</value></data>
+  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Seçenekler: {0}</value></data>
+  <data name="OwnChannel.Menu.ProductCount" xml:space="preserve"><value>{0} ürün</value></data>
+  <data name="OwnChannel.Import.WaysLabel" xml:space="preserve"><value>Menüye ürün eklemenin başka yolları</value></data>
+  <data name="OwnChannel.Import.StartTitle" xml:space="preserve"><value>Menünüzü nasıl oluşturmak istersiniz?</value></data>
+  <data name="OwnChannel.Import.StartText" xml:space="preserve"><value>Birini seçin. Sonra bütün ürünleri düzenleyebilir, ürün ekleyip çıkarabilirsiniz.</value></data>
+  <data name="OwnChannel.Import.Way.Copy" xml:space="preserve"><value>Trendyol Go by Uber Eats'ten kopyala</value></data>
+  <data name="OwnChannel.Import.Way.Copy.Text" xml:space="preserve"><value>Trendyol Go by Uber Eats'teki menünüz bir listeye gelir. Listeyi kontrol edip onaylarsınız. Trendyol Go by Uber Eats'te hiçbir şey değişmez.</value></data>
+  <data name="OwnChannel.Import.Way.Copy.Action" xml:space="preserve"><value>Menüyü getir</value></data>
+  <data name="OwnChannel.Import.Way.Excel" xml:space="preserve"><value>Excel'den yükle</value></data>
+  <data name="OwnChannel.Import.Way.Excel.Text" xml:space="preserve"><value>Hazır şablonu indirip doldurun, sonra yükleyin. Listeyi kontrol edip onaylarsınız.</value></data>
+  <data name="OwnChannel.Import.Way.Excel.Action" xml:space="preserve"><value>Excel ile başla</value></data>
+  <data name="OwnChannel.Import.Way.Type" xml:space="preserve"><value>Tek tek gir</value></data>
+  <data name="OwnChannel.Import.Way.Type.Text" xml:space="preserve"><value>Önce bir kategori ekleyin, sonra ürünlerinizi yazın.</value></data>
+  <data name="OwnChannel.Import.Way.Type.Action" xml:space="preserve"><value>Kategori ekle</value></data>
+  <data name="OwnChannel.Import.ExcelTitle" xml:space="preserve"><value>Menüyü Excel'den yükle</value></data>
+  <data name="OwnChannel.Import.NothingYet" xml:space="preserve"><value>Siz onaylamadan menünüze hiçbir şey eklenmez.</value></data>
+  <data name="OwnChannel.Import.Step.Template" xml:space="preserve"><value>1. Şablonu indirin ve doldurun</value></data>
+  <data name="OwnChannel.Import.Step.Template.Text" xml:space="preserve"><value>Ürünler ilk sayfaya, seçenekler ikinci sayfaya yazılır. Seçeneğiniz yoksa ikinci sayfayı boş bırakın. Doldurulmuş örnek üçüncü sayfadadır.</value></data>
+  <data name="OwnChannel.Import.Step.Template.Action" xml:space="preserve"><value>Şablonu indir</value></data>
+  <data name="OwnChannel.Import.Step.Upload" xml:space="preserve"><value>2. Doldurduğunuz dosyayı yükleyin</value></data>
+  <data name="OwnChannel.Import.Step.Upload.Text" xml:space="preserve"><value>.xlsx dosyası, en fazla {0} MB. Yükledikten sonra listeyi kontrol edersiniz.</value></data>
+  <data name="OwnChannel.Import.Step.Upload.Action" xml:space="preserve"><value>Yükle ve kontrol et</value></data>
+  <data name="OwnChannel.Import.File.Missing" xml:space="preserve"><value>Bir dosya seçin. Seçtiğiniz dosya boş da olabilir.</value></data>
+  <data name="OwnChannel.Import.File.TooLarge" xml:space="preserve"><value>Dosya çok büyük. En fazla {0} MB olabilir; resim varsa silip yeniden yükleyin.</value></data>
+  <data name="OwnChannel.Import.File.NotExcel" xml:space="preserve"><value>Bu bir Excel dosyası (.xlsx) değil. Şablonu indirip doldurun ve onu yükleyin.</value></data>
+  <data name="OwnChannel.Import.File.OldOrLocked" xml:space="preserve"><value>Dosya eski Excel biçiminde (.xls) ya da parolalı. Excel'de parolasını kaldırın, .xlsx olarak kaydedip yeniden yükleyin.</value></data>
+  <data name="OwnChannel.Import.File.HasMacros" xml:space="preserve"><value>Dosyada makro var. Makrolu dosya alınmaz: Excel'de .xlsx olarak kaydedip yeniden yükleyin.</value></data>
+  <data name="OwnChannel.Import.File.Damaged" xml:space="preserve"><value>Dosya bozuk, okunamadı. Excel'de açıp yeniden kaydedin ve tekrar yükleyin.</value></data>
+  <data name="OwnChannel.Import.File.WrongLayout" xml:space="preserve"><value>Dosyada şablonun başlıkları yok. İlk satırında Kategori, Ürün adı ve Fiyat başlıkları olmalı. Şablonu indirip onu doldurun.</value></data>
+  <data name="OwnChannel.Import.File.NoProducts" xml:space="preserve"><value>Dosyanın ürün sayfasında hiç ürün yok. Örnek sayfasına yazılanlar okunmaz.</value></data>
+  <data name="OwnChannel.Import.File.TooManyRows" xml:space="preserve"><value>Dosyada çok fazla satır var. Bir dosyada en fazla {0} ürün ve {1} seçenek olabilir.</value></data>
+  <data name="OwnChannel.Import.Copy.Empty" xml:space="preserve"><value>Trendyol Go by Uber Eats menünüzde ürün yok.</value></data>
+  <data name="OwnChannel.Import.Copy.TooLarge" xml:space="preserve"><value>Trendyol Go by Uber Eats menünüz tek seferde kopyalanamayacak kadar büyük. Excel'den yükleyin ya da tek tek girin.</value></data>
+  <data name="OwnChannel.Import.Lost" xml:space="preserve"><value>Liste artık açık değil ve menünüze hiçbir şey eklenmedi. Yeniden başlayın.</value></data>
+  <data name="OwnChannel.Import.Busy" xml:space="preserve"><value>Menünüze şu anda başka bir liste ekleniyor. Biraz sonra yeniden onaylayın.</value></data>
+  <data name="OwnChannel.Import.Added" xml:space="preserve"><value>{0} ürün menünüze eklendi.</value></data>
+  <data name="OwnChannel.Import.AddedWithoutSome" xml:space="preserve"><value>{0} ürün menünüze eklendi. Çıkarılan {1} ürün eklenmedi.</value></data>
+  <data name="OwnChannel.Import.AlreadyAdded" xml:space="preserve"><value>Bu liste menünüze daha önce eklendi. İkinci kez eklenmedi.</value></data>
+  <data name="OwnChannel.Import.NothingAdded" xml:space="preserve"><value>Hiçbir şey eklenmedi.</value></data>
+  <data name="OwnChannel.Import.NamesTaken" xml:space="preserve"><value>{0} ürünün adı menünüzde zaten var. Yine de istiyorsanız yanındaki “Ekle”ye basın.</value></data>
+  <data name="OwnChannel.Import.ReviewTitle" xml:space="preserve"><value>Menünüzü kontrol edin</value></data>
+  <data name="OwnChannel.Import.ReadFromPlatform" xml:space="preserve"><value>Trendyol Go by Uber Eats'ten okundu: {0}.</value></data>
+  <data name="OwnChannel.Import.ReadFromFile" xml:space="preserve"><value>Dosyadan okundu: {0}.</value></data>
+  <data name="OwnChannel.Import.CopyIsOnce" xml:space="preserve"><value>Fotoğraflar ve malzeme listeleri gelmez. İki menüden birini sonra değiştirirseniz öteki değişmez.</value></data>
+  <data name="OwnChannel.Import.LookAgain" xml:space="preserve"><value>Listeyi yeniden kontrol et</value></data>
+  <data name="OwnChannel.Import.AndMore" xml:space="preserve"><value>ve {0} tane daha</value></data>
+  <data name="OwnChannel.Import.LeaveOut" xml:space="preserve"><value>Eksiği olan ürünleri çıkar</value></data>
+  <data name="OwnChannel.Import.Ask.Title" xml:space="preserve"><value>Eksik {0} bilgi var</value></data>
+  <data name="OwnChannel.Import.Ask.Done" xml:space="preserve"><value>Eksik bir şey kalmadı.</value></data>
+  <data name="OwnChannel.Import.Ask.Show" xml:space="preserve"><value>Cevapları göster</value></data>
+  <data name="OwnChannel.Import.Ask.More" xml:space="preserve"><value>Kalanları göster ({0})</value></data>
+  <data name="OwnChannel.Import.Ask.First" xml:space="preserve"><value>Önce eksik bilgileri tamamlayın.</value></data>
+  <data name="OwnChannel.Import.Ask.Category" xml:space="preserve"><value>Bu ürünler hangi kategoride olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryOf" xml:space="preserve"><value>{0} hangi kategoride olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryLong" xml:space="preserve"><value>Bu kategorinin adı çok uzun. Kısası ne olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.CategoryExample" xml:space="preserve"><value>Örneğin: İçecekler</value></data>
+  <data name="OwnChannel.Import.Ask.Product" xml:space="preserve"><value>Bu ürünün adı ne?</value></data>
+  <data name="OwnChannel.Import.Ask.ProductLong" xml:space="preserve"><value>Bu ürünün adı çok uzun. Kısası ne olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.Price" xml:space="preserve"><value>{0} ne kadar?</value></data>
+  <data name="OwnChannel.Import.Ask.PriceUnclear" xml:space="preserve"><value>“{0}” yazıyor, fiyat anlaşılmadı. Şöyle yazın: {1}</value></data>
+  <data name="OwnChannel.Import.Ask.Description" xml:space="preserve"><value>{0}: açıklaması çok uzun. Kısaltın.</value></data>
+  <data name="OwnChannel.Import.Ask.AtMost" xml:space="preserve"><value>En çok {0} karakter olabilir.</value></data>
+  <data name="OwnChannel.Import.Ask.Groups" xml:space="preserve"><value>{0}: çok fazla seçeneği var, buradan eklenemez. Bir üründe en çok {1} seçenek grubu olabilir.</value></data>
+  <data name="OwnChannel.Import.Ask.GroupEmpty" xml:space="preserve"><value>Bir seçenek grubunun içi boş. Eklenemez.</value></data>
+  <data name="OwnChannel.Import.Ask.GroupName" xml:space="preserve"><value>Bu seçeneklerin başlığı ne olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.GroupNameLong" xml:space="preserve"><value>Bu seçeneklerin başlığı çok uzun. Kısası ne olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.Rule" xml:space="preserve"><value>Müşteri “{0}” seçmek zorunda mı?</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.OptionalHint" xml:space="preserve"><value>Hiç seçmeyebilir, birkaçını da seçebilir.</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.More" xml:space="preserve"><value>Başka türlü</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Other" xml:space="preserve"><value>Kaç tane seçeceğini ben yazayım</value></data>
+  <data name="OwnChannel.Import.Ask.Rule.Invalid" xml:space="preserve"><value>Bu iki sayı birbirine uymuyor. Listede {0} seçenek var.</value></data>
+  <data name="OwnChannel.Import.Ask.NoOptions" xml:space="preserve"><value>“{0}” için satışta olan seçenek yok. Hangilerini ekleyelim?</value></data>
+  <data name="OwnChannel.Import.Ask.TooManyOptions" xml:space="preserve"><value>“{0}” için çok fazla seçenek var. En çok {1} tanesi eklenebilir, hangilerini çıkaralım?</value></data>
+  <data name="OwnChannel.Import.Ask.PickOptions" xml:space="preserve"><value>Seçenekleri göster</value></data>
+  <data name="OwnChannel.Import.Ask.OptionNames" xml:space="preserve"><value>“{0}” içindeki bu seçeneklerin adı ne olsun?</value></data>
+  <data name="OwnChannel.Import.Ask.OptionNumber" xml:space="preserve"><value>{0}. seçenek</value></data>
+  <data name="OwnChannel.Import.Ask.Extras" xml:space="preserve"><value>“{0}” seçilince fiyata ne kadar eklensin?</value></data>
+  <data name="OwnChannel.Import.Ask.FreeIsZero" xml:space="preserve"><value>Ücretsizse 0 yazın.</value></data>
+  <data name="OwnChannel.Import.Ask.Options" xml:space="preserve"><value>Seçenekler: {0}</value></data>
+  <data name="OwnChannel.Import.Ask.LeaveProduct" xml:space="preserve"><value>Bu ürünü çıkar</value></data>
+  <data name="OwnChannel.Import.Ask.LeaveGroup" xml:space="preserve"><value>Bu seçenekleri çıkar</value></data>
+  <data name="OwnChannel.Import.Row" xml:space="preserve"><value>Dosyada {0}. satır</value></data>
+  <data name="OwnChannel.Import.OptionRow" xml:space="preserve"><value>Seçenekler sayfasında {0}. satır</value></data>
+  <data name="OwnChannel.Import.List.Title" xml:space="preserve"><value>Menünüze eklenecek ürünler</value></data>
+  <data name="OwnChannel.Import.List.Text" xml:space="preserve"><value>Değiştirmek istediğiniz ürüne basın.</value></data>
+  <data name="OwnChannel.Import.List.Out" xml:space="preserve"><value>Soluk görünen {0} ürün eklenmeyecek.</value></data>
+  <data name="OwnChannel.Import.RemoveAll" xml:space="preserve"><value>Hepsini çıkar</value></data>
+  <data name="OwnChannel.Import.AddAll" xml:space="preserve"><value>Hepsini ekle</value></data>
+  <data name="OwnChannel.Import.Item.NoPrice" xml:space="preserve"><value>Fiyatı eksik</value></data>
+  <data name="OwnChannel.Import.Item.Remove" xml:space="preserve"><value>Çıkar</value></data>
+  <data name="OwnChannel.Import.Item.Add" xml:space="preserve"><value>Ekle</value></data>
+  <data name="OwnChannel.Import.Item.Out" xml:space="preserve"><value>Eklenmeyecek</value></data>
+  <data name="OwnChannel.Import.Item.Taken" xml:space="preserve"><value>Bu adda bir ürün zaten var, bu eklenmeyecek.</value></data>
+  <data name="OwnChannel.Import.Item.TakenTwice" xml:space="preserve"><value>Bu adda bir ürün zaten var, bu da ikinci olarak eklenecek.</value></data>
+  <data name="OwnChannel.Import.OnlyOptions.Title" xml:space="preserve"><value>Yalnızca seçenek olarak satılanlar: {0}</value></data>
+  <data name="OwnChannel.Import.OnlyOptions.Text" xml:space="preserve"><value>Bunları ayrı ürün olarak eklemiyoruz. Ayrı da satmak istediğinizin yanında “Ekle”ye basın.</value></data>
+  <data name="OwnChannel.Import.Options.OffSale" xml:space="preserve"><value>{0}, Trendyol Go by Uber Eats'te satışa kapalı, bu yüzden eklenmeyecek.</value></data>
+  <data name="OwnChannel.Import.Options.OffSaleAdded" xml:space="preserve"><value>{0}, Trendyol Go by Uber Eats'te satışa kapalı ama menünüze eklenecek.</value></data>
+  <data name="OwnChannel.Import.Options.LeftOut" xml:space="preserve"><value>“{0}” seçeneklerini çıkardınız, eklenmeyecek.</value></data>
+  <data name="OwnChannel.Import.Options.AddAnyway" xml:space="preserve"><value>Yine de ekle</value></data>
+  <data name="OwnChannel.Import.Options.Undo" xml:space="preserve"><value>Geri al</value></data>
+  <data name="OwnChannel.Import.Options.Which" xml:space="preserve"><value>Eklemek istediklerinizi işaretleyin.</value></data>
+  <data name="OwnChannel.Import.Choice.One" xml:space="preserve"><value>müşteri birini seçer.</value></data>
+  <data name="OwnChannel.Import.Choice.Optional" xml:space="preserve"><value>isteğe bağlı.</value></data>
+  <data name="OwnChannel.Import.Choice.OptionalUpTo" xml:space="preserve"><value>isteğe bağlı, en çok {0} tane.</value></data>
+  <data name="OwnChannel.Import.Choice.Exactly" xml:space="preserve"><value>müşteri {0} tane seçer.</value></data>
+  <data name="OwnChannel.Import.Choice.Range" xml:space="preserve"><value>müşteri {0} ile {1} arasında seçer.</value></data>
+  <data name="OwnChannel.Import.NoName" xml:space="preserve"><value>Adsız</value></data>
+  <data name="OwnChannel.Import.UnmatchedTitle" xml:space="preserve"><value>Dosyada ürünü bulunamayan seçenek: {0}</value></data>
+  <data name="OwnChannel.Import.UnmatchedText" xml:space="preserve"><value>Bu satırlar eklenmez. Gerekiyorsa dosyada ürün adını düzeltip yeniden yükleyin.</value></data>
+  <data name="OwnChannel.Import.Unmatched.NoProduct" xml:space="preserve"><value>Ürün adı yok.</value></data>
+  <data name="OwnChannel.Import.Unmatched.UnknownProduct" xml:space="preserve"><value>“{0}” adlı ürün ürünler sayfasında yok.</value></data>
+  <data name="OwnChannel.Import.Percent.Title" xml:space="preserve"><value>Bütün fiyatları yüzdeyle değiştir</value></data>
+  <data name="OwnChannel.Import.Percent.Text" xml:space="preserve"><value>Seçeneklerin fiyatları da değişir. 0 yazarsanız ilk fiyatlar geri gelir. Elle yazdığınız fiyatlar yeniden hesaplanır.</value></data>
+  <data name="OwnChannel.Import.Percent.Direction" xml:space="preserve"><value>Artır ya da azalt</value></data>
+  <data name="OwnChannel.Import.Percent.Lower" xml:space="preserve"><value>Azalt</value></data>
+  <data name="OwnChannel.Import.Percent.Raise" xml:space="preserve"><value>Artır</value></data>
+  <data name="OwnChannel.Import.Percent.Label" xml:space="preserve"><value>Yüzde</value></data>
+  <data name="OwnChannel.Import.Percent.Action" xml:space="preserve"><value>Fiyatları değiştir</value></data>
+  <data name="OwnChannel.Import.Percent.Invalid" xml:space="preserve"><value>0 ile {0} arasında bir sayı yazın.</value></data>
+  <data name="OwnChannel.Import.CategoryExists" xml:space="preserve"><value>Bu kategori menünüzde var; ürünler ona eklenir.</value></data>
+  <data name="OwnChannel.Import.CategoryUnnamed" xml:space="preserve"><value>Kategorisi yok</value></data>
+  <data name="OwnChannel.Import.Approve" xml:space="preserve"><value>{0} ürünü menüye ekle</value></data>
+  <data name="OwnChannel.Import.AddProduct" xml:space="preserve"><value>Menüye ekle: {0}</value></data>
+  <data name="OwnChannel.Import.Note.SoldOut" xml:space="preserve"><value>Platformda satışa kapalı; menünüze “Tükendi” olarak gelir.</value></data>
+  <data name="OwnChannel.Import.Note.SaleStatusUnknown" xml:space="preserve"><value>Platform satışta olup olmadığını bildirmedi; menünüze satışta olarak gelir.</value></data>
+  <data name="OwnChannel.Import.Note.Lowered" xml:space="preserve"><value>En çok {0} yazıyordu, {1} seçenek olduğu için {1} yaptık.</value></data>
+  <data name="OwnChannel.Import.PriceOnPlatform" xml:space="preserve"><value>Platformdaki fiyat: {0}</value></data>
+  <data name="OwnChannel.Import.PriceInFile" xml:space="preserve"><value>Dosyadaki fiyat: {0}</value></data>
+  <data name="OwnChannel.Import.KeepGroup" xml:space="preserve"><value>Hepsini ekle</value></data>
+  <data name="OwnChannel.Import.UsedBy" xml:space="preserve"><value>Ürünler: {0}</value></data>
+  <data name="OwnChannel.Import.Problem.TooManyCategories" xml:space="preserve"><value>Menüde en fazla {0} kategori olabilir; şu anda {1} kategori var.</value></data>
+  <data name="OwnChannel.Import.Problem.TooManyProducts" xml:space="preserve"><value>Menüde en fazla {0} ürün olabilir; şu anda {1} ürün var, listede {2} ürün var.</value></data>
+  <data name="OwnChannel.Import.Problem.TooManyStoredOptions" xml:space="preserve"><value>Bu ürünlerin toplam seçenek sayısı {0} sınırını aşıyor. Bazı ürünleri çıkarın.</value></data>
+  <data name="OwnChannel.Import.Problem.NothingSelected" xml:space="preserve"><value>Listede eklenecek ürün kalmadı.</value></data>
+  <data name="OwnChannel.Import.Column.Category" xml:space="preserve"><value>Kategori</value></data>
+  <data name="OwnChannel.Import.Column.Product" xml:space="preserve"><value>Ürün adı</value></data>
+  <data name="OwnChannel.Import.Column.Description" xml:space="preserve"><value>Açıklama</value></data>
+  <data name="OwnChannel.Import.Column.Price" xml:space="preserve"><value>Fiyat</value></data>
+  <data name="OwnChannel.Import.Column.Group" xml:space="preserve"><value>Seçenek grubu</value></data>
+  <data name="OwnChannel.Import.Column.Option" xml:space="preserve"><value>Seçenek</value></data>
+  <data name="OwnChannel.Import.Column.ExtraPrice" xml:space="preserve"><value>Ek fiyat</value></data>
+  <data name="OwnChannel.Import.Column.Min" xml:space="preserve"><value>En az seçim</value></data>
+  <data name="OwnChannel.Import.Column.Max" xml:space="preserve"><value>En çok seçim</value></data>
+  <data name="OwnChannel.Import.Sheet.Products" xml:space="preserve"><value>Ürünler</value></data>
+  <data name="OwnChannel.Import.Sheet.Options" xml:space="preserve"><value>Seçenekler</value></data>
+  <data name="OwnChannel.Import.Sheet.Example" xml:space="preserve"><value>Örnek ve kurallar</value></data>
+  <data name="OwnChannel.Import.TemplateTitle" xml:space="preserve"><value>Menü şablonu</value></data>
+  <data name="OwnChannel.Import.TemplateFile" xml:space="preserve"><value>wasla-menu-sablonu</value></data>
+  <data name="OwnChannel.Import.ExampleTitle" xml:space="preserve"><value>Doldurulmuş örnek</value></data>
+  <data name="OwnChannel.Import.RulesTitle" xml:space="preserve"><value>Kurallar</value></data>
+  <data name="OwnChannel.Import.Rule.ExampleNotRead" xml:space="preserve"><value>Bu sayfa okunmaz. Ürünlerinizi ilk sayfaya, seçeneklerini ikinci sayfaya yazın.</value></data>
+  <data name="OwnChannel.Import.Rule.Product" xml:space="preserve"><value>Her satıra bir ürün yazın. Kategori, ürün adı ve fiyat gereklidir; açıklama isteğe bağlıdır. Başlık satırını değiştirmeyin.</value></data>
+  <data name="OwnChannel.Import.Rule.Price" xml:space="preserve"><value>Fiyat TL'dir ve KDV dahildir. Binlik ayırıcı koymayın. Örnek: {0}</value></data>
+  <data name="OwnChannel.Import.Rule.Options" xml:space="preserve"><value>Seçenekler sayfasında her satıra bir seçenek yazın. Ürün adı, “{0}” sayfasındaki adla aynı olmalıdır. Aynı adlı ürünlerin hepsi o seçenekleri alır. Ek fiyat boşsa ücretsizdir.</value></data>
+  <data name="OwnChannel.Import.Rule.Choices" xml:space="preserve"><value>En az ve en çok seçim, müşterinin gruptan kaç seçenek alacağıdır. Boş bırakırsanız en az 0, en çok 1 olur. Zorunlu tek seçim için ikisine de 1 yazın.</value></data>
+  <data name="OwnChannel.Import.Rule.Limits" xml:space="preserve"><value>Menüde en fazla {0} kategori ve {1} ürün, üründe {2} seçenek grubu, grupta {3} seçenek olabilir.</value></data>
+  <data name="OwnChannel.Import.Sample.Pizzas" xml:space="preserve"><value>Pizzalar</value></data>
+  <data name="OwnChannel.Import.Sample.Drinks" xml:space="preserve"><value>İçecekler</value></data>
+  <data name="OwnChannel.Import.Sample.Pizza" xml:space="preserve"><value>Karışık Pizza</value></data>
+  <data name="OwnChannel.Import.Sample.PizzaDescription" xml:space="preserve"><value>Sucuk, mantar, biber</value></data>
+  <data name="OwnChannel.Import.Sample.Ayran" xml:space="preserve"><value>Ayran</value></data>
+  <data name="OwnChannel.Import.Sample.Size" xml:space="preserve"><value>Boy</value></data>
+  <data name="OwnChannel.Import.Sample.Small" xml:space="preserve"><value>Küçük</value></data>
+  <data name="OwnChannel.Import.Sample.Large" xml:space="preserve"><value>Büyük</value></data>
+  <data name="OwnChannel.Import.Sample.Extras" xml:space="preserve"><value>Ek malzeme</value></data>
+  <data name="OwnChannel.Import.Sample.Cheese" xml:space="preserve"><value>Ek peynir</value></data>
+  <data name="OwnChannel.Import.Sample.Olives" xml:space="preserve"><value>Zeytin</value></data>
+  <data name="OwnChannel.Catalog.Problem.NotFound" xml:space="preserve"><value>Bu kayıt artık yok. Menüyü kontrol edin.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameRequired" xml:space="preserve"><value>Bir ad yazın.</value></data>
+  <data name="OwnChannel.Catalog.Problem.NameTooLong" xml:space="preserve"><value>Ad çok uzun, kısaltın.</value></data>
+  <data name="OwnChannel.Catalog.Problem.DescriptionTooLong" xml:space="preserve"><value>Açıklama en fazla {0} karakter olabilir.</value></data>
+  <data name="OwnChannel.Catalog.Problem.PriceInvalid" xml:space="preserve"><value>0'dan büyük, en fazla {0} bir fiyat yazın. Örnek: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionGroupInvalid" xml:space="preserve"><value>Grubun adını yazın ve en az bir seçenek ekleyin ya da grubu silin.</value></data>
+  <data name="OwnChannel.Catalog.Problem.OptionInvalid" xml:space="preserve"><value>Seçeneğin adını yazın; ek fiyat 0 ile {0} arasında olmalı. Örnek: {1}</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChoiceRuleInvalid" xml:space="preserve"><value>Seçim sayıları uyuşmuyor: en çok en az 1 olmalı, en azdan küçük ve seçenek sayısından büyük olmamalı.</value></data>
+  <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>Kategoride ürün var. Önce ürünleri silin ya da başka kategoriye taşıyın.</value></data>
+  <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>Sınıra ulaşıldı: menüde en fazla {0} kategori ve {1} ürün, üründe {2} seçenek grubu, grupta {3} seçenek olabilir.</value></data>
+  <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>Menü bu sırada değişti. Yeniden deneyin.</value></data>
+  <data name="OwnChannel.Photo.Title" xml:space="preserve"><value>Fotoğraf (isteğe bağlı)</value></data>
+  <data name="OwnChannel.Photo.Hint" xml:space="preserve"><value>Telefonla çekilmiş sıradan bir fotoğraf yeter. Açısı önemli değil, arka plan kalabilir.</value></data>
+  <data name="OwnChannel.Photo.Alt" xml:space="preserve"><value>Ürünün fotoğrafı</value></data>
+  <data name="OwnChannel.Photo.Add" xml:space="preserve"><value>Fotoğraf ekle</value></data>
+  <data name="OwnChannel.Photo.Replace" xml:space="preserve"><value>Başka fotoğraf seç</value></data>
+  <data name="OwnChannel.Photo.Adjust" xml:space="preserve"><value>Yerini ayarla</value></data>
+  <data name="OwnChannel.Photo.Remove" xml:space="preserve"><value>Kaldır</value></data>
+  <data name="OwnChannel.Photo.Undo" xml:space="preserve"><value>Geri al</value></data>
+  <data name="OwnChannel.Photo.Preparing" xml:space="preserve"><value>Fotoğraf hazırlanıyor…</value></data>
+  <data name="OwnChannel.Photo.Pending" xml:space="preserve"><value>Ürünü kaydedince fotoğraf da kaydedilir.</value></data>
+  <data name="OwnChannel.Photo.PendingRemoval" xml:space="preserve"><value>Ürünü kaydedince fotoğraf kaldırılır.</value></data>
+  <data name="OwnChannel.Photo.Editor.Title" xml:space="preserve"><value>Fotoğrafı yerleştirin</value></data>
+  <data name="OwnChannel.Photo.Editor.Hint" xml:space="preserve"><value>Fotoğrafı sürükleyerek kaydırın, çubukla büyütün. Menüde yuvarlağın içi görünür, ürün açılınca karenin neredeyse tamamı.</value></data>
+  <data name="OwnChannel.Photo.Editor.Place" xml:space="preserve"><value>Fotoğrafın yeri</value></data>
+  <data name="OwnChannel.Photo.Editor.Keys" xml:space="preserve"><value>Klavyeyle: ok tuşları kaydırır, + ve − büyütüp küçültür.</value></data>
+  <data name="OwnChannel.Photo.Editor.Zoom" xml:space="preserve"><value>Büyütme</value></data>
+  <data name="OwnChannel.Photo.Editor.Use" xml:space="preserve"><value>Fotoğrafı kullan</value></data>
+  <data name="OwnChannel.Photo.Problem.NotAPhoto" xml:space="preserve"><value>Bu dosya fotoğraf olarak açılamadı. JPG, PNG veya WebP biçiminde bir fotoğraf seçin.</value></data>
+  <data name="OwnChannel.Photo.Problem.TooLarge" xml:space="preserve"><value>Fotoğraf çok büyük. En fazla {0} MB olan bir fotoğraf seçin.</value></data>
+  <data name="OwnChannel.Photo.Problem.TooSmall" xml:space="preserve"><value>Fotoğraf çok küçük ya da çok dar. Kısa kenarı en az {0} piksel olan bir fotoğraf seçin.</value></data>
+  <data name="OwnChannel.Photo.Problem.WrongSize" xml:space="preserve"><value>Fotoğrafın boyutu uygun değil, kaydedilmedi. Fotoğrafı yeniden seçin.</value></data>
+  <data name="OwnChannel.Photo.Problem.NoRoom" xml:space="preserve"><value>Fotoğraflarınız ayrılan {0} MB yeri doldurdu. Önce artık gerekmeyen bir fotoğrafı kaldırın.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotStored" xml:space="preserve"><value>Ürün kaydedildi, ama fotoğrafındaki değişiklik kaydedilemedi. Fotoğrafı yeniden deneyin.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotLoaded" xml:space="preserve"><value>Fotoğraf hazırlanamadı. Bağlantınızı kontrol edip yeniden deneyin.</value></data>
+  <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>Yeni ürün</value></data>
+  <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>Ürünü düzenle</value></data>
+  <data name="OwnChannel.Product.About" xml:space="preserve"><value>Ürün bilgileri</value></data>
+  <data name="OwnChannel.Product.Name" xml:space="preserve"><value>Ürün adı</value></data>
+  <data name="OwnChannel.Product.Description" xml:space="preserve"><value>Açıklama (isteğe bağlı)</value></data>
+  <data name="OwnChannel.Product.Category" xml:space="preserve"><value>Kategori</value></data>
+  <data name="OwnChannel.Product.Price" xml:space="preserve"><value>Fiyat (₺)</value></data>
+  <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>Müşterinin ödeyeceği fiyat, KDV dahil.</value></data>
+  <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>Sipariş sayfasında gösterme</value></data>
+  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>Kısa süre bittiyse gizlemek yerine menüde “Tükendi yap”a basın.</value></data>
+  <data name="OwnChannel.Product.Preview" xml:space="preserve"><value>Müşteri böyle görecek</value></data>
+  <data name="OwnChannel.Product.PreviewHidden" xml:space="preserve"><value>Ürün gizli. Müşteri, siz gösterene kadar görmez.</value></data>
+  <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>Bu ürün, siz düzenlerken başka biri tarafından değiştirildi. Değişikliğiniz kaydedilmedi; yazdıklarınız aşağıda duruyor. Güncel halini açın ve değişikliğinizi orada yapıp kaydedin.</value></data>
+  <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>Güncel halini aç</value></data>
+  <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>Ürünü sil</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmTitle" xml:space="preserve"><value>Ürün silinsin mi?</value></data>
+  <data name="OwnChannel.Product.RemoveConfirmBody" xml:space="preserve"><value>Ürün menüden kalıcı olarak silinir. Verilmiş siparişler değişmez.</value></data>
+  <data name="OwnChannel.Options.Title" xml:space="preserve"><value>Seçenekler</value></data>
+  <data name="OwnChannel.Options.Description" xml:space="preserve"><value>Boy, ekstra malzeme gibi müşterinin seçeceği şeyler. Gerekmiyorsa boş bırakın.</value></data>
+  <data name="OwnChannel.Options.Group" xml:space="preserve"><value>Seçenek grubu</value></data>
+  <data name="OwnChannel.Options.AddGroup" xml:space="preserve"><value>Seçenek grubu ekle</value></data>
+  <data name="OwnChannel.Options.RemoveGroup" xml:space="preserve"><value>Grubu sil</value></data>
+  <data name="OwnChannel.Options.GroupName" xml:space="preserve"><value>Grup adı</value></data>
+  <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>Örneğin: Boy</value></data>
+  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>En az</value></data>
+  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>En çok</value></data>
+  <data name="OwnChannel.Options.MustChoose" xml:space="preserve"><value>Müşteri seçmek zorunda mı?</value></data>
+  <data name="OwnChannel.Options.MustChoose.One" xml:space="preserve"><value>Evet, birini seçsin</value></data>
+  <data name="OwnChannel.Options.MustChoose.Some" xml:space="preserve"><value>Evet, en az {0} seçsin</value></data>
+  <data name="OwnChannel.Options.MustChoose.No" xml:space="preserve"><value>İsteğe bağlı</value></data>
+  <data name="OwnChannel.Options.Count" xml:space="preserve"><value>Seçim sayısı</value></data>
+  <data name="OwnChannel.Options.Count.UpTo" xml:space="preserve"><value>Seçim sayısı: en çok {0}</value></data>
+  <data name="OwnChannel.Options.Count.Exactly" xml:space="preserve"><value>Seçim sayısı: {0}</value></data>
+  <data name="OwnChannel.Options.Count.Between" xml:space="preserve"><value>Seçim sayısı: en az {0}, en çok {1}</value></data>
+  <data name="OwnChannel.Options.OptionName" xml:space="preserve"><value>Seçenek</value></data>
+  <data name="OwnChannel.Options.OptionExample" xml:space="preserve"><value>Örneğin: Büyük</value></data>
+  <data name="OwnChannel.Options.ExtraPrice" xml:space="preserve"><value>Ek fiyat (₺)</value></data>
+  <data name="OwnChannel.Options.AddOption" xml:space="preserve"><value>Seçenek ekle</value></data>
+  <data name="OwnChannel.Options.RemoveOption" xml:space="preserve"><value>Seçeneği sil</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>Siparişi seçin, kuryeye verin.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Teslimatlar bölümleri</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Atama</value></data>
@@ -4393,16 +4908,31 @@
   <data name="Deliveries.Order.Event.Closed" xml:space="preserve"><value>Sipariş kapatıldı</value></data>
   <data name="Deliveries.Order.Event.Waiting" xml:space="preserve"><value>{0}: cevap bekleniyor</value></data>
   <data name="Deliveries.Order.CameBackNote" xml:space="preserve"><value>Sipariş platformda yolda görünür. Yeniden kuryeye verebilir ya da kapatabilirsiniz.</value></data>
+  <data name="Deliveries.Order.CameBackNote.OwnChannel" xml:space="preserve">
+    <value>Sipariş yolda görünür. Yeniden kuryeye verebilir ya da kapatabilirsiniz.</value>
+  </data>
   <data name="Deliveries.Order.CameBackNoteClosed" xml:space="preserve"><value>Sipariş platformda yolda görünür. Siz kapatana kadar açık kalır.</value></data>
+  <data name="Deliveries.Order.CameBackNoteClosed.OwnChannel" xml:space="preserve">
+    <value>Sipariş yolda görünür. Siz kapatana kadar açık kalır.</value>
+  </data>
   <data name="Deliveries.Order.GiveAgain" xml:space="preserve"><value>Yeniden kuryeye ver</value></data>
   <data name="Deliveries.Order.Close" xml:space="preserve"><value>Siparişi kapat</value></data>
   <data name="Deliveries.Order.Close.Title" xml:space="preserve"><value>Sipariş kapatılsın mı?</value></data>
   <data name="Deliveries.Order.Close.Body" xml:space="preserve"><value>Sipariş Wasla’da başarısız olarak kapanır ve satışlara sayılmaz. Platforma bir şey gönderilmez, orada {0} panelinden sonuçlandırın.</value></data>
+  <data name="Deliveries.Order.Close.Body.OwnChannel" xml:space="preserve">
+    <value>Sipariş başarısız olarak kapanır ve satışlara sayılmaz.</value>
+  </data>
   <data name="Deliveries.Order.Close.Done" xml:space="preserve"><value>Sipariş kapatıldı.</value></data>
   <data name="Deliveries.Order.Leave.Body" xml:space="preserve"><value>Paket yeniden yolda olarak kaydedilir. Platform siparişi zaten yolda gördüğü için ona bir şey gönderilmez.</value></data>
+  <data name="Deliveries.Order.Leave.Body.OwnChannel" xml:space="preserve">
+    <value>Paket yeniden yolda olarak kaydedilir.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered" xml:space="preserve"><value>Teslim edilemedi</value></data>
   <data name="Deliveries.Order.Undelivered.Title" xml:space="preserve"><value>Paket teslim edilemedi mi?</value></data>
   <data name="Deliveries.Order.Undelivered.Body" xml:space="preserve"><value>Neden: {0}. Sipariş yolda kalır, siz yeniden kuryeye verene ya da kapatana kadar açık durur. Platforma bir şey gönderilmez.</value></data>
+  <data name="Deliveries.Order.Undelivered.Body.OwnChannel" xml:space="preserve">
+    <value>Neden: {0}. Sipariş yolda kalır, siz yeniden kuryeye verene ya da kapatana kadar açık durur.</value>
+  </data>
   <data name="Deliveries.Order.Undelivered.Done" xml:space="preserve"><value>Teslim edilemedi olarak kaydedildi.</value></data>
   <data name="Deliveries.Order.TakeBack.Done" xml:space="preserve"><value>Paket kuryeden geri alındı.</value></data>
   <data name="Deliveries.Order.Leave.Done" xml:space="preserve"><value>Yolda olarak kaydedildi.</value></data>
@@ -4629,4 +5159,267 @@
   <data name="Orders.Empty.InvalidDates" xml:space="preserve"><value>Siparişleri görmek için tarihleri düzeltin.</value></data>
   <data name="Branches.NoBranchesHint" xml:space="preserve"><value>Eklemek için "{0}" düğmesine basın.</value></data>
   <data name="PrintBridge.NoPrintJobsHint" xml:space="preserve"><value>Bir siparişin fişi yazdırmaya gönderildiğinde burada listelenir.</value></data>
+  <data name="Legal.Version" xml:space="preserve"><value>Sürüm {0}, {1}</value></data>
+  <data name="Legal.BindingNote" xml:space="preserve"><value>Bağlayıcı olan bu Türkçe metindir.</value></data>
+  <data name="Legal.OpenTurkish" xml:space="preserve"><value>Türkçe metni aç</value></data>
+  <data name="Legal.DraftTitle" xml:space="preserve"><value>Taslak metin</value></data>
+  <data name="Legal.DraftBody" xml:space="preserve"><value>Bu sayfa yalnız yerel geliştirme ortamında görünür. Diğer ortamlarda şu ayarlar tamamlanana kadar 404 verir:</value></data>
+  <data name="Legal.Fact.Email" xml:space="preserve"><value>E-posta</value></data>
+  <data name="Legal.Fact.Phone" xml:space="preserve"><value>Telefon</value></data>
+  <data name="Legal.Fact.PublishedOn" xml:space="preserve"><value>Yayın tarihi</value></data>
+  <data name="Legal.Links.Label" xml:space="preserve"><value>Yasal metinler</value></data>
+  <data name="Legal.Print" xml:space="preserve"><value>Yazdır veya PDF kaydet</value></data>
+  <data name="Legal.Frame.Menu" xml:space="preserve"><value>İletişim ve yasal metinler</value></data>
+  <data name="Legal.Frame.Sections" xml:space="preserve"><value>Bölümler</value></data>
+  <data name="Legal.Contact.Subtitle" xml:space="preserve"><value>Soru, destek ve resmî başvurularınız için</value></data>
+  <data name="Legal.Contact.Provider" xml:space="preserve"><value>Hizmet sağlayıcı</value></data>
+  <data name="Legal.Contact.Address" xml:space="preserve"><value>Adres</value></data>
+  <data name="Legal.Contact.Hosting" xml:space="preserve"><value>Yer sağlayıcı</value></data>
+  <data name="Legal.Contact.HostingValue" xml:space="preserve"><value>{0}, Türkiye</value></data>
+  <data name="Legal.Contact.RequestNote" xml:space="preserve"><value>Kişisel verilerinizle ilgili başvuru yolu {0} açıklanır.</value></data>
+  <data name="Legal.Contact.RequestNoteLink" xml:space="preserve"><value>Aydınlatma Metni’nin 6. maddesinde</value></data>
+  <data name="Legal.Notice.Title" xml:space="preserve"><value>Aydınlatma Metni</value></data>
+  <data name="Legal.Notice.MetaDescription" xml:space="preserve"><value>Wasla’yı kullanırken hangi bilgilerinizi, neden ve ne kadar süre kullandığımız.</value></data>
+  <data name="Legal.Notice.Subtitle" xml:space="preserve"><value>Wasla’yı kullanan işletmelerin sahipleri ve çalışanları için</value></data>
+  <data name="Legal.Notice.Intro" xml:space="preserve"><value>Bu metin, Wasla’yı kullanan işletme sahiplerini ve çalışanlarını kişisel verilerinin işlenmesi hakkında bilgilendirmek için, 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (“Kanun”) 10. maddesi uyarınca hazırlanmıştır. Sözleşme değildir ve onay gerektirmez.</value></data>
+  <data name="Legal.Notice.S1.Heading" xml:space="preserve"><value>Veri Sorumlusu</value></data>
+  <data name="Legal.Notice.S1.Text" xml:space="preserve"><value>Kişisel verilerinizin veri sorumlusu, Wasla’yı işleten {0}’dir (“Wasla”). Wasla’ya {1} adresinden ulaşabilirsiniz. Açık adres ve telefon {2} sayfasındadır.</value></data>
+  <data name="Legal.Notice.S2.Heading" xml:space="preserve"><value>İşlenen Kişisel Veriler, Amaçlar ve Hukuki Sebepler</value></data>
+  <data name="Legal.Notice.S2.Column1" xml:space="preserve"><value>Kişisel veri</value></data>
+  <data name="Legal.Notice.S2.Column2" xml:space="preserve"><value>İşleme amacı</value></data>
+  <data name="Legal.Notice.S2.Column3" xml:space="preserve"><value>Hukuki sebep</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell1" xml:space="preserve"><value>İşletme sahibinin adı, e-posta adresi ve cep telefonu; işletmenin adı, türü, adresi, harita bağlantısı, telefonu ve e-posta adresi</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell2" xml:space="preserve"><value>Kaydın alınması, panelin kurulması, hizmetle ilgili iletişim</value></data>
+  <data name="Legal.Notice.S2.Row1.Cell3" xml:space="preserve"><value>Sözleşmenin kurulması ve ifası (m. 5/2-c). Sözleşmenin tarafı bir şirketse hizmetin yürütülmesindeki meşru menfaat (m. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell1" xml:space="preserve"><value>Kullanıcının adı, e-posta adresi, yetkisi, dil ve e-posta tercihleri; şifrenin geri okunamayan özeti</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell2" xml:space="preserve"><value>Panele giriş, yetkiye uygun ekranların gösterilmesi, şifre yenileme, açtığınız rapor e-postalarının gönderilmesi</value></data>
+  <data name="Legal.Notice.S2.Row2.Cell3" xml:space="preserve"><value>İşletme sahibi için sözleşme (m. 5/2-c); çalışan için işletmeye hizmet vermedeki meşru menfaat (m. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell1" xml:space="preserve"><value>Giriş ve çıkış saatleri, IP adresi, panelde yapılan bazı işlemler (örneğin fiyat değişikliği)</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell2" xml:space="preserve"><value>Hesabın korunması, hataların bulunması, değişikliği kimin yaptığının gösterilmesi</value></data>
+  <data name="Legal.Notice.S2.Row3.Cell3" xml:space="preserve"><value>Hizmetin güvenliğindeki meşru menfaat (m. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell1" xml:space="preserve"><value>Yazıcıya bağlı bilgisayarın adı, yazıcının adı, son bağlantı saati ve IP adresi</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell2" xml:space="preserve"><value>Fiş yazdırma, arızanın bulunması</value></data>
+  <data name="Legal.Notice.S2.Row4.Cell3" xml:space="preserve"><value>İşletmeye hizmet vermedeki meşru menfaat (m. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell1" xml:space="preserve"><value>Wasla’ya gönderdiğiniz e-postalar</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell2" xml:space="preserve"><value>Yanıt verilmesi, sorunun çözülmesi</value></data>
+  <data name="Legal.Notice.S2.Row5.Cell3" xml:space="preserve"><value>İşletme sahibi için sözleşme (m. 5/2-c); çalışan için talebi yanıtlamadaki meşru menfaat (m. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell1" xml:space="preserve"><value>Kullanım Koşulları’nı kabul edenin adı, e-posta adresi ve işletmesi; kabul tarihi ve metnin sürümü</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell2" xml:space="preserve"><value>Kabulün ispatı</value></data>
+  <data name="Legal.Notice.S2.Row6.Cell3" xml:space="preserve"><value>Bir hakkın tesisi, kullanılması veya korunması (m. 5/2-e)</value></data>
+  <data name="Legal.Notice.S2.Text" xml:space="preserve"><value>Kişisel verileriniz reklam için kullanılmaz ve satılmaz. Şifrenizi Wasla da göremez.</value></data>
+  <data name="Legal.Notice.S3.Heading" xml:space="preserve"><value>Kişisel Verilerin Aktarımı</value></data>
+  <data name="Legal.Notice.S3.Text" xml:space="preserve"><value>Kişisel verileriniz yalnız aşağıdaki alıcılara aktarılır:</value></data>
+  <data name="Legal.Notice.S3.Item1" xml:space="preserve"><value>Verileriniz, sunucu hizmeti alınan {0}’in Türkiye’deki sunucusunda saklanır.</value></data>
+  <data name="Legal.Notice.S3.Item2" xml:space="preserve"><value>E-posta hizmeti Google’dan alınır. Size gönderilen ve sizden gelen e-postalar bu hizmette tutulur. Google’ın sunucuları yurt dışındadır; aktarım, Kanun’un 9. maddesindeki standart sözleşmeyle yapılır.</value></data>
+  <data name="Legal.Notice.S3.Item3" xml:space="preserve"><value>Yetkili kurumlara yalnız kanunen zorunlu olduğunda bilgi verilir (m. 5/2-ç).</value></data>
+  <data name="Legal.Notice.S4.Heading" xml:space="preserve"><value>Toplama Yöntemi ve Çerezler</value></data>
+  <data name="Legal.Notice.S4.Text1" xml:space="preserve"><value>Kişisel verileriniz kayıt veya davet formu, panel, fiş yazdırma uygulaması ve e-posta yoluyla toplanır. Giriş saati, IP adresi, bilgisayar ve yazıcı bilgileri otomatik kaydedilir; diğer bilgileri siz girersiniz. Çalışan hesabını işletmenin yetkilisi açar; adınızı ve e-posta adresinizi o girer.</value></data>
+  <data name="Legal.Notice.S4.Text2" xml:space="preserve"><value>Kullanılan çerezler ve tarayıcınızda saklanan tercihler {0}’nda açıklanır. Reklam veya izleme çerezi kullanılmaz.</value></data>
+  <data name="Legal.Notice.S5.Heading" xml:space="preserve"><value>Saklama Süreleri</value></data>
+  <data name="Legal.Notice.S5.Column1" xml:space="preserve"><value>Kişisel veri</value></data>
+  <data name="Legal.Notice.S5.Column2" xml:space="preserve"><value>Saklama süresi</value></data>
+  <data name="Legal.Notice.S5.Row1.Cell1" xml:space="preserve"><value>Hesap bilgileri</value></data>
+  <data name="Legal.Notice.S5.Row1.Cell2" xml:space="preserve"><value>İşletme Wasla’yı kullandığı sürece saklanır.</value></data>
+  <data name="Legal.Notice.S5.Row2.Cell1" xml:space="preserve"><value>Silinen kullanıcı hesabı</value></data>
+  <data name="Legal.Notice.S5.Row2.Cell2" xml:space="preserve"><value>Hesap hemen silinir. Kullanıcının yaptığı işlemlerin kaydı, işletme ayrılana kadar saklanır.</value></data>
+  <data name="Legal.Notice.S5.Row3.Cell1" xml:space="preserve"><value>Gönderilmeyen form</value></data>
+  <data name="Legal.Notice.S5.Row3.Cell2" xml:space="preserve"><value>En çok 3 gün saklanır.</value></data>
+  <data name="Legal.Notice.S5.Row4.Cell1" xml:space="preserve"><value>Sunucu kayıtları</value></data>
+  <data name="Legal.Notice.S5.Row4.Cell2" xml:space="preserve"><value>En çok 90 gün saklanır.</value></data>
+  <data name="Legal.Notice.S5.Row5.Cell1" xml:space="preserve"><value>E-posta yazışmaları</value></data>
+  <data name="Legal.Notice.S5.Row5.Cell2" xml:space="preserve"><value>İşletme ayrıldıktan sonra en çok 1 yıl saklanır.</value></data>
+  <data name="Legal.Notice.S5.Row6.Cell1" xml:space="preserve"><value>Kullanım Koşulları’nın kabul kaydı</value></data>
+  <data name="Legal.Notice.S5.Row6.Cell2" xml:space="preserve"><value>İşletme ayrıldıktan sonra, yasal başvuru süresi olan 10 yıl boyunca saklanır.</value></data>
+  <data name="Legal.Notice.S5.Row7.Cell1" xml:space="preserve"><value>Diğer veriler</value></data>
+  <data name="Legal.Notice.S5.Row7.Cell2" xml:space="preserve"><value>İşletme ayrıldıktan sonra 30 gün içinde silinir.</value></data>
+  <data name="Legal.Notice.S5.Text" xml:space="preserve"><value>Silinen veriler yedeklerde en çok 30 gün daha kalabilir.</value></data>
+  <data name="Legal.Notice.S6.Heading" xml:space="preserve"><value>Haklarınız ve Başvuru</value></data>
+  <data name="Legal.Notice.S6.Text1" xml:space="preserve"><value>Kanun’un 11. maddesindeki haklarınızı kullanmak için kayıtlı e-posta adresinizden {0} adresine yazabilirsiniz. Başvurunuzu yazılı olarak {1} sayfasındaki adrese de gönderebilirsiniz. Başvurunuz en geç 30 gün içinde ücretsiz yanıtlanır. Yanıtı yeterli bulmazsanız Kişisel Verileri Koruma Kurulu’na şikâyette bulunabilirsiniz.</value></data>
+  <data name="Legal.Notice.S6.Text2" xml:space="preserve"><value>Sipariş veren müşterilerin kişisel verilerinde veri sorumlusu, siparişi alan restorandır. Bu veriler {0}’na göre işlenir.</value></data>
+  <data name="Legal.Cookies.Title" xml:space="preserve"><value>Çerez Politikası</value></data>
+  <data name="Legal.Cookies.MetaDescription" xml:space="preserve"><value>wasla.tr ve Wasla panelinin kullandığı çerezler, tarayıcıda saklanan tercihler ve süreleri.</value></data>
+  <data name="Legal.Cookies.Subtitle" xml:space="preserve"><value>wasla.tr’yi ziyaret eden ve Wasla panelini kullanan herkes için</value></data>
+  <data name="Legal.Cookies.S1.Heading" xml:space="preserve"><value>Genel Bilgi</value></data>
+  <data name="Legal.Cookies.S1.Text1" xml:space="preserve"><value>Çerez, bir internet sitesinin tarayıcınıza kaydettiği küçük bir metin dosyasıdır. Wasla; oturumunuzu açık tutmak, formları korumak ve dil gibi seçimlerinizi hatırlamak için çerez ve benzeri tarayıcı kayıtları kullanır.</value></data>
+  <data name="Legal.Cookies.S1.Text2" xml:space="preserve"><value>Bu kayıtların hiçbiri reklam, ölçüm veya sizi başka sitelerde izlemek için kullanılmaz. Hepsini Wasla’nın kendi siteleri koyar; başka bir firmanın çerezi yoktur. Bu nedenle sizden ayrıca çerez izni istenmez.</value></data>
+  <data name="Legal.Cookies.S1.Text3" xml:space="preserve"><value>Veri sorumlusu, Wasla’yı işleten {0}’dir (“Wasla”). İletişim bilgileri {1} sayfasındadır.</value></data>
+  <data name="Legal.Cookies.S2.Heading" xml:space="preserve"><value>Kullanılan Çerezler</value></data>
+  <data name="Legal.Cookies.S2.Column1" xml:space="preserve"><value>Çerez</value></data>
+  <data name="Legal.Cookies.S2.Column2" xml:space="preserve"><value>Kullanım amacı</value></data>
+  <data name="Legal.Cookies.S2.Column3" xml:space="preserve"><value>Süre</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell1" xml:space="preserve"><value>Oturum</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell2" xml:space="preserve"><value>Panele giriş yaptığınızı tanır. Bu çerez olmadan her sayfada yeniden giriş yapmanız gerekir.</value></data>
+  <data name="Legal.Cookies.S2.Row1.Cell3" xml:space="preserve"><value>Tarayıcı kapanınca silinir. “Beni hatırla” seçilirse son kullanımdan sonra en çok 14 gün kalır.</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell1" xml:space="preserve"><value>Form güvenliği</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell2" xml:space="preserve"><value>Başka bir sitenin sizin adınıza form göndermesini engeller. Panelde ve form bulunan sayfalarda kullanılır.</value></data>
+  <data name="Legal.Cookies.S2.Row2.Cell3" xml:space="preserve"><value>Tarayıcı kapanınca silinir.</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell1" xml:space="preserve"><value>Dil</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell2" xml:space="preserve"><value>Seçtiğiniz dili hatırlar. Kayıt formunu doldurduğunuz dil panele de taşınır.</value></data>
+  <data name="Legal.Cookies.S2.Row3.Cell3" xml:space="preserve"><value>1 yıl</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell1" xml:space="preserve"><value>Kayıt taslağı</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell2" xml:space="preserve"><value>Kayıt veya davet formunda yazdıklarınızın kaybolmamasını sağlar.</value></data>
+  <data name="Legal.Cookies.S2.Row4.Cell3" xml:space="preserve"><value>En çok 3 gün</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell1" xml:space="preserve"><value>Kayıt sahibi</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell2" xml:space="preserve"><value>Kaydı gönderen tarayıcıyı tanır ve ödeme adımını yalnız ona açar.</value></data>
+  <data name="Legal.Cookies.S2.Row5.Cell3" xml:space="preserve"><value>7 gün</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell1" xml:space="preserve"><value>Tek seferlik mesaj</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell2" xml:space="preserve"><value>“Kaydedildi” gibi bir mesajı sonraki sayfada bir kez gösterir.</value></data>
+  <data name="Legal.Cookies.S2.Row6.Cell3" xml:space="preserve"><value>Mesaj gösterilince silinir.</value></data>
+  <data name="Legal.Cookies.S3.Heading" xml:space="preserve"><value>Tarayıcıda Saklanan Tercihler</value></data>
+  <data name="Legal.Cookies.S3.Text" xml:space="preserve"><value>Panel, aşağıdaki seçimleri çerez yerine tarayıcınızın kendi deposunda saklar. Bu kayıtlarda müşteri adı, telefonu veya adresi bulunmaz.</value></data>
+  <data name="Legal.Cookies.S3.Column1" xml:space="preserve"><value>Kayıt</value></data>
+  <data name="Legal.Cookies.S3.Column2" xml:space="preserve"><value>Kullanım amacı</value></data>
+  <data name="Legal.Cookies.S3.Column3" xml:space="preserve"><value>Süre</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell1" xml:space="preserve"><value>Görünüm</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell2" xml:space="preserve"><value>Seçtiğiniz temayı ve yan menünün açık veya kapalı olduğunu hatırlar.</value></data>
+  <data name="Legal.Cookies.S3.Row1.Cell3" xml:space="preserve"><value>Siz silene kadar</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell1" xml:space="preserve"><value>Canlı Ekran düzeni</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell2" xml:space="preserve"><value>Seçtiğiniz görünümü ve açık bıraktığınız bölümleri hatırlar.</value></data>
+  <data name="Legal.Cookies.S3.Row2.Cell3" xml:space="preserve"><value>Siz silene kadar</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell1" xml:space="preserve"><value>Dil değişikliği</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell2" xml:space="preserve"><value>Dili değiştirdiğinizde açık olan diğer sekmelerin de aynı dile geçmesini sağlar.</value></data>
+  <data name="Legal.Cookies.S3.Row3.Cell3" xml:space="preserve"><value>Siz silene kadar</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell1" xml:space="preserve"><value>Sipariş uyarıları</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell2" xml:space="preserve"><value>Çalan bir uyarının yeniden çalmasını, kapattığınız bir bildirimin yeniden açılmasını önler.</value></data>
+  <data name="Legal.Cookies.S3.Row4.Cell3" xml:space="preserve"><value>Sekme kapanınca silinir.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell1" xml:space="preserve"><value>Sayfanın son durumu</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell2" xml:space="preserve"><value>Sayfa yenilendiğinde aynı siparişi, raporlarda aynı tarih aralığını açar.</value></data>
+  <data name="Legal.Cookies.S3.Row5.Cell3" xml:space="preserve"><value>Sekme kapanınca silinir.</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell1" xml:space="preserve"><value>Yazıcı kurulumu</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell2" xml:space="preserve"><value>Yarım kalan yazıcı kurulumunun kaldığı yerden sürmesini sağlar.</value></data>
+  <data name="Legal.Cookies.S3.Row6.Cell3" xml:space="preserve"><value>Kurulum bitince veya sekme kapanınca silinir.</value></data>
+  <data name="Legal.Cookies.S4.Heading" xml:space="preserve"><value>Ziyaret Kayıtları</value></data>
+  <data name="Legal.Cookies.S4.Text" xml:space="preserve"><value>Bir sayfayı açtığınızda sunucu; IP adresinizi, tarayıcınızın türünü, açtığınız ve geldiğiniz sayfayı ve saati kaydeder. Bu kayıtlar sitenin güvenliği ve hataların bulunması için kullanılır. {0}’in Türkiye’deki sunucusunda en çok 90 gün saklanır.</value></data>
+  <data name="Legal.Cookies.S5.Heading" xml:space="preserve"><value>Hukuki Sebep ve Haklarınız</value></data>
+  <data name="Legal.Cookies.S5.Text1" xml:space="preserve"><value>Çerezlerle ve ziyaret kayıtlarıyla işlenen kişisel verilerde hukuki sebep, hizmetin çalışmasındaki ve güvenliğindeki meşru menfaattir (6698 sayılı Kanun m. 5/2-f).</value></data>
+  <data name="Legal.Cookies.S5.Text2" xml:space="preserve"><value>Kanun’un 11. maddesindeki haklarınız için {0} sayfasındaki adrese yazılı olarak başvurabilirsiniz. E-posta adresiniz Wasla’da kayıtlıysa {1} adresine de yazabilirsiniz. Başvurunuz en geç 30 gün içinde ücretsiz yanıtlanır. Panel kullanıcıları için ayrıntılar {2}’ndedir.</value></data>
+  <data name="Legal.Cookies.S6.Heading" xml:space="preserve"><value>Çerezleri Silme ve Engelleme</value></data>
+  <data name="Legal.Cookies.S6.Text" xml:space="preserve"><value>Çerezleri ve saklanan tercihleri tarayıcınızın ayarlarından silebilir veya engelleyebilirsiniz. Oturum ve form güvenliği çerezleri engellenirse panele giriş yapılamaz ve formlar gönderilemez.</value></data>
+  <data name="Legal.Terms.Title" xml:space="preserve"><value>Kullanım Koşulları</value></data>
+  <data name="Legal.Terms.MetaDescription" xml:space="preserve"><value>Wasla ile işletmeniz arasındaki koşullar ve müşteri bilgileri için veri işleme kuralları.</value></data>
+  <data name="Legal.Terms.AnnexNote" xml:space="preserve"><value>Bu koşulların eki: {0}. Yazdırdığınızda ikisi birlikte çıkar.</value></data>
+  <data name="Legal.Terms.Subtitle" xml:space="preserve"><value>Ücretsiz pilot ve ücretli kullanım için</value></data>
+  <data name="Legal.Terms.S1.Heading" xml:space="preserve"><value>Taraflar ve Kabul</value></data>
+  <data name="Legal.Terms.S1.Text1" xml:space="preserve"><value>Bu Kullanım Koşulları (“Sözleşme”), Wasla’yı işleten {0} (“Wasla”) ile Wasla’yı kullanan işletme (“İşletme”) arasında yapılır. Sözleşme, İşletme’nin elektronik ortamda veya imzayla kabul etmesiyle yürürlüğe girer. Wasla’ya {1} adresinden ulaşılır; açık adresi ve telefonu {2} sayfasındadır.</value></data>
+  <data name="Legal.Terms.S1.Text2" xml:space="preserve"><value>Kabul eden kişi, 18 yaşını doldurduğunu ve İşletme adına işlem yapmaya yetkili olduğunu beyan eder. Wasla yalnız ticari ve mesleki kullanım içindir.</value></data>
+  <data name="Legal.Terms.S1.Text3" xml:space="preserve"><value>{0} Sözleşme’nin parçasıdır. İşletme, Sözleşme’yi kaydedebilir ve yazdırabilir. İsterse kabul ettiği sürüm kendisine gönderilir.</value></data>
+  <data name="Legal.Terms.S2.Heading" xml:space="preserve"><value>Tanımlar</value></data>
+  <data name="Legal.Terms.S2.Text" xml:space="preserve"><value>Sözleşme’de geçen terimlerin anlamı şöyledir:</value></data>
+  <data name="Legal.Terms.S2.Item1.Lead" xml:space="preserve"><value>Hizmet:</value></data>
+  <data name="Legal.Terms.S2.Item1" xml:space="preserve"><value>Wasla’nın internet üzerinden sunduğu panel ve bu panele bağlı fiş yazdırma uygulamasıdır.</value></data>
+  <data name="Legal.Terms.S2.Item2.Lead" xml:space="preserve"><value>Platform:</value></data>
+  <data name="Legal.Terms.S2.Item2" xml:space="preserve"><value>İşletme’nin Hizmet’e bağladığı yemek siparişi platformudur; örneğin Trendyol Go by Uber Eats veya Yemeksepeti.</value></data>
+  <data name="Legal.Terms.S2.Item3.Lead" xml:space="preserve"><value>Müşteri:</value></data>
+  <data name="Legal.Terms.S2.Item3" xml:space="preserve"><value>Platform üzerinden İşletme’ye sipariş veren kişidir.</value></data>
+  <data name="Legal.Terms.S3.Heading" xml:space="preserve"><value>Hizmetin Kapsamı</value></data>
+  <data name="Legal.Terms.S3.Text" xml:space="preserve"><value>Hizmet; Platformlardan gelen siparişleri tek panelde toplar, İşletme’nin yanıtını Platform’a iletir, sipariş fişini İşletme’nin yazıcısına gönderir ve satış raporu sunar. Kullanıma açık özellikler panelde gösterilir.</value></data>
+  <data name="Legal.Terms.S4.Heading" xml:space="preserve"><value>Ücretsiz Pilot Kullanım</value></data>
+  <data name="Legal.Terms.S4.Item1" xml:space="preserve"><value>Pilot kullanım ücretsizdir. Kart bilgisi istenmez ve pilot kendiliğinden ücretliye dönüşmez.</value></data>
+  <data name="Legal.Terms.S4.Item2" xml:space="preserve"><value>Hizmet, pilot süresince geliştirilmeye devam eder. Bu sürede ekranlar ve özellikler değişebilir, hatalar görülebilir.</value></data>
+  <data name="Legal.Terms.S4.Item3" xml:space="preserve"><value>İşletme pilotu istediği gün bırakabilir. Wasla, en az 14 gün önce bildirerek pilotu sona erdirebilir.</value></data>
+  <data name="Legal.Terms.S5.Heading" xml:space="preserve"><value>Ücret ve Ödeme</value></data>
+  <data name="Legal.Terms.S5.Item1" xml:space="preserve"><value>Ücretli kullanımda ücret, KDV ve ödeme dönemi İşletme’ye önceden gösterilir. İşletme onaylamadan ücret alınmaz.</value></data>
+  <data name="Legal.Terms.S5.Item2" xml:space="preserve"><value>Ücret değişikliği en az 30 gün önce bildirilir. Yeni ücret, İşletme onaylarsa sonraki dönemde uygulanır. İşletme onaylamazsa Hizmet, ödenmiş dönemin sonunda sona erer.</value></data>
+  <data name="Legal.Terms.S6.Heading" xml:space="preserve"><value>İşletme’nin Yükümlülükleri</value></data>
+  <data name="Legal.Terms.S6.Item1" xml:space="preserve"><value>İşletme; Platformlarla yaptığı sözleşmelerden, menüsünden, fiyatlarından ve siparişleri süresinde yanıtlamaktan sorumludur.</value></data>
+  <data name="Legal.Terms.S6.Item2" xml:space="preserve"><value>İşletme, Hizmet’e yalnız kendi mağazasını bağlar. Platform bilgilerini ve şifrelerini korur.</value></data>
+  <data name="Legal.Terms.S6.Item3" xml:space="preserve"><value>İşletme, her çalışanı için ayrı hesap açar ve işten ayrılan çalışanın hesabını siler.</value></data>
+  <data name="Legal.Terms.S6.Item4" xml:space="preserve"><value>İşletme, Hizmet’i hukuka uygun kullanır. Hizmet’in güvenliğini veya işleyişini bozacak işlem yapmaz.</value></data>
+  <data name="Legal.Terms.S6.Item5" xml:space="preserve"><value>İşletme, Hizmet’e ulaşamadığında siparişleri Platform’un kendi ekranından izler.</value></data>
+  <data name="Legal.Terms.S6.Text" xml:space="preserve"><value>Otomatik onay açıksa siparişler İşletme adına kabul edilir. Wasla fişi mutfak ve teslimat içindir; fatura, mali fiş veya yasal kayıt yerine geçmez.</value></data>
+  <data name="Legal.Terms.S7.Heading" xml:space="preserve"><value>Hizmetin Sınırları</value></data>
+  <data name="Legal.Terms.S7.Item1" xml:space="preserve"><value>Hizmet’te kesinti veya gecikme olabilir. Wasla sorunu en kısa sürede gidermek için çalışır, ancak belirli bir süre taahhüt etmez.</value></data>
+  <data name="Legal.Terms.S7.Item2" xml:space="preserve"><value>Platformlar Wasla’dan bağımsızdır. Bir Platform kurallarını değiştirebilir, bağlantıyı kesebilir, siparişi geç iletebilir veya iptal edebilir.</value></data>
+  <data name="Legal.Terms.S7.Item3" xml:space="preserve"><value>Paneldeki “Yazıcıya gönderildi” bilgisi, fişin Windows’un yazdırma sırasına alındığını gösterir. Fişin kâğıda basıldığını kanıtlamaz; yazıcı kapalı olabilir, kâğıt veya mürekkep bitmiş olabilir.</value></data>
+  <data name="Legal.Terms.S7.Item4" xml:space="preserve"><value>Raporlar bilgi amaçlıdır. Platform’la hesaplaşmada ve vergi işlemlerinde Platform’un kayıtları esas alınır.</value></data>
+  <data name="Legal.Terms.S8.Heading" xml:space="preserve"><value>Sorumluluğun Sınırlandırılması</value></data>
+  <data name="Legal.Terms.S8.Item1" xml:space="preserve"><value>Wasla, kasıtla veya ağır kusurla verdiği zarardan sınırsız sorumludur. Kaçırılan siparişler de buna dâhildir.</value></data>
+  <data name="Legal.Terms.S8.Item2" xml:space="preserve"><value>Hafif kusurda Wasla; kaçırılan sipariş, Platform cezası ve kazanç kaybı gibi zararlardan sorumlu değildir. Diğer zararlarda toplam sorumluluğu, İşletme’nin son 12 ayda ödediği ücretle sınırlıdır.</value></data>
+  <data name="Legal.Terms.S8.Item3" xml:space="preserve"><value>Wasla’nın sunucu hizmeti aldığı firmadan kaynaklanan arızalarda da bu madde uygulanır.</value></data>
+  <data name="Legal.Terms.S8.Item4" xml:space="preserve"><value>Ücretsiz pilot kullanımda Wasla, hafif kusurundan doğan zararlardan sorumlu değildir.</value></data>
+  <data name="Legal.Terms.S8.Item5" xml:space="preserve"><value>Kanunun sınırlandırılmasına izin vermediği haklar saklıdır.</value></data>
+  <data name="Legal.Terms.S9.Heading" xml:space="preserve"><value>Mücbir Sebep</value></data>
+  <data name="Legal.Terms.S9.Text1" xml:space="preserve"><value>Deprem, yangın, salgın, savaş, genel elektrik veya internet kesintisi ve resmî makam kararı gibi tarafların denetimi dışındaki olaylarda, etkilenen taraf olay sürdükçe yerine getiremediği yükümlülükten sorumlu olmaz. Durumu diğer tarafa gecikmeden bildirir.</value></data>
+  <data name="Legal.Terms.S9.Text2" xml:space="preserve"><value>Olay 30 günden uzun sürerse iki taraf da Sözleşme’yi feshedebilir. Bu durumda kalan süreye ait ücret iade edilir.</value></data>
+  <data name="Legal.Terms.S10.Heading" xml:space="preserve"><value>Gizlilik ve Kişisel Veriler</value></data>
+  <data name="Legal.Terms.S10.Text1" xml:space="preserve"><value>Wasla, İşletme’nin ciro, satış ve rapor bilgilerini gizli tutar; başka işletmelerle paylaşmaz. Hizmet’in yürütülmesinde kullanılan sunucu ve e-posta hizmetleri ile kanunen yetkili kurumların talepleri bunun dışındadır.</value></data>
+  <data name="Legal.Terms.S10.Text2" xml:space="preserve"><value>İşletme sahibinin ve çalışanlarının kişisel verileri hakkında {0} bilgi verir. Müşterilerin kişisel verilerinde {1} uygulanır.</value></data>
+  <data name="Legal.Terms.S11.Heading" xml:space="preserve"><value>Fikri Mülkiyet</value></data>
+  <data name="Legal.Terms.S11.Text" xml:space="preserve"><value>Hizmet’in yazılımı ve Wasla markası Wasla’ya aittir. İşletme, Sözleşme süresince Hizmet’i kullanma hakkına sahiptir. Yazılımı kopyalayamaz ve Hizmet’i başkasına kullandıramaz. Menü, sipariş ve rapor bilgileri İşletme’ye aittir.</value></data>
+  <data name="Legal.Terms.S12.Heading" xml:space="preserve"><value>Askıya Alma ve Fesih</value></data>
+  <data name="Legal.Terms.S12.Item1" xml:space="preserve"><value>Wasla; ağır bir yükümlülük ihlalinde, güvenlik tehlikesinde veya ödeme yapılmadığında hesabı askıya alabilir. Acil durumlar dışında önce bildirim yapar ve düzeltme için 7 gün süre verir. İhlal giderilmezse Wasla, Sözleşme’yi feshedebilir.</value></data>
+  <data name="Legal.Terms.S12.Item2" xml:space="preserve"><value>İşletme, Sözleşme’yi istediği zaman sona erdirebilir. Ücretli kullanımda Hizmet, ödenmiş dönemin sonuna kadar sürer.</value></data>
+  <data name="Legal.Terms.S12.Item3" xml:space="preserve"><value>Ücretli kullanımda Wasla, en az 30 gün önce bildirerek Sözleşme’yi ödenmiş dönemin sonunda sona erdirebilir. Pilot kullanımda 4. madde uygulanır.</value></data>
+  <data name="Legal.Terms.S12.Item4" xml:space="preserve"><value>Sözleşme sona erince İşletme’nin verileri 30 gün içinde silinir. Aydınlatma Metni’nde ayrıca belirtilen süreler saklıdır. İşletme, veriler silinene kadar raporlarını PDF veya Excel olarak isteyebilir.</value></data>
+  <data name="Legal.Terms.S12.Item5" xml:space="preserve"><value>Kanunen saklanması gereken kayıtları İşletme kendisi saklar. Hizmet arşiv yerine geçmez.</value></data>
+  <data name="Legal.Terms.S13.Heading" xml:space="preserve"><value>Değişiklik ve Devir</value></data>
+  <data name="Legal.Terms.S13.Item1" xml:space="preserve"><value>Wasla, Sözleşme’nin yeni sürümünü ve değişen maddeleri İşletme’ye bildirir. Aleyhe olan değişiklik, İşletme kabul etmedikçe ona uygulanmaz.</value></data>
+  <data name="Legal.Terms.S13.Item2" xml:space="preserve"><value>İşletme, Sözleşme’yi Wasla’nın onayı olmadan devredemez.</value></data>
+  <data name="Legal.Terms.S13.Item3" xml:space="preserve"><value>Wasla, faaliyetini bir şirkete dönüştürür veya devrederse Sözleşme’yi aynı koşullarla yeni işletene devredebilir. İşletme bu devre şimdiden izin verir. Devir en az 30 gün önce bildirilir.</value></data>
+  <data name="Legal.Terms.S13.Item4" xml:space="preserve"><value>Değişikliği veya devri kabul etmeyen İşletme, Sözleşme’yi feshedebilir. Bu durumda kalan süreye ait ücret iade edilir.</value></data>
+  <data name="Legal.Terms.S14.Heading" xml:space="preserve"><value>Bildirimler</value></data>
+  <data name="Legal.Terms.S14.Text" xml:space="preserve"><value>Bildirimler e-postayla yapılır. Wasla, İşletme’nin hesabında kayıtlı e-posta adresine yazar; İşletme, {0} adresine yazar. İşletme, kayıtlı e-posta adresini güncel tutar. Kanunun özel bir yol öngördüğü bildirimler o yolla yapılır.</value></data>
+  <data name="Legal.Terms.S15.Heading" xml:space="preserve"><value>Uygulanacak Hukuk ve Yetki</value></data>
+  <data name="Legal.Terms.S15.Text" xml:space="preserve"><value>Türk hukuku uygulanır. Yetkili mahkeme kanuna göre belirlenir. Çevirilerle Türkçe metin arasında fark olursa Türkçe metin geçerlidir.</value></data>
+  <data name="Legal.Annex.Title" xml:space="preserve"><value>Veri İşleme Koşulları</value></data>
+  <data name="Legal.Annex.Tag" xml:space="preserve"><value>Ek-1</value></data>
+  <data name="Legal.Annex.Reference" xml:space="preserve"><value>Veri İşleme Koşulları (Ek-1)</value></data>
+  <data name="Legal.Annex.MetaDescription" xml:space="preserve"><value>Wasla’nın, restoranın müşterilerinin ve kuryelerinin kişisel verilerini nasıl işlediği.</value></data>
+  <data name="Legal.Annex.Subtitle" xml:space="preserve"><value>Kullanım Koşulları’nın eki (Ek-1). Müşterilerin ve kuryelerin kişisel verileri için</value></data>
+  <data name="Legal.Annex.S1.Heading" xml:space="preserve"><value>Tarafların Rolü ve Talimat</value></data>
+  <data name="Legal.Annex.S1.Text1" xml:space="preserve"><value>Bu koşullar, Wasla’nın İşletme adına işlediği kişisel verilere, Sözleşme süresince ve bu veriler silinene kadar uygulanır.</value></data>
+  <data name="Legal.Annex.S1.Text2" xml:space="preserve"><value>Müşterilerin ve kuryelerin kişisel verilerinde veri sorumlusu İşletme, veri işleyen Wasla’dır. Wasla bu verileri yalnız İşletme adına ve onun talimatıyla işler. Bu koşullar ve İşletme’nin panelde yaptığı seçimler talimat sayılır. Wasla, kanuna aykırı bulduğu talimatı İşletme’ye bildirir.</value></data>
+  <data name="Legal.Annex.S2.Heading" xml:space="preserve"><value>İşlenen Kişisel Veriler</value></data>
+  <data name="Legal.Annex.S2.Column1" xml:space="preserve"><value>İlgili kişi</value></data>
+  <data name="Legal.Annex.S2.Column2" xml:space="preserve"><value>Kişisel veri</value></data>
+  <data name="Legal.Annex.S2.Row1.Cell1" xml:space="preserve"><value>Müşteri</value></data>
+  <data name="Legal.Annex.S2.Row1.Cell2" xml:space="preserve"><value>Ad, telefon ve arama kodu, adres, konum, adres tarifi, sipariş notu, gel-al kodu, siparişin içeriği ve tutarı, varsa iade notu ve fotoğraf bağlantısı, Platform’dan gelen mesaj</value></data>
+  <data name="Legal.Annex.S2.Row2.Cell1" xml:space="preserve"><value>Kurye (bu özellik açıksa)</value></data>
+  <data name="Legal.Annex.S2.Row2.Cell2" xml:space="preserve"><value>Ad, telefon, teslimatlar ve saatleri</value></data>
+  <data name="Legal.Annex.S2.Text" xml:space="preserve"><value>Sipariş notunda alerji gibi sağlık bilgisi bulunabilir. Not yalnız siparişin hazırlanması için gösterilir.</value></data>
+  <data name="Legal.Annex.S3.Heading" xml:space="preserve"><value>İşleme Amacı</value></data>
+  <data name="Legal.Annex.S3.Text" xml:space="preserve"><value>Kişisel veriler; siparişi göstermek, hazırlanmasını ve teslimini izlemek, fiş yazdırmak, Platform’a yanıt vermek, rapor hazırlamak ve Platform bağlantısındaki hataları bulmak için işlenir. Başka bir amaçla veya reklam için kullanılmaz ve satılmaz. Wasla, Müşterilere kendi adına ileti göndermez.</value></data>
+  <data name="Legal.Annex.S4.Heading" xml:space="preserve"><value>Aktarım ve Alt Hizmet Sağlayıcı</value></data>
+  <data name="Legal.Annex.S4.Item1" xml:space="preserve"><value>Veriler, siparişin geldiği Platform’dan alınır. Siparişin durumu ve İşletme’nin yanıtı aynı Platform’a iletilir. Platformlar kendi işlerinde ayrı veri sorumlusudur.</value></data>
+  <data name="Legal.Annex.S4.Item2" xml:space="preserve"><value>Wasla’da bu verilere yalnız görevi bunu gerektiren kişi, destek vermek veya arıza gidermek için erişir.</value></data>
+  <data name="Legal.Annex.S4.Item3" xml:space="preserve"><value>Tek alt hizmet sağlayıcı, sunucusu Türkiye’de bulunan {0}’dir. Bu koşullardaki koruma yükümlülükleri ona da yüklenir. Yeni bir alt hizmet sağlayıcı en az 14 gün önce bildirilir; kabul etmeyen İşletme Sözleşme’yi feshedebilir.</value></data>
+  <data name="Legal.Annex.S4.Item4" xml:space="preserve"><value>Müşteri verileri e-postayla gönderilmez. Platform’a iletilen yanıt dışında, İşletme’nin talimatı olmadan yurt dışına aktarılmaz.</value></data>
+  <data name="Legal.Annex.S5.Heading" xml:space="preserve"><value>Saklama ve Silme</value></data>
+  <data name="Legal.Annex.S5.Column1" xml:space="preserve"><value>Kişisel veri</value></data>
+  <data name="Legal.Annex.S5.Column2" xml:space="preserve"><value>Saklama süresi</value></data>
+  <data name="Legal.Annex.S5.Row1.Cell1" xml:space="preserve"><value>Müşterinin adı, telefonu, adresi, konumu ve notları</value></data>
+  <data name="Legal.Annex.S5.Row1.Cell2" xml:space="preserve"><value>Sipariş bittikten 30 gün sonra silinir. Ürün, tutar ve saat bilgileri raporlar için kalır.</value></data>
+  <data name="Legal.Annex.S5.Row2.Cell1" xml:space="preserve"><value>Kapanmamış siparişin bilgileri</value></data>
+  <data name="Legal.Annex.S5.Row2.Cell2" xml:space="preserve"><value>Sipariş kapanana kadar saklanır.</value></data>
+  <data name="Legal.Annex.S5.Row3.Cell1" xml:space="preserve"><value>Platform’la yazışma kayıtları</value></data>
+  <data name="Legal.Annex.S5.Row3.Cell2" xml:space="preserve"><value>Hataların bulunması için en çok 30 gün saklanır.</value></data>
+  <data name="Legal.Annex.S5.Row4.Cell1" xml:space="preserve"><value>Silinen kuryenin bilgileri</value></data>
+  <data name="Legal.Annex.S5.Row4.Cell2" xml:space="preserve"><value>Telefonu hemen silinir. Adı eski teslimatlarda kalır.</value></data>
+  <data name="Legal.Annex.S5.Row5.Cell1" xml:space="preserve"><value>Sözleşme sona erince tüm veriler</value></data>
+  <data name="Legal.Annex.S5.Row5.Cell2" xml:space="preserve"><value>30 gün içinde silinir.</value></data>
+  <data name="Legal.Annex.S5.Text" xml:space="preserve"><value>Silinen veriler yedeklerde en çok 30 gün daha kalabilir. Yedekten dönülürse silme işlemi yeniden yapılır.</value></data>
+  <data name="Legal.Annex.S6.Heading" xml:space="preserve"><value>Veri Güvenliği ve Gizlilik</value></data>
+  <data name="Legal.Annex.S6.Text" xml:space="preserve"><value>Her işletmenin verisi ayrı bir veritabanında tutulur ve bağlantı şifrelidir (HTTPS). Platform anahtarları şifreli saklanır; kullanıcı şifreleri geri okunamaz. Her kullanıcı yalnız yetkili olduğu ekranları açabilir. Veriler her gün yedeklenir. Wasla, Müşteri verilerini gizli tutar; bu yükümlülük Sözleşme sona erdikten sonra da sürer.</value></data>
+  <data name="Legal.Annex.S7.Heading" xml:space="preserve"><value>Veri İhlali Bildirimi</value></data>
+  <data name="Legal.Annex.S7.Text1" xml:space="preserve"><value>Müşteri verileri yetkisiz birinin eline geçerse Wasla, İşletme’ye gecikmeden ve en geç öğrendiği andan sonraki 48 saat içinde bildirir. Bildirim; ne olduğunu, kimlerin etkilendiğini ve alınan önlemleri içerir.</value></data>
+  <data name="Legal.Annex.S7.Text2" xml:space="preserve"><value>Kişisel Verileri Koruma Kurulu’na ve Müşterilere bildirim İşletme’nin yükümlülüğüdür; Wasla gereken bilgiyi verir. Kurul’a bildirim süresi, İşletme’nin ihlali öğrenmesinden sonra 72 saattir.</value></data>
+  <data name="Legal.Annex.S8.Heading" xml:space="preserve"><value>Başvurular ve Denetim</value></data>
+  <data name="Legal.Annex.S8.Text" xml:space="preserve"><value>Wasla, kendisine gelen Müşteri başvurusunu İşletme’ye iletir; İşletme’nin yerine yanıt vermez. Verinin bulunmasına, düzeltilmesine veya silinmesine yardım eder. Bu koşullara uyduğunu göstermek için İşletme’nin sorularını yazılı yanıtlar; gerekirse önceden kararlaştırılan bir günde denetime izin verir.</value></data>
+  <data name="Legal.Annex.S9.Heading" xml:space="preserve"><value>İşletme’nin Yükümlülükleri</value></data>
+  <data name="Legal.Annex.S9.Item1" xml:space="preserve"><value>İşletme, müşterilerini ve kuryelerini kişisel verilerinin işlenmesi hakkında bilgilendirir.</value></data>
+  <data name="Legal.Annex.S9.Item2" xml:space="preserve"><value>İşletme, Müşteri verilerini yalnız sipariş için kullanır. Müşterilere izinsiz reklam iletisi göndermez.</value></data>
+  <data name="Legal.Annex.S9.Item3" xml:space="preserve"><value>İşletme, basılı fişleri korur ve işi biten fişleri yok eder.</value></data>
+  <data name="Signup.Terms.Accept" xml:space="preserve"><value>{0}’nı ve ekindeki {1}’nı okudum, işletmem adına kabul ediyorum.</value></data>
+  <data name="Signup.Terms.NoticeLine" xml:space="preserve"><value>Bilgilerinizi nasıl kullandığımız: {0}</value></data>
+  <data name="Signup.Terms.Required" xml:space="preserve"><value>Devam etmek için Kullanım Koşulları’nı kabul edin.</value></data>
+  <data name="Signup.Terms.NotAccepted" xml:space="preserve"><value>Kullanım Koşulları kabul edilmedi veya bu arada değişti. Sayfayı yenileyip yeniden deneyin.</value></data>
+  <data name="Settings.LegalTexts.Description" xml:space="preserve"><value>İşletmenizle aramızdaki koşullar ve bilgilerinizi nasıl kullandığımız.</value></data>
+  <data name="Settings.LegalTexts.TermsHint" xml:space="preserve"><value>Müşteri bilgileri için Ek-1 de burada.</value></data>
+  <data name="Settings.LegalTexts.Open" xml:space="preserve"><value>Aç</value></data>
+  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>Veri sorumlusu, Wasla’yı işleten {0}’dir (“Wasla”). Wasla’ya {1} adresinden ulaşabilirsiniz. Açık adres ve telefon {2} sayfasındadır.</value></data>
+  <data name="Marketing.PrivacyNotice.LegalBasisText" xml:space="preserve"><value>Verileriniz bu formla, kısmen otomatik yolla toplanır. Wasla’yı kullanmak için yazdıysanız hukuki sebep, sözleşmenin kurulmasıyla doğrudan ilgili olmasıdır (Kanun m. 5/2-c). Diğer mesajlarda hukuki sebep, size yanıt verme menfaatimizdir (m. 5/2-f).</value></data>
+  <data name="Marketing.PrivacyNotice.TransfersText" xml:space="preserve"><value>Mesajınız sunucu firmamızda ({0}, Türkiye) ve Google’daki e-posta kutumuzda durur. Google’ın sunucuları yurt dışındadır; aktarım Kanun’un 9. maddesindeki standart sözleşmeyle yapılır. Kanun zorunlu kılarsa yetkili kurumlarla paylaşırız.</value></data>
+  <data name="Marketing.PrivacyNotice.RetentionText" xml:space="preserve"><value>Mesajınızı son yazışmamızdan 90 gün sonra sileriz. Yedeklerde en çok 30 gün daha kalabilir. Wasla’yı kullanmaya başlarsanız kullanıcılar için olan Aydınlatma Metni geçerli olur.</value></data>
+  <data name="Marketing.PrivacyNotice.RightsText" xml:space="preserve"><value>Kanun’un 11. maddesi kapsamındaki haklarınız için bize başvurabilirsiniz.</value></data>
+  <data name="Marketing.PrivacyNotice.ApplyText" xml:space="preserve"><value>Başvurunuzu bize yazdığınız e-posta adresinden {0} adresine veya yazılı olarak {1} sayfasındaki adrese gönderebilirsiniz. En geç 30 gün içinde ücretsiz yanıtlarız.</value></data>
 </root>

@@ -12,9 +12,6 @@ namespace Wasla.Api.Security;
 /// </summary>
 public static class ApiAuthenticationRateLimiting
 {
-    /// <summary>The JSON error of a rejected request: <c>{"error":"too_many_requests"}</c>.</summary>
-    public const string ErrorCode = "too_many_requests";
-
     public static IServiceCollection AddWaslaApiAuthenticationRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddWaslaCredentialAttemptProtection(configuration);
@@ -25,11 +22,8 @@ public static class ApiAuthenticationRateLimiting
     /// 429 with <c>Retry-After</c>, <c>Cache-Control: no-store</c> and a fixed JSON error, like the Api's other status
     /// answers: no redirect, no HTML, nothing about the tenant, the account, the partition or which limit applied.
     /// </summary>
-    public static async Task WriteRejectionAsync(HttpContext context, TimeSpan retryAfter, CancellationToken cancellationToken)
-    {
-        AuthenticationRateLimiting.ApplyRejection(context.Response, retryAfter);
-        await context.Response.WriteAsJsonAsync(new { error = ErrorCode }, cancellationToken);
-    }
+    public static Task WriteRejectionAsync(HttpContext context, TimeSpan retryAfter, CancellationToken cancellationToken) =>
+        AuthenticationRateLimiting.WriteJsonRejectionAsync(context, retryAfter, cancellationToken);
 
     /// <summary>
     /// The answer to a credential check whose account is cooling down: exactly the per-network limit's answer. The

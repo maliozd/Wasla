@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using Wasla.Web.Legal;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
 
@@ -19,7 +21,14 @@ public sealed class MarketingController : Controller
     [HttpGet(PublicSiteUrls.PosPath)]
     public IActionResult Pos() => View();
 
-    /// <summary>The privacy notice (KVKK Aydınlatma Metni) the contact form links to.</summary>
+    /// <summary>
+    /// The privacy notice (KVKK Aydınlatma Metni) the contact form links to; 404 until its facts are configured
+    /// (<see cref="LegalTexts.ContactNoticeIsOpen"/>, WAS-314).
+    /// </summary>
     [HttpGet(PublicSiteUrls.PrivacyNoticePath)]
-    public IActionResult PrivacyNotice() => View();
+    public IActionResult PrivacyNotice([FromServices] IOptions<LegalTextOptions> options, [FromServices] IWebHostEnvironment environment)
+    {
+        var texts = new LegalTexts(options, environment);
+        return texts.ContactNoticeIsOpen ? View(texts) : NotFound();
+    }
 }

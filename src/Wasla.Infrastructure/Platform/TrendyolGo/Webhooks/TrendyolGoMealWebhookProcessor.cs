@@ -141,11 +141,13 @@ public sealed class TrendyolGoMealWebhookProcessor(
             return;
 
         Exception? failure = null;
+        IReadOnlyDictionary<string, string> packages = new Dictionary<string, string>();
         try
         {
             // One read for all of them, from the oldest on, in one attempt: the events have their own repetitions.
             await reads.WaitAsync(run).ConfigureAwait(false);
-            await sync.ReconcileConnectionAsync(due.TenantId, due.ConnectionId, toRead.Min(EventTime), run, retry: false).ConfigureAwait(false);
+            var read = await sync.ReconcileConnectionAsync(due.TenantId, due.ConnectionId, toRead.Min(EventTime), run, retry: false).ConfigureAwait(false);
+            packages = read.FetchedStatuses;
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
@@ -161,7 +163,7 @@ public sealed class TrendyolGoMealWebhookProcessor(
 
                 // A read that failed may still have stored the new package: another order of it could not be saved.
                 var orderId = await FindOrderIdAsync(due, stored, run).ConfigureAwait(false);
-                if (orderId is null)
+                if (orderId is null || !Shows(packages, stored))
                     throw failure ?? new PackageNotVisibleException();
                 await CompleteAsync(stored, new Decision(ProviderWebhookEventStatus.Processed, "Reconciled", orderId), ct).ConfigureAwait(false);
             }
@@ -171,6 +173,17 @@ public sealed class TrendyolGoMealWebhookProcessor(
             }
         }
     }
+
+    /// <summary>
+    /// Whether the read holds what the event announced. A new package does as soon as its order is stored. For any other
+    /// event the order was there before, so it proves nothing: the package itself must have been returned, and with the
+    /// status a cancellation announced. On Stage a read right after a cancellation was seen without the package
+    /// (2027-01-01), because the change was dated a second after the read's own end.
+    /// </summary>
+    private static bool Shows(IReadOnlyDictionary<string, string> packages, TrendyolGoWebhookEvent stored) =>
+        stored.EventType == TrendyolGoMealWebhookEvents.Created
+        || (packages.TryGetValue(stored.ExternalOrderId, out var status)
+            && (stored.PackageStatus is null || string.Equals(status, stored.PackageStatus, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>What becomes of the event without asking Trendyol GO, or null when the packages have to be read.</summary>
     private async Task<Decision?> DecideWithoutReadingAsync(
@@ -352,6 +365,6 @@ public sealed class TrendyolGoMealWebhookProcessor(
 
     private sealed record Decision(ProviderWebhookEventStatus Status, string Outcome, Guid? OrderId);
 
-    /// <summary>The read succeeded but did not return the event's package (yet).</summary>
-    private sealed class PackageNotVisibleException() : Exception("Trendyol GO did not return the package yet.");
+    /// <summary>The read succeeded but did not return the event's package, or not as the event announced it (yet).</summary>
+    private sealed class PackageNotVisibleException() : Exception("Trendyol GO does not show the event's package, or its change, yet.");
 }

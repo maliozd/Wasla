@@ -67,16 +67,13 @@ public sealed class OrdersLiveScreenSoundEnableTests
     }
 
     [Fact]
-    public void SessionUnlock_DoesNotTrustPersistedFlagWithoutUsablePlayback()
+    public void SessionUnlock_LivesInThePageOnly()
     {
         var audioJs = ReadWwwroot("js", "orders", "orders-audio.js");
-        var settingsJs = ReadWwwroot("js", "orders", "orders-notification-settings.js");
 
         Assert.Contains("return sessionUnlocked === true;", audioJs, StringComparison.Ordinal);
         Assert.Contains("sessionUnlocked = true;", audioJs, StringComparison.Ordinal);
-        Assert.Contains("localStorage.setItem(SOUND_UNLOCK_KEY, \"true\")", audioJs, StringComparison.Ordinal);
-        Assert.DoesNotContain("return localStorage.getItem(\"Wasla.soundUnlocked\") === \"true\";", audioJs, StringComparison.Ordinal);
-        Assert.DoesNotContain("localStorage.setItem(\"Wasla.soundUnlocked\", \"true\")", settingsJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("localStorage", audioJs, StringComparison.Ordinal);
     }
 
     [Fact]

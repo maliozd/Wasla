@@ -1,0 +1,60 @@
+@model Wasla.Web.Models.OwnChannel.OwnChannelMenuViewModel
+@*
+    The ways to fill the menu (WAS-425, WAS-426). An empty menu starts with them; a menu with products keeps the two imports as quiet
+    links. The copy from Trendyol Go is there only when the deployment allows it and the restaurant has the connection.
+*@
+@{
+    var copy = Url.Action("TrendyolGo", "OwnChannelMenuImport", new { area = "Tenant" });
+    var excel = Url.Action("Excel", "OwnChannelMenuImport", new { area = "Tenant" });
+}
+@if (Model.Categories.Any(c => c.Products.Count > 0))
+{
+    <nav class="wasla-own-channel__more" aria-label="@L["OwnChannel.Import.WaysLabel"]">
+        @if (Model.CanCopyFromTrendyolGo)
+        {
+            <a class="wasla-settings-action" href="@copy" data-import-copy><i class="bi bi-copy" aria-hidden="true"></i><span>@L["OwnChannel.Import.Way.Copy"]</span></a>
+        }
+        <a class="wasla-settings-action" href="@excel" data-import-excel><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i><span>@L["OwnChannel.Import.Way.Excel"]</span></a>
+    </nav>
+}
+else
+{
+    <section class="wasla-settings-group wasla-own-channel__start" aria-labelledby="ownChannelStart" data-menu-start>
+        <div class="wasla-settings-group__header">
+            <h2 class="wasla-settings-group__title" id="ownChannelStart">@L["OwnChannel.Import.StartTitle"]</h2>
+            <p class="wasla-settings-group__description">@L["OwnChannel.Import.StartText"]</p>
+        </div>
+        <div class="wasla-settings-panel">
+            @if (Model.CanCopyFromTrendyolGo)
+            {
+                <div class="wasla-settings-row">
+                    <div class="wasla-settings-row__text">
+                        <h3 class="wasla-settings-row__title" id="ownChannelWayCopy">@L["OwnChannel.Import.Way.Copy"]</h3>
+                        <p class="wasla-settings-row__description">@L["OwnChannel.Import.Way.Copy.Text"]</p>
+                    </div>
+                    <div class="wasla-settings-row__control">
+                        <a class="wasla-settings-action" href="@copy" aria-describedby="ownChannelWayCopy" data-import-copy><i class="bi bi-copy" aria-hidden="true"></i><span>@L["OwnChannel.Import.Way.Copy.Action"]</span></a>
+                    </div>
+                </div>
+            }
+            <div class="wasla-settings-row">
+                <div class="wasla-settings-row__text">
+                    <h3 class="wasla-settings-row__title" id="ownChannelWayExcel">@L["OwnChannel.Import.Way.Excel"]</h3>
+                    <p class="wasla-settings-row__description">@L["OwnChannel.Import.Way.Excel.Text"]</p>
+                </div>
+                <div class="wasla-settings-row__control">
+                    <a class="wasla-settings-action" href="@excel" aria-describedby="ownChannelWayExcel" data-import-excel><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i><span>@L["OwnChannel.Import.Way.Excel.Action"]</span></a>
+                </div>
+            </div>
+            <div class="wasla-settings-row">
+                <div class="wasla-settings-row__text">
+                    <h3 class="wasla-settings-row__title" id="ownChannelWayType">@L["OwnChannel.Import.Way.Type"]</h3>
+                    <p class="wasla-settings-row__description">@L["OwnChannel.Import.Way.Type.Text"]</p>
+                </div>
+                <div class="wasla-settings-row__control">
+                    <a class="wasla-settings-action" href="#ownChannelCategoryName" aria-describedby="ownChannelWayType"><i class="bi bi-pencil" aria-hidden="true"></i><span>@L["OwnChannel.Import.Way.Type.Action"]</span></a>
+                </div>
+            </div>
+        </div>
+    </section>
+}

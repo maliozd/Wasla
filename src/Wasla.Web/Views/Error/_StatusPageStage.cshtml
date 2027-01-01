@@ -1,0 +1,24 @@
+@using Wasla.Web.StatusPages
+@model StatusPageViewModel
+@{
+    // What reaches the edges of the page behind the text: the plate's tablecloth, the pizza and the bag. Shared as
+    // _StatusPageContent is.
+    var scene = Model.Scene;
+}
+@if (scene is StatusPageScene.Plate or StatusPageScene.Pizza or StatusPageScene.Bag)
+{
+    <div class="wasla-status-page__stage" aria-hidden="true">
+        @if (scene == StatusPageScene.Pizza)
+        {
+            <div class="wasla-status-page__pizza">
+                <img src="~/images/status-pages/pizza.svg" alt="" width="800" height="800" />
+                <span>404</span>
+            </div>
+        }
+        else if (scene == StatusPageScene.Bag)
+        {
+            <span class="wasla-status-page__backdrop">404</span>
+            <img class="wasla-status-page__bag" src="~/images/status-pages/bag.svg" alt="" width="460" height="590" />
+        }
+    </div>
+}
