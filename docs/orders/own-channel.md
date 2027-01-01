@@ -14,9 +14,9 @@ Customers order on the restaurant's own page, `/order` on its tenant host, and p
 
 ## The right
 
-An add-on of 500 TL a month, separate from the plans. In the pilot a Central Admin gives it by hand and nothing is charged automatically.
+An add-on of 500 TL a month, VAT included, separate from the plans. In the pilot a Central Admin gives it by hand and nothing is charged automatically.
 
-Two more are decided but not built, and come after the pilot: a custom design, 2,000 TL once (WAS-423), and the restaurant's own domain, 350 TL a month more (WAS-424). When the domain ends, the standard `/order` address keeps working while the channel's own add-on is active.
+Two more are decided but not built, and come after the pilot: a custom design, 2,000 TL once (WAS-423), and the restaurant's own domain, 350 TL a month more (WAS-424), VAT included as well. When the domain ends, the standard `/order` address keeps working while the channel's own add-on is active.
 
 - **One operation sets it:** `IOwnChannelRightService.SetAsync`. It stores an `OwnChannelRightChanges` row in the same transaction: given or ended, by which admin and when. Setting what is already set writes nothing.
 - **Who calls it.** A Central Admin on the business's page (`_OwnChannelRight.cshtml`, `POST /admin/restaurants/{id}/own-channel`, `OwnChannelRightsController`). Ending it asks first. Only a business on Wasla Orders can be given it; ending it always works.
