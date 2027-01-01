@@ -29,7 +29,7 @@
                 {
                     <p>@refused</p>
                 }
-                <p>@L[delivery.PackageOpen ? "Deliveries.Order.CameBackNote" : "Deliveries.Order.CameBackNoteClosed"]</p>
+                <p>@L[DeliveryText.ToldKey(delivery.PackageOpen ? "Deliveries.Order.CameBackNote" : "Deliveries.Order.CameBackNoteClosed", order.Platform)]</p>
             </div>
         }
         else if (delivery.Gap != PlatformGap.None)
@@ -104,7 +104,7 @@
                     @if (delivery.CanLeaveAgain)
                     {
                         <button type="button" class="wasla-delivery-btn wasla-delivery-btn--primary" data-delivery-step="/deliveries/@current.Id/leave" data-courier-id="@current.CourierId"
-                                data-title="@L["Orders.HandToCourierConfirmTitle"]" data-body="@L["Deliveries.Order.Leave.Body"]">@L["Orders.HandToCourier"]</button>
+                                data-title="@L["Orders.HandToCourierConfirmTitle"]" data-body="@L[DeliveryText.ToldKey("Deliveries.Order.Leave.Body", order.Platform)]">@L["Orders.HandToCourier"]</button>
                     }
                     @if (offersCall)
                     {
@@ -122,7 +122,7 @@
                                 @foreach (var reason in new[] { UndeliveredReason.CustomerUnreachable, UndeliveredReason.AddressNotFound, UndeliveredReason.CustomerDeclined, UndeliveredReason.PackageDamaged })
                                 {
                                     <li><button type="button" class="dropdown-item" data-delivery-step="/deliveries/@current.Id/undelivered" data-reason="@reason" data-danger
-                                                data-title="@L["Deliveries.Order.Undelivered.Title"]" data-body="@L["Deliveries.Order.Undelivered.Body", DeliveryText.Reason(reason, L)]"
+                                                data-title="@L["Deliveries.Order.Undelivered.Title"]" data-body="@L[DeliveryText.ToldKey("Deliveries.Order.Undelivered.Body", order.Platform), DeliveryText.Reason(reason, L)]"
                                                 data-accept="@L["Deliveries.Order.Undelivered"]">@DeliveryText.Reason(reason, L)</button></li>
                                 }
                             </ul>
@@ -131,7 +131,7 @@
                     @if (delivery.CanClose)
                     {
                         <button type="button" class="wasla-delivery-btn wasla-delivery-btn--danger" data-delivery-step="/orders/@order.Id/close-undelivered" data-danger
-                                data-title="@L["Deliveries.Order.Close.Title"]" data-body="@L["Deliveries.Order.Close.Body", platform]">@L["Deliveries.Order.Close"]</button>
+                                data-title="@L["Deliveries.Order.Close.Title"]" data-body="@L[DeliveryText.ToldKey("Deliveries.Order.Close.Body", order.Platform), platform]">@L["Deliveries.Order.Close"]</button>
                     }
                 </div>
                 <span hidden data-delivery-texts data-order-code="@order.Codes.Main" data-working="@L["Couriers.Working"]" data-failed="@L["Couriers.Error.Failed"]" data-unknown="@L["Deliveries.Fail.Unknown"]"></span>

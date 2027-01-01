@@ -186,7 +186,9 @@ public sealed partial class PublicMarketingSiteTests : IClassFixture<PublicMarke
             var external = Links(page.Body).Where(l => l.StartsWith("http", StringComparison.Ordinal)).Distinct().Order(StringComparer.Ordinal).ToList();
             Assert.Equal(new[] { ApplicationLoginUrl, PublicSiteUrls.InstagramUrl }, external);
             Assert.Equal("https://www.instagram.com/app.wasla.tr/", PublicSiteUrls.InstagramUrl);
-            Assert.Contains("</span>@app.wasla.tr</span>", page.Body);
+            // Left to right of its own: in an Arabic line the @ would otherwise move behind the name.
+            Assert.Contains("<span dir=\"ltr\">@app.wasla.tr</span>", page.Body);
+            Assert.DoesNotContain("Instagram: </span>@app.wasla.tr", page.Body);
         }
     }
 

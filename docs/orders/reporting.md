@@ -51,7 +51,8 @@ Each cancelled or rejected order falls into exactly one group, read from its sto
 | Figure | Stored origin | What it says |
 | --- | --- | --- |
 | `KnownRejectedOrderCount` | `OperatorRejected` | Rejected through Wasla |
-| `KnownCancelledOrderCount` | `OperatorCancelled`, `ProviderOrCustomer` | Cancelled through Wasla after the accept ([WAS-302](./lifecycle.md#cancelling-an-accepted-order-was-302)), or reported by the provider as not coming from the restaurant. It does not say the order customer did it |
+| `KnownCancelledOrderCount` | `OperatorCancelled`, `ProviderOrCustomer`, `NotAnswered` | Cancelled through Wasla after the accept ([WAS-302](./lifecycle.md#cancelling-an-accepted-order-was-302)), or reported by the provider as not coming from the restaurant. It does not say the order customer did it |
+| `UnansweredOrderCount` | `NotAnswered` | The part of the known cancellations that Wasla made because [nobody answered](./lifecycle.md#orders-without-a-provider-was-411) an own-channel order in time (WAS-417). The page names it under the known cancellations when there is one. Such an order has no reason, so it counts in `CancellationReasonMissingOrderCount`, but on its own it does not bring up the notice about missing information. The API's report does not carry the number |
 | `UnknownOutcomeOrderCount` | none, `RestaurantOnPlatform`, or a stored number with no name | Wasla cannot tell a rejection from a cancellation |
 | `RestaurantOriginUnknownOutcomeOrderCount` | `RestaurantOnPlatform` | The part of the unknown count whose **origin** is known to be the restaurant. A known origin is not always a known outcome: the restaurant may have rejected or cancelled it |
 
@@ -108,7 +109,7 @@ Reason rows exist for the whole report and per platform, not per day; the missin
 - **Orders are counted, not items.** An order that holds a product twice counts once. A line the platform set to quantity 0 when it cancelled still counts, because Trendyol GO can mark every item of a cancelled package as cancelled.
 - **Product identity** is the same as under [Products](#products-was-198): one name over all platforms, the exact stored name with a platform filter. The names are joined in SQL, by the rule of `ProductNames.Fold`, because an order that holds two spellings of a product must count once. A renamed product is a new product.
 - **Split:** known rejection, known cancellation and unknown, by the same rule as [How cancelled orders ended](#how-cancelled-orders-ended-was-200). The three add up to the product's count.
-- **For lack of stock** counts those orders whose stored reason code says so (`OutOfStockReasons`): Trendyol GO 621 (supply problem) and Yemeksepeti 2 (`ITEM_UNAVAILABLE`, only an operator's choice, because its cancellation notice has no reason). **No platform says which product was missing:** the reason belongs to the whole order.
+- **For lack of stock** counts those orders whose stored reason code says so (`OutOfStockReasons`): Trendyol GO 621 (supply problem), Yemeksepeti 2 (`ITEM_UNAVAILABLE`, only an operator's choice, because its cancellation notice has no reason) and the own channel's 2 (item unavailable, an operator's choice). **No platform says which product was missing:** the reason belongs to the whole order.
 - **Share** is the product's cancelled or rejected orders divided by all orders of the filter that held it, in every status. It puts a popular product into proportion, which appears in more cancelled orders only because it is ordered more.
 - **Never a cause.** The page says that a product on the list is not the reason the order ended, and labels the list as Wasla's measurement. Scores and thresholds of the platforms are not shown.
 

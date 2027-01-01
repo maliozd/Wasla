@@ -172,7 +172,7 @@ public sealed partial class WaslaConfigurationKeyTests
         new ServiceCollection().AddWaslaInfrastructure(configuration);
 
         Assert.Equal(
-            new[] { "Email", "OrderRefunds", "Platform:TrendyolGo", "Platform:Yemeksepeti", "Platforms:ProviderMode", "TrendyolGoMealWebhookPilot", "Wasla:PlatformManagement", "Wasla:TenantOnboarding" },
+            new[] { "Email", "OrderRefunds", "Platform:TrendyolGo", "Platform:Yemeksepeti", "Platforms:ProviderMode", "TrendyolGoMealWebhookPilot", "Wasla:OwnChannel", "Wasla:PlatformManagement", "Wasla:TenantOnboarding" },
             configuration.Paths);
     }
 
@@ -329,6 +329,8 @@ public sealed partial class WaslaConfigurationKeyTests
             "DataProtection:KeyPath",
             "Platforms:ProviderMode", "Platform:TrendyolGo:BaseUrl", "Platform:Yemeksepeti:BaseUrl",
             "Platform:Yemeksepeti:CallbackBaseUrl",
+            // WAS-416: the release of the restaurants' own order channel; no secret.
+            "Wasla:OwnChannel:Enabled", "Wasla:OwnChannel:CustomerPrivacyNoticeUrl",
             // WAS-328: Wasla's Yemeksepeti plugin credentials, in the secrets file.
             "Platform:Yemeksepeti:PluginUsername", "Platform:Yemeksepeti:PluginPassword",
             // WAS-375: fewer of a product in a Yemeksepeti order, off by default.

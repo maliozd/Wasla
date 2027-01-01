@@ -1,0 +1,44 @@
+@model Wasla.Web.Models.OwnChannel.OptionGroupFieldsModel
+@using System.Globalization
+@using Wasla.Application.OwnChannel
+@using Wasla.Web.Models.OwnChannel
+@{
+    var name = $"Groups[{Model.Key}]";
+    var id = $"group-{Model.Key}";
+    var invalid = Model.Error is null ? null : "true";
+    string? Number(int? n) => n?.ToString(CultureInfo.InvariantCulture);
+}
+<fieldset class="wasla-settings-panel wasla-own-channel__group" data-group="@Model.Key" aria-describedby="@(id)-error">
+    <legend class="visually-hidden">@L["OwnChannel.Options.Group"]</legend>
+    <input type="hidden" name="Groups.Index" value="@Model.Key" />
+    <input type="hidden" name="@(name).Id" value="@Model.Group.Id" />
+    <div class="wasla-own-channel__group-fields">
+        <div class="wasla-account-field">
+            <label class="wasla-account-field__label" for="@(id)-name">@L["OwnChannel.Options.GroupName"]</label>
+            <input type="text" class="form-control wasla-account-input" id="@(id)-name" name="@(name).Name" value="@Model.Group.Name" maxlength="@OwnChannelLimits.OptionName" required autocomplete="off"
+                   placeholder="@L["OwnChannel.Options.GroupExample"]" aria-invalid="@invalid" aria-describedby="@(id)-error" data-group-name />
+        </div>
+        <div class="wasla-account-field">
+            <label class="wasla-account-field__label" for="@(id)-min">@L["OwnChannel.Options.Min"]</label>
+            <input type="number" class="form-control wasla-account-input" id="@(id)-min" name="@(name).Min" value="@Number(Model.Group.Min)" min="0" max="@OwnChannelLimits.OptionsPerGroup" required aria-invalid="@invalid" aria-describedby="@(id)-rule @(id)-error" />
+        </div>
+        <div class="wasla-account-field">
+            <label class="wasla-account-field__label" for="@(id)-max">@L["OwnChannel.Options.Max"]</label>
+            <input type="number" class="form-control wasla-account-input" id="@(id)-max" name="@(name).Max" value="@Number(Model.Group.Max)" min="1" max="@OwnChannelLimits.OptionsPerGroup" required aria-invalid="@invalid" aria-describedby="@(id)-rule @(id)-error" />
+        </div>
+    </div>
+    <p class="form-text" id="@(id)-rule">@L["OwnChannel.Options.RuleHint"]</p>
+    <partial name="_OwnChannelFieldError" model="@(($"{id}-error", Model.Error))" />
+
+    <div class="wasla-own-channel__options" data-options>
+        @for (var o = 0; o < Model.Group.Options.Count; o++)
+        {
+            <partial name="_Option" model="new OptionFieldsModel(Model.Key, o.ToString(CultureInfo.InvariantCulture), Model.Group.Options[o], Model.OptionError(o))" />
+        }
+    </div>
+
+    <div class="wasla-own-channel__buttons">
+        <button type="button" class="wasla-settings-action" data-add-option><i class="bi bi-plus-lg" aria-hidden="true"></i><span>@L["OwnChannel.Options.AddOption"]</span></button>
+        <button type="button" class="wasla-settings-link wasla-settings-link--danger" data-remove-group><i class="bi bi-trash" aria-hidden="true"></i><span>@L["OwnChannel.Options.RemoveGroup"]</span></button>
+    </div>
+</fieldset>

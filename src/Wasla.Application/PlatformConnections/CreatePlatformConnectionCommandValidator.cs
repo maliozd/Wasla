@@ -24,8 +24,10 @@ public sealed class CreatePlatformConnectionCommandValidator : AbstractValidator
 
     public CreatePlatformConnectionCommandValidator()
     {
+        // WAS-411: the restaurant's own channel has no provider, so there is nothing to connect.
         RuleFor(x => x.Platform)
-            .IsInEnum();
+            .IsInEnum()
+            .Must(FoodPlatforms.HasProvider).WithMessage("Validation.PlatformRequired");
 
         // WAS-328: Yemeksepeti is connected by the restaurant's link or code, with a Remote ID Wasla generates and Wasla's
         // plugin credentials on the server; this command never creates one.

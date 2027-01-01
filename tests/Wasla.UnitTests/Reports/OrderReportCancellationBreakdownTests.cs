@@ -33,6 +33,7 @@ public sealed class OrderReportCancellationBreakdownTests
     [InlineData(OrderCancellationOrigin.OperatorCancelled, OrderReportCancellationOutcome.KnownCancelled)]
     [InlineData(OrderCancellationOrigin.ProviderOrCustomer, OrderReportCancellationOutcome.KnownCancelled)]
     [InlineData(OrderCancellationOrigin.RestaurantOnPlatform, OrderReportCancellationOutcome.Unknown)]
+    [InlineData(OrderCancellationOrigin.NotAnswered, OrderReportCancellationOutcome.KnownCancelled)]
     [InlineData((OrderCancellationOrigin)99, OrderReportCancellationOutcome.Unknown)]
     public void Origin_DecidesWhatTheReportCanSay(OrderCancellationOrigin? origin, OrderReportCancellationOutcome expected) =>
         Assert.Equal(expected, OrderReportStatuses.ClassifyCancellation(origin));
@@ -42,7 +43,7 @@ public sealed class OrderReportCancellationBreakdownTests
     {
         // A new origin must be decided here, not fall silently into unknown.
         Assert.Equal(
-            [OrderCancellationOrigin.OperatorRejected, OrderCancellationOrigin.OperatorCancelled, OrderCancellationOrigin.RestaurantOnPlatform, OrderCancellationOrigin.ProviderOrCustomer],
+            [OrderCancellationOrigin.OperatorRejected, OrderCancellationOrigin.OperatorCancelled, OrderCancellationOrigin.RestaurantOnPlatform, OrderCancellationOrigin.ProviderOrCustomer, OrderCancellationOrigin.NotAnswered],
             Enum.GetValues<OrderCancellationOrigin>());
     }
 
@@ -56,6 +57,23 @@ public sealed class OrderReportCancellationBreakdownTests
         Assert.Equal(3, figures.UnknownOutcomeOrderCount);
         Assert.Equal(3, figures.RestaurantOriginUnknownOutcomeOrderCount);
         Assert.Equal(0, figures.CancellationReasonMissingOrderCount);
+    }
+
+    /// <summary>WAS-417: nobody rejected an unanswered order, so it is a cancellation, counted apart inside that group.</summary>
+    [Fact]
+    public void AnUnansweredOrder_IsAKnownCancellation_AndNotTheRestaurantsRejection()
+    {
+        var report = OrderReportService.Build(Filter(),
+        [
+            Cancelled(FoodPlatform.OwnChannel, 2, OrderCancellationOrigin.NotAnswered),
+            Cancelled(FoodPlatform.OwnChannel, 1, OrderCancellationOrigin.OperatorRejected, 2),
+            Cancelled(FoodPlatform.TrendyolYemek, 1, OrderCancellationOrigin.ProviderOrCustomer, 604)
+        ], Now);
+
+        var f = report.Summary;
+        Assert.Equal((1, 3, 0, 2), (f.KnownRejectedOrderCount, f.KnownCancelledOrderCount, f.UnknownOutcomeOrderCount, f.UnansweredOrderCount));
+        Assert.Equal(2, report.Platforms.Single(p => p.Platform == FoodPlatform.OwnChannel).Figures.UnansweredOrderCount);
+        Assert.Equal(0, report.Platforms.Single(p => p.Platform == FoodPlatform.TrendyolYemek).Figures.UnansweredOrderCount);
     }
 
     [Fact]

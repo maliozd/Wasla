@@ -1,0 +1,235 @@
+@using Wasla.Application.Abstractions.OwnChannel
+@using Wasla.Web.Models.OwnChannel
+@using System.Text.Json
+@using Wasla.Application.OwnChannel
+@model StorefrontPageModel
+@{
+    Layout = "_StorefrontLayout";
+    ViewData["Header"] = Model.Header;
+    ViewData["Title"] = Model.Header.RestaurantName;
+    ViewData["Wide"] = true;
+    var settings = Model.Page.Settings;
+    var onlyMode = settings.OffersPickup != settings.OffersDelivery;
+    var onlyPayment = settings.AcceptsCash != settings.AcceptsCard;
+    string T(string key) => L["OwnChannel.Store." + key].Value;
+    var texts = new Dictionary<string, string>
+    {
+        ["count"] = T("Cart.Count"), ["inCart"] = T("InCart"), ["added"] = T("Cart.Added"), ["dropped"] = T("Cart.Dropped"), ["missing"] = T("Cart.Missing"),
+        ["more"] = T("Cart.More"), ["less"] = T("Cart.Less"), ["remove"] = T("Cart.Remove"),
+        ["chooseExactly"] = T("Choose.Exactly"), ["chooseUpTo"] = T("Choose.UpTo"), ["chooseBetween"] = T("Choose.Between"),
+        ["send"] = T("Send"), ["sending"] = T("Sending"), ["sendAgain"] = T("SendAgain"),
+        ["noAnswer"] = T("NoAnswer"), ["pageOld"] = T("PageOld"), ["tooOften"] = T("TooOften")
+    };
+    foreach (var field in new[] { StorefrontField.Mode, StorefrontField.Payment, StorefrontField.CustomerName, StorefrontField.CustomerPhone, StorefrontField.Area, StorefrontField.Address })
+    {
+        texts["field" + field] = T("Error.Field." + field);
+    }
+}
+<main class="sf-main" data-storefront>
+    <h1 class="sf-hidden">@Model.Header.RestaurantName</h1>
+    <p class="sf-notice" data-last-order hidden><a class="sf-link" href="@Url.Action("Status")">@T("LastOrder")</a></p>
+    <p class="sf-notice" role="status" data-page-notice hidden></p>
+    @if (!Model.Page.IsOpen)
+    {
+        <p class="sf-notice sf-notice--strong">@T("OutsideHours")</p>
+    }
+    <noscript><p class="sf-notice sf-notice--strong">@T("NoScript") <bdi dir="ltr">@settings.ContactPhone</bdi></p></noscript>
+
+    @if (Model.Page.Menu.Count > 1)
+    {
+        <nav class="sf-categories" aria-label="@T("Categories")">
+            @foreach (var category in Model.Page.Menu)
+            {
+                <a href="#category-@category.Id" data-category><bdi>@category.Name</bdi></a>
+            }
+        </nav>
+    }
+
+    @foreach (var category in Model.Page.Menu)
+    {
+        <section class="sf-category" id="category-@category.Id" aria-labelledby="category-@category.Id-name">
+            <h2 id="category-@category.Id-name"><bdi>@category.Name</bdi></h2>
+            <ul class="sf-products">
+                @foreach (var product in category.Products)
+                {
+                    <li class="sf-product@(product.IsSoldOut ? " sf-product--sold-out" : null)">
+                        <div class="sf-product__words">
+                            <h3 id="product-@product.Id"><bdi>@product.Name</bdi></h3>
+                            @if (product.Description is not null)
+                            {
+                                <p class="sf-product__description"><bdi>@product.Description</bdi></p>
+                            }
+                            @if (product.IsSoldOut)
+                            {
+                                <p class="sf-product__foot">@T("SoldOut")</p>
+                            }
+                            else
+                            {
+                                <p class="sf-product__foot"><span>@OrderUiHelper.FormatMoney(product.Price)</span> <span class="sf-tag" data-in-cart="@product.Id" hidden></span></p>
+                            }
+                        </div>
+                        @if (!product.IsSoldOut)
+                        {
+                            <button type="button" class="sf-add" id="add-@product.Id" data-product="@product.Id" aria-label="@T("Add")" aria-labelledby="add-@product.Id product-@product.Id" disabled="@(!Model.Page.IsOpen)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <footer class="sf-footer">
+        @if (settings.OffersPickup)
+        {
+            <p>@T("PickupAddress"): <span dir="auto">@settings.PickupAddress</span></p>
+        }
+        <p>@T("Phone"): <a class="sf-link" href="tel:@(new string(settings.ContactPhone!.Where(c => char.IsAsciiDigit(c) || c == '+').ToArray()))"><bdi dir="ltr">@settings.ContactPhone</bdi></a></p>
+    </footer>
+    <p class="sf-hidden" role="status" data-announce></p>
+
+    <div class="sf-bar" data-cart-bar hidden>
+        <button type="button" class="sf-button sf-bar__button" data-open-cart>
+            <span data-cart-count></span><span>@T("Cart.Open")</span><span data-cart-total></span>
+        </button>
+    </div>
+
+    <dialog class="sf-dialog" id="productDialog" aria-labelledby="productDialogName">
+        <button type="button" class="sf-close" data-close aria-label="@L["Common.Close"]"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        <form class="sf-dialog__form" method="dialog">
+            <div class="sf-dialog__body">
+                <div class="sf-dialog__head">
+                    <h2 id="productDialogName"><bdi data-name></bdi></h2>
+                    <p data-description><bdi></bdi></p>
+                </div>
+                <div data-groups></div>
+                <label class="sf-field">
+                    <span>@T("LineNote")</span>
+                    <input type="text" maxlength="@OwnChannelLimits.LineNote" data-note />
+                </label>
+                <p class="sf-error" role="alert" data-full hidden>@T("Cart.Full")</p>
+            </div>
+            <div class="sf-dialog__actions">
+                <div class="sf-steps">
+                    <button type="button" class="sf-steps__button" data-quantity-step="-1" aria-label="@T("Quantity.Less")">−</button>
+                    <span class="sf-steps__count" aria-live="polite" data-quantity>1</span>
+                    <button type="button" class="sf-steps__button" data-quantity-step="1" aria-label="@T("Quantity.More")">+</button>
+                </div>
+                <button type="submit" class="sf-button sf-button--split"><span>@T("Add")</span> <span data-add-price></span></button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="sf-dialog" id="cartDialog" aria-labelledby="cartDialogName">
+        <button type="button" class="sf-close" data-close aria-label="@L["Common.Close"]"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        <div class="sf-dialog__head sf-dialog__head--fixed">
+            <h2 id="cartDialogName">@T("Cart.Title")</h2>
+        </div>
+        <div class="sf-dialog__body">
+            <ul class="sf-card sf-lines" data-cart-lines></ul>
+            <p data-cart-empty hidden>@T("Cart.Empty")</p>
+
+            <form id="orderForm" method="post" action="@Url.Action("Submit")" novalidate>
+                @Html.AntiForgeryToken()
+                <p class="sf-notice" data-cart-locked hidden>@T("Cart.Locked")</p>
+                <fieldset class="sf-group">
+                    <legend>@T("Mode")</legend>
+                    <div class="sf-card sf-choices">
+                        @if (settings.OffersPickup)
+                        {
+                            <label class="sf-choice"><input type="radio" name="Mode" value="@StorefrontOrderInput.Pickup" checked="@onlyMode" /><span class="sf-choice__name">@T("Mode.Pickup")</span></label>
+                        }
+                        @if (settings.OffersDelivery)
+                        {
+                            <label class="sf-choice"><input type="radio" name="Mode" value="@StorefrontOrderInput.Delivery" checked="@onlyMode" /><span class="sf-choice__name">@T("Mode.Delivery")</span></label>
+                        }
+                    </div>
+                    <p class="sf-error" role="alert" data-error-for="Mode" hidden></p>
+                    @if (settings.OffersPickup)
+                    {
+                        <p class="sf-hint" data-only="pickup" hidden>@T("PickupAddress"): <span dir="auto">@settings.PickupAddress</span></p>
+                    }
+                </fieldset>
+
+                <label class="sf-field">
+                    <span>@T("CustomerName")</span>
+                    <input type="text" name="CustomerName" maxlength="@OwnChannelLimits.CustomerName" autocomplete="name" aria-describedby="errorCustomerName" />
+                </label>
+                <p class="sf-error" role="alert" id="errorCustomerName" data-error-for="CustomerName" hidden></p>
+                <label class="sf-field">
+                    <span>@T("CustomerPhone")</span>
+                    <span class="sf-phone" dir="ltr">
+                        <span aria-hidden="true">+90</span>
+                        <input type="tel" name="CustomerPhone" maxlength="20" inputmode="tel" autocomplete="tel-national" placeholder="532 123 45 67" aria-describedby="errorCustomerPhone hintCustomerPhone" />
+                    </span>
+                </label>
+                <p class="sf-error" role="alert" id="errorCustomerPhone" data-error-for="CustomerPhone" hidden></p>
+                <p class="sf-hint" id="hintCustomerPhone">@T("CustomerPhone.Hint")</p>
+
+                @if (settings.OffersDelivery)
+                {
+                    <div data-only="delivery" hidden>
+                        <label class="sf-field">
+                            <span>@T("Area")</span>
+                            <select name="Area" aria-describedby="errorArea">
+                                <option value="">@T("Area.Choose")</option>
+                                @foreach (var area in settings.DeliveryAreas)
+                                {
+                                    <option value="@area">@area</option>
+                                }
+                            </select>
+                        </label>
+                        <p class="sf-error" role="alert" id="errorArea" data-error-for="Area" hidden></p>
+                        <label class="sf-field">
+                            <span>@T("Address")</span>
+                            <textarea name="Address" rows="2" maxlength="@OwnChannelLimits.Address" autocomplete="street-address" aria-describedby="errorAddress"></textarea>
+                        </label>
+                        <p class="sf-error" role="alert" id="errorAddress" data-error-for="Address" hidden></p>
+                        <label class="sf-field">
+                            <span>@T("Directions")</span>
+                            <input type="text" name="Directions" maxlength="@OwnChannelLimits.AddressDirections" autocomplete="off" />
+                        </label>
+                        <p class="sf-error" role="alert" data-error-for="Directions" hidden></p>
+                    </div>
+                }
+                <label class="sf-field">
+                    <span>@T("Note")</span>
+                    <textarea name="Note" rows="2" maxlength="@OwnChannelLimits.OrderNote" autocomplete="off"></textarea>
+                </label>
+                <p class="sf-error" role="alert" data-error-for="Note" hidden></p>
+
+                <fieldset class="sf-group">
+                    <legend>@T("Payment")</legend>
+                    <div class="sf-card sf-choices">
+                        @if (settings.AcceptsCash)
+                        {
+                            <label class="sf-choice"><input type="radio" name="Payment" value="@StorefrontOrderInput.Cash" checked="@onlyPayment" /><span class="sf-choice__name">@T("Payment.Cash")</span></label>
+                        }
+                        @if (settings.AcceptsCard)
+                        {
+                            <label class="sf-choice"><input type="radio" name="Payment" value="@StorefrontOrderInput.Card" checked="@onlyPayment" /><span class="sf-choice__name">@T("Payment.Card")</span></label>
+                        }
+                    </div>
+                    <p class="sf-error" role="alert" data-error-for="Payment" hidden></p>
+                    <p class="sf-hint">@T("Payment.Hint")</p>
+                </fieldset>
+
+                <dl class="sf-card sf-sums">
+                    <div><dt>@T("Goods")</dt><dd data-goods></dd></div>
+                    <div data-fee-row hidden><dt>@T("DeliveryFee")</dt><dd data-fee></dd></div>
+                    <div class="sf-sums__total"><dt>@T("Total")</dt><dd data-total></dd></div>
+                </dl>
+                <p class="sf-notice" role="status" data-missing hidden></p>
+                <p class="sf-hint">@T("Privacy") <a class="sf-link" href="@Model.Page.PrivacyNoticeUrl" target="_blank" rel="noopener noreferrer">@T("Privacy.Link")</a></p>
+                <p class="sf-error sf-error--box" role="alert" data-order-alert hidden></p>
+                <button type="submit" class="sf-button sf-button--wide">@T("Send")</button>
+            </form>
+        </div>
+    </dialog>
+</main>
+@section Scripts {
+    <script type="application/json" id="storefrontMenu">@Html.Raw(JsonSerializer.Serialize(Model.ScriptData))</script>
+    <script type="application/json" id="storefrontTexts">@Html.Raw(JsonSerializer.Serialize(texts))</script>
+    <script src="~/js/signup/signup-phone-format.js" asp-append-version="true"></script>
+    <script src="~/js/storefront/storefront-cart.js" asp-append-version="true"></script>
+    <script src="~/js/storefront/storefront-page.js" asp-append-version="true"></script>
+}

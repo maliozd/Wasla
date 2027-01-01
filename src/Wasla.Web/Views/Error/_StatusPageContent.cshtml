@@ -1,0 +1,93 @@
+@using Microsoft.Extensions.Localization
+@using Wasla.Web.StatusPages
+@model StatusPageViewModel
+@inject IStringLocalizer<Wasla.Web.SharedResource> L
+@{
+    // The text of a status page and the drawing beside or above it, inside .wasla-status-page__main. Shared by the panel's
+    // page (StatusPage) and the public site's (PublicStatusPage).
+    var scene = Model.Scene;
+    var sceneName = scene.ToString().ToLowerInvariant();
+    var isSite = Model.Site == StatusPageSite.Marketing;
+    var isOrder = Model.Kind == StatusPageKind.OrderNotFound;
+    var isNotSaved = Model.Kind == StatusPageKind.NotSaved;
+    var title = isOrder ? L["StatusPage.Order.Title"] : L[$"StatusPage.{scene}.Title"];
+    var body = isSite
+        ? L["StatusPage.Site.Body"].Value
+        : isOrder
+            ? L["StatusPage.Order.Body"].Value
+            : isNotSaved
+                ? L["StatusPage.NotSaved.Body"].Value
+                : $"{L["StatusPage.NotFound.Body"].Value} {L[$"StatusPage.{scene}.Reassurance"].Value}";
+    // These drawings show the number themselves; the others carry it above the title. The public site shows no label there.
+    var numberInDrawing = scene is StatusPageScene.Plate or StatusPageScene.Pizza or StatusPageScene.Burger
+        or StatusPageScene.Printer or StatusPageScene.Pepper or StatusPageScene.Cloche;
+}
+@if (scene == StatusPageScene.Plate)
+{
+    <div class="wasla-status-page__number" dir="ltr" aria-hidden="true">
+        <span>4</span>
+        <svg viewBox="0 0 400 400" focusable="false">
+            <circle class="plate-rim" cx="200" cy="200" r="190" />
+            <circle class="plate-well" cx="200" cy="200" r="130" />
+            <path class="plate-sauce" d="M108 172C122 128 160 100 205 98" />
+            <g class="plate-crumbs">
+                <circle cx="118" cy="204" r="7" />
+                <circle cx="136" cy="226" r="4" />
+                <circle cx="262" cy="118" r="6" />
+                <circle cx="283" cy="140" r="4" />
+                <circle cx="122" cy="250" r="5" />
+                <circle cx="276" cy="268" r="6" />
+                <circle cx="250" cy="290" r="4" />
+            </g>
+            <g class="plate-cutlery" transform="rotate(38 200 200)">
+                <rect x="164" y="92" width="6" height="52" rx="3" />
+                <rect x="176" y="92" width="6" height="52" rx="3" />
+                <rect x="188" y="92" width="6" height="52" rx="3" />
+                <path d="M164 138H194V146C194 158 188 166 183 168V300A4 4 0 0 1 175 300V168C170 166 164 158 164 146Z" />
+                <path d="M216 92C232 100 237 130 237 176H225V300A4.5 4.5 0 0 1 216 300Z" />
+            </g>
+        </svg>
+        <span>4</span>
+    </div>
+}
+<div class="wasla-status-page__text">
+    @if (isNotSaved)
+    {
+        <p class="wasla-status-page__label">@L["StatusPage.NotSaved.Label"]</p>
+    }
+    else if (!numberInDrawing && !isSite)
+    {
+        <p class="wasla-status-page__code">404</p>
+    }
+    <h1>@title</h1>
+    <p>@body</p>
+    <div class="wasla-status-page__actions">
+        @if (isSite)
+        {
+            <a class="wasla-status-page__button" href="/">@L["Signup.PendingBackHome"]</a>
+        }
+        else if (isOrder)
+        {
+            <a class="wasla-status-page__button" href="/orders">@L["Orders.Details.BackToOrders"]</a>
+            @if (Model.ShowLiveScreen)
+            {
+                <a class="wasla-status-page__button wasla-status-page__button--secondary" href="/orders/live-display">@L["Setup.OpenLiveScreen"]</a>
+            }
+        }
+        else
+        {
+            @* The sign-in page leads a signed-in user straight on to the panel. *@
+            <a class="wasla-status-page__button" href="/auth/login">@L["StatusPage.BackToPanel"]</a>
+        }
+    </div>
+</div>
+@if (scene is not (StatusPageScene.Plate or StatusPageScene.Pizza or StatusPageScene.Bag))
+{
+    <div class="wasla-status-page__art" aria-hidden="true">
+        <img src="~/images/status-pages/@(sceneName).svg" alt="" width="760" height="760" />
+        @if (scene == StatusPageScene.Milk)
+        {
+            <span class="wasla-status-page__stamp">@L["StatusPage.Milk.Stamp"]</span>
+        }
+    </div>
+}

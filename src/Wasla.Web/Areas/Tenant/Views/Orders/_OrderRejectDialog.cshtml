@@ -6,7 +6,8 @@
    order's platform has reasons (data-order-platform), shows only that platform's group, preselects nothing and posts
    the chosen reasonId. Platforms without reasons use the shared confirmation. The server checks the reason again
    against the stored order's platform. Cancelling an accepted order (WAS-302) takes the same reasons in the same dialog
-   with its own words (data-cancel-text). The script puts one of the two texts in, so that a screen reader never gets both. *@
+   with its own words (data-cancel-text), and the restaurant's own channel has words that name no platform
+   (data-own-reject-text, data-own-cancel-text). The script puts one of the texts in, so that a screen reader gets only one. *@
 <div class="modal fade wasla-order-reject-dialog" id="ordersRejectDialog" tabindex="-1"
      aria-labelledby="ordersRejectDialogTitle" aria-describedby="ordersRejectDialogBody" aria-hidden="true"
      data-order-reject-dialog>
@@ -19,7 +20,7 @@
             <div class="modal-body">
                 <div class="wasla-confirm-identity" data-order-reject-identity hidden></div>
                 <div class="alert alert-warning small mb-0 py-2" role="status" hidden data-order-reject-stale></div>
-                <p id="ordersRejectDialogBody" data-order-reject-context data-cancel-text="@L["Orders.CancelConfirmMessage"]">@L["Orders.RejectConfirmMessage"]</p>
+                <p id="ordersRejectDialogBody" data-order-reject-context data-own-cancel-text="@L["Orders.CancelConfirmMessage.OwnChannel"]" data-cancel-text="@L["Orders.CancelConfirmMessage"]">@L["Orders.RejectConfirmMessage"]</p>
                 @foreach (var platform in Enum.GetValues<FoodPlatform>().Where(p => OrderRejectReasons.For(p).Count > 0))
                 {
                     <fieldset class="mb-2" data-order-reject-reasons="@platform" hidden disabled
@@ -35,7 +36,8 @@
                         }
                     </fieldset>
                 }
-                <p class="form-text mb-0" id="ordersRejectDialogHint" data-order-reject-context data-cancel-text="">@L["Orders.RejectReason.SentToPlatform"]</p>
+                <p class="form-text mb-0" id="ordersRejectDialogHint" data-order-reject-context data-cancel-text=""
+                   data-own-reject-text="@L["Orders.RejectReason.ShownToCustomer"]" data-own-cancel-text="@L["Orders.RejectReason.ShownToCustomer"]">@L["Orders.RejectReason.SentToPlatform"]</p>
                 <p class="text-danger small fw-semibold mt-2 mb-0" id="ordersRejectDialogError" role="alert" hidden data-order-reject-error data-cancel-text="@L["Orders.CancelReasonRequired"]">@L["Orders.RejectReasonRequired"]</p>
             </div>
             <div class="modal-footer">

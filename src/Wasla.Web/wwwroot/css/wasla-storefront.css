@@ -1,0 +1,844 @@
+/* The restaurant's own order page and an order's status page (WAS-416, WAS-419; _StorefrontLayout.cshtml): the "Sofra"
+   look in Wasla's own design language (docs/frontend/design-system.md, Order page). Made for a phone first. It loads no
+   other stylesheet and nothing from a CDN. Only logical properties, so Arabic needs no second file. Light or dark follows
+   the customer's device. The typefaces are the public site's. */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url("../fonts/bricolage-grotesque/bricolage-grotesque-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url("../fonts/bricolage-grotesque/bricolage-grotesque-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../fonts/figtree/figtree-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../fonts/figtree/figtree-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body.sf {
+  --sf-canvas: #f7f4ee;
+  --sf-surface: #fffefa;
+  --sf-text: #28231f;
+  --sf-dim: #6f6861;
+  --sf-line: #e3ddd3;
+  --sf-field: #8a8178;
+  --sf-action: #b94f2a;
+  --sf-action-hover: #9e4122;
+  --sf-accent-text: #9e4122;
+  --sf-soft: #fbe9df;
+  --sf-danger: #a51d26;
+  --sf-focus: #28231f;
+  --sf-shadow: 0 2px 10px rgba(41, 31, 23, 0.14);
+  --sf-display: "Bricolage Grotesque", "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sf-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sf-gutter: 1.25rem;
+  --sf-width: 40rem;
+
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: clip;
+  background: var(--sf-canvas);
+  color: var(--sf-text);
+  font: 1rem/1.5 var(--sf-body);
+  color-scheme: light;
+}
+
+/* The public typefaces have no Arabic letters: one system face for the whole page, as on the public site. */
+:root[lang^="ar"] body.sf {
+  --sf-display: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+  --sf-body: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+body.sf--wide {
+  --sf-width: 68rem;
+}
+
+@media (min-width: 48rem) {
+  body.sf { --sf-gutter: 2rem; }
+}
+
+/* The night palette of the tenant app. */
+@media (prefers-color-scheme: dark) {
+  body.sf {
+    --sf-canvas: #1b1916;
+    --sf-surface: #23201c;
+    --sf-text: #e6dfd4;
+    --sf-dim: #b1a89c;
+    --sf-line: #3a352f;
+    --sf-field: #787066;
+    --sf-action: #c2532b;
+    --sf-action-hover: #ae4824;
+    --sf-accent-text: #f0895c;
+    --sf-soft: #36312b;
+    --sf-danger: #f29595;
+    --sf-focus: #e6dfd4;
+    --sf-shadow: 0 0 0 1px #3a352f, 0 2px 10px rgba(0, 0, 0, 0.4);
+
+    color-scheme: dark;
+  }
+}
+
+body.sf:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.sf h1,
+.sf h2,
+.sf h3,
+.sf p,
+.sf ul,
+.sf ol,
+.sf dl,
+.sf dd {
+  margin: 0;
+  padding: 0;
+}
+
+.sf ul,
+.sf ol {
+  list-style: none;
+}
+
+.sf h1,
+.sf h2,
+.sf h3 {
+  font-family: var(--sf-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+:root[lang^="ar"] .sf :is(h1, h2, h3, .sf-header__name) { letter-spacing: 0; }
+
+.sf h1 { font-size: 2rem; line-height: 1.15; }
+.sf h2 { font-size: 1.625rem; line-height: 1.2; }
+.sf h3 { font-size: 1.1875rem; line-height: 1.3; }
+
+.sf button,
+.sf input,
+.sf select,
+.sf textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.sf svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sf :focus-visible {
+  outline: 3px solid var(--sf-focus);
+  outline-offset: 2px;
+}
+
+.sf-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Header: the restaurant leads. */
+
+.sf-header,
+.sf-main {
+  width: 100%;
+  max-width: calc(var(--sf-width) + 2 * var(--sf-gutter));
+  margin-inline: auto;
+  padding-inline: var(--sf-gutter);
+}
+
+.sf-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 1rem 0.75rem;
+}
+
+.sf-header__logo {
+  flex: none;
+  max-width: 6rem;
+  height: 3.25rem;
+  object-fit: contain;
+}
+
+.sf-header__words {
+  flex: 1;
+  min-width: 0;
+}
+
+.sf .sf-header__name {
+  font: 700 1.375rem/1.2 var(--sf-display);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.sf-header__hours {
+  color: var(--sf-dim);
+  font-size: 0.9375rem;
+}
+
+/* Most logos are drawn for a light ground. */
+@media (prefers-color-scheme: dark) {
+  .sf-header__logo {
+    padding: 0.25rem;
+    border-radius: 0.625rem;
+    background: #fffefa;
+  }
+}
+
+.sf-languages {
+  flex: none;
+  position: relative;
+  font-size: 0.9375rem;
+}
+
+.sf-languages summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  list-style: none;
+}
+
+.sf-languages summary::-webkit-details-marker { display: none; }
+
+.sf-languages ul {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 3;
+  min-width: 9rem;
+  padding: 0.375rem;
+  border: 1px solid var(--sf-line);
+  border-radius: 0.75rem;
+  background: var(--sf-surface);
+  box-shadow: var(--sf-shadow);
+}
+
+.sf-languages a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sf-languages a:hover { background: var(--sf-canvas); }
+
+.sf-languages a[aria-current] {
+  background: var(--sf-soft);
+  font-weight: 600;
+}
+
+/* Shared pieces */
+
+/* Not a grid: the sticky row of categories would stay inside its own cell. */
+.sf-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-block: 0.25rem 2.5rem;
+}
+
+.sf-main.sf-has-bar { padding-block-end: 7rem; }
+.sf-main > * { min-width: 0; }
+.sf-message { padding-block-start: 2rem; }
+
+.sf-link {
+  color: var(--sf-accent-text);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.sf-card {
+  border-radius: 0.875rem;
+  background: var(--sf-surface);
+}
+
+.sf .sf-notice {
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  background: var(--sf-soft);
+}
+
+.sf-notice--strong { font-weight: 600; }
+
+.sf-hint {
+  color: var(--sf-dim);
+  font-size: 0.9375rem;
+}
+
+.sf-tag {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--sf-soft);
+  color: var(--sf-accent-text);
+  font-size: 0.875rem;
+}
+
+.sf-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.625rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 1.25rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: var(--sf-action);
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sf .sf-button { color: #ffffff; }
+.sf .sf-button:hover { background: var(--sf-action-hover); }
+.sf-button--split { flex-wrap: wrap; justify-content: space-between; }
+.sf-button--wide { width: 100%; }
+
+.sf .sf-button--quiet {
+  background: var(--sf-surface);
+  color: var(--sf-accent-text);
+}
+
+.sf .sf-button--quiet:hover { background: var(--sf-soft); }
+
+.sf button:disabled,
+.sf .sf-button:disabled:hover {
+  background: var(--sf-line);
+  box-shadow: none;
+  color: var(--sf-dim);
+  cursor: not-allowed;
+}
+
+/* Menu */
+
+.sf-categories {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  display: flex;
+  gap: 1.5rem;
+  margin-inline: calc(-1 * var(--sf-gutter));
+  padding-inline: var(--sf-gutter);
+  overflow-x: auto;
+  background: var(--sf-canvas);
+  scrollbar-width: none;
+}
+
+.sf-categories a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  color: var(--sf-dim);
+  font-size: 1.0625rem;
+  text-decoration: none;
+}
+
+.sf-categories a:hover { color: var(--sf-text); }
+
+.sf-categories a[aria-current] {
+  color: var(--sf-accent-text);
+  font-weight: 600;
+}
+
+.sf-categories a:focus-visible { outline-offset: -3px; }
+
+.sf-category {
+  display: grid;
+  gap: 0.75rem;
+  scroll-margin-block-start: 3.75rem;
+}
+
+.sf-product {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 1.125rem;
+  border-block-start: 1px solid var(--sf-line);
+}
+
+.sf-product__words {
+  display: grid;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.sf-product__description { color: var(--sf-dim); }
+
+.sf-product__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.sf-product--sold-out { color: var(--sf-dim); }
+
+.sf-add {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sf-surface);
+  box-shadow: var(--sf-shadow);
+  cursor: pointer;
+}
+
+.sf .sf-add:enabled { color: var(--sf-accent-text); }
+
+/* The whole row opens the product. */
+.sf-add:enabled::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.sf-product:hover .sf-add:enabled { background: var(--sf-soft); }
+
+/* A product's round photo reaches over the edge of the page, with the button on its lower corner. A row without a photo
+   keeps no room for it. */
+.sf-product:has(.sf-product__photo) {
+  padding-block: 0.375rem;
+  border: 0;
+}
+
+.sf-product__photo {
+  grid-area: 1 / 2;
+  width: 10.5rem;
+  height: 10.5rem;
+  margin-inline-end: calc(-1 * var(--sf-gutter) - 1rem);
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: var(--sf-shadow);
+}
+
+.sf-product__photo ~ .sf-add {
+  grid-area: 1 / 2;
+  place-self: end start;
+  margin-inline-start: -1.25rem;
+}
+
+.sf-product--sold-out .sf-product__photo {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+@media (min-width: 48rem) {
+  .sf-main { gap: 2rem; }
+  [data-last-order] { align-self: start; }
+
+  .sf-products {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3.5rem;
+  }
+
+  .sf-product__photo { margin-inline-end: 0; }
+}
+
+.sf-footer {
+  display: grid;
+  gap: 0.25rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--sf-line);
+  color: var(--sf-dim);
+  font-size: 0.9375rem;
+}
+
+.sf-bar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2;
+}
+
+.sf .sf-bar__button {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.5rem var(--sf-gutter) calc(0.5rem + env(safe-area-inset-bottom));
+  border-radius: 0;
+}
+
+.sf-bar__button:focus-visible { outline-offset: -5px; outline-color: #ffffff; }
+
+@media (min-width: 48rem) {
+  .sf-bar {
+    inset-block-end: 1.25rem;
+    width: min(30rem, 100% - 2 * var(--sf-gutter));
+    margin-inline: auto;
+  }
+
+  .sf .sf-bar__button {
+    border-radius: 0.875rem;
+    box-shadow: 0 10px 30px -6px rgba(41, 31, 23, 0.4);
+  }
+}
+
+/* The product and the cart: a sheet from the bottom on a phone, a window on a wider screen. */
+
+.sf-dialog {
+  width: 100%;
+  max-width: 34rem;
+  max-height: 94dvh;
+  margin: auto auto 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.875rem 0.875rem 0 0;
+  background: var(--sf-canvas);
+  box-shadow: var(--sf-shadow);
+  color: inherit;
+}
+
+.sf-dialog[open],
+.sf-dialog__form {
+  display: flex;
+  flex-direction: column;
+}
+
+.sf-dialog__form { min-height: 0; }
+.sf-dialog::backdrop { background: rgba(27, 25, 22, 0.55); }
+
+@media (min-width: 48rem) {
+  .sf-dialog { max-height: min(94dvh, 52rem); margin: auto; border-radius: 0.875rem; }
+}
+
+.sf-dialog__body,
+.sf-dialog__body form,
+.sf-dialog [data-groups],
+.sf-dialog [data-only="delivery"] {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* A hint or a mistake belongs to the field above it. */
+.sf-dialog__body form > :is(.sf-error, .sf-hint):not(.sf-error--box),
+.sf-dialog [data-only="delivery"] > .sf-error { margin-block-start: -0.875rem; }
+
+.sf-dialog__body {
+  min-height: 0;
+  padding: 1.5rem var(--sf-gutter);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sf-dialog__head { display: grid; gap: 0.375rem; }
+.sf-dialog__head h2 { padding-inline-end: 3.5rem; overflow-wrap: anywhere; }
+.sf-dialog__head p { color: var(--sf-dim); overflow-wrap: anywhere; }
+
+/* Above the scrolling part, so that the close button never covers a field of the form. */
+.sf-dialog__head--fixed { padding: 1.375rem var(--sf-gutter) 0.875rem; }
+.sf-dialog__head--fixed + .sf-dialog__body { padding-block-start: 0.25rem; }
+
+.sf-close {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-end: 1rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sf-surface);
+  box-shadow: var(--sf-shadow);
+  cursor: pointer;
+}
+
+.sf .sf-close { color: var(--sf-accent-text); }
+
+.sf-dialog__actions {
+  display: flex;
+  align-items: stretch;
+  gap: 0.875rem;
+  padding: 0.75rem var(--sf-gutter) calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--sf-surface);
+}
+
+.sf-dialog__actions .sf-button { flex: 1; }
+
+.sf-steps {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--sf-field);
+  border-radius: 0.625rem;
+}
+
+.sf-steps__button {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  font-size: 1.625rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sf .sf-steps__button:disabled { background: none; }
+.sf-steps__count { min-width: 1.75rem; text-align: center; font-weight: 600; }
+
+/* Forms */
+
+.sf-group {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sf-group legend { padding: 0; margin-block-end: 0.5rem; font-weight: 600; font-size: 1.0625rem; }
+.sf-group__rule { margin-inline-start: 0.5rem; color: var(--sf-dim); font-size: 0.9375rem; font-weight: 400; }
+.sf-choices { padding: 0.25rem 1rem; }
+
+.sf-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding-block: 0.25rem;
+  cursor: pointer;
+}
+
+.sf-choice input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--sf-action); }
+.sf-choice:has(:disabled) { color: var(--sf-dim); cursor: not-allowed; }
+.sf-choice__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sf-choice:has(:checked) .sf-choice__name { font-weight: 600; }
+.sf-choice__price { color: var(--sf-dim); }
+
+.sf-field { display: grid; gap: 0.375rem; }
+.sf-field > span:first-child { font-weight: 600; }
+
+/* 16 px at least: a phone otherwise zooms in on the field. */
+.sf-field input,
+.sf-field select,
+.sf-field textarea {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6875rem 0.875rem;
+  border: 1px solid var(--sf-field);
+  border-radius: 0.625rem;
+  background: var(--sf-surface);
+}
+
+.sf-field textarea { resize: vertical; }
+.sf ::placeholder { color: var(--sf-dim); opacity: 1; }
+.sf [aria-invalid="true"] { border-color: var(--sf-danger); outline-color: var(--sf-danger); }
+
+.sf-phone { display: flex; align-items: center; gap: 0.625rem; }
+
+.sf .sf-error { color: var(--sf-danger); font-size: 0.9375rem; }
+.sf .sf-error--box {
+  /* Scrolled to together with the button below it. */
+  scroll-margin-block-end: 6rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--sf-danger);
+  border-radius: 0.875rem;
+}
+
+/* Cart lines and sums */
+
+.sf-dialog .sf-lines { padding-inline: 1rem; }
+.sf-dialog .sf-lines:empty { display: none; }
+
+.sf-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-block: 0.875rem;
+}
+
+.sf-dialog .sf-line + .sf-line { border-block-start: 1px solid var(--sf-line); }
+.sf-line strong { font-weight: 600; }
+.sf-line__words { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.sf-line__options { display: block; color: var(--sf-dim); font-size: 0.9375rem; }
+.sf-line__price { margin-inline-start: auto; font-weight: 600; }
+
+/* In the cart the buttons need the room: the name has a row of its own. */
+.sf-dialog .sf-line__words { flex-basis: 100%; }
+
+.sf-sums > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-block: 0.125rem; }
+.sf-sums.sf-card { padding: 0.875rem 1rem; }
+.sf-sums .sf-sums__total { font: 700 1.25rem/1.4 var(--sf-display); }
+
+/* Status */
+
+[data-order-status-page] { padding-block-start: 0.75rem; }
+.sf-main [data-content] { display: grid; gap: 1rem; }
+.sf-main [data-content]:empty { display: none; }
+
+.sf-order {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1.125rem 1.125rem 1rem;
+}
+
+.sf-order__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+.sf .sf-order h2 { font-size: 1.25rem; }
+.sf-order .sf-line { align-items: baseline; padding-block: 0.375rem; }
+.sf-order .sf-sums { padding-block: 0.375rem; }
+
+/* The steps side by side. --sf-dot is the size of a step's mark; the line to it starts at the mark before. */
+.sf-progress {
+  --sf-dot: 0.9375rem;
+
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin-block: 0.5rem;
+}
+
+.sf-progress li {
+  position: relative;
+  padding-block-start: 2rem;
+  padding-inline: 0.125rem;
+  color: var(--sf-dim);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-align: center;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+.sf-progress li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 50%;
+  z-index: 1;
+  width: var(--sf-dot);
+  height: var(--sf-dot);
+  margin-inline-start: calc(var(--sf-dot) / -2);
+  margin-block-start: calc(var(--sf-dot) / -2);
+  border: 2px solid var(--sf-field);
+  border-radius: 50%;
+  background: var(--sf-canvas);
+}
+
+.sf-progress li + li::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(0.75rem - 1px);
+  inset-inline-end: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--sf-field);
+}
+
+.sf-progress .sf-progress__done { color: var(--sf-text); }
+.sf-progress .sf-progress__done::before { border-color: var(--sf-action); background: var(--sf-action); }
+.sf-progress li.sf-progress__done::after { background: var(--sf-action); }
+
+.sf-progress li[aria-current] {
+  --sf-dot: 1.5rem;
+
+  font-weight: 600;
+}
+
+/* A delivery has five steps: on a phone their words need a row each. */
+@media (max-width: 33.99rem) {
+  .sf-progress--long { grid-auto-flow: row; }
+
+  .sf-progress--long li {
+    padding-block: 0.375rem;
+    padding-inline: 2.25rem 0;
+    font-size: 1rem;
+    line-height: 1.5;
+    text-align: start;
+  }
+
+  .sf-progress--long li::before { inset-block-start: 1.125rem; inset-inline-start: 0.75rem; }
+
+  .sf-progress--long li + li::after {
+    inset-block: -1.125rem auto;
+    inset-inline: calc(0.75rem - 1px) auto;
+    width: 2px;
+    height: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sf-button,
+  .sf-add,
+  .sf-categories a { transition: background-color 0.15s, color 0.15s; }
+
+  .sf-dialog[open] { animation: sf-sheet 0.2s ease-out; }
+  :root:has(.sf--wide) { scroll-behavior: smooth; }
+}
+
+@keyframes sf-sheet {
+  from { transform: translateY(1.5rem); opacity: 0; }
+}

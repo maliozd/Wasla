@@ -20,11 +20,16 @@ public static partial class PlatformPriceInput
     public static bool TryParse(string? text, CultureInfo culture, out decimal price)
     {
         ArgumentNullException.ThrowIfNull(culture);
+        return TryParse(text, DecimalSeparators(culture), out price);
+    }
+
+    /// <summary>Reads <paramref name="text"/> with each of <paramref name="separators"/> as the decimal separator.</summary>
+    internal static bool TryParse(string? text, IReadOnlySet<char> separators, out decimal price)
+    {
         price = 0m;
         if (string.IsNullOrWhiteSpace(text) || text.Length > MaxLength)
             return false;
 
-        var separators = DecimalSeparators(culture);
         var normalized = new StringBuilder(text.Length);
         foreach (var c in text.Trim().Trim('₺').Trim())
         {

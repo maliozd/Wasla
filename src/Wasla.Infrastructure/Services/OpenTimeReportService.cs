@@ -25,7 +25,7 @@ public sealed class OpenTimeReportService(ITenantDbContextFactory dbFactory, Tim
         await using var db = await dbFactory.CreateAsync(tenantId, ct);
         var connected = await db.PlatformConnections.AsNoTracking().Where(c => c.IsActive).Select(c => c.Platform).Distinct().ToListAsync(ct);
         var reports = new List<PlatformOpenTime>();
-        foreach (var platform in filter.Platform is { } one ? [one] : Enum.GetValues<FoodPlatform>())
+        foreach (var platform in filter.Platform is { } one ? [one] : FoodPlatforms.WithProvider)
         {
             var stretches = db.PlatformBranchStatusPeriods.AsNoTracking().Where(p => p.Platform == platform);
             var inPeriod = await stretches
