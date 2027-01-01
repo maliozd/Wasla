@@ -74,6 +74,11 @@ public sealed class AuthenticationRateLimitConfigurationTests
         Assert.Equal((20, 5, TimeSpan.FromMinutes(5)), (options.TenantPasswordChange.PermitLimit, options.TenantPasswordChange.FailureLimit, options.TenantPasswordChange.Window));
         Assert.Same(options.TenantPasswordChange, options.CredentialRule(AuthenticationRateLimitPolicies.TenantPasswordChange));
         Assert.Same(options.TenantPasswordChange, options.For(AuthenticationRateLimitPolicies.TenantPasswordChange));
+        // Print Bridge device tokens (WAS-299): 30 missing or wrong tokens per network per 5 minutes.
+        Assert.Equal((600, 30, TimeSpan.FromMinutes(5)), (options.PrintBridgeDevice.PermitLimit, options.PrintBridgeDevice.FailureLimit, options.PrintBridgeDevice.Window));
+        Assert.Same(options.PrintBridgeDevice, options.CredentialRule(AuthenticationRateLimitPolicies.PrintBridgeDevice));
+        Assert.Same(options.PrintBridgeDevice, options.For(AuthenticationRateLimitPolicies.PrintBridgeDevice));
+        Assert.False(AuthenticationRateLimitPolicies.IsTenantScoped(AuthenticationRateLimitPolicies.PrintBridgeDevice));
         Assert.Equal((10, TimeSpan.FromHours(1)), (options.SignupSubmission.PermitLimit, options.SignupSubmission.Window));
         Assert.Equal((20, TimeSpan.FromMinutes(10)), (options.SignupCheckout.PermitLimit, options.SignupCheckout.Window));
         Assert.Equal((5, TimeSpan.FromHours(1)), (options.ContactSubmission.PermitLimit, options.ContactSubmission.Window));
@@ -139,6 +144,9 @@ public sealed class AuthenticationRateLimitConfigurationTests
     [InlineData("TenantPasswordChange", "PermitLimit", "0")]
     [InlineData("TenantPasswordChange", "FailureLimit", "0")]
     [InlineData("TenantPasswordChange", "Window", "00:00:00")]
+    [InlineData("PrintBridgeDevice", "PermitLimit", "0")]
+    [InlineData("PrintBridgeDevice", "FailureLimit", "0")]
+    [InlineData("PrintBridgeDevice", "Window", "00:00:00")]
     [InlineData("SignupSubmission", "PermitLimit", "0")]
     [InlineData("SignupCheckout", "Window", "00:00:00")]
     [InlineData("ContactSubmission", "PermitLimit", "0")]

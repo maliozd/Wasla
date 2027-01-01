@@ -91,16 +91,23 @@ public static class AuthenticationRateLimitPolicies
     /// <summary>The advisory panel-address check, <c>GET /signup/address-availability</c>. Partitioned by client network.</summary>
     public const string SignupAddressAvailability = "signup-address-availability";
 
+    /// <summary>
+    /// Print Bridge device tokens, <c>/api/print-bridge/*</c> of Web and Api and the device hub of Web (WAS-299).
+    /// Partitioned by client network. Only requests whose token is not known to belong to a registered device take part
+    /// (<see cref="PrintBridgeDeviceAttempts"/>), so a working device is never limited by its address.
+    /// </summary>
+    public const string PrintBridgeDevice = "auth-print-bridge-device";
+
     /// <summary>Whether the policy's partitions are per tenant (the tenant resolved from the host, never from the request body).</summary>
     public static bool IsTenantScoped(string policy) =>
         policy is TenantLogin or ApiCredentialValidation or TenantForgotPassword or TenantPasswordChange or TenantResetPassword;
 
     /// <summary>
-    /// Whether the policy limits password checks, with a separate limit for failed ones (<see cref="CredentialAttemptRule"/>,
+    /// Whether the policy limits password or device-token checks, with a separate limit for failed ones (<see cref="CredentialAttemptRule"/>,
     /// <see cref="CredentialAttemptLimiter"/>).
     /// </summary>
     public static bool IsCredentialCheck(string policy) =>
-        policy is TenantLogin or CentralAdminLogin or ApiCredentialValidation or TenantPasswordChange;
+        policy is TenantLogin or CentralAdminLogin or ApiCredentialValidation or TenantPasswordChange or PrintBridgeDevice;
 }
 
 /// <summary>
@@ -124,6 +131,13 @@ public sealed class AuthenticationRateLimitOptions
     /// guess spread over many networks.
     /// </summary>
     public CredentialAttemptRule TenantPasswordChange { get; set; } = new() { PermitLimit = 20, FailureLimit = 5, Window = TimeSpan.FromMinutes(5) };
+
+    /// <summary>
+    /// Print Bridge requests with a missing or wrong device token (WAS-299). <see cref="CredentialAttemptRule.FailureLimit"/>
+    /// is the limit that matters; <see cref="AuthenticationRateLimitRule.PermitLimit"/> bounds the checks of unknown tokens
+    /// that end in no failure, such as requests cancelled by the client or made while CentralDb is unavailable.
+    /// </summary>
+    public CredentialAttemptRule PrintBridgeDevice { get; set; } = new() { PermitLimit = 600, FailureLimit = 30, Window = TimeSpan.FromMinutes(5) };
 
     public AuthenticationRateLimitRule TenantForgotPassword { get; set; } = new() { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) };
 
@@ -169,6 +183,7 @@ public sealed class AuthenticationRateLimitOptions
         AuthenticationRateLimitPolicies.CentralAdminLogin => CentralAdminLogin,
         AuthenticationRateLimitPolicies.ApiCredentialValidation => ApiCredentialValidation,
         AuthenticationRateLimitPolicies.TenantPasswordChange => TenantPasswordChange,
+        AuthenticationRateLimitPolicies.PrintBridgeDevice => PrintBridgeDevice,
         AuthenticationRateLimitPolicies.TenantForgotPassword => TenantForgotPassword,
         AuthenticationRateLimitPolicies.TenantResetPassword => TenantResetPassword,
         AuthenticationRateLimitPolicies.SignupSubmission => SignupSubmission,
@@ -191,6 +206,7 @@ public sealed class AuthenticationRateLimitOptions
         AuthenticationRateLimitPolicies.CentralAdminLogin => CentralAdminLogin,
         AuthenticationRateLimitPolicies.ApiCredentialValidation => ApiCredentialValidation,
         AuthenticationRateLimitPolicies.TenantPasswordChange => TenantPasswordChange,
+        AuthenticationRateLimitPolicies.PrintBridgeDevice => PrintBridgeDevice,
         _ => throw new ArgumentOutOfRangeException(nameof(policy), policy, "Not a password-check policy.")
     };
 }
@@ -232,6 +248,7 @@ public sealed class AuthenticationRateLimitOptionsValidator : IValidateOptions<A
         Check(options.CentralAdminLogin, nameof(AuthenticationRateLimitOptions.CentralAdminLogin), failures);
         Check(options.ApiCredentialValidation, nameof(AuthenticationRateLimitOptions.ApiCredentialValidation), failures);
         Check(options.TenantPasswordChange, nameof(AuthenticationRateLimitOptions.TenantPasswordChange), failures);
+        Check(options.PrintBridgeDevice, nameof(AuthenticationRateLimitOptions.PrintBridgeDevice), failures);
         Check(options.TenantForgotPassword, nameof(AuthenticationRateLimitOptions.TenantForgotPassword), failures);
         Check(options.TenantPasswordResetEmails, nameof(AuthenticationRateLimitOptions.TenantPasswordResetEmails), failures);
         // A longer window would let someone use up a user's emails and leave the user without a working link once the
