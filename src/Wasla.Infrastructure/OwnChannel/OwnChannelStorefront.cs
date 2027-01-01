@@ -32,6 +32,12 @@ internal sealed class OwnChannelStorefront(
     private const int CodeLength = 5;
     private const string PlacedStatus = "Placed";
 
+    public async Task<bool> TakesOrdersAsync(Guid tenantId, CancellationToken ct)
+    {
+        await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        return await PublishedSettingsAsync(tenantId, db, ct).ConfigureAwait(false) is not null;
+    }
+
     public async Task<StorefrontView?> ReadAsync(Guid tenantId, CancellationToken ct)
     {
         await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);

@@ -172,6 +172,29 @@ public sealed class StorefrontWebTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/order")).StatusCode);
     }
 
+    /// <summary>A restaurant without a platform gets its orders from its own page, so no screen may say that none can arrive.</summary>
+    [Fact]
+    public async Task TheRestaurantsOwnPage_IsEnoughForTheScreens_WithoutAPlatform()
+    {
+        _host.SeedUser(_host.AlphaId, "owner@alpha.test", UserRole.Owner);
+        using var panel = _host.Client(TenantSessionWebHost.AlphaHost);
+        await panel.LoginAsync("owner@alpha.test");
+
+        Assert.Equal("Live", await SyncStateAsync());
+        foreach (var path in new[] { "/orders", "/dashboard" })
+            Assert.DoesNotContain("data-no-platform", await (await panel.GetAsync(path)).Content.ReadAsStringAsync(Ct));
+
+        await using (var scope = _host.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<IOwnChannelSettingsService>().StopAsync(_host.AlphaId, Ct);
+
+        Assert.Equal("NotConnected", await SyncStateAsync());
+        foreach (var path in new[] { "/orders", "/dashboard" })
+            Assert.Contains("data-no-platform", await (await panel.GetAsync(path)).Content.ReadAsStringAsync(Ct));
+
+        async Task<string?> SyncStateAsync() =>
+            (await (await panel.GetAsync("/orders/live-data")).Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("sync").GetProperty("state").GetString();
+    }
+
     private static object Order(string mode = "pickup", decimal total = 360m, string name = "Deneme Müşteri", object?[]? lines = null) => new
     {
         key = Guid.NewGuid().ToString("N"),

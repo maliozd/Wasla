@@ -110,3 +110,13 @@ internal static class OwnChannelTestKit
         ShownTotal: 360m,
         [new OwnChannelCartLine(Pizza, 1, [Large, Cheese], "Az pişmiş"), new OwnChannelCartLine(Ayran, 2, null, null)]);
 }
+
+/// <summary>A restaurant without the own channel, for tests that call a screen's action directly.</summary>
+internal sealed class NoOwnChannel : IOwnChannelStorefront
+{
+    public Task<bool> TakesOrdersAsync(Guid tenantId, CancellationToken ct) => Task.FromResult(false);
+    public Task<StorefrontView?> ReadAsync(Guid tenantId, CancellationToken ct) => Task.FromResult<StorefrontView?>(null);
+    public Task<StorefrontOrderResult> PlaceOrderAsync(Guid tenantId, StorefrontOrderRequest request, CancellationToken ct) =>
+        Task.FromResult(new StorefrontOrderResult(StorefrontOrderOutcome.Closed));
+    public Task<StorefrontOrderStatus?> ReadOrderAsync(Guid tenantId, string? statusKey, CancellationToken ct) => Task.FromResult<StorefrontOrderStatus?>(null);
+}

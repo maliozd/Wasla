@@ -9,6 +9,12 @@ namespace Wasla.Application.Abstractions.OwnChannel;
 /// </summary>
 public interface IOwnChannelStorefront
 {
+    /// <summary>
+    /// Whether orders can arrive from the restaurant's own page: released, with the right, and published. The opening hours
+    /// do not count, as for a platform. The panel asks it before it says that no order can arrive.
+    /// </summary>
+    Task<bool> TakesOrdersAsync(Guid tenantId, CancellationToken ct);
+
     /// <summary>The page as a customer may see it, or null when the restaurant has no published page.</summary>
     Task<StorefrontView?> ReadAsync(Guid tenantId, CancellationToken ct);
 

@@ -312,9 +312,11 @@ body.sf:has(dialog[open]) {
 }
 
 .sf-dialog__body,
-.sf-dialog form {
+.sf-dialog form,
+.sf-dialog [data-groups],
+.sf-dialog [data-only="delivery"] {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
 .sf-dialog__body { padding: 1rem; }
@@ -432,7 +434,10 @@ body.sf:has(dialog[open]) {
 
 .sf-line__words { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
 .sf-line__options { display: block; color: var(--sf-dim); font-size: 0.9375rem; }
-.sf-line__price { min-width: 5.5rem; text-align: end; font-weight: 600; }
+.sf-line__price { margin-inline-start: auto; font-weight: 600; }
+
+/* In the cart the buttons need the room: the name has a row of its own. */
+.sf-dialog .sf-line__words { flex-basis: 100%; }
 
 .sf-sums > div { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.125rem; }
 .sf-sums__total { font-size: 1.125rem; font-weight: 700; }

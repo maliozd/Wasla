@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wasla.Application.Abstractions.Deliveries;
 using Wasla.Application.Abstractions.Orders;
+using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.Abstractions.PlatformConnections;
 using Wasla.Application.Abstractions.Printing;
 using Wasla.Application.Abstractions.Setup;
@@ -381,6 +382,7 @@ public sealed class OrdersController : BaseController
         [FromServices] IYemeksepetiOrderIntakeReader yemeksepetiIntake,
         [FromServices] ILiveScreenPrintStatusReader printStatus,
         [FromServices] IOrderRefundReader refunds,
+        [FromServices] IOwnChannelStorefront ownChannel,
         CancellationToken ct = default)
     {
         var tenant = _currentTenant.CurrentTenant;
@@ -414,7 +416,13 @@ public sealed class OrdersController : BaseController
             var intake = connections.Any(connection => connection.Platform == FoodPlatform.Yemeksepeti)
                 ? await yemeksepetiIntake.GetAsync(tenant.Id, ct)
                 : null;
-            snapshot = snapshot with { Sync = LiveScreenSyncRules.Evaluate(connections, intake, snapshot.ServerTimeUtc) };
+            // The restaurant's own orders are stored in Wasla at once, so without a platform its published page is enough.
+            snapshot = snapshot with
+            {
+                Sync = connections.Count == 0 && await ownChannel.TakesOrdersAsync(tenant.Id, ct)
+                    ? new LiveScreenSyncStatus(LiveScreenSyncState.Live, LastSuccessfulSyncUtc: null, Platforms: [])
+                    : LiveScreenSyncRules.Evaluate(connections, intake, snapshot.ServerTimeUtc)
+            };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
