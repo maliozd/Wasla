@@ -48,7 +48,9 @@ public sealed class StorefrontWebTests : IAsyncLifetime
         var key = statusUrl.Split('#')[1];
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/order/status")).StatusCode);
-        Assert.Contains("data-state=\"New\" data-ended=\"false\"", await StatusAsync(client, key));
+        var waiting = await StatusAsync(client, key);
+        Assert.Contains("data-state=\"New\" data-ended=\"false\"", waiting);
+        Assert.Contains("Waiting for the restaurant's answer.", waiting);
         await ChangeOrderAsync(OrderStatus.ReadyForPickup);
         var ready = await StatusAsync(client, key);
         Assert.Contains("ready to pick up", ready);
@@ -61,6 +63,11 @@ public sealed class StorefrontWebTests : IAsyncLifetime
         await using (var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct))
             await db.Orders.ExecuteUpdateAsync(s => s.SetProperty(o => o.CancellationOrigin, OrderCancellationOrigin.OperatorRejected).SetProperty(o => o.CancellationReasonPlatform, FoodPlatform.OwnChannel).SetProperty(o => o.CancellationReasonCode, 2), Ct);
         Assert.Contains("A product in your order is not available right now.", await StatusAsync(client, key));
+
+        // Nobody answered in time (WAS-417).
+        await using (var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct))
+            await db.Orders.ExecuteUpdateAsync(s => s.SetProperty(o => o.CancellationOrigin, OrderCancellationOrigin.NotAnswered).SetProperty(o => o.CancellationReasonPlatform, (FoodPlatform?)null).SetProperty(o => o.CancellationReasonCode, (int?)null), Ct);
+        Assert.Contains("The restaurant did not answer your order in time.", await StatusAsync(client, key));
     }
 
     /// <summary>The page's own words for the choices, and a number in the browser's JSON, arrive as they were meant.</summary>

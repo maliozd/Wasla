@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.OwnChannel;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.CustomerData;
 using Wasla.UnitTests.Auth;
 
 namespace Wasla.UnitTests.OwnChannel;
@@ -62,6 +64,26 @@ public sealed class OwnChannelStorefrontTests : IAsyncLifetime
         var order = Assert.Single(await OrdersAsync());
         Assert.Equal((OrderFulfillmentMode.RestaurantCourier, 385m, 25m), (order.FulfillmentMode, order.TotalAmount, order.DeliveryFee));
         Assert.Equal(("Deneme Sokak 5, Kurgu Mahallesi", "Kurgu Mahallesi", "Zil bozuk"), (order.CustomerAddress, order.CustomerAddressArea, order.CustomerAddressDirections));
+    }
+
+    /// <summary>The 30-day removal (WAS-369) asks no platform: nothing the customer typed stays in an own-channel order.</summary>
+    [Fact]
+    public async Task ThirtyDaysAfterTheEnd_NothingTheCustomerTyped_IsLeft()
+    {
+        await PlaceAsync(Delivery());
+        var endedAt = DateTime.UtcNow;
+        await using (var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct))
+        {
+            await db.Orders.ExecuteUpdateAsync(s => s.SetProperty(o => o.InternalStatus, OrderStatus.Delivered).SetProperty(o => o.DeliveredAt, endedAt), Ct);
+            Assert.Equal(0, (await OrderCustomerDataRemover.RemoveDueAsync(db, endedAt.AddDays(29), () => true, TimeSpan.Zero, NullLogger.Instance, Ct)).Orders);
+            Assert.Equal(1, (await OrderCustomerDataRemover.RemoveDueAsync(db, endedAt.AddDays(30), () => true, TimeSpan.Zero, NullLogger.Instance, Ct)).Orders);
+        }
+
+        var order = Assert.Single(await OrdersAsync());
+        Assert.All(
+            [order.CustomerName, order.CustomerPhone, order.CustomerAddress, order.CustomerAddressArea, order.CustomerAddressDirections, order.CustomerNote, .. order.Items.Select(i => i.Notes)],
+            text => Assert.True(string.IsNullOrEmpty(text)));
+        Assert.Equal((385m, 2), (order.TotalAmount, order.Items.Count));
     }
 
     /// <summary>The browser's total is never stored: a total the catalog does not give places nothing.</summary>

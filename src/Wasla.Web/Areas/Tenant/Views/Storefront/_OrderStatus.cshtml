@@ -18,7 +18,7 @@
 }
 @if (cancelled)
 {
-    if (OrderRejectReasons.CustomerTextKey(Model.CancellationReasonCode) is { } reason)
+    if (OrderRejectReasons.CustomerTextKey(Model.CancellationOrigin, Model.CancellationReasonCode) is { } reason)
     {
         <p>@L[reason]</p>
     }
