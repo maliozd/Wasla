@@ -30,6 +30,15 @@ public static class PublicSiteUrls
     /// <summary>The privacy notice (KVKK Aydınlatma Metni) of the pilot application form.</summary>
     public const string PilotPrivacyNoticePath = "/pilot/privacy-notice";
 
+    /// <summary>The terms of use with the data processing terms as their annex (<c>LegalController</c>, WAS-314).</summary>
+    public const string TermsPath = "/terms";
+
+    /// <summary>The anchor of the data processing terms on <see cref="TermsPath"/>.</summary>
+    public const string DataProcessingFragment = "data-processing";
+
+    /// <summary>The privacy notice (KVKK Aydınlatma Metni) for business owners and staff (<c>LegalController</c>).</summary>
+    public const string UserPrivacyNoticePath = "/user-privacy-notice";
+
     /// <summary>The Trendyol GO Yemek integration page (<c>IntegrationsController</c>).</summary>
     public const string TrendyolGoIntegrationPath = "/integrations/trendyol-go";
 
@@ -96,5 +105,21 @@ public static class PublicSiteUrls
         };
 
         return builder.Uri.AbsoluteUri;
+    }
+
+    /// <summary>
+    /// A marketing page for a link on another host, in <paramref name="culture"/>. The language cookie is host-only, so
+    /// the link goes through <c>/culture/set</c> of the marketing host; without that the page would open in Turkish.
+    /// </summary>
+    public static string BuildUrlInLanguage(
+        HttpRequest request,
+        IWebHostEnvironment environment,
+        string marketingBaseDomain,
+        string path,
+        string culture)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var setLanguage = BuildCanonicalUrl(request, environment, marketingBaseDomain, "/culture/set");
+        return $"{setLanguage}?culture={Uri.EscapeDataString(culture)}&returnUrl={Uri.EscapeDataString(path)}";
     }
 }

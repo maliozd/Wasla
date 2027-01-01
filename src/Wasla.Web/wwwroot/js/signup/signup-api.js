@@ -110,7 +110,7 @@
             sendCode: function () { return write("POST", endpoints.phoneSend, {}); },
             verifyCode: function (code) { return write("POST", endpoints.phoneVerify, { code: code }); },
             changePhone: function (mobilePhone) { return write("PUT", endpoints.phone, { mobilePhone: mobilePhone }); },
-            submit: function () { return write("POST", endpoints.submit, {}); },
+            submit: function (body) { return write("POST", endpoints.submit, body || {}); },
             checkAddress: function (slug, signal) {
                 var base = endpoints.addressAvailability;
                 if (!base) {

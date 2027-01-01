@@ -231,6 +231,31 @@ public sealed partial class ContactPageWebTests : IAsyncLifetime
         Assert.DoesNotContain("data-contact-state=\"sent\"", page.Body);
     }
 
+    /// <summary>
+    /// WAS-314: no message is taken without the notice that says what happens to it. While one of its facts is missing the
+    /// page keeps the direct channels, and the notice, its footer link and the form are gone.
+    /// </summary>
+    [Fact]
+    public async Task WithoutTheFactsOfItsPrivacyNotice_ThePageKeepsTheChannels_AndTakesNoMessage()
+    {
+        var host = await StartAsync(new Dictionary<string, string?> { ["Wasla:LegalTexts:ControllerAddress"] = "" });
+        using var browser = Browser(host, "tr-TR");
+
+        var page = await browser.GetAsync(PublicSiteUrls.ContactPath);
+        Assert.Equal(HttpStatusCode.OK, page.Status);
+        Assert.Contains("data-contact-state=\"closed\"", page.Body);
+        Assert.Contains(Text("tr-TR", "Contact.Form.ClosedBody"), WebUtility.HtmlDecode(page.Body));
+        Assert.Contains($"href=\"mailto:{PublicSiteUrls.ContactEmail}\"", page.Body);
+        Assert.DoesNotContain("id=\"contact-form\"", page.Body);
+        Assert.DoesNotContain(Text("tr-TR", "Marketing.Contact.Lead"), WebUtility.HtmlDecode(page.Body));
+        Assert.DoesNotContain($"href=\"{PublicSiteUrls.PrivacyNoticePath}\"", page.Body);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync(PublicSiteUrls.PrivacyNoticePath)).Status);
+
+        var posted = await browser.PostFormAsync(PublicSiteUrls.ContactPath, Form(host.IssueAntiforgeryToken(browser)));
+        Assert.Equal(HttpStatusCode.NotFound, posted.Status);
+        Assert.False(await AnyStoredAsync());
+    }
+
     private async Task<SignupWebHost> StartAsync(
         IReadOnlyDictionary<string, string?>? configuration = null,
         Action<IServiceCollection>? configureServices = null)

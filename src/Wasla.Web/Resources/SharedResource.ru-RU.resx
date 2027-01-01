@@ -3566,16 +3566,14 @@
   <data name="Marketing.Pos.TablesPoint4" xml:space="preserve"><value>Счёт и оплата</value></data>
   <data name="Marketing.Pos.TouchTitle" xml:space="preserve"><value>Быстрый заказ касанием.</value></data>
   <data name="Marketing.PrivacyNotice.ApplyHeading" xml:space="preserve"><value>Как подать запрос</value></data>
-  <data name="Marketing.PrivacyNotice.ApplyTextAfter" xml:space="preserve"><value>. В зависимости от характера запроса он рассматривается бесплатно не позднее чем через 30 дней.</value></data>
-  <data name="Marketing.PrivacyNotice.ApplyTextBefore" xml:space="preserve"><value>Запросы, связанные с этими правами, можно направить по адресу</value></data>
   <data name="Marketing.PrivacyNotice.ControllerHeading" xml:space="preserve"><value>1. Оператор данных</value></data>
-  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>Ваши персональные данные обрабатывает Wasla как оператор данных.</value></data>
+  <data name="Marketing.PrivacyNotice.ControllerText" xml:space="preserve"><value>Ответственный за данные: {0} («Wasla»). Адрес: {1}. Эл. почта и телефон: {2}, {3}.</value></data>
   <data name="Marketing.PrivacyNotice.DataHeading" xml:space="preserve"><value>2. Какие персональные данные мы обрабатываем</value></data>
   <data name="Marketing.PrivacyNotice.DataText" xml:space="preserve"><value>Имя и фамилия, название ресторана, адрес электронной почты, номер телефона (если вы его указали), выбранная тема и текст сообщения, которые вы указываете в форме связи.</value></data>
   <data name="Marketing.PrivacyNotice.Eyebrow" xml:space="preserve"><value>Правовая информация</value></data>
   <data name="Marketing.PrivacyNotice.Intro" xml:space="preserve"><value>Настоящее уведомление подготовлено в соответствии со статьёй 10 Закона № 6698 о защите персональных данных («KVKK») и объясняет, как обрабатываются персональные данные, которые вы передаёте нам через форму связи на wasla.tr.</value></data>
   <data name="Marketing.PrivacyNotice.LegalBasisHeading" xml:space="preserve"><value>4. Способ сбора и правовое основание</value></data>
-  <data name="Marketing.PrivacyNotice.LegalBasisText" xml:space="preserve"><value>Данные собираются в электронном виде через форму связи на wasla.tr и обрабатываются на основаниях, предусмотренных пунктом 2 статьи 5 KVKK: непосредственная связь с заключением или исполнением договора (подпункт c) и законный интерес оператора данных при условии, что это не нарушает ваши основные права и свободы (подпункт f).</value></data>
+  <data name="Marketing.PrivacyNotice.LegalBasisText" xml:space="preserve"><value>Данные собираются через эту форму, частично автоматически. Если вы пишете, чтобы пользоваться Wasla, правовое основание — прямая связь с заключением договора (ст. 5/2-c Закона). Для остальных сообщений основание — наш интерес ответить вам (ст. 5/2-f).</value></data>
   <data name="Marketing.PrivacyNotice.MetaDescription" xml:space="preserve"><value>Как Wasla обрабатывает персональные данные, которые вы передаёте через форму связи, согласно турецкому закону о защите персональных данных (KVKK).</value></data>
   <data name="Marketing.PrivacyNotice.MetaTitle" xml:space="preserve"><value>Уведомление о конфиденциальности — Wasla</value></data>
   <data name="Marketing.PrivacyNotice.Purpose1" xml:space="preserve"><value>Чтобы получить ваш запрос, ответить на него и связаться с вами</value></data>
@@ -3583,18 +3581,12 @@
   <data name="Marketing.PrivacyNotice.Purpose3" xml:space="preserve"><value>Чтобы хранить переписку по вашему запросу</value></data>
   <data name="Marketing.PrivacyNotice.PurposesHeading" xml:space="preserve"><value>3. Для чего мы обрабатываем ваши данные</value></data>
   <data name="Marketing.PrivacyNotice.RetentionHeading" xml:space="preserve"><value>6. Как долго мы храним данные</value></data>
-  <data name="Marketing.PrivacyNotice.RetentionText" xml:space="preserve"><value>Данные хранятся столько, сколько нужно для ответа на запрос, и в течение сроков, установленных применимым законодательством; по истечении этих сроков они удаляются, уничтожаются или обезличиваются.</value></data>
-  <data name="Marketing.PrivacyNotice.Right1" xml:space="preserve"><value>Узнать, обрабатываются ли ваши персональные данные, и если да — запросить сведения об этом</value></data>
-  <data name="Marketing.PrivacyNotice.Right2" xml:space="preserve"><value>Узнать цель обработки и используются ли данные в соответствии с ней</value></data>
-  <data name="Marketing.PrivacyNotice.Right3" xml:space="preserve"><value>Знать третьих лиц в Турции или за рубежом, которым переданы данные</value></data>
-  <data name="Marketing.PrivacyNotice.Right4" xml:space="preserve"><value>Требовать исправления неполных или неверных данных, их удаления или уничтожения на условиях статьи 7 KVKK, а также уведомления об этом третьих лиц, которым данные были переданы</value></data>
-  <data name="Marketing.PrivacyNotice.Right5" xml:space="preserve"><value>Возражать против неблагоприятного для вас результата, полученного исключительно автоматизированным анализом</value></data>
-  <data name="Marketing.PrivacyNotice.Right6" xml:space="preserve"><value>Требовать возмещения ущерба, причинённого незаконной обработкой</value></data>
+  <data name="Marketing.PrivacyNotice.RetentionText" xml:space="preserve"><value>Мы удаляем сообщение через 90 дней после нашей последней переписки. В резервных копиях оно может оставаться ещё не более 30 дней. Если вы начнёте пользоваться Wasla, действует Уведомление о персональных данных для пользователей.</value></data>
   <data name="Marketing.PrivacyNotice.RightsHeading" xml:space="preserve"><value>7. Ваши права по статье 11 KVKK</value></data>
   <data name="Marketing.PrivacyNotice.Subtitle" xml:space="preserve"><value>О персональных данных, которые вы передаёте через форму связи</value></data>
   <data name="Marketing.PrivacyNotice.Title" xml:space="preserve"><value>Уведомление о конфиденциальности</value></data>
   <data name="Marketing.PrivacyNotice.TransfersHeading" xml:space="preserve"><value>5. Кому мы передаём ваши данные</value></data>
-  <data name="Marketing.PrivacyNotice.TransfersText" xml:space="preserve"><value>Ваши данные могут передаваться в объёме, необходимом для ответа на запрос, поставщикам, чьими услугами мы пользуемся, например электронной почты и хостинга. Если серверы этих поставщиков находятся за пределами Турции, передача осуществляется в соответствии со статьёй 9 KVKK. Данные также могут быть переданы уполномоченным государственным органам по их законному запросу.</value></data>
+  <data name="Marketing.PrivacyNotice.TransfersText" xml:space="preserve"><value>Ваше сообщение хранится у нашей хостинг-компании ({0}, Турция) и в нашем почтовом ящике Google. Серверы Google находятся за границей; передача идёт по стандартному договору из статьи 9 Закона. Если этого требует закон, мы передаём данные государственным органам.</value></data>
   <data name="Marketing.PrivacyNotice.Updated" xml:space="preserve"><value>Последнее обновление · {0}</value></data>
   <data name="Marketing.Pos.TouchLead" xml:space="preserve"><value>Крупные зоны касания, понятные категории и опции на одном экране. Даже в час пик заказ — это несколько касаний.</value></data>
   <data name="Marketing.Pos.TouchPoint1" xml:space="preserve"><value>Категории меню</value></data>
@@ -4882,7 +4874,7 @@
   <data name="Admin.Pilot.FindLink" xml:space="preserve"><value>Найти заявку человека</value></data>
   <data name="Admin.Pilot.Save" xml:space="preserve"><value>Сохранить</value></data>
   <data name="Admin.Pilot.Cancel" xml:space="preserve"><value>Отмена</value></data>
-  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Срок хранения вашей заявки истекает через {0} дней после нашего последнего содержательного контакта с вами или последнего изменения её статуса; затем заявка удаляется при ближайшей плановой очистке. Если ваше заведение участвует в пилоте, нужные с этого момента данные обрабатываются в отдельном клиентском процессе по его собственным правилам хранения.</value></data>
+  <data name="PilotPrivacy.RetentionText" xml:space="preserve"><value>Мы удаляем заявку при первой плановой очистке через {0} дней со дня её получения. Если за это время мы свяжемся или статус заявки изменится, срок начнётся заново с этого дня. Если вы присоединитесь к пилоту, действует Уведомление о персональных данных для пользователей.</value></data>
   <data name="PlatformManagement.Command.Busy" xml:space="preserve"><value>С этим филиалом уже выполняется другая операция. Повторите попытку чуть позже.</value></data>
   <data name="PlatformManagement.Command.ConnectionInactive" xml:space="preserve"><value>Это подключение к платформе неактивно; изменение не отправлено.</value></data>
   <data name="PlatformManagement.Command.CapabilityNotSupported" xml:space="preserve"><value>Wasla пока не поддерживает эту операцию для этой платформы.</value></data>
@@ -6560,4 +6552,157 @@
   <data name="Orders.Refund.RejectReason.5016" xml:space="preserve"><value>Чек отправлен клиенту повторно</value></data>
   <data name="Orders.Refund.RejectReason.5017" xml:space="preserve"><value>Примечания к товару не было или его нельзя было выполнить</value></data>
   <data name="Setup.Close" xml:space="preserve"><value>Закрыть и больше не показывать</value></data>
+  <data name="Legal.Version" xml:space="preserve"><value>Версия {0} · {1}</value></data>
+  <data name="Legal.BindingNote" xml:space="preserve"><value>Это перевод. Обязательную силу имеет турецкий текст.</value></data>
+  <data name="Legal.OpenTurkish" xml:space="preserve"><value>Открыть турецкий текст</value></data>
+  <data name="Legal.DraftTitle" xml:space="preserve"><value>Черновик</value></data>
+  <data name="Legal.DraftBody" xml:space="preserve"><value>Эта страница видна только в локальной среде разработки. В остальных средах ответ 404, пока не заданы эти настройки:</value></data>
+  <data name="Legal.Fact.Email" xml:space="preserve"><value>Эл. почта</value></data>
+  <data name="Legal.Fact.Phone" xml:space="preserve"><value>Телефон</value></data>
+  <data name="Legal.Fact.Hosting" xml:space="preserve"><value>Хостинг-компания</value></data>
+  <data name="Legal.Fact.PublishedOn" xml:space="preserve"><value>Дата публикации</value></data>
+  <data name="Legal.Links.Label" xml:space="preserve"><value>Юридические документы</value></data>
+  <data name="Legal.Notice.Title" xml:space="preserve"><value>Уведомление о персональных данных</value></data>
+  <data name="Legal.Notice.Subtitle" xml:space="preserve"><value>Для владельцев и сотрудников заведений</value></data>
+  <data name="Legal.Notice.MetaDescription" xml:space="preserve"><value>Какие ваши данные мы используем в Wasla, зачем и как долго.</value></data>
+  <data name="Legal.Notice.Intro" xml:space="preserve"><value>Здесь сказано, какие ваши данные мы используем, пока вы работаете с Wasla, зачем и как долго. Текст составлен по статье 10 турецкого Закона № 6698 о защите персональных данных («Закон»). Это не договор, и вашего согласия он не требует.</value></data>
+  <data name="Legal.Notice.S1.Heading" xml:space="preserve"><value>1. Ответственный за данные</value></data>
+  <data name="Legal.Notice.S2.Heading" xml:space="preserve"><value>2. Какие данные мы используем и зачем?</value></data>
+  <data name="Legal.Notice.S2.Data" xml:space="preserve"><value>Данные</value></data>
+  <data name="Legal.Notice.S2.Why" xml:space="preserve"><value>Зачем</value></data>
+  <data name="Legal.Notice.S2.Basis" xml:space="preserve"><value>Правовое основание</value></data>
+  <data name="Legal.Notice.S2.Row1.Data" xml:space="preserve"><value>Имя владельца, его эл. почта и мобильный телефон; название заведения, тип, адрес, ссылка на карту, телефон и эл. почта</value></data>
+  <data name="Legal.Notice.S2.Row1.Why" xml:space="preserve"><value>Чтобы принять регистрацию, настроить панель и связаться с вами по поводу сервиса</value></data>
+  <data name="Legal.Notice.S2.Row1.Basis" xml:space="preserve"><value>Заключение и исполнение договора (ст. 5/2-c). Если сторона договора не вы, а компания, то наш законный интерес (ст. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row2.Data" xml:space="preserve"><value>Имя пользователя, эл. почта, роль, настройки языка и писем; необратимый хеш пароля</value></data>
+  <data name="Legal.Notice.S2.Row2.Why" xml:space="preserve"><value>Вход в панель, экраны по роли, сброс пароля и письма с отчётами, которые вы включили</value></data>
+  <data name="Legal.Notice.S2.Row2.Basis" xml:space="preserve"><value>Для владельца: договор (ст. 5/2-c); для сотрудника: наш интерес оказывать услугу заведению (ст. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row3.Data" xml:space="preserve"><value>Время входа и выхода, IP-адрес, некоторые действия в панели (например, изменение цены)</value></data>
+  <data name="Legal.Notice.S2.Row3.Why" xml:space="preserve"><value>Чтобы защитить аккаунт, найти ошибку и показать, кто что изменил</value></data>
+  <data name="Legal.Notice.S2.Row3.Basis" xml:space="preserve"><value>Наш интерес оказывать безопасную услугу (ст. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row4.Data" xml:space="preserve"><value>Имя компьютера с принтером, имя принтера, время последнего подключения и IP-адрес</value></data>
+  <data name="Legal.Notice.S2.Row4.Why" xml:space="preserve"><value>Чтобы печатать чеки и находить неисправности</value></data>
+  <data name="Legal.Notice.S2.Row4.Basis" xml:space="preserve"><value>Наш интерес оказывать услугу заведению (ст. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row5.Data" xml:space="preserve"><value>Письма, которые вы нам пишете</value></data>
+  <data name="Legal.Notice.S2.Row5.Why" xml:space="preserve"><value>Чтобы ответить и решить вопрос</value></data>
+  <data name="Legal.Notice.S2.Row5.Basis" xml:space="preserve"><value>Для владельца: договор (ст. 5/2-c); для сотрудника: наш интерес ответить (ст. 5/2-f)</value></data>
+  <data name="Legal.Notice.S2.Row6.Data" xml:space="preserve"><value>Имя, эл. почта и заведение того, кто принял условия; дата и версия текста</value></data>
+  <data name="Legal.Notice.S2.Row6.Why" xml:space="preserve"><value>Чтобы можно было подтвердить принятие</value></data>
+  <data name="Legal.Notice.S2.Row6.Basis" xml:space="preserve"><value>Установление или защита права (ст. 5/2-e)</value></data>
+  <data name="Legal.Notice.S2.After" xml:space="preserve"><value>Мы не используем эти данные для рекламы и не продаём их. Ваш пароль не видим и мы.</value></data>
+  <data name="Legal.Notice.S3.Heading" xml:space="preserve"><value>3. Кому мы их передаём?</value></data>
+  <data name="Legal.Notice.S3.Hosting.Lead" xml:space="preserve"><value>Наша хостинг-компания:</value></data>
+  <data name="Legal.Notice.S3.Hosting" xml:space="preserve"><value>{0}. Данные хранятся на её сервере в Турции.</value></data>
+  <data name="Legal.Notice.S3.Google.Lead" xml:space="preserve"><value>Google (наша почтовая служба):</value></data>
+  <data name="Legal.Notice.S3.Google" xml:space="preserve"><value>письма, которые мы отправляем вам и получаем от вас. Её серверы находятся за границей. Передача идёт по стандартному договору из статьи 9 Закона.</value></data>
+  <data name="Legal.Notice.S3.Authorities.Lead" xml:space="preserve"><value>Государственные органы:</value></data>
+  <data name="Legal.Notice.S3.Authorities" xml:space="preserve"><value>только если этого требует закон (ст. 5/2-ç).</value></data>
+  <data name="Legal.Notice.S4.Heading" xml:space="preserve"><value>4. Как мы их получаем?</value></data>
+  <data name="Legal.Notice.S4.Text1" xml:space="preserve"><value>Из формы регистрации или приглашения, из панели и из писем. Время входа и IP-адрес записываются автоматически, остальное вы пишете сами. Если вы сотрудник, аккаунт открывает руководитель вашего заведения: он вводит ваше имя и эл. почту.</value></data>
+  <data name="Legal.Notice.S4.Text2" xml:space="preserve"><value>Мы используем только cookie, нужные для работы сайта: сеанс, безопасность и язык. Рекламных и отслеживающих cookie нет.</value></data>
+  <data name="Legal.Notice.S5.Heading" xml:space="preserve"><value>5. Как долго мы их храним?</value></data>
+  <data name="Legal.Notice.S5.Item1" xml:space="preserve"><value>Ваш аккаунт: пока заведение пользуется Wasla. Если руководитель удалит аккаунт, он удаляется сразу; запись о ваших действиях остаётся, пока заведение не уйдёт.</value></data>
+  <data name="Legal.Notice.S5.Item2" xml:space="preserve"><value>Всё, что не названо ниже: удаляется в течение 30 дней после ухода заведения.</value></data>
+  <data name="Legal.Notice.S5.Item3" xml:space="preserve"><value>Неотправленная форма: не более 3 дней.</value></data>
+  <data name="Legal.Notice.S5.Item4" xml:space="preserve"><value>Журналы сервера: не более 90 дней.</value></data>
+  <data name="Legal.Notice.S5.Item5" xml:space="preserve"><value>Переписка по эл. почте: не более 1 года после ухода заведения.</value></data>
+  <data name="Legal.Notice.S5.Item6" xml:space="preserve"><value>Запись о принятии условий: 10 лет после ухода заведения, то есть законный срок для требований.</value></data>
+  <data name="Legal.Notice.S5.Item7" xml:space="preserve"><value>Удалённые данные могут оставаться в резервных копиях ещё не более 30 дней.</value></data>
+  <data name="Legal.Notice.S6.Heading" xml:space="preserve"><value>6. Ваши права</value></data>
+  <data name="Legal.Notice.S6.Text1" xml:space="preserve"><value>По правам из статьи 11 Закона вы можете обратиться к нам: с вашего адреса эл. почты, записанного у нас, на {0} или письменно по нашему адресу. Ответим не позже чем через 30 дней и бесплатно. Если ответа недостаточно, вы можете пожаловаться в Совет по защите персональных данных Турции.</value></data>
+  <data name="Legal.Notice.S6.Text2" xml:space="preserve"><value>За данные клиентов, которые делают заказ, отвечает ресторан. Правила — в документе «{0}».</value></data>
+  <data name="Legal.Terms.Title" xml:space="preserve"><value>Условия использования</value></data>
+  <data name="Legal.Terms.Subtitle" xml:space="preserve"><value>Для бесплатного пилота и платного использования</value></data>
+  <data name="Legal.Terms.MetaDescription" xml:space="preserve"><value>Условия между Wasla и вашим заведением и правила обработки данных клиентов.</value></data>
+  <data name="Legal.Terms.S1.Heading" xml:space="preserve"><value>1. Кто с кем договаривается?</value></data>
+  <data name="Legal.Terms.S1.Text" xml:space="preserve"><value>Эти условия действуют между {0} ({1}), кто управляет Wasla, и заведением, которое пользуется Wasla. Тот, кто их принимает, заявляет, что вправе действовать от имени заведения. Wasla предназначена для бизнеса, а не для личного пользования.</value></data>
+  <data name="Legal.Terms.S2.Heading" xml:space="preserve"><value>2. Что делает Wasla?</value></data>
+  <data name="Legal.Terms.S2.Text" xml:space="preserve"><value>Собирает заказы подключённых вами платформ доставки в одном месте, передаёт платформе ваш ответ, отправляет чек на ваш принтер и показывает отчёты о продажах. Какие функции включены, видно в вашей панели.</value></data>
+  <data name="Legal.Terms.S3.Heading" xml:space="preserve"><value>3. Бесплатный пилот</value></data>
+  <data name="Legal.Terms.S3.Item1" xml:space="preserve"><value>Пилот бесплатный. Карту мы не просим. Сам по себе он не становится платным.</value></data>
+  <data name="Legal.Terms.S3.Item2" xml:space="preserve"><value>Продукт ещё развивается: экраны и функции могут меняться, возможны ошибки.</value></data>
+  <data name="Legal.Terms.S3.Item3" xml:space="preserve"><value>Вы можете уйти в любой день. Если пилот завершаем мы, предупредим не менее чем за 14 дней.</value></data>
+  <data name="Legal.Terms.S4.Heading" xml:space="preserve"><value>4. Платное использование</value></data>
+  <data name="Legal.Terms.S4.Item1" xml:space="preserve"><value>Цену, НДС и период оплаты мы показываем заранее. Без вашего согласия ничего не списываем.</value></data>
+  <data name="Legal.Terms.S4.Item2" xml:space="preserve"><value>Если цена меняется, предупредим не менее чем за 30 дней. Новая цена начнёт действовать в следующем периоде, если вы её подтвердите. Если нет, сервис закончится в конце периода.</value></data>
+  <data name="Legal.Terms.S4.Item3" xml:space="preserve"><value>Отменить можно в любое время. Сервис работает до конца оплаченного периода.</value></data>
+  <data name="Legal.Terms.S5.Heading" xml:space="preserve"><value>5. Что мы ждём от вас</value></data>
+  <data name="Legal.Terms.S5.Item1" xml:space="preserve"><value>Договоры с платформами, меню, цены и своевременный ответ на заказы — ваша ответственность.</value></data>
+  <data name="Legal.Terms.S5.Item2" xml:space="preserve"><value>Подключайте только свой магазин. Берегите данные доступа к платформам и пароли.</value></data>
+  <data name="Legal.Terms.S5.Item3" xml:space="preserve"><value>Заводите каждому сотруднику отдельный аккаунт. Удаляйте аккаунт того, кто уволился.</value></data>
+  <data name="Legal.Terms.S5.Item4" xml:space="preserve"><value>Если вы включите автоматическое принятие, заказы принимаются от вашего имени.</value></data>
+  <data name="Legal.Terms.S5.Item5" xml:space="preserve"><value>Если Wasla недоступна, следите за заказами на экране самой платформы.</value></data>
+  <data name="Legal.Terms.S5.Item6" xml:space="preserve"><value>Чек Wasla нужен кухне и доставке; он не заменяет счёт, фискальный чек или официальный документ.</value></data>
+  <data name="Legal.Terms.S6.Heading" xml:space="preserve"><value>6. Чего мы не обещаем</value></data>
+  <data name="Legal.Terms.S6.Item1.Lead" xml:space="preserve"><value>Работа без перерывов.</value></data>
+  <data name="Legal.Terms.S6.Item1" xml:space="preserve"><value>Wasla может остановиться или работать с задержкой. Мы чиним так быстро, как можем, но срок не обещаем.</value></data>
+  <data name="Legal.Terms.S6.Item2.Lead" xml:space="preserve"><value>Платформы.</value></data>
+  <data name="Legal.Terms.S6.Item2" xml:space="preserve"><value>Trendyol Go, Yemeksepeti и другие платформы не наши. Они могут изменить правила, прервать связь, прислать заказ с опозданием или отменить его.</value></data>
+  <data name="Legal.Terms.S6.Item3.Lead" xml:space="preserve"><value>Чек на бумаге.</value></data>
+  <data name="Legal.Terms.S6.Item3" xml:space="preserve"><value>Надпись «Отправлено на принтер» значит, что Windows поставила чек в очередь печати. Она не доказывает, что чек вышел на бумаге: могла закончиться бумага или краска, принтер мог быть выключен.</value></data>
+  <data name="Legal.Terms.S6.Item4.Lead" xml:space="preserve"><value>Отчёты.</value></data>
+  <data name="Legal.Terms.S6.Item4" xml:space="preserve"><value>Они для справки. Для расчётов с платформой и налогов главными считаются записи платформы.</value></data>
+  <data name="Legal.Terms.S7.Heading" xml:space="preserve"><value>7. Ответственность</value></data>
+  <data name="Legal.Terms.S7.Item1" xml:space="preserve"><value>За вред, причинённый умышленно или по грубой неосторожности, мы отвечаем без ограничений.</value></data>
+  <data name="Legal.Terms.S7.Item2" xml:space="preserve"><value>В остальном мы не отвечаем за такие потери, как пропущенный заказ, штраф платформы или упущенная прибыль. По другим видам вреда наша общая ответственность не превышает суммы, которую вы заплатили нам за последние 12 месяцев.</value></data>
+  <data name="Legal.Terms.S7.Item3" xml:space="preserve"><value>В бесплатном пилоте мы не возмещаем вред, вызванный нашей лёгкой неосторожностью.</value></data>
+  <data name="Legal.Terms.S7.Item4" xml:space="preserve"><value>Права, которые закон не разрешает ограничивать, остаются за вами.</value></data>
+  <data name="Legal.Terms.S8.Heading" xml:space="preserve"><value>8. Персональные данные</value></data>
+  <data name="Legal.Terms.S8.Text" xml:space="preserve"><value>О ваших данных и данных ваших сотрудников говорит документ «{0}». К данным клиентов, которые делают заказ, применяется Приложение 1 «{1}»; Приложение 1 — часть этого договора.</value></data>
+  <data name="Legal.Terms.S9.Heading" xml:space="preserve"><value>9. Приостановка и окончание</value></data>
+  <data name="Legal.Terms.S9.Item1" xml:space="preserve"><value>Мы можем приостановить аккаунт при серьёзном нарушении, угрозе безопасности или неоплате. Если это не срочно, сначала предупредим и дадим 7 дней на исправление.</value></data>
+  <data name="Legal.Terms.S9.Item2" xml:space="preserve"><value>Когда договор заканчивается, ваши данные удаляются в течение 30 дней. До этого вы можете запросить отчёты в PDF или Excel.</value></data>
+  <data name="Legal.Terms.S9.Item3" xml:space="preserve"><value>Документы, которые вы обязаны хранить по закону, храните сами. Wasla — не архив.</value></data>
+  <data name="Legal.Terms.S10.Heading" xml:space="preserve"><value>10. Изменение условий</value></data>
+  <data name="Legal.Terms.S10.Text" xml:space="preserve"><value>Мы покажем вам новую версию и напишем, что изменилось. Изменение не в вашу пользу не действует, пока вы его не примете. Если не примете, можете прекратить договор; деньги за оставшийся срок мы вернём.</value></data>
+  <data name="Legal.Terms.S11.Heading" xml:space="preserve"><value>11. Права</value></data>
+  <data name="Legal.Terms.S11.Text" xml:space="preserve"><value>Программа и бренд Wasla принадлежат нам; вам мы даём право пользования. Меню, заказы и отчёты принадлежат вам.</value></data>
+  <data name="Legal.Terms.S12.Heading" xml:space="preserve"><value>12. Связь и право</value></data>
+  <data name="Legal.Terms.S12.Text" xml:space="preserve"><value>Мы уведомляем друг друга по эл. почте: вас — по адресу из вашего аккаунта, нас — по адресу {0}. Уведомления, для которых закон требует особой формы, направляются в этой форме. Применяется право Турции; подсудность определяет закон. Если перевод расходится с турецким текстом, действует турецкий текст. Этот текст можно сохранить и распечатать; по запросу пришлём версию, которую вы приняли.</value></data>
+  <data name="Legal.Annex.Name" xml:space="preserve"><value>Условия обработки данных</value></data>
+  <data name="Legal.Annex.Title" xml:space="preserve"><value>Приложение 1. Условия обработки данных</value></data>
+  <data name="Legal.Annex.S1.Heading" xml:space="preserve"><value>1. Кто за что отвечает?</value></data>
+  <data name="Legal.Annex.S1.Text" xml:space="preserve"><value>Для персональных данных ваших клиентов, которые делают заказ, и ваших курьеров ответственный за данные — вы, а Wasla — обработчик. Мы обрабатываем эти данные только от вашего имени и по вашему указанию. Эти условия и ваш выбор в панели и есть ваше указание. Если указание покажется нам незаконным, мы вам скажем.</value></data>
+  <data name="Legal.Annex.S2.Heading" xml:space="preserve"><value>2. Какие данные?</value></data>
+  <data name="Legal.Annex.S2.Who" xml:space="preserve"><value>Кто</value></data>
+  <data name="Legal.Annex.S2.Data" xml:space="preserve"><value>Данные</value></data>
+  <data name="Legal.Annex.S2.Row1.Who" xml:space="preserve"><value>Тот, кто делает заказ</value></data>
+  <data name="Legal.Annex.S2.Row1.Data" xml:space="preserve"><value>Имя, телефон и код для звонка, адрес, местоположение, описание пути, примечание к заказу, код самовывоза, состав и сумма заказа, примечание к возврату и ссылка на фото, если есть, сообщение платформы</value></data>
+  <data name="Legal.Annex.S2.Row2.Who" xml:space="preserve"><value>Курьер (если функция включена)</value></data>
+  <data name="Legal.Annex.S2.Row2.Data" xml:space="preserve"><value>Имя, телефон, доставки и их время</value></data>
+  <data name="Legal.Annex.S2.After" xml:space="preserve"><value>В примечании к заказу могут быть сведения о здоровье, например об аллергии. Мы показываем его только для приготовления заказа.</value></data>
+  <data name="Legal.Annex.S3.Heading" xml:space="preserve"><value>3. Для чего?</value></data>
+  <data name="Legal.Annex.S3.Text" xml:space="preserve"><value>Чтобы показать заказ, следить за приготовлением и доставкой, напечатать чек, ответить платформе, составить отчёты и найти ошибки связи с платформой. Для другого мы их не используем: не рекламируем, не продаём и не пишем вашим клиентам от себя.</value></data>
+  <data name="Legal.Annex.S4.Heading" xml:space="preserve"><value>4. Откуда приходят и куда уходят?</value></data>
+  <data name="Legal.Annex.S4.Item1" xml:space="preserve"><value>Приходят с платформы, с которой пришёл заказ. Статус заказа и ваш ответ уходят на ту же платформу. В своей работе платформы сами отвечают за данные.</value></data>
+  <data name="Legal.Annex.S4.Item2" xml:space="preserve"><value>В Wasla эти данные видит только тот, кому это нужно по работе, и только для поддержки и устранения ошибок.</value></data>
+  <data name="Legal.Annex.S4.Item3" xml:space="preserve"><value>Наш единственный субподрядчик — хостинг-компания: {0}. Сервер находится в Турции. Мы возлагаем на неё те же обязанности по защите. О новой компании предупредим за 14 дней; если вы не согласны, можете прекратить договор.</value></data>
+  <data name="Legal.Annex.S4.Item4" xml:space="preserve"><value>Данные клиентов по эл. почте мы не отправляем. Кроме ответа платформе, без вашего указания за границу их не передаём.</value></data>
+  <data name="Legal.Annex.S5.Heading" xml:space="preserve"><value>5. Как долго хранятся?</value></data>
+  <data name="Legal.Annex.S5.Item1" xml:space="preserve"><value>Имя клиента, телефон, адрес, местоположение и примечания: удаляются через 30 дней после завершения заказа. Товары, сумма и время остаются для отчётов.</value></data>
+  <data name="Legal.Annex.S5.Item2" xml:space="preserve"><value>Данные заказа, который не отмечен завершённым, хранятся, пока заказ не закроют.</value></data>
+  <data name="Legal.Annex.S5.Item3" xml:space="preserve"><value>Записи обмена сообщениями с платформой (для поиска ошибок): не более 30 дней.</value></data>
+  <data name="Legal.Annex.S5.Item4" xml:space="preserve"><value>Телефон удалённого курьера стирается сразу; имя остаётся в прошлых доставках.</value></data>
+  <data name="Legal.Annex.S5.Item5" xml:space="preserve"><value>Когда договор заканчивается, всё удаляется в течение 30 дней.</value></data>
+  <data name="Legal.Annex.S5.Item6" xml:space="preserve"><value>Удалённые данные могут оставаться в резервных копиях ещё не более 30 дней. Если восстановим копию, удалим их снова.</value></data>
+  <data name="Legal.Annex.S6.Heading" xml:space="preserve"><value>6. Как защищены?</value></data>
+  <data name="Legal.Annex.S6.Text" xml:space="preserve"><value>Данные каждого заведения хранятся в отдельной базе. Соединение зашифровано (HTTPS). Ключи платформ хранятся в зашифрованном виде, пароли пользователей прочитать нельзя. Каждый открывает только экраны по своей роли. Резервная копия делается каждый день. Данные клиентов мы держим в тайне, и это обещание действует и после окончания договора.</value></data>
+  <data name="Legal.Annex.S7.Heading" xml:space="preserve"><value>7. Если произошла утечка</value></data>
+  <data name="Legal.Annex.S7.Text" xml:space="preserve"><value>Если данные ваших клиентов попали к постороннему, мы сообщим вам без промедления, не позже чем через 48 часов после того, как узнали. Напишем, что произошло, кого это коснулось и что мы сделали. Уведомить Совет и клиентов — ваша обязанность; нужные сведения мы дадим. Срок уведомления Совета — 72 часа с момента, когда узнали вы.</value></data>
+  <data name="Legal.Annex.S8.Heading" xml:space="preserve"><value>8. Обращения и проверка</value></data>
+  <data name="Legal.Annex.S8.Text" xml:space="preserve"><value>Если ваш клиент напишет нам о своих правах, мы передадим это вам и не будем отвечать вместо вас. Поможем найти, исправить или удалить данные. Чтобы показать, что мы соблюдаем эти условия, ответим на ваши вопросы письменно; при необходимости вы можете провести проверку в заранее согласованный день.</value></data>
+  <data name="Legal.Annex.S9.Heading" xml:space="preserve"><value>9. Ваши обязанности</value></data>
+  <data name="Legal.Annex.S9.Item1" xml:space="preserve"><value>Объяснить клиентам и курьерам, как вы используете их данные.</value></data>
+  <data name="Legal.Annex.S9.Item2" xml:space="preserve"><value>Использовать данные клиента только для его заказа; не слать рекламу без разрешения.</value></data>
+  <data name="Legal.Annex.S9.Item3" xml:space="preserve"><value>Беречь напечатанные чеки и уничтожать их, когда они больше не нужны.</value></data>
+  <data name="Signup.Terms.Accept" xml:space="preserve"><value>Я прочитал(а) документ «{0}» и приложение «{1}» и принимаю их от имени моего заведения.</value></data>
+  <data name="Signup.Terms.NoticeLine" xml:space="preserve"><value>Как мы используем ваши данные: {0}</value></data>
+  <data name="Signup.Terms.Required" xml:space="preserve"><value>Чтобы продолжить, примите Условия использования.</value></data>
+  <data name="Signup.Terms.NotAccepted" xml:space="preserve"><value>Условия использования не приняты или за это время изменились. Обновите страницу и попробуйте снова.</value></data>
+  <data name="Settings.LegalTexts.Description" xml:space="preserve"><value>Условия между нами и вашим заведением и то, как мы используем ваши данные.</value></data>
+  <data name="Settings.LegalTexts.TermsHint" xml:space="preserve"><value>Здесь же Приложение 1 о данных клиентов.</value></data>
+  <data name="Settings.LegalTexts.Open" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Contact.Form.ClosedBody" xml:space="preserve"><value>Форма сообщений сейчас закрыта. Свяжитесь с нами по эл. почте или телефону на этой странице.</value></data>
+  <data name="Marketing.PrivacyNotice.RightsText" xml:space="preserve"><value>По правам из статьи 11 Закона вы можете обратиться к нам.</value></data>
+  <data name="Marketing.PrivacyNotice.ApplyText" xml:space="preserve"><value>Обращение можно отправить с адреса эл. почты, с которого вы нам писали, на {0} или письменно по нашему адресу. Ответим не позже чем через 30 дней и бесплатно.</value></data>
 </root>

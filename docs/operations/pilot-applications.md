@@ -77,14 +77,20 @@ The values are shown as configured, in every UI language; write them in Turkish.
 
 The notice's "How long it is kept" section starts with a fixed, translated sentence (`PilotPrivacy.RetentionText`) whose
 number of days comes from the rule the cleanup runs (`PilotApplicationRetention.PeriodDays`, 90), so the notice cannot
-state a different period. The sentence says that the retention period **ends** 90 days after the last meaningful
-contact or status change and that the application is then deleted by the next scheduled cleanup; it does not promise
-deletion at the exact instant, because the cleanup runs periodically. The wording in all four languages is **awaiting
-legal approval** ([WAS-224](https://linear.app/wasla-food/issue/WAS-224)). `Retention` then adds what the fixed sentence does not say. An example, to be approved by the
-legal adviser before use, not a legal text:
+state a different period. The sentence says that the period starts when the application is received, starts again with
+each contact or status change, and that the next scheduled cleanup after it deletes the application; it does not promise
+deletion at the exact instant, because the cleanup runs periodically. It also names the users' privacy notice, which
+applies once a restaurant joins the pilot; publish that first ([legal-texts.md](legal-texts.md)). The owner accepted the
+wording on 1 January 2027 (WAS-314); a lawyer has not reviewed it ([WAS-224](https://linear.app/wasla-food/issue/WAS-224)).
+
+The accepted values for the other texts; what stands in square brackets comes from the deployment. They are true only
+with a server in Türkiye, the Google contract and the cleanup schedule of [legal-texts.md](legal-texts.md):
 
 ```text
-Wasla:PilotApplication:PrivacyNotice:Retention = "Süre dolduktan sonraki ilk planlı temizlikte başvurudaki kişisel veriler (restoran adı, il, yetkili adı, telefon, e-posta ve not) aktif veritabanından silinir; silme işlemi kişisel veri içermeyen bir kayıtla üç yıl belgelenir. Silinen veriler, yedeklerin saklama süresi dolana kadar korunan yedeklerde kalabilir."
+LegalBasis     = "Sözleşmenin kurulmasıyla doğrudan ilgili olması (Kanun m. 5/2-c). Bir şirket adına başvurduysanız başvuruyu yanıtlama menfaatimiz (m. 5/2-f)."
+Transfers      = "Başvurunuz sunucu firmamızda ([sunucu firması], Türkiye) durur. E-postayla yazışırsak yazışma Google’da da durur; sunucuları yurt dışındadır, aktarım Kanun’un 9. maddesindeki standart sözleşmeyle yapılır."
+Retention      = "Yedeklerde en çok 30 gün daha kalabilir. Başvurunun silindiğini gösteren ve kişisel bilgi içermeyen kayıt 3 yıl saklanır."
+RequestChannel = "Bize yazdığınız e-posta adresinden [e-posta] veya yazılı olarak adresimize. En geç 30 gün içinde ücretsiz yanıtlarız."
 ```
 
 ### Before production
@@ -117,8 +123,8 @@ These are inputs the company must provide or work that must be done; none of the
 6. The CentralDb migrations `AddPilotApplications` and `AddPilotApplicationRetention` applied
    ([migrations.md](migrations.md)).
 
-The existing contact form notice at `/privacy-notice` also names the controller only as "Wasla"; that gap is separate
-from this form.
+The facts of the terms of use and of the other privacy notices are their own settings, `Wasla:LegalTexts`
+([legal-texts.md](legal-texts.md)).
 
 ## Abuse protection
 

@@ -789,6 +789,20 @@ body.wasla-tenant.wasla-app .wasla-notification-settings-modal .wasla-notificati
   background: linear-gradient(180deg, rgba(255,107,53,.10), rgba(255,138,91,.06));
 }
 
+/* The privacy notice and the terms of use under the sign-in card (WAS-314) */
+.wasla-auth-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+  margin-top: 20px;
+  font-size: .875rem;
+}
+
+.wasla-auth-legal a {
+  color: inherit;
+}
+
 /* Canonical Wasla logo (images/brand/wasla-logo.svg via _WaslaLogo): fixed height, width follows the aspect ratio.
    landing.css carries the same base rule for the public pages. */
 .wasla-logo {

@@ -3,10 +3,12 @@
 @using Wasla.Web.Models.Marketing
 @using Microsoft.Extensions.Options
 @using Wasla.Infrastructure.Options
+@using Wasla.Web.Legal
 @using Wasla.Web.Routing
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
 @inject IOptions<TenantOnboardingOptions> Onboarding
 @inject IOptions<MarketingSiteOptions> MarketingSite
+@inject IOptions<LegalTextOptions> LegalOptions
 @inject IWebHostEnvironment Environment
 @{
     var returnUrl = Model ?? "/";
@@ -106,7 +108,10 @@
         </div>
         <div class="wm-footer__bottom">
             <p class="m-0">@L["Marketing.Footer.Copyright", DateTime.UtcNow.Year]</p>
-            <a class="wm-footer__legal" href="@PublicSiteUrls.PrivacyNoticePath">@L["Marketing.PrivacyNotice.Title"]</a>
+            @if (new LegalTexts(LegalOptions, Environment).ContactNoticeIsOpen)
+            {
+                <a class="wm-footer__legal" href="@PublicSiteUrls.PrivacyNoticePath">@L["Marketing.PrivacyNotice.Title"]</a>
+            }
             <p class="m-0">@L["Marketing.Footer.MadeFor"]</p>
         </div>
     </div>

@@ -184,6 +184,7 @@ internal sealed class TenantVisualWebHost : IAsyncDisposable
         services.AddScoped<IAuthorizationHandler, TenantRoleAuthorizationHandler>();
         services.AddScoped<ITenantNavigationAuthorizationService, TenantNavigationAuthorizationService>();
         services.AddScoped<Wasla.Web.Ui.NoPlatformReader>();
+        services.Configure<Wasla.Web.Legal.LegalTextOptions>(builder.Configuration.GetSection(Wasla.Web.Legal.LegalTextOptions.SectionName));
         services.AddWaslaTenantLandingPages();
         // The report export endpoint's gate, as in Web Program.cs (WAS-184).
         services.AddWaslaReportExports();

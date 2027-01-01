@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Contact;
 using Wasla.Infrastructure.Security.RateLimiting;
+using Wasla.Web.Legal;
 using Wasla.Web.Models.Marketing;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -18,6 +20,8 @@ namespace Wasla.Web.Controllers;
 /// and shows the thank-you state, so a reload does not send it again. The page is part of the full marketing site and
 /// answers 404, for GET and POST, until it is published (<see cref="MarketingSiteOptions"/>), and on every host but the
 /// marketing host (<see cref="MarketingHostRequiredAttribute"/>), so no tenant address repeats it or takes a message.
+/// While the form's privacy notice lacks a fact (<see cref="LegalTexts.ContactNoticeIsOpen"/>, WAS-314) the page shows
+/// only the direct channels and takes no message.
 /// </summary>
 [AllowAnonymous]
 [MarketingHostRequired]
@@ -31,15 +35,21 @@ public sealed class ContactController : Controller, IAuthenticationRateLimitResp
 
     private readonly IContactMessageService _messages;
     private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly IOptions<LegalTextOptions> _legalTexts;
+    private readonly IWebHostEnvironment _environment;
     private readonly ILogger<ContactController> _logger;
 
     public ContactController(
         IContactMessageService messages,
         IStringLocalizer<SharedResource> localizer,
+        IOptions<LegalTextOptions> legalTexts,
+        IWebHostEnvironment environment,
         ILogger<ContactController> logger)
     {
         _messages = messages;
         _localizer = localizer;
+        _legalTexts = legalTexts;
+        _environment = environment;
         _logger = logger;
     }
 
@@ -48,6 +58,7 @@ public sealed class ContactController : Controller, IAuthenticationRateLimitResp
     {
         var model = new ContactFormViewModel
         {
+            Closed = !FormIsOpen,
             Sent = TempData[SentTempDataKey] is true
         };
         return View(model);
@@ -59,6 +70,9 @@ public sealed class ContactController : Controller, IAuthenticationRateLimitResp
     [HttpPost(PublicSiteUrls.ContactPath)]
     public async Task<IActionResult> Index(ContactFormViewModel model, CancellationToken ct)
     {
+        if (!FormIsOpen)
+            return NotFound();
+
         // A filled honeypot is an automated submission: it is answered like a stored message and nothing is kept.
         if (!string.IsNullOrWhiteSpace(model.Website))
         {
@@ -106,6 +120,9 @@ public sealed class ContactController : Controller, IAuthenticationRateLimitResp
         result.StatusCode = StatusCodes.Status429TooManyRequests;
         return Task.FromResult<IActionResult>(result);
     }
+
+    /// <summary>No message is taken without the notice that says what happens to it.</summary>
+    private bool FormIsOpen => new LegalTexts(_legalTexts, _environment).ContactNoticeIsOpen;
 
     private void Validate(ContactFormViewModel model)
     {

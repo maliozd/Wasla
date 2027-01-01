@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Data.Sqlite;
 using Wasla.UnitTests.DevelopmentTools;
+using Wasla.UnitTests.Legal;
 using Wasla.UnitTests.Signup;
 using Wasla.Web.Routing;
 
@@ -73,8 +74,13 @@ public sealed partial class PublicMarketingSiteTests : IClassFixture<PublicMarke
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
         AssertDocument(page.Body, culture, "Marketing.PrivacyNotice.MetaTitle", "Marketing.PrivacyNotice.MetaDescription", "http://wasla.local/privacy-notice");
-        Assert.Contains(Encoded(Text(culture, "Marketing.PrivacyNotice.ControllerText")), page.Body);
-        Assert.Contains($"href=\"mailto:{PublicSiteUrls.ContactEmail}\"", page.Body);
+        // The controller and the address for requests come from configuration (WAS-314), never from the code.
+        var html = WebUtility.HtmlDecode(page.Body);
+        Assert.Contains(LegalTextTestSettings.ControllerName, html, StringComparison.Ordinal);
+        Assert.Contains(LegalTextTestSettings.HostingProvider, html, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"mailto:basvuru@wasla.test\">basvuru@wasla.test</a>", page.Body);
+        Assert.DoesNotContain("wm-legal__blank", page.Body);
+        Assert.DoesNotMatch(@"\{\d\}", page.Body);
     }
 
     [Theory]

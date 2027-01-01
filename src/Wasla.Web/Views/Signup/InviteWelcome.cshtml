@@ -88,6 +88,7 @@
             <span class="wm-invite__address-label">@L["PilotInvite.Welcome.PanelAddress"]</span>
             <span class="wm-invite__address-value" dir="ltr">@Model.PanelHost</span>
         </p>
+        <partial name="_LegalLinks" model='new Wasla.Web.Legal.LegalLinksModel { CssClass = "wm-invite__legal", OnMarketingHost = true }' />
         <p class="wm-invite__credit" data-invite-credit>@L["Marketing.PhotoCredit", photos[0].Credit]</p>
     </footer>
 </div>

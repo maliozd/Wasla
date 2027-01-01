@@ -33,7 +33,9 @@ using Wasla.Infrastructure.Plans;
 using Wasla.Infrastructure.Services;
 using Wasla.Infrastructure.Sms;
 using Wasla.Infrastructure.Tenant;
+using Wasla.UnitTests.Legal;
 using Wasla.Web.Controllers;
+using Wasla.Web.Legal;
 using Wasla.Web.Middleware;
 using Wasla.Web.Routing;
 using Wasla.Web.Security;
@@ -53,8 +55,11 @@ internal sealed class SignupWebHost : IAsyncDisposable
 {
     public const string CentralHost = "wasla.local";
 
-    /// <summary>The configuration that publishes the full marketing site instead of the coming-soon page.</summary>
-    public static readonly IReadOnlyDictionary<string, string?> FullMarketingSite = new Dictionary<string, string?>
+    /// <summary>
+    /// The configuration that publishes the full marketing site instead of the coming-soon page, with made-up facts for
+    /// the contact form's privacy notice: without them the form stays closed (WAS-314).
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string?> FullMarketingSite = new Dictionary<string, string?>(LegalTextTestSettings.ContactNotice)
     {
         [MarketingSiteOptions.SectionName + ":" + nameof(MarketingSiteOptions.FullSiteEnabled)] = "true"
     };
@@ -141,6 +146,8 @@ internal sealed class SignupWebHost : IAsyncDisposable
         // Wasla:PilotApplication as Program.cs binds it (WAS-217): closed unless the test's configuration enables it.
         services.Configure<PilotApplicationOptions>(builder.Configuration.GetSection(PilotApplicationOptions.SectionName));
         services.AddSingleton<PilotApplicationGate>();
+        // Wasla:LegalTexts as Program.cs binds it (WAS-314): the texts stay closed without the test's configuration.
+        services.Configure<LegalTextOptions>(builder.Configuration.GetSection(LegalTextOptions.SectionName));
         services.AddSingleton<IWaslaPlanCatalog, WaslaPlanCatalog>();
         services.AddScoped<ISignupReferenceDataService, SignupReferenceDataService>();
         services.AddScoped<IPendingRegistrationService, PendingRegistrationService>();

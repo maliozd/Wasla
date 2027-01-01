@@ -358,7 +358,7 @@ public sealed partial class PilotPageWebTests : IAsyncLifetime
             Assert.Contains(fact!, html, StringComparison.Ordinal);
         Assert.Contains(Text(culture, "PilotPrivacy.NoMarketing"), html, StringComparison.Ordinal);
         Assert.DoesNotContain(Text(culture, "PilotPrivacy.NotConfigured"), html, StringComparison.Ordinal);
-        Assert.Contains(Text(culture, "Marketing.PrivacyNotice.Right6"), html, StringComparison.Ordinal);
+        Assert.Contains(Text(culture, "Marketing.PrivacyNotice.RightsText"), html, StringComparison.Ordinal);
 
         // WAS-222: the notice states the period the retention cleanup runs, in this culture, from the same constant.
         Assert.Contains($"data-notice-retention-days=\"{PilotApplicationRetention.PeriodDays}\"", page.Body, StringComparison.Ordinal);
@@ -394,10 +394,10 @@ public sealed partial class PilotPageWebTests : IAsyncLifetime
         Assert.DoesNotMatch(@"\d", text.Replace("{0}", string.Empty, StringComparison.Ordinal));
         var deleted = culture switch
         {
-            "tr-TR" => "silinir",
-            "en-US" => "deleted",
-            "ar-SA" => "يُحذف",
-            _ => "удаляется"
+            "tr-TR" => "sileriz",
+            "en-US" => "delete",
+            "ar-SA" => "نحذف",
+            _ => "удаляем"
         };
         Assert.Contains(deleted, text, StringComparison.Ordinal);
     }

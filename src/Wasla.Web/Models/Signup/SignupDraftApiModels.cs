@@ -96,6 +96,13 @@ public sealed class SignupPhoneVerifyRequest
     public string? Code { get; set; }
 }
 
+/// <summary><c>POST /signup/draft/submit</c>. The registration comes from the stored draft; this says only what was accepted.</summary>
+public sealed class SignupSubmitRequest
+{
+    /// <summary>The version of the terms of use whose box was ticked; required while the terms are published (WAS-314).</summary>
+    public string? AcceptedTermsVersion { get; set; }
+}
+
 // --- Responses --------------------------------------------------------------------------------------
 
 /// <summary>The section names used in field errors and <c>missingSections</c>.</summary>

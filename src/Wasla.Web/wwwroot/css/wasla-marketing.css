@@ -3711,6 +3711,128 @@
   color: var(--wm-action);
 }
 
+/* The terms of use and the users' privacy notice (WAS-314) */
+
+.wm-legal__head a,
+.wm-legal__section a {
+  color: var(--wm-action);
+}
+
+.wm-legal__binding {
+  margin: 0;
+  color: var(--wm-text);
+  font-weight: 600;
+}
+
+/* A fact that is not configured yet; only the Development draft shows one. */
+.wm-legal__blank {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #ffe08a;
+  color: var(--wm-text);
+}
+
+.wm-legal__missing {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding-inline-start: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.wm-legal__annex {
+  display: grid;
+  gap: 32px;
+  margin-block-start: 24px;
+  padding-block-start: 40px;
+  border-block-start: 3px solid var(--wm-ink);
+  scroll-margin-block-start: 96px;
+}
+
+.wm-legal__annex-title {
+  margin: 0;
+  font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.125rem);
+  line-height: 1.2;
+}
+
+/* On a phone each row is a card and each cell names its column. */
+.wm-legal__table {
+  display: grid;
+  gap: 12px;
+  inline-size: 100%;
+  color: var(--wm-text-body);
+  font-size: 1rem;
+  line-height: 24px;
+}
+
+.wm-legal__table thead {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.wm-legal__table tbody {
+  display: grid;
+  gap: 12px;
+}
+
+.wm-legal__table tr {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--wm-border);
+  border-radius: 12px;
+  background: var(--wm-white);
+}
+
+.wm-legal__table td::before {
+  display: block;
+  color: var(--wm-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 20px;
+  content: attr(data-label);
+}
+
+@media (min-width: 768px) {
+  .wm-legal__table {
+    display: table;
+    border-collapse: collapse;
+  }
+
+  .wm-legal__table thead {
+    position: static;
+    display: table-header-group;
+    clip-path: none;
+  }
+
+  .wm-legal__table tbody {
+    display: table-row-group;
+  }
+
+  .wm-legal__table tr {
+    display: table-row;
+    background: none;
+  }
+
+  .wm-legal__table :is(th, td) {
+    padding: 12px 16px;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .wm-legal__table th {
+    color: var(--wm-text);
+    font-weight: 600;
+  }
+
+  .wm-legal__table td::before {
+    content: none;
+  }
+}
+
 /* ---------- Wasla POS page ---------- */
 
 .wm-pos-notice {
@@ -6015,6 +6137,21 @@
   font-family: var(--wm-font-mono);
   font-size: 0.9375rem;
   font-weight: 500;
+}
+
+.wm-invite__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 0.9375rem;
+}
+
+.wm-invite__legal a {
+  color: var(--wm-on-dark-muted);
+}
+
+.wm-invite__legal a:hover {
+  color: var(--wm-on-dark);
 }
 
 .wm-invite__credit {

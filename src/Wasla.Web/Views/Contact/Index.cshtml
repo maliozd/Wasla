@@ -40,7 +40,10 @@
         <div class="wm-contact__intro">
             <p class="wm-eyebrow wm-eyebrow--chip">@L["Marketing.Contact.Eyebrow"]</p>
             <h1 class="wm-display-l" id="contact-title">@L["Marketing.Contact.Title"]</h1>
-            <p class="wm-body-l">@L["Marketing.Contact.Lead"]</p>
+            @if (!Model.Closed)
+            {
+                <p class="wm-body-l">@L["Marketing.Contact.Lead"]</p>
+            }
         </div>
 
         <div class="wm-form-card">
@@ -51,6 +54,13 @@
                     <h2 class="wm-form-card__title">@L["Contact.Sent.Title"]</h2>
                     <p class="wm-body-m">@L["Contact.Sent.Body"]</p>
                     <a class="wm-btn wm-btn--secondary" href="/">@L["Contact.Sent.Home"] <i class="bi bi-arrow-right wm-flip-rtl" aria-hidden="true"></i></a>
+                </div>
+            }
+            else if (Model.Closed)
+            {
+                <div class="wm-form-card__head" data-contact-state="closed">
+                    <h2 class="wm-form-card__title">@L["Contact.Form.Title"]</h2>
+                    <p class="wm-body-m">@L["Contact.Form.ClosedBody"]</p>
                 </div>
             }
             else
