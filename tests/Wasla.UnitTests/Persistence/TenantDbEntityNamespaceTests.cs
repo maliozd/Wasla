@@ -25,6 +25,7 @@ public sealed class TenantDbEntityNamespaceTests
         [typeof(CatalogOption)] = "CatalogOptions",
         [typeof(CatalogOptionGroup)] = "CatalogOptionGroups",
         [typeof(CatalogProduct)] = "CatalogProducts",
+        [typeof(CatalogProductPhoto)] = "CatalogProductPhotos",
         [typeof(Courier)] = "Couriers",
         [typeof(Delivery)] = "Deliveries",
         [typeof(DeliveryEvent)] = "DeliveryEvents",
