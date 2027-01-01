@@ -31,7 +31,20 @@
         var key = $"category-{category.Id}";
         <section class="wasla-settings-panel wasla-own-channel__category" id="@key" aria-labelledby="@(key)-name" data-category="@category.Id">
             <div class="wasla-own-channel__category-head">
-                <h2 class="wasla-settings-group__title" id="@(key)-name"><bdi>@category.Name</bdi></h2>
+                <div class="wasla-own-channel__category-title">
+                    <h2 class="wasla-own-channel__category-name" id="@(key)-name"><bdi>@category.Name</bdi></h2>
+                    <span class="wasla-own-channel__count">@L["OwnChannel.Menu.ProductCount", category.Products.Count]</span>
+                    <details class="wasla-own-channel__rename" open="@(renaming is not null)">
+                        <summary>@L["OwnChannel.Menu.Rename"]<span class="visually-hidden">: @category.Name</span></summary>
+                        <form class="wasla-own-channel__name-form" method="post" action="@Url.Action("RenameCategory", new { id = category.Id })">
+                            @Html.AntiForgeryToken()
+                            <input type="text" class="form-control wasla-account-input" name="name" value="@(renaming is null ? category.Name : renaming.Name)" maxlength="@OwnChannelLimits.CategoryName" required
+                                   autocomplete="off" aria-label="@L["OwnChannel.Menu.CategoryName"]" aria-invalid="@(renaming is null ? null : "true")" aria-describedby="@(key)-error" />
+                            <button type="submit" class="wasla-settings-action">@L["Common.Save"]</button>
+                            <partial name="_OwnChannelFieldError" model="@(($"{key}-error", renaming?.Error))" />
+                        </form>
+                    </details>
+                </div>
                 <div class="wasla-own-channel__buttons">
                     <button type="submit" form="@actions" class="wasla-own-channel__icon" formaction="@Url.Action("MoveCategory", new { id = category.Id })" name="up" value="true"
                             disabled="@Disabled(c == 0)" data-menu-key="@(key)-up" aria-label="@L["OwnChannel.Menu.MoveUp", category.Name]" title="@L["OwnChannel.Menu.MoveUp", category.Name]">
@@ -51,17 +64,6 @@
                 </div>
             </div>
 
-            <details class="wasla-own-channel__rename" open="@(renaming is not null)">
-                <summary>@L["OwnChannel.Menu.Rename"]<span class="visually-hidden">: @category.Name</span></summary>
-                <form class="wasla-own-channel__name-form" method="post" action="@Url.Action("RenameCategory", new { id = category.Id })">
-                    @Html.AntiForgeryToken()
-                    <input type="text" class="form-control wasla-account-input" name="name" value="@(renaming is null ? category.Name : renaming.Name)" maxlength="@OwnChannelLimits.CategoryName" required
-                           autocomplete="off" aria-label="@L["OwnChannel.Menu.CategoryName"]" aria-invalid="@(renaming is null ? null : "true")" aria-describedby="@(key)-error" />
-                    <button type="submit" class="wasla-settings-action">@L["Common.Save"]</button>
-                    <partial name="_OwnChannelFieldError" model="@(($"{key}-error", renaming?.Error))" />
-                </form>
-            </details>
-
             @if (category.Products.Count == 0)
             {
                 <p class="wasla-own-channel__empty">@L["OwnChannel.Menu.CategoryEmpty"]</p>
@@ -73,30 +75,44 @@
                     {
                         var product = category.Products[p];
                         var row = $"product-{product.Id}";
-                        <li id="@row" data-product="@product.Id">
+                        var edit = Url.Action("EditProduct", new { id = product.Id });
+                        <li id="@row" data-product="@product.Id" data-state="@(product.IsSoldOut ? "sold-out" : null) @(product.IsHidden ? "hidden" : null)">
+                            @if (Model.Photos.TryGetValue(product.Id, out var photo))
+                            {
+                                <a class="wasla-own-channel__photo" href="@edit" tabindex="-1" aria-hidden="true"><img src="@Url.Action("ProductPhoto", new { id = product.Id, v = photo })" alt="" width="72" height="72" loading="lazy" decoding="async" /></a>
+                            }
+                            else
+                            {
+                                <a class="wasla-btn wasla-own-channel__photo wasla-own-channel__photo--none" href="@(edit)#photo">@L["OwnChannel.Photo.Add"]<span class="visually-hidden">: @product.Name</span></a>
+                            }
                             <div class="wasla-own-channel__product">
-                                <a class="wasla-table__link" href="@Url.Action("EditProduct", new { id = product.Id })" title="@L["OwnChannel.Menu.EditProduct", product.Name]"><bdi>@product.Name</bdi></a>
-                                <span class="wasla-own-channel__price">@OrderUiHelper.FormatMoney(product.Price)</span>
-                                @if (product.IsSoldOut || product.IsHidden || product.OptionGroups.Count > 0)
+                                <h3 class="wasla-own-channel__product-name"><bdi>@product.Name</bdi></h3>
+                                @if (product.IsSoldOut || product.IsHidden)
                                 {
                                     <span class="wasla-own-channel__marks">
                                         @if (product.IsSoldOut)
                                         {
-                                            <span class="wasla-pc-badge" data-tone="warning">@L["OwnChannel.Menu.SoldOut"]</span>
+                                            <span class="wasla-pc-badge" data-tone="warning"><i class="bi bi-slash-circle" aria-hidden="true"></i>@L["OwnChannel.Menu.SoldOut"]</span>
                                         }
                                         @if (product.IsHidden)
                                         {
-                                            <span class="wasla-pc-badge" data-tone="neutral">@L["OwnChannel.Menu.Hidden"]</span>
-                                        }
-                                        @if (product.OptionGroups.Count > 0)
-                                        {
-                                            <span class="wasla-table__muted">@L["OwnChannel.Menu.OptionGroups", product.OptionGroups.Count]</span>
+                                            <span class="wasla-pc-badge" data-tone="neutral"><i class="bi bi-eye-slash" aria-hidden="true"></i>@L["OwnChannel.Menu.Hidden"]</span>
                                         }
                                     </span>
                                 }
+                                @if (product.Description is not null)
+                                {
+                                    <p class="wasla-own-channel__line"><bdi>@product.Description</bdi></p>
+                                }
+                                @if (product.OptionGroups.Count > 0)
+                                {
+                                    <p class="wasla-own-channel__line">@L["OwnChannel.Menu.OptionGroups", string.Join(", ", product.OptionGroups.Select(g => g.Name))]</p>
+                                }
                             </div>
+                            <span class="wasla-own-channel__price">@OrderUiHelper.FormatMoney(product.Price)</span>
                             <div class="wasla-own-channel__buttons">
-                                <button type="submit" form="@actions" class="wasla-settings-action" formaction="@Url.Action("SetSoldOut", new { id = product.Id })" name="soldOut" value="@(product.IsSoldOut ? "false" : "true")"
+                                <a class="wasla-btn wasla-settings-action" href="@edit">@L["OwnChannel.Menu.Edit"]<span class="visually-hidden">: @product.Name</span></a>
+                                <button type="submit" form="@actions" class="wasla-settings-link" formaction="@Url.Action("SetSoldOut", new { id = product.Id })" name="soldOut" value="@(product.IsSoldOut ? "false" : "true")"
                                         data-menu-key="@(row)-sold-out">
                                     @L[product.IsSoldOut ? "OwnChannel.Menu.PutOnSale" : "OwnChannel.Menu.MarkSoldOut"]<span class="visually-hidden">: @product.Name</span>
                                 </button>

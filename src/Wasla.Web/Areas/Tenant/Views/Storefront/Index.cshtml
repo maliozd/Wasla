@@ -52,31 +52,7 @@
             <ul class="sf-products">
                 @foreach (var product in category.Products)
                 {
-                    <li class="sf-product@(product.IsSoldOut ? " sf-product--sold-out" : null)">
-                        <div class="sf-product__words">
-                            <h3 id="product-@product.Id"><bdi>@product.Name</bdi></h3>
-                            @if (product.Description is not null)
-                            {
-                                <p class="sf-product__description"><bdi>@product.Description</bdi></p>
-                            }
-                            @if (product.IsSoldOut)
-                            {
-                                <p class="sf-product__foot">@T("SoldOut")</p>
-                            }
-                            else
-                            {
-                                <p class="sf-product__foot"><span>@OrderUiHelper.FormatMoney(product.Price)</span> <span class="sf-tag" data-in-cart="@product.Id" hidden></span></p>
-                            }
-                        </div>
-                        @if (Model.PhotoOf(product.Id) is { } photo)
-                        {
-                            <img class="sf-product__photo" src="@Url.StorefrontPhoto(photo, large: false)" alt="" width="@ProductPhotoRules.SmallSide" height="@ProductPhotoRules.SmallSide" loading="lazy" decoding="async" />
-                        }
-                        @if (!product.IsSoldOut)
-                        {
-                            <button type="button" class="sf-add" id="add-@product.Id" data-product="@product.Id" aria-label="@T("Add")" aria-labelledby="add-@product.Id product-@product.Id" disabled="@(!Model.Page.IsOpen)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
-                        }
-                    </li>
+                    <partial name="_StorefrontProduct" model="@(new StorefrontProductRow(product, Model.PhotoOf(product.Id) is { } photo ? Url.StorefrontPhoto(photo, large: false) : null, Model.Page.IsOpen))" />
                 }
             </ul>
         </section>

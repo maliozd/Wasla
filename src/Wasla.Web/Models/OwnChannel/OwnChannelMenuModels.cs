@@ -5,7 +5,11 @@ namespace Wasla.Web.Models.OwnChannel;
 
 /// <summary>/own-channel/menu: the categories and their products in the restaurant's order.</summary>
 /// <param name="Refused">The category name that was not saved, shown again in its field with the reason.</param>
-public sealed record OwnChannelMenuViewModel(IReadOnlyList<CatalogCategoryView> Categories, RefusedCategoryName? Refused = null);
+public sealed record OwnChannelMenuViewModel(IReadOnlyList<CatalogCategoryView> Categories, RefusedCategoryName? Refused = null)
+{
+    /// <summary>The version of each product's photo; a product without one is not in it.</summary>
+    public required IReadOnlyDictionary<Guid, string> Photos { get; init; }
+}
 
 /// <param name="CategoryId">The category to rename; null for a new one.</param>
 public sealed record RefusedCategoryName(Guid? CategoryId, string? Name, string Error);

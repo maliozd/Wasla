@@ -242,7 +242,7 @@
     function drawField() {
       const isNew = values.small.value !== "";
       const isRemoved = removed.value === "true";
-      const src = isNew ? jpeg(values.small.value) : isRemoved ? null : settings.stored;
+      const src = isNew ? jpeg(values.large.value) : isRemoved ? null : settings.stored;
       const shown = part("shown");
       if (src) shown.src = src; else shown.removeAttribute("src");
       show(shown, !!src);
@@ -251,6 +251,9 @@
       show(part("remove"), !!src);
       show(part("undo"), !!settings.stored && (isNew || isRemoved));
       state.textContent = isNew ? settings.pending : isRemoved ? settings.pendingRemoval : "";
+      // The preview of the order page's row (product-preview.js) shows the small picture, as that page does.
+      const small = isNew ? jpeg(values.small.value) : src && settings.small;
+      field.dispatchEvent(new root.CustomEvent("productphoto", { bubbles: true, detail: small }));
     }
 
     function say(message) {
@@ -341,7 +344,11 @@
     part("adjust").addEventListener("click", function () { prepare(openAgain); });
     part("remove").addEventListener("click", function () { clear(!!settings.stored); });
     part("undo").addEventListener("click", function () { clear(false); });
+    // The empty place is the button's as well, for a mouse or a finger.
+    part("place").addEventListener("click", function () { if (part("shown").hidden) choose.click(); });
     drawField();
+    // "Add a photo" in the menu leads here. No element has this id: the browser would move the focus to it afterwards.
+    if (root.location.hash === "#photo") choose.focus();
   }
 
   return { fit: fit, square: square, cover: cover, move: move, zoomTo: zoomTo, bind: bind };

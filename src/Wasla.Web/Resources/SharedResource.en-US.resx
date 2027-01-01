@@ -6135,13 +6135,15 @@
   <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>Move down: {0}</value></data>
   <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>Add product</value></data>
   <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>Edit: {0}</value></data>
+  <data name="OwnChannel.Menu.Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>Product saved.</value></data>
   <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>Product deleted.</value></data>
   <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>Mark sold out</value></data>
   <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>Put on sale</value></data>
   <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>Sold out now</value></data>
-  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Hidden</value></data>
-  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Option groups: {0}</value></data>
+  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Hidden from customers</value></data>
+  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Options: {0}</value></data>
+  <data name="OwnChannel.Menu.ProductCount" xml:space="preserve"><value>Products: {0}</value></data>
   <data name="OwnChannel.Catalog.Problem.NotFound" xml:space="preserve"><value>This entry no longer exists. Check the menu.</value></data>
   <data name="OwnChannel.Catalog.Problem.NameRequired" xml:space="preserve"><value>Enter a name.</value></data>
   <data name="OwnChannel.Catalog.Problem.NameTooLong" xml:space="preserve"><value>The name is too long. Shorten it.</value></data>
@@ -6159,7 +6161,7 @@
   <data name="OwnChannel.Photo.Add" xml:space="preserve"><value>Add a photo</value></data>
   <data name="OwnChannel.Photo.Replace" xml:space="preserve"><value>Choose another photo</value></data>
   <data name="OwnChannel.Photo.Adjust" xml:space="preserve"><value>Adjust the position</value></data>
-  <data name="OwnChannel.Photo.Remove" xml:space="preserve"><value>Remove the photo</value></data>
+  <data name="OwnChannel.Photo.Remove" xml:space="preserve"><value>Remove</value></data>
   <data name="OwnChannel.Photo.Undo" xml:space="preserve"><value>Undo</value></data>
   <data name="OwnChannel.Photo.Preparing" xml:space="preserve"><value>Preparing the photo…</value></data>
   <data name="OwnChannel.Photo.Pending" xml:space="preserve"><value>The photo is saved when you save the product.</value></data>
@@ -6186,6 +6188,8 @@
   <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>The price the customer pays, VAT included.</value></data>
   <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>Do not show on the order page</value></data>
   <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>If it is out only for a while, press “Mark sold out” in the menu instead.</value></data>
+  <data name="OwnChannel.Product.Preview" xml:space="preserve"><value>What the customer will see</value></data>
+  <data name="OwnChannel.Product.PreviewHidden" xml:space="preserve"><value>The product is hidden. Customers do not see it until you show it.</value></data>
   <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>Someone else changed this product while you were editing it. Your change was not saved; what you typed is still below. Open the current version, make your change there and save it.</value></data>
   <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>Open the current version</value></data>
   <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>Delete product</value></data>
@@ -6198,9 +6202,16 @@
   <data name="OwnChannel.Options.RemoveGroup" xml:space="preserve"><value>Delete group</value></data>
   <data name="OwnChannel.Options.GroupName" xml:space="preserve"><value>Group name</value></data>
   <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>For example: Size</value></data>
-  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>Minimum choices</value></data>
-  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>Maximum choices</value></data>
-  <data name="OwnChannel.Options.RuleHint" xml:space="preserve"><value>With a minimum of 0 the customer may choose nothing. For exactly one choice, enter 1 in both.</value></data>
+  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>At least</value></data>
+  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>At most</value></data>
+  <data name="OwnChannel.Options.MustChoose" xml:space="preserve"><value>Must the customer choose?</value></data>
+  <data name="OwnChannel.Options.MustChoose.One" xml:space="preserve"><value>Yes, exactly one</value></data>
+  <data name="OwnChannel.Options.MustChoose.Some" xml:space="preserve"><value>Yes, at least {0}</value></data>
+  <data name="OwnChannel.Options.MustChoose.No" xml:space="preserve"><value>No, it is optional</value></data>
+  <data name="OwnChannel.Options.Count" xml:space="preserve"><value>Number of choices</value></data>
+  <data name="OwnChannel.Options.Count.UpTo" xml:space="preserve"><value>Number of choices: at most {0}</value></data>
+  <data name="OwnChannel.Options.Count.Exactly" xml:space="preserve"><value>Number of choices: {0}</value></data>
+  <data name="OwnChannel.Options.Count.Between" xml:space="preserve"><value>Number of choices: {0} to {1}</value></data>
   <data name="OwnChannel.Options.OptionName" xml:space="preserve"><value>Option</value></data>
   <data name="OwnChannel.Options.OptionExample" xml:space="preserve"><value>For example: Large</value></data>
   <data name="OwnChannel.Options.ExtraPrice" xml:space="preserve"><value>Extra price (₺)</value></data>

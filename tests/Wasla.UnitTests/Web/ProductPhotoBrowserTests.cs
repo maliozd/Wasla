@@ -74,8 +74,10 @@ public sealed class ProductPhotoBrowserTests
         Assert.All(new[] { "focused", "covered", "atTheEdge", "onScreen" }, name => Assert.True(editor.GetProperty(name).GetBoolean(), $"{culture}: {name} is false. {editor}"));
 
         await browser.EvaluateAsync<bool>("(document.querySelector('[data-photo-use]').click(), true)", ct);
-        Assert.True(await browser.WaitForAsync("!document.querySelector('[data-photo-editor][open]') && document.querySelector('[data-photo-shown]').naturalWidth === 512", Wait, ct),
+        Assert.True(await browser.WaitForAsync("!document.querySelector('[data-photo-editor][open]') && document.querySelector('[data-photo-shown]').naturalWidth === 1024", Wait, ct),
             "The chosen photo is not shown in the form.");
+        Assert.True(await browser.WaitForAsync("document.querySelector('[data-product-preview]').contentDocument.querySelector('.sf-product__photo')?.naturalWidth === 512", Wait, ct),
+            "The preview of the order page's row does not show the chosen photo.");
         await browser.EvaluateAsync<bool>("(window.__leaving = true, document.querySelector('.wasla-own-channel__save [type=submit]').click(), true)", ct);
         await browser.WaitForNavigationAsync("__leaving", ct);
         Assert.Equal("/own-channel/menu", await browser.EvaluateAsync<string>("location.pathname", ct));

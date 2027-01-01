@@ -49,6 +49,10 @@ public sealed record StorefrontPageModel(StorefrontHeaderModel Header, Storefron
     };
 }
 
+/// <summary>A product's row on the order page (_StorefrontProduct.cshtml), also shown in the product form as a preview.</summary>
+/// <param name="PhotoUrl">Null for a product without a photo.</param>
+public sealed record StorefrontProductRow(CatalogProductView Product, string? PhotoUrl, bool IsOpen);
+
 /// <summary>An order as the page's script sends it. The words for the choices are the page's own, not enum names.</summary>
 public sealed class StorefrontOrderInput
 {

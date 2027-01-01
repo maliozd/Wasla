@@ -4583,13 +4583,15 @@
   <data name="OwnChannel.Menu.MoveDown" xml:space="preserve"><value>Aşağı taşı: {0}</value></data>
   <data name="OwnChannel.Menu.AddProduct" xml:space="preserve"><value>Ürün ekle</value></data>
   <data name="OwnChannel.Menu.EditProduct" xml:space="preserve"><value>Düzenle: {0}</value></data>
+  <data name="OwnChannel.Menu.Edit" xml:space="preserve"><value>Düzenle</value></data>
   <data name="OwnChannel.Menu.ProductSaved" xml:space="preserve"><value>Ürün kaydedildi.</value></data>
   <data name="OwnChannel.Menu.ProductRemoved" xml:space="preserve"><value>Ürün silindi.</value></data>
-  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>Tükendi</value></data>
+  <data name="OwnChannel.Menu.MarkSoldOut" xml:space="preserve"><value>Tükendi yap</value></data>
   <data name="OwnChannel.Menu.PutOnSale" xml:space="preserve"><value>Satışa aç</value></data>
   <data name="OwnChannel.Menu.SoldOut" xml:space="preserve"><value>Şu an tükendi</value></data>
-  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Gizli</value></data>
-  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Seçenek grubu: {0}</value></data>
+  <data name="OwnChannel.Menu.Hidden" xml:space="preserve"><value>Gizli, müşteri görmüyor</value></data>
+  <data name="OwnChannel.Menu.OptionGroups" xml:space="preserve"><value>Seçenekler: {0}</value></data>
+  <data name="OwnChannel.Menu.ProductCount" xml:space="preserve"><value>{0} ürün</value></data>
   <data name="OwnChannel.Catalog.Problem.NotFound" xml:space="preserve"><value>Bu kayıt artık yok. Menüyü kontrol edin.</value></data>
   <data name="OwnChannel.Catalog.Problem.NameRequired" xml:space="preserve"><value>Bir ad yazın.</value></data>
   <data name="OwnChannel.Catalog.Problem.NameTooLong" xml:space="preserve"><value>Ad çok uzun, kısaltın.</value></data>
@@ -4607,7 +4609,7 @@
   <data name="OwnChannel.Photo.Add" xml:space="preserve"><value>Fotoğraf ekle</value></data>
   <data name="OwnChannel.Photo.Replace" xml:space="preserve"><value>Başka fotoğraf seç</value></data>
   <data name="OwnChannel.Photo.Adjust" xml:space="preserve"><value>Yerini ayarla</value></data>
-  <data name="OwnChannel.Photo.Remove" xml:space="preserve"><value>Fotoğrafı kaldır</value></data>
+  <data name="OwnChannel.Photo.Remove" xml:space="preserve"><value>Kaldır</value></data>
   <data name="OwnChannel.Photo.Undo" xml:space="preserve"><value>Geri al</value></data>
   <data name="OwnChannel.Photo.Preparing" xml:space="preserve"><value>Fotoğraf hazırlanıyor…</value></data>
   <data name="OwnChannel.Photo.Pending" xml:space="preserve"><value>Ürünü kaydedince fotoğraf da kaydedilir.</value></data>
@@ -4633,7 +4635,9 @@
   <data name="OwnChannel.Product.Price" xml:space="preserve"><value>Fiyat (₺)</value></data>
   <data name="OwnChannel.Product.PriceHint" xml:space="preserve"><value>Müşterinin ödeyeceği fiyat, KDV dahil.</value></data>
   <data name="OwnChannel.Product.Hide" xml:space="preserve"><value>Sipariş sayfasında gösterme</value></data>
-  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>Kısa süre bittiyse gizlemek yerine menüde “Tükendi”ye basın.</value></data>
+  <data name="OwnChannel.Product.HideHint" xml:space="preserve"><value>Kısa süre bittiyse gizlemek yerine menüde “Tükendi yap”a basın.</value></data>
+  <data name="OwnChannel.Product.Preview" xml:space="preserve"><value>Müşteri böyle görecek</value></data>
+  <data name="OwnChannel.Product.PreviewHidden" xml:space="preserve"><value>Ürün gizli. Müşteri, siz gösterene kadar görmez.</value></data>
   <data name="OwnChannel.Product.Changed" xml:space="preserve"><value>Bu ürün, siz düzenlerken başka biri tarafından değiştirildi. Değişikliğiniz kaydedilmedi; yazdıklarınız aşağıda duruyor. Güncel halini açın ve değişikliğinizi orada yapıp kaydedin.</value></data>
   <data name="OwnChannel.Product.OpenCurrent" xml:space="preserve"><value>Güncel halini aç</value></data>
   <data name="OwnChannel.Product.Remove" xml:space="preserve"><value>Ürünü sil</value></data>
@@ -4646,9 +4650,16 @@
   <data name="OwnChannel.Options.RemoveGroup" xml:space="preserve"><value>Grubu sil</value></data>
   <data name="OwnChannel.Options.GroupName" xml:space="preserve"><value>Grup adı</value></data>
   <data name="OwnChannel.Options.GroupExample" xml:space="preserve"><value>Örneğin: Boy</value></data>
-  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>En az seçim</value></data>
-  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>En çok seçim</value></data>
-  <data name="OwnChannel.Options.RuleHint" xml:space="preserve"><value>En az 0 ise müşteri seçim yapmadan geçebilir. Tek seçim zorunluysa ikisine de 1 yazın.</value></data>
+  <data name="OwnChannel.Options.Min" xml:space="preserve"><value>En az</value></data>
+  <data name="OwnChannel.Options.Max" xml:space="preserve"><value>En çok</value></data>
+  <data name="OwnChannel.Options.MustChoose" xml:space="preserve"><value>Müşteri seçmek zorunda mı?</value></data>
+  <data name="OwnChannel.Options.MustChoose.One" xml:space="preserve"><value>Evet, birini seçsin</value></data>
+  <data name="OwnChannel.Options.MustChoose.Some" xml:space="preserve"><value>Evet, en az {0} seçsin</value></data>
+  <data name="OwnChannel.Options.MustChoose.No" xml:space="preserve"><value>İsteğe bağlı</value></data>
+  <data name="OwnChannel.Options.Count" xml:space="preserve"><value>Seçim sayısı</value></data>
+  <data name="OwnChannel.Options.Count.UpTo" xml:space="preserve"><value>Seçim sayısı: en çok {0}</value></data>
+  <data name="OwnChannel.Options.Count.Exactly" xml:space="preserve"><value>Seçim sayısı: {0}</value></data>
+  <data name="OwnChannel.Options.Count.Between" xml:space="preserve"><value>Seçim sayısı: en az {0}, en çok {1}</value></data>
   <data name="OwnChannel.Options.OptionName" xml:space="preserve"><value>Seçenek</value></data>
   <data name="OwnChannel.Options.OptionExample" xml:space="preserve"><value>Örneğin: Büyük</value></data>
   <data name="OwnChannel.Options.ExtraPrice" xml:space="preserve"><value>Ek fiyat (₺)</value></data>

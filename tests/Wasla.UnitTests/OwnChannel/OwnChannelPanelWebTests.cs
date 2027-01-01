@@ -31,7 +31,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         $"GET {Page}/menu", $"POST {Page}/menu/categories", $"POST {Page}/menu/categories/{Id}/rename", $"POST {Page}/menu/categories/{Id}/remove",
         $"POST {Page}/menu/categories/{Id}/move", $"POST {Page}/menu/products/{Id}/move", $"POST {Page}/menu/products/{Id}/sold-out",
         $"POST {Page}/menu/products/{Id}/remove", $"GET {Page}/menu/products/new", $"GET {Page}/menu/products/{Id}", $"POST {Page}/menu/products/new",
-        $"POST {Page}/menu/products/{Id}", $"GET {Page}/menu/products/{Id}/photo"
+        $"POST {Page}/menu/products/{Id}", $"GET {Page}/menu/products/{Id}/photo", $"GET {Page}/menu/products/preview"
     ];
 
     private TenantSessionWebHost _web = null!;

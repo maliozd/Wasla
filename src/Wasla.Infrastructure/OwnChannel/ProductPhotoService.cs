@@ -23,6 +23,15 @@ internal sealed class ProductPhotoService(ITenantDbContextFactory tenants, ILogg
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, string>> ListVersionsAsync(Guid tenantId, CancellationToken ct)
+    {
+        await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        return await db.CatalogProductPhotos.AsNoTracking()
+            .Select(p => new { p.Id, p.Version })
+            .ToDictionaryAsync(p => p.Id, p => p.Version, ct)
+            .ConfigureAwait(false);
+    }
+
     public async Task<ProductPhotoContent?> ReadAsync(Guid tenantId, Guid productId, ProductPhotoPicture picture, CancellationToken ct)
     {
         await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);

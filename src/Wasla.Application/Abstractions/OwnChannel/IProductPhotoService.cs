@@ -9,6 +9,9 @@ public interface IProductPhotoService
     /// <summary>The product's photo without its pictures, or null when it has none.</summary>
     Task<ProductPhotoView?> GetAsync(Guid tenantId, Guid productId, CancellationToken ct);
 
+    /// <summary>The version of every product's photo by product id. Products without a photo are not in it.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> ListVersionsAsync(Guid tenantId, CancellationToken ct);
+
     Task<ProductPhotoContent?> ReadAsync(Guid tenantId, Guid productId, ProductPhotoPicture picture, CancellationToken ct);
 
     /// <summary>

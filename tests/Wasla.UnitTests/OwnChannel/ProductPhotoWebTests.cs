@@ -61,7 +61,7 @@ public sealed class ProductPhotoWebTests : IAsyncLifetime
         Assert.Equal(without.Small, await PhotoAsync(_customer, small));
         Assert.Equal(without.Large, await PhotoAsync(_customer, small.Replace("?", "?large=true&", StringComparison.Ordinal)));
         Assert.Equal(without.Small, await PhotoAsync(_customer, $"{Public}?whole=true"));
-        Assert.Equal(without.Source, await PhotoAsync(_owner, $"{Form}/photo?whole=true"));
+        Assert.Equal(without.Source, await PhotoAsync(_owner, $"{Form}/photo?picture=Source"));
         Assert.Equal(without.Small, await PhotoAsync(_owner, $"{Form}/photo"));
         // The form knows where the square was, for another look at it.
         Assert.Contains("\"crop\":{\"x\":4674,\"y\":5000,\"zoom\":120}", FieldData(await PageAsync(_owner, Form)), StringComparison.Ordinal);
@@ -171,7 +171,7 @@ public sealed class ProductPhotoWebTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync("/order")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(Public)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await neighbour.GetAsync($"{Form}/photo")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await neighbour.GetAsync($"{Form}/photo?whole=true")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await neighbour.GetAsync($"{Form}/photo?picture=Source")).StatusCode);
         foreach (var change in new[] { ProductPhotoTestKit.Fields(ProductPhotoTestKit.Photo(mark: 2)), [new("Photo.Remove", "true")] })
             await PostAsync(Form, [.. await ProductAsync("Komşu"), .. change], neighbour);
 

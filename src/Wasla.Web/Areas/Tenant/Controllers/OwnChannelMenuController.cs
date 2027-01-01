@@ -35,7 +35,7 @@ public sealed class OwnChannelMenuController(
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) =>
-        View(new OwnChannelMenuViewModel(await catalog.ListAsync(TenantId, ct)));
+        await MenuAsync(null, ct);
 
     [ValidateAntiForgeryToken]
     [HttpPost("categories")]
@@ -103,14 +103,22 @@ public sealed class OwnChannelMenuController(
             : NotFound();
 
     /// <summary>
-    /// The product's stored photo for the form (WAS-427): as it is shown, or the whole one to choose another part of it. The
-    /// order page's own address answers only while that page is published.
+    /// The product's stored photo for the panel (WAS-427). The order page's own address answers only while that page is published.
     /// </summary>
+    /// <param name="v">The version the page asks for; the browser keeps only the current one.</param>
     [HttpGet("products/{id:guid}/photo")]
-    public async Task<IActionResult> ProductPhoto(Guid id, [FromQuery] bool whole, CancellationToken ct) =>
-        await photos.ReadAsync(TenantId, id, whole ? ProductPhotoPicture.Source : ProductPhotoPicture.Small, ct) is { } photo
-            ? File(photo.Content, photo.ContentType)
-            : NotFound();
+    public async Task<IActionResult> ProductPhoto(Guid id, [FromQuery] ProductPhotoPicture? picture, [FromQuery] string? v, CancellationToken ct)
+    {
+        var photo = await photos.ReadAsync(TenantId, id, picture ?? ProductPhotoPicture.Small, ct);
+        return VersionedImageResponse.For(this, photo?.Content, photo?.ContentType, photo?.Version, v);
+    }
+
+    /// <summary>
+    /// One product as the order page shows it, in a page of its own with that page's stylesheet: the product form holds it in a
+    /// frame and writes into it what is typed (product-preview.js).
+    /// </summary>
+    [HttpGet("products/preview")]
+    public IActionResult ProductPreview([FromQuery] bool soldOut) => View("ProductPreview", soldOut);
 
     [ValidateAntiForgeryToken]
     [RequestFormLimits(ValueCountLimit = ProductFormFields)]
@@ -207,8 +215,11 @@ public sealed class OwnChannelMenuController(
             return BackToMenu(result, result.Id is { } saved ? CategoryAnchor(saved) : null, doneKey);
 
         var refused = new RefusedCategoryName(id, name, localizer.Text(problem));
-        return View(nameof(Index), new OwnChannelMenuViewModel(await catalog.ListAsync(TenantId, ct), refused));
+        return await MenuAsync(refused, ct);
     }
+
+    private async Task<ViewResult> MenuAsync(RefusedCategoryName? refused, CancellationToken ct) =>
+        View(nameof(Index), new OwnChannelMenuViewModel(await catalog.ListAsync(TenantId, ct), refused) { Photos = await photos.ListVersionsAsync(TenantId, ct) });
 
     /// <summary>The menu again, at the entry that was changed.</summary>
     /// <param name="pressed">The button of that entry which gets the focus again (data-menu-key in the view).</param>
