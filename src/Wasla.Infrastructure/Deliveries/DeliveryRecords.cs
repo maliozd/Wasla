@@ -270,18 +270,28 @@ internal static class DeliveryRecords
     /// <summary>Under the courier's lock, so of two packages that end together the later one sees that none is left.</summary>
     private static async Task EndTripWithoutPackagesAsync(TenantDbContext db, Guid? tripId, DateTime nowUtc, CancellationToken ct)
     {
-        if (tripId is null)
+        if (tripId is not { } id || await OfTrip(db, id).AnyAsync(d => d.Status == DeliveryStatus.OnTheWay, ct).ConfigureAwait(false))
             return;
 
         await db.DeliveryTrips
-            .Where(t => t.Id == tripId
-                        && t.EndedAt == null
-                        && !db.Deliveries.Any(d => d.TripId == t.Id && d.Status == DeliveryStatus.OnTheWay))
+            .Where(t => t.Id == id && t.EndedAt == null)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(t => t.EndedAt, (DateTime?)nowUtc)
                 .SetProperty(t => t.UpdatedAt, nowUtc), ct)
             .ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// The trip's deliveries, read through the trip's own index keys and nothing else. The transaction holds this courier's
+    /// lock, and with it every row of the trip, so the read waits for nobody. Left to choose, SQL Server scans a small table,
+    /// which waits for the delivery another courier is just finishing; without row versioning two couriers who finished at the
+    /// same moment waited for each other (WAS-428).
+    /// </summary>
+    private static IQueryable<Delivery> OfTrip(TenantDbContext db, Guid tripId) =>
+        db.Database.IsSqlServer()
+            ? db.Deliveries.FromSql(
+                $"SELECT * FROM [Deliveries] WITH (FORCESEEK([IX_Deliveries_TripId]([TripId]))) WHERE [TripId] = {tripId}")
+            : db.Deliveries.Where(d => d.TripId == tripId);
 
     private static IQueryable<Delivery> Still(TenantDbContext db, Delivery delivery)
     {
