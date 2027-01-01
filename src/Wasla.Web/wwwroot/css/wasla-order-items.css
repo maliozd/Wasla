@@ -44,7 +44,8 @@ dt > .wasla-item-change__before { margin-inline: 12px 0; }
 }
 .is-out :is(.wasla-od-item__qty, .wasla-focus-item__qty) { background: none; }
 
-/* The customer's wish and the action, under the products: together at the end, the wish alone at the start. */
+/* Under the products: the customer's wish and the action together at the end, cancelling at the start. The wish alone stands at
+   the start. */
 .wasla-item-removal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block-start: 8px; }
 .wasla-item-removal:has(.wasla-item-removal__open) { justify-content: flex-end; }
 .wasla-item-removal .wasla-order-unavailable { padding: 0; margin: 0; }
@@ -64,6 +65,21 @@ body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-change__s
   font-weight: 600;
   line-height: 20px;
 }
+/* Cancelling an accepted order (WAS-302) is plain words: it is rare, and must not look like the next step. */
+body.wasla-tenant.wasla-app .wasla-item-removal__cancel {
+  min-height: 40px;
+  margin: 0;
+  margin-inline: -8px auto;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--oi-muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+body.wasla-tenant.wasla-app .wasla-item-removal__cancel:hover { color: var(--oi-out); text-decoration: underline; }
 body.wasla-tenant.wasla-app .wasla-item-change__step { margin-block-start: 10px; font-size: 15px; }
 body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-change__step):hover { border-color: var(--oi-ink); }
 :is(.wasla-item-removal__open, .wasla-item-change__step) .bi { color: var(--oi-muted); font-size: 16px; line-height: 1; }
@@ -142,7 +158,7 @@ body.wasla-tenant.wasla-app .wasla-order-print-btn.is-due { border: 2px solid va
 .wasla-live-screen-card__item.is-out .wasla-live-screen-card__qty.is-multiple { background: none; color: inherit; }
 
 @media (max-width: 767.98px) {
-  body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-change__step) { min-height: 44px; }
+  body.wasla-tenant.wasla-app :is(.wasla-item-removal__open, .wasla-item-removal__cancel, .wasla-item-change__step) { min-height: 44px; }
   .wasla-removal__actions { flex: 1 1 100%; flex-wrap: nowrap; }
   .wasla-removal__actions .btn { flex: 1 1 0; min-width: 0; }
   .wasla-removal__count { padding-inline-start: 0; }

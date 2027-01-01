@@ -1201,6 +1201,36 @@
   <data name="Orders.RejectFailed" xml:space="preserve">
     <value>Order could not be rejected.</value>
   </data>
+  <data name="Orders.Cancel" xml:space="preserve">
+    <value>Cancel order</value>
+  </data>
+  <data name="Orders.CancelConfirmTitle" xml:space="preserve">
+    <value>Cancel this order?</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage" xml:space="preserve">
+    <value>The customer's order is cancelled at Trendyol Go by Uber Eats, and this cannot be undone.</value>
+  </data>
+  <data name="Orders.CancelReasonLegend" xml:space="preserve">
+    <value>Reason for cancelling</value>
+  </data>
+  <data name="Orders.CancelReasonRequired" xml:space="preserve">
+    <value>Choose a reason to cancel the order.</value>
+  </data>
+  <data name="Orders.CancelKeep" xml:space="preserve">
+    <value>Keep order</value>
+  </data>
+  <data name="Orders.Cancelling" xml:space="preserve">
+    <value>Cancelling…</value>
+  </data>
+  <data name="Orders.CancelSuccess" xml:space="preserve">
+    <value>Order cancelled.</value>
+  </data>
+  <data name="Orders.CancelFailed" xml:space="preserve">
+    <value>The order could not be cancelled. Try again, or cancel it in the Trendyol Go by Uber Eats panel.</value>
+  </data>
+  <data name="Orders.CancelUnconfirmed" xml:space="preserve">
+    <value>Trendyol Go by Uber Eats did not answer. If the order was cancelled, it will show here shortly.</value>
+  </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>Reason for rejecting</value>
   </data>
@@ -1242,7 +1272,7 @@
   <data name="Orders.ItemRemoval.NothingChosen" xml:space="preserve"><value>Choose the sold-out item first.</value></data>
   <data name="Orders.ItemRemoval.CountMissing" xml:space="preserve"><value>Choose how many are missing.</value></data>
   <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>At least one item has to stay in the order. If everything is sold out, reject the order.</value></data>
-  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>At least one item has to stay in the order. If everything is sold out, cancel the order in the {0} panel.</value></data>
+  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>At least one item has to stay in the order. If everything is sold out, cancel the order.</value></data>
   <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>At least one item has to stay in the order.</value></data>
   <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>Reject the order</value></data>
   <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>Take these items out of the order?</value></data>

@@ -1201,6 +1201,36 @@
   <data name="Orders.RejectFailed" xml:space="preserve">
     <value>Заказ не может быть отклонен.</value>
   </data>
+  <data name="Orders.Cancel" xml:space="preserve">
+    <value>Отменить заказ</value>
+  </data>
+  <data name="Orders.CancelConfirmTitle" xml:space="preserve">
+    <value>Отменить этот заказ?</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage" xml:space="preserve">
+    <value>Заказ клиента будет отменён в Trendyol Go by Uber Eats, вернуть его нельзя.</value>
+  </data>
+  <data name="Orders.CancelReasonLegend" xml:space="preserve">
+    <value>Причина отмены</value>
+  </data>
+  <data name="Orders.CancelReasonRequired" xml:space="preserve">
+    <value>Выберите причину, чтобы отменить заказ.</value>
+  </data>
+  <data name="Orders.CancelKeep" xml:space="preserve">
+    <value>Не отменять</value>
+  </data>
+  <data name="Orders.Cancelling" xml:space="preserve">
+    <value>Отменяем…</value>
+  </data>
+  <data name="Orders.CancelSuccess" xml:space="preserve">
+    <value>Заказ отменён.</value>
+  </data>
+  <data name="Orders.CancelFailed" xml:space="preserve">
+    <value>Не удалось отменить заказ. Повторите попытку или отмените его в панели Trendyol Go by Uber Eats.</value>
+  </data>
+  <data name="Orders.CancelUnconfirmed" xml:space="preserve">
+    <value>Нет ответа от Trendyol Go by Uber Eats. Если заказ отменён, это скоро появится здесь.</value>
+  </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>Причина отклонения</value>
   </data>
@@ -1242,7 +1272,7 @@
   <data name="Orders.ItemRemoval.NothingChosen" xml:space="preserve"><value>Сначала выберите, что закончилось.</value></data>
   <data name="Orders.ItemRemoval.CountMissing" xml:space="preserve"><value>Выберите, скольких штук нет.</value></data>
   <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция. Если закончилось всё, отклоните заказ.</value></data>
-  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция. Если закончилось всё, отмените заказ в панели {0}.</value></data>
+  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция. Если закончилось всё, отмените заказ.</value></data>
   <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>В заказе должна остаться хотя бы одна позиция.</value></data>
   <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>Отклонить заказ</value></data>
   <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>Убрать эти позиции из заказа?</value></data>

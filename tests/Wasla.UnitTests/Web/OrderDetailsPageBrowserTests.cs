@@ -304,7 +304,7 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
 
         var page = await browser.EvaluateAsync<JsonElement>("""
             (() => ({
-              actions: document.querySelectorAll('.wasla-od-page__wide [data-order-action]').length,
+              actions: [...document.querySelectorAll('.wasla-od-page__wide [data-order-action]')].map(b => b.dataset.orderAction).sort().join(' '),
               print: document.querySelectorAll('[data-order-print], [data-print-outcome]').length,
               receipts: document.querySelectorAll('#orderHistoryPanel [data-od-history-kind="receipt"]').length,
               orderEntries: document.querySelectorAll('#orderHistoryPanel [data-od-history-kind="order"]').length,
@@ -312,7 +312,7 @@ public sealed class OrderDetailsPageBrowserTests : IAsyncLifetime
             }))()
             """, ct);
         // Kitchen: CanManageOrders without CanManualPrint.
-        Assert.Equal(1, page.GetProperty("actions").GetInt32());
+        Assert.Equal("cancel mark-ready", page.GetProperty("actions").GetString());
         Assert.Equal(0, page.GetProperty("print").GetInt32());
         Assert.Equal(0, page.GetProperty("receipts").GetInt32());
         Assert.True(page.GetProperty("orderEntries").GetInt32() >= 3);

@@ -1201,6 +1201,36 @@
   <data name="Orders.RejectFailed" xml:space="preserve">
     <value>Sipariş reddedilemedi.</value>
   </data>
+  <data name="Orders.Cancel" xml:space="preserve">
+    <value>Siparişi iptal et</value>
+  </data>
+  <data name="Orders.CancelConfirmTitle" xml:space="preserve">
+    <value>Bu sipariş iptal edilsin mi?</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage" xml:space="preserve">
+    <value>Müşterinin siparişi Trendyol Go by Uber Eats üzerinde iptal edilir ve bu geri alınamaz.</value>
+  </data>
+  <data name="Orders.CancelReasonLegend" xml:space="preserve">
+    <value>İptal nedeni</value>
+  </data>
+  <data name="Orders.CancelReasonRequired" xml:space="preserve">
+    <value>Siparişi iptal etmek için bir neden seçin.</value>
+  </data>
+  <data name="Orders.CancelKeep" xml:space="preserve">
+    <value>Vazgeç</value>
+  </data>
+  <data name="Orders.Cancelling" xml:space="preserve">
+    <value>İptal ediliyor…</value>
+  </data>
+  <data name="Orders.CancelSuccess" xml:space="preserve">
+    <value>Sipariş iptal edildi.</value>
+  </data>
+  <data name="Orders.CancelFailed" xml:space="preserve">
+    <value>Sipariş iptal edilemedi. Yeniden deneyin, olmazsa Trendyol Go by Uber Eats panelinden iptal edin.</value>
+  </data>
+  <data name="Orders.CancelUnconfirmed" xml:space="preserve">
+    <value>Trendyol Go by Uber Eats cevap vermedi. Sipariş iptal edildiyse birazdan burada da görünür.</value>
+  </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>Reddetme nedeni</value>
   </data>
@@ -1242,7 +1272,7 @@
   <data name="Orders.ItemRemoval.NothingChosen" xml:space="preserve"><value>Önce biten ürünü seçin.</value></data>
   <data name="Orders.ItemRemoval.CountMissing" xml:space="preserve"><value>Kaç tanesinin olmadığını seçin.</value></data>
   <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı. Hepsi bittiyse siparişi reddedin.</value></data>
-  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı. Hepsi bittiyse siparişi {0} panelinden iptal edin.</value></data>
+  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı. Hepsi bittiyse siparişi iptal edin.</value></data>
   <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>Siparişte en az bir ürün kalmalı.</value></data>
   <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>Siparişi reddet</value></data>
   <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>Bu ürünler siparişten çıkarılsın mı?</value></data>

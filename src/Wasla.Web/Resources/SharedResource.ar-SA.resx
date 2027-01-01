@@ -1201,6 +1201,36 @@
   <data name="Orders.RejectFailed" xml:space="preserve">
     <value>تعذر رفض الطلب.</value>
   </data>
+  <data name="Orders.Cancel" xml:space="preserve">
+    <value>إلغاء الطلب</value>
+  </data>
+  <data name="Orders.CancelConfirmTitle" xml:space="preserve">
+    <value>هل تريد إلغاء هذا الطلب؟</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage" xml:space="preserve">
+    <value>سيُلغى طلب العميل في Trendyol Go by Uber Eats، ولا يمكن التراجع عن ذلك.</value>
+  </data>
+  <data name="Orders.CancelReasonLegend" xml:space="preserve">
+    <value>سبب الإلغاء</value>
+  </data>
+  <data name="Orders.CancelReasonRequired" xml:space="preserve">
+    <value>اختر سببًا لإلغاء الطلب.</value>
+  </data>
+  <data name="Orders.CancelKeep" xml:space="preserve">
+    <value>تراجع</value>
+  </data>
+  <data name="Orders.Cancelling" xml:space="preserve">
+    <value>جارٍ الإلغاء…</value>
+  </data>
+  <data name="Orders.CancelSuccess" xml:space="preserve">
+    <value>تم إلغاء الطلب.</value>
+  </data>
+  <data name="Orders.CancelFailed" xml:space="preserve">
+    <value>تعذر إلغاء الطلب. حاول مرة أخرى، أو ألغِه من لوحة Trendyol Go by Uber Eats.</value>
+  </data>
+  <data name="Orders.CancelUnconfirmed" xml:space="preserve">
+    <value>لم يصل رد من Trendyol Go by Uber Eats. إذا أُلغي الطلب فسيظهر ذلك هنا بعد قليل.</value>
+  </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>سبب الرفض</value>
   </data>
@@ -1242,7 +1272,7 @@
   <data name="Orders.ItemRemoval.NothingChosen" xml:space="preserve"><value>اختر المنتج الذي نفد أولاً.</value></data>
   <data name="Orders.ItemRemoval.CountMissing" xml:space="preserve"><value>اختر عدد الوحدات غير المتوفرة.</value></data>
   <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب. إذا نفد كل شيء فارفض الطلب.</value></data>
-  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب. إذا نفد كل شيء فألغِ الطلب من لوحة {0}.</value></data>
+  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب. إذا نفد كل شيء فألغِ الطلب.</value></data>
   <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب.</value></data>
   <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>رفض الطلب</value></data>
   <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>هل تريد إخراج هذه المنتجات من الطلب؟</value></data>

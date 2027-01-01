@@ -641,13 +641,13 @@ public sealed class OrderWindowBrowserTests : IAsyncLifetime
             (() => {
               const panel = document.querySelector('[data-order-window]');
               return {
-                actions: panel.querySelectorAll('[data-order-action]').length,
+                actions: [...panel.querySelectorAll('[data-order-action]')].map(b => b.dataset.orderAction).sort().join(' '),
                 receipts: panel.querySelectorAll('[data-order-print], [data-print-outcome], [data-od-history-kind="receipt"]').length,
                 connection: !!window.WaslaRealtime
               };
             })()
             """, ct);
-        Assert.Equal((1, 0, false), (sheet.GetProperty("actions").GetInt32(), sheet.GetProperty("receipts").GetInt32(), sheet.GetProperty("connection").GetBoolean()));
+        Assert.Equal(("cancel mark-ready", 0, false), (sheet.GetProperty("actions").GetString(), sheet.GetProperty("receipts").GetInt32(), sheet.GetProperty("connection").GetBoolean()));
     }
 
     /// <summary>A Viewer has no action and no print button on a new order, and so no empty bar, in the window or on a phone.</summary>

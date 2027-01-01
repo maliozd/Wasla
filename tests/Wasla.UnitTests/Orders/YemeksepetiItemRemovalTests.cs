@@ -906,7 +906,7 @@ public sealed class YemeksepetiItemRemovalTests : IAsyncLifetime
         await using (var db = await _web.Tenants.CreateAsync(_web.AlphaId, Ct))
             await db.OrderItems.ExecuteUpdateAsync(s => s.SetProperty(i => i.UnavailabilityHandling, OrderItemUnavailabilityHandling.Remove), Ct);
         foreach (var view in new[] { "focus", "window" })
-            Assert.Matches($"<div class=\"wasla-item-removal\"> <p class=\"wasla-order-unavailable\"[^>]*> <span[^>]*>{customer}</span> <span>{wishes[0]}</span> </p> <button [^>]*data-order-remove-items", await PanelAsync(view));
+            Assert.Matches($"<div class=\"wasla-item-removal\"[^>]*> <p class=\"wasla-order-unavailable\"[^>]*> <span[^>]*>{customer}</span> <span>{wishes[0]}</span> </p> <button [^>]*data-order-remove-items", await PanelAsync(view));
 
         async Task<string> PanelAsync(string view) =>
             Regex.Replace(WebUtility.HtmlDecode(await (await client.GetAsync($"/orders/{id}/detail-panel?view={view}")).Content.ReadAsStringAsync(Ct)), "\\s+", " ");

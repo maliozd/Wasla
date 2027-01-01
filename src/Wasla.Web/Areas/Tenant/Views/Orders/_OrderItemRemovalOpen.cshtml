@@ -1,11 +1,22 @@
 @model Wasla.Web.Models.Orders.OrderItemRemovalOpenModel
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<Wasla.Web.SharedResource> L
-@* The line under the products: what the customer chose for a missing one and, beside it, the action that takes a sold-out one
-   out of the order (WAS-375, orders-item-removal.js). *@
-@if (Model.Offered || Model.Order.SharedUnavailabilityHandling is not null)
+@* The line under the products: at its start the quiet action that cancels an accepted order (WAS-302, orders-actions.js),
+   away from the order's next step, so that it is not pressed by accident; at its end what the customer chose for a missing
+   product and, beside it, the action that takes a sold-out one out of the order (WAS-375, orders-item-removal.js). *@
+@if (Model.Offered || Model.OffersCancel || Model.Order.SharedUnavailabilityHandling is not null)
 {
-    <div class="wasla-item-removal">
+    <div class="wasla-item-removal" data-order-items-actions>
+        @if (Model.OffersCancel)
+        {
+            <button type="button" class="wasla-item-removal__cancel"
+                    data-order-action="cancel"
+                    data-order-id="@Model.Order.Id"
+                    data-order-platform="@Model.Order.Platform"
+                    data-order-code="@Model.Order.Codes.Main"
+                    data-order-platform-codes="@Model.Order.Codes.PlatformLine"
+                    data-order-total="@Model.Order.TotalForAQuestion">@L["Orders.Cancel"]</button>
+        }
         <partial name="_OrderItemUnavailability" model="Model.Order.SharedUnavailabilityHandling" />
         @if (Model.Offered)
         {

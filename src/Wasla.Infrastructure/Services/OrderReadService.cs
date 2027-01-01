@@ -317,6 +317,8 @@ public sealed class OrderReadService : IOrderReadService
             CanRemoveItems = canRemoveItems,
             RemovalNeedsAcceptance = OrderItemRemovals.HasToBeAcceptedFirst(order.Platform, order.InternalStatus),
             CanSendRemovalAgain = order.PackageClosedAt is null && !autoApproveIsOpen && OrderItemRemovals.CanBeSentAgain(order.Platform, order.InternalStatus, order.ItemRemovalState, order.ItemRemovalRequestedAt, nowUtc),
+            CanCancel = OrderCancellations.Refusal(
+                order.Platform, order.InternalStatus, order.ItemRemovalState, order.PackageClosedAt, order.ProviderCallTarget) is null,
             ItemsToken = OrderItemRemovals.TokenFor(order.Items.Select(i => (i.ProductName, i.Quantity, i.Options.Select(o => o.Name))))
         };
     }

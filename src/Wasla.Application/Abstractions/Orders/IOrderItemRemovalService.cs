@@ -28,6 +28,15 @@ public interface IOrderItemRemovalService
     Task<OrderActionResult> TryRemoveItemsAgainAsync(Guid tenantId, Guid orderId, CancellationToken ct);
 
     /// <summary>
+    /// Takes everything out of an order the restaurant has accepted: Preparing or ReadyForPickup → Cancelled, on the platform
+    /// and then in Wasla (WAS-302, <c>OrderCancellations</c>). <paramref name="reasonId"/> is one of the reasons of a rejection
+    /// (<c>OrderRejectReasons</c>). Without a usable answer the order is read, as above, but the request is not sent again:
+    /// cancelled, not cancelled and "not known" are answered apart. Refused before any provider call: another platform or
+    /// status, a missing or unsupported reason, and an order whose package or last step has no known state.
+    /// </summary>
+    Task<OrderActionResult> TryCancelAcceptedAsync(Guid tenantId, Guid orderId, int? reasonId, CancellationToken ct);
+
+    /// <summary>
     /// Tells the platform once more what the restaurant has already done with an order whose package was replaced
     /// (<c>Order.PackageStepDue</c>), after reading what the platform has.
     /// </summary>
