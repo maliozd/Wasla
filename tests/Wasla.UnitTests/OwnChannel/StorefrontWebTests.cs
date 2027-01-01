@@ -1,0 +1,225 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Wasla.Application.Abstractions.OwnChannel;
+using Wasla.Application.Abstractions.Tenant;
+using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
+using Wasla.UnitTests.Auth;
+
+namespace Wasla.UnitTests.OwnChannel;
+
+/// <summary>The customer's pages under a restaurant's address (WAS-416, WAS-418, WAS-419), without signing in, through the real pipeline.</summary>
+public sealed class StorefrontWebTests : IAsyncLifetime
+{
+    private TenantSessionWebHost _host = null!;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        _host = await TenantSessionWebHost.StartAsync(configuration: OwnChannelTestKit.Released);
+        await OwnChannelTestKit.OpenAsync(_host, _host.AlphaId);
+    }
+
+    public async ValueTask DisposeAsync() => await _host.DisposeAsync();
+
+    [Fact]
+    public async Task ACustomer_SeesTheMenu_SendsAnOrder_AndFollowsIt()
+    {
+        using var client = _host.Client(TenantSessionWebHost.AlphaHost);
+
+        var page = await client.GetAsync("/order");
+        var html = WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("no-store", page.Headers.CacheControl!.ToString());
+        Assert.Contains("Karışık Pizza", html);
+        Assert.Contains(OwnChannelTestKit.NoticeUrl, html);
+        Assert.Contains("value=\"Kurgu Mahallesi\"", html);
+        Assert.DoesNotContain("OwnChannel.Store.", html);
+
+        var response = await SubmitAsync(client, Order());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var statusUrl = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("statusUrl").GetString()!;
+        Assert.StartsWith("/order/status#", statusUrl);
+        var key = statusUrl.Split('#')[1];
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/order/status")).StatusCode);
+        Assert.Contains("data-state=\"New\" data-ended=\"false\"", await StatusAsync(client, key));
+        await ChangeOrderAsync(OrderStatus.ReadyForPickup);
+        var ready = await StatusAsync(client, key);
+        Assert.Contains("ready to pick up", ready);
+        Assert.DoesNotContain("Deneme Müşteri", ready);
+        Assert.DoesNotContain("5320000001", ready);
+        await ChangeOrderAsync(OrderStatus.Cancelled);
+        Assert.Contains("data-state=\"Cancelled\" data-ended=\"true\"", await StatusAsync(client, key));
+    }
+
+    /// <summary>The page's own words for the choices, and a number in the browser's JSON, arrive as they were meant.</summary>
+    [Fact]
+    public async Task ADelivery_FromThePage_IsStoredWithItsAddress()
+    {
+        using var client = _host.Client(TenantSessionWebHost.AlphaHost);
+
+        Assert.Equal(HttpStatusCode.OK, (await SubmitAsync(client, Order(mode: "delivery", total: 385.00m))).StatusCode);
+
+        await using var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct);
+        var order = await db.Orders.AsNoTracking().SingleAsync(Ct);
+        Assert.Equal((OrderFulfillmentMode.RestaurantCourier, PaymentMethod.CreditCard, 385m, "Deneme Sokak 5, Kurgu Mahallesi"),
+            (order.FulfillmentMode, order.PaymentMethod, order.TotalAmount, order.CustomerAddress));
+    }
+
+    [Fact]
+    public async Task ARefusedOrder_SaysWhy_AndStoresNothing()
+    {
+        using var client = _host.Client(TenantSessionWebHost.AlphaHost);
+
+        var changed = await RefusalAsync(await SubmitAsync(client, Order(total: 1m)));
+        Assert.Equal("MenuChanged", changed.GetProperty("code").GetString());
+        var invalid = await RefusalAsync(await SubmitAsync(client, Order(mode: "drone", name: "")));
+        Assert.Equal(["CustomerName", "Mode"], invalid.GetProperty("fields").EnumerateObject().Select(f => f.Name).Order());
+        Assert.All(invalid.GetProperty("fields").EnumerateObject(), f => Assert.DoesNotContain("OwnChannel", f.Value.GetString()));
+        // A line that is not one refuses the order; it is not placed without it.
+        Assert.Equal("MenuChanged", (await RefusalAsync(await SubmitAsync(client, Order(lines: [new { productId = OwnChannelTestKit.Ayran, quantity = 9 }, null])))).GetProperty("code").GetString());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(HttpMethod.Post, "/order/submit", JsonContent.Create(Order()))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SubmitAsync(client, "not an order")).StatusCode);
+
+        await using var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct);
+        Assert.False(await db.Orders.AnyAsync(Ct));
+    }
+
+    [Fact]
+    public async Task AStatusKey_OpensNothing_AtAnotherRestaurant_OrWhenItIsWrong()
+    {
+        using var client = _host.Client(TenantSessionWebHost.AlphaHost);
+        using var other = _host.Client(TenantSessionWebHost.BetaHost);
+        var key = (await (await SubmitAsync(client, Order())).Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("statusKey").GetString()!;
+
+        Assert.Equal(HttpStatusCode.NotFound, (await ReadStatusAsync(other, key)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ReadStatusAsync(client, new string('0', key.Length))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/order/status/data")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/order/status/data?key=" + key)).StatusCode);
+    }
+
+    [Fact]
+    public async Task AClosedPage_ShowsNoMenu_AndTakesNoOrder()
+    {
+        using var client = _host.Client(TenantSessionWebHost.AlphaHost);
+        var token = await TokenAsync(client);
+        await OwnChannelTestKit.SetRightAsync(_host, _host.AlphaId, false);
+
+        var page = await client.GetAsync("/order");
+        Assert.Equal(HttpStatusCode.NotFound, page.StatusCode);
+        var html = WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync(Ct));
+        Assert.Contains("not taking orders", html);
+        Assert.DoesNotContain("Karışık Pizza", html);
+        Assert.Equal("Closed", (await RefusalAsync(await SubmitAsync(client, Order(), token))).GetProperty("code").GetString());
+
+        // A restaurant that never had the channel looks the same.
+        using var other = _host.Client(TenantSessionWebHost.BetaHost);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync("/order")).StatusCode);
+    }
+
+    [Fact]
+    public async Task TheLogo_IsPublic_OnlyWithTheChannel()
+    {
+        _host.Tenants.Seed(_host.AlphaId, db => db.RestaurantLogos.Add(new() { Id = OwnChannelSettings.SingletonId, Content = [1, 2, 3], ContentType = "image/png", Version = "v1" }));
+        _host.Tenants.Seed(_host.BetaId, db => db.RestaurantLogos.Add(new() { Id = OwnChannelSettings.SingletonId, Content = [1, 2, 3], ContentType = "image/png", Version = "v1" }));
+        using var client = _host.Client(TenantSessionWebHost.AlphaHost);
+        using var other = _host.Client(TenantSessionWebHost.BetaHost);
+
+        Assert.Contains("/order/logo?v=v1", await (await client.GetAsync("/order")).Content.ReadAsStringAsync(Ct));
+        var logo = await client.GetAsync("/order/logo?v=v1");
+        Assert.Equal((HttpStatusCode.OK, "image/png"), (logo.StatusCode, logo.Content.Headers.ContentType!.MediaType));
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync("/order/logo?v=v1")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/restaurant-logo?v=v1")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("en-US", "ltr", "Sold out")]
+    [InlineData("ar-SA", "rtl", "نفد")]
+    [InlineData("ru-RU", "ltr", "Закончилось")]
+    public async Task ThePage_IsShownInTheChosenLanguage(string culture, string direction, string soldOut)
+    {
+        await using (var scope = _host.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<ICatalogService>().SetSoldOutAsync(_host.AlphaId, OwnChannelTestKit.Ayran, true, Ct);
+        using var client = _host.Client(TenantSessionWebHost.AlphaHost);
+        Assert.Equal("/order", (await client.GetAsync($"/culture/set?culture={culture}&returnUrl=/order")).Headers.Location!.OriginalString);
+
+        var html = WebUtility.HtmlDecode(await (await client.GetAsync("/order")).Content.ReadAsStringAsync(Ct));
+
+        Assert.Contains($"<html lang=\"{culture}\" dir=\"{direction}\">", html);
+        Assert.Contains(soldOut, html);
+        Assert.DoesNotContain("Siparişi gönder", html);
+    }
+
+    /// <summary>A flood from one network is stopped; the other restaurant's page is not touched by it.</summary>
+    [Fact]
+    public async Task TooManyOrdersFromOneNetwork_AreStoppedBeforeTheOrder()
+    {
+        using var client = _host.Client(TenantSessionWebHost.AlphaHost);
+        var token = await TokenAsync(client);
+        var answers = new List<HttpStatusCode>();
+        for (var i = 0; i < 40; i++)
+            answers.Add((await SubmitAsync(client, Order(total: 1m), token)).StatusCode);
+
+        Assert.Contains(HttpStatusCode.TooManyRequests, answers);
+        Assert.True(answers.Count(a => a == HttpStatusCode.Conflict) >= 20);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/order")).StatusCode);
+    }
+
+    private static object Order(string mode = "pickup", decimal total = 360m, string name = "Deneme Müşteri", object?[]? lines = null) => new
+    {
+        key = Guid.NewGuid().ToString("N"),
+        mode,
+        payment = mode == "delivery" ? "card" : "cash",
+        customerName = name,
+        customerPhone = "532 000 00 01",
+        area = OwnChannelTestKit.Area,
+        address = "Deneme Sokak 5",
+        directions = "",
+        note = "",
+        total,
+        lines = lines ??
+        [
+            new { productId = OwnChannelTestKit.Pizza, quantity = 1, optionIds = new[] { OwnChannelTestKit.Large, OwnChannelTestKit.Cheese }, note = "" },
+            new { productId = OwnChannelTestKit.Ayran, quantity = 2, optionIds = Array.Empty<Guid>(), note = "" }
+        ]
+    };
+
+    private static async Task<string> TokenAsync(TenantSessionClient client) =>
+        Regex.Match(await (await client.GetAsync("/order")).Content.ReadAsStringAsync(Ct), "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+
+    private static async Task<HttpResponseMessage> SubmitAsync(TenantSessionClient client, object order, string? token = null) =>
+        await client.SendAsync(HttpMethod.Post, "/order/submit", JsonContent.Create(order), [new("RequestVerificationToken", token ?? await TokenAsync(client))]);
+
+    private static async Task<JsonElement> RefusalAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var refusal = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.DoesNotContain("OwnChannel.", refusal.GetProperty("message").GetString());
+        return refusal;
+    }
+
+    private static Task<HttpResponseMessage> ReadStatusAsync(TenantSessionClient client, string key) =>
+        client.SendAsync(HttpMethod.Get, "/order/status/data", null, [new("X-Order-Key", key)]);
+
+    private static async Task<string> StatusAsync(TenantSessionClient client, string key)
+    {
+        var response = await ReadStatusAsync(client, key);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Ct));
+        Assert.DoesNotContain("OwnChannel.", html);
+        return html;
+    }
+
+    private async Task ChangeOrderAsync(OrderStatus status)
+    {
+        await using var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct);
+        await db.Orders.ExecuteUpdateAsync(s => s.SetProperty(o => o.InternalStatus, status), Ct);
+    }
+}

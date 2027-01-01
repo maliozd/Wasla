@@ -2642,6 +2642,98 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>Durumu yenile</value>
   </data>
+  <data name="OwnChannel.Store.Add" xml:space="preserve"><value>Ekle</value></data>
+  <data name="OwnChannel.Store.Address" xml:space="preserve"><value>Adres</value></data>
+  <data name="OwnChannel.Store.Area" xml:space="preserve"><value>Mahalle</value></data>
+  <data name="OwnChannel.Store.Area.Choose" xml:space="preserve"><value>Mahallenizi seçin</value></data>
+  <data name="OwnChannel.Store.Cart.Added" xml:space="preserve"><value>{product} sepete eklendi.</value></data>
+  <data name="OwnChannel.Store.Cart.Count" xml:space="preserve"><value>{count} ürün</value></data>
+  <data name="OwnChannel.Store.Cart.Dropped" xml:space="preserve"><value>Sepetinizdeki bazı ürünler artık satışta değil ve çıkarıldı. Göndermeden önce sepeti kontrol edin.</value></data>
+  <data name="OwnChannel.Store.Cart.Empty" xml:space="preserve"><value>Sepetiniz boş.</value></data>
+  <data name="OwnChannel.Store.Cart.Full" xml:space="preserve"><value>Sepete bu kadar ürün sığmıyor. Büyük siparişler için restoranı arayın.</value></data>
+  <data name="OwnChannel.Store.Cart.Less" xml:space="preserve"><value>{product}: bir azalt</value></data>
+  <data name="OwnChannel.Store.Cart.Locked" xml:space="preserve"><value>Siparişinizin restorana ulaşıp ulaşmadığı belli değil. Sepet bu yüzden değiştirilemiyor. Tekrar gönderin; aynı sipariş iki kez oluşmaz.</value></data>
+  <data name="OwnChannel.Store.Cart.Missing" xml:space="preserve"><value>Adrese teslim için sepete {amount} daha ekleyin.</value></data>
+  <data name="OwnChannel.Store.Cart.More" xml:space="preserve"><value>{product}: bir artır</value></data>
+  <data name="OwnChannel.Store.Cart.Open" xml:space="preserve"><value>Sepeti aç</value></data>
+  <data name="OwnChannel.Store.Cart.Remove" xml:space="preserve"><value>{product}: sepetten çıkar</value></data>
+  <data name="OwnChannel.Store.Cart.Title" xml:space="preserve"><value>Sepetiniz</value></data>
+  <data name="OwnChannel.Store.Categories" xml:space="preserve"><value>Menü bölümleri</value></data>
+  <data name="OwnChannel.Store.Choose.Between" xml:space="preserve"><value>{min} ile {max} arasında seçin</value></data>
+  <data name="OwnChannel.Store.Choose.Exactly" xml:space="preserve"><value>{count} seçim yapın</value></data>
+  <data name="OwnChannel.Store.Choose.UpTo" xml:space="preserve"><value>En fazla {max} seçim</value></data>
+  <data name="OwnChannel.Store.Closed.Text" xml:space="preserve"><value>Sipariş vermek için restoranla doğrudan iletişime geçebilirsiniz.</value></data>
+  <data name="OwnChannel.Store.Closed.Title" xml:space="preserve"><value>Bu sayfadan şu anda sipariş alınmıyor</value></data>
+  <data name="OwnChannel.Store.CustomerName" xml:space="preserve"><value>Adınız ve soyadınız</value></data>
+  <data name="OwnChannel.Store.CustomerPhone" xml:space="preserve"><value>Cep telefonunuz</value></data>
+  <data name="OwnChannel.Store.CustomerPhone.Hint" xml:space="preserve"><value>Restoran gerekirse sizi bu numaradan arar.</value></data>
+  <data name="OwnChannel.Store.DeliveryFee" xml:space="preserve"><value>Teslimat ücreti</value></data>
+  <data name="OwnChannel.Store.Directions" xml:space="preserve"><value>Adres tarifi (isteğe bağlı)</value></data>
+  <data name="OwnChannel.Store.Error.BelowMinimum" xml:space="preserve"><value>Sepetiniz adrese teslim için en düşük tutarın altında.</value></data>
+  <data name="OwnChannel.Store.Error.Closed" xml:space="preserve"><value>Restoran bu sayfadan sipariş almayı durdurdu. Siparişiniz oluşmadı.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Address" xml:space="preserve"><value>Adresinizi yazın.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Area" xml:space="preserve"><value>Listeden mahallenizi seçin.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerName" xml:space="preserve"><value>Adınızı yazın.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerPhone" xml:space="preserve"><value>Geçerli bir cep telefonu numarası yazın.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Directions" xml:space="preserve"><value>Adres tarifini kısaltın.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Mode" xml:space="preserve"><value>Teslim şeklini seçin.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Note" xml:space="preserve"><value>Notunuzu kısaltın.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Payment" xml:space="preserve"><value>Ödeme şeklini seçin.</value></data>
+  <data name="OwnChannel.Store.Error.Invalid" xml:space="preserve"><value>Siparişiniz gönderilmedi. Aşağıdaki bilgileri kontrol edin.</value></data>
+  <data name="OwnChannel.Store.Error.MenuChanged" xml:space="preserve"><value>Menü veya fiyatlar değişti, siparişiniz gönderilmedi. Sepetinizi kontrol edip tekrar gönderin.</value></data>
+  <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>Restoran şu anda kapalı. Siparişiniz oluşmadı.</value></data>
+  <data name="OwnChannel.Store.Error.TooManyWaiting" xml:space="preserve"><value>Yanıt bekleyen siparişler var, bu yüzden yeni sipariş alınamadı. Biraz sonra deneyin veya restoranı arayın.</value></data>
+  <data name="OwnChannel.Store.Goods" xml:space="preserve"><value>Ürünler</value></data>
+  <data name="OwnChannel.Store.LastOrder" xml:space="preserve"><value>Son siparişinizin durumuna bakın</value></data>
+  <data name="OwnChannel.Store.LineNote" xml:space="preserve"><value>Bu ürün için not (isteğe bağlı)</value></data>
+  <data name="OwnChannel.Store.Mode" xml:space="preserve"><value>Teslim şekli</value></data>
+  <data name="OwnChannel.Store.Mode.Delivery" xml:space="preserve"><value>Adresime gelsin</value></data>
+  <data name="OwnChannel.Store.Mode.Pickup" xml:space="preserve"><value>Restorandan alacağım</value></data>
+  <data name="OwnChannel.Store.NoAnswer" xml:space="preserve"><value>Bağlantı koptu, siparişinizin ulaşıp ulaşmadığı belli değil. Tekrar gönderin; aynı sipariş iki kez oluşmaz.</value></data>
+  <data name="OwnChannel.Store.NoScript" xml:space="preserve"><value>Bu sayfa tarayıcınızda çalışmıyor. Sipariş için restoranı arayın:</value></data>
+  <data name="OwnChannel.Store.Note" xml:space="preserve"><value>Sipariş notu (isteğe bağlı)</value></data>
+  <data name="OwnChannel.Store.OutsideHours" xml:space="preserve"><value>Restoran şu anda kapalı. Menüye bakabilirsiniz, sipariş alınmıyor.</value></data>
+  <data name="OwnChannel.Store.PageOld" xml:space="preserve"><value>Sayfa uzun süre açık kaldığı için siparişiniz gönderilmedi. Kontrol edip tekrar gönderin.</value></data>
+  <data name="OwnChannel.Store.Payment" xml:space="preserve"><value>Ödeme</value></data>
+  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>Kart</value></data>
+  <data name="OwnChannel.Store.Payment.Cash" xml:space="preserve"><value>Nakit</value></data>
+  <data name="OwnChannel.Store.Payment.Hint" xml:space="preserve"><value>Ödemeyi siparişinizi alırken yaparsınız.</value></data>
+  <data name="OwnChannel.Store.Phone" xml:space="preserve"><value>Telefon</value></data>
+  <data name="OwnChannel.Store.PickupAddress" xml:space="preserve"><value>Teslim alma adresi</value></data>
+  <data name="OwnChannel.Store.Privacy" xml:space="preserve"><value>Adınız, telefonunuz ve varsa adresiniz siparişiniz için restorana iletilir.</value></data>
+  <data name="OwnChannel.Store.Privacy.Link" xml:space="preserve"><value>Aydınlatma metni</value></data>
+  <data name="OwnChannel.Store.Quantity.Less" xml:space="preserve"><value>Adedi azalt</value></data>
+  <data name="OwnChannel.Store.Quantity.More" xml:space="preserve"><value>Adedi artır</value></data>
+  <data name="OwnChannel.Store.Send" xml:space="preserve"><value>Siparişi gönder</value></data>
+  <data name="OwnChannel.Store.SendAgain" xml:space="preserve"><value>Tekrar gönder</value></data>
+  <data name="OwnChannel.Store.Sending" xml:space="preserve"><value>Gönderiliyor…</value></data>
+  <data name="OwnChannel.Store.SoldOut" xml:space="preserve"><value>Tükendi</value></data>
+  <data name="OwnChannel.Store.Status.AnswerDue" xml:space="preserve"><value>Restoranın yanıtını bekliyoruz. Saat {0} olduğunda yanıt yoksa sipariş iptal edilir.</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled" xml:space="preserve"><value>Siparişiniz iptal edildi</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled.Text" xml:space="preserve"><value>Sizden ödeme alınmadı. Sorunuz varsa restoranı arayabilirsiniz.</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Delivery" xml:space="preserve"><value>Siparişiniz teslim edildi</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Pickup" xml:space="preserve"><value>Siparişinizi teslim aldınız</value></data>
+  <data name="OwnChannel.Store.Status.Menu" xml:space="preserve"><value>Menüye dön</value></data>
+  <data name="OwnChannel.Store.Status.New" xml:space="preserve"><value>Siparişiniz restorana ulaştı</value></data>
+  <data name="OwnChannel.Store.Status.NoAnswer" xml:space="preserve"><value>Şu anda güncel durum okunamıyor. Bağlantı gelince kendiliğinden yenilenir.</value></data>
+  <data name="OwnChannel.Store.Status.NoScript" xml:space="preserve"><value>Sipariş durumunu görmek için tarayıcınızda JavaScript açık olmalı.</value></data>
+  <data name="OwnChannel.Store.Status.NotFound" xml:space="preserve"><value>Bu bağlantıda görülecek bir sipariş yok. Durum sayfası siparişten sonra üç gün açık kalır.</value></data>
+  <data name="OwnChannel.Store.Status.Number" xml:space="preserve"><value>Sipariş {0}</value></data>
+  <data name="OwnChannel.Store.Status.OnTheWay" xml:space="preserve"><value>Siparişiniz yolda</value></data>
+  <data name="OwnChannel.Store.Status.PlacedAt" xml:space="preserve"><value>Sipariş saati: {0}</value></data>
+  <data name="OwnChannel.Store.Status.Preparing" xml:space="preserve"><value>Siparişiniz hazırlanıyor</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Delivery" xml:space="preserve"><value>Siparişiniz hazır, kurye bekleniyor</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Pickup" xml:space="preserve"><value>Siparişiniz hazır, gelip alabilirsiniz</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Delivery" xml:space="preserve"><value>Teslim edildi</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Pickup" xml:space="preserve"><value>Teslim alındı</value></data>
+  <data name="OwnChannel.Store.Status.Step.New" xml:space="preserve"><value>Restorana ulaştı</value></data>
+  <data name="OwnChannel.Store.Status.Step.OnTheWay" xml:space="preserve"><value>Yolda</value></data>
+  <data name="OwnChannel.Store.Status.Step.Preparing" xml:space="preserve"><value>Hazırlanıyor</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>Hazır</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>Hazır</value></data>
+  <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>Sipariş durumu</value></data>
+  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Kısa sürede çok fazla deneme yapıldı. Bir dakika sonra tekrar gönderin.</value></data>
+  <data name="OwnChannel.Store.Total" xml:space="preserve"><value>Toplam</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>Sayfa kaldırılmış, taşınmış ya da adresi eskimiş olabilir.</value></data>
   <data name="StatusPage.Plate.Title" xml:space="preserve"><value>Bu tabak boş çıktı</value></data>
   <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>Panelinizde her şey yerinde.</value></data>

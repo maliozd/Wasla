@@ -4337,6 +4337,98 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>Refresh status</value>
   </data>
+  <data name="OwnChannel.Store.Add" xml:space="preserve"><value>Add</value></data>
+  <data name="OwnChannel.Store.Address" xml:space="preserve"><value>Address</value></data>
+  <data name="OwnChannel.Store.Area" xml:space="preserve"><value>Neighbourhood</value></data>
+  <data name="OwnChannel.Store.Area.Choose" xml:space="preserve"><value>Choose your neighbourhood</value></data>
+  <data name="OwnChannel.Store.Cart.Added" xml:space="preserve"><value>{product} was added to the cart.</value></data>
+  <data name="OwnChannel.Store.Cart.Count" xml:space="preserve"><value>{count} items</value></data>
+  <data name="OwnChannel.Store.Cart.Dropped" xml:space="preserve"><value>Some products in your cart are no longer sold and were removed. Check the cart before you send it.</value></data>
+  <data name="OwnChannel.Store.Cart.Empty" xml:space="preserve"><value>Your cart is empty.</value></data>
+  <data name="OwnChannel.Store.Cart.Full" xml:space="preserve"><value>The cart cannot hold this many. Call the restaurant for a large order.</value></data>
+  <data name="OwnChannel.Store.Cart.Less" xml:space="preserve"><value>{product}: one less</value></data>
+  <data name="OwnChannel.Store.Cart.Locked" xml:space="preserve"><value>It is not known whether your order reached the restaurant, so the cart cannot be changed. Send it again; the same order is never placed twice.</value></data>
+  <data name="OwnChannel.Store.Cart.Missing" xml:space="preserve"><value>Add {amount} more for delivery.</value></data>
+  <data name="OwnChannel.Store.Cart.More" xml:space="preserve"><value>{product}: one more</value></data>
+  <data name="OwnChannel.Store.Cart.Open" xml:space="preserve"><value>Open cart</value></data>
+  <data name="OwnChannel.Store.Cart.Remove" xml:space="preserve"><value>{product}: remove from the cart</value></data>
+  <data name="OwnChannel.Store.Cart.Title" xml:space="preserve"><value>Your cart</value></data>
+  <data name="OwnChannel.Store.Categories" xml:space="preserve"><value>Menu sections</value></data>
+  <data name="OwnChannel.Store.Choose.Between" xml:space="preserve"><value>Choose {min} to {max}</value></data>
+  <data name="OwnChannel.Store.Choose.Exactly" xml:space="preserve"><value>Choose {count}</value></data>
+  <data name="OwnChannel.Store.Choose.UpTo" xml:space="preserve"><value>Up to {max}</value></data>
+  <data name="OwnChannel.Store.Closed.Text" xml:space="preserve"><value>You can contact the restaurant directly to order.</value></data>
+  <data name="OwnChannel.Store.Closed.Title" xml:space="preserve"><value>This page is not taking orders right now</value></data>
+  <data name="OwnChannel.Store.CustomerName" xml:space="preserve"><value>Your full name</value></data>
+  <data name="OwnChannel.Store.CustomerPhone" xml:space="preserve"><value>Your mobile number</value></data>
+  <data name="OwnChannel.Store.CustomerPhone.Hint" xml:space="preserve"><value>The restaurant calls this number if needed.</value></data>
+  <data name="OwnChannel.Store.DeliveryFee" xml:space="preserve"><value>Delivery fee</value></data>
+  <data name="OwnChannel.Store.Directions" xml:space="preserve"><value>Directions (optional)</value></data>
+  <data name="OwnChannel.Store.Error.BelowMinimum" xml:space="preserve"><value>Your cart is below the minimum for delivery.</value></data>
+  <data name="OwnChannel.Store.Error.Closed" xml:space="preserve"><value>The restaurant stopped taking orders here. Your order was not placed.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Address" xml:space="preserve"><value>Enter your address.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Area" xml:space="preserve"><value>Choose your neighbourhood from the list.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerName" xml:space="preserve"><value>Enter your name.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerPhone" xml:space="preserve"><value>Enter a valid mobile number.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Directions" xml:space="preserve"><value>Shorten the directions.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Mode" xml:space="preserve"><value>Choose how you get your order.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Note" xml:space="preserve"><value>Shorten your note.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Payment" xml:space="preserve"><value>Choose how you pay.</value></data>
+  <data name="OwnChannel.Store.Error.Invalid" xml:space="preserve"><value>Your order was not sent. Check the details below.</value></data>
+  <data name="OwnChannel.Store.Error.MenuChanged" xml:space="preserve"><value>The menu or the prices changed, so your order was not sent. Check your cart and send it again.</value></data>
+  <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>The restaurant is closed right now. Your order was not placed.</value></data>
+  <data name="OwnChannel.Store.Error.TooManyWaiting" xml:space="preserve"><value>Orders are still waiting for an answer, so no new one was taken. Try again shortly or call the restaurant.</value></data>
+  <data name="OwnChannel.Store.Goods" xml:space="preserve"><value>Products</value></data>
+  <data name="OwnChannel.Store.LastOrder" xml:space="preserve"><value>See the status of your last order</value></data>
+  <data name="OwnChannel.Store.LineNote" xml:space="preserve"><value>Note for this product (optional)</value></data>
+  <data name="OwnChannel.Store.Mode" xml:space="preserve"><value>How you get it</value></data>
+  <data name="OwnChannel.Store.Mode.Delivery" xml:space="preserve"><value>Deliver to my address</value></data>
+  <data name="OwnChannel.Store.Mode.Pickup" xml:space="preserve"><value>I will pick it up</value></data>
+  <data name="OwnChannel.Store.NoAnswer" xml:space="preserve"><value>The connection was lost and it is not known whether your order arrived. Send it again; the same order is never placed twice.</value></data>
+  <data name="OwnChannel.Store.NoScript" xml:space="preserve"><value>This page does not work in your browser. Call the restaurant to order:</value></data>
+  <data name="OwnChannel.Store.Note" xml:space="preserve"><value>Order note (optional)</value></data>
+  <data name="OwnChannel.Store.OutsideHours" xml:space="preserve"><value>The restaurant is closed right now. You can look at the menu, but no orders are taken.</value></data>
+  <data name="OwnChannel.Store.PageOld" xml:space="preserve"><value>The page was open for a long time, so your order was not sent. Check it and send it again.</value></data>
+  <data name="OwnChannel.Store.Payment" xml:space="preserve"><value>Payment</value></data>
+  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>Card</value></data>
+  <data name="OwnChannel.Store.Payment.Cash" xml:space="preserve"><value>Cash</value></data>
+  <data name="OwnChannel.Store.Payment.Hint" xml:space="preserve"><value>You pay when you receive your order.</value></data>
+  <data name="OwnChannel.Store.Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="OwnChannel.Store.PickupAddress" xml:space="preserve"><value>Pickup address</value></data>
+  <data name="OwnChannel.Store.Privacy" xml:space="preserve"><value>Your name, phone number and, if given, address go to the restaurant for your order.</value></data>
+  <data name="OwnChannel.Store.Privacy.Link" xml:space="preserve"><value>Privacy notice</value></data>
+  <data name="OwnChannel.Store.Quantity.Less" xml:space="preserve"><value>Decrease quantity</value></data>
+  <data name="OwnChannel.Store.Quantity.More" xml:space="preserve"><value>Increase quantity</value></data>
+  <data name="OwnChannel.Store.Send" xml:space="preserve"><value>Send order</value></data>
+  <data name="OwnChannel.Store.SendAgain" xml:space="preserve"><value>Send again</value></data>
+  <data name="OwnChannel.Store.Sending" xml:space="preserve"><value>Sending…</value></data>
+  <data name="OwnChannel.Store.SoldOut" xml:space="preserve"><value>Sold out</value></data>
+  <data name="OwnChannel.Store.Status.AnswerDue" xml:space="preserve"><value>Waiting for the restaurant's answer. Without one by {0}, the order is cancelled.</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled" xml:space="preserve"><value>Your order was cancelled</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled.Text" xml:space="preserve"><value>You were not charged. You can call the restaurant if you have a question.</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Delivery" xml:space="preserve"><value>Your order was delivered</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Pickup" xml:space="preserve"><value>You picked up your order</value></data>
+  <data name="OwnChannel.Store.Status.Menu" xml:space="preserve"><value>Back to the menu</value></data>
+  <data name="OwnChannel.Store.Status.New" xml:space="preserve"><value>Your order reached the restaurant</value></data>
+  <data name="OwnChannel.Store.Status.NoAnswer" xml:space="preserve"><value>The current status cannot be read right now. It refreshes by itself once the connection is back.</value></data>
+  <data name="OwnChannel.Store.Status.NoScript" xml:space="preserve"><value>JavaScript must be on in your browser to see the order status.</value></data>
+  <data name="OwnChannel.Store.Status.NotFound" xml:space="preserve"><value>There is no order to show for this link. The status page stays open for three days after an order.</value></data>
+  <data name="OwnChannel.Store.Status.Number" xml:space="preserve"><value>Order {0}</value></data>
+  <data name="OwnChannel.Store.Status.OnTheWay" xml:space="preserve"><value>Your order is on its way</value></data>
+  <data name="OwnChannel.Store.Status.PlacedAt" xml:space="preserve"><value>Ordered at {0}</value></data>
+  <data name="OwnChannel.Store.Status.Preparing" xml:space="preserve"><value>Your order is being prepared</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Delivery" xml:space="preserve"><value>Your order is ready and waits for the courier</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Pickup" xml:space="preserve"><value>Your order is ready to pick up</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Delivery" xml:space="preserve"><value>Delivered</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Pickup" xml:space="preserve"><value>Picked up</value></data>
+  <data name="OwnChannel.Store.Status.Step.New" xml:space="preserve"><value>Reached the restaurant</value></data>
+  <data name="OwnChannel.Store.Status.Step.OnTheWay" xml:space="preserve"><value>On its way</value></data>
+  <data name="OwnChannel.Store.Status.Step.Preparing" xml:space="preserve"><value>Being prepared</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>Ready</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>Ready</value></data>
+  <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>Order status</value></data>
+  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Too many attempts in a short time. Send it again in a minute.</value></data>
+  <data name="OwnChannel.Store.Total" xml:space="preserve"><value>Total</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>The page may have been removed or moved, or its address may be out of date.</value></data>
   <data name="StatusPage.Plate.Title" xml:space="preserve"><value>This plate came back empty</value></data>
   <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>Everything is in place in your panel.</value></data>

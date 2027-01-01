@@ -220,6 +220,13 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         services.AddWaslaScheduledReportMails();
         // The panel's 404 and outdated-form pages (WAS-118), as in Web Program.cs.
         services.AddWaslaStatusPages();
+        // The own order page's limits (WAS-421), as in Web Program.cs. Setup code exchanges are not limited here.
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(RateLimitPolicies.PrintBridgeSetupExchange, _ => System.Threading.RateLimiting.RateLimitPartition.GetNoLimiter("test"));
+            RateLimitPolicies.AddStorefrontPolicies(options);
+        });
         configureServices?.Invoke(services);
 
         var app = builder.Build();
@@ -232,6 +239,7 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         app.UseWaslaStatusPages();
         app.UseRouting();
         app.UseWaslaRealtimeOriginCheck();
+        app.UseRateLimiter();
         app.UseMiddleware<TenantResolutionMiddleware>();
         app.UseMiddleware<PrintBridgeAuthMiddleware>();
         app.UseMiddleware<TenantLogoutFailureMiddleware>();

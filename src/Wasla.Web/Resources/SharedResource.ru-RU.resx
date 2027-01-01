@@ -4713,6 +4713,98 @@
   <data name="RegistrationStatus.RefreshStatus" xml:space="preserve">
     <value>Обновить статус</value>
   </data>
+  <data name="OwnChannel.Store.Add" xml:space="preserve"><value>Добавить</value></data>
+  <data name="OwnChannel.Store.Address" xml:space="preserve"><value>Адрес</value></data>
+  <data name="OwnChannel.Store.Area" xml:space="preserve"><value>Район</value></data>
+  <data name="OwnChannel.Store.Area.Choose" xml:space="preserve"><value>Выберите район</value></data>
+  <data name="OwnChannel.Store.Cart.Added" xml:space="preserve"><value>{product}: добавлено в корзину.</value></data>
+  <data name="OwnChannel.Store.Cart.Count" xml:space="preserve"><value>Товаров: {count}</value></data>
+  <data name="OwnChannel.Store.Cart.Dropped" xml:space="preserve"><value>Некоторые товары из корзины больше не продаются и были удалены. Проверьте корзину перед отправкой.</value></data>
+  <data name="OwnChannel.Store.Cart.Empty" xml:space="preserve"><value>Корзина пуста.</value></data>
+  <data name="OwnChannel.Store.Cart.Full" xml:space="preserve"><value>В корзину столько не помещается. Для большого заказа позвоните в ресторан.</value></data>
+  <data name="OwnChannel.Store.Cart.Less" xml:space="preserve"><value>{product}: убавить на один</value></data>
+  <data name="OwnChannel.Store.Cart.Locked" xml:space="preserve"><value>Неизвестно, дошёл ли заказ до ресторана, поэтому корзину нельзя изменить. Отправьте ещё раз: один заказ не оформится дважды.</value></data>
+  <data name="OwnChannel.Store.Cart.Missing" xml:space="preserve"><value>Для доставки добавьте ещё на {amount}.</value></data>
+  <data name="OwnChannel.Store.Cart.More" xml:space="preserve"><value>{product}: прибавить один</value></data>
+  <data name="OwnChannel.Store.Cart.Open" xml:space="preserve"><value>Открыть корзину</value></data>
+  <data name="OwnChannel.Store.Cart.Remove" xml:space="preserve"><value>{product}: убрать из корзины</value></data>
+  <data name="OwnChannel.Store.Cart.Title" xml:space="preserve"><value>Ваша корзина</value></data>
+  <data name="OwnChannel.Store.Categories" xml:space="preserve"><value>Разделы меню</value></data>
+  <data name="OwnChannel.Store.Choose.Between" xml:space="preserve"><value>Выберите от {min} до {max}</value></data>
+  <data name="OwnChannel.Store.Choose.Exactly" xml:space="preserve"><value>Выберите: {count}</value></data>
+  <data name="OwnChannel.Store.Choose.UpTo" xml:space="preserve"><value>Не более {max}</value></data>
+  <data name="OwnChannel.Store.Closed.Text" xml:space="preserve"><value>Чтобы сделать заказ, свяжитесь с рестораном напрямую.</value></data>
+  <data name="OwnChannel.Store.Closed.Title" xml:space="preserve"><value>Сейчас на этой странице заказы не принимаются</value></data>
+  <data name="OwnChannel.Store.CustomerName" xml:space="preserve"><value>Имя и фамилия</value></data>
+  <data name="OwnChannel.Store.CustomerPhone" xml:space="preserve"><value>Мобильный телефон</value></data>
+  <data name="OwnChannel.Store.CustomerPhone.Hint" xml:space="preserve"><value>При необходимости ресторан позвонит по этому номеру.</value></data>
+  <data name="OwnChannel.Store.DeliveryFee" xml:space="preserve"><value>Стоимость доставки</value></data>
+  <data name="OwnChannel.Store.Directions" xml:space="preserve"><value>Как найти (необязательно)</value></data>
+  <data name="OwnChannel.Store.Error.BelowMinimum" xml:space="preserve"><value>Сумма корзины меньше минимальной для доставки.</value></data>
+  <data name="OwnChannel.Store.Error.Closed" xml:space="preserve"><value>Ресторан перестал принимать заказы на этой странице. Заказ не оформлен.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Address" xml:space="preserve"><value>Укажите адрес.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Area" xml:space="preserve"><value>Выберите район из списка.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerName" xml:space="preserve"><value>Укажите имя.</value></data>
+  <data name="OwnChannel.Store.Error.Field.CustomerPhone" xml:space="preserve"><value>Укажите действительный номер мобильного.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Directions" xml:space="preserve"><value>Сократите описание адреса.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Mode" xml:space="preserve"><value>Выберите способ получения.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Note" xml:space="preserve"><value>Сократите комментарий.</value></data>
+  <data name="OwnChannel.Store.Error.Field.Payment" xml:space="preserve"><value>Выберите способ оплаты.</value></data>
+  <data name="OwnChannel.Store.Error.Invalid" xml:space="preserve"><value>Заказ не отправлен. Проверьте данные ниже.</value></data>
+  <data name="OwnChannel.Store.Error.MenuChanged" xml:space="preserve"><value>Меню или цены изменились, заказ не отправлен. Проверьте корзину и отправьте снова.</value></data>
+  <data name="OwnChannel.Store.Error.OutsideHours" xml:space="preserve"><value>Ресторан сейчас закрыт. Заказ не оформлен.</value></data>
+  <data name="OwnChannel.Store.Error.TooManyWaiting" xml:space="preserve"><value>Есть заказы, которые ещё ждут ответа, поэтому новый не принят. Попробуйте чуть позже или позвоните в ресторан.</value></data>
+  <data name="OwnChannel.Store.Goods" xml:space="preserve"><value>Товары</value></data>
+  <data name="OwnChannel.Store.LastOrder" xml:space="preserve"><value>Посмотреть статус последнего заказа</value></data>
+  <data name="OwnChannel.Store.LineNote" xml:space="preserve"><value>Комментарий к товару (необязательно)</value></data>
+  <data name="OwnChannel.Store.Mode" xml:space="preserve"><value>Способ получения</value></data>
+  <data name="OwnChannel.Store.Mode.Delivery" xml:space="preserve"><value>Доставка по адресу</value></data>
+  <data name="OwnChannel.Store.Mode.Pickup" xml:space="preserve"><value>Заберу сам</value></data>
+  <data name="OwnChannel.Store.NoAnswer" xml:space="preserve"><value>Связь прервалась, и неизвестно, дошёл ли заказ. Отправьте ещё раз: один заказ не оформится дважды.</value></data>
+  <data name="OwnChannel.Store.NoScript" xml:space="preserve"><value>Эта страница не работает в вашем браузере. Чтобы заказать, позвоните в ресторан:</value></data>
+  <data name="OwnChannel.Store.Note" xml:space="preserve"><value>Комментарий к заказу (необязательно)</value></data>
+  <data name="OwnChannel.Store.OutsideHours" xml:space="preserve"><value>Ресторан сейчас закрыт. Меню можно посмотреть, но заказы не принимаются.</value></data>
+  <data name="OwnChannel.Store.PageOld" xml:space="preserve"><value>Страница была открыта слишком долго, заказ не отправлен. Проверьте его и отправьте снова.</value></data>
+  <data name="OwnChannel.Store.Payment" xml:space="preserve"><value>Оплата</value></data>
+  <data name="OwnChannel.Store.Payment.Card" xml:space="preserve"><value>Карта</value></data>
+  <data name="OwnChannel.Store.Payment.Cash" xml:space="preserve"><value>Наличные</value></data>
+  <data name="OwnChannel.Store.Payment.Hint" xml:space="preserve"><value>Оплата при получении заказа.</value></data>
+  <data name="OwnChannel.Store.Phone" xml:space="preserve"><value>Телефон</value></data>
+  <data name="OwnChannel.Store.PickupAddress" xml:space="preserve"><value>Адрес самовывоза</value></data>
+  <data name="OwnChannel.Store.Privacy" xml:space="preserve"><value>Ваше имя, телефон и адрес, если он указан, передаются ресторану для заказа.</value></data>
+  <data name="OwnChannel.Store.Privacy.Link" xml:space="preserve"><value>Уведомление о конфиденциальности</value></data>
+  <data name="OwnChannel.Store.Quantity.Less" xml:space="preserve"><value>Уменьшить количество</value></data>
+  <data name="OwnChannel.Store.Quantity.More" xml:space="preserve"><value>Увеличить количество</value></data>
+  <data name="OwnChannel.Store.Send" xml:space="preserve"><value>Отправить заказ</value></data>
+  <data name="OwnChannel.Store.SendAgain" xml:space="preserve"><value>Отправить ещё раз</value></data>
+  <data name="OwnChannel.Store.Sending" xml:space="preserve"><value>Отправка…</value></data>
+  <data name="OwnChannel.Store.SoldOut" xml:space="preserve"><value>Закончилось</value></data>
+  <data name="OwnChannel.Store.Status.AnswerDue" xml:space="preserve"><value>Ждём ответа ресторана. Если его не будет до {0}, заказ отменится.</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled" xml:space="preserve"><value>Заказ отменён</value></data>
+  <data name="OwnChannel.Store.Status.Cancelled.Text" xml:space="preserve"><value>Оплата не взималась. Если есть вопросы, позвоните в ресторан.</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Delivery" xml:space="preserve"><value>Заказ доставлен</value></data>
+  <data name="OwnChannel.Store.Status.Delivered.Pickup" xml:space="preserve"><value>Вы забрали заказ</value></data>
+  <data name="OwnChannel.Store.Status.Menu" xml:space="preserve"><value>Вернуться в меню</value></data>
+  <data name="OwnChannel.Store.Status.New" xml:space="preserve"><value>Заказ поступил в ресторан</value></data>
+  <data name="OwnChannel.Store.Status.NoAnswer" xml:space="preserve"><value>Сейчас не удаётся узнать статус. Он обновится сам, когда связь восстановится.</value></data>
+  <data name="OwnChannel.Store.Status.NoScript" xml:space="preserve"><value>Чтобы видеть статус заказа, включите JavaScript в браузере.</value></data>
+  <data name="OwnChannel.Store.Status.NotFound" xml:space="preserve"><value>По этой ссылке нет заказа. Страница статуса доступна три дня после заказа.</value></data>
+  <data name="OwnChannel.Store.Status.Number" xml:space="preserve"><value>Заказ {0}</value></data>
+  <data name="OwnChannel.Store.Status.OnTheWay" xml:space="preserve"><value>Заказ в пути</value></data>
+  <data name="OwnChannel.Store.Status.PlacedAt" xml:space="preserve"><value>Время заказа: {0}</value></data>
+  <data name="OwnChannel.Store.Status.Preparing" xml:space="preserve"><value>Заказ готовится</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Delivery" xml:space="preserve"><value>Заказ готов и ждёт курьера</value></data>
+  <data name="OwnChannel.Store.Status.ReadyForPickup.Pickup" xml:space="preserve"><value>Заказ готов, можно забирать</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Delivery" xml:space="preserve"><value>Доставлен</value></data>
+  <data name="OwnChannel.Store.Status.Step.Delivered.Pickup" xml:space="preserve"><value>Получен</value></data>
+  <data name="OwnChannel.Store.Status.Step.New" xml:space="preserve"><value>Поступил в ресторан</value></data>
+  <data name="OwnChannel.Store.Status.Step.OnTheWay" xml:space="preserve"><value>В пути</value></data>
+  <data name="OwnChannel.Store.Status.Step.Preparing" xml:space="preserve"><value>Готовится</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Delivery" xml:space="preserve"><value>Готов</value></data>
+  <data name="OwnChannel.Store.Status.Step.ReadyForPickup.Pickup" xml:space="preserve"><value>Готов</value></data>
+  <data name="OwnChannel.Store.Status.Title" xml:space="preserve"><value>Статус заказа</value></data>
+  <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Слишком много попыток. Отправьте снова через минуту.</value></data>
+  <data name="OwnChannel.Store.Total" xml:space="preserve"><value>Итого</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>Страница могла быть удалена или перемещена, либо её адрес устарел.</value></data>
   <data name="StatusPage.Plate.Title" xml:space="preserve"><value>Эта тарелка пуста</value></data>
   <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>В вашей панели всё на месте.</value></data>
