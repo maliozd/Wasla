@@ -92,6 +92,16 @@ test("a New pre-order names its time, because its time column says how long it w
   assert.equal(title({ status: "New" }), "preOrder 21:00");
 });
 
+test("Gel Al names when the customer comes, once, and only a time the platform stated", () => {
+  const pickup = patch => marks(Object.assign({ fulfillmentMode: "CustomerPickup", requestedTime: { atUtc: at(25), kind: "CustomerPickup" } }, patch));
+  for (const status of ["New", "Preparing", "ReadyForPickup"]) assert.equal(pickup({ status }).first, "fulfillmentPickup 21:00", status);
+  assert.equal(pickup({ requestedTime: null }).first, "fulfillmentPickup");
+  assert.equal(pickup({ requestedTime: { atUtc: at(25), kind: "Delivery" } }).first, "fulfillmentPickup");
+  // An accepted pre-order shows the time in its time column; a New one names it once.
+  assert.deepEqual(pickup({ isPreOrder: true }), { first: "fulfillmentPickup", rest: ["preOrder"], kitchen: [] });
+  assert.deepEqual(pickup({ isPreOrder: true, status: "New" }), { first: "fulfillmentPickup 21:00", rest: ["preOrder"], kitchen: [] });
+});
+
 test("the band leaves its words and Approve legible in every highlight colour", () => {
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const contrast = (a, b) => tones.contrastRatio(rgb(a), rgb(b));

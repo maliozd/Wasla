@@ -27,6 +27,12 @@
     return order.isPreOrder === true && !!order.requestedTime && order.status !== "New";
   }
 
+  /** "Gel Al" names when the customer comes, when the platform stated it and the time column does not show it already. */
+  function namesPickupTime(order) {
+    return order.fulfillmentMode === "CustomerPickup" && order.status !== "OnTheWay"
+      && !!order.requestedTime && order.requestedTime.kind === "CustomerPickup" && !showsRequestedTime(order);
+  }
+
   /**
    * Since when the order waits, in ms. It never changes while the order keeps its status, so a refresh moves no line. A New
    * pre-order counts from its arrival, as its deadline does: it may have been placed long before.
@@ -123,9 +129,13 @@
     add("item-change", own(ITEM_CHANGES, order.itemChange && order.itemChange.kind));
     add("receipt", own(RECEIPTS, order.receiptProblem));
     add("courier", own(COURIERS, order.courierArrival && order.courierArrival.state));
-    if (order.fulfillmentMode === "CustomerPickup") add("pickup", { rank: 6, tone: "", words: "fulfillmentPickup" });
+    if (order.fulfillmentMode === "CustomerPickup") {
+      const time = namesPickupTime(order) ? words.requestedTime(order) : "";
+      others.push({ kind: "pickup", rank: 6, tone: "", text: [words.message("fulfillmentPickup"), time].filter(Boolean).join(" ") });
+    }
     if (order.isPreOrder === true) {
-      const time = order.status === "New" ? words.requestedTime(order) : "";
+      // "Gel Al" before it has named the same time.
+      const time = order.status === "New" && !namesPickupTime(order) ? words.requestedTime(order) : "";
       const text = [words.message("preOrder"), time].filter(Boolean).join(" ");
       const meaning = showsRequestedTime(order) ? words.requestedTimeMeaning(order) : "";
       others.push({ kind: "pre-order", rank: 7, tone: "", text: text, title: [text, meaning].filter(Boolean).join(" \u00b7 ") });

@@ -77,11 +77,12 @@ internal static class LiveScreenListSeed
         Courier(241, OrderCourierArrivalState.NotAssigned);
         (Of(242).WaslaOrderNumber, Of(242).WaslaOrderNumberSequence) = (null, null);
         Of(236).FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
+        Of(236).PickupAt = now.AddMinutes(25);
         foreach (var number in new[] { 232, 245 })
         {
             Of(number).IsPreOrder = true;
             // Another day, whatever the hour of the run.
-            Of(number).ExpectedDeliveryAt = now.AddHours(26);
+            Of(number).ExpectedDeliveryAt = Of(number).PickupAt = now.AddHours(26);
         }
 
         Of(245).FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
