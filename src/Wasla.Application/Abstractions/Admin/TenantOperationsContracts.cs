@@ -299,6 +299,7 @@ public sealed record TenantOperationsDetail(
     bool IsActive,
     TenantProduct Product,
     CourierPackage CourierPackage,
+    bool HasOwnChannel,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
     bool DatabaseConfigured,

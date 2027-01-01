@@ -6019,6 +6019,19 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>İşlem yapılamadı. Yeniden deneyin.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>Sunucudan cevap gelmedi. İşlem yapılmış olabilir, listeyi kontrol edin.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Yapılıyor…</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Kendi Sipariş Kanalı</value></data>
+  <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Açık</value></data>
+  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>İşletme kendi sipariş sayfasını hazırlayıp yayınlayabilir.</value></data>
+  <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>İşletme bu kanalla ilgili hiçbir şey görmez.</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Aylık 499 TL ek hizmet. Pilotta elle verilir, hiçbir ücret otomatik alınmaz. Bitirilince yeni sipariş gelmez, açık siparişler tamamlanabilir.</value></data>
+  <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Kanalı aç</value></data>
+  <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Kanalı kapat</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Kendi Sipariş Kanalı açıldı.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Kendi Sipariş Kanalı kapatıldı.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>{0} için Kendi Sipariş Kanalı kapatılsın mı?</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Sipariş sayfası hemen kapanır ve yeni sipariş gelmez. Açık siparişler tamamlanabilir. Menü ve ayarlar silinmez; kanal yeniden açılınca sayfa kaldığı yerden devam eder.</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Kendi Sipariş Kanalı yalnızca Wasla Orders kullanan işletmeye açılır.</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>Siparişi seçin, kuryeye verin.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Teslimatlar bölümleri</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Atama</value></data>

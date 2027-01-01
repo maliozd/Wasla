@@ -6019,6 +6019,19 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>تعذّر تنفيذ الإجراء. حاول مرة أخرى.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>لم يصل رد من الخادم. ربما نُفّذ الإجراء، تحقق من القائمة.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>جارٍ التنفيذ…</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>قناة الطلبات الخاصة</value></data>
+  <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>مفتوحة</value></data>
+  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>يمكن للنشاط التجاري تجهيز صفحة الطلبات الخاصة به ونشرها.</value></data>
+  <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>مغلقة</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>لا يرى النشاط التجاري أي شيء عن هذه القناة.</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>خدمة إضافية بقيمة 499 ليرة تركية شهريًا. تُمنح يدويًا خلال المرحلة التجريبية ولا يُحصَّل أي مبلغ تلقائيًا. عند إنهائها لا تصل طلبات جديدة، ويمكن إكمال الطلبات المفتوحة.</value></data>
+  <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>فتح القناة</value></data>
+  <data name="Admin.OwnChannel.End" xml:space="preserve"><value>إغلاق القناة</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>فُتحت قناة الطلبات الخاصة.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>أُغلقت قناة الطلبات الخاصة.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>هل تريد إغلاق قناة الطلبات الخاصة لـ {0}؟</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>تُغلق صفحة الطلبات فورًا ولا تصل طلبات جديدة. يمكن إكمال الطلبات المفتوحة. لا تُحذف القائمة والإعدادات، وعند فتح القناة من جديد تعود الصفحة كما كانت.</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>لا تُفتح قناة الطلبات الخاصة إلا لنشاط تجاري يستخدم Wasla Orders.</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>اختر الطلب وأسنده إلى مندوب.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>أقسام التوصيلات</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>الإسناد</value></data>

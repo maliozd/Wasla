@@ -6019,6 +6019,19 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>That did not work. Try again.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>No answer came from the server. It may have been done; check the list.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Working…</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Own Order Channel</value></data>
+  <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Open</value></data>
+  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>The business can prepare and publish its own order page.</value></data>
+  <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Closed</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>The business sees nothing about this channel.</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>An add-on of 499 TL a month. In the pilot it is given by hand and nothing is charged automatically. Ending it stops new orders; open orders can be finished.</value></data>
+  <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Open the channel</value></data>
+  <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Close the channel</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>The Own Order Channel is open.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>The Own Order Channel is closed.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Close the Own Order Channel of {0}?</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>The order page closes at once and no new orders arrive. Open orders can be finished. The menu and settings are kept; when the channel is opened again, the page continues where it stopped.</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>The Own Order Channel can only be opened for a business that uses Wasla Orders.</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>Choose an order and give it to a courier.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Sections of Deliveries</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Assignment</value></data>

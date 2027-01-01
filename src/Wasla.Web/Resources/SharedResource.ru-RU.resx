@@ -6395,6 +6395,19 @@
   <data name="Couriers.Error.Failed" xml:space="preserve"><value>Не удалось выполнить действие. Попробуйте снова.</value></data>
   <data name="Couriers.Error.Unknown" xml:space="preserve"><value>Сервер не ответил. Возможно, действие выполнено: проверьте список.</value></data>
   <data name="Couriers.Working" xml:space="preserve"><value>Выполняется…</value></data>
+  <data name="Admin.OwnChannel.Title" xml:space="preserve"><value>Собственный канал заказов</value></data>
+  <data name="Admin.OwnChannel.State.Granted" xml:space="preserve"><value>Открыт</value></data>
+  <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>Бизнес может подготовить и опубликовать свою страницу заказов.</value></data>
+  <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Закрыт</value></data>
+  <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>Бизнес ничего не видит об этом канале.</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Дополнительная услуга за 499 турецких лир в месяц. В пилоте её включают вручную, автоматически ничего не списывается. После отключения новые заказы не поступают, открытые можно завершить.</value></data>
+  <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Открыть канал</value></data>
+  <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Закрыть канал</value></data>
+  <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Собственный канал заказов открыт.</value></data>
+  <data name="Admin.OwnChannel.Ended" xml:space="preserve"><value>Собственный канал заказов закрыт.</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Title" xml:space="preserve"><value>Закрыть собственный канал заказов для {0}?</value></data>
+  <data name="Admin.OwnChannel.EndConfirm.Effect" xml:space="preserve"><value>Страница заказов закроется сразу, новые заказы не поступят. Открытые заказы можно завершить. Меню и настройки сохраняются; после повторного открытия страница продолжит работать как прежде.</value></data>
+  <data name="Admin.OwnChannel.NotOrders" xml:space="preserve"><value>Собственный канал заказов открывается только бизнесу, который использует Wasla Orders.</value></data>
   <data name="Deliveries.PageDescription" xml:space="preserve"><value>Выберите заказ и передайте его курьеру.</value></data>
   <data name="Deliveries.TabsLabel" xml:space="preserve"><value>Разделы доставок</value></data>
   <data name="Deliveries.Tab.Assignment" xml:space="preserve"><value>Назначение</value></data>
