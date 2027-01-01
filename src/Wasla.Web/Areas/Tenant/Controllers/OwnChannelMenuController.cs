@@ -24,7 +24,8 @@ namespace Wasla.Web.Areas.Tenant.Controllers;
 public sealed class OwnChannelMenuController(
     ICurrentTenantService currentTenant,
     ICatalogService catalog,
-    IStringLocalizer<SharedResource> localizer) : BaseController
+    IStringLocalizer<SharedResource> localizer,
+    IProductPhotoService photos) : BaseController
 {
     /// <summary>
     /// The most fields a product may have: each option sends four and each group five. ASP.NET Core's own limit, 1024, would
@@ -92,13 +93,23 @@ public sealed class OwnChannelMenuController(
         }
 
         var chosen = categories.FirstOrDefault(c => c.Id == category) ?? categories[0];
-        return Form(null, new CatalogProductForm { CategoryId = chosen.Id }, categories);
+        return await FormAsync(null, new CatalogProductForm { CategoryId = chosen.Id }, categories, ct);
     }
 
     [HttpGet("products/{id:guid}")]
     public async Task<IActionResult> EditProduct(Guid id, CancellationToken ct) =>
         await catalog.GetProductAsync(TenantId, id, ct) is { } product
-            ? Form(id, CatalogProductForm.From(product), await catalog.ListAsync(TenantId, ct))
+            ? await FormAsync(id, CatalogProductForm.From(product), await catalog.ListAsync(TenantId, ct), ct)
+            : NotFound();
+
+    /// <summary>
+    /// The product's stored photo for the form (WAS-427): as it is shown, or the whole one to choose another part of it. The
+    /// order page's own address answers only while that page is published.
+    /// </summary>
+    [HttpGet("products/{id:guid}/photo")]
+    public async Task<IActionResult> ProductPhoto(Guid id, [FromQuery] bool whole, CancellationToken ct) =>
+        await photos.ReadAsync(TenantId, id, whole ? ProductPhotoPicture.Source : ProductPhotoPicture.Small, ct) is { } photo
+            ? File(photo.Content, photo.ContentType)
             : NotFound();
 
     [ValidateAntiForgeryToken]
@@ -120,12 +131,31 @@ public sealed class OwnChannelMenuController(
     {
         var errors = new Dictionary<string, string>(StringComparer.Ordinal);
         var input = Read(id, form, errors);
+        var photo = form.Photo.HasPhoto ? form.Photo.ToInput() : null;
+        // Before the product is saved: a new one must not be stored without the photo that came with it.
+        if (photo is not null && await photos.CheckAsync(TenantId, id, photo, ct) is { } photoProblem)
+        {
+            errors[nameof(form.Photo)] = localizer.Text(photoProblem);
+            form.Photo = new ProductPhotoForm();
+        }
+
         var problem = (CatalogProblem?)null;
         if (errors.Count == 0)
         {
             var result = await catalog.SaveProductAsync(TenantId, input, ct);
             if (result.Succeeded)
+            {
+                if (photo is not null && await photos.SaveAsync(TenantId, result.Id!.Value, photo, ct) is { } lost)
+                {
+                    // Another photo took the last room since the check; the product itself is stored.
+                    TempData["Error"] = localizer.Text(lost);
+                    return RedirectToAction(nameof(EditProduct), new { id = result.Id });
+                }
+
+                if (photo is null && form.Photo.Remove)
+                    await photos.RemoveAsync(TenantId, result.Id!.Value, ct);
                 return BackToMenu(result, ProductAnchor(result.Id!.Value), "OwnChannel.Menu.ProductSaved");
+            }
 
             problem = result.Problem;
             // "Not found" is the chosen category, or the product itself when it was removed since the form was opened.
@@ -135,7 +165,7 @@ public sealed class OwnChannelMenuController(
                 CatalogProblemPlace.Add(errors, form, refused, localizer.Text(refused));
         }
 
-        return Form(id, form, await catalog.ListAsync(TenantId, ct), errors, problem == CatalogProblem.ChangedMeanwhile);
+        return await FormAsync(id, form, await catalog.ListAsync(TenantId, ct), ct, errors, problem == CatalogProblem.ChangedMeanwhile);
     }
 
     /// <summary>The typed product. An amount that cannot be read is an error at its field, never a price of zero.</summary>
@@ -159,13 +189,16 @@ public sealed class OwnChannelMenuController(
         return new CatalogProductInput(id, form.Version, form.CategoryId ?? Guid.Empty, form.Name, form.Description, price, form.IsHidden, groups);
     }
 
-    private ViewResult Form(
+    private async Task<ViewResult> FormAsync(
         Guid? id,
         CatalogProductForm form,
         IReadOnlyList<CatalogCategoryView> categories,
+        CancellationToken ct,
         IReadOnlyDictionary<string, string>? errors = null,
         bool changedMeanwhile = false) =>
-        View("Product", new OwnChannelProductViewModel(id, form, categories, errors ?? new Dictionary<string, string>(), changedMeanwhile));
+        View("Product", new OwnChannelProductViewModel(
+            id, form, categories, errors ?? new Dictionary<string, string>(), changedMeanwhile,
+            id is { } product ? await photos.GetAsync(TenantId, product, ct) : null));
 
     /// <summary>A refused name comes back in its field; anything else is said above the menu.</summary>
     private async Task<IActionResult> CategoryNameAsync(Guid? id, string? name, CatalogResult result, string doneKey, CancellationToken ct)

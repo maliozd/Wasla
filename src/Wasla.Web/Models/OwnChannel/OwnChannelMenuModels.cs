@@ -17,12 +17,14 @@ public sealed record RefusedCategoryName(Guid? CategoryId, string? Name, string 
 /// <see cref="OptionKey"/>, or an empty key for the whole form.
 /// </param>
 /// <param name="ChangedMeanwhile">Someone saved the product after this form was opened, so the form's values were not saved.</param>
+/// <param name="Photo">The product's stored photo; null without one.</param>
 public sealed record OwnChannelProductViewModel(
     Guid? ProductId,
     CatalogProductForm Form,
     IReadOnlyList<CatalogCategoryView> Categories,
     IReadOnlyDictionary<string, string> Errors,
-    bool ChangedMeanwhile = false)
+    bool ChangedMeanwhile = false,
+    ProductPhotoView? Photo = null)
 {
     public static string GroupKey(int group) => $"Groups[{group}]";
     public static string OptionKey(int group, int option) => $"Groups[{group}].Options[{option}]";
@@ -43,6 +45,7 @@ public sealed class CatalogProductForm
     public string? Price { get; set; }
     public bool IsHidden { get; set; }
     public List<CatalogOptionGroupForm> Groups { get; set; } = [];
+    public ProductPhotoForm Photo { get; set; } = new();
 
     public static CatalogProductForm From(CatalogProductView p) => new()
     {

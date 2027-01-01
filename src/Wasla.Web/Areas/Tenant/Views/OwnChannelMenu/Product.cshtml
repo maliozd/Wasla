@@ -22,6 +22,7 @@
     };
 }
 <link rel="stylesheet" href="~/css/wasla-own-channel.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/wasla-product-photo.css" asp-append-version="true" />
 
 @*
     One product with its option groups (WAS-415). The fields are named by hand and not with asp-for: the browser adds and removes
@@ -86,6 +87,7 @@
                         <partial name="_OwnChannelFieldError" model="@(("productPriceError", ErrorOf("Price")))" />
                     </div>
                 </div>
+                <partial name="_ProductPhoto" model="new ProductPhotoFieldModel(Model.ProductId, Model.Photo, form.Photo, ErrorOf(nameof(form.Photo)))" />
                 <label class="wasla-own-channel__check">
                     <input type="checkbox" class="form-check-input" name="IsHidden" value="true" checked="@form.IsHidden" aria-describedby="productHiddenHint" />
                     <span>@L["OwnChannel.Product.Hide"]<small class="form-text d-block" id="productHiddenHint">@L["OwnChannel.Product.HideHint"]</small></span>
@@ -125,6 +127,8 @@
         </form>
     }
 
+    <partial name="_ProductPhotoEditor" />
+
     @* What product-form.js copies for a new group or option; the placeholders are its keys. *@
     <template data-group-template><partial name="_OptionGroup" model="@(new OptionGroupFieldsModel("__group__", new CatalogOptionGroupForm { Min = 0, Max = 1, Options = [new CatalogOptionForm()] }, null, _ => null))" /></template>
     <template data-option-template><partial name="_Option" model="@(new OptionFieldsModel("__group__", "__option__", new CatalogOptionForm(), null))" /></template>
@@ -136,4 +140,5 @@
     </script>
     <script src="~/js/own-channel/own-channel-page.js" asp-append-version="true"></script>
     <script src="~/js/own-channel/product-form.js" asp-append-version="true"></script>
+    <script src="~/js/own-channel/product-photo.js" asp-append-version="true"></script>
 }

@@ -1,0 +1,84 @@
+/* The product's photo in the panel's product form (WAS-427): the round preview with its buttons, and the window where the
+   photo is moved and zoomed. Token colours only, so the night palette applies without a block of its own. */
+
+.wasla-product-photo__row { display: flex; align-items: center; gap: 1rem; }
+
+/* As round as on the order page. */
+.wasla-product-photo__circle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--wasla-surface-muted);
+  color: var(--wasla-text-secondary);
+  font-size: 1.5rem;
+}
+.wasla-product-photo__circle > * { grid-area: 1 / 1; }
+.wasla-product-photo__circle img { width: 100%; height: 100%; object-fit: cover; }
+
+.wasla-product-photo__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.wasla-product-photo__buttons [hidden] { display: none; }
+.wasla-product-photo__state { margin: 0; color: var(--wasla-text); font-size: 0.875rem; }
+.wasla-product-photo__state:empty { display: none; }
+
+.wasla-photo-editor {
+  width: min(28rem, 100vw - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  padding: 1.25rem;
+  border: 1px solid var(--wasla-border);
+  border-radius: 0.75rem;
+  background: var(--wasla-surface-elevated);
+  color: var(--wasla-text);
+}
+.wasla-photo-editor[open] { display: grid; gap: 0.875rem; }
+.wasla-photo-editor::backdrop { background: rgba(27, 25, 22, 0.55); }
+.wasla-photo-editor :is(h2, p) { margin: 0; }
+
+/* The whole square is what the product window shows; the circle in it is the menu's. A low screen keeps the buttons in view. */
+.wasla-photo-editor__stage {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 100dvh - 24rem);
+  min-width: 12rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: var(--wasla-surface-muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.wasla-photo-editor__stage:active { cursor: grabbing; }
+.wasla-photo-editor__stage:focus-visible { outline: 3px solid var(--wasla-accent-hover); outline-offset: 2px; }
+.wasla-photo-editor__stage canvas { position: absolute; max-width: none; }
+.wasla-photo-editor__stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 100vmax rgba(27, 25, 22, 0.55);
+  pointer-events: none;
+}
+
+.wasla-photo-editor__zoom { display: flex; align-items: center; gap: 0.875rem; min-height: 2.75rem; font-size: 0.875rem; font-weight: 500; }
+.wasla-photo-editor__zoom input { flex: 1; min-height: 2.75rem; }
+/* Bootstrap's own blue is not the theme's. */
+.wasla-photo-editor__zoom input::-webkit-slider-thumb { background: var(--wasla-action, var(--wasla-accent)); }
+.wasla-photo-editor__zoom input::-moz-range-thumb { background: var(--wasla-action, var(--wasla-accent)); }
+.wasla-photo-editor__zoom input::-webkit-slider-runnable-track { background: var(--wasla-border-strong); }
+.wasla-photo-editor__zoom input::-moz-range-track { background: var(--wasla-border-strong); }
+.wasla-photo-editor__keys { color: var(--wasla-text-secondary); font-size: 0.75rem; }
+.wasla-photo-editor__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.wasla-photo-editor__actions > * { min-height: 2.75rem; }
+
+/* A phone has no such keys; a screen reader still reads them. */
+@media (pointer: coarse) {
+  .wasla-photo-editor__keys { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+@media (max-width: 575.98px) {
+  .wasla-product-photo__circle { width: 6rem; height: 6rem; }
+}

@@ -6153,6 +6153,29 @@
   <data name="OwnChannel.Catalog.Problem.CategoryNotEmpty" xml:space="preserve"><value>توجد منتجات في الفئة. احذفها أو انقلها إلى فئة أخرى أولًا.</value></data>
   <data name="OwnChannel.Catalog.Problem.TooMany" xml:space="preserve"><value>بلغت الحد الأقصى: {0} فئة و{1} منتج في القائمة، و{2} مجموعة خيارات في المنتج، و{3} خيار في المجموعة.</value></data>
   <data name="OwnChannel.Catalog.Problem.ChangedMeanwhile" xml:space="preserve"><value>تغيّرت القائمة في هذه الأثناء. أعد المحاولة.</value></data>
+  <data name="OwnChannel.Photo.Title" xml:space="preserve"><value>الصورة (اختياري)</value></data>
+  <data name="OwnChannel.Photo.Hint" xml:space="preserve"><value>تكفي صورة عادية بالهاتف. أي زاوية مناسبة، ويمكن أن تبقى الخلفية.</value></data>
+  <data name="OwnChannel.Photo.Alt" xml:space="preserve"><value>صورة المنتج</value></data>
+  <data name="OwnChannel.Photo.Add" xml:space="preserve"><value>إضافة صورة</value></data>
+  <data name="OwnChannel.Photo.Replace" xml:space="preserve"><value>اختيار صورة أخرى</value></data>
+  <data name="OwnChannel.Photo.Adjust" xml:space="preserve"><value>ضبط الموضع</value></data>
+  <data name="OwnChannel.Photo.Remove" xml:space="preserve"><value>إزالة الصورة</value></data>
+  <data name="OwnChannel.Photo.Undo" xml:space="preserve"><value>تراجع</value></data>
+  <data name="OwnChannel.Photo.Preparing" xml:space="preserve"><value>يجري تجهيز الصورة…</value></data>
+  <data name="OwnChannel.Photo.Pending" xml:space="preserve"><value>تُحفظ الصورة عند حفظ المنتج.</value></data>
+  <data name="OwnChannel.Photo.PendingRemoval" xml:space="preserve"><value>تُزال الصورة عند حفظ المنتج.</value></data>
+  <data name="OwnChannel.Photo.Editor.Title" xml:space="preserve"><value>ضع الصورة في مكانها</value></data>
+  <data name="OwnChannel.Photo.Editor.Hint" xml:space="preserve"><value>اسحب الصورة لتحريكها واستخدم شريط التمرير لتكبيرها. تُظهر القائمة ما بداخل الدائرة، ويُظهر المنتج عند فتحه المربع كله تقريبًا.</value></data>
+  <data name="OwnChannel.Photo.Editor.Place" xml:space="preserve"><value>موضع الصورة</value></data>
+  <data name="OwnChannel.Photo.Editor.Keys" xml:space="preserve"><value>من لوحة المفاتيح: تحرّك مفاتيح الأسهم الصورة، ويكبّرها + ويصغّرها −.</value></data>
+  <data name="OwnChannel.Photo.Editor.Zoom" xml:space="preserve"><value>التكبير</value></data>
+  <data name="OwnChannel.Photo.Editor.Use" xml:space="preserve"><value>استخدام الصورة</value></data>
+  <data name="OwnChannel.Photo.Problem.NotAPhoto" xml:space="preserve"><value>تعذّر فتح هذا الملف كصورة. اختر صورة بصيغة JPG أو PNG أو WebP.</value></data>
+  <data name="OwnChannel.Photo.Problem.TooLarge" xml:space="preserve"><value>الصورة كبيرة جدًا. اختر صورة لا تتجاوز {0} ميغابايت.</value></data>
+  <data name="OwnChannel.Photo.Problem.TooSmall" xml:space="preserve"><value>الصورة صغيرة جدًا أو ضيقة جدًا. اختر صورة لا يقل ضلعها الأقصر عن {0} بكسل.</value></data>
+  <data name="OwnChannel.Photo.Problem.WrongSize" xml:space="preserve"><value>حجم الصورة غير مناسب ولم تُحفظ. اختر الصورة من جديد.</value></data>
+  <data name="OwnChannel.Photo.Problem.NoRoom" xml:space="preserve"><value>ملأت صوركم المساحة المخصصة لها ({0} ميغابايت). أزل أولًا صورة لم تعد بحاجة إليها.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotLoaded" xml:space="preserve"><value>تعذّر تجهيز الصورة. تحقق من اتصالك وأعد المحاولة.</value></data>
   <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>منتج جديد</value></data>
   <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>تعديل المنتج</value></data>
   <data name="OwnChannel.Product.About" xml:space="preserve"><value>بيانات المنتج</value></data>

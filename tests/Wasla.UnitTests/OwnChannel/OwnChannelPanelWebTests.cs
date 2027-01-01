@@ -31,7 +31,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         $"GET {Page}/menu", $"POST {Page}/menu/categories", $"POST {Page}/menu/categories/{Id}/rename", $"POST {Page}/menu/categories/{Id}/remove",
         $"POST {Page}/menu/categories/{Id}/move", $"POST {Page}/menu/products/{Id}/move", $"POST {Page}/menu/products/{Id}/sold-out",
         $"POST {Page}/menu/products/{Id}/remove", $"GET {Page}/menu/products/new", $"GET {Page}/menu/products/{Id}", $"POST {Page}/menu/products/new",
-        $"POST {Page}/menu/products/{Id}"
+        $"POST {Page}/menu/products/{Id}", $"GET {Page}/menu/products/{Id}/photo"
     ];
 
     private TenantSessionWebHost _web = null!;
@@ -52,7 +52,7 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         var controllers = typeof(OwnChannelController).Assembly.GetTypes()
             .Where(t => t.GetCustomAttribute<OwnChannelRequiredAttribute>() is not null
                         || (typeof(Controller).IsAssignableFrom(t) && t.GetConstructors().SelectMany(c => c.GetParameters()).Any(p =>
-                            p.ParameterType == typeof(ICatalogService) || p.ParameterType == typeof(IOwnChannelSettingsService))))
+                            p.ParameterType == typeof(ICatalogService) || p.ParameterType == typeof(IOwnChannelSettingsService) || p.ParameterType == typeof(IProductPhotoService))))
             .OrderBy(t => t.Name).ToList();
         Assert.Equal([typeof(OwnChannelController), typeof(OwnChannelMenuController)], controllers);
 
@@ -75,6 +75,8 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
     public async Task OnlyOwnerAndManager_OfTheRestaurant_ReachThePages()
     {
         await OwnChannelTestKit.OpenAsync(_web, _web.AlphaId);
+        await using (var scope = _web.Services.CreateAsyncScope())
+            Assert.Null(await scope.ServiceProvider.GetRequiredService<IProductPhotoService>().SaveAsync(_web.AlphaId, OwnChannelTestKit.Ayran, ProductPhotoTestKit.Photo(), Ct));
         foreach (var role in new[] { UserRole.Kitchen, UserRole.Cashier, UserRole.Viewer })
         {
             using var client = await SignInAsync(role);
@@ -101,7 +103,8 @@ public sealed class OwnChannelPanelWebTests : IAsyncLifetime
         // The restaurant next door has the channel as well. Its Owner knows the product's id and still gets nothing.
         await OwnChannelTestKit.SetRightAsync(_web, _web.BetaId, true);
         using var beta = await SignInAsync(UserRole.Owner, _web.BetaId);
-        Assert.Equal(HttpStatusCode.NotFound, (await beta.GetAsync($"{Page}/menu/products/{Id}")).StatusCode);
+        foreach (var address in Addresses.Where(a => a.StartsWith("GET", StringComparison.Ordinal) && a.Contains(Id, StringComparison.Ordinal)))
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(beta, address, null)).StatusCode);
         var betaToken = await beta.AntiforgeryTokenAsync(Page);
         foreach (var write in new[] { "sold-out", "move", "remove" })
             AssertRedirect($"{Page}/menu", await SendAsync(beta, $"POST {Page}/menu/products/{Id}/{write}", betaToken));

@@ -160,7 +160,7 @@ public sealed class OwnChannelMenuWebTests : IAsyncLifetime
             var answer = await PostAsync(form, $"{Menu}/products/new");
             Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
             var page = await BodyAsync(answer);
-            Assert.Equal(errorIds, Regex.Matches(page, "<p class=\"wasla-settings-row__error[^>]* id=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
+            Assert.Equal(errorIds, Regex.Matches(page, "<p class=\"wasla-settings-row__error(?![^>]* hidden)[^>]* id=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
             // Every typed value is in the form again, in its order and under indexes of its own.
             Assert.Contains("value=\"Yeni &lt;pizza&gt;\"", page, StringComparison.Ordinal);
             Assert.Contains("A&#xE7;&#x131;klama</textarea>", page, StringComparison.Ordinal);

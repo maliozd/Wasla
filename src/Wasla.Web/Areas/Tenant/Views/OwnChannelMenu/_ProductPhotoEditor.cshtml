@@ -1,0 +1,21 @@
+@using Wasla.Application.OwnChannel
+@{
+    // Where the photo is moved and zoomed inside the circle (product-photo.js). It stands outside the product's form, so Enter
+    // on the slider does not send that form.
+    string T(string key) => L["OwnChannel.Photo." + key].Value;
+}
+<dialog class="wasla-photo-editor" aria-labelledby="photoEditorTitle" aria-describedby="photoEditorHint" data-photo-editor>
+    <h2 class="wasla-settings-group__title" id="photoEditorTitle">@T("Editor.Title")</h2>
+    <p class="wasla-settings-group__description" id="photoEditorHint">@T("Editor.Hint")</p>
+    <div class="wasla-photo-editor__stage" dir="ltr" tabindex="0" role="application" aria-label="@T("Editor.Place")" aria-describedby="photoEditorKeys" data-photo-stage></div>
+    <label class="wasla-photo-editor__zoom">
+        <span>@T("Editor.Zoom")</span>
+        <input type="range" class="form-range" min="@ProductPhotoRules.MinZoom" max="@ProductPhotoRules.MaxZoom" step="1" data-photo-slider />
+    </label>
+    <p class="wasla-photo-editor__keys" id="photoEditorKeys">@T("Editor.Keys")</p>
+    <p class="wasla-settings-row__error wasla-account-field__error" role="alert" data-photo-editor-error hidden><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span></span></p>
+    <div class="wasla-photo-editor__actions">
+        <button type="button" class="btn btn-primary wasla-settings-primary" data-photo-use>@T("Editor.Use")</button>
+        <button type="button" class="wasla-settings-link" data-photo-cancel>@L["Common.Cancel"]</button>
+    </div>
+</dialog>
