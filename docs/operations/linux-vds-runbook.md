@@ -13,7 +13,7 @@ It holds no secret value, no deployed commit and no temporary status. Record tho
 | Nginx | `:80`, `:443`, public | The only public listener. `deploy/linux/nginx/wasla-http.conf` (ACME challenge, redirect to HTTPS) and `wasla-https.conf` |
 | Nginx catch-all | `/etc/nginx/sites-available/00-default-reject` | `default_server` on 80 and 443 that closes (444) any host no site names, so no site answers for another domain. The server also hosts unrelated sites with their own server blocks; never make one of them the default |
 | `wasla-web.service` | `127.0.0.1:5200` | Marketing, application entry, every tenant host, SignalR hub |
-| `wasla-api.service` | `127.0.0.1:5201` | Nginx publishes only the provider webhook paths on `api.wasla.tr` once the [webhook site](#provider-webhook-site) is enabled |
+| `wasla-api.service` | `127.0.0.1:5201` | Nginx publishes only the provider webhook paths and the couriers' phone app on `api.wasla.tr` once the [webhook site](#provider-webhook-site) is enabled |
 | `wasla-worker.service` | no listener | Order synchronization; sends live changes to Web on `127.0.0.1:5290` |
 | SQL Server | `127.0.0.1:1433` | UFW allows only SSH and HTTP/HTTPS; 1433 is never opened to the Internet |
 
@@ -27,7 +27,7 @@ Run exactly one Web and one Worker ([realtime-scale-out.md](../architecture/real
 | `www.wasla.tr` | Nginx, permanent redirect to `https://wasla.tr` |
 | `app.wasla.tr` | Web, application entry |
 | `{slug}.app.wasla.tr` | Web, the tenant whose stored `PrimaryDomain` it is. Web answers every other name under `app.wasla.tr` with tenant-not-found |
-| `api.wasla.tr` | Nginx, provider webhooks on Wasla.Api, once enabled |
+| `api.wasla.tr` | Nginx, provider webhooks and the couriers' phone app on Wasla.Api, once enabled |
 | Any other name | Nginx catch-all, connection closed |
 
 DNS: `A` records for `wasla.tr`, `www.wasla.tr`, `app.wasla.tr` and `*.app.wasla.tr` pointing to the server, and for `api.wasla.tr` once the [webhook site](#provider-webhook-site) is used. Leave the domain's mail and verification records alone.
@@ -215,6 +215,9 @@ receiver's route in Wasla.Api, so Nginx forwards the request URI unchanged to `h
 without a URI). Install the site file only with a release whose receivers are under `/webhooks/`. The Yemeksepeti
 plugin's base URL itself, exactly `/webhooks/yemeksepeti`, is answered by Nginx for a reachability check: `GET` and
 `HEAD` get 200 with a plain `OK` (`HEAD` without a body), any other method 405; the routes below it go to the Api.
+`/courier/v1/` goes to the Api too, for the couriers' phone app ([courier-app-api.md](../orders/courier-app-api.md),
+WAS-428), with bodies up to 16 KB. Without a phone's token, `GET /courier/v1/packages` answers 403 `app_too_old`, and
+with the header `X-Courier-App-Version: 1.0.0` 401 `not_connected`.
 Other HTTPS paths receive a plain 404. The HTTP site serves the ACME challenge and returns 404 for other requests. The proxy allows bodies up to
 1 MiB, and each receiver applies its own limit. The Trendyol GO receiver takes up to 1 MiB too. In Development use
 `api.wasla.local` for a local reverse proxy with a trusted development certificate. API tests can call the internal

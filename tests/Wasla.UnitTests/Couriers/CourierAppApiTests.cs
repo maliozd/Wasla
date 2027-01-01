@@ -271,23 +271,20 @@ public sealed class CourierAppApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, "/packages", token, host: AppHost.ToUpperInvariant())).StatusCode);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("1.3.9")]
-    [InlineData("1")]
-    [InlineData("-2.0.0")]
-    [InlineData("2.0.0-beta")]
-    public async Task AnOldOrUnreadableVersion_IsToldToUpdate_BeforeAnythingElse(string? version)
+    [Fact]
+    public async Task AnOldOrUnreadableVersion_IsToldToUpdate_BeforeAnythingElse()
     {
         await StartAsync(new() { ["CourierApp:MinimumVersion"] = "1.4.0" });
         var code = await AddCourierAsync(_web.AlphaId);
 
-        foreach (var (method, path, _) in Addresses(Nobody))
+        foreach (var version in new[] { null, "", "1.3.9", "1", "-2.0.0", "2.0.0-beta" })
         {
-            var answer = await SendAsync(method, path, "no-such-token", method == HttpMethod.Post ? new { code = code.QrText } : null, version: version);
-            Assert.Equal(HttpStatusCode.Forbidden, answer.StatusCode);
-            Assert.Equal("""{"error":"app_too_old","minimumVersion":"1.4.0"}""", await answer.Content.ReadAsStringAsync(Ct));
+            foreach (var (method, path, _) in Addresses(Nobody))
+            {
+                var answer = await SendAsync(method, path, "no-such-token", method == HttpMethod.Post ? new { code = code.QrText } : null, version: version);
+                Assert.True(answer.StatusCode == HttpStatusCode.Forbidden, $"{version} {path}: {answer.StatusCode}");
+                Assert.Equal("""{"error":"app_too_old","minimumVersion":"1.4.0"}""", await answer.Content.ReadAsStringAsync(Ct));
+            }
         }
 
         // The code was not used up by the old app.
@@ -388,8 +385,34 @@ public sealed class CourierAppApiTests : IAsyncLifetime
             await AssertErrorAsync(HttpStatusCode.BadRequest, "invalid_request", answer);
         }
 
+        var tooLarge = await SendTextAsync(
+            $"/packages/{package}/refuse", token, $$"""{"operationId":"{{Nobody}}","reason":"vehicle_problem","more":"{{new string('x', 17 * 1024)}}"}""");
+        await AssertErrorAsync(HttpStatusCode.RequestEntityTooLarge, "invalid_request", tooLarge);
+
         Assert.Equal(DeliveryStatus.Assigned, (await _restaurant.ReadDeliveryAsync(package)).Status);
         Assert.Empty(await _restaurant.OperationsAsync(code.CourierId));
+    }
+
+    /// <summary>A new platform, reason or card needs its code, here and in the written contract, or the phone's list would fail.</summary>
+    [Fact]
+    public void EveryValue_HasItsCode_InTheContractToo()
+    {
+        var contract = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "orders", "courier-app-api.md"));
+        var codes = typeof(CourierAppMiddleware).Assembly.GetType("Wasla.Api.Couriers.CourierAppCodes", throwOnError: true)!.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+            .Where(m => m.Name == "Of" && m.ReturnType == typeof(string))
+            .SelectMany(m => Enum.GetValues(m.GetParameters()[0].ParameterType).Cast<object>().Select(value => (string)m.Invoke(null, [value])!))
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.InRange(codes.Count, 40, 100);
+        Assert.DoesNotContain(codes.Where(c => c != "courier_removed"), c => !contract.Contains($"`{c}`", StringComparison.Ordinal));
+    }
+
+    private static string RepositoryRoot()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(folder.FullName, "Wasla.sln")))
+            folder = folder.Parent!;
+        return folder.FullName;
     }
 
     // ---- Helpers -----------------------------------------------------------------------------------------------------------

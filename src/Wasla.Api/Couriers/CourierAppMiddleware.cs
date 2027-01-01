@@ -24,6 +24,9 @@ public sealed class CourierAppMiddleware(RequestDelegate next)
     public const string Prefix = "/courier";
     public const string VersionHeader = "X-Courier-App-Version";
 
+    /// <summary>The largest body of a request. The largest real one, a trip with 50 packages, is about 2 KB.</summary>
+    public const int MaxBodyBytes = 16 * 1024;
+
     private const string Bearer = "Bearer ";
     private const string CourierItemKey = "CourierApp.Courier";
 
@@ -51,6 +54,13 @@ public sealed class CourierAppMiddleware(RequestDelegate next)
         if (!app.Accepts(context.Request.Headers[VersionHeader].ToString()))
         {
             await AnswerAsync(context, StatusCodes.Status403Forbidden, new { error = CourierAppCodes.AppTooOld, minimumVersion = app.MinimumVersion });
+            return;
+        }
+
+        // A body without a declared length is stopped by the controller's own limit, with the server's bare 413.
+        if (context.Request.ContentLength > MaxBodyBytes)
+        {
+            await AnswerAsync(context, StatusCodes.Status413PayloadTooLarge, new { error = CourierAppCodes.InvalidRequest });
             return;
         }
 

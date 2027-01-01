@@ -17,7 +17,7 @@ namespace Wasla.Api.Controllers;
 [AllowAnonymous]
 [CourierAppEndpoint]
 [Route(CourierAppMiddleware.Prefix + "/v1")]
-[RequestSizeLimit(16 * 1024)]
+[RequestSizeLimit(CourierAppMiddleware.MaxBodyBytes)]
 public sealed class CourierAppController(
     ICourierPhoneAccess access,
     ICourierManagementService couriers,

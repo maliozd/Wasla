@@ -297,6 +297,27 @@ public sealed class CourierStepServiceTests : IDisposable
         Assert.Equal(OrderStatus.Delivered, (await _kit.ReadOrderAsync(orderId)).InternalStatus);
     }
 
+    /// <summary>The restaurant removed the courier in the ten seconds: it decides about the package, and no platform is told.</summary>
+    [Fact]
+    public async Task ACourierRemovedDuringTheWait_LeavesThePackageToTheRestaurant()
+    {
+        using var centralDatabase = new CentralTestDatabase();
+        var panel = new CourierTestKit(_kit, _ => centralDatabase.CreateContext());
+        await panel.OpenPackageAsync();
+        var courier = await _kit.CourierAsync();
+        var (orderId, package) = await _kit.OnTheRoadAsync(courier);
+        await ReportAsync(_kit.Step(courier), package);
+        Assert.Equal(CourierOutcome.Done, (await panel.Couriers().RemoveAsync(_kit.TenantId, courier, _kit.UserId, Ct)).Outcome);
+
+        _kit.Clock.Advance(TimeSpan.FromSeconds(10));
+        await _kit.FinishReportsAsync();
+
+        var delivery = await _kit.ReadDeliveryAsync(package);
+        Assert.Equal((DeliveryStatus.Undelivered, UndeliveredReason.CourierRemoved), (delivery.Status, delivery.UndeliveredReason));
+        Assert.Equal(CourierOperationState.Overtaken, Assert.Single(await _kit.OperationsAsync(courier)).State);
+        Assert.Equal(["left"], _kit.TrendyolGo.CallsFor(orderId));
+    }
+
     // ---- The platform -------------------------------------------------------------------------------------------------
 
     /// <summary>The platform refused the report: the delivery stands, and Wasla asks again every minute for half an hour.</summary>

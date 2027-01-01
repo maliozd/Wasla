@@ -257,6 +257,8 @@ Every endpoint that checks a password has two protections: a limit per client ne
 | Api `POST /api/auth/validate` | `auth-api-credential-validation` | Resolved tenant + client network | 60 attempts per 5 minutes, at most 10 of them failed |
 | Web `POST /settings/account/password` (the user's own password change, WAS-301) | `auth-tenant-password-change` | Resolved tenant + client network | 20 attempts per 5 minutes, at most 5 of them failed |
 | Web and Api `/api/print-bridge/*` and the Web device hub, with a missing or wrong device token (WAS-299) | `auth-print-bridge-device` | Client network (on any host) | 30 failures per 5 minutes; a registered device is never limited ([Print Bridge device tokens](#print-bridge-device-tokens-was-299)) |
+| Api `POST /courier/v1/connection`, a courier's phone connecting (WAS-428) | `auth-courier-connect` | Client network | 60 attempts and 20 failures per 10 minutes; typed codes have a stricter limit in CentralDb ([couriers.md](../orders/couriers.md#the-connection-code)) |
+| Api `/courier/v1/*` with a missing or wrong phone token (WAS-428) | `auth-courier-phone` | Client network | 60 failures per minute; a token that worked before in the process is never limited ([courier-app-api.md](../orders/courier-app-api.md#limits)) |
 
 The same mechanism and configuration section also limit anonymous signup, per client network ([tenancy.md](tenancy.md#signup-abuse-limits), [signup-registration.md](signup-registration.md#limits)):
 
@@ -306,7 +308,9 @@ Below the limit nothing changes: Web redirects after a successful login and show
   "CentralAdminLogin": { "PermitLimit": 20, "FailureLimit": 5, "Window": "00:05:00" },
   "ApiCredentialValidation": { "PermitLimit": 60, "FailureLimit": 10, "Window": "00:05:00" },
   "TenantPasswordChange": { "PermitLimit": 20, "FailureLimit": 5, "Window": "00:05:00" },
-  "PrintBridgeDevice": { "PermitLimit": 600, "FailureLimit": 30, "Window": "00:05:00" }
+  "PrintBridgeDevice": { "PermitLimit": 600, "FailureLimit": 30, "Window": "00:05:00" },
+  "CourierConnect": { "PermitLimit": 60, "FailureLimit": 20, "Window": "00:10:00" },
+  "CourierPhone": { "PermitLimit": 600, "FailureLimit": 60, "Window": "00:01:00" }
 }
 ```
 
@@ -442,7 +446,7 @@ API tenant cookie registration also sets `ExpireTimeSpan = 7 days` with sliding 
 Current API behavior:
 
 - Registers the **tenant** cookie scheme only (`WaslaTenant` / `.Wasla.TenantAuth`), with the same cookie contract as Web, via `AddWaslaApiTenantAuthentication`
-- Pipeline: tenant resolution from the host → rate limiter ([Credential rate limiting](#credential-rate-limiting); only `POST /api/auth/validate` has a policy) → Print Bridge device-token middleware → `TenantSessionUnavailableMiddleware` → authentication (session revalidation) → authorization
+- Pipeline: tenant resolution from the host → the couriers' phone app, by its own host, version and token ([courier-app-api.md](../orders/courier-app-api.md)) → rate limiter ([Credential rate limiting](#credential-rate-limiting); only `POST /api/auth/validate` and a courier's phone connecting have a policy) → Print Bridge device-token middleware → `TenantSessionUnavailableMiddleware` → authentication (session revalidation) → authorization
 - Every request that presents the tenant cookie is revalidated exactly as on Web ([Tenant session revalidation](#tenant-session-revalidation))
 - Authorization uses the shared tenant role policies; every tenant endpoint names one. The default and fallback policies admit only a current Owner, so an endpoint without a named policy, or with a bare `[Authorize]`, is Owner-only. The endpoint matrix is in [roles-and-permissions.md](../product/roles-and-permissions.md#api-endpoints)
 - Status codes, never redirects: no session, or a rejected session → `401`; a current session without the required role → `403` (the session is kept); tenant database unreadable during validation → `503` with `{"error":"tenant_session_unavailable"}`. Responses for 401 and 403 have no body and no `Location`. A request to a route the API does not map is also answered by the Owner-only fallback (401 or 403) rather than 404

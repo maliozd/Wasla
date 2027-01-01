@@ -2,9 +2,9 @@
 
 **Owns:** the courier package of a business, the restaurant's own couriers, their one-time connection codes and their phones' access (Wasla Kurye part 4, WAS-381), and the screens on which a restaurant gives orders to its couriers (part 6, WAS-384).
 
-**Does not own:** the delivery rules ([lifecycle.md](lifecycle.md#courier-deliveries-was-373)), roles ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)), prices ([../architecture/billing.md](../architecture/billing.md)).
+**Does not own:** the delivery rules ([lifecycle.md](lifecycle.md#courier-deliveries-was-373)), what the courier's phone calls ([courier-app-api.md](courier-app-api.md)), roles ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)), prices ([../architecture/billing.md](../architecture/billing.md)).
 
-**Status:** the package is closed for every business, and nobody is meant to open it before the courier app exists. There is no HTTP address for the courier's phone yet.
+**Status:** the package is closed for every business, and nobody is meant to open it before the courier app exists. The phone's API is built ([courier-app-api.md](courier-app-api.md)); the app is not.
 
 ## The package
 
@@ -83,7 +83,7 @@ One row per courier in CentralDb's `CourierPhones` holds the code that waits and
 
 `FindCourierAsync` says whose phone holds a token. It reads the package and the courier's row in the tenant's database every time, so a removed courier's phone is nobody's, whatever CentralDb still holds.
 
-**For the courier app's API (part 5).** It calls `ConnectAsync` with the client network partition of the request (`ClientNetworkPartition`), never with a value from the body, and needs its own request limit for QR codes, which are not counted. The app shows the restaurant and the courier's name before it connects (drawing 02); no operation reads a code without using it yet.
+**From the phone (WAS-428).** `POST /courier/v1/connection` calls `ConnectAsync` with the client network partition of the request (`ClientNetworkPartition`), never with a value from the body. QR codes are not counted here, so that address has a [request limit](courier-app-api.md#limits) of its own. No operation reads a code without using it: the app [connects first and shows the restaurant afterwards](courier-app-api.md#connecting).
 
 ## Cutting a phone and removing a courier
 
