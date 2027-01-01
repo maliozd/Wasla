@@ -6,6 +6,7 @@ using Wasla.Application.Abstractions.OwnChannel;
 using Wasla.Application.OwnChannel;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
+using Wasla.Infrastructure.OwnChannel;
 using Wasla.UnitTests.Auth;
 using Wasla.UnitTests.Branding;
 
@@ -94,6 +95,37 @@ public sealed class ProductPhotoWebTests : IAsyncLifetime
         await PostAsync($"/own-channel/menu/products/{id}/remove", []);
         await using var db = await _web.Tenants.CreateAsync(_web.AlphaId, Ct);
         Assert.False(await db.CatalogProductPhotos.AnyAsync(Ct));
+    }
+
+    /// <summary>
+    /// The product is stored before its photo. When the photo then fails, the owner hears both and lands on the stored product's
+    /// form, so that pressing Save again does not store a new product twice.
+    /// </summary>
+    [Theory]
+    [InlineData(ProductPhotoProblem.NotStored, true)]
+    [InlineData(ProductPhotoProblem.ProductGone, false)]
+    public async Task APhotoThatFailsAfterItsNewProduct_SaysSo_AndDoesNotOfferTheEmptyFormAgain(ProductPhotoProblem failure, bool toItsForm)
+    {
+        await using var web = await TenantSessionWebHost.StartAsync(
+            configuration: OwnChannelTestKit.Released,
+            configureServices: services => services.AddScoped<IProductPhotoService>(p => new FailingPhotos(ActivatorUtilities.CreateInstance<ProductPhotoService>(p), failure)));
+        await OwnChannelTestKit.OpenAsync(web, web.AlphaId);
+        web.SeedUser(web.AlphaId, "owner@example.test", UserRole.Owner);
+        using var owner = web.Client(TenantSessionWebHost.AlphaHost);
+        await owner.LoginAsync("owner@example.test");
+        await using var db = await web.Tenants.CreateAsync(web.AlphaId, Ct);
+        var category = await db.CatalogProducts.Where(p => p.Id == Ayran).Select(p => p.CategoryId).SingleAsync(Ct);
+
+        var answer = await PostAsync("/own-channel/menu/products/new",
+            [new("Version", "0"), new("CategoryId", $"{category}"), new("Name", "Humus"), new("Price", "85"), .. ProductPhotoTestKit.Fields(ProductPhotoTestKit.Photo())], owner);
+
+        Assert.Equal(HttpStatusCode.Redirect, answer.StatusCode);
+        var stored = await db.CatalogProducts.AsNoTracking().SingleAsync(p => p.Name == "Humus", Ct);
+        var next = answer.Headers.Location!.OriginalString;
+        Assert.Equal(toItsForm ? $"/own-channel/menu/products/{stored.Id}" : "/own-channel/menu", next);
+        Assert.Contains(
+            toItsForm ? "The product was saved, but the change to its photo was not." : "This entry no longer exists.",
+            await PageAsync(owner, next), StringComparison.Ordinal);
     }
 
     /// <summary>The server looks for itself. The owner is told why, and neither the photo nor the typed name is stored.</summary>
@@ -290,6 +322,17 @@ public sealed class ProductPhotoWebTests : IAsyncLifetime
             Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
             return WebUtility.HtmlDecode(await answer.Content.ReadAsStringAsync(Ct));
         }
+    }
+
+    /// <summary>The real service, except that the database does not take a photo.</summary>
+    private sealed class FailingPhotos(IProductPhotoService real, ProductPhotoProblem failure) : IProductPhotoService
+    {
+        public Task<ProductPhotoView?> GetAsync(Guid tenantId, Guid productId, CancellationToken ct) => real.GetAsync(tenantId, productId, ct);
+        public Task<IReadOnlyDictionary<Guid, string>> ListVersionsAsync(Guid tenantId, CancellationToken ct) => real.ListVersionsAsync(tenantId, ct);
+        public Task<ProductPhotoContent?> ReadAsync(Guid tenantId, Guid productId, ProductPhotoPicture picture, CancellationToken ct) => real.ReadAsync(tenantId, productId, picture, ct);
+        public Task<ProductPhotoProblem?> CheckAsync(Guid tenantId, Guid? productId, ProductPhotoInput photo, CancellationToken ct) => real.CheckAsync(tenantId, productId, photo, ct);
+        public Task<ProductPhotoProblem?> SaveAsync(Guid tenantId, Guid productId, ProductPhotoInput photo, CancellationToken ct) => Task.FromResult<ProductPhotoProblem?>(failure);
+        public Task<ProductPhotoProblem?> RemoveAsync(Guid tenantId, Guid productId, CancellationToken ct) => Task.FromResult<ProductPhotoProblem?>(failure);
     }
 
     /// <summary>A photo of the product that takes all the room, except for a few bytes.</summary>

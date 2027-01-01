@@ -55,6 +55,7 @@ public static class OwnChannelTexts
         _ => localizer[$"OwnChannel.Catalog.Problem.{problem}"].Value
     };
 
-    public static string Text(this IStringLocalizer localizer, ProductPhotoProblem problem) =>
-        localizer[$"OwnChannel.Photo.Problem.{problem}", ProductPhotoRules.RestaurantMegabytes].Value;
+    public static string Text(this IStringLocalizer localizer, ProductPhotoProblem problem) => problem == ProductPhotoProblem.ProductGone
+        ? localizer.Text(CatalogProblem.NotFound)
+        : localizer[$"OwnChannel.Photo.Problem.{problem}", ProductPhotoRules.RestaurantMegabytes].Value;
 }

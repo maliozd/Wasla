@@ -6164,6 +6164,7 @@
   <data name="OwnChannel.Photo.Problem.TooSmall" xml:space="preserve"><value>The photo is too small or too narrow. Choose one whose shorter side has at least {0} pixels.</value></data>
   <data name="OwnChannel.Photo.Problem.WrongSize" xml:space="preserve"><value>The photo does not have a size that can be saved. Choose the photo again.</value></data>
   <data name="OwnChannel.Photo.Problem.NoRoom" xml:space="preserve"><value>Your photos fill the {0} MB there is for them. First remove a photo you no longer need.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotStored" xml:space="preserve"><value>The product was saved, but the change to its photo was not. Try the photo again.</value></data>
   <data name="OwnChannel.Photo.Problem.NotLoaded" xml:space="preserve"><value>The photo could not be prepared. Check your connection and try again.</value></data>
   <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>New product</value></data>
   <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>Edit product</value></data>

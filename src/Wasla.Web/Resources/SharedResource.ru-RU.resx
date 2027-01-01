@@ -6540,6 +6540,7 @@
   <data name="OwnChannel.Photo.Problem.TooSmall" xml:space="preserve"><value>Фото слишком маленькое или слишком узкое. Выберите фото, у которого короткая сторона не меньше {0} пикселей.</value></data>
   <data name="OwnChannel.Photo.Problem.WrongSize" xml:space="preserve"><value>Размер фото не подходит, оно не сохранено. Выберите фото ещё раз.</value></data>
   <data name="OwnChannel.Photo.Problem.NoRoom" xml:space="preserve"><value>Ваши фото заняли все отведённые {0} МБ. Сначала уберите фото, которое больше не нужно.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotStored" xml:space="preserve"><value>Товар сохранён, но изменение его фото сохранить не удалось. Попробуйте с фото ещё раз.</value></data>
   <data name="OwnChannel.Photo.Problem.NotLoaded" xml:space="preserve"><value>Не удалось подготовить фото. Проверьте соединение и попробуйте ещё раз.</value></data>
   <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>Новый товар</value></data>
   <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>Изменить товар</value></data>

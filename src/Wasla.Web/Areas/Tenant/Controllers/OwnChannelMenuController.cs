@@ -153,16 +153,21 @@ public sealed class OwnChannelMenuController(
             var result = await catalog.SaveProductAsync(TenantId, input, ct);
             if (result.Succeeded)
             {
-                if (photo is not null && await photos.SaveAsync(TenantId, result.Id!.Value, photo, ct) is { } lost)
+                var stored = result.Id!.Value;
+                var lost = photo is not null ? await photos.SaveAsync(TenantId, stored, photo, ct)
+                    : form.Photo.Remove ? await photos.RemoveAsync(TenantId, stored, ct)
+                    : null;
+                if (lost is { } reason)
                 {
-                    // Another photo took the last room since the check; the product itself is stored.
-                    TempData["Error"] = localizer.Text(lost);
-                    return RedirectToAction(nameof(EditProduct), new { id = result.Id });
+                    // The product itself is stored, for example when another photo took the last room since the check. Its own form
+                    // comes next: a new product's form, sent again, would store it twice.
+                    TempData["Error"] = localizer.Text(reason);
+                    return reason == ProductPhotoProblem.ProductGone
+                        ? RedirectToAction(nameof(Index))
+                        : RedirectToAction(nameof(EditProduct), new { id = stored });
                 }
 
-                if (photo is null && form.Photo.Remove)
-                    await photos.RemoveAsync(TenantId, result.Id!.Value, ct);
-                return BackToMenu(result, ProductAnchor(result.Id!.Value), "OwnChannel.Menu.ProductSaved");
+                return BackToMenu(result, ProductAnchor(stored), "OwnChannel.Menu.ProductSaved");
             }
 
             problem = result.Problem;

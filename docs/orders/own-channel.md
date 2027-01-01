@@ -103,6 +103,8 @@ window and, for an order, on the status page. A product without one is a plain r
 ordinary phone photo (JPG, PNG or WebP, up to 30 MB) and moves and zooms it inside the circle by touch, mouse or keyboard.
 The photo always covers the square around the circle. It is stored by the product's own Save, so leaving the page changes
 nothing, and a form that is refused for another reason keeps the chosen photo.
+The product is stored before its photo. When the database then does not take the photo, the page says that the product is
+stored and its photo is not, and leads to the product's form, so that a new product is not stored twice.
 
 **The file itself never leaves the browser.** The script draws three pictures from it and sends them as JPEG in Base64:
 
@@ -121,6 +123,7 @@ library was added for this, so a file with damaged picture data can be stored an
 **Where it is stored.** `CatalogProductPhotos` in the tenant's database, one row with the product's id, apart from the
 catalog so that reading the menu never reads a picture. It goes with its product. A photo takes about half a megabyte; all
 photos of a restaurant may take 400 MB, because its database may hold 10 GB (SQL Server Express), orders included.
+Every full backup of that database holds the photos as well, and JPEG hardly gets smaller by compression.
 
 **Who gets it.** `/order/photos/{product}` answers only while the page is published, released and the restaurant has the
 right, only for a product that is not hidden, and never with the whole photo. Anything else is the same 404. The panel reads

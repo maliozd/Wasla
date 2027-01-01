@@ -6164,6 +6164,7 @@
   <data name="OwnChannel.Photo.Problem.TooSmall" xml:space="preserve"><value>الصورة صغيرة جدًا أو ضيقة جدًا. اختر صورة لا يقل ضلعها الأقصر عن {0} بكسل.</value></data>
   <data name="OwnChannel.Photo.Problem.WrongSize" xml:space="preserve"><value>حجم الصورة غير مناسب ولم تُحفظ. اختر الصورة من جديد.</value></data>
   <data name="OwnChannel.Photo.Problem.NoRoom" xml:space="preserve"><value>ملأت صوركم المساحة المخصصة لها ({0} ميغابايت). أزل أولًا صورة لم تعد بحاجة إليها.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotStored" xml:space="preserve"><value>حُفظ المنتج، لكن لم يُحفظ التغيير في صورته. حاول مع الصورة مرة أخرى.</value></data>
   <data name="OwnChannel.Photo.Problem.NotLoaded" xml:space="preserve"><value>تعذّر تجهيز الصورة. تحقق من اتصالك وأعد المحاولة.</value></data>
   <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>منتج جديد</value></data>
   <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>تعديل المنتج</value></data>

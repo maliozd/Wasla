@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wasla.Application.Abstractions.OwnChannel;
@@ -52,6 +53,20 @@ internal sealed class ProductPhotoService(ITenantDbContextFactory tenants, ILogg
         if (ProductPhotoRules.Check(photo, out var pictures) is { } problem)
             return problem;
 
+        return await StoredAsync(tenantId, productId, () => StoreAsync(tenantId, productId, photo, pictures, ct)).ConfigureAwait(false);
+    }
+
+    public Task<ProductPhotoProblem?> RemoveAsync(Guid tenantId, Guid productId, CancellationToken ct) =>
+        StoredAsync(tenantId, productId, async () =>
+        {
+            await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
+            await db.CatalogProductPhotos.Where(p => p.Id == productId).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+            return null;
+        });
+
+    private async Task<ProductPhotoProblem?> StoreAsync(
+        Guid tenantId, Guid productId, ProductPhotoInput photo, CleanPhoto[] pictures, CancellationToken ct)
+    {
         await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
         var bytes = Bytes(pictures);
         if (!await HasRoomAsync(db, productId, bytes, ct).ConfigureAwait(false))
@@ -92,12 +107,6 @@ internal sealed class ProductPhotoService(ITenantDbContextFactory tenants, ILogg
         return null;
     }
 
-    public async Task RemoveAsync(Guid tenantId, Guid productId, CancellationToken ct)
-    {
-        await using var db = await tenants.CreateAsync(tenantId, ct).ConfigureAwait(false);
-        await db.CatalogProductPhotos.Where(p => p.Id == productId).ExecuteDeleteAsync(ct).ConfigureAwait(false);
-    }
-
     /// <summary>One picture of the photo in <paramref name="photo"/>; the others are not read.</summary>
     internal static async Task<ProductPhotoContent?> ReadAsync(IQueryable<CatalogProductPhoto> photo, ProductPhotoPicture picture, CancellationToken ct) =>
         await (picture switch
@@ -107,6 +116,41 @@ internal sealed class ProductPhotoService(ITenantDbContextFactory tenants, ILogg
             ProductPhotoPicture.Source => photo.Select(p => new ProductPhotoContent(p.Source, ProductPhotoImage.ContentType, p.Version)),
             _ => throw new ArgumentOutOfRangeException(nameof(picture), picture, "Unknown picture of a product photo.")
         }).FirstOrDefaultAsync(ct).ConfigureAwait(false);
+
+    private async Task<ProductPhotoProblem?> StoredAsync(Guid tenantId, Guid productId, Func<Task<ProductPhotoProblem?>> write)
+    {
+        try
+        {
+            return await write().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (FailureOf(ex) is not null)
+        {
+            var problem = FailureOf(ex);
+            logger.LogWarning(ex, "Product photo not stored. TenantId={TenantId}, ProductId={ProductId}, Problem={Problem}", tenantId, productId, problem);
+            return problem;
+        }
+    }
+
+    /// <summary>The failures of the write itself, by SQL Server's error number; null for everything else, which stays an error.</summary>
+    internal static ProductPhotoProblem? FailureOf(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is not SqlException sql)
+                continue;
+            return sql.Number switch
+            {
+                // The foreign key: no product has this id any more.
+                547 => ProductPhotoProblem.ProductGone,
+                // No answer in time, a deadlock, another first photo of the same product, no room in the file or on the disk.
+                -2 or 1205 or 2601 or 2627 or 1101 or 1105 => ProductPhotoProblem.NotStored,
+                // From 20 on the connection is lost.
+                _ => sql.Class >= 20 ? ProductPhotoProblem.NotStored : null
+            };
+        }
+
+        return null;
+    }
 
     private static async Task<bool> HasRoomAsync(TenantDbContext db, Guid? productId, int bytes, CancellationToken ct) =>
         await db.CatalogProductPhotos.Where(p => p.Id != productId).SumAsync(p => (long)p.Bytes, ct).ConfigureAwait(false) + bytes <= RestaurantBytes;

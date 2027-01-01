@@ -8,6 +8,7 @@ using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.OwnChannel;
+using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.UnitTests.Billing;
 using Wasla.UnitTests.Orders;
 
@@ -104,6 +105,43 @@ public sealed class OwnChannelMigrationsSqlServerTests(SqlServerCentralDatabase 
         Assert.Equal(1, await db.CatalogProducts.Where(p => p.Id == humus).ExecuteDeleteAsync(Ct));
         Assert.False(await db.CatalogProductPhotos.AnyAsync(p => p.Id == humus, Ct));
         Assert.True(await db.OrderItems.AnyAsync(i => i.Id == line.Id && i.CatalogProductId == humus, Ct));
+    }
+
+    /// <summary>
+    /// The product is stored before its photo. What SQL Server answers then, a product that is gone or a row another session
+    /// holds too long, is a problem the page can say; an error that is not the write's own stays one.
+    /// </summary>
+    [Fact]
+    public async Task APhotoThatCannotBeStored_IsAProblem_NotAnError()
+    {
+        await using var db = tenant.Open();
+        var category = new CatalogCategory { Name = "Kilitli", Products = [new CatalogProduct { Name = "Ezme", Price = 70m }] };
+        db.Add(category);
+        await db.SaveChangesAsync(Ct);
+        var ezme = category.Products[0].Id;
+        var photos = new ProductPhotoService(new ImpatientTenant(tenant.ConnectionString("Impatient")), NullLogger<ProductPhotoService>.Instance);
+
+        Assert.Equal(ProductPhotoProblem.ProductGone, await photos.SaveAsync(Guid.Empty, Guid.NewGuid(), ProductPhotoTestKit.Photo(), Ct));
+
+        Assert.Null(await photos.SaveAsync(Guid.Empty, ezme, ProductPhotoTestKit.Photo(), Ct));
+        var before = (await photos.GetAsync(Guid.Empty, ezme, Ct))!.Version;
+        await using (await db.Database.BeginTransactionAsync(Ct))
+        {
+            await db.CatalogProductPhotos.Where(p => p.Id == ezme).ExecuteUpdateAsync(s => s.SetProperty(p => p.Zoom, 101), Ct);
+            Assert.Equal(ProductPhotoProblem.NotStored, await photos.SaveAsync(Guid.Empty, ezme, ProductPhotoTestKit.Photo(mark: 2), Ct));
+            Assert.Equal(ProductPhotoProblem.NotStored, await photos.RemoveAsync(Guid.Empty, ezme, Ct));
+        }
+
+        Assert.Equal(before, (await photos.GetAsync(Guid.Empty, ezme, Ct))!.Version);
+        var missingTable = await Assert.ThrowsAnyAsync<Exception>(() => db.Database.ExecuteSqlRawAsync("SELECT 1 FROM NoSuchTable", Ct));
+        Assert.Null(ProductPhotoService.FailureOf(missingTable));
+    }
+
+    /// <summary>Waits one second for an answer instead of thirty.</summary>
+    private sealed class ImpatientTenant(string connection) : ITenantDbContextFactory
+    {
+        public Task<TenantDbContext> CreateAsync(Guid tenantId, CancellationToken ct) =>
+            Task.FromResult(new TenantDbContext(new DbContextOptionsBuilder<TenantDbContext>().UseSqlServer(connection, sql => sql.CommandTimeout(1)).Options));
     }
 
     private static async Task ReapplyAsync(DbContext db, string name)

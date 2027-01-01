@@ -23,11 +23,13 @@ public interface IProductPhotoService
 
     /// <summary>
     /// Stores the photo in place of any earlier one, without its metadata. The browser draws the pictures; this checks what
-    /// arrived and does not trust it. A refused photo changes nothing.
+    /// arrived and does not trust it. A photo that is not stored changes nothing. The product is stored before its photo, so a
+    /// database failure the caller can explain comes back as a problem; any other one is thrown.
     /// </summary>
     Task<ProductPhotoProblem?> SaveAsync(Guid tenantId, Guid productId, ProductPhotoInput photo, CancellationToken ct);
 
-    Task RemoveAsync(Guid tenantId, Guid productId, CancellationToken ct);
+    /// <summary>Fails like <see cref="SaveAsync"/>.</summary>
+    Task<ProductPhotoProblem?> RemoveAsync(Guid tenantId, Guid productId, CancellationToken ct);
 }
 
 /// <summary>Where the square is in the whole photo; see <c>CatalogProductPhoto</c> for the units.</summary>
@@ -57,5 +59,11 @@ public enum ProductPhotoProblem
     WrongSize = 2,
 
     /// <summary>The restaurant's photos together may not take more room.</summary>
-    NoRoom = 3
+    NoRoom = 3,
+
+    /// <summary>The database did not take the change, for example because it did not answer in time.</summary>
+    NotStored = 4,
+
+    /// <summary>The product was removed in the meantime. Said with the text of <see cref="CatalogProblem.NotFound"/>.</summary>
+    ProductGone = 5
 }

@@ -6164,6 +6164,7 @@
   <data name="OwnChannel.Photo.Problem.TooSmall" xml:space="preserve"><value>Fotoğraf çok küçük ya da çok dar. Kısa kenarı en az {0} piksel olan bir fotoğraf seçin.</value></data>
   <data name="OwnChannel.Photo.Problem.WrongSize" xml:space="preserve"><value>Fotoğrafın boyutu uygun değil, kaydedilmedi. Fotoğrafı yeniden seçin.</value></data>
   <data name="OwnChannel.Photo.Problem.NoRoom" xml:space="preserve"><value>Fotoğraflarınız ayrılan {0} MB yeri doldurdu. Önce artık gerekmeyen bir fotoğrafı kaldırın.</value></data>
+  <data name="OwnChannel.Photo.Problem.NotStored" xml:space="preserve"><value>Ürün kaydedildi, ama fotoğrafındaki değişiklik kaydedilemedi. Fotoğrafı yeniden deneyin.</value></data>
   <data name="OwnChannel.Photo.Problem.NotLoaded" xml:space="preserve"><value>Fotoğraf hazırlanamadı. Bağlantınızı kontrol edip yeniden deneyin.</value></data>
   <data name="OwnChannel.Product.NewTitle" xml:space="preserve"><value>Yeni ürün</value></data>
   <data name="OwnChannel.Product.EditTitle" xml:space="preserve"><value>Ürünü düzenle</value></data>
