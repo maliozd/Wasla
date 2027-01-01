@@ -21,9 +21,6 @@ public sealed class TrendyolGoMealWebhookPilotOptions
     /// <summary>The only Trendyol GO API host the test shop's connection may use.</summary>
     public const string StageApiHost = "stageapi.tgoapis.com";
 
-    /// <summary>The tenant of the connection. Read only by the operator's <c>meal-webhook-integrator</c> command.</summary>
-    public Guid TenantId { get; set; }
-
     /// <summary>The tenant's Trendyol GO platform connection that uses the stage API.</summary>
     public Guid PlatformConnectionId { get; set; }
 
@@ -32,13 +29,6 @@ public sealed class TrendyolGoMealWebhookPilotOptions
 
     /// <summary>The seller's store the connection serves.</summary>
     public string? StoreId { get; set; }
-
-    /// <summary>
-    /// The public receiver URL the operator's command registers with the stage integrator, exactly
-    /// <c>https://&lt;host&gt;/webhooks/trendyol-go/meal</c>, or during the move to the webhook host the previous
-    /// <c>https://&lt;host&gt;/api/webhooks/trendyol-go/meal</c> (see <see cref="TrendyolGoMealIntegratorExpectation"/>).
-    /// </summary>
-    public string? ReceiverBaseUrl { get; set; }
 
     /// <summary>
     /// The Trendyol GO API the configured <see cref="PlatformConnectionId"/> alone talks to, instead of the deployment's
@@ -75,6 +65,10 @@ public sealed class TrendyolGoMealWebhookPilotOptions
         && IsPilotSeller(string.IsNullOrWhiteSpace(supplierId) ? storeId : supplierId)
         && IsPilotStore(storeId);
 
+    /// <summary>Whether <paramref name="connectionId"/> is the one connection that is sent to another API than the deployment's.</summary>
+    internal bool IsRouted(Guid connectionId) =>
+        !string.IsNullOrEmpty(ProviderApiBaseUrl) && PlatformConnectionId != Guid.Empty && connectionId == PlatformConnectionId;
+
     /// <summary>
     /// The API <paramref name="connection"/>'s Trendyol GO requests go to instead of the deployment's
     /// <c>Platform:TrendyolGo:BaseUrl</c>, or null when they go to the deployment's. Only the configured
@@ -86,7 +80,7 @@ public sealed class TrendyolGoMealWebhookPilotOptions
     public Uri? ProviderApiFor(ProviderConnectionContext connection)
     {
         ArgumentNullException.ThrowIfNull(connection);
-        if (string.IsNullOrEmpty(ProviderApiBaseUrl) || PlatformConnectionId == Guid.Empty || connection.ConnectionId != PlatformConnectionId)
+        if (!IsRouted(connection.ConnectionId))
             return null;
 
         if (!TrendyolGoMealIntegratorExpectation.IsStageApiBaseUrl(ProviderApiBaseUrl))

@@ -47,7 +47,7 @@ The design of 2027-01-01, and what of it exists. It replaced the [one-seller sta
 |---|---|---|
 | 1 | This design, the routes, the receiver, the central event table | Built |
 | 2 | The Worker processes the stored events and deletes those older than 14 days; the pilot's receiver, inbox and processor are gone | Built |
-| 3 | The registration command (plan first), the runbook; the pilot's integrator command goes | Next |
+| 3 | The registration command (plan first), the runbook; the pilot's integrator command is gone | Built; nothing is registered with it yet |
 | 4 | The pilot's tenant table `ProviderWebhookEvents` is dropped | In the release after the one that brings step 2 ([why](#the-pilots-table-goes-one-release-later)) |
 
 **New facts since the research below.** Trendyol GO's mail of 2026-12-29: the webhook works per seller; one registration may hold many sellers, so independent restaurants too; a seller's events come for **all** of its stores, and Wasla answers 200 and filters; for production they create the integrator, switched off, from Wasla's request body and the first seller's key and secret. The documentation, read again on 2027-01-01 [T1, T2, T8]: **only HTTP 200 counts as received**, and every other answer, 201 and 204 included, is sent again (at most 3 times, a minute apart); Remove Seller needs only the integrator's token, not the seller's key.
@@ -107,22 +107,24 @@ Nothing reads or writes the tenant table `ProviderWebhookEvents` any more, excep
 
 This is not part of the three steps.
 
-**6. Registration (step 3).** Wanted sellers are the distinct sellers of the routes; registered ones come from Get Integrator. The command prints the difference and changes nothing without `--apply`.
+**6. Registration (step 3).** `meal-webhook-registration` ([runbook](../operations/linux-vds-runbook.md#registering-the-trendyol-go-webhook-was-175)) compares the sellers of the routes with those Get Integrator reports, and the address, timeout and events with what Wasla registers. Without an action it prints the differences and changes nothing. The operator runs it after a restaurant connected or left; until then polling brings the orders.
 
 | Case | Handling |
 |---|---|
 | A restaurant connects its store | Its seller is added with its own stored key and secret (Add Seller) |
-| Two restaurants of one seller | One registration entry; it stays until the last of them leaves |
+| Two restaurants of one seller | One registration entry, added with the first of their keys Trendyol GO accepts; it stays until the last of them leaves |
 | A restaurant leaves | Its events are "not ours" within a minute. Its seller is removed with the integrator's token; the restaurant's key, already deleted, is not needed |
 | Add Seller refuses the key | Reported; the other sellers go on, and polling serves the restaurant |
 | A tenant's database cannot be read | Its route stays, so its seller is not removed by mistake |
 | The last seller | Never removed by the command: Trendyol GO would switch the integrator off |
-| Trendyol GO switched the integrator off | Reported; enabling it again brings events of at most one day, which are repeats or are read |
-| The secret changes | `SecretSha256` holds the new hash beside the old one first, so no event is refused |
+| The registration is off | The first line says so, with the time of its last change; who switched it off is not reported. `--enable` switches it on only with the expected address and events. It brings events of at most one day, which are repeats or are read |
+| An alarm wants to know | The exit code of the reading form: 0 as wanted, 3 a difference or off, anything else could not be read |
+| The secret changes | `SecretSha256` holds the new hash beside the old one first, so no event is refused; the command sends no secret whose hash is not configured |
+| The test shop | Only in the stage registration (`--stage`), every other restaurant only in the live one, by the same rule that routes their orders, so no key reaches the other API |
 
-The first production registration sends the header secret and a seller's key to Trendyol GO by a channel they name. Right after it, Wasla replaces the header secret (Update Integrator) and the token (Token Refresh), so the ones that travelled are worthless. The seller's key stays valid; the restaurant can renew it on the platform's panel and in Wasla.
+**The first live registration sends no secret by mail.** Trendyol GO makes it, switched off, from a text Wasla prints. Where the header secret goes, that text holds a placeholder Wasla never accepts; while Trendyol GO reports it, the command does not switch the registration on. The token they answer with is replaced at once (Token Refresh; whether the old one ends immediately is not documented), and the real header secret goes to their API over HTTPS. The seller's key is not needed from Wasla, which neither prints nor exports it: Trendyol GO is asked to use the seller number alone. If they refuse, the restaurant gives them the key through its own Trendyol panel and renews it afterwards, there and in Wasla.
 
-**7. Settings.** `TrendyolGoMealWebhook:Enabled` (default false) and `TrendyolGoMealWebhook:SecretSha256:0`, with `:1` while the secret changes: SHA-256 hashes, never the secret. Wasla.Api and Wasla.Worker read both and refuse to start when it is on without a valid hash. The header is `X-Wasla-Webhook-Key`. What a server that ran the pilot changes: [runbook](../operations/linux-vds-runbook.md#the-release-that-processes-trendyol-go-webhook-events-was-175).
+**7. Settings.** `TrendyolGoMealWebhook:Enabled` (default false) and `TrendyolGoMealWebhook:SecretSha256:0`, with `:1` while the secret changes: SHA-256 hashes, never the secret. Wasla.Api and Wasla.Worker read both and refuse to start when it is on without a valid hash. `TrendyolGoMealWebhook:PublicBaseUrl` is the receiver's public address; only the registration command reads it. The header is `X-Wasla-Webhook-Key`. What a server that ran the pilot changes: [runbook](../operations/linux-vds-runbook.md#the-release-that-processes-trendyol-go-webhook-events-was-175).
 
 **8. Uber Eats.** Nothing here reads a phone number, an order code or a customer. A moved store that gets another seller or store id is followed through its connection. Whether moved stores send these events is not documented; polling serves them either way.
 
@@ -132,7 +134,8 @@ The first production registration sends the header secret and a seller's key to 
 |---|---|
 | Will the later events name the seller and store too? | Not asked (owner, 2026-12-29): the package finds the restaurant, and an event that names them is already routed by them. Without its `created` event a package's later events are not matched, and polling brings them |
 | Does the new package after a partial cancellation send `created`? | The old package's `unsupplied` leads to a read that contains the new one |
-| After how much failure is the integrator switched off, and is anyone told? | Look at Get Integrator daily, as part of step 3 |
+| After how much failure is the integrator switched off, and is anyone told? | Polling brings the orders meanwhile. The registration command tells when it is run; nothing runs it by itself yet |
+| Can the registration be made from the seller number, without its key? | Asked with the request; without it the restaurant gives the key itself |
 | Do stores moved to Uber Eats send these events? | Assume not |
 
 ## Evidence standard

@@ -71,7 +71,7 @@ public sealed class TrendyolGoWebhookRoutePublisher(
             if (connection is null)
                 continue;
 
-            var sellerId = ProviderIdentifier.Canonical(SellerOf(connection));
+            var sellerId = ProviderIdentifier.Canonical(SellerOf(connection.SupplierId, connection.StoreId));
             var storeId = ProviderIdentifier.Canonical(connection.StoreId);
             if (!routes.TryGetValue(tenantId, out var route))
             {
@@ -110,8 +110,8 @@ public sealed class TrendyolGoWebhookRoutePublisher(
     }
 
     /// <summary>The seller a connection asks Trendyol GO for: its supplier id, or its store id when it has none, as polling does.</summary>
-    private static string SellerOf(StoreConnection connection) =>
-        string.IsNullOrWhiteSpace(connection.SupplierId) ? connection.StoreId : connection.SupplierId;
+    internal static string SellerOf(string? supplierId, string storeId) =>
+        string.IsNullOrWhiteSpace(supplierId) ? storeId : supplierId;
 
     private sealed record StoreConnection(Guid Id, string? SupplierId, string StoreId);
 }

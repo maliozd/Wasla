@@ -49,7 +49,11 @@ public sealed class CliCommandInventoryTests
         ["generate-print-bridge-token"] = ["--tenant-id", "--slug", "--name"],
         ["seed-print-job"] = ["--slug", "--tenant-id"],
         ["list-print-jobs"] = ["--slug", "--tenant-id"],
-        ["meal-webhook-integrator"] = ["--action", "--name", "--token-file"],
+        ["meal-webhook-registration"] =
+        [
+            "--name", "--token-file", "--stage", "--apply", "--enable", "--disable", "--new-secret", "--send-secret", "--refresh-token", "--print-request",
+            "--test-order"
+        ],
         ["meal-webhook-inbox"] = ["--limit", "--replay", "--slug"],
         ["pilot-applications-retention"] = ["--dry-run", "--batch-size"],
         ["count-order-customer-data"] = [],

@@ -29,6 +29,12 @@ public sealed class TrendyolGoMealWebhookOptions
     /// refused in between. The secret itself is never configured or stored by Wasla.
     /// </summary>
     public string[] SecretSha256 { get; set; } = [];
+
+    /// <summary>
+    /// The receiver's public address, exactly <c>https://&lt;host&gt;/webhooks/trendyol-go/meal</c>: what the operator's
+    /// <c>meal-webhook-registration</c> command registers at Trendyol GO. Only that command reads it.
+    /// </summary>
+    public string? PublicBaseUrl { get; set; }
 }
 
 /// <summary>Stops the host when the webhook is on without a usable secret.</summary>

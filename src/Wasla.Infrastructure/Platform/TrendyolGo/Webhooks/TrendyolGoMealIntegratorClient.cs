@@ -5,27 +5,48 @@ using System.Text.Json;
 
 namespace Wasla.Infrastructure.Platform.TrendyolGo.Webhooks;
 
-/// <summary>What Get Integrator reports, without the integrator's <c>secrets</c>, which are never read.</summary>
+/// <summary>
+/// What Get Integrator reports. Of its <c>secrets</c> it tells only whether the header secret is still the public placeholder
+/// (<see cref="TrendyolGoMealIntegratorExpectation.PlaceholderHeaderSecret"/>).
+/// </summary>
 public sealed record TrendyolGoMealIntegratorView(
     string? BaseUrl,
     int? TimeoutMs,
     IReadOnlyList<long> SellerIds,
     IReadOnlyDictionary<string, string?> EventDestinations,
     bool Enabled,
-    long? LastModifiedDate);
+    long? LastModifiedDate,
+    bool HasPlaceholderSecret = false);
 
-/// <summary>A refused Trendyol GO integrator call: the status code and the provider's error text, with secrets removed.</summary>
-public sealed class TrendyolGoMealIntegratorException(int statusCode, string message) : Exception(message)
+/// <summary>A seller's own API credentials, for the calls that need them. Its text form shows none of them.</summary>
+public sealed class TrendyolGoSellerCredentials(long sellerId, string apiKey, string apiSecret)
 {
-    public int StatusCode { get; } = statusCode;
+    public long SellerId { get; } = sellerId;
+
+    internal string Basic { get; } = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{apiKey}:{apiSecret}"));
+
+    internal string[] Secrets => [apiKey, apiSecret, Basic];
+
+    public override string ToString() => $"TrendyolGoSellerCredentials {{ SellerId = {SellerId}, [redacted] }}";
 }
 
 /// <summary>
-/// The Trendyol GO Meal webhook integrator endpoints ("Webhook Meal Integration", stage URLs; checked 2026-10-26, Update
-/// Integrator 2026-12-18) for the stage pilot's operator: create, update, get, enable, disable and a webhook test
-/// order. Seller calls use the seller's Basic credentials and the <c>User-Agent</c> the API requires; integrator calls
-/// use <c>Authorization-int: Bearer</c> with the token Create Integrator returned. Runs only against the stage API. Credentials, the token and the header secret are
-/// set per request and removed from any error text.
+/// A Trendyol GO integrator call that did not succeed: refused (the status code and the provider's error text, with
+/// secrets removed), not answered, or answered with something unreadable.
+/// </summary>
+public sealed class TrendyolGoMealIntegratorException(string message, int? statusCode = null) : Exception(message)
+{
+    /// <summary>The refusal's status code, or null when there was no usable answer.</summary>
+    public int? StatusCode { get; } = statusCode;
+}
+
+/// <summary>
+/// The endpoints of one registered Trendyol GO Meal webhook integrator ("Webhook Meal Integration", checked 2027-01-01):
+/// get, update, token refresh, enable, disable, add and remove a seller, and a webhook test order. Create Integrator is
+/// not here: Trendyol GO makes the live registration itself, from <see cref="TrendyolGoMealIntegratorExpectation.CreateRequest"/>.
+/// Every call carries <c>Authorization-int: Bearer</c> with the integrator's token; only Add Seller and the test order also
+/// need the seller's Basic credentials. Runs against exactly one of the two Trendyol GO APIs. The token, credentials and
+/// header secret are set per request and removed from any error text.
 /// </summary>
 public sealed class TrendyolGoMealIntegratorClient
 {
@@ -34,151 +55,168 @@ public sealed class TrendyolGoMealIntegratorClient
     private readonly HttpClient _http;
     private readonly string _agentName;
     private readonly string _executorEmail;
-    private readonly string _sellerId;
-    private readonly string _sellerBasic;
-    private readonly string[] _redact;
+    private readonly long? _userAgentSeller;
+    private readonly string _integratorPath;
+    private readonly string _token;
 
-    public TrendyolGoMealIntegratorClient(HttpClient http, string agentName, string executorEmail, string sellerId, string sellerApiKey, string sellerApiSecret)
+    /// <param name="userAgentSeller">The seller named in the <c>User-Agent</c> of calls that are not about one seller.</param>
+    public TrendyolGoMealIntegratorClient(
+        HttpClient http,
+        string agentName,
+        string executorEmail,
+        long? userAgentSeller,
+        string integratorName,
+        string token)
     {
-        if (!TrendyolGoMealIntegratorExpectation.IsStageApiBaseUrl(http.BaseAddress))
-            throw new InvalidOperationException($"The integrator client runs only against exactly {TrendyolGoMealIntegratorExpectation.StageApiBaseUrl}.");
+        if (http.BaseAddress is not { IsAbsoluteUri: true } api
+            || !(TrendyolGoMealIntegratorExpectation.IsStageApiBaseUrl(api.OriginalString) || TrendyolGoMealIntegratorExpectation.IsLiveApiBaseUrl(api.OriginalString)))
+        {
+            throw new InvalidOperationException(
+                $"The integrator client runs only against exactly {TrendyolGoMealIntegratorExpectation.LiveApiBaseUrl} or {TrendyolGoMealIntegratorExpectation.StageApiBaseUrl}.");
+        }
 
         _http = http;
         _agentName = agentName;
         _executorEmail = executorEmail;
-        _sellerId = sellerId;
-        _sellerBasic = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{sellerApiKey}:{sellerApiSecret}"));
-        _redact = [sellerApiKey, sellerApiSecret, _sellerBasic];
+        _userAgentSeller = userAgentSeller;
+        _integratorPath = "/integrator/order/meal/webhook/" + Uri.EscapeDataString(integratorName);
+        _token = token;
     }
 
-    /// <summary>Creates the integrator (disabled) for the seller and returns its token.</summary>
-    public async Task<string> CreateAsync(
-        string integratorName,
-        Uri webhookBaseUrl,
-        int timeoutMs,
-        IEnumerable<string> eventTypes,
-        string headerName,
-        string headerSecret,
-        CancellationToken ct)
+    public async Task<TrendyolGoMealIntegratorView> GetAsync(CancellationToken ct)
     {
-        var body = new
-        {
-            name = integratorName,
-            httpConfigs = new { baseUrl = webhookBaseUrl.ToString().TrimEnd('/'), timeout = timeoutMs },
-            sellerId = long.Parse(_sellerId, System.Globalization.CultureInfo.InvariantCulture),
-            eventTypes = eventTypes.ToDictionary(t => t, t => new { destinationUrl = "/" + t }),
-            secrets = new { httpHeaders = new Dictionary<string, string> { [headerName] = headerSecret } }
-        };
-
-        using var request = Request(HttpMethod.Post, "/integrator/order/meal/webhook/create", integratorToken: null, seller: true);
-        request.Content = JsonContent.Create(body, options: Json);
-        using var response = await SendAsync(request, [headerSecret], ct).ConfigureAwait(false);
-        var created = await response.Content.ReadFromJsonAsync<CreateResponse>(Json, ct).ConfigureAwait(false);
-        return string.IsNullOrWhiteSpace(created?.Token)
-            ? throw new TrendyolGoMealIntegratorException((int)response.StatusCode, "Create Integrator returned no token.")
-            : created.Token;
-    }
-
-    /// <summary>
-    /// Replaces the integrator's receiver configuration with Update Integrator (checked 2026-12-18): base URL, timeout,
-    /// event destinations and header secret. Every field is sent, because the documentation does not say what an
-    /// omitted one becomes. The sellers and the enabled state are not part of the call.
-    /// </summary>
-    public async Task UpdateAsync(
-        string integratorName,
-        string token,
-        Uri webhookBaseUrl,
-        int timeoutMs,
-        IEnumerable<string> eventTypes,
-        string headerName,
-        string headerSecret,
-        CancellationToken ct)
-    {
-        var body = new
-        {
-            httpConfigs = new { baseUrl = webhookBaseUrl.ToString().TrimEnd('/'), timeout = timeoutMs },
-            eventTypes = eventTypes.ToDictionary(t => t, t => new { destinationUrl = "/" + t }),
-            secrets = new { httpHeaders = new Dictionary<string, string> { [headerName] = headerSecret } }
-        };
-
-        using var request = Request(HttpMethod.Put, $"/integrator/order/meal/webhook/{Uri.EscapeDataString(integratorName)}/update", token, seller: false);
-        request.Content = JsonContent.Create(body, options: Json);
-        using var response = await SendAsync(request, [token, headerSecret], ct).ConfigureAwait(false);
-    }
-
-    public async Task<TrendyolGoMealIntegratorView> GetAsync(string integratorName, string token, CancellationToken ct)
-    {
-        using var request = Request(HttpMethod.Get, $"/integrator/order/meal/webhook/{Uri.EscapeDataString(integratorName)}", token, seller: false);
-        using var response = await SendAsync(request, [token], ct).ConfigureAwait(false);
-        var view = await response.Content.ReadFromJsonAsync<GetResponse>(Json, ct).ConfigureAwait(false)
-                   ?? throw new TrendyolGoMealIntegratorException((int)response.StatusCode, "Get Integrator returned no body.");
+        using var request = Request(HttpMethod.Get, string.Empty);
+        var view = await SendAsync<GetResponse>(request, [], ct).ConfigureAwait(false);
         return new TrendyolGoMealIntegratorView(
             view.HttpConfigs?.BaseUrl,
             view.HttpConfigs?.Timeout,
-            view.SellerIds ?? [],
+            (view.SellerIds ?? throw Unreadable()).Distinct().ToList(),
             (view.EventTypes ?? []).ToDictionary(e => e.Key, e => e.Value?.DestinationUrl),
-            view.Enabled,
-            view.LastModifiedDate);
+            view.Enabled ?? throw Unreadable(),
+            view.LastModifiedDate,
+            HoldsPlaceholder(view.Secrets));
     }
 
-    public Task EnableAsync(string integratorName, string token, CancellationToken ct) =>
-        PatchAsync($"/integrator/order/meal/webhook/{Uri.EscapeDataString(integratorName)}/enable", token, ct);
+    /// <summary>Whether a registered header still has the placeholder. Any other value, or form, says nothing and is not kept.</summary>
+    private static bool HoldsPlaceholder(JsonElement? secrets) =>
+        secrets is { ValueKind: JsonValueKind.Object } registered
+        && registered.TryGetProperty("httpHeaders", out var headers)
+        && headers.ValueKind == JsonValueKind.Object
+        && headers.EnumerateObject().Any(header =>
+            header.Value.ValueKind == JsonValueKind.String && header.Value.ValueEquals(TrendyolGoMealIntegratorExpectation.PlaceholderHeaderSecret));
 
-    public Task DisableAsync(string integratorName, string token, CancellationToken ct) =>
-        PatchAsync($"/integrator/order/meal/webhook/{Uri.EscapeDataString(integratorName)}/disable", token, ct);
+    /// <summary>
+    /// Replaces the integrator's receiver configuration with Update Integrator: base URL, timeout, event destinations and
+    /// header secret. Every field is sent, because the documentation does not say what an omitted one becomes. The sellers
+    /// and the enabled state are not part of the call.
+    /// </summary>
+    public async Task UpdateAsync(string receiverBaseUrl, string headerSecret, CancellationToken ct)
+    {
+        using var request = Request(HttpMethod.Put, "/update");
+        request.Content = JsonContent.Create(TrendyolGoMealIntegratorExpectation.ReceiverConfiguration(receiverBaseUrl, headerSecret), options: Json);
+        using var response = await SendAsync(request, [headerSecret], ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Asks for a new integrator token and returns it. Whether the old one ends at once is not documented.</summary>
+    public async Task<string> RefreshTokenAsync(CancellationToken ct)
+    {
+        using var request = Request(HttpMethod.Post, "/token/refresh");
+        var refreshed = await SendAsync<TokenResponse>(request, [], ct).ConfigureAwait(false);
+        return string.IsNullOrWhiteSpace(refreshed.Token) ? throw Unreadable() : refreshed.Token.Trim();
+    }
+
+    public Task EnableAsync(CancellationToken ct) => PatchAsync("/enable", ct);
+
+    public Task DisableAsync(CancellationToken ct) => PatchAsync("/disable", ct);
+
+    /// <summary>Adds a seller, proven by its own credentials.</summary>
+    public async Task AddSellerAsync(TrendyolGoSellerCredentials seller, CancellationToken ct)
+    {
+        using var request = Request(HttpMethod.Patch, "/seller/add", seller.SellerId, seller);
+        request.Content = JsonContent.Create(new { sellerId = seller.SellerId }, options: Json);
+        using var response = await SendAsync(request, seller.Secrets, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Removes a seller. Needs no credentials of the seller. Removing the last one disables the integrator.</summary>
+    public async Task RemoveSellerAsync(long sellerId, CancellationToken ct)
+    {
+        using var request = Request(HttpMethod.Patch, "/seller/remove", sellerId);
+        request.Content = JsonContent.Create(new { sellerId }, options: Json);
+        using var response = await SendAsync(request, [], ct).ConfigureAwait(false);
+    }
 
     /// <summary>Asks Trendyol GO to create a webhook test order for the seller's store; returns its order number.</summary>
-    public async Task<string?> CreateTestOrderAsync(string integratorName, string token, string storeId, CancellationToken ct)
+    public async Task<string?> CreateTestOrderAsync(TrendyolGoSellerCredentials seller, long storeId, CancellationToken ct)
     {
-        using var request = Request(HttpMethod.Post, $"/integrator/order/meal/webhook/{Uri.EscapeDataString(integratorName)}/order/test", token, seller: true);
-        request.Content = JsonContent.Create(
-            new
-            {
-                storeId = long.Parse(storeId, System.Globalization.CultureInfo.InvariantCulture),
-                sellerId = long.Parse(_sellerId, System.Globalization.CultureInfo.InvariantCulture)
-            },
-            options: Json);
-        using var response = await SendAsync(request, [token], ct).ConfigureAwait(false);
-        var created = await response.Content.ReadFromJsonAsync<TestOrderResponse>(Json, ct).ConfigureAwait(false);
-        return created?.OrderNumber;
+        using var request = Request(HttpMethod.Post, "/order/test", seller.SellerId, seller);
+        request.Content = JsonContent.Create(new { storeId, sellerId = seller.SellerId }, options: Json);
+        return (await SendAsync<TestOrderResponse>(request, seller.Secrets, ct).ConfigureAwait(false)).OrderNumber;
     }
 
-    private async Task PatchAsync(string path, string token, CancellationToken ct)
+    private async Task PatchAsync(string path, CancellationToken ct)
     {
-        using var request = Request(HttpMethod.Patch, path, token, seller: false);
-        using var response = await SendAsync(request, [token], ct).ConfigureAwait(false);
+        using var request = Request(HttpMethod.Patch, path);
+        using var response = await SendAsync(request, [], ct).ConfigureAwait(false);
     }
 
-    private HttpRequestMessage Request(HttpMethod method, string path, string? integratorToken, bool seller)
+    private HttpRequestMessage Request(HttpMethod method, string path, long? sellerId = null, TrendyolGoSellerCredentials? credentials = null)
     {
-        var request = new HttpRequestMessage(method, path);
+        var request = new HttpRequestMessage(method, _integratorPath + path);
         request.Headers.Add("x-agentname", _agentName);
         request.Headers.Add("x-executor-user", _executorEmail);
         request.Headers.UserAgent.Clear();
-        request.Headers.TryAddWithoutValidation("User-Agent", $"{_sellerId} - {_agentName}");
-        if (seller)
-            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", _sellerBasic);
-        if (integratorToken is not null)
-            request.Headers.TryAddWithoutValidation("Authorization-int", "Bearer " + integratorToken);
+        request.Headers.TryAddWithoutValidation(
+            "User-Agent",
+            (sellerId ?? _userAgentSeller) is { } seller ? FormattableString.Invariant($"{seller} - {_agentName}") : _agentName);
+        request.Headers.TryAddWithoutValidation("Authorization-int", "Bearer " + _token);
+        if (credentials is not null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials.Basic);
         return request;
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, string[] alsoRedact, CancellationToken ct)
+    private async Task<T> SendAsync<T>(HttpRequestMessage request, string[] redact, CancellationToken ct)
+        where T : class
     {
-        var response = await _http.SendAsync(request, ct).ConfigureAwait(false);
+        using var response = await SendAsync(request, redact, ct).ConfigureAwait(false);
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<T>(Json, ct).ConfigureAwait(false) ?? throw Unreadable();
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        {
+            // The parser's message may quote the body, which can hold the integrator's secrets.
+            throw Unreadable();
+        }
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, string[] redact, CancellationToken ct)
+    {
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.SendAsync(request, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            throw new TrendyolGoMealIntegratorException(
+                ex is HttpRequestException ? "Trendyol GO could not be reached." : "Trendyol GO did not answer in time.");
+        }
+
         if (response.IsSuccessStatusCode)
             return response;
 
         var text = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         var status = (int)response.StatusCode;
         response.Dispose();
-        foreach (var secret in _redact.Concat(alsoRedact).Where(s => !string.IsNullOrEmpty(s)))
+        foreach (var secret in redact.Append(_token).Where(s => !string.IsNullOrEmpty(s)))
             text = text.Replace(secret, "[redacted]", StringComparison.Ordinal);
         text = text.Replace('\r', ' ').Replace('\n', ' ').Trim();
-        throw new TrendyolGoMealIntegratorException(status, $"Trendyol GO answered {status}: {(text.Length <= 300 ? text : text[..300])}");
+        throw new TrendyolGoMealIntegratorException($"Trendyol GO answered {status}: {(text.Length <= 300 ? text : text[..300])}", status);
     }
 
-    private sealed record CreateResponse(string? Token);
+    private static TrendyolGoMealIntegratorException Unreadable() => new("Trendyol GO's answer could not be read.");
+
+    private sealed record TokenResponse(string? Token);
 
     private sealed record TestOrderResponse(string? OrderNumber);
 
@@ -187,10 +225,11 @@ public sealed class TrendyolGoMealIntegratorClient
         public HttpConfigsResponse? HttpConfigs { get; set; }
         public List<long>? SellerIds { get; set; }
         public Dictionary<string, EventTypeResponse?>? EventTypes { get; set; }
-        public bool Enabled { get; set; }
+        public bool? Enabled { get; set; }
         public long? LastModifiedDate { get; set; }
 
-        // The integrator's secrets are deliberately not mapped: they are skipped while reading, never kept or printed.
+        /// <summary>Compared with the placeholder while reading (<see cref="HoldsPlaceholder"/>), never kept or printed.</summary>
+        public JsonElement? Secrets { get; set; }
     }
 
     private sealed record HttpConfigsResponse(string? BaseUrl, int? Timeout);

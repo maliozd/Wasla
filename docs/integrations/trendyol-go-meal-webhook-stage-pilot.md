@@ -41,12 +41,10 @@ Section `TrendyolGoMealWebhookPilot`, set with environment variables (`TrendyolG
 | `PlatformConnectionId` | The test shop's Trendyol GO connection |
 | `SellerId`, `StoreId` | The connection's seller (supplier) and store, as numbers |
 | `ProviderApiBaseUrl` | The Trendyol GO API this connection alone uses: exactly `https://stageapi.tgoapis.com` |
-| `TenantId` | The connection's tenant. Read by the [operator command](#operator-commands) only |
-| `ReceiverBaseUrl` | The public receiver URL the command registers: exactly `https://api.wasla.tr/webhooks/trendyol-go/meal`. While the integrator moves there, the previous `https://app.wasla.tr/api/webhooks/trendyol-go/meal` is accepted too ([Moving the receiver](#moving-the-receiver-to-apiwaslatr-was-305)). Read by the command only |
 
 Web, Api and Worker refuse to start when `ProviderApiBaseUrl` is set and is not exactly the stage API (one trailing slash allowed; any other scheme, host, port, path, query, fragment or user info is refused), or when one of the first three keys is missing beside it. `Platform:TrendyolGo:BaseUrl` stays the deployment's own API, which `wasla-preflight` requires to be production.
 
-`Enabled`, `HeaderName`, `SecretSha256` and `MaxBodyBytes` belonged to the pilot's receiver. Nothing reads them any more: left in a settings file they stop no host and switch nothing on.
+`Enabled`, `HeaderName`, `SecretSha256` and `MaxBodyBytes` belonged to the pilot's receiver, `TenantId` and `ReceiverBaseUrl` to its operator command. Nothing reads them any more: left in a settings file they stop no host and switch nothing on.
 
 ### Provider API routing
 
@@ -63,33 +61,18 @@ No committed settings file has this section or the webhook's; a test checks ever
 
 ## Operator commands
 
-Run with the deployment's own CLI and the configuration above (see [../operations/cli.md](../operations/cli.md#trendyol-go-webhook)). The command goes with step 3 of [the design](provider-webhooks.md#trendyol-go-meal-webhook-for-every-restaurant-was-175).
+`meal-webhook-registration --stage` manages the test shop's registration at the stage API. It is the live registration's command with another address and another set of sellers ([runbook](../operations/linux-vds-runbook.md#registering-the-trendyol-go-webhook-was-175), [cli.md](../operations/cli.md#trendyol-go-webhook)): the wanted seller is the test shop's alone, and its key goes only to the stage API.
 
 ```text
-meal-webhook-integrator --action create --name <name> --token-file <path>
-meal-webhook-integrator --action update|show|enable|disable|test-order --name <name> --token-file <path>
+meal-webhook-registration --stage --name <name> --token-file <path>                  # read and compare
+meal-webhook-registration --stage --name <name> --token-file <path> <one action>     # as for the live one, and --test-order
 ```
 
-Every integrator action requires `ProviderApiBaseUrl` to be exactly the stage API and `ReceiverBaseUrl` to be exact, as above. The integrator client talks only to the stage API.
-
-- **`create`.**
-  - Takes the seller's credentials from the test shop's encrypted platform connection.
-  - Registers `ReceiverBaseUrl` (there is no command-line URL), a 5000 ms timeout and all seven documented events at `/{type}`, with a newly generated 256-bit header secret.
-  - Writes the integrator token to `--token-file`: a new file, owner read/write only, never overwritten.
-  - Prints only the SHA-256 to configure as `TrendyolGoMealWebhook:SecretSha256:0`.
-  - Neither the secret nor the token is shown.
-- **`update`.** Moves an existing integrator to `ReceiverBaseUrl` with Update Integrator (`PUT .../webhook/{integratorName}/update`, documented for Meal on stage, checked 2026-12-18).
-  - Sends nothing when Get Integrator already reports exactly the expected registration, or when the integrator does not serve exactly the configured seller.
-  - Otherwise sends the whole registration: `ReceiverBaseUrl`, the 5000 ms timeout, all seven events at `/{type}` and a **new** header secret. The documentation does not say what an omitted field becomes, and Wasla never knew the previous secret, so every update replaces it.
-  - Prints the new SHA-256, also when Trendyol GO answers an error, because the update may still have taken effect. Until it is configured and the Api restarted, the Api answers the integrator's deliveries with 401.
-  - Reads the integrator back. If it is not exactly the expected registration, an enabled integrator is disabled and the command exits 2. Sellers and the enabled state are not part of the update.
-- **`show`, `enable` and `test-order`.** Each reads Get Integrator and fails closed unless the registration is exactly the expected one:
-  - the base URL is `ReceiverBaseUrl`, with no user info, port, query or fragment;
-  - the timeout is 5000 ms;
-  - the integrator serves exactly the configured seller;
-  - exactly the seven documented events are registered, each to its own `/{type}`, and nothing else.
-
-  `show` prints every difference and exits 3. `enable` enables nothing while there is a difference; after enabling it reads the integrator back and disables it again unless it is then enabled with exactly that registration. `test-order` requests nothing unless the integrator is enabled with exactly that registration. The integrator's `secrets` are never read.
+- It needs `ProviderApiBaseUrl` to be exactly the stage API, `TrendyolGoMealWebhook:Enabled` and `TrendyolGoMealWebhook:PublicBaseUrl`.
+- `--test-order` exists only here. It asks for nothing unless the registration is on and without a difference.
+- **Only one of the two registrations is on at a time.** `SecretSha256` has one place for the secret in use and one for the next, so the stage registration is switched off (`--stage --disable`) before the live one is switched on.
+- **Create Integrator is not a command.** The stage registration exists since 2026-11-03. Should it have to be made again, `--stage --print-request <slug>` prints the body.
+- **Adding and removing a seller cannot be tried here while the test shop is the only stage seller:** it is registered already, and the last seller is never removed.
 
 ## Existing deployment
 
@@ -105,21 +88,21 @@ The integrator was registered on 2026-11-03 with `https://app.wasla.tr/api/webho
 
 1. **Release, Nginx and configuration together**, in the release window ([runbook](../operations/linux-vds-runbook.md#moving-the-trendyol-go-pilot-receiver)). The panel site's transition location forwards the registered URL to the new route, so delivery continues with the old registration. `ReceiverBaseUrl` becomes `https://api.wasla.tr/webhooks/trendyol-go/meal`; `show` then reports the registered base URL as the one difference.
 2. **Reachability.** A POST to both URLs plus `/created` without the header answers 401 from the Api (`X-Trace-Id` present), and the Api logs `/webhooks/trendyol-go/meal/created` for both.
-3. **`update`**, then set the printed hash as `TrendyolGoMealWebhook:SecretSha256:0` and restart the Api. `show` must exit 0; if it reports the integrator disabled, `enable`.
-4. **`test-order`.** The `created` event must arrive through `api.wasla.tr` (its Nginx access log, not the panel's), appear in `meal-webhook-inbox` as Processed / `Reconciled`, and give exactly one order on the test tenant's Live Screen.
+3. **The registration.** With `TrendyolGoMealWebhook:PublicBaseUrl` at `https://api.wasla.tr/webhooks/trendyol-go/meal`: `--new-secret`, set the printed hash and restart Api and Worker, `--send-secret`. Reading must then show no difference in the address; if it says OFF, `--enable`.
+4. **`--test-order`.** The `created` event must arrive through `api.wasla.tr` (its Nginx access log, not the panel's), appear in `meal-webhook-inbox` as Processed / `Reconciled`, and give exactly one order on the test tenant's Live Screen.
 5. **Clean-up, after the verification and with its own approval:** remove the transition location from the panel site and the transition path from the validation.
 
-**Going back** while the transition location exists: set `ReceiverBaseUrl` to `https://app.wasla.tr/api/webhooks/trendyol-go/meal`, run `update` (another new secret), set its hash and restart the Api, then `show`. A release that predates the move has no `update`, so return the registration this way before such a release is started again.
+**Going back** while the transition location exists: set `TrendyolGoMealWebhook:PublicBaseUrl` to `https://app.wasla.tr/api/webhooks/trendyol-go/meal`, which the command still accepts, and repeat step 3 with another new secret. A release that predates the move cannot change a registration, so return it this way before such a release is started again.
 
 ## Trying a webhook on stage
 
 Prerequisites:
 - `TrendyolGoMealWebhook:Enabled` is true, with the stage integrator's hash in `SecretSha256`. The webhook is then on for every restaurant, but only registered sellers send events.
 - The receiver URL answers over HTTPS through Nginx.
-- `show` reports exactly the expected registration, and the integrator is enabled.
+- `meal-webhook-registration --stage` exits 0: on, without a difference. The live registration is off.
 
-1. **Reachability.** A POST to `ReceiverBaseUrl` + `/created` without the header answers 401 from the Api (not 404 from Wasla.Web).
-2. **Test order.** Request one with `meal-webhook-integrator --action test-order`. This is the documented endpoint that sends Meal webhooks. A test order placed some other way, for example from the stage partner panel, is not documented to send a webhook. Use one only to observe what it does.
+1. **Reachability.** A POST to `PublicBaseUrl` + `/created` without the header answers 401 from the Api (not 404 from Wasla.Web).
+2. **Test order.** Request one with `--stage --test-order`. This is the documented endpoint that sends Meal webhooks. A test order placed some other way, for example from the stage partner panel, is not documented to send a webhook. Use one only to observe what it does.
 3. **Delivery.** Within seconds `meal-webhook-inbox` lists a `created` event for the test package, under the test shop's tenant.
 4. **Processing.** It reaches Processed / `Reconciled` with an order id, and the order is on the test shop's Live Screen. `AlreadyKnown` means that polling was faster.
 5. **Independent evidence.** The stored event is the proof of webhook delivery: its `Received` time, its event type and its `Deliveries` count. An order that only polling imported has **no** event and does not count as a webhook success.
@@ -130,12 +113,12 @@ Record what was observed in [Stage observations](#stage-observations): headers, 
 ## Switching it off
 
 - Set `TrendyolGoMealWebhook__Enabled=false` and restart Api and Worker: the receiver answers 404 and nothing is processed, for every restaurant. Polling is unaffected, so no order is lost.
-- Disable the integrator with `--action disable`.
+- Switch the registration off with `--stage --disable`. This works also after the webhook was switched off in Wasla.
 - Remove the `TrendyolGoMealWebhookPilot` settings only after the test shop's connection is deactivated (see [Provider API routing](#provider-api-routing)).
 
 ## Stage observations
 
-These were observed on stage and are not contract. They may change without notice. What they say about processing describes the pilot's code of that time.
+These were observed on stage and are not contract. They may change without notice. What they say about processing describes the pilot's code of that time, and `meal-webhook-integrator` was its operator command.
 
 **2026-11-03, two test orders.**
 - **Setup:** the existing deployment on release `94acc764`. One test tenant and its stage seller's connection, with an integrator created and enabled through the CLI.
