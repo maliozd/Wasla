@@ -41,7 +41,7 @@ else
         {
             <li class="sf-line">
                 <div class="sf-line__words">
-                    <strong dir="auto">@line.Quantity × @line.Name</strong>
+                    <strong><bdi>@line.Quantity × @line.Name</bdi></strong>
                     @if (line.Options.Count > 0)
                     {
                         <span class="sf-line__options" dir="auto">@string.Join(", ", line.Options)</span>

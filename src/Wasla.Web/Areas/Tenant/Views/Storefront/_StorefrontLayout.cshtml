@@ -26,7 +26,7 @@
         {
             <img class="sf-header__logo" src="@header.LogoUrl" alt="" />
         }
-        <p class="sf-header__name" dir="auto">@header.RestaurantName</p>
+        <p class="sf-header__name"><bdi>@header.RestaurantName</bdi></p>
         <nav class="sf-languages" aria-label="@L["Common.Language"]">
             @foreach (var (code, name) in languages)
             {

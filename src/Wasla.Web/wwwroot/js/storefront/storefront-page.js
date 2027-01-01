@@ -199,7 +199,7 @@
     if (!product) return;
     productDialog.querySelector("[data-name]").textContent = product.name;
     const description = productDialog.querySelector("[data-description]");
-    description.textContent = product.description || "";
+    description.firstElementChild.textContent = product.description || "";
     show(description, !!product.description);
     const groups = productDialog.querySelector("[data-groups]");
     groups.textContent = "";
