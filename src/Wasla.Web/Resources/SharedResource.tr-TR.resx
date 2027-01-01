@@ -4478,6 +4478,7 @@
   <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Kısa sürede çok fazla deneme yapıldı. Bir dakika sonra tekrar gönderin.</value></data>
   <data name="OwnChannel.Store.Total" xml:space="preserve"><value>Toplam</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>Sayfa kaldırılmış, taşınmış ya da adresi eskimiş olabilir.</value></data>
+  <data name="StatusPage.Site.Body" xml:space="preserve"><value>Bu adreste bir sayfa yok, ana&#160;sayfadan devam edebilirsiniz.</value></data>
   <data name="StatusPage.Plate.Title" xml:space="preserve"><value>Bu tabak boş çıktı</value></data>
   <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>Panelinizde her şey yerinde.</value></data>
   <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>Bu dilimi biri yemiş</value></data>

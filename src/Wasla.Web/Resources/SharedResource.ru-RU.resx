@@ -4854,6 +4854,7 @@
   <data name="OwnChannel.Store.TooOften" xml:space="preserve"><value>Слишком много попыток. Отправьте снова через минуту.</value></data>
   <data name="OwnChannel.Store.Total" xml:space="preserve"><value>Итого</value></data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>Страница могла быть удалена или перемещена, либо её адрес устарел.</value></data>
+  <data name="StatusPage.Site.Body" xml:space="preserve"><value>По этому адресу страницы нет, продолжить можно с главной.</value></data>
   <data name="StatusPage.Plate.Title" xml:space="preserve"><value>Эта тарелка пуста</value></data>
   <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>В вашей панели всё на месте.</value></data>
   <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>Этот кусок кто‑то съел</value></data>
