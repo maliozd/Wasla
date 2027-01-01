@@ -3634,7 +3634,6 @@ body.wasla-orders-live-display {
 }
 
 body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--board),
-body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--list),
 body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--focus) {
   background: color-mix(in srgb, var(--wasla-border) 32%, var(--wasla-bg, #f4f5f7));
 }
@@ -3642,7 +3641,6 @@ body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host-
 /* In the night palette the border is lighter than the page, so the mix above would lift the backdrop above the cards:
    the backdrop stays the page colour and the cards stand out from it. */
 [data-bs-theme="dark"] body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--board),
-[data-bs-theme="dark"] body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--list),
 [data-bs-theme="dark"] body.wasla-orders-live-display:has(#ordersLiveScreenHost.wasla-live-screen-host--focus) {
   background: var(--color-bg);
 }
@@ -5997,76 +5995,6 @@ body.wasla-orders-live-display .wasla-live-board .btn.wasla-live-screen-card__de
         animation: none !important;
         transition: none !important;
         scroll-behavior: auto !important;
-    }
-}
-/* List surface background is painted later than the shared live-card tint, and
-   .order-row-new forces animation:none. These rules keep the notification-settings
-   color and behavior on the list row. Focus stays on the shared rules. */
-.wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.color-yellow {
-    background-color: #fff3cd;
-    box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.85);
-}
-.wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.color-orange {
-    background-color: #ffe4d1;
-    box-shadow: 0 0 0 2px rgba(255, 107, 53, 0.75);
-}
-.wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.color-blue {
-    background-color: #dbeafe;
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.7);
-}
-.wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.color-green {
-    background-color: #d1fae5;
-    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.7);
-}
-.wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.color-red {
-    background-color: #fee2e2;
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.7);
-}
-.wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.color-custom {
-    background-color: var(--new-order-highlight-bg, #fff3cd);
-    box-shadow: 0 0 0 2px var(--new-order-highlight-border, rgba(255, 193, 7, 0.85));
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.color-yellow {
-    background-color: rgba(245, 158, 11, 0.28);
-    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.72);
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.color-orange {
-    background-color: rgba(242, 107, 58, 0.28);
-    box-shadow: 0 0 0 2px rgba(242, 107, 58, 0.7);
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.color-blue {
-    background-color: rgba(59, 130, 246, 0.28);
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.7);
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.color-green {
-    background-color: rgba(34, 197, 94, 0.28);
-    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.7);
-}
-[data-bs-theme="dark"] .wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.color-red {
-    background-color: rgba(239, 68, 68, 0.28);
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.7);
-}
-.wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.behavior-fade {
-    animation: orderRowFadeBg 1.35s ease-in-out infinite !important;
-}
-.wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.behavior-pulse {
-    animation: orderRowPulseBg 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
-}
-.wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.behavior-blink {
-    animation: orderRowBlinkBg 0.8s ease-in-out infinite !important;
-}
-.wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.behavior-border-glow {
-    animation: orderRowBorderGlow 1.2s ease-in-out infinite !important;
-}
-.wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.behavior-none {
-    animation: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-    .wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.behavior-fade,
-    .wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.behavior-pulse,
-    .wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.behavior-blink,
-    .wasla-live-screen-host--list .wasla-live-screen-card.order-row-new.behavior-border-glow {
-        animation: none !important;
     }
 }
 @keyframes waslaOrderNoteAttention {

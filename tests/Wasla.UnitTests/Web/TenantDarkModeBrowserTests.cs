@@ -57,8 +57,9 @@ public sealed class TenantDarkModeBrowserTests : IAsyncLifetime
         // (Theme-aware or Light) and the light-theme Live Screen preview beside the dark one, and the dots of the highlight
         // colour chips and the custom colour input (they show the colours themselves; the chips around them are checked), and
         // the step dots and the round status icon of an order's path, small marks in the night palette's own status colours, and
-        // the bars of the Panel's chart and kitchen, drawn in the night palette's light ink.
-        const allowedLight = '.wasla-receipt-preview-paper, .platform-badge--trendyol, .wasla-restaurant-logo-frame--logo, .wasla-logo-bg--theme-aware, .wasla-logo-bg--light, .wasla-logo-theme-preview__header[data-bs-theme="light"], .wasla-notification-settings__dot, .wasla-od-step__dot, .wasla-od-icon, .wasla-dash-chart__bar, .wasla-dash-kitchen__bar > span, .wasla-dash-key__bar';
+        // the bars of the Panel's chart and kitchen, drawn in the night palette's light ink, and the small ground of the red
+        // Yemeksepeti logo on the List's band of new orders (owner, 2026-12-31).
+        const allowedLight = '.wasla-receipt-preview-paper, .platform-badge--trendyol, .wasla-live-line .platform-badge--yemeksepeti, .wasla-restaurant-logo-frame--logo, .wasla-logo-bg--theme-aware, .wasla-logo-bg--light, .wasla-logo-theme-preview__header[data-bs-theme="light"], .wasla-notification-settings__dot, .wasla-od-step__dot, .wasla-od-icon, .wasla-dash-chart__bar, .wasla-dash-kitchen__bar > span, .wasla-dash-key__bar';
         // White on the Wasla orange is the brand's primary-button pairing in light mode (about 3:1); in dark mode primary
         // buttons fill with the night palette's action orange and are checked like any text. Recently completed Live
         // Screen orders are deliberately dimmed in both themes; disabled controls are exempt.

@@ -512,9 +512,6 @@
   <data name="Orders.CourierArrival.Expected" xml:space="preserve">
     <value>المندوب بعد {0} تقريبًا</value>
   </data>
-  <data name="Orders.CourierArrival.ExpectedShort" xml:space="preserve">
-    <value>المندوب ~{0}</value>
-  </data>
   <data name="Orders.CourierArrival.Soon" xml:space="preserve">
     <value>المندوب على وشك الوصول</value>
   </data>
@@ -540,7 +537,7 @@
     <value>{0} س {1} د</value>
   </data>
   <data name="Orders.LiveScreen.ViewList" xml:space="preserve">
-    <value>قائمة</value>
+    <value>جدول الطلبات</value>
   </data>
   <data name="Orders.LiveScreen.DetailLoadFailed" xml:space="preserve">
     <value>تعذر تحميل تفاصيل الطلب.</value>
@@ -2726,7 +2723,6 @@
   <data name="Orders.LiveScreen.GroupShowMore" xml:space="preserve"><value>عرض المزيد ({0})</value></data>
   <data name="Orders.LiveScreen.ColumnOrder" xml:space="preserve"><value>الطلب</value></data>
   <data name="Orders.LiveScreen.ColumnElapsed" xml:space="preserve"><value>المدة</value></data>
-  <data name="Orders.LiveScreen.ListTotal" xml:space="preserve"><value>الإجمالي</value></data>
   <data name="Orders.LiveScreen.ItemNote" xml:space="preserve"><value>ملاحظة</value></data>
   <data name="Orders.LiveScreen.OrderNote" xml:space="preserve"><value>ملاحظة الطلب</value></data>
   <data name="Orders.LiveScreen.ViewFocus" xml:space="preserve"><value>التركيز</value></data>
@@ -3136,7 +3132,7 @@
   <data name="Marketing.Home.LiveCaption" xml:space="preserve"><value>تصوير مبسّط للمنتج · طلبات نموذجية</value></data>
   <data name="Marketing.Home.LiveEyebrow" xml:space="preserve"><value>Wasla Orders · الشاشة المباشرة</value></data>
   <data name="Marketing.Home.LiveFeature1Text" xml:space="preserve"><value>ثلاثة عروض تناسب طريقة عمل فريقك.</value></data>
-  <data name="Marketing.Home.LiveFeature1Title" xml:space="preserve"><value>اللوحة والقائمة والتركيز</value></data>
+  <data name="Marketing.Home.LiveFeature1Title" xml:space="preserve"><value>اللوحة وجدول الطلبات والتركيز</value></data>
   <data name="Marketing.Home.LiveFeature2Text" xml:space="preserve"><value>صوت وتمييز وإشعار اختياري في المتصفح.</value></data>
   <data name="Marketing.Home.LiveFeature2Title" xml:space="preserve"><value>تنبيه الطلب الجديد</value></data>
   <data name="Marketing.Home.LiveFeature3Text" xml:space="preserve"><value>ابحث حسب المنصة والحالة والتاريخ.</value></data>
@@ -3145,7 +3141,7 @@
   <data name="Marketing.Home.LiveFeature4Title" xml:space="preserve"><value>المستخدمون والأدوار</value></data>
   <data name="Marketing.Home.LiveFeature5Text" xml:space="preserve"><value>واجهة بالتركية والإنجليزية والعربية والروسية.</value></data>
   <data name="Marketing.Home.LiveFeature5Title" xml:space="preserve"><value>أربع لغات</value></data>
-  <data name="Marketing.Home.LiveLead" xml:space="preserve"><value>صُمّمت الشاشة المباشرة لتُقرأ من بعيد في ساعات الذروة: أرقام طلبات كبيرة وألوان للحالات وإجراء بلمسة واحدة. بدّل بين عروض اللوحة والقائمة والتركيز.</value></data>
+  <data name="Marketing.Home.LiveLead" xml:space="preserve"><value>صُمّمت الشاشة المباشرة لتُقرأ من بعيد في ساعات الذروة: أرقام طلبات كبيرة وألوان للحالات وإجراء بلمسة واحدة. بدّل بين عروض اللوحة وجدول الطلبات والتركيز.</value></data>
   <data name="Marketing.Home.LiveTitle" xml:space="preserve"><value>شاشة واحدة للمطبخ والكاونتر.</value></data>
   <data name="Marketing.Home.ChannelOnlineTitle" xml:space="preserve"><value>المنصات عبر الإنترنت</value></data>
   <data name="Marketing.Home.ReceiptAndPrinter" xml:space="preserve"><value>الإيصالات والطابعة</value></data>
@@ -3540,9 +3536,6 @@
   <data name="PlatformConnections.RemoveRowBody" xml:space="preserve"><value>لن يجلب Wasla طلبات هذا المتجر بعد الآن. تبقى الطلبات السابقة في Wasla، ويمكنك ربط هذه المنصة مجددًا لاحقًا.</value></data>
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} أخرى</value>
-  </data>
-  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
-    <value>منتجات أُزيل منها مكوّن: {0}</value>
   </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>تواصل معنا | Wasla</value></data>
   <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>راسلنا بخصوص Wasla Orders أو Wasla POS أو الإعداد. املأ النموذج أو تواصل معنا عبر البريد الإلكتروني أو الهاتف أو Instagram.</value></data>
@@ -4824,7 +4817,7 @@
     <value>برنامج إدارة طلبات المطاعم | Wasla Orders</value>
   </data>
   <data name="Marketing.OrderManagementPage.MetaDescription" xml:space="preserve">
-    <value>أدِر الطلبات عبر الإنترنت في تدفّق واحد على الشاشة المباشرة: عروض اللوحة والقائمة والتركيز، وتنبيه صوتي، وصلاحيات حسب الدور، وسجل الطلبات والتقارير.</value>
+    <value>أدِر الطلبات عبر الإنترنت في تدفّق واحد على الشاشة المباشرة: عروض اللوحة وجدول الطلبات والتركيز، وتنبيه صوتي، وصلاحيات حسب الدور، وسجل الطلبات والتقارير.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Name" xml:space="preserve">
     <value>إدارة الطلبات</value>
@@ -4860,7 +4853,7 @@
     <value>في نهاية اليوم تبحث في صفحة الطلبات وتحصل على ملخص من التقارير.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature1" xml:space="preserve">
-    <value>التنقّل بين عروض اللوحة والقائمة والتركيز</value>
+    <value>التنقّل بين عروض اللوحة وجدول الطلبات والتركيز</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature2" xml:space="preserve">
     <value>الحصول على تنبيه صوتي وتمييز وإشعار اختياري في المتصفح عند وصول طلب جديد</value>

@@ -512,9 +512,6 @@
   <data name="Orders.CourierArrival.Expected" xml:space="preserve">
     <value>Courier in about {0}</value>
   </data>
-  <data name="Orders.CourierArrival.ExpectedShort" xml:space="preserve">
-    <value>Courier ~{0}</value>
-  </data>
   <data name="Orders.CourierArrival.Soon" xml:space="preserve">
     <value>Courier is about to arrive</value>
   </data>
@@ -540,7 +537,7 @@
     <value>{0} hr {1} min</value>
   </data>
   <data name="Orders.LiveScreen.ViewList" xml:space="preserve">
-    <value>List</value>
+    <value>Departures</value>
   </data>
   <data name="Orders.LiveScreen.DetailLoadFailed" xml:space="preserve">
     <value>Order details could not be loaded.</value>
@@ -2726,7 +2723,6 @@
   <data name="Orders.LiveScreen.GroupShowMore" xml:space="preserve"><value>Show {0} more</value></data>
   <data name="Orders.LiveScreen.ColumnOrder" xml:space="preserve"><value>Order</value></data>
   <data name="Orders.LiveScreen.ColumnElapsed" xml:space="preserve"><value>Elapsed</value></data>
-  <data name="Orders.LiveScreen.ListTotal" xml:space="preserve"><value>Total</value></data>
   <data name="Orders.LiveScreen.ItemNote" xml:space="preserve"><value>Note</value></data>
   <data name="Orders.LiveScreen.OrderNote" xml:space="preserve"><value>Order note</value></data>
   <data name="Orders.LiveScreen.ViewFocus" xml:space="preserve"><value>Focus</value></data>
@@ -3136,7 +3132,7 @@
   <data name="Marketing.Home.LiveCaption" xml:space="preserve"><value>Simplified product visualization · Sample orders</value></data>
   <data name="Marketing.Home.LiveEyebrow" xml:space="preserve"><value>Wasla Orders · Live Screen</value></data>
   <data name="Marketing.Home.LiveFeature1Text" xml:space="preserve"><value>Three views that fit how your team works.</value></data>
-  <data name="Marketing.Home.LiveFeature1Title" xml:space="preserve"><value>Board, List and Focus</value></data>
+  <data name="Marketing.Home.LiveFeature1Title" xml:space="preserve"><value>Board, Departures and Focus</value></data>
   <data name="Marketing.Home.LiveFeature2Text" xml:space="preserve"><value>Sound, highlight and an optional browser notification.</value></data>
   <data name="Marketing.Home.LiveFeature2Title" xml:space="preserve"><value>New order alert</value></data>
   <data name="Marketing.Home.LiveFeature3Text" xml:space="preserve"><value>Search by platform, status and date.</value></data>
@@ -3145,7 +3141,7 @@
   <data name="Marketing.Home.LiveFeature4Title" xml:space="preserve"><value>Users and roles</value></data>
   <data name="Marketing.Home.LiveFeature5Text" xml:space="preserve"><value>Turkish, English, Arabic and Russian interface.</value></data>
   <data name="Marketing.Home.LiveFeature5Title" xml:space="preserve"><value>Four languages</value></data>
-  <data name="Marketing.Home.LiveLead" xml:space="preserve"><value>The Live Screen is designed to be read from across the room at rush hour: large order numbers, status colours and one-tap actions. Switch between the Board, List and Focus views.</value></data>
+  <data name="Marketing.Home.LiveLead" xml:space="preserve"><value>The Live Screen is designed to be read from across the room at rush hour: large order numbers, status colours and one-tap actions. Switch between the Board, Departures and Focus views.</value></data>
   <data name="Marketing.Home.LiveTitle" xml:space="preserve"><value>One screen for the kitchen and the counter.</value></data>
   <data name="Marketing.Home.ChannelOnlineTitle" xml:space="preserve"><value>Online platforms</value></data>
   <data name="Marketing.Home.ReceiptAndPrinter" xml:space="preserve"><value>Receipts and printer</value></data>
@@ -3540,9 +3536,6 @@
   <data name="PlatformConnections.RemoveRowBody" xml:space="preserve"><value>Wasla will no longer fetch this store's orders. Orders already imported stay in Wasla; you can connect this platform again later.</value></data>
   <data name="Orders.LiveScreen.BoardItemsHidden" xml:space="preserve">
     <value>+{0} more</value>
-  </data>
-  <data name="Orders.LiveScreen.HiddenItemsRemoved" xml:space="preserve">
-    <value>Items with a removed ingredient: {0}</value>
   </data>
   <data name="Marketing.Contact.MetaTitle" xml:space="preserve"><value>Contact | Wasla</value></data>
   <data name="Marketing.Contact.MetaDescription" xml:space="preserve"><value>Write to us about Wasla Orders, Wasla POS or setup. Fill in the form or reach us by email, phone or Instagram.</value></data>
@@ -4824,7 +4817,7 @@
     <value>Restaurant Order Management Software | Wasla Orders</value>
   </data>
   <data name="Marketing.OrderManagementPage.MetaDescription" xml:space="preserve">
-    <value>Manage online orders in one flow on the Live Screen: Board, List and Focus views, sound alerts, role-based access, order history and reports.</value>
+    <value>Manage online orders in one flow on the Live Screen: Board, Departures and Focus views, sound alerts, role-based access, order history and reports.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Name" xml:space="preserve">
     <value>Order management</value>
@@ -4860,7 +4853,7 @@
     <value>At the end of the day you search on the Orders page and get a summary from Reports.</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature1" xml:space="preserve">
-    <value>Switch between the Board, List and Focus views</value>
+    <value>Switch between the Board, Departures and Focus views</value>
   </data>
   <data name="Marketing.OrderManagementPage.Feature2" xml:space="preserve">
     <value>Get a sound, a highlight and an optional browser notification for new orders</value>

@@ -11,13 +11,11 @@ const courier = require(path.join(__dirname, "../../../src/Wasla.Web/wwwroot/js/
 
 const MESSAGES = {
   courierExpected: "Kurye yaklaşık {0} sonra",
-  courierExpectedShort: "Kurye ~{0}",
   courierSoon: "Kurye gelmek üzere",
   courierNotAssigned: "Kurye henüz atanmadı",
   courierNearby: "Kurye yaklaştı",
   courierAtRestaurant: "Kurye geldi",
   courierWaiting: "Kurye restoranda bekliyor",
-  courierWaitingShort: "Kurye burada, bekliyor",
   elapsedMinutes: "{0} dk",
   elapsedHoursMinutes: "{0} sa {1} dk"
 };
@@ -116,17 +114,11 @@ test("a courier that is near, there or waiting replaces the estimate and stands 
   }
 });
 
-test("the chip has the short words; an hour and more is written as the waiting time is", () => {
+test("an hour and more is written as the waiting time is", () => {
   const { clock } = page();
-  const chip = element();
-  clock.show(chip, EIGHT, SERVER, "19:24-19:29", true);
-  assert.equal(text(chip), "Kurye ~8 dk");
-  clock.show(chip, estimate("2026-12-27T17:21:00Z", "2026-12-27T17:30:00Z"), SERVER, "20:21-20:30", true);
-  assert.equal(text(chip), "Kurye ~1 sa 5 dk");
-  clock.show(chip, { state: "Waiting", earliestAtUtc: null, latestAtUtc: null }, SERVER, "", true);
-  assert.equal(text(chip), "Kurye burada, bekliyor");
-  clock.show(chip, { state: "Nearby", earliestAtUtc: null, latestAtUtc: null }, SERVER, "", true);
-  assert.equal(text(chip), "Kurye yaklaştı");
+  const line = element();
+  clock.show(line, estimate("2026-12-27T17:21:00Z", "2026-12-27T17:30:00Z"), SERVER, "20:21-20:30");
+  assert.equal(text(line), "Kurye yaklaşık 1 sa 5 dk sonra");
 });
 
 test("the same estimate from a slower answer does not move a minute back; a new estimate does", () => {

@@ -105,6 +105,7 @@
     if (opts.persist !== false) persistView(currentView);
     applyView();
     if (O.liveStore) O.liveStore.refreshView();
+    if (O.refundNotice) O.refundNotice.sync();
     if (opts.animate && changed) playViewTransition(viewDirection(previous, next));
   }
 
