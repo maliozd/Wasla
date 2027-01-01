@@ -76,11 +76,16 @@ body.wasla-status-page[data-scene="cat"] { --sp-bg: #fbe3ab; --sp-accent-text: #
 body.wasla-status-page[data-scene="burger"] { --sp-bg: #e4ebc3; }
 body.wasla-status-page[data-scene="fridge"] { --sp-bg: #cfe7dc; --sp-accent-text: #a3421f; }
 body.wasla-status-page[data-scene="printer"] { --sp-bg: #e5dcf0; }
+body.wasla-status-page[data-scene="pepper"] { --sp-bg: #673a6b; }
+body.wasla-status-page[data-scene="tea"] { --sp-bg: #1f6b5e; }
+body.wasla-status-page[data-scene="cloche"] { --sp-bg: #8c2338; }
+body.wasla-status-page[data-scene="bag"] { --sp-bg: #c84b0f; }
 body.wasla-status-page[data-scene="bread"] { --sp-bg: #d8e7ef; --sp-accent-text: #a3421f; }
 body.wasla-status-page[data-scene="milk"] { --sp-bg: #f9d5d8; --sp-accent-text: #a3421f; }
 
-body.wasla-status-page[data-scene="bag"] {
-  --sp-bg: #c84b0f;
+/* The deep colours: texts and button turn white. So does the logo, by a filter: the only logo file is the orange one. The
+   last four values are for the public site's header and footer, which keep the site's own ones elsewhere. */
+html:not([data-bs-theme="dark"]) body.wasla-status-page:is([data-scene="bag"], [data-scene="pepper"], [data-scene="tea"], [data-scene="cloche"]) {
   --sp-text: #ffffff;
   --sp-accent-text: #ffffff;
   --sp-button: #ffffff;
@@ -90,6 +95,11 @@ body.wasla-status-page[data-scene="bag"] {
   --sp-secondary-text: #ffffff;
   --sp-secondary-border: #ffffff;
   --sp-focus: #ffffff;
+  --sp-logo-filter: brightness(0) invert(1);
+  --sp-site-line: rgba(255, 255, 255, 0.3);
+  --sp-site-focus: #ffffff;
+  --sp-site-button: #ffffff;
+  --sp-site-button-hover: #fbe9df;
 }
 
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="plate"] { --sp-text-body: #b1a89c; }
@@ -98,14 +108,20 @@ body.wasla-status-page[data-scene="bag"] {
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="burger"] { --sp-bg: #20241a; }
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="fridge"] { --sp-bg: #1c2521; --sp-accent-text: #f0895c; }
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="printer"] { --sp-bg: #231f2b; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="pepper"] { --sp-bg: #35213a; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="tea"] { --sp-bg: #14302a; }
+[data-bs-theme="dark"] body.wasla-status-page[data-scene="cloche"] { --sp-bg: #3a1821; }
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="bread"] { --sp-bg: #1a2126; --sp-accent-text: #f0895c; }
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="milk"] { --sp-bg: #2b1f21; --sp-accent-text: #f0895c; }
 
 [data-bs-theme="dark"] body.wasla-status-page[data-scene="bag"] {
   --sp-bg: #1b1916;
-  --sp-button: #c2532b;
-  --sp-button-hover: #ae4824;
-  --sp-button-text: #ffffff;
+  --sp-text: #ffffff;
+  --sp-accent-text: #ffffff;
+  --sp-secondary: transparent;
+  --sp-secondary-text: #ffffff;
+  --sp-secondary-border: #ffffff;
+  --sp-focus: #ffffff;
 }
 
 .wasla-status-page__header {
@@ -119,11 +135,7 @@ body.wasla-status-page[data-scene="bag"] {
   display: block;
   width: auto;
   height: 42px;
-}
-
-/* The only logo file is the orange one, which the orange background would hide. */
-html:not([data-bs-theme="dark"]) body[data-scene="bag"] .wasla-status-page__logo {
-  filter: brightness(0) invert(1);
+  filter: var(--sp-logo-filter, none);
 }
 
 .wasla-status-page__main {
@@ -649,7 +661,7 @@ body.wasla-status-page--site.wm-site {
 
 .wasla-status-page--site .wm-footer--soon {
   position: relative;
-  border-block-start-color: rgba(40, 35, 31, 0.16);
+  border-block-start-color: var(--sp-site-line, rgba(40, 35, 31, 0.16));
   background: none;
 }
 
@@ -661,31 +673,38 @@ body.wasla-status-page--site.wm-site {
   text-decoration: underline;
 }
 
-/* The bag's orange: the logo and the texts on it turn white, the white language button keeps its dark text. */
-.wasla-status-page--site[data-scene="bag"] .wm-header .wasla-logo--marketing {
-  filter: brightness(0) invert(1);
+/* On a deep colour the logo turns white; the white language button keeps its dark text. */
+.wasla-status-page--site .wm-header .wasla-logo--marketing {
+  filter: var(--sp-logo-filter, none);
 }
 
-.wasla-status-page--site[data-scene="bag"] .wm-header .wm-lang__toggle {
+.wasla-status-page--site .wm-header .wm-lang__toggle {
   color: var(--wm-text);
 }
 
-.wasla-status-page--site[data-scene="bag"] .wm-footer--soon {
-  border-block-start-color: rgba(255, 255, 255, 0.3);
+.wasla-status-page--site :is(.wm-header, .wm-footer--soon) :focus-visible {
+  outline-color: var(--sp-site-focus, var(--wm-action));
 }
 
-.wasla-status-page--site[data-scene="bag"] :is(.wm-header, .wm-footer--soon) :focus-visible {
-  outline-color: currentColor;
+/* The opened menus are white panels: they keep the site's own colours. */
+.wasla-status-page--site .wm-header .wm-lang__menu :focus-visible {
+  outline-color: var(--wm-action);
+}
+
+@media (max-width: 1099.98px) {
+  .wasla-status-page--site .wm-header .wm-nav :focus-visible {
+    outline-color: var(--wm-action);
+  }
 }
 
 @media (min-width: 1100px) {
-  .wasla-status-page--site[data-scene="bag"] .wm-header .wm-btn--primary {
-    background: var(--sp-button);
+  .wasla-status-page--site .wm-header .wm-btn--primary {
+    background: var(--sp-site-button, var(--wm-action));
     color: var(--sp-button-text);
   }
 
-  .wasla-status-page--site[data-scene="bag"] .wm-header .wm-btn--primary:hover {
-    background: var(--sp-button-hover);
+  .wasla-status-page--site .wm-header .wm-btn--primary:hover {
+    background: var(--sp-site-button-hover, var(--wm-action-hover));
   }
 }
 

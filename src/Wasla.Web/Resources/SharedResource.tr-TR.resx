@@ -4353,6 +4353,12 @@
   <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>Paneliniz ise dopdolu.</value></data>
   <data name="StatusPage.Printer.Title" xml:space="preserve"><value>Yazıcının dili tutuldu</value></data>
   <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>Paneliniz çalışmaya devam ediyor.</value></data>
+  <data name="StatusPage.Pepper.Title" xml:space="preserve"><value>Bir tek biber kalmış</value></data>
+  <data name="StatusPage.Pepper.Reassurance" xml:space="preserve"><value>Panelinizde eksik yok.</value></data>
+  <data name="StatusPage.Tea.Title" xml:space="preserve"><value>Çay bitmiş, kaşığı&#160;kalmış</value></data>
+  <data name="StatusPage.Tea.Reassurance" xml:space="preserve"><value>Panelinizin keyfi yerinde.</value></data>
+  <data name="StatusPage.Cloche.Title" xml:space="preserve"><value>Kapağı açtık, altı&#160;boş</value></data>
+  <data name="StatusPage.Cloche.Reassurance" xml:space="preserve"><value>Paneliniz ise yerinde duruyor.</value></data>
   <data name="StatusPage.Order.Title" xml:space="preserve"><value>Bu sipariş bulunamadı</value></data>
   <data name="StatusPage.Order.Body" xml:space="preserve"><value>Adresi kontrol edin ya da siparişi listeden açın.</value></data>
   <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>KAYDEDİLMEDİ</value></data>
