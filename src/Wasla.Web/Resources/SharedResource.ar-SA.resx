@@ -5639,6 +5639,13 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>رمز الاستلام</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>وقت الاستلام</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>طلب مسبق</value></data>
+  <data name="Orders.FocusTime.CourierPickup" xml:space="preserve"><value>يستلمه المندوب</value></data>
+  <data name="Orders.FocusTime.CustomerPickup" xml:space="preserve"><value>يستلمه العميل</value></data>
+  <data name="Orders.FocusTime.Delivery" xml:space="preserve"><value>التسليم للعميل</value></data>
+  <data name="Orders.FocusTime.CourierEstimate" xml:space="preserve"><value>وصول المندوب المتوقع</value></data>
+  <data name="Orders.FocusTime.Left" xml:space="preserve"><value>متبقٍ {0}</value></data>
+  <data name="Orders.FocusTime.Passed" xml:space="preserve"><value>مضى {0}</value></data>
+  <data name="Orders.FocusTime.Travel" xml:space="preserve"><value>مع وقت الطريق</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>التسليم المتوقع</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>موعد استلام المندوب</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>موعد استلام العميل</value></data>

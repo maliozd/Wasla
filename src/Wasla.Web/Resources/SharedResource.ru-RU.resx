@@ -6015,6 +6015,13 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Код выдачи</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Время выдачи</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Предзаказ</value></data>
+  <data name="Orders.FocusTime.CourierPickup" xml:space="preserve"><value>Курьер заберёт</value></data>
+  <data name="Orders.FocusTime.CustomerPickup" xml:space="preserve"><value>Клиент заберёт</value></data>
+  <data name="Orders.FocusTime.Delivery" xml:space="preserve"><value>Доставка клиенту</value></data>
+  <data name="Orders.FocusTime.CourierEstimate" xml:space="preserve"><value>Курьер приедет, примерно</value></data>
+  <data name="Orders.FocusTime.Left" xml:space="preserve"><value>осталось {0}</value></data>
+  <data name="Orders.FocusTime.Passed" xml:space="preserve"><value>прошло {0}</value></data>
+  <data name="Orders.FocusTime.Travel" xml:space="preserve"><value>с дорогой</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Ожидаемая доставка</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Курьер заберёт</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Клиент заберёт</value></data>

@@ -5639,6 +5639,13 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Teslim alma kodu</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Teslim alma zamanı</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Ön sipariş</value></data>
+  <data name="Orders.FocusTime.CourierPickup" xml:space="preserve"><value>Kurye alacak</value></data>
+  <data name="Orders.FocusTime.CustomerPickup" xml:space="preserve"><value>Müşteri alacak</value></data>
+  <data name="Orders.FocusTime.Delivery" xml:space="preserve"><value>Müşteriye teslim</value></data>
+  <data name="Orders.FocusTime.CourierEstimate" xml:space="preserve"><value>Kurye gelecek, tahmini</value></data>
+  <data name="Orders.FocusTime.Left" xml:space="preserve"><value>{0} var</value></data>
+  <data name="Orders.FocusTime.Passed" xml:space="preserve"><value>{0} geçti</value></data>
+  <data name="Orders.FocusTime.Travel" xml:space="preserve"><value>yol dahil</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Beklenen teslimat</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Kuryenin alacağı saat</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Müşterinin alacağı saat</value></data>

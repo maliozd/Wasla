@@ -5639,6 +5639,13 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>Pickup code</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>Pickup time</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>Pre-order</value></data>
+  <data name="Orders.FocusTime.CourierPickup" xml:space="preserve"><value>Courier picks up</value></data>
+  <data name="Orders.FocusTime.CustomerPickup" xml:space="preserve"><value>Customer picks up</value></data>
+  <data name="Orders.FocusTime.Delivery" xml:space="preserve"><value>Delivery to the customer</value></data>
+  <data name="Orders.FocusTime.CourierEstimate" xml:space="preserve"><value>Courier arrives, estimated</value></data>
+  <data name="Orders.FocusTime.Left" xml:space="preserve"><value>{0} left</value></data>
+  <data name="Orders.FocusTime.Passed" xml:space="preserve"><value>{0} past</value></data>
+  <data name="Orders.FocusTime.Travel" xml:space="preserve"><value>travel included</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>Expected delivery</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>Courier pickup</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>Customer pickup</value></data>
