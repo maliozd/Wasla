@@ -109,8 +109,9 @@
 
   /**
    * The words on the line: kitchen, what the kitchen must not miss (a left-out ingredient, a note), always; and of
-   * everything else the first, the most urgent one. rest is what is left for the dialog. words: message(key), removedMark, count(n) and
-   * requestedTime(order), which a New pre-order names because its time column says how long it waits.
+   * everything else the first, the most urgent one. rest is what is left for the dialog. words: message(key), removedMark,
+   * count(n), requestedTime(order), which a New pre-order names because its time column says how long it waits, and
+   * requestedTimeMeaning(order), which says in an accepted one's tooltip whose time its time column shows.
    */
   function marksOf(order, words) {
     const others = [];
@@ -125,7 +126,9 @@
     if (order.fulfillmentMode === "CustomerPickup") add("pickup", { rank: 6, tone: "", words: "fulfillmentPickup" });
     if (order.isPreOrder === true) {
       const time = order.status === "New" ? words.requestedTime(order) : "";
-      others.push({ kind: "pre-order", rank: 7, tone: "", text: [words.message("preOrder"), time].filter(Boolean).join(" ") });
+      const text = [words.message("preOrder"), time].filter(Boolean).join(" ");
+      const meaning = showsRequestedTime(order) ? words.requestedTimeMeaning(order) : "";
+      others.push({ kind: "pre-order", rank: 7, tone: "", text: text, title: [text, meaning].filter(Boolean).join(" \u00b7 ") });
     }
     others.sort(function (a, b) { return a.rank - b.rank; });
 
@@ -216,6 +219,17 @@
       }).filter(function (part) { return part.number !== undefined || part.text !== ""; });
     }
 
+    /** A requested time in words: its day when that is not today, and the hour. */
+    function requestedTimeText(order, serverTimeUtc) {
+      const at = order.requestedTime ? kit.requestedTime(order, serverTimeUtc) : null;
+      return at ? [at.day, at.time].filter(Boolean).join(" ") : "";
+    }
+
+    /** Whose time it is, in the words of Focus: "Müşteriye teslim 21:00". */
+    function requestedTimeMeaning(order, serverTimeUtc) {
+      return [kit.requestedTimeLabel(order), requestedTimeText(order, serverTimeUtc)].filter(Boolean).join(" ");
+    }
+
     function timeOf(order, serverTimeUtc) {
       const deadline = kit.deadline(order);
       const phase = deadline && deadline.phase !== "waiting" ? deadline.phase : "";
@@ -230,7 +244,8 @@
       if (showsRequestedTime(order)) {
         const at = kit.requestedTime(order, serverTimeUtc);
         const shown = [at.day ? { day: at.day } : null, { number: at.time }].filter(Boolean);
-        return { phase: "", parts: shown, spoken: [at.day, at.time].filter(Boolean).join(" ") };
+        const meaning = requestedTimeMeaning(order, serverTimeUtc);
+        return { phase: "", parts: shown, spoken: meaning, title: meaning };
       }
       const minutes = minutesWaited(order, serverTimeUtc);
       const waited = minutes < 60
@@ -246,6 +261,7 @@
       if (!time.phase) line.removeAttribute("data-accept-phase");
       else if (line.getAttribute("data-accept-phase") !== time.phase) line.setAttribute("data-accept-phase", time.phase);
       const host = line.querySelector(".wasla-live-line__wait");
+      if (host.title !== (time.title || "")) host.title = time.title || "";
       if (!isDrawn(host, time.parts)) {
         clear(host);
         time.parts.forEach(function (part) {
@@ -287,10 +303,8 @@
         message: kit.message,
         removedMark: kit.removedMark(),
         count: kit.count,
-        requestedTime: function (one) {
-          const at = one.requestedTime ? kit.requestedTime(one, serverTimeUtc) : null;
-          return at ? [at.day, at.time].filter(Boolean).join(" ") : "";
-        }
+        requestedTime: function (one) { return requestedTimeText(one, serverTimeUtc); },
+        requestedTimeMeaning: function (one) { return requestedTimeMeaning(one, serverTimeUtc); }
       });
       const host = line.querySelector(".wasla-live-line__marks");
       const all = (marks.first ? [marks.first] : []).concat(marks.rest, marks.kitchen).map(function (mark) { return mark.text; });
@@ -304,7 +318,7 @@
         };
         if (marks.first) draw(marks.first);
         if (marks.rest.length) {
-          const title = marks.rest.map(function (mark) { return mark.text; }).join(", ");
+          const title = marks.rest.map(function (mark) { return mark.title || mark.text; }).join(", ");
           draw({ kind: "more", tone: "more", text: "+" + kit.count(marks.rest.length), title: title });
         }
         marks.kitchen.forEach(draw);

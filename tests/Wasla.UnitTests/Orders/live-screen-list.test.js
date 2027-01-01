@@ -49,7 +49,7 @@ test("a waiting time gets heavier at 10, 20 and 30 minutes, only while the resta
   assert.deepEqual(new Set(weights("New").concat(weights("OnTheWay"))), new Set([""]));
 });
 
-const words = { message: key => key, removedMark: " (çıkarıldı)", count: String, requestedTime: o => (o.requestedTime ? "21:00" : "") };
+const words = { message: key => key, removedMark: " (çıkarıldı)", count: String, requestedTime: o => (o.requestedTime ? "21:00" : ""), requestedTimeMeaning: () => "for the customer 21:00" };
 const marks = patch => {
   const found = list.marksOf(order("a", 5, patch), words);
   return { first: found.first && found.first.text, rest: found.rest.map(m => m.text), kitchen: found.kitchen.map(m => m.text) };
@@ -86,6 +86,10 @@ test("a New pre-order names its time, because its time column says how long it w
   assert.equal(marks({ isPreOrder: true, requestedTime: { atUtc: at(80) }, status: "New" }).first, "preOrder 21:00");
   assert.equal(marks({ isPreOrder: true, requestedTime: { atUtc: at(80) } }).first, "preOrder");
   assert.equal(marks({ isPreOrder: true, requestedTime: null, status: "New" }).first, "preOrder");
+  // Accepted, the time column shows the time, and the word's tooltip says whose it is.
+  const title = patch => list.marksOf(order("a", 5, Object.assign({ isPreOrder: true, requestedTime: { atUtc: at(80) } }, patch)), words).first.title;
+  assert.equal(title({}), "preOrder \u00b7 for the customer 21:00");
+  assert.equal(title({ status: "New" }), "preOrder 21:00");
 });
 
 test("the band leaves its words and Approve legible in every highlight colour", () => {

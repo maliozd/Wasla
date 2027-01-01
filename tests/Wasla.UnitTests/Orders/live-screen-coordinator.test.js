@@ -4976,6 +4976,9 @@ test("in the List an accepted pre-order shows its requested time as its time and
     h.browser.renderSnapshot(body);
     assert.deepEqual(groupIds(h.host, "preparing"), [guid(1), guid(2)]);
     assert.deepEqual([cell(h.card(guid(2)), "time"), cell(h.card(guid(2)), "marks")], ["19:30", "Ön sipariş"]);
+    // Whose time it is, in the words of Focus: in the tooltips and in the sentence a screen reader says, there once.
+    const said = id => [h.card(id).querySelector(".wasla-live-line__wait").title, h.card(id).querySelector('[data-mark="pre-order"]').title, h.card(id).querySelector("[data-order-detail]").getAttribute("aria-label").includes(", focusTimeDelivery 19:30, ")];
+    assert.deepEqual(said(guid(2)), ["focusTimeDelivery 19:30", "Ön sipariş \u00b7 focusTimeDelivery 19:30", true]);
     // Its hour counts from the arrival at 10:00, and its mark names the day.
     assert.deepEqual([cell(h.card(guid(3)), "time"), cell(h.card(guid(3)), "marks")], ["1 sa 0 dk", "Ön sipariş 24 Eyl 12:30"]);
     // The next day the same time needs no date.
@@ -4983,6 +4986,11 @@ test("in the List an accepted pre-order shows its requested time as its time and
     body.orders[2].status = "Preparing";
     h.browser.renderSnapshot(body);
     assert.equal(cell(h.card(guid(3)), "time"), "12:30");
+    // The platform's courier has collected it: it was that courier's time, and nobody waits for it any more.
+    body.orders[2].status = "OnTheWay";
+    body.orders[2].requestedTime.kind = "CourierPickup";
+    h.browser.renderSnapshot(body);
+    assert.equal(h.card(guid(3)).querySelector(".wasla-live-line__wait").title, "12:30");
   } finally { h.restore(); }
 });
 

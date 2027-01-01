@@ -1602,6 +1602,7 @@ function attachBrowser(O, global, api) {
     platformName: function (order) { return platformSpec(order.platform).label; },
     deadline: deadlineOf,
     requestedTime: requestedTimeParts,
+    requestedTimeLabel: requestedTimeLabel,
     isUnconfirmed: isAutoApproveUnconfirmed,
     nextStep: function (order) { return actionButtons(order)[0] || null; },
     stepButton: createActionButton,
@@ -1614,6 +1615,12 @@ function attachBrowser(O, global, api) {
     ensureDateFormatters();
     const today = dayFormat.format(at) === dayFormat.format(new Date(serverTimeUtc));
     return { day: today ? "" : shortDayFormat.format(at), time: timeFormat.format(at) };
+  }
+
+  /** Whose time a requested time is, as Focus says it; "" once the order no longer waits for it. */
+  function requestedTimeLabel(order) {
+    const kind = order.requestedTime ? FOCUS_TIMES[order.requestedTime.kind] : null;
+    return kind && kind.until[order.status] ? message(kind.message) : "";
   }
 
   /** Brings a List line up to date; returns whether the order itself changed. */
