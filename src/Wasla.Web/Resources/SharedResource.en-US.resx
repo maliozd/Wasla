@@ -4500,6 +4500,12 @@
   <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>Your panel, though, is fully stocked.</value></data>
   <data name="StatusPage.Printer.Title" xml:space="preserve"><value>The printer is speechless</value></data>
   <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>Your panel is still up and running.</value></data>
+  <data name="StatusPage.Pepper.Title" xml:space="preserve"><value>Only the pepper is&#160;left</value></data>
+  <data name="StatusPage.Pepper.Reassurance" xml:space="preserve"><value>Nothing is missing from your panel.</value></data>
+  <data name="StatusPage.Tea.Title" xml:space="preserve"><value>Tea's gone, the&#160;spoon&#160;isn't</value></data>
+  <data name="StatusPage.Tea.Reassurance" xml:space="preserve"><value>Your panel is doing just fine.</value></data>
+  <data name="StatusPage.Cloche.Title" xml:space="preserve"><value>We lifted the lid: nothing</value></data>
+  <data name="StatusPage.Cloche.Reassurance" xml:space="preserve"><value>Your panel is still in its place.</value></data>
   <data name="StatusPage.Order.Title" xml:space="preserve"><value>This order was not found</value></data>
   <data name="StatusPage.Order.Body" xml:space="preserve"><value>Check the address, or open the order from the list.</value></data>
   <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>NOT SAVED</value></data>

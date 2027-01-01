@@ -483,7 +483,10 @@ public sealed class OrderSyncService : IOrderSyncService
             unchanged,
             skipped);
 
-        return new OrderReconcileResult(orders.Count, inserted, updated, unchanged, skipped);
+        var statuses = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var order in orders)
+            statuses[order.ExternalOrderId] = order.ExternalStatus;
+        return new OrderReconcileResult(orders.Count, inserted, updated, unchanged, skipped, statuses);
     }
 
     /// <summary>
@@ -1170,4 +1173,11 @@ internal enum OrderSyncPass
 }
 
 /// <summary>What a targeted reconciliation fetched and did.</summary>
-internal sealed record OrderReconcileResult(int FetchedCount, int InsertedCount, int UpdatedCount, int UnchangedCount, int SkippedCount);
+/// <param name="FetchedStatuses">The provider's status of every fetched order, by its external order id.</param>
+internal sealed record OrderReconcileResult(
+    int FetchedCount,
+    int InsertedCount,
+    int UpdatedCount,
+    int UnchangedCount,
+    int SkippedCount,
+    IReadOnlyDictionary<string, string> FetchedStatuses);

@@ -33,6 +33,9 @@ public enum StatusPageScene
     Burger,
     Fridge,
     Printer,
+    Pepper,
+    Tea,
+    Cloche,
     Bread,
     Milk
 }
@@ -46,7 +49,8 @@ public sealed class StatusPageScenePicker
     private static readonly StatusPageScene[] NotFoundScenes =
     [
         StatusPageScene.Plate, StatusPageScene.Pizza, StatusPageScene.Bag, StatusPageScene.Cat,
-        StatusPageScene.Burger, StatusPageScene.Fridge, StatusPageScene.Printer
+        StatusPageScene.Burger, StatusPageScene.Fridge, StatusPageScene.Printer, StatusPageScene.Pepper,
+        StatusPageScene.Tea, StatusPageScene.Cloche
     ];
 
     private static readonly StatusPageScene[] NotSavedScenes = [StatusPageScene.Bread, StatusPageScene.Milk];
