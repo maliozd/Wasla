@@ -66,6 +66,31 @@ public sealed class TrendyolGoMealWebhookSqlServerTests(SqlServerCentralDatabase
         Assert.Equal(("Cancelled", 601, ProviderWebhookEventStatus.Pending), (cancelled.PackageStatus, cancelled.CancelReasonCode, cancelled.Status));
     }
 
+    [Fact]
+    public async Task OldEventsAreDeleted_AndTheDueOnesAreFound_LongestWaitingFirst()
+    {
+        var (first, seller, store) = await AddRestaurantAsync();
+        var (second, otherSeller, otherStore) = await AddRestaurantAsync();
+        var (old, young, late) = (PackageId(), PackageId(), PackageId());
+        await ReceiveAsync("created", Created(old, seller, store));
+        await ReceiveAsync("created", Created(young, seller, store));
+        await ReceiveAsync("created", Created(late, otherSeller, otherStore));
+        var now = DateTime.UtcNow;
+        await using var db = database.Open();
+        await db.TrendyolGoWebhookEvents.Where(e => e.ExternalOrderId == old).ExecuteUpdateAsync(s => s.SetProperty(e => e.ReceivedAtUtc, now.AddDays(-15)), Ct);
+        await db.TrendyolGoWebhookEvents.Where(e => e.ExternalOrderId == late).ExecuteUpdateAsync(s => s.SetProperty(e => e.NextAttemptAtUtc, now.AddDays(-1)), Ct);
+
+        Assert.Equal(1, await TrendyolGoWebhookUpkeepWorker.DeleteOldEventsAsync(db, now, Ct));
+        Assert.False(await db.TrendyolGoWebhookEvents.AnyAsync(e => e.ExternalOrderId == old, Ct));
+
+        var processor = new TrendyolGoMealWebhookProcessor(
+            db, null!, null!, null!, new TrendyolGoWebhookReadLimit(TimeProvider.System), NullLogger<TrendyolGoMealWebhookProcessor>.Instance, TimeProvider.System);
+        var due = await processor.FindDueAsync([], 50, Ct);
+        Assert.Equal([second, first], due.Select(d => d.TenantId).Where(t => t == first || t == second));
+        var busy = due.Single(d => d.TenantId == second).ConnectionId;
+        Assert.DoesNotContain(await processor.FindDueAsync([busy], 50, Ct), d => d.ConnectionId == busy);
+    }
+
     private async Task<TrendyolGoMealWebhookResult> ReceiveAsync(string eventType, string body, string instance = "api", params IInterceptor[] interceptors)
     {
         await using var central = database.Open(instance, interceptors);

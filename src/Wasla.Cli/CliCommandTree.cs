@@ -546,34 +546,61 @@ internal static class CliCommandTree
                 context.GetCancellationToken());
         });
 
-        // --- meal-webhook-integrator (Trendyol GO Meal webhook stage pilot) ---
-        var mealWebhookIntegrator = new Command(
-            "meal-webhook-integrator",
-            "Create, show, enable or disable the Trendyol GO Meal webhook stage pilot's integrator, or request a webhook test order.");
-        var optMwiAction = new Option<string>("--action", "create, update, show, enable, disable or test-order") { IsRequired = true };
-        var optMwiName = new Option<string>("--name", "Integrator name (alphanumeric, unique at Trendyol GO)") { IsRequired = true };
-        var optMwiTokenFile = new Option<string>("--token-file", "File that holds the integrator token (written by create, read by the others)") { IsRequired = true };
-        mealWebhookIntegrator.AddOption(optMwiAction);
-        mealWebhookIntegrator.AddOption(optMwiName);
-        mealWebhookIntegrator.AddOption(optMwiTokenFile);
-        mealWebhookIntegrator.SetHandler(async (InvocationContext context) =>
+        // --- meal-webhook-registration (WAS-175) ---
+        var mealWebhookRegistration = new Command(
+            "meal-webhook-registration",
+            "Compare the Trendyol GO Meal webhook registration with the restaurants' sellers and, with one of the actions, change it.");
+        var optMwrName = new Option<string?>("--name", "The registration's name at Trendyol GO (letters and digits)");
+        var optMwrTokenFile = new Option<string?>("--token-file", "File that holds the registration's token");
+        var optMwrStage = new Option<bool>("--stage", "The test shop's registration at the stage API instead of the live one");
+        var optMwrApply = new Option<bool>("--apply", "Add the missing sellers and remove those no restaurant uses");
+        var optMwrEnable = new Option<bool>("--enable", "Switch the registration on");
+        var optMwrDisable = new Option<bool>("--disable", "Switch the registration off");
+        var optMwrNewSecret = new Option<string?>("--new-secret", "Write a new header secret to this new file and print its SHA-256; asks Trendyol GO nothing");
+        var optMwrSendSecret = new Option<string?>("--send-secret", "Register the address, the events and the header secret of this file");
+        var optMwrRefreshToken = new Option<bool>("--refresh-token", "Replace the token in --token-file with a new one");
+        var optMwrPrintRequest = new Option<string?>("--print-request", "Print the text Trendyol GO makes the registration from, for the seller of this tenant slug; asks Trendyol GO nothing");
+        var optMwrTestOrder = new Option<bool>("--test-order", "With --stage: ask for a webhook test order in the test shop");
+        foreach (var option in new Option[]
+                 {
+                     optMwrName, optMwrTokenFile, optMwrStage, optMwrApply, optMwrEnable, optMwrDisable, optMwrNewSecret, optMwrSendSecret,
+                     optMwrRefreshToken, optMwrPrintRequest, optMwrTestOrder
+                 })
+        {
+            mealWebhookRegistration.AddOption(option);
+        }
+
+        mealWebhookRegistration.SetHandler(async (InvocationContext context) =>
         {
             var p = context.ParseResult;
-            context.ExitCode = await CliMealWebhookCommands.IntegratorAsync(
+            context.ExitCode = await CliMealWebhookCommands.RegistrationAsync(
                 host,
-                p.GetValueForOption(optMwiAction)!,
-                p.GetValueForOption(optMwiName)!,
-                p.GetValueForOption(optMwiTokenFile)!,
+                new MealWebhookRegistrationRequest
+                {
+                    Name = p.GetValueForOption(optMwrName),
+                    TokenFile = p.GetValueForOption(optMwrTokenFile),
+                    Stage = p.GetValueForOption(optMwrStage),
+                    Apply = p.GetValueForOption(optMwrApply),
+                    Enable = p.GetValueForOption(optMwrEnable),
+                    Disable = p.GetValueForOption(optMwrDisable),
+                    NewSecretFile = p.GetValueForOption(optMwrNewSecret),
+                    SendSecretFile = p.GetValueForOption(optMwrSendSecret),
+                    RefreshToken = p.GetValueForOption(optMwrRefreshToken),
+                    PrintRequestForSlug = p.GetValueForOption(optMwrPrintRequest),
+                    TestOrder = p.GetValueForOption(optMwrTestOrder)
+                },
                 context.GetCancellationToken());
         });
 
-        // --- meal-webhook-inbox (Trendyol GO Meal webhook stage pilot) ---
+        // --- meal-webhook-inbox (WAS-175) ---
         var mealWebhookInbox = new Command(
             "meal-webhook-inbox",
-            "List the Trendyol GO Meal webhook stage pilot's received events (no payloads), or replay one.");
+            "List the stored Trendyol GO Meal webhook events of every restaurant (identifiers only), or replay one.");
         var optMwbLimit = new Option<int>("--limit", () => 20, "How many of the newest events to list");
+        var optMwbSlug = new Option<string?>("--slug", "Only this tenant's events");
         var optMwbReplay = new Option<string?>("--replay", "Event id of a Failed or Processed event to process again");
         mealWebhookInbox.AddOption(optMwbLimit);
+        mealWebhookInbox.AddOption(optMwbSlug);
         mealWebhookInbox.AddOption(optMwbReplay);
         mealWebhookInbox.SetHandler(async (InvocationContext context) =>
         {
@@ -581,6 +608,7 @@ internal static class CliCommandTree
             context.ExitCode = await CliMealWebhookCommands.InboxAsync(
                 host,
                 p.GetValueForOption(optMwbLimit),
+                p.GetValueForOption(optMwbSlug),
                 p.GetValueForOption(optMwbReplay),
                 context.GetCancellationToken());
         });
@@ -640,7 +668,7 @@ internal static class CliCommandTree
             generatePrintBridgeToken,
             seedPrintJob,
             listPrintJobs,
-            mealWebhookIntegrator,
+            mealWebhookRegistration,
             mealWebhookInbox,
             pilotRetention,
             countCustomerData

@@ -1,13 +1,12 @@
 using System.Data.Common;
-using System.Text;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Orders;
 using Wasla.Application.Abstractions.Orders.Services;
 using Wasla.Application.Abstractions.Printing;
+using Wasla.Domain.Entities.Central;
 using Wasla.Domain.Entities.TenantDb;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Tenant;
@@ -18,6 +17,7 @@ using Wasla.Infrastructure.Services;
 using Wasla.Infrastructure.Sync;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Dtos;
+using Wasla.UnitTests.Admin;
 using Wasla.UnitTests.Diagnostics;
 using Wasla.UnitTests.Platform;
 using Wasla.UnitTests.Setup;
@@ -158,8 +158,12 @@ public sealed class OrderSyncRefusedOrderSqlServerTests : IAsyncLifetime
         Assert.Equal(["oldest=1", "middle=2", "newest=3"], await NumbersAsync());
     }
 
+    /// <summary>
+    /// Two webhook events share one read (WAS-175), and the database refuses the order of one of them. The other's order is
+    /// stored and its event is done; only the refused one's event has failed and is tried again.
+    /// </summary>
     [Fact]
-    public async Task AWebhookReconciliation_StoresTheNewerOrders_AndItsEventStillCountsAsFailed()
+    public async Task AReadForWebhookEvents_StoresTheOtherOrders_AndOnlyTheRefusedOnesEventFails()
     {
         _provider.Orders =
         [
@@ -167,28 +171,38 @@ public sealed class OrderSyncRefusedOrderSqlServerTests : IAsyncLifetime
             Package("newer", minutesAgo: 4),
             Package("refused", minutesAgo: 9) with { CustomerName = TooLongName }
         ];
-        var options = Options.Create(new TrendyolGoMealWebhookPilotOptions
+        using var central = new CentralTestDatabase();
+        var tenant = central.AddTenant("refused-order").Id;
+        await using var events = central.CreateContext();
+        foreach (var package in new[] { "announced", "refused" })
         {
-            Enabled = true,
-            TenantId = _tenantId,
-            PlatformConnectionId = _connectionId,
-            SellerId = Seller,
-            StoreId = Store,
-            SecretSha256 = new string('0', 64)
-        });
-        await new TrendyolGoMealWebhookInbox(options, _database.Instance("Api"), NullLogger<TrendyolGoMealWebhookInbox>.Instance, _clock)
-            .AcceptAsync("created", Encoding.UTF8.GetBytes(TrendyolGoMealWebhookReceiverTests.Created("announced", Seller, Store)), Ct);
+            events.TrendyolGoWebhookEvents.Add(new TrendyolGoWebhookEvent
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenant,
+                ConnectionId = _connectionId,
+                EventType = "created",
+                ExternalOrderId = package,
+                DedupKey = package,
+                ReceivedAtUtc = _clock.GetUtcNow().UtcDateTime,
+                LastDeliveredAtUtc = _clock.GetUtcNow().UtcDateTime,
+                NextAttemptAtUtc = _clock.GetUtcNow().UtcDateTime
+            });
+        }
 
-        await new TrendyolGoMealWebhookProcessor(
-                options, _database.Instance("Webhook"), Sync(null), new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
-                NullLogger<TrendyolGoMealWebhookProcessor>.Instance, _clock)
-            .ProcessDueAsync(10, Ct);
+        await events.SaveChangesAsync(Ct);
+        var processor = new TrendyolGoMealWebhookProcessor(
+            events, _database.Instance("Webhook"), Sync(null), new DefaultOrderStatusMapper(NullLogger<DefaultOrderStatusMapper>.Instance),
+            new TrendyolGoWebhookReadLimit(TimeProvider.System), NullLogger<TrendyolGoMealWebhookProcessor>.Instance, _clock);
+
+        Assert.Equal(2, await processor.ProcessAsync(Assert.Single(await processor.FindDueAsync([], 5, Ct)), Ct));
 
         Assert.Equal(["newer=1", "announced=2"], await NumbersAsync());
         await using var db = _database.Open();
-        var stored = await db.ProviderWebhookEvents.AsNoTracking().SingleAsync(Ct);
-        Assert.Equal((ProviderWebhookEventStatus.Pending, "Error", 1), (stored.Status, stored.Outcome, stored.Attempts));
-        Assert.Equal("1 of 3 fetched orders could not be saved. First: SQL error 2628.", stored.LastError);
+        var stored = await events.TrendyolGoWebhookEvents.AsNoTracking().ToDictionaryAsync(e => e.ExternalOrderId, Ct);
+        Assert.Equal((ProviderWebhookEventStatus.Processed, "Reconciled", 1), (stored["announced"].Status, stored["announced"].Outcome, stored["announced"].Attempts));
+        Assert.Equal((ProviderWebhookEventStatus.Pending, "Error", 1), (stored["refused"].Status, stored["refused"].Outcome, stored["refused"].Attempts));
+        Assert.Equal("1 of 3 fetched orders could not be saved. First: SQL error 2628.", stored["refused"].LastError);
         Assert.Contains("ExternalOrderId=refused,", Assert.Single(RefusalLogs()), StringComparison.Ordinal);
         AssertNoCustomerData();
         // The polling state is not the reconciliation's to change.

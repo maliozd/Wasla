@@ -44,10 +44,7 @@ builder.Services.AddScoped<IOrderSyncService, OrderSyncService>();
 
 builder.Services.AddWaslaInfrastructure(builder.Configuration);
 
-// Trendyol GO Meal webhook stage pilot: off unless configured; refuses to start half-configured or off the stage API.
-builder.Services.AddTrendyolGoMealWebhookPilot(builder.Configuration);
-// Trendyol GO Meal webhook of every restaurant (WAS-175): off unless TrendyolGoMealWebhook:Enabled is true, and never
-// together with the pilot.
+// Trendyol GO Meal webhook of every restaurant (WAS-175): off unless TrendyolGoMealWebhook:Enabled is true.
 builder.Services.AddTrendyolGoMealWebhook(builder.Configuration);
 builder.Services.AddYemeksepetiDirect(builder.Configuration);
 // Same host-domain startup policy as Wasla.Web (WAS-66).

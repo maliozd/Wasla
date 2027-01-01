@@ -66,7 +66,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IOrderStatusMapper, DefaultOrderStatusMapper>();
         services.AddSingleton(TimeProvider.System);
 
-        // The webhook pilot's provider API override routes its one connection; every host that calls Trendyol GO binds it,
+        // The test shop's one connection goes to the Trendyol GO stage API; every host that calls Trendyol GO binds that rule,
         // and the Trendyol GO client asks it before every request (ITrendyolGoApiRouter, WAS-233).
         services.AddTrendyolGoMealWebhookPilotOptions(configuration);
         services.AddOptions<TenantOnboardingOptions>()
