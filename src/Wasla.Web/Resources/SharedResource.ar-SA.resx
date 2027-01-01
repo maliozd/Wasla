@@ -4338,6 +4338,7 @@
     <value>تحديث الحالة</value>
   </data>
   <data name="StatusPage.NotFound.Body" xml:space="preserve"><value>ربما أُزيلت الصفحة أو نُقلت أو أصبح عنوانها قديمًا.</value></data>
+  <data name="StatusPage.Site.Body" xml:space="preserve"><value>لا توجد صفحة على هذا العنوان، ويمكنك المتابعة من الصفحة الرئيسية.</value></data>
   <data name="StatusPage.Plate.Title" xml:space="preserve"><value>عاد هذا الطبق فارغًا</value></data>
   <data name="StatusPage.Plate.Reassurance" xml:space="preserve"><value>كل شيء في مكانه في لوحتك.</value></data>
   <data name="StatusPage.Pizza.Title" xml:space="preserve"><value>أحدهم أكل هذه القطعة</value></data>
