@@ -59,7 +59,7 @@ public sealed class StorefrontWebTests : IAsyncLifetime
 
         // The reason the restaurant chose, in the words meant for the customer.
         await using (var db = await _host.Tenants.CreateAsync(_host.AlphaId, Ct))
-            await db.Orders.ExecuteUpdateAsync(s => s.SetProperty(o => o.CancellationReasonPlatform, FoodPlatform.OwnChannel).SetProperty(o => o.CancellationReasonCode, 2), Ct);
+            await db.Orders.ExecuteUpdateAsync(s => s.SetProperty(o => o.CancellationOrigin, OrderCancellationOrigin.OperatorRejected).SetProperty(o => o.CancellationReasonPlatform, FoodPlatform.OwnChannel).SetProperty(o => o.CancellationReasonCode, 2), Ct);
         Assert.Contains("A product in your order is not available right now.", await StatusAsync(client, key));
     }
 
