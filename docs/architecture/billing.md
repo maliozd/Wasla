@@ -58,7 +58,7 @@ Product decision of 2026-11-17. The device limit and the count tiers it retires 
 
 **The courier package** (Wasla Kurye, WAS-381) is separate from these plans and is not billed by anything here. `Tenants.CourierPackage` is set by a Central Admin, with no price, payment or subscription record. Later the business buys it itself in its panel (owner, 2026-12-28); that work has its own issue and calls the same operation, `ICourierPackageService`. See [../orders/couriers.md](../orders/couriers.md#the-package).
 
-**The own order channel** (WAS-412) is an add-on of 499 TL a month, separate from these plans as well. In the pilot `Tenants.HasOwnChannel` is given by a Central Admin and nothing here bills it: no price, payment or subscription record. Whether the amount includes VAT is not decided. An automatic payment would call the same operation, `IOwnChannelRightService`. See [../orders/own-channel.md](../orders/own-channel.md#the-right).
+**The own order channel** (WAS-412) is an add-on of 500 TL a month, separate from these plans as well. In the pilot `Tenants.HasOwnChannel` is given by a Central Admin and nothing here bills it: no price, payment or subscription record. Whether the amount includes VAT is not decided. An automatic payment would call the same operation, `IOwnChannelRightService`. See [../orders/own-channel.md](../orders/own-channel.md#the-right).
 
 ### Approved target
 

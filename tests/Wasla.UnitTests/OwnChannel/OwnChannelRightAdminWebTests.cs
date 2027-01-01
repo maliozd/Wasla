@@ -35,7 +35,7 @@ public sealed class OwnChannelRightAdminWebTests : IAsyncLifetime
         using var admin = await _host.SignedInAdminAsync("en-US");
         var page = await DetailsAsync(admin);
         Assert.Contains("data-own-channel=\"none\"", page, StringComparison.Ordinal);
-        Assert.Contains("An add-on of 499 TL a month.", page, StringComparison.Ordinal);
+        Assert.Contains("An add-on of 500 TL a month.", page, StringComparison.Ordinal);
         Assert.DoesNotContain("endOwnChannelModal", page, StringComparison.Ordinal);
 
         var token = AdminBrowser.AntiforgeryTokenIn(page);

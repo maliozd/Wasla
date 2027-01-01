@@ -6400,7 +6400,7 @@
   <data name="Admin.OwnChannel.State.Granted.Text" xml:space="preserve"><value>Бизнес может подготовить и опубликовать свою страницу заказов.</value></data>
   <data name="Admin.OwnChannel.State.None" xml:space="preserve"><value>Закрыт</value></data>
   <data name="Admin.OwnChannel.State.None.Text" xml:space="preserve"><value>Бизнес ничего не видит об этом канале.</value></data>
-  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Дополнительная услуга за 499 турецких лир в месяц. В пилоте её включают вручную, автоматически ничего не списывается. После отключения новые заказы не поступают, открытые можно завершить.</value></data>
+  <data name="Admin.OwnChannel.Note" xml:space="preserve"><value>Дополнительная услуга за 500 турецких лир в месяц. В пилоте её включают вручную, автоматически ничего не списывается. После отключения новые заказы не поступают, открытые можно завершить.</value></data>
   <data name="Admin.OwnChannel.Give" xml:space="preserve"><value>Открыть канал</value></data>
   <data name="Admin.OwnChannel.End" xml:space="preserve"><value>Закрыть канал</value></data>
   <data name="Admin.OwnChannel.Given" xml:space="preserve"><value>Собственный канал заказов открыт.</value></data>
