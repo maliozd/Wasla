@@ -19,7 +19,8 @@
                 ? L["StatusPage.NotSaved.Body"].Value
                 : $"{L["StatusPage.NotFound.Body"].Value} {L[$"StatusPage.{scene}.Reassurance"].Value}";
     // These drawings show the number themselves; the others carry it above the title. The public site shows no label there.
-    var numberInDrawing = scene is StatusPageScene.Plate or StatusPageScene.Pizza or StatusPageScene.Burger or StatusPageScene.Printer;
+    var numberInDrawing = scene is StatusPageScene.Plate or StatusPageScene.Pizza or StatusPageScene.Burger
+        or StatusPageScene.Printer or StatusPageScene.Pepper or StatusPageScene.Cloche;
 }
 @if (scene == StatusPageScene.Plate)
 {

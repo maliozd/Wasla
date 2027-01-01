@@ -4715,6 +4715,12 @@
   <data name="StatusPage.Fridge.Reassurance" xml:space="preserve"><value>А в панели всё на месте.</value></data>
   <data name="StatusPage.Printer.Title" xml:space="preserve"><value>Принтер потерял дар речи</value></data>
   <data name="StatusPage.Printer.Reassurance" xml:space="preserve"><value>Ваша панель продолжает работать.</value></data>
+  <data name="StatusPage.Pepper.Title" xml:space="preserve"><value>Остался только перец</value></data>
+  <data name="StatusPage.Pepper.Reassurance" xml:space="preserve"><value>А в вашей панели ничего не пропало.</value></data>
+  <data name="StatusPage.Tea.Title" xml:space="preserve"><value>Чай выпит, ложка&#160;осталась</value></data>
+  <data name="StatusPage.Tea.Reassurance" xml:space="preserve"><value>А с вашей панелью всё в порядке.</value></data>
+  <data name="StatusPage.Cloche.Title" xml:space="preserve"><value>Под крышкой пусто</value></data>
+  <data name="StatusPage.Cloche.Reassurance" xml:space="preserve"><value>А ваша панель никуда не делась.</value></data>
   <data name="StatusPage.Order.Title" xml:space="preserve"><value>Заказ не найден</value></data>
   <data name="StatusPage.Order.Body" xml:space="preserve"><value>Проверьте адрес или откройте заказ из списка.</value></data>
   <data name="StatusPage.NotSaved.Label" xml:space="preserve"><value>НЕ СОХРАНЕНО</value></data>
