@@ -39,6 +39,8 @@ public sealed class ProvisioningEmailFactory
         var tokens = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["OwnerFullName"] = ownerFullName,
+            ["BusinessName"] = registration.BusinessName.Trim(),
+            ["OwnerEmail"] = ownerEmail,
             ["PrimaryDomain"] = primaryDomain,
             ["LoginUrl"] = loginUrl,
             ["FromName"] = EmailSenders.Resolve(_options, profile).FromName

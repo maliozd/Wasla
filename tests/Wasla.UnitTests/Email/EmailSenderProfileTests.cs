@@ -52,6 +52,7 @@ public sealed class EmailSenderProfileTests
         {
             OwnerFullName = "Ayşe Kaya",
             OwnerEmail = "owner@example.test",
+            BusinessName = "Deneme Burger",
             PrimaryDomain = "lezzet.app.wasla.local"
         });
 

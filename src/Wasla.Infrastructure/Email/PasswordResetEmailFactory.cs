@@ -1,7 +1,9 @@
+using System.Globalization;
 using Microsoft.Extensions.Options;
 using Wasla.Application.Abstractions.Email;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Options;
+using Wasla.Infrastructure.Services;
 
 namespace Wasla.Infrastructure.Email;
 
@@ -36,6 +38,7 @@ public sealed class PasswordResetEmailFactory
         {
             ["OwnerFullName"] = ownerFullName.Trim(),
             ["PasswordResetUrl"] = resetUrl.Trim(),
+            ["LinkMinutes"] = TenantPasswordResetService.TokenExpiryMinutes.ToString(CultureInfo.InvariantCulture),
             ["FromName"] = EmailSenders.Resolve(_options, profile).FromName
         };
 

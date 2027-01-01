@@ -4439,8 +4439,7 @@
   <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>Отправлен без подтверждения. Повторно не отправлялся, чтобы не пришёл дважды.</value></data>
   <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>Не отправлен: письма были выключены</value></data>
   <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>Отправка писем сейчас отключена. Ваш выбор сохранится и начнёт действовать, когда её включат.</value></data>
-  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>Заказов: {0}, {1}</value></data>
-  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Reports.Mail.PlatformOrders" xml:space="preserve"><value>Заказов: {0}</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Экспорт доступен после загрузки отчёта.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Отчёт по заказам</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>Заведение</value></data>

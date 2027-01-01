@@ -31,10 +31,16 @@ namespace Wasla.Infrastructure.Services;
 /// tenant write, and updates it with the retried form, whatever its email; with any other account present the completion
 /// refuses (<see cref="SignupErrorCodes.InvitationNotReady"/>), so a tenant never gets a second owner from an
 /// invitation.</para>
+/// <para>After the commit the owner gets the panel ready email, once per invitation: a repeated submit answers from the
+/// stored registration and sends nothing. The email is best effort: a mail server that fails changes nothing about
+/// the finished form, and one that hangs holds its answer up for ten seconds at most.</para>
 /// </remarks>
 public sealed class PilotInvitationCompletion
 {
     private const int MaxAttempts = 3;
+
+    /// <summary>How long the finished form waits for the mail server.</summary>
+    private static readonly TimeSpan PanelReadyEmailTimeout = TimeSpan.FromSeconds(10);
 
     private readonly CentralDbContext _central;
     private readonly PilotInvitationService _invitations;
@@ -142,7 +148,7 @@ public sealed class PilotInvitationCompletion
                 return RegistrationDraftSubmitResult.Failed(SignupErrorCodes.InvitationNotReady);
             }
 
-            await StoreSubmittedValuesAsync(registration.Id, tenant.Id, request, draft.OwnerMobilePhone!, emailLanguage, now, ct);
+            var submitted = await StoreSubmittedValuesAsync(registration.Id, tenant.Id, request, draft.OwnerMobilePhone!, emailLanguage, now, ct);
             await RegistrationDraftRecords.CompleteSubmitAsync(_central, draftId, registration.Id, ct);
 
             await transaction.CommitAsync(ct);
@@ -151,6 +157,10 @@ public sealed class PilotInvitationCompletion
             _logger.LogInformation(
                 "Pilot invitation completed; owner account activated. InvitationId={InvitationId} RegistrationId={RegistrationId} TenantId={TenantId} UserId={UserId}",
                 invitation.Id, registration.Id, tenant.Id, ownerUserId);
+
+            // Not the request's token: the owner may close the page as soon as the form is saved.
+            using (var timeout = new CancellationTokenSource(PanelReadyEmailTimeout))
+                await PanelReadyEmailDelivery.TrySendAsync(_services, submitted, panelLoginUrl: null, _logger, timeout.Token);
 
             return RegistrationDraftSubmitResult.Submitted(registration.Id, alreadySubmitted: false) with
             {
@@ -218,7 +228,7 @@ public sealed class PilotInvitationCompletion
     }
 
     /// <summary>What the owner submitted, on the registration, the tenant's name and its membership's contact fields.</summary>
-    private async Task StoreSubmittedValuesAsync(
+    private async Task<PendingRegistration> StoreSubmittedValuesAsync(
         Guid registrationId,
         Guid tenantId,
         PendingRegistrationRequest request,
@@ -292,6 +302,7 @@ public sealed class PilotInvitationCompletion
         }
 
         await _central.SaveChangesAsync(ct);
+        return registration;
     }
 
     private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

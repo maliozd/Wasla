@@ -4063,8 +4063,7 @@
   <data name="Reports.Mail.Last.Unconfirmed" xml:space="preserve"><value>Sent, but without a confirmation. It was not sent again, so that you do not get it twice.</value></data>
   <data name="Reports.Mail.Last.Withdrawn" xml:space="preserve"><value>Not sent, the emails were off</value></data>
   <data name="Reports.Mail.Unavailable" xml:space="preserve"><value>Email sending is off at the moment. Your choice is saved and applies once it is on.</value></data>
-  <data name="Reports.Mail.PlatformValue" xml:space="preserve"><value>{0} orders, {1}</value></data>
-  <data name="Reports.Mail.CancelledValue" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Reports.Mail.PlatformOrders" xml:space="preserve"><value>{0} orders</value></data>
   <data name="Reports.Export.Unavailable" xml:space="preserve"><value>Export is available once the report has loaded.</value></data>
   <data name="Reports.Export.DocumentTitle" xml:space="preserve"><value>Orders report</value></data>
   <data name="Reports.Export.Restaurant" xml:space="preserve"><value>Business</value></data>

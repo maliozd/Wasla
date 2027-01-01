@@ -1,13 +1,14 @@
-Your regular order report
-{{Period}}
+Hello {{FullName}},
 
-Hello {{FullName}}, {{RestaurantName}} had no orders in this period, so there is no file with this email.
+{{RestaurantName}} had no orders in this period: {{Period}}.
+
+That is why no file is attached. If you expected orders, check your platform connections.
 
 Open the report in Wasla:
 {{ReportUrl}}
 
-You get this email because you switched the regular report on. To change how often it comes, or to stop it:
+You get this email because you switched the regular report on. To change how often it comes or to switch it off:
 {{SettingsUrl}}
 
-Wasla sent this email automatically.
+This email was sent automatically by Wasla.
 {{FromName}}

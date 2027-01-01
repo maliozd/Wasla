@@ -28,6 +28,7 @@ public sealed class ProvisioningEmailFactoryTests
         {
             OwnerFullName = "Owner",
             OwnerEmail = "owner@example.test",
+            BusinessName = "Deneme Burger",
             PrimaryDomain = "tenant.app.wasla.local"
         }, loginUrl);
 
