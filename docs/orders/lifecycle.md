@@ -401,7 +401,7 @@ The Delivered command reads the order inside the order action claim and takes it
 An order of the restaurant's own channel (`FoodPlatform.OwnChannel`) has no provider, so nobody outside Wasla is told about its steps. `FoodPlatforms.HasProvider` is the one rule for it:
 
 - **Approve, Reject, Mark ready and Picked up by customer are Wasla's own writes.** They need no `PlatformConnection` and no store check, and they call no provider. Everything else is the same as for a platform order: the action claim, the conditional write, the milestones, one `ChangeVersion` and one notification per step.
-- **A customer pickup** ends from `ReadyForPickup`. Delivery is not offered on this channel yet (WAS-420), so an order with another mode, or none, has no courier step and no end.
+- **A customer pickup** ends from `ReadyForPickup`. **The restaurant's own courier** (WAS-420) has both steps, Courier left and Mark delivered. An order with another mode, or none, has neither.
 - **Reject takes no reason:** the channel has no reason list yet (WAS-419), and a reason that is sent is refused.
 - **Automatic approval leaves the order `New`** for the operator, like any order without a connection. Its rule is WAS-413.
 - **Cancelling after approval** (WAS-417) and taking a product out are refused.

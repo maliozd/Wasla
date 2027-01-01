@@ -80,6 +80,27 @@ public sealed class OwnChannelOrderWebTests : IAsyncLifetime
         AssertNoProviderCall();
     }
 
+    /// <summary>A delivery by the restaurant's own courier (WAS-420) has the step on the way, also without a provider call.</summary>
+    [Fact]
+    public async Task ADelivery_LeavesWithTheRestaurantsCourier_AndIsDelivered_WithoutAProviderCall()
+    {
+        var orderId = SeedNewOrder(_host.AlphaId, OrderStatus.ReadyForPickup, mode: OrderFulfillmentMode.RestaurantCourier);
+        var (client, token) = await SignInAsync(UserRole.Owner);
+
+        Assert.Equal((HttpStatusCode.BadRequest, "ordersInvalidStatusForAction"), await PressAsync(client, token, orderId, "mark-delivered"));
+        Assert.Equal(["hand-to-courier"], await OfferedActionsAsync(client, orderId));
+        Assert.Equal((HttpStatusCode.OK, "ordersHandToCourierSuccess"), await PressAsync(client, token, orderId, "hand-to-courier"));
+        var left = await ReadAsync(_host.AlphaId, orderId);
+        Assert.Equal(OrderStatus.OnTheWay, left.InternalStatus);
+        Assert.NotNull(left.OnTheWayAt);
+        Assert.Null(left.ProviderCallTarget);
+
+        Assert.Equal(["mark-delivered"], await OfferedActionsAsync(client, orderId));
+        Assert.Equal((HttpStatusCode.OK, "ordersMarkDeliveredSuccess"), await PressAsync(client, token, orderId, "mark-delivered"));
+        Assert.Equal(OrderStatus.Delivered, (await ReadAsync(_host.AlphaId, orderId)).InternalStatus);
+        AssertNoProviderCall();
+    }
+
     [Fact]
     public async Task ANewOrder_IsRejected_WithoutAProviderCall_AndStaysRejected()
     {
@@ -106,7 +127,7 @@ public sealed class OwnChannelOrderWebTests : IAsyncLifetime
         AssertNoProviderCall();
     }
 
-    /// <summary>A step out of order, a courier step and a cancellation after the approval (WAS-417) change nothing.</summary>
+    /// <summary>A step out of order, a courier step of a pickup and a cancellation after the approval (WAS-417) change nothing.</summary>
     [Theory]
     [InlineData(OrderStatus.New, "mark-ready")]
     [InlineData(OrderStatus.New, "mark-delivered")]
@@ -237,13 +258,14 @@ public sealed class OwnChannelOrderWebTests : IAsyncLifetime
         Guid tenantId,
         OrderStatus status = OrderStatus.New,
         FoodPlatform platform = FoodPlatform.OwnChannel,
-        OrderAutoApproveState? autoApprove = null)
+        OrderAutoApproveState? autoApprove = null,
+        OrderFulfillmentMode mode = OrderFulfillmentMode.CustomerPickup)
     {
         var orderId = Guid.NewGuid();
         var order = PrintServices.Order(orderId, tenantId, $"OWN-{orderId:N}");
         order.Platform = platform;
         order.IdempotencyKey = $"{platform}:{order.ExternalOrderId}:{tenantId:N}";
-        order.FulfillmentMode = OrderFulfillmentMode.CustomerPickup;
+        order.FulfillmentMode = mode;
         order.InternalStatus = status;
         order.AutoApproveState = autoApprove;
         // An own-channel order belongs to no provider store.
@@ -271,7 +293,7 @@ public sealed class OwnChannelOrderWebTests : IAsyncLifetime
     {
         var html = await (await client.GetAsync("/orders")).Content.ReadAsStringAsync(Ct);
         Assert.Contains(orderId.ToString(), html, StringComparison.OrdinalIgnoreCase);
-        return Regex.Matches(html, $"data-order-action=\"([a-z-]+)\"\\s+data-order-id=\"{orderId}\"", RegexOptions.IgnoreCase)
+        return Regex.Matches(html, $"data-order-action=\"([a-z-]+)\"[^>]*?\\sdata-order-id=\"{orderId}\"", RegexOptions.IgnoreCase)
             .Select(m => m.Groups[1].Value)
             .Distinct()
             .ToList();

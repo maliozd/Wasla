@@ -137,7 +137,7 @@ internal sealed class OrderIngestion
             order.ChangeVersion = OrderChangeVersions.Initial;
             var tooOldForAutomation = IsTooOldForAutomation(order.Platform, order.CreatedAtPlatform, order.ReceivedAt);
             await SetNewOrderAutomationAsync(tenantId, db, order, tooOldForAutomation, ct).ConfigureAwait(false);
-            if (await TryInsertNewOrderAsync(db, order, ct).ConfigureAwait(false))
+            if (await TryInsertNewOrderAsync(db, order, _time, ct).ConfigureAwait(false))
             {
                 // The new order is committed: open Live Screens read their snapshot again.
                 await TenantChangePublisher.PublishAsync(_notifier, tenantId, new OrderChanged(order.Id, order.ChangeVersion), _logger)
@@ -791,13 +791,13 @@ internal sealed class OrderIngestion
     /// the state it had before the insert, with no transaction open, so the caller can read the winner's order and
     /// update it on the same context.
     /// </remarks>
-    private async Task<bool> TryInsertNewOrderAsync(TenantDbContext db, Order order, CancellationToken ct)
+    internal static async Task<bool> TryInsertNewOrderAsync(TenantDbContext db, Order order, TimeProvider time, CancellationToken ct)
     {
         if (db.Database.CurrentTransaction is not null)
             throw new InvalidOperationException("A new order is inserted in its own transaction, not inside the caller's.");
 
         await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await OrderNumberAssigner.AssignAsync(db, order, _time, ct).ConfigureAwait(false);
+        await OrderNumberAssigner.AssignAsync(db, order, time, ct).ConfigureAwait(false);
         db.Orders.Add(order);
         try
         {

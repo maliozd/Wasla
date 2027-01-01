@@ -40,6 +40,9 @@ public class TenantConfiguration : IEntityTypeConfiguration<CentralTenant>
             .IsRequired()
             .HasDefaultValue(CourierPackage.Closed);
 
+        // WAS-412: the same for the own order channel.
+        builder.Property(c => c.HasOwnChannel).IsRequired().HasDefaultValue(false);
+
         // Primary lookup path for every single web request - must be indexed and unique.
         builder.HasIndex(c => c.PrimaryDomain).IsUnique().HasDatabaseName("IX_Tenants_PrimaryDomain");
 

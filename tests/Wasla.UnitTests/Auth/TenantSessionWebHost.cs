@@ -198,6 +198,7 @@ internal sealed class TenantSessionWebHost : IAsyncDisposable
         // The account backoff key Web and Api derive from ENCRYPTION_MASTER_KEY, which CI does not have.
         Wasla.UnitTests.Auth.BackoffTestKey.Use(services);
         Wasla.UnitTests.Couriers.CourierTestKit.UseTestKey(services);
+        Wasla.UnitTests.OwnChannel.OwnChannelTestKit.UseTestKey(services);
         services.AddWaslaTrustedProxies(builder.Configuration);
         services.AddWaslaTenantHostMissCache(builder.Configuration);
         // Wasla:MarketingSite as Program.cs binds it: without the test's configuration only the coming-soon page is published.
