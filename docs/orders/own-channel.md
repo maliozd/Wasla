@@ -1,6 +1,6 @@
 # The restaurant's own order channel
 
-**Owns:** the right to the own order channel, its settings and publishing (WAS-412), the sales catalog of its order page (WAS-415), and the customer's pages with the order submission (WAS-416, WAS-418, WAS-419, WAS-421).
+**Owns:** the right to the own order channel, its settings and publishing (WAS-412), the sales catalog of its order page (WAS-415), the customer's pages with the order submission (WAS-416, WAS-418, WAS-419, WAS-421), and the products' photos (WAS-427).
 
 **Does not own:** what happens to an order of the channel once it is placed ([lifecycle.md](lifecycle.md#orders-without-a-provider-was-411)), roles ([../product/roles-and-permissions.md](../product/roles-and-permissions.md)), prices of Wasla's packages ([../architecture/billing.md](../architecture/billing.md)), the menus on the platforms ([../integrations/platform-store-management.md](../integrations/platform-store-management.md)).
 
@@ -90,6 +90,45 @@ Someone with many networks still can; the restaurant then stops the page.
 order, never the name, phone number or address; only while the page loads the menu again are the typed fields in the tab's
 session storage. The customer privacy notice must name these entries: `Wasla.order.cart` and `Wasla.order.last` in local
 storage, and `Wasla.order.draft` in session storage with the name, phone number and address.
+
+## Product photos (WAS-427)
+
+A product may have one photo. The restaurant adds it in the product form; the customer sees it in the menu, in the product
+window and, for an order, on the status page. A product without one is a plain row.
+
+**In the product form** (`_ProductPhoto.cshtml`, `own-channel/product-photo.js`). The Owner or the Manager chooses an
+ordinary phone photo (JPG, PNG or WebP, up to 30 MB) and moves and zooms it inside the circle by touch, mouse or keyboard.
+The photo always covers the square around the circle. It is stored by the product's own Save, so leaving the page changes
+nothing, and a form that is refused for another reason keeps the chosen photo.
+
+**The file itself never leaves the browser.** The script draws three pictures from it and sends them as JPEG in Base64:
+
+| Picture | Size | For |
+| --- | --- | --- |
+| Small | 512 × 512, at most 150 KB | The menu row and the status page |
+| Large | 1024 × 1024, at most 500 KB | The product window |
+| Source | The whole photo, longer side at most 1600, shorter side at least 500, at most 1 MB | The panel only: choosing another part of it later |
+
+**The server trusts none of it** (`ProductPhotoRules`, `ProductPhotoImage`). It checks the bytes, the sizes and the place of
+the square itself, and refuses anything else with a sentence of its own (`OwnChannel.Photo.Problem.{ProductPhotoProblem}`).
+It writes each JPEG again from the segments a decoder needs. Exif with the place and time a phone writes, XMP, comments,
+colour profiles and whatever follows the picture are left out, whoever sent them. It does not decode the pixels: no image
+library was added for this, so a file with damaged picture data can be stored and shows as a broken picture.
+
+**Where it is stored.** `CatalogProductPhotos` in the tenant's database, one row with the product's id, apart from the
+catalog so that reading the menu never reads a picture. It goes with its product. A photo takes about half a megabyte; all
+photos of a restaurant may take 400 MB, because its database may hold 10 GB (SQL Server Express), orders included.
+
+**Who gets it.** `/order/photos/{product}` answers only while the page is published, released and the restaurant has the
+right, only for a product that is not hidden, and never with the whole photo. Anything else is the same 404. The panel reads
+its own address, `/own-channel/menu/products/{id}/photo`, with the panel's roles. The version in the address is a hash of the
+pictures: the current one is cached for a year, any other is asked for again. Photos have a limit of their own, 3,000 a
+minute per restaurant address and client network, so that a long menu does not use up the reads of the page.
+
+**On the status page.** An order's line keeps the id of its product (`OrderItems.CatalogProductId`, no foreign key), and the
+page shows the photo that product has at that moment, each product once and at most four. A product that was hidden or
+removed, a page that was stopped, and an order from before this column show none. The order's words and prices stay its own
+copy.
 
 ## Settings of the deployment
 
