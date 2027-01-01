@@ -1891,7 +1891,7 @@ body.wasla-orders-live-display,
   --lf-side: 36px;
   /* Where the products end: at the facts beside them, or at the panel's edge when the facts are below. */
   --lf-end: 0px;
-  --lf-facts: clamp(216px, 24vw, 460px);
+  --lf-facts: clamp(216px, 24vw, 400px);
   /* A warm paper instead of white: the panel fills most of the screen and is looked at all day (owner, 2026-12-28). */
   --lf-panel: #f8f6f1;
   --lf-note: #efe9dc;
@@ -2810,7 +2810,7 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
   min-width: 0;
   margin: 0;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 22px;
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -2835,7 +2835,9 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
   background: rgba(232, 184, 122, .22);
 }
 
-/* The products: the only part of the panel that scrolls on a wide screen. */
+/* The products: the only part of the panel that scrolls on a wide screen. Three sizes and three weights say what leads
+   (owner, 2027-01-01): the product and how many, then what was asked for (notes, paid extras, removed ingredients), then
+   what belongs to it anyway and the amounts. */
 .wasla-focus-order__products {
   grid-area: products;
   min-width: 0;
@@ -2852,7 +2854,7 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 }
 .wasla-focus-item {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   gap: 14px;
   padding-block: 10px;
 }
@@ -2862,39 +2864,39 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
   min-width: 44px;
   padding: 2px 6px;
   border-radius: 6px;
-  font-size: 15px;
+  font-size: 17px;
   font-variant-numeric: tabular-nums;
+  font-weight: 700;
   line-height: 22px;
   text-align: center;
   white-space: nowrap;
 }
-.wasla-focus-item__qty--multiple { background: var(--lf-chip); font-weight: 700; }
-.wasla-focus-item__body { flex: 1 1 auto; min-width: 0; padding-block-start: 2px; }
+.wasla-focus-item__qty--multiple { background: var(--lf-chip); }
+.wasla-focus-item__body { flex: 1 1 auto; min-width: 0; }
 .wasla-focus-item__name {
   display: block;
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 22px;
   overflow-wrap: anywhere;
 }
-/* The kitchen makes the order from these: dark, and one below the other. A paid extra stands out from the product's own
-   parts. */
+/* One below the other. A paid extra stands out from the product's own parts, and never from the product. */
 .wasla-focus-item__options {
+  color: var(--lf-ink-2);
   font-size: 14px;
-  font-weight: 500;
   line-height: 20px;
   overflow-wrap: anywhere;
 }
-.wasla-focus-item__options .is-paid { font-weight: 700; }
+.wasla-focus-item__options .is-paid { color: var(--lf-ink); font-weight: 600; }
 .wasla-focus-item__surcharge {
   margin-inline-start: 2px;
   color: var(--lf-ink-2);
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 /* What the kitchen must leave out stands out from what it adds. */
-.wasla-focus-item__options--removed { margin-block-start: 2px; color: var(--wasla-order-cancelled-ink); font-weight: 700; }
+.wasla-focus-item__options--removed { margin-block-start: 2px; color: var(--wasla-order-cancelled-ink); font-weight: 600; }
 .wasla-focus-item__note {
   width: fit-content;
   max-width: 100%;
@@ -2911,7 +2913,6 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
 }
 .wasla-focus-item__amount {
   flex: none;
-  padding-block-start: 3px;
   color: var(--lf-ink-2);
   font-size: 15px;
   font-variant-numeric: tabular-nums;
@@ -2935,8 +2936,9 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page a.wasla-focus-order__op
   border-block-start: 1px solid var(--lf-hair);
 }
 .wasla-focus-items + .wasla-order-unavailable .wasla-order-unavailable__label { flex: none; }
-/* The last product's own 10px and these 4px above the button, as much below it before the total's line (WAS-404). */
-.wasla-focus-order .wasla-item-removal { padding-block: 4px 14px; }
+/* The last product's own 10px and these 4px above the button, as much below it before the total's line (WAS-404); 1px more,
+   because a product without options ends 2px under its name. */
+.wasla-focus-order .wasla-item-removal { padding-block: 4px 15px; }
 .wasla-focus-order__empty { margin: 0; padding-block: 12px; color: var(--lf-ink-3); font-size: 14px; }
 
 /* Fees and VAT at the start, the total at the end. */
@@ -3080,6 +3082,22 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
   .wasla-focus-order__products { padding-block-start: 4px; }
   .wasla-focus-order__totals { padding-block: 8px; }
   .wasla-focus-order__facts { margin-block: 14px 16px; }
+}
+
+/* --- Larger screens: the whole order grows with them and fills the panel (owner, 2027-01-01). ------------------- */
+/* One scale for all of it, so the steps between its texts stay; the list keeps its size. A low window has no room for it. */
+@media (min-width: 1440px) and (min-height: 821px) {
+  .wasla-focus-order { zoom: 1.05; }
+  /* From five products on the rows are closer, so that a long order stays in sight. */
+  .wasla-focus-items:has(> :nth-child(5)) .wasla-focus-item { padding-block: 5px; }
+  .wasla-focus-items:has(> :nth-child(5)) ~ .wasla-item-removal { padding-block-end: 10px; }
+}
+@media (min-width: 1600px) and (min-height: 821px) {
+  .wasla-focus-order { zoom: 1.12; }
+}
+@media (min-width: 1800px) and (min-height: 821px) {
+  .wasla-focus-order { zoom: 1.24; }
+  .wasla-focus-items:has(> :nth-child(5)) { zoom: .9; }
 }
 
 /* The header has no room for the actions beside it: they take a line of their own. */
@@ -3252,9 +3270,7 @@ html body.wasla-app.wasla-tenant .wasla-live-screen-page .wasla-focus-order__pho
 
   .wasla-focus-order__products { flex: none; padding-block-start: 4px; overflow: visible; }
   .wasla-focus-item { gap: 10px; }
-  .wasla-focus-item__qty { min-width: 38px; padding: 1px 4px; }
-  .wasla-focus-item__body,
-  .wasla-focus-item__amount { padding-block-start: 2px; }
+  .wasla-focus-item__qty { min-width: 38px; padding: 1px 4px; font-size: 16px; }
   .wasla-focus-item__name { font-size: 16px; line-height: 22px; }
   .wasla-focus-items + .wasla-order-unavailable { padding-block: 10px 12px; }
   .wasla-focus-order__totals > .wasla-live-detail__grand { gap: 10px; }

@@ -99,6 +99,56 @@ public sealed class LiveScreenFocusBrowserTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// What leads in a product's lines (owner, 2027-01-01): the product and how many, then a paid extra and what must be left
+    /// out, then what belongs to the product anyway and the amount. On a large screen the whole order grows, the list does not.
+    /// </summary>
+    [Theory]
+    [InlineData("tr-TR", 1324, 826, 1.0)]
+    [InlineData("tr-TR", 1920, 1080, 1.24)]
+    [InlineData("ar-SA", 1920, 1080, 1.24)]
+    [InlineData("tr-TR", 390, 844, 1.0)]
+    public async Task TheProduct_LeadsItsLines_AndTheOrderGrowsWithTheScreen(string culture, int width, int height, double scale)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var browser = await BrowserAsync(culture, width, height, "light", ct);
+        await LoadAsync(browser, ct);
+        await SelectAsync(browser, LiveScreenFocusSeed.PreparingId, ct);
+
+        var line = await browser.EvaluateAsync<JsonElement>("""
+            (() => {
+              const item = document.querySelector('.wasla-focus-item'), q = s => item.querySelector(s);
+              const look = e => { const s = getComputedStyle(e); return { text: e.textContent.trim(), size: parseFloat(s.fontSize), weight: Number(s.fontWeight), ink: s.color }; };
+              // Where the text stands: a part without size takes its baseline.
+              const base = e => { const m = document.createElement('span'); m.style.cssText = 'display:inline-block;width:0;height:0'; e.prepend(m); const y = m.getBoundingClientRect().bottom; m.remove(); return y; };
+              const name = q('.wasla-focus-item__name'), entry = document.querySelector('.wasla-live-focus-entry__code');
+              const grown = e => e.getClientRects().length ? e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight) : 1;
+              return {
+                name: look(name), quantity: look(q('.wasla-focus-item__qty')), part: look(q('.wasla-focus-item__options li:not(.is-paid)')), paid: look(q('.is-paid')),
+                removed: look(q('.wasla-focus-item__options--removed')), amount: look(q('.wasla-focus-item__amount')), total: look(document.querySelector('.wasla-focus-order .wasla-live-detail__grand dd')),
+                bases: [name, q('.wasla-focus-item__qty'), q('.wasla-focus-item__amount')].map(base),
+                order: grown(name), list: grown(entry), sideways: document.documentElement.scrollWidth - innerWidth
+              };
+            })()
+            """, ct);
+
+        var described = line.ToString();
+        int Weight(string part) => line.GetProperty(part).GetProperty("weight").GetInt32();
+        double Size(string part) => line.GetProperty(part).GetProperty("size").GetDouble();
+        string? Ink(string part) => line.GetProperty(part).GetProperty("ink").GetString();
+        Assert.StartsWith("+ Cheddar", line.GetProperty("paid").GetProperty("text").GetString(), StringComparison.Ordinal);
+        Assert.True(Weight("name") > Weight("paid") && Weight("paid") > Weight("part") && Weight("removed") == Weight("paid") && Weight("amount") == Weight("part"), described);
+        Assert.True(Weight("quantity") == Weight("name") && Size("quantity") == Size("name") && Size("name") > Size("paid") && Size("paid") == Size("part"), described);
+        Assert.True(Ink("paid") == Ink("name") && Ink("part") != Ink("paid") && Ink("removed") != Ink("paid"), described);
+        Assert.True(Size("total") > Size("name") && Size("amount") < Size("name"), described);
+        var bases = line.GetProperty("bases").EnumerateArray().Select(b => b.GetDouble()).ToArray();
+        Assert.True(bases.Max() - bases.Min() < 1, $"The product, its quantity and its amount are not on one line: {described}");
+        Assert.True(Math.Abs(line.GetProperty("order").GetDouble() - scale) < 0.04 && Math.Abs(line.GetProperty("list").GetDouble() - 1) < 0.04, $"The order is not {scale} times its size: {described}");
+        Assert.True(line.GetProperty("sideways").GetDouble() < 1, described);
+        await SaveScreenshotAsync(browser, $"lines-{width}-{culture[..2]}", ct);
+        Assert.Null(_host.ServerErrors);
+    }
+
+    /// <summary>
     /// Trendyol Go's number and code are whole in the column beside the products, also where it is narrower than "Call:"
     /// and the number together: the line breaks before the number, never in it (WAS-409).
     /// </summary>
