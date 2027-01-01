@@ -204,15 +204,17 @@ public sealed class LiveScreenCourierStepsBrowserTests : IAsyncLifetime
               const probe = document.createElement('span'); probe.style.backgroundColor = 'var(--wasla-action)'; document.body.appendChild(probe);
               const night = getComputedStyle(probe).backgroundColor; probe.remove();
               // A card's button is as tall as "Hazır" on the card of the preparing order; the window and Focus have 40 px or more.
+              // A List line's button fills its own line but for the line's border: a phone's lines on the way are lower.
               const ready = document.querySelector('{{container}}#ordersLiveScreenHost [data-order-action="mark-ready"]');
               const least = ready ? ready.getBoundingClientRect().height : 40;
               // Cancelling an accepted order (WAS-302) stands under the products and is no step.
               return [...document.querySelectorAll('{{container}} [data-order-action]:not([data-order-action="cancel"])[data-order-id="{{id}}"]')].filter(b => b.getClientRects().length).map(b => {
                 const s = getComputedStyle(b), r = b.getBoundingClientRect(), box = b.closest('.wasla-live-screen-card, .wasla-live-line, .wasla-focus-order, .modal-content').getBoundingClientRect();
+                const outlined = !!b.closest('.wasla-live-line');
                 return {
                   step: b.getAttribute('data-order-action') + (b.hasAttribute('data-order-variant') ? ':' + b.getAttribute('data-order-variant') : ''),
                   // The List's steps are outlined, so that New stays the one painted block (owner, 2026-12-31).
-                  outlined: !!b.closest('.wasla-live-line'), label: b.textContent.trim(), fill: s.backgroundColor, line: s.borderTopColor, ink: s.color, night, height: r.height, least,
+                  outlined, label: b.textContent.trim(), fill: s.backgroundColor, line: s.borderTopColor, ink: s.color, night, height: r.height, least: outlined ? Math.max(43, box.height - 1) : least,
                   cut: b.scrollWidth - b.clientWidth > 1 || b.scrollHeight - b.clientHeight > 1,
                   inside: r.left >= box.left - 0.5 && r.right <= box.right + 0.5
                 };
