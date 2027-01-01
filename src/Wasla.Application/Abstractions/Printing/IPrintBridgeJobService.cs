@@ -27,7 +27,7 @@ public interface IPrintBridgeJobService
 
     /// <summary>
     /// WAS-342: Print Bridge did not receive the answer to its claim of this job and handed nothing to the printer. Only
-    /// while the job is Printing for the same installation, it becomes Cancelled when its order is cancelled by the rule
+    /// while the job is Printing for the same installation, it becomes Cancelled when its order is over by the rule
     /// of WAS-341, and otherwise Failed, so it can be printed by hand. In any other case nothing changes and the answer
     /// is <see cref="PrintJobClaimResult.Skipped"/>.
     /// </summary>

@@ -51,7 +51,7 @@ Each cancelled or rejected order falls into exactly one group, read from its sto
 | Figure | Stored origin | What it says |
 | --- | --- | --- |
 | `KnownRejectedOrderCount` | `OperatorRejected` | Rejected through Wasla |
-| `KnownCancelledOrderCount` | `OperatorCancelled`, `ProviderOrCustomer` | Cancelled through Wasla (nothing writes this yet), or reported by the provider as not coming from the restaurant. It does not say the order customer did it |
+| `KnownCancelledOrderCount` | `OperatorCancelled`, `ProviderOrCustomer` | Cancelled through Wasla after the accept ([WAS-302](./lifecycle.md#cancelling-an-accepted-order-was-302)), or reported by the provider as not coming from the restaurant. It does not say the order customer did it |
 | `UnknownOutcomeOrderCount` | none, `RestaurantOnPlatform`, or a stored number with no name | Wasla cannot tell a rejection from a cancellation |
 | `RestaurantOriginUnknownOutcomeOrderCount` | `RestaurantOnPlatform` | The part of the unknown count whose **origin** is known to be the restaurant. A known origin is not always a known outcome: the restaurant may have rejected or cancelled it |
 
@@ -230,7 +230,7 @@ Errors (`OrderReportFilterError`): `UnknownPreset`, `StartDateInvalid`, `EndDate
 
 - **Reads.** A fixed number of statements, whatever the number of orders; no provider and no device is asked. The two of its own are the stages (one grouped statement) and last week's day (one grouped statement). It writes nothing, except that an Owner's visit ends finished [start steps](../product/onboarding.md#the-two-start-steps-on-the-panel).
 - **A part that fails** is logged with the kind of failure and says so in its place; the others stand. The page never turns "not read" into "none": "No waiting work" is said only when the orders, the receipts and the refund requests were all read and none waits.
-- **Receipts.** "Not printed" counts receipts that wait or failed. One that was taken and never reported may have printed, so it is named apart.
+- **Receipts.** "Not printed" counts receipts that wait or failed, as the Live Screen does: not one that waited when its order ended, because it will not be printed any more ([WAS-341](../integrations/print-bridge.md#job-flow)). One that was taken and never reported may have printed, so it is named apart.
 - **Who sees what.** The button leads everyone to the Live Screen; it says "approve" with `CanManageOrders` and "see" without. Links to devices and platform connections only for who may open them.
 
 ## Report page

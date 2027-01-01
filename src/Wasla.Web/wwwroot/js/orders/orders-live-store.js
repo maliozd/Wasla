@@ -206,9 +206,7 @@
       if (raw == null || String(raw).trim() === "") continue;
       const formatted = formatAmount(raw, culture);
       if (!formatted) continue;
-      node.textContent = node.getAttribute("data-money-wrap") === "surcharge"
-        ? "(+" + formatted + ")"
-        : formatted;
+      node.textContent = formatted;
     }
   }
 
@@ -355,13 +353,15 @@
     const timeoutMs = options.timeoutMs || 15000;
     const maxBackoffMs = options.maxBackoffMs || 30000;
     const now = options.now || function () { return Date.now(); };
-    const known = new Set();
+    // The orders the page before this one had shown, when it loaded itself again (orders-live-language.js): the first
+    // snapshot then goes on from them, and an order that came in between is new.
+    const known = new Set(options.knownOrders || []);
     let generation = 0;
     let current = null;
     let timer = null;
     let retryAttempt = 0;
     let stopped = false;
-    let baselineReady = false;
+    let baselineReady = !!options.knownOrders;
     let lastSnapshot = null;
     let pendingMutations = 0;
 
@@ -638,9 +638,8 @@ function attachBrowser(O, global, api) {
   let dayFormat = null;
   let actionFocus = null;
   let selectedOrderId = null;
-  let selectionDismissed = false;
+  let openPause = null;
   let focusActive = false;
-  let focusHadOrders = false;
   let narrowDetail = false;
   let focusOpener = null;
   let queueScrollTop = 0;
@@ -664,8 +663,7 @@ function attachBrowser(O, global, api) {
     clearTimeout: function (id) { global.clearTimeout(id); },
     refresh: function () { return ensureCoordinator().requestRefresh(); },
     ring: playOrderSound,
-    // Not while an action is being sent: the refresh after it draws the orders, and gives the keyboard focus back.
-    changed: function () { if (renderedSnapshot && !(coordinator && coordinator.isMutating())) renderSnapshot(renderedSnapshot); },
+    changed: drawAgain,
     announce: announceDeadlines,
     storage: sessionStore()
   }) : null;
@@ -680,6 +678,17 @@ function attachBrowser(O, global, api) {
       if (host) host.focus({ preventScroll: true });
     }
   }) : null;
+  // A press never reaches another order than the one the user aimed at (orders-live-press-guard.js). Focus is left out:
+  // the next step there belongs to the one selected order, and a press on a line only selects.
+  const pressGuard = O.createPressGuard ? O.createPressGuard({
+    document: document,
+    now: function () { return global.performance.now(); },
+    orders: movingOrders,
+    settleMs: function () { return O.opts.livePressSettleMs; }
+  }) : null;
+  const pressHold = pressGuard && global.WaslaPressHold ? global.WaslaPressHold.on(function () {
+    return currentLayout() === "focus" ? null : document.getElementById(hostId);
+  }) : null;
   const lastTimings = {
     payloadBytes: 0,
     parseMs: 0,
@@ -691,6 +700,24 @@ function attachBrowser(O, global, api) {
     unchangedCards: 0,
     movedCards: 0
   };
+
+  function movingOrders() {
+    const host = currentLayout() === "focus" ? null : document.getElementById(hostId);
+    return host ? Array.from(host.querySelectorAll(".wasla-live-screen-card, .wasla-live-summary-row")) : [];
+  }
+
+  /** Draws orders that nobody asked to move: a new snapshot, or one whose time to be accepted runs out. */
+  function drawMoving(snapshot) {
+    return pressGuard ? pressGuard.around(function () { return renderSnapshot(snapshot); }) : renderSnapshot(snapshot);
+  }
+
+  /** The same orders again, because a deadline came closer. */
+  function drawAgain() {
+    // Not while an action is being sent: the refresh after it draws the orders, and gives the keyboard focus back.
+    const draw = function () { if (renderedSnapshot && !(coordinator && coordinator.isMutating())) drawMoving(renderedSnapshot); };
+    if (pressHold) pressHold.ended().then(draw);
+    else draw();
+  }
 
   function orderTimeLabel(order) {
     return message(api.hasPlacedTime(order) ? "ordersFullscreenOrderTime" : "ordersFullscreenReceived");
@@ -759,7 +786,11 @@ function attachBrowser(O, global, api) {
   }
 
   function formatElapsed(serverTimeUtc, receivedAtUtc) {
-    const minutes = api.elapsedMinutes(serverTimeUtc, receivedAtUtc);
+    return formatMinutes(api.elapsedMinutes(serverTimeUtc, receivedAtUtc));
+  }
+
+  /** "49 dk", from an hour on "1 sa 5 dk". */
+  function formatMinutes(minutes) {
     if (minutes >= 60) {
       const template = message("elapsedHoursMinutes");
       const hours = Math.floor(minutes / 60);
@@ -1068,7 +1099,78 @@ function attachBrowser(O, global, api) {
     showCourier(host, order, serverTimeUtc, list);
   }
 
-  /** The line the server rendered in the Focus panel or in the open dialog, kept in step with the snapshot. */
+  // What the platform says about its courier without a time (OrderCourierArrival), as the other screens say it. One that is
+  // not assigned yet, or that waits, is what the kitchen has to act on.
+  const COURIER_WORDS = {
+    NotAssigned: { message: "courierNotAssigned", tone: "near" },
+    Nearby: { message: "courierNearby", tone: "" },
+    AtRestaurant: { message: "courierAtRestaurant", tone: "" },
+    Waiting: { message: "courierWaiting", tone: "near" }
+  };
+  /** Whose time it is, and until which status the order waits for it. */
+  const FOCUS_TIMES = {
+    CourierPickup: { message: "focusTimeCourierPickup", until: { New: true, Preparing: true, ReadyForPickup: true } },
+    CustomerPickup: { message: "focusTimeCustomerPickup", until: { New: true, Preparing: true, ReadyForPickup: true } },
+    Delivery: { message: "focusTimeDelivery", until: { New: true, Preparing: true, ReadyForPickup: true, OnTheWay: true } }
+  };
+  /** From here on the time left stands out. */
+  const NEAR_MINUTES = 10;
+
+  /**
+   * The time that counts for an order (owner, 2027-01-01): whose it is, when, and how long until then. Only what the
+   * platform stated, never a time Wasla made up; null when it stated none. The courier's own news comes first.
+   */
+  function focusTimeOf(order, serverTimeUtc) {
+    const now = Date.parse(serverTimeUtc);
+    const arrival = order.courierArrival;
+    if (arrival && COURIER_WORDS[arrival.state]) return { words: message(COURIER_WORDS[arrival.state].message), tone: COURIER_WORDS[arrival.state].tone };
+    if (arrival && arrival.state === "Estimated" && Date.parse(arrival.latestAtUtc) > now) {
+      const until = Date.parse(arrival.earliestAtUtc) - now;
+      const times = courierTimes(arrival);
+      return until > 0
+        ? Object.assign({ label: message("focusTimeCourierEstimate"), time: times }, timeUntil(until))
+        : { label: message("courierSoon"), time: times, tone: "near" };
+    }
+    const requested = order.requestedTime;
+    const kind = requested ? FOCUS_TIMES[requested.kind] : null;
+    if (!kind || !kind.until[order.status]) return null;
+    ensureDateFormatters();
+    const at = new Date(requested.atUtc);
+    // A pre-order can be for another day: then its date says enough.
+    const otherDay = order.isPreOrder === true && dayFormat.format(at) !== dayFormat.format(new Date(now));
+    return Object.assign({
+      label: (order.isPreOrder === true ? message("preOrder") + " \u00b7 " : "") + message(kind.message),
+      time: otherDay ? dateTimeFormat.format(at) : timeFormat.format(at),
+      // The restaurant's own courier needs a part of this time for the way.
+      travel: requested.kind === "Delivery" && order.fulfillmentMode === "RestaurantCourier" && order.status !== "OnTheWay" && at.getTime() > now && !otherDay
+    }, otherDay ? { tone: "" } : timeUntil(at.getTime() - now));
+  }
+
+  /** "49 dk var", or "4 dk geçti". */
+  function timeUntil(ms) {
+    if (ms <= 0) return { left: fillTemplate(message("focusTimePassed"), [formatMinutes(Math.max(1, Math.floor(-ms / 60000)))]), tone: "late" };
+    const minutes = Math.ceil(ms / 60000);
+    return { left: fillTemplate(message("focusTimeLeft"), [formatMinutes(minutes)]), tone: minutes <= NEAR_MINUTES ? "near" : "" };
+  }
+
+  /** Writes it beside the waiting time of the open order, with every snapshot like that one. */
+  function syncFocusTime(panel, order, serverTimeUtc) {
+    const host = panel.querySelector("[data-focus-when]");
+    if (!host) return;
+    const view = focusTimeOf(order, serverTimeUtc);
+    host.hidden = !view;
+    if (!view) return;
+    host.setAttribute("data-tone", view.tone);
+    [["label", view.label], ["time", view.words || view.time], ["left", view.left]].forEach(function (part) {
+      const el = host.querySelector("[data-when-" + part[0] + "]");
+      if (el.textContent !== (part[1] || "")) el.textContent = part[1] || "";
+      el.hidden = !part[1];
+    });
+    host.classList.toggle("wasla-focus-when--words", !!view.words);
+    host.querySelector("[data-when-travel]").hidden = !view.travel;
+  }
+
+  /** The line the server rendered in the open dialog, kept in step with the snapshot. */
   function syncOpenCourier(root, order, serverTimeUtc) {
     const host = root ? root.querySelector("[data-courier-host]") : null;
     if (host) showCourier(host, order, serverTimeUtc, false);
@@ -1272,11 +1374,13 @@ function attachBrowser(O, global, api) {
 
   function toggleSummary(key) {
     if (SUMMARY_DEFAULTS[key] === undefined) return;
+    const host = document.getElementById(hostId);
+    const column = host ? host.querySelector('[data-board-column="' + key + '"]') : null;
+    // An empty Focus group is its heading alone: there is nothing to open or close.
+    if (column && column.classList.contains("is-empty")) return;
     const state = readSummaryOpen();
     state[key] = !state[key];
     writeSummaryOpen();
-    const host = document.getElementById(hostId);
-    const column = host ? host.querySelector('[data-board-column="' + key + '"]') : null;
     if (!column) return;
     // An opened summary shows the orders of the snapshot on screen; no request is made.
     if (state[key] && renderedSnapshot) renderSnapshot(renderedSnapshot);
@@ -3037,7 +3141,7 @@ function attachBrowser(O, global, api) {
     const elapsedEl = panel.querySelector("[data-elapsed]");
     if (elapsedEl && elapsedEl.textContent !== elapsed) elapsedEl.textContent = elapsed;
     syncDeadlineLine(panel, panel.querySelector(".wasla-focus-order__head"), order);
-    syncOpenCourier(panel, order, serverTimeUtc);
+    syncFocusTime(panel, order, serverTimeUtc);
     if (typeof order.totalAmount === "number" && isFinite(order.totalAmount)) {
       const totalEl = panel.querySelector(".wasla-live-detail__grand dd");
       const total = totalText(order, "totalUnknown");
@@ -3254,7 +3358,6 @@ function attachBrowser(O, global, api) {
     const next = String(id);
     const host = document.getElementById(hostId);
     const changed = selectedOrderId !== next;
-    selectionDismissed = false;
     selectedOrderId = next;
     if (fromUser && host) {
       focusOpener = selectedEntry(host);
@@ -3276,15 +3379,66 @@ function attachBrowser(O, global, api) {
     }
   }
 
-  function showQueue() {
-    narrowDetail = false;
+  // How long the panel stays empty after the open order left the screen, after a dialog closed and after each press in the
+  // empty view: a press that was meant for what stood there finds nothing, not the buttons of another order. As long as the
+  // pause after an action (orders-actions.js).
+  const OPEN_PAUSE_MS = 3000;
+
+  function pauseOpening() {
+    noteCancel(openPause);
+    openPause = noteLater(function () {
+      openPause = null;
+      try {
+        if (!focusActive || selectedOrderId) return;
+        const root = uncoverQueue();
+        if (root) moveFocusOutOfHidden(root);
+        openWaitingOrder();
+      } catch (error) {
+        if (typeof O.debugWarn === "function") O.debugWarn("openWaitingOrder", error);
+      }
+    }, OPEN_PAUSE_MS);
+  }
+
+  /**
+   * While no order is open, the first one of the queue opens by itself: the newest new order, otherwise the newest of the
+   * next group (owner, 2026-12-31). A finished order does not: it would take the place of the next one that arrives. On a
+   * phone nothing does, because an order covers the queue. It waits for the pause, for an open dialog and for an action
+   * that is being sent, whose refresh draws the view again.
+   */
+  function openWaitingOrder() {
+    if (!focusActive || selectedOrderId || openPause !== null || isNarrow()) return;
+    const order = presentationOrders((renderedSnapshot && renderedSnapshot.orders) || [])[0];
+    if (!order || columnKey(order.status) === "completed") return;
+    if (document.body.classList.contains("modal-open") || (coordinator && coordinator.isMutating())) return;
+    selectOrder(order.id);
+  }
+
+  /** The open order is no longer on the screen: finished, cancelled, or gone while another view was shown (entering). */
+  function closeLostOrder(entering) {
+    if (!selectedOrderId || findOrder(selectedOrderId)) return;
+    selectedOrderId = null;
+    focusOpener = null;
+    abandonDetail();
+    if (!entering) pauseOpening();
+  }
+
+  /** On a phone: the queue takes the screen back from the order, where it was. */
+  function uncoverQueue() {
     const host = document.getElementById(hostId);
-    if (!host) return;
-    const root = host.querySelector(".wasla-live-focus");
-    if (root) root.classList.toggle("wasla-live-focus--show-detail", false);
-    const queue = host.querySelector(".wasla-live-focus__queue");
+    const root = host && host.querySelector(".wasla-live-focus");
+    narrowDetail = false;
+    if (!root || !root.classList.contains("wasla-live-focus--show-detail")) return root;
+    root.classList.remove("wasla-live-focus--show-detail");
+    const queue = root.querySelector(".wasla-live-focus__queue");
     if (queue) queue.scrollTop = queueScrollTop;
-    if (isNarrow()) scrollPage(pageScrollTop);
+    scrollPage(pageScrollTop);
+    return root;
+  }
+
+  function showQueue() {
+    const root = uncoverQueue();
+    if (!root) return;
+    const host = document.getElementById(hostId);
     const target = queueFocusTarget(host, (focusOpener && focusOpener.parentElement && focusOpener) || selectedEntry(host));
     if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
   }
@@ -3329,6 +3483,7 @@ function attachBrowser(O, global, api) {
     if (!root) return;
     root.classList.toggle("wasla-live-focus--show-detail", !!(narrowDetail && isNarrow()));
     moveFocusOutOfHidden(root);
+    openWaitingOrder();
   }
 
   function bindNarrowWatcher() {
@@ -3349,7 +3504,7 @@ function attachBrowser(O, global, api) {
     if (!host) return { added: 0, removed: 0, changed: 0, unchanged: 0, timeUpdates: 0, moved: 0 };
     const orders = presentationOrders(snapshot.orders || []);
     const serverTimeUtc = snapshot.serverTimeUtc;
-    const entering = !focusActive;
+    closeLostOrder(!focusActive);
     focusActive = true;
     const focused = document.activeElement === document.body && actionFocus ? actionFocus : document.activeElement;
     actionFocus = null;
@@ -3362,17 +3517,11 @@ function attachBrowser(O, global, api) {
     Array.from(host.querySelectorAll(".orders-card-grid")).forEach(function (el) { el.remove(); });
 
     if (!orders.length) {
-      focusHadOrders = false;
-      abandonDetail();
-      selectedOrderId = null;
-      selectionDismissed = false;
       showAcceptedEmpty(host, snapshot);
       if (focusedId && document.activeElement !== focused) host.focus({ preventScroll: true });
       return finishRender({ added: 0, removed: 0, changed: 0, unchanged: 0, timeUpdates: 0, moved: 0 });
     }
 
-    const hadOrders = focusHadOrders;
-    focusHadOrders = true;
     const hostLevelEmpty = hostEmpty(host);
     if (hostLevelEmpty) removeKeepingFocus(hostLevelEmpty, host);
     const legacyEmpty = host.querySelector(".wasla-orders-empty");
@@ -3381,9 +3530,6 @@ function attachBrowser(O, global, api) {
     if (!root) {
       root = createFocusShell();
       host.appendChild(root);
-    }
-    if (!selectedOrderId && !selectionDismissed && !isNarrow() && (entering || !hadOrders)) {
-      selectedOrderId = String(orders[0].id);
     }
     root.classList.toggle("wasla-live-focus--show-detail", !!(narrowDetail && isNarrow()));
 
@@ -3448,25 +3594,19 @@ function attachBrowser(O, global, api) {
       if (count.textContent !== text) count.textContent = text;
       var hasCard = !!column.querySelector("[data-order-id]");
       column.querySelector("[data-board-empty]").hidden = counts[spec.key] !== 0 || hasCard;
+      column.classList.toggle("is-empty", counts[spec.key] === 0 && !hasCard);
       syncGroupMore(column, spec.key, pager);
       if (column.querySelector("[data-board-summary-toggle]")) applySummaryState(column, spec.key);
     });
     markPressed();
 
-    if (selectedOrderId && !seen.has(selectedOrderId)) {
-      selectedOrderId = null;
-      selectionDismissed = true;
-      focusOpener = null;
-      abandonDetail();
-      showDetailMessage("selectOrder");
-    } else if (!selectedOrderId) {
-      showDetailMessage("selectOrder");
-    } else {
+    openWaitingOrder();
+    if (selectedOrderId) {
       const order = findOrder(selectedOrderId);
-      if (order) {
-        ensureDetail(order, false);
-        syncDetailElapsed(order, serverTimeUtc);
-      }
+      ensureDetail(order, false);
+      syncDetailElapsed(order, serverTimeUtc);
+    } else {
+      showDetailMessage("selectOrder");
     }
 
     if (focusedId && document.activeElement !== focused) {
@@ -3647,6 +3787,9 @@ function attachBrowser(O, global, api) {
       classified.parseMs = parseMs;
       classified.fetchMs = parseStarted - started;
     }
+    // While an order is being pressed the orders stay where they are. The coordinator looks after this whether the answer
+    // still counts: the press may have started an action.
+    if (pressHold) await pressHold.ended();
     return classified;
   }
 
@@ -3654,7 +3797,7 @@ function attachBrowser(O, global, api) {
     const renderStarted = (global.performance && performance.now) ? performance.now() : Date.now();
     let diff;
     try {
-      diff = renderSnapshot(snapshot);
+      diff = drawMoving(snapshot);
     } catch (error) {
       if (typeof O.debugWarn === "function") O.debugWarn("renderSnapshot", error);
       return { accepted: false };
@@ -3715,6 +3858,8 @@ function attachBrowser(O, global, api) {
     if (meta.isBaseline || !meta.newIds || !meta.newIds.length) return;
 
     try {
+      // The first read can be faster than the notification settings, and can have a new order (orders-live-language.js).
+      if (O.notificationSettingsReady) await O.notificationSettingsReady;
       openGroupsOf(meta.newIds);
       if (O.table && typeof O.table.markOrdersAsRecentlyNew === "function") {
         O.table.markOrdersAsRecentlyNew(meta.newIds);
@@ -3745,7 +3890,8 @@ function attachBrowser(O, global, api) {
       fetchSnapshot: fetchSnapshot,
       onStatus: onStatus,
       onAccepted: onAccepted,
-      onNotify: onNotify
+      onNotify: onNotify,
+      knownOrders: O.liveHandover ? O.liveHandover.knownOrders() : null
     });
     return coordinator;
   }
@@ -3768,6 +3914,11 @@ function attachBrowser(O, global, api) {
 
   if (typeof document.addEventListener === "function") {
     document.addEventListener("wasla:order-action-completed", onOrderAction);
+    // With no order open: the next one waits after a dialog and after every press in the view.
+    document.addEventListener("hidden.bs.modal", function () { if (focusActive && !selectedOrderId) pauseOpening(); });
+    document.addEventListener("pointerdown", function (ev) {
+      if (focusActive && !selectedOrderId && ev.target.closest("#" + hostId)) pauseOpening();
+    }, true);
     // Delegated once: the "Show more" controls are rebuilt with their column, and Try again with the first-load error.
     document.addEventListener("click", function (ev) {
       const target = ev && ev.target;
@@ -3833,6 +3984,7 @@ function attachBrowser(O, global, api) {
       if (snapshot) renderSnapshot(snapshot);
     },
     selectOrder: selectOrder,
+    pressGuard: pressGuard,
     goToOrder: goToOrder,
     closeAcceptToast: function () { if (toast) toast.close(); },
     showMoreInGroup: showMoreInGroup,

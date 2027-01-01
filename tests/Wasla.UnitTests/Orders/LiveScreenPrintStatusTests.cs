@@ -152,6 +152,61 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
             reading.OrderProblems);
     }
 
+    /// <summary>
+    /// A receipt that will not be printed any more (WAS-341: it waited when its order ended) is no longer waiting for
+    /// anybody. One asked for after the end is, and so is every receipt of an order that goes on, however old.
+    /// </summary>
+    [Fact]
+    public async Task AWaitingReceipt_StopsCounting_WhenItsOrderEnded_ButNotOneAskedForAfterwards()
+    {
+        // Delivered a minute ago, with a known time; the cancelled and the failed order have none and changed a minute ago.
+        var ended = new List<Guid>();
+        foreach (var status in new[] { OrderStatus.Delivered, OrderStatus.Cancelled, OrderStatus.Failed })
+        {
+            var order = await SeedOrderAsync(status, updatedAt: Now.AddMinutes(-1));
+            await SeedJobAsync(order, PrintJobStatus.Pending, createdAt: Now.AddMinutes(-70));
+            ended.Add(order);
+        }
+
+        var none = await ReadAsync(ended);
+        Assert.Equal(new LiveScreenPrintingStatus(0, 0, 0, LiveScreenPrintBridgePresence.NoDevice), none.Status);
+        Assert.Empty(none.OrderProblems);
+
+        var later = await SeedOrderAsync(OrderStatus.Cancelled, updatedAt: Now.AddMinutes(-30));
+        await SeedJobAsync(later, PrintJobStatus.Pending, createdAt: Now.AddMinutes(-5));
+        var current = await SeedOrderAsync(OrderStatus.OnTheWay);
+        await SeedJobAsync(current, PrintJobStatus.Pending, createdAt: Now.AddHours(-3));
+
+        var reading = await ReadAsync([.. ended, later, current]);
+        Assert.Equal(new LiveScreenPrintingStatus(2, 0, 0, LiveScreenPrintBridgePresence.NoDevice), reading.Status);
+        Assert.Equal(new[] { later, current }.Order(), reading.OrderProblems.Keys.Order());
+    }
+
+    /// <summary>One waiting receipt is named by its order's own number; several are only counted, whatever else is wrong.</summary>
+    [Fact]
+    public async Task OneWaitingReceipt_IsNamedByItsOrdersNumber_AndSeveralAreNot()
+    {
+        var failed = await SeedOrderAsync(OrderStatus.Preparing, number: 9);
+        await SeedJobAsync(failed, PrintJobStatus.Failed, createdAt: Now.AddMinutes(-10), updatedAt: Now.AddMinutes(-9));
+        Assert.Null((await ReadAsync([])).Status.WaitingOrderNumber);
+
+        var six = await SeedOrderAsync(OrderStatus.Preparing, number: 6);
+        await SeedJobAsync(six, PrintJobStatus.Pending, createdAt: Now.AddMinutes(-5));
+        var one = await ReadAsync([]);
+        Assert.Equal((1, 6), (one.Status.WaitingReceipts, one.Status.WaitingOrderNumber));
+
+        var seven = await SeedOrderAsync(OrderStatus.Preparing, number: 7);
+        await SeedJobAsync(seven, PrintJobStatus.Pending, createdAt: Now.AddMinutes(-4));
+        var two = await ReadAsync([]);
+        Assert.Equal((2, (int?)null), (two.Status.WaitingReceipts, two.Status.WaitingOrderNumber));
+
+        // An order stored before Wasla gave numbers has none to name.
+        var unnumbered = await SeedOrderAsync(OrderStatus.Preparing, _otherTenant);
+        await SeedJobAsync(unnumbered, PrintJobStatus.Pending, createdAt: Now.AddMinutes(-5), tenantId: _otherTenant);
+        var other = await ReadAsync([], _otherTenant);
+        Assert.Equal((1, (int?)null), (other.Status.WaitingReceipts, other.Status.WaitingOrderNumber));
+    }
+
     [Fact]
     public async Task AFailedReceipt_StopsCounting_WhenTheOrderIsPrintedAgainOrCancelled()
     {
@@ -267,8 +322,8 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
     // The Live Screen snapshot --------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Every Live Screen role, Kitchen included, gets the same counts and markers, and only counts, a device state and
-    /// a problem per order travel: no error text, printer, device, machine or installation.
+    /// Every Live Screen role, Kitchen included, gets the same counts and markers, and only counts, a device state, the
+    /// number of the one waiting order and a problem per order travel: no error text, printer, device, machine or installation.
     /// </summary>
     [Theory]
     [InlineData(UserRole.Owner)]
@@ -291,7 +346,7 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
         using var document = JsonDocument.Parse(json);
         var printing = document.RootElement.GetProperty("printing");
 
-        Assert.Equal(["failedReceipts", "printBridge", "stuckReceipts", "waitingReceipts"],
+        Assert.Equal(["failedReceipts", "printBridge", "stuckReceipts", "waitingOrderNumber", "waitingReceipts"],
             printing.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
         Assert.Equal(1, printing.GetProperty("failedReceipts").GetInt32());
         Assert.Equal("NotSeen", printing.GetProperty("printBridge").GetString());
@@ -341,7 +396,8 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
             "Orders.LiveDisplay.PrintStatus.PrintBridgeNotSeen",
             "Orders.LiveDisplay.PrintStatus.Failed",
             "Orders.LiveDisplay.PrintStatus.Stuck",
-            "Orders.LiveDisplay.PrintStatus.Waiting"
+            "Orders.LiveDisplay.PrintStatus.Waiting",
+            "Orders.LiveDisplay.PrintStatus.WaitingOrder"
         };
         var cards = new[]
         {
@@ -381,6 +437,7 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
                      ("printStatusFailed", "Orders.LiveDisplay.PrintStatus.Failed"),
                      ("printStatusStuck", "Orders.LiveDisplay.PrintStatus.Stuck"),
                      ("printStatusWaiting", "Orders.LiveDisplay.PrintStatus.Waiting"),
+                     ("printStatusWaitingOrder", "Orders.LiveDisplay.PrintStatus.WaitingOrder"),
                      ("receiptProblemWaiting", "Orders.LiveScreen.ReceiptProblem.Waiting"),
                      ("receiptProblemStuck", "Orders.LiveScreen.ReceiptProblem.Stuck"),
                      ("receiptProblemFailed", "Orders.LiveScreen.ReceiptProblem.Failed")
@@ -410,7 +467,7 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
     private static LiveScreenOrderDto LiveOrder(Guid id) =>
         new(id, "YS-1", FoodPlatform.Yemeksepeti, OrderStatus.Preparing, Now.AddMinutes(-5), null, "Test Customer", "Test Address", null, 100m, []);
 
-    private async Task<Guid> SeedOrderAsync(OrderStatus status, Guid? tenantId = null)
+    private async Task<Guid> SeedOrderAsync(OrderStatus status, Guid? tenantId = null, int? number = null, DateTime? updatedAt = null)
     {
         var id = Guid.NewGuid();
         var code = "print-status-" + ++_orderNumber;
@@ -432,7 +489,10 @@ public sealed class LiveScreenPrintStatusTests : IDisposable
             PaymentStatus = PaymentStatus.Paid,
             CreatedAtPlatform = Now.AddMinutes(-15),
             ReceivedAt = Now.AddMinutes(-15),
-            DeliveredAt = status == OrderStatus.Delivered ? Now.AddMinutes(-1) : null
+            DeliveredAt = status == OrderStatus.Delivered ? Now.AddMinutes(-1) : null,
+            UpdatedAt = updatedAt ?? Now.AddMinutes(-15),
+            WaslaOrderNumber = number,
+            WaslaOrderNumberSequence = number is null ? null : 0
         });
         await db.SaveChangesAsync(Ct);
         return id;

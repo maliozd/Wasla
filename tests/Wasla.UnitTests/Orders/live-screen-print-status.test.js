@@ -10,7 +10,8 @@ const MESSAGES = {
   printStatusPrintBridgeNotSeen: "[bridge not seen]",
   printStatusFailed: "[failed: {0}]",
   printStatusStuck: "[stuck: {0}]",
-  printStatusWaiting: "[waiting: {0}]"
+  printStatusWaiting: "[waiting: {0}]",
+  printStatusWaitingOrder: "[order {0} waits]"
 };
 const message = (key) => MESSAGES[key] || "[generic error]";
 
@@ -77,6 +78,17 @@ test("Print Bridge not seen is a warning without any receipt", () => {
 
 test("receipts waiting without any Print Bridge device are still a warning", () => {
   assert.deepEqual(status.parts({ ...CLEAN, waitingReceipts: 4, printBridge: "NoDevice" }, message), ["[waiting: 4]"]);
+});
+
+test("one waiting receipt is named by its order's number, and several are counted", () => {
+  const one = { ...CLEAN, waitingReceipts: 1, waitingOrderNumber: 1064 };
+  // The number is written as on the cards, never like a count (no digit grouping).
+  assert.deepEqual(status.parts(one, message, (n) => "#" + n), ["[order 1064 waits]"]);
+  assert.deepEqual(status.parts({ ...one, printBridge: "NotSeen" }, message), ["[bridge not seen]", "[order 1064 waits]"]);
+  assert.deepEqual(status.parts({ ...one, waitingReceipts: 3, waitingOrderNumber: null }, message), ["[waiting: 3]"]);
+  // A number never stands for several receipts, and an order without an own number is counted.
+  assert.deepEqual(status.parts({ ...one, waitingReceipts: 3 }, message), ["[waiting: 3]"]);
+  assert.deepEqual(status.parts({ ...one, waitingOrderNumber: null }, message), ["[waiting: 1]"]);
 });
 
 test("the warning clears on the first clean snapshot", () => {

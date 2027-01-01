@@ -3,6 +3,8 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Wasla.Application.Orders;
+using Wasla.Domain.Entities.TenantDb;
+using Wasla.Domain.Enums;
 using Wasla.Integrations.Platform;
 using Wasla.Integrations.Platform.Dtos;
 using Wasla.Integrations.Platform.Yemeksepeti;
@@ -147,7 +149,16 @@ internal sealed record YemeksepetiChangedOrder(
     /// <summary>The parts of an order body that a change of its products changes.</summary>
     private static readonly string[] Changed = ["products", "price", "discounts"];
 
-    private sealed record Line(string? Id, string ProductName, int Quantity, decimal UnitPrice);
+    /// <param name="Amount">What the line adds to the order's total, its paid extras included.</param>
+    private sealed record Line(string? Id, string ProductName, int Quantity, decimal UnitPrice, OrderLineAmount Amount)
+    {
+        /// <summary>The amount of so many units that are gone; null when it is the unit price for each.</summary>
+        public decimal? AmountOf(int units)
+        {
+            var amount = units == Quantity ? Amount.Line : Amount.Unit * units;
+            return amount == UnitPrice * units ? null : amount;
+        }
+    }
 
     private static YemeksepetiChangedOrder? Compare(string? storeId, string earlierPayloadJson, JsonObject changed)
     {
@@ -174,12 +185,12 @@ internal sealed record YemeksepetiChangedOrder(
             map.Add((placeOf[i] ?? next, placeOf[i] is not null));
             if (placeOf[i] is not { } place)
             {
-                removed.Add(new RemovedPackageUnits(line.ProductName, line.Quantity, line.UnitPrice, next, IsWholeLine: true));
+                removed.Add(new RemovedPackageUnits(line.ProductName, line.Quantity, line.UnitPrice, next, IsWholeLine: true, line.AmountOf(line.Quantity)));
                 continue;
             }
 
-            if (now[place].Quantity < line.Quantity)
-                removed.Add(new RemovedPackageUnits(line.ProductName, line.Quantity - now[place].Quantity, line.UnitPrice, place, IsWholeLine: false));
+            if (line.Quantity - now[place].Quantity is > 0 and var units)
+                removed.Add(new RemovedPackageUnits(line.ProductName, units, line.UnitPrice, place, IsWholeLine: false, line.AmountOf(units)));
             else if (now[place].Quantity > line.Quantity)
                 added.Add((line.ProductName, line.UnitPrice));
             next = place + 1;
@@ -202,6 +213,23 @@ internal sealed record YemeksepetiChangedOrder(
         }
     }
 
+    /// <summary>What each product adds to the total, by the one rule for it, which reads the order as it is stored.</summary>
+    private static IReadOnlyList<OrderLineAmount> AmountsOf(ExternalOrderDto order) => OrderTotalRows.LineAmounts(new Order
+    {
+        Platform = FoodPlatform.Yemeksepeti,
+        TotalAmount = order.Total,
+        DeliveryFee = order.DeliveryFee,
+        ServiceFee = order.ServiceFee,
+        VatAmount = order.VatAmount,
+        DiscountAmount = order.DiscountAmount,
+        Items = order.Items.Select(item => new OrderItem
+        {
+            Quantity = item.Quantity,
+            TotalPrice = item.TotalPrice,
+            Options = item.Options.Select(option => new OrderItemOption { Price = option.Price }).ToList()
+        }).ToList()
+    });
+
     /// <summary>The products as the order's lines are stored, with the platform's id of each; null when the body is no order.</summary>
     private static List<Line>? Lines(string? storeId, string payloadJson)
     {
@@ -212,7 +240,7 @@ internal sealed record YemeksepetiChangedOrder(
             .Where(p => p.ValueKind == JsonValueKind.Object)
             .Select(p => p.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String ? id.GetString() : null)
             .ToList();
-        return order.Items.Zip(ids, (item, id) => new Line(id, item.ProductName, item.Quantity, item.UnitPrice)).ToList();
+        return order.Items.Zip(ids, AmountsOf(order)).Select(l => new Line(l.Second, l.First.ProductName, l.First.Quantity, l.First.UnitPrice, l.Third)).ToList();
     }
 
     private static string? Problem(string externalOrderId, string? updatedOrderJson)

@@ -681,6 +681,12 @@ html[dir="rtl"] body.wasla-tenant.wasla-app.wasla-tenant-shell #tenant-main {
   direction: rtl;
 }
 
+/* What stands in the body beside the shell is no part of its geometry: the shared confirm dialog, the toasts and
+   whatever a script adds there take the document's direction. */
+html[dir="rtl"] body.wasla-tenant.wasla-app.wasla-tenant-shell > :not(.app-wrapper) {
+  direction: rtl;
+}
+
 body.wasla-tenant.wasla-app.wasla-tenant-shell .app-wrapper {
   display: block !important;
   grid-template-areas: none !important;

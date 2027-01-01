@@ -349,11 +349,13 @@ public sealed partial class OrdersListReturnAndPlatformTests
                 Assert.DoesNotContain("data-pickup", courierDetails, StringComparison.Ordinal);
             }
 
-            // The Focus panel says it once above the products, and its customer part has no address.
+            // The Focus panel has the code once above the products and one place for the time, which the script fills from the
+            // snapshot (WAS-409); its customer part has no address.
             var focus = await PageAsync(client, host, $"/orders/{pickupId:D}/detail-panel?view=focus", ct);
             Assert.Contains(button, focus, StringComparison.Ordinal);
             Assert.Equal(1, Occurrences(focus, "data-pickup-code"));
-            Assert.Equal(1, Occurrences(focus, "data-pickup-time"));
+            Assert.Equal(1, Occurrences(focus, "data-focus-when"));
+            Assert.DoesNotContain("data-pickup-time", focus, StringComparison.Ordinal);
             Assert.Contains(resources["Orders.Details.PickupCode"], focus, StringComparison.Ordinal);
             Assert.Contains("P-4821", focus, StringComparison.Ordinal);
             Assert.DoesNotContain("wasla-focus-order__address", focus, StringComparison.Ordinal);

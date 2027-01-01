@@ -44,7 +44,7 @@ public sealed class RealtimeMetrics
         public static string Of(TenantChange change) => change switch
         {
             PrintJobChanged => PrintStatus,
-            OrderChanged => LiveScreen,
+            OrderChanged or AutomationSettingsChanged => LiveScreen,
             _ => Other
         };
     }

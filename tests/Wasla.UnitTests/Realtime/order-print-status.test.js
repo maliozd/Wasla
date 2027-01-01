@@ -371,6 +371,17 @@ test("a receipt not printed because its order was cancelled is shown in a neutra
   assert.equal(outcome.classes.has("text-success-emphasis"), false);
   assert.equal(outcome.classes.has("text-danger-emphasis"), false);
 
+  // A delivery while it waited says so, never that the order was cancelled (each reason has its own words).
+  outcome.setAttribute("data-label-not-printed-delivered", "Not printed (order delivered)");
+  outcome.setAttribute("data-label-not-printed", "Not printed");
+  for (const [reason, words] of [["not-printed-delivered", "Not printed (order delivered)"], ["not-printed", "Not printed"]]) {
+    assert.equal(printStatus.isValidState({ orderId: ORDER, version: 2, mode: "print", outcome: reason }), true);
+    printStatus.applyToRoot(root, { orderId: ORDER, version: 2, mode: "print", outcome: reason });
+    assert.equal(outcome.textContent, words);
+    assert.equal(outcome.classes.has("text-body-secondary"), true);
+    assert.equal(outcome.classes.has("text-success-emphasis"), false);
+  }
+
   // The operator prints it on purpose; while that receipt waits, the earlier outcome is gone.
   printStatus.applyToRoot(root, { orderId: ORDER, version: 3, mode: "queued", outcome: "none" });
   assert.equal(button.disabled, true);

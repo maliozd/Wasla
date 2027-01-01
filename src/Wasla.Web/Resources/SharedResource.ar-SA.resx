@@ -1201,6 +1201,36 @@
   <data name="Orders.RejectFailed" xml:space="preserve">
     <value>تعذر رفض الطلب.</value>
   </data>
+  <data name="Orders.Cancel" xml:space="preserve">
+    <value>إلغاء الطلب</value>
+  </data>
+  <data name="Orders.CancelConfirmTitle" xml:space="preserve">
+    <value>هل تريد إلغاء هذا الطلب؟</value>
+  </data>
+  <data name="Orders.CancelConfirmMessage" xml:space="preserve">
+    <value>سيُلغى طلب العميل في Trendyol Go by Uber Eats، ولا يمكن التراجع عن ذلك.</value>
+  </data>
+  <data name="Orders.CancelReasonLegend" xml:space="preserve">
+    <value>سبب الإلغاء</value>
+  </data>
+  <data name="Orders.CancelReasonRequired" xml:space="preserve">
+    <value>اختر سببًا لإلغاء الطلب.</value>
+  </data>
+  <data name="Orders.CancelKeep" xml:space="preserve">
+    <value>تراجع</value>
+  </data>
+  <data name="Orders.Cancelling" xml:space="preserve">
+    <value>جارٍ الإلغاء…</value>
+  </data>
+  <data name="Orders.CancelSuccess" xml:space="preserve">
+    <value>تم إلغاء الطلب.</value>
+  </data>
+  <data name="Orders.CancelFailed" xml:space="preserve">
+    <value>تعذر إلغاء الطلب. حاول مرة أخرى، أو ألغِه من لوحة Trendyol Go by Uber Eats.</value>
+  </data>
+  <data name="Orders.CancelUnconfirmed" xml:space="preserve">
+    <value>لم يصل رد من Trendyol Go by Uber Eats. إذا أُلغي الطلب فسيظهر ذلك هنا بعد قليل.</value>
+  </data>
   <data name="Orders.RejectReason.Legend" xml:space="preserve">
     <value>سبب الرفض</value>
   </data>
@@ -1242,7 +1272,7 @@
   <data name="Orders.ItemRemoval.NothingChosen" xml:space="preserve"><value>اختر المنتج الذي نفد أولاً.</value></data>
   <data name="Orders.ItemRemoval.CountMissing" xml:space="preserve"><value>اختر عدد الوحدات غير المتوفرة.</value></data>
   <data name="Orders.ItemRemoval.LastProduct" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب. إذا نفد كل شيء فارفض الطلب.</value></data>
-  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب. إذا نفد كل شيء فألغِ الطلب من لوحة {0}.</value></data>
+  <data name="Orders.ItemRemoval.LastProductAccepted" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب. إذا نفد كل شيء فألغِ الطلب.</value></data>
   <data name="Orders.ItemRemoval.LastProductRefused" xml:space="preserve"><value>يجب أن يبقى منتج واحد على الأقل في الطلب.</value></data>
   <data name="Orders.ItemRemoval.RejectInstead" xml:space="preserve"><value>رفض الطلب</value></data>
   <data name="Orders.ItemRemoval.ConfirmTitle" xml:space="preserve"><value>هل تريد إخراج هذه المنتجات من الطلب؟</value></data>
@@ -2162,6 +2192,8 @@
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
     <value>لم يُطبع (الطلب ملغى)</value>
   </data>
+  <data name="PrintBridge.PrintJobStatusNotPrintedDelivered" xml:space="preserve"><value>لم يُطبع (تم تسليم الطلب)</value></data>
+  <data name="PrintBridge.PrintJobStatusNotPrinted" xml:space="preserve"><value>لم يُطبع</value></data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>وقت الإرسال</value>
   </data>
@@ -4083,7 +4115,7 @@
   <data name="Orders.MarkReadyConfirmAction" xml:space="preserve"><value>وضع كجاهز</value></data>
   <data name="Orders.RejectConfirmAction" xml:space="preserve"><value>رفض الطلب</value></data>
   <data name="Orders.RejectPlainConfirmMessage" xml:space="preserve"><value>سيُلغى الطلب على المنصة ويُعلَّم “ملغى” في Wasla. لا يمكن التراجع عن هذا الإجراء.</value></data>
-  <data name="Orders.ConfirmHint" xml:space="preserve"><value>يمكنك إيقاف هذا التأكيد من إعدادات الشاشة المباشرة.</value></data>
+  <data name="Orders.ConfirmHint" xml:space="preserve"><value>إذا كنت لا تريد هذا السؤال، فأوقف خيار «{0}» في إعدادات الشاشة المباشرة.</value></data>
   <data name="Orders.Approving" xml:space="preserve"><value>جارٍ القبول…</value></data>
   <data name="Orders.MarkingReady" xml:space="preserve"><value>جارٍ وضعه كجاهز…</value></data>
   <data name="Orders.Rejecting" xml:space="preserve"><value>جارٍ الرفض…</value></data>
@@ -4096,6 +4128,7 @@
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>إيصالات لم تُطبع: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>إيصالات عالقة أثناء الطباعة: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>إيصالات بانتظار الطباعة: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.WaitingOrder" xml:space="preserve"><value>إيصال الطلب {0} بانتظار الطباعة</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>الإيصال بانتظار الطباعة</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>الإيصال عالق</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>لم يُطبع الإيصال</value></data>
@@ -5636,6 +5669,13 @@
   <data name="Orders.Details.PickupCode" xml:space="preserve"><value>رمز الاستلام</value></data>
   <data name="Orders.Details.PickupTime" xml:space="preserve"><value>وقت الاستلام</value></data>
   <data name="Orders.PreOrder.Badge" xml:space="preserve"><value>طلب مسبق</value></data>
+  <data name="Orders.FocusTime.CourierPickup" xml:space="preserve"><value>يستلمه المندوب</value></data>
+  <data name="Orders.FocusTime.CustomerPickup" xml:space="preserve"><value>يستلمه العميل</value></data>
+  <data name="Orders.FocusTime.Delivery" xml:space="preserve"><value>التسليم للعميل</value></data>
+  <data name="Orders.FocusTime.CourierEstimate" xml:space="preserve"><value>وصول المندوب المتوقع</value></data>
+  <data name="Orders.FocusTime.Left" xml:space="preserve"><value>متبقٍ {0}</value></data>
+  <data name="Orders.FocusTime.Passed" xml:space="preserve"><value>مضى {0}</value></data>
+  <data name="Orders.FocusTime.Travel" xml:space="preserve"><value>مع وقت الطريق</value></data>
   <data name="Orders.RequestedTime.Delivery" xml:space="preserve"><value>التسليم المتوقع</value></data>
   <data name="Orders.RequestedTime.CourierPickup" xml:space="preserve"><value>موعد استلام المندوب</value></data>
   <data name="Orders.RequestedTime.CustomerPickup" xml:space="preserve"><value>موعد استلام العميل</value></data>
@@ -5654,11 +5694,10 @@
   <data name="Settings.ReceiptTextSize.ExtraLarge" xml:space="preserve"><value>كبير جدًا</value></data>
   <data name="Settings.ReceiptTextSize.Invalid" xml:space="preserve"><value>حجم النص غير صالح.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
-  <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>إذا لم يتوفر منتج</value></data>
-  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>احذفه من الطلب</value></data>
-  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>أرسل الكمية المتوفرة</value></data>
-  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>اتصل بالعميل واتفق معه على بديل</value></data>
-  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>ألغِ الطلب</value></data>
+  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>إذا لم يتوفر المنتج، يُحذف من الطلب</value></data>
+  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>إذا لم تكفِ الكمية، يُرسل المتوفر منها</value></data>
+  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>إذا لم يتوفر المنتج، يُتصل به للاتفاق على بديل</value></data>
+  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>إذا لم يتوفر المنتج، يُلغى الطلب</value></data>
   <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>بانتظار الموافقة</value></data>
   <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>التسليم إلى المندوب</value></data>
   <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>التسليم إلى العميل</value></data>

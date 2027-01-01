@@ -758,19 +758,21 @@ public sealed class OrdersController : BaseController
             ReceiptPrintInProgress = printState.HasActiveJob,
             ReceiptCanReprint = printState.CanReprint,
             ReceiptLatestStatus = printState.LatestStatus,
+            ReceiptOrderEndedAs = printState.OrderEndedAs,
             ReceiptPrintVersion = printState.Version,
             ReceiptOutdated = printState.Outdated,
             RemovedItems = order.RemovedItems,
             ItemChange = order.ItemChange,
             PreviousTotalAmount = order.PreviousTotalAmount,
-            CanRemoveItems = order.CanRemoveItems,
+            CanRemoveItems = order.OffersItemRemoval,
             CanSendRemovalAgain = order.CanSendRemovalAgain,
+            CanCancel = order.CanCancel,
             Items = order.Items.Select(i => new OrderDetailViewModel.ItemRow
             {
                 ProductName = i.ProductName,
                 Quantity = i.Quantity,
-                UnitPrice = i.UnitPrice,
-                TotalPrice = i.TotalPrice,
+                UnitPrice = i.Amount.Unit,
+                TotalPrice = i.Amount.Line,
                 Notes = i.Notes,
                 UnavailabilityHandling = i.UnavailabilityHandling,
                 Options = i.Options.Select(o => new OrderDetailViewModel.OptionRow
@@ -869,6 +871,22 @@ public sealed class OrdersController : BaseController
         var result = await _actions.TryRejectAsync(tenant.Id, id, reasonId, ct);
         if (!result.Succeeded) return BadRequest(new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: false) });
         return Ok(new { message = MapOrderActionClientMessageKey(result.MessageKey, isApprove: false) });
+    }
+
+    /// <summary>
+    /// Cancels an order the restaurant has already accepted (WAS-302), on the platform and in Wasla. The service checks the
+    /// platform, the status and the reason against the stored order.
+    /// </summary>
+    [HttpPost("{id:guid}/cancel")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = TenantPolicies.CanManageOrders)]
+    public async Task<IActionResult> Cancel(Guid id, [FromForm] int? reasonId, [FromServices] IOrderItemRemovalService removals, CancellationToken ct)
+    {
+        if (_currentTenant.CurrentTenant is not { } tenant) return NotFound();
+
+        return OrderActionAnswer(ModelState.IsValid
+            ? await removals.TryCancelAcceptedAsync(tenant.Id, id, reasonId, ct)
+            : new OrderActionResult(false, OrderRejectReasons.ReasonNotSupportedKey));
     }
 
     /// <summary>
@@ -1012,6 +1030,10 @@ public sealed class OrdersController : BaseController
             "Orders.StoreNotConfirmed" => "ordersStoreNotConfirmed",
             "Orders.AutoApproveUnconfirmed" => "ordersAutoApproveUnconfirmed",
             "Orders.ProviderStepUnconfirmed" => "ordersProviderStepUnconfirmed",
+            OrderCancellations.SuccessKey => "ordersCancelSuccess",
+            OrderCancellations.FailedKey => "ordersCancelFailed",
+            OrderCancellations.UnconfirmedKey => "ordersCancelUnconfirmed",
+            OrderCancellations.ReasonRequiredKey => "ordersCancelReasonRequired",
             OrderItemRemovals.AcceptedKey => "ordersItemsRemoved",
             OrderItemRemovals.RefusedKey => "ordersItemsRefused",
             OrderItemRemovals.UnconfirmedKey => "ordersItemsUnconfirmed",

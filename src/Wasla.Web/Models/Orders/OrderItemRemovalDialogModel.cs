@@ -10,13 +10,13 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
     public OrderCodeDisplay Codes => OrderCodeDisplay.For(Order.WaslaOrderNumber, Order.ExternalOrderCode, Order.ShortOrderCode);
 
     /// <summary>
-    /// A new order can be rejected in Wasla; one that was accepted has to be cancelled on the platform's panel. The dialog
-    /// offers it when every product is chosen, and at once when nothing can ever be taken out.
+    /// Only a new order can be rejected; one that was accepted is cancelled with its own action (WAS-302). The dialog offers
+    /// the rejection when every product is chosen, and at once when nothing can ever be taken out.
     /// </summary>
     public bool CanReject => Order.Status == OrderStatus.New && (CanChoose || HasToBeRejectedInstead);
 
     /// <summary>
-    /// Wasla cannot cancel an accepted order. On Yemeksepeti the dialog names no panel for it: the restaurant arranges it with
+    /// Wasla cannot cancel an accepted Yemeksepeti order. The dialog names no panel for it: the restaurant arranges it with
     /// Yemeksepeti (owner, 2026-12-31).
     /// </summary>
     public bool WholeOrderIsForThePlatform => Order.Platform == FoodPlatform.Yemeksepeti;
@@ -37,16 +37,16 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
     public bool CanChoose => !Order.RemovalNeedsAcceptance && Order.Items.Any(i => i.Removable.Any);
 
     /// <summary>
-    /// What the dialog says under a product, as keys of <c>Orders.ItemRemoval</c> that take the platform's name: what the
-    /// platform says the customer wants when it is missing, and why it cannot be taken out here when that is so. The platform
-    /// is named, because it sends "call me" also for choices that differ. Empty on a platform that sends no wish.
+    /// What the dialog says under a product, as keys of <c>Orders.ItemRemoval</c> that take the platform's name: first why it
+    /// cannot be taken out here when that is so, then what the platform says the customer wants when it is missing. The
+    /// platform is named, because it sends "call me" also for choices that differ. Empty on a platform that sends no wish.
     /// </summary>
     public IReadOnlyList<string> NoteOf(OrderDetailResult.ItemResult item)
     {
         if (Order.Platform != FoodPlatform.Yemeksepeti)
             return [];
         var wish = "Wish." + (item.UnavailabilityHandling?.ToString() ?? "None");
-        return item.Removable.Any ? [wish] : [wish, item.Removable.Block?.ToString() ?? "NotHere"];
+        return item.Removable.Any ? [wish] : [item.Removable.Block?.ToString() ?? "NotHere", wish];
     }
 
     /// <summary>The note that every product has, said once above them; null when they differ or there is none.</summary>
@@ -64,15 +64,15 @@ public sealed record OrderItemRemovalDialogModel(OrderDetailResult Order)
         item.UnavailabilityHandling == OrderItemUnavailabilityHandling.CancelOrder;
 
     /// <summary>
-    /// Whether the new total can be told before the platform names it: only while the lines and the fees add up to the
-    /// total. With a discount, or extras the platform charges apart, they do not.
+    /// Whether the new total can be told before the platform names it: only while the lines with their paid extras and the
+    /// fees add up to the total. With a discount, or a VAT on top of the prices, they do not.
     /// </summary>
     public bool TotalAddsUp =>
-        Order.Items.Sum(i => i.TotalPrice) + (Order.DeliveryFeeOutsideTotal ? 0m : Order.DeliveryFee) + Order.ServiceFee == Order.TotalAmount;
+        Order.Items.Sum(i => i.Amount.Line) + (Order.DeliveryFeeOutsideTotal ? 0m : Order.DeliveryFee) + Order.ServiceFee == Order.TotalAmount;
 
     /// <summary>
-    /// Whether what a product costs is said beside it when it goes. A Yemeksepeti line does not contain its paid extras and
-    /// its VAT, so there it would be too low.
+    /// Whether what a product costs is said beside it when it goes. A Yemeksepeti order can have its VAT on top of the lines,
+    /// so there it would be too low.
     /// </summary>
     public bool ShowsAmounts => Order.Platform != FoodPlatform.Yemeksepeti || TotalAddsUp;
 

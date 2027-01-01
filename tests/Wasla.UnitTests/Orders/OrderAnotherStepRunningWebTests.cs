@@ -38,7 +38,7 @@ public sealed class OrderAnotherStepRunningWebTests
 
         foreach (var action in new[]
                  {
-                     "approve", "reject", "mark-ready", "hand-to-courier", "mark-delivered", "remove-items", "remove-items/retry", "tell-platform"
+                     "approve", "reject", "mark-ready", "hand-to-courier", "mark-delivered", "remove-items", "remove-items/retry", "tell-platform", "cancel"
                  })
         {
             var response = await client.SendAsync(
@@ -74,6 +74,7 @@ public sealed class OrderAnotherStepRunningWebTests
         public Task<OrderActionResult> TryRemoveItemsAsync(
             Guid tenantId, Guid orderId, IReadOnlyList<OrderItemRemovalChoice> choices, string? itemsToken, CancellationToken ct, bool customerAgreed = false) => Busy;
         public Task<OrderActionResult> TryRemoveItemsAgainAsync(Guid tenantId, Guid orderId, CancellationToken ct) => Busy;
+        public Task<OrderActionResult> TryCancelAcceptedAsync(Guid tenantId, Guid orderId, int? reasonId, CancellationToken ct) => Busy;
         public Task<OrderActionResult> TellPlatformAgainAsync(Guid tenantId, Guid orderId, CancellationToken ct) => Busy;
     }
 }

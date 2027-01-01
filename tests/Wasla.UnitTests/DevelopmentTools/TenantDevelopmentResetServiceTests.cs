@@ -13,6 +13,7 @@ using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence.Central;
 using Wasla.Infrastructure.Persistence.Tenant;
 using Wasla.Infrastructure.Security;
+using Wasla.Infrastructure.Realtime;
 using Wasla.Infrastructure.Services;
 
 namespace Wasla.UnitTests.DevelopmentTools;
@@ -278,7 +279,7 @@ public sealed class TenantDevelopmentResetServiceTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
 
         // The same readers the app uses; a missing row is what provisioning leaves.
-        var orderSettings = await new TenantOrderSettingsService(_tenants, null!, TimeProvider.System, NullLogger<TenantOrderSettingsService>.Instance).GetAsync(_tenantA, ct);
+        var orderSettings = await new TenantOrderSettingsService(_tenants, null!, NullTenantChangeNotifier.Instance, TimeProvider.System, NullLogger<TenantOrderSettingsService>.Instance).GetAsync(_tenantA, ct);
         Assert.False(orderSettings.AutoApproveNewOrders);
         Assert.False(orderSettings.AutoPrintReceiptOnAutoApprove);
         Assert.Equal(1, orderSettings.ReceiptPrintCopyCount);

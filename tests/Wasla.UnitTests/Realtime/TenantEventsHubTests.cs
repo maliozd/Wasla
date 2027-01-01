@@ -134,6 +134,37 @@ public sealed class TenantEventsHubTests
     }
 
     [Fact]
+    public async Task ASwitchedAutomationSetting_ReachesTheTenantsLiveScreens_WithItsTypeOnly()
+    {
+        await using var host = await TenantSessionWebHost.StartAsync();
+        using var owner = await SignInAsync(host, TenantSessionWebHost.AlphaHost, host.AlphaId, UserRole.Owner);
+        using var alpha = await SignInAsync(host, TenantSessionWebHost.AlphaHost, host.AlphaId, UserRole.Kitchen);
+        using var beta = await SignInAsync(host, TenantSessionWebHost.BetaHost, host.BetaId, UserRole.Kitchen);
+        await using var alphaLive = await ConnectAsync(host, alpha);
+        await using var betaLive = await ConnectAsync(host, beta);
+        var token = await owner.AntiforgeryTokenAsync("/settings/orders");
+        Task<HttpResponseMessage> SaveAsync(string copies) => owner.PostFormAsync("/orders/order-settings",
+        [
+            new("autoApproveNewOrders", "true"),
+            new("receiptPrintCopyCount", copies),
+            new("__RequestVerificationToken", token)
+        ]);
+
+        // The save the owner makes on the order settings page: one refused, then one stored.
+        Assert.Equal(HttpStatusCode.BadRequest, (await SaveAsync("0")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SaveAsync("1")).StatusCode);
+        var marker = new OrderChanged(Guid.NewGuid(), 1);
+        var notifier = host.Services.GetRequiredService<ITenantChangeNotifier>();
+        await notifier.NotifyAsync(host.AlphaId, marker, Ct);
+        await notifier.NotifyAsync(host.BetaId, marker, Ct);
+
+        // In-order delivery per connection: one notice for the two saves, with no setting or value in it, and none in beta.
+        Assert.Equal("{\"type\":\"AutomationSettingsChanged\"}", (await alphaLive.NextAsync()).GetRawText());
+        AssertOrderMessage(marker, await alphaLive.NextAsync());
+        AssertOrderMessage(marker, await betaLive.NextAsync());
+    }
+
+    [Fact]
     public async Task AnOrderIngestedByTheWorker_ReachesTheTenantsLiveScreens_ThroughTheLoopbackListener()
     {
         var internalPort = InternalTenantChangeChannelTests.FreeLoopbackPort();

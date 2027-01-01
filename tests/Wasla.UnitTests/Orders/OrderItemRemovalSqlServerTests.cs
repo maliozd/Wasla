@@ -19,7 +19,7 @@ namespace Wasla.UnitTests.Orders;
 
 /// <summary>
 /// WAS-375 on a real SQL Server (a throwaway database, see <see cref="SqlServerTenantDatabase"/>): several people taking
-/// products out of one order at once ask the platform once, several readers move an order to its new package once and tell the
+/// products out of one order at once, or cancelling it (WAS-302), ask the platform once, several readers move an order to its new package once and tell the
 /// platform once, the new receipt of a changed order is created once, and the
 /// migration leaves stored orders alone and reverts. Every caller has its own connection pool, as separate processes would.
 /// </summary>
@@ -74,6 +74,47 @@ public sealed class OrderItemRemovalSqlServerTests(SqlServerTenantDatabase datab
             Assert.Single(store.CancelRequests, body => body.Contains(package, StringComparison.Ordinal));
             await using var after = database.Open();
             Assert.Equal(OrderItemRemovalState.Accepted, await after.Orders.Where(o => o.Id == orderId).Select(o => o.ItemRemovalState).SingleAsync(Ct));
+        }
+    }
+
+    /// <summary>
+    /// WAS-302: several people cancel one accepted order while others take a product out of it. One request reaches the
+    /// platform, whoever is first, and the order keeps what that one asked for.
+    /// </summary>
+    [Fact]
+    public async Task CancellingBesideARemoval_AsksThePlatformOnce()
+    {
+        var store = new FakeTrendyolGoStore();
+        await ConnectAsync();
+
+        for (var round = 0; round < 3; round++)
+        {
+            var package = $"pkg-cancel-race-{round}";
+            var orderId = await ImportAsync(store, package);
+            store.DuringCancel = () => Task.Delay(150, Ct);
+            var token = OrderItemRemovals.TokenFor([("Lahmacun", 3, []), ("Künefe", 1, [])]);
+            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            var people = Enumerable.Range(0, 6).Select(async i =>
+            {
+                var actions = Actions(store, $"cancel-{i}");
+                await start.Task;
+                return i % 3 == 0
+                    ? await actions.RemoveItemsAsync(Tenant, orderId, [new OrderItemRemovalChoice(1, 1)], token, read: null, wait: _ => Task.CompletedTask, Ct)
+                    : await actions.CancelAcceptedAsync(Tenant, orderId, 621, read: null, wait: _ => Task.CompletedTask, Ct);
+            }).ToList();
+            start.SetResult();
+            var results = await Task.WhenAll(people);
+
+            var first = Assert.Single(results, r => r.Succeeded).MessageKey;
+            Assert.Single(store.CancelRequests, body => body.Contains($"\"{package}\"", StringComparison.Ordinal));
+            await using var after = database.Open();
+            var order = await after.Orders.AsNoTracking().SingleAsync(o => o.Id == orderId, Ct);
+            Assert.Equal(
+                first == OrderCancellations.SuccessKey
+                    ? (OrderStatus.Cancelled, OrderCancellationOrigin.OperatorCancelled, null)
+                    : (OrderStatus.Preparing, (OrderCancellationOrigin?)null, (OrderItemRemovalState?)OrderItemRemovalState.Accepted),
+                (order.InternalStatus, order.CancellationOrigin, order.ItemRemovalState));
         }
     }
 

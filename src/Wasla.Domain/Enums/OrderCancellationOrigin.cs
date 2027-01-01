@@ -11,7 +11,10 @@ public enum OrderCancellationOrigin
     /// <summary>An operator rejected a New order through Wasla and the provider accepted the rejection.</summary>
     OperatorRejected = 1,
 
-    /// <summary>An operator cancelled an accepted order through Wasla. No such action exists yet, so nothing writes it.</summary>
+    /// <summary>
+    /// An operator cancelled an accepted order through Wasla (WAS-302) and the provider carried the cancellation out: it
+    /// accepted the request, or its answer was lost and the order was read back as cancelled by the restaurant.
+    /// </summary>
     OperatorCancelled = 2,
 
     /// <summary>

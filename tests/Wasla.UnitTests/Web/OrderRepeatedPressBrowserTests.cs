@@ -30,6 +30,7 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
           if (c.target.hasAttribute('data-order-press-pause')) window.__heldActions.push(c.target.getAttribute('data-order-action'));
         })).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-order-press-pause'] });
         document.addEventListener('click', () => window.__times.push('press ' + Math.round(performance.now())), true);
+        document.addEventListener('pointerdown', ev => { window.__pausedAtPress = !!ev.target.closest('[data-order-press-pause]'); }, true);
         window.__toasts = [];
         new MutationObserver(changes => changes.forEach(c => c.addedNodes.forEach(n => {
           if (n.classList && n.classList.contains('wasla-toast')) window.__toasts.push(n.textContent.trim());
@@ -126,6 +127,7 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         // The order's next step where it is now, after the pause.
         var ready = Inside(view);
         Assert.True(await browser.WaitForAsync($"!!document.querySelector('{ready}[data-order-action=\"mark-ready\"][data-order-id=\"{pressed}\"]')", Wait, ct), "Mark ready did not appear.");
+        await WaitUntilItStandsStillAsync(browser, view, pressed, "mark-ready", ct);
         (x, y) = await PlaceOfAsync(browser, view, pressed, ct, "mark-ready");
         await browser.ClickAtAsync(x, y, ct);
         Assert.True(await browser.WaitForAsync("window.__posts.length === 2", Wait, ct), "The press after a pause did nothing.");
@@ -294,8 +296,10 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         await using var browser = await OpenForKeysAsync(view, asks: true, "approve", ct);
         await AnswerByKeyAsync(browser, ct);
         Assert.True(await browser.WaitForAsync($"{FocusedAction} === 'mark-ready' && document.activeElement.hasAttribute('data-order-press-pause')", Wait, ct), "The next step is not held for the keyboard.");
+        await WaitUntilItStandsStillAsync(browser, view, New[0], "mark-ready", ct);
         var (x, y) = await PlaceOfAsync(browser, view, New[0], ct, "mark-ready");
         await browser.ClickAtAsync(x, y, ct);
+        Assert.True(await browser.EvaluateAsync<bool>("window.__pausedAtPress", ct), "The keyboard's pause was over before the mouse press, so this run shows nothing.");
         Assert.True(await browser.WaitForAsync(QuestionOpen, TimeSpan.FromSeconds(2), ct), "The keyboard's pause held a mouse press.");
 
         // Answered with the mouse once the first pause is over: the keyboard's place is not held.
@@ -447,6 +451,24 @@ public sealed class OrderRepeatedPressBrowserTests : IAsyncLifetime
         Assert.True(await browser.WaitForAsync($"window.__heldActions.includes('{next}')", Wait, ct), $"{next} was never held back. The focus is on: {await browser.EvaluateAsync<string>(FocusedAction, ct)}");
         Assert.True(await browser.WaitForAsync(NothingHeld, Wait, ct), $"{next} stayed unavailable.");
         Assert.Equal(next, await browser.EvaluateAsync<string>(FocusedAction, ct));
+    }
+
+    /// <summary>
+    /// Board and List hold back a press on an order that moved in the last 0.7 seconds (orders-live-press-guard.js). Where a
+    /// press looks at something else, the order's button first stands still for longer than that.
+    /// </summary>
+    private static async Task WaitUntilItStandsStillAsync(HeadlessChromium browser, string view, Guid id, string action, CancellationToken ct)
+    {
+        if (view is not ("board" or "list"))
+            return;
+        Assert.True(await browser.WaitForAsync($$"""
+            (() => {
+              const r = document.querySelector('#ordersLiveScreenHost [data-order-action="{{action}}"][data-order-id="{{id}}"]')?.getBoundingClientRect();
+              const place = r ? r.left + ' ' + r.top : null, now = performance.now();
+              if (!window.__stands || window.__stands.place !== place) window.__stands = { place, since: now };
+              return !!r && now - window.__stands.since >= 750;
+            })()
+            """, Wait, ct), $"{action} of {id} did not come to rest.");
     }
 
     private static async Task AnswerByKeyAsync(HeadlessChromium browser, CancellationToken ct)
