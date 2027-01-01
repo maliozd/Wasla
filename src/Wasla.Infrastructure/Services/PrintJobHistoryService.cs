@@ -39,6 +39,7 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
         var safeLimit = Math.Clamp(limit, 1, PrintJobHistoryLimits.Max);
 
         await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        var ended = EndedOrders.In(db);
 
         var rows = await (
                 from j in db.PrintJobs.AsNoTracking()
@@ -63,7 +64,11 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
                     OrderWaslaOrderNumber = o != null ? o.WaslaOrderNumber : null,
                     OrderPlatform = o != null ? (FoodPlatform?)o.Platform : null,
                     OrderCustomerName = o != null ? o.CustomerName : null,
-                    OrderTotalAmount = o != null && o.ItemRemovalState != OrderItemRemovalState.AmountsUnknown ? (decimal?)o.TotalAmount : null
+                    OrderTotalAmount = o != null && o.ItemRemovalState != OrderItemRemovalState.AmountsUnknown ? (decimal?)o.TotalAmount : null,
+                    OrderEndedAs = ended
+                        .Where(e => e.OrderId == j.OrderId && j.Status == PrintJobStatus.Cancelled && e.EndedAt <= j.UpdatedAt)
+                        .Select(e => (OrderStatus?)e.Status)
+                        .FirstOrDefault()
                 })
             .Take(safeLimit)
             .ToListAsync(ct)
@@ -86,7 +91,8 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
             r.OrderTotalAmount)
             {
                 ShortOrderCode = ShortOrderCodes.ApartFrom(r.OrderExternalOrderCode, r.OrderShortOrderCode),
-                WaslaOrderNumber = r.OrderWaslaOrderNumber
+                WaslaOrderNumber = r.OrderWaslaOrderNumber,
+                OrderEndedAs = r.OrderEndedAs
             })
             .ToList();
     }
@@ -101,6 +107,7 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
 
         // The tenant's own database: an order of another tenant is not in it, so its id finds nothing.
         await using var db = await _dbFactory.CreateAsync(tenantId, ct).ConfigureAwait(false);
+        var ended = EndedOrders.In(db);
 
         return await db.PrintJobs
             .AsNoTracking()
@@ -108,7 +115,13 @@ public sealed class PrintJobHistoryService : IPrintJobHistoryService
             .OrderByDescending(j => j.CreatedAt)
             .ThenByDescending(j => j.StatusVersion)
             .Take(safeLimit)
-            .Select(j => new OrderReceiptJobDto(j.Id, j.Status, j.CreatedAt, j.UpdatedAt, j.PrintedAt))
+            .Select(j => new OrderReceiptJobDto(j.Id, j.Status, j.CreatedAt, j.UpdatedAt, j.PrintedAt)
+            {
+                OrderEndedAs = ended
+                    .Where(e => e.OrderId == j.OrderId && j.Status == PrintJobStatus.Cancelled && e.EndedAt <= j.UpdatedAt)
+                    .Select(e => (OrderStatus?)e.Status)
+                    .FirstOrDefault()
+            })
             .ToListAsync(ct)
             .ConfigureAwait(false);
     }

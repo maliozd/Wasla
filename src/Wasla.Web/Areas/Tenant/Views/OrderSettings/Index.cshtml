@@ -17,7 +17,7 @@
     settings; the receipt row only reports the saved choice and leads to Receipt and printer settings. Notifications open the one shared
     modal, and the confirmation preference is the same per-user record as the Live Screen's (WAS-119).
 *@
-<div class="wasla-order-settings-page wasla-settings-page">
+<div class="wasla-order-settings-page wasla-settings-page" data-saves-itself>
     @await Html.PartialAsync("_TenantPageHeader", new TenantPageHeaderModel
     {
         Title = L["Settings.OrderSettings.Title"].Value,

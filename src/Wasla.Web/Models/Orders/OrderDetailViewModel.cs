@@ -134,6 +134,9 @@ public sealed class OrderDetailViewModel
     /// <summary>Status of the order's newest receipt job, or null without one.</summary>
     public PrintJobStatus? ReceiptLatestStatus { get; set; }
 
+    /// <summary>Why the newest receipt was cancelled, when its order had ended (WAS-341).</summary>
+    public OrderStatus? ReceiptOrderEndedAs { get; set; }
+
     /// <summary>Order-scoped receipt version the print state was read at.</summary>
     public long ReceiptPrintVersion { get; set; }
 
@@ -189,8 +192,15 @@ public sealed class OrderDetailViewModel
     {
         public string ProductName { get; set; } = string.Empty;
         public int Quantity { get; set; }
+
+        /// <summary>One unit of the line, its paid extras included when they count for each.</summary>
         public decimal UnitPrice { get; set; }
+
+        /// <summary>What the line adds to the order's total, its paid extras included (<see cref="OrderTotalRows.LineAmounts"/>).</summary>
         public decimal TotalPrice { get; set; }
+
+        /// <summary>"2 × 340" may stand beside the amount. It does not when an extra counts once for the line.</summary>
+        public bool IsUnitPriceTimesQuantity => UnitPrice * Quantity == TotalPrice;
         public string? Notes { get; set; }
         public OrderItemUnavailabilityHandling? UnavailabilityHandling { get; set; }
         public List<OptionRow> Options { get; set; } = new();

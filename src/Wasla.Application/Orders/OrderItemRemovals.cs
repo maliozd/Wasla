@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Wasla.Domain.Enums;
 
 namespace Wasla.Application.Orders;
@@ -14,8 +15,17 @@ public sealed record OrderItemRemovalLine(int Line, string ProductName, int Quan
 /// <summary>
 /// Units the provider lists as taken out of an order. <paramref name="Line"/> is a position among the lines that are left:
 /// with <paramref name="IsWholeLine"/> the product stood before that line, otherwise that line is what is left of it.
+/// <paramref name="Amount"/>: what the units added to the order's total, when that is not <paramref name="UnitPrice"/> for
+/// each: a Yemeksepeti product with paid extras (<see cref="OrderTotalRows.LineAmounts"/>). Not stored before WAS-408.
 /// </summary>
-public sealed record OrderRemovedItem(string ProductName, int Quantity, decimal UnitPrice, int Line, bool IsWholeLine);
+public sealed record OrderRemovedItem(
+    string ProductName, int Quantity, decimal UnitPrice, int Line, bool IsWholeLine,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Amount = null)
+{
+    /// <summary>What stands beside the product, struck through.</summary>
+    [JsonIgnore]
+    public decimal Total => Amount ?? UnitPrice * Quantity;
+}
 
 /// <summary>Why no request can name a product to the platform, whatever the customer wants.</summary>
 public enum OrderItemRemovalBlock

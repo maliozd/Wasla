@@ -4,6 +4,7 @@ using Wasla.Application.Abstractions.Printing;
 using Wasla.Domain.Enums;
 using Wasla.Infrastructure.Persistence;
 using Wasla.Infrastructure.Persistence.Tenant;
+using Wasla.Infrastructure.Printing;
 
 namespace Wasla.Infrastructure.Services;
 
@@ -247,7 +248,7 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
         var canReprint = !hasActive
             && jobs.Any(j => j.Status is PrintJobStatus.Printed or PrintJobStatus.Failed);
 
-        return new OrderReceiptPrintState(jobs[0].Status, hasActive, canReprint, jobs[0].StatusVersion);
+        return new OrderReceiptPrintState(jobs[0].Status, hasActive, canReprint, jobs[0].StatusVersion) { OrderEndedAs = jobs[0].OrderEndedAs };
     }
 
     // Newest first by the order-scoped StatusVersion; jobs created before it existed all have 0 and keep the
@@ -255,16 +256,27 @@ public sealed class ManualOrderPrintService : IManualOrderPrintService
     private static async Task<IReadOnlyList<ReceiptJobRow>> LoadReceiptJobsAsync(
         TenantDbContext db,
         Guid orderId,
-        CancellationToken ct) =>
-        await db.PrintJobs
+        CancellationToken ct)
+    {
+        var ended = EndedOrders.In(db);
+        return await db.PrintJobs
             .AsNoTracking()
             .Where(j => j.OrderId == orderId && j.Type == PrintJobType.Receipt)
             .OrderByDescending(j => j.StatusVersion)
             .ThenByDescending(j => j.CreatedAt)
             .ThenByDescending(j => j.Id)
-            .Select(j => new ReceiptJobRow(j.Id, j.Status, j.StatusVersion, j.CreatedAt))
+            .Select(j => new ReceiptJobRow(
+                j.Id,
+                j.Status,
+                j.StatusVersion,
+                j.CreatedAt,
+                ended
+                    .Where(e => e.OrderId == j.OrderId && j.Status == PrintJobStatus.Cancelled && e.EndedAt <= j.UpdatedAt)
+                    .Select(e => (OrderStatus?)e.Status)
+                    .FirstOrDefault()))
             .ToListAsync(ct)
             .ConfigureAwait(false);
+    }
 
-    private sealed record ReceiptJobRow(Guid Id, PrintJobStatus Status, long StatusVersion, DateTime CreatedAt);
+    private sealed record ReceiptJobRow(Guid Id, PrintJobStatus Status, long StatusVersion, DateTime CreatedAt, OrderStatus? OrderEndedAs);
 }

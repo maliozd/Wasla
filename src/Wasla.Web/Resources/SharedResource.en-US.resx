@@ -2192,6 +2192,8 @@
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
     <value>Not printed (order cancelled)</value>
   </data>
+  <data name="PrintBridge.PrintJobStatusNotPrintedDelivered" xml:space="preserve"><value>Not printed (order delivered)</value></data>
+  <data name="PrintBridge.PrintJobStatusNotPrinted" xml:space="preserve"><value>Not printed</value></data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>Sent at</value>
   </data>
@@ -4113,7 +4115,7 @@
   <data name="Orders.MarkReadyConfirmAction" xml:space="preserve"><value>Mark ready</value></data>
   <data name="Orders.RejectConfirmAction" xml:space="preserve"><value>Reject order</value></data>
   <data name="Orders.RejectPlainConfirmMessage" xml:space="preserve"><value>The order is cancelled on the platform and marked Cancelled in Wasla. This cannot be undone.</value></data>
-  <data name="Orders.ConfirmHint" xml:space="preserve"><value>You can turn this confirmation off in the Live Screen settings.</value></data>
+  <data name="Orders.ConfirmHint" xml:space="preserve"><value>Don't want to be asked? Turn off “{0}” in the Live Screen settings.</value></data>
   <data name="Orders.Approving" xml:space="preserve"><value>Approving…</value></data>
   <data name="Orders.MarkingReady" xml:space="preserve"><value>Marking ready…</value></data>
   <data name="Orders.Rejecting" xml:space="preserve"><value>Rejecting…</value></data>
@@ -4126,6 +4128,7 @@
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>Receipts not printed: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>Receipts stuck printing: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>Receipts waiting: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.WaitingOrder" xml:space="preserve"><value>Receipt of order {0} is waiting</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>Receipt waiting</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>Receipt stuck</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>Receipt not printed</value></data>
@@ -5684,11 +5687,10 @@
   <data name="Settings.ReceiptTextSize.ExtraLarge" xml:space="preserve"><value>Extra large</value></data>
   <data name="Settings.ReceiptTextSize.Invalid" xml:space="preserve"><value>Invalid text size.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>VAT</value></data>
-  <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>If an item is unavailable</value></data>
-  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>leave it out</value></data>
-  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>send as many as there are</value></data>
-  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>call the customer and agree on a replacement</value></data>
-  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>cancel the order</value></data>
+  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>if an item is missing, it should be left out</value></data>
+  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>if there are too few, what is there should be sent</value></data>
+  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>if an item is missing, they want a call about a replacement</value></data>
+  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>if an item is missing, the order should be cancelled</value></data>
   <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>Awaiting approval</value></data>
   <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>Handed to the courier</value></data>
   <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>Handed to the customer</value></data>

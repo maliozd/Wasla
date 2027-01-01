@@ -59,7 +59,7 @@
 
     <div class="card wasla-card wasla-settings-card mb-3">
         <div class="card-body p-0">
-            <section class="wasla-settings-section wasla-receipt-timing-section">
+            <section class="wasla-settings-section wasla-receipt-timing-section" data-saves-itself>
                 <div class="receipt-timing-section">
                     <div class="receipt-timing-section__intro">
                         <h2 class="h6 mb-1">@L["Settings.ReceiptCreation.Title"]</h2>
@@ -109,7 +109,7 @@
                     </div>
                     <div class="wasla-settings-section-controls">
                         <label class="small text-muted mb-0 text-nowrap" for="receiptPrintCopyCountSelect">@L["Settings.PrintCopies.ReceiptCopyCount"]</label>
-                        <select id="receiptPrintCopyCountSelect" class="form-select form-select-sm wasla-settings-copy-select"
+                        <select id="receiptPrintCopyCountSelect" class="form-select form-select-sm wasla-settings-copy-select" data-saves-itself
                                 aria-label="@L["Settings.PrintCopies.ReceiptCopyCount"]"
                                 title="@L["Orders.ReceiptPrintCopyCountHelp"]">
                             @* Empty until the saved count is read. *@

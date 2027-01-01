@@ -101,6 +101,7 @@ public sealed class OrderDetailScreenModel
         LatestStatus = Order.ReceiptLatestStatus,
         Version = Order.ReceiptPrintVersion,
         Outdated = Order.ReceiptOutdated,
+        OrderEndedAs = Order.ReceiptOrderEndedAs,
         OrderCode = Order.Codes.Main,
         OrderPlatformCodes = Order.Codes.PlatformLine,
         OrderTotal = Order.TotalForAQuestion,

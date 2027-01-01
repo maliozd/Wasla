@@ -758,6 +758,7 @@ public sealed class OrdersController : BaseController
             ReceiptPrintInProgress = printState.HasActiveJob,
             ReceiptCanReprint = printState.CanReprint,
             ReceiptLatestStatus = printState.LatestStatus,
+            ReceiptOrderEndedAs = printState.OrderEndedAs,
             ReceiptPrintVersion = printState.Version,
             ReceiptOutdated = printState.Outdated,
             RemovedItems = order.RemovedItems,
@@ -770,8 +771,8 @@ public sealed class OrdersController : BaseController
             {
                 ProductName = i.ProductName,
                 Quantity = i.Quantity,
-                UnitPrice = i.UnitPrice,
-                TotalPrice = i.TotalPrice,
+                UnitPrice = i.Amount.Unit,
+                TotalPrice = i.Amount.Line,
                 Notes = i.Notes,
                 UnavailabilityHandling = i.UnavailabilityHandling,
                 Options = i.Options.Select(o => new OrderDetailViewModel.OptionRow

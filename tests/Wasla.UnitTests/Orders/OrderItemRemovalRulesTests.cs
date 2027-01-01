@@ -182,6 +182,26 @@ public sealed class OrderItemRemovalRulesTests
             OrderIngestion.WithEarlierRemovals(earlier, second));
     }
 
+    /// <summary>
+    /// What a product with paid extras added to the total is kept beside its unit price. More units of it count together; one
+    /// that was stored without the amount, before WAS-408, has its unit price for each.
+    /// </summary>
+    [Fact]
+    public void WhatWentWithPaidExtras_KeepsItsAmount()
+    {
+        IReadOnlyList<OrderRemovedItem> earlier = [new("Menü", 1, 100m, 0, false, 115m), new("Künefe", 2, 120m, 1, false), new("Ayran", 1, 50m, 2, true)];
+        var second = new PackageReplacement(
+            [new("Menü", 2, 100m, 0, false, 230m), new RemovedPackageUnits("Künefe", 1, 120m, 1, false, 130m)], [(0, true), (1, true)]);
+
+        var removed = OrderIngestion.WithEarlierRemovals(earlier, second);
+
+        Assert.Equal([new("Menü", 3, 100m, 0, false, 345m), new("Künefe", 3, 120m, 1, false, 370m), new OrderRemovedItem("Ayran", 1, 50m, 2, true)], removed);
+        Assert.Equal([345m, 370m, 50m], removed.Select(r => r.Total));
+        var stored = OrderItemRemovals.Write(removed)!;
+        Assert.Equal(removed, OrderItemRemovals.Read<OrderRemovedItem>(stored));
+        Assert.Equal((2, 0), (stored.Split("\"amount\"").Length - 1, stored.Split("\"total\"").Length - 1));
+    }
+
     [Theory]
     [InlineData("""{"preparationTime":20}""", 20)]
     [InlineData("""{"preparationTime":0}""", null)]

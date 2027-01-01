@@ -2192,6 +2192,8 @@
   <data name="PrintBridge.PrintJobStatusCancelled" xml:space="preserve">
     <value>لم يُطبع (الطلب ملغى)</value>
   </data>
+  <data name="PrintBridge.PrintJobStatusNotPrintedDelivered" xml:space="preserve"><value>لم يُطبع (تم تسليم الطلب)</value></data>
+  <data name="PrintBridge.PrintJobStatusNotPrinted" xml:space="preserve"><value>لم يُطبع</value></data>
   <data name="PrintBridge.PrintedAt" xml:space="preserve">
     <value>وقت الإرسال</value>
   </data>
@@ -4113,7 +4115,7 @@
   <data name="Orders.MarkReadyConfirmAction" xml:space="preserve"><value>وضع كجاهز</value></data>
   <data name="Orders.RejectConfirmAction" xml:space="preserve"><value>رفض الطلب</value></data>
   <data name="Orders.RejectPlainConfirmMessage" xml:space="preserve"><value>سيُلغى الطلب على المنصة ويُعلَّم “ملغى” في Wasla. لا يمكن التراجع عن هذا الإجراء.</value></data>
-  <data name="Orders.ConfirmHint" xml:space="preserve"><value>يمكنك إيقاف هذا التأكيد من إعدادات الشاشة المباشرة.</value></data>
+  <data name="Orders.ConfirmHint" xml:space="preserve"><value>إذا كنت لا تريد هذا السؤال، فأوقف خيار «{0}» في إعدادات الشاشة المباشرة.</value></data>
   <data name="Orders.Approving" xml:space="preserve"><value>جارٍ القبول…</value></data>
   <data name="Orders.MarkingReady" xml:space="preserve"><value>جارٍ وضعه كجاهز…</value></data>
   <data name="Orders.Rejecting" xml:space="preserve"><value>جارٍ الرفض…</value></data>
@@ -4126,6 +4128,7 @@
   <data name="Orders.LiveDisplay.PrintStatus.Failed" xml:space="preserve"><value>إيصالات لم تُطبع: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Stuck" xml:space="preserve"><value>إيصالات عالقة أثناء الطباعة: {0}</value></data>
   <data name="Orders.LiveDisplay.PrintStatus.Waiting" xml:space="preserve"><value>إيصالات بانتظار الطباعة: {0}</value></data>
+  <data name="Orders.LiveDisplay.PrintStatus.WaitingOrder" xml:space="preserve"><value>إيصال الطلب {0} بانتظار الطباعة</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Waiting" xml:space="preserve"><value>الإيصال بانتظار الطباعة</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Stuck" xml:space="preserve"><value>الإيصال عالق</value></data>
   <data name="Orders.LiveScreen.ReceiptProblem.Failed" xml:space="preserve"><value>لم يُطبع الإيصال</value></data>
@@ -5684,11 +5687,10 @@
   <data name="Settings.ReceiptTextSize.ExtraLarge" xml:space="preserve"><value>كبير جدًا</value></data>
   <data name="Settings.ReceiptTextSize.Invalid" xml:space="preserve"><value>حجم النص غير صالح.</value></data>
   <data name="Orders.Details.Vat" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
-  <data name="Orders.Details.IfUnavailable" xml:space="preserve"><value>إذا لم يتوفر منتج</value></data>
-  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>احذفه من الطلب</value></data>
-  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>أرسل الكمية المتوفرة</value></data>
-  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>اتصل بالعميل واتفق معه على بديل</value></data>
-  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>ألغِ الطلب</value></data>
+  <data name="Orders.Details.IfUnavailable.Remove" xml:space="preserve"><value>إذا لم يتوفر المنتج، يُحذف من الطلب</value></data>
+  <data name="Orders.Details.IfUnavailable.ReduceQuantity" xml:space="preserve"><value>إذا لم تكفِ الكمية، يُرسل المتوفر منها</value></data>
+  <data name="Orders.Details.IfUnavailable.CallCustomerAndReplace" xml:space="preserve"><value>إذا لم يتوفر المنتج، يُتصل به للاتفاق على بديل</value></data>
+  <data name="Orders.Details.IfUnavailable.CancelOrder" xml:space="preserve"><value>إذا لم يتوفر المنتج، يُلغى الطلب</value></data>
   <data name="Orders.Details.Step.AwaitingApproval" xml:space="preserve"><value>بانتظار الموافقة</value></data>
   <data name="Orders.Details.Step.HandedToCourier" xml:space="preserve"><value>التسليم إلى المندوب</value></data>
   <data name="Orders.Details.Step.HandedToCustomer" xml:space="preserve"><value>التسليم إلى العميل</value></data>

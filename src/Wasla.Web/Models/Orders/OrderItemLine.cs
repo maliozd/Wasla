@@ -52,7 +52,7 @@ public sealed record OrderItemLine(OrderDetailViewModel.ItemRow Item, bool IsOut
         ProductName = gone.ProductName,
         Quantity = gone.Quantity,
         UnitPrice = gone.UnitPrice,
-        TotalPrice = gone.UnitPrice * gone.Quantity
+        TotalPrice = gone.Total
     };
 }
 
